@@ -6,12 +6,15 @@ import java.util.Optional;
 import java.util.UUID;
 
 import com.habitparty.core.domain.entities.OwnedByUser;
+import com.habitparty.core.domain.enums.DebtReferenceProfile;
 import com.habitparty.core.domain.enums.RewardCategory;
 import com.habitparty.core.domain.enums.RewardPackageLevel;
 import com.habitparty.core.domain.enums.RewardType;
 import com.habitparty.core.exceptions.DomainValidationException;
 
 public class Reward implements OwnedByUser {
+  public static final int MAX_DEBT_DURATION_MINUTES = 1440;
+
   private UUID id;
   private UUID userId; // Chave estrangeira
   private String name;
@@ -25,19 +28,28 @@ public class Reward implements OwnedByUser {
   private String description;
   private RewardCategory category;
   private RewardPackageLevel packageLevel; // Básico, Premium, Premium Plus
-  private Integer baseDurationMinutes; // Duração do Cupom (caso seja o RewardType definido)
+  private Integer baseDurationMinutes; // Duração do Cupom ou da Dívida de tempo (em minutos)
   private List<MysteryBoxLootItem> lootItems;
+  private DebtReferenceProfile debtReferenceProfile;
 
   public Reward(UUID id, UUID userId, String name, BigDecimal price, List<String> tags, RewardType type,
       int orderIndex, String icon, String description, RewardCategory category, Integer baseDurationMinutes,
       RewardPackageLevel packageLevel) {
     this(id, userId, name, price, tags, type, orderIndex, icon, description, category, baseDurationMinutes,
-        packageLevel, null);
+        packageLevel, null, null);
   }
 
   public Reward(UUID id, UUID userId, String name, BigDecimal price, List<String> tags, RewardType type,
       int orderIndex, String icon, String description, RewardCategory category, Integer baseDurationMinutes,
       RewardPackageLevel packageLevel, List<MysteryBoxLootItem> lootItems) {
+    this(id, userId, name, price, tags, type, orderIndex, icon, description, category, baseDurationMinutes,
+        packageLevel, lootItems, null);
+  }
+
+  public Reward(UUID id, UUID userId, String name, BigDecimal price, List<String> tags, RewardType type,
+      int orderIndex, String icon, String description, RewardCategory category, Integer baseDurationMinutes,
+      RewardPackageLevel packageLevel, List<MysteryBoxLootItem> lootItems,
+      DebtReferenceProfile debtReferenceProfile) {
     this.id = id;
     this.userId = userId;
     this.name = name;
@@ -48,7 +60,10 @@ public class Reward implements OwnedByUser {
     this.icon = icon;
     this.description = description;
     this.category = category;
-    this.baseDurationMinutes = baseDurationMinutes;
+    this.debtReferenceProfile = category == RewardCategory.DEBT ? debtReferenceProfile : null;
+    this.baseDurationMinutes = category == RewardCategory.DEBT
+        ? normalizeDebtDurationMinutes(category, this.debtReferenceProfile, baseDurationMinutes)
+        : baseDurationMinutes;
     this.packageLevel = packageLevel;
     this.lootItems = type == RewardType.MISTERY_BOX ? lootItems : null;
   }
@@ -58,6 +73,23 @@ public class Reward implements OwnedByUser {
       throw new DomainValidationException(
           "Recompensas na categoria Dívida devem ser do tipo Uso Único.");
     }
+  }
+
+  public static Integer normalizeDebtDurationMinutes(
+      RewardCategory category,
+      DebtReferenceProfile debtReferenceProfile,
+      Integer baseDurationMinutes) {
+    if (category != RewardCategory.DEBT || debtReferenceProfile == DebtReferenceProfile.SINGLE_USE) {
+      return null;
+    }
+    if (baseDurationMinutes == null) {
+      return null;
+    }
+    if (baseDurationMinutes <= 0 || baseDurationMinutes > MAX_DEBT_DURATION_MINUTES) {
+      throw new DomainValidationException(
+          "A duração da dívida deve ficar entre 1 e " + MAX_DEBT_DURATION_MINUTES + " minutos.");
+    }
+    return baseDurationMinutes;
   }
 
   public static void validatePrice(BigDecimal price) {
@@ -70,13 +102,21 @@ public class Reward implements OwnedByUser {
       RewardCategory newCategory, List<String> newTags, RewardType newType,
       RewardPackageLevel newPackageLevel, Integer newBaseDurationMinutes) {
     updateDetails(newName, newDescription, newPrice, newIcon, newCategory, newTags, newType,
-        newPackageLevel, newBaseDurationMinutes, null);
+        newPackageLevel, newBaseDurationMinutes, null, null);
   }
 
   public void updateDetails(String newName, String newDescription, BigDecimal newPrice, String newIcon,
       RewardCategory newCategory, List<String> newTags, RewardType newType,
       RewardPackageLevel newPackageLevel, Integer newBaseDurationMinutes,
       List<MysteryBoxLootItem> newLootItems) {
+    updateDetails(newName, newDescription, newPrice, newIcon, newCategory, newTags, newType,
+        newPackageLevel, newBaseDurationMinutes, newLootItems, null);
+  }
+
+  public void updateDetails(String newName, String newDescription, BigDecimal newPrice, String newIcon,
+      RewardCategory newCategory, List<String> newTags, RewardType newType,
+      RewardPackageLevel newPackageLevel, Integer newBaseDurationMinutes,
+      List<MysteryBoxLootItem> newLootItems, DebtReferenceProfile newDebtReferenceProfile) {
     String nextName = (newName != null && !newName.trim().isEmpty()) ? newName : this.name;
     // Podem querer apagar a descrição mandando "", mas se mandar nulo, ignoramos
     String nextDescription = newDescription != null ? newDescription : this.description;
@@ -94,15 +134,32 @@ public class Reward implements OwnedByUser {
     RewardPackageLevel nextPackageLevel = this.packageLevel;
     Integer nextBaseDurationMinutes = this.baseDurationMinutes;
     List<MysteryBoxLootItem> nextLootItems = this.lootItems;
+    DebtReferenceProfile nextDebtReferenceProfile = this.debtReferenceProfile;
 
     if (nextType == RewardType.SINGLE_USE) {
-      nextBaseDurationMinutes = null;
       nextLootItems = null;
-      if (newPackageLevel != null) {
-        nextPackageLevel = newPackageLevel;
+      if (nextCategory == RewardCategory.DEBT) {
+        nextDebtReferenceProfile = newDebtReferenceProfile != null
+            ? newDebtReferenceProfile
+            : (this.category == RewardCategory.DEBT ? this.debtReferenceProfile : null);
+        if (nextDebtReferenceProfile == DebtReferenceProfile.SINGLE_USE) {
+          nextBaseDurationMinutes = null;
+        } else if (newBaseDurationMinutes != null || newDebtReferenceProfile != null) {
+          nextBaseDurationMinutes = normalizeDebtDurationMinutes(
+              nextCategory, nextDebtReferenceProfile, newBaseDurationMinutes);
+        } else if (this.category != RewardCategory.DEBT) {
+          nextBaseDurationMinutes = null;
+        }
+      } else {
+        nextBaseDurationMinutes = null;
+        nextDebtReferenceProfile = null;
+        if (newPackageLevel != null) {
+          nextPackageLevel = newPackageLevel;
+        }
       }
     } else if (nextType == RewardType.TIME_BASED) {
       nextLootItems = null;
+      nextDebtReferenceProfile = null;
       if (newPackageLevel != null) {
         nextPackageLevel = newPackageLevel;
       }
@@ -111,6 +168,7 @@ public class Reward implements OwnedByUser {
       }
     } else if (nextType == RewardType.MISTERY_BOX) {
       nextBaseDurationMinutes = null;
+      nextDebtReferenceProfile = null;
       if (newPackageLevel != null) {
         if (newPackageLevel == RewardPackageLevel.NONE) {
           throw new DomainValidationException("Precisa ter um nível de pacote selecionado!");
@@ -140,6 +198,7 @@ public class Reward implements OwnedByUser {
     this.packageLevel = nextPackageLevel;
     this.baseDurationMinutes = nextBaseDurationMinutes;
     this.lootItems = nextLootItems;
+    this.debtReferenceProfile = nextDebtReferenceProfile;
   }
 
   public void updateOrderIndex(int newOrderIndex) {
@@ -201,5 +260,9 @@ public class Reward implements OwnedByUser {
 
   public List<MysteryBoxLootItem> getLootItems() {
     return lootItems;
+  }
+
+  public Optional<DebtReferenceProfile> getDebtReferenceProfile() {
+    return Optional.ofNullable(debtReferenceProfile);
   }
 }

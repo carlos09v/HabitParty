@@ -30,6 +30,9 @@ public class TransactionHistoryMapper {
         .descriptionSnapshot(domain.getDescriptionSnapshot().orElse(null))
         .checklistCompletedSnapshot(domain.getChecklistCompletedSnapshot().orElse(null))
         .effortUnitsSnapshot(domain.getEffortUnitsSnapshot().orElse(null))
+        .rewardTypeSnapshot(domain.getRewardTypeSnapshot().orElse(null))
+        .rewardCategorySnapshot(domain.getRewardCategorySnapshot().orElse(null))
+        .durationMinutesSnapshot(domain.getDurationMinutesSnapshot().orElse(null))
         .hiddenFromHistory(false)
         .build();
   }
@@ -54,6 +57,9 @@ public class TransactionHistoryMapper {
         entity.getDescriptionSnapshot(),
         entity.getChecklistCompletedSnapshot(),
         entity.getEffortUnitsSnapshot(),
+        entity.getRewardTypeSnapshot(),
+        entity.getRewardCategorySnapshot(),
+        entity.getDurationMinutesSnapshot(),
         entity.getCreatedAt());
   }
 }

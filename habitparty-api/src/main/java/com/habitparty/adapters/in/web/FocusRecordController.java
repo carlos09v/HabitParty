@@ -51,10 +51,11 @@ public class FocusRecordController implements FocusRecordApi {
   public ResponseEntity<Page<FocusRecordResponseDTO>> getMyRecords(
       int page,
       int size,
+      String scope,
       AuthenticatedUser usuarioLogado) {
 
     ZoneId userZone = userTimeResolver.resolveZone(usuarioLogado.id());
-    Page<FocusRecordResponseDTO> response = getUserRecordsUseCase.execute(usuarioLogado.id(), page, size)
+    Page<FocusRecordResponseDTO> response = getUserRecordsUseCase.execute(usuarioLogado.id(), page, size, scope)
         .map(record -> FocusRecordResponseDTO.fromDomain(record, userZone));
     return ResponseEntity.ok(response);
   }
@@ -97,7 +98,8 @@ public class FocusRecordController implements FocusRecordApi {
         request.endTime(),
         request.recordType(),
         request.completedPomos(),
-        request.pomoTargetMinutes()
+        request.pomoTargetMinutes(),
+        Boolean.TRUE.equals(request.autoConsumeOnDepletion())
     );
     var record = createUseCase.execute(usuarioLogado.id(), command);
     ZoneId userZone = userTimeResolver.resolveZone(usuarioLogado.id());

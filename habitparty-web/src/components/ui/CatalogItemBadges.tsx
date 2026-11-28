@@ -15,17 +15,19 @@ interface CatalogItemDurationBadgeProps {
   remainingSeconds?: number | null;
   baseDurationMinutes?: number | null;
   variant?: "pill" | "inline";
+  tone?: "default" | "debt";
   className?: string;
 }
 
 /**
- * Badge unificado de duração (cupom fechado) ou tempo restante (item da Mochila/Foco),
+ * Badge unificado de duração (cupom fechado ou dívida de tempo) ou tempo restante (item da Mochila/Foco),
  * compartilhado entre GamifiedItemCard e ItemRow.
  */
 export function CatalogItemDurationBadge({
   remainingSeconds,
   baseDurationMinutes,
   variant = "pill",
+  tone = "default",
   className,
 }: CatalogItemDurationBadgeProps) {
   const t = useTranslations("ui.itemCatalog");
@@ -71,17 +73,26 @@ export function CatalogItemDurationBadge({
   }
 
   if (baseDurationMinutes) {
+    const isDebtTone = tone === "debt";
     return (
       <span
         className={cn(
-          "inline-flex items-center gap-1 px-2 py-0.5 rounded-md border font-extrabold tracking-tight leading-none bg-emerald-500/15 border-emerald-500/40 text-emerald-800 dark:text-emerald-300 text-label-g",
+          "inline-flex items-center gap-1 px-2 py-0.5 rounded-md border font-extrabold tracking-tight leading-none text-label-g tabular-nums",
+          isDebtTone
+            ? "bg-rose-500/15 border-rose-500/40 text-rose-700 dark:text-rose-300"
+            : "bg-emerald-500/15 border-emerald-500/40 text-emerald-800 dark:text-emerald-300",
           className,
         )}
         title={t("durationTitle", { minutes: baseDurationMinutes })}
       >
         <Clock
           size={12}
-          className="text-emerald-700 dark:text-emerald-400 shrink-0"
+          className={cn(
+            "shrink-0",
+            isDebtTone
+              ? "text-rose-700 dark:text-rose-300"
+              : "text-emerald-700 dark:text-emerald-400",
+          )}
           aria-hidden="true"
         />
         <span className="truncate">

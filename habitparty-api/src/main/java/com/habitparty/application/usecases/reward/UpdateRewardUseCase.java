@@ -52,7 +52,7 @@ public class UpdateRewardUseCase {
         command.name(), command.description(), command.price(), command.icon(),
         command.category(), command.tags(), command.type(),
         command.packageLevel(), command.baseDurationMinutes(),
-        command.lootItems());
+        command.lootItems(), command.debtReferenceProfile());
 
     int newGroupCount = RewardGrouping.countRegularDistinctGroups(userRewards);
     int newDebtCount = RewardGrouping.countActiveDebts(userRewards);

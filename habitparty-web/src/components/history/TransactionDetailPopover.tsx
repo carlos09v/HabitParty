@@ -318,6 +318,52 @@ export function TransactionDetailPopover({
             </div>
           )}
 
+          {metadata.isRewardOrDebt && metadata.rewardTypeLabel && (
+            <div className="flex items-center justify-between py-1.5 border-b border-neutral-700/70 dark:border-white/5">
+              <dt className="text-neutral-400">{t("rewardTypeLabel")}</dt>
+              <dd
+                className={cn(
+                  "inline-flex items-center px-2 py-0.5 rounded-md border font-semibold text-label-g",
+                  metadata.rewardTypeBadgeClass ||
+                    "bg-surface border-neutral-700 dark:bg-white/10 dark:border-white/15 text-neutral-100",
+                )}
+              >
+                {metadata.rewardTypeLabel}
+              </dd>
+            </div>
+          )}
+
+          {metadata.isRewardOrDebt && metadata.rewardCategoryLabel && (
+            <div className="flex items-center justify-between py-1.5 border-b border-neutral-700/70 dark:border-white/5">
+              <dt className="text-neutral-400">{t("rewardCategoryLabel")}</dt>
+              <dd
+                className={cn(
+                  "inline-flex items-center px-2 py-0.5 rounded-md border font-semibold text-label-g",
+                  metadata.rewardCategoryBadgeClass ||
+                    "bg-surface border-neutral-700 dark:bg-white/10 dark:border-white/15 text-neutral-100",
+                )}
+              >
+                {metadata.rewardCategoryLabel}
+              </dd>
+            </div>
+          )}
+
+          {metadata.isRewardOrDebt && metadata.durationLabel && (
+            <div className="flex items-center justify-between py-1.5 border-b border-neutral-700/70 dark:border-white/5">
+              <dt className="text-neutral-400">{t("rewardDurationLabel")}</dt>
+              <dd
+                className={cn(
+                  "inline-flex items-center gap-1 font-bold px-2 py-0.5 rounded-md border text-label-g tabular-nums",
+                  metadata.rewardTypeBadgeClass ||
+                    "bg-sky-500/12 border-sky-500/30 text-sky-700 dark:text-sky-300",
+                )}
+              >
+                <Timer size={12} aria-hidden="true" />
+                {metadata.durationLabel}
+              </dd>
+            </div>
+          )}
+
           {metadata.packageLabel && (
             <div className="flex items-center justify-between py-1.5 border-b border-neutral-700/70 dark:border-white/5">
               <dt className="text-neutral-400">{t("packageRarityLabel")}</dt>

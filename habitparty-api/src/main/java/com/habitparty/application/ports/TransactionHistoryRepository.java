@@ -13,6 +13,7 @@ import java.util.UUID;
 import org.springframework.data.domain.Page;
 
 import com.habitparty.core.domain.entities.TransactionHistory;
+import com.habitparty.core.domain.enums.RewardType;
 import com.habitparty.core.domain.enums.TransactionType;
 
 public interface TransactionHistoryRepository {
@@ -31,9 +32,21 @@ public interface TransactionHistoryRepository {
       LocalDateTime endDate,
       String search,
       String direction,
-      String sort) {
+      String sort,
+      RewardType rewardType,
+      String rewardCategory) {
     public TransactionHistoryFilter(List<TransactionType> types, LocalDateTime startDate, String search) {
-      this(types, startDate, null, search, null, null);
+      this(types, startDate, null, search, null, null, null, null);
+    }
+
+    public TransactionHistoryFilter(
+        List<TransactionType> types,
+        LocalDateTime startDate,
+        LocalDateTime endDate,
+        String search,
+        String direction,
+        String sort) {
+      this(types, startDate, endDate, search, direction, sort, null, null);
     }
   }
 
@@ -143,6 +156,12 @@ public interface TransactionHistoryRepository {
 
   // Remove todos os registros vinculados a uma origem (Task, Reward, FocusRecord) do usuário
   void deleteAllByReferenceIdAndUserId(UUID referenceId, UUID userId);
+
+  // Remove registros de um tipo específico vinculados a uma origem (ex.: estorno de ITEM_CONSUMED)
+  default int deleteAllByReferenceIdAndUserIdAndType(
+      UUID referenceId, UUID userId, TransactionType transactionType) {
+    return 0;
+  }
 
   // Remove todos os registros vinculados a várias origens do usuário
   void deleteAllByReferenceIdsAndUserId(List<UUID> referenceIds, UUID userId);

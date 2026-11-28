@@ -29,11 +29,12 @@ public interface FocusRecordApi {
         @Parameter(hidden = true) @AuthenticationPrincipal AuthenticatedUser usuarioLogado
     );
 
-    @Operation(summary = "Histórico Geral de Foco do Usuário", description = "Retorna histórico paginado de todas as sessões de foco do usuário (atividades e tarefas).")
+    @Operation(summary = "Histórico Geral de Foco do Usuário", description = "Retorna histórico paginado das sessões de foco do usuário. Use scope=ALL (padrão), PRODUCTIVE ou INVENTORY.")
     @GetMapping("/me")
     ResponseEntity<Page<FocusRecordResponseDTO>> getMyRecords(
         @RequestParam(defaultValue = "0") int page,
         @RequestParam(defaultValue = "50") int size,
+        @RequestParam(required = false) String scope,
         @Parameter(hidden = true) @AuthenticationPrincipal AuthenticatedUser usuarioLogado
     );
 

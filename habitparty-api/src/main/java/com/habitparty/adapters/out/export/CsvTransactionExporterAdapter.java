@@ -9,6 +9,7 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.UUID;
 import java.util.function.BiFunction;
 
@@ -18,6 +19,8 @@ import org.springframework.stereotype.Component;
 
 import com.habitparty.application.ports.TransactionCsvExporterPort;
 import com.habitparty.core.domain.entities.TransactionHistory;
+import com.habitparty.core.domain.enums.RewardHistoryCategory;
+import com.habitparty.core.domain.enums.RewardType;
 import com.habitparty.core.domain.enums.TransactionType;
 import com.habitparty.core.domain.enums.UserExperienceMode;
 import com.habitparty.core.domain.enums.task.TaskDifficulty;
@@ -94,6 +97,15 @@ public class CsvTransactionExporterAdapter implements TransactionCsvExporterPort
               sanitizeCsvCell(tagsJoined),
               sanitizeCsvCell(tx.getDescriptionSnapshot().orElse("")),
               formattedPrice,
+              tx.getRewardTypeSnapshot()
+                  .map(rt -> localizeRewardType(rt, tx.getTransactionType(), isEnglish, isProductivity))
+                  .orElse(""),
+              tx.getRewardCategorySnapshot()
+                  .map(cat -> localizeRewardCategory(cat, isEnglish))
+                  .orElse(""),
+              tx.getDurationMinutesSnapshot()
+                  .map(String::valueOf)
+                  .orElse(""),
               formattedCreatedAt
           );
           writtenRows++;
@@ -115,12 +127,12 @@ public class CsvTransactionExporterAdapter implements TransactionCsvExporterPort
   private static String[] buildHeaders(boolean isEnglish, boolean isProductivity) {
     if (isEnglish) {
       return isProductivity
-          ? new String[]{"Name", "Credits", "Points", "Type", "Complexity", "List", "Tags", "Description", "Original Price", "Date"}
-          : new String[]{"Name", "Coins", "XP", "Type", "Difficulty", "List", "Tags", "Description", "Original Price", "Date"};
+          ? new String[]{"Name", "Credits", "Points", "Type", "Complexity", "List", "Tags", "Description", "Original Price", "Reward Type", "Category", "Duration (min)", "Date"}
+          : new String[]{"Name", "Coins", "XP", "Type", "Difficulty", "List", "Tags", "Description", "Original Price", "Reward Type", "Category", "Duration (min)", "Date"};
     }
     return isProductivity
-        ? new String[]{"Nome", "Créditos", "Pontos", "Tipo", "Complexidade", "Lista", "Tags", "Descrição", "Preço Original", "Data"}
-        : new String[]{"Nome", "Moedas", "XP", "Tipo", "Dificuldade", "Lista", "Tags", "Descrição", "Preço Original", "Data"};
+        ? new String[]{"Nome", "Créditos", "Pontos", "Tipo", "Complexidade", "Lista", "Tags", "Descrição", "Preço Original", "Tipo de Recompensa", "Categoria", "Duração (min)", "Data"}
+        : new String[]{"Nome", "Moedas", "XP", "Tipo", "Dificuldade", "Lista", "Tags", "Descrição", "Preço Original", "Tipo de Recompensa", "Categoria", "Duração (min)", "Data"};
   }
 
   private static DateTimeFormatter buildDateTimeFormatter(boolean isEnglish, String dateFormat, String timeFormat) {
@@ -162,6 +174,54 @@ public class CsvTransactionExporterAdapter implements TransactionCsvExporterPort
       case MEDIUM -> "Medium";
       case HARD -> "Hard";
     };
+  }
+
+  private static String localizeRewardType(
+      RewardType type, TransactionType txType, boolean isEnglish, boolean isProductivity) {
+    if (type == null) {
+      return "";
+    }
+    boolean isDebt = txType == TransactionType.DEBT_PAID;
+    if (isEnglish) {
+      return switch (type) {
+        case TIME_BASED -> isDebt ? "Time-Based" : "Time Coupon";
+        case SINGLE_USE -> "Single-Use";
+        case MISTERY_BOX -> isProductivity ? "Break Draw" : "Mystery Box";
+      };
+    }
+    return switch (type) {
+      case TIME_BASED -> isDebt ? "Por Tempo" : "Cupom de Tempo";
+      case SINGLE_USE -> "Uso Único";
+      case MISTERY_BOX -> isProductivity ? "Sorteio de Pausa" : "Caixa Misteriosa";
+    };
+  }
+
+  private static final Map<String, String> REWARD_CATEGORIES_EN = Map.of(
+      RewardHistoryCategory.ENTERTAINMENT, "Entertainment",
+      RewardHistoryCategory.CONSTRUCTIVE, "Constructive",
+      RewardHistoryCategory.HOBBIES, "Hobbies",
+      RewardHistoryCategory.DEVELOPMENT, "Development",
+      RewardHistoryCategory.WELLNESS, "Wellness",
+      RewardHistoryCategory.SHOPPING, "Shopping",
+      RewardHistoryCategory.LUCK, "Luck");
+
+  private static final Map<String, String> REWARD_CATEGORIES_PT = Map.of(
+      RewardHistoryCategory.ENTERTAINMENT, "Entretenimento",
+      RewardHistoryCategory.CONSTRUCTIVE, "Construtivo",
+      RewardHistoryCategory.HOBBIES, "Hobbies",
+      RewardHistoryCategory.DEVELOPMENT, "Desenvolvimento",
+      RewardHistoryCategory.WELLNESS, "Bem-estar",
+      RewardHistoryCategory.SHOPPING, "Compras",
+      RewardHistoryCategory.LUCK, "Sorte");
+
+  private static String localizeRewardCategory(String category, boolean isEnglish) {
+    if (category == null || category.isBlank()) {
+      return "";
+    }
+    String upper = category.trim().toUpperCase(Locale.ROOT);
+    Map<String, String> labels = isEnglish ? REWARD_CATEGORIES_EN : REWARD_CATEGORIES_PT;
+    String localized = labels.get(upper);
+    return localized != null ? localized : sanitizeCsvCell(category);
   }
 
   private static String localizeTransactionType(TransactionType type, boolean isEnglish, boolean isProductivity) {

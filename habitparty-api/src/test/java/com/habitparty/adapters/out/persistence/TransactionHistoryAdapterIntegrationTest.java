@@ -9,6 +9,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -24,6 +25,7 @@ import com.habitparty.application.ports.TransactionHistoryRepository.Transaction
 import com.habitparty.application.ports.UserRepository;
 import com.habitparty.core.domain.entities.TransactionHistory;
 import com.habitparty.core.domain.entities.User;
+import com.habitparty.core.domain.enums.RewardType;
 import com.habitparty.core.domain.enums.SubscriptionStatus;
 import com.habitparty.core.domain.enums.TransactionType;
 import com.habitparty.core.domain.enums.UserGender;
@@ -63,6 +65,9 @@ class TransactionHistoryAdapterIntegrationTest {
           description_snapshot VARCHAR(500),
           checklist_completed_snapshot BOOLEAN,
           effort_units_snapshot INTEGER,
+          reward_type_snapshot VARCHAR(30),
+          reward_category_snapshot VARCHAR(30),
+          duration_minutes_snapshot INTEGER,
           hidden_from_history BOOLEAN NOT NULL DEFAULT FALSE,
           created_at TIMESTAMP NOT NULL
         )
@@ -168,5 +173,66 @@ class TransactionHistoryAdapterIntegrationTest {
     assertEquals(3, afterRestore.getTotalElements());
     assertTrue(txRepository.summarizeFiltered(
         userId, new TransactionHistoryFilter(null, null, null, null, null, "NEWEST")).goldEarned().compareTo(new BigDecimal("10.00")) == 0);
+  }
+
+  @Test
+  @DisplayName("Filtros de rewardType e rewardCategory (incluindo CONSTRUCTIVE) filtram página e resumo agregado")
+  void shouldFilterByRewardTypeAndRewardCategoryIncludingConstructiveGroup() {
+    UUID userId = UUID.randomUUID();
+    User user = new User(
+        userId, UserRole.USER, false, false, null, null, SubscriptionStatus.FREE, null,
+        "Reward Filter Tester", "rewf_" + userId.toString().substring(0, 8),
+        "rewf_" + userId.toString().substring(0, 8) + "@habitparty.test",
+        "hashed", true, LocalDateTime.now(), BigDecimal.ZERO, BigDecimal.ZERO,
+        LocalDate.of(1995, 1, 1), null, UserGender.PREFER_NOT_TO_SAY, 0, 0, 0, LocalDateTime.now());
+    user.initializeTimezone("America/Sao_Paulo", Clock.systemUTC());
+    userRepository.save(user);
+
+    UUID txYoutubeCouponId = UUID.randomUUID();
+    UUID txGuitarCouponId = UUID.randomUUID();
+    UUID txConstructiveDebtId = UUID.randomUUID();
+    UUID txSingleUseId = UUID.randomUUID();
+    LocalDateTime baseTime = LocalDateTime.of(2026, 11, 25, 10, 0);
+
+    txRepository.save(new TransactionHistory(
+        txYoutubeCouponId, userId, UUID.randomUUID(), new BigDecimal("-10.00"), 0, new BigDecimal("10.00"),
+        TransactionType.REWARD_BOUGHT, "YouTube (30m)", "tv", null, null, List.of(), null, null, null, null,
+        RewardType.TIME_BASED, "ENTERTAINMENT", 30, baseTime));
+    txRepository.save(new TransactionHistory(
+        txGuitarCouponId, userId, UUID.randomUUID(), new BigDecimal("-5.00"), 0, new BigDecimal("5.00"),
+        TransactionType.REWARD_BOUGHT, "Guitar (30m)", "music", null, null, List.of(), null, null, null, null,
+        RewardType.TIME_BASED, "HOBBIES", 30, baseTime.plusHours(1)));
+    txRepository.save(new TransactionHistory(
+        txConstructiveDebtId, userId, UUID.randomUUID(), new BigDecimal("-12.00"), 0, new BigDecimal("12.00"),
+        TransactionType.DEBT_PAID, "Guitar Extra", "music", null, null, List.of(), null, null, null, null,
+        RewardType.TIME_BASED, "CONSTRUCTIVE", 45, baseTime.plusHours(2)));
+    txRepository.save(new TransactionHistory(
+        txSingleUseId, userId, UUID.randomUUID(), new BigDecimal("-18.00"), 0, new BigDecimal("18.00"),
+        TransactionType.REWARD_BOUGHT, "Delivery", "pizza", null, null, List.of(), null, null, null, null,
+        RewardType.SINGLE_USE, "SHOPPING", null, baseTime.plusHours(3)));
+
+    // Filtro por rewardType = TIME_BASED retorna os 3 registros de tempo (cupons + dívida de tempo)
+    var timeFilter = new TransactionHistoryFilter(
+        null, null, null, null, null, "NEWEST", RewardType.TIME_BASED, null);
+    var timePage = txRepository.findFiltered(userId, timeFilter, 0, 10);
+    assertEquals(3, timePage.getTotalElements());
+    assertEquals(Optional.of(45), timePage.getContent().get(0).getDurationMinutesSnapshot());
+
+    // Filtro por rewardCategory = CONSTRUCTIVE retorna tanto HOBBIES quanto CONSTRUCTIVE
+    var constructiveFilter = new TransactionHistoryFilter(
+        null, null, null, null, null, "NEWEST", null, "CONSTRUCTIVE");
+    var constructivePage = txRepository.findFiltered(userId, constructiveFilter, 0, 10);
+    assertEquals(
+        List.of(txConstructiveDebtId, txGuitarCouponId),
+        constructivePage.getContent().stream().map(TransactionHistory::getId).toList());
+    var constructiveSummary = txRepository.summarizeFiltered(userId, constructiveFilter);
+    assertEquals(2L, constructiveSummary.totalCount());
+    assertEquals(0, new BigDecimal("17.00").compareTo(constructiveSummary.goldSpent()));
+
+    // Filtro combinado: SINGLE_USE + SHOPPING
+    var shoppingSingleFilter = new TransactionHistoryFilter(
+        null, null, null, null, null, "NEWEST", RewardType.SINGLE_USE, "SHOPPING");
+    var shoppingPage = txRepository.findFiltered(userId, shoppingSingleFilter, 0, 10);
+    assertEquals(List.of(txSingleUseId), shoppingPage.getContent().stream().map(TransactionHistory::getId).toList());
   }
 }

@@ -170,7 +170,17 @@ export function applyUpdatedFocusRecordSideEffects(params: {
     }
   } else {
     soundEffects.playCreateSound();
-    toast.success(t("toasts.itemRecordUpdated"));
+    if (resData.inventoryItemReactivated) {
+      toast.success(
+        t(
+          isGamified
+            ? "toasts.itemRecordUpdatedReactivatedGamified"
+            : "toasts.itemRecordUpdatedReactivatedProductivity",
+        ),
+      );
+    } else {
+      toast.success(t("toasts.itemRecordUpdated"));
+    }
   }
 
   useUserStore.getState().triggerAchievementCheck();

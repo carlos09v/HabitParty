@@ -72,7 +72,8 @@ public class RewardController implements RewardApi {
         requestDTO.type(),
         requestDTO.packageLevel(),
         requestDTO.baseDurationMinutes(),
-        requestDTO.lootItems()
+        requestDTO.lootItems(),
+        requestDTO.debtReferenceProfile()
     );
     Reward createdReward = createRewardUseCase.execute(command, userId);
 
@@ -181,7 +182,8 @@ public class RewardController implements RewardApi {
         dto.type(),
         dto.packageLevel(),
         dto.baseDurationMinutes(),
-        dto.lootItems()
+        dto.lootItems(),
+        dto.debtReferenceProfile()
     );
     Reward updatedReward = updateRewardUseCase.execute(rewardId, command, userId);
     return ResponseEntity.ok(RewardResponseDTO.fromDomain(updatedReward));

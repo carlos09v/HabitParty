@@ -54,7 +54,7 @@ export async function consumeInventoryItem(
       };
     }
 
-    invalidateInventoryDomainTags(false, true);
+    invalidateInventoryDomainTags(true, true);
     return { success: true };
   } catch (err) {
     console.error("[InventoryAction:Consume]", err);
@@ -81,7 +81,7 @@ export async function discardInventoryItem(
       };
     }
 
-    invalidateInventoryDomainTags(false, true);
+    invalidateInventoryDomainTags(true, true);
     return { success: true };
   } catch (err) {
     console.error("[InventoryAction:Discard]", err);
@@ -111,9 +111,9 @@ export async function sendItemToFocus(
       };
     }
 
-    // A tela de Foco consome os itens via getRawInventoryItems() que já possui cacheTag("inventory").
-    // Não há alteração nas atividades nem no histórico de registros de foco.
-    invalidateInventoryDomainTags(false);
+    // A tela de Foco consome os itens via getRawInventoryItems() ("inventory") e exibe
+    // `inventoryItemStatus` nos registros ("focus-records"); invalida ambos para evitar status stale.
+    invalidateInventoryDomainTags(true);
     return { success: true };
   } catch (err) {
     console.error("[InventoryAction:SendToFocus]", err);
@@ -143,7 +143,7 @@ export async function returnItemToBackpack(
       };
     }
 
-    invalidateInventoryDomainTags(false);
+    invalidateInventoryDomainTags(true);
     return { success: true };
   } catch (err) {
     console.error("[InventoryAction:ReturnToBackpack]", err);

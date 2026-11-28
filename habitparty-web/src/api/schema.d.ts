@@ -1724,6 +1724,8 @@ export interface components {
       /** Format: int32 */
       baseDurationMinutes?: number;
       lootItems?: components["schemas"]["MysteryBoxLootItem"][];
+      /** @enum {string} */
+      debtReferenceProfile?: "ENTERTAINMENT" | "CONSTRUCTIVE" | "SINGLE_USE";
     };
     RewardResponseDTO: {
       /** Format: uuid */
@@ -1754,6 +1756,8 @@ export interface components {
       /** Format: int32 */
       baseDurationMinutes?: number;
       lootItems?: components["schemas"]["MysteryBoxLootItem"][];
+      /** @enum {string} */
+      debtReferenceProfile?: "ENTERTAINMENT" | "CONSTRUCTIVE" | "SINGLE_USE";
     };
     UpdateRewardOrderDTO: {
       /** Format: uuid */
@@ -1833,6 +1837,10 @@ export interface components {
       focusActivityId?: string;
       /** Format: uuid */
       inventoryItemId?: string;
+      inventoryItemName?: string;
+      inventoryItemIcon?: string;
+      /** @enum {string} */
+      inventoryItemStatus?: "AVAILABLE" | "CONSUMED" | "IN_FOCUS" | "DISCARDED";
       /** Format: uuid */
       taskId?: string;
       taskNameSnapshot?: string;
@@ -1852,6 +1860,8 @@ export interface components {
       /** Format: int32 */
       xpEarned?: number;
       coinsEarned?: number;
+      inventoryItemConsumed?: boolean;
+      inventoryItemReactivated?: boolean;
     };
     UpdateFocusActivityDTO: {
       name?: string;
@@ -2029,6 +2039,8 @@ export interface components {
       /** Format: int32 */
       baseDurationMinutes?: number;
       lootItems?: components["schemas"]["MysteryBoxLootItem"][];
+      /** @enum {string} */
+      debtReferenceProfile?: "ENTERTAINMENT" | "CONSTRUCTIVE" | "SINGLE_USE";
     };
     CreateFocusRecordDTO: {
       /** Format: uuid */
@@ -2048,6 +2060,7 @@ export interface components {
       completedPomos?: number;
       /** Format: int32 */
       pomoTargetMinutes?: number;
+      autoConsumeOnDepletion?: boolean;
     };
     CreateFocusActivityDTO: {
       name: string;
@@ -2185,6 +2198,11 @@ export interface components {
       difficulty?: "TRIVIAL" | "EASY" | "MEDIUM" | "HARD";
       /** @enum {string} */
       packageLevel?: "NONE" | "BASIC" | "PREMIUM" | "EPIC" | "LEGENDARY";
+      /** @enum {string} */
+      rewardType?: "SINGLE_USE" | "TIME_BASED" | "MISTERY_BOX";
+      rewardCategory?: string;
+      /** Format: int32 */
+      durationMinutes?: number;
       tags?: string[];
       columnName?: string;
       /** Format: date-time */
@@ -3656,6 +3674,8 @@ export interface operations {
         search?: string;
         direction?: string;
         sort?: string;
+        rewardType?: string;
+        rewardCategory?: string;
         page?: number;
         size?: number;
       };
@@ -3681,7 +3701,13 @@ export interface operations {
       query?: {
         tab?: string;
         period?: string;
+        from?: string;
+        to?: string;
         search?: string;
+        direction?: string;
+        sort?: string;
+        rewardType?: string;
+        rewardCategory?: string;
       };
       header?: never;
       path?: never;
@@ -3822,6 +3848,7 @@ export interface operations {
       query?: {
         page?: number;
         size?: number;
+        scope?: string;
       };
       header?: never;
       path?: never;

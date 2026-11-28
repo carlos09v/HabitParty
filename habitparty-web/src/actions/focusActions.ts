@@ -10,6 +10,7 @@ import type {
   FocusActivityDeletionSummaryResponseDTO,
   FocusActivityResponseDTO,
   FocusRecordResponseDTO,
+  FocusRecordsScope,
   FocusSummaryData,
   UpdateFocusActivityDTO,
   UpdateFocusActivityOrderDTO,
@@ -402,6 +403,7 @@ export type FocusRecordsPageData = FocusRecordsPageResult;
 export async function getFocusRecordsPage(
   page = 0,
   size = 100,
+  scope?: FocusRecordsScope,
 ): Promise<ActionState<FocusRecordsPageData>> {
   const t = await getTranslations("focus.actions");
   try {
@@ -409,7 +411,11 @@ export async function getFocusRecordsPage(
     const safeSize = Math.min(Math.max(size, 1), 100);
     const { data, error } = await serverApi.GET("/focus-records/me", {
       params: {
-        query: { page: safePage, size: safeSize },
+        query: {
+          page: safePage,
+          size: safeSize,
+          ...(scope && scope !== "ALL" ? { scope } : {}),
+        },
       },
     });
 

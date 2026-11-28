@@ -45,6 +45,7 @@ export function resolveFocusRecordDisplay(
     | "taskId"
   >,
   fallbackTitle: string,
+  inventoryFallbackTitle?: string,
 ): ResolvedFocusRecordDisplay {
   let IconComp: LucideIcon = Timer;
   if (record.inventoryItemId) {
@@ -55,7 +56,11 @@ export function resolveFocusRecordDisplay(
     IconComp = ListTodo;
   }
 
-  const { title, subtitle } = resolveFocusRecordTitle(record, fallbackTitle);
+  const { title, subtitle } = resolveFocusRecordTitle(
+    record,
+    fallbackTitle,
+    inventoryFallbackTitle,
+  );
 
   return { title, subtitle, IconComp };
 }

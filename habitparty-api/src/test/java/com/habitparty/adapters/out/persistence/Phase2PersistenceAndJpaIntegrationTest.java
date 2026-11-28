@@ -114,6 +114,9 @@ class Phase2PersistenceAndJpaIntegrationTest {
           description_snapshot VARCHAR(500),
           checklist_completed_snapshot BOOLEAN,
           effort_units_snapshot INTEGER,
+          reward_type_snapshot VARCHAR(30),
+          reward_category_snapshot VARCHAR(30),
+          duration_minutes_snapshot INTEGER,
           hidden_from_history BOOLEAN NOT NULL DEFAULT FALSE,
           created_at TIMESTAMP NOT NULL
         )

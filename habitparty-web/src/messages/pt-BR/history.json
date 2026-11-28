@@ -56,6 +56,10 @@
     "sortAria": "Ordenar registros",
     "pageSizeLabel": "Por página",
     "pageSizeAria": "Quantidade de itens por página",
+    "rewardTypeLabel": "Tipo de recompensa",
+    "rewardTypeAria": "Filtrar por tipo de recompensa",
+    "rewardCategoryLabel": "Categoria",
+    "rewardCategoryAria": "Filtrar por categoria de recompensa",
     "dateFromLabel": "De",
     "dateToLabel": "Até",
     "advancedToggle": "Mais filtros",
@@ -89,6 +93,13 @@
       "OLDEST": "Mais antigos",
       "HIGHEST_GOLD": "Maior valor",
       "LOWEST_GOLD": "Menor valor"
+    },
+    "rewardTypes": {
+      "ALL": "Todos os tipos"
+    },
+    "rewardCategories": {
+      "ALL": "Todas as categorias",
+      "CONSTRUCTIVE": "Construtivo (todos)"
     },
     "pageSizeOption": "{size} / pág.",
     "exportButtonTitle": "Exportar Extrato filtrado em formato CSV",
@@ -180,6 +191,9 @@
     "taskDifficultyLabel": "Dificuldade da Tarefa:",
     "taskDifficultyLabelProductivity": "Complexidade da Tarefa:",
     "packageRarityLabel": "Raridade do Pacote:",
+    "rewardTypeLabel": "Tipo de Recompensa:",
+    "rewardCategoryLabel": "Categoria:",
+    "rewardDurationLabel": "Duração:",
     "sessionDurationLabel": "Duração da Sessão:",
     "recordedAtLabel": "Registrado em:",
     "linkedTagsLabel": "Tags vinculadas:",
@@ -227,6 +241,22 @@
       "PREMIUM": "Raro",
       "EPIC": "Épico",
       "LEGENDARY": "Lendário"
+    },
+    "rewardTypes": {
+      "TIME_BASED": "Cupom de Tempo",
+      "TIME_BASED_DEBT": "Por Tempo",
+      "SINGLE_USE": "Uso Único",
+      "MISTERY_BOX_GAMIFIED": "Caixa Misteriosa",
+      "MISTERY_BOX_PRODUCTIVITY": "Sorteio de Pausa"
+    },
+    "rewardCategories": {
+      "ENTERTAINMENT": "Entretenimento",
+      "CONSTRUCTIVE": "Construtivo",
+      "HOBBIES": "Hobbies",
+      "DEVELOPMENT": "Desenvolvimento",
+      "WELLNESS": "Bem-estar",
+      "SHOPPING": "Compras",
+      "LUCK": "Sorte"
     }
   },
   "actions": {

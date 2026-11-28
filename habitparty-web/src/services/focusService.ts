@@ -8,6 +8,7 @@ import type {
   FocusableTaskItem,
   FocusRecord,
   FocusRecordResponseDTO,
+  FocusRecordsScope,
   FocusSummaryData,
 } from "@/types/focus";
 import type { InventoryItemResponseDTO } from "@/types/inventory";
@@ -118,13 +119,18 @@ export async function fetchFocusSummary(
 async function fetchFocusRecordsPageUncached(
   page = 0,
   size = INITIAL_FOCUS_RECORDS_PAGE_SIZE,
+  scope?: FocusRecordsScope,
 ): Promise<FocusRecordsPageResult | null> {
   const safePage = Math.max(page, 0);
   const safeSize = Math.min(Math.max(size, 1), 100);
   const { data: myRecordsPage, error } = await serverApi
     .GET("/focus-records/me", {
       params: {
-        query: { page: safePage, size: safeSize },
+        query: {
+          page: safePage,
+          size: safeSize,
+          ...(scope && scope !== "ALL" ? { scope } : {}),
+        },
       },
     })
     .catch(() => ({ data: null, error: true }));
@@ -167,12 +173,13 @@ async function fetchFocusActivityRecordsPageCached(
 export async function fetchUserFocusRecordsPage(
   page = 0,
   size = 100,
+  scope?: FocusRecordsScope,
 ): Promise<FocusRecordsPageResult | null> {
   "use cache: private";
   cacheLife("private30");
   cacheTag("focus-records");
 
-  return fetchFocusRecordsPageUncached(page, size);
+  return fetchFocusRecordsPageUncached(page, size, scope);
 }
 
 /**

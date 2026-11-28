@@ -62,6 +62,7 @@ export function FocusRecordDetailsPopover({
   onRecordUpdated,
 }: FocusRecordDetailsPopoverProps) {
   const t = useTranslations("focus.recordDetails");
+  const tRecords = useTranslations("focus.records");
   const { isGamified } = useExperienceMode();
   const locale = useLocale() as AppLocale;
   const { dateFormat } = useDateFormat();
@@ -155,11 +156,30 @@ export function FocusRecordDetailsPopover({
 
   if (!isOpen || !mounted || !record) return null;
 
+  const isInventory = Boolean(record.inventoryItemId);
+  const isDiscardedItem = isInventory && record.itemStatus === "DISCARDED";
+  const defaultItemName = isGamified
+    ? tRecords("defaultItemNameGamified")
+    : tRecords("defaultItemNameProductivity");
+
   const {
     title: displayTitle,
     subtitle: displaySubtitle,
     IconComp,
-  } = resolveFocusRecordDisplay(record, t("freeSession"));
+  } = resolveFocusRecordDisplay(record, t("freeSession"), defaultItemName);
+
+  const inventoryStatusLabel =
+    record.itemStatus === "CONSUMED"
+      ? tRecords("couponStatusConsumed")
+      : record.itemStatus === "DISCARDED"
+        ? tRecords("couponStatusDiscarded")
+        : record.itemStatus === "IN_FOCUS"
+          ? tRecords("couponStatusInFocus")
+          : record.itemStatus === "AVAILABLE"
+            ? isGamified
+              ? tRecords("couponStatusAvailableGamified")
+              : tRecords("couponStatusAvailableProductivity")
+            : null;
 
   const durationLabel = formatFocusRecordDuration(
     record.startTime,
@@ -187,6 +207,9 @@ export function FocusRecordDetailsPopover({
         onRecordUpdated?.({
           ...record,
           notes: res.data?.notes ?? trimmedCurrentNotes,
+          itemName: res.data?.inventoryItemName || record.itemName,
+          itemIcon: res.data?.inventoryItemIcon || record.itemIcon,
+          itemStatus: res.data?.inventoryItemStatus ?? record.itemStatus,
         });
         toast.success(t("toasts.notesUpdated"));
         onClose();
@@ -205,7 +228,13 @@ export function FocusRecordDetailsPopover({
       {/* Header com Ícone, Título e Fechar */}
       <div className="flex items-start justify-between gap-2 pb-2.5 border-b border-neutral-700 dark:border-primary/20">
         <div className="flex items-center gap-2.5 min-w-0 flex-1">
-          <div className="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-700 dark:bg-gold/15 dark:border-gold/40 flex items-center justify-center shrink-0 dark:text-gold shadow-glow-gold-xs">
+          <div
+            className={
+              isInventory
+                ? "w-9 h-9 rounded-xl bg-cyan-500/15 border border-cyan-500/40 text-cyan-700 dark:bg-cyan-500/15 dark:border-cyan-400/40 flex items-center justify-center shrink-0 dark:text-cyan-300"
+                : "w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-700 dark:bg-gold/15 dark:border-gold/40 flex items-center justify-center shrink-0 dark:text-gold shadow-glow-gold-xs"
+            }
+          >
             <IconComp size={18} aria-hidden="true" />
           </div>
 
@@ -240,7 +269,7 @@ export function FocusRecordDetailsPopover({
         </div>
 
         <div className="flex items-center gap-1 shrink-0">
-          {onRequestEdit && (
+          {onRequestEdit && !isDiscardedItem && (
             <button
               type="button"
               onClick={() => {
@@ -320,15 +349,23 @@ export function FocusRecordDetailsPopover({
           </div>
         </div>
       ) : (
-        <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-surface border border-neutral-700 dark:bg-white/5 dark:border-white/10 text-xs text-neutral-400">
-          <span>
-            {isGamified
-              ? t("leisureBackpackLabel")
-              : t("leisureInventoryLabel")}
-          </span>
-          <span className="text-tiny text-neutral-400">
-            {isGamified ? t("noXpOrGold") : t("noPointsOrCredits")}
-          </span>
+        <div className="flex flex-col gap-1.5 px-3 py-2 rounded-xl bg-cyan-500/8 border border-cyan-500/25 dark:bg-cyan-500/10 dark:border-cyan-400/25 text-xs text-neutral-300">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="font-medium text-cyan-800 dark:text-cyan-200">
+              {isGamified
+                ? t("leisureBackpackLabel")
+                : t("leisureInventoryLabel")}
+              {inventoryStatusLabel ? ` • ${inventoryStatusLabel}` : ""}
+            </span>
+            <span className="text-tiny text-neutral-400">
+              {isGamified ? t("noXpOrGold") : t("noPointsOrCredits")}
+            </span>
+          </div>
+          {isDiscardedItem && (
+            <p className="text-tiny text-neutral-400 leading-snug">
+              {t("discardedEditLockedHint")}
+            </p>
+          )}
         </div>
       )}
 

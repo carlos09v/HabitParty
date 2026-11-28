@@ -30,6 +30,7 @@ import com.habitparty.application.ports.UserRepository;
 import com.habitparty.core.domain.entities.TransactionHistory;
 import com.habitparty.core.domain.entities.User;
 import com.habitparty.core.domain.entities.reward.Reward;
+import com.habitparty.core.domain.enums.DebtReferenceProfile;
 import com.habitparty.core.domain.enums.RewardCategory;
 import com.habitparty.core.domain.enums.RewardPackageLevel;
 import com.habitparty.core.domain.enums.RewardType;
@@ -225,5 +226,104 @@ class RedeemRewardUseCaseTest {
 
     assertThrows(LimitExceededException.class, () -> useCase.execute(rewardId, userId));
     verify(inventoryItemRepository, never()).save(any());
+  }
+
+  @Test
+  @DisplayName("Resgate de Cupom de Tempo deve gravar rewardType, rewardCategory e durationMinutes no histórico")
+  void shouldPersistTimeCouponMetadataSnapshotsOnRewardBought() {
+    Reward timeCoupon = new Reward(
+        rewardId,
+        userId,
+        "YouTube / Twitch (30m)",
+        new BigDecimal("10.00"),
+        List.of(),
+        RewardType.TIME_BASED,
+        0,
+        "tv",
+        null,
+        RewardCategory.ENTERTAINMENT,
+        30,
+        RewardPackageLevel.BASIC);
+
+    when(rewardRepository.findById(rewardId)).thenReturn(Optional.of(timeCoupon));
+    when(userRepository.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
+    when(inventoryItemRepository.countByUserId(userId)).thenReturn(0);
+    when(inventoryItemRepository.getMaxOrderIndex(userId)).thenReturn(0);
+
+    useCase.execute(rewardId, userId);
+
+    ArgumentCaptor<TransactionHistory> txCaptor = ArgumentCaptor.forClass(TransactionHistory.class);
+    verify(transactionHistoryRepository).save(txCaptor.capture());
+    TransactionHistory saved = txCaptor.getValue();
+    assertEquals(TransactionType.REWARD_BOUGHT, saved.getTransactionType());
+    assertEquals(Optional.of(RewardType.TIME_BASED), saved.getRewardTypeSnapshot());
+    assertEquals(Optional.of("ENTERTAINMENT"), saved.getRewardCategorySnapshot());
+    assertEquals(Optional.of(30), saved.getDurationMinutesSnapshot());
+  }
+
+  @Test
+  @DisplayName("Quitação de Dívida com perfil CONSTRUCTIVE e duração deve gravar metadados de tempo e categoria no histórico")
+  void shouldPersistDebtReferenceProfileAndDurationOnDebtPaid() {
+    Reward constructiveDebt = new Reward(
+        rewardId,
+        userId,
+        "Guitar",
+        new BigDecimal("12.00"),
+        List.of(),
+        RewardType.SINGLE_USE,
+        0,
+        "music",
+        "Toquei 45 min sem comprar antes",
+        RewardCategory.DEBT,
+        45,
+        RewardPackageLevel.NONE,
+        null,
+        DebtReferenceProfile.CONSTRUCTIVE);
+
+    when(rewardRepository.findById(rewardId)).thenReturn(Optional.of(constructiveDebt));
+    when(userRepository.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
+
+    useCase.execute(rewardId, userId);
+
+    ArgumentCaptor<TransactionHistory> txCaptor = ArgumentCaptor.forClass(TransactionHistory.class);
+    verify(transactionHistoryRepository).save(txCaptor.capture());
+    TransactionHistory saved = txCaptor.getValue();
+    assertEquals(TransactionType.DEBT_PAID, saved.getTransactionType());
+    assertEquals(Optional.of(RewardType.TIME_BASED), saved.getRewardTypeSnapshot());
+    assertEquals(Optional.of("CONSTRUCTIVE"), saved.getRewardCategorySnapshot());
+    assertEquals(Optional.of(45), saved.getDurationMinutesSnapshot());
+  }
+
+  @Test
+  @DisplayName("Quitação de Dívida sem duração informada deve gravar SINGLE_USE preservando a categoria de referência")
+  void shouldPersistSingleUseRewardTypeWhenDebtHasNoDuration() {
+    Reward entertainmentDebtNoDuration = new Reward(
+        rewardId,
+        userId,
+        "Série Sem Duração",
+        new BigDecimal("12.00"),
+        List.of(),
+        RewardType.SINGLE_USE,
+        0,
+        "tv",
+        null,
+        RewardCategory.DEBT,
+        null,
+        RewardPackageLevel.NONE,
+        null,
+        DebtReferenceProfile.ENTERTAINMENT);
+
+    when(rewardRepository.findById(rewardId)).thenReturn(Optional.of(entertainmentDebtNoDuration));
+    when(userRepository.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
+
+    useCase.execute(rewardId, userId);
+
+    ArgumentCaptor<TransactionHistory> txCaptor = ArgumentCaptor.forClass(TransactionHistory.class);
+    verify(transactionHistoryRepository).save(txCaptor.capture());
+    TransactionHistory saved = txCaptor.getValue();
+    assertEquals(TransactionType.DEBT_PAID, saved.getTransactionType());
+    assertEquals(Optional.of(RewardType.SINGLE_USE), saved.getRewardTypeSnapshot());
+    assertEquals(Optional.of("ENTERTAINMENT"), saved.getRewardCategorySnapshot());
+    assertEquals(Optional.empty(), saved.getDurationMinutesSnapshot());
   }
 }

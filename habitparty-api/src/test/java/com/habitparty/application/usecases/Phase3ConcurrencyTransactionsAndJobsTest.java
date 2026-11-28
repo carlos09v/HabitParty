@@ -174,6 +174,9 @@ class Phase3ConcurrencyTransactionsAndJobsTest {
           description_snapshot VARCHAR(500),
           checklist_completed_snapshot BOOLEAN,
           effort_units_snapshot INTEGER,
+          reward_type_snapshot VARCHAR(30),
+          reward_category_snapshot VARCHAR(30),
+          duration_minutes_snapshot INTEGER,
           hidden_from_history BOOLEAN NOT NULL DEFAULT FALSE,
           created_at TIMESTAMP NOT NULL
         )
@@ -193,6 +196,7 @@ class Phase3ConcurrencyTransactionsAndJobsTest {
           category VARCHAR(50),
           package_level VARCHAR(50),
           base_duration_minutes INTEGER,
+          debt_reference_profile VARCHAR(30),
           loot_items JSON,
           created_at TIMESTAMP NOT NULL
         )

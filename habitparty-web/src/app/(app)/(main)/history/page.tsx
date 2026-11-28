@@ -70,6 +70,8 @@ export default async function HistoryPage({ searchParams }: HistoryPageProps) {
       search: query.search,
       direction: query.direction,
       sort: query.sort,
+      rewardType: query.rewardType,
+      rewardCategory: query.rewardCategory,
       page: query.page,
       size: query.size,
     }),
@@ -133,6 +135,9 @@ export default async function HistoryPage({ searchParams }: HistoryPageProps) {
                 summary={summary}
                 currentTab={query.tab}
                 currentDirection={query.direction}
+                hasRewardFilter={
+                  query.rewardType !== "ALL" || query.rewardCategory !== "ALL"
+                }
               />
             )}
 

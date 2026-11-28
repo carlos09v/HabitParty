@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.util.List;
 
 import com.habitparty.core.domain.entities.reward.MysteryBoxLootItem;
+import com.habitparty.core.domain.enums.DebtReferenceProfile;
 import com.habitparty.core.domain.enums.RewardCategory;
 import com.habitparty.core.domain.enums.RewardPackageLevel;
 import com.habitparty.core.domain.enums.RewardType;
@@ -38,7 +39,9 @@ public record UpdateRewardDTO(
 
   @Valid
   @Size(max = 10, message = "A caixa misteriosa pode ter no máximo 10 itens")
-  List<MysteryBoxLootItem> lootItems
+  List<MysteryBoxLootItem> lootItems,
+
+  DebtReferenceProfile debtReferenceProfile
 ) {
   public UpdateRewardDTO(
       String name,
@@ -50,6 +53,20 @@ public record UpdateRewardDTO(
       RewardType type,
       RewardPackageLevel packageLevel,
       Integer baseDurationMinutes) {
-    this(name, icon, description, price, category, tags, type, packageLevel, baseDurationMinutes, null);
+    this(name, icon, description, price, category, tags, type, packageLevel, baseDurationMinutes, null, null);
+  }
+
+  public UpdateRewardDTO(
+      String name,
+      String icon,
+      String description,
+      BigDecimal price,
+      RewardCategory category,
+      List<String> tags,
+      RewardType type,
+      RewardPackageLevel packageLevel,
+      Integer baseDurationMinutes,
+      List<MysteryBoxLootItem> lootItems) {
+    this(name, icon, description, price, category, tags, type, packageLevel, baseDurationMinutes, lootItems, null);
   }
 }

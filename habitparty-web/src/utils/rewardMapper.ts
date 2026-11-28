@@ -246,6 +246,7 @@ export function mapRewardDtoToReward(dto: RewardResponseDTO): Reward {
     packageLevel,
     price: dto.price || 0,
     baseDurationMinutes: dto.baseDurationMinutes,
+    debtReferenceProfile: dto.debtReferenceProfile,
     icon,
     orderIndex: dto.orderIndex,
     lootItems: dto.lootItems,
@@ -260,6 +261,7 @@ export interface RewardFormInput {
   category: RewardCategory;
   packageLevel?: PackageLevel;
   baseDurationMinutes?: number;
+  debtReferenceProfile?: CreateRewardDTO["debtReferenceProfile"];
   icon?: string;
   lootItems?: MysteryBoxLootItem[];
 }
@@ -274,6 +276,8 @@ export function mapRewardFormToCreatePayload(
   const backendCategory = UI_TO_BACKEND_CATEGORY[input.category] || "NONE";
   const backendPackageLevel =
     UI_TO_BACKEND_PACKAGE[input.packageLevel || "Nenhum"] || "NONE";
+  const isDebtSubmission =
+    backendCategory === "DEBT" && backendType === "SINGLE_USE";
 
   return {
     name: input.title.trim(),
@@ -285,7 +289,14 @@ export function mapRewardFormToCreatePayload(
     icon:
       input.icon || (input.type === "MysteryBox" ? "mystery_box" : "gamepad"),
     baseDurationMinutes:
-      input.type === "TimeBased" ? input.baseDurationMinutes : undefined,
+      input.type === "TimeBased"
+        ? input.baseDurationMinutes
+        : isDebtSubmission && input.debtReferenceProfile !== "SINGLE_USE"
+          ? input.baseDurationMinutes
+          : undefined,
+    debtReferenceProfile: isDebtSubmission
+      ? input.debtReferenceProfile
+      : undefined,
     lootItems: input.type === "MysteryBox" ? input.lootItems : undefined,
   };
 }

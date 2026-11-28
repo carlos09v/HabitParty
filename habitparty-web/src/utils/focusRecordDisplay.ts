@@ -10,14 +10,20 @@ export interface ResolvedFocusRecordText {
  * Ideal para listas e modais que não renderizam ícones de atividade/recompensa.
  */
 export function resolveFocusRecordTitle(
-  record: Pick<FocusRecord, "activityName" | "taskNameSnapshot" | "itemName">,
+  record: Pick<
+    FocusRecord,
+    "activityName" | "taskNameSnapshot" | "itemName" | "inventoryItemId"
+  >,
   fallbackTitle: string,
+  inventoryFallbackTitle?: string,
 ): ResolvedFocusRecordText {
   const title =
     record.activityName ||
     record.taskNameSnapshot ||
     record.itemName ||
-    fallbackTitle;
+    (record.inventoryItemId && inventoryFallbackTitle
+      ? inventoryFallbackTitle
+      : fallbackTitle);
 
   const subtitle =
     record.activityName && record.taskNameSnapshot

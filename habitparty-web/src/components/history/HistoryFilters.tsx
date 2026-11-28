@@ -20,6 +20,8 @@ import {
   HISTORY_PAGE_SIZE_OPTIONS,
   HISTORY_TABS,
   PERIOD_OPTIONS,
+  REWARD_CATEGORY_FILTER_OPTIONS,
+  REWARD_TYPE_FILTER_OPTIONS,
   SORT_OPTIONS,
 } from "@/constants/history";
 import { useDebouncedUrlSearch } from "@/hooks/useDebouncedUrlSearch";
@@ -28,6 +30,8 @@ import { useUserStore } from "@/store/userStore";
 import type {
   HistoryDirectionFilter,
   HistoryPeriodFilter,
+  HistoryRewardCategoryFilter,
+  HistoryRewardTypeFilter,
   HistorySortOption,
   HistoryTabId,
 } from "@/types/history";
@@ -48,6 +52,7 @@ interface HistoryFiltersProps {
 
 export function HistoryFilters({ query }: HistoryFiltersProps) {
   const t = useTranslations("history.filters");
+  const tUtils = useTranslations("history.utils");
   const { isGamified } = useExperienceMode();
   const userTimeZone = useUserStore((s) => s.user?.timezone);
   const router = useRouter();
@@ -124,6 +129,31 @@ export function HistoryFilters({ query }: HistoryFiltersProps) {
     label: t("pageSizeOption", { size }),
   }));
 
+  const localizedRewardTypeOptions = REWARD_TYPE_FILTER_OPTIONS.map((opt) => ({
+    value: opt.value,
+    label:
+      opt.value === "ALL"
+        ? t("rewardTypes.ALL")
+        : opt.value === "MISTERY_BOX"
+          ? isGamified
+            ? tUtils("rewardTypes.MISTERY_BOX_GAMIFIED")
+            : tUtils("rewardTypes.MISTERY_BOX_PRODUCTIVITY")
+          : tUtils(`rewardTypes.${opt.value}`),
+  }));
+
+  const localizedRewardCategoryOptions = REWARD_CATEGORY_FILTER_OPTIONS.map(
+    (opt) => ({
+      value: opt.value,
+      label:
+        opt.value === "ALL" || opt.value === "CONSTRUCTIVE"
+          ? t(`rewardCategories.${opt.value}`)
+          : tUtils(`rewardCategories.${opt.value}`),
+    }),
+  );
+
+  const showRewardFiltersInContextRow = optimisticQuery.tab === "SHOPPING";
+  const showRewardFiltersInAdvanced = optimisticQuery.tab === "ALL";
+
   const applyFilterPatch = (patch: Partial<NormalizedHistoryQuery>) => {
     cancel();
     const base: NormalizedHistoryQuery = {
@@ -159,7 +189,13 @@ export function HistoryFilters({ query }: HistoryFiltersProps) {
 
   const handleTabChange = (tabId: HistoryTabId) => {
     if (tabId === optimisticQuery.tab) return;
-    applyFilterPatch({ tab: tabId });
+    const allowRewardFilters = tabId === "ALL" || tabId === "SHOPPING";
+    applyFilterPatch({
+      tab: tabId,
+      ...(!allowRewardFilters
+        ? { rewardType: "ALL", rewardCategory: "ALL" }
+        : {}),
+    });
   };
 
   // Ativação manual (MWG tabs): setas movem apenas o foco para não disparar router.replace/fetch nas abas intermediárias; Enter/Espaço ativam via onClick
@@ -207,6 +243,8 @@ export function HistoryFilters({ query }: HistoryFiltersProps) {
       search: "",
       direction: "ALL",
       sort: "NEWEST",
+      rewardType: "ALL",
+      rewardCategory: "ALL",
       page: 1,
       size: DEFAULT_HISTORY_PAGE_SIZE,
     });
@@ -270,6 +308,46 @@ export function HistoryFilters({ query }: HistoryFiltersProps) {
     optimisticQuery.size !== DEFAULT_HISTORY_PAGE_SIZE;
 
   const advancedCount = countActiveAdvancedFilters(optimisticQuery);
+
+  const rewardFilterControls = (
+    <>
+      <div className="flex flex-col gap-1 min-w-40">
+        <span className="text-tiny font-semibold text-neutral-400">
+          {t("rewardTypeLabel")}
+        </span>
+        <Select
+          options={localizedRewardTypeOptions}
+          value={optimisticQuery.rewardType}
+          onChange={(val) =>
+            applyFilterPatch({
+              rewardType: (val as HistoryRewardTypeFilter) || "ALL",
+            })
+          }
+          aria-label={t("rewardTypeAria")}
+          compact
+          triggerClassName="py-1.5 text-xs bg-card dark:bg-surface border-neutral-600 dark:border-white/15"
+        />
+      </div>
+
+      <div className="flex flex-col gap-1 min-w-44">
+        <span className="text-tiny font-semibold text-neutral-400">
+          {t("rewardCategoryLabel")}
+        </span>
+        <Select
+          options={localizedRewardCategoryOptions}
+          value={optimisticQuery.rewardCategory}
+          onChange={(val) =>
+            applyFilterPatch({
+              rewardCategory: (val as HistoryRewardCategoryFilter) || "ALL",
+            })
+          }
+          aria-label={t("rewardCategoryAria")}
+          compact
+          triggerClassName="py-1.5 text-xs bg-card dark:bg-surface border-neutral-600 dark:border-white/15"
+        />
+      </div>
+    </>
+  );
 
   return (
     <div className="flex flex-col gap-2.5">
@@ -411,6 +489,12 @@ export function HistoryFilters({ query }: HistoryFiltersProps) {
         }
       />
 
+      {showRewardFiltersInContextRow && (
+        <div className="flex flex-wrap items-end gap-3 p-2.5 rounded-xl bg-card/60 dark:bg-surface/35 border border-neutral-700/80 dark:border-white/10">
+          {rewardFilterControls}
+        </div>
+      )}
+
       {showAdvanced && (
         <div className="flex flex-wrap items-end gap-3 p-3 rounded-xl bg-card/70 dark:bg-surface/40 border border-neutral-700 dark:border-white/10 animate-in fade-in duration-150">
           {optimisticQuery.period === "CUSTOM" && (
@@ -439,6 +523,8 @@ export function HistoryFilters({ query }: HistoryFiltersProps) {
               </div>
             </div>
           )}
+
+          {showRewardFiltersInAdvanced && rewardFilterControls}
 
           <div className="flex flex-col gap-1 min-w-36">
             <span className="text-tiny font-semibold text-neutral-400">

@@ -9,6 +9,7 @@ import java.util.UUID;
 
 import com.habitparty.core.domain.entities.OwnedByUser;
 import com.habitparty.core.domain.enums.FocusRecordType;
+import com.habitparty.core.domain.enums.InventoryItemStatus;
 import com.habitparty.core.exceptions.DomainValidationException;
 
 public class FocusRecord implements OwnedByUser {
@@ -19,6 +20,9 @@ public class FocusRecord implements OwnedByUser {
   private final UUID userId;
   private final UUID focusActivityId;
   private final UUID inventoryItemId;
+  private final String inventoryItemName;
+  private final String inventoryItemIcon;
+  private final InventoryItemStatus inventoryItemStatus;
   private final UUID taskId;
   private final String taskNameSnapshot;
   private String notes;
@@ -33,6 +37,8 @@ public class FocusRecord implements OwnedByUser {
   private final Integer xpEarned;
   private final BigDecimal coinsEarned;
   private final boolean rewardLocked;
+  private final boolean inventoryItemConsumed;
+  private final boolean inventoryItemReactivated;
 
   public FocusRecord(UUID id, UUID userId, UUID focusActivityId, UUID inventoryItemId, String notes,
       LocalDateTime startTime, LocalDateTime endTime, FocusRecordType recordType,
@@ -77,6 +83,17 @@ public class FocusRecord implements OwnedByUser {
       LocalDateTime startTime, LocalDateTime endTime, FocusRecordType recordType,
       Integer completedPomos, Integer pomoTargetMinutes, Integer xpEarned, BigDecimal coinsEarned,
       boolean rewardLocked) {
+    this(id, userId, focusActivityId, inventoryItemId, null, null, null, taskId, taskNameSnapshot, notes,
+        startTime, endTime, recordType, completedPomos, pomoTargetMinutes, xpEarned, coinsEarned,
+        rewardLocked, false, false);
+  }
+
+  private FocusRecord(UUID id, UUID userId, UUID focusActivityId, UUID inventoryItemId,
+      String inventoryItemName, String inventoryItemIcon, InventoryItemStatus inventoryItemStatus,
+      UUID taskId, String taskNameSnapshot, String notes,
+      LocalDateTime startTime, LocalDateTime endTime, FocusRecordType recordType,
+      Integer completedPomos, Integer pomoTargetMinutes, Integer xpEarned, BigDecimal coinsEarned,
+      boolean rewardLocked, boolean inventoryItemConsumed, boolean inventoryItemReactivated) {
     // 1. Validações Básicas
     if (userId == null) {
       throw new DomainValidationException("O ID do usuário é obrigatório.");
@@ -125,6 +142,9 @@ public class FocusRecord implements OwnedByUser {
     this.userId = userId;
     this.focusActivityId = focusActivityId;
     this.inventoryItemId = inventoryItemId;
+    this.inventoryItemName = inventoryItemName;
+    this.inventoryItemIcon = inventoryItemIcon;
+    this.inventoryItemStatus = inventoryItemStatus;
     this.taskId = taskId;
     this.taskNameSnapshot = taskNameSnapshot;
     this.notes = notes;
@@ -138,6 +158,83 @@ public class FocusRecord implements OwnedByUser {
         ? coinsEarned.max(BigDecimal.ZERO).setScale(2, RoundingMode.HALF_UP)
         : BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
     this.rewardLocked = rewardLocked;
+    this.inventoryItemConsumed = inventoryItemConsumed;
+    this.inventoryItemReactivated = inventoryItemReactivated;
+  }
+
+  public FocusRecord withInventoryItemMetadata(
+      String itemName,
+      String itemIcon,
+      InventoryItemStatus itemStatus) {
+    return new FocusRecord(
+        id,
+        userId,
+        focusActivityId,
+        inventoryItemId,
+        itemName,
+        itemIcon,
+        itemStatus,
+        taskId,
+        taskNameSnapshot,
+        notes,
+        startTime,
+        endTime,
+        recordType,
+        completedPomos,
+        pomoTargetMinutes,
+        xpEarned,
+        coinsEarned,
+        rewardLocked,
+        inventoryItemConsumed,
+        inventoryItemReactivated);
+  }
+
+  public FocusRecord withInventoryItemConsumed(boolean consumed) {
+    return new FocusRecord(
+        id,
+        userId,
+        focusActivityId,
+        inventoryItemId,
+        inventoryItemName,
+        inventoryItemIcon,
+        inventoryItemStatus,
+        taskId,
+        taskNameSnapshot,
+        notes,
+        startTime,
+        endTime,
+        recordType,
+        completedPomos,
+        pomoTargetMinutes,
+        xpEarned,
+        coinsEarned,
+        rewardLocked,
+        consumed,
+        inventoryItemReactivated);
+  }
+
+  public FocusRecord withInventoryItemReactivated(boolean reactivated) {
+    return new FocusRecord(
+        id,
+        userId,
+        focusActivityId,
+        inventoryItemId,
+        inventoryItemName,
+        inventoryItemIcon,
+        inventoryItemStatus,
+        taskId,
+        taskNameSnapshot,
+        notes,
+        startTime,
+        endTime,
+        recordType,
+        completedPomos,
+        pomoTargetMinutes,
+        xpEarned,
+        coinsEarned,
+        rewardLocked,
+        inventoryItemConsumed,
+        reactivated);
   }
 
   public void updateNotes(String newNotes) {
@@ -159,6 +256,18 @@ public class FocusRecord implements OwnedByUser {
 
   public Optional<UUID> getInventoryItemId() {
     return Optional.ofNullable(inventoryItemId);
+  }
+
+  public Optional<String> getInventoryItemName() {
+    return Optional.ofNullable(inventoryItemName);
+  }
+
+  public Optional<String> getInventoryItemIcon() {
+    return Optional.ofNullable(inventoryItemIcon);
+  }
+
+  public Optional<InventoryItemStatus> getInventoryItemStatus() {
+    return Optional.ofNullable(inventoryItemStatus);
   }
 
   public Optional<UUID> getTaskId() {
@@ -215,5 +324,13 @@ public class FocusRecord implements OwnedByUser {
 
   public boolean isRewardLocked() {
     return rewardLocked;
+  }
+
+  public boolean isInventoryItemConsumed() {
+    return inventoryItemConsumed;
+  }
+
+  public boolean isInventoryItemReactivated() {
+    return inventoryItemReactivated;
   }
 }

@@ -10,6 +10,7 @@ import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
 import com.habitparty.core.domain.enums.RewardPackageLevel;
+import com.habitparty.core.domain.enums.RewardType;
 import com.habitparty.core.domain.enums.TransactionType;
 import com.habitparty.core.domain.enums.task.TaskDifficulty;
 
@@ -91,6 +92,16 @@ public class TransactionHistoryJpaEntity extends BaseUuidJpaEntity {
 
   @Column(name = "effort_units_snapshot")
   private Integer effortUnitsSnapshot;
+
+  @Enumerated(EnumType.STRING)
+  @Column(name = "reward_type_snapshot", length = 30)
+  private RewardType rewardTypeSnapshot;
+
+  @Column(name = "reward_category_snapshot", length = 30)
+  private String rewardCategorySnapshot;
+
+  @Column(name = "duration_minutes_snapshot")
+  private Integer durationMinutesSnapshot;
 
   @Builder.Default
   @Column(name = "hidden_from_history", nullable = false, columnDefinition = "boolean default false")

@@ -29,6 +29,22 @@ export type HistorySortOption =
   | "HIGHEST_GOLD"
   | "LOWEST_GOLD";
 
+export type HistoryRewardTypeFilter =
+  | "ALL"
+  | "TIME_BASED"
+  | "SINGLE_USE"
+  | "MISTERY_BOX";
+
+export type HistoryRewardCategoryFilter =
+  | "ALL"
+  | "ENTERTAINMENT"
+  | "CONSTRUCTIVE"
+  | "HOBBIES"
+  | "DEVELOPMENT"
+  | "WELLNESS"
+  | "SHOPPING"
+  | "LUCK";
+
 export interface HistoryTab {
   id: HistoryTabId;
 }
@@ -46,9 +62,17 @@ export interface TransactionMetadata {
   secondaryBadgeClass?: string;
   icon: LucideIcon;
   isFocus: boolean;
+  isRewardOrDebt: boolean;
   resolvedType: string;
   difficultyLabel: string | null;
   packageLabel: string | null;
+  rewardTypeKey: "SINGLE_USE" | "TIME_BASED" | "MISTERY_BOX" | null;
+  rewardTypeLabel: string | null;
+  rewardTypeBadgeClass: string | null;
+  rewardCategoryKey: string | null;
+  rewardCategoryLabel: string | null;
+  rewardCategoryBadgeClass: string | null;
+  durationLabel: string | null;
   formattedDate: string;
   formattedTime: string;
 }

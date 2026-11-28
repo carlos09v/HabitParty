@@ -20,6 +20,8 @@ import com.habitparty.application.ports.TransactionHistoryRepository.Transaction
 import com.habitparty.application.ports.TransactionHistoryRepository.TransactionHistorySummary;
 import com.habitparty.application.usecases.user.UserTimeResolver;
 import com.habitparty.core.domain.entities.TransactionHistory;
+import com.habitparty.core.domain.enums.RewardHistoryCategory;
+import com.habitparty.core.domain.enums.RewardType;
 import com.habitparty.core.domain.enums.TransactionType;
 
 @Service
@@ -73,10 +75,27 @@ public class ListUserTransactionsUseCase {
       String sort,
       int page,
       int requestedSize) {
+    return executeWithSummary(userId, tab, period, fromDate, toDate, search, direction, sort, null, null, page, requestedSize);
+  }
+
+  public HistoryPageResult executeWithSummary(
+      UUID userId,
+      String tab,
+      String period,
+      LocalDate fromDate,
+      LocalDate toDate,
+      String search,
+      String direction,
+      String sort,
+      String rewardType,
+      String rewardCategory,
+      int page,
+      int requestedSize) {
     int safePage = Math.max(page, 0);
     int safeSize = Math.min(Math.max(requestedSize, 1), 100);
     ZoneId userZone = userTimeResolver != null ? userTimeResolver.resolveZone(userId) : clock.getZone();
-    TransactionHistoryFilter filter = buildFilter(tab, period, fromDate, toDate, search, direction, sort, clock, userZone);
+    TransactionHistoryFilter filter = buildFilter(
+        tab, period, fromDate, toDate, search, direction, sort, rewardType, rewardCategory, clock, userZone);
 
     if (port.supportsDirectPageContent()) {
       TransactionHistorySummary summary = port.summarizeFiltered(userId, filter);
@@ -102,18 +121,43 @@ public class ListUserTransactionsUseCase {
       String sort,
       Clock clock,
       ZoneId userZone) {
+    return buildFilter(tab, period, fromDate, toDate, search, direction, sort, null, null, clock, userZone);
+  }
+
+  public static TransactionHistoryFilter buildFilter(
+      String tab,
+      String period,
+      LocalDate fromDate,
+      LocalDate toDate,
+      String search,
+      String direction,
+      String sort,
+      String rewardType,
+      String rewardCategory,
+      Clock clock,
+      ZoneId userZone) {
     List<TransactionType> typesToFilter = resolveTypesForTab(tab);
     DateRangeBounds bounds = resolveDateBounds(period, fromDate, toDate, clock, userZone);
     String safeSearch = (search != null && !search.trim().isEmpty()) ? search.trim() : null;
     String safeDirection = normalizeDirection(direction);
     String safeSort = normalizeSort(sort);
+    boolean allowsRewardFilters = typesToFilter == null || SHOPPING_TRANSACTION_TYPES.equals(typesToFilter);
+    RewardType safeRewardType = allowsRewardFilters ? normalizeRewardType(rewardType) : null;
+    String safeRewardCategory = allowsRewardFilters ? RewardHistoryCategory.normalizeFilter(rewardCategory) : null;
+    // Ao filtrar por metadados de recompensa na aba ALL, restringe explicitamente a REWARD_BOUGHT/DEBT_PAID
+    // para que o planejador do PostgreSQL aproveite os índices parciais da V26.
+    if (typesToFilter == null && (safeRewardType != null || safeRewardCategory != null)) {
+      typesToFilter = SHOPPING_TRANSACTION_TYPES;
+    }
     return new TransactionHistoryFilter(
         typesToFilter,
         bounds.startInclusive(),
         bounds.endExclusive(),
         safeSearch,
         safeDirection,
-        safeSort);
+        safeSort,
+        safeRewardType,
+        safeRewardCategory);
   }
 
   public static List<TransactionType> resolveTypesForTab(String tab) {
@@ -209,9 +253,29 @@ public class ListUserTransactionsUseCase {
     };
   }
 
+  private static RewardType normalizeRewardType(String rewardType) {
+    if (rewardType == null || rewardType.isBlank()) {
+      return null;
+    }
+    String upper = rewardType.trim().toUpperCase(Locale.ROOT);
+    if ("ALL".equals(upper)) {
+      return null;
+    }
+    return switch (upper) {
+      case "TIME_BASED" -> RewardType.TIME_BASED;
+      case "SINGLE_USE" -> RewardType.SINGLE_USE;
+      case "MISTERY_BOX" -> RewardType.MISTERY_BOX;
+      default -> null;
+    };
+  }
+
+  private static final List<TransactionType> SHOPPING_TRANSACTION_TYPES = List.of(
+      TransactionType.REWARD_BOUGHT,
+      TransactionType.DEBT_PAID);
+
   private static List<TransactionType> getTypesForTab(String tab) {
     return switch (tab.toUpperCase(Locale.ROOT)) {
-      case "SHOPPING" -> List.of(TransactionType.REWARD_BOUGHT, TransactionType.DEBT_PAID);
+      case "SHOPPING" -> SHOPPING_TRANSACTION_TYPES;
       case "BACKPACK" -> List.of(TransactionType.ITEM_CONSUMED, TransactionType.ITEM_DISCARDED);
       case "TASKS" -> List.of(
           TransactionType.HABIT_COMPLETED,

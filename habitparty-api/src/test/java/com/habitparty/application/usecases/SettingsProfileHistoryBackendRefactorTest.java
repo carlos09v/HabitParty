@@ -239,6 +239,21 @@ class SettingsProfileHistoryBackendRefactorTest {
         .toLocalDateTime();
     assertEquals(expectedStart, bounds.startInclusive());
     assertNull(bounds.endExclusive());
+
+    // Aba ALL com filtro de recompensa restringe transaction_type para usar índices parciais da V26
+    var allWithRewardFilter = ListUserTransactionsUseCase.buildFilter(
+        "ALL", null, null, null, null, null, "NEWEST", "TIME_BASED", "CONSTRUCTIVE", fixed, sp);
+    assertEquals(
+        List.of(TransactionType.REWARD_BOUGHT, TransactionType.DEBT_PAID),
+        allWithRewardFilter.types());
+    assertEquals("CONSTRUCTIVE", allWithRewardFilter.rewardCategory());
+
+    // Abas que não são ALL nem SHOPPING ignoram filtros de recompensa (alinhado ao frontend)
+    var focusWithRewardFilter = ListUserTransactionsUseCase.buildFilter(
+        "FOCUS", null, null, null, null, null, "NEWEST", "TIME_BASED", "ENTERTAINMENT", fixed, sp);
+    assertEquals(List.of(TransactionType.FOCUS_COMPLETED), focusWithRewardFilter.types());
+    assertNull(focusWithRewardFilter.rewardType());
+    assertNull(focusWithRewardFilter.rewardCategory());
   }
 
   @Test
@@ -273,7 +288,8 @@ class SettingsProfileHistoryBackendRefactorTest {
 
     assertTrue(headersWritten.get());
     String enCsv = enWriter.toString();
-    assertTrue(enCsv.startsWith("Name,Credits,Points,Type,Complexity,List,Tags,Description,Original Price,Date"));
+    assertTrue(enCsv.startsWith(
+        "Name,Credits,Points,Type,Complexity,List,Tags,Description,Original Price,Reward Type,Category,Duration (min),Date"));
     assertTrue(enCsv.contains("'  =CMD()"));
     assertTrue(enCsv.contains("'+SUM(A1)"));
     assertTrue(enCsv.contains("'-malicious"));

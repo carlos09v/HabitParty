@@ -143,6 +143,20 @@ public class FocusRecordAdapter implements FocusRecordRepository {
   }
 
   @Override
+  public Page<FocusRecord> findAllProductiveByUserId(UUID userId, int page, int size) {
+    PageRequest pageRequest = PageRequest.of(page, size);
+    return repository.findAllByUserIdAndInventoryItemIdIsNullOrderByStartTimeDesc(userId, pageRequest)
+        .map(mapper::toDomain);
+  }
+
+  @Override
+  public Page<FocusRecord> findAllInventoryByUserId(UUID userId, int page, int size) {
+    PageRequest pageRequest = PageRequest.of(page, size);
+    return repository.findAllByUserIdAndInventoryItemIdIsNotNullOrderByStartTimeDesc(userId, pageRequest)
+        .map(mapper::toDomain);
+  }
+
+  @Override
   public int sumFocusMinutesToday(UUID userId) {
     return sumFocusMinutesToday(userId, clock.getZone());
   }

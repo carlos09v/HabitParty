@@ -9,6 +9,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.habitparty.application.usecases.common.UtcDateTimeMapper;
 import com.habitparty.core.domain.entities.focus.FocusRecord;
 import com.habitparty.core.domain.enums.FocusRecordType;
+import com.habitparty.core.domain.enums.InventoryItemStatus;
 
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record FocusRecordResponseDTO(
@@ -16,6 +17,9 @@ public record FocusRecordResponseDTO(
     UUID userId,
     UUID focusActivityId,
     UUID inventoryItemId,
+    String inventoryItemName,
+    String inventoryItemIcon,
+    InventoryItemStatus inventoryItemStatus,
     UUID taskId,
     String taskNameSnapshot,
     String notes,
@@ -26,7 +30,9 @@ public record FocusRecordResponseDTO(
     Integer pomoTargetMinutes,
     int durationMinutes,
     Integer xpEarned,
-    BigDecimal coinsEarned) {
+    BigDecimal coinsEarned,
+    Boolean inventoryItemConsumed,
+    Boolean inventoryItemReactivated) {
   public static FocusRecordResponseDTO fromDomain(FocusRecord record) {
     return fromDomain(record, ZoneId.systemDefault());
   }
@@ -38,6 +44,9 @@ public record FocusRecordResponseDTO(
         record.getUserId(),
         record.getFocusActivityId().orElse(null),
         record.getInventoryItemId().orElse(null),
+        record.getInventoryItemName().orElse(null),
+        record.getInventoryItemIcon().orElse(null),
+        record.getInventoryItemStatus().orElse(null),
         record.getTaskId().orElse(null),
         record.getTaskNameSnapshot().orElse(null),
         record.getNotes().orElse(null),
@@ -48,6 +57,8 @@ public record FocusRecordResponseDTO(
         record.getPomoTargetMinutes().orElse(null),
         record.getDurationMinutes(),
         record.getXpEarned().orElse(0),
-        record.getCoinsEarned().orElse(BigDecimal.ZERO));
+        record.getCoinsEarned().orElse(BigDecimal.ZERO),
+        record.isInventoryItemConsumed() ? Boolean.TRUE : null,
+        record.isInventoryItemReactivated() ? Boolean.TRUE : null);
   }
 }

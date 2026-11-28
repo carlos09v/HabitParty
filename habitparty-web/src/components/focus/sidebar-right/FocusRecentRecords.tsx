@@ -10,14 +10,14 @@ import {
 } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useLocale, useTranslations } from "next-intl";
-import { memo, useCallback, useState } from "react";
+import { memo, useCallback, useId, useMemo, useRef, useState } from "react";
 import { CoinIcon } from "@/components/ui/CoinIcon";
 import { useDateFormat } from "@/hooks/useDateFormat";
 import { useExperienceMode } from "@/hooks/useExperienceMode";
 import { useTimeFormat } from "@/hooks/useTimeFormat";
 import type { AppLocale } from "@/i18n/config";
 import { useUserStore } from "@/store/userStore";
-import type { FocusRecord } from "@/types/focus";
+import type { FocusRecord, FocusRecordsScope } from "@/types/focus";
 import type { DateFormat, TimeFormat } from "@/types/ui";
 import { cn, formatCoins, formatDateTime } from "@/utils";
 import { formatFocusRecordDuration } from "@/utils/focusFormatters";
@@ -49,8 +49,11 @@ const INITIAL_FOLD_COUNT = 10;
 
 interface FocusRecentRecordItemLabels {
   freeSession: string;
+  defaultItemName: string;
   rowTooltip: string;
   leisureLabel: string;
+  couponStatusConsumed: string;
+  couponStatusDiscarded: string;
   editRecordAria: string;
   deleteRecordAria: string;
   formatPomos: (count: number) => string;
@@ -88,11 +91,18 @@ const FocusRecentRecordItem = memo(function FocusRecentRecordItem({
   onRequestEdit,
   onRequestDelete,
 }: FocusRecentRecordItemProps) {
+  const isInventory = Boolean(rec.inventoryItemId);
+  const isDiscardedItem = isInventory && rec.itemStatus === "DISCARDED";
+  const canEditRecord = Boolean(onRequestEdit && !isDiscardedItem);
   const {
     title: displayTitle,
     subtitle: displaySubtitle,
     IconComp,
-  } = resolveFocusRecordDisplay(rec, labels.freeSession);
+  } = resolveFocusRecordDisplay(
+    rec,
+    labels.freeSession,
+    labels.defaultItemName,
+  );
   const fullTitle = displaySubtitle
     ? `${displayTitle} • ${displaySubtitle}`
     : displayTitle;
@@ -101,12 +111,21 @@ const FocusRecentRecordItem = memo(function FocusRecentRecordItem({
     rec.endTime,
     rec.durationMinutes,
   );
+  const inventoryMetaLabel =
+    rec.itemStatus === "CONSUMED"
+      ? `${labels.leisureLabel} • ${labels.couponStatusConsumed}`
+      : rec.itemStatus === "DISCARDED"
+        ? `${labels.leisureLabel} • ${labels.couponStatusDiscarded}`
+        : labels.leisureLabel;
 
   return (
     <article
       onContextMenu={(e) => onContextMenu(e, rec)}
       className={cn(
-        "group/row rounded-xl border border-neutral-700 dark:border-primary/20 bg-card dark:bg-surface/40 shadow-2xs dark:shadow-none flex items-center justify-between gap-2 hover:border-gold/40 hover:bg-card-hover dark:hover:bg-surface/70 transition-colors select-none p-2.5",
+        "group/row rounded-xl border bg-card dark:bg-surface/40 shadow-2xs dark:shadow-none flex items-center justify-between gap-2 hover:bg-card-hover dark:hover:bg-surface/70 transition-colors select-none p-2.5",
+        isInventory
+          ? "border-cyan-500/25 dark:border-cyan-400/20 hover:border-cyan-500/45 dark:hover:border-cyan-400/45"
+          : "border-neutral-700 dark:border-primary/20 hover:border-gold/40",
         // Aplica content-visibility apenas nos itens abaixo da dobra inicial (após "Ver mais")
         isBelowInitialFold &&
           "[content-visibility:auto] [contain-intrinsic-size:auto_none_auto_64px]",
@@ -119,12 +138,26 @@ const FocusRecentRecordItem = memo(function FocusRecentRecordItem({
         className="flex items-center justify-between gap-2.5 min-w-0 flex-1 text-left cursor-pointer rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/60"
       >
         <div className="flex items-center gap-2.5 min-w-0 flex-1">
-          <div className="w-8 h-8 rounded-lg bg-primary-dark/40 border border-primary/30 flex items-center justify-center shrink-0 text-primary-light group-hover/row:border-gold/40 transition-colors">
+          <div
+            className={cn(
+              "w-8 h-8 rounded-lg border flex items-center justify-center shrink-0 transition-colors",
+              isInventory
+                ? "bg-cyan-500/12 border-cyan-500/35 text-cyan-700 dark:text-cyan-300 group-hover/row:border-cyan-400/60"
+                : "bg-primary-dark/40 border-primary/30 text-primary-light group-hover/row:border-gold/40",
+            )}
+          >
             <IconComp size={15} aria-hidden="true" />
           </div>
           <div className="flex flex-col min-w-0">
             <div className="flex items-center gap-1.5 min-w-0">
-              <span className="text-body-s font-semibold text-neutral-100 group-hover/row:text-primary dark:group-hover/row:text-gold transition-colors truncate">
+              <span
+                className={cn(
+                  "text-body-s font-semibold text-neutral-100 transition-colors truncate",
+                  isInventory
+                    ? "group-hover/row:text-cyan-700 dark:group-hover/row:text-cyan-300"
+                    : "group-hover/row:text-primary dark:group-hover/row:text-gold",
+                )}
+              >
                 {fullTitle}
               </span>
               {rec.notes && rec.notes.trim() !== "" && (
@@ -149,10 +182,17 @@ const FocusRecentRecordItem = memo(function FocusRecentRecordItem({
         </div>
 
         <div className="flex flex-col items-end shrink-0">
-          <span className="text-body-s font-bold text-amber-800 dark:text-gold tabular-nums">
+          <span
+            className={cn(
+              "text-body-s font-bold tabular-nums",
+              isInventory
+                ? "text-cyan-700 dark:text-cyan-300"
+                : "text-amber-800 dark:text-gold",
+            )}
+          >
             {durationLabel}
           </span>
-          {!rec.inventoryItemId &&
+          {!isInventory &&
           ((rec.xpEarned ?? 0) > 0 || (rec.coinsEarned ?? 0) > 0) ? (
             <span className="text-tiny text-neutral-400 font-medium inline-flex items-center gap-1 tabular-nums">
               <span>
@@ -168,17 +208,17 @@ const FocusRecentRecordItem = memo(function FocusRecentRecordItem({
             <span className="text-tiny text-neutral-400">
               {labels.formatPomos(rec.completedPomos)}
             </span>
-          ) : rec.inventoryItemId ? (
-            <span className="text-tiny text-neutral-400 font-medium">
-              {labels.leisureLabel}
+          ) : isInventory ? (
+            <span className="text-tiny text-cyan-700/85 dark:text-cyan-300/80 font-medium">
+              {inventoryMetaLabel}
             </span>
           ) : null}
         </div>
       </button>
 
-      {(onRequestEdit || onRequestDelete) && (
+      {(canEditRecord || onRequestDelete) && (
         <div className="flex items-center gap-0.5 shrink-0">
-          {onRequestEdit && (
+          {canEditRecord && onRequestEdit && (
             <button
               type="button"
               onClick={(e) => {
@@ -213,14 +253,23 @@ const FocusRecentRecordItem = memo(function FocusRecentRecordItem({
   );
 });
 
+const SCOPE_ORDER: readonly FocusRecordsScope[] = [
+  "ALL",
+  "PRODUCTIVE",
+  "INVENTORY",
+];
+
 interface FocusRecentRecordsProps {
   records: FocusRecord[];
   totalRecordsCount?: number;
+  recordsScope?: FocusRecordsScope;
+  onRecordsScopeChange?: (scope: FocusRecordsScope) => void;
+  isLoadingScope?: boolean;
   hasMoreRecords?: boolean;
   isLoadingMore?: boolean;
   onShowMore?: () => void;
   onAddRecord?: () => void;
-  onOptionsClick?: () => void;
+  onOptionsClick?: (scope: FocusRecordsScope) => void;
   onEditRecord?: (record: FocusRecord) => void;
   /** Exclui o registro; `deleteHistory` remove também o registro correspondente no Histórico. */
   onDeleteRecord?: (
@@ -235,6 +284,9 @@ interface FocusRecentRecordsProps {
 export function FocusRecentRecords({
   records,
   totalRecordsCount,
+  recordsScope = "ALL",
+  onRecordsScopeChange,
+  isLoadingScope = false,
   hasMoreRecords = false,
   isLoadingMore = false,
   onShowMore,
@@ -253,15 +305,72 @@ export function FocusRecentRecords({
   const { dateFormat } = useDateFormat();
   const { timeFormat } = useTimeFormat();
   const userTimeZone = useUserStore((s) => s.user?.timezone);
+  const scopeTabsIdPrefix = useId();
+  const scopeTabRefs = useRef<
+    Partial<Record<FocusRecordsScope, HTMLButtonElement | null>>
+  >({});
 
-  const itemLabels: FocusRecentRecordItemLabels = {
-    freeSession: t("freeSession"),
-    rowTooltip: t("rowTooltip"),
-    leisureLabel: t("leisureLabel"),
-    editRecordAria: t("editRecordAria"),
-    deleteRecordAria: t("deleteRecordAria"),
-    formatPomos: (count: number) => t("pomosCount", { count }),
+  const defaultItemName = isGamified
+    ? t("defaultItemNameGamified")
+    : t("defaultItemNameProductivity");
+
+  const itemLabels = useMemo<FocusRecentRecordItemLabels>(
+    () => ({
+      freeSession: t("freeSession"),
+      defaultItemName,
+      rowTooltip: t("rowTooltip"),
+      leisureLabel: t("leisureLabel"),
+      couponStatusConsumed: t("couponStatusConsumed"),
+      couponStatusDiscarded: t("couponStatusDiscarded"),
+      editRecordAria: t("editRecordAria"),
+      deleteRecordAria: t("deleteRecordAria"),
+      formatPomos: (count: number) => t("pomosCount", { count }),
+    }),
+    [t, defaultItemName],
+  );
+
+  const showScopeTabs = Boolean(!selectedActivityName && onRecordsScopeChange);
+  const effectiveHistoryScope: FocusRecordsScope = selectedActivityName
+    ? "ALL"
+    : recordsScope;
+
+  // Seleção por ativação: setas movem o foco sem disparar fetches intermediários sob demanda; Enter/Space ativam
+  const handleScopeTabKeyDown = (
+    e: React.KeyboardEvent<HTMLButtonElement>,
+    focusedScope: FocusRecordsScope,
+  ) => {
+    const currentIdx = SCOPE_ORDER.indexOf(focusedScope);
+    let nextIdx = -1;
+    if (e.key === "ArrowRight") {
+      nextIdx = (currentIdx + 1) % SCOPE_ORDER.length;
+    } else if (e.key === "ArrowLeft") {
+      nextIdx = (currentIdx - 1 + SCOPE_ORDER.length) % SCOPE_ORDER.length;
+    } else if (e.key === "Home") {
+      nextIdx = 0;
+    } else if (e.key === "End") {
+      nextIdx = SCOPE_ORDER.length - 1;
+    }
+    if (nextIdx === -1) return;
+    e.preventDefault();
+    const nextScope = SCOPE_ORDER[nextIdx];
+    scopeTabRefs.current[nextScope]?.focus();
   };
+
+  const effectiveCount = totalRecordsCount ?? records.length;
+  const countBadgeText = selectedActivityName
+    ? t("sessionsCount", { count: effectiveCount })
+    : recordsScope === "PRODUCTIVE"
+      ? t("sessionsCount", { count: effectiveCount })
+      : recordsScope === "INVENTORY"
+        ? t("couponUsesCount", { count: effectiveCount })
+        : t("recordsTotalCount", { count: effectiveCount });
+
+  const historyButtonLabel =
+    effectiveHistoryScope === "INVENTORY"
+      ? isGamified
+        ? t("viewBackpackHistoryAriaGamified")
+        : t("viewBackpackHistoryAriaProductivity")
+      : t("viewFullHistoryAria");
 
   // Popover de edição ancorado (com referência ao elemento para scroll-tracking e foco)
   const [selectedRecordForEdit, setSelectedRecordForEdit] =
@@ -338,6 +447,120 @@ export function FocusRecentRecords({
     [],
   );
 
+  const activeScopeTabId = `${scopeTabsIdPrefix}-scope-${recordsScope}`;
+  const getDeleteConfirmDescriptionKey = (record: FocusRecord) => {
+    if (record.inventoryItemId) {
+      if (record.itemStatus === "CONSUMED") {
+        return isGamified
+          ? "deleteConfirmDescriptionInventoryConsumedGamified"
+          : "deleteConfirmDescriptionInventoryConsumedProductivity";
+      }
+      if (record.itemStatus === "DISCARDED") {
+        return "deleteConfirmDescriptionInventoryDiscarded";
+      }
+      return isGamified
+        ? "deleteConfirmDescriptionInventoryActive"
+        : "deleteConfirmDescriptionInventoryActiveProductivity";
+    }
+    return isGamified
+      ? "deleteConfirmDescription"
+      : "deleteConfirmDescriptionProductivity";
+  };
+
+  const emptyStateMessage = selectedActivityName
+    ? t("emptyFilteredState", { name: selectedActivityName })
+    : recordsScope === "PRODUCTIVE"
+      ? t("emptyProductiveState")
+      : recordsScope === "INVENTORY"
+        ? isGamified
+          ? t("emptyInventoryStateGamified")
+          : t("emptyInventoryStateProductivity")
+        : t("emptyState");
+
+  const listClassName =
+    "flex flex-col gap-2 xl:overflow-y-auto xl:overscroll-contain xl:min-h-[180px] custom-scrollbar xl:flex-1 xl:pr-1";
+
+  const listContent =
+    records.length === 0 && isLoadingScope ? (
+      <div className="flex flex-col items-center justify-center p-6 text-center rounded-xl border border-dashed border-primary/30 bg-surface/30 gap-2">
+        <Loader2
+          size={20}
+          aria-hidden="true"
+          className="animate-spin text-amber-700 dark:text-gold"
+        />
+        <span className="text-xs text-neutral-400">{t("loadingMore")}</span>
+      </div>
+    ) : records.length === 0 ? (
+      <div className="flex flex-col items-center justify-center p-6 text-center rounded-xl border border-dashed border-primary/30 bg-surface/30 gap-2">
+        <Timer size={24} aria-hidden="true" className="text-neutral-500" />
+        <p className="text-xs text-neutral-400">{emptyStateMessage}</p>
+        <div className="flex flex-wrap items-center justify-center gap-2 mt-0.5">
+          {selectedActivityName && onClearSelectedActivity && (
+            <button
+              type="button"
+              onClick={onClearSelectedActivity}
+              className="min-h-7 px-2.5 py-1 rounded-lg border border-amber-500/40 dark:border-gold/40 bg-amber-500/10 dark:bg-gold/10 text-xs font-bold text-amber-800 dark:text-gold hover:bg-amber-500/20 dark:hover:bg-gold/20 transition-colors cursor-pointer"
+            >
+              {t("clearFilterButton")}
+            </button>
+          )}
+          {onAddRecord && effectiveHistoryScope !== "INVENTORY" && (
+            <button
+              type="button"
+              onClick={onAddRecord}
+              className="min-h-7 px-2 py-1 text-xs font-bold text-amber-700 dark:text-gold hover:underline cursor-pointer"
+            >
+              {t("addFirstRecord")}
+            </button>
+          )}
+        </div>
+      </div>
+    ) : (
+      <>
+        {records.map((rec, index) => (
+          <FocusRecentRecordItem
+            key={rec.id}
+            record={rec}
+            isBelowInitialFold={index >= INITIAL_FOLD_COUNT}
+            isGamified={isGamified}
+            locale={locale}
+            dateFormat={dateFormat}
+            timeFormat={timeFormat}
+            userTimeZone={userTimeZone}
+            labels={itemLabels}
+            onRowClick={handleRowClick}
+            onContextMenu={handleContextMenu}
+            onRequestEdit={onEditRecord}
+            onRequestDelete={onDeleteRecord ? handleRequestDelete : undefined}
+          />
+        ))}
+        {hasMoreRecords && onShowMore && (
+          <button
+            type="button"
+            onClick={onShowMore}
+            disabled={isLoadingMore}
+            className="mt-1 flex items-center justify-center gap-1.5 w-full min-h-9 py-2 px-3 rounded-xl border border-neutral-700 dark:border-primary/30 bg-card/80 dark:bg-surface/40 hover:bg-surface-hover dark:hover:bg-white/10 text-xs font-semibold text-neutral-300 hover:text-amber-700 dark:hover:text-gold transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+          >
+            {isLoadingMore ? (
+              <>
+                <Loader2
+                  size={13}
+                  aria-hidden="true"
+                  className="animate-spin text-amber-700 dark:text-gold"
+                />
+                <span>{t("loadingMore")}</span>
+              </>
+            ) : (
+              <>
+                <ChevronDown size={14} aria-hidden="true" />
+                <span>{t("showMore")}</span>
+              </>
+            )}
+          </button>
+        )}
+      </>
+    );
+
   return (
     <div className="flex flex-col gap-2.5 w-full xl:flex-1 xl:min-h-0">
       {/* Header com Título (<h3>), Contador e Ações */}
@@ -355,7 +578,7 @@ export function FocusRecentRecords({
 
         <div className="flex items-center gap-1.5">
           <span className="text-tiny text-neutral-400 font-medium mr-1 tabular-nums">
-            {t("sessionsCount", { count: totalRecordsCount ?? records.length })}
+            {countBadgeText}
           </span>
 
           <button
@@ -370,9 +593,9 @@ export function FocusRecentRecords({
 
           <button
             type="button"
-            onClick={onOptionsClick}
-            title={t("viewFullHistoryAria")}
-            aria-label={t("viewFullHistoryAria")}
+            onClick={() => onOptionsClick?.(effectiveHistoryScope)}
+            title={historyButtonLabel}
+            aria-label={historyButtonLabel}
             className="min-w-8 min-h-8 pointer-coarse:min-w-9 pointer-coarse:min-h-9 rounded-lg border border-neutral-700 dark:border-primary/30 bg-card dark:bg-surface/70 hover:bg-surface-hover dark:hover:bg-white/15 text-neutral-400 hover:text-neutral-100 transition-colors flex items-center justify-center cursor-pointer shadow-xs"
           >
             <History size={14} aria-hidden="true" />
@@ -380,85 +603,63 @@ export function FocusRecentRecords({
         </div>
       </div>
 
-      {/* Lista de Registros */}
-      <div className="flex flex-col gap-2 xl:overflow-y-auto xl:overscroll-contain xl:min-h-[180px] custom-scrollbar xl:flex-1 xl:pr-1">
-        {records.length === 0 ? (
-          <div className="flex flex-col items-center justify-center p-6 text-center rounded-xl border border-dashed border-primary/30 bg-surface/30 gap-2">
-            <Timer size={24} aria-hidden="true" className="text-neutral-500" />
-            <p className="text-xs text-neutral-400">
-              {selectedActivityName
-                ? t("emptyFilteredState", { name: selectedActivityName })
-                : t("emptyState")}
-            </p>
-            <div className="flex flex-wrap items-center justify-center gap-2 mt-0.5">
-              {selectedActivityName && onClearSelectedActivity && (
-                <button
-                  type="button"
-                  onClick={onClearSelectedActivity}
-                  className="min-h-7 px-2.5 py-1 rounded-lg border border-amber-500/40 dark:border-gold/40 bg-amber-500/10 dark:bg-gold/10 text-xs font-bold text-amber-800 dark:text-gold hover:bg-amber-500/20 dark:hover:bg-gold/20 transition-colors cursor-pointer"
-                >
-                  {t("clearFilterButton")}
-                </button>
-              )}
-              {onAddRecord && (
-                <button
-                  type="button"
-                  onClick={onAddRecord}
-                  className="min-h-7 px-2 py-1 text-xs font-bold text-amber-700 dark:text-gold hover:underline cursor-pointer"
-                >
-                  {t("addFirstRecord")}
-                </button>
-              )}
-            </div>
-          </div>
-        ) : (
-          <>
-            {records.map((rec, index) => (
-              <FocusRecentRecordItem
-                key={rec.id}
-                record={rec}
-                isBelowInitialFold={index >= INITIAL_FOLD_COUNT}
-                isGamified={isGamified}
-                locale={locale}
-                dateFormat={dateFormat}
-                timeFormat={timeFormat}
-                userTimeZone={userTimeZone}
-                labels={itemLabels}
-                onRowClick={handleRowClick}
-                onContextMenu={handleContextMenu}
-                onRequestEdit={onEditRecord}
-                onRequestDelete={
-                  onDeleteRecord ? handleRequestDelete : undefined
-                }
-              />
-            ))}
-            {hasMoreRecords && onShowMore && (
+      {/* Filtro compacto por escopo (Todos | Foco | Mochila/Inventário) quando sem filtro de atividade */}
+      {showScopeTabs && (
+        <div
+          role="tablist"
+          aria-label={t("scopeTabsAria")}
+          className="flex flex-nowrap items-center gap-1 rounded-lg bg-card dark:bg-surface/70 p-0.5 border border-neutral-700 dark:border-primary/25 shrink-0"
+        >
+          {SCOPE_ORDER.map((scope) => {
+            const isSelected = recordsScope === scope;
+            const tabLabel =
+              scope === "ALL"
+                ? t("scopeAll")
+                : scope === "PRODUCTIVE"
+                  ? t("scopeProductive")
+                  : isGamified
+                    ? t("scopeInventoryGamified")
+                    : t("scopeInventoryProductivity");
+            return (
               <button
+                key={scope}
+                id={`${scopeTabsIdPrefix}-scope-${scope}`}
+                ref={(el) => {
+                  scopeTabRefs.current[scope] = el;
+                }}
                 type="button"
-                onClick={onShowMore}
-                disabled={isLoadingMore}
-                className="mt-1 flex items-center justify-center gap-1.5 w-full min-h-9 py-2 px-3 rounded-xl border border-neutral-700 dark:border-primary/30 bg-card/80 dark:bg-surface/40 hover:bg-surface-hover dark:hover:bg-white/10 text-xs font-semibold text-neutral-300 hover:text-amber-700 dark:hover:text-gold transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
-              >
-                {isLoadingMore ? (
-                  <>
-                    <Loader2
-                      size={13}
-                      aria-hidden="true"
-                      className="animate-spin text-amber-700 dark:text-gold"
-                    />
-                    <span>{t("loadingMore")}</span>
-                  </>
-                ) : (
-                  <>
-                    <ChevronDown size={14} aria-hidden="true" />
-                    <span>{t("showMore")}</span>
-                  </>
+                role="tab"
+                aria-selected={isSelected}
+                tabIndex={isSelected ? 0 : -1}
+                onClick={() => onRecordsScopeChange?.(scope)}
+                onKeyDown={(e) => handleScopeTabKeyDown(e, scope)}
+                className={cn(
+                  "relative flex-1 min-w-0 min-h-7 pointer-coarse:min-h-9 px-2 py-1 text-xs font-semibold rounded-md transition-colors cursor-pointer truncate focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-gold",
+                  "aria-selected:after:content-[''] aria-selected:after:absolute aria-selected:after:inset-x-2.5 aria-selected:after:bottom-0.5 aria-selected:after:border-b-2",
+                  scope === "INVENTORY"
+                    ? "text-neutral-400 hover:text-neutral-200 aria-selected:bg-cyan-500/18 aria-selected:text-cyan-800 dark:aria-selected:text-cyan-200 aria-selected:after:border-cyan-600 dark:aria-selected:after:border-cyan-300"
+                    : "text-neutral-400 hover:text-neutral-200 aria-selected:bg-gold/20 aria-selected:text-amber-900 dark:aria-selected:bg-gold dark:aria-selected:text-on-gold aria-selected:after:border-amber-700 dark:aria-selected:after:border-on-gold/70",
                 )}
+              >
+                {tabLabel}
               </button>
-            )}
-          </>
-        )}
-      </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Lista de Registros */}
+      {showScopeTabs ? (
+        <div
+          role="tabpanel"
+          aria-labelledby={activeScopeTabId}
+          className={listClassName}
+        >
+          {listContent}
+        </div>
+      ) : (
+        <div className={listClassName}>{listContent}</div>
+      )}
 
       {/* Popover Ancorado de Detalhes / Anotações (carregado e montado sob demanda) */}
       {selectedRecordForEdit && (
@@ -488,20 +689,16 @@ export function FocusRecentRecords({
           title={t("deleteConfirmTitle")}
           description={
             <p>
-              {t.rich(
-                isGamified
-                  ? "deleteConfirmDescription"
-                  : "deleteConfirmDescriptionProductivity",
-                {
-                  name: resolveFocusRecordTitle(
-                    pendingDeleteRecord,
-                    t("freeSession"),
-                  ).title,
-                  strong: (chunks) => (
-                    <strong className="text-neutral-100">{chunks}</strong>
-                  ),
-                },
-              )}
+              {t.rich(getDeleteConfirmDescriptionKey(pendingDeleteRecord), {
+                name: resolveFocusRecordTitle(
+                  pendingDeleteRecord,
+                  t("freeSession"),
+                  defaultItemName,
+                ).title,
+                strong: (chunks) => (
+                  <strong className="text-neutral-100">{chunks}</strong>
+                ),
+              })}
             </p>
           }
           confirmText={t("deleteConfirmButton")}
@@ -528,7 +725,11 @@ export function FocusRecentRecords({
           position={contextMenu.position}
           onClose={() => setContextMenu((prev) => ({ ...prev, isOpen: false }))}
           items={[
-            ...(onEditRecord
+            ...(onEditRecord &&
+            !(
+              contextMenu.record?.inventoryItemId &&
+              contextMenu.record?.itemStatus === "DISCARDED"
+            )
               ? [
                   {
                     label: t("contextEditRecord"),

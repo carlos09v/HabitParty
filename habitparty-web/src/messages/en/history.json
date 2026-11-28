@@ -56,6 +56,10 @@
     "sortAria": "Sort records",
     "pageSizeLabel": "Per page",
     "pageSizeAria": "Items per page",
+    "rewardTypeLabel": "Reward type",
+    "rewardTypeAria": "Filter by reward type",
+    "rewardCategoryLabel": "Category",
+    "rewardCategoryAria": "Filter by reward category",
     "dateFromLabel": "From",
     "dateToLabel": "To",
     "advancedToggle": "More filters",
@@ -89,6 +93,13 @@
       "OLDEST": "Oldest first",
       "HIGHEST_GOLD": "Highest value",
       "LOWEST_GOLD": "Lowest value"
+    },
+    "rewardTypes": {
+      "ALL": "All types"
+    },
+    "rewardCategories": {
+      "ALL": "All categories",
+      "CONSTRUCTIVE": "Constructive (all)"
     },
     "pageSizeOption": "{size} / page",
     "exportButtonTitle": "Export filtered statement to CSV",
@@ -180,6 +191,9 @@
     "taskDifficultyLabel": "Task Difficulty:",
     "taskDifficultyLabelProductivity": "Task Complexity:",
     "packageRarityLabel": "Package Rarity:",
+    "rewardTypeLabel": "Reward Type:",
+    "rewardCategoryLabel": "Category:",
+    "rewardDurationLabel": "Duration:",
     "sessionDurationLabel": "Session Duration:",
     "recordedAtLabel": "Recorded on:",
     "linkedTagsLabel": "Linked tags:",
@@ -227,6 +241,22 @@
       "PREMIUM": "Rare",
       "EPIC": "Epic",
       "LEGENDARY": "Legendary"
+    },
+    "rewardTypes": {
+      "TIME_BASED": "Time Coupon",
+      "TIME_BASED_DEBT": "Time-Based",
+      "SINGLE_USE": "Single-Use",
+      "MISTERY_BOX_GAMIFIED": "Mystery Box",
+      "MISTERY_BOX_PRODUCTIVITY": "Break Draw"
+    },
+    "rewardCategories": {
+      "ENTERTAINMENT": "Entertainment",
+      "CONSTRUCTIVE": "Constructive",
+      "HOBBIES": "Hobbies",
+      "DEVELOPMENT": "Development",
+      "WELLNESS": "Wellness",
+      "SHOPPING": "Shopping",
+      "LUCK": "Luck"
     }
   },
   "actions": {
