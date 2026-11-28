@@ -3,10 +3,12 @@ package com.habitparty.core.domain.entities;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 
 import com.habitparty.core.domain.enums.RewardPackageLevel;
+import com.habitparty.core.domain.enums.RewardType;
 import com.habitparty.core.domain.enums.TransactionType;
 import com.habitparty.core.domain.enums.task.TaskDifficulty;
 import com.habitparty.core.exceptions.DomainValidationException;
@@ -28,6 +30,9 @@ public record TransactionHistory(
     String descriptionSnapshot,
     Boolean checklistCompletedSnapshot,
     Integer effortUnitsSnapshot,
+    RewardType rewardTypeSnapshot,
+    String rewardCategorySnapshot,
+    Integer durationMinutesSnapshot,
     LocalDateTime createdAt) implements OwnedByUser {
 
   public TransactionHistory {
@@ -44,6 +49,12 @@ public record TransactionHistory(
     id = id != null ? id : UUID.randomUUID();
     goldAmount = goldAmount != null ? goldAmount : BigDecimal.ZERO;
     effortUnitsSnapshot = (effortUnitsSnapshot != null && effortUnitsSnapshot > 0) ? effortUnitsSnapshot : null;
+    rewardCategorySnapshot = (rewardCategorySnapshot != null && !rewardCategorySnapshot.trim().isEmpty())
+        ? rewardCategorySnapshot.trim().toUpperCase(Locale.ROOT)
+        : null;
+    durationMinutesSnapshot = (durationMinutesSnapshot != null && durationMinutesSnapshot > 0)
+        ? durationMinutesSnapshot
+        : null;
     createdAt = createdAt != null ? createdAt : LocalDateTime.now();
   }
 
@@ -53,7 +64,8 @@ public record TransactionHistory(
       String iconSnapshot, RewardPackageLevel packageLevelSnapshot,
       TaskDifficulty difficultySnapshot, List<String> tagsSnapshot, LocalDateTime createdAt) {
     this(id, userId, referenceId, goldAmount, xpAmount, priceSnapshot, transactionType, nameSnapshot,
-        iconSnapshot, packageLevelSnapshot, difficultySnapshot, tagsSnapshot, null, null, null, null, createdAt);
+        iconSnapshot, packageLevelSnapshot, difficultySnapshot, tagsSnapshot, null, null, null, null,
+        null, null, null, createdAt);
   }
 
   public TransactionHistory(UUID id, UUID userId, UUID referenceId,
@@ -63,7 +75,8 @@ public record TransactionHistory(
       TaskDifficulty difficultySnapshot, List<String> tagsSnapshot, String columnNameSnapshot,
       LocalDateTime createdAt) {
     this(id, userId, referenceId, goldAmount, xpAmount, priceSnapshot, transactionType, nameSnapshot,
-        iconSnapshot, packageLevelSnapshot, difficultySnapshot, tagsSnapshot, columnNameSnapshot, null, null, null, createdAt);
+        iconSnapshot, packageLevelSnapshot, difficultySnapshot, tagsSnapshot, columnNameSnapshot, null, null, null,
+        null, null, null, createdAt);
   }
 
   public TransactionHistory(UUID id, UUID userId, UUID referenceId,
@@ -74,7 +87,7 @@ public record TransactionHistory(
       String descriptionSnapshot, LocalDateTime createdAt) {
     this(id, userId, referenceId, goldAmount, xpAmount, priceSnapshot, transactionType, nameSnapshot,
         iconSnapshot, packageLevelSnapshot, difficultySnapshot, tagsSnapshot, columnNameSnapshot,
-        descriptionSnapshot, null, null, createdAt);
+        descriptionSnapshot, null, null, null, null, null, createdAt);
   }
 
   public TransactionHistory(UUID id, UUID userId, UUID referenceId,
@@ -85,7 +98,19 @@ public record TransactionHistory(
       String descriptionSnapshot, Boolean checklistCompletedSnapshot, LocalDateTime createdAt) {
     this(id, userId, referenceId, goldAmount, xpAmount, priceSnapshot, transactionType, nameSnapshot,
         iconSnapshot, packageLevelSnapshot, difficultySnapshot, tagsSnapshot, columnNameSnapshot,
-        descriptionSnapshot, checklistCompletedSnapshot, null, createdAt);
+        descriptionSnapshot, checklistCompletedSnapshot, null, null, null, null, createdAt);
+  }
+
+  public TransactionHistory(UUID id, UUID userId, UUID referenceId,
+      BigDecimal goldAmount, int xpAmount, BigDecimal priceSnapshot,
+      TransactionType transactionType, String nameSnapshot,
+      String iconSnapshot, RewardPackageLevel packageLevelSnapshot,
+      TaskDifficulty difficultySnapshot, List<String> tagsSnapshot, String columnNameSnapshot,
+      String descriptionSnapshot, Boolean checklistCompletedSnapshot, Integer effortUnitsSnapshot,
+      LocalDateTime createdAt) {
+    this(id, userId, referenceId, goldAmount, xpAmount, priceSnapshot, transactionType, nameSnapshot,
+        iconSnapshot, packageLevelSnapshot, difficultySnapshot, tagsSnapshot, columnNameSnapshot,
+        descriptionSnapshot, checklistCompletedSnapshot, effortUnitsSnapshot, null, null, null, createdAt);
   }
 
   @Override
@@ -161,5 +186,17 @@ public record TransactionHistory(
 
   public Optional<Integer> getEffortUnitsSnapshot() {
     return Optional.ofNullable(effortUnitsSnapshot).filter(v -> v > 0);
+  }
+
+  public Optional<RewardType> getRewardTypeSnapshot() {
+    return Optional.ofNullable(rewardTypeSnapshot);
+  }
+
+  public Optional<String> getRewardCategorySnapshot() {
+    return Optional.ofNullable(rewardCategorySnapshot);
+  }
+
+  public Optional<Integer> getDurationMinutesSnapshot() {
+    return Optional.ofNullable(durationMinutesSnapshot).filter(v -> v > 0);
   }
 }

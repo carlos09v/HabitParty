@@ -35,6 +35,7 @@ import com.habitparty.core.domain.entities.focus.FocusRewardCalculator;
 import com.habitparty.core.domain.entities.task.Task;
 import com.habitparty.core.domain.enums.FocusRecordType;
 import com.habitparty.core.domain.enums.InventoryItemStatus;
+import com.habitparty.core.domain.enums.TransactionType;
 import com.habitparty.core.domain.enums.UserLevel;
 import com.habitparty.core.exceptions.DomainValidationException;
 import com.habitparty.core.exceptions.ResourceNotFoundException;
@@ -119,6 +120,14 @@ public class UpdateFocusRecordUseCase {
       existing.updateNotes(notes);
       FocusRecord saved = port.save(existing);
       syncNotesDescriptionSnapshot(recordId, userIdLogado, saved);
+      if (saved.getInventoryItemId().isPresent() && inventoryItemPort != null) {
+        return inventoryItemPort.findById(saved.getInventoryItemId().get())
+            .map(item -> saved.withInventoryItemMetadata(
+                item.getNameSnapshot(),
+                item.getIconSnapshot().orElse(null),
+                item.getStatus()))
+            .orElse(saved);
+      }
       return saved;
     }
 
@@ -199,19 +208,31 @@ public class UpdateFocusRecordUseCase {
     InventoryItem targetItem;
     int targetSecondsBefore;
     int targetSecondsAfter;
+    boolean reactivatedCoupon = false;
 
     if (oldItemId.equals(newItemId)) {
       targetItem = inventoryItemPort.findById(oldItemId)
           .orElseThrow(() -> new ResourceNotFoundException("Item de inventário não encontrado."));
       targetItem.validateOwnership(userIdLogado);
+      boolean wasConsumed = targetItem.getStatus() == InventoryItemStatus.CONSUMED;
       targetSecondsBefore = targetItem.getRemainingSeconds().orElse(0);
       targetItem.adjustFocusSeconds(oldSeconds, newSeconds);
       targetSecondsAfter = targetItem.getRemainingSeconds().orElse(0);
       inventoryItemPort.save(targetItem);
+      if (wasConsumed && targetItem.getStatus() != InventoryItemStatus.CONSUMED) {
+        reactivatedCoupon = true;
+        if (transactionHistoryPort != null) {
+          transactionHistoryPort.deleteAllByReferenceIdAndUserIdAndType(
+              oldItemId, userIdLogado, TransactionType.ITEM_CONSUMED);
+        }
+      }
     } else {
       InventoryItem oldItem = inventoryItemPort.findById(oldItemId)
           .orElseThrow(() -> new ResourceNotFoundException("Item de inventário anterior não encontrado."));
       oldItem.validateOwnership(userIdLogado);
+      if (oldItem.getStatus() == InventoryItemStatus.DISCARDED) {
+        throw new DomainValidationException("Não é possível alterar o tempo de um item descartado.");
+      }
 
       InventoryItem newItem = inventoryItemPort.findById(newItemId)
           .orElseThrow(() -> new ResourceNotFoundException("Item de inventário não encontrado."));
@@ -225,8 +246,16 @@ public class UpdateFocusRecordUseCase {
             "A duração da sessão excede o tempo disponível do item (" + (targetSecondsBefore / 60) + "m).");
       }
 
+      boolean oldWasConsumed = oldItem.getStatus() == InventoryItemStatus.CONSUMED;
       oldItem.refundSeconds(oldSeconds);
       inventoryItemPort.save(oldItem);
+      if (oldWasConsumed && oldItem.getStatus() != InventoryItemStatus.CONSUMED) {
+        reactivatedCoupon = true;
+        if (transactionHistoryPort != null) {
+          transactionHistoryPort.deleteAllByReferenceIdAndUserIdAndType(
+              oldItemId, userIdLogado, TransactionType.ITEM_CONSUMED);
+        }
+      }
 
       newItem.deductSeconds(newSeconds);
       targetSecondsAfter = newItem.getRemainingSeconds().orElse(0);
@@ -268,7 +297,12 @@ public class UpdateFocusRecordUseCase {
         userPort,
         evaluateUserAchievementsUseCase);
 
-    return saved;
+    FocusRecord enriched = saved.withInventoryItemMetadata(
+        targetItem.getNameSnapshot(),
+        targetItem.getIconSnapshot().orElse(null),
+        targetItem.getStatus());
+
+    return reactivatedCoupon ? enriched.withInventoryItemReactivated(true) : enriched;
   }
 
   private FocusRecord updateProductiveRecord(

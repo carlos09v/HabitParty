@@ -10,6 +10,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.habitparty.application.usecases.common.UtcDateTimeMapper;
 import com.habitparty.core.domain.entities.TransactionHistory;
 import com.habitparty.core.domain.enums.RewardPackageLevel;
+import com.habitparty.core.domain.enums.RewardType;
 import com.habitparty.core.domain.enums.TransactionType;
 import com.habitparty.core.domain.enums.task.TaskDifficulty;
 
@@ -28,6 +29,9 @@ public record TransactionHistoryResponseDTO(
     String icon,
     TaskDifficulty difficulty, // Usando String ou o seu Enum de Dificuldade
     RewardPackageLevel packageLevel,
+    RewardType rewardType,
+    String rewardCategory,
+    Integer durationMinutes,
     List<String> tags,
     String columnName,
     OffsetDateTime createdAt
@@ -51,6 +55,9 @@ public record TransactionHistoryResponseDTO(
         tx.getIconSnapshot().orElse(null),
         tx.getDifficultySnapshot().orElse(null),
         tx.getPackageLevelSnapshot().orElse(null),
+        tx.getRewardTypeSnapshot().orElse(null),
+        tx.getRewardCategorySnapshot().orElse(null),
+        tx.getDurationMinutesSnapshot().orElse(null),
         tx.getTagsSnapshot().orElse(null),
         tx.getColumnNameSnapshot().orElse(null),
         zonedCreatedAt

@@ -11,6 +11,7 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 
+import com.habitparty.core.domain.enums.DebtReferenceProfile;
 import com.habitparty.core.domain.enums.RewardCategory;
 import com.habitparty.core.domain.enums.RewardPackageLevel;
 import com.habitparty.core.domain.enums.RewardType;
@@ -118,5 +119,83 @@ class RewardDomainTest {
 
     assertEquals(Optional.of(RewardPackageLevel.NONE), reward.getPackageLevel());
     assertEquals(Optional.of(RewardCategory.DEBT), reward.getCategory());
+  }
+
+  @Test
+  void shouldPersistAndValidateOptionalDebtDurationAndReferenceProfile() {
+    Reward debt = new Reward(
+        UUID.randomUUID(),
+        UUID.randomUUID(),
+        "Assistir Série",
+        new BigDecimal("60"),
+        List.of(),
+        RewardType.SINGLE_USE,
+        0,
+        "tv",
+        null,
+        RewardCategory.DEBT,
+        150,
+        RewardPackageLevel.NONE,
+        null,
+        DebtReferenceProfile.ENTERTAINMENT
+    );
+
+    assertEquals(Optional.of(150), debt.getBaseDurationMinutes());
+    assertEquals(Optional.of(DebtReferenceProfile.ENTERTAINMENT), debt.getDebtReferenceProfile());
+
+    // Alternar para SINGLE_USE limpa duração
+    debt.updateDetails(
+        "Lanche",
+        null,
+        new BigDecimal("18"),
+        "pizza",
+        RewardCategory.DEBT,
+        List.of(),
+        RewardType.SINGLE_USE,
+        RewardPackageLevel.NONE,
+        150,
+        null,
+        DebtReferenceProfile.SINGLE_USE
+    );
+    assertEquals(Optional.empty(), debt.getBaseDurationMinutes());
+    assertEquals(Optional.of(DebtReferenceProfile.SINGLE_USE), debt.getDebtReferenceProfile());
+
+    // Duração fora do limite (<= 0 ou > 1440) deve ser rejeitada também no construtor
+    assertThrows(DomainValidationException.class, () ->
+        Reward.normalizeDebtDurationMinutes(RewardCategory.DEBT, DebtReferenceProfile.ENTERTAINMENT, 0));
+    assertThrows(DomainValidationException.class, () ->
+        Reward.normalizeDebtDurationMinutes(RewardCategory.DEBT, DebtReferenceProfile.CONSTRUCTIVE, 1441));
+    assertThrows(DomainValidationException.class, () -> new Reward(
+        UUID.randomUUID(),
+        UUID.randomUUID(),
+        "Inválida",
+        new BigDecimal("10"),
+        List.of(),
+        RewardType.SINGLE_USE,
+        0,
+        "receipt",
+        null,
+        RewardCategory.DEBT,
+        1441,
+        RewardPackageLevel.NONE,
+        null,
+        DebtReferenceProfile.ENTERTAINMENT));
+
+    Reward singleUseDebt = new Reward(
+        UUID.randomUUID(),
+        UUID.randomUUID(),
+        "Lanche",
+        new BigDecimal("18"),
+        List.of(),
+        RewardType.SINGLE_USE,
+        0,
+        "pizza",
+        null,
+        RewardCategory.DEBT,
+        60,
+        RewardPackageLevel.NONE,
+        null,
+        DebtReferenceProfile.SINGLE_USE);
+    assertEquals(Optional.empty(), singleUseDebt.getBaseDurationMinutes());
   }
 }

@@ -255,8 +255,35 @@ export function HistoryTable({
         )
           ? tUtils(`packages.${packageLevel}` as Parameters<typeof tUtils>[0])
           : packageLevel,
+      getRewardTypeLabel: (rewardType: string, resolvedType?: string) => {
+        if (rewardType === "TIME_BASED" && resolvedType === "DEBT_PAID") {
+          return tUtils("rewardTypes.TIME_BASED_DEBT");
+        }
+        if (rewardType === "MISTERY_BOX") {
+          return isGamified
+            ? tUtils("rewardTypes.MISTERY_BOX_GAMIFIED")
+            : tUtils("rewardTypes.MISTERY_BOX_PRODUCTIVITY");
+        }
+        return tUtils.has(
+          `rewardTypes.${rewardType}` as Parameters<typeof tUtils.has>[0],
+        )
+          ? tUtils(`rewardTypes.${rewardType}` as Parameters<typeof tUtils>[0])
+          : rewardType;
+      },
+      getRewardCategoryLabel: (rewardCategory: string) =>
+        tUtils.has(
+          `rewardCategories.${rewardCategory}` as Parameters<
+            typeof tUtils.has
+          >[0],
+        )
+          ? tUtils(
+              `rewardCategories.${rewardCategory}` as Parameters<
+                typeof tUtils
+              >[0],
+            )
+          : rewardCategory,
     }),
-    [tUtils],
+    [tUtils, isGamified],
   );
 
   const isChronological = isChronologicalHistorySort(sort);

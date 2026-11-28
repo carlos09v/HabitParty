@@ -1,6 +1,7 @@
 package com.habitparty.adapters.out.persistence;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -52,6 +53,16 @@ public class InventoryItemAdapter implements InventoryItemRepository {
   @Override
   public Optional<InventoryItem> findByIdForUpdate(UUID id) {
     return repository.findByIdForUpdate(id).map(mapper::toDomain);
+  }
+
+  @Override
+  public List<InventoryItem> findAllByIds(Collection<UUID> ids) {
+    if (ids == null || ids.isEmpty()) {
+      return List.of();
+    }
+    return repository.findAllById(ids).stream()
+        .map(mapper::toDomain)
+        .toList();
   }
 
   @Override

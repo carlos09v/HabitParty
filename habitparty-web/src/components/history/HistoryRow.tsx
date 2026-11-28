@@ -96,12 +96,61 @@ function TransactionMetaBadges({
     );
   }
 
+  const hasRewardMeta =
+    metadata.isRewardOrDebt &&
+    Boolean(
+      metadata.durationLabel ||
+        metadata.rewardTypeLabel ||
+        metadata.rewardCategoryLabel,
+    );
+
   const secondaryBadge = metadata.difficultyLabel || metadata.packageLabel;
   const visibleTags = tags.slice(0, MAX_VISIBLE_ROW_TAGS);
   const overflowTags = tags.slice(MAX_VISIBLE_ROW_TAGS);
 
+  const hasAnyBadge = Boolean(
+    hasRewardMeta || secondaryBadge || tags.length > 0,
+  );
+
   return (
     <>
+      {metadata.isRewardOrDebt &&
+        (metadata.durationLabel ? (
+          <span
+            title={metadata.rewardTypeLabel ?? undefined}
+            className={cn(
+              "inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border text-label-g font-semibold tabular-nums",
+              metadata.rewardTypeBadgeClass ||
+                "bg-sky-500/12 border-sky-500/30 text-sky-700 dark:text-sky-300",
+            )}
+          >
+            <Timer size={11} className="shrink-0" aria-hidden="true" />
+            {metadata.durationLabel}
+          </span>
+        ) : metadata.rewardTypeLabel ? (
+          <span
+            className={cn(
+              "inline-flex items-center px-1.5 py-0.5 rounded-md border text-label-g font-semibold",
+              metadata.rewardTypeBadgeClass ||
+                "bg-surface dark:bg-white/10 border-neutral-600/40 dark:border-white/15 text-neutral-700 dark:text-neutral-200",
+            )}
+          >
+            {metadata.rewardTypeLabel}
+          </span>
+        ) : null)}
+
+      {metadata.isRewardOrDebt && metadata.rewardCategoryLabel && (
+        <span
+          className={cn(
+            "inline-flex items-center px-1.5 py-0.5 rounded-md border text-label-g font-semibold",
+            metadata.rewardCategoryBadgeClass ||
+              "bg-surface dark:bg-white/10 border-neutral-600/40 dark:border-white/15 text-neutral-700 dark:text-neutral-200",
+          )}
+        >
+          {metadata.rewardCategoryLabel}
+        </span>
+      )}
+
       {secondaryBadge && (
         <span
           className={cn(
@@ -129,7 +178,7 @@ function TransactionMetaBadges({
         </span>
       )}
 
-      {showEmptyDash && !secondaryBadge && tags.length === 0 && (
+      {showEmptyDash && !hasAnyBadge && (
         <span className="hidden md:inline text-neutral-500 text-xs">−</span>
       )}
     </>

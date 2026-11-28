@@ -1,5 +1,6 @@
 package com.habitparty.application.ports;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -11,6 +12,9 @@ public interface InventoryItemRepository {
     InventoryItem save(InventoryItem inventoryItem);
     Optional<InventoryItem> findById(UUID id);
     Optional<InventoryItem> findByIdForUpdate(UUID id);
+    default List<InventoryItem> findAllByIds(Collection<UUID> ids) {
+        return List.of();
+    }
     List<InventoryItem> saveAll(List<InventoryItem> inventoryItems);
     int countByUserId(UUID userId);
     

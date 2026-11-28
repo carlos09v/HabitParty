@@ -13,6 +13,7 @@ import com.habitparty.core.domain.entities.reward.MysteryBoxLootItem;
 import com.habitparty.core.domain.entities.reward.MysteryBoxLootTable;
 import com.habitparty.core.domain.entities.reward.Reward;
 import com.habitparty.core.domain.entities.reward.RewardGrouping;
+import com.habitparty.core.domain.enums.DebtReferenceProfile;
 import com.habitparty.core.domain.enums.RewardCategory;
 import com.habitparty.core.domain.enums.RewardPackageLevel;
 import com.habitparty.core.domain.enums.RewardType;
@@ -66,11 +67,21 @@ public class CreateRewardUseCase {
     Integer durationFinal = command.baseDurationMinutes();
     RewardPackageLevel packageFinal = command.packageLevel();
     List<MysteryBoxLootItem> lootItemsFinal = null;
+    DebtReferenceProfile debtProfileFinal = null;
 
     if (command.type() == RewardType.SINGLE_USE) {
-      durationFinal = null;
-      if (categoriaFinal == RewardCategory.DEBT || packageFinal == null) {
+      if (categoriaFinal == RewardCategory.DEBT) {
         packageFinal = RewardPackageLevel.NONE;
+        debtProfileFinal = command.debtReferenceProfile();
+        durationFinal = Reward.normalizeDebtDurationMinutes(
+            categoriaFinal,
+            debtProfileFinal,
+            command.baseDurationMinutes());
+      } else {
+        durationFinal = null;
+        if (packageFinal == null) {
+          packageFinal = RewardPackageLevel.NONE;
+        }
       }
     } else if (command.type() == RewardType.TIME_BASED) {
       if (durationFinal == null || durationFinal <= 0) {
@@ -111,7 +122,8 @@ public class CreateRewardUseCase {
         categoriaFinal,
         durationFinal,
         packageFinal,
-        lootItemsFinal);
+        lootItemsFinal,
+        debtProfileFinal);
 
     return port.save(newReward);
   }

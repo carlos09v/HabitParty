@@ -7,6 +7,7 @@ import java.util.UUID;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.habitparty.core.domain.entities.reward.MysteryBoxLootItem;
 import com.habitparty.core.domain.entities.reward.Reward;
+import com.habitparty.core.domain.enums.DebtReferenceProfile;
 import com.habitparty.core.domain.enums.RewardCategory;
 import com.habitparty.core.domain.enums.RewardPackageLevel;
 import com.habitparty.core.domain.enums.RewardType;
@@ -25,7 +26,8 @@ public record RewardResponseDTO(
     RewardCategory category,
     RewardPackageLevel packageLevel,
     Integer baseDurationMinutes,
-    List<MysteryBoxLootItem> lootItems
+    List<MysteryBoxLootItem> lootItems,
+    DebtReferenceProfile debtReferenceProfile
 ) {
   public static RewardResponseDTO fromDomain(Reward reward) {
     return new RewardResponseDTO(
@@ -41,7 +43,8 @@ public record RewardResponseDTO(
         reward.getCategory().orElse(null),
         reward.getPackageLevel().orElse(null),
         reward.getBaseDurationMinutes().orElse(null),
-        reward.getLootItems()
+        reward.getLootItems(),
+        reward.getDebtReferenceProfile().orElse(null)
     );
   }
 }

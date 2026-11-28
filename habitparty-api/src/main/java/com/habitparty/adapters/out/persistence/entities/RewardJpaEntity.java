@@ -11,6 +11,7 @@ import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
 import com.habitparty.core.domain.entities.reward.MysteryBoxLootItem;
+import com.habitparty.core.domain.enums.DebtReferenceProfile;
 import com.habitparty.core.domain.enums.RewardCategory;
 import com.habitparty.core.domain.enums.RewardPackageLevel;
 import com.habitparty.core.domain.enums.RewardType;
@@ -81,6 +82,10 @@ public class RewardJpaEntity extends BaseUuidJpaEntity {
 
   @Column(name = "base_duration_minutes")
   private Integer baseDurationMinutes;
+
+  @Enumerated(EnumType.STRING)
+  @Column(name = "debt_reference_profile", length = 30)
+  private DebtReferenceProfile debtReferenceProfile;
 
   @JdbcTypeCode(SqlTypes.JSON)
   @Column(name = "loot_items")

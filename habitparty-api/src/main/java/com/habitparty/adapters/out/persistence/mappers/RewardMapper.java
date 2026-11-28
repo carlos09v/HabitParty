@@ -25,6 +25,7 @@ public class RewardMapper {
         .category(domain.getCategory().orElse(null))
         .packageLevel(domain.getPackageLevel().orElse(null))
         .baseDurationMinutes(domain.getBaseDurationMinutes().orElse(null))
+        .debtReferenceProfile(domain.getDebtReferenceProfile().orElse(null))
         .lootItems(domain.getLootItems() != null ? new ArrayList<>(domain.getLootItems()) : null)
         .build();
   }
@@ -40,6 +41,7 @@ public class RewardMapper {
     entity.setCategory(domain.getCategory().orElse(null));
     entity.setPackageLevel(domain.getPackageLevel().orElse(null));
     entity.setBaseDurationMinutes(domain.getBaseDurationMinutes().orElse(null));
+    entity.setDebtReferenceProfile(domain.getDebtReferenceProfile().orElse(null));
     entity.setLootItems(domain.getLootItems() != null ? new ArrayList<>(domain.getLootItems()) : null);
   }
 
@@ -58,6 +60,7 @@ public class RewardMapper {
         entity.getCategory(),
         entity.getBaseDurationMinutes(),
         entity.getPackageLevel(),
-        entity.getLootItems());
+        entity.getLootItems(),
+        entity.getDebtReferenceProfile());
   }
 }

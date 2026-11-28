@@ -3,6 +3,7 @@ import { useTranslations } from "next-intl";
 import type {
   FocusMetrics,
   FocusRecord,
+  FocusRecordsScope,
   WeeklyFocusDayData,
 } from "@/types/focus";
 import { cn } from "@/utils";
@@ -19,6 +20,9 @@ interface FocusSidebarRightProps {
   totalWeekMinutes: number;
   recentRecords: FocusRecord[];
   totalRecordsCount?: number;
+  recordsScope?: FocusRecordsScope;
+  onRecordsScopeChange?: (scope: FocusRecordsScope) => void;
+  isLoadingRecordsScope?: boolean;
   isPartialTotalWindow?: boolean;
   hasMoreRecords?: boolean;
   isLoadingMoreRecords?: boolean;
@@ -30,7 +34,7 @@ interface FocusSidebarRightProps {
   onNextWeek?: () => void;
   onResetWeek?: () => void;
   onAddRecord?: () => void;
-  onOptionsClick?: () => void;
+  onOptionsClick?: (scope: FocusRecordsScope) => void;
   onEditRecord?: (record: FocusRecord) => void;
   onDeleteRecord?: (
     recordId: string,
@@ -51,6 +55,9 @@ export function FocusSidebarRight({
   totalWeekMinutes,
   recentRecords,
   totalRecordsCount,
+  recordsScope = "ALL",
+  onRecordsScopeChange,
+  isLoadingRecordsScope = false,
   isPartialTotalWindow = false,
   hasMoreRecords = false,
   isLoadingMoreRecords = false,
@@ -135,6 +142,9 @@ export function FocusSidebarRight({
       <FocusRecentRecords
         records={recentRecords}
         totalRecordsCount={totalRecordsCount}
+        recordsScope={recordsScope}
+        onRecordsScopeChange={onRecordsScopeChange}
+        isLoadingScope={isLoadingRecordsScope}
         hasMoreRecords={hasMoreRecords}
         isLoadingMore={isLoadingMoreRecords}
         onShowMore={onShowMoreRecords}

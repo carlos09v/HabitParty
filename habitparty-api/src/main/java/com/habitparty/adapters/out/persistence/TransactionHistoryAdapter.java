@@ -41,6 +41,7 @@ import com.habitparty.adapters.out.persistence.mappers.TransactionHistoryMapper;
 import com.habitparty.adapters.out.persistence.repository.TransactionHistoryJpaRepository;
 import com.habitparty.application.ports.TransactionHistoryRepository;
 import com.habitparty.core.domain.entities.TransactionHistory;
+import com.habitparty.core.domain.enums.RewardHistoryCategory;
 import com.habitparty.core.domain.enums.TransactionType;
 
 @Component
@@ -57,6 +58,9 @@ public class TransactionHistoryAdapter implements TransactionHistoryRepository {
       TransactionType.TODO_COMPLETED,
       TransactionType.TASK_COMPLETED,
       TransactionType.FOCUS_COMPLETED);
+
+  public static final List<String> CONSTRUCTIVE_REWARD_CATEGORIES =
+      RewardHistoryCategory.CONSTRUCTIVE_GROUP;
 
   private final TransactionHistoryJpaRepository repository;
   private final TransactionHistoryMapper mapper;
@@ -210,6 +214,15 @@ public class TransactionHistoryAdapter implements TransactionHistoryRepository {
       return;
     }
     repository.deleteAllByReferenceIdInAndUserId(List.of(referenceId), userId);
+  }
+
+  @Override
+  public int deleteAllByReferenceIdAndUserIdAndType(
+      UUID referenceId, UUID userId, TransactionType transactionType) {
+    if (referenceId == null || userId == null || transactionType == null) {
+      return 0;
+    }
+    return repository.deleteAllByReferenceIdAndUserIdAndTransactionType(referenceId, userId, transactionType);
   }
 
   @Override
@@ -437,6 +450,19 @@ public class TransactionHistoryAdapter implements TransactionHistoryRepository {
         predicates.add(cb.or(
             cb.lessThan(root.get("goldAmount"), BigDecimal.ZERO),
             cb.lessThan(root.get("xpAmount"), 0)));
+      }
+    }
+
+    if (filter.rewardType() != null) {
+      predicates.add(cb.equal(root.get("rewardTypeSnapshot"), filter.rewardType()));
+    }
+
+    if (filter.rewardCategory() != null && !filter.rewardCategory().isBlank()) {
+      String normalizedCategory = filter.rewardCategory().trim().toUpperCase(Locale.ROOT);
+      if (RewardHistoryCategory.isConstructiveGroup(normalizedCategory)) {
+        predicates.add(root.get("rewardCategorySnapshot").in(RewardHistoryCategory.CONSTRUCTIVE_GROUP));
+      } else {
+        predicates.add(cb.equal(root.get("rewardCategorySnapshot"), normalizedCategory));
       }
     }
 

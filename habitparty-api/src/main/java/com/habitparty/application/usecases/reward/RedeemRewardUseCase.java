@@ -17,8 +17,10 @@ import com.habitparty.core.domain.entities.InventoryItem;
 import com.habitparty.core.domain.entities.TransactionHistory;
 import com.habitparty.core.domain.entities.User;
 import com.habitparty.core.domain.entities.reward.Reward;
+import com.habitparty.core.domain.enums.DebtReferenceProfile;
 import com.habitparty.core.domain.enums.InventoryItemStatus;
 import com.habitparty.core.domain.enums.RewardCategory;
+import com.habitparty.core.domain.enums.RewardHistoryCategory;
 import com.habitparty.core.domain.enums.RewardPackageLevel;
 import com.habitparty.core.domain.enums.RewardType;
 import com.habitparty.core.domain.enums.TransactionType;
@@ -142,6 +144,41 @@ public class RedeemRewardUseCase {
     RewardPackageLevel packageLevelSnapshot =
         isImmediateDebtSettlement ? null : reward.getPackageLevel().orElse(null);
 
+    RewardType rewardTypeSnapshot;
+    String rewardCategorySnapshot;
+    Integer durationMinutesSnapshot;
+
+    if (isImmediateDebtSettlement) {
+      DebtReferenceProfile debtProfile = reward.getDebtReferenceProfile().orElse(null);
+      Integer debtDuration = reward.getBaseDurationMinutes().filter(m -> m > 0).orElse(null);
+      if (debtProfile == DebtReferenceProfile.ENTERTAINMENT) {
+        rewardTypeSnapshot = debtDuration != null ? RewardType.TIME_BASED : RewardType.SINGLE_USE;
+        rewardCategorySnapshot = RewardHistoryCategory.ENTERTAINMENT;
+        durationMinutesSnapshot = debtDuration;
+      } else if (debtProfile == DebtReferenceProfile.CONSTRUCTIVE) {
+        rewardTypeSnapshot = debtDuration != null ? RewardType.TIME_BASED : RewardType.SINGLE_USE;
+        rewardCategorySnapshot = RewardHistoryCategory.CONSTRUCTIVE;
+        durationMinutesSnapshot = debtDuration;
+      } else if (debtProfile == DebtReferenceProfile.SINGLE_USE) {
+        rewardTypeSnapshot = RewardType.SINGLE_USE;
+        rewardCategorySnapshot = null;
+        durationMinutesSnapshot = null;
+      } else {
+        rewardTypeSnapshot = debtDuration != null ? RewardType.TIME_BASED : RewardType.SINGLE_USE;
+        rewardCategorySnapshot = null;
+        durationMinutesSnapshot = debtDuration;
+      }
+    } else {
+      rewardTypeSnapshot = reward.getType();
+      rewardCategorySnapshot = reward.getCategory()
+          .filter(cat -> cat != RewardCategory.NONE && cat != RewardCategory.DEBT)
+          .map(Enum::name)
+          .orElse(null);
+      durationMinutesSnapshot = reward.getType() == RewardType.TIME_BASED
+          ? reward.getBaseDurationMinutes().filter(m -> m > 0).orElse(null)
+          : null;
+    }
+
     TransactionHistory transaction = new TransactionHistory(
         null, // O Domínio gera o UUID
         userIdLogado,
@@ -157,6 +194,11 @@ public class RedeemRewardUseCase {
         reward.getTags(), // tagsSnapshot
         null, // columnNameSnapshot
         rewardDescriptionSnapshot,
+        null, // checklistCompletedSnapshot
+        null, // effortUnitsSnapshot
+        rewardTypeSnapshot,
+        rewardCategorySnapshot,
+        durationMinutesSnapshot,
         null // createdAt
     );
 

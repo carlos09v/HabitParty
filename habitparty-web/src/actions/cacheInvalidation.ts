@@ -84,14 +84,15 @@ export function invalidateRewardDomainTags(includeUserAndInventory = false) {
 
 /**
  * Invalida de forma unificada as tags de cache RSC do domínio de Inventário/Mochila.
+ * Quando `includeFocusRecords` é verdadeiro, invalida apenas `"focus-records"` (sem
+ * invalidar `"focus-activities"`, que não depende do estado dos itens do inventário).
  */
 export function invalidateInventoryDomainTags(
-  includeFocus = false,
+  includeFocusRecords = false,
   includeUserAndTransactions = false,
 ) {
   updateTag("inventory");
-  if (includeFocus) {
-    updateTag("focus-activities");
+  if (includeFocusRecords) {
     updateTag("focus-records");
   }
   if (includeUserAndTransactions) {

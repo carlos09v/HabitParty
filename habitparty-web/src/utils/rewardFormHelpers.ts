@@ -1,6 +1,10 @@
 import type { EditableGroupVariant } from "@/components/reward/form/RewardGroupPackagesEditor";
 import { getLocalizedDefaultMysteryBoxLoot } from "@/constants/mysteryBox";
-import { COUPON_PACKAGE_OPTIONS } from "@/constants/reward";
+import {
+  COUPON_PACKAGE_OPTIONS,
+  DEBT_MAX_DURATION_MINUTES,
+  type DebtReferenceProfile,
+} from "@/constants/reward";
 import type { AppLocale } from "@/i18n/config";
 import type {
   CreateRewardDTO,
@@ -269,18 +273,31 @@ export function buildSingleRewardFormInput(params: {
   category: RewardCategory;
   packageLevel: PackageLevel;
   baseDurationMinutes: string;
+  debtDurationMinutes?: string;
+  debtReferenceProfile?: DebtReferenceProfile;
   selectedIcon: string;
   lootItems: LootTuple;
   locale?: AppLocale;
 }): RewardFormInput {
   const isDebtSubmission = toCategoryMessageKey(params.category) === "DEBT";
+  const parsedDebtDurationRaw = params.debtDurationMinutes?.trim()
+    ? Number.parseInt(params.debtDurationMinutes, 10)
+    : Number.NaN;
+  const parsedDebtDuration =
+    isDebtSubmission &&
+    params.debtReferenceProfile !== "SINGLE_USE" &&
+    Number.isFinite(parsedDebtDurationRaw) &&
+    parsedDebtDurationRaw > 0
+      ? Math.min(DEBT_MAX_DURATION_MINUTES, parsedDebtDurationRaw)
+      : undefined;
+
   const parsedDuration =
     params.type === "TimeBased"
       ? Math.min(
           1440,
           Math.max(5, Number.parseInt(params.baseDurationMinutes, 10) || 30),
         )
-      : undefined;
+      : parsedDebtDuration;
 
   const tier = getMysteryBoxTier(params.packageLevel);
   const tierDefaultLoot = getLocalizedDefaultMysteryBoxLoot(
@@ -318,6 +335,9 @@ export function buildSingleRewardFormInput(params: {
     category: params.category,
     packageLevel: isDebtSubmission ? "Nenhum" : params.packageLevel,
     baseDurationMinutes: parsedDuration,
+    debtReferenceProfile: isDebtSubmission
+      ? params.debtReferenceProfile
+      : undefined,
     icon: params.selectedIcon,
     lootItems: normalizedLootItems,
   };

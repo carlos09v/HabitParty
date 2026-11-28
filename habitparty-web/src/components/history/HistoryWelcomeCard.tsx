@@ -18,12 +18,14 @@ interface HistoryWelcomeCardProps {
   summary: HistoryPageSummary;
   currentTab?: HistoryTabId;
   currentDirection?: HistoryDirectionFilter;
+  hasRewardFilter?: boolean;
 }
 
 export function HistoryWelcomeCard({
   summary,
   currentTab = "ALL",
   currentDirection = "ALL",
+  hasRewardFilter = false,
 }: HistoryWelcomeCardProps) {
   const tCard = useTranslations("history.welcomeCard");
   const t = useTranslations("history.welcomeCard.stats");
@@ -39,7 +41,9 @@ export function HistoryWelcomeCard({
   const formattedTotal = numberFmt.format(summary.totalCount);
 
   const highlightSpending =
-    (currentTab === "SHOPPING" || currentDirection === "OUT") &&
+    (currentTab === "SHOPPING" ||
+      currentDirection === "OUT" ||
+      hasRewardFilter) &&
     summary.goldSpent > 0;
 
   // Quando o card de boas-vindas foi ocultado pelo usuário, evita construir o array `stats`

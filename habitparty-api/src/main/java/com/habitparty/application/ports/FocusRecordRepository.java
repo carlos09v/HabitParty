@@ -56,6 +56,14 @@ public interface FocusRecordRepository {
 
   Page<FocusRecord> findAllByUserId(UUID userId, int page, int size);
 
+  default Page<FocusRecord> findAllProductiveByUserId(UUID userId, int page, int size) {
+    return findAllByUserId(userId, page, size);
+  }
+
+  default Page<FocusRecord> findAllInventoryByUserId(UUID userId, int page, int size) {
+    return Page.empty();
+  }
+
   record ActivityDeletionSummary(
       long totalRecordsCount,
       int totalXpEarned,

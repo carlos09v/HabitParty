@@ -15,6 +15,8 @@ import {
 import type {
   HistoryDirectionFilter,
   HistoryPeriodFilter,
+  HistoryRewardCategoryFilter,
+  HistoryRewardTypeFilter,
   HistorySortOption,
   HistoryTab,
   TransactionTypeStyle,
@@ -52,6 +54,52 @@ export const SORT_OPTIONS: readonly {
   { value: "HIGHEST_GOLD" },
   { value: "LOWEST_GOLD" },
 ] as const;
+
+export const REWARD_TYPE_FILTER_OPTIONS: readonly {
+  value: HistoryRewardTypeFilter;
+}[] = [
+  { value: "ALL" },
+  { value: "TIME_BASED" },
+  { value: "SINGLE_USE" },
+  { value: "MISTERY_BOX" },
+] as const;
+
+export const REWARD_CATEGORY_FILTER_OPTIONS: readonly {
+  value: HistoryRewardCategoryFilter;
+}[] = [
+  { value: "ALL" },
+  { value: "ENTERTAINMENT" },
+  { value: "CONSTRUCTIVE" },
+  { value: "HOBBIES" },
+  { value: "DEVELOPMENT" },
+  { value: "WELLNESS" },
+  { value: "SHOPPING" },
+  { value: "LUCK" },
+] as const;
+
+export const HISTORY_REWARD_TYPE_BADGE_CLASS: Record<string, string> = {
+  TIME_BASED: "bg-sky-500/12 text-sky-700 dark:text-sky-300 border-sky-500/30",
+  SINGLE_USE:
+    "bg-purple-500/12 text-purple-700 dark:text-purple-300 border-purple-500/30",
+  MISTERY_BOX:
+    "bg-amber-500/15 dark:bg-gold/15 text-amber-800 dark:text-gold border-amber-500/35 dark:border-gold/30",
+};
+
+export const HISTORY_REWARD_CATEGORY_BADGE_CLASS: Record<string, string> = {
+  ENTERTAINMENT:
+    "bg-rose-500/12 text-rose-700 dark:text-rose-300 border-rose-500/30",
+  CONSTRUCTIVE:
+    "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-500/30",
+  HOBBIES:
+    "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-500/30",
+  DEVELOPMENT:
+    "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-500/30",
+  WELLNESS:
+    "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-500/30",
+  SHOPPING:
+    "bg-indigo-500/12 text-indigo-700 dark:text-indigo-300 border-indigo-500/30",
+  LUCK: "bg-amber-500/15 dark:bg-gold/15 text-amber-800 dark:text-gold border-amber-500/35 dark:border-gold/30",
+};
 
 export const HISTORY_PAGE_SIZE_OPTIONS = [10, 20, 50] as const;
 export const DEFAULT_HISTORY_PAGE_SIZE = 20;

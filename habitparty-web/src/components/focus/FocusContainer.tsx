@@ -28,6 +28,7 @@ import type {
   FocusActivity,
   FocusableTaskItem,
   FocusRecord,
+  FocusRecordsScope,
 } from "@/types/focus";
 import type { InventoryItemResponseDTO } from "@/types/inventory";
 import type { ExperienceMode } from "@/types/ui";
@@ -78,7 +79,7 @@ interface FocusSidebarStreamProps {
   filterActivityId: string | null;
   className: string;
   onAddRecord: () => void;
-  onOptionsClick: () => void;
+  onOptionsClick: (scope: FocusRecordsScope) => void;
   onEditRecord: (record: FocusRecord) => void;
   onClearSelectedActivity: () => void;
   onSyncTodayStats: (stats: SyncedTodayStats) => void;
@@ -174,6 +175,9 @@ function FocusSidebarStreamSection({
       totalWeekMinutes={totalWeekMinutes}
       recentRecords={recentRecords}
       totalRecordsCount={recordsState.displayedTotalRecordsCount}
+      recordsScope={recordsState.recordsScope}
+      onRecordsScopeChange={recordsState.setRecordsScope}
+      isLoadingRecordsScope={recordsState.isLoadingRecordsScope}
       isPartialTotalWindow={recordsState.isPartialTotalWindow}
       hasMoreRecords={recordsState.hasMoreRecordsToShow}
       isLoadingMoreRecords={recordsState.isLoadingMoreRecords}
@@ -410,6 +414,9 @@ function FocusContainerContent({
   );
 
   const handleOpenEditRecordModal = useCallback((record: FocusRecord) => {
+    if (record.inventoryItemId && record.itemStatus === "DISCARDED") {
+      return;
+    }
     setManualInitialActivityId(undefined);
     setManualInitialItemId(undefined);
     setEditingFocusRecord(record);
@@ -420,9 +427,14 @@ function FocusContainerContent({
     handleOpenManualRecordModal();
   }, [handleOpenManualRecordModal]);
 
-  const handleOpenHistoryOptions = useCallback(() => {
-    router.push("/history?tab=FOCUS");
-  }, [router]);
+  const handleOpenHistoryOptions = useCallback(
+    (scope: FocusRecordsScope = "ALL") => {
+      router.push(
+        scope === "INVENTORY" ? "/history?tab=BACKPACK" : "/history?tab=FOCUS",
+      );
+    },
+    [router],
+  );
 
   const { handleToggleActivityFilter } = targetController;
 

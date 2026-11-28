@@ -146,6 +146,7 @@ export function useFocusManualRecordForm({
           inventoryItemId: editingItemId,
           rewardName: editingRecord?.itemName || t("defaultFocusItemName"),
           rewardIcon: editingRecord?.itemIcon,
+          status: editingRecord?.itemStatus,
           remainingSeconds: 0,
         } as InventoryItemResponseDTO,
       ];

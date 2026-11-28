@@ -9,6 +9,7 @@ import type {
   FocusActivity,
   FocusMetrics,
   FocusRecord,
+  FocusRecordsScope,
   FocusSummaryData,
 } from "@/types/focus";
 import {
@@ -21,6 +22,8 @@ interface UseFocusAnalyticsParams {
   initialActivities: FocusActivity[];
   initialRecords: FocusRecord[];
   selectedActivityId: string | null;
+  recordsScope?: FocusRecordsScope;
+  scopedRecordsOverride?: FocusRecord[] | null;
   todayDateKey?: string;
   initialTimeZone?: string | null;
   activeSummary?: FocusSummaryData | null;
@@ -30,6 +33,8 @@ export function useFocusAnalytics({
   initialActivities,
   initialRecords,
   selectedActivityId,
+  recordsScope = "ALL",
+  scopedRecordsOverride = null,
   todayDateKey,
   initialTimeZone = null,
   activeSummary = null,
@@ -54,16 +59,20 @@ export function useFocusAnalytics({
     setWeekOffset(0);
   }, []);
 
+  const paginationScopeKey = selectedActivityId
+    ? `activity:${selectedActivityId}`
+    : `scope:${recordsScope}`;
+
   const [paginationState, setPaginationState] = useState<{
-    activityId: string | null;
+    scopeKey: string;
     visibleCount: number;
   }>({
-    activityId: selectedActivityId,
+    scopeKey: paginationScopeKey,
     visibleCount: 10,
   });
 
   const visibleRecordCount =
-    paginationState.activityId === selectedActivityId
+    paginationState.scopeKey === paginationScopeKey
       ? paginationState.visibleCount
       : 10;
 
@@ -71,14 +80,14 @@ export function useFocusAnalytics({
     (step = 10) => {
       setPaginationState((prev) => {
         const baseCount =
-          prev.activityId === selectedActivityId ? prev.visibleCount : 10;
+          prev.scopeKey === paginationScopeKey ? prev.visibleCount : 10;
         return {
-          activityId: selectedActivityId,
+          scopeKey: paginationScopeKey,
           visibleCount: baseCount + step,
         };
       });
     },
-    [selectedActivityId],
+    [paginationScopeKey],
   );
 
   const selectedActivity = useMemo(() => {
@@ -87,11 +96,22 @@ export function useFocusAnalytics({
   }, [initialActivities, selectedActivityId]);
 
   const relevantRecords = useMemo(() => {
-    if (!selectedActivityId) return initialRecords;
-    return initialRecords.filter(
-      (r) => r.focusActivityId === selectedActivityId,
-    );
-  }, [initialRecords, selectedActivityId]);
+    if (scopedRecordsOverride) {
+      return scopedRecordsOverride;
+    }
+    if (selectedActivityId) {
+      return initialRecords.filter(
+        (r) => r.focusActivityId === selectedActivityId,
+      );
+    }
+    if (recordsScope === "PRODUCTIVE") {
+      return initialRecords.filter((r) => !r.inventoryItemId);
+    }
+    if (recordsScope === "INVENTORY") {
+      return initialRecords.filter((r) => Boolean(r.inventoryItemId));
+    }
+    return initialRecords;
+  }, [initialRecords, selectedActivityId, recordsScope, scopedRecordsOverride]);
 
   const recentRecords = useMemo(
     () => relevantRecords.slice(0, visibleRecordCount),

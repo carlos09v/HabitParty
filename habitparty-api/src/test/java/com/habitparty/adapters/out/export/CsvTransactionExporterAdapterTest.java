@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Test;
 import com.habitparty.adapters.in.web.dtos.response.TransactionHistoryResponseDTO;
 import com.habitparty.application.ports.TransactionCsvExporterPort;
 import com.habitparty.core.domain.entities.TransactionHistory;
+import com.habitparty.core.domain.enums.RewardType;
 import com.habitparty.core.domain.enums.TransactionType;
 
 class CsvTransactionExporterAdapterTest {
@@ -142,5 +143,108 @@ class CsvTransactionExporterAdapterTest {
     assertTrue(csv.contains("Item 1"));
     assertTrue(csv.contains("21/11/2026 09:00:00"), () -> "Esperado 09:00:00 (UTC->Sao_Paulo):\n" + csv);
     assertTrue(!csv.contains("Item 2"), () -> "Não deveria exceder maxRows=1:\n" + csv);
+  }
+
+  @Test
+  @DisplayName("CSV deve incluir colunas localizadas de Tipo de Recompensa, Categoria e Duração (min)")
+  void exportsRewardTypeCategoryAndDurationColumns() {
+    CsvTransactionExporterAdapter adapter = new CsvTransactionExporterAdapter();
+    TransactionHistory debtTx = new TransactionHistory(
+        UUID.randomUUID(),
+        UUID.randomUUID(),
+        UUID.randomUUID(),
+        new BigDecimal("-60.00"),
+        0,
+        new BigDecimal("60.00"),
+        TransactionType.DEBT_PAID,
+        "Assistir Série",
+        "tv",
+        null,
+        null,
+        List.of(),
+        null,
+        null,
+        null,
+        null,
+        RewardType.TIME_BASED,
+        "CONSTRUCTIVE",
+        150,
+        LocalDateTime.of(2026, 11, 27, 15, 0, 0));
+
+    TransactionHistory couponTx = new TransactionHistory(
+        UUID.randomUUID(),
+        UUID.randomUUID(),
+        UUID.randomUUID(),
+        new BigDecimal("-10.00"),
+        0,
+        new BigDecimal("10.00"),
+        TransactionType.REWARD_BOUGHT,
+        "YouTube",
+        "tv",
+        null,
+        null,
+        List.of(),
+        null,
+        null,
+        null,
+        null,
+        RewardType.TIME_BASED,
+        "ENTERTAINMENT",
+        30,
+        LocalDateTime.of(2026, 11, 27, 14, 0, 0));
+    TransactionHistory singleUseTx = new TransactionHistory(
+        UUID.randomUUID(),
+        UUID.randomUUID(),
+        UUID.randomUUID(),
+        new BigDecimal("-15.00"),
+        0,
+        new BigDecimal("15.00"),
+        TransactionType.REWARD_BOUGHT,
+        "Café Especial",
+        "coffee",
+        null,
+        null,
+        List.of(),
+        null,
+        null,
+        null,
+        null,
+        RewardType.SINGLE_USE,
+        "SHOPPING",
+        null,
+        LocalDateTime.of(2026, 11, 27, 13, 0, 0));
+
+    StringWriter ptWriter = new StringWriter();
+    adapter.exportTransactionsKeyset(
+        (cursorCreatedAt, cursorId) -> cursorId == null ? List.of(debtTx, couponTx, singleUseTx) : List.of(),
+        500,
+        TransactionCsvExporterPort.CsvExportOptions.defaults(ZoneId.of("UTC")),
+        ptWriter,
+        null);
+    String ptCsv = ptWriter.toString();
+    assertTrue(ptCsv.contains("Tipo de Recompensa;Categoria;Duração (min)"));
+    assertTrue(ptCsv.contains("Por Tempo;Construtivo;150"));
+    assertTrue(ptCsv.contains("Cupom de Tempo;Entretenimento;30"));
+    assertTrue(ptCsv.contains("Uso Único;Compras;"));
+
+    StringWriter enWriter = new StringWriter();
+    adapter.exportTransactionsKeyset(
+        (cursorCreatedAt, cursorId) -> cursorId == null ? List.of(debtTx, couponTx, singleUseTx) : List.of(),
+        500,
+        new TransactionCsvExporterPort.CsvExportOptions(
+            ZoneId.of("UTC"),
+            java.util.Locale.US,
+            com.habitparty.core.domain.enums.UserExperienceMode.PRODUCTIVITY,
+            "MM/DD/YYYY",
+            "24h",
+            ZoneId.of("UTC"),
+            500),
+        enWriter,
+        null);
+    String enCsv = enWriter.toString();
+    assertTrue(enCsv.contains("Reward Type,Category,Duration (min)"));
+    assertTrue(enCsv.contains("Time-Based,Constructive,150"));
+    assertTrue(enCsv.contains("Time Coupon,Entertainment,30"));
+    assertTrue(enCsv.contains("Single-Use,Shopping,"));
   }
 }

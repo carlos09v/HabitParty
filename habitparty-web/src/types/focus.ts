@@ -24,6 +24,12 @@ export type UpdateFocusRecordDTO =
   components["schemas"]["UpdateFocusRecordDTO"];
 
 export type FocusRecordType = "POMO" | "STOPWATCH";
+export type FocusRecordsScope = "ALL" | "PRODUCTIVE" | "INVENTORY";
+export type FocusInventoryItemStatus =
+  | "AVAILABLE"
+  | "CONSUMED"
+  | "IN_FOCUS"
+  | "DISCARDED";
 
 export interface FocusActivity {
   id: string;
@@ -44,6 +50,7 @@ export interface FocusRecord {
   inventoryItemId?: string;
   itemName?: string;
   itemIcon?: string;
+  itemStatus?: FocusInventoryItemStatus;
   taskId?: string;
   taskNameSnapshot?: string;
   notes?: string;

@@ -91,6 +91,11 @@ export function RewardFormModal({
     category,
     handleCategoryChange,
     handleDebtToggleChange,
+    debtReferenceProfile,
+    handleDebtReferenceProfileChange,
+    debtDurationMinutes,
+    handleDebtDurationChange,
+    handleSelectDebtTimePreset,
     packageLevel,
     setPackageLevel,
     handleSingleUseTierSelect,
@@ -516,6 +521,13 @@ export function RewardFormModal({
                     onApplySuggestedPrice={applySuggestedPrice}
                     onSingleUseTierSelect={handleSingleUseTierSelect}
                     onDebtToggleChange={handleDebtToggleChange}
+                    debtReferenceProfile={debtReferenceProfile}
+                    onDebtReferenceProfileChange={
+                      handleDebtReferenceProfileChange
+                    }
+                    debtDurationMinutes={debtDurationMinutes}
+                    onDebtDurationChange={handleDebtDurationChange}
+                    onSelectDebtTimePreset={handleSelectDebtTimePreset}
                   />
                 )}
               </div>

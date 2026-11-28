@@ -12,7 +12,11 @@ import {
 import type { EditableGroupVariant } from "@/components/reward/form/RewardGroupPackagesEditor";
 import {
   COUPON_PACKAGE_OPTIONS,
+  calculateDebtPriceForMinutes,
   DEBT_DEFAULT_UNIT_PRICE,
+  DEBT_MAX_DURATION_MINUTES,
+  type DebtReferenceProfile,
+  inferDebtReferenceProfile,
   MAX_REWARD_PACKAGES_PER_CARD,
   SINGLE_USE_TIER_OPTIONS,
 } from "@/constants/reward";
@@ -104,6 +108,8 @@ interface RewardFormSnapshot {
   category: RewardCategory;
   packageLevel: PackageLevel;
   baseDurationMinutes: string;
+  debtDurationMinutes: string;
+  debtReferenceProfile: DebtReferenceProfile;
   selectedIcon: string;
   lootItems: LootTuple;
   createMultiplePackages: boolean;
@@ -162,6 +168,8 @@ function areRewardFormSnapshotsEqual(
     a.category !== b.category ||
     a.packageLevel !== b.packageLevel ||
     a.baseDurationMinutes !== b.baseDurationMinutes ||
+    a.debtDurationMinutes !== b.debtDurationMinutes ||
+    a.debtReferenceProfile !== b.debtReferenceProfile ||
     a.selectedIcon !== b.selectedIcon ||
     a.createMultiplePackages !== b.createMultiplePackages ||
     a.selectedBatchPackages.length !== b.selectedBatchPackages.length
@@ -212,6 +220,9 @@ export function useRewardForm({
   const hasManuallyEditedTitleRef = useRef<boolean>(false);
   const [packageLevel, setPackageLevel] = useState<PackageLevel>("Nenhum");
   const [baseDurationMinutes, setBaseDurationMinutes] = useState("30");
+  const [debtDurationMinutes, setDebtDurationMinutes] = useState("");
+  const [debtReferenceProfile, setDebtReferenceProfile] =
+    useState<DebtReferenceProfile>("ENTERTAINMENT");
   const [selectedIcon, setSelectedIcon] = useState("gamepad");
   const [hasManuallyChangedIcon, setHasManuallyChangedIcon] = useState(false);
   const [hasManuallyEditedPrice, setHasManuallyEditedPrice] = useState(false);
@@ -440,6 +451,19 @@ export function useRewardForm({
           ? String(rewardToEdit.baseDurationMinutes)
           : "30",
       );
+      const initialDebtDuration =
+        initialIsDebt && rewardToEdit.baseDurationMinutes
+          ? String(rewardToEdit.baseDurationMinutes)
+          : "";
+      const initialDebtProfile: DebtReferenceProfile = initialIsDebt
+        ? (rewardToEdit.debtReferenceProfile ??
+          inferDebtReferenceProfile(
+            rewardToEdit.price ?? 0,
+            rewardToEdit.baseDurationMinutes,
+          ))
+        : "ENTERTAINMENT";
+      setDebtDurationMinutes(initialDebtDuration);
+      setDebtReferenceProfile(initialDebtProfile);
       setSelectedIcon(
         rewardToEdit.icon ||
           (rewardToEdit.type === "MysteryBox" ? "mystery_box" : "gamepad"),
@@ -473,6 +497,11 @@ export function useRewardForm({
         wasSingleUseDebtRef.current = true;
         setPackageLevel("Nenhum");
         setBaseDurationMinutes("30");
+        const draftDebtDuration = prefillDraft.baseDurationMinutes
+          ? String(prefillDraft.baseDurationMinutes)
+          : "30";
+        setDebtDurationMinutes(draftDebtDuration);
+        setDebtReferenceProfile("ENTERTAINMENT");
         setPrice(String(prefillDraft.price ?? DEBT_DEFAULT_UNIT_PRICE));
         setSelectedIcon(prefillDraft.icon || "receipt");
         setLootItems(createDefaultLootTuple("Básico", locale));
@@ -562,6 +591,8 @@ export function useRewardForm({
     wasSingleUseDebtRef.current = false;
     setPackageLevel("Nenhum");
     setBaseDurationMinutes("30");
+    setDebtDurationMinutes("");
+    setDebtReferenceProfile("ENTERTAINMENT");
     setSelectedIcon("gamepad");
     setLootItems(createDefaultLootTuple("Básico", locale));
     setHasCustomizedLoot(false);
@@ -707,6 +738,8 @@ export function useRewardForm({
         category,
         packageLevel,
         baseDurationMinutes,
+        debtDurationMinutes,
+        debtReferenceProfile,
         selectedIcon,
         lootItems,
         locale,
@@ -842,6 +875,8 @@ export function useRewardForm({
         setCategory("Dívida");
         setPackageLevel("Nenhum");
         if (!isEditing) {
+          setDebtReferenceProfile("ENTERTAINMENT");
+          setDebtDurationMinutes("30");
           setPrice(String(DEBT_DEFAULT_UNIT_PRICE));
         }
       } else if (!isEditing) {
@@ -1075,8 +1110,17 @@ export function useRewardForm({
       }
       setCategory("Dívida");
       setPackageLevel("Nenhum");
-      if (!isEditing && !hasManuallyEditedPrice) {
-        setPrice(String(DEBT_DEFAULT_UNIT_PRICE));
+      if (!isEditing) {
+        if (!hasManuallyEditedPrice) {
+          setDebtReferenceProfile("ENTERTAINMENT");
+          setDebtDurationMinutes("30");
+          setPrice(String(DEBT_DEFAULT_UNIT_PRICE));
+        } else {
+          setDebtDurationMinutes("");
+          setDebtReferenceProfile(
+            inferDebtReferenceProfile(parseLocalizedPrice(price) || 0),
+          );
+        }
       }
     } else {
       setCategory(lastRegularCategoryRef.current || "Nenhum");
@@ -1084,6 +1128,55 @@ export function useRewardForm({
         setPrice("4");
       }
     }
+  };
+
+  const handleDebtReferenceProfileChange = (
+    nextProfile: DebtReferenceProfile,
+  ) => {
+    const previousProfile = debtReferenceProfile;
+    setDebtReferenceProfile(nextProfile);
+    if (nextProfile === "SINGLE_USE") {
+      return;
+    }
+    const parsedMinutes = Number.parseInt(debtDurationMinutes, 10);
+    if (!Number.isFinite(parsedMinutes) || parsedMinutes <= 0) {
+      return;
+    }
+    const clampedMinutes = Math.min(DEBT_MAX_DURATION_MINUTES, parsedMinutes);
+    const currentNumericPrice = parseLocalizedPrice(price);
+    const matchesPreviousFormula =
+      previousProfile !== "SINGLE_USE" &&
+      currentNumericPrice ===
+        calculateDebtPriceForMinutes(clampedMinutes, previousProfile);
+    if (!hasManuallyEditedPrice || matchesPreviousFormula) {
+      setPrice(
+        String(calculateDebtPriceForMinutes(clampedMinutes, nextProfile)),
+      );
+      setHasManuallyEditedPrice(false);
+    }
+  };
+
+  const handleDebtDurationChange = (rawValue: string) => {
+    setDebtDurationMinutes(rawValue);
+    if (debtReferenceProfile === "SINGLE_USE") {
+      return;
+    }
+    const parsedMinutes = Number.parseInt(rawValue, 10);
+    if (Number.isFinite(parsedMinutes) && parsedMinutes > 0) {
+      const clampedMinutes = Math.min(DEBT_MAX_DURATION_MINUTES, parsedMinutes);
+      setPrice(
+        String(
+          calculateDebtPriceForMinutes(clampedMinutes, debtReferenceProfile),
+        ),
+      );
+      setHasManuallyEditedPrice(false);
+    }
+  };
+
+  const handleSelectDebtTimePreset = (minutes: number, presetPrice: number) => {
+    setDebtDurationMinutes(String(minutes));
+    setPrice(String(presetPrice));
+    setHasManuallyEditedPrice(false);
   };
 
   const handleIconSelect = (iconId: string) => {
@@ -1138,6 +1231,7 @@ export function useRewardForm({
           adjustSuggestedPriceForCategory(
             candidateSingle.suggestedPrice,
             category,
+            "SingleUse",
           ),
         ),
         originalSuffix: "",
@@ -1180,6 +1274,8 @@ export function useRewardForm({
       category,
       packageLevel,
       baseDurationMinutes,
+      debtDurationMinutes,
+      debtReferenceProfile,
       selectedIcon,
       lootItems,
       createMultiplePackages,
@@ -1194,6 +1290,8 @@ export function useRewardForm({
       category,
       packageLevel,
       baseDurationMinutes,
+      debtDurationMinutes,
+      debtReferenceProfile,
       selectedIcon,
       lootItems,
       createMultiplePackages,
@@ -1253,6 +1351,11 @@ export function useRewardForm({
     category,
     handleCategoryChange,
     handleDebtToggleChange,
+    debtReferenceProfile,
+    handleDebtReferenceProfileChange,
+    debtDurationMinutes,
+    handleDebtDurationChange,
+    handleSelectDebtTimePreset,
     packageLevel,
     setPackageLevel,
     handleSingleUseTierSelect,

@@ -5,9 +5,13 @@ import {
   DEFAULT_TRANSACTION_STYLE,
   DIRECTION_OPTIONS,
   HISTORY_PAGE_SIZE_OPTIONS,
+  HISTORY_REWARD_CATEGORY_BADGE_CLASS,
+  HISTORY_REWARD_TYPE_BADGE_CLASS,
   HISTORY_TABS,
   NEGATIVE_TRANSACTION_TYPES,
   PERIOD_OPTIONS,
+  REWARD_CATEGORY_FILTER_OPTIONS,
+  REWARD_TYPE_FILTER_OPTIONS,
   SORT_OPTIONS,
   TRANSACTION_TYPE_CONFIG,
 } from "@/constants/history";
@@ -20,6 +24,8 @@ import type {
   HistoryDirectionFilter,
   HistoryPageSummary,
   HistoryPeriodFilter,
+  HistoryRewardCategoryFilter,
+  HistoryRewardTypeFilter,
   HistorySortOption,
   HistoryTabId,
   TransactionDayGroup,
@@ -28,6 +34,7 @@ import type {
   TransactionMetadata,
 } from "@/types/history";
 import type { DateFormat, TimeFormat } from "@/types/ui";
+import { formatFocusMinutes } from "@/utils/focusFormatters";
 import { findRewardIcon, toPackageMessageKey } from "@/utils/rewardMapper";
 import {
   formatDateTime,
@@ -43,6 +50,12 @@ const VALID_TABS = new Set<string>(HISTORY_TABS.map((t) => t.id));
 const VALID_PERIODS = new Set<string>(PERIOD_OPTIONS.map((p) => p.value));
 const VALID_DIRECTIONS = new Set<string>(DIRECTION_OPTIONS.map((d) => d.value));
 const VALID_SORTS = new Set<string>(SORT_OPTIONS.map((s) => s.value));
+const VALID_REWARD_TYPES = new Set<string>(
+  REWARD_TYPE_FILTER_OPTIONS.map((rt) => rt.value),
+);
+const VALID_REWARD_CATEGORIES = new Set<string>(
+  REWARD_CATEGORY_FILTER_OPTIONS.map((rc) => rc.value),
+);
 const VALID_PAGE_SIZES = new Set<number>(HISTORY_PAGE_SIZE_OPTIONS);
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const MAX_HISTORY_PAGE = 100_000;
@@ -79,6 +92,8 @@ export interface NormalizedHistoryQuery {
   search: string;
   direction: HistoryDirectionFilter;
   sort: HistorySortOption;
+  rewardType: HistoryRewardTypeFilter;
+  rewardCategory: HistoryRewardCategoryFilter;
   page: number;
   size: number;
 }
@@ -91,6 +106,8 @@ export interface RawHistorySearchParams {
   search?: RawParamValue;
   direction?: RawParamValue;
   sort?: RawParamValue;
+  rewardType?: RawParamValue;
+  rewardCategory?: RawParamValue;
   page?: RawParamValue;
   size?: RawParamValue;
 }
@@ -130,6 +147,21 @@ export function normalizeHistoryQuery(
     ? (upperSort as HistorySortOption)
     : "NEWEST";
 
+  const allowRewardFilters = tab === "ALL" || tab === "SHOPPING";
+  const upperRewardType =
+    firstParam(raw.rewardType)?.trim().toUpperCase() ?? "ALL";
+  const rewardType: HistoryRewardTypeFilter =
+    allowRewardFilters && VALID_REWARD_TYPES.has(upperRewardType)
+      ? (upperRewardType as HistoryRewardTypeFilter)
+      : "ALL";
+
+  const upperRewardCategory =
+    firstParam(raw.rewardCategory)?.trim().toUpperCase() ?? "ALL";
+  const rewardCategory: HistoryRewardCategoryFilter =
+    allowRewardFilters && VALID_REWARD_CATEGORIES.has(upperRewardCategory)
+      ? (upperRewardCategory as HistoryRewardCategoryFilter)
+      : "ALL";
+
   const rawPage = firstParam(raw.page);
   const parsedPage = rawPage ? Number.parseInt(rawPage, 10) : 1;
   const page =
@@ -155,6 +187,8 @@ export function normalizeHistoryQuery(
     search,
     direction,
     sort,
+    rewardType,
+    rewardCategory,
     page,
     size,
   };
@@ -170,7 +204,14 @@ export function isChronologicalHistorySort(sort?: HistorySortOption): boolean {
 export function hasActiveHistoryFilters(
   query: Pick<
     NormalizedHistoryQuery,
-    "tab" | "period" | "from" | "to" | "search" | "direction"
+    | "tab"
+    | "period"
+    | "from"
+    | "to"
+    | "search"
+    | "direction"
+    | "rewardType"
+    | "rewardCategory"
   >,
 ): boolean {
   return (
@@ -180,21 +221,39 @@ export function hasActiveHistoryFilters(
     Boolean(query.from) ||
     Boolean(query.to) ||
     Boolean(query.search.trim()) ||
-    query.direction !== "ALL"
+    query.direction !== "ALL" ||
+    query.rewardType !== "ALL" ||
+    query.rewardCategory !== "ALL"
   );
 }
 
 /**
- * Conta quantos filtros avançados (além da aba, busca e período simples) estão ativos.
+ * Conta quantos filtros avançados (além da aba, busca, período simples e barra contextual da Loja) estão ativos.
  */
 export function countActiveAdvancedFilters(
-  query: Pick<NormalizedHistoryQuery, "direction" | "sort" | "period" | "size">,
+  query: Pick<
+    NormalizedHistoryQuery,
+    | "tab"
+    | "direction"
+    | "sort"
+    | "period"
+    | "size"
+    | "rewardType"
+    | "rewardCategory"
+  >,
 ): number {
+  const hiddenRewardFiltersCount =
+    query.tab === "SHOPPING"
+      ? 0
+      : (query.rewardType !== "ALL" ? 1 : 0) +
+        (query.rewardCategory !== "ALL" ? 1 : 0);
+
   return (
     (query.direction !== "ALL" ? 1 : 0) +
     (query.sort !== "NEWEST" ? 1 : 0) +
     (query.period === "CUSTOM" ? 1 : 0) +
-    (query.size !== DEFAULT_HISTORY_PAGE_SIZE ? 1 : 0)
+    (query.size !== DEFAULT_HISTORY_PAGE_SIZE ? 1 : 0) +
+    hiddenRewardFiltersCount
   );
 }
 
@@ -240,6 +299,12 @@ export function serializeHistorySearchParams(
   }
   if (query.sort && query.sort !== "NEWEST") {
     params.set("sort", query.sort);
+  }
+  if (query.rewardType && query.rewardType !== "ALL") {
+    params.set("rewardType", query.rewardType);
+  }
+  if (query.rewardCategory && query.rewardCategory !== "ALL") {
+    params.set("rewardCategory", query.rewardCategory);
   }
   if (includePagination) {
     if (query.size && query.size !== DEFAULT_HISTORY_PAGE_SIZE) {
@@ -332,6 +397,8 @@ export interface TransactionMetadataLabels {
   getTransactionTypeLabel: (resolvedType: string) => string;
   getDifficultyLabel: (difficulty: string) => string;
   getPackageLabel: (packageLevel: string) => string;
+  getRewardTypeLabel?: (rewardType: string, resolvedType?: string) => string;
+  getRewardCategoryLabel?: (rewardCategory: string) => string;
 }
 
 /**
@@ -350,6 +417,8 @@ export function resolveTransactionMetadata(
   const rawType = transaction.transactionType || "TASK_COMPLETED";
   const resolvedType =
     rawType === "TASK_COMPLETED" ? resolveLegacyTaskType(transaction) : rawType;
+  const isRewardOrDebt =
+    resolvedType === "REWARD_BOUGHT" || resolvedType === "DEBT_PAID";
 
   const typeConfig =
     TRANSACTION_TYPE_CONFIG[resolvedType] || DEFAULT_TRANSACTION_STYLE;
@@ -371,6 +440,45 @@ export function resolveTransactionMetadata(
       ? labels.getPackageLabel(normalizedPkg)
       : normalizedPkg
     : null;
+
+  const rewardTypeKey =
+    isRewardOrDebt && transaction.rewardType ? transaction.rewardType : null;
+  const rewardTypeLabel = rewardTypeKey
+    ? labels?.getRewardTypeLabel
+      ? labels.getRewardTypeLabel(rewardTypeKey, resolvedType)
+      : rewardTypeKey
+    : null;
+  const rewardTypeBadgeClass = rewardTypeKey
+    ? (HISTORY_REWARD_TYPE_BADGE_CLASS[rewardTypeKey] ??
+      "bg-surface dark:bg-white/10 border-neutral-600/40 dark:border-white/15 text-neutral-700 dark:text-neutral-200")
+    : null;
+
+  const rawRewardCategory = isRewardOrDebt
+    ? transaction.rewardCategory?.trim().toUpperCase()
+    : undefined;
+  const rewardCategoryKey =
+    rawRewardCategory &&
+    rawRewardCategory !== "NONE" &&
+    rawRewardCategory !== "DEBT"
+      ? rawRewardCategory
+      : null;
+  const rewardCategoryLabel = rewardCategoryKey
+    ? labels?.getRewardCategoryLabel
+      ? labels.getRewardCategoryLabel(rewardCategoryKey)
+      : rewardCategoryKey
+    : null;
+  const rewardCategoryBadgeClass = rewardCategoryKey
+    ? (HISTORY_REWARD_CATEGORY_BADGE_CLASS[rewardCategoryKey] ??
+      "bg-surface dark:bg-white/10 border-neutral-600/40 dark:border-white/15 text-neutral-700 dark:text-neutral-200")
+    : null;
+
+  const durationLabel =
+    isRewardOrDebt &&
+    typeof transaction.durationMinutes === "number" &&
+    Number.isFinite(transaction.durationMinutes) &&
+    transaction.durationMinutes > 0
+      ? formatFocusMinutes(transaction.durationMinutes)
+      : null;
 
   const borderClass =
     NEGATIVE_TRANSACTION_TYPES.has(resolvedType) || resolvedType === "DEBT_PAID"
@@ -397,9 +505,17 @@ export function resolveTransactionMetadata(
     secondaryBadgeClass,
     icon: resolveTransactionIcon(transaction, isFocus, typeConfig.icon),
     isFocus,
+    isRewardOrDebt,
     resolvedType,
     difficultyLabel,
     packageLabel,
+    rewardTypeKey,
+    rewardTypeLabel,
+    rewardTypeBadgeClass,
+    rewardCategoryKey,
+    rewardCategoryLabel,
+    rewardCategoryBadgeClass,
+    durationLabel,
     formattedDate: formatDateTime(transaction.createdAt, {
       locale,
       dateFormat,

@@ -311,7 +311,9 @@ function ItemRowContent({
 
         {/* Coluna 4: Duração */}
         <div className="flex items-center gap-1.5 text-neutral-300 min-w-0">
-          {typeKey === "TimeBased" || remainingSeconds !== undefined ? (
+          {typeKey === "TimeBased" ||
+          remainingSeconds !== undefined ||
+          (isDebtCategory && Boolean(baseDurationMinutes)) ? (
             remainingSeconds !== undefined && remainingSeconds !== null ? (
               <CatalogItemDurationBadge
                 remainingSeconds={remainingSeconds}
@@ -321,6 +323,7 @@ function ItemRowContent({
               <CatalogItemDurationBadge
                 baseDurationMinutes={baseDurationMinutes}
                 variant="pill"
+                tone={isDebtCategory ? "debt" : "default"}
               />
             ) : (
               <span className="text-neutral-400 truncate text-label-g">

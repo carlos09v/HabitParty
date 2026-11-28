@@ -320,9 +320,14 @@ function GamifiedItemCardContent({
             )}
 
             {isDebtCategory && (
-              <span className="inline-flex items-center gap-1 font-bold rounded-md border text-tiny px-1.5 py-0.5 leading-none shrink-0 whitespace-nowrap bg-rose-500/15 border-rose-500/40 text-rose-700 dark:text-rose-300">
+              <span className="inline-flex items-center gap-1 font-bold rounded-md border text-tiny px-1.5 py-0.5 leading-none shrink-0 whitespace-nowrap bg-rose-500/15 border-rose-500/40 text-rose-700 dark:text-rose-300 tabular-nums">
                 <Receipt size={10} className="shrink-0" aria-hidden="true" />
-                <span>{t("categories.DEBT")}</span>
+                <span>
+                  {t("categories.DEBT")}
+                  {baseDurationMinutes
+                    ? ` · ${formatFocusMinutes(baseDurationMinutes)}`
+                    : ""}
+                </span>
               </span>
             )}
 
