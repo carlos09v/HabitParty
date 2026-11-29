@@ -1,5 +1,5 @@
 import { cacheLife, cacheTag } from "next/cache";
-import { serverApi } from "@/api/server";
+import { getServerAuthToken, serverApi } from "@/api/server";
 import { getRequestLocale } from "@/i18n/request";
 import { getRawInventoryItems } from "@/services/inventoryService";
 import type {
@@ -45,11 +45,7 @@ export interface FocusPageData
   extends FocusCriticalPageData,
     FocusInitialHistoryBundle {}
 
-/**
- * Busca a lista bruta de atividades de foco do usuário.
- * Cacheada de forma privada no Router Cache do navegador por 5 minutos (`catalog`).
- */
-export async function getRawFocusActivities(): Promise<
+async function fetchRawFocusActivitiesCached(): Promise<
   FocusActivityResponseDTO[]
 > {
   "use cache: private";
@@ -59,10 +55,31 @@ export async function getRawFocusActivities(): Promise<
   const { data, error } = await serverApi.GET("/focus-activities");
 
   if (error || !data) {
-    return [];
+    throw new Error("FOCUS_ACTIVITIES_FETCH_FAILED");
   }
 
   return data;
+}
+
+/**
+ * Busca a lista bruta de atividades de foco do usuário.
+ * Cacheada no Client Router Cache do navegador por 5 minutos (`catalog`).
+ * Nunca armazena falhas transitórias ou sessões não autenticadas no cache privado.
+ */
+export async function getRawFocusActivities(): Promise<
+  FocusActivityResponseDTO[]
+> {
+  const token = await getServerAuthToken();
+  if (!token) {
+    return [];
+  }
+
+  try {
+    return await fetchRawFocusActivitiesCached();
+  } catch (err) {
+    console.error("[FocusService:getRawFocusActivities]", err);
+    return [];
+  }
 }
 
 /**
@@ -89,42 +106,63 @@ export async function getFocusActivitiesAndItems(): Promise<{
   return { activities, backpackItems, allInventoryItems };
 }
 
+async function fetchFocusSummaryCached(
+  normalizedActivityId?: string,
+): Promise<FocusSummaryData> {
+  "use cache: private";
+  cacheLife("privateShort");
+  cacheTag("focus-records");
+
+  const { data, error } = await serverApi.GET("/focus-records/summary", {
+    params: normalizedActivityId
+      ? { query: { activityId: normalizedActivityId } }
+      : undefined,
+  });
+
+  if (error || !data) {
+    throw new Error("FOCUS_SUMMARY_FETCH_FAILED");
+  }
+
+  const normalized = normalizeFocusSummary(data);
+  if (!normalized) {
+    throw new Error("FOCUS_SUMMARY_NORMALIZE_FAILED");
+  }
+
+  return normalized;
+}
+
 /**
  * Busca o resumo agregado completo de métricas de foco diretamente no backend (`GET /focus-records/summary`),
  * eliminando o download de centenas de registros só para calcular totais, ofensiva e gráfico semanal.
+ * Nunca armazena falhas transitórias ou `null` no cache privado.
  */
 export async function fetchFocusSummary(
   activityId?: string | null,
 ): Promise<FocusSummaryData | null> {
-  "use cache: private";
-  cacheLife("private30");
-  cacheTag("focus-records");
-
-  const normalizedActivityId = activityId?.trim() || undefined;
-  const { data, error } = await serverApi
-    .GET("/focus-records/summary", {
-      params: normalizedActivityId
-        ? { query: { activityId: normalizedActivityId } }
-        : undefined,
-    })
-    .catch(() => ({ data: null, error: true }));
-
-  if (error || !data) {
+  const token = await getServerAuthToken();
+  if (!token) {
     return null;
   }
 
-  return normalizeFocusSummary(data);
+  const normalizedActivityId = activityId?.trim() || undefined;
+  try {
+    return await fetchFocusSummaryCached(normalizedActivityId);
+  } catch (err) {
+    console.error("[FocusService:fetchFocusSummary]", err);
+    return null;
+  }
 }
 
-async function fetchFocusRecordsPageUncached(
+async function fetchFocusRecordsPageStrict(
   page = 0,
   size = INITIAL_FOCUS_RECORDS_PAGE_SIZE,
   scope?: FocusRecordsScope,
-): Promise<FocusRecordsPageResult | null> {
+): Promise<FocusRecordsPageResult> {
   const safePage = Math.max(page, 0);
   const safeSize = Math.min(Math.max(size, 1), 100);
-  const { data: myRecordsPage, error } = await serverApi
-    .GET("/focus-records/me", {
+  const { data: myRecordsPage, error } = await serverApi.GET(
+    "/focus-records/me",
+    {
       params: {
         query: {
           page: safePage,
@@ -132,11 +170,11 @@ async function fetchFocusRecordsPageUncached(
           ...(scope && scope !== "ALL" ? { scope } : {}),
         },
       },
-    })
-    .catch(() => ({ data: null, error: true }));
+    },
+  );
 
   if (error || !myRecordsPage?.content) {
-    return null;
+    throw new Error("FOCUS_RECORDS_PAGE_FETCH_FAILED");
   }
 
   return normalizeFocusRecordsPage(myRecordsPage, safePage);
@@ -144,42 +182,85 @@ async function fetchFocusRecordsPageUncached(
 
 async function fetchFocusActivityRecordsPageCached(
   activityId: string,
-  page = 0,
-): Promise<FocusRecordsPageResult | null> {
+  safePage: number,
+): Promise<FocusRecordsPageResult> {
   "use cache: private";
-  cacheLife("private30");
+  cacheLife("privateShort");
   cacheTag("focus-records");
 
-  const safePage = Math.max(page, 0);
-  const { data, error } = await serverApi
-    .GET("/focus-records/activity/{activityId}", {
+  const { data, error } = await serverApi.GET(
+    "/focus-records/activity/{activityId}",
+    {
       params: {
         path: { activityId },
         query: { page: safePage },
       },
-    })
-    .catch(() => ({ data: null, error: true }));
+    },
+  );
 
   if (error || !data?.content) {
-    return null;
+    throw new Error("FOCUS_ACTIVITY_RECORDS_PAGE_FETCH_FAILED");
   }
 
   return normalizeFocusRecordsPage(data, safePage);
 }
 
+async function fetchFocusActivityRecordsPage(
+  activityId: string,
+  page = 0,
+): Promise<FocusRecordsPageResult | null> {
+  const token = await getServerAuthToken();
+  if (!token) {
+    return null;
+  }
+
+  try {
+    return await fetchFocusActivityRecordsPageCached(
+      activityId,
+      Math.max(page, 0),
+    );
+  } catch (err) {
+    console.error("[FocusService:fetchFocusActivityRecordsPage]", err);
+    return null;
+  }
+}
+
+async function fetchUserFocusRecordsPageCached(
+  safePage: number,
+  safeSize: number,
+  scope?: FocusRecordsScope,
+): Promise<FocusRecordsPageResult> {
+  "use cache: private";
+  cacheLife("privateShort");
+  cacheTag("focus-records");
+
+  return fetchFocusRecordsPageStrict(safePage, safeSize, scope);
+}
+
 /**
- * Busca uma página bruta de registros de foco do usuário com metadados de paginação (`private30`).
+ * Busca uma página bruta de registros de foco do usuário com metadados de paginação (`privateShort`).
+ * Nunca armazena falhas transitórias ou `null` no cache privado.
  */
 export async function fetchUserFocusRecordsPage(
   page = 0,
   size = 100,
   scope?: FocusRecordsScope,
 ): Promise<FocusRecordsPageResult | null> {
-  "use cache: private";
-  cacheLife("private30");
-  cacheTag("focus-records");
+  const token = await getServerAuthToken();
+  if (!token) {
+    return null;
+  }
 
-  return fetchFocusRecordsPageUncached(page, size, scope);
+  try {
+    return await fetchUserFocusRecordsPageCached(
+      Math.max(page, 0),
+      Math.min(Math.max(size, 1), 100),
+      scope,
+    );
+  } catch (err) {
+    console.error("[FocusService:fetchUserFocusRecordsPage]", err);
+    return null;
+  }
 }
 
 /**
@@ -221,20 +302,33 @@ export async function getFocusInitialRecords(
   return initialRecords;
 }
 
+async function fetchFocusableTasksCached(): Promise<FocusableTaskItem[]> {
+  "use cache: private";
+  cacheLife("privateShort");
+  cacheTag("tasks", "kanban", "workspaces", "user");
+
+  const { data, error } = await serverApi.GET("/tasks/focusable");
+  if (error || !Array.isArray(data)) {
+    throw new Error("FOCUSABLE_TASKS_FETCH_FAILED");
+  }
+  return data;
+}
+
 /**
  * Carrega as tarefas Diárias e Afazeres pendentes do usuário para vínculo rápido no Palco de Foco.
  * Respeita o limite de ambientes ativos no plano Free (somente-leitura não recebe novas sessões concluídas).
+ * Nunca armazena falhas transitórias ou listas vazias por erro no cache privado.
  */
 export async function getFocusableTasks(): Promise<FocusableTaskItem[]> {
-  "use cache: private";
-  cacheLife("private30");
-  cacheTag("tasks", "kanban", "workspaces", "user");
+  const token = await getServerAuthToken();
+  if (!token) {
+    return [];
+  }
 
   try {
-    const { data, error } = await serverApi.GET("/tasks/focusable");
-    if (error || !Array.isArray(data)) return [];
-    return data;
-  } catch {
+    return await fetchFocusableTasksCached();
+  } catch (err) {
+    console.error("[FocusService:getFocusableTasks]", err);
     return [];
   }
 }
@@ -280,7 +374,7 @@ export async function getFocusInitialHistoryBundle(
       fetchFocusSummary(effectiveActivityId),
       fetchUserFocusRecordsPage(0, INITIAL_FOCUS_RECORDS_PAGE_SIZE),
       effectiveActivityId
-        ? fetchFocusActivityRecordsPageCached(effectiveActivityId, 0)
+        ? fetchFocusActivityRecordsPage(effectiveActivityId, 0)
         : Promise.resolve(null),
     ]);
 

@@ -75,6 +75,8 @@ public class MoveTaskUseCase {
     Set<UUID> validatedSourceWorkspaces = new HashSet<>();
     Set<UUID> validatedTargetWorkspaces = new HashSet<>();
     List<Task> tasksToUpdate = new ArrayList<>(itemsToMove.size());
+    UUID singleCrossColumnTargetId = null;
+    int singleCrossColumnNewOrderIndex = 0;
 
     for (MoveTaskCommand item : itemsToMove) {
       Task task = tasksById.get(item.taskId());
@@ -105,8 +107,19 @@ public class MoveTaskUseCase {
             "O ambiente de destino está em modo somente-leitura no plano Free (máximo de 2 ambientes ativos). Faça upgrade para Premium para mover tarefas para ele!");
       }
 
+      if (itemsToMove.size() == 1 && !targetColumnId.equals(sourceColumnId)) {
+        singleCrossColumnTargetId = targetColumnId;
+        singleCrossColumnNewOrderIndex = item.newOrderIndex();
+      }
+
       task.moveTo(targetColumnId, item.newOrderIndex());
       tasksToUpdate.add(task);
+    }
+
+    // Quando o cliente envia apenas 1 tarefa mudando de coluna (ex: modal de edição com newOrderIndex = 0),
+    // desloca os índices existentes na coluna de destino para evitar empate em orderIndex = 0.
+    if (singleCrossColumnTargetId != null) {
+      taskPort.shiftOrderIndexUpAfter(singleCrossColumnTargetId, singleCrossColumnNewOrderIndex - 1);
     }
 
     taskPort.saveAll(tasksToUpdate);

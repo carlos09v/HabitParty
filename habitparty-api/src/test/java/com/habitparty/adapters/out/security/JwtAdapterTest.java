@@ -3,8 +3,12 @@ package com.habitparty.adapters.out.security;
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -13,6 +17,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import com.auth0.jwt.JWT;
 import com.habitparty.application.ports.TokenPort.TokenPayload;
 import com.habitparty.core.domain.entities.User;
 import com.habitparty.core.domain.enums.UserGender;
@@ -67,5 +72,31 @@ class JwtAdapterTest {
   void testValidateInvalidTokenReturnsEmpty() {
     Optional<TokenPayload> invalidToken = jwtAdapter.validateToken("invalid.jwt.token");
     assertTrue(invalidToken.isEmpty());
+  }
+
+  @Test
+  @DisplayName("Deve emitir JWT com TTL padrão de 30 minutos a partir do Clock")
+  void testDefaultAccessTokenTtlIs30Minutes() {
+    Instant fixedNow = Instant.parse("2026-11-28T15:00:00Z");
+    JwtAdapter clockedAdapter = new JwtAdapter(SECRET, Clock.fixed(fixedNow, ZoneOffset.UTC));
+    User user = new User(
+        UUID.randomUUID(),
+        UserRole.USER,
+        false,
+        "Hero",
+        "hero",
+        "hero@habitparty.com",
+        "pwd",
+        BigDecimal.ZERO,
+        BigDecimal.ZERO,
+        LocalDate.of(1995, 1, 1),
+        null,
+        UserGender.MALE,
+        0, 0, 0,
+        LocalDateTime.now());
+
+    String token = clockedAdapter.generateToken(user);
+    Instant expiresAt = JWT.decode(token).getExpiresAtAsInstant();
+    assertEquals(fixedNow.plus(30, ChronoUnit.MINUTES), expiresAt);
   }
 }

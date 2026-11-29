@@ -10,7 +10,9 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.UUID;
 
+import com.habitparty.application.usecases.user.EffectiveStreakResolver.UserWithEffectiveStreak;
 import com.habitparty.core.domain.entities.User;
+import com.habitparty.core.domain.entities.user.GlobalStreakRecoveryPolicy.StreakRecoveryOffer;
 import com.habitparty.core.domain.enums.FriendRequestPolicy;
 import com.habitparty.core.domain.enums.PrivacyLevel;
 import com.habitparty.core.domain.enums.SubscriptionStatus;
@@ -57,6 +59,7 @@ public record UserResponseDTO(
         int totalXp,
         int currentStreak,
         int highestStreak,
+        StreakRecoveryResponseDTO streakRecovery,
         int achievementPoints,
         String friendCode,
         PrivacyLevel profileVisibility,
@@ -73,11 +76,23 @@ public record UserResponseDTO(
         return fromDomain(user, user.getCurrentStreak());
     }
 
+    public static UserResponseDTO fromDomain(UserWithEffectiveStreak wrapped) {
+        return fromDomain(wrapped.user(), wrapped.effectiveStreak(), wrapped.streakRecoveryOffer());
+    }
+
     private static OffsetDateTime toUtcOffsetDateTime(LocalDateTime raw) {
         return com.habitparty.application.usecases.common.UtcDateTimeMapper.toUtcOffsetDateTime(raw);
     }
 
     public static UserResponseDTO fromDomain(User user, int effectiveStreak) {
+        ZoneId effectiveZone = user.resolveZoneId(ZoneId.of(User.DEFAULT_TIMEZONE));
+        StreakRecoveryOffer offer = user.getStats() != null
+            ? user.resolveStreakRecoveryOffer(LocalDate.now(effectiveZone))
+            : null;
+        return fromDomain(user, effectiveStreak, offer);
+    }
+
+    public static UserResponseDTO fromDomain(User user, int effectiveStreak, StreakRecoveryOffer streakRecoveryOffer) {
         return new UserResponseDTO(
                 user.getId(),
                 user.isPremium(),
@@ -115,6 +130,7 @@ public record UserResponseDTO(
                 user.getTotalXp(),
                 effectiveStreak,
                 user.getHighestStreak(),
+                StreakRecoveryResponseDTO.fromDomain(streakRecoveryOffer),
                 user.getStats() != null ? user.getStats().getAchievementPoints() : 0,
                 user.getFriendCode(),
                 user.getProfileVisibility(),

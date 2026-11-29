@@ -157,14 +157,14 @@ class GoogleSignInUseCaseTest {
   }
 
   @Test
-  @DisplayName("Deve revogar a sessão mais antiga quando o usuário atinge o limite máximo de sessões ativas (3)")
+  @DisplayName("Deve revogar a sessão mais antiga quando o usuário atinge o limite máximo de sessões ativas (5)")
   void testGoogleSignInRevokesOldestSessionWhenLimitReached() {
     String authCode = "oauth_code";
     OAuthUserProfile profile = new OAuthUserProfile("john.doe@gmail.com", "John Doe", null);
 
     when(oAuthIdentityProviderPort.fetchUserProfile(authCode)).thenReturn(profile);
     when(userRepository.findByEmail("john.doe@gmail.com")).thenReturn(Optional.of(existingUser));
-    when(refreshTokenRepository.countActiveByUserId(userId)).thenReturn(3);
+    when(refreshTokenRepository.countActiveByUserId(userId)).thenReturn(AuthSessionIssuer.MAX_ACTIVE_SESSIONS);
     when(tokenPort.generateToken(existingUser)).thenReturn("jwt");
 
     googleSignInUseCase.execute(authCode);

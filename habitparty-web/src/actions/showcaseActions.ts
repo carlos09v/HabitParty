@@ -1,9 +1,10 @@
 "use server";
 
+import { unstable_rethrow } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { invalidateShowcaseDomainTags } from "@/actions/cacheInvalidation";
 import { type ActionState, getErrorMessage } from "@/actions/types";
-import { getServerAuthToken, serverApi } from "@/api/server";
+import { actionApi } from "@/api/server";
 import { getUnseenAchievements } from "@/services/showcaseService";
 import type {
   AchievementItemResponseDTO,
@@ -21,15 +22,7 @@ export async function updateMyHighlightsAction(
 ): Promise<ActionState<ProfileHighlightResponseDTO[]>> {
   const t = await getTranslations("showcase.actions");
   try {
-    const token = await getServerAuthToken();
-    if (!token) {
-      return {
-        success: false,
-        error: t("unauthorized"),
-      };
-    }
-
-    const { data, error } = await serverApi.PUT("/showcase/highlights", {
+    const { data, error } = await actionApi.PUT("/showcase/highlights", {
       body: payload,
     });
 
@@ -46,6 +39,7 @@ export async function updateMyHighlightsAction(
       data: data as ProfileHighlightResponseDTO[],
     };
   } catch (err) {
+    unstable_rethrow(err);
     console.error("[ShowcaseAction:UpdateHighlights]", err);
     return {
       success: false,
@@ -62,15 +56,7 @@ export async function updateShowcaseProfileAction(
 ): Promise<ActionState<UserResponseDTO>> {
   const t = await getTranslations("showcase.actions");
   try {
-    const token = await getServerAuthToken();
-    if (!token) {
-      return {
-        success: false,
-        error: t("unauthorized"),
-      };
-    }
-
-    const { data, error } = await serverApi.PATCH("/showcase/profile", {
+    const { data, error } = await actionApi.PATCH("/showcase/profile", {
       body: payload,
     });
 
@@ -87,6 +73,7 @@ export async function updateShowcaseProfileAction(
       data: data as unknown as UserResponseDTO,
     };
   } catch (err) {
+    unstable_rethrow(err);
     console.error("[ShowcaseAction:UpdateProfile]", err);
     return {
       success: false,
@@ -111,12 +98,7 @@ export async function fetchUnseenAchievementsAction(): Promise<
 export async function markAchievementsSeenAction(): Promise<ActionState<void>> {
   const t = await getTranslations("showcase.actions");
   try {
-    const token = await getServerAuthToken();
-    if (!token) {
-      return { success: true, data: undefined };
-    }
-
-    const { error } = await serverApi.POST("/showcase/achievements/seen");
+    const { error } = await actionApi.POST("/showcase/achievements/seen");
     if (error) {
       return {
         success: false,
@@ -125,7 +107,8 @@ export async function markAchievementsSeenAction(): Promise<ActionState<void>> {
     }
     invalidateShowcaseDomainTags(false);
     return { success: true, data: undefined };
-  } catch {
+  } catch (err) {
+    unstable_rethrow(err);
     return { success: false, error: t("networkError") };
   }
 }
@@ -136,12 +119,7 @@ export async function markAchievementsSeenAction(): Promise<ActionState<void>> {
 export async function markArtifactsSeenAction(): Promise<ActionState<void>> {
   const t = await getTranslations("showcase.actions");
   try {
-    const token = await getServerAuthToken();
-    if (!token) {
-      return { success: true, data: undefined };
-    }
-
-    const { error } = await serverApi.POST("/showcase/artifacts/seen");
+    const { error } = await actionApi.POST("/showcase/artifacts/seen");
     if (error) {
       return {
         success: false,
@@ -150,7 +128,8 @@ export async function markArtifactsSeenAction(): Promise<ActionState<void>> {
     }
     invalidateShowcaseDomainTags(false);
     return { success: true, data: undefined };
-  } catch {
+  } catch (err) {
+    unstable_rethrow(err);
     return { success: false, error: t("networkError") };
   }
 }

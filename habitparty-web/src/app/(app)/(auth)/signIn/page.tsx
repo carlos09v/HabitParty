@@ -15,19 +15,31 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 interface SignInPageProps {
-  searchParams?: Promise<{ error?: string; returnTo?: string }>;
+  searchParams?: Promise<{
+    error?: string;
+    returnTo?: string;
+    sessionExpired?: string;
+  }>;
 }
 
 export default async function SignInPage({ searchParams }: SignInPageProps) {
   const [resolvedParams, t] = await Promise.all([
     searchParams
       ? searchParams
-      : Promise.resolve({} as { error?: string; returnTo?: string }),
+      : Promise.resolve(
+          {} as {
+            error?: string;
+            returnTo?: string;
+            sessionExpired?: string;
+          },
+        ),
     getTranslations("auth.signIn"),
   ]);
   const initialErrorCode = isAuthUrlErrorCode(resolvedParams.error)
     ? resolvedParams.error
-    : undefined;
+    : resolvedParams.sessionExpired === "1"
+      ? "session_expired"
+      : undefined;
   const returnTo = resolvedParams.returnTo;
 
   return (

@@ -1,11 +1,14 @@
 "use server";
 
 import { updateTag } from "next/cache";
+import { unstable_rethrow } from "next/navigation";
 
 import { getTranslations } from "next-intl/server";
-import { serverApi } from "@/api/server";
+import { actionApi } from "@/api/server";
 import type {
   CreateRewardDTO,
+  DebtPaymentResponseDTO,
+  PayDebtPartialDTO,
   RewardResponseDTO,
   UpdateRewardDTO,
   UpdateRewardGroupDTO,
@@ -19,7 +22,7 @@ export async function createReward(
 ): Promise<ActionState<RewardResponseDTO>> {
   const t = await getTranslations("rewards.actions");
   try {
-    const { data, error } = await serverApi.POST("/rewards", {
+    const { data, error } = await actionApi.POST("/rewards", {
       body: payload,
     });
 
@@ -33,6 +36,7 @@ export async function createReward(
     invalidateRewardDomainTags();
     return { success: true, data };
   } catch (err) {
+    unstable_rethrow(err);
     console.error("[RewardAction:Create]", err);
     return {
       success: false,
@@ -57,7 +61,7 @@ export async function createRewardsBatch(
   try {
     // Criação sequencial no servidor garante orderIndex previsível em um único round-trip
     for (const payload of payloads) {
-      const { data, error } = await serverApi.POST("/rewards", {
+      const { data, error } = await actionApi.POST("/rewards", {
         body: payload,
       });
 
@@ -69,6 +73,7 @@ export async function createRewardsBatch(
       created.push(data);
     }
   } catch (err) {
+    unstable_rethrow(err);
     console.error("[RewardAction:CreateBatch]", err);
     partialError = t("communicationError");
   }
@@ -93,7 +98,7 @@ export async function updateReward(
 ): Promise<ActionState<RewardResponseDTO>> {
   const t = await getTranslations("rewards.actions");
   try {
-    const { data, error } = await serverApi.PUT("/rewards/{rewardId}", {
+    const { data, error } = await actionApi.PUT("/rewards/{rewardId}", {
       params: { path: { rewardId } },
       body: payload,
     });
@@ -108,6 +113,7 @@ export async function updateReward(
     invalidateRewardDomainTags();
     return { success: true, data };
   } catch (err) {
+    unstable_rethrow(err);
     console.error("[RewardAction:Update]", err);
     return {
       success: false,
@@ -121,7 +127,7 @@ export async function checkRewardHasHistory(
 ): Promise<ActionState<boolean>> {
   const t = await getTranslations("rewards.actions");
   try {
-    const { data, error } = await serverApi.GET(
+    const { data, error } = await actionApi.GET(
       "/rewards/{rewardId}/has-history",
       {
         params: { path: { rewardId } },
@@ -138,6 +144,7 @@ export async function checkRewardHasHistory(
 
     return { success: true, data: Boolean(data?.hasHistory) };
   } catch (err) {
+    unstable_rethrow(err);
     console.error("[RewardAction:CheckHasHistory]", err);
     return {
       success: false,
@@ -152,7 +159,7 @@ export async function deleteReward(
 ): Promise<ActionState> {
   const t = await getTranslations("rewards.actions");
   try {
-    const { error } = await serverApi.DELETE("/rewards/{id}", {
+    const { error } = await actionApi.DELETE("/rewards/{id}", {
       params: { path: { id: rewardId }, query: { deleteHistory } },
     });
 
@@ -171,6 +178,7 @@ export async function deleteReward(
     }
     return { success: true };
   } catch (err) {
+    unstable_rethrow(err);
     console.error("[RewardAction:Delete]", err);
     return {
       success: false,
@@ -184,7 +192,7 @@ export async function reorderRewards(
 ): Promise<ActionState> {
   const t = await getTranslations("rewards.actions");
   try {
-    const { error } = await serverApi.PUT("/rewards/reorder", {
+    const { error } = await actionApi.PUT("/rewards/reorder", {
       body: updates,
     });
 
@@ -198,6 +206,7 @@ export async function reorderRewards(
     invalidateRewardDomainTags();
     return { success: true };
   } catch (err) {
+    unstable_rethrow(err);
     console.error("[RewardAction:Reorder]", err);
     return {
       success: false,
@@ -209,7 +218,7 @@ export async function reorderRewards(
 export async function redeemReward(rewardId: string): Promise<ActionState> {
   const t = await getTranslations("rewards.actions");
   try {
-    const { error } = await serverApi.POST("/rewards/{rewardId}/redeem", {
+    const { error } = await actionApi.POST("/rewards/{rewardId}/redeem", {
       params: {
         path: { rewardId },
       },
@@ -225,6 +234,7 @@ export async function redeemReward(rewardId: string): Promise<ActionState> {
     invalidateRewardDomainTags(true);
     return { success: true };
   } catch (err) {
+    unstable_rethrow(err);
     console.error("[RewardAction:Redeem]", err);
     return {
       success: false,
@@ -233,12 +243,62 @@ export async function redeemReward(rewardId: string): Promise<ActionState> {
   }
 }
 
+export async function payDebtPartial(
+  rewardId: string,
+  amountOrPayload: number | PayDebtPartialDTO,
+): Promise<ActionState<DebtPaymentResponseDTO>> {
+  const t = await getTranslations("rewards.actions");
+  try {
+    const body: PayDebtPartialDTO =
+      typeof amountOrPayload === "number"
+        ? { amount: amountOrPayload }
+        : amountOrPayload;
+
+    const { data, error } = await actionApi.POST(
+      "/rewards/{rewardId}/debt-payment",
+      {
+        params: {
+          path: { rewardId },
+        },
+        body,
+      },
+    );
+
+    if (error || !data) {
+      return {
+        success: false,
+        error: getErrorMessage(error, t("payDebtPartialFailed")),
+      };
+    }
+
+    invalidateRewardDomainTags({ includeUserAndTransactions: true });
+    return { success: true, data };
+  } catch (err) {
+    unstable_rethrow(err);
+    console.error("[RewardAction:PayDebtPartial]", err);
+    return {
+      success: false,
+      error: t("communicationError"),
+    };
+  }
+}
+
+/**
+ * Invalida explicitamente a tag de recompensas (ex.: quando uma quitação encontra saldo atualizado após virada de dia).
+ */
+export async function revalidateRewardsCacheAction(): Promise<
+  ActionState<void>
+> {
+  updateTag("rewards");
+  return { success: true, data: undefined };
+}
+
 export async function saveRewardGroup(
   payload: UpdateRewardGroupDTO,
 ): Promise<ActionState<RewardResponseDTO[]>> {
   const t = await getTranslations("rewards.actions");
   try {
-    const { data, error } = await serverApi.PUT("/rewards/group", {
+    const { data, error } = await actionApi.PUT("/rewards/group", {
       body: payload,
     });
 
@@ -252,6 +312,7 @@ export async function saveRewardGroup(
     invalidateRewardDomainTags();
     return { success: true, data };
   } catch (err) {
+    unstable_rethrow(err);
     console.error("[RewardAction:SaveGroup]", err);
     return {
       success: false,
@@ -265,7 +326,7 @@ export async function checkRewardGroupHasHistory(
 ): Promise<ActionState<boolean>> {
   const t = await getTranslations("rewards.actions");
   try {
-    const { data, error } = await serverApi.GET("/rewards/group/has-history", {
+    const { data, error } = await actionApi.GET("/rewards/group/has-history", {
       params: { query: { ids: rewardIds.join(",") } },
       cache: "no-store",
     });
@@ -279,6 +340,7 @@ export async function checkRewardGroupHasHistory(
 
     return { success: true, data: Boolean(data?.hasHistory) };
   } catch (err) {
+    unstable_rethrow(err);
     console.error("[RewardAction:CheckGroupHasHistory]", err);
     return {
       success: false,
@@ -293,7 +355,7 @@ export async function deleteRewardGroup(
 ): Promise<ActionState> {
   const t = await getTranslations("rewards.actions");
   try {
-    const { error } = await serverApi.DELETE("/rewards/group", {
+    const { error } = await actionApi.DELETE("/rewards/group", {
       params: { query: { ids: rewardIds.join(","), deleteHistory } },
     });
 
@@ -312,6 +374,7 @@ export async function deleteRewardGroup(
     }
     return { success: true };
   } catch (err) {
+    unstable_rethrow(err);
     console.error("[RewardAction:DeleteGroup]", err);
     return {
       success: false,

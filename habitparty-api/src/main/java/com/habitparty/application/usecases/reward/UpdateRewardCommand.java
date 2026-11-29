@@ -20,7 +20,8 @@ public record UpdateRewardCommand(
     RewardPackageLevel packageLevel,
     Integer baseDurationMinutes,
     List<MysteryBoxLootItem> lootItems,
-    DebtReferenceProfile debtReferenceProfile
+    DebtReferenceProfile debtReferenceProfile,
+    Boolean hardcoreModeEnabled
 ) {
   public UpdateRewardCommand(
       String name,
@@ -32,7 +33,7 @@ public record UpdateRewardCommand(
       RewardType type,
       RewardPackageLevel packageLevel,
       Integer baseDurationMinutes) {
-    this(name, icon, description, price, category, tags, type, packageLevel, baseDurationMinutes, null, null);
+    this(name, icon, description, price, category, tags, type, packageLevel, baseDurationMinutes, null, null, null);
   }
 
   public UpdateRewardCommand(
@@ -46,6 +47,22 @@ public record UpdateRewardCommand(
       RewardPackageLevel packageLevel,
       Integer baseDurationMinutes,
       List<MysteryBoxLootItem> lootItems) {
-    this(name, icon, description, price, category, tags, type, packageLevel, baseDurationMinutes, lootItems, null);
+    this(name, icon, description, price, category, tags, type, packageLevel, baseDurationMinutes, lootItems, null, null);
+  }
+
+  public UpdateRewardCommand(
+      String name,
+      String icon,
+      String description,
+      BigDecimal price,
+      RewardCategory category,
+      List<String> tags,
+      RewardType type,
+      RewardPackageLevel packageLevel,
+      Integer baseDurationMinutes,
+      List<MysteryBoxLootItem> lootItems,
+      DebtReferenceProfile debtReferenceProfile) {
+    this(name, icon, description, price, category, tags, type, packageLevel, baseDurationMinutes, lootItems,
+        debtReferenceProfile, null);
   }
 }

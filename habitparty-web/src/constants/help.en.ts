@@ -166,6 +166,30 @@ export const HELP_FAQS_EN: HelpFaqItem[] = [
     tags: ["streak", "reset", "decay", "habits"],
   },
   {
+    id: "global-streak-recovery",
+    category: "ECONOMY",
+    question: "Can I recover my Global Streak if I miss a day?",
+    answer:
+      "Yes! Once you reach 14 consecutive days on your Global Streak, you unlock Streak Protection. If you miss exactly 1 day (yesterday), a recovery button appears right on the Dashboard Streak card until midnight the next day:",
+    bullets: [
+      `Cost tiers: 14–29 days (${coins(25)}), 30–59 days (${coins(40)}), 60–119 days (${coins(60)}), and 120+ days (${coins(80)}).`,
+      "1-day window: covers 1 missed day only. Missing 2 consecutive days resets the streak normally.",
+      "Anti-abuse cooldown: Streak Protection can be used once every 14 days.",
+      "If you already completed a task or 30m of focus today before recovering, your streak immediately jumps to the restored value + 1.",
+    ],
+    tags: [
+      "streak",
+      "recovery",
+      "protection",
+      "shield",
+      "coins",
+      "credits",
+      "14 days",
+    ],
+    highlightBadge: "Unlocked at 14 days",
+    actionLink: { label: "Go to Dashboard", href: "/dashboard" },
+  },
+  {
     id: "rewards-store",
     category: "REWARDS",
     question: "How does the Rewards Store work?",
@@ -187,6 +211,31 @@ export const HELP_FAQS_EN: HelpFaqItem[] = [
     answer: `When creating or buying a draw package in the Store (Mystery Box in Adventure Mode or Break Draw in Essential Mode), you choose between 4 balanced cost and weight tiers: Basic/Essential (${coins(5)}), Premium/Moderate (${coins(15)}), Epic/Advanced (${coins(35)}), and Legendary/Executive (${coins(80)}). The roulette follows that tier's weighted probability table and sends the drawn reward straight to your Backpack or Inventory!`,
     tags: ["mystery box", "break draw", "draw", "rng", "loot table", "prizes"],
     actionLink: { label: "See in the Store", href: "/rewards" },
+  },
+  {
+    id: "reward-debts-and-hardcore",
+    category: "REWARDS",
+    question:
+      "How do Store Debts, daily interest, partial payments, and Hardcore Mode work?",
+    answer:
+      "Debts let you log unplanned leisure or treats consumed before you had enough balance — without taking up your regular showcase card quota. They stay pinned at the top until settled and are automatically removed once paid off:",
+    bullets: [
+      "Grace Period & Daily Interest: Every debt starts with 1 full grace day (0% interest on the day it is created). Starting day 2 in your timezone, simple daily interest accrues at +5%/day (Entertainment/Single-Use) or +2.5%/day (Constructive), always capped at +50% of the original principal.",
+      "Partial Payments: You don't need to wait until you can afford the full amount — click 'Pay part' to pay down any amount. Payments cover accrued interest first and then reduce the remaining principal, lowering tomorrow's daily interest.",
+      "Hardcore Mode / Strict Commitment (Irreversible Lock): Enabling Hardcore Mode on a debt locks all other Store purchases until it is settled. Once saved, the commitment is strict: you cannot turn Hardcore off, lower the principal, switch to a lower interest rate, or delete the debt until it is 100% paid off.",
+      "Global Streak Recovery Exception: Even while your Store is locked by a Hardcore debt, Global Streak Recovery on the Dashboard remains available.",
+    ],
+    tags: [
+      "debt",
+      "debts",
+      "interest",
+      "partial payment",
+      "hardcore",
+      "strict commitment",
+      "store lock",
+    ],
+    highlightBadge: "Discipline",
+    actionLink: { label: "Manage Debts in Store", href: "/rewards" },
   },
   {
     id: "inventory-usage",

@@ -41,7 +41,9 @@ public record UpdateRewardDTO(
   @Size(max = 10, message = "A caixa misteriosa pode ter no máximo 10 itens")
   List<MysteryBoxLootItem> lootItems,
 
-  DebtReferenceProfile debtReferenceProfile
+  DebtReferenceProfile debtReferenceProfile,
+
+  Boolean hardcoreModeEnabled
 ) {
   public UpdateRewardDTO(
       String name,
@@ -53,7 +55,7 @@ public record UpdateRewardDTO(
       RewardType type,
       RewardPackageLevel packageLevel,
       Integer baseDurationMinutes) {
-    this(name, icon, description, price, category, tags, type, packageLevel, baseDurationMinutes, null, null);
+    this(name, icon, description, price, category, tags, type, packageLevel, baseDurationMinutes, null, null, null);
   }
 
   public UpdateRewardDTO(
@@ -67,6 +69,22 @@ public record UpdateRewardDTO(
       RewardPackageLevel packageLevel,
       Integer baseDurationMinutes,
       List<MysteryBoxLootItem> lootItems) {
-    this(name, icon, description, price, category, tags, type, packageLevel, baseDurationMinutes, lootItems, null);
+    this(name, icon, description, price, category, tags, type, packageLevel, baseDurationMinutes, lootItems, null, null);
+  }
+
+  public UpdateRewardDTO(
+      String name,
+      String icon,
+      String description,
+      BigDecimal price,
+      RewardCategory category,
+      List<String> tags,
+      RewardType type,
+      RewardPackageLevel packageLevel,
+      Integer baseDurationMinutes,
+      List<MysteryBoxLootItem> lootItems,
+      DebtReferenceProfile debtReferenceProfile) {
+    this(name, icon, description, price, category, tags, type, packageLevel, baseDurationMinutes, lootItems,
+        debtReferenceProfile, null);
   }
 }

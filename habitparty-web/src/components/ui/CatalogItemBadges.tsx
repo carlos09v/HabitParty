@@ -1,9 +1,18 @@
-import { Clock } from "lucide-react";
+import {
+  AlertTriangle,
+  Clock,
+  Lock,
+  ShieldCheck,
+  TrendingUp,
+} from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { CoinIcon } from "@/components/ui/CoinIcon";
 import { TIER_CHIP_STYLES } from "@/constants/reward";
 import type { AppLocale } from "@/i18n/config";
-import type { CatalogItemVariant } from "@/types/reward";
+import type {
+  CatalogItemVariant,
+  DebtInterestResponseDTO,
+} from "@/types/reward";
 import { cn, formatCoins, STOP_DRAG_PROPAGATION_PROPS } from "@/utils";
 import {
   formatBackpackItemRemainingTime,
@@ -107,6 +116,7 @@ export function CatalogItemDurationBadge({
 
 interface CatalogItemPricePillProps {
   price: number;
+  originalPrice?: number;
   size?: "sm" | "md";
   canAfford?: boolean;
   isGamified?: boolean;
@@ -119,6 +129,7 @@ interface CatalogItemPricePillProps {
  */
 export function CatalogItemPricePill({
   price,
+  originalPrice,
   size = "md",
   canAfford = true,
   isGamified = true,
@@ -126,6 +137,10 @@ export function CatalogItemPricePill({
   className,
 }: CatalogItemPricePillProps) {
   const locale = useLocale() as AppLocale;
+  const showOriginalStruck =
+    typeof originalPrice === "number" &&
+    originalPrice > 0 &&
+    originalPrice < price;
 
   return (
     <div
@@ -143,8 +158,287 @@ export function CatalogItemPricePill({
       )}
     >
       <CoinIcon size={size === "sm" ? 14 : 15} withGlow={canAfford} />
+      {showOriginalStruck && (
+        <span className="text-[10px] font-semibold line-through opacity-65 tabular-nums">
+          {formatCoins(originalPrice, { locale })}
+        </span>
+      )}
       <span className="text-xs font-extrabold tabular-nums">
         {formatCoins(price, { locale })}
+      </span>
+    </div>
+  );
+}
+
+/**
+ * Badge unificado de Modo Hardcore em Dívidas, compartilhado entre GamifiedItemCard e ItemRow.
+ */
+export function CatalogDebtHardcoreBadge({
+  isGamified = true,
+  className,
+}: {
+  isGamified?: boolean;
+  className?: string;
+}) {
+  const t = useTranslations("ui.itemCatalog.debtInterest");
+  return (
+    <span
+      className={cn(
+        "inline-flex items-center gap-1 font-bold rounded-md border text-tiny px-1.5 py-0.5 leading-none shrink-0 whitespace-nowrap bg-danger-500/15 border-danger-500/45 text-danger-400",
+        className,
+      )}
+      title={
+        isGamified
+          ? t("hardcoreBadgeTooltip")
+          : t("hardcoreBadgeTooltipProductivity")
+      }
+    >
+      <Lock size={9} className="shrink-0" aria-hidden="true" />
+      <span>
+        {isGamified ? t("hardcoreBadge") : t("hardcoreBadgeProductivity")}
+      </span>
+    </span>
+  );
+}
+
+/**
+ * Badge unificado de juros já acumulados em uma Dívida.
+ */
+export function CatalogDebtAccruedBadge({
+  accruedInterest,
+  isGamified = true,
+  tone = "amber",
+  title,
+  className,
+}: {
+  accruedInterest: number;
+  isGamified?: boolean;
+  tone?: "amber" | "rose";
+  title?: string;
+  className?: string;
+}) {
+  const t = useTranslations("ui.itemCatalog.debtInterest");
+  const locale = useLocale() as AppLocale;
+  if (accruedInterest <= 0) return null;
+
+  return (
+    <span
+      title={title}
+      className={cn(
+        "inline-flex items-center font-bold border text-tiny px-1.5 py-0.5 leading-none shrink-0 whitespace-nowrap tabular-nums",
+        tone === "rose"
+          ? "rounded bg-rose-500/15 border-rose-500/40 text-rose-700 dark:text-rose-200"
+          : "rounded-md bg-amber-500/15 border-amber-500/40 text-amber-800 dark:text-amber-300",
+        className,
+      )}
+    >
+      {t(isGamified ? "accruedBadge" : "accruedBadgeProductivity", {
+        amount: formatCoins(accruedInterest, { locale }),
+      })}
+    </span>
+  );
+}
+
+/**
+ * Badge unificado de total já abatido (pago parcialmente) em uma Dívida.
+ */
+export function CatalogDebtPaidSoFarBadge({
+  totalPaidSoFar,
+  variant = "card",
+  className,
+}: {
+  totalPaidSoFar: number;
+  variant?: "card" | "row";
+  className?: string;
+}) {
+  const t = useTranslations("ui.itemCatalog.debtInterest");
+  const locale = useLocale() as AppLocale;
+  if (totalPaidSoFar <= 0) return null;
+
+  const formattedPaidSoFar = formatCoins(totalPaidSoFar, { locale });
+  return (
+    <span
+      title={t("paidSoFarTooltip", { amount: formattedPaidSoFar })}
+      className={cn(
+        "inline-flex items-center font-bold border text-tiny px-1.5 py-0.5 leading-none shrink-0 whitespace-nowrap tabular-nums bg-emerald-500/12 border-emerald-500/35 text-emerald-700 dark:text-emerald-300",
+        variant === "row" ? "rounded" : "rounded-md",
+        className,
+      )}
+    >
+      {t("paidSoFarBadge", { amount: formattedPaidSoFar })}
+    </span>
+  );
+}
+
+interface CatalogDebtInterestStripProps {
+  debtInterest: DebtInterestResponseDTO;
+  isGamified?: boolean;
+  variant?: "card" | "row";
+  className?: string;
+}
+
+/**
+ * Faixa/pílula de previsão e acúmulo de juros diários da Dívida,
+ * compartilhada entre GamifiedItemCard (grade) e ItemRow (lista).
+ */
+export function CatalogDebtInterestStrip({
+  debtInterest,
+  isGamified = true,
+  variant = "card",
+  className,
+}: CatalogDebtInterestStripProps) {
+  const t = useTranslations("ui.itemCatalog.debtInterest");
+  const locale = useLocale() as AppLocale;
+
+  const principal = debtInterest.principalPrice ?? 0;
+  const accrued = debtInterest.accruedInterest ?? 0;
+  const totalPaidSoFar = debtInterest.totalPaidSoFar ?? 0;
+  const nextAmount = debtInterest.nextIncrementAmount ?? 0;
+  const daysUntilNext = debtInterest.daysUntilNextIncrement ?? 1;
+  const maxInterest = debtInterest.maxInterestAmount ?? 0;
+  const dailyRatePercent =
+    typeof debtInterest.dailyRate === "number"
+      ? Math.round(debtInterest.dailyRate * 1000) / 10
+      : 5;
+  const isCapped = Boolean(debtInterest.capped);
+  const isGrace = Boolean(debtInterest.inGracePeriod);
+
+  const formattedPrincipal = formatCoins(principal, { locale });
+  const formattedAccrued = formatCoins(accrued, { locale });
+  const formattedNext = formatCoins(nextAmount, { locale });
+  const formattedMax = formatCoins(maxInterest, { locale });
+  const formattedRate = formatCoins(dailyRatePercent, { locale });
+
+  const tooltip = t(
+    isGamified ? "tooltipSummary" : "tooltipSummaryProductivity",
+    {
+      principal: formattedPrincipal,
+      accrued: formattedAccrued,
+      rate: formattedRate,
+      cap: formattedMax,
+    },
+  );
+
+  const tone = isCapped
+    ? "capped"
+    : !isGrace
+      ? "accruing"
+      : daysUntilNext <= 1
+        ? "lastGraceDay"
+        : "grace";
+
+  if (variant === "row") {
+    const rowLabel =
+      tone === "capped"
+        ? t(isGamified ? "rowCapped" : "rowCappedProductivity", {
+            accrued: formattedAccrued,
+          })
+        : tone === "accruing"
+          ? t("rowTomorrow", { amount: formattedNext })
+          : tone === "lastGraceDay"
+            ? t("rowTomorrow", { amount: formattedNext })
+            : t("rowGrace", { amount: formattedNext, days: daysUntilNext });
+
+    return (
+      <div className={cn("flex items-center gap-1 flex-wrap", className)}>
+        <span
+          title={tooltip}
+          className={cn(
+            "inline-flex items-center gap-1 rounded px-1.5 py-0.5 border text-tiny font-semibold leading-none tabular-nums whitespace-nowrap",
+            tone === "capped" || tone === "accruing"
+              ? "bg-rose-500/12 border-rose-500/35 text-rose-700 dark:text-rose-300"
+              : tone === "lastGraceDay"
+                ? "bg-amber-500/12 border-amber-500/35 text-amber-800 dark:text-amber-300"
+                : "bg-surface/80 border-neutral-700/80 dark:bg-white/5 dark:border-white/15 text-neutral-300",
+          )}
+        >
+          {tone === "grace" ? (
+            <Clock size={10} className="shrink-0" aria-hidden="true" />
+          ) : tone === "lastGraceDay" ? (
+            <AlertTriangle size={10} className="shrink-0" aria-hidden="true" />
+          ) : (
+            <TrendingUp size={10} className="shrink-0" aria-hidden="true" />
+          )}
+          <span>{rowLabel}</span>
+        </span>
+        {accrued > 0 && tone !== "capped" && (
+          <CatalogDebtAccruedBadge
+            accruedInterest={accrued}
+            isGamified={isGamified}
+            tone="rose"
+            title={tooltip}
+          />
+        )}
+        {totalPaidSoFar > 0 && (
+          <CatalogDebtPaidSoFarBadge
+            totalPaidSoFar={totalPaidSoFar}
+            variant="row"
+          />
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div
+      title={tooltip}
+      className={cn(
+        "flex items-center justify-between gap-2 px-2 py-1 rounded-lg border text-[10.5px] leading-tight tabular-nums",
+        tone === "capped" || tone === "accruing"
+          ? "bg-rose-500/10 border-rose-500/30 text-rose-700 dark:text-rose-200"
+          : tone === "lastGraceDay"
+            ? "bg-amber-500/10 border-amber-500/30 text-amber-800 dark:text-amber-200"
+            : "bg-surface/70 border-neutral-700/70 dark:bg-white/[0.04] dark:border-white/10 text-neutral-300",
+        className,
+      )}
+    >
+      <span className="inline-flex items-center gap-1 min-w-0 font-semibold">
+        {tone === "grace" ? (
+          <ShieldCheck
+            size={11}
+            className="shrink-0 text-emerald-600 dark:text-emerald-400"
+            aria-hidden="true"
+          />
+        ) : tone === "lastGraceDay" ? (
+          <AlertTriangle
+            size={11}
+            className="shrink-0 text-amber-600 dark:text-amber-400"
+            aria-hidden="true"
+          />
+        ) : (
+          <TrendingUp
+            size={11}
+            className="shrink-0 text-rose-600 dark:text-rose-400"
+            aria-hidden="true"
+          />
+        )}
+        <span className="truncate">
+          {tone === "capped"
+            ? t(isGamified ? "cardCapped" : "cardCappedProductivity", {
+                accrued: formattedAccrued,
+              })
+            : tone === "accruing"
+              ? t(isGamified ? "cardTomorrow" : "cardTomorrowProductivity", {
+                  amount: formattedNext,
+                })
+              : tone === "lastGraceDay"
+                ? t(
+                    isGamified
+                      ? "cardLastGraceDay"
+                      : "cardLastGraceDayProductivity",
+                    { amount: formattedNext },
+                  )
+                : t(isGamified ? "cardGrace" : "cardGraceProductivity", {
+                    amount: formattedNext,
+                    days: daysUntilNext,
+                  })}
+        </span>
+      </span>
+
+      <span className="shrink-0 text-[10px] font-medium opacity-85">
+        {accrued > 0
+          ? t("baseShort", { principal: formattedPrincipal })
+          : `${formattedRate}%/d`}
       </span>
     </div>
   );

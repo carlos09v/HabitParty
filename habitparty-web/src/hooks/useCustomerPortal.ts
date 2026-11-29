@@ -3,6 +3,7 @@
 import { useTransition } from "react";
 import { toast } from "sonner";
 import { createCustomerPortalSessionAction } from "@/actions/paymentActions";
+import { isNextRedirectError } from "@/utils/authRedirect";
 
 interface UseCustomerPortalMessages {
   redirecting: string;
@@ -32,6 +33,7 @@ export function useCustomerPortal(messages: UseCustomerPortalMessages) {
           toast.error(res.error || messages.error);
         }
       } catch (err) {
+        if (isNextRedirectError(err)) return;
         console.error(err);
         toast.error(messages.unexpectedError ?? messages.error);
       }

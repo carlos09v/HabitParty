@@ -1,4 +1,5 @@
 import { cookies, headers } from "next/headers";
+import { redirect } from "next/navigation";
 import createClient, { type Middleware } from "openapi-fetch";
 import { cache } from "react";
 import type { PaymentConfirmResponse } from "@/actions/paymentActions";
@@ -31,14 +32,17 @@ import type {
   UserRetrospectiveData,
 } from "@/types/social";
 import type { UserResponseDTO } from "@/types/user";
+import { buildSessionExpiredSignInUrl } from "@/utils/authRedirect";
 import { getLocaleMode } from "@/utils/cookies";
-import { setAuthCookies } from "./authCookies";
+import { clearAuthCookies, setAuthCookies } from "./authCookies";
 import {
-  ACCESS_COOKIE_MAX_AGE_SECONDS,
   ACCESS_COOKIE_NAME,
+  extractForwardIpHeaders,
   isJwtExpiredOrExpiringSoon,
   REFRESH_COOKIE_NAME,
+  type RefreshForwardHeaders,
   requestDedupedTokenRefresh,
+  SERVER_REFRESH_BUFFER_SECONDS,
 } from "./jwtUtils";
 import type { paths } from "./schema";
 
@@ -659,60 +663,150 @@ export function isUnauthorizedApiError(
   );
 }
 
+const readForwardIpHeaders = cache(async (): Promise<RefreshForwardHeaders> => {
+  try {
+    const incomingHeaders = await headers();
+    return extractForwardIpHeaders(incomingHeaders);
+  } catch {
+    return {};
+  }
+});
+
+export type ServerRefreshOutcome =
+  | { status: "refreshed"; accessToken: string; refreshToken: string | null }
+  | { status: "invalid" }
+  | { status: "transient" };
+
 /**
  * Força a renovação do access token via `/auth/refresh` (deduplicada entre chamadas concorrentes).
- * Em Route Handlers e Server Actions, persiste tanto o access token quanto o refresh token rotacionado.
+ * Deve ser chamada EXCLUSIVAMENTE em contextos mutáveis (Server Actions e Route Handlers),
+ * onde `Set-Cookie` pode ser persistido com segurança para o navegador.
  */
-export async function refreshServerAccessToken(): Promise<string | null> {
+export async function refreshServerAccessTokenWithStatus(): Promise<ServerRefreshOutcome> {
   const cookieStore = await cookies();
   const refreshToken = cookieStore.get(REFRESH_COOKIE_NAME)?.value;
   if (!refreshToken) {
-    return null;
+    return { status: "invalid" };
   }
 
-  const pair = await requestDedupedTokenRefresh(refreshToken, API_BASE_URL);
-  if (!pair?.accessToken) {
-    return null;
+  const forwardHeaders = await readForwardIpHeaders();
+  const result = await requestDedupedTokenRefresh(
+    refreshToken,
+    API_BASE_URL,
+    forwardHeaders,
+  );
+
+  if (result.status !== "refreshed") {
+    if (result.status === "invalid") {
+      try {
+        await clearAuthCookies();
+      } catch {
+        // Ignora caso chamado em contexto somente-leitura
+      }
+    }
+    return { status: result.status };
   }
 
   try {
-    if (pair.refreshToken) {
-      await setAuthCookies(pair.accessToken, pair.refreshToken);
-    } else {
-      cookieStore.set(ACCESS_COOKIE_NAME, pair.accessToken, {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === "production",
-        sameSite: "lax",
-        path: "/",
-        maxAge: ACCESS_COOKIE_MAX_AGE_SECONDS,
-      });
-    }
-  } catch {
-    // Em Server Components de leitura, cookieStore.set não é permitido (o proxy.ts já persiste os cookies)
+    await setAuthCookies(result.tokens.accessToken, result.tokens.refreshToken);
+  } catch (err) {
+    console.error(
+      "[serverApi:refreshServerAccessToken] Falha ao persistir cookies rotacionados:",
+      err,
+    );
   }
 
-  return pair.accessToken;
+  return {
+    status: "refreshed",
+    accessToken: result.tokens.accessToken,
+    refreshToken: result.tokens.refreshToken,
+  };
 }
 
 /**
- * Obtém ou renova silenciosamente o token JWT nas requisições do lado do servidor.
- * Envolvido por `React.cache()` para garantir que chamadas paralelas em um mesmo
- * ciclo de renderização reutilizem o mesmo token (e nunca disparem múltiplos `/auth/refresh`).
+ * Wrapper simplificado de `refreshServerAccessTokenWithStatus()` que retorna apenas o novo JWT ou `null`.
+ */
+export async function refreshServerAccessToken(): Promise<string | null> {
+  const outcome = await refreshServerAccessTokenWithStatus();
+  return outcome.status === "refreshed" ? outcome.accessToken : null;
+}
+
+/**
+ * Lê o access token atual em modo SOMENTE-LEITURA (seguro para Server Components e `"use cache: private"`).
+ * Nunca rotaciona o refresh token em Server Components (onde `cookies().set()` não é permitido e
+ * causaria revogação do token antigo no backend sem entrega do novo cookie ao navegador).
+ * A renovação proativa de páginas SSR é responsabilidade exclusiva do `proxy.ts`.
  */
 export const getServerAuthToken = cache(async (): Promise<string | null> => {
   const cookieStore = await cookies();
-  let token = cookieStore.get(ACCESS_COOKIE_NAME)?.value;
-
+  const token = cookieStore.get(ACCESS_COOKIE_NAME)?.value;
   if (!token || isJwtExpiredOrExpiringSoon(token, 0)) {
-    token = (await refreshServerAccessToken()) ?? undefined;
+    return null;
   }
-
-  return token || null;
+  return token;
 });
 
 /**
- * Middleware para injetar automaticamente o token JWT nas requisições do lado do servidor.
- * Lê o token dos cookies usando a API next/headers.
+ * Obtém ou renova proativamente o access token em contextos mutáveis (Server Actions e Route Handlers),
+ * persistindo os cookies rotacionados no navegador.
+ */
+export async function getMutableServerAuthToken(options?: {
+  redirectOnInvalid?: boolean;
+}): Promise<string | null> {
+  const cookieStore = await cookies();
+  const token = cookieStore.get(ACCESS_COOKIE_NAME)?.value;
+
+  if (
+    token &&
+    !isJwtExpiredOrExpiringSoon(token, SERVER_REFRESH_BUFFER_SECONDS)
+  ) {
+    return token;
+  }
+
+  const refreshOutcome = await refreshServerAccessTokenWithStatus();
+  if (refreshOutcome.status === "refreshed") {
+    return refreshOutcome.accessToken;
+  }
+
+  if (refreshOutcome.status === "transient") {
+    if (token && !isJwtExpiredOrExpiringSoon(token, 0)) {
+      return token;
+    }
+    throw new Error("AUTH_REFRESH_TRANSIENT_FAILURE");
+  }
+
+  if (options?.redirectOnInvalid) {
+    redirect(buildSessionExpiredSignInUrl());
+  }
+  return null;
+}
+
+async function attachCommonForwardHeaders(targetHeaders: Headers) {
+  try {
+    const locale = await getLocaleMode();
+    if (!targetHeaders.has("Accept-Language")) {
+      targetHeaders.set("Accept-Language", locale);
+    }
+
+    const { cfConnectingIp, xForwardedFor, xRealIp } =
+      await readForwardIpHeaders();
+
+    if (cfConnectingIp && !targetHeaders.has("CF-Connecting-IP")) {
+      targetHeaders.set("CF-Connecting-IP", cfConnectingIp);
+    }
+    if (xForwardedFor && !targetHeaders.has("X-Forwarded-For")) {
+      targetHeaders.set("X-Forwarded-For", xForwardedFor);
+    }
+    if (xRealIp && !targetHeaders.has("X-Real-IP")) {
+      targetHeaders.set("X-Real-IP", xRealIp);
+    }
+  } catch {
+    // Ignora caso headers() seja chamado fora de um contexto de request HTTP
+  }
+}
+
+/**
+ * Middleware SOMENTE-LEITURA para Server Components e serviços `"use cache: private"`.
  */
 const serverAuthMiddleware: Middleware = {
   async onRequest({ request }) {
@@ -723,68 +817,215 @@ const serverAuthMiddleware: Middleware = {
       }
     }
 
-    try {
-      const locale = await getLocaleMode();
-      if (!request.headers.has("Accept-Language")) {
-        request.headers.set("Accept-Language", locale);
-      }
-
-      const incomingHeaders = await headers();
-      const cfIp = incomingHeaders.get("cf-connecting-ip");
-      const forwardedFor = incomingHeaders.get("x-forwarded-for");
-      const realIp = incomingHeaders.get("x-real-ip");
-
-      if (cfIp && !request.headers.has("CF-Connecting-IP")) {
-        request.headers.set("CF-Connecting-IP", cfIp);
-      }
-      if (forwardedFor && !request.headers.has("X-Forwarded-For")) {
-        request.headers.set("X-Forwarded-For", forwardedFor);
-      }
-      if (realIp && !request.headers.has("X-Real-IP")) {
-        request.headers.set("X-Real-IP", realIp);
-      }
-    } catch {
-      // Ignora caso headers() seja chamado fora de um contexto de request HTTP
-    }
-
+    await attachCommonForwardHeaders(request.headers);
     return request;
   },
 };
+
+function createMutableAuthMiddleware(options: {
+  redirectOnInvalid: boolean;
+}): Middleware {
+  return {
+    async onRequest({ request }) {
+      if (!request.headers.has("Authorization")) {
+        const token = await getMutableServerAuthToken({
+          redirectOnInvalid: options.redirectOnInvalid,
+        });
+        if (token) {
+          request.headers.set("Authorization", `Bearer ${token}`);
+        }
+      }
+
+      await attachCommonForwardHeaders(request.headers);
+      return request;
+    },
+  };
+}
+
+/**
+ * Wrapper de `fetch` para contextos mutáveis (Server Actions e Route Handlers) com retry único
+ * em HTTP 401 via refresh token (clonando o Request antes do primeiro envio para preservar o body).
+ */
+function createMutableAuthFetch(options: {
+  redirectOnInvalid: boolean;
+}): typeof fetch {
+  return async (input, init) => {
+    const retryClone = input instanceof Request ? input.clone() : null;
+    let response = await resilientServerFetch(input, init);
+
+    if (response.status !== 401) {
+      return response;
+    }
+
+    await response.body?.cancel().catch(() => {});
+    const refreshOutcome = await refreshServerAccessTokenWithStatus();
+
+    if (refreshOutcome.status === "refreshed") {
+      if (retryClone) {
+        retryClone.headers.set(
+          "Authorization",
+          `Bearer ${refreshOutcome.accessToken}`,
+        );
+        response = await resilientServerFetch(retryClone);
+      } else {
+        const retryHeaders = new Headers(init?.headers);
+        retryHeaders.set(
+          "Authorization",
+          `Bearer ${refreshOutcome.accessToken}`,
+        );
+        response = await resilientServerFetch(input, {
+          ...init,
+          headers: retryHeaders,
+        });
+      }
+
+      if (response.status === 401 && options.redirectOnInvalid) {
+        await response.body?.cancel().catch(() => {});
+        try {
+          await clearAuthCookies();
+        } catch {
+          // Ignora fora de contexto mutável
+        }
+        redirect(buildSessionExpiredSignInUrl());
+      }
+      return response;
+    }
+
+    if (refreshOutcome.status === "transient") {
+      throw new Error("AUTH_REFRESH_TRANSIENT_FAILURE");
+    }
+
+    if (options.redirectOnInvalid) {
+      redirect(buildSessionExpiredSignInUrl());
+    }
+
+    return new Response(
+      JSON.stringify({
+        error: "Sessão expirada. Faça login novamente.",
+        code: "SESSION_EXPIRED",
+      }),
+      {
+        status: 401,
+        headers: { "Content-Type": "application/json;charset=UTF-8" },
+      },
+    );
+  };
+}
 
 /**
  * Constrói os cabeçalhos padrão de forwarding (Authorization, Accept-Language e IPs do cliente)
  * para chamadas diretas ao backend em Route Handlers e Server Actions multipart/streaming.
  */
-export async function buildServerForwardHeaders(): Promise<Headers> {
+export async function buildServerForwardHeaders(options?: {
+  allowRefresh?: boolean;
+  redirectOnInvalid?: boolean;
+}): Promise<Headers> {
   const out = new Headers();
-  const token = await getServerAuthToken();
+  const token = options?.allowRefresh
+    ? await getMutableServerAuthToken({
+        redirectOnInvalid: options.redirectOnInvalid,
+      })
+    : await getServerAuthToken();
   if (token) {
     out.set("Authorization", `Bearer ${token}`);
   }
 
+  await attachCommonForwardHeaders(out);
+  return out;
+}
+
+export type MutableAuthFetchResult =
+  | { status: "ok"; response: Response }
+  | { status: "invalid" }
+  | { status: "transient" };
+
+/**
+ * Executa um `fetch` autenticado para o backend em contextos mutáveis (Server Actions multipart
+ * ou Route Handlers streaming) com renovação proativa e retry único em HTTP 401 via refresh token.
+ */
+export async function fetchWithMutableAuthRetry(
+  url: string,
+  init: Omit<RequestInit, "headers"> & { headers?: HeadersInit },
+  options: { redirectOnInvalid: boolean },
+): Promise<MutableAuthFetchResult> {
+  let forwardHeaders: Headers;
   try {
-    const locale = await getLocaleMode();
-    out.set("Accept-Language", locale);
-
-    const incomingHeaders = await headers();
-    const cfIp = incomingHeaders.get("cf-connecting-ip");
-    const forwardedFor = incomingHeaders.get("x-forwarded-for");
-    const realIp = incomingHeaders.get("x-real-ip");
-
-    if (cfIp) out.set("CF-Connecting-IP", cfIp);
-    if (forwardedFor) out.set("X-Forwarded-For", forwardedFor);
-    if (realIp) out.set("X-Real-IP", realIp);
-  } catch {
-    // Ignora fora de contexto HTTP
+    forwardHeaders = await buildServerForwardHeaders({
+      allowRefresh: true,
+      redirectOnInvalid: options.redirectOnInvalid,
+    });
+  } catch (err) {
+    if (
+      err instanceof Error &&
+      err.message === "AUTH_REFRESH_TRANSIENT_FAILURE"
+    ) {
+      return { status: "transient" };
+    }
+    throw err;
   }
 
-  return out;
+  if (!forwardHeaders.has("Authorization")) {
+    if (options.redirectOnInvalid) {
+      redirect(buildSessionExpiredSignInUrl());
+    }
+    return { status: "invalid" };
+  }
+
+  if (init.headers) {
+    const extra = new Headers(init.headers);
+    extra.forEach((value, key) => {
+      forwardHeaders.set(key, value);
+    });
+  }
+
+  let response = await fetch(url, {
+    ...init,
+    headers: forwardHeaders,
+  });
+
+  if (response.status === 401) {
+    await response.body?.cancel().catch(() => {});
+    const refreshOutcome = await refreshServerAccessTokenWithStatus();
+    if (refreshOutcome.status === "refreshed") {
+      forwardHeaders.set(
+        "Authorization",
+        `Bearer ${refreshOutcome.accessToken}`,
+      );
+      response = await fetch(url, {
+        ...init,
+        headers: forwardHeaders,
+      });
+    } else if (refreshOutcome.status === "transient") {
+      return { status: "transient" };
+    } else {
+      if (options.redirectOnInvalid) {
+        redirect(buildSessionExpiredSignInUrl());
+      }
+      return { status: "invalid" };
+    }
+  }
+
+  if (response.status === 401) {
+    await response.body?.cancel().catch(() => {});
+    if (options.redirectOnInvalid) {
+      try {
+        await clearAuthCookies();
+      } catch {
+        // Ignora fora de contexto mutável
+      }
+      redirect(buildSessionExpiredSignInUrl());
+    }
+    return { status: "invalid" };
+  }
+
+  return { status: "ok", response };
 }
 
 export { API_BASE_URL };
 
 /**
- * Cliente HTTP tipado 100% type-safe para uso em Server Components e Server Actions autenticados.
+ * Cliente HTTP tipado SOMENTE-LEITURA para Server Components e serviços `"use cache: private"`.
+ * Nunca rotaciona o refresh token em contextos onde cookies não podem ser gravados.
  */
 export const serverApi = createClient<ExtendedApiPaths>({
   baseUrl: API_BASE_URL,
@@ -792,6 +1033,28 @@ export const serverApi = createClient<ExtendedApiPaths>({
 });
 
 serverApi.use(serverAuthMiddleware);
+
+/**
+ * Cliente HTTP tipado para Server Actions autenticadas: renova proativamente o token (60s),
+ * retenta 1x em HTTP 401 e redireciona suavemente para `/signIn?error=session_expired` se a sessão morreu.
+ */
+export const actionApi = createClient<ExtendedApiPaths>({
+  baseUrl: API_BASE_URL,
+  fetch: createMutableAuthFetch({ redirectOnInvalid: true }),
+});
+
+actionApi.use(createMutableAuthMiddleware({ redirectOnInvalid: true }));
+
+/**
+ * Cliente HTTP tipado para Route Handlers (`/api/*`): renova proativamente o token (60s),
+ * retenta 1x em HTTP 401 e limpa cookies devolvendo HTTP 401 caso a sessão tenha expirado.
+ */
+export const routeServerApi = createClient<ExtendedApiPaths>({
+  baseUrl: API_BASE_URL,
+  fetch: createMutableAuthFetch({ redirectOnInvalid: false }),
+});
+
+routeServerApi.use(createMutableAuthMiddleware({ redirectOnInvalid: false }));
 
 /**
  * Cliente HTTP tipado para endpoints públicos sem acesso a `cookies()` ou `headers()`,

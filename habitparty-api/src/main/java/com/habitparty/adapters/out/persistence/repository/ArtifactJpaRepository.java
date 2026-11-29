@@ -30,5 +30,37 @@ public interface ArtifactJpaRepository extends JpaRepository<ArtifactJpaEntity, 
 
   @Override
   @CacheEvict(cacheNames = CacheConfig.ARTIFACTS_CATALOG_CACHE, allEntries = true)
+  <S extends ArtifactJpaEntity> List<S> saveAllAndFlush(Iterable<S> entities);
+
+  @Override
+  @CacheEvict(cacheNames = CacheConfig.ARTIFACTS_CATALOG_CACHE, allEntries = true)
+  void deleteById(UUID id);
+
+  @Override
+  @CacheEvict(cacheNames = CacheConfig.ARTIFACTS_CATALOG_CACHE, allEntries = true)
+  void delete(ArtifactJpaEntity entity);
+
+  @Override
+  @CacheEvict(cacheNames = CacheConfig.ARTIFACTS_CATALOG_CACHE, allEntries = true)
+  void deleteAllById(Iterable<? extends UUID> ids);
+
+  @Override
+  @CacheEvict(cacheNames = CacheConfig.ARTIFACTS_CATALOG_CACHE, allEntries = true)
+  void deleteAll(Iterable<? extends ArtifactJpaEntity> entities);
+
+  @Override
+  @CacheEvict(cacheNames = CacheConfig.ARTIFACTS_CATALOG_CACHE, allEntries = true)
   void deleteAll();
+
+  @Override
+  @CacheEvict(cacheNames = CacheConfig.ARTIFACTS_CATALOG_CACHE, allEntries = true)
+  void deleteAllInBatch(Iterable<ArtifactJpaEntity> entities);
+
+  @Override
+  @CacheEvict(cacheNames = CacheConfig.ARTIFACTS_CATALOG_CACHE, allEntries = true)
+  void deleteAllByIdInBatch(Iterable<UUID> ids);
+
+  @Override
+  @CacheEvict(cacheNames = CacheConfig.ARTIFACTS_CATALOG_CACHE, allEntries = true)
+  void deleteAllInBatch();
 }

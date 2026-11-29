@@ -16,7 +16,10 @@ import { LandingRoadmap } from "@/components/landing/LandingRoadmap";
 import { SkipLink } from "@/components/ui/SkipLink";
 import { isValidLocale, SITE_URL } from "@/i18n/config";
 import { setStaticLocale } from "@/i18n/request";
-import { getFoundersQuota } from "@/services/paymentService";
+import {
+  FOUNDERS_QUOTA_FALLBACK_CACHE_LIFE,
+  getFoundersQuotaWithStatus,
+} from "@/services/paymentService";
 
 export async function generateMetadata({
   params,
@@ -68,7 +71,6 @@ export default async function LandingPage({
   params: Promise<{ locale: string }>;
 }) {
   "use cache";
-  cacheLife("static");
   cacheTag("landing", "founders-quota");
 
   const { locale: rawLocale } = await params;
@@ -77,13 +79,23 @@ export default async function LandingPage({
   }
 
   setStaticLocale(rawLocale);
-  const [tUi, foundersQuota] = await Promise.all([
+  const [tUi, foundersQuotaResult] = await Promise.all([
     getTranslations({
       locale: rawLocale,
       namespace: "ui",
     }),
-    getFoundersQuota(),
+    getFoundersQuotaWithStatus(),
   ]);
+
+  // Alinhado ao lifetime condicional de `getFoundersQuotaWithStatus()`:
+  // - Dados reais da API: `hours` (1h + invalidação imediata via `updateTag("founders-quota")`)
+  // - Fallback (build offline / falha transitória): `revalidate: 15s` para evitar cache envenenado
+  if (foundersQuotaResult.isFallback) {
+    cacheLife(FOUNDERS_QUOTA_FALLBACK_CACHE_LIFE);
+  } else {
+    cacheLife("hours");
+  }
+  const foundersQuota = foundersQuotaResult.quota;
 
   return (
     <div className="min-h-screen bg-background text-neutral-50 flex flex-col selection:bg-gold selection:text-on-gold">

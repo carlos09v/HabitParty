@@ -6,6 +6,7 @@ import {
   Calendar,
   CheckCheck,
   Flame,
+  Receipt,
   Sparkles,
   Trophy,
   UserCheck,
@@ -37,6 +38,10 @@ const POPOVER_OPTIONS = {
 const DISMISSED_STORAGE_PREFIX = "habitparty:notifications-dismissed:";
 const ALERTED_SESSION_PREFIX = "habitparty:notifications-alerted:";
 const alertedIdsMemoryCache = new Map<string, Set<string>>();
+
+export function clearAlertedNotificationsCache(): void {
+  alertedIdsMemoryCache.clear();
+}
 
 function getDismissedStorageKey(
   dateStr = getTodayDateString(
@@ -358,6 +363,8 @@ export function SidebarNotificationsPopover({
         return <Bell size={15} className="text-amber-400 shrink-0" />;
       case "streak":
         return <Flame size={15} className="text-amber-400 shrink-0" />;
+      case "debt":
+        return <Receipt size={15} className="text-rose-400 shrink-0" />;
       case "focus_item":
         return <Sparkles size={15} className="text-gold shrink-0" />;
       case "social_request":

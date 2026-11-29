@@ -7,7 +7,7 @@ import type {
 
 async function fetchFriendsOverviewCached(): Promise<FriendsOverviewData> {
   "use cache: private";
-  cacheLife("private30");
+  cacheLife("privateShort");
   cacheTag("social");
 
   const { data, error } = await serverApi.GET("/friends");

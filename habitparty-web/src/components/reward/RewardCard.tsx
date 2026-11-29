@@ -19,8 +19,11 @@ function useRewardItemPresentation({
   isDeleteChecking = false,
   isRedeeming = false,
   isReorderDisabled,
+  isStoreLocked = false,
+  storeLockReason,
   onSelectVariant,
   onBuy,
+  onPayPartial,
   onEdit,
   onContextMenu,
 }: RewardCardProps) {
@@ -32,6 +35,14 @@ function useRewardItemPresentation({
     typeof currentCoins === "number"
       ? currentCoins >= effectivePrice
       : canAfford;
+  const canPayPartial =
+    isDebt &&
+    Boolean(onPayPartial) &&
+    typeof currentCoins === "number" &&
+    currentCoins >= 0.01;
+  const usePartialAsPrimary = isDebt && !effectiveCanAfford && canPayPartial;
+  const showSecondaryPartial = isDebt && effectiveCanAfford && canPayPartial;
+  const effectiveLocked = !isDebt && isStoreLocked;
 
   const groupContext = useMemo<RewardGroupContext | undefined>(() => {
     if (fullGroupContext && fullGroupContext.variants.length > 1) {
@@ -56,6 +67,10 @@ function useRewardItemPresentation({
     onBuy?.(reward);
   }, [onBuy, reward]);
 
+  const handlePayPartial = useCallback(() => {
+    onPayPartial?.(reward);
+  }, [onPayPartial, reward]);
+
   const handleDoubleClick = useCallback(() => {
     onEdit?.(reward, groupContext);
   }, [onEdit, reward, groupContext]);
@@ -79,11 +94,13 @@ function useRewardItemPresentation({
     [reward],
   );
 
-  const actionLabel = isDebt
-    ? t("payDebt")
-    : isGamified
-      ? t("buy")
-      : t("buyProductivity");
+  const actionLabel = usePartialAsPrimary
+    ? t("payPartial")
+    : isDebt
+      ? t("payDebt")
+      : isGamified
+        ? t("buy")
+        : t("buyProductivity");
 
   const insufficientBalanceTitle = isGamified
     ? t("insufficientCoinsShort")
@@ -106,7 +123,10 @@ function useRewardItemPresentation({
     activeVariantId,
     onSelectVariant: onSelectVariant ? handleSelectVariant : undefined,
     actionLabel,
-    onAction: handleBuy,
+    onAction: usePartialAsPrimary ? handlePayPartial : handleBuy,
+    isPartialDebtAction: usePartialAsPrimary,
+    secondaryActionLabel: showSecondaryPartial ? t("payPartial") : undefined,
+    onSecondaryAction: showSecondaryPartial ? handlePayPartial : undefined,
     onDoubleClick: onEdit ? handleDoubleClick : undefined,
     onContextMenu: handleContextMenu,
     isDeleteChecking,
@@ -114,17 +134,25 @@ function useRewardItemPresentation({
     isDragDisabled: isReorderDisabled ?? isDebt,
     dragData,
     lootItems: reward.lootItems,
+    debtInterest: isDebt ? reward.debtInterest : undefined,
+    isHardcoreDebt: isDebt ? Boolean(reward.hardcoreModeEnabled) : false,
+    isStoreLocked: effectiveLocked,
   };
 
   return {
     sharedItemProps,
     effectiveCanAfford,
-    insufficientBalanceTitle,
+    effectiveLocked,
+    resolvedDisabledTitle: effectiveLocked
+      ? storeLockReason
+      : !effectiveCanAfford
+        ? insufficientBalanceTitle
+        : undefined,
   };
 }
 
 export const RewardCard = memo(function RewardCard(props: RewardCardProps) {
-  const { sharedItemProps, effectiveCanAfford, insufficientBalanceTitle } =
+  const { sharedItemProps, effectiveCanAfford, resolvedDisabledTitle } =
     useRewardItemPresentation(props);
 
   return (
@@ -132,7 +160,7 @@ export const RewardCard = memo(function RewardCard(props: RewardCardProps) {
       {...sharedItemProps}
       currentCoins={props.currentCoins}
       canAfford={effectiveCanAfford}
-      disabledTitle={!effectiveCanAfford ? insufficientBalanceTitle : undefined}
+      disabledTitle={resolvedDisabledTitle}
     />
   );
 });
@@ -140,7 +168,7 @@ export const RewardCard = memo(function RewardCard(props: RewardCardProps) {
 export const RewardItemRow = memo(function RewardItemRow(
   props: RewardCardProps,
 ) {
-  const { sharedItemProps, effectiveCanAfford, insufficientBalanceTitle } =
+  const { sharedItemProps, effectiveCanAfford, resolvedDisabledTitle } =
     useRewardItemPresentation(props);
 
   return (
@@ -148,7 +176,7 @@ export const RewardItemRow = memo(function RewardItemRow(
       {...sharedItemProps}
       currentCoins={props.currentCoins}
       canAfford={effectiveCanAfford}
-      disabledTitle={!effectiveCanAfford ? insufficientBalanceTitle : undefined}
+      disabledTitle={resolvedDisabledTitle}
     />
   );
 });

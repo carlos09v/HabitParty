@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import {
   type Dispatch,
   type MouseEvent,
@@ -17,18 +17,23 @@ import {
   checkRewardHasHistory,
   deleteReward,
   deleteRewardGroup,
+  payDebtPartial,
   redeemReward,
+  revalidateRewardsCacheAction,
 } from "@/actions/rewardActions";
 import { MAX_REWARD_PACKAGES_PER_CARD } from "@/constants/reward";
 import { useContextMenu } from "@/hooks/useContextMenu";
 import { useExperienceMode } from "@/hooks/useExperienceMode";
 import { useInFlightSet } from "@/hooks/useInFlightSet";
+import type { AppLocale } from "@/i18n/config";
 import { useUserStore } from "@/store/userStore";
 import type {
   Reward,
   RewardCategory,
   RewardGroupContext,
 } from "@/types/reward";
+import { formatCoins } from "@/utils";
+import { isNextRedirectError } from "@/utils/authRedirect";
 import {
   extractRewardGroupBaseTitle,
   isDebtReward,
@@ -36,6 +41,7 @@ import {
   sortRewardsWithDebtsFirst,
 } from "@/utils/rewardGrouping";
 import {
+  mapRewardDtoToReward,
   toCategoryMessageKey,
   toPackageMessageKey,
   toRewardTypeMessageKey,
@@ -80,6 +86,7 @@ export function useRewardCatalogActions({
   onRewardBought,
 }: UseRewardCatalogActionsParams) {
   const t = useTranslations("rewards.container");
+  const locale = useLocale() as AppLocale;
   const router = useRouter();
   const { isGamified } = useExperienceMode();
 
@@ -102,6 +109,10 @@ export function useRewardCatalogActions({
   const [prefillDraft, setPrefillDraft] = useState<RewardPrefillDraft | null>(
     null,
   );
+  const [pendingPurchaseWithDebtWarning, setPendingPurchaseWithDebtWarning] =
+    useState<Reward | null>(null);
+  const [debtToPayPartial, setDebtToPayPartial] = useState<Reward | null>(null);
+  const [isPayingPartial, setIsPayingPartial] = useState(false);
   const [isDeleting, startDeleteTransition] = useTransition();
 
   const {
@@ -117,7 +128,7 @@ export function useRewardCatalogActions({
     groupContext: rawContextMenu.data?.groupContext,
   };
 
-  const handleBuy = useCallback(
+  const executeBuy = useCallback(
     async (reward: Reward): Promise<boolean> => {
       if (isRedeemingAnyRef.current || isRewardRedeeming(reward.id)) {
         return false;
@@ -140,6 +151,44 @@ export function useRewardCatalogActions({
       isRedeemingAnyRef.current = true;
       setRewardRedeeming(reward.id, true);
       try {
+        if (isDebt) {
+          // Fluxo unificado de quitação de dívida com proteção contra aumento silencioso pós-meia-noite
+          const res = await payDebtPartial(reward.id, {
+            payFull: true,
+            expectedMaxAmount: totalCost,
+          });
+          if (!res.success || !res.data) {
+            toast.error(
+              (!res.success ? res.error : null) || t("toasts.redeemError"),
+            );
+            // Força atualização do cache de recompensas caso o saldo da dívida tenha mudado após a meia-noite
+            void revalidateRewardsCacheAction().then(() => {
+              router.refresh();
+            });
+            return false;
+          }
+
+          if (typeof res.data.updatedUserCoins === "number") {
+            updateUserPartial({
+              currentCoins: res.data.updatedUserCoins,
+            });
+          }
+
+          setRewards((prev) => prev.filter((item) => item.id !== reward.id));
+          soundEffects.playBuySound();
+          if (typeof window !== "undefined") {
+            window.dispatchEvent(new Event("habitparty:notifications-changed"));
+          }
+          toast.success(
+            isGamified
+              ? t("toasts.debtPaidSuccessGamified", { title: reward.title })
+              : t("toasts.debtPaidSuccessProductivity", {
+                  title: reward.title,
+                }),
+          );
+          return true;
+        }
+
         const res = await redeemReward(reward.id);
         if (!res.success) {
           toast.error(res.error || t("toasts.redeemError"));
@@ -162,39 +211,27 @@ export function useRewardCatalogActions({
           });
         }
 
-        // Dívida é descartável: ao quitar, é removida automaticamente da vitrine
-        if (isDebt) {
-          setRewards((prev) => prev.filter((item) => item.id !== reward.id));
-        } else {
-          onRewardBought?.(reward);
-          useUserStore.getState().triggerAchievementCheck();
-        }
+        onRewardBought?.(reward);
+        useUserStore.getState().triggerAchievementCheck();
 
         soundEffects.playBuySound();
 
         toast.success(
-          isDebt
-            ? isGamified
-              ? t("toasts.debtPaidSuccessGamified", { title: reward.title })
-              : t("toasts.debtPaidSuccessProductivity", {
-                  title: reward.title,
-                })
-            : isGamified
-              ? t("toasts.buySuccessGamified", { title: reward.title })
-              : t("toasts.buySuccessProductivity", { title: reward.title }),
-          isDebt
-            ? undefined
-            : {
-                action: {
-                  label: isGamified
-                    ? t("toasts.openBackpackAction")
-                    : t("toasts.openInventoryAction"),
-                  onClick: () => router.push("/inventory"),
-                },
-              },
+          isGamified
+            ? t("toasts.buySuccessGamified", { title: reward.title })
+            : t("toasts.buySuccessProductivity", { title: reward.title }),
+          {
+            action: {
+              label: isGamified
+                ? t("toasts.openBackpackAction")
+                : t("toasts.openInventoryAction"),
+              onClick: () => router.push("/inventory"),
+            },
+          },
         );
         return true;
-      } catch (_error) {
+      } catch (error) {
+        if (isNextRedirectError(error)) return false;
         toast.error(t("toasts.serverError"));
         return false;
       } finally {
@@ -212,6 +249,183 @@ export function useRewardCatalogActions({
       setRewards,
       updateUserPartial,
       t,
+    ],
+  );
+
+  const handleBuy = useCallback(
+    async (reward: Reward): Promise<boolean> => {
+      if (isRedeemingAnyRef.current || isRewardRedeeming(reward.id)) {
+        return false;
+      }
+
+      const isDebt = isDebtReward(reward);
+      if (!isDebt) {
+        const activeDebts = rewardsRef.current.filter(isDebtReward);
+        if (activeDebts.some((debt) => Boolean(debt.hardcoreModeEnabled))) {
+          toast.error(
+            isGamified
+              ? t("hardcoreLock.blockedToast")
+              : t("hardcoreLock.blockedToastProductivity"),
+          );
+          return false;
+        }
+
+        const preCheckCoins =
+          useUserStore.getState().user?.currentCoins ?? fallbackCoins;
+        if (typeof preCheckCoins === "number" && preCheckCoins < reward.price) {
+          toast.error(
+            isGamified
+              ? t("toasts.insufficientCoins")
+              : t("toasts.insufficientCredits"),
+          );
+          return false;
+        }
+
+        if (activeDebts.length > 0) {
+          setPendingPurchaseWithDebtWarning(reward);
+          return false;
+        }
+      }
+
+      return executeBuy(reward);
+    },
+    [executeBuy, fallbackCoins, isGamified, isRewardRedeeming, t],
+  );
+
+  const dismissDebtPurchaseWarning = useCallback(() => {
+    setPendingPurchaseWithDebtWarning(null);
+  }, []);
+
+  const confirmPurchaseDespiteDebts = useCallback(async () => {
+    const target = pendingPurchaseWithDebtWarning;
+    if (!target) return false;
+    setPendingPurchaseWithDebtWarning(null);
+    return executeBuy(target);
+  }, [executeBuy, pendingPurchaseWithDebtWarning]);
+
+  const handleOpenPartialPayment = useCallback(
+    (reward: Reward) => {
+      if (!isDebtReward(reward)) return;
+      const availableCoins =
+        useUserStore.getState().user?.currentCoins ?? fallbackCoins ?? 0;
+      if (availableCoins < 0.01) {
+        toast.error(
+          isGamified
+            ? t("toasts.insufficientCoins")
+            : t("toasts.insufficientCredits"),
+        );
+        return;
+      }
+      setDebtToPayPartial(reward);
+    },
+    [fallbackCoins, isGamified, t],
+  );
+
+  const handleClosePartialPayment = useCallback(() => {
+    if (isPayingPartial) return;
+    setDebtToPayPartial(null);
+  }, [isPayingPartial]);
+
+  const handlePayPartialFromContextMenu = useCallback(() => {
+    if (contextMenu.reward) {
+      handleOpenPartialPayment(contextMenu.reward);
+    }
+  }, [contextMenu.reward, handleOpenPartialPayment]);
+
+  const handleConfirmPartialPayment = useCallback(
+    async (amount: number): Promise<boolean> => {
+      const target = debtToPayPartial;
+      if (
+        !target ||
+        isRedeemingAnyRef.current ||
+        isRewardRedeeming(target.id)
+      ) {
+        return false;
+      }
+
+      isRedeemingAnyRef.current = true;
+      setIsPayingPartial(true);
+      setRewardRedeeming(target.id, true);
+      try {
+        const res = await payDebtPartial(target.id, amount);
+        if (!res.success) {
+          toast.error(res.error || t("toasts.payPartialError"));
+          return false;
+        }
+        if (!res.data) {
+          toast.error(t("toasts.payPartialError"));
+          return false;
+        }
+
+        const result = res.data;
+        if (typeof result.updatedUserCoins === "number") {
+          updateUserPartial({ currentCoins: result.updatedUserCoins });
+        }
+
+        if (result.fullyPaid) {
+          setRewards((prev) => prev.filter((item) => item.id !== target.id));
+          toast.success(
+            isGamified
+              ? t("toasts.debtPaidSuccessGamified", { title: target.title })
+              : t("toasts.debtPaidSuccessProductivity", {
+                  title: target.title,
+                }),
+          );
+        } else {
+          if (result.updatedReward) {
+            const mapped = mapRewardDtoToReward(result.updatedReward);
+            setRewards((prev) =>
+              sortRewardsWithDebtsFirst(
+                prev.map((item) => (item.id === target.id ? mapped : item)),
+              ),
+            );
+          }
+          const paidFormatted = formatCoins(result.amountPaid ?? amount, {
+            locale,
+          });
+          const remainingFormatted = formatCoins(result.remainingBalance ?? 0, {
+            locale,
+          });
+          toast.success(
+            isGamified
+              ? t("toasts.debtPartialPaidSuccessGamified", {
+                  paid: paidFormatted,
+                  remaining: remainingFormatted,
+                  title: target.title,
+                })
+              : t("toasts.debtPartialPaidSuccessProductivity", {
+                  paid: paidFormatted,
+                  remaining: remainingFormatted,
+                  title: target.title,
+                }),
+          );
+        }
+
+        soundEffects.playBuySound();
+        if (typeof window !== "undefined") {
+          window.dispatchEvent(new Event("habitparty:notifications-changed"));
+        }
+        setDebtToPayPartial(null);
+        return true;
+      } catch (error) {
+        if (isNextRedirectError(error)) return false;
+        toast.error(t("toasts.serverError"));
+        return false;
+      } finally {
+        isRedeemingAnyRef.current = false;
+        setIsPayingPartial(false);
+        setRewardRedeeming(target.id, false);
+      }
+    },
+    [
+      debtToPayPartial,
+      isGamified,
+      isRewardRedeeming,
+      locale,
+      setRewardRedeeming,
+      setRewards,
+      t,
+      updateUserPartial,
     ],
   );
 
@@ -330,6 +544,15 @@ export function useRewardCatalogActions({
     const target = contextMenu.reward;
     if (!target || isRewardChecking(target.id)) return;
 
+    if (isDebtReward(target) && target.hardcoreModeEnabled) {
+      toast.error(
+        isGamified
+          ? t("hardcoreLock.deleteBlockedToast")
+          : t("hardcoreLock.deleteBlockedToastProductivity"),
+      );
+      return;
+    }
+
     setRewardCheckingState(target.id, true);
     try {
       const res = await checkRewardHasHistory(target.id);
@@ -341,7 +564,13 @@ export function useRewardCatalogActions({
     } finally {
       setRewardCheckingState(target.id, false);
     }
-  }, [contextMenu.reward, isRewardChecking, setRewardCheckingState]);
+  }, [
+    contextMenu.reward,
+    isGamified,
+    isRewardChecking,
+    setRewardCheckingState,
+    t,
+  ]);
 
   const handleDeleteGroupFromContextMenu = useCallback(async () => {
     const group = contextMenu.groupContext;
@@ -545,5 +774,14 @@ export function useRewardCatalogActions({
     isDeleting,
     redeemingRewardIds,
     handleBuy,
+    pendingPurchaseWithDebtWarning,
+    dismissDebtPurchaseWarning,
+    confirmPurchaseDespiteDebts,
+    debtToPayPartial,
+    isPayingPartial,
+    handleOpenPartialPayment,
+    handleClosePartialPayment,
+    handlePayPartialFromContextMenu,
+    handleConfirmPartialPayment,
   };
 }

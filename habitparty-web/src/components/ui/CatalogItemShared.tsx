@@ -1,4 +1,11 @@
-import { Crown, HelpCircle, Loader2, MoreVertical, Pin } from "lucide-react";
+import {
+  Crown,
+  HelpCircle,
+  Loader2,
+  Lock,
+  MoreVertical,
+  Pin,
+} from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import type { MouseEvent, ReactNode } from "react";
 import type { MysteryPopoverBridge } from "@/hooks/useMysteryBoxItemPopover";
@@ -154,9 +161,11 @@ interface CatalogPrimaryActionButtonProps {
   price?: number;
   disabledTitle?: string;
   canAfford: boolean;
+  isLocked?: boolean;
   inUse: boolean;
   isFocusNavigate: boolean;
   isDebtCategory: boolean;
+  isPartialDebtAction?: boolean;
   isGamified: boolean;
   isActionLoading: boolean;
   onAction?: () => void;
@@ -172,9 +181,11 @@ export function CatalogPrimaryActionButton({
   price,
   disabledTitle,
   canAfford,
+  isLocked = false,
   inUse,
   isFocusNavigate,
   isDebtCategory,
+  isPartialDebtAction = false,
   isGamified,
   isActionLoading,
   onAction,
@@ -182,7 +193,7 @@ export function CatalogPrimaryActionButton({
   const t = useTranslations("ui.itemCatalog");
   const locale = useLocale() as AppLocale;
   const isPrimaryDisabled =
-    !canAfford || (inUse && !isFocusNavigate) || isActionLoading;
+    isLocked || !canAfford || (inUse && !isFocusNavigate) || isActionLoading;
 
   return (
     <button
@@ -193,34 +204,94 @@ export function CatalogPrimaryActionButton({
       disabled={isPrimaryDisabled}
       aria-busy={isActionLoading}
       aria-label={`${actionLabel} ${title}`}
-      title={resolveCatalogActionTooltip({
-        isFocusNavigate,
-        inUse,
-        canAfford,
-        isGamified,
-        actionLabel,
-        title,
-        price,
-        disabledTitle,
-        locale,
-        t,
-      })}
+      title={
+        isLocked && disabledTitle
+          ? disabledTitle
+          : isPartialDebtAction
+            ? `${actionLabel} — ${title}`
+            : resolveCatalogActionTooltip({
+                isFocusNavigate,
+                inUse,
+                canAfford,
+                isGamified,
+                actionLabel,
+                title,
+                price,
+                disabledTitle,
+                locale,
+                t,
+              })
+      }
       className={cn(
         "inline-flex items-center justify-center gap-1.5 font-semibold dark:font-bold transition-[transform,background-color,border-color,color,opacity] duration-150 shadow-xs shrink-0 pointer-coarse:min-h-9 text-xs",
         variant === "row"
           ? "rounded-md px-3 py-1.5 sm:py-1"
           : "rounded-lg px-3 py-1",
-        !isActionLoading && (isFocusNavigate || (canAfford && !inUse))
-          ? isDebtCategory
-            ? "bg-rose-600 hover:bg-rose-500 active:bg-rose-700 text-white border border-rose-500 shadow-[0_0_10px_rgba(244,63,94,0.25)] cursor-pointer active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-1 focus-visible:ring-offset-card"
-            : "bg-gold hover:bg-gold-hover active:bg-gold-pressed text-on-gold border border-gold shadow-glow-gold-xs cursor-pointer active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-1 focus-visible:ring-offset-card"
-          : "bg-neutral-700/70 dark:bg-white/10 text-neutral-400 border border-neutral-600 dark:border-white/10 cursor-not-allowed opacity-75 dark:opacity-60",
+        !isActionLoading &&
+          !isLocked &&
+          (isFocusNavigate || (canAfford && !inUse))
+          ? isPartialDebtAction
+            ? "bg-rose-500/15 hover:bg-rose-500/25 active:bg-rose-500/30 text-rose-700 dark:text-rose-200 border border-rose-500/45 cursor-pointer active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-1 focus-visible:ring-offset-card"
+            : isDebtCategory
+              ? "bg-rose-600 hover:bg-rose-500 active:bg-rose-700 text-white border border-rose-500 shadow-[0_0_10px_rgba(244,63,94,0.25)] cursor-pointer active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-1 focus-visible:ring-offset-card"
+              : "bg-gold hover:bg-gold-hover active:bg-gold-pressed text-on-gold border border-gold shadow-glow-gold-xs cursor-pointer active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-1 focus-visible:ring-offset-card"
+          : isLocked
+            ? "bg-danger-500/12 text-danger-400 border border-danger-500/35 cursor-not-allowed opacity-85"
+            : "bg-neutral-700/70 dark:bg-white/10 text-neutral-400 border border-neutral-600 dark:border-white/10 cursor-not-allowed opacity-75 dark:opacity-60",
       )}
     >
-      {isActionLoading && (
-        <Loader2 size={12} className="animate-spin shrink-0" />
-      )}
+      {isActionLoading ? (
+        <Loader2
+          size={12}
+          className="animate-spin shrink-0"
+          aria-hidden="true"
+        />
+      ) : isLocked ? (
+        <Lock size={11} className="shrink-0" aria-hidden="true" />
+      ) : null}
       <span>{actionLabel}</span>
+    </button>
+  );
+}
+
+interface CatalogSecondaryActionButtonProps {
+  variant: CatalogUtilityVariant;
+  label: string;
+  title: string;
+  disabled?: boolean;
+  onClick: () => void;
+}
+
+/**
+ * Botão secundário compacto (ex.: "Abater" ao lado de "Pagar Dívida" quando o usuário pode escolher).
+ */
+export function CatalogSecondaryActionButton({
+  variant,
+  label,
+  title,
+  disabled = false,
+  onClick,
+}: CatalogSecondaryActionButtonProps) {
+  return (
+    <button
+      type="button"
+      {...STOP_DRAG_PROPAGATION_PROPS}
+      onClick={(e) => {
+        e.stopPropagation();
+        onClick();
+      }}
+      onDoubleClick={(e) => e.stopPropagation()}
+      disabled={disabled}
+      aria-label={`${label} ${title}`}
+      title={`${label} — ${title}`}
+      className={cn(
+        "inline-flex items-center justify-center font-semibold transition-[transform,background-color,border-color,color,opacity] duration-150 shrink-0 pointer-coarse:min-h-9 text-xs border border-rose-500/40 bg-rose-500/10 hover:bg-rose-500/20 text-rose-700 dark:text-rose-200 cursor-pointer active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-1 focus-visible:ring-offset-card disabled:opacity-50 disabled:cursor-not-allowed",
+        variant === "row"
+          ? "rounded-md px-2.5 py-1.5 sm:py-1"
+          : "rounded-lg px-2.5 py-1",
+      )}
+    >
+      {label}
     </button>
   );
 }

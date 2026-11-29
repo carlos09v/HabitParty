@@ -68,6 +68,9 @@ class TransactionHistoryAdapterIntegrationTest {
           reward_type_snapshot VARCHAR(30),
           reward_category_snapshot VARCHAR(30),
           duration_minutes_snapshot INTEGER,
+          debt_principal_snapshot NUMERIC(10, 2),
+          debt_interest_snapshot NUMERIC(10, 2),
+          debt_remaining_snapshot NUMERIC(10, 2),
           hidden_from_history BOOLEAN NOT NULL DEFAULT FALSE,
           created_at TIMESTAMP NOT NULL
         )

@@ -235,6 +235,14 @@ function buildStructuralKey(state?: FocusStructuralSnapshot): string {
   return `${state.isActive}|${state.isPaused}|${state.mode}|${state.phase}|${state.target?.id ?? ""}|${state.target?.name ?? ""}|${state.target?.taskId ?? ""}|${state.totalDurationSeconds}|${state.customWorkDurationMinutes ?? ""}|${state.completedCycles}|${state.hasTriggeredOvertimeAlert ? 1 : 0}`;
 }
 
+export function discardPendingFocusStorage() {
+  clearScheduledNotesFlush();
+  pendingStorageEntry = null;
+  lastStructuralKey = "";
+  lastPersistedNotes = "";
+  lastWriteTime = 0;
+}
+
 export function flushPendingFocusStorage() {
   clearScheduledNotesFlush();
   if (pendingStorageEntry && typeof window !== "undefined") {

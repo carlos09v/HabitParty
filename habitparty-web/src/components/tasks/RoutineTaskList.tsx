@@ -25,7 +25,10 @@ import type {
   RoutineTaskListSectionProps,
 } from "@/types/task-ui";
 import { cn } from "@/utils";
-import { STOP_DRAG_PROPAGATION_PROPS } from "@/utils/dom";
+import {
+  STOP_DRAG_PROPAGATION_PROPS,
+  splitSortableDragHandleProps,
+} from "@/utils/dom";
 
 const DEFERRED_ROW_START_INDEX = 12;
 
@@ -110,6 +113,11 @@ const RoutineTaskListSection = memo(function RoutineTaskListSection({
     transition: isDragging ? undefined : transition,
   };
 
+  const { pointerDragListeners, sortableHandleAttrs } = useMemo(
+    () => splitSortableDragHandleProps(attributes, listeners, isReadOnly),
+    [attributes, listeners, isReadOnly],
+  );
+
   const ColumnIcon = getColumnIcon(column.icon);
 
   const handleOpenRowDetails = useCallback(
@@ -162,7 +170,7 @@ const RoutineTaskListSection = memo(function RoutineTaskListSection({
       {/* Header da Seção da Coluna */}
       <div className="flex items-center justify-between gap-2 border-b border-neutral-700/60 dark:border-white/8 pb-2">
         <div
-          {...(isReadOnly ? {} : listeners)}
+          {...pointerDragListeners}
           className={cn(
             "flex items-center gap-2 touch-manipulation select-none py-0.5 px-1 rounded-lg hover:bg-white/5 transition-colors group/col-header min-w-0 flex-1",
             isReadOnly
@@ -179,11 +187,12 @@ const RoutineTaskListSection = memo(function RoutineTaskListSection({
           {!isReadOnly && (
             <button
               type="button"
-              {...(() => {
-                const { role: _dndRole, ...rest } = attributes;
-                return rest;
-              })()}
-              {...listeners}
+              {...sortableHandleAttrs}
+              onKeyDown={
+                listeners?.onKeyDown
+                  ? (event) => listeners.onKeyDown(event)
+                  : undefined
+              }
               aria-label={t("dragListTitle", { title: column.title })}
               className="flex items-center justify-center p-0.5 rounded text-neutral-500 group-hover/col-header:text-primary dark:group-hover/col-header:text-gold hover:bg-white/10 transition-colors shrink-0 cursor-grab active:cursor-grabbing focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/70"
             >

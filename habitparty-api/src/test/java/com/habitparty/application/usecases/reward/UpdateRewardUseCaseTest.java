@@ -180,8 +180,8 @@ class UpdateRewardUseCaseTest {
   }
 
   @Test
-  @DisplayName("Deve validar cotas independentes ao converter card regular em dívida e vice-versa")
-  void shouldValidateIndependentQuotasWhenSwitchingBetweenRegularAndDebt() {
+  @DisplayName("Deve validar cota de dívidas ao converter regular em dívida e bloquear conversão de dívida ativa para categoria comum")
+  void shouldValidateDebtQuotaAndBlockConvertingDebtBackToRegular() {
     java.util.List<Reward> fullDebtsPlusOneRegular = new java.util.ArrayList<>();
     for (int i = 0; i < RewardGrouping.MAX_ACTIVE_DEBTS; i++) {
       fullDebtsPlusOneRegular.add(buildReward(
@@ -199,20 +199,198 @@ class UpdateRewardUseCaseTest {
         List.of(), RewardType.SINGLE_USE, RewardPackageLevel.NONE, null);
     assertThrows(LimitExceededException.class, () -> useCase.execute(regularTarget.getId(), toDebtCmd, userId));
 
-    java.util.List<Reward> fullRegularPlusOneDebt = new java.util.ArrayList<>();
-    for (int i = 0; i < RewardGrouping.FREE_MAX_REWARD_CARDS; i++) {
-      fullRegularPlusOneDebt.add(buildReward(
-          "Regular " + i, RewardType.SINGLE_USE, RewardCategory.NONE, RewardPackageLevel.NONE, null));
-    }
     Reward debtTarget = buildReward(
         "Dívida Extra", RewardType.SINGLE_USE, RewardCategory.DEBT, RewardPackageLevel.NONE, null);
-    fullRegularPlusOneDebt.add(debtTarget);
-
-    when(rewardRepository.findAllByUserId(userId)).thenReturn(fullRegularPlusOneDebt);
+    when(rewardRepository.findAllByUserId(userId)).thenReturn(List.of(debtTarget));
 
     UpdateRewardCommand toRegularCmd = new UpdateRewardCommand(
         "Dívida Extra", "gift", null, new BigDecimal("10"), RewardCategory.NONE,
         List.of(), RewardType.SINGLE_USE, RewardPackageLevel.NONE, null);
-    assertThrows(LimitExceededException.class, () -> useCase.execute(debtTarget.getId(), toRegularCmd, userId));
+    assertThrows(DomainValidationException.class, () -> useCase.execute(debtTarget.getId(), toRegularCmd, userId));
+    verify(rewardRepository, never()).save(any());
+  }
+
+  @Test
+  @DisplayName("Edição de dívida fora da carência deve cristalizar juros já vencidos sem apagá-los retroativamente ao trocar perfil/preço")
+  void shouldCrystallizeAccruedInterestWhenChangingProfileOrPriceAfterGracePeriod() {
+    java.time.Clock fixedClock = java.time.Clock.fixed(
+        java.time.Instant.parse("2026-11-29T12:00:00Z"),
+        java.time.ZoneOffset.UTC);
+    UpdateRewardUseCase timedUseCase = new UpdateRewardUseCase(rewardRepository, userRepository, fixedClock);
+
+    // D0 = 2026-11-20, hoje = 2026-11-29 -> 8 ciclos * 5% de 12.00 = 4.80 de juros já vencidos
+    LocalDate originalStart = LocalDate.of(2026, 11, 20);
+    Reward existingDebt = new Reward(
+        UUID.randomUUID(),
+        userId,
+        "Série extra",
+        new BigDecimal("12.00"),
+        List.of(),
+        RewardType.SINGLE_USE,
+        0,
+        "tv",
+        null,
+        RewardCategory.DEBT,
+        30,
+        RewardPackageLevel.NONE,
+        null,
+        com.habitparty.core.domain.enums.DebtReferenceProfile.ENTERTAINMENT,
+        originalStart,
+        new BigDecimal("0.0500"),
+        new BigDecimal("0.5000"),
+        1,
+        false);
+
+    when(userRepository.findById(userId)).thenReturn(Optional.of(freeUser));
+    when(rewardRepository.findAllByUserId(userId)).thenReturn(List.of(existingDebt));
+    when(rewardRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+    UpdateRewardCommand editCmd = new UpdateRewardCommand(
+        "Leitura extra",
+        "book",
+        "Ajustado para construtivo",
+        new BigDecimal("8.00"),
+        RewardCategory.DEBT,
+        List.of(),
+        RewardType.SINGLE_USE,
+        RewardPackageLevel.NONE,
+        30,
+        null,
+        com.habitparty.core.domain.enums.DebtReferenceProfile.CONSTRUCTIVE,
+        true);
+
+    Reward updated = timedUseCase.execute(existingDebt.getId(), editCmd, userId);
+
+    // Juros de 4.80 foram cristalizados em carry e relógio reiniciado hoje com graceDays = 0 (nova taxa vale só para frente)
+    assertEquals(new BigDecimal("4.80"), updated.getDebtAccruedInterestCarry());
+    assertEquals(Optional.of(LocalDate.of(2026, 11, 29)), updated.getDebtInterestStartedOn());
+    assertEquals(Optional.of(0), updated.getDebtGraceDays());
+    assertEquals(Optional.of(new BigDecimal("0.0250")), updated.getDebtInterestDailyRate());
+    org.junit.jupiter.api.Assertions.assertTrue(updated.isHardcoreModeEnabled());
+  }
+
+  @Test
+  @DisplayName("Edição apenas de metadados (nome/descrição) deve preservar debtInterestStartedOn e carência intactos")
+  void shouldPreserveDebtStartDateWhenEditingMetadataOnly() {
+    java.time.Clock fixedClock = java.time.Clock.fixed(
+        java.time.Instant.parse("2026-11-29T12:00:00Z"),
+        java.time.ZoneOffset.UTC);
+    UpdateRewardUseCase timedUseCase = new UpdateRewardUseCase(rewardRepository, userRepository, fixedClock);
+
+    LocalDate originalStart = LocalDate.of(2026, 11, 20);
+    Reward existingDebt = new Reward(
+        UUID.randomUUID(),
+        userId,
+        "Série extra",
+        new BigDecimal("12.00"),
+        List.of(),
+        RewardType.SINGLE_USE,
+        0,
+        "tv",
+        null,
+        RewardCategory.DEBT,
+        30,
+        RewardPackageLevel.NONE,
+        null,
+        com.habitparty.core.domain.enums.DebtReferenceProfile.ENTERTAINMENT,
+        originalStart,
+        new BigDecimal("0.0500"),
+        new BigDecimal("0.5000"),
+        1,
+        false);
+
+    when(userRepository.findById(userId)).thenReturn(Optional.of(freeUser));
+    when(rewardRepository.findAllByUserId(userId)).thenReturn(List.of(existingDebt));
+    when(rewardRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+    UpdateRewardCommand editCmd = new UpdateRewardCommand(
+        "Série renomeada",
+        "tv",
+        "Nova observação",
+        new BigDecimal("12.00"),
+        RewardCategory.DEBT,
+        List.of(),
+        RewardType.SINGLE_USE,
+        RewardPackageLevel.NONE,
+        30,
+        null,
+        com.habitparty.core.domain.enums.DebtReferenceProfile.ENTERTAINMENT,
+        false);
+
+    Reward updated = timedUseCase.execute(existingDebt.getId(), editCmd, userId);
+
+    assertEquals(Optional.of(originalStart), updated.getDebtInterestStartedOn());
+    assertEquals(Optional.of(1), updated.getDebtGraceDays());
+    assertEquals(new BigDecimal("0.00"), updated.getDebtAccruedInterestCarry());
+  }
+
+  @Test
+  @DisplayName("Compromisso rígido Hardcore deve bloquear desativação, redução de valor e redução da taxa de juros")
+  void shouldEnforceStrictHardcoreCommitmentOnEdit() {
+    java.time.Clock fixedClock = java.time.Clock.fixed(
+        java.time.Instant.parse("2026-11-29T12:00:00Z"),
+        java.time.ZoneOffset.UTC);
+    UpdateRewardUseCase timedUseCase = new UpdateRewardUseCase(rewardRepository, userRepository, fixedClock);
+
+    Reward hardcoreDebt = new Reward(
+        UUID.randomUUID(),
+        userId,
+        "Dívida Hardcore",
+        new BigDecimal("20.00"),
+        List.of(),
+        RewardType.SINGLE_USE,
+        0,
+        "tv",
+        null,
+        RewardCategory.DEBT,
+        60,
+        RewardPackageLevel.NONE,
+        null,
+        com.habitparty.core.domain.enums.DebtReferenceProfile.ENTERTAINMENT,
+        LocalDate.of(2026, 11, 25),
+        new BigDecimal("0.0500"),
+        new BigDecimal("0.5000"),
+        1,
+        true);
+
+    when(userRepository.findById(userId)).thenReturn(Optional.of(freeUser));
+    when(rewardRepository.findAllByUserId(userId)).thenReturn(List.of(hardcoreDebt));
+
+    // 1. Tentar desativar Modo Hardcore -> bloqueado
+    UpdateRewardCommand disableHardcore = new UpdateRewardCommand(
+        "Dívida Hardcore", "tv", null, new BigDecimal("20.00"), RewardCategory.DEBT,
+        List.of(), RewardType.SINGLE_USE, RewardPackageLevel.NONE, 60, null,
+        com.habitparty.core.domain.enums.DebtReferenceProfile.ENTERTAINMENT, false);
+    assertThrows(DomainValidationException.class,
+        () -> timedUseCase.execute(hardcoreDebt.getId(), disableHardcore, userId));
+
+    // 2. Tentar reduzir o valor principal -> bloqueado
+    UpdateRewardCommand lowerPrice = new UpdateRewardCommand(
+        "Dívida Hardcore", "tv", null, new BigDecimal("5.00"), RewardCategory.DEBT,
+        List.of(), RewardType.SINGLE_USE, RewardPackageLevel.NONE, 60, null,
+        com.habitparty.core.domain.enums.DebtReferenceProfile.ENTERTAINMENT, true);
+    assertThrows(DomainValidationException.class,
+        () -> timedUseCase.execute(hardcoreDebt.getId(), lowerPrice, userId));
+
+    // 3. Tentar reduzir taxa de 5% para 2,5% (CONSTRUCTIVE) -> bloqueado
+    UpdateRewardCommand lowerRate = new UpdateRewardCommand(
+        "Dívida Hardcore", "tv", null, new BigDecimal("20.00"), RewardCategory.DEBT,
+        List.of(), RewardType.SINGLE_USE, RewardPackageLevel.NONE, 60, null,
+        com.habitparty.core.domain.enums.DebtReferenceProfile.CONSTRUCTIVE, true);
+    assertThrows(DomainValidationException.class,
+        () -> timedUseCase.execute(hardcoreDebt.getId(), lowerRate, userId));
+
+    verify(rewardRepository, never()).save(any());
+
+    // 4. Editar título e aumentar o valor continua permitido
+    when(rewardRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+    UpdateRewardCommand validUpdate = new UpdateRewardCommand(
+        "Dívida Hardcore Ajustada", "tv", "Aumentei por outro episódio", new BigDecimal("25.00"), RewardCategory.DEBT,
+        List.of(), RewardType.SINGLE_USE, RewardPackageLevel.NONE, 60, null,
+        com.habitparty.core.domain.enums.DebtReferenceProfile.ENTERTAINMENT, true);
+    Reward updated = timedUseCase.execute(hardcoreDebt.getId(), validUpdate, userId);
+    assertEquals("Dívida Hardcore Ajustada", updated.getName());
+    assertEquals(new BigDecimal("25.00"), updated.getPrice());
+    org.junit.jupiter.api.Assertions.assertTrue(updated.isHardcoreModeEnabled());
   }
 }

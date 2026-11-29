@@ -33,6 +33,9 @@ public record TransactionHistory(
     RewardType rewardTypeSnapshot,
     String rewardCategorySnapshot,
     Integer durationMinutesSnapshot,
+    BigDecimal debtPrincipalSnapshot,
+    BigDecimal debtInterestSnapshot,
+    BigDecimal debtRemainingSnapshot,
     LocalDateTime createdAt) implements OwnedByUser {
 
   public TransactionHistory {
@@ -55,7 +58,73 @@ public record TransactionHistory(
     durationMinutesSnapshot = (durationMinutesSnapshot != null && durationMinutesSnapshot > 0)
         ? durationMinutesSnapshot
         : null;
+    debtPrincipalSnapshot = (debtPrincipalSnapshot != null && debtPrincipalSnapshot.compareTo(BigDecimal.ZERO) >= 0)
+        ? debtPrincipalSnapshot
+        : null;
+    debtInterestSnapshot = (debtInterestSnapshot != null && debtInterestSnapshot.compareTo(BigDecimal.ZERO) >= 0)
+        ? debtInterestSnapshot
+        : null;
+    debtRemainingSnapshot = (debtRemainingSnapshot != null && debtRemainingSnapshot.compareTo(BigDecimal.ZERO) >= 0)
+        ? debtRemainingSnapshot
+        : null;
     createdAt = createdAt != null ? createdAt : LocalDateTime.now();
+  }
+
+  public TransactionHistory(
+      UUID id,
+      UUID userId,
+      UUID referenceId,
+      BigDecimal goldAmount,
+      int xpAmount,
+      BigDecimal priceSnapshot,
+      TransactionType transactionType,
+      String nameSnapshot,
+      String iconSnapshot,
+      RewardPackageLevel packageLevelSnapshot,
+      TaskDifficulty difficultySnapshot,
+      List<String> tagsSnapshot,
+      String columnNameSnapshot,
+      String descriptionSnapshot,
+      Boolean checklistCompletedSnapshot,
+      Integer effortUnitsSnapshot,
+      RewardType rewardTypeSnapshot,
+      String rewardCategorySnapshot,
+      Integer durationMinutesSnapshot,
+      BigDecimal debtPrincipalSnapshot,
+      BigDecimal debtInterestSnapshot,
+      LocalDateTime createdAt) {
+    this(id, userId, referenceId, goldAmount, xpAmount, priceSnapshot, transactionType, nameSnapshot,
+        iconSnapshot, packageLevelSnapshot, difficultySnapshot, tagsSnapshot, columnNameSnapshot,
+        descriptionSnapshot, checklistCompletedSnapshot, effortUnitsSnapshot, rewardTypeSnapshot,
+        rewardCategorySnapshot, durationMinutesSnapshot, debtPrincipalSnapshot, debtInterestSnapshot,
+        null, createdAt);
+  }
+
+  public TransactionHistory(
+      UUID id,
+      UUID userId,
+      UUID referenceId,
+      BigDecimal goldAmount,
+      int xpAmount,
+      BigDecimal priceSnapshot,
+      TransactionType transactionType,
+      String nameSnapshot,
+      String iconSnapshot,
+      RewardPackageLevel packageLevelSnapshot,
+      TaskDifficulty difficultySnapshot,
+      List<String> tagsSnapshot,
+      String columnNameSnapshot,
+      String descriptionSnapshot,
+      Boolean checklistCompletedSnapshot,
+      Integer effortUnitsSnapshot,
+      RewardType rewardTypeSnapshot,
+      String rewardCategorySnapshot,
+      Integer durationMinutesSnapshot,
+      LocalDateTime createdAt) {
+    this(id, userId, referenceId, goldAmount, xpAmount, priceSnapshot, transactionType, nameSnapshot,
+        iconSnapshot, packageLevelSnapshot, difficultySnapshot, tagsSnapshot, columnNameSnapshot,
+        descriptionSnapshot, checklistCompletedSnapshot, effortUnitsSnapshot, rewardTypeSnapshot,
+        rewardCategorySnapshot, durationMinutesSnapshot, null, null, null, createdAt);
   }
 
   public TransactionHistory(UUID id, UUID userId, UUID referenceId,
@@ -198,5 +267,17 @@ public record TransactionHistory(
 
   public Optional<Integer> getDurationMinutesSnapshot() {
     return Optional.ofNullable(durationMinutesSnapshot).filter(v -> v > 0);
+  }
+
+  public Optional<BigDecimal> getDebtPrincipalSnapshot() {
+    return Optional.ofNullable(debtPrincipalSnapshot);
+  }
+
+  public Optional<BigDecimal> getDebtInterestSnapshot() {
+    return Optional.ofNullable(debtInterestSnapshot);
+  }
+
+  public Optional<BigDecimal> getDebtRemainingSnapshot() {
+    return Optional.ofNullable(debtRemainingSnapshot);
   }
 }

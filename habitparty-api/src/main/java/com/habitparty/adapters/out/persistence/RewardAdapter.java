@@ -17,6 +17,7 @@ import com.habitparty.adapters.out.persistence.mappers.RewardMapper;
 import com.habitparty.adapters.out.persistence.repository.RewardJpaRepository;
 import com.habitparty.application.ports.RewardRepository;
 import com.habitparty.core.domain.entities.reward.Reward;
+import com.habitparty.core.domain.enums.RewardCategory;
 
 @Component
 public class RewardAdapter implements RewardRepository {
@@ -81,6 +82,11 @@ public class RewardAdapter implements RewardRepository {
   @Override
   public int countByUserId(UUID userId) {
     return rewardJpaRepository.countByUserId(userId);
+  }
+
+  @Override
+  public boolean existsHardcoreDebtByUserId(UUID userId) {
+    return rewardJpaRepository.existsByUserIdAndCategoryAndHardcoreModeEnabledTrue(userId, RewardCategory.DEBT);
   }
 
   @Override

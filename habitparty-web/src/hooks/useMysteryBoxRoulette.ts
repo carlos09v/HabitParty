@@ -18,6 +18,7 @@ import { useExperienceMode } from "@/hooks/useExperienceMode";
 import { useUserStore } from "@/store/userStore";
 import type { InventoryItem, MysteryBoxOpenResult } from "@/types/inventory";
 import type { PackageLevel, RouletteItem } from "@/types/reward";
+import { isNextRedirectError } from "@/utils/authRedirect";
 import { triggerCelebrationConfetti } from "@/utils/confetti";
 import { getMysteryBoxTier } from "@/utils/rewardMapper";
 import { soundEffects } from "@/utils/soundEffects";
@@ -327,7 +328,8 @@ export function useMysteryBoxRoulette({
       runTicks();
 
       winTimeoutRef.current = setTimeout(finishReveal, 4600);
-    } catch (_err) {
+    } catch (err) {
+      if (isNextRedirectError(err)) return;
       if (!isMountedRef.current) return;
       setIsOpeningServer(false);
       toast.error(

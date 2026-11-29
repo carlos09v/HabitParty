@@ -289,7 +289,7 @@ class SettingsProfileHistoryBackendRefactorTest {
     assertTrue(headersWritten.get());
     String enCsv = enWriter.toString();
     assertTrue(enCsv.startsWith(
-        "Name,Credits,Points,Type,Complexity,List,Tags,Description,Original Price,Reward Type,Category,Duration (min),Date"));
+        "Name,Credits,Points,Type,Complexity,List,Tags,Description,Original Price,Reward Type,Category,Duration (min),Base Amount,Surcharge,Remaining Balance,Date"));
     assertTrue(enCsv.contains("'  =CMD()"));
     assertTrue(enCsv.contains("'+SUM(A1)"));
     assertTrue(enCsv.contains("'-malicious"));

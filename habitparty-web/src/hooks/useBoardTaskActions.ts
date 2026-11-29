@@ -16,7 +16,10 @@ import {
   useTaskMutations,
 } from "@/hooks/useTaskMutations";
 import { useUserStore } from "@/store/userStore";
-import { useWorkspaceStore } from "@/store/workspaceStore";
+import {
+  registerPendingBoardMove,
+  useWorkspaceStore,
+} from "@/store/workspaceStore";
 import type {
   BoardColumn,
   CreateTaskDTO,
@@ -25,6 +28,8 @@ import type {
   UpdateTaskOrderDTO,
 } from "@/types/task";
 import type { WorkspaceResponseDTO } from "@/types/workspace";
+import { redirectToSessionExpiredSignIn } from "@/utils/authRedirect";
+import { reindexTasksOrder } from "@/utils/boardDnd";
 import { soundEffects } from "@/utils/soundEffects";
 import {
   buildQuickCreateTaskPayload,
@@ -51,7 +56,7 @@ let quickCreateTempSeq = 0;
 async function persistTaskMoveUpdates(
   updates: UpdateTaskOrderDTO[],
   options?: { keepalive?: boolean },
-): Promise<{ success: boolean; error?: string }> {
+): Promise<{ success: boolean; error?: string; sessionExpired?: boolean }> {
   try {
     const response = await fetch("/api/tasks/move", {
       method: "PUT",
@@ -62,6 +67,11 @@ async function persistTaskMoveUpdates(
 
     if (response.ok) {
       return { success: true };
+    }
+
+    if (response.status === 401) {
+      redirectToSessionExpiredSignIn();
+      return { success: false, sessionExpired: true };
     }
 
     let errorMessage: string | undefined;
@@ -130,10 +140,10 @@ export function useBoardTaskActions({
       inFlightMovesCountRef.current += 1;
       syncPendingMoveFlag();
 
-      moveChainRef.current = moveChainRef.current
+      const nextMovePromise = moveChainRef.current
         .then(async () => {
           const res = await persistTaskMoveUpdates(updates, options);
-          if (!res.success && !isUnmountedRef.current) {
+          if (!res.success && !res.sessionExpired && !isUnmountedRef.current) {
             // Só reverte o snapshot anterior se nenhum arrasto mais recente o substituiu
             if (rollbackSnapshot && flushSeq === moveSeqRef.current) {
               startTransition(() => {
@@ -156,6 +166,9 @@ export function useBoardTaskActions({
           );
           syncPendingMoveFlag();
         });
+
+      moveChainRef.current = nextMovePromise;
+      registerPendingBoardMove(nextMovePromise);
     },
     [setColumns, syncPendingMoveFlag, t, workspaceId],
   );
@@ -244,11 +257,11 @@ export function useBoardTaskActions({
                 ),
               };
             }
-            // Ao mover entre colunas via modal, o backend posiciona em newOrderIndex: 0
+            // Ao mover entre colunas via modal, o backend desloca os índices e posiciona em newOrderIndex: 0
             return {
               ...col,
               tasks: existedInOtherColumn
-                ? [savedTask, ...col.tasks]
+                ? reindexTasksOrder([savedTask, ...col.tasks])
                 : [...col.tasks, savedTask],
             };
           }

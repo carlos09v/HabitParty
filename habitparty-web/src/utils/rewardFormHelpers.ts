@@ -275,6 +275,7 @@ export function buildSingleRewardFormInput(params: {
   baseDurationMinutes: string;
   debtDurationMinutes?: string;
   debtReferenceProfile?: DebtReferenceProfile;
+  hardcoreModeEnabled?: boolean;
   selectedIcon: string;
   lootItems: LootTuple;
   locale?: AppLocale;
@@ -337,6 +338,9 @@ export function buildSingleRewardFormInput(params: {
     baseDurationMinutes: parsedDuration,
     debtReferenceProfile: isDebtSubmission
       ? params.debtReferenceProfile
+      : undefined,
+    hardcoreModeEnabled: isDebtSubmission
+      ? Boolean(params.hardcoreModeEnabled)
       : undefined,
     icon: params.selectedIcon,
     lootItems: normalizedLootItems,

@@ -8,7 +8,7 @@ type UserLayoutSummaryResponseDTO =
 
 async function fetchCurrentUserCached(): Promise<UserResponseDTO> {
   "use cache: private";
-  cacheLife("private30");
+  cacheLife("privateShort");
   cacheTag("user");
 
   const { data: user, error } = await serverApi.GET("/users/me");
@@ -21,7 +21,7 @@ async function fetchCurrentUserCached(): Promise<UserResponseDTO> {
 }
 
 /**
- * Carrega os dados do usuário autenticado com cache privado no cliente (30s)
+ * Carrega os dados do usuário autenticado com cache privado no Client Router Cache (3 min, `privateShort`)
  * e invalidação imediata via `updateTag("user")` nas Server Actions.
  * Nunca armazena falhas transitórias ou `null` no cache privado.
  */
@@ -41,7 +41,7 @@ export async function getCurrentUser(): Promise<UserResponseDTO | null> {
 
 async function fetchUserLayoutSummaryCached(): Promise<UserLayoutSummaryResponseDTO> {
   "use cache: private";
-  cacheLife("private30");
+  cacheLife("privateShort");
   cacheTag("transactions");
   cacheTag("focus-records");
 

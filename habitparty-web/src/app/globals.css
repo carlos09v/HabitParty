@@ -292,15 +292,11 @@ html.light .zen-dimmed-dark .timer-display-shadow {
 /* ========================================================
    CONTENÇÃO CSS E RENDERIZAÇÃO DIFERIDA (Kanban & Listas)
    ======================================================== */
+/* Colunas do Kanban ficam acima da dobra e sofrem drag-and-drop com transform/reordenação:
+   usa contain direto para isolar reflow sem content-visibility: auto (que atrasa acima da dobra
+   e pode causar falhas de repintura/recorte ao reordenar e alternar classes durante o arrasto). */
 .kanban-column-contain {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 20rem auto 40rem;
-}
-
-@supports not (content-visibility: auto) {
-  .kanban-column-contain {
-    contain: layout style paint;
-  }
+  contain: layout style paint;
 }
 
 .deferred-history-group {

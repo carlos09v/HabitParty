@@ -2,6 +2,8 @@ package com.habitparty.application.usecases.task;
 
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -18,6 +20,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -105,6 +108,7 @@ class MoveTaskUseCaseTest {
         LimitExceededException.class,
         () -> moveTaskUseCase.execute(userId, List.of(new MoveTaskCommand(taskId, colWs3Id, 0))));
 
+    verify(taskPort, never()).shiftOrderIndexUpAfter(any(), anyInt());
     verify(taskPort, never()).saveAll(any());
   }
 
@@ -126,6 +130,84 @@ class MoveTaskUseCaseTest {
         LimitExceededException.class,
         () -> moveTaskUseCase.execute(userId, List.of(new MoveTaskCommand(taskId, colWs1Id, 0))));
 
+    verify(taskPort, never()).shiftOrderIndexUpAfter(any(), anyInt());
     verify(taskPort, never()).saveAll(any());
+  }
+
+  @Test
+  @DisplayName("Desloca tarefas da coluna de destino ao mover uma única tarefa para outra coluna na posição 0")
+  void shiftsTargetColumnTasksWhenMovingSingleTaskAcrossColumns() {
+    UUID taskId = UUID.randomUUID();
+    UUID colTargetId = UUID.randomUUID();
+    Task task = mock(Todo.class);
+    when(task.getBoardColumnId()).thenReturn(colWs1Id);
+
+    BoardColumn colSource = new BoardColumn(colWs1Id, userId, ws1Id, "Origem", 0, "sun", true);
+    BoardColumn colTarget = new BoardColumn(colTargetId, userId, ws1Id, "Destino", 1, "moon", true);
+
+    when(taskPort.findById(taskId)).thenReturn(Optional.of(task));
+    when(boardColumnPort.findById(colWs1Id)).thenReturn(Optional.of(colSource));
+    when(boardColumnPort.findById(colTargetId)).thenReturn(Optional.of(colTarget));
+    when(userPort.findById(userId)).thenReturn(Optional.of(freeUser));
+    when(workspacePort.findAllByUserId(userId)).thenReturn(List.of(ws1, ws2));
+
+    moveTaskUseCase.execute(userId, List.of(new MoveTaskCommand(taskId, colTargetId, 0)));
+
+    InOrder order = inOrder(task, taskPort);
+    order.verify(task).moveTo(colTargetId, 0);
+    order.verify(taskPort).shiftOrderIndexUpAfter(colTargetId, -1);
+    order.verify(taskPort).saveAll(List.of(task));
+  }
+
+  @Test
+  @DisplayName("Não desloca índices ao mover uma única tarefa dentro da mesma coluna")
+  void doesNotShiftWhenMovingSingleTaskWithinSameColumn() {
+    UUID taskId = UUID.randomUUID();
+    Task task = mock(Todo.class);
+    when(task.getBoardColumnId()).thenReturn(colWs1Id);
+
+    BoardColumn colSource = new BoardColumn(colWs1Id, userId, ws1Id, "Origem", 0, "sun", true);
+
+    when(taskPort.findById(taskId)).thenReturn(Optional.of(task));
+    when(boardColumnPort.findById(colWs1Id)).thenReturn(Optional.of(colSource));
+    when(userPort.findById(userId)).thenReturn(Optional.of(freeUser));
+    when(workspacePort.findAllByUserId(userId)).thenReturn(List.of(ws1, ws2));
+
+    moveTaskUseCase.execute(userId, List.of(new MoveTaskCommand(taskId, colWs1Id, 0)));
+
+    verify(task).moveTo(colWs1Id, 0);
+    verify(taskPort, never()).shiftOrderIndexUpAfter(any(), anyInt());
+    verify(taskPort).saveAll(List.of(task));
+  }
+
+  @Test
+  @DisplayName("Não desloca índices ao enviar lote de movimentação/reordenação com múltiplas tarefas")
+  void doesNotShiftWhenMovingBatchOfTasksAcrossColumns() {
+    UUID task1Id = UUID.randomUUID();
+    UUID task2Id = UUID.randomUUID();
+    UUID colTargetId = UUID.randomUUID();
+    Task task1 = mock(Todo.class);
+    Task task2 = mock(Todo.class);
+    when(task1.getBoardColumnId()).thenReturn(colWs1Id);
+    when(task2.getBoardColumnId()).thenReturn(colTargetId);
+
+    BoardColumn colSource = new BoardColumn(colWs1Id, userId, ws1Id, "Origem", 0, "sun", true);
+    BoardColumn colTarget = new BoardColumn(colTargetId, userId, ws1Id, "Destino", 1, "moon", true);
+
+    when(taskPort.findById(task1Id)).thenReturn(Optional.of(task1));
+    when(taskPort.findById(task2Id)).thenReturn(Optional.of(task2));
+    when(boardColumnPort.findById(colWs1Id)).thenReturn(Optional.of(colSource));
+    when(boardColumnPort.findById(colTargetId)).thenReturn(Optional.of(colTarget));
+    when(userPort.findById(userId)).thenReturn(Optional.of(freeUser));
+    when(workspacePort.findAllByUserId(userId)).thenReturn(List.of(ws1, ws2));
+
+    moveTaskUseCase.execute(userId, List.of(
+        new MoveTaskCommand(task1Id, colTargetId, 0),
+        new MoveTaskCommand(task2Id, colTargetId, 1)));
+
+    verify(task1).moveTo(colTargetId, 0);
+    verify(task2).moveTo(colTargetId, 1);
+    verify(taskPort, never()).shiftOrderIndexUpAfter(any(), anyInt());
+    verify(taskPort).saveAll(List.of(task1, task2));
   }
 }

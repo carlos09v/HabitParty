@@ -1,6 +1,8 @@
 package com.habitparty.adapters.out.persistence.entities;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -86,6 +88,33 @@ public class RewardJpaEntity extends BaseUuidJpaEntity {
   @Enumerated(EnumType.STRING)
   @Column(name = "debt_reference_profile", length = 30)
   private DebtReferenceProfile debtReferenceProfile;
+
+  @Column(name = "debt_interest_started_on")
+  private LocalDate debtInterestStartedOn;
+
+  @Column(name = "debt_interest_daily_rate", precision = 5, scale = 4)
+  private BigDecimal debtInterestDailyRate;
+
+  @Column(name = "debt_interest_cap_rate", precision = 5, scale = 4)
+  private BigDecimal debtInterestCapRate;
+
+  @Column(name = "debt_grace_days")
+  private Integer debtGraceDays;
+
+  @Builder.Default
+  @Column(name = "is_hardcore_mode_enabled", nullable = false, columnDefinition = "boolean default false")
+  private boolean hardcoreModeEnabled = false;
+
+  @Column(name = "debt_original_principal", precision = 10, scale = 2)
+  private BigDecimal debtOriginalPrincipal;
+
+  @Builder.Default
+  @Column(name = "debt_accrued_interest_carry", nullable = false, precision = 10, scale = 2, columnDefinition = "numeric(10,2) default 0.00")
+  private BigDecimal debtAccruedInterestCarry = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+
+  @Builder.Default
+  @Column(name = "debt_interest_paid_total", nullable = false, precision = 10, scale = 2, columnDefinition = "numeric(10,2) default 0.00")
+  private BigDecimal debtInterestPaidTotal = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
 
   @JdbcTypeCode(SqlTypes.JSON)
   @Column(name = "loot_items")

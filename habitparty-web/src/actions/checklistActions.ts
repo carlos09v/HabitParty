@@ -1,8 +1,9 @@
 "use server";
 
+import { unstable_rethrow } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import type { components } from "@/api/schema";
-import { serverApi } from "@/api/server";
+import { actionApi } from "@/api/server";
 import { invalidateTaskDomainTags } from "./cacheInvalidation";
 import { type ActionState, getErrorMessage } from "./types";
 
@@ -23,7 +24,7 @@ export async function addChecklistItem(
 ): Promise<ActionState<ChecklistItemResponseDTO>> {
   const t = await getTranslations("tasks.actions");
   try {
-    const { data, error } = await serverApi.POST("/tasks/{taskId}/checklists", {
+    const { data, error } = await actionApi.POST("/tasks/{taskId}/checklists", {
       params: { path: { taskId } },
       body: payload,
     });
@@ -39,6 +40,7 @@ export async function addChecklistItem(
 
     return { success: true, data: data as ChecklistItemResponseDTO };
   } catch (err) {
+    unstable_rethrow(err);
     console.error("[ChecklistAction:Add]", err);
     return {
       success: false,
@@ -56,7 +58,7 @@ export async function updateChecklistItem(
 ): Promise<ActionState<ChecklistItemResponseDTO>> {
   const t = await getTranslations("tasks.actions");
   try {
-    const { data, error } = await serverApi.PUT("/tasks/checklists/{itemId}", {
+    const { data, error } = await actionApi.PUT("/tasks/checklists/{itemId}", {
       params: { path: { itemId } },
       body: payload,
     });
@@ -72,6 +74,7 @@ export async function updateChecklistItem(
 
     return { success: true, data: data as ChecklistItemResponseDTO };
   } catch (err) {
+    unstable_rethrow(err);
     console.error("[ChecklistAction:Update]", err);
     return {
       success: false,
@@ -88,7 +91,7 @@ export async function toggleChecklistItem(
 ): Promise<ActionState<ChecklistItemResponseDTO>> {
   const t = await getTranslations("tasks.actions");
   try {
-    const { data, error } = await serverApi.PATCH(
+    const { data, error } = await actionApi.PATCH(
       "/tasks/checklists/{itemId}/toggle",
       {
         params: { path: { itemId } },
@@ -106,6 +109,7 @@ export async function toggleChecklistItem(
 
     return { success: true, data: data as ChecklistItemResponseDTO };
   } catch (err) {
+    unstable_rethrow(err);
     console.error("[ChecklistAction:Toggle]", err);
     return {
       success: false,
@@ -123,7 +127,7 @@ export async function toggleChecklistItemReward(
 ): Promise<ActionState<ChecklistItemResponseDTO>> {
   const t = await getTranslations("tasks.actions");
   try {
-    const { data, error } = await serverApi.PATCH(
+    const { data, error } = await actionApi.PATCH(
       "/tasks/checklists/{itemId}/reward",
       {
         params: { path: { itemId } },
@@ -141,6 +145,7 @@ export async function toggleChecklistItemReward(
 
     return { success: true, data: data as ChecklistItemResponseDTO };
   } catch (err) {
+    unstable_rethrow(err);
     console.error("[ChecklistAction:ToggleReward]", err);
     return {
       success: false,
@@ -157,7 +162,7 @@ export async function deleteChecklistItem(
 ): Promise<ActionState<void>> {
   const t = await getTranslations("tasks.actions");
   try {
-    const { error } = await serverApi.DELETE("/tasks/checklists/{itemId}", {
+    const { error } = await actionApi.DELETE("/tasks/checklists/{itemId}", {
       params: { path: { itemId } },
     });
 
@@ -172,6 +177,7 @@ export async function deleteChecklistItem(
 
     return { success: true, data: undefined };
   } catch (err) {
+    unstable_rethrow(err);
     console.error("[ChecklistAction:Delete]", err);
     return {
       success: false,
@@ -199,7 +205,7 @@ export async function cloneTaskChecklistItems(
   const pendingCompletedToggles: Array<{ index: number; itemId: string }> = [];
   for (const item of validItems) {
     try {
-      const { data } = await serverApi.POST("/tasks/{taskId}/checklists", {
+      const { data } = await actionApi.POST("/tasks/{taskId}/checklists", {
         params: { path: { taskId: newTaskId } },
         body: {
           name: item.name as string,
@@ -217,6 +223,7 @@ export async function cloneTaskChecklistItems(
         }
       }
     } catch (err) {
+      unstable_rethrow(err);
       console.error("[ChecklistAction:Clone]", err);
     }
   }
@@ -225,7 +232,7 @@ export async function cloneTaskChecklistItems(
     await Promise.all(
       pendingCompletedToggles.map(async ({ index, itemId }) => {
         try {
-          const { data: toggled } = await serverApi.PATCH(
+          const { data: toggled } = await actionApi.PATCH(
             "/tasks/checklists/{itemId}/toggle",
             {
               params: { path: { itemId } },
@@ -235,6 +242,7 @@ export async function cloneTaskChecklistItems(
             createdItems[index] = toggled as ChecklistItemResponseDTO;
           }
         } catch (err) {
+          unstable_rethrow(err);
           console.error("[ChecklistAction:CloneToggle]", err);
         }
       }),
@@ -291,6 +299,7 @@ export async function syncTaskChecklistChanges(
       }
       return data;
     } catch (err) {
+      unstable_rethrow(err);
       console.error("[ChecklistAction:Sync]", err);
       failedCount++;
       return undefined;
@@ -317,7 +326,7 @@ export async function syncTaskChecklistChanges(
       (original.name !== name || (rewardChanged && !shouldSkipRewardDemotion))
     ) {
       const updated = await call(() =>
-        serverApi.PUT("/tasks/checklists/{itemId}", {
+        actionApi.PUT("/tasks/checklists/{itemId}", {
           params: { path: { itemId } },
           body: { name, isRewarded: Boolean(item.isRewarded) },
         }),
@@ -329,7 +338,7 @@ export async function syncTaskChecklistChanges(
       Boolean(original.isCompleted) !== Boolean(item.isCompleted)
     ) {
       const toggled = await call(() =>
-        serverApi.PATCH("/tasks/checklists/{itemId}/toggle", {
+        actionApi.PATCH("/tasks/checklists/{itemId}/toggle", {
           params: { path: { itemId } },
         }),
       );
@@ -372,7 +381,7 @@ export async function syncTaskChecklistChanges(
       .filter((id) => !currentIds.has(id))
       .map((itemId) =>
         call(() =>
-          serverApi.DELETE("/tasks/checklists/{itemId}", {
+          actionApi.DELETE("/tasks/checklists/{itemId}", {
             params: { path: { itemId } },
           }),
         ),
@@ -405,7 +414,7 @@ export async function syncTaskChecklistChanges(
 
     // Sequencial apenas na criação para preservar ordem de inserção no banco
     const created = (await call(() =>
-      serverApi.POST("/tasks/{taskId}/checklists", {
+      actionApi.POST("/tasks/{taskId}/checklists", {
         params: { path: { taskId } },
         body: { name, isRewarded: Boolean(item.isRewarded) },
       }),
@@ -423,7 +432,7 @@ export async function syncTaskChecklistChanges(
     await Promise.all(
       pendingNewToggles.map(async ({ index, itemId }) => {
         const toggled = await call(() =>
-          serverApi.PATCH("/tasks/checklists/{itemId}/toggle", {
+          actionApi.PATCH("/tasks/checklists/{itemId}/toggle", {
             params: { path: { itemId } },
           }),
         );

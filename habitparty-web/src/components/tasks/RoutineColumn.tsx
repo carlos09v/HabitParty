@@ -18,7 +18,10 @@ import { getColumnIcon } from "@/constants/routine";
 import { useScrollSelectedColumn } from "@/hooks/useScrollSelectedColumn";
 import type { RoutineColumnProps } from "@/types/task-ui";
 import { cn } from "@/utils";
-import { STOP_DRAG_PROPAGATION_PROPS } from "@/utils/dom";
+import {
+  STOP_DRAG_PROPAGATION_PROPS,
+  splitSortableDragHandleProps,
+} from "@/utils/dom";
 import { RoutineQuickAddForm } from "./RoutineQuickAddForm";
 import { RoutineTaskCard } from "./RoutineTaskCard";
 
@@ -103,6 +106,11 @@ export const RoutineColumn = memo(function RoutineColumn({
     transition: isDragging ? undefined : transition,
   };
 
+  const { pointerDragListeners, sortableHandleAttrs } = useMemo(
+    () => splitSortableDragHandleProps(attributes, listeners, isReadOnly),
+    [attributes, listeners, isReadOnly],
+  );
+
   const handleTriggerAdd = () => {
     if (isReadOnly) {
       onAddTaskToColumn?.(column.id);
@@ -135,7 +143,7 @@ export const RoutineColumn = memo(function RoutineColumn({
       <div className="flex flex-col group/header shrink-0 border-b border-neutral-700/60 dark:border-white/6 px-3.5 pt-3.5 pb-2.5">
         <div className="flex items-center justify-between gap-2 min-w-0">
           <div
-            {...(isReadOnly ? {} : listeners)}
+            {...pointerDragListeners}
             className={cn(
               "flex items-center gap-1.5 min-w-0 flex-1 touch-manipulation rounded-lg",
               isReadOnly
@@ -147,11 +155,12 @@ export const RoutineColumn = memo(function RoutineColumn({
             {!isReadOnly && (
               <button
                 type="button"
-                {...(() => {
-                  const { role: _dndRole, ...rest } = attributes;
-                  return rest;
-                })()}
-                {...listeners}
+                {...sortableHandleAttrs}
+                onKeyDown={
+                  listeners?.onKeyDown
+                    ? (event) => listeners.onKeyDown(event)
+                    : undefined
+                }
                 aria-label={tDnd("dragColumnHandleAria", {
                   title: column.title,
                 })}

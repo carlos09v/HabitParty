@@ -32,6 +32,9 @@ public record TransactionHistoryResponseDTO(
     RewardType rewardType,
     String rewardCategory,
     Integer durationMinutes,
+    BigDecimal debtPrincipalSnapshot,
+    BigDecimal debtInterestSnapshot,
+    BigDecimal debtRemainingSnapshot,
     List<String> tags,
     String columnName,
     OffsetDateTime createdAt
@@ -58,6 +61,9 @@ public record TransactionHistoryResponseDTO(
         tx.getRewardTypeSnapshot().orElse(null),
         tx.getRewardCategorySnapshot().orElse(null),
         tx.getDurationMinutesSnapshot().orElse(null),
+        tx.getDebtPrincipalSnapshot().orElse(null),
+        tx.getDebtInterestSnapshot().orElse(null),
+        tx.getDebtRemainingSnapshot().orElse(null),
         tx.getTagsSnapshot().orElse(null),
         tx.getColumnNameSnapshot().orElse(null),
         zonedCreatedAt

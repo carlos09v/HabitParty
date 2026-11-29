@@ -403,6 +403,31 @@
         "action": "Ação",
         "priceAndAction": "Preço / Ação"
       },
+      "debtInterest": {
+        "hardcoreBadge": "Hardcore",
+        "hardcoreBadgeProductivity": "Estrito",
+        "hardcoreBadgeTooltip": "Modo Hardcore ativo: trava compras na Loja até quitar esta dívida",
+        "hardcoreBadgeTooltipProductivity": "Compromisso Estrito ativo: trava resgates na vitrine até quitar esta pendência",
+        "accruedBadge": "+{amount} juros",
+        "accruedBadgeProductivity": "+{amount} acrésc.",
+        "tooltipSummary": "Valor base: {principal} • Juros acumulados: +{accrued} • Taxa: +{rate}%/dia (teto +{cap})",
+        "tooltipSummaryProductivity": "Valor base: {principal} • Acréscimo acumulado: +{accrued} • Taxa: +{rate}%/dia (teto +{cap})",
+        "rowCapped": "Teto +{accrued}",
+        "rowCappedProductivity": "Teto +{accrued}",
+        "rowTomorrow": "Amanhã +{amount}",
+        "rowGrace": "Carência · +{amount} em {days}d",
+        "cardCapped": "Teto de juros atingido (+{accrued})",
+        "cardCappedProductivity": "Teto de acréscimo atingido (+{accrued})",
+        "cardTomorrow": "Amanhã +{amount} moedas",
+        "cardTomorrowProductivity": "Amanhã +{amount} créditos",
+        "cardLastGraceDay": "Último dia livre • amanhã +{amount}",
+        "cardLastGraceDayProductivity": "Último dia livre • amanhã +{amount}",
+        "cardGrace": "Carência • +{amount}/dia em {days}d",
+        "cardGraceProductivity": "Carência • +{amount}/dia em {days}d",
+        "baseShort": "Base {principal}",
+        "paidSoFarBadge": "Abatido {amount}",
+        "paidSoFarTooltip": "Você já abateu {amount} desta dívida"
+      },
       "tierDetailsAriaProductivity": "Ver probabilidades do sorteio de pausa"
     },
     "reorder": {

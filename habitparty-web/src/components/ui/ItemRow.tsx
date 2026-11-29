@@ -2,6 +2,8 @@ import { Backpack, GripVertical, Receipt } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { memo, type default as React, type ReactNode } from "react";
 import {
+  CatalogDebtHardcoreBadge,
+  CatalogDebtInterestStrip,
   CatalogItemDurationBadge,
   CatalogItemPricePill,
   CatalogItemVariantChips,
@@ -9,6 +11,7 @@ import {
 import {
   CatalogPinnedBadge,
   CatalogPrimaryActionButton,
+  CatalogSecondaryActionButton,
   CatalogStatusBadge,
   CatalogUtilityActions,
   calculateMissingBalance,
@@ -21,7 +24,11 @@ import {
 } from "@/components/ui/CatalogItemWrapper";
 import { useCatalogItemInteraction } from "@/hooks/useCatalogItemInteraction";
 import type { AppLocale } from "@/i18n/config";
-import type { CatalogItemVariant, MysteryBoxLootItem } from "@/types/reward";
+import type {
+  CatalogItemVariant,
+  DebtInterestResponseDTO,
+  MysteryBoxLootItem,
+} from "@/types/reward";
 import { cn } from "@/utils";
 import { resolveCatalogTypePresentation } from "@/utils/catalogItemVisuals";
 import { CATALOG_ROW_GRID_CLASS } from "@/utils/catalogLayout";
@@ -51,6 +58,9 @@ export interface ItemRowProps {
   disabledTitle?: string;
   actionLabel: string;
   onAction: () => void;
+  isPartialDebtAction?: boolean;
+  secondaryActionLabel?: string;
+  onSecondaryAction?: () => void;
   onDoubleClick?: (e: React.MouseEvent) => void;
   onContextMenu?: (e: React.MouseEvent) => void;
   dragData?: Record<string, unknown>;
@@ -61,6 +71,9 @@ export interface ItemRowProps {
   isDragDisabled?: boolean;
   lootItems?: MysteryBoxLootItem[];
   statusBadgeSlot?: ReactNode;
+  debtInterest?: DebtInterestResponseDTO;
+  isHardcoreDebt?: boolean;
+  isStoreLocked?: boolean;
 }
 
 interface ItemRowContentProps extends ItemRowProps {
@@ -86,12 +99,18 @@ function ItemRowContent({
   disabledTitle,
   actionLabel,
   onAction,
+  isPartialDebtAction = false,
+  secondaryActionLabel,
+  onSecondaryAction,
   onDoubleClick,
   onContextMenu,
   inUse = false,
   isDeleteChecking = false,
   isActionLoading = false,
   statusBadgeSlot,
+  debtInterest,
+  isHardcoreDebt = false,
+  isStoreLocked = false,
   context,
 }: ItemRowContentProps) {
   const t = useTranslations("ui.itemCatalog");
@@ -248,8 +267,11 @@ function ItemRowContent({
           <div className="flex md:hidden shrink-0">
             <CatalogItemPricePill
               price={price}
+              originalPrice={
+                isDebtCategory ? debtInterest?.principalPrice : undefined
+              }
               size="sm"
-              canAfford={canAfford}
+              canAfford={canAfford && !isStoreLocked}
               isGamified={isGamified}
               variant={isDebtCategory ? "debt" : "default"}
             />
@@ -267,10 +289,15 @@ function ItemRowContent({
             inUse={inUse}
           />
           {isDebtCategory ? (
-            <span className="text-label-m font-bold border truncate inline-flex items-center gap-1 leading-none shrink-0 px-2 py-0.5 rounded-md bg-rose-500/15 border-rose-500/40 text-rose-700 dark:text-rose-300">
-              <Receipt size={11} className="shrink-0" aria-hidden="true" />
-              <span>{t("categories.DEBT")}</span>
-            </span>
+            <>
+              <span className="text-label-m font-bold border truncate inline-flex items-center gap-1 leading-none shrink-0 px-2 py-0.5 rounded-md bg-rose-500/15 border-rose-500/40 text-rose-700 dark:text-rose-300">
+                <Receipt size={11} className="shrink-0" aria-hidden="true" />
+                <span>{t("categories.DEBT")}</span>
+              </span>
+              {isHardcoreDebt && (
+                <CatalogDebtHardcoreBadge isGamified={isGamified} />
+              )}
+            </>
           ) : (
             <span
               className={cn(
@@ -304,9 +331,18 @@ function ItemRowContent({
               {t(`categories.${categoryMessageKey}`)}
             </span>
           )}
-          {isDebtCategory && (
-            <span className="hidden md:inline text-neutral-500 text-xs">−</span>
-          )}
+          {isDebtCategory &&
+            (debtInterest ? (
+              <CatalogDebtInterestStrip
+                debtInterest={debtInterest}
+                isGamified={isGamified}
+                variant="row"
+              />
+            ) : (
+              <span className="hidden md:inline text-neutral-500 text-xs">
+                −
+              </span>
+            ))}
         </div>
 
         {/* Coluna 4: Duração */}
@@ -356,12 +392,25 @@ function ItemRowContent({
             <div className="hidden md:flex">
               <CatalogItemPricePill
                 price={price}
+                originalPrice={
+                  isDebtCategory ? debtInterest?.principalPrice : undefined
+                }
                 size="md"
-                canAfford={canAfford}
+                canAfford={canAfford && !isStoreLocked}
                 isGamified={isGamified}
                 variant={isDebtCategory ? "debt" : "default"}
               />
             </div>
+          )}
+
+          {secondaryActionLabel && onSecondaryAction && (
+            <CatalogSecondaryActionButton
+              variant="row"
+              label={secondaryActionLabel}
+              title={title}
+              disabled={isActionLoading}
+              onClick={onSecondaryAction}
+            />
           )}
 
           <CatalogPrimaryActionButton
@@ -370,10 +419,12 @@ function ItemRowContent({
             title={title}
             price={price}
             disabledTitle={disabledTitle}
-            canAfford={canAfford}
+            canAfford={isPartialDebtAction ? true : canAfford}
+            isLocked={isStoreLocked}
             inUse={inUse}
             isFocusNavigate={isFocusNavigate}
             isDebtCategory={isDebtCategory}
+            isPartialDebtAction={isPartialDebtAction}
             isGamified={isGamified}
             isActionLoading={isActionLoading}
             onAction={onAction}

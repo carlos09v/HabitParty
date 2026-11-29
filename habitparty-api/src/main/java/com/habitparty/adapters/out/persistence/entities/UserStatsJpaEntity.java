@@ -65,6 +65,22 @@ public class UserStatsJpaEntity extends BaseUuidJpaEntity {
   private LocalDate lastStreakDate;
 
   @Builder.Default
+  @Column(name = "recoverable_streak", nullable = false, columnDefinition = "int default 0")
+  private int recoverableStreak = 0;
+
+  @Column(name = "recoverable_streak_missed_date")
+  private LocalDate recoverableStreakMissedDate;
+
+  @Column(name = "recoverable_streak_expires_on")
+  private LocalDate recoverableStreakExpiresOn;
+
+  @Column(name = "last_streak_recovery_date")
+  private LocalDate lastStreakRecoveryDate;
+
+  @Column(name = "last_recovered_missed_date")
+  private LocalDate lastRecoveredMissedDate;
+
+  @Builder.Default
   @Column(name = "total_tasks_completed", nullable = false, columnDefinition = "int default 0")
   private int totalTasksCompleted = 0;
 

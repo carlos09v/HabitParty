@@ -4,6 +4,11 @@ import type { IconOption } from "@/types/ui";
 
 // 1. DTOs Base (Direto do backend)
 export type RewardResponseDTO = components["schemas"]["RewardResponseDTO"];
+export type DebtInterestResponseDTO =
+  components["schemas"]["DebtInterestResponseDTO"];
+export type PayDebtPartialDTO = components["schemas"]["PayDebtPartialDTO"];
+export type DebtPaymentResponseDTO =
+  components["schemas"]["DebtPaymentResponseDTO"];
 export type CreateRewardDTO = components["schemas"]["CreateRewardDTO"];
 export type UpdateRewardDTO = components["schemas"]["UpdateRewardDTO"];
 export type UpdateRewardOrderDTO =
@@ -137,6 +142,8 @@ export interface Reward
   baseDurationMinutes?: number;
   icon?: string;
   lootItems?: MysteryBoxLootItem[];
+  hardcoreModeEnabled?: boolean;
+  debtInterest?: DebtInterestResponseDTO;
 }
 
 // 3. Props e Outros Tipos
@@ -188,6 +195,7 @@ export interface RewardCardProps {
   activeVariantId?: string;
   onSelectVariant?: (groupId: string, variantId: string) => void;
   onBuy?: (reward: Reward) => void;
+  onPayPartial?: (reward: Reward) => void;
   onEdit?: (reward: Reward, groupContext?: RewardGroupContext) => void;
   onContextMenu?: (
     e: React.MouseEvent,
@@ -201,6 +209,8 @@ export interface RewardCardProps {
   isDeleteChecking?: boolean;
   isRedeeming?: boolean;
   isReorderDisabled?: boolean;
+  isStoreLocked?: boolean;
+  storeLockReason?: string;
 }
 
 export interface RouletteItem {

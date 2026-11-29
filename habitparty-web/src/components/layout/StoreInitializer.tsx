@@ -240,6 +240,19 @@ export function StoreInitializer({
         ? null
         : currentState.lastStreakSecuredDate;
 
+    const isPremium = Boolean(user.isPremium);
+    const {
+      theme: allowedTheme,
+      lastDarkTheme: allowedLastDark,
+      lastLightTheme: allowedLastLight,
+    } = resolveThemeSessionState({
+      cookieTheme: effectiveCookieTheme,
+      cookieLastDark,
+      cookieLastLight,
+      userTheme: user.theme,
+      isPremium,
+    });
+
     const shouldSyncUser =
       isDifferentUser ||
       currentStoreUser?.profilePhotoUrl !== user.profilePhotoUrl ||
@@ -254,7 +267,7 @@ export function StoreInitializer({
       currentStoreUser?.avatarFrame !== user.avatarFrame ||
       currentStoreUser?.equippedTitle !== user.equippedTitle ||
       currentStoreUser?.avatarPreset !== user.avatarPreset ||
-      currentStoreUser?.theme !== user.theme ||
+      currentStoreUser?.theme !== allowedTheme ||
       currentStoreUser?.emailVerified !== user.emailVerified ||
       currentStoreUser?.experienceMode !== user.experienceMode ||
       currentStoreUser?.isPremium !== user.isPremium ||
@@ -284,19 +297,6 @@ export function StoreInitializer({
       currentStoreUser?.disciplineStyle !== user.disciplineStyle ||
       JSON.stringify(currentStoreUser?.primaryGoals ?? null) !==
         JSON.stringify(user.primaryGoals ?? null);
-
-    const isPremium = Boolean(user.isPremium);
-    const {
-      theme: allowedTheme,
-      lastDarkTheme: allowedLastDark,
-      lastLightTheme: allowedLastLight,
-    } = resolveThemeSessionState({
-      cookieTheme: effectiveCookieTheme,
-      cookieLastDark,
-      cookieLastLight,
-      userTheme: user.theme,
-      isPremium,
-    });
 
     if (!clientCookieTheme || clientCookieTheme !== allowedTheme) {
       applyThemeToDocument(allowedTheme, {
@@ -363,7 +363,7 @@ export function StoreInitializer({
         useUIStore.setState({ experienceMode: user.experienceMode });
       }
       useUserStore.setState({
-        user: buildHydratedStoreUser(user),
+        user: buildHydratedStoreUser({ ...user, theme: allowedTheme }),
         is_Premium: isPremium,
         ...(shouldSyncMetrics
           ? {

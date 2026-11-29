@@ -186,12 +186,18 @@ export const TasksBoardModals = memo(function TasksBoardModals({
   }, [ensureWriteAccess, onOpenCreateColumn, setColumnModalState, t]);
 
   const columnContextMenuItems = useMemo(() => {
-    const activeColIndex = columnContextMenu.column
-      ? columns.findIndex((c) => c.id === columnContextMenu.column?.id)
+    const visibleColumnsOrdered = columns.filter((c) =>
+      visibleColumnIds.includes(c.id),
+    );
+    const activeVisibleIndex = columnContextMenu.column
+      ? visibleColumnsOrdered.findIndex(
+          (c) => c.id === columnContextMenu.column?.id,
+        )
       : -1;
-    const canMoveLeft = activeColIndex > 0;
+    const canMoveLeft = activeVisibleIndex > 0;
     const canMoveRight =
-      activeColIndex >= 0 && activeColIndex < columns.length - 1;
+      activeVisibleIndex >= 0 &&
+      activeVisibleIndex < visibleColumnsOrdered.length - 1;
 
     return buildColumnContextMenuItems({
       column: columnContextMenu.column,
@@ -240,6 +246,7 @@ export const TasksBoardModals = memo(function TasksBoardModals({
     });
   }, [
     columns,
+    visibleColumnIds,
     columnContextMenu.column,
     columnWidths,
     availableTargetWorkspaces,

@@ -1,4 +1,4 @@
-import type { AppLocale } from "@/i18n/config";
+import { type AppLocale, toIntlLocale } from "@/i18n/config";
 import type { DateFormat, TimeFormat } from "@/types/ui";
 import {
   formatDateParts,
@@ -17,8 +17,35 @@ export * from "./calendarGrid";
 export * from "./taskSchedule";
 export * from "./timezone";
 
+const MAX_LOCALE_FORMAT_CACHE_SIZE = 128;
 const detectedDateFormatCache = new Map<string, DateFormat>();
 const detectedTimeFormatCache = new Map<string, TimeFormat>();
+
+function normalizeCacheableLocaleTag(raw?: string | null): string | null {
+  const clean = raw?.trim();
+  if (!clean || clean.length > 35) return null;
+  // Remove extensões privadas/Unicode (`-x-...`, `-u-...`) que podem crescer indefinidamente via Accept-Language
+  const baseTag = clean.split(/-(?:x|u)(?:-|$)/i)[0]?.trim();
+  if (!baseTag || !/^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8}){0,3}$/.test(baseTag)) {
+    return null;
+  }
+  return baseTag;
+}
+
+function setBoundedMapEntry<V>(
+  map: Map<string, V>,
+  key: string,
+  value: V,
+  maxSize: number,
+): void {
+  if (!map.has(key) && map.size >= maxSize) {
+    const oldestKey = map.keys().next().value;
+    if (oldestKey !== undefined) {
+      map.delete(oldestKey);
+    }
+  }
+  map.set(key, value);
+}
 
 /**
  * Detecta o formato de data preferido com base no locale do navegador/SO (ou subtag de Accept-Language).
@@ -27,9 +54,10 @@ export function detectBrowserDateFormat(
   localeSubtag?: string | null,
   fallbackLocale?: AppLocale,
 ): DateFormat {
-  const tag =
-    localeSubtag?.trim() ||
-    (typeof navigator !== "undefined" ? navigator.language : undefined);
+  const tag = normalizeCacheableLocaleTag(
+    localeSubtag ||
+      (typeof navigator !== "undefined" ? navigator.language : undefined),
+  );
   if (tag) {
     const cached = detectedDateFormatCache.get(tag);
     if (cached) return cached;
@@ -47,7 +75,12 @@ export function detectBrowserDateFormat(
       else if (firstDatePart?.type === "month") resolved = "MM/DD/YYYY";
       else if (firstDatePart?.type === "day") resolved = "DD/MM/YYYY";
       if (resolved) {
-        detectedDateFormatCache.set(tag, resolved);
+        setBoundedMapEntry(
+          detectedDateFormatCache,
+          tag,
+          resolved,
+          MAX_LOCALE_FORMAT_CACHE_SIZE,
+        );
         return resolved;
       }
     } catch {
@@ -72,9 +105,10 @@ export function detectBrowserTimeFormat(
   localeSubtag?: string | null,
   fallbackLocale?: AppLocale,
 ): TimeFormat {
-  const tag =
-    localeSubtag?.trim() ||
-    (typeof navigator !== "undefined" ? navigator.language : undefined);
+  const tag = normalizeCacheableLocaleTag(
+    localeSubtag ||
+      (typeof navigator !== "undefined" ? navigator.language : undefined),
+  );
   if (tag) {
     const cached = detectedTimeFormatCache.get(tag);
     if (cached) return cached;
@@ -84,7 +118,12 @@ export function detectBrowserTimeFormat(
       }).resolvedOptions();
       if (resolved.hour12 !== undefined) {
         const format: TimeFormat = resolved.hour12 ? "12h" : "24h";
-        detectedTimeFormatCache.set(tag, format);
+        setBoundedMapEntry(
+          detectedTimeFormatCache,
+          tag,
+          format,
+          MAX_LOCALE_FORMAT_CACHE_SIZE,
+        );
         return format;
       }
     } catch {
@@ -587,4 +626,25 @@ export function parseIsoDateUtcMs(dateStr: string): number | null {
   const [y, m, d] = dateStr.split("T")[0].split("-").map(Number);
   if (!y || !m || !d) return null;
   return Date.UTC(y, m - 1, d);
+}
+
+/**
+ * Formata uma data ISO (`YYYY-MM-DD`) de forma curta e estável em UTC (ex.: "15 nov." / "Nov 15")
+ * evitando deslocamento de dia por fuso horário local.
+ */
+export function formatShortIsoDate(
+  isoDate: string | null | undefined,
+  locale: AppLocale,
+): string {
+  if (!isoDate) return "";
+  const parts = isoDate.split("T")[0].split("-").map(Number);
+  if (parts.length !== 3 || parts.some((n) => Number.isNaN(n))) {
+    return isoDate;
+  }
+  const date = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2], 12, 0, 0));
+  return date.toLocaleDateString(toIntlLocale(locale), {
+    day: "2-digit",
+    month: "short",
+    timeZone: "UTC",
+  });
 }

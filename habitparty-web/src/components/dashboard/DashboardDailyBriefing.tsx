@@ -5,14 +5,19 @@ import {
   Calendar,
   Flame,
   Plus,
+  RotateCcw,
+  ShieldAlert,
+  ShieldCheck,
   Sparkles,
   Target,
   Timer,
 } from "lucide-react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
+import { StreakRecoveryModal } from "@/components/dashboard/StreakRecoveryModal";
 import { CoinIcon } from "@/components/ui/CoinIcon";
+import { InfoTooltip } from "@/components/ui/InfoTooltip";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { FOCUS_REWARD_RULES } from "@/constants/focusRules";
 import { isTodoTaskOverdue } from "@/hooks/useDashboardTaskFilters";
@@ -41,7 +46,7 @@ import {
   isTaskCompletedOnDate,
 } from "@/utils/dashboardMetrics";
 import { scrollToDashboardTasksPanel } from "@/utils/dashboardScroll";
-import { isValidIanaTimeZone } from "@/utils/date";
+import { formatShortIsoDate, isValidIanaTimeZone } from "@/utils/date";
 import { formatFocusMinutes } from "@/utils/focusFormatters";
 import { getLevelProgress } from "@/utils/levels";
 
@@ -55,6 +60,7 @@ export function DashboardDailyBriefing({
   userId,
   firstName,
   streak: initialStreak,
+  streakRecovery: initialStreakRecovery = null,
   tasks,
   transactions,
   focusRecords = [],
@@ -66,9 +72,11 @@ export function DashboardDailyBriefing({
   canQuickCreateTask = true,
 }: DashboardDailyBriefingProps) {
   const t = useTranslations("dashboard.dailyBriefing");
+  const tRecovery = useTranslations("dashboard.streakRecovery");
   const { isGamified } = useExperienceMode();
   const locale = useLocale() as AppLocale;
   const isHydrated = useIsClient();
+  const [isRecoveryModalOpen, setIsRecoveryModalOpen] = useState(false);
   const resolvedTimeZone = isValidIanaTimeZone(timezone)
     ? timezone.trim()
     : undefined;
@@ -90,6 +98,7 @@ export function DashboardDailyBriefing({
     Boolean(s.user?.id && userId && s.user.id === userId),
   );
   const storeStreak = useUserStore((s) => s.user?.currentStreak);
+  const storeStreakRecovery = useUserStore((s) => s.user?.streakRecovery);
   const storeDailyFocusGoalMinutes = useUserStore(
     (s) => s.user?.dailyFocusGoalMinutes,
   );
@@ -97,6 +106,9 @@ export function DashboardDailyBriefing({
   const storeCoins = useUserStore((s) => s.user?.currentCoins);
 
   const streak = isSameStoreUser ? (storeStreak ?? 0) : initialStreak;
+  const streakRecovery = isSameStoreUser
+    ? (storeStreakRecovery ?? initialStreakRecovery)
+    : initialStreakRecovery;
   const dailyFocusGoalMinutes = isSameStoreUser
     ? (storeDailyFocusGoalMinutes ?? initialDailyFocusGoalMinutes)
     : initialDailyFocusGoalMinutes;
@@ -192,6 +204,36 @@ export function DashboardDailyBriefing({
   );
 
   const levelProgress = useMemo(() => getLevelProgress(userXp), [userXp]);
+
+  const recoverableStreak = streakRecovery?.recoverableStreak ?? 0;
+  const isRecoveryAvailable = Boolean(
+    streakRecovery?.available && recoverableStreak > 0,
+  );
+  const recoveryCost = Number(streakRecovery?.cost ?? 0);
+  const restoredStreakPreview =
+    streakRecovery?.restoredStreakPreview ??
+    (isStreakSecuredToday ? recoverableStreak + 1 : recoverableStreak);
+  const minStreakRequired = streakRecovery?.minStreakRequired ?? 14;
+  const cooldownDays = streakRecovery?.cooldownDays ?? 14;
+  const nextEligibleRecoveryDate =
+    streakRecovery?.nextEligibleRecoveryDate ?? null;
+  const isProtectionUnlocked = streak >= minStreakRequired;
+  const showProtectionTooltip =
+    isRecoveryAvailable ||
+    isProtectionUnlocked ||
+    Boolean(nextEligibleRecoveryDate);
+  const hasEnoughCoinsForRecovery = userCoins >= recoveryCost;
+  const currencyLabel = isGamified
+    ? tRecovery("currencyCoins")
+    : tRecovery("currencyCredits");
+
+  const formattedNextEligibleDate = useMemo(
+    () =>
+      nextEligibleRecoveryDate
+        ? formatShortIsoDate(nextEligibleRecoveryDate, locale)
+        : null,
+    [nextEligibleRecoveryDate, locale],
+  );
 
   let streakBadgeText: string;
   let streakBadgeClass =
@@ -382,35 +424,190 @@ export function DashboardDailyBriefing({
 
       {/* Bloco Inferior: 4 Cards de Indicadores Chave Interativos */}
       <div className="grid grid-cols-1 @md:grid-cols-2 @3xl:grid-cols-4 gap-2.5 w-full">
-        {/* Card 1: Ofensiva (clicável → calendário semanal / abre drawer no mobile) */}
-        <button
-          type="button"
-          onClick={handleJumpToWeeklyCalendar}
-          className="flex items-center gap-3 p-2.5 sm:p-3 rounded-xl bg-card dark:bg-white/5 border border-neutral-700 dark:border-white/10 shadow-xs dark:shadow-none hover:border-orange-500/40 transition-colors min-w-0 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
-          title={`${streakBadgeTitle} • ${t("streakCardJumpTitle")}`}
+        {/* Card 1: Ofensiva (estado normal → calendário semanal; recuperação disponível → modal de resgate com moedas) */}
+        <div
+          className={cn(
+            "flex items-center gap-2 p-2.5 sm:p-3 rounded-xl border transition-colors min-w-0",
+            isRecoveryAvailable
+              ? "bg-amber-500/[0.07] dark:bg-gold/[0.08] border-amber-500/45 dark:border-gold/45 shadow-xs dark:shadow-[0_0_16px_color-mix(in_srgb,var(--color-gold)_16%,transparent)]"
+              : "bg-card dark:bg-white/5 border-neutral-700 dark:border-white/10 shadow-xs dark:shadow-none hover:border-orange-500/40",
+          )}
         >
-          <div className="w-10 h-10 rounded-lg bg-orange-500/10 dark:bg-orange-500/15 border border-orange-500/20 dark:border-orange-500/30 flex items-center justify-center text-orange-700 dark:text-orange-400 shrink-0">
-            <Flame size={20} aria-hidden="true" />
-          </div>
-          <div className="flex flex-col min-w-0 flex-1">
-            <span className="text-tiny font-bold text-neutral-400 uppercase tracking-wider">
-              {t("streakLabel")}
-            </span>
-            <span
-              className={cn(
-                "font-extrabold truncate leading-tight",
-                streak > 0
-                  ? "text-base sm:text-lg text-neutral-100"
-                  : "text-sm sm:text-base text-neutral-200",
+          {isRecoveryAvailable ? (
+            <button
+              type="button"
+              onClick={() => setIsRecoveryModalOpen(true)}
+              className="flex items-center gap-3 min-w-0 flex-1 text-left cursor-pointer rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+              title={tRecovery("cardActionTitle", {
+                count: recoverableStreak,
+                cost: formatCoins(recoveryCost, { locale }),
+                currency: currencyLabel,
+              })}
+            >
+              <div className="w-10 h-10 rounded-lg bg-amber-500/15 dark:bg-gold/15 border border-amber-500/35 dark:border-gold/35 flex items-center justify-center text-amber-700 dark:text-gold shrink-0">
+                <ShieldAlert size={20} aria-hidden="true" />
+              </div>
+              <div className="flex flex-col min-w-0 flex-1 gap-0.5">
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <span className="text-tiny font-bold text-amber-800 dark:text-gold uppercase tracking-wider truncate">
+                    {t("streakLabel")}
+                  </span>
+                  {isHydrated && (
+                    <span
+                      className="text-tiny font-bold text-amber-700 dark:text-amber-300 tabular-nums shrink-0"
+                      suppressHydrationWarning
+                    >
+                      · {tRecovery("hoursLeftShort", { hours: hoursLeft })}
+                    </span>
+                  )}
+                </div>
+
+                <div className="flex items-baseline gap-1.5 min-w-0">
+                  <span className="text-base sm:text-lg font-extrabold truncate leading-tight text-neutral-100 tabular-nums">
+                    {streak > 0
+                      ? t("streakCount", { count: streak })
+                      : t("streakCount", { count: recoverableStreak })}
+                  </span>
+                  <span className="text-tiny font-bold text-amber-700 dark:text-amber-300 truncate">
+                    {streak > 0
+                      ? tRecovery("pausedInline", { count: recoverableStreak })
+                      : tRecovery("atRiskTag")}
+                  </span>
+                </div>
+
+                <span
+                  className={cn(
+                    "mt-0.5 inline-flex items-center gap-1 self-start max-w-full min-h-6 px-2 py-0.5 rounded-full border text-tiny font-bold transition-colors",
+                    hasEnoughCoinsForRecovery
+                      ? "bg-gold/20 border-gold/50 text-amber-900 dark:text-gold"
+                      : "bg-amber-500/12 border-amber-500/35 text-amber-800 dark:text-amber-300",
+                  )}
+                >
+                  <RotateCcw
+                    size={11}
+                    className="shrink-0"
+                    aria-hidden="true"
+                  />
+                  <span className="truncate">
+                    {restoredStreakPreview > recoverableStreak
+                      ? tRecovery("recoverLabelToNext", {
+                          target: restoredStreakPreview,
+                        })
+                      : tRecovery("recoverLabel", {
+                          count: recoverableStreak,
+                        })}
+                  </span>
+                  <span aria-hidden="true">·</span>
+                  <CoinIcon size={12} withGlow={isGamified} />
+                  <span className="tabular-nums shrink-0">
+                    {formatCoins(recoveryCost, { locale })}
+                  </span>
+                </span>
+              </div>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={handleJumpToWeeklyCalendar}
+              className="flex items-center gap-3 min-w-0 flex-1 text-left cursor-pointer rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+              title={`${streakBadgeTitle} • ${t("streakCardJumpTitle")}`}
+            >
+              <div className="w-10 h-10 rounded-lg bg-orange-500/10 dark:bg-orange-500/15 border border-orange-500/20 dark:border-orange-500/30 flex items-center justify-center text-orange-700 dark:text-orange-400 shrink-0">
+                <Flame size={20} aria-hidden="true" />
+              </div>
+              <div className="flex flex-col min-w-0 flex-1">
+                <span className="text-tiny font-bold text-neutral-400 uppercase tracking-wider">
+                  {t("streakLabel")}
+                </span>
+                <span
+                  className={cn(
+                    "font-extrabold truncate leading-tight",
+                    streak > 0
+                      ? "text-base sm:text-lg text-neutral-100"
+                      : "text-sm sm:text-base text-neutral-200",
+                  )}
+                >
+                  {streak > 0
+                    ? t("streakCount", { count: streak })
+                    : t("streakEmptyValue")}
+                </span>
+                <span className={streakBadgeClass}>{streakBadgeText}</span>
+              </div>
+            </button>
+          )}
+
+          {showProtectionTooltip && (
+            <InfoTooltip
+              ariaLabel={tRecovery("tooltipAria")}
+              title={tRecovery("tooltipTitle")}
+              icon={
+                <ShieldCheck
+                  size={14}
+                  className="shrink-0"
+                  aria-hidden="true"
+                />
+              }
+              triggerIcon={
+                isRecoveryAvailable ? (
+                  <ShieldAlert
+                    size={14}
+                    className="shrink-0"
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <ShieldCheck
+                    size={14}
+                    className="shrink-0"
+                    aria-hidden="true"
+                  />
+                )
+              }
+              align="right"
+              side="bottom"
+              className="self-start shrink-0"
+              triggerClassName={cn(
+                "min-w-6 min-h-6 justify-center rounded-md",
+                isRecoveryAvailable
+                  ? "text-amber-700 dark:text-gold hover:bg-amber-500/15 dark:hover:bg-gold/15"
+                  : nextEligibleRecoveryDate
+                    ? "text-neutral-400 hover:text-amber-500 hover:bg-white/5"
+                    : "text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/10",
               )}
             >
-              {streak > 0
-                ? t("streakCount", { count: streak })
-                : t("streakEmptyValue")}
-            </span>
-            <span className={streakBadgeClass}>{streakBadgeText}</span>
-          </div>
-        </button>
+              <p className="leading-relaxed text-neutral-300">
+                {tRecovery("tooltipBody", {
+                  minDays: minStreakRequired,
+                  cooldownDays,
+                  currency: currencyLabel,
+                })}
+              </p>
+              <p className="text-tiny text-neutral-400 leading-snug">
+                {tRecovery("tooltipTiers", { currency: currencyLabel })}
+              </p>
+              <div
+                className={cn(
+                  "px-2.5 py-1.5 rounded-lg border text-tiny font-semibold leading-snug",
+                  isRecoveryAvailable
+                    ? "bg-amber-500/10 border-amber-500/30 text-amber-800 dark:text-gold"
+                    : nextEligibleRecoveryDate
+                      ? "bg-white/5 border-white/10 text-neutral-300"
+                      : "bg-emerald-500/10 border-emerald-500/30 text-emerald-700 dark:text-emerald-300",
+                )}
+              >
+                {isRecoveryAvailable
+                  ? tRecovery("tooltipStatusAvailable", {
+                      cost: formatCoins(recoveryCost, { locale }),
+                      currency: currencyLabel,
+                    })
+                  : formattedNextEligibleDate
+                    ? tRecovery("tooltipStatusCooldown", {
+                        date: formattedNextEligibleDate,
+                      })
+                    : tRecovery("tooltipStatusUnlocked")}
+              </div>
+            </InfoTooltip>
+          )}
+        </div>
 
         {/* Card 2: Meta Diária (clicável → filtra "Hoje" e rola até tarefas) */}
         <button
@@ -611,6 +808,18 @@ export function DashboardDailyBriefing({
           </div>
         </Link>
       </div>
+
+      {isRecoveryAvailable && streakRecovery && (
+        <StreakRecoveryModal
+          isOpen={isRecoveryModalOpen}
+          onClose={() => setIsRecoveryModalOpen(false)}
+          streakRecovery={streakRecovery}
+          userCoins={userCoins}
+          hoursLeft={hoursLeft}
+          isHydrated={isHydrated}
+          isStreakSecuredToday={isStreakSecuredToday}
+        />
+      )}
     </section>
   );
 }

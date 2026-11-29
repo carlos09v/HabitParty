@@ -28,7 +28,10 @@ import { useViewMode } from "@/hooks/useViewMode";
 import { useWorkspaceWriteGuard } from "@/hooks/useWorkspaceWriteGuard";
 import type { AppLocale } from "@/i18n/config";
 import { useUserStore } from "@/store/userStore";
-import { useWorkspaceStore } from "@/store/workspaceStore";
+import {
+  useWorkspaceStore,
+  waitForPendingBoardMoves,
+} from "@/store/workspaceStore";
 import type {
   BoardColumn,
   CreateTaskDTO,
@@ -97,14 +100,23 @@ export function TasksBoardContainer({
   }, [workspaceIdProp, urlWorkspaceId]);
 
   // Se houve reordenação via `/api/tasks/move` neste workspace antes de sair e retornar
-  // dentro da janela de 3 min do Router Cache, solicita 1 refresh único ao remontar.
+  // dentro da janela de 3 min do Router Cache, aguarda o PUT em voo e solicita 1 refresh único.
   useEffect(() => {
     if (!workspaceIdProp) return;
     if (
-      useWorkspaceStore.getState().consumeWorkspaceBoardStale(workspaceIdProp)
+      !useWorkspaceStore.getState().consumeWorkspaceBoardStale(workspaceIdProp)
     ) {
-      router.refresh();
+      return;
     }
+    let cancelled = false;
+    void waitForPendingBoardMoves().then(() => {
+      if (!cancelled) {
+        router.refresh();
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [workspaceIdProp, router]);
 
   const [viewMode, setViewMode] = useViewMode("tasks", "card");
@@ -690,15 +702,28 @@ export function TasksBoardContainer({
     ],
   );
 
-  // Alternativa acessível sem drag-and-drop: reordenar coluna à esquerda ou direita via menu de contexto
+  // Alternativa acessível sem drag-and-drop: reordenar coluna visível à esquerda ou direita via menu de contexto
   const handleMoveColumnDirection = useCallback(
     (column: BoardColumn, direction: "left" | "right") => {
       if (!ensureWriteAccess(t("readOnlyReorderToast"))) return;
       const previousColumns = columnsRef.current;
+      const visibleOrdered = previousColumns.filter((c) =>
+        visibleColumnIds.includes(c.id),
+      );
+      const visibleIdx = visibleOrdered.findIndex((c) => c.id === column.id);
+      if (visibleIdx < 0) return;
+      const targetVisibleIdx =
+        direction === "left" ? visibleIdx - 1 : visibleIdx + 1;
+      if (targetVisibleIdx < 0 || targetVisibleIdx >= visibleOrdered.length) {
+        return;
+      }
+
       const currentIdx = previousColumns.findIndex((c) => c.id === column.id);
-      if (currentIdx < 0) return;
-      const nextIdx = direction === "left" ? currentIdx - 1 : currentIdx + 1;
-      if (nextIdx < 0 || nextIdx >= previousColumns.length) return;
+      const targetColumn = visibleOrdered[targetVisibleIdx];
+      const nextIdx = previousColumns.findIndex(
+        (c) => c.id === targetColumn.id,
+      );
+      if (currentIdx < 0 || nextIdx < 0 || currentIdx === nextIdx) return;
 
       const reordered = arrayMove(previousColumns, currentIdx, nextIdx).map(
         (col, idx) => ({ ...col, order: idx }),
@@ -707,7 +732,7 @@ export function TasksBoardContainer({
       setColumns(reordered);
       handleColumnReorder(reordered, previousColumns);
     },
-    [ensureWriteAccess, handleColumnReorder, setColumns, t],
+    [ensureWriteAccess, handleColumnReorder, setColumns, t, visibleColumnIds],
   );
 
   const sharedFilterProps = useMemo(

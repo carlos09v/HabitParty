@@ -1,15 +1,18 @@
 package com.habitparty.infrastructure.security;
 
 import java.io.IOException;
-import java.time.Instant;
-import java.util.LinkedHashMap;
-import java.util.Map;
+import java.time.Clock;
+import java.util.ArrayDeque;
+import java.util.Deque;
+import java.util.concurrent.TimeUnit;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
+import com.github.benmanes.caffeine.cache.Cache;
+import com.github.benmanes.caffeine.cache.Caffeine;
 import com.habitparty.adapters.in.web.dtos.response.ErrorResponseDTO;
 
 import jakarta.servlet.FilterChain;
@@ -45,20 +48,24 @@ public class BotProtectionFilter extends OncePerRequestFilter {
   private static final int REFRESH_MAX_REQUESTS = 30;
   private static final long REFRESH_WINDOW_SECONDS = 5 * 60; // 5 min
 
-  // Cache LRU limitado O(1) — evita OOM e varredura O(N) sob ataque de rotação de IPs
-  private final Map<String, RateBucket> buckets = new LinkedHashMap<>(256, 0.75f, true) {
-    @Override
-    protected boolean removeEldestEntry(Map.Entry<String, RateBucket> eldest) {
-      return size() > MAX_BUCKETS;
-    }
-  };
+  // Cache W-TinyLFU limitado no Caffeine com expiração automática e lock granular por bucket:
+  // evita gargalo global em Virtual Threads, resiste a flood de IPs frios e elimina burst 2x via janela deslizante.
+  private final Cache<String, RateBucket> buckets = Caffeine.newBuilder()
+      .maximumSize(MAX_BUCKETS)
+      .expireAfterAccess(15, TimeUnit.MINUTES)
+      .build();
   private final TurnstileVerifier turnstileVerifier;
   private final boolean enforceTurnstile;
   private final boolean trustProxyHeaders;
+  private final Clock clock;
   private final JsonMapper jsonMapper = JsonMapper.builder().build();
 
   public BotProtectionFilter(TurnstileVerifier turnstileVerifier) {
-    this(turnstileVerifier, true, false);
+    this(turnstileVerifier, true, false, Clock.systemUTC());
+  }
+
+  public BotProtectionFilter(TurnstileVerifier turnstileVerifier, Clock clock) {
+    this(turnstileVerifier, true, false, clock);
   }
 
   @Autowired
@@ -66,9 +73,18 @@ public class BotProtectionFilter extends OncePerRequestFilter {
       TurnstileVerifier turnstileVerifier,
       @Value("${turnstile.enforce-required:${TURNSTILE_ENFORCE_REQUIRED:true}}") boolean enforceTurnstile,
       @Value("${app.security.trust-proxy-headers:${TRUST_PROXY_HEADERS:false}}") boolean trustProxyHeaders) {
+    this(turnstileVerifier, enforceTurnstile, trustProxyHeaders, Clock.systemUTC());
+  }
+
+  BotProtectionFilter(
+      TurnstileVerifier turnstileVerifier,
+      boolean enforceTurnstile,
+      boolean trustProxyHeaders,
+      Clock clock) {
     this.turnstileVerifier = turnstileVerifier;
     this.enforceTurnstile = enforceTurnstile;
     this.trustProxyHeaders = trustProxyHeaders;
+    this.clock = clock != null ? clock : Clock.systemUTC();
   }
 
   @Override
@@ -98,10 +114,11 @@ public class BotProtectionFilter extends OncePerRequestFilter {
       return;
     }
 
-    // 2. Verifica Rate Limiting na janela de tempo da rota
+    // 2. Verifica Rate Limiting na janela deslizante da rota
     String bucketKey = policy.keyPrefix() + ":" + clientIp;
-    if (!tryConsume(bucketKey, policy.maxRequests(), policy.windowSeconds())) {
-      response.setHeader("Retry-After", String.valueOf(policy.windowSeconds()));
+    long retryAfterSeconds = tryConsume(bucketKey, policy.maxRequests(), policy.windowSeconds());
+    if (retryAfterSeconds > 0L) {
+      response.setHeader("Retry-After", String.valueOf(retryAfterSeconds));
       writeErrorResponse(
           response,
           429,
@@ -148,18 +165,21 @@ public class BotProtectionFilter extends OncePerRequestFilter {
     };
   }
 
-  private boolean tryConsume(String key, int maxRequests, long windowSeconds) {
-    long nowEpochSec = Instant.now().getEpochSecond();
+  private long tryConsume(String key, int maxRequests, long windowSeconds) {
+    long nowEpochSec = clock.instant().getEpochSecond();
+    long cutoffEpochSec = nowEpochSec - windowSeconds;
+    RateBucket bucket = buckets.get(key, ignored -> new RateBucket());
 
-    synchronized (buckets) {
-      RateBucket existing = buckets.get(key);
-      if (existing == null || nowEpochSec >= existing.resetAtEpochSec) {
-        buckets.put(key, new RateBucket(1, nowEpochSec + windowSeconds));
-        return true;
+    synchronized (bucket) {
+      while (!bucket.timestamps.isEmpty() && bucket.timestamps.peekFirst() <= cutoffEpochSec) {
+        bucket.timestamps.pollFirst();
       }
-      int nextCount = existing.count + 1;
-      existing.count = nextCount;
-      return nextCount <= maxRequests;
+      if (bucket.timestamps.size() >= maxRequests) {
+        long oldestEpochSec = bucket.timestamps.peekFirst();
+        return Math.max(1L, (oldestEpochSec + windowSeconds) - nowEpochSec);
+      }
+      bucket.timestamps.addLast(nowEpochSec);
+      return 0L;
     }
   }
 
@@ -189,21 +209,13 @@ public class BotProtectionFilter extends OncePerRequestFilter {
   }
 
   public void clearBuckets() {
-    synchronized (buckets) {
-      buckets.clear();
-    }
+    buckets.invalidateAll();
   }
 
   private record RatePolicy(String keyPrefix, int maxRequests, long windowSeconds, boolean requiresTurnstile) {
   }
 
   private static final class RateBucket {
-    int count;
-    final long resetAtEpochSec;
-
-    RateBucket(int count, long resetAtEpochSec) {
-      this.count = count;
-      this.resetAtEpochSec = resetAtEpochSec;
-    }
+    final Deque<Long> timestamps = new ArrayDeque<>();
   }
 }

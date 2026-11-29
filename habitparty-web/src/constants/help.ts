@@ -162,6 +162,31 @@ export const HELP_FAQS: HelpFaqItem[] = [
     tags: ["streak", "ofensiva", "reset", "decaimento", "hábitos"],
   },
   {
+    id: "global-streak-recovery",
+    category: "ECONOMY",
+    question: "Posso recuperar minha Ofensiva Global se eu perder um dia?",
+    answer:
+      "Sim! Ao atingir 14 dias consecutivos de Ofensiva Global, você desbloqueia a Proteção de Ofensiva. Caso perca exatamente 1 dia (ontem), uma opção de recuperação aparece no card de Ofensiva do Painel até a meia-noite do dia seguinte:",
+    bullets: [
+      "Faixas de custo: 14–29 dias (25 moedas), 30–59 dias (40 moedas), 60–119 dias (60 moedas) e 120+ dias (80 moedas).",
+      "Janela de 1 dia: cobre apenas 1 dia perdido. Se passar 2 dias seguidos sem atividade, a ofensiva zera normalmente.",
+      "Cooldown anti-abuso: é possível usar a proteção 1 vez a cada 14 dias.",
+      "Se você já concluiu uma tarefa ou 30 min de foco hoje antes de recuperar, sua ofensiva sobe direto para o valor restaurado + 1.",
+    ],
+    tags: [
+      "streak",
+      "ofensiva",
+      "recuperar",
+      "proteção",
+      "escudo",
+      "moedas",
+      "créditos",
+      "14 dias",
+    ],
+    highlightBadge: "A partir de 14 dias",
+    actionLink: { label: "Ir para o Painel", href: "/dashboard" },
+  },
+  {
     id: "rewards-store",
     category: "REWARDS",
     question: "Como funciona a Loja de Recompensas?",
@@ -191,6 +216,32 @@ export const HELP_FAQS: HelpFaqItem[] = [
       "prêmios",
     ],
     actionLink: { label: "Ver na Loja", href: "/rewards" },
+  },
+  {
+    id: "reward-debts-and-hardcore",
+    category: "REWARDS",
+    question:
+      "Como funcionam as Dívidas na Loja, juros diários, abatimento parcial e Modo Hardcore?",
+    answer:
+      "As Dívidas permitem registrar um lazer ou consumo fora do planejado quando você ainda não tinha saldo suficiente — sem consumir sua cota regular de cards da vitrine. Elas ficam fixadas no topo até a quitação e somem automaticamente ao serem pagas:",
+    bullets: [
+      "Carência e Juros Diários: Toda dívida tem 1 dia completo de carência (0% de juros no dia em que foi criada). A partir do 2º dia no seu fuso horário, incide acréscimo diário simples de +5%/dia (Entretenimento/Uso Único) ou +2,5%/dia (Construtivo), sempre limitado ao teto máximo de +50% sobre o valor principal original.",
+      "Abatimento Parcial: Você não precisa esperar juntar o valor inteiro — pode clicar em 'Abater' para pagar qualquer quantia. O pagamento quita primeiro os juros acumulados e depois reduz o valor principal, diminuindo o juros diário dos dias seguintes.",
+      "Modo Hardcore / Compromisso Estrito (Trava Rígida): Ao ativar o Modo Hardcore em uma dívida, novas compras na Loja ficam travadas até você quitá-la. Depois de salva, o compromisso é irreversível: não é possível desativar o Hardcore, reduzir o valor base, diminuir a taxa de juros nem excluir o card até quitar 100%.",
+      "Exceção da Ofensiva Global: Mesmo com a Loja travada por uma dívida Hardcore, a Recuperação de Ofensiva Global no Painel continua liberada normalmente.",
+    ],
+    tags: [
+      "dívida",
+      "dívidas",
+      "juros",
+      "abatimento",
+      "pagamento parcial",
+      "hardcore",
+      "compromisso estrito",
+      "trava da loja",
+    ],
+    highlightBadge: "Disciplina",
+    actionLink: { label: "Gerenciar Dívidas na Loja", href: "/rewards" },
   },
   {
     id: "inventory-usage",

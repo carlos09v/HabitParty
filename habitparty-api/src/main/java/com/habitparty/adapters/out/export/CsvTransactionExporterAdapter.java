@@ -80,6 +80,15 @@ public class CsvTransactionExporterAdapter implements TransactionCsvExporterPort
           String formattedPrice = tx.getPriceSnapshot()
               .map(price -> formatAmount(price, decimalFormat))
               .orElse("");
+          String formattedDebtPrincipal = tx.getDebtPrincipalSnapshot()
+              .map(val -> formatAmount(val, decimalFormat))
+              .orElse("");
+          String formattedDebtInterest = tx.getDebtInterestSnapshot()
+              .map(val -> formatAmount(val, decimalFormat))
+              .orElse("");
+          String formattedDebtRemaining = tx.getDebtRemainingSnapshot()
+              .map(val -> formatAmount(val, decimalFormat))
+              .orElse("");
           String tagsJoined = tx.getTagsSnapshot()
               .filter(tags -> !tags.isEmpty())
               .map(tags -> String.join(", ", tags))
@@ -106,6 +115,9 @@ public class CsvTransactionExporterAdapter implements TransactionCsvExporterPort
               tx.getDurationMinutesSnapshot()
                   .map(String::valueOf)
                   .orElse(""),
+              formattedDebtPrincipal,
+              formattedDebtInterest,
+              formattedDebtRemaining,
               formattedCreatedAt
           );
           writtenRows++;
@@ -127,12 +139,12 @@ public class CsvTransactionExporterAdapter implements TransactionCsvExporterPort
   private static String[] buildHeaders(boolean isEnglish, boolean isProductivity) {
     if (isEnglish) {
       return isProductivity
-          ? new String[]{"Name", "Credits", "Points", "Type", "Complexity", "List", "Tags", "Description", "Original Price", "Reward Type", "Category", "Duration (min)", "Date"}
-          : new String[]{"Name", "Coins", "XP", "Type", "Difficulty", "List", "Tags", "Description", "Original Price", "Reward Type", "Category", "Duration (min)", "Date"};
+          ? new String[]{"Name", "Credits", "Points", "Type", "Complexity", "List", "Tags", "Description", "Original Price", "Reward Type", "Category", "Duration (min)", "Base Amount", "Surcharge", "Remaining Balance", "Date"}
+          : new String[]{"Name", "Coins", "XP", "Type", "Difficulty", "List", "Tags", "Description", "Original Price", "Reward Type", "Category", "Duration (min)", "Base Amount", "Interest", "Remaining Balance", "Date"};
     }
     return isProductivity
-        ? new String[]{"Nome", "Créditos", "Pontos", "Tipo", "Complexidade", "Lista", "Tags", "Descrição", "Preço Original", "Tipo de Recompensa", "Categoria", "Duração (min)", "Data"}
-        : new String[]{"Nome", "Moedas", "XP", "Tipo", "Dificuldade", "Lista", "Tags", "Descrição", "Preço Original", "Tipo de Recompensa", "Categoria", "Duração (min)", "Data"};
+        ? new String[]{"Nome", "Créditos", "Pontos", "Tipo", "Complexidade", "Lista", "Tags", "Descrição", "Preço Original", "Tipo de Recompensa", "Categoria", "Duração (min)", "Valor Base", "Acréscimo", "Saldo Restante", "Data"}
+        : new String[]{"Nome", "Moedas", "XP", "Tipo", "Dificuldade", "Lista", "Tags", "Descrição", "Preço Original", "Tipo de Recompensa", "Categoria", "Duração (min)", "Valor Base", "Juros", "Saldo Restante", "Data"};
   }
 
   private static DateTimeFormatter buildDateTimeFormatter(boolean isEnglish, String dateFormat, String timeFormat) {
@@ -243,6 +255,7 @@ public class CsvTransactionExporterAdapter implements TransactionCsvExporterPort
           case ITEM_DISCARDED -> "Item Descartado";
           case FOCUS_COMPLETED -> "Sessão de Foco";
           case MANUAL_ADJUSTMENT -> "Ajuste Manual";
+          case STREAK_RECOVERED -> "Ofensiva Recuperada";
         };
       }
       return type.getDescription();
@@ -260,6 +273,7 @@ public class CsvTransactionExporterAdapter implements TransactionCsvExporterPort
       case ITEM_DISCARDED -> "Item Discarded";
       case FOCUS_COMPLETED -> "Focus Session";
       case MANUAL_ADJUSTMENT -> "Manual Adjustment";
+      case STREAK_RECOVERED -> "Streak Recovered";
     };
   }
 

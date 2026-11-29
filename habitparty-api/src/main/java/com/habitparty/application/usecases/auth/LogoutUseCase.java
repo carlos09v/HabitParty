@@ -22,8 +22,12 @@ public class LogoutUseCase {
       if (!tokenDomain.getUserId().equals(userIdLogado)) {
         throw new DomainValidationException("Você não tem permissão para revogar este token.");
       }
-      tokenDomain.revoke(); 
-      refreshTokenRepository.save(tokenDomain);
+      if (tokenDomain.getFamilyId() != null) {
+        refreshTokenRepository.revokeAllByFamilyId(tokenDomain.getFamilyId());
+      } else {
+        tokenDomain.revoke();
+        refreshTokenRepository.save(tokenDomain);
+      }
     });
   }
 }

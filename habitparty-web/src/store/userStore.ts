@@ -8,6 +8,21 @@ export type { UserResponseDTO };
 const MIN_STREAK_FOCUS_MINUTES =
   FOCUS_REWARD_RULES.MIN_DAILY_STREAK_FOCUS_MINUTES;
 
+function withUpdatedStreakRecoveryPreview(
+  recovery: UserResponseDTO["streakRecovery"],
+  includeToday: boolean,
+): UserResponseDTO["streakRecovery"] {
+  if (!recovery?.available || typeof recovery.recoverableStreak !== "number") {
+    return recovery;
+  }
+  return {
+    ...recovery,
+    restoredStreakPreview: includeToday
+      ? recovery.recoverableStreak + 1
+      : recovery.recoverableStreak,
+  };
+}
+
 function applyStreakCompletionIfReady(
   state: Pick<UserState, "user" | "lastStreakSecuredDate">,
   todayIso: string,
@@ -42,6 +57,10 @@ function applyStreakCompletionIfReady(
       ...state.user,
       currentStreak: nextStreak,
       highestStreak: nextHighest,
+      streakRecovery: withUpdatedStreakRecoveryPreview(
+        state.user.streakRecovery,
+        true,
+      ),
     },
   };
 }
@@ -85,6 +104,10 @@ function applyFocusMinutesDelta(
           user: {
             ...state.user,
             currentStreak: nextStreak,
+            streakRecovery: withUpdatedStreakRecoveryPreview(
+              state.user.streakRecovery,
+              false,
+            ),
           },
         }
       : {}),
@@ -211,6 +234,10 @@ export const useUserStore = create<UserState>((set) => ({
             ? {
                 ...state.user,
                 currentStreak: nextStreak,
+                streakRecovery: withUpdatedStreakRecoveryPreview(
+                  state.user.streakRecovery,
+                  false,
+                ),
               }
             : state.user,
       };

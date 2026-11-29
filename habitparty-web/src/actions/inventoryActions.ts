@@ -1,7 +1,8 @@
 "use server";
 
+import { unstable_rethrow } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { serverApi } from "@/api/server";
+import { actionApi } from "@/api/server";
 import type {
   MysteryBoxOpenResult,
   UpdateInventoryOrderDTO,
@@ -16,7 +17,7 @@ export async function reorderInventory(
 ): Promise<ActionState> {
   const t = await getTranslations("inventory.actions");
   try {
-    const { error } = await serverApi.PUT("/inventory/reorder", {
+    const { error } = await actionApi.PUT("/inventory/reorder", {
       body: updates,
     });
 
@@ -30,6 +31,7 @@ export async function reorderInventory(
     invalidateInventoryDomainTags();
     return { success: true };
   } catch (err) {
+    unstable_rethrow(err);
     console.error("[InventoryAction:Reorder]", err);
     return {
       success: false,
@@ -43,7 +45,7 @@ export async function consumeInventoryItem(
 ): Promise<ActionState> {
   const t = await getTranslations("inventory.actions");
   try {
-    const { error } = await serverApi.POST("/inventory/{itemId}/consume", {
+    const { error } = await actionApi.POST("/inventory/{itemId}/consume", {
       params: { path: { itemId } },
     });
 
@@ -57,6 +59,7 @@ export async function consumeInventoryItem(
     invalidateInventoryDomainTags(true, true);
     return { success: true };
   } catch (err) {
+    unstable_rethrow(err);
     console.error("[InventoryAction:Consume]", err);
     return {
       success: false,
@@ -70,7 +73,7 @@ export async function discardInventoryItem(
 ): Promise<ActionState> {
   const t = await getTranslations("inventory.actions");
   try {
-    const { error } = await serverApi.DELETE("/inventory/{itemId}/discard", {
+    const { error } = await actionApi.DELETE("/inventory/{itemId}/discard", {
       params: { path: { itemId } },
     });
 
@@ -84,6 +87,7 @@ export async function discardInventoryItem(
     invalidateInventoryDomainTags(true, true);
     return { success: true };
   } catch (err) {
+    unstable_rethrow(err);
     console.error("[InventoryAction:Discard]", err);
     return {
       success: false,
@@ -97,7 +101,7 @@ export async function sendItemToFocus(
 ): Promise<ActionState<void>> {
   const t = await getTranslations("inventory.actions");
   try {
-    const { error } = await serverApi.PATCH(
+    const { error } = await actionApi.PATCH(
       "/inventory/{itemId}/send-to-focus",
       {
         params: { path: { itemId } },
@@ -116,6 +120,7 @@ export async function sendItemToFocus(
     invalidateInventoryDomainTags(true);
     return { success: true };
   } catch (err) {
+    unstable_rethrow(err);
     console.error("[InventoryAction:SendToFocus]", err);
     return {
       success: false,
@@ -129,7 +134,7 @@ export async function returnItemToBackpack(
 ): Promise<ActionState<void>> {
   const t = await getTranslations("inventory.actions");
   try {
-    const { error } = await serverApi.PATCH(
+    const { error } = await actionApi.PATCH(
       "/inventory/{itemId}/return-to-backpack",
       {
         params: { path: { itemId } },
@@ -146,6 +151,7 @@ export async function returnItemToBackpack(
     invalidateInventoryDomainTags(true);
     return { success: true };
   } catch (err) {
+    unstable_rethrow(err);
     console.error("[InventoryAction:ReturnToBackpack]", err);
     return {
       success: false,
@@ -160,7 +166,7 @@ export async function openMysteryBox(
 ): Promise<ActionState<MysteryBoxOpenResult>> {
   const t = await getTranslations("inventory.actions");
   try {
-    const { data, error } = await serverApi.POST("/inventory/{itemId}/open", {
+    const { data, error } = await actionApi.POST("/inventory/{itemId}/open", {
       params: { path: { itemId } },
     });
 
@@ -176,6 +182,7 @@ export async function openMysteryBox(
     }
     return { success: true, data: data as MysteryBoxOpenResult };
   } catch (err) {
+    unstable_rethrow(err);
     console.error("[InventoryAction:OpenMysteryBox]", err);
     return {
       success: false,

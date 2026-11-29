@@ -5,6 +5,7 @@ import {
   Coins,
   Flame,
   Gift,
+  Lock,
   Sparkles,
   Store,
   Target,
@@ -47,6 +48,7 @@ export function calculateRewardWelcomeStats(
       : groupRewardsForShowcase(rewardsOrEntries as Reward[]);
   let regularShowcaseCount = 0;
   let redeemableCount = 0;
+  let hardcoreDebtsCount = 0;
   let timeBasedCount = 0;
   let singleUseCount = 0;
   let mysteryCount = 0;
@@ -54,6 +56,9 @@ export function calculateRewardWelcomeStats(
 
   for (const entry of groupedEntries) {
     if (isDebtReward(entry.primaryReward)) {
+      if (entry.primaryReward.hardcoreModeEnabled) {
+        hardcoreDebtsCount++;
+      }
       continue;
     }
     regularShowcaseCount++;
@@ -71,6 +76,11 @@ export function calculateRewardWelcomeStats(
     } else if (r.type === "MISTERY_BOX" || r.type === "MysteryBox") {
       mysteryCount++;
     }
+  }
+
+  const isStoreLockedByHardcore = hardcoreDebtsCount > 0;
+  if (isStoreLockedByHardcore) {
+    redeemableCount = 0;
   }
 
   const breakdownParts: string[] = [];
@@ -110,11 +120,20 @@ export function calculateRewardWelcomeStats(
     },
     {
       label: t("redeemableLabel"),
-      value: t("cardsCount", { count: redeemableCount }),
-      icon: Gift,
-      variant: redeemableCount > 0 ? "success" : "default",
-      hint:
-        redeemableCount > 0
+      value: isStoreLockedByHardcore
+        ? t("storeLockedValue")
+        : t("cardsCount", { count: redeemableCount }),
+      icon: isStoreLockedByHardcore ? Lock : Gift,
+      variant: isStoreLockedByHardcore
+        ? "warning"
+        : redeemableCount > 0
+          ? "success"
+          : "default",
+      hint: isStoreLockedByHardcore
+        ? t(isGamified ? "storeLockedHint" : "storeLockedHintProductivity", {
+            count: hardcoreDebtsCount,
+          })
+        : redeemableCount > 0
           ? t("withinReach")
           : isGamified
             ? t("earnMoreCoins")

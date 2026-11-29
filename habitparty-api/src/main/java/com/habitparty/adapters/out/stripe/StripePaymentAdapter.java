@@ -5,7 +5,7 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.TimeUnit;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -13,6 +13,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Component;
+
+import com.github.benmanes.caffeine.cache.Cache;
+import com.github.benmanes.caffeine.cache.Caffeine;
 
 import com.habitparty.application.ports.PaymentGatewayPort;
 import com.habitparty.application.ports.PaymentWebhookEvent;
@@ -43,7 +46,12 @@ import com.stripe.param.checkout.SessionCreateParams;
 @Component
 public class StripePaymentAdapter implements PaymentGatewayPort {
   private static final Logger log = LoggerFactory.getLogger(StripePaymentAdapter.class);
-  private final ConcurrentHashMap<PlanType, String> cachedProductIds = new ConcurrentHashMap<>();
+  // Cache Caffeine com TTL (6h) e computação atômica por PlanType: evita criação duplicada
+  // no cold start e permite recuperação automática caso um produto seja arquivado na Stripe.
+  private final Cache<PlanType, String> cachedProductIds = Caffeine.newBuilder()
+      .expireAfterWrite(6, TimeUnit.HOURS)
+      .maximumSize(16)
+      .build();
   private final UserRepository userRepository;
 
   public StripePaymentAdapter() {
@@ -425,34 +433,28 @@ public class StripePaymentAdapter implements PaymentGatewayPort {
       return configuredProductId;
     }
 
-    String cached = cachedProductIds.get(plan);
-    if (cached != null) {
-      return cached;
-    }
+    return cachedProductIds.get(plan, key -> {
+      try {
+        ProductSearchResult searchResult = Product.search(
+            ProductSearchParams.builder()
+                .setQuery("metadata['habitparty_plan']:'" + escapeStripeSearchValue(key.name()) + "'")
+                .build());
+        if (searchResult.getData() != null && !searchResult.getData().isEmpty()) {
+          return searchResult.getData().get(0).getId();
+        }
 
-    try {
-      ProductSearchResult searchResult = Product.search(
-          ProductSearchParams.builder()
-              .setQuery("metadata['habitparty_plan']:'" + escapeStripeSearchValue(plan.name()) + "'")
-              .build());
-      if (searchResult.getData() != null && !searchResult.getData().isEmpty()) {
-        String existingId = searchResult.getData().get(0).getId();
-        cachedProductIds.putIfAbsent(plan, existingId);
-        return existingId;
+        Product created = Product.create(
+            ProductCreateParams.builder()
+                .setName(defaultName)
+                .setDescription(defaultDescription)
+                .putMetadata("habitparty_plan", key.name())
+                .build());
+        return created.getId();
+      } catch (StripeException e) {
+        log.debug("Fallback para ProductData inline no checkout ({}): {}", key, e.getMessage());
+        return null;
       }
-
-      Product created = Product.create(
-          ProductCreateParams.builder()
-              .setName(defaultName)
-              .setDescription(defaultDescription)
-              .putMetadata("habitparty_plan", plan.name())
-              .build());
-      cachedProductIds.putIfAbsent(plan, created.getId());
-      return created.getId();
-    } catch (StripeException e) {
-      log.debug("Fallback para ProductData inline no checkout ({}): {}", plan, e.getMessage());
-      return null;
-    }
+    });
   }
 
   @Override

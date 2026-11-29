@@ -2,6 +2,7 @@
 
 import { updateTag } from "next/cache";
 import { cookies } from "next/headers";
+import { unstable_rethrow } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import {
   invalidateFocusDomainTags,
@@ -11,7 +12,7 @@ import {
 } from "@/actions/cacheInvalidation";
 import { type ActionState, getErrorMessage } from "@/actions/types";
 import type { WorkspaceResponseDTO } from "@/actions/workspaceActions";
-import { serverApi } from "@/api/server";
+import { actionApi } from "@/api/server";
 import {
   buildStarterPackPlan,
   MAX_WORKSPACE_NAME_LENGTH,
@@ -77,8 +78,8 @@ export async function completeFirstStepOnboardingAction(
       !payload.startBlank
         ? getTranslations("onboarding.starterPack.presets")
         : Promise.resolve(null),
-      serverApi.POST("/workspaces", { body: { name: workspaceName } }),
-      serverApi.PUT("/users", {
+      actionApi.POST("/workspaces", { body: { name: workspaceName } }),
+      actionApi.PUT("/users", {
         body: {
           experienceMode: payload.experienceMode,
           usageMode: payload.usageMode,
@@ -139,7 +140,7 @@ export async function completeFirstStepOnboardingAction(
         const idsByIndex = new Array<string | undefined>(plan.columns.length);
         for (let idx = 0; idx < plan.columns.length; idx++) {
           const col = plan.columns[idx];
-          const colRes = await serverApi.POST("/board_columns", {
+          const colRes = await actionApi.POST("/board_columns", {
             body: {
               workspaceId,
               name: tPresets(`columns.${col.key}`),
@@ -161,7 +162,7 @@ export async function completeFirstStepOnboardingAction(
       if (payload.starterPack.createFocusActivity) {
         didSeedFocus = true;
         independentPromises.push(
-          serverApi.POST("/focus-activities", {
+          actionApi.POST("/focus-activities", {
             body: {
               name: tPresets(`focus.${plan.focusActivity.key}`),
               icon: plan.focusActivity.icon,
@@ -176,7 +177,7 @@ export async function completeFirstStepOnboardingAction(
         didSeedRewards = true;
         for (const rewardPreset of plan.rewards) {
           independentPromises.push(
-            serverApi.POST("/rewards", {
+            actionApi.POST("/rewards", {
               body: {
                 name: tPresets(`rewards.${rewardPreset.key}`),
                 icon: rewardPreset.icon,
@@ -193,7 +194,10 @@ export async function completeFirstStepOnboardingAction(
       const [createdColumnIds, ...independentResults] = await Promise.all([
         createColumnsSequentially(),
         ...independentPromises.map((p) =>
-          p.catch((err) => ({ error: err ?? true })),
+          p.catch((err) => {
+            unstable_rethrow(err);
+            return { error: err ?? true };
+          }),
         ),
       ]);
 
@@ -226,7 +230,7 @@ export async function completeFirstStepOnboardingAction(
               taskPreset.isHardcoreIfStrict &&
                 payload.disciplineStyle === "strict",
             );
-            return serverApi.POST("/tasks/column/{boardColumnId}", {
+            return actionApi.POST("/tasks/column/{boardColumnId}", {
               params: { path: { boardColumnId: targetColId } },
               body: {
                 name: tPresets(`tasks.${taskPreset.key}`),
@@ -274,6 +278,7 @@ export async function completeFirstStepOnboardingAction(
         }
       }
     } catch (err) {
+      unstable_rethrow(err);
       console.error("[UIAction:StarterPack]", err);
       starterPackPartialWarning = true;
     }

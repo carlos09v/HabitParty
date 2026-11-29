@@ -19,6 +19,7 @@
       "dayHeader": "{weekDay}, {month} {day}{todaySuffix}",
       "todaySuffix": " (Today)",
       "activeStreak": "🔥 Active streak on this day",
+      "protectedStreak": "🛡️ Protected day (streak recovered)",
       "dueTodosCount": "{count} {count, plural, one {to-do due} other {to-dos due}}",
       "scheduledCount": "{count} {count, plural, one {scheduled routine} other {scheduled routines}}"
     }
@@ -164,6 +165,9 @@
       "redeemableLabel": "Redeemable",
       "itemCount": "{count} {count, plural, one {item} other {items}}",
       "withinReach": "within reach today",
+      "storeLockedValue": "Locked",
+      "storeLockedHint": "settle {count, plural, one {your Hardcore debt} other {your # Hardcore debts}}",
+      "storeLockedHintProductivity": "settle {count, plural, one {your priority balance} other {your # priority balances}}",
       "earnMoreCoins": "earn more coins",
       "earnMoreCredits": "earn more credits",
       "showcaseLabel": "In Showcase",

@@ -2,14 +2,15 @@
 
 import { updateTag } from "next/cache";
 import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
+import { redirect, unstable_rethrow } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { invalidateSessionCacheTags } from "@/actions/cacheInvalidation";
 import { type ActionState, getErrorMessage } from "@/actions/types";
 import { clearAuthCookies, setAuthCookies } from "@/api/authCookies";
-import { getServerAuthToken, serverApi } from "@/api/server";
+import { actionApi, getMutableServerAuthToken, serverApi } from "@/api/server";
 import { getThemePolarity, isValidThemeId } from "@/constants/themes";
 import type { CreateUserDTO, UserResponseDTO } from "@/types/user";
+import { VISIBLE_COLUMNS_MAP_COOKIE_NAME } from "@/utils/columnVisibility";
 import { isValidIanaTimeZone, TIMEZONE_COOKIE } from "@/utils/date";
 import {
   clearCustomThemeCookies,
@@ -53,7 +54,7 @@ async function finalizeAuthenticatedSession(
   options?: {
     checkWorkspaces?: boolean;
     initialIsNewUser?: boolean;
-    useRouteRevalidation?: boolean;
+    calledFromRouteHandler?: boolean;
     requireVerifiedUser?: boolean;
   },
 ): Promise<{ verified: boolean; isNewUser: boolean }> {
@@ -111,7 +112,9 @@ async function finalizeAuthenticatedSession(
     }
   }
 
-  invalidateSessionCacheTags(options?.useRouteRevalidation);
+  if (!options?.calledFromRouteHandler) {
+    invalidateSessionCacheTags();
+  }
   return { verified: userVerified, isNewUser };
 }
 
@@ -238,12 +241,18 @@ export async function signUpAction(
  */
 export async function signOut() {
   const cookieStore = await cookies();
-  const token = await getServerAuthToken();
+  let token: string | null = null;
+  try {
+    token = await getMutableServerAuthToken({ redirectOnInvalid: false });
+  } catch {
+    token = null;
+  }
   const refreshToken = cookieStore.get("habitparty_refresh_token")?.value;
 
   if (token && refreshToken) {
     try {
       await serverApi.POST("/auth/logout", {
+        headers: { Authorization: `Bearer ${token}` },
         body: { refreshToken },
       });
     } catch (err) {
@@ -276,6 +285,7 @@ export async function signOut() {
   cookieStore.delete("habitparty_refresh_token");
   cookieStore.delete(TIMEZONE_COOKIE);
   cookieStore.delete("activeWorkspaceId");
+  cookieStore.delete(VISIBLE_COLUMNS_MAP_COOKIE_NAME);
   invalidateSessionCacheTags();
   redirect("/signIn");
 }
@@ -367,7 +377,7 @@ export async function completeOAuthLogin(
   accessToken: string,
   refreshToken: string,
   _browserTimezone?: string,
-  options?: { useRouteRevalidation?: boolean },
+  options?: { calledFromRouteHandler?: boolean },
 ): Promise<ActionState<{ isNewUser: boolean }>> {
   const t = await getTranslations("auth.errors");
   const cleanAccessToken = accessToken?.trim();
@@ -383,7 +393,7 @@ export async function completeOAuthLogin(
     cleanRefreshToken,
     {
       checkWorkspaces: true,
-      useRouteRevalidation: options?.useRouteRevalidation,
+      calledFromRouteHandler: options?.calledFromRouteHandler,
       requireVerifiedUser: true,
     },
   );
@@ -401,7 +411,7 @@ export async function completeOAuthLogin(
 export async function exchangeGoogleCode(
   code: string,
   browserTimezone?: string,
-  options?: { useRouteRevalidation?: boolean },
+  options?: { calledFromRouteHandler?: boolean },
 ): Promise<ActionState<{ isNewUser: boolean }>> {
   const t = await getTranslations("auth.errors");
 
@@ -439,7 +449,7 @@ export async function exchangeGoogleCode(
       {
         checkWorkspaces: true,
         initialIsNewUser: Boolean(authResponse.isNewUser),
-        useRouteRevalidation: options?.useRouteRevalidation,
+        calledFromRouteHandler: options?.calledFromRouteHandler,
       },
     );
 
@@ -516,20 +526,10 @@ export async function redirectAfterEmailVerificationAction(): Promise<void> {
 export async function resendVerificationEmailAction(): Promise<
   ActionState<void>
 > {
-  const [t, token] = await Promise.all([
-    getTranslations("auth.errors"),
-    getServerAuthToken(),
-  ]);
-
-  if (!token) {
-    return {
-      success: false,
-      error: t("sessionExpired"),
-    };
-  }
+  const t = await getTranslations("auth.errors");
 
   try {
-    const { error } = await serverApi.POST("/auth/resend-verification", {
+    const { error } = await actionApi.POST("/auth/resend-verification", {
       cache: "no-store",
     });
 
@@ -542,6 +542,7 @@ export async function resendVerificationEmailAction(): Promise<
 
     return { success: true, data: undefined };
   } catch (err) {
+    unstable_rethrow(err);
     console.error("[AuthAction:ResendVerification]", err);
     return {
       success: false,

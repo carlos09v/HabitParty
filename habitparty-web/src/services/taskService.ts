@@ -17,6 +17,7 @@ import type {
 } from "@/types/dashboard";
 import type { BoardColumn, BoardColumnResponseDTO } from "@/types/task";
 import type { WorkspaceResponseDTO } from "@/types/workspace";
+import { buildSessionExpiredSignInUrl } from "@/utils/authRedirect";
 import { getUserTimezoneCookie } from "@/utils/cookies";
 import {
   computeArchivedColumnCountsFromTotals,
@@ -76,7 +77,7 @@ async function fetchWorkspaceBoardColumnsCached(workspaceId: string): Promise<{
   summaries: ColumnSummaryDTO[];
 }> {
   "use cache: private";
-  cacheLife("private30");
+  cacheLife("privateShort");
   cacheTag("workspaces", "board_columns", "kanban", "tasks", "dashboard-tasks");
 
   const [{ data: kanbanBoard, error, response }, user, cookieTimeZone] =
@@ -135,7 +136,7 @@ async function fetchAllWorkspacesBoardsCached(): Promise<
   WorkspaceBoardWithSummaries[]
 > {
   "use cache: private";
-  cacheLife("private30");
+  cacheLife("privateShort");
   cacheTag(
     "workspaces",
     "kanban",
@@ -203,14 +204,14 @@ export async function fetchAllWorkspacesBoards(): Promise<
 > {
   const token = await getServerAuthToken();
   if (!token) {
-    redirect("/signIn?sessionExpired=1");
+    redirect(buildSessionExpiredSignInUrl());
   }
 
   try {
     return await fetchAllWorkspacesBoardsCached();
   } catch (err) {
     if (isUnauthorizedApiError(err)) {
-      redirect("/signIn?sessionExpired=1");
+      redirect(buildSessionExpiredSignInUrl());
     }
     throw err;
   }
@@ -220,7 +221,7 @@ async function fetchPendingTasksCountCached(
   workspaceId: string,
 ): Promise<number> {
   "use cache: private";
-  cacheLife("private30");
+  cacheLife("privateShort");
   cacheTag("tasks", "dashboard-tasks");
 
   const { data: tasksData, error } = await serverApi.GET(
@@ -305,7 +306,7 @@ export async function getTasksBoardData(
     };
   } catch (err) {
     if (isUnauthorizedApiError(err)) {
-      redirect("/signIn?sessionExpired=1");
+      redirect(buildSessionExpiredSignInUrl());
     }
     throw err;
   }

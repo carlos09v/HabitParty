@@ -1,8 +1,10 @@
 package com.habitparty.application.usecases.reward;
 
+import java.time.Clock;
 import java.util.List;
 import java.util.UUID;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -13,8 +15,6 @@ import com.habitparty.core.domain.entities.reward.Reward;
 import com.habitparty.core.domain.entities.reward.RewardGrouping;
 import com.habitparty.core.domain.enums.RewardCategory;
 import com.habitparty.core.domain.enums.RewardPackageLevel;
-import com.habitparty.core.exceptions.DomainValidationException;
-import com.habitparty.core.exceptions.LimitExceededException;
 import com.habitparty.core.exceptions.ResourceNotFoundException;
 
 @Service
@@ -22,10 +22,17 @@ import com.habitparty.core.exceptions.ResourceNotFoundException;
 public class UpdateRewardUseCase {
   private final RewardRepository port;
   private final UserRepository userPort;
+  private final Clock clock;
 
-  public UpdateRewardUseCase(RewardRepository port, UserRepository userPort) {
+  @Autowired
+  public UpdateRewardUseCase(RewardRepository port, UserRepository userPort, Clock clock) {
     this.port = port;
     this.userPort = userPort;
+    this.clock = clock != null ? clock : Clock.systemUTC();
+  }
+
+  public UpdateRewardUseCase(RewardRepository port, UserRepository userPort) {
+    this(port, userPort, Clock.systemUTC());
   }
 
   public Reward execute(UUID rewardId, UpdateRewardCommand command, UUID userIdLogado) {
@@ -52,7 +59,8 @@ public class UpdateRewardUseCase {
         command.name(), command.description(), command.price(), command.icon(),
         command.category(), command.tags(), command.type(),
         command.packageLevel(), command.baseDurationMinutes(),
-        command.lootItems(), command.debtReferenceProfile());
+        command.lootItems(), command.debtReferenceProfile(),
+        command.hardcoreModeEnabled(), user.resolveLocalDate(clock));
 
     int newGroupCount = RewardGrouping.countRegularDistinctGroups(userRewards);
     int newDebtCount = RewardGrouping.countActiveDebts(userRewards);

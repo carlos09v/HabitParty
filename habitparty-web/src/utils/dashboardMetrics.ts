@@ -315,6 +315,7 @@ export interface WeeklyCalendarDayItem {
   isoString: string;
   isToday: boolean;
   hasStreak: boolean;
+  isRecovered?: boolean;
   dueTodosCount: number;
   scheduledCount: number;
   tooltipText: string;
@@ -335,6 +336,7 @@ export function buildWeeklyCalendarData(
   focusRecords: DashboardFocusRecordSummary[] = [],
   todayFocusMinutesOverride = 0,
   streakRevertedDate?: string | null,
+  recoveredDateIso?: string | null,
 ): {
   weekDays: WeeklyCalendarDayItem[];
   weekRangeLabel: string;
@@ -449,6 +451,9 @@ export function buildWeeklyCalendarData(
       );
       const isToday = isoString === todayIso;
       const hasStreak = activityDates.has(isoString);
+      const isRecovered = Boolean(
+        !hasStreak && recoveredDateIso && isoString === recoveredDateIso,
+      );
 
       const dueTodosCount = dueTodosByDate.get(isoString) ?? 0;
       let scheduledDailies = 0;
@@ -473,6 +478,8 @@ export function buildWeeklyCalendarData(
 
       if (hasStreak) {
         parts.push(tCal("activeStreak"));
+      } else if (isRecovered) {
+        parts.push(tCal("protectedStreak"));
       }
       if (dueTodosCount > 0) {
         parts.push(tCal("dueTodosCount", { count: dueTodosCount }));
@@ -486,6 +493,7 @@ export function buildWeeklyCalendarData(
         isoString,
         isToday,
         hasStreak,
+        isRecovered,
         dueTodosCount,
         scheduledCount,
         tooltipText: parts.join(" • "),

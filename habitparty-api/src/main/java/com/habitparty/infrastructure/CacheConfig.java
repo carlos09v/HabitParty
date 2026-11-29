@@ -7,14 +7,19 @@ import org.springframework.cache.CacheManager;
 import org.springframework.cache.annotation.EnableCaching;
 import org.springframework.cache.caffeine.CaffeineCache;
 import org.springframework.cache.support.SimpleCacheManager;
+import org.springframework.cache.transaction.TransactionAwareCacheManagerProxy;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 import com.github.benmanes.caffeine.cache.Caffeine;
 
 /**
- * Configuração de cache em memória (Caffeine) para catálogos estáticos (conquistas e artefatos)
+ * Configuração de cache em memória local (Caffeine) para catálogos estáticos (conquistas e artefatos)
  * e resolução de fuso horário de usuários.
+ *
+ * <p>Envolvido em {@link TransactionAwareCacheManagerProxy} para que operações de escrita/invalidação
+ * executadas dentro de transações {@code @Transactional} só efetivem após o commit (evitando race
+ * conditions de stale data e evictions em rollbacks).
  */
 @Configuration
 @EnableCaching
@@ -26,30 +31,28 @@ public class CacheConfig {
 
   @Bean
   public CacheManager cacheManager() {
-    SimpleCacheManager manager = new SimpleCacheManager();
-    manager.setCaches(List.of(
+    SimpleCacheManager delegate = new SimpleCacheManager();
+    delegate.setCaches(List.of(
         new CaffeineCache(
             ACHIEVEMENTS_CATALOG_CACHE,
             Caffeine.newBuilder()
                 .expireAfterWrite(6, TimeUnit.HOURS)
-                .maximumSize(32)
-                .recordStats()
+                .maximumSize(128)
                 .build()),
         new CaffeineCache(
             ARTIFACTS_CATALOG_CACHE,
             Caffeine.newBuilder()
                 .expireAfterWrite(6, TimeUnit.HOURS)
                 .maximumSize(64)
-                .recordStats()
                 .build()),
         new CaffeineCache(
             USER_TIMEZONES_CACHE,
             Caffeine.newBuilder()
                 .expireAfterWrite(10, TimeUnit.MINUTES)
                 .maximumSize(50_000)
-                .recordStats()
                 .build())
     ));
-    return manager;
+    delegate.initializeCaches();
+    return new TransactionAwareCacheManagerProxy(delegate);
   }
 }

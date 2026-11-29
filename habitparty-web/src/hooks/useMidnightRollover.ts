@@ -9,6 +9,12 @@ let lastCompletedRolloverKey: string | null = null;
 let pendingRetryRolloverKey: string | null = null;
 let inFlightRolloverKey: string | null = null;
 
+export function resetMidnightRolloverCache(): void {
+  lastCompletedRolloverKey = null;
+  pendingRetryRolloverKey = null;
+  inFlightRolloverKey = null;
+}
+
 function triggerSharedMidnightRollover(rolloverKey: string) {
   if (
     lastCompletedRolloverKey === rolloverKey ||

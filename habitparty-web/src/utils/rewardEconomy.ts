@@ -14,10 +14,16 @@ import {
 } from "@/utils/rewardMapper";
 
 /**
- * Converte uma string numérica de preço aceitando vírgula ou ponto decimal.
+ * Converte uma string numérica de preço aceitando vírgula ou ponto decimal,
+ * rejeitando sufixos inválidos (ex.: "12abc") ou valores negativos.
  */
 export function parseLocalizedPrice(value: string): number {
-  return Number.parseFloat(value.replace(",", "."));
+  const normalized = value.trim().replace(/\s+/g, "").replace(",", ".");
+  if (!normalized || !/^\d*\.?\d*$/.test(normalized)) {
+    return Number.NaN;
+  }
+  const parsed = Number.parseFloat(normalized);
+  return Number.isFinite(parsed) ? parsed : Number.NaN;
 }
 
 /**

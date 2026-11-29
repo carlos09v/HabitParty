@@ -22,12 +22,18 @@ export function findColumnByTask(
   return cols.find((col) => col.tasks.some((t) => t.id === taskId));
 }
 
+export interface MoveTaskAcrossColumnsOptions {
+  /** Quando true (padrão), To-Dos concluídos movidos entre colunas entram na 1ª posição das concluídas. */
+  pinCompletedTodoFirst?: boolean;
+}
+
 /** Move uma tarefa para outra coluna (em tempo real, durante o arrasto) recalculando `order`. */
 export function moveTaskAcrossColumns(
   cols: BoardColumn[],
   activeId: UniqueIdentifier,
   overId: UniqueIdentifier,
   isOverTask: boolean,
+  options?: MoveTaskAcrossColumnsOptions,
 ): BoardColumn[] {
   const from = findColumnByTask(cols, activeId);
   const to =
@@ -43,11 +49,25 @@ export function moveTaskAcrossColumns(
   const overIndex = isOverTask
     ? targetTasks.findIndex((t) => t.id === overId)
     : -1;
-  targetTasks.splice(
-    overIndex >= 0 ? overIndex : targetTasks.length,
-    0,
-    moving,
-  );
+
+  let insertIndex: number;
+  if (isCompletedTodoSectionTask(moving)) {
+    const isOverCompletedTodo =
+      overIndex >= 0 && isCompletedTodoSectionTask(targetTasks[overIndex]);
+    if (options?.pinCompletedTodoFirst !== false || !isOverCompletedTodo) {
+      const firstCompletedIdx = targetTasks.findIndex(
+        isCompletedTodoSectionTask,
+      );
+      insertIndex =
+        firstCompletedIdx >= 0 ? firstCompletedIdx : targetTasks.length;
+    } else {
+      insertIndex = overIndex;
+    }
+  } else {
+    insertIndex = overIndex >= 0 ? overIndex : targetTasks.length;
+  }
+
+  targetTasks.splice(insertIndex, 0, moving);
 
   return cols.map((col) => {
     if (col.id === from.id) {

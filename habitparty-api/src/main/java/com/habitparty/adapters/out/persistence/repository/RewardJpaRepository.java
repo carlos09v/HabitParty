@@ -10,10 +10,13 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import com.habitparty.adapters.out.persistence.entities.RewardJpaEntity;
+import com.habitparty.core.domain.enums.RewardCategory;
 
 public interface RewardJpaRepository extends JpaRepository<RewardJpaEntity, UUID> {
 
   int countByUserId(UUID userId);
+
+  boolean existsByUserIdAndCategoryAndHardcoreModeEnabledTrue(UUID userId, RewardCategory category);
 
   List<RewardJpaEntity> findByUserIdOrderByOrderIndexAsc(UUID userId);
 

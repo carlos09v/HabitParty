@@ -1,8 +1,10 @@
 "use server";
 
+import { updateTag } from "next/cache";
+import { unstable_rethrow } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import type { components } from "@/api/schema";
-import { serverApi } from "@/api/server";
+import { actionApi } from "@/api/server";
 import { invalidateTaskDomainTags } from "./cacheInvalidation";
 import { type ActionState, getErrorMessage } from "./types";
 
@@ -25,7 +27,7 @@ export async function createBoardColumn(
 ): Promise<ActionState<BoardColumnResponseDTO>> {
   const t = await getTranslations("tasks.actions");
   try {
-    const { data, error } = await serverApi.POST("/board_columns", {
+    const { data, error } = await actionApi.POST("/board_columns", {
       body: payload,
     });
 
@@ -40,6 +42,7 @@ export async function createBoardColumn(
 
     return { success: true, data: data as BoardColumnResponseDTO };
   } catch (err) {
+    unstable_rethrow(err);
     console.error("[BoardColumnAction:Create]", err);
     return {
       success: false,
@@ -57,7 +60,7 @@ export async function updateBoardColumn(
 ): Promise<ActionState<BoardColumnResponseDTO>> {
   const t = await getTranslations("tasks.actions");
   try {
-    const { data, error } = await serverApi.PUT(
+    const { data, error } = await actionApi.PUT(
       "/board_columns/{boardColumnId}",
       {
         params: { path: { boardColumnId } },
@@ -76,6 +79,7 @@ export async function updateBoardColumn(
 
     return { success: true, data: data as BoardColumnResponseDTO };
   } catch (err) {
+    unstable_rethrow(err);
     console.error("[BoardColumnAction:Update]", err);
     return {
       success: false,
@@ -93,7 +97,7 @@ export async function moveBoardColumnToWorkspace(
 ): Promise<ActionState<BoardColumnResponseDTO>> {
   const t = await getTranslations("tasks.actions");
   try {
-    const { data, error } = await serverApi.PATCH(
+    const { data, error } = await actionApi.PATCH(
       "/board_columns/{boardColumnId}/move-workspace",
       {
         params: { path: { boardColumnId } },
@@ -112,6 +116,7 @@ export async function moveBoardColumnToWorkspace(
 
     return { success: true, data: data as BoardColumnResponseDTO };
   } catch (err) {
+    unstable_rethrow(err);
     console.error("[BoardColumnAction:MoveWorkspace]", err);
     return {
       success: false,
@@ -128,7 +133,7 @@ export async function deleteBoardColumn(
 ): Promise<ActionState<void>> {
   const t = await getTranslations("tasks.actions");
   try {
-    const { error } = await serverApi.DELETE("/board_columns/{id}", {
+    const { error } = await actionApi.DELETE("/board_columns/{id}", {
       params: { path: { id } },
     });
 
@@ -140,9 +145,11 @@ export async function deleteBoardColumn(
     }
 
     invalidateBoardColumnTags();
+    updateTag("focus-records");
 
     return { success: true, data: undefined };
   } catch (err) {
+    unstable_rethrow(err);
     console.error("[BoardColumnAction:Delete]", err);
     return {
       success: false,
@@ -160,7 +167,7 @@ export async function updateBoardColumnOrder(
 ): Promise<ActionState<void>> {
   const t = await getTranslations("tasks.actions");
   try {
-    const { error } = await serverApi.PUT(
+    const { error } = await actionApi.PUT(
       "/board_columns/workspace/{workspaceId}/reorder",
       {
         params: { path: { workspaceId } },
@@ -179,6 +186,7 @@ export async function updateBoardColumnOrder(
 
     return { success: true, data: undefined };
   } catch (err) {
+    unstable_rethrow(err);
     console.error("[BoardColumnAction:Order]", err);
     return {
       success: false,

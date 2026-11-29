@@ -326,4 +326,79 @@ class RedeemRewardUseCaseTest {
     assertEquals(Optional.of("ENTERTAINMENT"), saved.getRewardCategorySnapshot());
     assertEquals(Optional.empty(), saved.getDurationMinutesSnapshot());
   }
+
+  @Test
+  @DisplayName("Quitação de dívida com juros acumulados deve cobrar o valor efetivo e registrar base e juros no histórico")
+  void shouldChargeEffectivePriceAndPersistPrincipalAndInterestSnapshotsOnDebtPaid() {
+    java.time.Clock fixedClock = java.time.Clock.fixed(
+        java.time.Instant.parse("2026-11-15T15:00:00Z"),
+        java.time.ZoneOffset.UTC);
+    RedeemRewardUseCase timedUseCase = new RedeemRewardUseCase(
+        rewardRepository, userRepository, inventoryItemRepository, transactionHistoryRepository, fixedClock);
+
+    // Criada dia 10, paga dia 15 -> carência D0/D1, juros em D2, D3, D4, D5 (4 ciclos * 0.60 = 2.40 -> 14.40)
+    Reward overdueDebt = new Reward(
+        rewardId,
+        userId,
+        "Excesso YouTube",
+        new BigDecimal("12.00"),
+        List.of(),
+        RewardType.SINGLE_USE,
+        0,
+        "tv",
+        null,
+        RewardCategory.DEBT,
+        30,
+        RewardPackageLevel.NONE,
+        null,
+        DebtReferenceProfile.ENTERTAINMENT,
+        LocalDate.of(2026, 11, 10),
+        new BigDecimal("0.0500"),
+        new BigDecimal("0.5000"),
+        1,
+        true);
+
+    when(rewardRepository.findById(rewardId)).thenReturn(Optional.of(overdueDebt));
+    when(userRepository.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
+
+    timedUseCase.execute(rewardId, userId);
+
+    assertEquals(new BigDecimal("85.60"), user.getCurrentCoins());
+    ArgumentCaptor<TransactionHistory> txCaptor = ArgumentCaptor.forClass(TransactionHistory.class);
+    verify(transactionHistoryRepository).save(txCaptor.capture());
+    TransactionHistory saved = txCaptor.getValue();
+    assertEquals(TransactionType.DEBT_PAID, saved.getTransactionType());
+    assertEquals(Optional.of(new BigDecimal("-14.40")), saved.getGoldAmount());
+    assertEquals(Optional.of(new BigDecimal("14.40")), saved.getPriceSnapshot());
+    assertEquals(Optional.of(new BigDecimal("12.00")), saved.getDebtPrincipalSnapshot());
+    assertEquals(Optional.of(new BigDecimal("2.40")), saved.getDebtInterestSnapshot());
+    verify(rewardRepository).deleteById(rewardId);
+  }
+
+  @Test
+  @DisplayName("Compra de recompensa regular deve ser bloqueada quando o usuário possuir dívida ativa em Modo Hardcore")
+  void shouldBlockRegularRewardRedemptionWhenHardcoreDebtIsActive() {
+    Reward regularReward = new Reward(
+        rewardId,
+        userId,
+        "Café Especial",
+        new BigDecimal("4.00"),
+        List.of(),
+        RewardType.SINGLE_USE,
+        0,
+        "coffee",
+        null,
+        RewardCategory.WELLNESS,
+        null,
+        RewardPackageLevel.BASIC);
+
+    when(rewardRepository.findById(rewardId)).thenReturn(Optional.of(regularReward));
+    when(userRepository.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
+    when(rewardRepository.existsHardcoreDebtByUserId(userId)).thenReturn(true);
+
+    assertThrows(DomainValidationException.class, () -> useCase.execute(rewardId, userId));
+    verify(userRepository, never()).save(any());
+    verify(inventoryItemRepository, never()).save(any());
+    verify(transactionHistoryRepository, never()).save(any());
+  }
 }

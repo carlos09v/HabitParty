@@ -103,6 +103,15 @@ public class TransactionHistoryJpaEntity extends BaseUuidJpaEntity {
   @Column(name = "duration_minutes_snapshot")
   private Integer durationMinutesSnapshot;
 
+  @Column(name = "debt_principal_snapshot", precision = 10, scale = 2)
+  private BigDecimal debtPrincipalSnapshot;
+
+  @Column(name = "debt_interest_snapshot", precision = 10, scale = 2)
+  private BigDecimal debtInterestSnapshot;
+
+  @Column(name = "debt_remaining_snapshot", precision = 10, scale = 2)
+  private BigDecimal debtRemainingSnapshot;
+
   @Builder.Default
   @Column(name = "hidden_from_history", nullable = false, columnDefinition = "boolean default false")
   private boolean hiddenFromHistory = false;

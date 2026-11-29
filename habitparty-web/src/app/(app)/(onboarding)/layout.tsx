@@ -1,10 +1,12 @@
-import { LogOut } from "lucide-react";
+import { cookies } from "next/headers";
 import { getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
-import { signOut } from "@/actions/auth";
+import { ACCESS_COOKIE_NAME, readJwtExpirationMs } from "@/api/jwtUtils";
+import { SessionKeepAlive } from "@/components/auth/SessionKeepAlive";
 import { LanguageToggleBtn } from "@/components/layout/LanguageToggleBtn";
 import { ThemeInitializer } from "@/components/layout/ThemeInitializer";
 import { ThemeToggleBtn } from "@/components/layout/ThemeToggleBtn";
+import { OnboardingSignOutButton } from "@/components/onboarding/OnboardingSignOutButton";
 import { BrandLogo } from "@/components/ui/BrandLogo";
 import { SkipLink } from "@/components/ui/SkipLink";
 import { getDefaultThemeForPolarity } from "@/constants/themes";
@@ -18,17 +20,22 @@ export default async function OnboardingLayout({
 }: {
   children: ReactNode;
 }) {
-  const [t, tUi, cookieTheme, sitePolarity] = await Promise.all([
+  const [cookieStore, t, tUi, cookieTheme, sitePolarity] = await Promise.all([
+    cookies(),
     getTranslations("onboarding.layout"),
     getTranslations("ui"),
     getOptionalThemeCookie(),
     getSitePolarity(),
   ]);
   const initialTheme = cookieTheme ?? getDefaultThemeForPolarity(sitePolarity);
+  const sessionExpiresAt = readJwtExpirationMs(
+    cookieStore.get(ACCESS_COOKIE_NAME)?.value,
+  );
 
   return (
     <ScopedIntlProvider scope="onboarding">
       <ThemeInitializer theme={initialTheme} allowCustomThemes={true} />
+      <SessionKeepAlive initialExpiresAt={sessionExpiresAt} />
       <SkipLink label={tUi("skipToContent")} />
 
       <div className="relative min-h-[100dvh] w-full flex flex-col justify-between bg-background overflow-x-clip custom-scrollbar">
@@ -68,17 +75,10 @@ export default async function OnboardingLayout({
             <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
               <LanguageToggleBtn variant="icon" />
               <ThemeToggleBtn variant="icon" />
-              <form action={signOut}>
-                <button
-                  type="submit"
-                  aria-label={t("signOutAria")}
-                  title={t("signOutAria")}
-                  className="inline-flex items-center justify-center gap-1.5 h-9 px-2.5 sm:px-3 rounded-lg border border-neutral-700/80 dark:border-white/10 bg-card/90 hover:bg-surface-hover dark:bg-surface/80 dark:hover:bg-surface text-xs font-semibold text-neutral-300 hover:text-neutral-50 transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
-                >
-                  <LogOut size={15} aria-hidden="true" />
-                  <span className="hidden sm:inline">{t("signOut")}</span>
-                </button>
-              </form>
+              <OnboardingSignOutButton
+                label={t("signOut")}
+                ariaLabel={t("signOutAria")}
+              />
             </div>
           </div>
         </header>

@@ -36,22 +36,44 @@ export const PRIMARY_IANA_TIMEZONES: readonly string[] = [
   "Pacific/Auckland",
 ];
 
-const validTimeZoneCache = new Map<string, boolean>();
+const MAX_TIMEZONE_CACHE_SIZE = 512;
+const validTimeZoneCache = new Set<string>();
+
+function setBoundedTimeZoneMapEntry<V>(
+  map: Map<string, V>,
+  key: string,
+  value: V,
+): void {
+  if (!map.has(key) && map.size >= MAX_TIMEZONE_CACHE_SIZE) {
+    const oldestKey = map.keys().next().value;
+    if (oldestKey !== undefined) {
+      map.delete(oldestKey);
+    }
+  }
+  map.set(key, value);
+}
 
 /**
  * Valida se uma string representa um fuso horário IANA reconhecido pelo runtime JS.
+ * Nunca faz cache negativo de entradas inválidas (evita crescimento ilimitado via cookies/headers arbitrários).
  */
 export function isValidIanaTimeZone(tz?: string | null): tz is string {
   const clean = tz?.trim();
-  if (!clean) return false;
-  const cached = validTimeZoneCache.get(clean);
-  if (cached !== undefined) return cached;
+  if (!clean || clean.length > 64 || !/^[A-Za-z0-9_/+:-]+$/.test(clean)) {
+    return false;
+  }
+  if (validTimeZoneCache.has(clean)) return true;
   try {
     new Intl.DateTimeFormat("en-US", { timeZone: clean });
-    validTimeZoneCache.set(clean, true);
+    if (validTimeZoneCache.size >= MAX_TIMEZONE_CACHE_SIZE) {
+      const oldest = validTimeZoneCache.values().next().value;
+      if (oldest !== undefined) {
+        validTimeZoneCache.delete(oldest);
+      }
+    }
+    validTimeZoneCache.add(clean);
     return true;
   } catch {
-    validTimeZoneCache.set(clean, false);
     return false;
   }
 }
@@ -89,7 +111,7 @@ function getDatePartsFormatter(timeZone: string): Intl.DateTimeFormat {
       second: "2-digit",
       hourCycle: "h23",
     });
-    datePartsFormatterCache.set(timeZone, formatter);
+    setBoundedTimeZoneMapEntry(datePartsFormatterCache, timeZone, formatter);
   }
   return formatter;
 }
@@ -101,7 +123,7 @@ function getOffsetFormatter(timeZone: string): Intl.DateTimeFormat {
       timeZone,
       timeZoneName: "shortOffset",
     });
-    offsetFormatterCache.set(timeZone, formatter);
+    setBoundedTimeZoneMapEntry(offsetFormatterCache, timeZone, formatter);
   }
   return formatter;
 }
@@ -170,7 +192,7 @@ export function canonicalizeTimeZone(tz?: string | null): string | null {
   try {
     const resolved = getOffsetFormatter(clean).resolvedOptions().timeZone;
     const result = resolved || clean;
-    canonicalTimeZoneCache.set(clean, result);
+    setBoundedTimeZoneMapEntry(canonicalTimeZoneCache, clean, result);
     return result;
   } catch {
     return clean;

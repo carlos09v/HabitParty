@@ -596,6 +596,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/rewards/{rewardId}/debt-payment": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Abater Dívida Parcialmente
+     * @description Paga parcialmente (ou quita totalmente) uma dívida ativa, cobrindo juros acumulados primeiro e reduzindo o principal restante.
+     */
+    post: operations["payDebtPartial"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/inventory/{itemId}/consume": {
     parameters: {
       query?: never;
@@ -1103,6 +1123,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/users/me/streak/recover": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Recuperar Ofensiva Global com Moedas
+     * @description Restaura a ofensiva global perdida ontem mediante pagamento com moedas do usuário.
+     */
+    post: operations["recoverGlobalStreak"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/transactions": {
     parameters: {
       query?: never;
@@ -1564,6 +1604,26 @@ export interface components {
       peakPeriod?: string;
       disciplineStyle?: string;
     };
+    StreakRecoveryResponseDTO: {
+      available?: boolean;
+      /** Format: int32 */
+      recoverableStreak?: number;
+      /** Format: int32 */
+      restoredStreakPreview?: number;
+      cost?: number;
+      /** Format: date */
+      missedDate?: string | null;
+      /** Format: date */
+      expiresOn?: string | null;
+      /** Format: int32 */
+      minStreakRequired?: number;
+      /** Format: int32 */
+      cooldownDays?: number;
+      /** Format: date */
+      nextEligibleRecoveryDate?: string | null;
+      /** Format: date */
+      lastRecoveredMissedDate?: string | null;
+    };
     UserResponseDTO: {
       /** Format: uuid */
       id?: string;
@@ -1609,6 +1669,7 @@ export interface components {
       currentStreak?: number;
       /** Format: int32 */
       highestStreak?: number;
+      streakRecovery?: components["schemas"]["StreakRecoveryResponseDTO"];
       /** Format: int32 */
       achievementPoints?: number;
       usageMode?: string | null;
@@ -1726,6 +1787,47 @@ export interface components {
       lootItems?: components["schemas"]["MysteryBoxLootItem"][];
       /** @enum {string} */
       debtReferenceProfile?: "ENTERTAINMENT" | "CONSTRUCTIVE" | "SINGLE_USE";
+      hardcoreModeEnabled?: boolean;
+    };
+    DebtInterestResponseDTO: {
+      principalPrice?: number;
+      accruedInterest?: number;
+      effectivePrice?: number;
+      dailyRate?: number;
+      capRate?: number;
+      dailyIncrement?: number;
+      nextIncrementAmount?: number;
+      /** Format: date */
+      nextIncrementDate?: string;
+      /** Format: int32 */
+      daysUntilNextIncrement?: number;
+      /** Format: int32 */
+      cyclesApplied?: number;
+      /** Format: int32 */
+      graceDays?: number;
+      inGracePeriod?: boolean;
+      capped?: boolean;
+      maxInterestAmount?: number;
+      /** Format: date */
+      startedOn?: string;
+      originalPrincipal?: number;
+      principalPaidTotal?: number;
+      interestPaidTotal?: number;
+      totalPaidSoFar?: number;
+    };
+    PayDebtPartialDTO: {
+      amount?: number;
+      payFull?: boolean;
+      expectedMaxAmount?: number;
+    };
+    DebtPaymentResponseDTO: {
+      fullyPaid?: boolean;
+      amountPaid?: number;
+      principalPaid?: number;
+      interestPaid?: number;
+      remainingBalance?: number;
+      updatedUserCoins?: number;
+      updatedReward?: components["schemas"]["RewardResponseDTO"];
     };
     RewardResponseDTO: {
       /** Format: uuid */
@@ -1758,6 +1860,8 @@ export interface components {
       lootItems?: components["schemas"]["MysteryBoxLootItem"][];
       /** @enum {string} */
       debtReferenceProfile?: "ENTERTAINMENT" | "CONSTRUCTIVE" | "SINGLE_USE";
+      hardcoreModeEnabled?: boolean;
+      debtInterest?: components["schemas"]["DebtInterestResponseDTO"];
     };
     UpdateRewardOrderDTO: {
       /** Format: uuid */
@@ -2041,6 +2145,7 @@ export interface components {
       lootItems?: components["schemas"]["MysteryBoxLootItem"][];
       /** @enum {string} */
       debtReferenceProfile?: "ENTERTAINMENT" | "CONSTRUCTIVE" | "SINGLE_USE";
+      hardcoreModeEnabled?: boolean;
     };
     CreateFocusRecordDTO: {
       /** Format: uuid */
@@ -2186,7 +2291,8 @@ export interface components {
         | "ITEM_CONSUMED"
         | "ITEM_DISCARDED"
         | "MANUAL_ADJUSTMENT"
-        | "FOCUS_COMPLETED";
+        | "FOCUS_COMPLETED"
+        | "STREAK_RECOVERED";
       name?: string;
       description?: string;
       goldAmount?: number;
@@ -2203,6 +2309,9 @@ export interface components {
       rewardCategory?: string;
       /** Format: int32 */
       durationMinutes?: number;
+      debtPrincipalSnapshot?: number;
+      debtInterestSnapshot?: number;
+      debtRemainingSnapshot?: number;
       tags?: string[];
       columnName?: string;
       /** Format: date-time */
@@ -3076,6 +3185,32 @@ export interface operations {
       };
     };
   };
+  payDebtPartial: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        rewardId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PayDebtPartialDTO"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "*/*": components["schemas"]["DebtPaymentResponseDTO"];
+        };
+      };
+    };
+  };
   consumeItem: {
     parameters: {
       query?: never;
@@ -3652,6 +3787,26 @@ export interface operations {
         "application/json": components["schemas"]["ResetAccountDTO"];
       };
     };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "*/*": components["schemas"]["UserResponseDTO"];
+        };
+      };
+    };
+  };
+  recoverGlobalStreak: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
     responses: {
       /** @description OK */
       200: {

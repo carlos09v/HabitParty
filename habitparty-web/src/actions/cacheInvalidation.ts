@@ -1,4 +1,4 @@
-import { revalidateTag, updateTag } from "next/cache";
+import { updateTag } from "next/cache";
 
 export interface InvalidateTaskDomainOptions {
   includeColumnSummaries?: boolean;
@@ -6,7 +6,9 @@ export interface InvalidateTaskDomainOptions {
 }
 
 /**
- * Invalida de forma unificada as tags de cache RSC de tarefas, colunas e painel (Dashboard + Kanban).
+ * Invalida as tags de cache RSC (`"use cache: private"`) de tarefas, colunas e painel (Dashboard + Kanban).
+ * Nota (Next.js 16): em Server Actions, chamar `updateTag` limpa o Client Router Cache da sessão ativa
+ * e garante leitura imediata pós-escrita ("read-your-own-writes") na navegação seguinte.
  */
 export function invalidateTaskDomainTags(
   options: InvalidateTaskDomainOptions = {},
@@ -69,23 +71,55 @@ export function invalidateFocusDomainTags(
   }
 }
 
+export interface InvalidateRewardDomainOptions {
+  includeUserAndTransactions?: boolean;
+  includeInventory?: boolean;
+  includeShowcase?: boolean;
+}
+
 /**
- * Invalida de forma unificada as tags de cache RSC do domínio de Recompensas (Vitrine/Loja).
+ * Invalida as tags de cache RSC do domínio de Recompensas (Vitrine/Loja).
+ * Aceita `boolean` por compatibilidade (`true` inclui inventário, usuário, transações e vitrine)
+ * ou um objeto explícito descrevendo os domínios afetados pela mutação.
  */
-export function invalidateRewardDomainTags(includeUserAndInventory = false) {
+export function invalidateRewardDomainTags(
+  options: boolean | InvalidateRewardDomainOptions = false,
+) {
   updateTag("rewards");
-  if (includeUserAndInventory) {
+  const normalized: InvalidateRewardDomainOptions =
+    typeof options === "boolean"
+      ? {
+          includeUserAndTransactions: options,
+          includeInventory: options,
+          includeShowcase: options,
+        }
+      : options;
+
+  if (normalized.includeInventory) {
     updateTag("inventory");
+  }
+  if (normalized.includeUserAndTransactions) {
     updateTag("user");
     updateTag("transactions");
+  }
+  if (normalized.includeShowcase) {
     updateTag("showcase");
   }
 }
 
 /**
- * Invalida de forma unificada as tags de cache RSC do domínio de Inventário/Mochila.
- * Quando `includeFocusRecords` é verdadeiro, invalida apenas `"focus-records"` (sem
- * invalidar `"focus-activities"`, que não depende do estado dos itens do inventário).
+ * Invalida as tags de cache RSC afetadas pela recuperação de ofensiva global.
+ * A retrospectiva anual agrega apenas conclusões positivas (tarefas/foco) e não depende de STREAK_RECOVERED.
+ */
+export function invalidateStreakRecoveryTags() {
+  updateTag("user");
+  updateTag("transactions");
+  updateTag("showcase");
+  updateTag("social");
+}
+
+/**
+ * Invalida as tags de cache RSC do domínio de Inventário/Mochila.
  */
 export function invalidateInventoryDomainTags(
   includeFocusRecords = false,
@@ -168,16 +202,12 @@ const SESSION_CACHE_TAGS = [
 ] as const;
 
 /**
- * Invalida as tags de cache privado associadas à sessão do usuário.
- * Em Route Handlers, utiliza `revalidateTag(..., { expire: 0 })`, pois
- * `updateTag` só é permitido dentro de Server Actions.
+ * Invalida via `updateTag` todas as tags de cache privado associadas à sessão do usuário
+ * (uso exclusivo em Server Actions; em Route Handlers de redirect OAuth o redirecionamento
+ * de documento completo já reinicia o Client Router Cache).
  */
-export function invalidateSessionCacheTags(useRouteRevalidation = false) {
+export function invalidateSessionCacheTags() {
   for (const tag of SESSION_CACHE_TAGS) {
-    if (useRouteRevalidation) {
-      revalidateTag(tag, { expire: 0 });
-    } else {
-      updateTag(tag);
-    }
+    updateTag(tag);
   }
 }

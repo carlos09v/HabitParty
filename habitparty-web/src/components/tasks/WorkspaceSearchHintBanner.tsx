@@ -81,8 +81,12 @@ export function WorkspaceSearchHintBanner({
       try {
         const results = await searchTasksAcrossWorkspacesAction(trimmedQuery);
         if (!cancelled) {
-          searchCacheRef.current.set(normalizedQueryKey, results);
-          setRemoteMatches(results);
+          if (results !== null) {
+            searchCacheRef.current.set(normalizedQueryKey, results);
+            setRemoteMatches(results);
+          } else {
+            setRemoteMatches([]);
+          }
         }
       } finally {
         if (!cancelled) {

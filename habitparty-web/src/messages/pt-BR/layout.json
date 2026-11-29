@@ -1,7 +1,10 @@
 {
   "streakLost": {
     "title": "Ofensiva perdida!",
-    "description": "Você não atingiu a meta mínima ontem (1 tarefa ou 30m de foco) e sua sequência de {count} {count, plural, one {dia foi perdida} other {dias foi perdida}}. Recomece hoje com força total! 🔥"
+    "description": "Você não atingiu a meta mínima ontem (1 tarefa ou 30m de foco) e sua sequência de {count} {count, plural, one {dia foi perdida} other {dias foi perdida}}. Recomece hoje com força total! 🔥",
+    "recoverableTitle": "Sua ofensiva ainda pode ser salva! 🛡️",
+    "recoverableDescriptionGamified": "Você perdeu ontem, mas pode recuperar sua sequência de {count} dias hoje no Painel por {cost} moedas antes da meia-noite.",
+    "recoverableDescriptionProductivity": "Você perdeu ontem, mas pode recuperar sua sequência de {count} dias hoje no Painel por {cost} créditos antes da meia-noite."
   },
   "nav": {
     "dashboard": "Painel",
@@ -89,6 +92,18 @@
     "streakTitle": "Ofensiva de {count} {count, plural, one {dia} other {dias}} ativa! 🔥",
     "streakDesc": "Conclua 1 tarefa ou 30 min de foco hoje para manter sua sequência viva.",
     "streakTimestamp": "Ofensiva",
+    "streakRecoverableTitle": "Recupere sua ofensiva de {count} dias hoje! 🛡️",
+    "streakRecoverableDescGamified": "Você perdeu ontem, mas pode restaurar sua sequência no Painel por {cost} moedas antes da meia-noite.",
+    "streakRecoverableDescProductivity": "Você perdeu ontem, mas pode restaurar sua sequência no Painel por {cost} créditos antes da meia-noite.",
+    "streakRecoverableTimestamp": "Expira hoje",
+    "debtHardcoreTitle": "{count, plural, one {Loja travada por 1 dívida Hardcore} other {Loja travada por # dívidas Hardcore}}",
+    "debtHardcoreDescGamified": "Quite o saldo pendente ({total} moedas) na Loja para voltar a comprar recompensas.",
+    "debtHardcoreDescProductivity": "Quite o saldo pendente ({total} créditos) na vitrine para liberar novos resgates.",
+    "debtHardcoreTimestamp": "Trava ativa",
+    "debtInterestTitle": "{count, plural, one {1 dívida vence com juros amanhã} other {# dívidas somam juros amanhã}}",
+    "debtInterestDescGamified": "Abata ou quite hoje na Loja para evitar +{amount} moedas de juros amanhã.",
+    "debtInterestDescProductivity": "Abata ou quite hoje na vitrine para evitar +{amount} créditos de acréscimo amanhã.",
+    "debtInterestTimestamp": "Juros amanhã",
     "focusItemTitle": "Recompensa pronta: \"{name}\"",
     "focusItemDefaultName": "Item de Foco",
     "focusItemDesc": "Item em foco pronto para ser desfrutado ou concluído.",
