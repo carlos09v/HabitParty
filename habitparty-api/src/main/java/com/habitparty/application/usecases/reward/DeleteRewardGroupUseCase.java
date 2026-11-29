@@ -43,6 +43,10 @@ public class DeleteRewardGroupUseCase {
         throw new ResourceNotFoundException("Recompensa não encontrada!");
       }
       reward.validateOwnership(userIdLogado);
+      if (reward.isHardcoreModeEnabled()) {
+        throw new DomainValidationException(
+            "Compromisso Hardcore ativo: dívidas em Modo Hardcore não podem ser excluídas. Quite o saldo para encerrá-la.");
+      }
     }
 
     List<UUID> idList = new ArrayList<>(uniqueIds);

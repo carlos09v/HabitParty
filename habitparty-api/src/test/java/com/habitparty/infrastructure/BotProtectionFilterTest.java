@@ -3,6 +3,12 @@ package com.habitparty.infrastructure;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
+import java.util.concurrent.atomic.AtomicReference;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -59,5 +65,65 @@ class BotProtectionFilterTest {
 
     assertEquals(429, blockedRes.getStatus());
     assertNotNull(blockedRes.getHeader("Retry-After"));
+  }
+
+  @Test
+  @DisplayName("Deve calcular Retry-After restante exato em janela deslizante e liberar após expiração da tentativa mais antiga")
+  void shouldComputeAccurateRemainingRetryAfterInSlidingWindow() throws Exception {
+    AtomicReference<Instant> currentInstant = new AtomicReference<>(Instant.parse("2026-11-29T12:00:00Z"));
+    Clock mutableClock = new Clock() {
+      @Override
+      public ZoneId getZone() {
+        return ZoneOffset.UTC;
+      }
+
+      @Override
+      public Clock withZone(ZoneId zone) {
+        return this;
+      }
+
+      @Override
+      public Instant instant() {
+        return currentInstant.get();
+      }
+    };
+
+    BotProtectionFilter timedFilter = new BotProtectionFilter(new TurnstileVerifier(""), mutableClock);
+
+    // 3 requisições válidas em t=0, t=30s e t=60s (limite de /auth/forgot-password = 3 em 900s)
+    for (int step = 0; step < 3; step++) {
+      currentInstant.set(Instant.parse("2026-11-29T12:00:00Z").plusSeconds(step * 30L));
+      MockHttpServletRequest req = new MockHttpServletRequest("POST", "/auth/forgot-password");
+      req.setRemoteAddr("10.0.1.42");
+      MockHttpServletResponse res = new MockHttpServletResponse();
+      timedFilter.doFilter(req, res, filterChain);
+      assertEquals(200, res.getStatus());
+    }
+
+    // Em t=120s, faltam 780s (900 - 120) para a tentativa mais antiga (t=0) sair da janela deslizante
+    currentInstant.set(Instant.parse("2026-11-29T12:00:00Z").plusSeconds(120));
+    MockHttpServletRequest blockedReq = new MockHttpServletRequest("POST", "/auth/forgot-password");
+    blockedReq.setRemoteAddr("10.0.1.42");
+    MockHttpServletResponse blockedRes = new MockHttpServletResponse();
+    timedFilter.doFilter(blockedReq, blockedRes, filterChain);
+
+    assertEquals(429, blockedRes.getStatus());
+    assertEquals("780", blockedRes.getHeader("Retry-After"));
+
+    // Em t=900s, a tentativa de t=0 expira e 1 nova requisição é liberada (sem permitir burst de 3 novas)
+    currentInstant.set(Instant.parse("2026-11-29T12:00:00Z").plusSeconds(900));
+    MockHttpServletRequest allowedAfterWindow = new MockHttpServletRequest("POST", "/auth/forgot-password");
+    allowedAfterWindow.setRemoteAddr("10.0.1.42");
+    MockHttpServletResponse allowedRes = new MockHttpServletResponse();
+    timedFilter.doFilter(allowedAfterWindow, allowedRes, filterChain);
+    assertEquals(200, allowedRes.getStatus());
+
+    // Uma 2ª tentativa imediata em t=900s continua bloqueada (tentativas de t=30s e t=60s ainda estão ativas)
+    MockHttpServletRequest secondAtBoundary = new MockHttpServletRequest("POST", "/auth/forgot-password");
+    secondAtBoundary.setRemoteAddr("10.0.1.42");
+    MockHttpServletResponse secondBlockedRes = new MockHttpServletResponse();
+    timedFilter.doFilter(secondAtBoundary, secondBlockedRes, filterChain);
+    assertEquals(429, secondBlockedRes.getStatus());
+    assertEquals("30", secondBlockedRes.getHeader("Retry-After"));
   }
 }

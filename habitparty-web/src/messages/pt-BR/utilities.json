@@ -19,6 +19,7 @@
       "dayHeader": "{weekDay}, {day} de {month}{todaySuffix}",
       "todaySuffix": " (Hoje)",
       "activeStreak": "🔥 Ofensiva ativa no dia",
+      "protectedStreak": "🛡️ Dia protegido (ofensiva recuperada)",
       "dueTodosCount": "{count} {count, plural, one {prazo de afazer} other {prazos de afazeres}}",
       "scheduledCount": "{count} {count, plural, one {rotina programada} other {rotinas programadas}}"
     }
@@ -164,6 +165,9 @@
       "redeemableLabel": "Pode Resgatar",
       "itemCount": "{count} {count, plural, one {item} other {itens}}",
       "withinReach": "ao seu alcance hoje",
+      "storeLockedValue": "Travada",
+      "storeLockedHint": "quite {count, plural, one {sua dívida Hardcore} other {suas # dívidas Hardcore}}",
+      "storeLockedHintProductivity": "quite {count, plural, one {sua pendência prioritária} other {suas # pendências prioritárias}}",
       "earnMoreCoins": "junte mais moedas",
       "earnMoreCredits": "acumule mais créditos",
       "showcaseLabel": "Na Vitrine",

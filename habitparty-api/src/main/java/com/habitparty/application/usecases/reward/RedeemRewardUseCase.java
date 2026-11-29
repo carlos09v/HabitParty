@@ -1,7 +1,11 @@
 package com.habitparty.application.usecases.reward;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.Clock;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -16,14 +20,14 @@ import com.habitparty.application.usecases.achievement.EvaluateUserAchievementsU
 import com.habitparty.core.domain.entities.InventoryItem;
 import com.habitparty.core.domain.entities.TransactionHistory;
 import com.habitparty.core.domain.entities.User;
+import com.habitparty.core.domain.entities.reward.DebtInterestPolicy;
 import com.habitparty.core.domain.entities.reward.Reward;
-import com.habitparty.core.domain.enums.DebtReferenceProfile;
 import com.habitparty.core.domain.enums.InventoryItemStatus;
 import com.habitparty.core.domain.enums.RewardCategory;
-import com.habitparty.core.domain.enums.RewardHistoryCategory;
 import com.habitparty.core.domain.enums.RewardPackageLevel;
 import com.habitparty.core.domain.enums.RewardType;
 import com.habitparty.core.domain.enums.TransactionType;
+import com.habitparty.core.exceptions.DomainValidationException;
 import com.habitparty.core.exceptions.LimitExceededException;
 import com.habitparty.core.exceptions.ResourceNotFoundException;
 
@@ -33,15 +37,25 @@ public class RedeemRewardUseCase {
   private final UserRepository userPort;
   private final InventoryItemRepository inventoryItemRepositoryPort;
   private final TransactionHistoryRepository transactionHistoryRepositoryPort;
+  private final Clock clock;
   private EvaluateUserAchievementsUseCase evaluateUserAchievementsUseCase;
 
+  @Autowired
   public RedeemRewardUseCase(RewardRepository port, UserRepository userPort,
       InventoryItemRepository inventoryItemRepositoryPort,
-      TransactionHistoryRepository transactionHistoryRepositoryPort) {
+      TransactionHistoryRepository transactionHistoryRepositoryPort,
+      Clock clock) {
     this.port = port;
     this.userPort = userPort;
     this.inventoryItemRepositoryPort = inventoryItemRepositoryPort;
     this.transactionHistoryRepositoryPort = transactionHistoryRepositoryPort;
+    this.clock = clock != null ? clock : Clock.systemUTC();
+  }
+
+  public RedeemRewardUseCase(RewardRepository port, UserRepository userPort,
+      InventoryItemRepository inventoryItemRepositoryPort,
+      TransactionHistoryRepository transactionHistoryRepositoryPort) {
+    this(port, userPort, inventoryItemRepositoryPort, transactionHistoryRepositoryPort, Clock.systemUTC());
   }
 
   @Autowired(required = false)
@@ -67,7 +81,25 @@ public class RedeemRewardUseCase {
         reward.getCategory().map(category -> category == RewardCategory.DEBT).orElse(false)
             && reward.getType() == RewardType.SINGLE_USE;
 
+    // Trava do Modo Hardcore em dívidas: bloqueia novas compras na loja enquanto houver dívida Hardcore pendente
+    if (!isImmediateDebtSettlement && port.existsHardcoreDebtByUserId(userIdLogado)) {
+      throw new DomainValidationException(
+          "Compras bloqueadas pelo Modo Hardcore: quite suas dívidas prioritárias antes de resgatar novas recompensas.");
+    }
+
     BigDecimal totalPrice = reward.getPrice();
+    BigDecimal debtPrincipalSnapshot = null;
+    BigDecimal debtInterestSnapshot = null;
+    BigDecimal debtRemainingSnapshot = null;
+    if (isImmediateDebtSettlement) {
+      LocalDate userToday = user.resolveLocalDate(clock);
+      DebtInterestPolicy.DebtInterestSnapshot debtSnapshot =
+          DebtInterestPolicy.calculate(reward, userToday).orElseThrow();
+      totalPrice = debtSnapshot.effectivePrice();
+      debtPrincipalSnapshot = debtSnapshot.principalPrice();
+      debtInterestSnapshot = debtSnapshot.accruedInterest();
+      debtRemainingSnapshot = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+    }
 
     // Limite de itens no inventário (20 Free / 100 Premium) - apenas para itens que vão para a mochila
     if (!isImmediateDebtSettlement) {
@@ -132,75 +164,57 @@ public class RedeemRewardUseCase {
       inventoryItemRepositoryPort.save(newItem);
     }
 
-    String rewardDescriptionSnapshot = reward.getDescription()
-        .map(String::trim)
-        .filter(desc -> !desc.isEmpty())
-        .orElse(null);
-
     // -> Transaction_History -> Cria o recibo da compra / quitação da dívida
-    String rewardNameSnapshot = reward.getName();
-    TransactionType transactionType =
-        isImmediateDebtSettlement ? TransactionType.DEBT_PAID : TransactionType.REWARD_BOUGHT;
-    RewardPackageLevel packageLevelSnapshot =
-        isImmediateDebtSettlement ? null : reward.getPackageLevel().orElse(null);
-
-    RewardType rewardTypeSnapshot;
-    String rewardCategorySnapshot;
-    Integer durationMinutesSnapshot;
-
+    LocalDateTime nowLocal = LocalDateTime.ofInstant(clock.instant(), ZoneId.systemDefault());
+    TransactionHistory transaction;
     if (isImmediateDebtSettlement) {
-      DebtReferenceProfile debtProfile = reward.getDebtReferenceProfile().orElse(null);
-      Integer debtDuration = reward.getBaseDurationMinutes().filter(m -> m > 0).orElse(null);
-      if (debtProfile == DebtReferenceProfile.ENTERTAINMENT) {
-        rewardTypeSnapshot = debtDuration != null ? RewardType.TIME_BASED : RewardType.SINGLE_USE;
-        rewardCategorySnapshot = RewardHistoryCategory.ENTERTAINMENT;
-        durationMinutesSnapshot = debtDuration;
-      } else if (debtProfile == DebtReferenceProfile.CONSTRUCTIVE) {
-        rewardTypeSnapshot = debtDuration != null ? RewardType.TIME_BASED : RewardType.SINGLE_USE;
-        rewardCategorySnapshot = RewardHistoryCategory.CONSTRUCTIVE;
-        durationMinutesSnapshot = debtDuration;
-      } else if (debtProfile == DebtReferenceProfile.SINGLE_USE) {
-        rewardTypeSnapshot = RewardType.SINGLE_USE;
-        rewardCategorySnapshot = null;
-        durationMinutesSnapshot = null;
-      } else {
-        rewardTypeSnapshot = debtDuration != null ? RewardType.TIME_BASED : RewardType.SINGLE_USE;
-        rewardCategorySnapshot = null;
-        durationMinutesSnapshot = debtDuration;
-      }
+      transaction = DebtTransactionSupport.buildDebtPaidTransaction(
+          userIdLogado,
+          reward,
+          totalPrice,
+          debtPrincipalSnapshot,
+          debtInterestSnapshot,
+          debtRemainingSnapshot,
+          nowLocal);
     } else {
-      rewardTypeSnapshot = reward.getType();
-      rewardCategorySnapshot = reward.getCategory()
+      String rewardDescriptionSnapshot = reward.getDescription()
+          .map(String::trim)
+          .filter(desc -> !desc.isEmpty())
+          .orElse(null);
+      RewardType rewardTypeSnapshot = reward.getType();
+      String rewardCategorySnapshot = reward.getCategory()
           .filter(cat -> cat != RewardCategory.NONE && cat != RewardCategory.DEBT)
           .map(Enum::name)
           .orElse(null);
-      durationMinutesSnapshot = reward.getType() == RewardType.TIME_BASED
+      Integer durationMinutesSnapshot = reward.getType() == RewardType.TIME_BASED
           ? reward.getBaseDurationMinutes().filter(m -> m > 0).orElse(null)
           : null;
-    }
 
-    TransactionHistory transaction = new TransactionHistory(
-        null, // O Domínio gera o UUID
-        userIdLogado,
-        reward.getId(), // referenceId = ID da Reward comprada
-        totalPrice.negate(), // goldAmount = Preço total negativado (saiu do bolso)
-        0,
-        reward.getPrice(),
-        transactionType,
-        rewardNameSnapshot,
-        reward.getIcon().orElse(null),
-        packageLevelSnapshot,
-        null, // difficulty (não se aplica)
-        reward.getTags(), // tagsSnapshot
-        null, // columnNameSnapshot
-        rewardDescriptionSnapshot,
-        null, // checklistCompletedSnapshot
-        null, // effortUnitsSnapshot
-        rewardTypeSnapshot,
-        rewardCategorySnapshot,
-        durationMinutesSnapshot,
-        null // createdAt
-    );
+      transaction = new TransactionHistory(
+          null, // O Domínio gera o UUID
+          userIdLogado,
+          reward.getId(), // referenceId = ID da Reward comprada
+          totalPrice.negate(), // goldAmount = Preço total negativado (saiu do bolso)
+          0,
+          totalPrice,
+          TransactionType.REWARD_BOUGHT,
+          reward.getName(),
+          reward.getIcon().orElse(null),
+          reward.getPackageLevel().orElse(null),
+          null, // difficulty (não se aplica)
+          reward.getTags(), // tagsSnapshot
+          null, // columnNameSnapshot
+          rewardDescriptionSnapshot,
+          null, // checklistCompletedSnapshot
+          null, // effortUnitsSnapshot
+          rewardTypeSnapshot,
+          rewardCategorySnapshot,
+          durationMinutesSnapshot,
+          null,
+          null,
+          null,
+          nowLocal);
+    }
 
     transactionHistoryRepositoryPort.save(transaction);
 

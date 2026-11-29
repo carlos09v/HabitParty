@@ -1,7 +1,10 @@
 {
   "streakLost": {
     "title": "Streak lost!",
-    "description": "You didn't meet the daily minimum yesterday (1 task or 30m focus) and your streak of {count} {count, plural, one {day was lost} other {days was lost}}. Start fresh today! 🔥"
+    "description": "You didn't meet the daily minimum yesterday (1 task or 30m focus) and your streak of {count} {count, plural, one {day was lost} other {days was lost}}. Start fresh today! 🔥",
+    "recoverableTitle": "Your streak can still be saved! 🛡️",
+    "recoverableDescriptionGamified": "You missed yesterday, but you can recover your {count}-day streak today on the Dashboard for {cost} coins before midnight.",
+    "recoverableDescriptionProductivity": "You missed yesterday, but you can recover your {count}-day streak today on the Dashboard for {cost} credits before midnight."
   },
   "nav": {
     "dashboard": "Dashboard",
@@ -89,6 +92,18 @@
     "streakTitle": "{count}-{count, plural, one {day} other {day}} streak active! 🔥",
     "streakDesc": "Complete 1 task or 30m of focus today to keep your streak alive.",
     "streakTimestamp": "Streak",
+    "streakRecoverableTitle": "Recover your {count}-day streak today! 🛡️",
+    "streakRecoverableDescGamified": "You missed yesterday, but you can restore your streak on the Dashboard for {cost} coins before midnight.",
+    "streakRecoverableDescProductivity": "You missed yesterday, but you can restore your streak on the Dashboard for {cost} credits before midnight.",
+    "streakRecoverableTimestamp": "Expires today",
+    "debtHardcoreTitle": "{count, plural, one {Store locked by 1 Hardcore debt} other {Store locked by # Hardcore debts}}",
+    "debtHardcoreDescGamified": "Settle the pending balance ({total} coins) in the Store to unlock reward purchases again.",
+    "debtHardcoreDescProductivity": "Settle the pending balance ({total} credits) in the showcase to unlock redemptions again.",
+    "debtHardcoreTimestamp": "Lock active",
+    "debtInterestTitle": "{count, plural, one {1 debt accrues interest tomorrow} other {# debts accrue interest tomorrow}}",
+    "debtInterestDescGamified": "Pay down or settle today in the Store to avoid +{amount} coins in interest tomorrow.",
+    "debtInterestDescProductivity": "Pay down or settle today in the showcase to avoid +{amount} credits in surcharges tomorrow.",
+    "debtInterestTimestamp": "Interest tomorrow",
     "focusItemTitle": "Reward ready: \"{name}\"",
     "focusItemDefaultName": "Focus Item",
     "focusItemDesc": "Focused item ready to be enjoyed or completed.",

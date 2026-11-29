@@ -177,6 +177,9 @@ class Phase3ConcurrencyTransactionsAndJobsTest {
           reward_type_snapshot VARCHAR(30),
           reward_category_snapshot VARCHAR(30),
           duration_minutes_snapshot INTEGER,
+          debt_principal_snapshot NUMERIC(10, 2),
+          debt_interest_snapshot NUMERIC(10, 2),
+          debt_remaining_snapshot NUMERIC(10, 2),
           hidden_from_history BOOLEAN NOT NULL DEFAULT FALSE,
           created_at TIMESTAMP NOT NULL
         )
@@ -197,6 +200,14 @@ class Phase3ConcurrencyTransactionsAndJobsTest {
           package_level VARCHAR(50),
           base_duration_minutes INTEGER,
           debt_reference_profile VARCHAR(30),
+          debt_interest_started_on DATE,
+          debt_interest_daily_rate NUMERIC(5, 4),
+          debt_interest_cap_rate NUMERIC(5, 4),
+          debt_grace_days INTEGER,
+          is_hardcore_mode_enabled BOOLEAN NOT NULL DEFAULT FALSE,
+          debt_original_principal NUMERIC(10, 2),
+          debt_accrued_interest_carry NUMERIC(10, 2) NOT NULL DEFAULT 0.00,
+          debt_interest_paid_total NUMERIC(10, 2) NOT NULL DEFAULT 0.00,
           loot_items JSON,
           created_at TIMESTAMP NOT NULL
         )

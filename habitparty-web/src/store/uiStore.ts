@@ -150,6 +150,14 @@ async function syncThemeToBackend(theme: ThemeMode, seq: number) {
       keepalive: true,
     });
 
+    if (res.status === 401) {
+      const { redirectToSessionExpiredSignIn } = await import(
+        "@/utils/authRedirect"
+      );
+      redirectToSessionExpiredSignIn();
+      return;
+    }
+
     if (!res.ok && (res.status === 400 || res.status === 403)) {
       if (seq !== latestThemeSyncSeq) return;
       if (!useUIStore.getState().allowCustomThemes) return;

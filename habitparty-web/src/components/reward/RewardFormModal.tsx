@@ -70,6 +70,10 @@ export function RewardFormModal({
   const {
     isEditing,
     isEditingGroup,
+    isEditingDebt,
+    isHardcoreLocked,
+    lockedMinPrincipal,
+    lockedMinDailyRate,
     isPending,
     isDirty,
     groupTierUsage,
@@ -96,6 +100,8 @@ export function RewardFormModal({
     debtDurationMinutes,
     handleDebtDurationChange,
     handleSelectDebtTimePreset,
+    isDebtHardcore,
+    setIsDebtHardcore,
     packageLevel,
     setPackageLevel,
     handleSingleUseTierSelect,
@@ -423,7 +429,9 @@ export function RewardFormModal({
             value={type}
             resolvedTypeKey={resolvedTypeKey}
             isGamified={isGamified}
-            disabled={isPending || isEditingGroup || restrictToDebtOnly}
+            disabled={
+              isPending || isEditingGroup || restrictToDebtOnly || isEditingDebt
+            }
             onChange={(val) => {
               handleTypeChange(val);
               setActiveMysteryTab("identity");
@@ -508,6 +516,10 @@ export function RewardFormModal({
                   <RewardSingleUseSection
                     isDebtCategory={isDebtCategory}
                     isDebtToggleDisabled={restrictToDebtOnly}
+                    isEditingDebt={isEditingDebt}
+                    isHardcoreLocked={isHardcoreLocked}
+                    lockedMinPrincipal={lockedMinPrincipal}
+                    lockedMinDailyRate={lockedMinDailyRate}
                     category={category}
                     isGamified={isGamified}
                     isPending={isPending}
@@ -528,6 +540,9 @@ export function RewardFormModal({
                     debtDurationMinutes={debtDurationMinutes}
                     onDebtDurationChange={handleDebtDurationChange}
                     onSelectDebtTimePreset={handleSelectDebtTimePreset}
+                    isDebtHardcore={isDebtHardcore}
+                    onDebtHardcoreChange={setIsDebtHardcore}
+                    existingDebtInterest={rewardToEdit?.debtInterest}
                   />
                 )}
               </div>

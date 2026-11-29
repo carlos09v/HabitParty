@@ -11,7 +11,7 @@ import type {
 
 async function fetchMyShowcaseCached(): Promise<UserShowcaseResponseDTO> {
   "use cache: private";
-  cacheLife("private30");
+  cacheLife("privateShort");
   cacheTag("showcase", "user");
 
   const { data, error } = await serverApi.GET("/showcase/me");
@@ -80,7 +80,7 @@ async function fetchMyRetrospectiveCached(
   year?: number,
 ): Promise<UserRetrospectiveData> {
   "use cache: private";
-  cacheLife("private30");
+  cacheLife("privateShort");
   cacheTag("retrospective", "showcase");
 
   const { data, error } = await serverApi.GET("/showcase/me/retrospective", {
@@ -123,7 +123,7 @@ async function fetchPublicUserShowcaseCached(
   username: string,
 ): Promise<CachedPublicShowcaseResult> {
   "use cache: private";
-  cacheLife("private30");
+  cacheLife("privateShort");
   cacheTag("social", "showcase");
 
   const { data, error, response } = await serverApi.GET(

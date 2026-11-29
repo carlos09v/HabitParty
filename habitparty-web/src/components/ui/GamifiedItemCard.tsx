@@ -2,12 +2,17 @@ import { Backpack, Check, Receipt } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { memo, type default as React, type ReactNode } from "react";
 import {
+  CatalogDebtAccruedBadge,
+  CatalogDebtHardcoreBadge,
+  CatalogDebtInterestStrip,
+  CatalogDebtPaidSoFarBadge,
   CatalogItemDurationBadge,
   CatalogItemPricePill,
   CatalogItemVariantChips,
 } from "@/components/ui/CatalogItemBadges";
 import {
   CatalogPrimaryActionButton,
+  CatalogSecondaryActionButton,
   CatalogStatusBadge,
   CatalogUtilityActions,
   calculateMissingBalance,
@@ -20,7 +25,11 @@ import {
 } from "@/components/ui/CatalogItemWrapper";
 import { useCatalogItemInteraction } from "@/hooks/useCatalogItemInteraction";
 import type { AppLocale } from "@/i18n/config";
-import type { CatalogItemVariant, MysteryBoxLootItem } from "@/types/reward";
+import type {
+  CatalogItemVariant,
+  DebtInterestResponseDTO,
+  MysteryBoxLootItem,
+} from "@/types/reward";
 import { cn } from "@/utils";
 import { resolveCatalogTypePresentation } from "@/utils/catalogItemVisuals";
 import { formatFocusMinutes } from "@/utils/focusFormatters";
@@ -49,6 +58,9 @@ export interface GamifiedItemCardProps {
   disabledTitle?: string;
   actionLabel: string;
   onAction?: () => void;
+  isPartialDebtAction?: boolean;
+  secondaryActionLabel?: string;
+  onSecondaryAction?: () => void;
   onDoubleClick?: (e: React.MouseEvent) => void;
   onContextMenu?: (e: React.MouseEvent) => void;
   dragData?: Record<string, unknown>;
@@ -59,6 +71,9 @@ export interface GamifiedItemCardProps {
   isDragDisabled?: boolean;
   lootItems?: MysteryBoxLootItem[];
   statusBadgeSlot?: ReactNode;
+  debtInterest?: DebtInterestResponseDTO;
+  isHardcoreDebt?: boolean;
+  isStoreLocked?: boolean;
 }
 
 interface GamifiedItemCardContentProps extends GamifiedItemCardProps {
@@ -83,12 +98,18 @@ function GamifiedItemCardContent({
   disabledTitle,
   actionLabel,
   onAction,
+  isPartialDebtAction = false,
+  secondaryActionLabel,
+  onSecondaryAction,
   onDoubleClick,
   onContextMenu,
   inUse = false,
   isDeleteChecking = false,
   isActionLoading = false,
   statusBadgeSlot,
+  debtInterest,
+  isHardcoreDebt = false,
+  isStoreLocked = false,
   context,
 }: GamifiedItemCardContentProps) {
   const t = useTranslations("ui.itemCatalog");
@@ -331,6 +352,27 @@ function GamifiedItemCardContent({
               </span>
             )}
 
+            {isDebtCategory && isHardcoreDebt && (
+              <CatalogDebtHardcoreBadge isGamified={isGamified} />
+            )}
+
+            {isDebtCategory &&
+              debtInterest &&
+              (debtInterest.accruedInterest ?? 0) > 0 && (
+                <CatalogDebtAccruedBadge
+                  accruedInterest={debtInterest.accruedInterest ?? 0}
+                  isGamified={isGamified}
+                />
+              )}
+
+            {isDebtCategory &&
+              debtInterest &&
+              (debtInterest.totalPaidSoFar ?? 0) > 0 && (
+                <CatalogDebtPaidSoFarBadge
+                  totalPaidSoFar={debtInterest.totalPaidSoFar ?? 0}
+                />
+              )}
+
             {showSubtleCategory && (
               <span className="text-tiny leading-none text-neutral-400 font-medium min-w-0 truncate">
                 · {t(`categories.${categoryMessageKey}`)}
@@ -388,6 +430,14 @@ function GamifiedItemCardContent({
             : "border-neutral-700/80 dark:border-white/10",
         )}
       >
+        {isDebtCategory && debtInterest && (
+          <CatalogDebtInterestStrip
+            debtInterest={debtInterest}
+            isGamified={isGamified}
+            variant="card"
+          />
+        )}
+
         {showStoreProgress && (
           <div className="flex flex-col gap-1 w-full">
             <div
@@ -439,7 +489,10 @@ function GamifiedItemCardContent({
             {typeof price === "number" ? (
               <CatalogItemPricePill
                 price={price}
-                canAfford={canAfford}
+                originalPrice={
+                  isDebtCategory ? debtInterest?.principalPrice : undefined
+                }
+                canAfford={canAfford && !isStoreLocked}
                 isGamified={isGamified}
                 variant={isDebtCategory ? "debt" : "default"}
               />
@@ -466,20 +519,34 @@ function GamifiedItemCardContent({
             )}
           </div>
 
-          <CatalogPrimaryActionButton
-            variant="card"
-            actionLabel={actionLabel}
-            title={title}
-            price={price}
-            disabledTitle={disabledTitle}
-            canAfford={canAfford}
-            inUse={inUse}
-            isFocusNavigate={isFocusNavigate}
-            isDebtCategory={isDebtCategory}
-            isGamified={isGamified}
-            isActionLoading={isActionLoading}
-            onAction={onAction}
-          />
+          <div className="flex items-center gap-1.5 shrink-0">
+            {secondaryActionLabel && onSecondaryAction && (
+              <CatalogSecondaryActionButton
+                variant="card"
+                label={secondaryActionLabel}
+                title={title}
+                disabled={isActionLoading}
+                onClick={onSecondaryAction}
+              />
+            )}
+
+            <CatalogPrimaryActionButton
+              variant="card"
+              actionLabel={actionLabel}
+              title={title}
+              price={price}
+              disabledTitle={disabledTitle}
+              canAfford={isPartialDebtAction ? true : canAfford}
+              isLocked={isStoreLocked}
+              inUse={inUse}
+              isFocusNavigate={isFocusNavigate}
+              isDebtCategory={isDebtCategory}
+              isPartialDebtAction={isPartialDebtAction}
+              isGamified={isGamified}
+              isActionLoading={isActionLoading}
+              onAction={onAction}
+            />
+          </div>
         </div>
       </footer>
 

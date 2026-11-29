@@ -26,6 +26,14 @@ public class RewardMapper {
         .packageLevel(domain.getPackageLevel().orElse(null))
         .baseDurationMinutes(domain.getBaseDurationMinutes().orElse(null))
         .debtReferenceProfile(domain.getDebtReferenceProfile().orElse(null))
+        .debtInterestStartedOn(domain.getDebtInterestStartedOn().orElse(null))
+        .debtInterestDailyRate(domain.getDebtInterestDailyRate().orElse(null))
+        .debtInterestCapRate(domain.getDebtInterestCapRate().orElse(null))
+        .debtGraceDays(domain.getDebtGraceDays().orElse(null))
+        .hardcoreModeEnabled(domain.isHardcoreModeEnabled())
+        .debtOriginalPrincipal(domain.getDebtOriginalPrincipal().orElse(null))
+        .debtAccruedInterestCarry(domain.getDebtAccruedInterestCarry())
+        .debtInterestPaidTotal(domain.getDebtInterestPaidTotal())
         .lootItems(domain.getLootItems() != null ? new ArrayList<>(domain.getLootItems()) : null)
         .build();
   }
@@ -42,6 +50,14 @@ public class RewardMapper {
     entity.setPackageLevel(domain.getPackageLevel().orElse(null));
     entity.setBaseDurationMinutes(domain.getBaseDurationMinutes().orElse(null));
     entity.setDebtReferenceProfile(domain.getDebtReferenceProfile().orElse(null));
+    entity.setDebtInterestStartedOn(domain.getDebtInterestStartedOn().orElse(null));
+    entity.setDebtInterestDailyRate(domain.getDebtInterestDailyRate().orElse(null));
+    entity.setDebtInterestCapRate(domain.getDebtInterestCapRate().orElse(null));
+    entity.setDebtGraceDays(domain.getDebtGraceDays().orElse(null));
+    entity.setHardcoreModeEnabled(domain.isHardcoreModeEnabled());
+    entity.setDebtOriginalPrincipal(domain.getDebtOriginalPrincipal().orElse(null));
+    entity.setDebtAccruedInterestCarry(domain.getDebtAccruedInterestCarry());
+    entity.setDebtInterestPaidTotal(domain.getDebtInterestPaidTotal());
     entity.setLootItems(domain.getLootItems() != null ? new ArrayList<>(domain.getLootItems()) : null);
   }
 
@@ -61,6 +77,14 @@ public class RewardMapper {
         entity.getBaseDurationMinutes(),
         entity.getPackageLevel(),
         entity.getLootItems(),
-        entity.getDebtReferenceProfile());
+        entity.getDebtReferenceProfile(),
+        entity.getDebtInterestStartedOn(),
+        entity.getDebtInterestDailyRate(),
+        entity.getDebtInterestCapRate(),
+        entity.getDebtGraceDays(),
+        entity.isHardcoreModeEnabled(),
+        entity.getDebtOriginalPrincipal(),
+        entity.getDebtAccruedInterestCarry(),
+        entity.getDebtInterestPaidTotal());
   }
 }

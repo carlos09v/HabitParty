@@ -88,6 +88,11 @@ public class UserMapper {
     statsEntity.setCurrentStreak(domainStats != null ? domainStats.getCurrentStreak() : 0);
     statsEntity.setHighestStreak(domainStats != null ? domainStats.getHighestStreak() : 0);
     statsEntity.setLastStreakDate(domainStats != null ? domainStats.getLastStreakDate() : null);
+    statsEntity.setRecoverableStreak(domainStats != null ? domainStats.getRecoverableStreak() : 0);
+    statsEntity.setRecoverableStreakMissedDate(domainStats != null ? domainStats.getRecoverableStreakMissedDate() : null);
+    statsEntity.setRecoverableStreakExpiresOn(domainStats != null ? domainStats.getRecoverableStreakExpiresOn() : null);
+    statsEntity.setLastStreakRecoveryDate(domainStats != null ? domainStats.getLastStreakRecoveryDate() : null);
+    statsEntity.setLastRecoveredMissedDate(domainStats != null ? domainStats.getLastRecoveredMissedDate() : null);
     statsEntity.setTotalTasksCompleted(domainStats != null ? domainStats.getTotalTasksCompleted() : 0);
     statsEntity.setTotalHardTasksCompleted(domainStats != null ? domainStats.getTotalHardTasksCompleted() : 0);
     statsEntity.setTotalHardcoreTasksCompleted(domainStats != null ? domainStats.getTotalHardcoreTasksCompleted() : 0);
@@ -162,6 +167,11 @@ public class UserMapper {
         : UserStats.createInitial(entity.getId());
     if (s != null) {
       domainStats.setLastStreakDate(s.getLastStreakDate());
+      domainStats.setRecoverableStreak(s.getRecoverableStreak());
+      domainStats.setRecoverableStreakMissedDate(s.getRecoverableStreakMissedDate());
+      domainStats.setRecoverableStreakExpiresOn(s.getRecoverableStreakExpiresOn());
+      domainStats.setLastStreakRecoveryDate(s.getLastStreakRecoveryDate());
+      domainStats.setLastRecoveredMissedDate(s.getLastRecoveredMissedDate());
       domainStats.setTotalNightFocusSessions(s.getTotalNightFocusSessions());
       domainStats.setTotalEarlyFocusSessions(s.getTotalEarlyFocusSessions());
       domainStats.setTotalCouponsDepleted(s.getTotalCouponsDepleted());

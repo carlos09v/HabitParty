@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 import com.habitparty.application.ports.RewardRepository;
 import com.habitparty.application.ports.TransactionHistoryRepository;
 import com.habitparty.core.domain.entities.reward.Reward;
+import com.habitparty.core.exceptions.DomainValidationException;
 import com.habitparty.core.exceptions.ResourceNotFoundException;
 
 @Service
@@ -34,6 +35,11 @@ public class DeleteRewardUseCase {
         .orElseThrow(() -> new ResourceNotFoundException("Recompensa não encontrada!"));
 
     reward.validateOwnership(userIdLogado);
+
+    if (reward.isHardcoreModeEnabled()) {
+      throw new DomainValidationException(
+          "Compromisso Hardcore ativo: dívidas em Modo Hardcore não podem ser excluídas. Quite o saldo para encerrá-la.");
+    }
 
     if (deleteHistory) {
       transactionPort.deleteAllByReferenceIdAndUserId(rewardId, userIdLogado);

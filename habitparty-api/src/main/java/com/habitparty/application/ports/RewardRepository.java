@@ -24,6 +24,10 @@ public interface RewardRepository {
 
   int countByUserId(UUID userId); // Contagem bruta de registros de recompensa por usuário
 
+  default boolean existsHardcoreDebtByUserId(UUID userId) {
+    return false;
+  }
+
   // Para a criação da coluna gerar o index a partir do ultimo gerado
   int getMaxOrderIndex(UUID userId);
 

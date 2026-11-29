@@ -1,7 +1,8 @@
 "use server";
 
+import { unstable_rethrow } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { serverApi } from "@/api/server";
+import { actionApi } from "@/api/server";
 import { getRequestLocale } from "@/i18n/request";
 import type {
   CreateFocusActivityDTO,
@@ -33,7 +34,7 @@ export async function createFocusActivity(
 ): Promise<ActionState<FocusActivityResponseDTO>> {
   const t = await getTranslations("focus.actions");
   try {
-    const { data, error } = await serverApi.POST("/focus-activities", {
+    const { data, error } = await actionApi.POST("/focus-activities", {
       body: dto,
     });
 
@@ -47,6 +48,7 @@ export async function createFocusActivity(
     invalidateFocusDomainTags({ activities: true });
     return { success: true, data: data as FocusActivityResponseDTO };
   } catch (err) {
+    unstable_rethrow(err);
     console.error("[FocusAction:CreateActivity]", err);
     return {
       success: false,
@@ -64,7 +66,7 @@ export async function updateFocusActivity(
 ): Promise<ActionState<FocusActivityResponseDTO>> {
   const t = await getTranslations("focus.actions");
   try {
-    const { data, error } = await serverApi.PUT(
+    const { data, error } = await actionApi.PUT(
       "/focus-activities/{activityId}",
       {
         params: { path: { activityId } },
@@ -82,6 +84,7 @@ export async function updateFocusActivity(
     invalidateFocusDomainTags({ activities: true });
     return { success: true, data: data as FocusActivityResponseDTO };
   } catch (err) {
+    unstable_rethrow(err);
     console.error("[FocusAction:UpdateActivity]", err);
     return {
       success: false,
@@ -98,7 +101,7 @@ export async function getFocusActivityDeletionSummary(
 ): Promise<ActionState<FocusActivityDeletionSummaryResponseDTO>> {
   const t = await getTranslations("focus.actions");
   try {
-    const { data, error } = await serverApi.GET(
+    const { data, error } = await actionApi.GET(
       "/focus-activities/{activityId}/deletion-summary",
       {
         params: { path: { activityId } },
@@ -122,6 +125,7 @@ export async function getFocusActivityDeletionSummary(
       },
     };
   } catch (err) {
+    unstable_rethrow(err);
     console.error("[FocusAction:GetActivityDeletionSummary]", err);
     return {
       success: false,
@@ -139,7 +143,7 @@ export async function deleteFocusActivity(
 ): Promise<ActionState<void>> {
   const t = await getTranslations("focus.actions");
   try {
-    const { error } = await serverApi.DELETE("/focus-activities/{activityId}", {
+    const { error } = await actionApi.DELETE("/focus-activities/{activityId}", {
       params: {
         path: { activityId },
         query: { deleteHistory },
@@ -161,6 +165,7 @@ export async function deleteFocusActivity(
     });
     return { success: true };
   } catch (err) {
+    unstable_rethrow(err);
     console.error("[FocusAction:DeleteActivity]", err);
     return {
       success: false,
@@ -177,7 +182,7 @@ export async function reorderFocusActivities(
 ): Promise<ActionState<void>> {
   const t = await getTranslations("focus.actions");
   try {
-    const { error } = await serverApi.PUT("/focus-activities/reorder", {
+    const { error } = await actionApi.PUT("/focus-activities/reorder", {
       body: updates,
     });
 
@@ -191,6 +196,7 @@ export async function reorderFocusActivities(
     invalidateFocusDomainTags({ activities: true });
     return { success: true };
   } catch (err) {
+    unstable_rethrow(err);
     console.error("[FocusAction:ReorderActivities]", err);
     return {
       success: false,
@@ -207,7 +213,7 @@ export async function createFocusRecord(
 ): Promise<ActionState<FocusRecordResponseDTO>> {
   const t = await getTranslations("focus.actions");
   try {
-    const { data, error } = await serverApi.POST("/focus-records", {
+    const { data, error } = await actionApi.POST("/focus-records", {
       body: dto,
     });
 
@@ -225,6 +231,7 @@ export async function createFocusRecord(
     });
     return { success: true, data: data as FocusRecordResponseDTO };
   } catch (err) {
+    unstable_rethrow(err);
     console.error("[FocusAction:CreateRecord]", err);
     return {
       success: false,
@@ -242,7 +249,7 @@ export async function updateFocusRecord(
 ): Promise<ActionState<FocusRecordResponseDTO>> {
   const t = await getTranslations("focus.actions");
   try {
-    const { data, error } = await serverApi.PUT("/focus-records/{recordId}", {
+    const { data, error } = await actionApi.PUT("/focus-records/{recordId}", {
       params: { path: { recordId } },
       body: dto,
     });
@@ -271,6 +278,7 @@ export async function updateFocusRecord(
     });
     return { success: true, data: data as FocusRecordResponseDTO };
   } catch (err) {
+    unstable_rethrow(err);
     console.error("[FocusAction:UpdateRecord]", err);
     return {
       success: false,
@@ -288,7 +296,7 @@ export async function deleteFocusRecord(
 ): Promise<ActionState<void>> {
   const t = await getTranslations("focus.actions");
   try {
-    const { error } = await serverApi.DELETE("/focus-records/{recordId}", {
+    const { error } = await actionApi.DELETE("/focus-records/{recordId}", {
       params: { path: { recordId }, query: { deleteHistory } },
     });
 
@@ -306,6 +314,7 @@ export async function deleteFocusRecord(
     });
     return { success: true };
   } catch (err) {
+    unstable_rethrow(err);
     console.error("[FocusAction:DeleteRecord]", err);
     return {
       success: false,
@@ -330,7 +339,7 @@ export async function getTaskFocusRecords(
 ): Promise<ActionState<TaskFocusRecordsPage>> {
   const t = await getTranslations("focus.actions");
   try {
-    const { data, error } = await serverApi.GET(
+    const { data, error } = await actionApi.GET(
       "/focus-records/task/{taskId}",
       {
         params: {
@@ -358,6 +367,7 @@ export async function getTaskFocusRecords(
       },
     };
   } catch (err) {
+    unstable_rethrow(err);
     console.error("[FocusAction:GetByTask]", err);
     return {
       success: false,
@@ -372,7 +382,7 @@ export async function listFocusActivities(): Promise<
   const t = await getTranslations("focus.actions");
 
   try {
-    const { data, error } = await serverApi.GET("/focus-activities");
+    const { data, error } = await actionApi.GET("/focus-activities");
 
     if (error || !data) {
       return {
@@ -387,6 +397,7 @@ export async function listFocusActivities(): Promise<
       data: mapFocusActivities(data as FocusActivityResponseDTO[], locale),
     };
   } catch (err) {
+    unstable_rethrow(err);
     console.error("[FocusAction:ListActivities]", err);
     return {
       success: false,
@@ -409,7 +420,7 @@ export async function getFocusRecordsPage(
   try {
     const safePage = Math.max(page, 0);
     const safeSize = Math.min(Math.max(size, 1), 100);
-    const { data, error } = await serverApi.GET("/focus-records/me", {
+    const { data, error } = await actionApi.GET("/focus-records/me", {
       params: {
         query: {
           page: safePage,
@@ -431,6 +442,7 @@ export async function getFocusRecordsPage(
       data: normalizeFocusRecordsPage(data, safePage),
     };
   } catch (err) {
+    unstable_rethrow(err);
     console.error("[FocusAction:GetRecordsPage]", err);
     return {
       success: false,
@@ -449,7 +461,7 @@ export async function getFocusActivityRecordsPage(
   const t = await getTranslations("focus.actions");
   try {
     const safePage = Math.max(page, 0);
-    const { data, error } = await serverApi.GET(
+    const { data, error } = await actionApi.GET(
       "/focus-records/activity/{activityId}",
       {
         params: {
@@ -471,6 +483,7 @@ export async function getFocusActivityRecordsPage(
       data: normalizeFocusRecordsPage(data, safePage),
     };
   } catch (err) {
+    unstable_rethrow(err);
     console.error("[FocusAction:GetActivityRecordsPage]", err);
     return {
       success: false,
@@ -488,7 +501,7 @@ export async function getFocusSummary(
   const t = await getTranslations("focus.actions");
   try {
     const normalizedActivityId = activityId?.trim() || undefined;
-    const { data, error } = await serverApi.GET("/focus-records/summary", {
+    const { data, error } = await actionApi.GET("/focus-records/summary", {
       params: normalizedActivityId
         ? { query: { activityId: normalizedActivityId } }
         : undefined,
@@ -507,6 +520,7 @@ export async function getFocusSummary(
       data: normalized,
     };
   } catch (err) {
+    unstable_rethrow(err);
     console.error("[FocusAction:GetSummary]", err);
     return {
       success: false,

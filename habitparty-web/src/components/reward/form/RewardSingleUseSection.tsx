@@ -1,6 +1,7 @@
-import { Clock, Info } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { Clock, Info, TrendingUp } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
 import { useId } from "react";
+import { DebtHardcoreModeToggle } from "@/components/reward/form/DebtHardcoreModeToggle";
 import { RewardPriceField } from "@/components/reward/form/RewardPriceField";
 import { DurationHoursBadge } from "@/components/ui/DurationHoursBadge";
 import { InfoTooltip } from "@/components/ui/InfoTooltip";
@@ -12,16 +13,21 @@ import {
   DEBT_SINGLE_USE_PRICE_PRESETS,
   DEBT_TIME_PRICE_PRESETS,
   type DebtReferenceProfile,
+  getDebtDailyInterestRate,
+  previewDebtInterestRule,
+  roundMoneyHalfUp,
   SINGLE_USE_NONE_OPTION,
   SINGLE_USE_TIER_OPTIONS,
 } from "@/constants/reward";
+import type { AppLocale } from "@/i18n/config";
 import type {
+  DebtInterestResponseDTO,
   PackageLevel,
   PackageMessageKey,
   RewardCategory,
   RewardType,
 } from "@/types/reward";
-import { cn } from "@/utils";
+import { cn, formatCoins } from "@/utils";
 import { formatFocusMinutes } from "@/utils/focusFormatters";
 import {
   adjustSuggestedPriceForCategory,
@@ -33,6 +39,10 @@ import { toPackageMessageKey } from "@/utils/rewardMapper";
 interface RewardSingleUseSectionProps {
   isDebtCategory: boolean;
   isDebtToggleDisabled?: boolean;
+  isEditingDebt?: boolean;
+  isHardcoreLocked?: boolean;
+  lockedMinPrincipal?: number | null;
+  lockedMinDailyRate?: number | null;
   category: RewardCategory;
   isGamified: boolean;
   isPending: boolean;
@@ -54,11 +64,18 @@ interface RewardSingleUseSectionProps {
   debtDurationMinutes: string;
   onDebtDurationChange: (value: string) => void;
   onSelectDebtTimePreset: (minutes: number, price: number) => void;
+  isDebtHardcore: boolean;
+  onDebtHardcoreChange: (checked: boolean) => void;
+  existingDebtInterest?: DebtInterestResponseDTO;
 }
 
 export function RewardSingleUseSection({
   isDebtCategory,
   isDebtToggleDisabled = false,
+  isEditingDebt = false,
+  isHardcoreLocked = false,
+  lockedMinPrincipal = null,
+  lockedMinDailyRate = null,
   category,
   isGamified,
   isPending,
@@ -77,14 +94,31 @@ export function RewardSingleUseSection({
   debtDurationMinutes,
   onDebtDurationChange,
   onSelectDebtTimePreset,
+  isDebtHardcore,
+  onDebtHardcoreChange,
+  existingDebtInterest,
 }: RewardSingleUseSectionProps) {
   const t = useTranslations("rewards.formModal");
   const tOptions = useTranslations("rewards.options");
+  const locale = useLocale() as AppLocale;
   const debtReferenceGroupName = useId();
   const debtDurationInputId = useId();
   const debtDurationHintId = useId();
   const debtDurationHoursHintId = useId();
   const parsedPrice = parseLocalizedPrice(price) || 0;
+  const isBelowHardcoreMinPrincipal =
+    isHardcoreLocked &&
+    lockedMinPrincipal !== null &&
+    parsedPrice > 0 &&
+    roundMoneyHalfUp(parsedPrice) < lockedMinPrincipal;
+  const debtInterestPreview = isDebtCategory
+    ? previewDebtInterestRule(
+        parsedPrice,
+        debtReferenceProfile,
+        existingDebtInterest,
+      )
+    : null;
+  const existingAccruedInterest = debtInterestPreview?.accruedInterest ?? 0;
   const parsedDebtDuration = Number.parseInt(debtDurationMinutes, 10);
   const hasValidDebtDuration =
     Number.isFinite(parsedDebtDuration) && parsedDebtDuration > 0;
@@ -152,13 +186,23 @@ export function RewardSingleUseSection({
               </legend>
               {DEBT_REFERENCE_PROFILES.map((profile) => {
                 const isSelected = debtReferenceProfile === profile;
+                const isProfileRateLocked =
+                  isHardcoreLocked &&
+                  lockedMinDailyRate !== null &&
+                  getDebtDailyInterestRate(profile) < lockedMinDailyRate;
+                const isProfileDisabled = isPending || isProfileRateLocked;
                 return (
                   <label
                     key={profile}
+                    title={
+                      isProfileRateLocked
+                        ? t("debtInterestPreview.hardcoreRateLockedTitle")
+                        : undefined
+                    }
                     className={cn(
                       "relative flex items-center justify-center min-h-[34px] pointer-coarse:min-h-[44px] px-2 py-1 rounded-md border text-center text-label-m transition-[color,background-color,border-color,box-shadow] select-none has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-rose-500",
-                      isPending
-                        ? "opacity-50 cursor-not-allowed"
+                      isProfileDisabled
+                        ? "opacity-45 cursor-not-allowed"
                         : "cursor-pointer",
                       isSelected
                         ? "bg-rose-500/15 border-rose-500/60 text-rose-700 dark:text-rose-200 font-bold shadow-2xs"
@@ -170,7 +214,7 @@ export function RewardSingleUseSection({
                       name={debtReferenceGroupName}
                       value={profile}
                       checked={isSelected}
-                      disabled={isPending}
+                      disabled={isProfileDisabled}
                       onChange={() => onDebtReferenceProfileChange(profile)}
                       className="sr-only"
                     />
@@ -186,20 +230,27 @@ export function RewardSingleUseSection({
               {debtReferenceProfile === "SINGLE_USE"
                 ? DEBT_SINGLE_USE_PRICE_PRESETS.map((preset) => {
                     const isSelected = parsedPrice === preset.price;
+                    const isPresetLocked =
+                      isHardcoreLocked &&
+                      lockedMinPrincipal !== null &&
+                      preset.price < lockedMinPrincipal;
+                    const isPresetDisabled = isPending || isPresetLocked;
 
                     return (
                       <button
                         key={preset.id}
                         type="button"
                         aria-pressed={isSelected}
-                        disabled={isPending}
+                        disabled={isPresetDisabled}
                         onClick={() => onApplySuggestedPrice(preset.price)}
                         className={cn(
-                          "inline-flex items-center gap-1.5 min-h-[32px] pointer-coarse:min-h-[42px] px-2.5 py-1 rounded-lg border text-label-g font-semibold transition-[color,background-color,border-color,box-shadow,transform] cursor-pointer select-none active:scale-95 tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-500",
+                          "inline-flex items-center gap-1.5 min-h-[32px] pointer-coarse:min-h-[42px] px-2.5 py-1 rounded-lg border text-label-g font-semibold transition-[color,background-color,border-color,box-shadow,transform] select-none tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-500",
                           isSelected
                             ? "bg-rose-500/15 border-rose-500 text-rose-700 dark:text-rose-200 ring-2 ring-rose-500/25"
                             : "bg-surface/70 border-neutral-600 text-neutral-300 hover:text-neutral-100 hover:border-rose-500/40 dark:bg-white/5 dark:border-white/10",
-                          isPending && "opacity-50 cursor-not-allowed",
+                          isPresetDisabled
+                            ? "opacity-40 cursor-not-allowed"
+                            : "cursor-pointer active:scale-95",
                         )}
                       >
                         <span>{tOptions(`singleUseTiers.${preset.id}`)}</span>
@@ -214,22 +265,29 @@ export function RewardSingleUseSection({
                         hasValidDebtDuration &&
                         parsedDebtDuration === preset.minutes &&
                         parsedPrice === preset.price;
+                      const isPresetLocked =
+                        isHardcoreLocked &&
+                        lockedMinPrincipal !== null &&
+                        preset.price < lockedMinPrincipal;
+                      const isPresetDisabled = isPending || isPresetLocked;
 
                       return (
                         <button
                           key={preset.id}
                           type="button"
                           aria-pressed={isSelected}
-                          disabled={isPending}
+                          disabled={isPresetDisabled}
                           onClick={() =>
                             onSelectDebtTimePreset(preset.minutes, preset.price)
                           }
                           className={cn(
-                            "inline-flex items-center gap-1.5 min-h-[32px] pointer-coarse:min-h-[42px] px-2.5 py-1 rounded-lg border text-label-g font-semibold transition-[color,background-color,border-color,box-shadow,transform] cursor-pointer select-none active:scale-95 tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-500",
+                            "inline-flex items-center gap-1.5 min-h-[32px] pointer-coarse:min-h-[42px] px-2.5 py-1 rounded-lg border text-label-g font-semibold transition-[color,background-color,border-color,box-shadow,transform] select-none tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-500",
                             isSelected
                               ? "bg-rose-500/15 border-rose-500 text-rose-700 dark:text-rose-200 ring-2 ring-rose-500/25"
                               : "bg-surface/70 border-neutral-600 text-neutral-300 hover:text-neutral-100 hover:border-rose-500/40 dark:bg-white/5 dark:border-white/10",
-                            isPending && "opacity-50 cursor-not-allowed",
+                            isPresetDisabled
+                              ? "opacity-40 cursor-not-allowed"
+                              : "cursor-pointer active:scale-95",
                           )}
                         >
                           <span>{formatFocusMinutes(preset.minutes)}</span>
@@ -428,8 +486,133 @@ export function RewardSingleUseSection({
               isDebtCategory ? undefined : onApplySuggestedPrice
             }
           />
+
+          {isBelowHardcoreMinPrincipal && lockedMinPrincipal !== null && (
+            <p
+              role="alert"
+              className="mt-1.5 text-tiny font-semibold text-danger-400 tabular-nums"
+            >
+              {t(
+                isGamified
+                  ? "debtInterestPreview.hardcoreMinPrincipalError"
+                  : "debtInterestPreview.hardcoreMinPrincipalErrorProductivity",
+                {
+                  min: formatCoins(lockedMinPrincipal, { locale }),
+                },
+              )}
+            </p>
+          )}
+
+          {isDebtCategory && debtInterestPreview && parsedPrice > 0 && (
+            <div className="mt-2.5 flex flex-col gap-1.5 rounded-lg border border-rose-500/25 bg-rose-500/[0.06] dark:bg-rose-950/25 px-2.5 py-2 text-tiny">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <span className="inline-flex items-center gap-1 font-semibold text-rose-700 dark:text-rose-300">
+                  <TrendingUp
+                    size={12}
+                    className="shrink-0"
+                    aria-hidden="true"
+                  />
+                  {isGamified
+                    ? t("debtInterestPreview.title")
+                    : t("debtInterestPreview.titleProductivity")}
+                </span>
+                <span
+                  className={cn(
+                    "px-1.5 py-0.5 rounded font-bold tabular-nums border",
+                    debtInterestPreview.isReducedRate
+                      ? "bg-emerald-500/12 border-emerald-500/30 text-emerald-700 dark:text-emerald-300"
+                      : "bg-rose-500/12 border-rose-500/30 text-rose-700 dark:text-rose-300",
+                  )}
+                >
+                  {debtInterestPreview.isReducedRate
+                    ? t("debtInterestPreview.rateBadgeConstructive", {
+                        rate: formatCoins(
+                          debtInterestPreview.dailyRatePercent,
+                          { locale },
+                        ),
+                      })
+                    : t("debtInterestPreview.rateBadgeStandard", {
+                        rate: formatCoins(
+                          debtInterestPreview.dailyRatePercent,
+                          { locale },
+                        ),
+                      })}
+                </span>
+              </div>
+
+              <p className="text-neutral-300 leading-snug tabular-nums">
+                {debtInterestPreview.isCapped
+                  ? t(
+                      isGamified
+                        ? "debtInterestPreview.summaryCapped"
+                        : "debtInterestPreview.summaryCappedProductivity",
+                      {
+                        capTotal: formatCoins(debtInterestPreview.maxTotal, {
+                          locale,
+                        }),
+                      },
+                    )
+                  : isEditingDebt && !debtInterestPreview.inGracePeriod
+                    ? t(
+                        isGamified
+                          ? "debtInterestPreview.summaryAccruing"
+                          : "debtInterestPreview.summaryAccruingProductivity",
+                        {
+                          increment: formatCoins(
+                            debtInterestPreview.dailyIncrement,
+                            { locale },
+                          ),
+                          capTotal: formatCoins(debtInterestPreview.maxTotal, {
+                            locale,
+                          }),
+                        },
+                      )
+                    : t(
+                        isGamified
+                          ? "debtInterestPreview.summary"
+                          : "debtInterestPreview.summaryProductivity",
+                        {
+                          increment: formatCoins(
+                            debtInterestPreview.dailyIncrement,
+                            { locale },
+                          ),
+                          capTotal: formatCoins(debtInterestPreview.maxTotal, {
+                            locale,
+                          }),
+                        },
+                      )}
+              </p>
+
+              {existingAccruedInterest > 0 && existingDebtInterest && (
+                <p className="text-amber-700 dark:text-amber-300 font-medium leading-snug tabular-nums pt-1 border-t border-rose-500/15">
+                  {t(
+                    isGamified
+                      ? "debtInterestPreview.existingAccruedNotice"
+                      : "debtInterestPreview.existingAccruedNoticeProductivity",
+                    {
+                      accrued: formatCoins(existingAccruedInterest, { locale }),
+                      effectiveTotal: formatCoins(
+                        debtInterestPreview.effectiveTotal,
+                        { locale },
+                      ),
+                    },
+                  )}
+                </p>
+              )}
+            </div>
+          )}
         </div>
       </div>
+
+      {isDebtCategory && (
+        <DebtHardcoreModeToggle
+          isHardcore={isDebtHardcore}
+          onChange={onDebtHardcoreChange}
+          isGamified={isGamified}
+          disabled={isPending}
+          isLocked={isHardcoreLocked}
+        />
+      )}
 
       <div
         className={cn(
@@ -443,7 +626,12 @@ export function RewardSingleUseSection({
           <div className="flex items-center gap-1.5">
             <label
               htmlFor="rewardDebtToggle"
-              className="text-body-s font-semibold text-neutral-100 cursor-pointer select-none"
+              className={cn(
+                "text-body-s font-semibold text-neutral-100 select-none",
+                isPending || isDebtToggleDisabled || isEditingDebt
+                  ? "cursor-default"
+                  : "cursor-pointer",
+              )}
             >
               {t("debtToggleLabel")}
             </label>
@@ -486,7 +674,9 @@ export function RewardSingleUseSection({
           </span>
           {isDebtCategory && (
             <span className="text-[10px] font-semibold text-rose-700 dark:text-rose-300 mt-0.5">
-              {t("debtCategoryAutoHint")}
+              {isEditingDebt
+                ? t("debtLockedEditingHint")
+                : t("debtCategoryAutoHint")}
             </span>
           )}
         </div>
@@ -495,7 +685,7 @@ export function RewardSingleUseSection({
           id="rewardDebtToggle"
           checked={isDebtCategory}
           onCheckedChange={onDebtToggleChange}
-          disabled={isPending || isDebtToggleDisabled}
+          disabled={isPending || isDebtToggleDisabled || isEditingDebt}
           aria-label={t("debtToggleAria")}
         />
       </div>

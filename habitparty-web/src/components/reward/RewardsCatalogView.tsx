@@ -6,27 +6,30 @@ import type {
 import {
   Coffee,
   Gamepad2,
+  Lock,
   Package,
   Plus,
   Receipt,
   SearchX,
   Store,
+  TrendingUp,
 } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { type MouseEvent, useMemo } from "react";
 import { CatalogEmptyState } from "@/components/ui/CatalogEmptyState";
 import { CatalogGridListShell } from "@/components/ui/CatalogGridListShell";
 import type { RewardPrefillDraft } from "@/hooks/useRewardCatalogActions";
+import type { AppLocale } from "@/i18n/config";
 import type {
   Reward,
   RewardDisplayEntry,
   RewardGroupContext,
 } from "@/types/reward";
 import type { ViewMode } from "@/types/ui";
-import { cn } from "@/utils";
+import { cn, formatCoins } from "@/utils";
 import {
   extractRewardGroupBaseTitle,
-  isDebtReward,
+  summarizeDebtEntries,
 } from "@/utils/rewardGrouping";
 import { RewardCard, RewardItemRow } from "./RewardCard";
 
@@ -47,6 +50,7 @@ interface RewardsCatalogViewProps {
   sensors: SensorDescriptor<SensorOptions>[];
   onDragEnd: (event: DragEndEvent) => void;
   onBuy: (reward: Reward) => void;
+  onPayPartial?: (reward: Reward) => void;
   onEdit: (reward: Reward, groupContext?: RewardGroupContext) => void;
   onContextMenu: (
     e: MouseEvent,
@@ -56,6 +60,8 @@ interface RewardsCatalogViewProps {
   onAddProduct: () => void;
   onSelectStarterTemplate?: (draft: RewardPrefillDraft) => void;
   onClearFilters: () => void;
+  hasHardcoreDebt?: boolean;
+  hardcoreDebtsCount?: number;
 }
 
 export function RewardsCatalogView({
@@ -75,38 +81,32 @@ export function RewardsCatalogView({
   sensors,
   onDragEnd,
   onBuy,
+  onPayPartial,
   onEdit,
   onContextMenu,
   onAddProduct,
   onSelectStarterTemplate,
   onClearFilters,
+  hasHardcoreDebt = false,
+  hardcoreDebtsCount = 0,
 }: RewardsCatalogViewProps) {
   const t = useTranslations("rewards.container");
+  const locale = useLocale() as AppLocale;
 
-  const { debtEntries, debtIds, regularEntries, sortableItemIds } =
-    useMemo(() => {
-      const debts: RewardDisplayEntry[] = [];
-      const debtGroupIds: string[] = [];
-      const regular: RewardDisplayEntry[] = [];
-      const ids: string[] = [];
+  const {
+    debtEntries,
+    debtIds,
+    debtTotalAmount,
+    debtTomorrowIncrease,
+    regularEntries,
+    sortableItemIds,
+  } = useMemo(() => summarizeDebtEntries(entries), [entries]);
 
-      for (const entry of entries) {
-        if (isDebtReward(entry.primaryReward)) {
-          debts.push(entry);
-          debtGroupIds.push(entry.groupId);
-        } else {
-          regular.push(entry);
-          ids.push(entry.groupId);
-        }
-      }
-
-      return {
-        debtEntries: debts,
-        debtIds: debtGroupIds,
-        regularEntries: regular,
-        sortableItemIds: ids,
-      };
-    }, [entries]);
+  const storeLockReason = hasHardcoreDebt
+    ? isGamified
+      ? t("hardcoreLock.buttonTooltip")
+      : t("hardcoreLock.buttonTooltipProductivity")
+    : undefined;
 
   const starterTemplates = useMemo<
     Array<{
@@ -282,6 +282,7 @@ export function RewardsCatalogView({
       activeVariantId: reward.id,
       onSelectVariant: hasVariants ? onSelectVariant : undefined,
       onBuy,
+      onPayPartial: isDebt ? onPayPartial : undefined,
       onEdit,
       onContextMenu,
       currentCoins: clampedCoins,
@@ -291,6 +292,8 @@ export function RewardsCatalogView({
       isDeleteChecking,
       isRedeeming,
       isReorderDisabled: isDebt || effectiveDragDisabled,
+      isStoreLocked: !isDebt && hasHardcoreDebt,
+      storeLockReason: !isDebt ? storeLockReason : undefined,
     };
 
     if (viewMode !== "list") {
@@ -328,9 +331,37 @@ export function RewardsCatalogView({
                 {debtEntries.length}
               </span>
             </div>
-            <p className="text-[11px] font-medium text-neutral-400">
-              {t("sections.debtsHint")}
-            </p>
+            <div className="flex items-center gap-2 flex-wrap">
+              {debtTotalAmount > 0 && (
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-rose-700 dark:text-rose-300 tabular-nums">
+                  <span>
+                    {t(
+                      isGamified
+                        ? "sections.debtsTotalSummary"
+                        : "sections.debtsTotalSummaryProductivity",
+                      {
+                        total: formatCoins(debtTotalAmount, { locale }),
+                      },
+                    )}
+                  </span>
+                  {debtTomorrowIncrease > 0 && (
+                    <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-rose-500/15 border border-rose-500/30 text-[10px] font-bold">
+                      <TrendingUp
+                        size={10}
+                        className="shrink-0"
+                        aria-hidden="true"
+                      />
+                      {t("sections.debtsTomorrowIncrease", {
+                        amount: formatCoins(debtTomorrowIncrease, { locale }),
+                      })}
+                    </span>
+                  )}
+                </span>
+              )}
+              <p className="text-[11px] font-medium text-neutral-400">
+                {t("sections.debtsHint")}
+              </p>
+            </div>
           </div>
 
           <CatalogGridListShell
@@ -366,6 +397,25 @@ export function RewardsCatalogView({
                 {regularEntries.length}
               </span>
             </div>
+          )}
+
+          {hasHardcoreDebt && (
+            <output className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl border border-danger-500/35 bg-danger-500/10 text-danger-400 text-xs">
+              <span
+                className="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-danger-500/15 border border-danger-500/30 shrink-0"
+                aria-hidden="true"
+              >
+                <Lock size={13} />
+              </span>
+              <span className="font-medium leading-snug">
+                {t(
+                  isGamified
+                    ? "hardcoreLock.banner"
+                    : "hardcoreLock.bannerProductivity",
+                  { count: hardcoreDebtsCount },
+                )}
+              </span>
+            </output>
           )}
 
           <CatalogGridListShell

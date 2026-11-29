@@ -25,6 +25,7 @@ import { useLatestRef } from "@/hooks/useLatestRef";
 import type { BoardColumn, Task } from "@/types/task";
 import {
   findColumnByTask,
+  isCompletedTodoSectionTask,
   moveTaskAcrossColumns,
   reorderColumns,
   reorderTasks,
@@ -85,6 +86,7 @@ export function useRoutineBoardDnd({
 
   const [activeColumn, setActiveColumn] = useState<BoardColumn | null>(null);
   const [activeTask, setActiveTask] = useState<Task | null>(null);
+  const activeTaskRef = useRef<Task | null>(null);
   const activeDragTypeRef = useRef<"Column" | "Task" | null>(null);
   const lastOverIdRef = useRef<UniqueIdentifier | null>(null);
   const recentlyMovedToNewContainer = useRef(false);
@@ -147,6 +149,14 @@ export function useRoutineBoardDnd({
     }
 
     // 2. Ao arrastar uma Tarefa:
+    const activeTaskData =
+      activeTaskRef.current ??
+      (args.active.data.current?.task as Task | undefined);
+    const isDraggingCompletedTodo = Boolean(
+      activeTaskData && isCompletedTodoSectionTask(activeTaskData),
+    );
+    const originColumnId = initialTaskPositionRef.current?.columnId ?? null;
+
     // Filtra o próprio container ativo para evitar auto-colisão (distância 0 para si mesmo)
     // e filtra o botão de guardar colunas (pois tarefas não podem ser guardadas no botão de colunas)
     const candidateContainers = args.droppableContainers.filter(
@@ -173,6 +183,17 @@ export function useRoutineBoardDnd({
     if (overId != null) {
       const currentCols = displayColumnsRef.current;
       const targetColumn = currentCols.find((col) => col.id === overId);
+
+      // Ao arrastar um To-Do concluído para outra coluna, fixa o alvo na própria coluna de destino
+      // para inseri-lo sempre em 1º na seção de concluídas sem simular reordenação no meio.
+      if (isDraggingCompletedTodo && originColumnId) {
+        const resolvedCol =
+          targetColumn || findColumnByTask(currentCols, overId);
+        if (resolvedCol && resolvedCol.id !== originColumnId) {
+          lastOverIdRef.current = resolvedCol.id;
+          return [{ id: resolvedCol.id }];
+        }
+      }
 
       // Se o cursor estiver diretamente sobre o container de uma Coluna (vazia ou espaço livre)
       if (targetColumn) {
@@ -208,14 +229,30 @@ export function useRoutineBoardDnd({
       return [{ id: lastOverIdRef.current }];
     }
 
-    return closestCenter({
+    const fallbackCollisions = closestCenter({
       ...args,
       droppableContainers: candidateContainers,
     });
+    if (
+      isDraggingCompletedTodo &&
+      originColumnId &&
+      fallbackCollisions.length > 0
+    ) {
+      const fallbackId = fallbackCollisions[0].id;
+      const currentCols = displayColumnsRef.current;
+      const resolvedCol =
+        currentCols.find((col) => col.id === fallbackId) ||
+        findColumnByTask(currentCols, fallbackId);
+      if (resolvedCol && resolvedCol.id !== originColumnId) {
+        return [{ id: resolvedCol.id }];
+      }
+    }
+    return fallbackCollisions;
   }, []);
 
   const resetDragState = useCallback(() => {
     activeDragTypeRef.current = null;
+    activeTaskRef.current = null;
     setActiveColumn(null);
     setActiveTask(null);
     lastOverIdRef.current = null;
@@ -239,9 +276,12 @@ export function useRoutineBoardDnd({
           : data?.type === "Task"
             ? "Task"
             : null;
+      const draggedTaskData =
+        dragType === "Task" ? ((data?.task as Task | undefined) ?? null) : null;
       activeDragTypeRef.current = dragType;
+      activeTaskRef.current = draggedTaskData;
       setActiveColumn(dragType === "Column" ? data?.column : null);
-      setActiveTask(dragType === "Task" ? data?.task : null);
+      setActiveTask(draggedTaskData);
       lastOverIdRef.current = null;
       recentlyMovedToNewContainer.current = false;
       initialDragColumnsRef.current = masterColumnsRef.current;
@@ -287,12 +327,18 @@ export function useRoutineBoardDnd({
         recentlyMovedToNewContainer.current = false;
       });
 
+      const pinCompletedTodoFirst = Boolean(
+        initialTaskPositionRef.current &&
+          initialTaskPositionRef.current.columnId !== toCol.id,
+      );
+
       setColumns((prev) => {
         const next = moveTaskAcrossColumns(
           prev,
           active.id,
           over.id,
           isOverTask,
+          { pinCompletedTodoFirst },
         );
         masterColumnsRef.current = next;
         return next;
@@ -314,6 +360,9 @@ export function useRoutineBoardDnd({
       const previousColumns =
         initialDragColumnsRef.current ?? masterColumnsRef.current;
       const initialTaskPos = initialTaskPositionRef.current;
+      const draggedTask =
+        activeTaskRef.current ??
+        (active.data.current?.task as Task | undefined);
       const type = active.data.current?.type ?? activeDragTypeRef.current;
       resetDragState();
 
@@ -371,6 +420,9 @@ export function useRoutineBoardDnd({
         }
 
         let next = currentCols;
+        const isCrossColumnTarget = Boolean(
+          initialTaskPos && initialTaskPos.columnId !== toCol.id,
+        );
         if (fromCol.id !== toCol.id) {
           const isOverTask =
             toCol.tasks.some((t) => t.id === over.id) ||
@@ -380,9 +432,19 @@ export function useRoutineBoardDnd({
             active.id,
             over.id,
             isOverTask,
+            { pinCompletedTodoFirst: isCrossColumnTarget },
           );
         } else if (active.id !== over.id) {
-          next = reorderTasks(currentCols, active.id, over.id);
+          const movingTask =
+            draggedTask ?? fromCol.tasks.find((t) => t.id === active.id);
+          const keepPinnedFirst = Boolean(
+            isCrossColumnTarget &&
+              movingTask &&
+              isCompletedTodoSectionTask(movingTask),
+          );
+          if (!keepPinnedFirst) {
+            next = reorderTasks(currentCols, active.id, over.id);
+          }
         }
 
         const targetCol = next.find((c) =>

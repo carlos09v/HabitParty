@@ -1,9 +1,13 @@
 package com.habitparty.application.usecases.auth;
 
+import java.time.Clock;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -14,46 +18,115 @@ import com.habitparty.core.domain.entities.AuthTokens;
 import com.habitparty.core.domain.entities.RefreshToken;
 import com.habitparty.core.domain.entities.User;
 import com.habitparty.core.domain.entities.UserToken;
-import com.habitparty.core.exceptions.DomainValidationException;
-import com.habitparty.core.exceptions.ResourceNotFoundException;
+import com.habitparty.core.exceptions.UnauthenticatedException;
 
 @Service
 public class RefreshTokenUseCase {
+  private static final Logger log = LoggerFactory.getLogger(RefreshTokenUseCase.class);
+
+  /**
+   * Janela de tolerância para rotação concorrente (múltiplas abas, prefetches, réplicas ou resposta abortada).
+   */
+  public static final long ROTATION_GRACE_WINDOW_SECONDS = 20L;
+
+  /**
+   * Limite de tokens ativos simultâneos na mesma família durante a janela de tolerância.
+   */
+  public static final int MAX_ACTIVE_TOKENS_PER_FAMILY = 5;
+
   private final RefreshTokenRepository refreshTokenRepository;
   private final UserRepository userRepository;
   private final TokenPort tokenPort;
+  private final Clock clock;
 
-  public RefreshTokenUseCase(RefreshTokenRepository refreshTokenRepository, UserRepository userRepository,
+  public RefreshTokenUseCase(
+      RefreshTokenRepository refreshTokenRepository,
+      UserRepository userRepository,
       TokenPort tokenPort) {
+    this(refreshTokenRepository, userRepository, tokenPort, Clock.systemUTC());
+  }
+
+  @Autowired
+  public RefreshTokenUseCase(
+      RefreshTokenRepository refreshTokenRepository,
+      UserRepository userRepository,
+      TokenPort tokenPort,
+      @Autowired(required = false) Clock clock) {
     this.refreshTokenRepository = refreshTokenRepository;
     this.userRepository = userRepository;
     this.tokenPort = tokenPort;
+    this.clock = clock != null ? clock : Clock.systemUTC();
   }
 
-  @Transactional
+  /**
+   * Rotaciona o refresh token com lock pessimista, Token Family, janela de tolerância de 20s
+   * para concorrência legítima e detecção de reuso (revoga toda a família se reutilizado após a janela).
+   *
+   * {@code noRollbackFor = UnauthenticatedException.class} garante que a revogação da família
+   * por detecção de reuso seja persistida mesmo lançando 401.
+   */
+  @Transactional(noRollbackFor = UnauthenticatedException.class)
   public AuthTokens execute(String rawRefreshToken) {
-    RefreshToken tokenDomain = refreshTokenRepository.findByToken(rawRefreshToken)
-        .orElseThrow(() -> new DomainValidationException("Refresh Token inválido ou não encontrado."));
+    if (rawRefreshToken == null || rawRefreshToken.isBlank()) {
+      throw new UnauthenticatedException("Refresh Token ausente ou inválido.");
+    }
 
-    if (!tokenDomain.isValid()) {
-      throw new DomainValidationException("Refresh Token expirado ou revogado. Faça login novamente.");
+    Instant now = Instant.now(clock);
+    RefreshToken tokenDomain = refreshTokenRepository.findByTokenForUpdate(rawRefreshToken)
+        .orElseThrow(() -> new UnauthenticatedException("Refresh Token inválido ou não encontrado."));
+
+    if (!tokenDomain.isValid(now)) {
+      if (tokenDomain.isWithinRotationGraceWindow(now, ROTATION_GRACE_WINDOW_SECONDS)) {
+        int activeInFamily = refreshTokenRepository.countActiveByFamilyId(tokenDomain.getFamilyId());
+        if (activeInFamily > 0 && activeInFamily < MAX_ACTIVE_TOKENS_PER_FAMILY) {
+          User user = userRepository.findById(tokenDomain.getUserId())
+              .orElseThrow(() -> new UnauthenticatedException("Usuário da sessão não encontrado."));
+          return issueRotatedTokenInFamily(user, tokenDomain, now);
+        }
+        throw new UnauthenticatedException("Refresh Token expirado ou revogado. Faça login novamente.");
+      }
+
+      if (tokenDomain.isReuseViolation(now, ROTATION_GRACE_WINDOW_SECONDS)) {
+        log.warn(
+            "[Auth] Detecção de reuso de Refresh Token já rotacionado (userId={}, familyId={}). Revogando família.",
+            tokenDomain.getUserId(),
+            tokenDomain.getFamilyId());
+        refreshTokenRepository.revokeAllByFamilyId(tokenDomain.getFamilyId());
+        throw new UnauthenticatedException("Sessão invalidada por segurança. Faça login novamente.");
+      }
+
+      throw new UnauthenticatedException("Refresh Token expirado ou revogado. Faça login novamente.");
     }
 
     User user = userRepository.findById(tokenDomain.getUserId())
-        .orElseThrow(() -> new ResourceNotFoundException("Usuário não encontrado."));
+        .orElseThrow(() -> new UnauthenticatedException("Usuário da sessão não encontrado."));
 
-    // Rotação de Refresh Token: revoga o token antigo e emite um novo token hasheado em SHA-256
-    tokenDomain.revoke();
+    // Rotação de Refresh Token: marca o token anterior como rotacionado e emite novo token na mesma família
+    tokenDomain.markRotated(now);
     refreshTokenRepository.save(tokenDomain);
 
+    return issueRotatedTokenInFamily(user, tokenDomain, now);
+  }
+
+  private AuthTokens issueRotatedTokenInFamily(User user, RefreshToken parentToken, Instant now) {
     String newAccessToken = tokenPort.generateToken(user);
-    String newRawRefreshToken = UUID.randomUUID().toString();
+    String newRawRefreshToken = AuthSessionIssuer.generateRawRefreshToken();
+
+    Instant absoluteExp = parentToken.getAbsoluteExpirationDate() != null
+        ? parentToken.getAbsoluteExpirationDate()
+        : now.plus(AuthSessionIssuer.ABSOLUTE_SESSION_TTL_DAYS, ChronoUnit.DAYS);
+    Instant slidingExp = now.plus(AuthSessionIssuer.REFRESH_TOKEN_TTL_DAYS, ChronoUnit.DAYS);
+    Instant nextExpiration = slidingExp.isAfter(absoluteExp) ? absoluteExp : slidingExp;
+
     RefreshToken rotatedToken = new RefreshToken(
         UUID.randomUUID(),
         user.getId(),
+        parentToken.getFamilyId(),
         UserToken.hashToken(newRawRefreshToken),
-        Instant.now().plus(AuthSessionIssuer.REFRESH_TOKEN_TTL_DAYS, ChronoUnit.DAYS),
-        false
+        nextExpiration,
+        absoluteExp,
+        false,
+        null
     );
     refreshTokenRepository.save(rotatedToken);
 

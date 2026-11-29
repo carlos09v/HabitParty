@@ -2,7 +2,7 @@
 
 ## 🛠️ Stack Tecnológica
 - **Backend:** Java, Spring Boot, Maven
-- **Banco de Dados:** PostgreSQL (principal), Redis (cache)
+- **Banco de Dados e Cache:** PostgreSQL (principal), Caffeine (cache local em memória via Spring Cache; caso escale para múltiplas réplicas em conjunto com o `ShedLock`, migrar `userTimezones` e o rate limiting do `BotProtectionFilter` para Redis compartilhado)
 - **Mensageria:** RabbitMQ
 - **Segurança:** Spring Security, JWT (JSON Web Tokens), BCrypt
 - **Qualidade:** SonarQube
@@ -111,9 +111,8 @@ A IA deve assumir as seguintes regras matemáticas rígidas para geração de l�
 ## 🐳 Infraestrutura Local (docker-compose)
 A IA deve assumir e gerar configurações baseadas nestas portas padrão:
 - PostgreSQL: `5432`
-- Redis: `6379`
-- RabbitMQ (Management): `15672`
-- SonarQube: `9000`
+- API Spring Boot: `8080`
+- Cache local: Caffeine em memória (sem container Redis obrigatório no `docker-compose.yml` atual; caso adote Redis no futuro para multi-réplica, porta padrão `6379`)
 
 ---
 

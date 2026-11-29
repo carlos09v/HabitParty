@@ -12,7 +12,8 @@ public enum TransactionType {
   ITEM_CONSUMED("Item Consumido"), // Filtro de Mochila
   ITEM_DISCARDED("Item Descartado"), // Filtro de Mochila
   FOCUS_COMPLETED("Sessão de Foco"), // Foco / Pomodoro
-  MANUAL_ADJUSTMENT("Ajuste Manual"); // Filtro de Admin
+  MANUAL_ADJUSTMENT("Ajuste Manual"), // Filtro de Admin
+  STREAK_RECOVERED("Ofensiva Recuperada"); // Proteção / Resgate de Ofensiva Global
 
   private final String description;
 

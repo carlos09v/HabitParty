@@ -30,6 +30,7 @@ import com.habitparty.application.usecases.user.EffectiveStreakResolver;
 import com.habitparty.application.usecases.user.FindAllUsersUseCase;
 import com.habitparty.application.usecases.user.FindUserByIdUseCase;
 import com.habitparty.application.usecases.user.GetUserLayoutSummaryUseCase;
+import com.habitparty.application.usecases.user.RecoverGlobalStreakUseCase;
 import com.habitparty.application.usecases.user.ResetUserAccountUseCase;
 import com.habitparty.application.usecases.user.UpdateProfilePhotoUseCase;
 import com.habitparty.application.usecases.user.UpdateUserPasswordUseCase;
@@ -55,6 +56,7 @@ public class UserController implements UserApi {
   private final ResetUserAccountUseCase resetUserAccountUseCase;
   private final EffectiveStreakResolver effectiveStreakResolver;
   private final GetUserLayoutSummaryUseCase getUserLayoutSummaryUseCase;
+  private final RecoverGlobalStreakUseCase recoverGlobalStreakUseCase;
 
   @Override
   public ResponseEntity<UserResponseDTO> createUser(CreateUserDTO requestDto) {
@@ -75,7 +77,7 @@ public class UserController implements UserApi {
   @Override
   public ResponseEntity<UserResponseDTO> getUserById(AuthenticatedUser usuarioLogado) {
     var result = findUserByIdUseCase.executeWithEffectiveStreak(usuarioLogado.id());
-    return ResponseEntity.ok(UserResponseDTO.fromDomain(result.user(), result.effectiveStreak()));
+    return ResponseEntity.ok(UserResponseDTO.fromDomain(result));
   }
 
   @Override
@@ -143,7 +145,7 @@ public class UserController implements UserApi {
         dto.peakPeriod(),
         dto.disciplineStyle());
     var updated = updateUserProfileUseCase.executeWithEffectiveStreak(userId, command);
-    return ResponseEntity.ok(UserResponseDTO.fromDomain(updated.user(), updated.effectiveStreak()));
+    return ResponseEntity.ok(UserResponseDTO.fromDomain(updated));
   }
 
   @Override
@@ -152,7 +154,7 @@ public class UserController implements UserApi {
       AuthenticatedUser usuarioLogado) {
     UUID userId = usuarioLogado.id();
     var updated = updateUserProfileUseCase.updateThemeWithEffectiveStreak(userId, dto.theme());
-    return ResponseEntity.ok(UserResponseDTO.fromDomain(updated.user(), updated.effectiveStreak()));
+    return ResponseEntity.ok(UserResponseDTO.fromDomain(updated));
   }
 
   @Override
@@ -164,7 +166,7 @@ public class UserController implements UserApi {
       User updatedUser = updateProfilePhotoUseCase.execute(
           userId, inputStream, photoFile.getOriginalFilename(), photoFile.getSize());
       var wrapped = effectiveStreakResolver.wrap(updatedUser);
-      return ResponseEntity.ok(UserResponseDTO.fromDomain(wrapped.user(), wrapped.effectiveStreak()));
+      return ResponseEntity.ok(UserResponseDTO.fromDomain(wrapped));
     } catch (IOException e) {
       throw new RuntimeException("Falha ao processar arquivo para upload.", e);
     }
@@ -173,7 +175,7 @@ public class UserController implements UserApi {
   @Override
   public ResponseEntity<UserResponseDTO> regenerateFriendCode(AuthenticatedUser usuarioLogado) {
     var result = regenerateFriendCodeUseCase.execute(usuarioLogado.id());
-    return ResponseEntity.ok(UserResponseDTO.fromDomain(result.user(), result.effectiveStreak()));
+    return ResponseEntity.ok(UserResponseDTO.fromDomain(result));
   }
 
   @Override
@@ -186,6 +188,12 @@ public class UserController implements UserApi {
         dto.achievementsVisibility(),
         dto.friendRequestPolicy());
     var result = updatePrivacySettingsUseCase.execute(usuarioLogado.id(), command);
-    return ResponseEntity.ok(UserResponseDTO.fromDomain(result.user(), result.effectiveStreak()));
+    return ResponseEntity.ok(UserResponseDTO.fromDomain(result));
+  }
+
+  @Override
+  public ResponseEntity<UserResponseDTO> recoverGlobalStreak(AuthenticatedUser usuarioLogado) {
+    var result = recoverGlobalStreakUseCase.execute(usuarioLogado.id());
+    return ResponseEntity.ok(UserResponseDTO.fromDomain(result));
   }
 }

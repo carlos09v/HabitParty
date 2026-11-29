@@ -36,6 +36,7 @@ import type {
   MysteryBoxOpenResult,
 } from "@/types/inventory";
 import type { PackageLevel, RewardType } from "@/types/reward";
+import { isNextRedirectError } from "@/utils/authRedirect";
 import { getInventoryItemActionMeta } from "@/utils/inventoryHelpers";
 import {
   buildInventoryStackKey,
@@ -530,7 +531,8 @@ export function useInventoryCatalogActions({
         );
         soundEffects.playTaskCompleteSound();
         toast.success(t("toasts.useSuccess", { title: item.reward.title }));
-      } catch (_error) {
+      } catch (error) {
+        if (isNextRedirectError(error)) return;
         toast.error(t("toasts.serverError"));
       } finally {
         setItemUsing(inFlightKey, false);
@@ -571,7 +573,8 @@ export function useInventoryCatalogActions({
             },
           },
         );
-      } catch (_error) {
+      } catch (error) {
+        if (isNextRedirectError(error)) return;
         toast.error(t("toasts.serverError"));
       } finally {
         setItemSending(inFlightKey, false);
@@ -627,7 +630,8 @@ export function useInventoryCatalogActions({
           movePhysicalItemToStatus(prev, item.id, physicalItemId, "AVAILABLE"),
         );
         return true;
-      } catch (_error) {
+      } catch (error) {
+        if (isNextRedirectError(error)) return false;
         toast.error(t("toasts.serverError"));
         return false;
       } finally {
@@ -709,7 +713,8 @@ export function useInventoryCatalogActions({
       );
       setItemToDiscard(null);
       toast.success(t("toasts.discardSuccess", { title: target.reward.title }));
-    } catch (_error) {
+    } catch (error) {
+      if (isNextRedirectError(error)) return;
       toast.error(t("toasts.serverError"));
     } finally {
       setIsDiscarding(false);

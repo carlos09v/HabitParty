@@ -7,21 +7,110 @@ export const ACCESS_COOKIE_NAME = "habitparty_token";
 export const REFRESH_COOKIE_NAME = "habitparty_refresh_token";
 
 /**
- * TTL do cookie do access token: 1h59min (60s menor que o TTL de 2h do JWT no backend)
+ * TTL do cookie do access token: 29min (60s menor que o TTL padrão de 30min do JWT no backend)
  * para evitar que o navegador envie um JWT já expirado por latência ou clock skew.
  */
-export const ACCESS_COOKIE_MAX_AGE_SECONDS = 60 * 60 * 2 - 60;
-export const REFRESH_COOKIE_MAX_AGE_SECONDS = 60 * 60 * 24 * 7;
+export const ACCESS_COOKIE_MAX_AGE_SECONDS = 60 * 30 - 60;
+
+/**
+ * TTL deslizante do cookie de refresh token: 14 dias (alinhado ao backend).
+ */
+export const REFRESH_COOKIE_MAX_AGE_SECONDS = 60 * 60 * 24 * 14;
+
+/** Margem proativa de renovação no proxy.ts (2 min antes do vencimento do JWT). */
+export const PROXY_REFRESH_BUFFER_SECONDS = 120;
+
+/** Margem proativa de renovação em Server Actions e Route Handlers (1 min). */
+export const SERVER_REFRESH_BUFFER_SECONDS = 60;
+
+/** Margem proativa de renovação no endpoint /api/auth/session (3 min). */
+export const SESSION_KEEP_ALIVE_BUFFER_SECONDS = 180;
 
 export interface RefreshedTokenPair {
   accessToken: string;
   refreshToken: string | null;
 }
 
-const RECENT_REFRESH_TTL_MS = 5_000;
+export interface RefreshForwardHeaders {
+  cfConnectingIp?: string | null;
+  xForwardedFor?: string | null;
+  xRealIp?: string | null;
+}
+
+export interface MutableAuthCookieStore {
+  set(
+    name: string,
+    value: string,
+    options?: {
+      httpOnly?: boolean;
+      secure?: boolean;
+      sameSite?: "lax" | "strict" | "none";
+      path?: string;
+      maxAge?: number;
+    },
+  ): unknown;
+  delete(name: string): unknown;
+}
+
+/**
+ * Extrai os cabeçalhos de IP de encaminhamento (Cloudflare/Proxy) de um objeto Headers-like.
+ */
+export function extractForwardIpHeaders(headersLike: {
+  get(name: string): string | null;
+}): RefreshForwardHeaders {
+  return {
+    cfConnectingIp: headersLike.get("cf-connecting-ip"),
+    xForwardedFor: headersLike.get("x-forwarded-for"),
+    xRealIp: headersLike.get("x-real-ip"),
+  };
+}
+
+/**
+ * Aplica os cookies HTTP-only de autenticação (access + opcionalmente refresh) em um store mutável
+ * (`NextResponse.cookies` ou `await cookies()`).
+ */
+export function applyAuthCookiesToStore(
+  cookieStore: MutableAuthCookieStore,
+  tokens: RefreshedTokenPair,
+) {
+  const isProduction = process.env.NODE_ENV === "production";
+  cookieStore.set(ACCESS_COOKIE_NAME, tokens.accessToken, {
+    httpOnly: true,
+    secure: isProduction,
+    sameSite: "lax",
+    path: "/",
+    maxAge: ACCESS_COOKIE_MAX_AGE_SECONDS,
+  });
+
+  if (tokens.refreshToken) {
+    cookieStore.set(REFRESH_COOKIE_NAME, tokens.refreshToken, {
+      httpOnly: true,
+      secure: isProduction,
+      sameSite: "lax",
+      path: "/",
+      maxAge: REFRESH_COOKIE_MAX_AGE_SECONDS,
+    });
+  }
+}
+
+/**
+ * Remove os cookies HTTP-only de autenticação de um store mutável (`NextResponse.cookies` ou `await cookies()`).
+ */
+export function clearAuthCookiesFromStore(cookieStore: MutableAuthCookieStore) {
+  cookieStore.delete(ACCESS_COOKIE_NAME);
+  cookieStore.delete(REFRESH_COOKIE_NAME);
+}
+
+export type TokenRefreshResult =
+  | { status: "refreshed"; tokens: RefreshedTokenPair }
+  | { status: "invalid" }
+  | { status: "transient" };
+
+const RECENT_REFRESH_TTL_MS = 10_000;
+const REFRESH_FETCH_TIMEOUT_MS = 8_000;
 const MAX_RECENT_REFRESH_ENTRIES = 500;
 
-const inFlightRefreshes = new Map<string, Promise<RefreshedTokenPair | null>>();
+const inFlightRefreshes = new Map<string, Promise<TokenRefreshResult>>();
 const recentRefreshes = new Map<
   string,
   { tokens: RefreshedTokenPair; expiresAt: number }
@@ -65,6 +154,16 @@ export function readJwtExpirationSeconds(token: string): number | null {
 }
 
 /**
+ * Converte o claim `exp` do JWT em timestamp Unix (ms) para agendamento no cliente,
+ * retornando `null` caso o token esteja ausente ou malformado.
+ */
+export function readJwtExpirationMs(token?: string | null): number | null {
+  if (!token) return null;
+  const expSeconds = readJwtExpirationSeconds(token);
+  return expSeconds !== null ? expSeconds * 1000 : null;
+}
+
+/**
  * Indica se o JWT já expirou ou expirará dentro de `bufferSeconds`.
  * Tokens malformados (sem claim `exp` legível) são tratados como expirados.
  */
@@ -94,22 +193,23 @@ function pruneRecentRefreshes(now: number) {
 }
 
 /**
- * Executa `POST /auth/refresh` deduplicando chamadas simultâneas e rajadas curtas (5s)
- * para o mesmo `refreshToken`. Impede que prefetches paralelos da Sidebar ou ações
- * concorrentes falhem após a rotação/revogação imediata do refresh token no backend.
+ * Executa `POST /auth/refresh` deduplicando chamadas simultâneas e rajadas curtas (10s)
+ * para o mesmo `refreshToken`, encaminhando headers de IP do cliente e distinguindo
+ * sessão efetivamente inválida (`400`/`401`) de falhas transitórias (`429`/`5xx`/rede).
  */
 export async function requestDedupedTokenRefresh(
   refreshToken: string,
   apiBaseUrl: string,
-): Promise<RefreshedTokenPair | null> {
+  forwardHeaders?: RefreshForwardHeaders,
+): Promise<TokenRefreshResult> {
   if (!refreshToken) {
-    return null;
+    return { status: "invalid" };
   }
 
   const now = Date.now();
   const recent = recentRefreshes.get(refreshToken);
   if (recent && recent.expiresAt > now) {
-    return recent.tokens;
+    return { status: "refreshed", tokens: recent.tokens };
   }
 
   const existingPromise = inFlightRefreshes.get(refreshToken);
@@ -117,17 +217,43 @@ export async function requestDedupedTokenRefresh(
     return existingPromise;
   }
 
-  const refreshPromise = (async (): Promise<RefreshedTokenPair | null> => {
+  const refreshPromise = (async (): Promise<TokenRefreshResult> => {
     try {
+      const headers: Record<string, string> = {
+        "Content-Type": "application/json",
+      };
+      if (forwardHeaders?.cfConnectingIp) {
+        headers["CF-Connecting-IP"] = forwardHeaders.cfConnectingIp;
+      }
+      if (forwardHeaders?.xForwardedFor) {
+        headers["X-Forwarded-For"] = forwardHeaders.xForwardedFor;
+      }
+      if (forwardHeaders?.xRealIp) {
+        headers["X-Real-IP"] = forwardHeaders.xRealIp;
+      }
+
+      const signal =
+        typeof AbortSignal !== "undefined" &&
+        typeof AbortSignal.timeout === "function"
+          ? AbortSignal.timeout(REFRESH_FETCH_TIMEOUT_MS)
+          : undefined;
+
       const res = await fetch(`${apiBaseUrl}/auth/refresh`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers,
         body: JSON.stringify({ refreshToken }),
         cache: "no-store",
+        signal,
       });
 
       if (!res.ok) {
-        return null;
+        if (res.status === 401 || res.status === 400) {
+          return { status: "invalid" };
+        }
+        console.warn(
+          `[AuthRefresh:requestDedupedTokenRefresh] Falha transitória HTTP ${res.status}`,
+        );
+        return { status: "transient" };
       }
 
       const data = (await res.json()) as {
@@ -137,7 +263,7 @@ export async function requestDedupedTokenRefresh(
       };
       const accessToken = data.accessToken || data.token;
       if (!accessToken) {
-        return null;
+        return { status: "transient" };
       }
 
       const pair: RefreshedTokenPair = {
@@ -152,10 +278,10 @@ export async function requestDedupedTokenRefresh(
         expiresAt: completedAt + RECENT_REFRESH_TTL_MS,
       });
 
-      return pair;
+      return { status: "refreshed", tokens: pair };
     } catch (err) {
       console.error("[AuthRefresh:requestDedupedTokenRefresh]", err);
-      return null;
+      return { status: "transient" };
     } finally {
       inFlightRefreshes.delete(refreshToken);
     }

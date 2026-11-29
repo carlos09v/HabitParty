@@ -2,19 +2,21 @@
 
 import { updateTag } from "next/cache";
 import { cookies } from "next/headers";
+import { unstable_rethrow } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import {
   invalidateFocusDomainTags,
   invalidateSessionCacheTags,
   invalidateSocialDomainTags,
+  invalidateStreakRecoveryTags,
   invalidateTaskDomainTags,
 } from "@/actions/cacheInvalidation";
 import { type ActionState, getErrorMessage } from "@/actions/types";
 import { setAuthCookies } from "@/api/authCookies";
 import {
   API_BASE_URL,
-  buildServerForwardHeaders,
-  serverApi,
+  actionApi,
+  fetchWithMutableAuthRetry,
 } from "@/api/server";
 import type { ExperienceMode } from "@/types/ui";
 import type {
@@ -23,6 +25,7 @@ import type {
   UpdateUserPasswordDTO,
   UserResponseDTO,
 } from "@/types/user";
+import { VISIBLE_COLUMNS_MAP_COOKIE_NAME } from "@/utils/columnVisibility";
 import { isValidIanaTimeZone, TIMEZONE_COOKIE } from "@/utils/date";
 
 /**
@@ -33,7 +36,7 @@ export async function updateUserProfileAction(
 ): Promise<ActionState<UserResponseDTO>> {
   const t = await getTranslations("settings.userActions");
   try {
-    const { data, error } = await serverApi.PUT("/users", {
+    const { data, error } = await actionApi.PUT("/users", {
       body: payload,
     });
 
@@ -60,6 +63,7 @@ export async function updateUserProfileAction(
         includeUserAndTransactions: true,
       });
       invalidateFocusDomainTags({ records: true });
+      updateTag("rewards");
       updateTag("social");
     } else {
       updateTag("user");
@@ -69,6 +73,7 @@ export async function updateUserProfileAction(
     }
     return { success: true, data: updatedUser };
   } catch (err) {
+    unstable_rethrow(err);
     console.error("[UserAction:UpdateProfile]", err);
     return {
       success: false,
@@ -94,19 +99,23 @@ export async function updateUserProfilePhotoAction(
 ): Promise<ActionState<UserResponseDTO | null>> {
   const t = await getTranslations("settings.userActions");
   try {
-    const forwardHeaders = await buildServerForwardHeaders();
-    if (!forwardHeaders.has("Authorization")) {
+    const fetchResult = await fetchWithMutableAuthRetry(
+      `${API_BASE_URL}/users/photo`,
+      {
+        method: "PATCH",
+        body: formData,
+      },
+      { redirectOnInvalid: true },
+    );
+
+    if (fetchResult.status !== "ok") {
       return {
         success: false,
-        error: t("unauthorizedSession"),
+        error: t("uploadPhotoNetworkError"),
       };
     }
 
-    const res = await fetch(`${API_BASE_URL}/users/photo`, {
-      method: "PATCH",
-      headers: forwardHeaders,
-      body: formData,
-    });
+    const res = fetchResult.response;
 
     if (!res.ok) {
       const json = await res.json().catch(() => null);
@@ -122,6 +131,7 @@ export async function updateUserProfilePhotoAction(
     invalidateSocialDomainTags(true);
     return { success: true, data: updatedUser };
   } catch (err) {
+    unstable_rethrow(err);
     console.error("[UserAction:UpdatePhoto]", err);
     return {
       success: false,
@@ -138,7 +148,7 @@ export async function updateUserPasswordAction(
 ): Promise<ActionState<void>> {
   const t = await getTranslations("settings.userActions");
   try {
-    const { data, error } = await serverApi.PATCH("/users/password", {
+    const { data, error } = await actionApi.PATCH("/users/password", {
       body: payload,
     });
 
@@ -160,6 +170,7 @@ export async function updateUserPasswordAction(
 
     return { success: true, data: undefined };
   } catch (err) {
+    unstable_rethrow(err);
     console.error("[UserAction:UpdatePassword]", err);
     return {
       success: false,
@@ -177,7 +188,7 @@ export async function resetUserAccountAction(
 ): Promise<ActionState<UserResponseDTO>> {
   const t = await getTranslations("settings.userActions");
   try {
-    const { data, error } = await serverApi.POST("/users/me/reset", {
+    const { data, error } = await actionApi.POST("/users/me/reset", {
       body: {
         scope,
         deleteHistory: scope === "COMPLETE" ? true : deleteHistory,
@@ -199,6 +210,7 @@ export async function resetUserAccountAction(
 
     return { success: true, data: data as UserResponseDTO };
   } catch (err) {
+    unstable_rethrow(err);
     console.error("[UserAction:ResetAccount]", err);
     return {
       success: false,
@@ -213,7 +225,7 @@ export async function resetUserAccountAction(
 export async function deleteUserAccountAction(): Promise<ActionState<void>> {
   const t = await getTranslations("settings.userActions");
   try {
-    const { error } = await serverApi.DELETE("/users/me");
+    const { error } = await actionApi.DELETE("/users/me");
 
     if (error) {
       return {
@@ -227,13 +239,45 @@ export async function deleteUserAccountAction(): Promise<ActionState<void>> {
     cookieStore.delete("habitparty_refresh_token");
     cookieStore.delete(TIMEZONE_COOKIE);
     cookieStore.delete("activeWorkspaceId");
+    cookieStore.delete(VISIBLE_COLUMNS_MAP_COOKIE_NAME);
     invalidateSessionCacheTags();
     return { success: true, data: undefined };
   } catch (err) {
+    unstable_rethrow(err);
     console.error("[UserAction:DeleteAccount]", err);
     return {
       success: false,
       error: t("deleteAccountNetworkError"),
+    };
+  }
+}
+
+/**
+ * Recupera a ofensiva global perdida ontem mediante pagamento com moedas do usuário.
+ */
+export async function recoverGlobalStreakAction(): Promise<
+  ActionState<UserResponseDTO>
+> {
+  const t = await getTranslations("dashboard.streakRecovery");
+  try {
+    const { data, error } = await actionApi.POST("/users/me/streak/recover");
+
+    if (error || !data) {
+      return {
+        success: false,
+        error: getErrorMessage(error, t("recoverError")),
+      };
+    }
+
+    invalidateStreakRecoveryTags();
+
+    return { success: true, data: data as UserResponseDTO };
+  } catch (err) {
+    unstable_rethrow(err);
+    console.error("[UserAction:RecoverGlobalStreak]", err);
+    return {
+      success: false,
+      error: t("recoverNetworkError"),
     };
   }
 }

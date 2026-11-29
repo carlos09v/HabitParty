@@ -1,6 +1,7 @@
 package com.habitparty.adapters.out.persistence;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -42,10 +43,13 @@ public class AchievementAdapter implements AchievementRepository {
   @Override
   @Cacheable(
       cacheNames = CacheConfig.ACHIEVEMENTS_CATALOG_CACHE,
-      key = "'code:' + #code",
+      key = "'code:' + #code.trim().toUpperCase(T(java.util.Locale).ROOT)",
       condition = "#code != null && !#code.isBlank()",
       unless = "#result == null")
   public Optional<Achievement> findByCode(String code) {
-    return repository.findByCode(code).map(mapper::toDomain);
+    if (code == null || code.isBlank()) {
+      return Optional.empty();
+    }
+    return repository.findByCode(code.trim().toUpperCase(Locale.ROOT)).map(mapper::toDomain);
   }
 }

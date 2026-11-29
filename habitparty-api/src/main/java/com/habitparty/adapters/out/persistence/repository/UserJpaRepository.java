@@ -252,4 +252,16 @@ public interface UserJpaRepository extends JpaRepository<UserJpaEntity, UUID> {
 
   @Query("SELECT u.timezone FROM UserJpaEntity u WHERE u.id = :id")
   Optional<String> findTimezoneById(@Param("id") UUID id);
+
+  @Query("""
+      SELECT CASE
+               WHEN u.timezone IS NULL OR TRIM(u.timezone) = '' THEN :defaultTimezone
+               ELSE TRIM(u.timezone)
+             END
+      FROM UserJpaEntity u
+      WHERE u.id = :id
+      """)
+  Optional<String> findResolvedTimezoneById(
+      @Param("id") UUID id,
+      @Param("defaultTimezone") String defaultTimezone);
 }

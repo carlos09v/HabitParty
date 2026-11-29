@@ -1,6 +1,9 @@
 import type { components } from "@/api/schema";
 import type { FriendRequestPolicy, PrivacyLevel } from "@/types/social";
 
+export type StreakRecoveryResponseDTO =
+  components["schemas"]["StreakRecoveryResponseDTO"];
+
 export type UserResponseDTO = components["schemas"]["UserResponseDTO"] & {
   hasPassword?: boolean;
   theme?: string | null;
@@ -11,6 +14,7 @@ export type UserResponseDTO = components["schemas"]["UserResponseDTO"] & {
   statsVisibility?: PrivacyLevel;
   achievementsVisibility?: PrivacyLevel;
   friendRequestPolicy?: FriendRequestPolicy;
+  streakRecovery?: StreakRecoveryResponseDTO | null;
 };
 export type CreateUserDTO = components["schemas"]["CreateUserDTO"];
 export type UpdateUserDTO = components["schemas"]["UpdateUserDTO"] & {

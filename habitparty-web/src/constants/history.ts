@@ -6,6 +6,7 @@ import {
   Flame,
   HelpCircle,
   Receipt,
+  ShieldCheck,
   ShoppingBag,
   Sparkles,
   Timer,
@@ -193,6 +194,12 @@ export const TRANSACTION_TYPE_CONFIG: Record<string, TransactionTypeStyle> = {
     badgeClass:
       "bg-amber-500/15 dark:bg-gold/15 text-amber-800 dark:text-gold border-amber-500/35 dark:border-gold/30",
     icon: Timer,
+  },
+  STREAK_RECOVERED: {
+    borderClass: "border-l-amber-500",
+    badgeClass:
+      "bg-amber-500/15 dark:bg-gold/15 text-amber-800 dark:text-gold border-amber-500/35 dark:border-gold/30",
+    icon: ShieldCheck,
   },
 };
 

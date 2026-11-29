@@ -1,9 +1,10 @@
 "use server";
 
+import { unstable_rethrow } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { invalidateHistoryDomainTags } from "@/actions/cacheInvalidation";
 import { type ActionState, getErrorMessage } from "@/actions/types";
-import { serverApi } from "@/api/server";
+import { actionApi } from "@/api/server";
 
 export interface TransactionBatchMutationResult {
   affectedCount: number;
@@ -22,7 +23,7 @@ export async function deleteTransactionsBatchAction(
     return { success: true, data: { affectedCount: 0, ids: [] } };
   }
   try {
-    const { data, error } = await serverApi.DELETE("/transactions/batch", {
+    const { data, error } = await actionApi.DELETE("/transactions/batch", {
       body: { ids },
     });
 
@@ -42,6 +43,7 @@ export async function deleteTransactionsBatchAction(
       },
     };
   } catch (err) {
+    unstable_rethrow(err);
     console.error("[HistoryAction:DeleteBatch]", err);
     return {
       success: false,
@@ -58,7 +60,7 @@ export async function deleteTransactionAction(
 ): Promise<ActionState<void>> {
   const t = await getTranslations("history.actions");
   try {
-    const { error } = await serverApi.DELETE("/transactions/{id}", {
+    const { error } = await actionApi.DELETE("/transactions/{id}", {
       params: {
         path: { id },
       },
@@ -74,6 +76,7 @@ export async function deleteTransactionAction(
     invalidateHistoryDomainTags();
     return { success: true, data: undefined };
   } catch (err) {
+    unstable_rethrow(err);
     console.error("[HistoryAction:Delete]", err);
     return {
       success: false,
@@ -93,7 +96,7 @@ export async function restoreTransactionsBatchAction(
     return { success: true, data: { affectedCount: 0, ids: [] } };
   }
   try {
-    const { data, error } = await serverApi.POST("/transactions/restore", {
+    const { data, error } = await actionApi.POST("/transactions/restore", {
       body: { ids },
     });
 
@@ -113,6 +116,7 @@ export async function restoreTransactionsBatchAction(
       },
     };
   } catch (err) {
+    unstable_rethrow(err);
     console.error("[HistoryAction:RestoreBatch]", err);
     return {
       success: false,

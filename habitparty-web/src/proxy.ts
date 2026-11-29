@@ -1,19 +1,23 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import {
-  ACCESS_COOKIE_MAX_AGE_SECONDS,
   ACCESS_COOKIE_NAME,
+  applyAuthCookiesToStore,
+  clearAuthCookiesFromStore,
+  extractForwardIpHeaders,
   isJwtExpiredOrExpiringSoon,
-  REFRESH_COOKIE_MAX_AGE_SECONDS,
+  PROXY_REFRESH_BUFFER_SECONDS,
   REFRESH_COOKIE_NAME,
   type RefreshedTokenPair,
   requestDedupedTokenRefresh,
+  type TokenRefreshResult,
 } from "@/api/jwtUtils";
 import {
   detectLocaleFromAcceptLanguage,
   isValidLocale,
   LOCALE_COOKIE_NAME,
 } from "@/i18n/config";
+import { buildSessionExpiredSignInUrl } from "@/utils/authRedirect";
 
 const AUTH_ROUTES = [
   "/signIn",
@@ -28,46 +32,20 @@ const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
 
 type ThemeScope = "default" | "app";
 
-function applyRefreshedAuthCookies(
-  response: NextResponse,
-  tokens: RefreshedTokenPair,
-) {
-  const isProduction = process.env.NODE_ENV === "production";
-  response.cookies.set(ACCESS_COOKIE_NAME, tokens.accessToken, {
-    httpOnly: true,
-    secure: isProduction,
-    sameSite: "lax",
-    path: "/",
-    maxAge: ACCESS_COOKIE_MAX_AGE_SECONDS,
-  });
-
-  // Persiste o novo refresh token rotacionado (o backend revoga o anterior imediatamente)
-  if (tokens.refreshToken) {
-    response.cookies.set(REFRESH_COOKIE_NAME, tokens.refreshToken, {
-      httpOnly: true,
-      secure: isProduction,
-      sameSite: "lax",
-      path: "/",
-      maxAge: REFRESH_COOKIE_MAX_AGE_SECONDS,
-    });
-  }
-}
-
-function clearAuthCookiesOnResponse(response: NextResponse) {
-  response.cookies.delete(ACCESS_COOKIE_NAME);
-  response.cookies.delete(REFRESH_COOKIE_NAME);
-}
-
 function buildCookieHeaderWithUpdates(
   request: NextRequest,
-  updates: Record<string, string>,
+  updates: Record<string, string | null>,
 ): string {
   const cookieMap = new Map<string, string>();
   for (const cookie of request.cookies.getAll()) {
     cookieMap.set(cookie.name, cookie.value);
   }
   for (const [name, value] of Object.entries(updates)) {
-    cookieMap.set(name, value);
+    if (value === null) {
+      cookieMap.delete(name);
+    } else {
+      cookieMap.set(name, value);
+    }
   }
   return Array.from(cookieMap.entries())
     .map(([name, value]) => `${name}=${value}`)
@@ -91,9 +69,9 @@ function createNextWithScope(
   });
 
   if (shouldClearAuthCookies) {
-    clearAuthCookiesOnResponse(response);
+    clearAuthCookiesFromStore(response.cookies);
   } else if (refreshedTokens) {
-    applyRefreshedAuthCookies(response, refreshedTokens);
+    applyAuthCookiesToStore(response.cookies, refreshedTokens);
   }
 
   return attachLocaleCookieIfMissing(request, response);
@@ -133,58 +111,112 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
+  const isCallbackRoute = pathname.startsWith("/auth/callback");
+  const isResetPasswordRoute = pathname.startsWith("/reset-password");
+  const isVerifyEmailRoute = pathname.startsWith("/verify-email");
+  const isForgotPasswordRoute = pathname.startsWith("/forgot-password");
+  const isAuthRoute = AUTH_ROUTES.some((route) => pathname.startsWith(route));
+  const isRootRoute = pathname === "/";
+  const isPrefetchRequest =
+    request.headers.get("next-router-prefetch") === "1" ||
+    request.headers.get("purpose") === "prefetch" ||
+    (request.headers.get("sec-purpose")?.includes("prefetch") ?? false);
+  const isServerAction =
+    request.method === "POST" && request.headers.has("next-action");
+
   // 1. Lendo os cookies de autenticação
-  let token = request.cookies.get(ACCESS_COOKIE_NAME)?.value;
+  const rawAccessToken = request.cookies.get(ACCESS_COOKIE_NAME)?.value;
+  let token = rawAccessToken;
   const refreshToken = request.cookies.get(REFRESH_COOKIE_NAME)?.value;
   let refreshedHeaders: Headers | null = null;
   let refreshedTokens: RefreshedTokenPair | null = null;
   let shouldClearDeadCookies = false;
+  let refreshStatus: TokenRefreshResult["status"] | null = null;
 
   const isSessionExpiredSignIn =
     pathname.startsWith("/signIn") &&
-    request.nextUrl.searchParams.get("sessionExpired") === "1";
+    (request.nextUrl.searchParams.get("sessionExpired") === "1" ||
+      request.nextUrl.searchParams.get("error") === "session_expired");
+
+  const isTokenStrictlyExpired = token
+    ? isJwtExpiredOrExpiringSoon(token, 0)
+    : false;
+  const isTokenExpiringSoon = token
+    ? isJwtExpiredOrExpiringSoon(token, PROXY_REFRESH_BUFFER_SECONDS)
+    : true;
+
+  const skipRefreshForAuthFlow =
+    isCallbackRoute ||
+    isResetPasswordRoute ||
+    isVerifyEmailRoute ||
+    isForgotPasswordRoute;
 
   if (isSessionExpiredSignIn) {
     token = undefined;
-    shouldClearDeadCookies = true;
+    shouldClearDeadCookies = Boolean(rawAccessToken || refreshToken);
+  } else if (isPrefetchRequest) {
+    // Nunca dispara rotação de refresh token em prefetches de fundo (evita tempestades de refresh
+    // e perda de cookie em prefetches abortados). Se o JWT expirou em rota privada, devolve 204
+    // para que o Router Cache não armazene redirect e a navegação real renove a sessão no clique.
+    if (isTokenStrictlyExpired) {
+      token = undefined;
+    }
+    if (!token && !isAuthRoute && !isRootRoute) {
+      return new NextResponse(null, {
+        status: 204,
+        headers: { "Cache-Control": "no-store" },
+      });
+    }
+  } else if (skipRefreshForAuthFlow) {
+    if (isTokenStrictlyExpired) {
+      token = undefined;
+    }
   } else {
-    const isTokenStrictlyExpired = token
-      ? isJwtExpiredOrExpiringSoon(token, 0)
-      : false;
-    const isTokenExpiringSoon = token
-      ? isJwtExpiredOrExpiringSoon(token, 60)
-      : true;
-
-    // 2. Silent Refresh proativo (antes ou após expiração do JWT), persistindo também o refresh token rotacionado
+    // 2. Silent Refresh proativo (antes ou após expiração do JWT), encaminhando IP real do cliente
     if (refreshToken && (!token || isTokenExpiringSoon)) {
-      const nextTokens = await requestDedupedTokenRefresh(
+      const result = await requestDedupedTokenRefresh(
         refreshToken,
         API_BASE_URL,
+        extractForwardIpHeaders(request.headers),
       );
+      refreshStatus = result.status;
 
-      if (nextTokens) {
-        token = nextTokens.accessToken;
-        refreshedTokens = nextTokens;
+      if (result.status === "refreshed") {
+        token = result.tokens.accessToken;
+        refreshedTokens = result.tokens;
 
-        const cookieUpdates: Record<string, string> = {
-          [ACCESS_COOKIE_NAME]: nextTokens.accessToken,
+        const cookieUpdates: Record<string, string | null> = {
+          [ACCESS_COOKIE_NAME]: result.tokens.accessToken,
         };
-        if (nextTokens.refreshToken) {
-          cookieUpdates[REFRESH_COOKIE_NAME] = nextTokens.refreshToken;
+        if (result.tokens.refreshToken) {
+          cookieUpdates[REFRESH_COOKIE_NAME] = result.tokens.refreshToken;
         }
 
-        // Atualiza os headers da requisição interna para que os Server Components
-        // já recebam ambos os cookies atualizados nesta mesma renderização
+        // Atualiza os headers da requisição interna para que os Server Components e Server Actions
+        // já recebam ambos os cookies atualizados nesta mesma requisição
         const requestHeaders = new Headers(request.headers);
         requestHeaders.set(
           "cookie",
           buildCookieHeaderWithUpdates(request, cookieUpdates),
         );
         refreshedHeaders = requestHeaders;
-      } else if (isTokenStrictlyExpired) {
-        // JWT já venceu e o refresh falhou: evita repassar token inválido ao SSR (causaria 401/EmptyWorkspace)
+      } else if (result.status === "invalid") {
+        // Sessão efetivamente revogada/expirada (400/401): limpa cookies mortos mesmo quando
+        // habitparty_token já tiver sumido do navegador após 29min
         token = undefined;
         shouldClearDeadCookies = true;
+        const requestHeaders = new Headers(request.headers);
+        requestHeaders.set(
+          "cookie",
+          buildCookieHeaderWithUpdates(request, {
+            [ACCESS_COOKIE_NAME]: null,
+            [REFRESH_COOKIE_NAME]: null,
+          }),
+        );
+        refreshedHeaders = requestHeaders;
+      } else if (isTokenStrictlyExpired) {
+        // Falha transitória (429/5xx/rede): preserva cookies para recuperação assim que a API voltar
+        token = undefined;
       }
     } else if (isTokenStrictlyExpired) {
       token = undefined;
@@ -192,14 +224,8 @@ export async function proxy(request: NextRequest) {
     }
   }
 
-  const isCallbackRoute = pathname.startsWith("/auth/callback");
-  const isResetPasswordRoute = pathname.startsWith("/reset-password");
-  const isVerifyEmailRoute = pathname.startsWith("/verify-email");
-  const isAuthRoute = AUTH_ROUTES.some((route) => pathname.startsWith(route));
-  const isRootRoute = pathname === "/";
-
   // 3. Usuário autenticado acessando tela de login/cadastro ou a raiz -> vai pro Dashboard
-  // Exceção: Permite acesso a /reset-password, /verify-email e /signIn?sessionExpired=1
+  // Exceção: Permite acesso a /reset-password, /verify-email, /auth/callback e /signIn?sessionExpired=1
   if (
     token &&
     ((isAuthRoute &&
@@ -214,7 +240,7 @@ export async function proxy(request: NextRequest) {
     );
 
     if (refreshedTokens) {
-      applyRefreshedAuthCookies(redirectResponse, refreshedTokens);
+      applyAuthCookiesToStore(redirectResponse.cookies, refreshedTokens);
     }
     return attachLocaleCookieIfMissing(request, redirectResponse);
   }
@@ -228,7 +254,7 @@ export async function proxy(request: NextRequest) {
     );
     const response = NextResponse.redirect(localeUrl);
     if (shouldClearDeadCookies) {
-      clearAuthCookiesOnResponse(response);
+      clearAuthCookiesFromStore(response.cookies);
     }
     return attachLocaleCookieIfMissing(request, response);
   }
@@ -244,19 +270,44 @@ export async function proxy(request: NextRequest) {
     );
   }
 
-  // 6. Proteção das rotas privadas (incluindo /firstStep): se não tiver token válido, redireciona para login
+  // 6. Proteção das rotas privadas (incluindo /firstStep): se não tiver token válido
   if (!token) {
-    const signInUrl = new URL("/signIn", request.url);
-    // Guarda a URL de origem (incluindo query params) para redirecionar após o login se desejado
-    if (pathname !== "/dashboard") {
-      signInUrl.searchParams.set(
-        "returnTo",
-        `${pathname}${request.nextUrl.search}`,
-      );
+    // Em Server Action com falha transitória do backend (429/5xx/rede), deixa seguir sem apagar
+    // cookies para que a action retorne erro de comunicação amigável em vez de deslogar o usuário
+    if (isServerAction && refreshStatus === "transient") {
+      return createNextWithScope(request, "app", refreshedHeaders, null, false);
     }
+
+    const returnPath = `${pathname}${request.nextUrl.search}`;
+    const hadPreviousSession = Boolean(refreshToken || shouldClearDeadCookies);
+    const signInPath = hadPreviousSession
+      ? buildSessionExpiredSignInUrl(returnPath)
+      : pathname !== "/dashboard"
+        ? `/signIn?returnTo=${encodeURIComponent(returnPath)}`
+        : "/signIn";
+
+    // Em Server Actions (POST com Next-Action), um HTTP 307 quebra o protocolo RSC do Next.js
+    // ("An unexpected response was received from the server"). Usar `x-action-redirect` instrui
+    // o cliente do Next.js a redirecionar suavemente para /signIn sem acionar o Error Boundary.
+    if (isServerAction) {
+      const actionRedirectResponse = new NextResponse(null, {
+        status: 200,
+        headers: {
+          "x-action-redirect": `${signInPath};replace`,
+          "content-type": "text/plain; charset=utf-8",
+          "cache-control": "no-store",
+        },
+      });
+      if (shouldClearDeadCookies) {
+        clearAuthCookiesFromStore(actionRedirectResponse.cookies);
+      }
+      return attachLocaleCookieIfMissing(request, actionRedirectResponse);
+    }
+
+    const signInUrl = new URL(signInPath, request.url);
     const redirectResponse = NextResponse.redirect(signInUrl);
     if (shouldClearDeadCookies) {
-      clearAuthCookiesOnResponse(redirectResponse);
+      clearAuthCookiesFromStore(redirectResponse.cookies);
     }
     return attachLocaleCookieIfMissing(request, redirectResponse);
   }

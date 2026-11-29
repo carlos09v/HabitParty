@@ -34,15 +34,24 @@ public class RefreshTokenJpaEntity extends BaseUuidJpaEntity {
   @Column(name = "user_id", nullable = false)
   private UUID userId;
 
+  @Column(name = "family_id", nullable = false)
+  private UUID familyId;
+
   @Column(nullable = false, unique = true)
   private String token;
 
   @Column(name = "expiration_date", nullable = false)
   private Instant expirationDate;
 
+  @Column(name = "absolute_expiration_date", nullable = false)
+  private Instant absoluteExpirationDate;
+
   @ToString.Include
   @Column(nullable = false)
   private boolean revoked;
+
+  @Column(name = "rotated_at")
+  private Instant rotatedAt;
 
   @Column(name = "created_at", nullable = false, updatable = false)
   @CreationTimestamp

@@ -107,6 +107,20 @@ export function TransactionDetailPopover({
   const gold = transaction.goldAmount ?? 0;
   const xp = transaction.xpAmount ?? 0;
   const priceSnapshot = transaction.priceSnapshot;
+  const isDebtPaid = transaction.transactionType === "DEBT_PAID";
+  const debtPrincipal =
+    isDebtPaid && typeof transaction.debtPrincipalSnapshot === "number"
+      ? transaction.debtPrincipalSnapshot
+      : null;
+  const debtInterest =
+    isDebtPaid && typeof transaction.debtInterestSnapshot === "number"
+      ? transaction.debtInterestSnapshot
+      : null;
+  const debtRemaining =
+    isDebtPaid && typeof transaction.debtRemainingSnapshot === "number"
+      ? transaction.debtRemainingSnapshot
+      : null;
+  const isPartialDebtPayment = debtRemaining !== null && debtRemaining > 0;
   const tags = transaction.tags || [];
   const description = transaction.description?.trim();
 
@@ -271,10 +285,71 @@ export function TransactionDetailPopover({
 
         {/* DETALHES CONTEXTUAIS */}
         <dl className="flex flex-col gap-2 text-xs text-neutral-300">
+          {debtPrincipal !== null && (
+            <>
+              <div className="flex items-center justify-between py-1.5 border-b border-neutral-700/70 dark:border-white/5">
+                <dt className="text-neutral-400">
+                  {isPartialDebtPayment
+                    ? t("debtPrincipalPartialLabel")
+                    : t("debtPrincipalLabel")}
+                </dt>
+                <dd className="font-semibold text-neutral-200 inline-flex items-center gap-1 tabular-nums">
+                  {formatCoins(debtPrincipal, { locale })}{" "}
+                  <CoinIcon size={12} />
+                </dd>
+              </div>
+              {debtInterest !== null && (
+                <div className="flex items-center justify-between py-1.5 border-b border-neutral-700/70 dark:border-white/5">
+                  <dt className="text-neutral-400">
+                    {isGamified
+                      ? t("debtInterestLabel")
+                      : t("debtInterestLabelProductivity")}
+                  </dt>
+                  <dd
+                    className={cn(
+                      "inline-flex items-center gap-1 tabular-nums",
+                      debtInterest > 0
+                        ? "font-bold text-rose-700 dark:text-rose-300"
+                        : "font-semibold text-emerald-700 dark:text-emerald-400",
+                    )}
+                  >
+                    {debtInterest > 0 ? (
+                      <>
+                        +{formatCoins(debtInterest, { locale })}{" "}
+                        <CoinIcon size={12} />
+                      </>
+                    ) : (
+                      <span>
+                        {isGamified
+                          ? t("debtInterestZeroLabel")
+                          : t("debtInterestZeroLabelProductivity")}
+                      </span>
+                    )}
+                  </dd>
+                </div>
+              )}
+              {isPartialDebtPayment && debtRemaining !== null && (
+                <div className="flex items-center justify-between py-1.5 border-b border-neutral-700/70 dark:border-white/5">
+                  <dt className="text-neutral-400">
+                    {t("debtRemainingAfterLabel")}
+                  </dt>
+                  <dd className="font-bold text-amber-700 dark:text-amber-300 inline-flex items-center gap-1 tabular-nums">
+                    {formatCoins(debtRemaining, { locale })}{" "}
+                    <CoinIcon size={12} />
+                  </dd>
+                </div>
+              )}
+            </>
+          )}
+
           {priceSnapshot != null && priceSnapshot > 0 && (
             <div className="flex items-center justify-between py-1.5 border-b border-neutral-700/70 dark:border-white/5">
               <dt className="text-neutral-400">
-                {t("originalListPriceLabel")}
+                {debtPrincipal !== null
+                  ? isPartialDebtPayment
+                    ? t("debtPartialPaidLabel")
+                    : t("debtTotalPaidLabel")
+                  : t("originalListPriceLabel")}
               </dt>
               <dd className="font-semibold text-neutral-200 inline-flex items-center gap-1 tabular-nums">
                 {formatCoins(priceSnapshot, { locale })} <CoinIcon size={12} />

@@ -1,6 +1,8 @@
 import { cookies } from "next/headers";
 import { type ReactNode, Suspense } from "react";
+import { ACCESS_COOKIE_NAME, readJwtExpirationMs } from "@/api/jwtUtils";
 import { EmailVerificationBanner } from "@/components/auth/EmailVerificationBanner";
+import { SessionKeepAlive } from "@/components/auth/SessionKeepAlive";
 import { FocusPipHost } from "@/components/focus/FocusPipHost";
 import { MobileHeader } from "@/components/layout/MobileHeader";
 import { Sidebar } from "@/components/layout/Sidebar";
@@ -30,6 +32,9 @@ export const instant = false;
 export default async function AppLayout({ children }: { children: ReactNode }) {
   const cookieStore = await cookies();
   const cookieWorkspaceId = cookieStore.get("activeWorkspaceId")?.value;
+  const sessionExpiresAt = readJwtExpirationMs(
+    cookieStore.get(ACCESS_COOKIE_NAME)?.value,
+  );
 
   const [
     theme,
@@ -87,6 +92,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
         className="relative h-[100dvh] flex flex-col lg:flex-row overflow-hidden"
       >
         <Suspense fallback={null}>
+          <SessionKeepAlive initialExpiresAt={sessionExpiresAt} />
           <PaymentFeedbackListener />
           <AchievementUnlockListener />
           <FocusPipHost />
@@ -95,6 +101,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
             userId={user?.id}
             currentStreak={user?.currentStreak}
             timezone={user?.timezone}
+            streakRecovery={user?.streakRecovery}
           />
         </Suspense>
 

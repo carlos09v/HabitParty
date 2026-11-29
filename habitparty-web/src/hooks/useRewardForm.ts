@@ -16,8 +16,10 @@ import {
   DEBT_DEFAULT_UNIT_PRICE,
   DEBT_MAX_DURATION_MINUTES,
   type DebtReferenceProfile,
+  getDebtDailyInterestRate,
   inferDebtReferenceProfile,
   MAX_REWARD_PACKAGES_PER_CARD,
+  roundMoneyHalfUp,
   SINGLE_USE_TIER_OPTIONS,
 } from "@/constants/reward";
 import { useExperienceMode } from "@/hooks/useExperienceMode";
@@ -110,6 +112,7 @@ interface RewardFormSnapshot {
   baseDurationMinutes: string;
   debtDurationMinutes: string;
   debtReferenceProfile: DebtReferenceProfile;
+  isDebtHardcore: boolean;
   selectedIcon: string;
   lootItems: LootTuple;
   createMultiplePackages: boolean;
@@ -170,6 +173,7 @@ function areRewardFormSnapshotsEqual(
     a.baseDurationMinutes !== b.baseDurationMinutes ||
     a.debtDurationMinutes !== b.debtDurationMinutes ||
     a.debtReferenceProfile !== b.debtReferenceProfile ||
+    a.isDebtHardcore !== b.isDebtHardcore ||
     a.selectedIcon !== b.selectedIcon ||
     a.createMultiplePackages !== b.createMultiplePackages ||
     a.selectedBatchPackages.length !== b.selectedBatchPackages.length
@@ -208,6 +212,35 @@ export function useRewardForm({
     groupToEdit && groupToEdit.variants.length > 1,
   );
   const isEditing = Boolean(rewardToEdit) || isEditingGroup;
+  const isEditingDebt = Boolean(
+    rewardToEdit &&
+      !isEditingGroup &&
+      toCategoryMessageKey(rewardToEdit.category) === "DEBT",
+  );
+  const isHardcoreLocked = Boolean(
+    isEditingDebt && rewardToEdit?.hardcoreModeEnabled,
+  );
+  const lockedMinPrincipal = useMemo(() => {
+    if (!isHardcoreLocked || !rewardToEdit) return null;
+    const rawPrincipal =
+      typeof rewardToEdit.debtInterest?.principalPrice === "number"
+        ? rewardToEdit.debtInterest.principalPrice
+        : rewardToEdit.price;
+    return roundMoneyHalfUp(Math.max(0, rawPrincipal ?? 0));
+  }, [isHardcoreLocked, rewardToEdit]);
+  const lockedMinDailyRate = useMemo(() => {
+    if (!isHardcoreLocked || !rewardToEdit) return null;
+    if (typeof rewardToEdit.debtInterest?.dailyRate === "number") {
+      return rewardToEdit.debtInterest.dailyRate;
+    }
+    const baseProfile =
+      rewardToEdit.debtReferenceProfile ??
+      inferDebtReferenceProfile(
+        rewardToEdit.debtInterest?.principalPrice ?? rewardToEdit.price ?? 0,
+        rewardToEdit.baseDurationMinutes,
+      );
+    return getDebtDailyInterestRate(baseProfile);
+  }, [isHardcoreLocked, rewardToEdit]);
   const [isPending, startTransition] = useTransition();
 
   const [title, setTitle] = useState("");
@@ -223,6 +256,7 @@ export function useRewardForm({
   const [debtDurationMinutes, setDebtDurationMinutes] = useState("");
   const [debtReferenceProfile, setDebtReferenceProfile] =
     useState<DebtReferenceProfile>("ENTERTAINMENT");
+  const [isDebtHardcore, setIsDebtHardcore] = useState(false);
   const [selectedIcon, setSelectedIcon] = useState("gamepad");
   const [hasManuallyChangedIcon, setHasManuallyChangedIcon] = useState(false);
   const [hasManuallyEditedPrice, setHasManuallyEditedPrice] = useState(false);
@@ -430,14 +464,17 @@ export function useRewardForm({
       setGroupVariants([]);
       setTitle(rewardToEdit.title || "");
       setDescription(rewardToEdit.description || "");
-      setPrice(
-        rewardToEdit.price !== undefined ? String(rewardToEdit.price) : "4",
-      );
+      const initialCat = (rewardToEdit.category as RewardCategory) || "Nenhum";
+      const initialIsDebt = toCategoryMessageKey(initialCat) === "DEBT";
+      const editablePrice =
+        initialIsDebt &&
+        typeof rewardToEdit.debtInterest?.principalPrice === "number"
+          ? rewardToEdit.debtInterest.principalPrice
+          : rewardToEdit.price;
+      setPrice(editablePrice !== undefined ? String(editablePrice) : "4");
       const resolvedInitialType =
         (rewardToEdit.type as RewardType) || "SingleUse";
       setType(resolvedInitialType);
-      const initialCat = (rewardToEdit.category as RewardCategory) || "Nenhum";
-      const initialIsDebt = toCategoryMessageKey(initialCat) === "DEBT";
       setCategory(initialCat);
       lastRegularCategoryRef.current = initialIsDebt ? "Nenhum" : initialCat;
       wasSingleUseDebtRef.current =
@@ -458,12 +495,15 @@ export function useRewardForm({
       const initialDebtProfile: DebtReferenceProfile = initialIsDebt
         ? (rewardToEdit.debtReferenceProfile ??
           inferDebtReferenceProfile(
-            rewardToEdit.price ?? 0,
+            editablePrice ?? 0,
             rewardToEdit.baseDurationMinutes,
           ))
         : "ENTERTAINMENT";
       setDebtDurationMinutes(initialDebtDuration);
       setDebtReferenceProfile(initialDebtProfile);
+      setIsDebtHardcore(
+        initialIsDebt ? Boolean(rewardToEdit.hardcoreModeEnabled) : false,
+      );
       setSelectedIcon(
         rewardToEdit.icon ||
           (rewardToEdit.type === "MysteryBox" ? "mystery_box" : "gamepad"),
@@ -502,6 +542,7 @@ export function useRewardForm({
           : "30";
         setDebtDurationMinutes(draftDebtDuration);
         setDebtReferenceProfile("ENTERTAINMENT");
+        setIsDebtHardcore(false);
         setPrice(String(prefillDraft.price ?? DEBT_DEFAULT_UNIT_PRICE));
         setSelectedIcon(prefillDraft.icon || "receipt");
         setLootItems(createDefaultLootTuple("Básico", locale));
@@ -593,6 +634,7 @@ export function useRewardForm({
     setBaseDurationMinutes("30");
     setDebtDurationMinutes("");
     setDebtReferenceProfile("ENTERTAINMENT");
+    setIsDebtHardcore(false);
     setSelectedIcon("gamepad");
     setLootItems(createDefaultLootTuple("Básico", locale));
     setHasCustomizedLoot(false);
@@ -704,6 +746,15 @@ export function useRewardForm({
       return;
     }
 
+    if (
+      isHardcoreLocked &&
+      lockedMinPrincipal !== null &&
+      roundMoneyHalfUp(numericPrice) < lockedMinPrincipal
+    ) {
+      toast.error(t("hardcorePriceCannotDecrease"));
+      return;
+    }
+
     const submittedPkgKey = toPackageMessageKey(packageLevel);
     if (
       submittedPkgKey !== "NONE" &&
@@ -740,6 +791,7 @@ export function useRewardForm({
         baseDurationMinutes,
         debtDurationMinutes,
         debtReferenceProfile,
+        hardcoreModeEnabled: isDebtHardcore,
         selectedIcon,
         lootItems,
         locale,
@@ -821,7 +873,7 @@ export function useRewardForm({
   };
 
   const handleTypeChange = (newType: RewardType) => {
-    if (restrictToDebtOnly && newType !== "SingleUse") {
+    if ((restrictToDebtOnly || isEditingDebt) && newType !== "SingleUse") {
       return;
     }
     const previousType = type;
@@ -1100,7 +1152,7 @@ export function useRewardForm({
   };
 
   const handleDebtToggleChange = (isDebt: boolean) => {
-    if (restrictToDebtOnly && !isDebt) {
+    if ((restrictToDebtOnly || isEditingDebt) && !isDebt) {
       return;
     }
     wasSingleUseDebtRef.current = isDebt;
@@ -1124,15 +1176,30 @@ export function useRewardForm({
       }
     } else {
       setCategory(lastRegularCategoryRef.current || "Nenhum");
+      setIsDebtHardcore(false);
       if (!isEditing && !hasManuallyEditedPrice && type === "SingleUse") {
         setPrice("4");
       }
     }
   };
 
+  const handleDebtHardcoreChange = (checked: boolean) => {
+    if (isHardcoreLocked && !checked) {
+      return;
+    }
+    setIsDebtHardcore(checked);
+  };
+
   const handleDebtReferenceProfileChange = (
     nextProfile: DebtReferenceProfile,
   ) => {
+    if (
+      isHardcoreLocked &&
+      lockedMinDailyRate !== null &&
+      getDebtDailyInterestRate(nextProfile) < lockedMinDailyRate
+    ) {
+      return;
+    }
     const previousProfile = debtReferenceProfile;
     setDebtReferenceProfile(nextProfile);
     if (nextProfile === "SINGLE_USE") {
@@ -1149,9 +1216,15 @@ export function useRewardForm({
       currentNumericPrice ===
         calculateDebtPriceForMinutes(clampedMinutes, previousProfile);
     if (!hasManuallyEditedPrice || matchesPreviousFormula) {
-      setPrice(
-        String(calculateDebtPriceForMinutes(clampedMinutes, nextProfile)),
+      const nextCalculated = calculateDebtPriceForMinutes(
+        clampedMinutes,
+        nextProfile,
       );
+      const safePrice =
+        isHardcoreLocked && lockedMinPrincipal !== null
+          ? Math.max(lockedMinPrincipal, nextCalculated)
+          : nextCalculated;
+      setPrice(String(safePrice));
       setHasManuallyEditedPrice(false);
     }
   };
@@ -1164,16 +1237,27 @@ export function useRewardForm({
     const parsedMinutes = Number.parseInt(rawValue, 10);
     if (Number.isFinite(parsedMinutes) && parsedMinutes > 0) {
       const clampedMinutes = Math.min(DEBT_MAX_DURATION_MINUTES, parsedMinutes);
-      setPrice(
-        String(
-          calculateDebtPriceForMinutes(clampedMinutes, debtReferenceProfile),
-        ),
+      const calculated = calculateDebtPriceForMinutes(
+        clampedMinutes,
+        debtReferenceProfile,
       );
+      const safePrice =
+        isHardcoreLocked && lockedMinPrincipal !== null
+          ? Math.max(lockedMinPrincipal, calculated)
+          : calculated;
+      setPrice(String(safePrice));
       setHasManuallyEditedPrice(false);
     }
   };
 
   const handleSelectDebtTimePreset = (minutes: number, presetPrice: number) => {
+    if (
+      isHardcoreLocked &&
+      lockedMinPrincipal !== null &&
+      presetPrice < lockedMinPrincipal
+    ) {
+      return;
+    }
     setDebtDurationMinutes(String(minutes));
     setPrice(String(presetPrice));
     setHasManuallyEditedPrice(false);
@@ -1276,6 +1360,7 @@ export function useRewardForm({
       baseDurationMinutes,
       debtDurationMinutes,
       debtReferenceProfile,
+      isDebtHardcore,
       selectedIcon,
       lootItems,
       createMultiplePackages,
@@ -1292,6 +1377,7 @@ export function useRewardForm({
       baseDurationMinutes,
       debtDurationMinutes,
       debtReferenceProfile,
+      isDebtHardcore,
       selectedIcon,
       lootItems,
       createMultiplePackages,
@@ -1330,6 +1416,10 @@ export function useRewardForm({
   return {
     isEditing,
     isEditingGroup,
+    isEditingDebt,
+    isHardcoreLocked,
+    lockedMinPrincipal,
+    lockedMinDailyRate,
     isPending,
     isDirty,
     groupTierUsage,
@@ -1356,6 +1446,8 @@ export function useRewardForm({
     debtDurationMinutes,
     handleDebtDurationChange,
     handleSelectDebtTimePreset,
+    isDebtHardcore,
+    setIsDebtHardcore: handleDebtHardcoreChange,
     packageLevel,
     setPackageLevel,
     handleSingleUseTierSelect,

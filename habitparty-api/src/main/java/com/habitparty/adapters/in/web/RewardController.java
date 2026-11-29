@@ -1,5 +1,6 @@
 package com.habitparty.adapters.in.web;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
@@ -9,9 +10,11 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.habitparty.adapters.in.web.api.RewardApi;
 import com.habitparty.adapters.in.web.dtos.request.CreateRewardDTO;
+import com.habitparty.adapters.in.web.dtos.request.PayDebtPartialDTO;
 import com.habitparty.adapters.in.web.dtos.request.UpdateRewardDTO;
 import com.habitparty.adapters.in.web.dtos.request.UpdateRewardGroupDTO;
 import com.habitparty.adapters.in.web.dtos.request.UpdateRewardOrderDTO;
+import com.habitparty.adapters.in.web.dtos.response.DebtPaymentResponseDTO;
 import com.habitparty.adapters.in.web.dtos.response.RewardHistoryStatusResponseDTO;
 import com.habitparty.adapters.in.web.dtos.response.RewardResponseDTO;
 import com.habitparty.application.usecases.reward.CheckRewardGroupHasHistoryUseCase;
@@ -21,6 +24,7 @@ import com.habitparty.application.usecases.reward.CreateRewardUseCase;
 import com.habitparty.application.usecases.reward.DeleteRewardGroupUseCase;
 import com.habitparty.application.usecases.reward.DeleteRewardUseCase;
 import com.habitparty.application.usecases.reward.ListUserRewardsUseCase;
+import com.habitparty.application.usecases.reward.PayDebtPartialUseCase;
 import com.habitparty.application.usecases.reward.RedeemRewardUseCase;
 import com.habitparty.application.usecases.reward.ReorderRewardUseCase;
 import com.habitparty.application.usecases.reward.RewardOrderCommand;
@@ -28,6 +32,7 @@ import com.habitparty.application.usecases.reward.UpdateRewardCommand;
 import com.habitparty.application.usecases.reward.UpdateRewardGroupCommand;
 import com.habitparty.application.usecases.reward.UpdateRewardGroupUseCase;
 import com.habitparty.application.usecases.reward.UpdateRewardUseCase;
+import com.habitparty.application.usecases.user.UserTimeResolver;
 import com.habitparty.core.domain.entities.reward.Reward;
 import com.habitparty.infrastructure.security.AuthenticatedUser;
 
@@ -42,10 +47,12 @@ public class RewardController implements RewardApi {
   private final DeleteRewardGroupUseCase deleteRewardGroupUseCase;
   private final DeleteRewardUseCase deleteRewardUseCase;
   private final ListUserRewardsUseCase listUserRewardsUseCase;
+  private final PayDebtPartialUseCase payDebtPartialUseCase;
   private final ReorderRewardUseCase reorderRewardUseCase;
   private final RedeemRewardUseCase redeemRewardUseCase;
   private final UpdateRewardGroupUseCase updateRewardGroupUseCase;
   private final UpdateRewardUseCase updateRewardUseCase;
+  private final UserTimeResolver userTimeResolver;
 
   @Override
   public ResponseEntity<Void> redeemReward(
@@ -55,6 +62,22 @@ public class RewardController implements RewardApi {
     redeemRewardUseCase.execute(rewardId, userId);
 
     return ResponseEntity.noContent().build();
+  }
+
+  @Override
+  public ResponseEntity<DebtPaymentResponseDTO> payDebtPartial(
+      UUID rewardId,
+      PayDebtPartialDTO requestDTO,
+      AuthenticatedUser usuarioLogado) {
+    UUID userId = usuarioLogado.id();
+    var result = payDebtPartialUseCase.execute(
+        rewardId,
+        requestDTO.amount(),
+        Boolean.TRUE.equals(requestDTO.payFull()),
+        requestDTO.expectedMaxAmount(),
+        userId);
+
+    return ResponseEntity.ok(DebtPaymentResponseDTO.fromResult(result));
   }
 
   @Override
@@ -73,11 +96,14 @@ public class RewardController implements RewardApi {
         requestDTO.packageLevel(),
         requestDTO.baseDurationMinutes(),
         requestDTO.lootItems(),
-        requestDTO.debtReferenceProfile()
+        requestDTO.debtReferenceProfile(),
+        requestDTO.hardcoreModeEnabled()
     );
     Reward createdReward = createRewardUseCase.execute(command, userId);
+    LocalDate userToday = createdReward.isDebt() ? userTimeResolver.resolveDate(userId) : null;
 
-    return ResponseEntity.status(HttpStatus.CREATED).body(RewardResponseDTO.fromDomain(createdReward));
+    return ResponseEntity.status(HttpStatus.CREATED)
+        .body(RewardResponseDTO.fromDomain(createdReward, userToday));
   }
 
   @Override
@@ -160,7 +186,7 @@ public class RewardController implements RewardApi {
         dto.deleteRemovedHistory());
 
     List<RewardResponseDTO> responseList = updateRewardGroupUseCase.execute(command, userId).stream()
-        .map(RewardResponseDTO::fromDomain)
+        .map(reward -> RewardResponseDTO.fromDomain(reward, null))
         .toList();
 
     return ResponseEntity.ok(responseList);
@@ -183,10 +209,12 @@ public class RewardController implements RewardApi {
         dto.packageLevel(),
         dto.baseDurationMinutes(),
         dto.lootItems(),
-        dto.debtReferenceProfile()
+        dto.debtReferenceProfile(),
+        dto.hardcoreModeEnabled()
     );
     Reward updatedReward = updateRewardUseCase.execute(rewardId, command, userId);
-    return ResponseEntity.ok(RewardResponseDTO.fromDomain(updatedReward));
+    LocalDate userToday = updatedReward.isDebt() ? userTimeResolver.resolveDate(userId) : null;
+    return ResponseEntity.ok(RewardResponseDTO.fromDomain(updatedReward, userToday));
   }
 
   @Override
@@ -194,9 +222,11 @@ public class RewardController implements RewardApi {
       AuthenticatedUser usuarioLogado) {
     UUID userId = usuarioLogado.id();
     List<Reward> rewards = listUserRewardsUseCase.execute(userId);
+    boolean hasDebts = rewards.stream().anyMatch(Reward::isDebt);
+    LocalDate userToday = hasDebts ? userTimeResolver.resolveDate(userId) : null;
 
     List<RewardResponseDTO> responseList = rewards.stream()
-        .map(RewardResponseDTO::fromDomain)
+        .map(reward -> RewardResponseDTO.fromDomain(reward, userToday))
         .toList();
 
     return ResponseEntity.ok(responseList);

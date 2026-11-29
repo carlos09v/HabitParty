@@ -247,6 +247,8 @@ export function mapRewardDtoToReward(dto: RewardResponseDTO): Reward {
     price: dto.price || 0,
     baseDurationMinutes: dto.baseDurationMinutes,
     debtReferenceProfile: dto.debtReferenceProfile,
+    hardcoreModeEnabled: dto.hardcoreModeEnabled,
+    debtInterest: dto.debtInterest,
     icon,
     orderIndex: dto.orderIndex,
     lootItems: dto.lootItems,
@@ -262,6 +264,7 @@ export interface RewardFormInput {
   packageLevel?: PackageLevel;
   baseDurationMinutes?: number;
   debtReferenceProfile?: CreateRewardDTO["debtReferenceProfile"];
+  hardcoreModeEnabled?: boolean;
   icon?: string;
   lootItems?: MysteryBoxLootItem[];
 }
@@ -296,6 +299,9 @@ export function mapRewardFormToCreatePayload(
           : undefined,
     debtReferenceProfile: isDebtSubmission
       ? input.debtReferenceProfile
+      : undefined,
+    hardcoreModeEnabled: isDebtSubmission
+      ? Boolean(input.hardcoreModeEnabled)
       : undefined,
     lootItems: input.type === "MysteryBox" ? input.lootItems : undefined,
   };

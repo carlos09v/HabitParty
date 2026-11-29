@@ -29,6 +29,7 @@ import { useIsomorphicLayoutEffect } from "@/hooks/useIsomorphicLayoutEffect";
 import { useFocusTimerStore } from "@/store/focusTimerStore";
 import type { BoardColumn, Task } from "@/types/task";
 import type { ColumnInsertTarget } from "@/types/task-ui";
+import { isNextRedirectError } from "@/utils/authRedirect";
 import {
   appendVisibleColumnIfSpaceAllows,
   persistVisibleColumnsClient,
@@ -57,6 +58,7 @@ export function useRoutineColumns(
   const onFocusTaskSyncedRef = useRef(onFocusTaskSynced);
   const reorderChainRef = useRef<Promise<void>>(Promise.resolve());
   const reorderSeqRef = useRef(0);
+  const inFlightColumnReordersRef = useRef(0);
 
   // 1. Inicializa o estado com a preferência do Cookie (se vinda do SSR) ou com o padrão das primeiras colunas
   const [visibleColumnIds, setVisibleColumnIds] = useState<string[]>(() =>
@@ -169,9 +171,12 @@ export function useRoutineColumns(
   }, [targetColumnId, initialColumnIdsKey, maxAllowed, persistVisibleColumns]);
 
   // Sincroniza colunas mantendo tarefas otimistas e arquivadas carregadas sob demanda.
-  // Ignora payloads RSC defasados enquanto houver reordenação de cards pendente/em voo.
+  // Ignora payloads RSC defasados enquanto houver reordenação de cards ou colunas pendente/em voo.
   useEffect(() => {
-    if (hasPendingTaskMovesRef?.current) {
+    if (
+      hasPendingTaskMovesRef?.current ||
+      inFlightColumnReordersRef.current > 0
+    ) {
       return;
     }
 
@@ -301,6 +306,50 @@ export function useRoutineColumns(
     [maxAllowed, persistVisibleColumns],
   );
 
+  const handleColumnReorder = useCallback(
+    (reorderedColumns: BoardColumn[], previousColumns?: BoardColumn[]) => {
+      if (!workspaceId) return;
+
+      const payload = reorderedColumns.map((c, idx) => ({
+        board_column_id: c.id,
+        newIndex: idx,
+      }));
+
+      const reorderSeq = ++reorderSeqRef.current;
+      inFlightColumnReordersRef.current += 1;
+      reorderChainRef.current = reorderChainRef.current
+        .then(async () => {
+          const res = await updateBoardColumnOrder(workspaceId, payload);
+          if (!res.success) {
+            if (previousColumns && reorderSeq === reorderSeqRef.current) {
+              startTransition(() => {
+                columnsRef.current = previousColumns;
+                setColumns(previousColumns);
+              });
+            }
+            toast.error(res.error || t("reorderColumnsError"));
+          }
+        })
+        .catch((error) => {
+          if (isNextRedirectError(error)) return;
+          if (previousColumns && reorderSeq === reorderSeqRef.current) {
+            startTransition(() => {
+              columnsRef.current = previousColumns;
+              setColumns(previousColumns);
+            });
+          }
+          toast.error(t("reorderColumnsError"));
+        })
+        .finally(() => {
+          inFlightColumnReordersRef.current = Math.max(
+            0,
+            inFlightColumnReordersRef.current - 1,
+          );
+        });
+    },
+    [workspaceId, t],
+  );
+
   const handleColumnSaved = useCallback(
     (
       savedCol: BoardColumn,
@@ -319,39 +368,47 @@ export function useRoutineColumns(
         });
       } else if (insertTarget) {
         const currentCols = columnsRef.current;
-        const refIdx = currentCols.findIndex(
+        const existingIdx = currentCols.findIndex((c) => c.id === savedCol.id);
+        const resolvedSavedCol: BoardColumn =
+          existingIdx >= 0
+            ? {
+                ...currentCols[existingIdx],
+                title: savedCol.title || currentCols[existingIdx].title,
+                icon: savedCol.icon || currentCols[existingIdx].icon,
+              }
+            : savedCol;
+        const baseCols =
+          existingIdx >= 0
+            ? currentCols.filter((c) => c.id !== savedCol.id)
+            : currentCols;
+        const refIdx = baseCols.findIndex(
           (c) => c.id === insertTarget.referenceColumnId,
         );
-        let nextCols: BoardColumn[];
-        if (refIdx < 0) {
-          nextCols = [...currentCols, savedCol];
-        } else {
-          const insertIdx =
-            insertTarget.position === "left" ? refIdx : refIdx + 1;
-          nextCols = [
-            ...currentCols.slice(0, insertIdx),
-            savedCol,
-            ...currentCols.slice(insertIdx),
-          ].map((c, idx) => ({ ...c, order: idx }));
-        }
+        const insertIdx =
+          refIdx < 0
+            ? baseCols.length
+            : insertTarget.position === "left"
+              ? refIdx
+              : refIdx + 1;
+        const nextCols = [
+          ...baseCols.slice(0, insertIdx),
+          resolvedSavedCol,
+          ...baseCols.slice(insertIdx),
+        ].map((c, idx) => ({ ...c, order: idx }));
 
         setColumns(nextCols);
         columnsRef.current = nextCols;
 
-        if (workspaceId) {
-          const payload = nextCols.map((c, idx) => ({
-            board_column_id: c.id,
-            newIndex: idx,
-          }));
-          const fallbackCols = [...currentCols, savedCol];
-          startTransition(async () => {
-            const res = await updateBoardColumnOrder(workspaceId, payload);
-            if (!res?.success) {
-              setColumns(fallbackCols);
-              columnsRef.current = fallbackCols;
-              toast.error(res?.error || t("reorderColumnsError"));
-            }
-          });
+        // O backend (CreateBoardColumnUseCase) já aceita orderIndex e desloca as colunas;
+        // só reenvia reorder (serializado em reorderChainRef) se a posição final divergir.
+        const backendAlreadyPositioned =
+          existingIdx >= 0
+            ? existingIdx === insertIdx
+            : savedCol.order === insertIdx &&
+              baseCols.every((c, idx) => c.order === idx);
+
+        if (workspaceId && !backendAlreadyPositioned) {
+          handleColumnReorder(nextCols, [...baseCols, resolvedSavedCol]);
         }
 
         const currentVis = visibleColumnIdsRef.current;
@@ -379,16 +436,29 @@ export function useRoutineColumns(
         }
       } else {
         setColumns((prev) => {
+          if (prev.some((c) => c.id === savedCol.id)) {
+            columnsRef.current = prev;
+            return prev;
+          }
           const next = [...prev, savedCol];
           columnsRef.current = next;
           return next;
         });
-        if (visibleColumnIdsRef.current.length < maxAllowed) {
+        if (
+          !visibleColumnIdsRef.current.includes(savedCol.id) &&
+          visibleColumnIdsRef.current.length < maxAllowed
+        ) {
           toggleColumnVisibility(savedCol.id);
         }
       }
     },
-    [maxAllowed, toggleColumnVisibility, workspaceId, persistVisibleColumns, t],
+    [
+      handleColumnReorder,
+      maxAllowed,
+      toggleColumnVisibility,
+      workspaceId,
+      persistVisibleColumns,
+    ],
   );
 
   const removeColumnFromVisible = useCallback(
@@ -445,7 +515,8 @@ export function useRoutineColumns(
 
         toast.success(t("deleteColumnSuccess", { title: column.title }));
         return true;
-      } catch (_error) {
+      } catch (error) {
+        if (isNextRedirectError(error)) return false;
         toast.error(t("deleteColumnUnexpectedError"));
         return false;
       } finally {
@@ -454,36 +525,6 @@ export function useRoutineColumns(
       }
     },
     [removeColumnFromVisible, t],
-  );
-
-  const handleColumnReorder = useCallback(
-    (reorderedColumns: BoardColumn[], previousColumns?: BoardColumn[]) => {
-      if (!workspaceId) return;
-
-      const payload = reorderedColumns.map((c, idx) => ({
-        board_column_id: c.id,
-        newIndex: idx,
-      }));
-
-      const reorderSeq = ++reorderSeqRef.current;
-      reorderChainRef.current = reorderChainRef.current
-        .then(async () => {
-          const res = await updateBoardColumnOrder(workspaceId, payload);
-          if (!res.success) {
-            if (previousColumns && reorderSeq === reorderSeqRef.current) {
-              startTransition(() => {
-                columnsRef.current = previousColumns;
-                setColumns(previousColumns);
-              });
-            }
-            toast.error(res.error || t("reorderColumnsError"));
-          }
-        })
-        .catch(() => {
-          toast.error(t("reorderColumnsError"));
-        });
-    },
-    [workspaceId, t],
   );
 
   const handleMoveColumnToWorkspace = useCallback(
@@ -524,7 +565,8 @@ export function useRoutineColumns(
           }),
         );
         return true;
-      } catch (_error) {
+      } catch (error) {
+        if (isNextRedirectError(error)) return false;
         toast.error(t("moveColumnUnexpectedError"));
         return false;
       } finally {

@@ -84,7 +84,7 @@ public class ShowcaseController implements ShowcaseApi {
             requestDto.avatarFrame(),
             requestDto.equippedTitle(),
             requestDto.avatarPreset()));
-    return ResponseEntity.ok(UserResponseDTO.fromDomain(updated.user(), updated.effectiveStreak()));
+    return ResponseEntity.ok(UserResponseDTO.fromDomain(updated));
   }
 
   @Override

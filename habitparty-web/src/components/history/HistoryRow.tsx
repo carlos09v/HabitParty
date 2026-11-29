@@ -8,6 +8,7 @@ import {
   HISTORY_GRID_COLS,
   HISTORY_GRID_COLS_SELECTABLE,
 } from "@/constants/history";
+import { useExperienceMode } from "@/hooks/useExperienceMode";
 import type { AppLocale } from "@/i18n/config";
 import type {
   TransactionHistoryResponseDTO,
@@ -41,13 +42,27 @@ function TransactionSubtext({
   columnName,
   columnLabel,
   priceSnapshot,
+  debtPrincipalSnapshot,
+  debtInterestSnapshot,
+  debtRemainingSnapshot,
   listPriceLabel,
+  debtBaseLabel,
+  debtInterestLabel,
+  debtNoInterestLabel,
+  debtRemainingLabel,
   locale,
 }: {
   columnName?: string | null;
   columnLabel: string;
   priceSnapshot?: number | null;
+  debtPrincipalSnapshot?: number | null;
+  debtInterestSnapshot?: number | null;
+  debtRemainingSnapshot?: number | null;
   listPriceLabel: string;
+  debtBaseLabel: string;
+  debtInterestLabel: string;
+  debtNoInterestLabel: string;
+  debtRemainingLabel: string;
   locale: AppLocale;
 }) {
   if (columnName) {
@@ -56,6 +71,39 @@ function TransactionSubtext({
         <FolderKanban size={10} className="shrink-0" aria-hidden="true" />
         <span className="sr-only">{columnLabel}</span>
         <span className="truncate">{columnName}</span>
+      </span>
+    );
+  }
+  if (debtPrincipalSnapshot != null && debtPrincipalSnapshot >= 0) {
+    const hasInterest =
+      typeof debtInterestSnapshot === "number" && debtInterestSnapshot > 0;
+    const hasRemaining =
+      typeof debtRemainingSnapshot === "number" && debtRemainingSnapshot > 0;
+    return (
+      <span className="text-tiny leading-tight text-neutral-400 font-normal inline-flex items-center gap-1 tabular-nums flex-wrap">
+        <span>
+          {debtBaseLabel} {formatCoins(debtPrincipalSnapshot, { locale })}
+        </span>
+        <span aria-hidden="true">•</span>
+        {hasInterest ? (
+          <span className="text-rose-700 dark:text-rose-300 font-semibold">
+            {debtInterestLabel} +{formatCoins(debtInterestSnapshot, { locale })}
+          </span>
+        ) : (
+          <span className="text-emerald-700 dark:text-emerald-400">
+            {debtNoInterestLabel}
+          </span>
+        )}
+        {hasRemaining && (
+          <>
+            <span aria-hidden="true">•</span>
+            <span className="text-amber-700 dark:text-amber-300 font-medium">
+              {debtRemainingLabel}{" "}
+              {formatCoins(debtRemainingSnapshot, { locale })}
+            </span>
+          </>
+        )}
+        <CoinIcon size={10} />
       </span>
     );
   }
@@ -199,6 +247,7 @@ export const HistoryRow = memo(function HistoryRow({
   metadataLabels,
 }: HistoryRowProps) {
   const t = useTranslations("history.row");
+  const { isGamified } = useExperienceMode();
   const locale = useLocale() as AppLocale;
   const metadata = resolveTransactionMetadata(
     transaction,
@@ -227,7 +276,32 @@ export const HistoryRow = memo(function HistoryRow({
       columnName={transaction.columnName}
       columnLabel={t("columnLabel")}
       priceSnapshot={priceSnapshot}
+      debtPrincipalSnapshot={
+        transaction.transactionType === "DEBT_PAID"
+          ? transaction.debtPrincipalSnapshot
+          : undefined
+      }
+      debtInterestSnapshot={
+        transaction.transactionType === "DEBT_PAID"
+          ? transaction.debtInterestSnapshot
+          : undefined
+      }
+      debtRemainingSnapshot={
+        transaction.transactionType === "DEBT_PAID"
+          ? transaction.debtRemainingSnapshot
+          : undefined
+      }
       listPriceLabel={t("listPriceLabel")}
+      debtBaseLabel={t("debtBaseLabel")}
+      debtInterestLabel={
+        isGamified ? t("debtInterestLabel") : t("debtInterestLabelProductivity")
+      }
+      debtNoInterestLabel={
+        isGamified
+          ? t("debtNoInterestLabel")
+          : t("debtNoInterestLabelProductivity")
+      }
+      debtRemainingLabel={t("debtRemainingLabel")}
       locale={locale}
     />
   );

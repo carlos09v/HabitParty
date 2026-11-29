@@ -55,7 +55,7 @@ async function fetchDashboardTransactionsCached(): Promise<
   TransactionHistoryDTO[]
 > {
   "use cache: private";
-  cacheLife("private30");
+  cacheLife("privateShort");
   cacheTag("transactions");
 
   const { data, error } = await serverApi.GET("/transactions", {
@@ -187,14 +187,26 @@ export async function getDashboardData(
   const userBalance = user?.currentCoins ?? 0;
 
   // Resumo compacto de Recompensas & Mochila (usando serviços já cacheados em paralelo)
-  const regularRewards = (rewardsData?.rewards ?? []).filter(
-    (r) => !isDebtReward(r),
-  );
+  const allRewards = rewardsData?.rewards ?? [];
+  let activeDebtsCount = 0;
+  let hardcoreDebtsCount = 0;
+  let totalRewardsCount = 0;
   let redeemableCount = 0;
-  for (const reward of regularRewards) {
+  for (const reward of allRewards) {
+    if (isDebtReward(reward)) {
+      activeDebtsCount += 1;
+      if (reward.hardcoreModeEnabled) {
+        hardcoreDebtsCount += 1;
+      }
+      continue;
+    }
+    totalRewardsCount += 1;
     if (reward.price <= userBalance) {
       redeemableCount += 1;
     }
+  }
+  if (hardcoreDebtsCount > 0) {
+    redeemableCount = 0;
   }
   let inventoryAvailableCount = 0;
   for (const item of inventoryItems) {
@@ -204,8 +216,10 @@ export async function getDashboardData(
   }
   const rewardsBridge: DashboardRewardsBridgeSummary = {
     redeemableCount,
-    totalRewardsCount: regularRewards.length,
+    totalRewardsCount,
     inventoryAvailableCount,
+    activeDebtsCount,
+    hardcoreDebtsCount,
   };
 
   const resolvedTimeZone = user?.timezone ?? (await getUserTimezoneCookie());
@@ -245,6 +259,7 @@ export async function getDashboardData(
         isPremium: user.isPremium,
         timezone: user.timezone,
         currentStreak: user.currentStreak,
+        streakRecovery: user.streakRecovery,
         dailyFocusGoalMinutes: user.dailyFocusGoalMinutes,
         totalXp: user.totalXp,
         currentCoins: user.currentCoins,

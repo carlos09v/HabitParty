@@ -42,6 +42,7 @@ function readReturnToCookie(request: NextRequest): string | undefined {
 }
 
 function clearTransientOAuthCookies(response: NextResponse): NextResponse {
+  response.headers.set("Cache-Control", "no-store");
   response.cookies.delete(BROWSER_TIMEZONE_COOKIE);
   response.cookies.delete(OAUTH_STATE_COOKIE);
   response.cookies.delete(OAUTH_RETURN_TO_COOKIE);
@@ -82,7 +83,7 @@ export async function GET(request: NextRequest) {
       accessToken,
       refreshToken,
       browserTimezone,
-      { useRouteRevalidation: true },
+      { calledFromRouteHandler: true },
     );
     if (res.success) {
       const targetPath = res.data?.isNewUser ? "/firstStep" : safeReturnTo;
@@ -99,7 +100,7 @@ export async function GET(request: NextRequest) {
     }
 
     const res = await exchangeGoogleCode(code, browserTimezone, {
-      useRouteRevalidation: true,
+      calledFromRouteHandler: true,
     });
     if (res.success) {
       const targetPath = res.data?.isNewUser ? "/firstStep" : safeReturnTo;

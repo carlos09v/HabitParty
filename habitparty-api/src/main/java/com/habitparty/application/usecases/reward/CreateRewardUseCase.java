@@ -1,14 +1,19 @@
 package com.habitparty.application.usecases.reward;
 
+import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.habitparty.application.ports.RewardRepository;
 import com.habitparty.application.ports.UserRepository;
 import com.habitparty.core.domain.entities.User;
+import com.habitparty.core.domain.entities.reward.DebtInterestPolicy;
 import com.habitparty.core.domain.entities.reward.MysteryBoxLootItem;
 import com.habitparty.core.domain.entities.reward.MysteryBoxLootTable;
 import com.habitparty.core.domain.entities.reward.Reward;
@@ -18,7 +23,6 @@ import com.habitparty.core.domain.enums.RewardCategory;
 import com.habitparty.core.domain.enums.RewardPackageLevel;
 import com.habitparty.core.domain.enums.RewardType;
 import com.habitparty.core.exceptions.DomainValidationException;
-import com.habitparty.core.exceptions.LimitExceededException;
 import com.habitparty.core.exceptions.ResourceNotFoundException;
 
 @Service
@@ -26,10 +30,17 @@ import com.habitparty.core.exceptions.ResourceNotFoundException;
 public class CreateRewardUseCase {
   private final RewardRepository port;
   private final UserRepository userPort;
+  private final Clock clock;
 
-  public CreateRewardUseCase(RewardRepository port, UserRepository userPort) {
+  @Autowired
+  public CreateRewardUseCase(RewardRepository port, UserRepository userPort, Clock clock) {
     this.port = port;
     this.userPort = userPort;
+    this.clock = clock != null ? clock : Clock.systemUTC();
+  }
+
+  public CreateRewardUseCase(RewardRepository port, UserRepository userPort) {
+    this(port, userPort, Clock.systemUTC());
   }
 
   public Reward execute(CreateRewardCommand command, UUID userIdLogado) {
@@ -109,6 +120,24 @@ public class CreateRewardUseCase {
           "Este card já possui um pacote de nível %s. Escolha outro nível.");
     }
 
+    LocalDate debtInterestStartedOn = null;
+    BigDecimal debtInterestDailyRate = null;
+    BigDecimal debtInterestCapRate = null;
+    Integer debtGraceDays = null;
+    boolean hardcoreModeFinal = false;
+    BigDecimal debtOriginalPrincipal = null;
+    BigDecimal debtAccruedInterestCarry = BigDecimal.ZERO;
+    BigDecimal debtInterestPaidTotal = BigDecimal.ZERO;
+
+    if (categoriaFinal == RewardCategory.DEBT) {
+      debtInterestStartedOn = user.resolveLocalDate(clock);
+      debtInterestDailyRate = DebtInterestPolicy.resolveDailyRate(debtProfileFinal);
+      debtInterestCapRate = DebtInterestPolicy.DEFAULT_CAP_RATE;
+      debtGraceDays = DebtInterestPolicy.DEFAULT_GRACE_DAYS;
+      hardcoreModeFinal = Boolean.TRUE.equals(command.hardcoreModeEnabled());
+      debtOriginalPrincipal = command.price();
+    }
+
     Reward newReward = new Reward(
         UUID.randomUUID(),
         userIdLogado,
@@ -123,7 +152,15 @@ public class CreateRewardUseCase {
         durationFinal,
         packageFinal,
         lootItemsFinal,
-        debtProfileFinal);
+        debtProfileFinal,
+        debtInterestStartedOn,
+        debtInterestDailyRate,
+        debtInterestCapRate,
+        debtGraceDays,
+        hardcoreModeFinal,
+        debtOriginalPrincipal,
+        debtAccruedInterestCarry,
+        debtInterestPaidTotal);
 
     return port.save(newReward);
   }

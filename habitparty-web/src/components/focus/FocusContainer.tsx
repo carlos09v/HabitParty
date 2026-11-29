@@ -24,6 +24,10 @@ import { useFocusContainerTimerSlice } from "@/hooks/useFocusTimer";
 import { useIdlePreload } from "@/hooks/useIdlePreload";
 import type { FocusInitialHistoryBundle } from "@/services/focusService";
 import { useUserStore } from "@/store/userStore";
+import {
+  useWorkspaceStore,
+  waitForPendingBoardMoves,
+} from "@/store/workspaceStore";
 import type {
   FocusActivity,
   FocusableTaskItem,
@@ -260,6 +264,23 @@ function FocusContainerContent({
   useEffect(() => {
     setFocusableTasks(initialFocusableTasks);
   }, [initialFocusableTasks]);
+
+  // Caso tenha ocorrido reordenação/movimentação via `/api/tasks/move`, aguarda o PUT em voo
+  // e atualiza a lista de tarefas focáveis ao retornar para `/focus` dentro da janela de Router Cache.
+  useEffect(() => {
+    if (!useWorkspaceStore.getState().consumeFocusBoardStale()) {
+      return;
+    }
+    let cancelled = false;
+    void waitForPendingBoardMoves().then(() => {
+      if (!cancelled) {
+        router.refresh();
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [router]);
 
   const handleTaskCompletedFromFocus = useCallback((taskId: string) => {
     setFocusableTasks((prev) => prev.filter((task) => task.id !== taskId));

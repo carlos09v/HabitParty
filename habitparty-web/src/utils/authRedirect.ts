@@ -109,3 +109,44 @@ export function resolveSafeReturnTo(
 
   return `${parsed.pathname}${parsed.search}${parsed.hash}`;
 }
+
+/**
+ * Constrói a URL padronizada de redirecionamento para login quando a sessão expira,
+ * garantindo tanto a limpeza de cookies no proxy (`sessionExpired=1`) quanto a exibição
+ * da mensagem contextual no formulário (`error=session_expired`).
+ */
+export function buildSessionExpiredSignInUrl(returnTo?: string | null): string {
+  const params = new URLSearchParams({
+    error: "session_expired",
+    sessionExpired: "1",
+  });
+  const safeReturnTo = returnTo ? resolveSafeReturnTo(returnTo, "") : "";
+  if (safeReturnTo && safeReturnTo !== "/dashboard") {
+    params.set("returnTo", safeReturnTo);
+  }
+  return `/signIn?${params.toString()}`;
+}
+
+/**
+ * Identifica erros internos de redirecionamento do Next.js (`NEXT_REDIRECT`),
+ * evitando que blocos `catch` no cliente exibam toasts de erro genérico durante a navegação.
+ */
+export function isNextRedirectError(err: unknown): boolean {
+  return (
+    typeof err === "object" &&
+    err !== null &&
+    "digest" in err &&
+    typeof (err as { digest?: unknown }).digest === "string" &&
+    (err as { digest: string }).digest.startsWith("NEXT_REDIRECT")
+  );
+}
+
+/**
+ * Redireciona o navegador para a tela de login com aviso de sessão expirada,
+ * preservando a rota atual em `returnTo`.
+ */
+export function redirectToSessionExpiredSignIn(): void {
+  if (typeof window === "undefined") return;
+  const currentPath = `${window.location.pathname}${window.location.search}`;
+  window.location.replace(buildSessionExpiredSignInUrl(currentPath));
+}

@@ -64,6 +64,7 @@ api:
   security:
     token:
       secret: ${JWT_SECRET}
+      access-ttl-minutes: ${JWT_ACCESS_TTL_MINUTES:30}
       # https://randomkeygen.com/ ou `openssl rand -base64 32` (no terminal)
 
 stripe:

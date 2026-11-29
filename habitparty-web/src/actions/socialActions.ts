@@ -1,11 +1,11 @@
 "use server";
 
 import { updateTag } from "next/cache";
+import { unstable_rethrow } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { invalidateSocialDomainTags } from "@/actions/cacheInvalidation";
 import { type ActionState, getErrorMessage } from "@/actions/types";
-import { serverApi } from "@/api/server";
-import { getFriendsOverview } from "@/services/socialService";
+import { actionApi } from "@/api/server";
 import type {
   FriendsOverviewData,
   RespondFriendRequestResponse,
@@ -21,7 +21,7 @@ export async function regenerateFriendCodeAction(): Promise<
 > {
   const t = await getTranslations("settings.privacy");
   try {
-    const { data, error } = await serverApi.POST(
+    const { data, error } = await actionApi.POST(
       "/users/me/friend-code/regenerate",
     );
 
@@ -36,6 +36,7 @@ export async function regenerateFriendCodeAction(): Promise<
 
     return { success: true, data: data as UserResponseDTO };
   } catch (err) {
+    unstable_rethrow(err);
     return {
       success: false,
       error: getErrorMessage(err, t("friendCodeRegenerateError")),
@@ -48,7 +49,7 @@ export async function updatePrivacySettingsAction(
 ): Promise<ActionState<UserResponseDTO>> {
   const t = await getTranslations("settings.privacy");
   try {
-    const { data, error } = await serverApi.PATCH("/users/me/privacy", {
+    const { data, error } = await actionApi.PATCH("/users/me/privacy", {
       body: payload,
     });
 
@@ -63,6 +64,7 @@ export async function updatePrivacySettingsAction(
 
     return { success: true, data: data as UserResponseDTO };
   } catch (err) {
+    unstable_rethrow(err);
     return {
       success: false,
       error: getErrorMessage(err, t("saveError")),
@@ -75,19 +77,22 @@ export async function getFriendsOverviewAction(): Promise<
 > {
   const t = await getTranslations("showcase.friends");
   try {
-    // Reutiliza o cache privado com tag "social" (já invalidado por updateTag em mutações),
-    // evitando GET /friends duplicado quando o RSC da página recarregou no mesmo ciclo.
-    const data = await getFriendsOverview();
+    // Em Server Actions, usa `actionApi` (com refresh proativo/retry em 401) e `no-store`
+    // em vez de `getFriendsOverview()` (`"use cache: private"` não persiste entre requisições no servidor).
+    const { data, error } = await actionApi.GET("/friends", {
+      cache: "no-store",
+    });
 
-    if (!data) {
+    if (error || !data) {
       return {
         success: false,
-        error: t("loadError"),
+        error: getErrorMessage(error, t("loadError")),
       };
     }
 
-    return { success: true, data };
+    return { success: true, data: data as FriendsOverviewData };
   } catch (err) {
+    unstable_rethrow(err);
     return {
       success: false,
       error: getErrorMessage(err, t("loadError")),
@@ -104,7 +109,7 @@ export async function searchSocialUsersAction(
       return { success: true, data: [] };
     }
 
-    const { data, error } = await serverApi.GET("/friends/search", {
+    const { data, error } = await actionApi.GET("/friends/search", {
       params: { query: { q: query.trim() } },
       cache: "no-store",
     });
@@ -118,6 +123,7 @@ export async function searchSocialUsersAction(
 
     return { success: true, data: data as SearchSocialUserItem[] };
   } catch (err) {
+    unstable_rethrow(err);
     return {
       success: false,
       error: getErrorMessage(err, t("searchError")),
@@ -131,7 +137,7 @@ export async function sendFriendRequestAction(input: {
 }): Promise<ActionState<SendFriendRequestResponse>> {
   const t = await getTranslations("showcase.friends");
   try {
-    const { data, error } = await serverApi.POST("/friends/requests", {
+    const { data, error } = await actionApi.POST("/friends/requests", {
       body: {
         username: input.username?.trim() || undefined,
         friendCode: input.friendCode?.trim() || undefined,
@@ -149,6 +155,7 @@ export async function sendFriendRequestAction(input: {
 
     return { success: true, data: data as SendFriendRequestResponse };
   } catch (err) {
+    unstable_rethrow(err);
     return {
       success: false,
       error: getErrorMessage(err, t("sendRequestError")),
@@ -162,7 +169,7 @@ export async function respondFriendRequestAction(
 ): Promise<ActionState<RespondFriendRequestResponse>> {
   const t = await getTranslations("showcase.friends");
   try {
-    const { data, error } = await serverApi.PATCH(
+    const { data, error } = await actionApi.PATCH(
       "/friends/requests/{friendshipId}",
       {
         params: { path: { friendshipId } },
@@ -181,6 +188,7 @@ export async function respondFriendRequestAction(
 
     return { success: true, data: data as RespondFriendRequestResponse };
   } catch (err) {
+    unstable_rethrow(err);
     return {
       success: false,
       error: getErrorMessage(err, t("respondRequestError")),
@@ -193,7 +201,7 @@ export async function removeFriendshipAction(
 ): Promise<ActionState> {
   const t = await getTranslations("showcase.friends");
   try {
-    const { error } = await serverApi.DELETE("/friends/{friendshipId}", {
+    const { error } = await actionApi.DELETE("/friends/{friendshipId}", {
       params: { path: { friendshipId } },
     });
 
@@ -208,6 +216,7 @@ export async function removeFriendshipAction(
 
     return { success: true };
   } catch (err) {
+    unstable_rethrow(err);
     return {
       success: false,
       error: getErrorMessage(err, t("removeError")),
@@ -218,7 +227,7 @@ export async function removeFriendshipAction(
 export async function blockUserAction(userId: string): Promise<ActionState> {
   const t = await getTranslations("showcase.friends");
   try {
-    const { error } = await serverApi.POST("/friends/block/{userId}", {
+    const { error } = await actionApi.POST("/friends/block/{userId}", {
       params: { path: { userId } },
     });
 
@@ -233,6 +242,7 @@ export async function blockUserAction(userId: string): Promise<ActionState> {
 
     return { success: true };
   } catch (err) {
+    unstable_rethrow(err);
     return {
       success: false,
       error: getErrorMessage(err, t("blockError")),
@@ -245,7 +255,7 @@ export async function getMyRetrospectiveAction(
 ): Promise<ActionState<UserRetrospectiveData>> {
   const t = await getTranslations("showcase.retrospective");
   try {
-    const { data, error } = await serverApi.GET("/showcase/me/retrospective", {
+    const { data, error } = await actionApi.GET("/showcase/me/retrospective", {
       params: year ? { query: { year } } : {},
       cache: "no-store",
     });
@@ -259,6 +269,7 @@ export async function getMyRetrospectiveAction(
 
     return { success: true, data: data as UserRetrospectiveData };
   } catch (err) {
+    unstable_rethrow(err);
     return {
       success: false,
       error: getErrorMessage(err, t("loadError")),
@@ -272,7 +283,7 @@ export async function getPublicUserRetrospectiveAction(
 ): Promise<ActionState<UserRetrospectiveData>> {
   const t = await getTranslations("showcase.retrospective");
   try {
-    const { data, error } = await serverApi.GET(
+    const { data, error } = await actionApi.GET(
       "/showcase/users/{username}/retrospective",
       {
         params: {
@@ -292,6 +303,7 @@ export async function getPublicUserRetrospectiveAction(
 
     return { success: true, data: data as UserRetrospectiveData };
   } catch (err) {
+    unstable_rethrow(err);
     return {
       success: false,
       error: getErrorMessage(err, t("loadError")),
@@ -304,7 +316,7 @@ export async function markSocialNotificationsSeenAction(
 ): Promise<ActionState> {
   const t = await getTranslations("showcase.friends");
   try {
-    const { error } = await serverApi.POST("/friends/notifications/seen", {
+    const { error } = await actionApi.POST("/friends/notifications/seen", {
       body: notificationId ? { notificationId } : {},
     });
 
@@ -318,6 +330,7 @@ export async function markSocialNotificationsSeenAction(
     updateTag("social");
     return { success: true };
   } catch (err) {
+    unstable_rethrow(err);
     return {
       success: false,
       error: getErrorMessage(err, t("loadError")),

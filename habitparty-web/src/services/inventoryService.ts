@@ -1,6 +1,6 @@
 import { cacheLife, cacheTag } from "next/cache";
 import { getTranslations } from "next-intl/server";
-import { serverApi } from "@/api/server";
+import { getServerAuthToken, serverApi } from "@/api/server";
 import { getRewardsData } from "@/services/rewardService";
 import type {
   InventoryItem,
@@ -15,25 +15,42 @@ export interface InventoryPageData {
   items: InventoryItem[];
 }
 
-/**
- * Busca a lista bruta de itens do inventário do usuário.
- * Cacheada de forma privada no cliente por 30s (`private30`) e deduplicada por requisição
- * entre `(main)/layout.tsx`, `focusService` e `inventoryService`.
- */
-export async function getRawInventoryItems(): Promise<
+async function fetchRawInventoryItemsCached(): Promise<
   InventoryItemResponseDTO[]
 > {
   "use cache: private";
-  cacheLife("private30");
+  cacheLife("privateShort");
   cacheTag("inventory");
 
   const { data, error } = await serverApi.GET("/inventory");
 
   if (error || !data) {
-    return [];
+    throw new Error("INVENTORY_FETCH_FAILED");
   }
 
   return data;
+}
+
+/**
+ * Busca a lista bruta de itens do inventário do usuário.
+ * Cacheada no Client Router Cache por 3 min (`privateShort`) e deduplicada por requisição
+ * entre `(main)/layout.tsx`, `focusService` e `inventoryService`.
+ * Nunca armazena falhas transitórias ou sessões não autenticadas no cache privado.
+ */
+export async function getRawInventoryItems(): Promise<
+  InventoryItemResponseDTO[]
+> {
+  const token = await getServerAuthToken();
+  if (!token) {
+    return [];
+  }
+
+  try {
+    return await fetchRawInventoryItemsCached();
+  } catch (err) {
+    console.error("[InventoryService:getRawInventoryItems]", err);
+    return [];
+  }
 }
 
 /**

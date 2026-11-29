@@ -1,23 +1,16 @@
 import { connection, NextResponse } from "next/server";
-import {
-  API_BASE_URL,
-  buildServerForwardHeaders,
-  refreshServerAccessToken,
-} from "@/api/server";
+import { API_BASE_URL, fetchWithMutableAuthRetry } from "@/api/server";
 import { getDateFormat, getTimeFormat } from "@/utils/cookies";
 import {
   buildHistoryBackendParams,
   normalizeHistoryQuery,
 } from "@/utils/historyUtils";
 
+const NO_STORE_HEADERS = { "Cache-Control": "no-store" } as const;
+
 export async function GET(request: Request) {
   await connection();
   try {
-    const forwardHeaders = await buildServerForwardHeaders();
-    if (!forwardHeaders.has("Authorization")) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
-
     const incomingUrl = new URL(request.url);
     const normalizedQuery = normalizeHistoryQuery({
       tab: incomingUrl.searchParams.get("tab") ?? undefined,
@@ -44,24 +37,29 @@ export async function GET(request: Request) {
     const qs = upstreamParams.toString();
     const upstreamUrl = `${API_BASE_URL}/transactions/export${qs ? `?${qs}` : ""}`;
 
-    let upstreamResponse = await fetch(upstreamUrl, {
-      method: "GET",
-      headers: forwardHeaders,
-      cache: "no-store",
-    });
+    const fetchResult = await fetchWithMutableAuthRetry(
+      upstreamUrl,
+      {
+        method: "GET",
+        cache: "no-store",
+      },
+      { redirectOnInvalid: false },
+    );
 
-    // Se o access token em cookie expirou, tenta renovar via refresh token uma única vez
-    if (upstreamResponse.status === 401) {
-      const refreshedToken = await refreshServerAccessToken();
-      if (refreshedToken) {
-        forwardHeaders.set("Authorization", `Bearer ${refreshedToken}`);
-        upstreamResponse = await fetch(upstreamUrl, {
-          method: "GET",
-          headers: forwardHeaders,
-          cache: "no-store",
-        });
-      }
+    if (fetchResult.status === "invalid") {
+      return NextResponse.json(
+        { error: "Unauthorized" },
+        { status: 401, headers: NO_STORE_HEADERS },
+      );
     }
+    if (fetchResult.status === "transient") {
+      return NextResponse.json(
+        { error: "Service temporarily unavailable" },
+        { status: 503, headers: NO_STORE_HEADERS },
+      );
+    }
+
+    const upstreamResponse = fetchResult.response;
 
     if (!upstreamResponse.ok || !upstreamResponse.body) {
       let errorMessage = "Failed to export CSV";
@@ -77,6 +75,7 @@ export async function GET(request: Request) {
         { error: errorMessage },
         {
           status: upstreamResponse.ok ? 502 : upstreamResponse.status || 500,
+          headers: NO_STORE_HEADERS,
         },
       );
     }
@@ -103,7 +102,7 @@ export async function GET(request: Request) {
     console.error("[ApiRoute:TransactionsExport]", err);
     return NextResponse.json(
       { error: "Unexpected error exporting CSV" },
-      { status: 500 },
+      { status: 500, headers: NO_STORE_HEADERS },
     );
   }
 }

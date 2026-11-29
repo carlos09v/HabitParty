@@ -519,14 +519,21 @@ public class DailyResetUseCase {
     for (Map.Entry<UUID, LocalDate> entry : dueTodayById.entrySet()) {
       UUID userId = entry.getKey();
       User user = usersById.get(userId);
-      if (user == null || user.getStats() == null || user.getStats().getCurrentStreak() <= 0) {
+      LocalDate userToday = entry.getValue();
+      if (user == null || user.getStats() == null) {
+        continue;
+      }
+      if (user.clearExpiredStreakRecovery(userToday)) {
+        dirtyUsers.put(userId, user);
+      }
+      if (user.getStats().getCurrentStreak() <= 0) {
         continue;
       }
       LocalDate lastStreakDate = user.getStats().getLastStreakDate();
-      LocalDate yesterday = entry.getValue().minusDays(1);
+      LocalDate yesterday = userToday.minusDays(1);
       if (lastStreakDate != null) {
         if (lastStreakDate.isBefore(yesterday)) {
-          user.resetStreak();
+          user.expireStreakForDate(userToday);
           dirtyUsers.put(userId, user);
           expiredCount++;
         }
@@ -545,7 +552,7 @@ public class DailyResetUseCase {
     for (UUID userId : minDateByUser.keySet()) {
       if (!qualifiedUsers.contains(userId)) {
         User user = usersById.get(userId);
-        user.resetStreak();
+        user.expireStreakForDate(dueTodayById.get(userId));
         dirtyUsers.put(userId, user);
         expiredCount++;
       }

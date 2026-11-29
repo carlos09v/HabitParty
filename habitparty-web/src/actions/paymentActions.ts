@@ -1,10 +1,11 @@
 "use server";
 
 import { updateTag } from "next/cache";
+import { unstable_rethrow } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { invalidateShowcaseDomainTags } from "@/actions/cacheInvalidation";
 import { type ActionState, getErrorMessage } from "@/actions/types";
-import { getServerAuthToken, serverApi } from "@/api/server";
+import { actionApi } from "@/api/server";
 import { getFoundersQuota } from "@/services/paymentService";
 import type {
   CheckoutRequestDTO,
@@ -18,20 +19,10 @@ import type {
 export async function createCheckoutSessionAction(
   payload: CheckoutRequestDTO,
 ): Promise<ActionState<CheckoutResponseDTO>> {
-  const [t, token] = await Promise.all([
-    getTranslations("settings.paymentActions"),
-    getServerAuthToken(),
-  ]);
+  const t = await getTranslations("settings.paymentActions");
 
   try {
-    if (!token) {
-      return {
-        success: false,
-        error: t("unauthorized"),
-      };
-    }
-
-    const { data, error } = await serverApi.POST("/api/v1/payments/checkout", {
+    const { data, error } = await actionApi.POST("/api/v1/payments/checkout", {
       body: payload,
       cache: "no-store",
     });
@@ -55,6 +46,7 @@ export async function createCheckoutSessionAction(
       data,
     };
   } catch (err) {
+    unstable_rethrow(err);
     console.error("[PaymentAction:CreateCheckout]", err);
     return {
       success: false,
@@ -69,20 +61,10 @@ export async function createCheckoutSessionAction(
 export async function createCustomerPortalSessionAction(): Promise<
   ActionState<{ portalUrl: string }>
 > {
-  const [t, token] = await Promise.all([
-    getTranslations("settings.paymentActions"),
-    getServerAuthToken(),
-  ]);
+  const t = await getTranslations("settings.paymentActions");
 
   try {
-    if (!token) {
-      return {
-        success: false,
-        error: t("unauthorized"),
-      };
-    }
-
-    const { data, error } = await serverApi.POST("/api/v1/payments/portal", {
+    const { data, error } = await actionApi.POST("/api/v1/payments/portal", {
       cache: "no-store",
     });
 
@@ -98,6 +80,7 @@ export async function createCustomerPortalSessionAction(): Promise<
       data,
     };
   } catch (err) {
+    unstable_rethrow(err);
     console.error("[PaymentAction:CreateCustomerPortal]", err);
     return {
       success: false,
@@ -131,20 +114,10 @@ export interface PaymentConfirmResponse {
 export async function confirmPaymentAction(
   sessionId: string,
 ): Promise<ActionState<PaymentConfirmResponse>> {
-  const [t, token] = await Promise.all([
-    getTranslations("settings.paymentActions"),
-    getServerAuthToken(),
-  ]);
+  const t = await getTranslations("settings.paymentActions");
 
   try {
-    if (!token) {
-      return {
-        success: false,
-        error: t("unauthorized"),
-      };
-    }
-
-    const { data, error } = await serverApi.POST("/api/v1/payments/confirm", {
+    const { data, error } = await actionApi.POST("/api/v1/payments/confirm", {
       body: { sessionId },
       cache: "no-store",
     });
@@ -159,8 +132,9 @@ export async function confirmPaymentAction(
     if (data.isPaid) {
       updateTag("user");
       invalidateShowcaseDomainTags(false);
-      updateTag("admin-overview");
-      updateTag("admin-users");
+      // Tag compartilhada de servidor (`"use cache"` em `getFoundersQuota` e `LandingPage`).
+      // Obs.: `admin-overview`/`admin-users` usam `"use cache: private"` (Client Router Cache de cada sessão),
+      // portanto invalidá-las aqui não afetaria sessões de administradores.
       updateTag("founders-quota");
     }
     return {
@@ -168,6 +142,7 @@ export async function confirmPaymentAction(
       data,
     };
   } catch (err) {
+    unstable_rethrow(err);
     console.error("[PaymentAction:ConfirmPayment]", err);
     return {
       success: false,

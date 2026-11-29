@@ -16,7 +16,10 @@ import { useDashboardFilterStore } from "@/store/dashboardFilterStore";
 import { useFocusTimerStore } from "@/store/focusTimerStore";
 import { useOptimisticDashboardStore } from "@/store/optimisticDashboardStore";
 import { useUserStore } from "@/store/userStore";
-import { useWorkspaceStore } from "@/store/workspaceStore";
+import {
+  useWorkspaceStore,
+  waitForPendingBoardMoves,
+} from "@/store/workspaceStore";
 import type {
   DashboardColumnOption,
   DashboardFocusRecordSummary,
@@ -69,11 +72,20 @@ export function DashboardMain({
   const searchParams = useSearchParams();
 
   // Caso tenha ocorrido reordenação via `/api/tasks/move` na tela de Tasks dentro da janela
-  // de cache do cliente, sincroniza o Dashboard uma única vez ao retornar para ele.
+  // de cache do cliente, aguarda o PUT em voo e sincroniza o Dashboard uma única vez.
   useEffect(() => {
-    if (useWorkspaceStore.getState().consumeDashboardBoardStale()) {
-      router.refresh();
+    if (!useWorkspaceStore.getState().consumeDashboardBoardStale()) {
+      return;
     }
+    let cancelled = false;
+    void waitForPendingBoardMoves().then(() => {
+      if (!cancelled) {
+        router.refresh();
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [router]);
   const urlWorkspaceId = searchParams.get("workspaceId") || undefined;
   const storeActiveWorkspaceId = useWorkspaceStore((s) => s.activeWorkspaceId);
@@ -443,6 +455,7 @@ export function DashboardMain({
         userId={user?.id}
         firstName={firstName}
         streak={user?.currentStreak ?? 0}
+        streakRecovery={user?.streakRecovery ?? null}
         tasks={briefingTasks}
         transactions={mergedTransactions}
         focusRecords={focusRecords}

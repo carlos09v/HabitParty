@@ -180,6 +180,83 @@ function compareRewardVariants(a: Reward, b: Reward): number {
   return a.price - b.price;
 }
 
+export interface DebtEntriesSummary {
+  debtEntries: RewardDisplayEntry[];
+  debtIds: string[];
+  regularEntries: RewardDisplayEntry[];
+  sortableItemIds: string[];
+  activeDebtsCount: number;
+  hardcoreDebtsCount: number;
+  debtTotalAmount: number;
+  debtTomorrowIncrease: number;
+  cheapestAffordableDebt: Reward | null;
+  totalShowcaseCards: number;
+}
+
+/**
+ * Particiona entradas agrupadas entre dívidas e recompensas regulares e calcula métricas
+ * agregadas de dívida (total, juros de amanhã, contagem Hardcore e dívida mais barata quitável)
+ * em uma única passagem — compartilhado entre RewardsContainer e RewardsCatalogView.
+ */
+export function summarizeDebtEntries(
+  entries: readonly RewardDisplayEntry[],
+  resolvedCoins?: number,
+): DebtEntriesSummary {
+  const debtEntries: RewardDisplayEntry[] = [];
+  const debtIds: string[] = [];
+  const regularEntries: RewardDisplayEntry[] = [];
+  const sortableItemIds: string[] = [];
+  let hardcoreDebtsCount = 0;
+  let totalDebt = 0;
+  let tomorrowIncrease = 0;
+  let cheapestAffordableDebt: Reward | null = null;
+
+  for (const entry of entries) {
+    if (isDebtReward(entry.primaryReward)) {
+      const debt = entry.primaryReward;
+      debtEntries.push(entry);
+      debtIds.push(entry.groupId);
+      totalDebt += debt.price;
+      if (debt.hardcoreModeEnabled) {
+        hardcoreDebtsCount += 1;
+      }
+      const interest = debt.debtInterest;
+      if (
+        interest &&
+        !interest.capped &&
+        interest.daysUntilNextIncrement === 1 &&
+        typeof interest.nextIncrementAmount === "number" &&
+        interest.nextIncrementAmount > 0
+      ) {
+        tomorrowIncrease += interest.nextIncrementAmount;
+      }
+      if (
+        typeof resolvedCoins === "number" &&
+        debt.price <= resolvedCoins &&
+        (!cheapestAffordableDebt || debt.price < cheapestAffordableDebt.price)
+      ) {
+        cheapestAffordableDebt = debt;
+      }
+    } else {
+      regularEntries.push(entry);
+      sortableItemIds.push(entry.groupId);
+    }
+  }
+
+  return {
+    debtEntries,
+    debtIds,
+    regularEntries,
+    sortableItemIds,
+    activeDebtsCount: debtEntries.length,
+    hardcoreDebtsCount,
+    debtTotalAmount: Math.round(totalDebt * 100) / 100,
+    debtTomorrowIncrease: Math.round(tomorrowIncrease * 100) / 100,
+    cheapestAffordableDebt,
+    totalShowcaseCards: regularEntries.length,
+  };
+}
+
 export function isDebtReward(
   reward: Pick<Reward, "category"> | null | undefined,
 ): boolean {

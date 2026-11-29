@@ -62,7 +62,7 @@ public class ArtifactAdapter implements ArtifactRepository {
   @Override
   @Cacheable(
       cacheNames = CacheConfig.ARTIFACTS_CATALOG_CACHE,
-      key = "'code:' + #code.trim().toUpperCase()",
+      key = "'code:' + #code.trim().toUpperCase(T(java.util.Locale).ROOT)",
       condition = "#code != null && !#code.isBlank()",
       unless = "#result == null")
   public Optional<Artifact> findByCode(String code) {

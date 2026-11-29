@@ -1,7 +1,16 @@
 "use client";
 
 import { arrayMove } from "@dnd-kit/sortable";
-import { Crown, Pencil, Plus, Receipt, Trash2, X } from "lucide-react";
+import {
+  Crown,
+  Lock,
+  Pencil,
+  Plus,
+  Receipt,
+  Trash2,
+  TrendingDown,
+  X,
+} from "lucide-react";
 import dynamic from "next/dynamic";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -28,17 +37,19 @@ import {
   useExperienceMode,
 } from "@/hooks/useExperienceMode";
 import { useItemCatalogFilters } from "@/hooks/useItemCatalogFilters";
+import { useMidnightRollover } from "@/hooks/useMidnightRollover";
 import { useReorderableList } from "@/hooks/useReorderableList";
 import { useRewardCatalogActions } from "@/hooks/useRewardCatalogActions";
 import type { AppLocale } from "@/i18n/config";
 import { useUIStore } from "@/store/uiStore";
+import { useUserStore } from "@/store/userStore";
 import type {
   Reward,
   RewardDisplayEntry,
   RewardGroupContext,
 } from "@/types/reward";
 import type { ExperienceMode } from "@/types/ui";
-import { cn } from "@/utils";
+import { cn, formatCoins } from "@/utils";
 import {
   buildCatalogCategoryOptions,
   buildCatalogPackageOptions,
@@ -50,6 +61,7 @@ import {
   formatRewardVariantBadge,
   groupRewardsForShowcase,
   isDebtReward,
+  summarizeDebtEntries,
 } from "@/utils/rewardGrouping";
 import { toRewardTypeMessageKey } from "@/utils/rewardMapper";
 import { RewardsCatalogView } from "./RewardsCatalogView";
@@ -58,6 +70,14 @@ const RewardFormModal = dynamic(
   () =>
     import("./RewardFormModal").then((mod) => ({
       default: mod.RewardFormModal,
+    })),
+  { ssr: false },
+);
+
+const DebtPartialPaymentModal = dynamic(
+  () =>
+    import("./DebtPartialPaymentModal").then((mod) => ({
+      default: mod.DebtPartialPaymentModal,
     })),
   { ssr: false },
 );
@@ -102,7 +122,10 @@ function RewardsContainerContent({
   const { isGamified } = useExperienceMode(initialExperienceMode);
   const locale = useLocale() as AppLocale;
   const isPremium = useResolvedIsPremium(initialIsPremium);
+  const userTimeZone = useUserStore((s) => s.user?.timezone);
   const openUpgradeModal = useUIStore((s) => s.openUpgradeModal);
+  // Invalida a tag "rewards" (além de tarefas/usuário) automaticamente ao cruzar a meia-noite no fuso do usuário
+  useMidnightRollover(userTimeZone);
 
   const [onlyAffordable, setOnlyAffordable] = useState(false);
   const [ownedCountByRewardId, setOwnedCountByRewardId] =
@@ -207,6 +230,15 @@ function RewardsContainerContent({
     isDeleting,
     redeemingRewardIds,
     handleBuy,
+    pendingPurchaseWithDebtWarning,
+    dismissDebtPurchaseWarning,
+    confirmPurchaseDespiteDebts,
+    debtToPayPartial,
+    isPayingPartial,
+    handleOpenPartialPayment,
+    handleClosePartialPayment,
+    handlePayPartialFromContextMenu,
+    handleConfirmPartialPayment,
   } = useRewardCatalogActions({
     rewards,
     setRewards,
@@ -283,18 +315,19 @@ function RewardsContainerContent({
   }, [allGroupedEntries]);
 
   // Dívidas descartáveis possuem cota implícita independente e não consomem o limite regular de cards
-  const { activeDebtsCount, totalShowcaseCards } = useMemo(() => {
-    let debts = 0;
-    let regular = 0;
-    for (const entry of allGroupedEntries) {
-      if (isDebtReward(entry.primaryReward)) {
-        debts += 1;
-      } else {
-        regular += 1;
-      }
-    }
-    return { activeDebtsCount: debts, totalShowcaseCards: regular };
-  }, [allGroupedEntries]);
+  const {
+    activeDebtsCount,
+    hardcoreDebtsCount,
+    debtTotalAmount: activeDebtsTotal,
+    debtTomorrowIncrease: activeDebtsTomorrowIncrease,
+    cheapestAffordableDebt,
+    totalShowcaseCards,
+  } = useMemo(
+    () => summarizeDebtEntries(allGroupedEntries, resolvedCoins),
+    [allGroupedEntries, resolvedCoins],
+  );
+  const affordableDebtTitle = cheapestAffordableDebt?.title ?? null;
+  const hasHardcoreDebt = hardcoreDebtsCount > 0;
   const maxRewardCards = isPremium
     ? PREMIUM_MAX_REWARD_CARDS
     : FREE_MAX_REWARD_CARDS;
@@ -415,6 +448,16 @@ function RewardsContainerContent({
       (!contextGroup ||
         contextGroup.variants.length < MAX_REWARD_PACKAGES_PER_CARD),
   );
+  const canPayPartialFromContext = Boolean(
+    contextMenu.reward &&
+      isDebtReward(contextMenu.reward) &&
+      resolvedCoins >= 0.01,
+  );
+  const isContextHardcoreDebt = Boolean(
+    contextMenu.reward &&
+      isDebtReward(contextMenu.reward) &&
+      contextMenu.reward.hardcoreModeEnabled,
+  );
 
   const contextMenuItems = useMemo<ContextMenuItem[]>(() => {
     if (isContextGrouped && contextMenu.reward && contextGroup) {
@@ -455,6 +498,15 @@ function RewardsContainerContent({
     }
 
     return [
+      ...(canPayPartialFromContext
+        ? [
+            {
+              label: t("contextMenu.payPartial"),
+              icon: <TrendingDown size={14} />,
+              onClick: handlePayPartialFromContextMenu,
+            },
+          ]
+        : []),
       ...(canAddPackageToContext
         ? [
             {
@@ -471,9 +523,15 @@ function RewardsContainerContent({
       },
       {
         label: t("contextMenu.delete"),
-        icon: <Trash2 size={14} />,
+        icon: isContextHardcoreDebt ? <Lock size={14} /> : <Trash2 size={14} />,
         variant: "destructive",
-        onClick: handleDeleteFromContextMenu,
+        disabled: isContextHardcoreDebt,
+        title: isContextHardcoreDebt
+          ? t("contextMenu.hardcoreDeleteLockedTitle")
+          : undefined,
+        onClick: isContextHardcoreDebt
+          ? undefined
+          : handleDeleteFromContextMenu,
       },
     ];
   }, [
@@ -481,10 +539,13 @@ function RewardsContainerContent({
     contextMenu.reward,
     contextGroup,
     canAddPackageToContext,
+    canPayPartialFromContext,
+    isContextHardcoreDebt,
     t,
     tOptions,
     handleEditFromContextMenu,
     handleAddPackageFromContextMenu,
+    handlePayPartialFromContextMenu,
     handleDeleteFromContextMenu,
     handleDeleteGroupFromContextMenu,
   ]);
@@ -649,11 +710,14 @@ function RewardsContainerContent({
           sensors={sensors}
           onDragEnd={handleDragEnd}
           onBuy={handleBuy}
+          onPayPartial={handleOpenPartialPayment}
           onEdit={handleEditReward}
           onContextMenu={handleContextMenu}
           onAddProduct={handleAddProduct}
           onSelectStarterTemplate={handleOpenTemplateDraft}
           onClearFilters={handleClearAllFilters}
+          hasHardcoreDebt={hasHardcoreDebt}
+          hardcoreDebtsCount={hardcoreDebtsCount}
         />
       </section>
 
@@ -747,6 +811,86 @@ function RewardsContainerContent({
           onCheckboxChange={setDeleteGroupHistory}
           onClose={() => !isDeleting && setGroupToDelete(null)}
           onConfirm={handleConfirmDeleteGroup}
+        />
+      )}
+
+      {/* Modal de Fricção Inteligente (Opt A): alerta ao comprar recompensa com dívidas pendentes */}
+      {pendingPurchaseWithDebtWarning && (
+        <ConfirmationModal
+          isOpen={Boolean(pendingPurchaseWithDebtWarning)}
+          title={t("debtPriorityModal.title")}
+          description={
+            <div className="flex flex-col gap-2">
+              <p>
+                {t.rich(
+                  isGamified
+                    ? "debtPriorityModal.description"
+                    : "debtPriorityModal.descriptionProductivity",
+                  {
+                    count: activeDebtsCount,
+                    total: formatCoins(activeDebtsTotal, { locale }),
+                    rewardTitle: pendingPurchaseWithDebtWarning.title,
+                    bold: (chunks) => (
+                      <strong className="text-neutral-100">{chunks}</strong>
+                    ),
+                  },
+                )}
+              </p>
+              {activeDebtsTomorrowIncrease > 0 && (
+                <p className="text-xs font-semibold text-rose-700 dark:text-rose-300 bg-rose-500/10 border border-rose-500/25 rounded-lg px-2.5 py-1.5 tabular-nums">
+                  {t(
+                    isGamified
+                      ? "debtPriorityModal.tomorrowIncreaseAlert"
+                      : "debtPriorityModal.tomorrowIncreaseAlertProductivity",
+                    {
+                      amount: formatCoins(activeDebtsTomorrowIncrease, {
+                        locale,
+                      }),
+                    },
+                  )}
+                </p>
+              )}
+              {affordableDebtTitle && (
+                <p className="text-xs text-amber-700 dark:text-amber-300">
+                  {t.rich(
+                    isGamified
+                      ? "debtPriorityModal.canPayNowHint"
+                      : "debtPriorityModal.canPayNowHintProductivity",
+                    {
+                      debtTitle: affordableDebtTitle,
+                      bold: (chunks) => (
+                        <strong className="text-neutral-100">{chunks}</strong>
+                      ),
+                    },
+                  )}
+                </p>
+              )}
+            </div>
+          }
+          confirmText={
+            isGamified
+              ? t("debtPriorityModal.confirmText")
+              : t("debtPriorityModal.confirmTextProductivity")
+          }
+          cancelText={t("debtPriorityModal.cancelText")}
+          variant="warning"
+          onClose={dismissDebtPurchaseWarning}
+          onConfirm={() => {
+            void confirmPurchaseDespiteDebts();
+          }}
+        />
+      )}
+
+      {/* Modal de Abatimento Parcial de Dívida */}
+      {debtToPayPartial && (
+        <DebtPartialPaymentModal
+          isOpen={Boolean(debtToPayPartial)}
+          reward={debtToPayPartial}
+          currentCoins={resolvedCoins}
+          isGamified={isGamified}
+          isSubmitting={isPayingPartial}
+          onClose={handleClosePartialPayment}
+          onConfirm={handleConfirmPartialPayment}
         />
       )}
     </>

@@ -49,12 +49,17 @@ public class UserAdapter implements UserRepository {
   }
 
   @Override
-  @CacheEvict(cacheNames = CacheConfig.USER_TIMEZONES_CACHE, key = "#user.id", condition = "#user != null && #user.id != null")
   public User save(User user) {
     if (user.getFriendCode() == null || user.getFriendCode().isBlank()) {
       user.setFriendCode(generateUniqueFriendCode());
     }
-    UserJpaEntity entity = userRepository.findById(user.getId())
+    Optional<UserJpaEntity> existingOpt = user.getId() != null
+        ? userRepository.findById(user.getId())
+        : Optional.empty();
+    String previousTimezone = existingOpt.map(UserJpaEntity::getTimezone).orElse(null);
+    boolean isNewEntity = existingOpt.isEmpty();
+
+    UserJpaEntity entity = existingOpt
         .map(existing -> {
           userMapper.updateEntityFromDomain(existing, user);
           return existing;
@@ -62,6 +67,10 @@ public class UserAdapter implements UserRepository {
         .orElseGet(() -> userMapper.toEntity(user));
 
     UserJpaEntity savedEntity = userRepository.save(entity);
+    if (savedEntity.getId() != null
+        && (isNewEntity || hasTimezoneChanged(previousTimezone, savedEntity.getTimezone()))) {
+      evictUserTimezone(savedEntity.getId());
+    }
     return userMapper.toDomain(savedEntity);
   }
 
@@ -95,30 +104,58 @@ public class UserAdapter implements UserRepository {
                 (a, b) -> a));
 
     List<UserJpaEntity> entitiesToSave = new ArrayList<>(users.size());
+    List<UUID> timezoneEvictIds = new ArrayList<>();
     for (User user : users) {
       if (user.getFriendCode() == null || user.getFriendCode().isBlank()) {
         user.setFriendCode(generateUniqueFriendCode());
       }
       UserJpaEntity entity = user.getId() != null ? existingById.get(user.getId()) : null;
       if (entity != null) {
+        String previousTimezone = entity.getTimezone();
         userMapper.updateEntityFromDomain(entity, user);
+        if (hasTimezoneChanged(previousTimezone, entity.getTimezone())) {
+          timezoneEvictIds.add(entity.getId());
+        }
       } else {
         entity = userMapper.toEntity(user);
+        if (entity.getId() != null) {
+          timezoneEvictIds.add(entity.getId());
+        }
       }
       entitiesToSave.add(entity);
     }
 
     userRepository.saveAll(entitiesToSave);
-    if (cacheManager != null) {
+    if (!timezoneEvictIds.isEmpty() && cacheManager != null) {
       Cache tzCache = cacheManager.getCache(CacheConfig.USER_TIMEZONES_CACHE);
       if (tzCache != null) {
-        for (User user : users) {
-          if (user != null && user.getId() != null) {
-            tzCache.evict(user.getId());
-          }
+        for (UUID id : timezoneEvictIds) {
+          tzCache.evict(id);
         }
       }
     }
+  }
+
+  private void evictUserTimezone(UUID userId) {
+    if (userId == null || cacheManager == null) {
+      return;
+    }
+    Cache tzCache = cacheManager.getCache(CacheConfig.USER_TIMEZONES_CACHE);
+    if (tzCache != null) {
+      tzCache.evict(userId);
+    }
+  }
+
+  private static boolean hasTimezoneChanged(String previousTimezone, String nextTimezone) {
+    return !Objects.equals(normalizeTimezoneForCache(previousTimezone), normalizeTimezoneForCache(nextTimezone));
+  }
+
+  private static String normalizeTimezoneForCache(String timezone) {
+    if (timezone == null) {
+      return User.DEFAULT_TIMEZONE;
+    }
+    String trimmed = timezone.trim();
+    return trimmed.isEmpty() ? User.DEFAULT_TIMEZONE : trimmed;
   }
 
   @Override
@@ -319,7 +356,9 @@ public class UserAdapter implements UserRepository {
     if (id == null) {
       return Optional.empty();
     }
-    return userRepository.findTimezoneById(id);
+    // Resolve o fuso padrão direto na query quando o usuário existe com timezone nulo/vazio,
+    // mas retorna Optional.empty() para UUIDs inexistentes/deletados (evitando cachear fallback fantasma).
+    return userRepository.findResolvedTimezoneById(id, User.DEFAULT_TIMEZONE);
   }
 
   static String escapeLikePattern(String raw) {

@@ -1,5 +1,5 @@
 import { cacheLife, cacheTag } from "next/cache";
-import { serverApi } from "@/api/server";
+import { getServerAuthToken, serverApi } from "@/api/server";
 import type { Reward } from "@/types/reward";
 import { sortRewardsWithDebtsFirst } from "@/utils/rewardGrouping";
 import { mapRewardDtoToReward } from "@/utils/rewardMapper";
@@ -8,11 +8,7 @@ export interface RewardsPageData {
   rewards: Reward[];
 }
 
-/**
- * Carrega e mapeia a lista de recompensas da vitrine ordenadas por orderIndex.
- * Cacheada de forma privada no Router Cache do navegador por 5 minutos (`catalog`).
- */
-export async function getRewardsData(): Promise<RewardsPageData> {
+async function fetchRewardsDataCached(): Promise<RewardsPageData> {
   "use cache: private";
   cacheLife("catalog");
   cacheTag("rewards");
@@ -20,7 +16,7 @@ export async function getRewardsData(): Promise<RewardsPageData> {
   const { data: rewardsData, error } = await serverApi.GET("/rewards");
 
   if (error || !rewardsData) {
-    return { rewards: [] };
+    throw new Error("REWARDS_FETCH_FAILED");
   }
 
   const rewards = sortRewardsWithDebtsFirst(
@@ -30,4 +26,23 @@ export async function getRewardsData(): Promise<RewardsPageData> {
   );
 
   return { rewards };
+}
+
+/**
+ * Carrega e mapeia a lista de recompensas da vitrine ordenadas por orderIndex.
+ * Cacheada de forma privada no Router Cache do navegador por 5 minutos (`catalog`).
+ * Nunca armazena falhas transitórias ou listas vazias por erro de rede no cache privado.
+ */
+export async function getRewardsData(): Promise<RewardsPageData> {
+  const token = await getServerAuthToken();
+  if (!token) {
+    return { rewards: [] };
+  }
+
+  try {
+    return await fetchRewardsDataCached();
+  } catch (err) {
+    console.error("[RewardService:getRewardsData]", err);
+    return { rewards: [] };
+  }
 }

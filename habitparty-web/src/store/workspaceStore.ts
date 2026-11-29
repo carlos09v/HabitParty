@@ -4,10 +4,29 @@ import type { components } from "@/api/schema";
 type Workspace = components["schemas"]["WorkspaceResponseDTO"];
 
 /**
- * Janela (ms) compatível com `private30` (`stale: 180s`) durante a qual o Router Cache
+ * Janela (ms) compatível com `privateShort` (`stale: 180s`) durante a qual o Router Cache
  * do cliente pode servir um snapshot RSC anterior a uma reordenação otimista via `/api/tasks/move`.
  */
 const BOARD_CACHE_STALE_WINDOW_MS = 190_000;
+
+const pendingBoardMovePromises = new Set<Promise<unknown>>();
+
+/**
+ * Registra uma requisição `PUT /api/tasks/move` em voo para que telas de destino
+ * (`/dashboard`, `/tasks`, `/focus`) aguardem a persistência antes de acionar `router.refresh()`.
+ */
+export function registerPendingBoardMove(promise: Promise<unknown>): void {
+  pendingBoardMovePromises.add(promise);
+  void promise.finally(() => {
+    pendingBoardMovePromises.delete(promise);
+  });
+}
+
+export async function waitForPendingBoardMoves(): Promise<void> {
+  while (pendingBoardMovePromises.size > 0) {
+    await Promise.allSettled(Array.from(pendingBoardMovePromises));
+  }
+}
 
 interface WorkspaceState {
   workspaces: Workspace[];
@@ -15,12 +34,15 @@ interface WorkspaceState {
   isSwitchingWorkspace: boolean;
   staleBoardWorkspaces: Record<string, number>;
   dashboardBoardStaleAt: number | null;
+  focusBoardStaleAt: number | null;
   init: (data: { workspaces: Workspace[]; activeWorkspaceId: string }) => void;
   setActiveWorkspaceId: (id: string) => void;
   setIsSwitchingWorkspace: (switching: boolean) => void;
   markBoardOrderDirty: (workspaceId?: string | null) => void;
   consumeWorkspaceBoardStale: (workspaceId?: string | null) => boolean;
   consumeDashboardBoardStale: () => boolean;
+  consumeFocusBoardStale: () => boolean;
+  resetSessionState: () => void;
 }
 
 export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
@@ -29,6 +51,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   isSwitchingWorkspace: false,
   staleBoardWorkspaces: {},
   dashboardBoardStaleAt: null,
+  focusBoardStaleAt: null,
   init: ({ workspaces, activeWorkspaceId }) =>
     set({ workspaces, activeWorkspaceId }),
   setActiveWorkspaceId: (id) => set({ activeWorkspaceId: id }),
@@ -38,6 +61,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     const now = Date.now();
     set((state) => ({
       dashboardBoardStaleAt: now,
+      focusBoardStaleAt: now,
       staleBoardWorkspaces: workspaceId
         ? { ...state.staleBoardWorkspaces, [workspaceId]: now }
         : state.staleBoardWorkspaces,
@@ -62,4 +86,20 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     set({ dashboardBoardStaleAt: null });
     return isWithinWindow;
   },
+  consumeFocusBoardStale: () => {
+    const markedAt = get().focusBoardStaleAt;
+    if (!markedAt) return false;
+    const isWithinWindow = Date.now() - markedAt < BOARD_CACHE_STALE_WINDOW_MS;
+    set({ focusBoardStaleAt: null });
+    return isWithinWindow;
+  },
+  resetSessionState: () =>
+    set({
+      workspaces: [],
+      activeWorkspaceId: null,
+      isSwitchingWorkspace: false,
+      staleBoardWorkspaces: {},
+      dashboardBoardStaleAt: null,
+      focusBoardStaleAt: null,
+    }),
 }));

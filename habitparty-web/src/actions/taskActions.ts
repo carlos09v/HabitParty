@@ -1,10 +1,11 @@
 "use server";
 
 import { updateTag } from "next/cache";
+import { unstable_rethrow } from "next/navigation";
 
 import { getTranslations } from "next-intl/server";
 import type { components } from "@/api/schema";
-import { serverApi } from "@/api/server";
+import { actionApi } from "@/api/server";
 import { invalidateTaskDomainTags } from "./cacheInvalidation";
 import {
   type ChecklistSnapshotItem,
@@ -39,7 +40,7 @@ export async function createTask(
 ): Promise<ActionState<TaskResponseDTO>> {
   const t = await getTranslations("tasks.actions");
   try {
-    const { data, error } = await serverApi.POST(
+    const { data, error } = await actionApi.POST(
       "/tasks/column/{boardColumnId}",
       {
         params: { path: { boardColumnId } },
@@ -69,6 +70,7 @@ export async function createTask(
     invalidateTaskDomainTags({ includeColumnSummaries: true });
     return { success: true, data: createdTask };
   } catch (err) {
+    unstable_rethrow(err);
     console.error("[TaskAction:Create]", err);
     return {
       success: false,
@@ -83,7 +85,7 @@ export async function updateTask(
 ): Promise<ActionState<TaskResponseDTO>> {
   const t = await getTranslations("tasks.actions");
   try {
-    const { data, error } = await serverApi.PUT("/tasks/{taskId}", {
+    const { data, error } = await actionApi.PUT("/tasks/{taskId}", {
       params: { path: { taskId } },
       body: payload,
     });
@@ -98,6 +100,7 @@ export async function updateTask(
     invalidateTaskDomainTags({ includeColumnSummaries: true });
     return { success: true, data };
   } catch (err) {
+    unstable_rethrow(err);
     console.error("[TaskAction:Update]", err);
     return {
       success: false,
@@ -131,7 +134,7 @@ export async function saveTaskWithDetails(
 ): Promise<ActionState<SaveTaskWithDetailsResult>> {
   const t = await getTranslations("tasks.actions");
   try {
-    const { data, error } = await serverApi.PUT("/tasks/{taskId}", {
+    const { data, error } = await actionApi.PUT("/tasks/{taskId}", {
       params: { path: { taskId: input.taskId } },
       body: input.payload,
     });
@@ -168,7 +171,7 @@ export async function saveTaskWithDetails(
     );
 
     const movePromise: Promise<{ error?: unknown }> = shouldMoveColumn
-      ? serverApi.PUT("/tasks/move", {
+      ? actionApi.PUT("/tasks/move", {
           body: [
             {
               taskId: input.taskId,
@@ -198,6 +201,7 @@ export async function saveTaskWithDetails(
       },
     };
   } catch (err) {
+    unstable_rethrow(err);
     console.error("[TaskAction:SaveWithDetails]", err);
     return {
       success: false,
@@ -211,7 +215,7 @@ export async function checkTaskHasHistory(
 ): Promise<ActionState<boolean>> {
   const t = await getTranslations("tasks.actions");
   try {
-    const { data, error } = await serverApi.GET("/tasks/{taskId}/has-history", {
+    const { data, error } = await actionApi.GET("/tasks/{taskId}/has-history", {
       params: { path: { taskId } },
       cache: "no-store",
     });
@@ -225,6 +229,7 @@ export async function checkTaskHasHistory(
 
     return { success: true, data: Boolean(data?.hasHistory) };
   } catch (err) {
+    unstable_rethrow(err);
     console.error("[TaskAction:CheckHistory]", err);
     return {
       success: false,
@@ -239,7 +244,7 @@ export async function deleteTask(
 ): Promise<ActionState> {
   const t = await getTranslations("tasks.actions");
   try {
-    const { data, error } = await serverApi.DELETE("/tasks/{taskId}", {
+    const { data, error } = await actionApi.DELETE("/tasks/{taskId}", {
       params: { path: { taskId }, query: { deleteHistory } },
     });
 
@@ -257,6 +262,7 @@ export async function deleteTask(
     updateTag("focus-records");
     return { success: true, data };
   } catch (err) {
+    unstable_rethrow(err);
     console.error("[TaskAction:Delete]", err);
     return {
       success: false,
@@ -283,7 +289,7 @@ export async function recordHabitScore(
 ): Promise<ActionState<TaskResponseDTO | undefined>> {
   const t = await getTranslations("tasks.actions");
   try {
-    const { data, error } = await serverApi.POST("/tasks/{taskId}/score", {
+    const { data, error } = await actionApi.POST("/tasks/{taskId}/score", {
       params: {
         path: { taskId },
         query: { delta },
@@ -303,6 +309,7 @@ export async function recordHabitScore(
     });
     return { success: true, data: data as TaskResponseDTO };
   } catch (err) {
+    unstable_rethrow(err);
     console.error("[TaskAction:RecordHabitScore]", err);
     return {
       success: false,
@@ -317,7 +324,7 @@ export async function changeTaskStatus(
 ): Promise<ActionState<TaskResponseDTO>> {
   const t = await getTranslations("tasks.actions");
   try {
-    const { data, error } = await serverApi.PATCH("/tasks/{taskId}/status", {
+    const { data, error } = await actionApi.PATCH("/tasks/{taskId}/status", {
       params: {
         path: { taskId },
         query: { newStatus },
@@ -337,6 +344,7 @@ export async function changeTaskStatus(
     });
     return { success: true, data };
   } catch (err) {
+    unstable_rethrow(err);
     console.error("[TaskAction:ChangeStatus]", err);
     return {
       success: false,
@@ -346,8 +354,9 @@ export async function changeTaskStatus(
 }
 
 /**
- * Invalida o cache de tarefas, colunas, usuário e transações ao cruzar a meia-noite no cliente,
- * permitindo que `router.refresh()` dispare o `DailyResetUseCase` no backend com dados frescos.
+ * Invalida o cache de tarefas, colunas, usuário, transações e recompensas/dívidas ao cruzar a meia-noite
+ * no cliente, permitindo que `router.refresh()` dispare o `DailyResetUseCase` e recalcule os juros
+ * diários das dívidas no backend com dados frescos.
  */
 export async function triggerMidnightRolloverAction(): Promise<
   ActionState<void>
@@ -356,6 +365,8 @@ export async function triggerMidnightRolloverAction(): Promise<
     includeColumnSummaries: true,
     includeUserAndTransactions: true,
   });
+  updateTag("rewards");
+  updateTag("focus-records");
   return { success: true, data: undefined };
 }
 
@@ -364,7 +375,7 @@ export async function moveTasks(
 ): Promise<ActionState> {
   const t = await getTranslations("tasks.actions");
   try {
-    const { data, error } = await serverApi.PUT("/tasks/move", {
+    const { data, error } = await actionApi.PUT("/tasks/move", {
       body: updates,
     });
 
@@ -378,6 +389,7 @@ export async function moveTasks(
     invalidateTaskDomainTags({ includeColumnSummaries: true });
     return { success: true, data };
   } catch (err) {
+    unstable_rethrow(err);
     console.error("[TaskAction:MoveTasks]", err);
     return {
       success: false,
@@ -388,20 +400,22 @@ export async function moveTasks(
 
 /**
  * Busca em todos os workspaces do usuário quantas tarefas correspondem ao termo informado (2..100 caracteres).
+ * Retorna `null` em caso de falha transitória para evitar cache negativo no cliente.
  */
 export async function searchTasksAcrossWorkspacesAction(
   query: string,
-): Promise<TaskSearchWorkspaceCountDTO[]> {
+): Promise<TaskSearchWorkspaceCountDTO[] | null> {
   const trimmed = query.trim();
   if (trimmed.length < 2 || trimmed.length > 100) return [];
   try {
-    const { data, error } = await serverApi.GET("/tasks/search", {
+    const { data, error } = await actionApi.GET("/tasks/search", {
       params: { query: { q: trimmed } },
     });
-    if (error || !data) return [];
+    if (error || !data) return null;
     return data;
-  } catch {
-    return [];
+  } catch (err) {
+    unstable_rethrow(err);
+    return null;
   }
 }
 
@@ -410,7 +424,7 @@ export async function getArchivedCompletedColumnTasks(
 ): Promise<ActionState<TaskResponseDTO[]>> {
   const t = await getTranslations("tasks.column");
   try {
-    const { data, error } = await serverApi.GET(
+    const { data, error } = await actionApi.GET(
       "/tasks/column/{boardColumnId}/archived-completed",
       {
         params: { path: { boardColumnId } },
@@ -426,6 +440,7 @@ export async function getArchivedCompletedColumnTasks(
 
     return { success: true, data };
   } catch (error) {
+    unstable_rethrow(error);
     return {
       success: false,
       error: getErrorMessage(error, t("loadArchivedCompletedError")),

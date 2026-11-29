@@ -4,7 +4,7 @@ import type { FocusActivity, FocusRecord } from "@/types/focus";
 import type { FriendsOverviewData } from "@/types/social";
 import type { Task, TaskFilterType, TaskPriorityOption } from "@/types/task";
 import type { ExperienceMode } from "@/types/ui";
-import type { UserResponseDTO } from "@/types/user";
+import type { StreakRecoveryResponseDTO, UserResponseDTO } from "@/types/user";
 
 export type ColumnSummaryDTO = components["schemas"]["BoardColumnSummaryDTO"];
 export type TransactionHistoryDTO =
@@ -39,6 +39,7 @@ export type DashboardUserSummary = Pick<
   | "isPremium"
   | "timezone"
   | "currentStreak"
+  | "streakRecovery"
   | "dailyFocusGoalMinutes"
   | "totalXp"
   | "currentCoins"
@@ -49,6 +50,8 @@ export interface DashboardRewardsBridgeSummary {
   redeemableCount: number;
   totalRewardsCount: number;
   inventoryAvailableCount: number;
+  activeDebtsCount?: number;
+  hardcoreDebtsCount?: number;
 }
 
 export interface DashboardWorkspaceOption {
@@ -130,6 +133,7 @@ export interface DashboardDailyBriefingProps {
   userId?: string | null;
   firstName: string;
   streak: number;
+  streakRecovery?: StreakRecoveryResponseDTO | null;
   tasks: Task[];
   transactions: DashboardTransactionSummary[];
   focusRecords?: DashboardFocusRecordSummary[];

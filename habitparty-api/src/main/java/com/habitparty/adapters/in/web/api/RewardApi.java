@@ -9,9 +9,11 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import com.habitparty.adapters.in.web.dtos.request.CreateRewardDTO;
+import com.habitparty.adapters.in.web.dtos.request.PayDebtPartialDTO;
 import com.habitparty.adapters.in.web.dtos.request.UpdateRewardDTO;
 import com.habitparty.adapters.in.web.dtos.request.UpdateRewardGroupDTO;
 import com.habitparty.adapters.in.web.dtos.request.UpdateRewardOrderDTO;
+import com.habitparty.adapters.in.web.dtos.response.DebtPaymentResponseDTO;
 import com.habitparty.adapters.in.web.dtos.response.RewardHistoryStatusResponseDTO;
 import com.habitparty.adapters.in.web.dtos.response.RewardResponseDTO;
 import com.habitparty.infrastructure.security.AuthenticatedUser;
@@ -32,6 +34,14 @@ public interface RewardApi {
     @PostMapping("/{rewardId}/redeem")
     ResponseEntity<Void> redeemReward(
         @PathVariable UUID rewardId,
+        @Parameter(hidden = true) @AuthenticationPrincipal AuthenticatedUser usuarioLogado
+    );
+
+    @Operation(summary = "Abater Dívida Parcialmente", description = "Paga parcialmente (ou quita totalmente) uma dívida ativa, cobrindo juros acumulados primeiro e reduzindo o principal restante.")
+    @PostMapping("/{rewardId}/debt-payment")
+    ResponseEntity<DebtPaymentResponseDTO> payDebtPartial(
+        @PathVariable UUID rewardId,
+        @RequestBody @Valid PayDebtPartialDTO requestDTO,
         @Parameter(hidden = true) @AuthenticationPrincipal AuthenticatedUser usuarioLogado
     );
 

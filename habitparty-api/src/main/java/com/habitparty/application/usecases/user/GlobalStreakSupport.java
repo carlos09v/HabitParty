@@ -76,7 +76,7 @@ public final class GlobalStreakSupport {
         return;
       }
       if (lastStreakDate.isBefore(today.minusDays(1))) {
-        user.resetStreak();
+        user.expireStreakForDate(today);
       }
       user.incrementStreakForDate(today);
       return;
@@ -84,7 +84,7 @@ public final class GlobalStreakSupport {
 
     if (user.getCurrentStreak() > 0
         && !hasQualifiedYesterday(user.getId(), userZone, today, transactionPort, focusRecordPort)) {
-      user.resetStreak();
+      user.expireStreakForDate(today);
     }
     user.incrementStreakForDate(today);
   }

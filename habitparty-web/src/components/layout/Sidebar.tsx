@@ -13,6 +13,7 @@ import {
 import { useExperienceMode } from "@/hooks/useExperienceMode";
 import { useWorkspaceStore } from "@/store/workspaceStore";
 import { cn } from "@/utils";
+import { clearClientAccountState } from "@/utils/clientAccountCleanup";
 import { SidebarFocusWidget } from "./SidebarFocusWidget";
 import { SidebarLink } from "./SidebarLink";
 import { SidebarNotificationsPopover } from "./SidebarNotificationsPopover";
@@ -50,6 +51,7 @@ export function Sidebar({
   const handleSignOut = () => {
     if (isSigningOut) return;
     startSignOutTransition(async () => {
+      clearClientAccountState({ kind: "signout" });
       await signOut();
       onClose?.();
     });

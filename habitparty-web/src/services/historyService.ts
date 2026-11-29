@@ -27,14 +27,14 @@ export interface HistoryDataResult {
 }
 
 /**
- * Consulta cacheada no escopo privado (`private30`).
+ * Consulta cacheada no escopo privado (`privateShort`).
  * Lança exceção em caso de erro de rede/HTTP para impedir que falhas transitórias sejam cacheadas.
  */
 async function fetchHistoryDataCached(
   params?: GetHistoryParams,
 ): Promise<PageTransactionHistoryResponseDTO> {
   "use cache: private";
-  cacheLife("private30");
+  cacheLife("privateShort");
   cacheTag("transactions");
 
   const normalized = normalizeHistoryQuery({

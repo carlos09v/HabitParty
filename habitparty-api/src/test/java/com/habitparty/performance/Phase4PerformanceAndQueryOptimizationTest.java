@@ -2,6 +2,7 @@ package com.habitparty.performance;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -16,7 +17,10 @@ import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
+
+import jakarta.servlet.Filter;
 
 import org.hibernate.SessionFactory;
 import org.hibernate.stat.Statistics;
@@ -283,6 +287,9 @@ class Phase4PerformanceAndQueryOptimizationTest {
           reward_type_snapshot VARCHAR(30),
           reward_category_snapshot VARCHAR(30),
           duration_minutes_snapshot INTEGER,
+          debt_principal_snapshot NUMERIC(10, 2),
+          debt_interest_snapshot NUMERIC(10, 2),
+          debt_remaining_snapshot NUMERIC(10, 2),
           hidden_from_history BOOLEAN NOT NULL DEFAULT FALSE,
           created_at TIMESTAMP NOT NULL
         )
@@ -303,6 +310,14 @@ class Phase4PerformanceAndQueryOptimizationTest {
           package_level VARCHAR(50),
           base_duration_minutes INTEGER,
           debt_reference_profile VARCHAR(30),
+          debt_interest_started_on DATE,
+          debt_interest_daily_rate NUMERIC(5, 4),
+          debt_interest_cap_rate NUMERIC(5, 4),
+          debt_grace_days INTEGER,
+          is_hardcore_mode_enabled BOOLEAN NOT NULL DEFAULT FALSE,
+          debt_original_principal NUMERIC(10, 2),
+          debt_accrued_interest_carry NUMERIC(10, 2) NOT NULL DEFAULT 0.00,
+          debt_interest_paid_total NUMERIC(10, 2) NOT NULL DEFAULT 0.00,
           loot_items JSON,
           created_at TIMESTAMP NOT NULL
         )
@@ -500,7 +515,7 @@ class Phase4PerformanceAndQueryOptimizationTest {
   }
 
   @Test
-  @DisplayName("Cache Caffeine UserTimeResolver: 2ª consulta executa 0 queries e atualização do usuário invalida o cache")
+  @DisplayName("Cache Caffeine UserTimeResolver: hit, eviction seletiva pós-commit e sem poluir cache com UUID inexistente")
   void userTimezoneCacheShouldHitAndEvictOnUserSave() {
     User user = createAndSaveUser("tz_cache", UserRole.USER, false, false, true);
     user.setTimezone("America/Sao_Paulo");
@@ -515,11 +530,87 @@ class Phase4PerformanceAndQueryOptimizationTest {
     assertEquals(0L, stats.getPrepareStatementCount(),
         "2ª resolução de timezone deve ser atendida pelo cache Caffeine com 0 queries SQL");
 
-    // Atualização do fuso e save() devem invalidar a entrada no cache
-    user.setTimezone("Asia/Tokyo");
+    // Salvar outro atributo do usuário (sem alterar fuso) NÃO deve invalidar o cache de timezone
+    user.setFullName("Nome Atualizado Sem Mudar Fuso");
     userRepository.save(user);
-    assertEquals(ZoneId.of("Asia/Tokyo"), userTimeResolver.resolveZone(user.getId()),
-        "Cache de timezone deve ser invalidado automaticamente após salvar o usuário");
+    Statistics unchangedTzStats = enableAndClearStats();
+    assertEquals(ZoneId.of("America/Sao_Paulo"), userTimeResolver.resolveZone(user.getId()));
+    assertEquals(0L, unchangedTzStats.getPrepareStatementCount(),
+        "save() sem alteração de timezone não deve causar over-eviction em userTimezones");
+
+    // Em transação com rollback, o cache não deve ser invalidado
+    UUID trackedUserId = user.getId();
+    User userForRollback = user;
+    TransactionTemplate txTemplate = new TransactionTemplate(transactionManager);
+    txTemplate.executeWithoutResult(status -> {
+      userForRollback.setTimezone("Europe/London");
+      userRepository.save(userForRollback);
+      // Antes do commit/rollback, a entrada anterior continua visível no cache (sem eviction precoce)
+      assertEquals("America/Sao_Paulo",
+          cacheManager.getCache(CacheConfig.USER_TIMEZONES_CACHE).get(trackedUserId, String.class));
+      status.setRollbackOnly();
+    });
+    assertEquals("America/Sao_Paulo",
+        cacheManager.getCache(CacheConfig.USER_TIMEZONES_CACHE).get(trackedUserId, String.class),
+        "Rollback não deve invalidar a entrada válida de userTimezones");
+
+    // Atualização do fuso com commit deve invalidar o cache somente após o commit
+    User userForCommit = userRepository.findById(trackedUserId).orElseThrow();
+    txTemplate.executeWithoutResult(status -> {
+      userForCommit.setTimezone("Asia/Tokyo");
+      userRepository.save(userForCommit);
+      assertEquals("America/Sao_Paulo",
+          cacheManager.getCache(CacheConfig.USER_TIMEZONES_CACHE).get(trackedUserId, String.class),
+          "Eviction deve aguardar afterCommit dentro de transação ativa");
+    });
+    assertNull(cacheManager.getCache(CacheConfig.USER_TIMEZONES_CACHE).get(trackedUserId),
+        "Entrada deve ser invalidada imediatamente após commit");
+    assertEquals(ZoneId.of("Asia/Tokyo"), userTimeResolver.resolveZone(trackedUserId),
+        "Cache de timezone deve refletir o novo fuso após commit");
+
+    // Usuário sem fuso configurado (timezone == null) também deve aproveitar cache Caffeine com 0 queries na 2ª chamada
+    User nullTzUser = createAndSaveUser("tz_null_cache", UserRole.USER, false, false, true);
+    nullTzUser.setTimezone(null);
+    nullTzUser = userRepository.save(nullTzUser);
+
+    assertEquals(ZoneId.of(User.DEFAULT_TIMEZONE), userTimeResolver.resolveZone(nullTzUser.getId()));
+    Statistics nullTzStats = enableAndClearStats();
+    assertEquals(ZoneId.of(User.DEFAULT_TIMEZONE), userTimeResolver.resolveZone(nullTzUser.getId()));
+    assertEquals(0L, nullTzStats.getPrepareStatementCount(),
+        "Usuário com timezone nulo deve ter fallback padrão cacheado no Caffeine com 0 queries na 2ª leitura");
+
+    // UUID inexistente/deletado NÃO deve ser gravado no cache de timezones
+    UUID missingUserId = UUID.randomUUID();
+    assertEquals(ZoneId.of(User.DEFAULT_TIMEZONE), userTimeResolver.resolveZone(missingUserId));
+    assertNull(cacheManager.getCache(CacheConfig.USER_TIMEZONES_CACHE).get(missingUserId),
+        "UUID inexistente não deve poluir o cache userTimezones");
+  }
+
+  @Test
+  @DisplayName("Cache Caffeine ArtifactAdapter: chave SpEL independente de Locale padrão da JVM (ex: tr-TR)")
+  void artifactFindByCodeCacheKeyShouldUseLocaleRoot() {
+    if (artifactJpaRepository.findByCodeIgnoreCase("PHASE4_TURKISH_ICON").isEmpty()) {
+      artifactJpaRepository.saveAndFlush(ArtifactJpaEntity.builder()
+          .id(UUID.randomUUID())
+          .code("PHASE4_TURKISH_ICON")
+          .iconName("Gem")
+          .rarity(AchievementRarity.RARE)
+          .sourceType(ArtifactSourceType.ACHIEVEMENT)
+          .displayOrder(101)
+          .build());
+    }
+
+    Locale previous = Locale.getDefault();
+    try {
+      Locale.setDefault(Locale.forLanguageTag("tr-TR"));
+      assertTrue(artifactRepository.findByCode("phase4_turkish_icon").isPresent());
+      Statistics stats = enableAndClearStats();
+      assertTrue(artifactRepository.findByCode("PHASE4_TURKISH_ICON").isPresent());
+      assertEquals(0L, stats.getPrepareStatementCount(),
+          "Lookup case-insensitive sob locale turco deve reutilizar a mesma chave Locale.ROOT no cache");
+    } finally {
+      Locale.setDefault(previous);
+    }
   }
 
   @Test
@@ -674,7 +765,11 @@ class Phase4PerformanceAndQueryOptimizationTest {
     Path testFile = uploadDir.resolve(fileName);
     Files.writeString(testFile, "ok");
     try {
-      MockMvc mockMvc = MockMvcBuilders.webAppContextSetup(webApplicationContext).build();
+      Filter springSecurityFilterChain =
+          webApplicationContext.getBean("springSecurityFilterChain", Filter.class);
+      MockMvc mockMvc = MockMvcBuilders.webAppContextSetup(webApplicationContext)
+          .addFilters(springSecurityFilterChain)
+          .build();
       String cacheControl = mockMvc.perform(MockMvcRequestBuilders.get("/uploads/" + fileName))
           .andExpect(MockMvcResultMatchers.status().isOk())
           .andReturn()

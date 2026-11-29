@@ -1,9 +1,10 @@
 "use server";
 
+import { unstable_rethrow } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { invalidateAdminDomainTags } from "@/actions/cacheInvalidation";
 import { type ActionState, getErrorMessage } from "@/actions/types";
-import { serverApi } from "@/api/server";
+import { actionApi } from "@/api/server";
 import type { AdminUserDetailDTO } from "@/types/admin";
 
 /**
@@ -22,7 +23,7 @@ export async function getAdminUserDetailAction(
 ): Promise<ActionState<AdminUserDetailDTO>> {
   const t = await getTranslations("admin.actions");
   try {
-    const { data, error } = await serverApi.GET(
+    const { data, error } = await actionApi.GET(
       "/api/v1/admin/users/{userId}",
       {
         params: {
@@ -41,6 +42,7 @@ export async function getAdminUserDetailAction(
 
     return { success: true, data };
   } catch (err) {
+    unstable_rethrow(err);
     console.error("[AdminAction:getUserDetail]", err);
     return {
       success: false,
@@ -58,7 +60,7 @@ export async function updateUserRoleAction(
 ): Promise<ActionState<void>> {
   const t = await getTranslations("admin.actions");
   try {
-    const { error } = await serverApi.PATCH(
+    const { error } = await actionApi.PATCH(
       "/api/v1/admin/users/{userId}/role",
       {
         params: {
@@ -78,6 +80,7 @@ export async function updateUserRoleAction(
     invalidateAdminDomainTags();
     return { success: true, data: undefined };
   } catch (err) {
+    unstable_rethrow(err);
     console.error("[AdminAction:updateRole]", err);
     return {
       success: false,

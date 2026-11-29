@@ -429,4 +429,42 @@ class CreateRewardUseCaseTest {
     // Nova Dívida deve ser bloqueada no limite implícito
     assertThrows(LimitExceededException.class, () -> useCase.execute(debtCmd, userId));
   }
+
+  @Test
+  @DisplayName("Criação de dívida deve inicializar data-âncora no fuso do usuário, taxa reduzida para CONSTRUCTIVE e Modo Hardcore")
+  void shouldInitializeDebtInterestFieldsAndHardcoreFlagOnCreate() {
+    java.time.Clock fixedClock = java.time.Clock.fixed(
+        java.time.Instant.parse("2026-11-29T02:30:00Z"),
+        java.time.ZoneOffset.UTC);
+    CreateRewardUseCase timedUseCase = new CreateRewardUseCase(rewardRepository, userRepository, fixedClock);
+    // America/Sao_Paulo (-03:00): 2026-11-29T02:30Z corresponde a 2026-11-28 23:30 local
+    freeUser.initializeTimezone("America/Sao_Paulo", fixedClock);
+
+    when(userRepository.findById(userId)).thenReturn(Optional.of(freeUser));
+    when(rewardRepository.findAllByUserId(userId)).thenReturn(List.of());
+    when(rewardRepository.getMaxOrderIndex(userId)).thenReturn(0);
+    when(rewardRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+    CreateRewardCommand constructiveHardcoreDebt = new CreateRewardCommand(
+        "Violão extra",
+        "music",
+        null,
+        new BigDecimal("8.00"),
+        RewardCategory.DEBT,
+        List.of(),
+        RewardType.SINGLE_USE,
+        RewardPackageLevel.NONE,
+        30,
+        null,
+        com.habitparty.core.domain.enums.DebtReferenceProfile.CONSTRUCTIVE,
+        true);
+
+    Reward saved = timedUseCase.execute(constructiveHardcoreDebt, userId);
+
+    assertEquals(Optional.of(LocalDate.of(2026, 11, 28)), saved.getDebtInterestStartedOn());
+    assertEquals(Optional.of(new BigDecimal("0.0250")), saved.getDebtInterestDailyRate());
+    assertEquals(Optional.of(new BigDecimal("0.5000")), saved.getDebtInterestCapRate());
+    assertEquals(Optional.of(1), saved.getDebtGraceDays());
+    org.junit.jupiter.api.Assertions.assertTrue(saved.isHardcoreModeEnabled());
+  }
 }

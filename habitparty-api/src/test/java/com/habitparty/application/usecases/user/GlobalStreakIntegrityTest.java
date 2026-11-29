@@ -152,4 +152,31 @@ class GlobalStreakIntegrityTest {
     user.resetStreak();
     assertNull(user.getLastStreakDate());
   }
+
+  @Test
+  @DisplayName("Concluir atividade hoje após perder ontem com streak >= 14 preserva oferta de recuperação com preview N + 1")
+  void completingActivityAfterMissingYesterdayPreservesRecoveryOffer() {
+    UUID userId = UUID.randomUUID();
+    ZoneId sp = ZoneId.of("America/Sao_Paulo");
+    Clock clock = Clock.fixed(Instant.parse("2026-11-16T15:00:00Z"), ZoneId.of("UTC"));
+    LocalDate todaySp = LocalDate.of(2026, 11, 16);
+    LocalDate twoDaysAgo = LocalDate.of(2026, 11, 14);
+
+    User user = createUserWithStreak(userId, 16, twoDaysAgo);
+    TransactionHistoryRepository txPort = mock(TransactionHistoryRepository.class);
+    FocusRecordRepository focusPort = mock(FocusRecordRepository.class);
+
+    GlobalStreakSupport.incrementTodayStreakIfYesterdayVerified(user, sp, todaySp, txPort, focusPort);
+
+    assertEquals(1, user.getCurrentStreak());
+    assertEquals(todaySp, user.getLastStreakDate());
+
+    EffectiveStreakResolver resolver = new EffectiveStreakResolver(txPort, focusPort, clock);
+    var wrapped = resolver.wrap(user);
+    assertEquals(1, wrapped.effectiveStreak());
+    assertEquals(true, wrapped.streakRecoveryOffer().available());
+    assertEquals(16, wrapped.streakRecoveryOffer().recoverableStreak());
+    assertEquals(17, wrapped.streakRecoveryOffer().restoredStreakPreview());
+    assertEquals(new BigDecimal("25.00"), wrapped.streakRecoveryOffer().cost());
+  }
 }

@@ -35,6 +35,7 @@ import {
 import type {
   CategoryMessageKey,
   CouponPackageOption,
+  DebtInterestResponseDTO,
   MysteryBoxDropRate,
   MysteryBoxTier,
   PackageLevel,
@@ -349,6 +350,255 @@ export const DEBT_UNIT_PRICE_PRESETS: readonly DebtUnitPricePreset[] =
 export const DEBT_DEFAULT_UNIT_PRICE = 12;
 export const DEBT_MAX_DURATION_MINUTES = 1440;
 export const MAX_ACTIVE_DEBT_CARDS = 15;
+export const DEBT_DEFAULT_DAILY_INTEREST_RATE = 0.05;
+export const DEBT_CONSTRUCTIVE_DAILY_INTEREST_RATE = 0.025;
+export const DEBT_INTEREST_CAP_RATE = 0.5;
+export const DEBT_GRACE_DAYS = 1;
+export const DEBT_MIN_DAILY_INCREMENT = 0.05;
+
+export interface DebtInterestPreview {
+  dailyRate: number;
+  dailyRatePercent: number;
+  dailyIncrement: number;
+  maxInterest: number;
+  maxTotal: number;
+  effectiveTotal: number;
+  accruedInterest: number;
+  graceDays: number;
+  inGracePeriod: boolean;
+  isCapped: boolean;
+  isReducedRate: boolean;
+}
+
+export function roundMoneyHalfUp(value: number): number {
+  const scaled = Number((value * 100).toPrecision(12));
+  const floor = Math.floor(scaled);
+  const fraction = scaled - floor;
+  return (fraction >= 0.5 ? floor + 1 : floor) / 100;
+}
+
+export function getDebtDailyInterestRate(
+  profile: DebtReferenceProfile,
+): number {
+  return profile === "CONSTRUCTIVE"
+    ? DEBT_CONSTRUCTIVE_DAILY_INTEREST_RATE
+    : DEBT_DEFAULT_DAILY_INTEREST_RATE;
+}
+
+/**
+ * Espelha `DebtInterestPolicy.calculate` no backend para prévia instantânea no formulário de dívida
+ * (tanto na criação quanto na edição de dívida já existente com juros/abatimentos prévios).
+ */
+export function previewDebtInterestRule(
+  principalPrice: number,
+  profile: DebtReferenceProfile,
+  existingDebtInterest?: DebtInterestResponseDTO,
+): DebtInterestPreview {
+  const safePrincipal =
+    Number.isFinite(principalPrice) && principalPrice > 0
+      ? roundMoneyHalfUp(principalPrice)
+      : 0;
+  const dailyRate = getDebtDailyInterestRate(profile);
+  const capRate = existingDebtInterest?.capRate ?? DEBT_INTEREST_CAP_RATE;
+  const accruedInterest = existingDebtInterest
+    ? roundMoneyHalfUp(Math.max(0, existingDebtInterest.accruedInterest ?? 0))
+    : 0;
+  const capByPrincipal =
+    safePrincipal > 0 ? roundMoneyHalfUp(safePrincipal * capRate) : 0;
+
+  let maxInterest = capByPrincipal;
+  let remainingRoom = capByPrincipal;
+
+  if (existingDebtInterest) {
+    const originalPrincipal = roundMoneyHalfUp(
+      Math.max(
+        safePrincipal,
+        existingDebtInterest.originalPrincipal ?? safePrincipal,
+      ),
+    );
+    const interestPaidTotal = roundMoneyHalfUp(
+      Math.max(0, existingDebtInterest.interestPaidTotal ?? 0),
+    );
+    const lifetimeMaxInterest = roundMoneyHalfUp(originalPrincipal * capRate);
+    const remainingLifetimeCap = roundMoneyHalfUp(
+      Math.max(0, lifetimeMaxInterest - interestPaidTotal),
+    );
+    maxInterest = Math.max(
+      accruedInterest,
+      Math.min(capByPrincipal, remainingLifetimeCap),
+    );
+    remainingRoom = roundMoneyHalfUp(
+      Math.max(0, maxInterest - accruedInterest),
+    );
+  }
+
+  const rawDaily =
+    safePrincipal > 0 ? roundMoneyHalfUp(safePrincipal * dailyRate) : 0;
+  const isCapped =
+    Boolean(existingDebtInterest) &&
+    (remainingRoom <= 0 || capByPrincipal <= 0) &&
+    (accruedInterest > 0 || Boolean(existingDebtInterest?.capped));
+  const dailyIncrement =
+    remainingRoom > 0 && capByPrincipal > 0 && dailyRate > 0
+      ? Math.min(
+          remainingRoom,
+          capByPrincipal,
+          Math.max(DEBT_MIN_DAILY_INCREMENT, rawDaily),
+        )
+      : 0;
+
+  const inGracePeriod = existingDebtInterest
+    ? Boolean(existingDebtInterest.inGracePeriod)
+    : true;
+  const graceDays = existingDebtInterest
+    ? inGracePeriod
+      ? (existingDebtInterest.daysUntilNextIncrement ?? DEBT_GRACE_DAYS)
+      : 0
+    : DEBT_GRACE_DAYS;
+
+  return {
+    dailyRate,
+    dailyRatePercent: Math.round(dailyRate * 1000) / 10,
+    dailyIncrement,
+    maxInterest,
+    maxTotal: roundMoneyHalfUp(safePrincipal + maxInterest),
+    effectiveTotal: roundMoneyHalfUp(safePrincipal + accruedInterest),
+    accruedInterest,
+    graceDays,
+    inGracePeriod,
+    isCapped,
+    isReducedRate: profile === "CONSTRUCTIVE",
+  };
+}
+
+export interface DebtPartialPaymentSimulation {
+  effectivePayment: number;
+  interestPaid: number;
+  principalPaid: number;
+  remainingInterest: number;
+  remainingPrincipal: number;
+  remainingBalance: number;
+  fullyPaid: boolean;
+  currentDailyIncrement: number;
+  nextDailyIncrement: number;
+  dailySavings: number;
+  willBeCappedAfter: boolean;
+}
+
+/**
+ * Simula em tempo real o abatimento parcial de uma dívida (espelhando `DebtInterestPolicy` no backend):
+ * 1) Cobre juros acumulados primeiro;
+ * 2) Reduz o valor principal restante;
+ * 3) Recalcula o novo aumento diário sobre o principal menor respeitando o teto vitalício.
+ */
+export function simulateDebtPartialPayment(
+  debtInterest: DebtInterestResponseDTO | undefined,
+  requestedAmount: number,
+  fallbackPrice = 0,
+): DebtPartialPaymentSimulation {
+  const principalPrice = roundMoneyHalfUp(
+    Math.max(0, debtInterest?.principalPrice ?? fallbackPrice),
+  );
+  const accruedInterest = roundMoneyHalfUp(
+    Math.max(0, debtInterest?.accruedInterest ?? 0),
+  );
+  const effectivePrice = roundMoneyHalfUp(
+    Math.max(
+      0,
+      debtInterest?.effectivePrice ?? principalPrice + accruedInterest,
+    ),
+  );
+  const dailyRate = debtInterest?.dailyRate ?? DEBT_DEFAULT_DAILY_INTEREST_RATE;
+  const originalPrincipal = roundMoneyHalfUp(
+    Math.max(principalPrice, debtInterest?.originalPrincipal ?? principalPrice),
+  );
+  const interestPaidTotal = roundMoneyHalfUp(
+    Math.max(0, debtInterest?.interestPaidTotal ?? 0),
+  );
+  const currentDailyIncrement = roundMoneyHalfUp(
+    Math.max(
+      0,
+      debtInterest?.capped
+        ? 0
+        : (debtInterest?.nextIncrementAmount ??
+            debtInterest?.dailyIncrement ??
+            0),
+    ),
+  );
+
+  const safeRequested =
+    Number.isFinite(requestedAmount) && requestedAmount > 0
+      ? roundMoneyHalfUp(requestedAmount)
+      : 0;
+  const effectivePayment = Math.min(safeRequested, effectivePrice);
+  const interestPaid = Math.min(effectivePayment, accruedInterest);
+  const principalPaid = roundMoneyHalfUp(
+    Math.max(0, effectivePayment - interestPaid),
+  );
+  const remainingInterest = roundMoneyHalfUp(
+    Math.max(0, accruedInterest - interestPaid),
+  );
+  const remainingPrincipal = roundMoneyHalfUp(
+    Math.max(0, principalPrice - principalPaid),
+  );
+  const remainingBalance = roundMoneyHalfUp(
+    remainingPrincipal + remainingInterest,
+  );
+  const fullyPaid = remainingBalance <= 0;
+
+  let nextDailyIncrement = 0;
+  let willBeCappedAfter = fullyPaid;
+
+  if (!fullyPaid) {
+    const capRate = debtInterest?.capRate ?? DEBT_INTEREST_CAP_RATE;
+    const newInterestPaidTotal = roundMoneyHalfUp(
+      interestPaidTotal + interestPaid,
+    );
+    const capByRemainingPrincipal = roundMoneyHalfUp(
+      remainingPrincipal * capRate,
+    );
+    const lifetimeMaxInterest = roundMoneyHalfUp(originalPrincipal * capRate);
+    const remainingLifetimeCap = roundMoneyHalfUp(
+      Math.max(0, lifetimeMaxInterest - newInterestPaidTotal),
+    );
+    const effectiveMaxAccrued = Math.max(
+      remainingInterest,
+      Math.min(capByRemainingPrincipal, remainingLifetimeCap),
+    );
+    const remainingRoom = roundMoneyHalfUp(
+      Math.max(0, effectiveMaxAccrued - remainingInterest),
+    );
+
+    if (remainingRoom <= 0 || dailyRate <= 0 || capByRemainingPrincipal <= 0) {
+      willBeCappedAfter = true;
+      nextDailyIncrement = 0;
+    } else {
+      const rawNextDaily = roundMoneyHalfUp(remainingPrincipal * dailyRate);
+      const baseNextDaily = Math.min(
+        capByRemainingPrincipal,
+        Math.max(DEBT_MIN_DAILY_INCREMENT, rawNextDaily),
+      );
+      nextDailyIncrement = Math.min(baseNextDaily, remainingRoom);
+      willBeCappedAfter = false;
+    }
+  }
+
+  return {
+    effectivePayment,
+    interestPaid,
+    principalPaid,
+    remainingInterest,
+    remainingPrincipal,
+    remainingBalance,
+    fullyPaid,
+    currentDailyIncrement,
+    nextDailyIncrement,
+    dailySavings: roundMoneyHalfUp(
+      Math.max(0, currentDailyIncrement - nextDailyIncrement),
+    ),
+    willBeCappedAfter,
+  };
+}
 
 export function calculateDebtPriceForMinutes(
   minutes: number,

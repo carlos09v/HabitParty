@@ -247,4 +247,50 @@ class CsvTransactionExporterAdapterTest {
     assertTrue(enCsv.contains("Time Coupon,Entertainment,30"));
     assertTrue(enCsv.contains("Single-Use,Shopping,"));
   }
+
+  @Test
+  @DisplayName("CSV e DTO de histórico devem expor Valor Base e Juros de dívidas quitadas")
+  void exportsDebtPrincipalAndInterestSnapshotsInCsvAndDto() {
+    CsvTransactionExporterAdapter adapter = new CsvTransactionExporterAdapter();
+    TransactionHistory debtWithInterest = new TransactionHistory(
+        UUID.randomUUID(),
+        UUID.randomUUID(),
+        UUID.randomUUID(),
+        new BigDecimal("-14.40"),
+        0,
+        new BigDecimal("14.40"),
+        TransactionType.DEBT_PAID,
+        "YouTube Extra",
+        "tv",
+        null,
+        null,
+        List.of(),
+        null,
+        null,
+        null,
+        null,
+        RewardType.TIME_BASED,
+        "ENTERTAINMENT",
+        30,
+        new BigDecimal("12.00"),
+        new BigDecimal("2.40"),
+        new BigDecimal("40.00"),
+        LocalDateTime.of(2026, 11, 27, 15, 0, 0));
+
+    TransactionHistoryResponseDTO dto = TransactionHistoryResponseDTO.fromDomain(debtWithInterest, ZoneId.of("UTC"));
+    assertEquals(new BigDecimal("12.00"), dto.debtPrincipalSnapshot());
+    assertEquals(new BigDecimal("2.40"), dto.debtInterestSnapshot());
+    assertEquals(new BigDecimal("40.00"), dto.debtRemainingSnapshot());
+
+    StringWriter ptWriter = new StringWriter();
+    adapter.exportTransactionsKeyset(
+        (cursorCreatedAt, cursorId) -> cursorId == null ? List.of(debtWithInterest) : List.of(),
+        500,
+        TransactionCsvExporterPort.CsvExportOptions.defaults(ZoneId.of("UTC")),
+        ptWriter,
+        null);
+    String ptCsv = ptWriter.toString();
+    assertTrue(ptCsv.contains("Valor Base;Juros;Saldo Restante;Data"));
+    assertTrue(ptCsv.contains(";12;2,4;40;"));
+  }
 }

@@ -39,12 +39,15 @@ const nextConfig: NextConfig = {
       expire: 60 * 60 * 24 * 365, // 1 ano
     },
     catalog: {
+      // Usado por `"use cache: private"` (efetivamente controla apenas `stale` no Client Router Cache)
       stale: 300, // 5 min no Router Cache do cliente
       revalidate: 300,
       expire: 3600,
     },
-    private30: {
-      stale: 180, // 3 min no Router Cache do cliente (mutações invalidam na hora via updateTag)
+    privateShort: {
+      // Usado por `"use cache: private"` (efetivamente controla apenas `stale` no Client Router Cache;
+      // mutações via Server Actions limpam o Router Cache imediatamente com `updateTag`)
+      stale: 180, // 3 min no Router Cache do cliente
       revalidate: 180,
       expire: 600,
     },
@@ -79,11 +82,13 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
+        // Arquivos em public/assets/ não possuem content-hash no nome;
+        // evita `immutable` de 1 ano para permitir atualizações in-place sem cache preso.
         source: "/assets/:path*",
         headers: [
           {
             key: "Cache-Control",
-            value: "public, max-age=31536000, immutable",
+            value: "public, max-age=86400, stale-while-revalidate=604800",
           },
         ],
       },

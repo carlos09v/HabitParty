@@ -15,6 +15,7 @@ import org.springframework.stereotype.Service;
 import com.habitparty.application.ports.FocusRecordRepository;
 import com.habitparty.application.ports.TransactionHistoryRepository;
 import com.habitparty.core.domain.entities.User;
+import com.habitparty.core.domain.entities.user.GlobalStreakRecoveryPolicy.StreakRecoveryOffer;
 
 /**
  * Resolve o streak efetivo em leitura para evitar exibir ofensivas expiradas antes do job noturno.
@@ -22,7 +23,14 @@ import com.habitparty.core.domain.entities.User;
 @Service
 public class EffectiveStreakResolver {
 
-  public record UserWithEffectiveStreak(User user, int effectiveStreak) {}
+  public record UserWithEffectiveStreak(
+      User user,
+      int effectiveStreak,
+      StreakRecoveryOffer streakRecoveryOffer) {
+    public UserWithEffectiveStreak(User user, int effectiveStreak) {
+      this(user, effectiveStreak, null);
+    }
+  }
 
   private final TransactionHistoryRepository transactionPort;
   private final FocusRecordRepository focusRecordPort;
@@ -132,7 +140,16 @@ public class EffectiveStreakResolver {
     return resolved;
   }
 
+  public StreakRecoveryOffer resolveRecoveryOffer(User user) {
+    if (user == null || user.getStats() == null) {
+      return StreakRecoveryOffer.unavailable(null, null);
+    }
+    ZoneId effectiveZone = user.resolveZoneId(ZoneId.of(User.DEFAULT_TIMEZONE));
+    LocalDate today = LocalDate.now(clock.withZone(effectiveZone));
+    return user.resolveStreakRecoveryOffer(today);
+  }
+
   public UserWithEffectiveStreak wrap(User user) {
-    return new UserWithEffectiveStreak(user, resolve(user));
+    return new UserWithEffectiveStreak(user, resolve(user), resolveRecoveryOffer(user));
   }
 }

@@ -18,6 +18,8 @@ import java.util.stream.Stream;
 import com.habitparty.core.domain.entities.achievement.CosmeticCatalog;
 import com.habitparty.core.domain.entities.achievement.CosmeticCatalog.CosmeticUnlockContext;
 import com.habitparty.core.domain.entities.user.FriendCode;
+import com.habitparty.core.domain.entities.user.GlobalStreakRecoveryPolicy.StreakRecoveryOffer;
+import com.habitparty.core.domain.entities.user.GlobalStreakRecoveryPolicy.StreakRecoveryOutcome;
 import com.habitparty.core.domain.entities.user.OnboardingPreferences;
 import com.habitparty.core.domain.entities.user.PrivacySettings;
 import com.habitparty.core.domain.entities.user.UserTimezonePolicy;
@@ -376,6 +378,22 @@ public class User {
 
   public void resetStreak() {
     stats.resetStreak();
+  }
+
+  public void expireStreakForDate(LocalDate today) {
+    stats.expireStreakForDate(today);
+  }
+
+  public boolean clearExpiredStreakRecovery(LocalDate today) {
+    return stats.clearExpiredStreakRecovery(today);
+  }
+
+  public StreakRecoveryOffer resolveStreakRecoveryOffer(LocalDate today) {
+    return stats.resolveStreakRecoveryOffer(today);
+  }
+
+  public StreakRecoveryOutcome recoverStreak(LocalDate today) {
+    return stats.recoverStreak(today);
   }
 
   public SubscriptionStatus getEffectiveSubscriptionStatus() {

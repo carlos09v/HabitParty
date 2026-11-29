@@ -114,4 +114,12 @@ public interface UserApi {
         @RequestBody @Valid UpdatePrivacySettingsDTO dto,
         @Parameter(hidden = true) @AuthenticationPrincipal AuthenticatedUser usuarioLogado
     );
+
+    @Operation(
+        summary = "Recuperar Ofensiva Global com Moedas",
+        description = "Restaura a ofensiva global perdida ontem (elegível a partir de 14 dias consecutivos, janela de 1 dia e cooldown de 14 dias) mediante pagamento com moedas do usuário.")
+    @PostMapping("/me/streak/recover")
+    ResponseEntity<UserResponseDTO> recoverGlobalStreak(
+        @Parameter(hidden = true) @AuthenticationPrincipal AuthenticatedUser usuarioLogado
+    );
 }

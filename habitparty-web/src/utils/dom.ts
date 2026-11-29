@@ -12,6 +12,39 @@ export const STOP_DRAG_PROPAGATION_PROPS = {
 } as const;
 
 /**
+ * Separa os props de `@dnd-kit/sortable` entre o container arrastável por ponteiro
+ * (sem `onKeyDown` nem `role="button"`) e a alça de teclado acessível (`<button>`).
+ */
+export function splitSortableDragHandleProps<
+  TAttrs extends { role?: string } | undefined,
+  TListeners extends Record<string, unknown> | undefined,
+>(attributes: TAttrs, listeners: TListeners, disabled = false) {
+  let pointerDragListeners:
+    | Omit<NonNullable<TListeners>, "onKeyDown">
+    | undefined;
+  if (!disabled && listeners) {
+    const { onKeyDown: _omitKeyDown, ...pointerOnly } = listeners;
+    pointerDragListeners = pointerOnly as Omit<
+      NonNullable<TListeners>,
+      "onKeyDown"
+    >;
+  }
+
+  const { role: _dndRole, ...sortableHandleAttrs } = (attributes ?? {}) as {
+    role?: string;
+    [key: string]: unknown;
+  };
+
+  return {
+    pointerDragListeners,
+    sortableHandleAttrs: sortableHandleAttrs as Omit<
+      NonNullable<TAttrs>,
+      "role"
+    >,
+  };
+}
+
+/**
  * Cria um DOMRect seguro ancorado nas coordenadas horizontais do clique
  * e no alinhamento vertical do elemento clicado para uso em popovers flutuantes.
  */

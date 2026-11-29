@@ -661,4 +661,37 @@ class DailyResetUseCaseTest {
     assertFalse(fDone.isCompleted());
     verify(port).resetChecklistCompletionByTaskIds(List.of(completedDailyId, failedDailyId));
   }
+
+  @Test
+  @DisplayName("Rollover preserva oferta de recuperação ao expirar streak >= 14 por 1 dia perdido e limpa no dia seguinte")
+  void rolloverSnapshotsRecoveryOfferForEligibleStreakAndClearsAfterExpiration() {
+    user.setCurrentStreak(18);
+    user.setHighestStreak(18);
+    user.setLastStreakDate(todaySp.minusDays(2));
+    user.setLastDailyResetDate(todaySp.minusDays(1));
+
+    stubSingleDueUser(user);
+    when(port.findRecurringTasksByUserIds(anyCollection())).thenReturn(List.of());
+
+    var summary = dailyResetUseCase.executeDailyRolloverSummary();
+    assertEquals(1, summary.expiredStreaks());
+    assertEquals(0, user.getCurrentStreak());
+    assertEquals(18, user.getStats().getRecoverableStreak());
+    assertEquals(todaySp.minusDays(1), user.getStats().getRecoverableStreakMissedDate());
+    assertEquals(todaySp, user.getStats().getRecoverableStreakExpiresOn());
+
+    // No dia seguinte, sem ter recuperado, o próximo rollover limpa os campos expirados
+    Clock nextDayClock = Clock.fixed(
+        todaySp.plusDays(1).atTime(0, 10).atZone(SAO_PAULO).toInstant(),
+        SAO_PAULO);
+    DailyResetUseCase nextDayUseCase = new DailyResetUseCase(
+        port, transactionPort, userPort, nextDayClock, TransactionOperations.withoutTransaction());
+    when(userPort.findUserIdsDueForDailyReset(any(Instant.class))).thenReturn(List.of(userId));
+    when(userPort.findAllByIdsForUpdate(List.of(userId))).thenReturn(List.of(user));
+
+    nextDayUseCase.executeDailyRolloverSummary();
+    assertEquals(0, user.getStats().getRecoverableStreak());
+    assertNull(user.getStats().getRecoverableStreakMissedDate());
+    assertNull(user.getStats().getRecoverableStreakExpiresOn());
+  }
 }

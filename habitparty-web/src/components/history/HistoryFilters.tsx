@@ -266,6 +266,14 @@ export function HistoryFilters({ query }: HistoryFiltersProps) {
         { method: "GET" },
       );
 
+      if (response.status === 401) {
+        const { redirectToSessionExpiredSignIn } = await import(
+          "@/utils/authRedirect"
+        );
+        redirectToSessionExpiredSignIn();
+        return;
+      }
+
       if (!response.ok) {
         let message = t("toasts.exportError");
         try {

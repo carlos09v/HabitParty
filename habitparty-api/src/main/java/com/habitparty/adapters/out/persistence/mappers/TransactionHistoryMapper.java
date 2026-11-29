@@ -33,6 +33,9 @@ public class TransactionHistoryMapper {
         .rewardTypeSnapshot(domain.getRewardTypeSnapshot().orElse(null))
         .rewardCategorySnapshot(domain.getRewardCategorySnapshot().orElse(null))
         .durationMinutesSnapshot(domain.getDurationMinutesSnapshot().orElse(null))
+        .debtPrincipalSnapshot(domain.getDebtPrincipalSnapshot().orElse(null))
+        .debtInterestSnapshot(domain.getDebtInterestSnapshot().orElse(null))
+        .debtRemainingSnapshot(domain.getDebtRemainingSnapshot().orElse(null))
         .hiddenFromHistory(false)
         .build();
   }
@@ -60,6 +63,9 @@ public class TransactionHistoryMapper {
         entity.getRewardTypeSnapshot(),
         entity.getRewardCategorySnapshot(),
         entity.getDurationMinutesSnapshot(),
+        entity.getDebtPrincipalSnapshot(),
+        entity.getDebtInterestSnapshot(),
+        entity.getDebtRemainingSnapshot(),
         entity.getCreatedAt());
   }
 }

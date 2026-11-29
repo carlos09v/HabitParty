@@ -1,6 +1,6 @@
 "use client";
 
-import { Backpack, Clock, Gift } from "lucide-react";
+import { Backpack, Clock, Gift, Lock } from "lucide-react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { useMemo } from "react";
@@ -123,52 +123,88 @@ export function EconomyWidget({
       {/* Ponte rápida para Recompensas & Mochila (fecha o ciclo do produto no Dashboard) */}
       {rewardsBridge && (
         <div className="grid grid-cols-2 gap-1.5">
-          <Link
-            href="/rewards"
-            className={cn(
-              "flex items-center justify-between gap-1.5 px-2.5 py-2 rounded-lg border transition-colors group",
-              rewardsBridge.redeemableCount > 0
-                ? "bg-emerald-500/10 border-emerald-500/30 hover:bg-emerald-500/15 hover:border-emerald-500/50 dark:bg-emerald-500/10 dark:border-emerald-400/30"
-                : "bg-card dark:bg-primary-dark/20 border-neutral-700 dark:border-primary/30 hover:border-amber-500/40 dark:hover:border-gold/40",
-            )}
-            title={
-              rewardsBridge.redeemableCount > 0
-                ? t("rewardsBridgeRedeemableTitle", {
-                    count: rewardsBridge.redeemableCount,
-                  })
-                : t("rewardsBridgeStoreTitle")
-            }
-          >
-            <div className="flex items-center gap-1.5 min-w-0">
-              <Gift
-                size={13}
+          {(() => {
+            const hardcoreDebtsCount = rewardsBridge.hardcoreDebtsCount ?? 0;
+            const isStoreLocked = hardcoreDebtsCount > 0;
+            return (
+              <Link
+                href="/rewards"
                 className={cn(
-                  "shrink-0",
-                  rewardsBridge.redeemableCount > 0
-                    ? "text-emerald-600 dark:text-emerald-400"
-                    : "text-amber-700 dark:text-gold",
+                  "flex items-center justify-between gap-1.5 px-2.5 py-2 rounded-lg border transition-colors group",
+                  isStoreLocked
+                    ? "bg-danger-500/10 border-danger-500/35 hover:bg-danger-500/15 hover:border-danger-500/55"
+                    : rewardsBridge.redeemableCount > 0
+                      ? "bg-emerald-500/10 border-emerald-500/30 hover:bg-emerald-500/15 hover:border-emerald-500/50 dark:bg-emerald-500/10 dark:border-emerald-400/30"
+                      : "bg-card dark:bg-primary-dark/20 border-neutral-700 dark:border-primary/30 hover:border-amber-500/40 dark:hover:border-gold/40",
                 )}
-                aria-hidden="true"
-              />
-              <span className="text-tiny font-semibold text-neutral-200 group-hover:text-neutral-50 truncate">
-                {isGamified
-                  ? t("rewardsBridgeStoreLabel")
-                  : t("rewardsBridgeStoreLabelProductivity")}
-              </span>
-            </div>
-            <span
-              className={cn(
-                "text-tiny font-bold tabular-nums px-1.5 py-0.5 rounded shrink-0",
-                rewardsBridge.redeemableCount > 0
-                  ? "bg-emerald-500/20 text-emerald-700 dark:text-emerald-300"
-                  : "bg-surface dark:bg-white/10 text-neutral-400",
-              )}
-            >
-              {rewardsBridge.redeemableCount > 0
-                ? rewardsBridge.redeemableCount
-                : rewardsBridge.totalRewardsCount}
-            </span>
-          </Link>
+                title={
+                  isStoreLocked
+                    ? t(
+                        isGamified
+                          ? "rewardsBridgeHardcoreLockedTitle"
+                          : "rewardsBridgeHardcoreLockedTitleProductivity",
+                        { count: hardcoreDebtsCount },
+                      )
+                    : rewardsBridge.redeemableCount > 0
+                      ? t("rewardsBridgeRedeemableTitle", {
+                          count: rewardsBridge.redeemableCount,
+                        })
+                      : t("rewardsBridgeStoreTitle")
+                }
+              >
+                <div className="flex items-center gap-1.5 min-w-0">
+                  {isStoreLocked ? (
+                    <Lock
+                      size={13}
+                      className="text-danger-400 shrink-0"
+                      aria-hidden="true"
+                    />
+                  ) : (
+                    <Gift
+                      size={13}
+                      className={cn(
+                        "shrink-0",
+                        rewardsBridge.redeemableCount > 0
+                          ? "text-emerald-600 dark:text-emerald-400"
+                          : "text-amber-700 dark:text-gold",
+                      )}
+                      aria-hidden="true"
+                    />
+                  )}
+                  <span
+                    className={cn(
+                      "text-tiny font-semibold truncate",
+                      isStoreLocked
+                        ? "text-danger-400"
+                        : "text-neutral-200 group-hover:text-neutral-50",
+                    )}
+                  >
+                    {isStoreLocked
+                      ? t("rewardsBridgeLockedLabel")
+                      : isGamified
+                        ? t("rewardsBridgeStoreLabel")
+                        : t("rewardsBridgeStoreLabelProductivity")}
+                  </span>
+                </div>
+                <span
+                  className={cn(
+                    "text-tiny font-bold tabular-nums px-1.5 py-0.5 rounded shrink-0",
+                    isStoreLocked
+                      ? "bg-danger-500/20 text-danger-400"
+                      : rewardsBridge.redeemableCount > 0
+                        ? "bg-emerald-500/20 text-emerald-700 dark:text-emerald-300"
+                        : "bg-surface dark:bg-white/10 text-neutral-400",
+                  )}
+                >
+                  {isStoreLocked
+                    ? hardcoreDebtsCount
+                    : rewardsBridge.redeemableCount > 0
+                      ? rewardsBridge.redeemableCount
+                      : rewardsBridge.totalRewardsCount}
+                </span>
+              </Link>
+            );
+          })()}
 
           <Link
             href="/inventory"

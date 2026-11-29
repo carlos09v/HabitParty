@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import type { ActionState } from "@/actions/types";
 import { useDndSensors } from "@/hooks/useDndSensors";
 import { useLatestRef } from "@/hooks/useLatestRef";
+import { isNextRedirectError } from "@/utils/authRedirect";
 
 interface UseReorderableListOptions<
   T extends { id: string; orderIndex?: number },
@@ -134,7 +135,8 @@ export function useReorderableList<
           setItems(previousItems);
           toast.error(result.error || t("reorderError"));
         }
-      } catch (_error) {
+      } catch (error) {
+        if (isNextRedirectError(error)) return;
         setItems(previousItems);
         toast.error(t("communicationError"));
       }

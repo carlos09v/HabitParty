@@ -6,6 +6,7 @@ import {
   ChevronRight,
   Flame,
   RotateCcw,
+  ShieldCheck,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useMemo } from "react";
@@ -38,6 +39,9 @@ export function WeeklyCalendar({
   const t = useTranslations("dashboard.sidebarRight.weeklyCalendar");
   const locale = useLocale() as AppLocale;
   const userTimeZone = useUserStore((s) => s.user?.timezone) ?? timeZone;
+  const lastRecoveredMissedDate = useUserStore(
+    (s) => s.user?.streakRecovery?.lastRecoveredMissedDate,
+  );
   const storeTodayFocusMinutes = useUserStore((s) => s.todayFocusMinutes);
   const storeTodayMetricsDate = useUserStore((s) => s.todayMetricsDate);
 
@@ -104,6 +108,7 @@ export function WeeklyCalendar({
         records,
         todayFocusMinutesOverride,
         streakRevertedDate,
+        lastRecoveredMissedDate,
       ),
     [
       mergedTasks,
@@ -116,6 +121,7 @@ export function WeeklyCalendar({
       records,
       todayFocusMinutesOverride,
       streakRevertedDate,
+      lastRecoveredMissedDate,
     ],
   );
 
@@ -210,7 +216,9 @@ export function WeeklyCalendar({
                       ? "border border-amber-500/50 bg-amber-500/10 text-amber-800 hover:bg-amber-500/15 dark:border-gold/60 dark:bg-gold/10 dark:text-gold dark:hover:bg-gold/15"
                       : day.hasStreak
                         ? "bg-emerald-500/10 border border-emerald-500/30 text-neutral-100 hover:border-emerald-600/50 dark:hover:border-emerald-400/50"
-                        : "text-neutral-100 hover:bg-surface dark:hover:bg-white/5 border border-transparent hover:border-neutral-700 dark:hover:border-white/10",
+                        : day.isRecovered
+                          ? "bg-amber-500/10 border border-amber-500/35 text-neutral-100 hover:border-amber-500/55 dark:border-gold/35 dark:hover:border-gold/55"
+                          : "text-neutral-100 hover:bg-surface dark:hover:bg-white/5 border border-transparent hover:border-neutral-700 dark:hover:border-white/10",
                 )}
               >
                 <span
@@ -249,6 +257,18 @@ export function WeeklyCalendar({
                         isSelected
                           ? "text-on-gold fill-on-gold"
                           : "text-emerald-400 fill-emerald-400",
+                      )}
+                      aria-hidden="true"
+                    />
+                  )}
+                  {!day.hasStreak && day.isRecovered && (
+                    <ShieldCheck
+                      size={10}
+                      className={cn(
+                        "shrink-0 transition-transform group-hover/day:scale-110",
+                        isSelected
+                          ? "text-on-gold"
+                          : "text-amber-600 dark:text-gold",
                       )}
                       aria-hidden="true"
                     />

@@ -6,6 +6,9 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
+import com.habitparty.core.domain.entities.user.GlobalStreakRecoveryPolicy;
+import com.habitparty.core.domain.entities.user.GlobalStreakRecoveryPolicy.StreakRecoveryOffer;
+import com.habitparty.core.domain.entities.user.GlobalStreakRecoveryPolicy.StreakRecoveryOutcome;
 import com.habitparty.core.domain.enums.UserLevel;
 import com.habitparty.core.exceptions.DomainValidationException;
 
@@ -36,6 +39,11 @@ public class UserStats {
   private int totalCleanHabitCycles;
   private int totalActivityGoalsMet;
   private LocalDate lastStreakDate;
+  private int recoverableStreak;
+  private LocalDate recoverableStreakMissedDate;
+  private LocalDate recoverableStreakExpiresOn;
+  private LocalDate lastStreakRecoveryDate;
+  private LocalDate lastRecoveredMissedDate;
   private LocalDateTime updatedAt;
   private transient Clock clock = Clock.systemDefaultZone();
 
@@ -228,12 +236,195 @@ public class UserStats {
     touch();
   }
 
+  /**
+   * Expira a ofensiva global na data local {@code today}, preservando uma oferta de recuperação
+   * paga por 1 dia quando o usuário perdeu exatamente ontem, tinha streak >= 14 e não está em cooldown.
+   */
+  public void expireStreakForDate(LocalDate today) {
+    if (today != null
+        && GlobalStreakRecoveryPolicy.isEligibleStreak(this.currentStreak)
+        && this.lastStreakDate != null
+        && this.lastStreakDate.equals(today.minusDays(2))
+        && !GlobalStreakRecoveryPolicy.isInCooldown(this.lastStreakRecoveryDate, today)) {
+      this.recoverableStreak = this.currentStreak;
+      this.recoverableStreakMissedDate = today.minusDays(1);
+      this.recoverableStreakExpiresOn = today;
+    } else if (today != null) {
+      clearExpiredStreakRecoveryInternal(today);
+    }
+    this.currentStreak = 0;
+    this.lastStreakDate = null;
+    touch();
+  }
+
+  public boolean clearExpiredStreakRecovery(LocalDate today) {
+    if (clearExpiredStreakRecoveryInternal(today)) {
+      touch();
+      return true;
+    }
+    return false;
+  }
+
+  private boolean clearExpiredStreakRecoveryInternal(LocalDate today) {
+    if (this.recoverableStreak <= 0
+        && this.recoverableStreakMissedDate == null
+        && this.recoverableStreakExpiresOn == null) {
+      return false;
+    }
+    boolean expired = today == null
+        || !GlobalStreakRecoveryPolicy.isEligibleStreak(this.recoverableStreak)
+        || this.recoverableStreakExpiresOn == null
+        || today.isAfter(this.recoverableStreakExpiresOn);
+    if (!expired) {
+      return false;
+    }
+    this.recoverableStreak = 0;
+    this.recoverableStreakMissedDate = null;
+    this.recoverableStreakExpiresOn = null;
+    return true;
+  }
+
+  public StreakRecoveryOffer resolveStreakRecoveryOffer(LocalDate today) {
+    LocalDate effectiveToday = today != null
+        ? today
+        : LocalDate.now(this.clock != null ? this.clock : Clock.systemDefaultZone());
+
+    boolean inCooldown = GlobalStreakRecoveryPolicy.isInCooldown(this.lastStreakRecoveryDate, effectiveToday);
+    LocalDate activeNextEligible = inCooldown
+        ? GlobalStreakRecoveryPolicy.calculateNextEligibleRecoveryDate(this.lastStreakRecoveryDate)
+        : null;
+
+    if (inCooldown) {
+      return StreakRecoveryOffer.unavailable(activeNextEligible, this.lastRecoveredMissedDate);
+    }
+
+    if (GlobalStreakRecoveryPolicy.isEligibleStreak(this.recoverableStreak)
+        && this.recoverableStreakMissedDate != null
+        && this.recoverableStreakExpiresOn != null
+        && effectiveToday.isAfter(this.recoverableStreakMissedDate)
+        && !effectiveToday.isAfter(this.recoverableStreakExpiresOn)) {
+      boolean alreadySecuredToday = effectiveToday.equals(this.lastStreakDate) && this.currentStreak >= 1;
+      int preview = alreadySecuredToday ? this.recoverableStreak + 1 : this.recoverableStreak;
+      return new StreakRecoveryOffer(
+          true,
+          this.recoverableStreak,
+          preview,
+          GlobalStreakRecoveryPolicy.calculateCost(this.recoverableStreak),
+          this.recoverableStreakMissedDate,
+          this.recoverableStreakExpiresOn,
+          GlobalStreakRecoveryPolicy.MIN_RECOVERABLE_STREAK,
+          GlobalStreakRecoveryPolicy.RECOVERY_COOLDOWN_DAYS,
+          null,
+          this.lastRecoveredMissedDate);
+    }
+
+    if (GlobalStreakRecoveryPolicy.isEligibleStreak(this.currentStreak)
+        && this.lastStreakDate != null
+        && this.lastStreakDate.equals(effectiveToday.minusDays(2))) {
+      return new StreakRecoveryOffer(
+          true,
+          this.currentStreak,
+          this.currentStreak,
+          GlobalStreakRecoveryPolicy.calculateCost(this.currentStreak),
+          effectiveToday.minusDays(1),
+          effectiveToday,
+          GlobalStreakRecoveryPolicy.MIN_RECOVERABLE_STREAK,
+          GlobalStreakRecoveryPolicy.RECOVERY_COOLDOWN_DAYS,
+          null,
+          this.lastRecoveredMissedDate);
+    }
+
+    return StreakRecoveryOffer.unavailable(null, this.lastRecoveredMissedDate);
+  }
+
+  public StreakRecoveryOutcome recoverStreak(LocalDate today) {
+    LocalDate effectiveToday = today != null
+        ? today
+        : LocalDate.now(this.clock != null ? this.clock : Clock.systemDefaultZone());
+
+    if (GlobalStreakRecoveryPolicy.isInCooldown(this.lastStreakRecoveryDate, effectiveToday)) {
+      LocalDate nextEligible = GlobalStreakRecoveryPolicy.calculateNextEligibleRecoveryDate(this.lastStreakRecoveryDate);
+      throw new DomainValidationException(
+          "Você já utilizou a proteção de ofensiva recentemente. Próxima recuperação disponível a partir de "
+              + nextEligible + ".");
+    }
+
+    StreakRecoveryOffer offer = resolveStreakRecoveryOffer(effectiveToday);
+    if (!offer.available()) {
+      throw new DomainValidationException("Nenhuma ofensiva elegível disponível para recuperação hoje.");
+    }
+
+    BigDecimal cost = offer.cost();
+    spendMoney(cost, "Você não tem moedas suficientes para recuperar sua ofensiva.");
+
+    boolean alreadySecuredToday = effectiveToday.equals(this.lastStreakDate) && this.currentStreak >= 1;
+    int newStreak = alreadySecuredToday ? offer.recoverableStreak() + 1 : offer.recoverableStreak();
+    this.currentStreak = newStreak;
+    if (this.currentStreak > this.highestStreak) {
+      this.highestStreak = this.currentStreak;
+    }
+    this.lastStreakDate = alreadySecuredToday ? effectiveToday : offer.missedDate();
+    this.lastStreakRecoveryDate = effectiveToday;
+    this.lastRecoveredMissedDate = offer.missedDate();
+    this.recoverableStreak = 0;
+    this.recoverableStreakMissedDate = null;
+    this.recoverableStreakExpiresOn = null;
+    touch();
+
+    return new StreakRecoveryOutcome(
+        offer.recoverableStreak(),
+        newStreak,
+        cost,
+        offer.missedDate(),
+        alreadySecuredToday);
+  }
+
   public LocalDate getLastStreakDate() {
     return lastStreakDate;
   }
 
   public void setLastStreakDate(LocalDate lastStreakDate) {
     this.lastStreakDate = lastStreakDate;
+  }
+
+  public int getRecoverableStreak() {
+    return recoverableStreak;
+  }
+
+  public void setRecoverableStreak(int recoverableStreak) {
+    this.recoverableStreak = Math.max(0, recoverableStreak);
+  }
+
+  public LocalDate getRecoverableStreakMissedDate() {
+    return recoverableStreakMissedDate;
+  }
+
+  public void setRecoverableStreakMissedDate(LocalDate recoverableStreakMissedDate) {
+    this.recoverableStreakMissedDate = recoverableStreakMissedDate;
+  }
+
+  public LocalDate getRecoverableStreakExpiresOn() {
+    return recoverableStreakExpiresOn;
+  }
+
+  public void setRecoverableStreakExpiresOn(LocalDate recoverableStreakExpiresOn) {
+    this.recoverableStreakExpiresOn = recoverableStreakExpiresOn;
+  }
+
+  public LocalDate getLastStreakRecoveryDate() {
+    return lastStreakRecoveryDate;
+  }
+
+  public void setLastStreakRecoveryDate(LocalDate lastStreakRecoveryDate) {
+    this.lastStreakRecoveryDate = lastStreakRecoveryDate;
+  }
+
+  public LocalDate getLastRecoveredMissedDate() {
+    return lastRecoveredMissedDate;
+  }
+
+  public void setLastRecoveredMissedDate(LocalDate lastRecoveredMissedDate) {
+    this.lastRecoveredMissedDate = lastRecoveredMissedDate;
   }
 
   public void addCoins(BigDecimal amount) {
@@ -255,11 +446,18 @@ public class UserStats {
   }
 
   public void spendMoney(BigDecimal amountToSpend) {
+    spendMoney(amountToSpend, "Você não tem moedas suficientes para resgatar esta recompensa.");
+  }
+
+  public void spendMoney(BigDecimal amountToSpend, String insufficientFundsMessage) {
     if (amountToSpend == null || amountToSpend.compareTo(BigDecimal.ZERO) < 0) {
       throw new DomainValidationException("Valor de cobrança inválido.");
     }
     if (this.currentCoins.compareTo(amountToSpend) < 0) {
-      throw new DomainValidationException("Você não tem moedas suficientes para resgatar esta recompensa.");
+      String message = (insufficientFundsMessage != null && !insufficientFundsMessage.isBlank())
+          ? insufficientFundsMessage
+          : "Você não tem moedas suficientes para concluir esta operação.";
+      throw new DomainValidationException(message);
     }
     this.currentCoins = this.currentCoins.subtract(amountToSpend);
     touch();

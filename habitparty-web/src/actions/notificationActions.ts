@@ -7,6 +7,7 @@ import { REMINDER_OFFSET_DAYS } from "@/constants/task";
 import { DEFAULT_LOCALE, isValidLocale, toIntlLocale } from "@/i18n/config";
 import { getDashboardTransactions } from "@/services/dashboardService";
 import { getRawInventoryItems } from "@/services/inventoryService";
+import { getRewardsData } from "@/services/rewardService";
 import { getSocialNotifications } from "@/services/socialService";
 import { fetchWorkspaceBoardColumns } from "@/services/taskService";
 import { getCurrentUser, getUserLayoutSummary } from "@/services/userService";
@@ -25,7 +26,9 @@ import {
   parseIsoDateUtcMs,
   parseServerDate,
 } from "@/utils/date";
+import { formatCoins } from "@/utils/economy";
 import { localizeLevelTitle } from "@/utils/levels";
+import { isDebtReward } from "@/utils/rewardGrouping";
 import { resolveAchievementCopy } from "@/utils/showcaseUtils";
 
 const rtfCache = new Map<string, Intl.RelativeTimeFormat>();
@@ -97,6 +100,7 @@ export interface SidebarNotification {
     | "overdue"
     | "today"
     | "streak"
+    | "debt"
     | "focus_item"
     | "reminder"
     | "social_request"
@@ -147,6 +151,7 @@ export async function getSidebarNotificationsAction(
       transactions,
       speculativeBoard,
       socialFeed,
+      rewardsData,
     ] = await Promise.all([
       getWorkspaces(),
       getCurrentUser(),
@@ -157,6 +162,7 @@ export async function getSidebarNotificationsAction(
         ? fetchWorkspaceBoardColumns(cookieWorkspaceId)
         : Promise.resolve(null),
       getSocialNotifications(15),
+      getRewardsData(),
     ]);
 
     const { activeWorkspaceId } = resolveActiveWorkspace(
@@ -304,18 +310,105 @@ export async function getSidebarNotificationsAction(
       });
     }
 
-    // 3. Ofensiva / Streak em risco (suprimida se o usuário já concluiu algo hoje)
-    const streak = user?.currentStreak ?? 0;
-    if (streak > 0 && !hasSecuredStreakToday) {
+    const isGamified = user?.experienceMode === "GAMIFIED";
+
+    // 3. Recuperação de Ofensiva disponível hoje OU Ofensiva ativa em risco
+    const streakRecovery = user?.streakRecovery;
+    if (
+      streakRecovery?.available &&
+      (streakRecovery.recoverableStreak ?? 0) > 0
+    ) {
       notifications.push({
-        id: "alert-streak",
+        id: "alert-streak-recovery",
         type: "streak",
-        title: t("streakTitle", { count: streak }),
-        description: t("streakDesc"),
-        timestamp: t("streakTimestamp"),
-        severity: "warning",
-        href: "/dashboard?filter=today",
+        title: t("streakRecoverableTitle", {
+          count: streakRecovery.recoverableStreak ?? 0,
+        }),
+        description: t(
+          isGamified
+            ? "streakRecoverableDescGamified"
+            : "streakRecoverableDescProductivity",
+          {
+            cost: formatCoins(streakRecovery.cost ?? 0, { locale }),
+          },
+        ),
+        timestamp: t("streakRecoverableTimestamp"),
+        severity: "gold",
+        href: "/dashboard",
       });
+    } else {
+      const streak = user?.currentStreak ?? 0;
+      if (streak > 0 && !hasSecuredStreakToday) {
+        notifications.push({
+          id: "alert-streak",
+          type: "streak",
+          title: t("streakTitle", { count: streak }),
+          description: t("streakDesc"),
+          timestamp: t("streakTimestamp"),
+          severity: "warning",
+          href: "/dashboard?filter=today",
+        });
+      }
+    }
+
+    // 3.5. Alertas de Dívidas Ativas (Modo Hardcore bloqueando loja ou juros previstos amanhã)
+    const activeDebts = (rewardsData?.rewards ?? []).filter(isDebtReward);
+    if (activeDebts.length > 0) {
+      let hardcoreDebtsCount = 0;
+      let totalDebtAmount = 0;
+      let tomorrowIncrease = 0;
+      let accruingTomorrowCount = 0;
+      for (const debt of activeDebts) {
+        totalDebtAmount += debt.price;
+        if (debt.hardcoreModeEnabled) {
+          hardcoreDebtsCount += 1;
+        }
+        const interest = debt.debtInterest;
+        if (
+          interest &&
+          !interest.capped &&
+          interest.daysUntilNextIncrement === 1 &&
+          typeof interest.nextIncrementAmount === "number" &&
+          interest.nextIncrementAmount > 0
+        ) {
+          tomorrowIncrease += interest.nextIncrementAmount;
+          accruingTomorrowCount += 1;
+        }
+      }
+      const roundedTotalDebt = Math.round(totalDebtAmount * 100) / 100;
+      const roundedTomorrow = Math.round(tomorrowIncrease * 100) / 100;
+
+      if (hardcoreDebtsCount > 0) {
+        notifications.push({
+          id: "alert-debt-hardcore",
+          type: "debt",
+          title: t("debtHardcoreTitle", { count: hardcoreDebtsCount }),
+          description: t(
+            isGamified
+              ? "debtHardcoreDescGamified"
+              : "debtHardcoreDescProductivity",
+            { total: formatCoins(roundedTotalDebt, { locale }) },
+          ),
+          timestamp: t("debtHardcoreTimestamp"),
+          severity: "danger",
+          href: "/rewards",
+        });
+      } else if (roundedTomorrow > 0) {
+        notifications.push({
+          id: "alert-debt-interest",
+          type: "debt",
+          title: t("debtInterestTitle", { count: accruingTomorrowCount }),
+          description: t(
+            isGamified
+              ? "debtInterestDescGamified"
+              : "debtInterestDescProductivity",
+            { amount: formatCoins(roundedTomorrow, { locale }) },
+          ),
+          timestamp: t("debtInterestTimestamp"),
+          severity: "warning",
+          href: "/rewards",
+        });
+      }
     }
 
     // 4. Cupons ativos em foco na mochila
@@ -336,8 +429,6 @@ export async function getSidebarNotificationsAction(
         href: "/focus",
       });
     }
-
-    const isGamified = user?.experienceMode === "GAMIFIED";
 
     // 5. Notificações Sociais não lidas (pedidos, aceites, marcos de amigos)
     for (const item of socialFeed.notifications) {

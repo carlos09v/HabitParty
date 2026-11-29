@@ -403,6 +403,31 @@
         "action": "Action",
         "priceAndAction": "Price / Action"
       },
+      "debtInterest": {
+        "hardcoreBadge": "Hardcore",
+        "hardcoreBadgeProductivity": "Strict",
+        "hardcoreBadgeTooltip": "Hardcore Mode active: locks Store purchases until this debt is paid off",
+        "hardcoreBadgeTooltipProductivity": "Strict Commitment active: locks showcase redemptions until this debt is settled",
+        "accruedBadge": "+{amount} interest",
+        "accruedBadgeProductivity": "+{amount} fee",
+        "tooltipSummary": "Base amount: {principal} • Accrued interest: +{accrued} • Rate: +{rate}%/day (cap +{cap})",
+        "tooltipSummaryProductivity": "Base amount: {principal} • Accrued surcharge: +{accrued} • Rate: +{rate}%/day (cap +{cap})",
+        "rowCapped": "Cap +{accrued}",
+        "rowCappedProductivity": "Cap +{accrued}",
+        "rowTomorrow": "Tomorrow +{amount}",
+        "rowGrace": "Grace · +{amount} in {days}d",
+        "cardCapped": "Interest cap reached (+{accrued})",
+        "cardCappedProductivity": "Surcharge cap reached (+{accrued})",
+        "cardTomorrow": "Tomorrow +{amount} coins",
+        "cardTomorrowProductivity": "Tomorrow +{amount} credits",
+        "cardLastGraceDay": "Last grace day • tomorrow +{amount}",
+        "cardLastGraceDayProductivity": "Last grace day • tomorrow +{amount}",
+        "cardGrace": "Grace • +{amount}/day in {days}d",
+        "cardGraceProductivity": "Grace • +{amount}/day in {days}d",
+        "baseShort": "Base {principal}",
+        "paidSoFarBadge": "Paid {amount}",
+        "paidSoFarTooltip": "You have already paid {amount} toward this debt"
+      },
       "tierDetailsAriaProductivity": "View break draw odds"
     },
     "reorder": {

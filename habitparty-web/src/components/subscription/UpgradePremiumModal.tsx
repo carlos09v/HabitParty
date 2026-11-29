@@ -27,6 +27,7 @@ import type {
   PlanType,
 } from "@/types/payment";
 import { cn } from "@/utils";
+import { isNextRedirectError } from "@/utils/authRedirect";
 
 interface UpgradePremiumModalProps {
   isOpen: boolean;
@@ -109,6 +110,7 @@ export function UpgradePremiumModal({
           toast.error(res.error || t("checkoutErrorToast"));
         }
       } catch (err) {
+        if (isNextRedirectError(err)) return;
         console.error(err);
         toast.error(t("checkoutErrorToast"));
       }

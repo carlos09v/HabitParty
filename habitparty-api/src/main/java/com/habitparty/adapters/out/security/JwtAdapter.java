@@ -29,9 +29,12 @@ public class JwtAdapter implements TokenPort {
   private static final Logger log = LoggerFactory.getLogger(JwtAdapter.class);
   private static final String ISSUER = "habitparty-api";
   private static final int MIN_SECRET_BYTES = 32;
+  public static final long DEFAULT_ACCESS_TOKEN_TTL_MINUTES = 30L;
 
   @Value("${api.security.token.secret}")
   private String secret;
+
+  private long accessTtlMinutes = DEFAULT_ACCESS_TOKEN_TTL_MINUTES;
 
   private final Clock clock;
   private volatile CachedCrypto cachedCrypto;
@@ -42,11 +45,17 @@ public class JwtAdapter implements TokenPort {
     this.clock = Clock.systemUTC();
   }
 
+  public JwtAdapter(String secret, Clock clock) {
+    this(secret, DEFAULT_ACCESS_TOKEN_TTL_MINUTES, clock);
+  }
+
   @Autowired
   public JwtAdapter(
       @Value("${api.security.token.secret}") String secret,
+      @Value("${api.security.token.access-ttl-minutes:30}") long accessTtlMinutes,
       @Autowired(required = false) Clock clock) {
     this.secret = secret;
+    this.accessTtlMinutes = accessTtlMinutes > 0 ? accessTtlMinutes : DEFAULT_ACCESS_TOKEN_TTL_MINUTES;
     this.clock = clock != null ? clock : Clock.systemUTC();
   }
 
@@ -108,6 +117,7 @@ public class JwtAdapter implements TokenPort {
   }
 
   private Instant genExpirationDate() {
-    return Instant.now(clock).plus(2, ChronoUnit.HOURS);
+    long ttl = this.accessTtlMinutes > 0 ? this.accessTtlMinutes : DEFAULT_ACCESS_TOKEN_TTL_MINUTES;
+    return Instant.now(clock).plus(ttl, ChronoUnit.MINUTES);
   }
 }

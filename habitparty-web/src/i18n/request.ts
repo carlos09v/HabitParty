@@ -24,18 +24,7 @@ export function setStaticLocale(locale: AppLocale): void {
   setRequestLocale(locale);
 }
 
-export async function getRequestLocale(
-  explicitLocale?: string,
-): Promise<AppLocale> {
-  if (isValidLocale(explicitLocale)) {
-    return explicitLocale;
-  }
-
-  const staticLocale = getStaticLocaleStore().locale;
-  if (isValidLocale(staticLocale)) {
-    return staticLocale;
-  }
-
+const readDynamicRequestLocale = cache(async (): Promise<AppLocale> => {
   const cookieStore = await cookies();
   const cookieLocale = cookieStore.get(LOCALE_COOKIE_NAME)?.value;
 
@@ -50,6 +39,21 @@ export async function getRequestLocale(
   } catch {
     return DEFAULT_LOCALE;
   }
+});
+
+export async function getRequestLocale(
+  explicitLocale?: string,
+): Promise<AppLocale> {
+  if (isValidLocale(explicitLocale)) {
+    return explicitLocale;
+  }
+
+  const staticLocale = getStaticLocaleStore().locale;
+  if (isValidLocale(staticLocale)) {
+    return staticLocale;
+  }
+
+  return readDynamicRequestLocale();
 }
 
 export async function loadLocaleMessages(

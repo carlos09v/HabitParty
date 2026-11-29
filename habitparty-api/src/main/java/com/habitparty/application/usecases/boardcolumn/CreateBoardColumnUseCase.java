@@ -70,15 +70,16 @@ public class CreateBoardColumnUseCase {
     int maxIndex = port.getMaxOrderIndex(command.workspaceId());
     int newIndex = maxIndex + 1;
 
-    if (command.orderIndex() != null && command.orderIndex() >= 0 && command.orderIndex() <= maxIndex) {
-      newIndex = command.orderIndex();
+    if (command.orderIndex() != null && command.orderIndex() >= 0) {
       List<BoardColumn> existingColumns = port.findAllByWorkspaceId(command.workspaceId());
-      for (BoardColumn col : existingColumns) {
-        if (col.getOrderIndex() >= newIndex) {
-          col.setOrderIndex(col.getOrderIndex() + 1);
+      if (command.orderIndex() < existingColumns.size()) {
+        newIndex = command.orderIndex();
+        for (int i = 0; i < existingColumns.size(); i++) {
+          int normalizedIndex = i < newIndex ? i : i + 1;
+          existingColumns.get(i).setOrderIndex(normalizedIndex);
         }
+        port.reorderAll(existingColumns);
       }
-      port.reorderAll(existingColumns);
     }
 
     // LÓGICA DE UX: Se já existem 4 ou mais listas, a nova vai direto pra mochila (false)

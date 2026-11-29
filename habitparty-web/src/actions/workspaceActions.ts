@@ -2,11 +2,12 @@
 
 import { updateTag } from "next/cache";
 import { cookies } from "next/headers";
+import { unstable_rethrow } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { invalidateTaskDomainTags } from "@/actions/cacheInvalidation";
 import { type ActionState, getErrorMessage } from "@/actions/types";
 import type { components } from "@/api/schema";
-import { serverApi } from "@/api/server";
+import { actionApi } from "@/api/server";
 
 export type CreateWorkspaceDTO = components["schemas"]["CreateWorkspaceDTO"];
 export type UpdateWorkspaceDTO = components["schemas"]["UpdateWorkspaceDTO"];
@@ -21,7 +22,7 @@ export async function createWorkspaceAction(
 ): Promise<ActionState<WorkspaceResponseDTO>> {
   const t = await getTranslations("onboarding.workspaceActions");
   try {
-    const { data, error } = await serverApi.POST("/workspaces", {
+    const { data, error } = await actionApi.POST("/workspaces", {
       body: payload,
     });
 
@@ -49,6 +50,7 @@ export async function createWorkspaceAction(
 
     return { success: true, data: createdWorkspace };
   } catch (err) {
+    unstable_rethrow(err);
     console.error("[WorkspaceAction:Create]", err);
     return {
       success: false,
@@ -66,7 +68,7 @@ export async function updateWorkspaceAction(
 ): Promise<ActionState<WorkspaceResponseDTO>> {
   const t = await getTranslations("onboarding.workspaceActions");
   try {
-    const { data, error } = await serverApi.PUT("/workspaces/{workspaceId}", {
+    const { data, error } = await actionApi.PUT("/workspaces/{workspaceId}", {
       params: {
         path: { workspaceId },
       },
@@ -85,6 +87,7 @@ export async function updateWorkspaceAction(
 
     return { success: true, data: data as WorkspaceResponseDTO };
   } catch (err) {
+    unstable_rethrow(err);
     console.error("[WorkspaceAction:Update]", err);
     return { success: false, error: t("serverError") };
   }
@@ -96,7 +99,7 @@ export async function updateWorkspaceAction(
 export async function deleteWorkspaceAction(id: string): Promise<ActionState> {
   const t = await getTranslations("onboarding.workspaceActions");
   try {
-    const { error } = await serverApi.DELETE("/workspaces/{id}", {
+    const { error } = await actionApi.DELETE("/workspaces/{id}", {
       params: {
         path: { id },
       },
@@ -111,9 +114,11 @@ export async function deleteWorkspaceAction(id: string): Promise<ActionState> {
 
     updateTag("workspaces");
     invalidateTaskDomainTags({ includeColumnSummaries: true });
+    updateTag("focus-records");
 
     return { success: true, data: undefined };
   } catch (err) {
+    unstable_rethrow(err);
     console.error("[WorkspaceAction:Delete]", err);
     return { success: false, error: t("serverError") };
   }
