@@ -65,6 +65,8 @@ export function invalidateFocusDomainTags(
     tags.add("tasks");
     tags.add("dashboard-tasks");
     tags.add("kanban");
+    tags.add("board_columns");
+    tags.add("dashboard-columns");
   }
   for (const tag of tags) {
     updateTag(tag);

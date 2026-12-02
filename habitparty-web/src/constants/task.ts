@@ -21,7 +21,7 @@ import type { FormatSyntax } from "@/types/task-ui";
 
 const HABIT_IMPORTANCE_BORDER_STYLES = {
   LOW: "border-l-info hover:border-l-info-hover", // Azul claro
-  NORMAL: "border-l-success-500 hover:border-l-success-hover", // Verde
+  NORMAL: "border-l-warning-500 hover:border-l-warning-hover", // Laranja / Amarelo (mesma cor de Esforço Médio)
   HIGH: "border-l-purple-600 hover:border-l-purple-700 dark:border-l-purple-400 dark:hover:border-l-purple-300", // Roxo Épico (diferenciado de atraso)
 } as const;
 
@@ -434,10 +434,10 @@ export const HABIT_IMPORTANCE_META: Record<
       "bg-sky-500/10 border-sky-500/40 text-sky-700 dark:bg-info/15 dark:border-info/50 dark:text-info font-bold",
   },
   NORMAL: {
-    color: "text-success-500",
-    dotColor: "bg-success-500",
+    color: "text-warning-400 dark:text-warning-500",
+    dotColor: "bg-warning-500",
     activeClass:
-      "bg-emerald-500/10 border-emerald-500/40 text-emerald-700 dark:bg-success-500/15 dark:border-success-500/50 dark:text-success-500 font-bold",
+      "bg-amber-500/10 border-amber-500/40 text-orange-800 dark:bg-warning-500/15 dark:border-warning-500/50 dark:text-warning-500 font-bold",
   },
   HIGH: {
     color: "text-purple-700 dark:text-purple-400",
@@ -449,6 +449,9 @@ export const HABIT_IMPORTANCE_META: Record<
 
 /** Limite máximo de caracteres do título de uma tarefa (espelha o @Size do backend). */
 export const TASK_TITLE_MAX_LENGTH = 50;
+
+/** Limite máximo de caracteres do nome de uma subtarefa / item de checklist (espelha o @Size do backend). */
+export const CHECKLIST_ITEM_MAX_LENGTH = 30;
 
 /** Limite máximo de tags permitidas por tarefa */
 export const MAX_TASK_TAGS = 5;
@@ -513,7 +516,7 @@ export const PRIORITY_SORT_WEIGHTS: Readonly<Record<string, number>> = {
  * diferentes controles/badges mantenham exatamente o mesmo alinhamento vertical.
  */
 export const TASK_TABLE_GRID_COLS =
-  "grid-cols-[minmax(0,1fr)_5.25rem_4.25rem] @lg:grid-cols-[minmax(0,1.8fr)_minmax(0,1fr)_5.75rem_4.75rem_4.25rem] @2xl:grid-cols-[minmax(0,2.2fr)_minmax(0,1.1fr)_6.25rem_4.75rem_minmax(9rem,0.9fr)_4.25rem]";
+  "grid-cols-[minmax(0,1fr)_5.25rem_4.25rem] @lg:grid-cols-[minmax(0,1.8fr)_minmax(0,1fr)_6.75rem_4.75rem_4.25rem] @2xl:grid-cols-[minmax(0,2.2fr)_minmax(0,1.1fr)_7.25rem_4.75rem_minmax(9.5rem,0.95fr)_4.25rem]";
 
 /** Dimensões padrão de ancoragem para o TaskDetailsPopover */
 export const TASK_DETAILS_POPOVER_OPTIONS = {

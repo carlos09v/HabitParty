@@ -7,6 +7,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import lombok.AccessLevel;
+import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -35,6 +36,13 @@ public class BoardColumnJpaEntity extends BaseUuidJpaEntity {
 
   @Column(name = "is_visible", nullable = false)
   private boolean isVisible;
+
+  @Builder.Default
+  @Column(name = "include_in_focus", nullable = false, columnDefinition = "boolean default true")
+  private boolean includeInFocus = true;
+
+  @Column(name = "linked_focus_activity_id")
+  private UUID linkedFocusActivityId;
 
   @ToString.Include
   @Column(nullable = false, length = 30)

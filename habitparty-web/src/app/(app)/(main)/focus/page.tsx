@@ -59,6 +59,7 @@ export default async function FocusPage({ searchParams }: PageProps) {
         initialAllInventoryItems={criticalData.allInventoryItems}
         historyBundlePromise={historyBundlePromise}
         initialFocusableTasks={criticalData.focusableTasks}
+        initialColumnOptions={criticalData.columnOptions}
         initialSelectedActivityId={initialActivityId}
         initialSelectedItemId={resolvedSearchParams.itemId || null}
         initialCreateActivity={resolvedSearchParams.createActivity === "true"}

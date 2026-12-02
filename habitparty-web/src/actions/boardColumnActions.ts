@@ -17,6 +17,7 @@ type BoardColumnResponseDTO = components["schemas"]["BoardColumnResponseDTO"];
 
 function invalidateBoardColumnTags() {
   invalidateTaskDomainTags({ includeColumnSummaries: true });
+  updateTag("focus-activities");
 }
 
 /**
@@ -188,6 +189,37 @@ export async function updateBoardColumnOrder(
   } catch (err) {
     unstable_rethrow(err);
     console.error("[BoardColumnAction:Order]", err);
+    return {
+      success: false,
+      error: t("communicationError"),
+    };
+  }
+}
+
+type BoardColumnOptionResponseDTO =
+  components["schemas"]["BoardColumnOptionResponseDTO"];
+
+/**
+ * Lista todas as colunas do usuário com metadados de vínculo no Modo Foco.
+ */
+export async function listUserBoardColumnOptions(): Promise<
+  ActionState<BoardColumnOptionResponseDTO[]>
+> {
+  const t = await getTranslations("tasks.actions");
+  try {
+    const { data, error } = await actionApi.GET("/board_columns/me");
+
+    if (error || !Array.isArray(data)) {
+      return {
+        success: false,
+        error: getErrorMessage(error, t("communicationError")),
+      };
+    }
+
+    return { success: true, data };
+  } catch (err) {
+    unstable_rethrow(err);
+    console.error("[BoardColumnAction:ListOptions]", err);
     return {
       success: false,
       error: t("communicationError"),

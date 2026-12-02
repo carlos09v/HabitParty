@@ -71,12 +71,17 @@ export function TaskRewardBadges({
       ? "TRIVIAL"
       : normalizedImportance === "HIGH"
         ? "HARD"
-        : "EASY"
+        : "MEDIUM"
     : normalizeTaskDifficulty(task.difficulty);
   const diffMeta =
     TASK_DIFFICULTY_META[normalizedDiff] || TASK_DIFFICULTY_META.MEDIUM;
-  const DifficultySwordIcon =
-    normalizedDiff === "MEDIUM" || normalizedDiff === "HARD" ? Swords : Sword;
+  const DifficultySwordIcon = isHabit
+    ? normalizedImportance === "HIGH"
+      ? Swords
+      : Sword
+    : normalizedDiff === "MEDIUM" || normalizedDiff === "HARD"
+      ? Swords
+      : Sword;
   const diffLabel = isHabit
     ? t(`importances.${normalizedImportance}`)
     : t(`difficulties.${normalizedDiff}`);

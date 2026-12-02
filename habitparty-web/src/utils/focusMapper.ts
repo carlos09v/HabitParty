@@ -1,4 +1,7 @@
-import { DEFAULT_POMO_MINUTES } from "@/constants/focusRules";
+import {
+  DEFAULT_POMO_MINUTES,
+  MAX_FOCUS_ACTIVITIES_FREE,
+} from "@/constants/focusRules";
 import type { AppLocale } from "@/i18n/config";
 import { getUtilityTranslator } from "@/i18n/utilityTranslator";
 import type {
@@ -32,6 +35,9 @@ export function mapFocusActivityDtoToActivity(
         ? (dto.targetTimeMinutes ?? undefined)
         : dto.targetTimeMinutes || DEFAULT_POMO_MINUTES,
     createdAt: dto.createdAt,
+    linkedColumnIds: Array.isArray(dto.linkedColumnIds)
+      ? dto.linkedColumnIds
+      : undefined,
   };
 }
 
@@ -44,6 +50,72 @@ export function mapFocusActivities(
 ): FocusActivity[] {
   if (!dtos) return [];
   return dtos.map((dto) => mapFocusActivityDtoToActivity(dto, locale));
+}
+
+/**
+ * Constrói um mapa O(1) contendo apenas atividades de foco desbloqueadas para o plano atual.
+ */
+export function buildUnlockedFocusActivityMap(
+  activities: ReadonlyArray<FocusActivity> | undefined,
+  isPremium: boolean,
+): Map<string, FocusActivity> {
+  const map = new Map<string, FocusActivity>();
+  if (!activities || activities.length === 0) {
+    return map;
+  }
+  const limit = isPremium
+    ? activities.length
+    : Math.min(activities.length, MAX_FOCUS_ACTIVITIES_FREE);
+  for (let i = 0; i < limit; i++) {
+    const act = activities[i];
+    if (act?.id) {
+      map.set(act.id, act);
+    }
+  }
+  return map;
+}
+
+/**
+ * Resolve a atividade de foco desbloqueada vinculada a uma coluna (ignorando colunas ocultas do Foco).
+ */
+export function resolveColumnLinkedFocusActivity(
+  column:
+    | {
+        includeInFocus?: boolean;
+        linkedFocusActivityId?: string | null;
+      }
+    | null
+    | undefined,
+  unlockedActivitiesById: ReadonlyMap<string, FocusActivity> | undefined,
+): FocusActivity | undefined {
+  if (
+    !column ||
+    column.includeInFocus === false ||
+    !column.linkedFocusActivityId ||
+    !unlockedActivitiesById
+  ) {
+    return undefined;
+  }
+  return unlockedActivitiesById.get(column.linkedFocusActivityId);
+}
+
+/**
+ * Resolve uma atividade de foco pelo ID apenas se estiver desbloqueada para o plano do usuário.
+ */
+export function resolveUnlockedFocusActivity(
+  activities: ReadonlyArray<FocusActivity> | undefined,
+  activityId: string | null | undefined,
+  isPremium: boolean,
+): FocusActivity | undefined {
+  if (!activityId || !activities || activities.length === 0) {
+    return undefined;
+  }
+  const index = activities.findIndex((act) => act.id === activityId);
+  if (index === -1) return undefined;
+  if (!isPremium && index >= MAX_FOCUS_ACTIVITIES_FREE) {
+    return undefined;
+  }
+  return activities[index];
 }
 
 /**

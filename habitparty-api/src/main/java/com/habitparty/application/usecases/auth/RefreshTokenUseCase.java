@@ -27,7 +27,13 @@ public class RefreshTokenUseCase {
   /**
    * Janela de tolerância para rotação concorrente (múltiplas abas, prefetches, réplicas ou resposta abortada).
    */
-  public static final long ROTATION_GRACE_WINDOW_SECONDS = 20L;
+  public static final long ROTATION_GRACE_WINDOW_SECONDS = 30L;
+
+  /**
+   * Idade mínima para considerar irmãos ativos anteriores da mesma família como órfãos
+   * de ciclos antigos de concorrência e revogá-los preventivamente (2x a janela de tolerância).
+   */
+  public static final long STALE_SIBLING_TTL_SECONDS = ROTATION_GRACE_WINDOW_SECONDS * 2L;
 
   /**
    * Limite de tokens ativos simultâneos na mesma família durante a janela de tolerância.
@@ -59,8 +65,9 @@ public class RefreshTokenUseCase {
   }
 
   /**
-   * Rotaciona o refresh token com lock pessimista, Token Family, janela de tolerância de 20s
-   * para concorrência legítima e detecção de reuso (revoga toda a família se reutilizado após a janela).
+   * Rotaciona o refresh token com lock pessimista, Token Family, janela de tolerância de 30s
+   * para concorrência legítima, limpeza de irmãos órfãos de ciclos antigos e detecção de reuso
+   * (revoga toda a família se reutilizado após a janela).
    *
    * {@code noRollbackFor = UnauthenticatedException.class} garante que a revogação da família
    * por detecção de reuso seja persistida mesmo lançando 401.
@@ -72,11 +79,16 @@ public class RefreshTokenUseCase {
     }
 
     Instant now = Instant.now(clock);
+    Instant staleSiblingCutoff = now.minusSeconds(STALE_SIBLING_TTL_SECONDS);
     RefreshToken tokenDomain = refreshTokenRepository.findByTokenForUpdate(rawRefreshToken)
         .orElseThrow(() -> new UnauthenticatedException("Refresh Token inválido ou não encontrado."));
 
     if (!tokenDomain.isValid(now)) {
       if (tokenDomain.isWithinRotationGraceWindow(now, ROTATION_GRACE_WINDOW_SECONDS)) {
+        refreshTokenRepository.revokeStaleActiveSiblingsByFamilyId(
+            tokenDomain.getFamilyId(),
+            tokenDomain.getId(),
+            staleSiblingCutoff);
         int activeInFamily = refreshTokenRepository.countActiveByFamilyId(tokenDomain.getFamilyId());
         if (activeInFamily > 0 && activeInFamily < MAX_ACTIVE_TOKENS_PER_FAMILY) {
           User user = userRepository.findById(tokenDomain.getUserId())
@@ -101,9 +113,14 @@ public class RefreshTokenUseCase {
     User user = userRepository.findById(tokenDomain.getUserId())
         .orElseThrow(() -> new UnauthenticatedException("Usuário da sessão não encontrado."));
 
-    // Rotação de Refresh Token: marca o token anterior como rotacionado e emite novo token na mesma família
+    // Rotação de Refresh Token: marca o token anterior como rotacionado, revoga irmãos órfãos
+    // de ciclos anteriores (fora da janela de tolerância) e emite novo token na mesma família
     tokenDomain.markRotated(now);
     refreshTokenRepository.save(tokenDomain);
+    refreshTokenRepository.revokeStaleActiveSiblingsByFamilyId(
+        tokenDomain.getFamilyId(),
+        tokenDomain.getId(),
+        staleSiblingCutoff);
 
     return issueRotatedTokenInFamily(user, tokenDomain, now);
   }

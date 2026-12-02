@@ -1,9 +1,27 @@
 "use client";
 
-import { Clock, Hourglass, Info, Target, Timer } from "lucide-react";
+import {
+  Clock,
+  Columns3,
+  Hourglass,
+  Info,
+  Loader2,
+  Lock,
+  RotateCcw,
+  Target,
+  Timer,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect, useId, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { toast } from "sonner";
+import { listUserBoardColumnOptions } from "@/actions/boardColumnActions";
 import {
   createFocusActivity,
   updateFocusActivity,
@@ -18,9 +36,14 @@ import { NumberStepperInput } from "@/components/ui/NumberStepperInput";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { FOCUS_ICONS } from "@/constants/focusIcons";
 import { DEFAULT_POMO_MINUTES } from "@/constants/focusRules";
+import { getColumnIcon } from "@/constants/routine";
 import { useFocusTimerStore } from "@/store/focusTimerStore";
 import { useUserStore } from "@/store/userStore";
-import type { FocusActivity, FocusRecordType } from "@/types/focus";
+import type {
+  FocusActivity,
+  FocusColumnOption,
+  FocusRecordType,
+} from "@/types/focus";
 import { cn } from "@/utils";
 import { suggestFocusIconFromName } from "@/utils/iconSuggestion";
 import { soundEffects } from "@/utils/soundEffects";
@@ -29,6 +52,8 @@ interface FocusActivityModalProps {
   isOpen: boolean;
   onClose: () => void;
   activityToEdit?: FocusActivity | null;
+  allActivities?: FocusActivity[];
+  columnOptions?: FocusColumnOption[];
   onSuccess?: (savedActivity?: FocusActivity, isEditing?: boolean) => void;
 }
 
@@ -38,12 +63,16 @@ export function FocusActivityModal({
   isOpen,
   onClose,
   activityToEdit,
+  allActivities,
+  columnOptions: propColumnOptions,
   onSuccess,
 }: FocusActivityModalProps) {
   const t = useTranslations("focus.activityModal");
   const isPremium = useUserStore((s) => s.is_Premium);
   const isEditing = Boolean(activityToEdit);
   const durationHoursHintId = useId();
+  const linkedColumnsHintId = useId();
+  const checkboxIdPrefix = useId();
 
   const [name, setName] = useState("");
   const [icon, setIcon] = useState("book");
@@ -54,12 +83,76 @@ export function FocusActivityModal({
   const [targetMinutesDraft, setTargetMinutesDraft] = useState(
     String(DEFAULT_POMO_MINUTES),
   );
+  const [selectedColumnIds, setSelectedColumnIds] = useState<string[]>([]);
+  const [loadedColumnOptions, setLoadedColumnOptions] = useState<
+    FocusColumnOption[]
+  >(propColumnOptions ?? []);
+  const [isLoadingColumns, setIsLoadingColumns] = useState(false);
+  const [columnsLoadError, setColumnsLoadError] = useState(false);
+  const columnsRequestIdRef = useRef(0);
+  const [columnsReady, setColumnsReady] = useState(
+    propColumnOptions !== undefined,
+  );
+  const [hasManuallyChangedColumns, setHasManuallyChangedColumns] =
+    useState(false);
   const [hasAttemptedSubmit, setHasAttemptedSubmit] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const effectiveColumnOptions = propColumnOptions ?? loadedColumnOptions;
+
+  const activityNameById = useMemo(
+    () => new Map((allActivities ?? []).map((act) => [act.id, act.name])),
+    [allActivities],
+  );
+
+  const loadColumnOptions = useCallback(() => {
+    const requestId = ++columnsRequestIdRef.current;
+    setIsLoadingColumns(true);
+    setColumnsLoadError(false);
+    void listUserBoardColumnOptions()
+      .then((res) => {
+        if (requestId !== columnsRequestIdRef.current) return;
+        if (res.success) {
+          setLoadedColumnOptions(res.data ?? []);
+          setColumnsReady(true);
+        } else {
+          setColumnsLoadError(true);
+          setColumnsReady(false);
+        }
+      })
+      .catch(() => {
+        if (requestId === columnsRequestIdRef.current) {
+          setColumnsLoadError(true);
+          setColumnsReady(false);
+        }
+      })
+      .finally(() => {
+        if (requestId === columnsRequestIdRef.current) {
+          setIsLoadingColumns(false);
+        }
+      });
+  }, []);
+
+  useEffect(() => {
+    if (propColumnOptions !== undefined) {
+      setLoadedColumnOptions(propColumnOptions);
+      setColumnsLoadError(false);
+      setColumnsReady(true);
+    }
+  }, [propColumnOptions]);
+
+  useEffect(() => {
+    if (!isOpen || propColumnOptions !== undefined) return;
+    loadColumnOptions();
+    return () => {
+      columnsRequestIdRef.current += 1;
+    };
+  }, [isOpen, propColumnOptions, loadColumnOptions]);
 
   useEffect(() => {
     if (isOpen) {
       setHasAttemptedSubmit(false);
+      setHasManuallyChangedColumns(false);
       if (activityToEdit) {
         const initMins =
           activityToEdit.targetTimeMinutes || DEFAULT_POMO_MINUTES;
@@ -70,6 +163,7 @@ export function FocusActivityModal({
         setTargetMinutesDraft(String(initMins));
         // Preserva o ícone existente ao renomear uma atividade já salva.
         setHasManuallyChangedIcon(true);
+        setSelectedColumnIds(activityToEdit.linkedColumnIds ?? []);
       } else {
         setName("");
         setIcon("book");
@@ -77,9 +171,76 @@ export function FocusActivityModal({
         setTargetTimeMinutes(DEFAULT_POMO_MINUTES);
         setTargetMinutesDraft(String(DEFAULT_POMO_MINUTES));
         setHasManuallyChangedIcon(false);
+        setSelectedColumnIds([]);
       }
     }
   }, [isOpen, activityToEdit]);
+
+  // Fallback caso `activityToEdit.linkedColumnIds` não estivesse populado no chamador (ex.: cache antigo sem o campo)
+  useEffect(() => {
+    if (
+      !isOpen ||
+      !activityToEdit ||
+      hasManuallyChangedColumns ||
+      activityToEdit.linkedColumnIds !== undefined
+    ) {
+      return;
+    }
+    const inferred = effectiveColumnOptions
+      .filter(
+        (col) =>
+          col.isVisible !== false &&
+          col.includeInFocus !== false &&
+          col.linkedFocusActivityId === activityToEdit.id,
+      )
+      .map((col) => col.id)
+      .filter((id): id is string => Boolean(id));
+    if (inferred.length > 0) {
+      setSelectedColumnIds(inferred);
+    }
+  }, [
+    isOpen,
+    activityToEdit,
+    effectiveColumnOptions,
+    hasManuallyChangedColumns,
+  ]);
+
+  const groupedColumnOptions = useMemo(() => {
+    const groups = new Map<
+      string,
+      {
+        workspaceId: string;
+        workspaceName: string;
+        columns: FocusColumnOption[];
+      }
+    >();
+    for (const col of effectiveColumnOptions) {
+      if (!col.id) continue;
+      if (col.isVisible === false && !selectedColumnIds.includes(col.id)) {
+        continue;
+      }
+      const wsKey = col.workspaceId || "__default";
+      const entry = groups.get(wsKey) ?? {
+        workspaceId: wsKey,
+        workspaceName: col.workspaceName || "",
+        columns: [],
+      };
+      entry.columns.push(col);
+      groups.set(wsKey, entry);
+    }
+    return Array.from(groups.values());
+  }, [effectiveColumnOptions, selectedColumnIds]);
+
+  const hasMultipleWorkspaces = groupedColumnOptions.length > 1;
+
+  const toggleColumnSelection = (columnId: string) => {
+    setHasManuallyChangedColumns(true);
+    setSelectedColumnIds((prev) =>
+      prev.includes(columnId)
+        ? prev.filter((id) => id !== columnId)
+        : [...prev, columnId],
+    );
+  };
 
   const handleNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const newName = e.target.value.slice(0, MAX_FOCUS_ACTIVITY_NAME_LENGTH);
@@ -116,6 +277,10 @@ export function FocusActivityModal({
     setTargetTimeMinutes(effectiveMinutes);
     setTargetMinutesDraft(String(effectiveMinutes));
 
+    const linkedColumnPayload = columnsReady
+      ? { linkedColumnIds: selectedColumnIds }
+      : {};
+
     setIsSubmitting(true);
     try {
       if (isEditing && activityToEdit) {
@@ -124,6 +289,7 @@ export function FocusActivityModal({
           icon,
           recordType,
           pomoTimeMinutes: recordType === "POMO" ? effectiveMinutes : undefined,
+          ...linkedColumnPayload,
         });
 
         if (res.success) {
@@ -145,6 +311,7 @@ export function FocusActivityModal({
                 recordType === "POMO"
                   ? (res.data?.targetTimeMinutes ?? effectiveMinutes)
                   : undefined,
+              linkedColumnIds: res.data?.linkedColumnIds ?? selectedColumnIds,
             },
             true,
           );
@@ -159,6 +326,7 @@ export function FocusActivityModal({
           recordType,
           targetTimeMinutes:
             recordType === "POMO" ? effectiveMinutes : undefined,
+          ...linkedColumnPayload,
         });
 
         if (res.success) {
@@ -180,6 +348,7 @@ export function FocusActivityModal({
                 recordType === "POMO"
                   ? (res.data?.targetTimeMinutes ?? effectiveMinutes)
                   : undefined,
+              linkedColumnIds: res.data?.linkedColumnIds ?? selectedColumnIds,
             },
             false,
           );
@@ -362,6 +531,150 @@ export function FocusActivityModal({
             />
           </div>
         )}
+
+        {/* Listas de Tarefas Vinculadas (bidirecional com /tasks) */}
+        <fieldset
+          aria-describedby={linkedColumnsHintId}
+          className="flex flex-col gap-2 rounded-xl border border-neutral-700/75 dark:border-white/10 bg-surface/55 dark:bg-white/[0.03] p-3 m-0"
+        >
+          <legend className="sr-only">{t("linkedColumnsLabel")}</legend>
+          <div className="flex items-center justify-between gap-2">
+            <span
+              aria-hidden="true"
+              className="flex items-center gap-1.5 text-body-s text-neutral-100 font-medium"
+            >
+              <Columns3
+                size={14}
+                className="text-gold shrink-0"
+                aria-hidden="true"
+              />
+              <span>{t("linkedColumnsLabel")}</span>
+            </span>
+            {selectedColumnIds.length > 0 && (
+              <span className="px-1.5 py-0.5 rounded-md text-label-m font-bold bg-amber-500/15 text-amber-800 border border-amber-500/35 dark:bg-gold/15 dark:text-gold dark:border-gold/30 tabular-nums">
+                {t("linkedColumnsCountBadge", {
+                  count: selectedColumnIds.length,
+                })}
+              </span>
+            )}
+          </div>
+
+          <p
+            id={linkedColumnsHintId}
+            className="text-label-g text-neutral-400 leading-relaxed"
+          >
+            {t("linkedColumnsHint")}
+          </p>
+
+          {isLoadingColumns ? (
+            <div className="flex items-center gap-2 text-xs text-neutral-400 py-2">
+              <Loader2
+                size={13}
+                className="animate-spin text-gold shrink-0"
+                aria-hidden="true"
+              />
+              <span>{t("linkedColumnsLoading")}</span>
+            </div>
+          ) : columnsLoadError ? (
+            <div className="flex items-center justify-between gap-2 rounded-lg border border-danger-500/30 bg-danger-500/8 px-2.5 py-2 text-xs text-danger-500">
+              <span>{t("linkedColumnsLoadError")}</span>
+              <button
+                type="button"
+                onClick={loadColumnOptions}
+                className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-danger-500/40 bg-card/80 hover:bg-danger-500/15 text-tiny font-semibold transition-colors cursor-pointer shrink-0"
+              >
+                <RotateCcw size={11} aria-hidden="true" />
+                <span>{t("linkedColumnsRetry")}</span>
+              </button>
+            </div>
+          ) : groupedColumnOptions.length === 0 ? (
+            <p className="text-tiny text-neutral-400 italic py-1">
+              {t("linkedColumnsEmpty")}
+            </p>
+          ) : (
+            <div className="flex flex-col gap-2.5 sm:max-h-48 sm:overflow-y-auto custom-scrollbar sm:pr-1">
+              {groupedColumnOptions.map((group) => (
+                <div key={group.workspaceId} className="flex flex-col gap-1.5">
+                  {hasMultipleWorkspaces && group.workspaceName && (
+                    <span className="text-label-m font-bold uppercase tracking-wider text-neutral-400 px-0.5">
+                      {group.workspaceName}
+                    </span>
+                  )}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                    {group.columns.map((col) => {
+                      if (!col.id) return null;
+                      const colId = col.id;
+                      const isChecked = selectedColumnIds.includes(colId);
+                      const isReadOnly = Boolean(col.isReadOnly);
+                      const isLinkedElsewhere =
+                        Boolean(col.linkedFocusActivityId) &&
+                        col.linkedFocusActivityId !== activityToEdit?.id;
+                      const otherActivityName =
+                        isLinkedElsewhere && col.linkedFocusActivityId
+                          ? activityNameById.get(col.linkedFocusActivityId)
+                          : undefined;
+                      const isHiddenInFocus = col.includeInFocus === false;
+                      const ColIcon = getColumnIcon(col.icon);
+                      const checkboxId = `${checkboxIdPrefix}-${colId}`;
+
+                      return (
+                        <label
+                          key={colId}
+                          htmlFor={checkboxId}
+                          className={cn(
+                            "flex items-start gap-2 px-2.5 py-2 rounded-lg border text-xs transition-colors select-none",
+                            isReadOnly
+                              ? "opacity-55 cursor-not-allowed bg-surface/40 border-neutral-700/60 dark:border-white/8"
+                              : isChecked
+                                ? "cursor-pointer bg-amber-500/12 border-amber-500/45 text-neutral-50 dark:bg-gold/12 dark:border-gold/45"
+                                : "cursor-pointer bg-card/70 dark:bg-surface/60 border-neutral-700/70 dark:border-white/10 text-neutral-200 hover:border-primary/40 dark:hover:border-gold/40",
+                          )}
+                        >
+                          <input
+                            id={checkboxId}
+                            type="checkbox"
+                            checked={isChecked}
+                            disabled={isReadOnly || isSubmitting}
+                            onChange={() => toggleColumnSelection(colId)}
+                            className="mt-0.5 h-4 w-4 sm:h-3.5 sm:w-3.5 shrink-0 rounded accent-amber-500 dark:accent-gold cursor-pointer disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+                          />
+                          <div className="flex flex-col min-w-0 flex-1 gap-0.5">
+                            <span className="flex items-center gap-1.5 min-w-0 font-semibold leading-tight">
+                              <ColIcon
+                                size={12}
+                                className="shrink-0 text-primary dark:text-gold"
+                                aria-hidden="true"
+                              />
+                              <span className="truncate">{col.name}</span>
+                            </span>
+                            {isReadOnly ? (
+                              <span className="inline-flex items-center gap-1 text-label-s text-amber-700 dark:text-gold">
+                                <Lock size={9} aria-hidden="true" />
+                                <span>{t("linkedColumnsReadOnly")}</span>
+                              </span>
+                            ) : isLinkedElsewhere ? (
+                              <span className="text-label-s text-neutral-400 truncate">
+                                {otherActivityName
+                                  ? t("linkedColumnsOtherActivityNamed", {
+                                      activity: otherActivityName,
+                                    })
+                                  : t("linkedColumnsOtherActivity")}
+                              </span>
+                            ) : isHiddenInFocus ? (
+                              <span className="text-label-s text-neutral-400">
+                                {t("linkedColumnsHiddenInFocus")}
+                              </span>
+                            ) : null}
+                          </div>
+                        </label>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </fieldset>
 
         <FocusModalFooter
           cancelLabel={t("cancel")}

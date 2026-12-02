@@ -11,6 +11,7 @@ import {
 import { useTranslations } from "next-intl";
 import { memo, useMemo } from "react";
 import {
+  DailyScheduleBadge,
   TaskActionControl,
   TaskChecklistBadge,
   TaskDescriptionBadge,
@@ -68,6 +69,10 @@ export const RoutineTaskCard = memo(function RoutineTaskCard({
     isTodoEvent,
     borderClass,
     dueDateInfo,
+    dailySchedule,
+    isDailyScheduledToday,
+    isDailyRestDay,
+    dailyNextLabel,
     displayTag,
     displayTagTitle,
     hasExtraTags,
@@ -174,6 +179,9 @@ export const RoutineTaskCard = memo(function RoutineTaskCard({
           "border-y-danger-500/40 border-r-danger-500/40 hover:border-y-danger-500/60 hover:border-r-danger-500/60 bg-danger-500/[0.04]",
         isHardcoreOverdue &&
           "border-y-danger-500/70 border-r-danger-500/70 hover:border-y-danger-500/80 hover:border-r-danger-500/80 shadow-sm dark:shadow-[0_0_12px_rgba(239,68,68,0.28)]",
+        isDailyRestDay &&
+          !isSelected &&
+          "border-dashed border-y-neutral-700/70 border-r-neutral-700/70 dark:border-y-white/10 dark:border-r-white/10 bg-surface/55 dark:bg-card/55",
         isDone && "dark:opacity-65 bg-card/85 dark:bg-card hover:translate-y-0",
         isDeleteChecking && "opacity-75 pointer-events-none cursor-wait",
         isDragging &&
@@ -182,10 +190,19 @@ export const RoutineTaskCard = memo(function RoutineTaskCard({
           "transition-none! shadow-card-active border-y-gold/70 border-r-gold/70 bg-card scale-102 rotate-1 cursor-grabbing z-50",
       )}
     >
-      {/* 1. TOPO: Badge do Tipo + Badge de Evento | Indicadores flush à direita + Pill flutuante de Ações Rápidas */}
-      <div className="flex items-center justify-between gap-1.5 min-w-0">
-        <div className="flex items-center gap-1.5 min-w-0 flex-nowrap overflow-hidden">
+      {/* 1. TOPO: Badge do Tipo + Badge de Evento / Status Diária | Indicadores flush à direita + Pill flutuante de Ações Rápidas */}
+      <div className="flex items-start justify-between gap-1.5 min-w-0">
+        <div className="flex items-center gap-1 min-w-0 flex-wrap">
           <TaskTypeBadge task={task} isCompact={isCompact} />
+          {isDaily && (
+            <DailyScheduleBadge
+              isScheduledToday={isDailyScheduledToday}
+              isRestDay={isDailyRestDay}
+              isDone={isDone}
+              nextLabel={dailyNextLabel}
+              isCompact={isCompact}
+            />
+          )}
           {isTodoEvent && (
             <TaskEventBadge
               isCompact={isCompact}
@@ -296,6 +313,7 @@ export const RoutineTaskCard = memo(function RoutineTaskCard({
             task={task}
             isHabit={isHabit}
             isDaily={isDaily}
+            isRestDay={isDailyRestDay}
             completed={completed}
             disabled={isReadOnly}
             onToggle={toggleCompleted}
@@ -379,7 +397,9 @@ export const RoutineTaskCard = memo(function RoutineTaskCard({
         <div className="flex items-center gap-1 min-w-0">
           {isDaily && (
             <WeekDaysIndicator
-              daysOfWeek={task.daysOfWeek}
+              task={task}
+              scheduleSummary={dailySchedule}
+              completed={completed}
               isCompact={isCompact}
               variant="card"
             />

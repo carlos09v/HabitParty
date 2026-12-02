@@ -9,10 +9,13 @@ import {
   MAX_VISIBLE_COLUMNS,
   resolveVisibleColumnIds,
 } from "@/constants/routine";
+import { getRequestLocale } from "@/i18n/request";
 import { ScopedIntlProvider } from "@/i18n/ScopedIntlProvider";
+import { getRawFocusActivities } from "@/services/focusService";
 import { getTasksBoardData } from "@/services/taskService";
 import { getCurrentUser } from "@/services/userService";
 import { readVisibleColumnsFromCookieStore } from "@/utils/columnVisibility";
+import { mapFocusActivities } from "@/utils/focusMapper";
 
 interface TasksPageProps {
   searchParams?: Promise<{
@@ -38,11 +41,19 @@ export default async function TasksPage({ searchParams }: TasksPageProps) {
   const shouldOpenCreateColumn = resolvedSearchParams.createColumn === "true";
   const targetColumnId = resolvedSearchParams.columnId;
 
-  const [{ workspaces, activeWorkspace, initialColumns }, user] =
-    await Promise.all([
-      getTasksBoardData(paramWorkspaceId || cookieWorkspaceId),
-      getCurrentUser(),
-    ]);
+  const [
+    { workspaces, activeWorkspace, initialColumns },
+    user,
+    rawFocusActivities,
+    locale,
+  ] = await Promise.all([
+    getTasksBoardData(paramWorkspaceId || cookieWorkspaceId),
+    getCurrentUser(),
+    getRawFocusActivities(),
+    getRequestLocale(),
+  ]);
+
+  const initialFocusActivities = mapFocusActivities(rawFocusActivities, locale);
 
   const isPremium = user?.isPremium ?? false;
   const maxAllowed = isPremium ? MAX_COLUMNS_PREMIUM : MAX_VISIBLE_COLUMNS;
@@ -73,6 +84,7 @@ export default async function TasksPage({ searchParams }: TasksPageProps) {
             isPremium={isPremium}
             workspaceId={workspaceId}
             initialWorkspaces={workspaces}
+            initialFocusActivities={initialFocusActivities}
           />
         </Suspense>
       </PageWrapper>

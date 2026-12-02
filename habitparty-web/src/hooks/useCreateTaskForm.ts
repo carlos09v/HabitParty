@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { createTask, saveTaskWithDetails } from "@/actions/taskActions";
 import {
   ALL_WEEK_DAYS,
+  CHECKLIST_ITEM_MAX_LENGTH,
   countRewardedChecklistItems,
   MAX_REWARDED_SUBTASKS,
   MAX_TASK_TAGS,
@@ -340,7 +341,7 @@ export function useCreateTaskForm({
   }, []);
 
   const handleAddChecklistItem = async () => {
-    const trimmed = newChecklistText.trim();
+    const trimmed = newChecklistText.trim().slice(0, CHECKLIST_ITEM_MAX_LENGTH);
     if (!trimmed) return;
     const shouldReward =
       canRewardChecklistItems &&
@@ -412,7 +413,9 @@ export function useCreateTaskForm({
     }
 
     isSubmittingRef.current = true;
-    const pendingChecklistName = newChecklistText.trim();
+    const pendingChecklistName = newChecklistText
+      .trim()
+      .slice(0, CHECKLIST_ITEM_MAX_LENGTH);
     const effectiveChecklist = pendingChecklistName
       ? [
           ...checklist,

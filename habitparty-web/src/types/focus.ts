@@ -39,6 +39,20 @@ export interface FocusActivity {
   recordType: FocusRecordType;
   targetTimeMinutes?: number;
   createdAt?: string;
+  linkedColumnIds?: string[];
+}
+
+export interface FocusColumnOption {
+  id: string;
+  workspaceId: string;
+  workspaceName: string;
+  name: string;
+  icon?: string | null;
+  orderIndex: number;
+  isVisible: boolean;
+  includeInFocus: boolean;
+  linkedFocusActivityId?: string | null;
+  isReadOnly: boolean;
 }
 
 export interface FocusRecord {
@@ -73,6 +87,15 @@ export interface FocusableTaskItem {
   totalFocusMinutes?: number;
   focusCyclesCount?: number;
   completed?: boolean;
+  columnId?: string;
+  workspaceId?: string;
+  linkedFocusActivityId?: string | null;
+  dueDate?: string | null;
+  dueToday?: boolean;
+  overdue?: boolean;
+  lastFocusedAt?: string | null;
+  lastFocusActivityId?: string | null;
+  recentFocusedAtByActivityId?: Record<string, string> | null;
 }
 
 export type FocusPeriodTab = "HOJE" | "TOTAL";

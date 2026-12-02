@@ -11,6 +11,7 @@ import { useTranslations } from "next-intl";
 import { memo, useCallback, useMemo, useRef, useState } from "react";
 import {
   ColumnCompletedSection,
+  ColumnFocusBadge,
   useRoutineColumnTasks,
 } from "@/components/tasks/shared";
 import { ProgressBar } from "@/components/ui/ProgressBar";
@@ -27,6 +28,7 @@ import { RoutineTaskCard } from "./RoutineTaskCard";
 
 export const RoutineColumn = memo(function RoutineColumn({
   column,
+  linkedFocusActivity,
   isSelected = false,
   isReadOnly = false,
   selectedTaskId,
@@ -240,6 +242,17 @@ export const RoutineColumn = memo(function RoutineColumn({
             </button>
           </div>
         </div>
+
+        {/* Indicador sutil de integração com o Modo Foco */}
+        {(column.includeInFocus === false || linkedFocusActivity) && (
+          <div className="flex items-center gap-1.5 mt-1.5 min-w-0">
+            <ColumnFocusBadge
+              includeInFocus={column.includeInFocus}
+              linkedFocusActivity={linkedFocusActivity}
+              variant="column"
+            />
+          </div>
+        )}
 
         {/* Barra de Progresso Fina da Coluna */}
         {totalTasks > 0 && (

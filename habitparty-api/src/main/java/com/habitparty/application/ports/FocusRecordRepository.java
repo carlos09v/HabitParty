@@ -170,6 +170,12 @@ public interface FocusRecordRepository {
     return List.of();
   }
 
+  record TaskRecentFocusMeta(UUID taskId, UUID focusActivityId, LocalDateTime lastEndTime) {}
+
+  default List<TaskRecentFocusMeta> findRecentFocusMetaByUserIdAndTaskIds(UUID userId, Collection<UUID> taskIds) {
+    return List.of();
+  }
+
   record FocusAnalyticsEntry(
       UUID focusActivityId,
       LocalDateTime endTime,

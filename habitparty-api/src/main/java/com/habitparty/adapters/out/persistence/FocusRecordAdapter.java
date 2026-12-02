@@ -383,4 +383,18 @@ public class FocusRecordAdapter implements FocusRecordRepository {
             row.getCoinsEarned() != null ? row.getCoinsEarned() : BigDecimal.ZERO))
         .toList();
   }
+
+  @Override
+  public List<TaskRecentFocusMeta> findRecentFocusMetaByUserIdAndTaskIds(UUID userId, Collection<UUID> taskIds) {
+    if (userId == null || taskIds == null || taskIds.isEmpty()) {
+      return List.of();
+    }
+    return repository.findRecentFocusMetaByUserIdAndTaskIds(userId, taskIds).stream()
+        .filter(row -> row != null && row.length >= 3 && row[0] instanceof UUID && row[2] instanceof LocalDateTime)
+        .map(row -> new TaskRecentFocusMeta(
+            (UUID) row[0],
+            row[1] instanceof UUID actId ? actId : null,
+            (LocalDateTime) row[2]))
+        .toList();
+  }
 }

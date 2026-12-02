@@ -26,9 +26,9 @@ import com.habitparty.core.exceptions.ResourceNotFoundException;
  * Helpers compartilhados pelos casos de uso de criação e atualização de registros de foco,
  * centralizando validações de acesso, vínculos de tarefas, fusos horários e conquistas de cupons.
  */
-final class FocusRecordSupport {
+public final class FocusRecordSupport {
 
-  static final int FREE_ACTIVE_ACTIVITY_LIMIT = 4;
+  public static final int FREE_ACTIVE_ACTIVITY_LIMIT = 4;
 
   private FocusRecordSupport() {}
 
@@ -65,7 +65,7 @@ final class FocusRecordSupport {
     return task;
   }
 
-  static void validateFreePlanActivityAccess(
+  public static void validateFreePlanActivityAccess(
       UUID userId,
       UUID activityId,
       @Nullable User user,

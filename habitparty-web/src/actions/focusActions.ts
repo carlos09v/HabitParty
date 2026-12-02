@@ -45,7 +45,10 @@ export async function createFocusActivity(
       };
     }
 
-    invalidateFocusDomainTags({ activities: true });
+    invalidateFocusDomainTags({
+      activities: true,
+      tasks: dto.linkedColumnIds !== undefined,
+    });
     return { success: true, data: data as FocusActivityResponseDTO };
   } catch (err) {
     unstable_rethrow(err);
@@ -81,7 +84,10 @@ export async function updateFocusActivity(
       };
     }
 
-    invalidateFocusDomainTags({ activities: true });
+    invalidateFocusDomainTags({
+      activities: true,
+      tasks: dto.linkedColumnIds !== undefined,
+    });
     return { success: true, data: data as FocusActivityResponseDTO };
   } catch (err) {
     unstable_rethrow(err);
@@ -161,7 +167,7 @@ export async function deleteFocusActivity(
       activities: true,
       records: true,
       rewardsAndInventory: deleteHistory,
-      tasks: deleteHistory,
+      tasks: true,
     });
     return { success: true };
   } catch (err) {

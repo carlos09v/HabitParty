@@ -2,7 +2,7 @@
 
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { useLocale } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useMemo } from "react";
 import {
   countRewardedChecklistItems,
@@ -11,13 +11,22 @@ import {
   supportsRewardedChecklistSteps,
   TASK_PRIORITY_META,
 } from "@/constants/task";
+import { useCurrentDayKey } from "@/hooks/useCurrentDayKey";
 import { useMinuteTicker } from "@/hooks/useMinuteTicker";
 import { useTaskProgress } from "@/hooks/useTaskProgress";
 import type { AppLocale } from "@/i18n/config";
 import { useUIStore } from "@/store/uiStore";
 import { useUserStore } from "@/store/userStore";
 import type { Task } from "@/types/task";
-import { getTaskDueDateInfo, isTaskHardcoreOverdue } from "@/utils/date";
+import {
+  buildDailyScheduleSummary,
+  formatDailyNextOccurrenceShort,
+} from "@/utils/dailySchedule";
+import {
+  DEFAULT_TIMEZONE,
+  getTaskDueDateInfo,
+  isTaskHardcoreOverdue,
+} from "@/utils/date";
 import { getTagLeafLabel } from "@/utils/tags";
 
 export interface UseTaskCardItemOptions {
@@ -52,9 +61,14 @@ export function useTaskItemMeta({
   "columnId" | "isOverlay" | "isSortable" | "useTranslateTransform"
 >) {
   const locale = useLocale() as AppLocale;
+  const tWeekDays = useTranslations("dashboard.taskShared.weekDays");
   const dateFormat = useUIStore((state) => state.dateFormat);
   const timeFormat = useUIStore((state) => state.timeFormat);
   const userTimeZone = useUserStore((state) => state.user?.timezone);
+  const effectiveTimeZone =
+    userTimeZone ??
+    (typeof window === "undefined" ? DEFAULT_TIMEZONE : undefined);
+  const currentDayKey = useCurrentDayKey(userTimeZone);
   const isCompact = propIsCompact ?? false;
 
   const { completed, habitScore, toggleCompleted, changeHabit, isDone } =
@@ -128,6 +142,33 @@ export function useTaskItemMeta({
     dueDateInfo,
   });
 
+  const dailySchedule = useMemo(() => {
+    if (!isDaily) return undefined;
+    return buildDailyScheduleSummary(
+      { ...task, completed },
+      { timeZone: effectiveTimeZone, todayKey: currentDayKey },
+    );
+  }, [isDaily, task, completed, effectiveTimeZone, currentDayKey]);
+
+  const isDailyScheduledToday = Boolean(
+    isDaily && dailySchedule?.isScheduledToday,
+  );
+  const isDailyRestDay = Boolean(
+    isDaily && !isDone && dailySchedule?.isRestDayToday,
+  );
+  const dailyNextLabel = useMemo(() => {
+    if (!dailySchedule || !isDailyRestDay) return null;
+    return formatDailyNextOccurrenceShort(
+      dailySchedule.nextOccurrenceIso,
+      dailySchedule.nextOccurrenceDiffDays,
+      {
+        locale,
+        tomorrowLabel: tWeekDays("tomorrowShort"),
+        dateFormat,
+      },
+    );
+  }, [dailySchedule, isDailyRestDay, locale, tWeekDays, dateFormat]);
+
   return {
     isCompact,
     completed,
@@ -142,6 +183,10 @@ export function useTaskItemMeta({
     isTodoEvent,
     borderClass,
     dueDateInfo,
+    dailySchedule,
+    isDailyScheduledToday,
+    isDailyRestDay,
+    dailyNextLabel,
     displayTag,
     displayTagTitle,
     hasExtraTags,

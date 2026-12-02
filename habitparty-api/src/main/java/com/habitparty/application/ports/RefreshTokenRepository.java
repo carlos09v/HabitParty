@@ -18,6 +18,9 @@ public interface RefreshTokenRepository {
     return 0;
   }
   void revokeOldestSession(UUID userId); // Revogar a sessão (família) mais antiga
+  default int revokeStaleActiveSiblingsByFamilyId(UUID familyId, UUID excludeTokenId, Instant staleBefore) {
+    return 0;
+  }
   default void revokeAllByFamilyId(UUID familyId) {}
   void revokeAllByUserId(UUID userId); // Revogar todas as sessões ativas (reset/troca de senha, rebaixamento)
   void deleteObsoleteTokens(Instant now, LocalDateTime revokedCutoff); // Apagar os campos obsoletos no db

@@ -756,4 +756,21 @@ public class TransactionHistoryAdapter implements TransactionHistoryRepository {
         .map(row -> new TaskCompletionTimestamp(row.getUserId(), row.getCreatedAt()))
         .toList();
   }
+
+  @Override
+  public List<ReferenceTimestamp> findReferenceTimestampsByUserIdAndTypeAndReferenceIdsSince(
+      UUID userId,
+      TransactionType transactionType,
+      Collection<UUID> referenceIds,
+      LocalDateTime since) {
+    if (userId == null || transactionType == null || referenceIds == null || referenceIds.isEmpty() || since == null) {
+      return List.of();
+    }
+    return repository.findReferenceTimestampsByUserIdAndTypeAndReferenceIdsSince(
+            userId, transactionType, referenceIds, since)
+        .stream()
+        .filter(row -> row.getReferenceId() != null && row.getCreatedAt() != null)
+        .map(row -> new ReferenceTimestamp(row.getReferenceId(), row.getCreatedAt()))
+        .toList();
+  }
 }

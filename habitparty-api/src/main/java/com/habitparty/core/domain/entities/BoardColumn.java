@@ -13,9 +13,16 @@ public class BoardColumn implements OwnedByUser {
   private int orderIndex;
   private String icon;
   private boolean isVisible; // Mochila de Columns
+  private boolean includeInFocus;
+  private UUID linkedFocusActivityId;
 
   public BoardColumn(UUID id, UUID userId, UUID workspaceId, String name, int orderIndex, String icon,
       boolean isVisible) {
+    this(id, userId, workspaceId, name, orderIndex, icon, isVisible, true, null);
+  }
+
+  public BoardColumn(UUID id, UUID userId, UUID workspaceId, String name, int orderIndex, String icon,
+      boolean isVisible, boolean includeInFocus, UUID linkedFocusActivityId) {
     this.id = id;
     this.userId = userId;
     this.workspaceId = workspaceId;
@@ -23,6 +30,8 @@ public class BoardColumn implements OwnedByUser {
     this.orderIndex = orderIndex;
     this.icon = icon;
     this.isVisible = isVisible;
+    this.includeInFocus = includeInFocus;
+    this.linkedFocusActivityId = includeInFocus ? linkedFocusActivityId : null;
   }
 
   // Quando o usuário quiser guardar a lista na mochila, você chama esse método:
@@ -42,6 +51,39 @@ public class BoardColumn implements OwnedByUser {
       if (newIcon != null && !newIcon.trim().isEmpty()) {
           this.icon = newIcon;
       }
+  }
+
+  public void updateFocusSettings(
+      Boolean newIncludeInFocus,
+      UUID newLinkedFocusActivityId,
+      boolean clearLinkedFocusActivity) {
+    if (Boolean.TRUE.equals(clearLinkedFocusActivity)) {
+      this.linkedFocusActivityId = null;
+    } else if (newLinkedFocusActivityId != null) {
+      this.linkedFocusActivityId = newLinkedFocusActivityId;
+      if (newIncludeInFocus == null) {
+        this.includeInFocus = true;
+      }
+    }
+
+    if (newIncludeInFocus != null) {
+      this.includeInFocus = newIncludeInFocus;
+    }
+
+    if (!this.includeInFocus) {
+      this.linkedFocusActivityId = null;
+    }
+  }
+
+  public void linkFocusActivity(UUID focusActivityId) {
+    this.linkedFocusActivityId = focusActivityId;
+    if (focusActivityId != null) {
+      this.includeInFocus = true;
+    }
+  }
+
+  public void unlinkFocusActivity() {
+    this.linkedFocusActivityId = null;
   }
 
   public void moveToWorkspace(UUID targetWorkspaceId, int newOrderIndex, boolean visible) {
@@ -108,5 +150,24 @@ public class BoardColumn implements OwnedByUser {
 
   public void setVisible(boolean isVisible) {
     this.isVisible = isVisible;
+  }
+
+  public boolean isIncludeInFocus() {
+    return includeInFocus;
+  }
+
+  public void setIncludeInFocus(boolean includeInFocus) {
+    this.includeInFocus = includeInFocus;
+    if (!includeInFocus) {
+      this.linkedFocusActivityId = null;
+    }
+  }
+
+  public UUID getLinkedFocusActivityId() {
+    return linkedFocusActivityId;
+  }
+
+  public void setLinkedFocusActivityId(UUID linkedFocusActivityId) {
+    this.linkedFocusActivityId = linkedFocusActivityId;
   }
 }

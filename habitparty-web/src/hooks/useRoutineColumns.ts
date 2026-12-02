@@ -22,6 +22,10 @@ import {
 } from "@/constants/routine";
 import { normalizeTaskType } from "@/constants/task";
 import {
+  type ColumnFocusVisibilityPatch,
+  useColumnFocusVisibilityToggle,
+} from "@/hooks/useColumnFocusVisibilityToggle";
+import {
   applyFocusRecordedToTask,
   useFocusTaskSync,
 } from "@/hooks/useFocusTaskSync";
@@ -360,7 +364,13 @@ export function useRoutineColumns(
         setColumns((prev) => {
           const next = prev.map((c) =>
             c.id === savedCol.id
-              ? { ...c, title: savedCol.title, icon: savedCol.icon }
+              ? {
+                  ...c,
+                  title: savedCol.title,
+                  icon: savedCol.icon,
+                  includeInFocus: savedCol.includeInFocus,
+                  linkedFocusActivityId: savedCol.linkedFocusActivityId,
+                }
               : c,
           );
           columnsRef.current = next;
@@ -375,6 +385,8 @@ export function useRoutineColumns(
                 ...currentCols[existingIdx],
                 title: savedCol.title || currentCols[existingIdx].title,
                 icon: savedCol.icon || currentCols[existingIdx].icon,
+                includeInFocus: savedCol.includeInFocus,
+                linkedFocusActivityId: savedCol.linkedFocusActivityId,
               }
             : savedCol;
         const baseCols =
@@ -576,6 +588,29 @@ export function useRoutineColumns(
     [maxAllowed, removeColumnFromVisible, t],
   );
 
+  const applyFocusVisibilityPatch = useCallback(
+    (columnId: string, patch: ColumnFocusVisibilityPatch) => {
+      setColumns((prev) => {
+        const next = prev.map((c) =>
+          c.id === columnId
+            ? {
+                ...c,
+                includeInFocus: patch.includeInFocus,
+                linkedFocusActivityId: patch.linkedFocusActivityId,
+              }
+            : c,
+        );
+        columnsRef.current = next;
+        return next;
+      });
+    },
+    [],
+  );
+
+  const handleToggleColumnFocusVisibility = useColumnFocusVisibilityToggle({
+    applyPatch: applyFocusVisibilityPatch,
+  });
+
   return {
     columns,
     setColumns,
@@ -592,5 +627,6 @@ export function useRoutineColumns(
     isDeletingColumn,
     handleMoveColumnToWorkspace,
     handleColumnReorder,
+    handleToggleColumnFocusVisibility,
   };
 }

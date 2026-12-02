@@ -40,17 +40,23 @@ public class FocusActivityController implements FocusActivityApi {
   public ResponseEntity<FocusActivityResponseDTO> create(
       CreateFocusActivityDTO dto,
       AuthenticatedUser usuarioLogado) {
-    var command = new CreateFocusActivityCommand(dto.name(), dto.icon(), dto.recordType(), dto.targetTimeMinutes());
-    var activity = createUseCase.execute(usuarioLogado.id(), command);
-    return ResponseEntity.status(HttpStatus.CREATED).body(FocusActivityResponseDTO.fromDomain(activity));
+    var command = new CreateFocusActivityCommand(
+        dto.name(),
+        dto.icon(),
+        dto.recordType(),
+        dto.targetTimeMinutes(),
+        dto.linkedColumnIds());
+    var result = createUseCase.executeWithLinks(usuarioLogado.id(), command);
+    return ResponseEntity.status(HttpStatus.CREATED)
+        .body(FocusActivityResponseDTO.fromDomain(result.activity(), result.linkedColumnIds()));
   }
 
   @Override
   public ResponseEntity<List<FocusActivityResponseDTO>> getAll(
       AuthenticatedUser usuarioLogado) {
-    List<FocusActivityResponseDTO> responses = getUseCase.execute(usuarioLogado.id())
+    List<FocusActivityResponseDTO> responses = getUseCase.executeWithLinks(usuarioLogado.id())
         .stream()
-        .map(FocusActivityResponseDTO::fromDomain)
+        .map(item -> FocusActivityResponseDTO.fromDomain(item.activity(), item.linkedColumnIds()))
         .toList();
     return ResponseEntity.ok(responses);
   }
@@ -60,9 +66,15 @@ public class FocusActivityController implements FocusActivityApi {
       UUID activityId,
       UpdateFocusActivityDTO dto,
       AuthenticatedUser usuarioLogado) {
-    var command = new UpdateFocusActivityCommand(dto.name(), dto.icon(), dto.recordType(), dto.pomoTimeMinutes());
-    var activity = updateUseCase.execute(usuarioLogado.id(), activityId, command);
-    return ResponseEntity.ok(FocusActivityResponseDTO.fromDomain(activity));
+    var command = new UpdateFocusActivityCommand(
+        dto.name(),
+        dto.icon(),
+        dto.recordType(),
+        dto.pomoTimeMinutes(),
+        dto.linkedColumnIds());
+    var result = updateUseCase.executeWithLinks(usuarioLogado.id(), activityId, command);
+    return ResponseEntity.ok(
+        FocusActivityResponseDTO.fromDomain(result.activity(), result.linkedColumnIds()));
   }
 
   @Override

@@ -1,15 +1,27 @@
 "use client";
 
-import { Check, Columns3, Loader2, X } from "lucide-react";
+import { Check, Columns3, Loader2, Target, Timer, X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect, useRef, useState, useTransition } from "react";
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  useTransition,
+} from "react";
 import { toast } from "sonner";
 import {
   createBoardColumn,
   updateBoardColumn,
 } from "@/actions/boardColumnActions";
+import { listFocusActivities } from "@/actions/focusActions";
 import { BaseModal } from "@/components/ui/BaseModal";
 import { IconPickerPopover } from "@/components/ui/IconPickerPopover";
+import { Select } from "@/components/ui/Select";
+import { Switch } from "@/components/ui/Switch";
+import { getFocusIcon } from "@/constants/focusIcons";
+import { MAX_FOCUS_ACTIVITIES_FREE } from "@/constants/focusRules";
 import {
   COLUMN_ICONS,
   inferColumnIcon,
@@ -18,6 +30,7 @@ import {
 } from "@/constants/routine";
 import { useUserStore } from "@/store/userStore";
 import { useWorkspaceStore } from "@/store/workspaceStore";
+import type { FocusActivity } from "@/types/focus";
 import type { BoardColumn } from "@/types/task";
 import type { CreateBoardColumnModalProps } from "@/types/task-ui";
 import { cn } from "@/utils";
@@ -29,14 +42,23 @@ export function CreateBoardColumnModal({
   workspaceId: propWorkspaceId,
   columnToEdit,
   insertTarget,
+  focusActivities: propFocusActivities,
   onSuccess,
 }: CreateBoardColumnModalProps) {
   const t = useTranslations("tasks.columnModal");
   const tIcons = useTranslations("ui.iconPicker");
   const isEditing = Boolean(columnToEdit);
+  const includeInFocusLabelId = useId();
+  const includeInFocusHintId = useId();
   const [name, setName] = useState("");
   const [selectedIcon, setSelectedIcon] = useState("sun");
   const [hasManuallyChangedIcon, setHasManuallyChangedIcon] = useState(false);
+  const [includeInFocus, setIncludeInFocus] = useState(true);
+  const [linkedFocusActivityId, setLinkedFocusActivityId] = useState("");
+  const [loadedActivities, setLoadedActivities] = useState<FocusActivity[]>(
+    propFocusActivities ?? [],
+  );
+  const [isLoadingActivities, setIsLoadingActivities] = useState(false);
   const [isPending, startTransition] = useTransition();
   const isSubmittingRef = useRef(false);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -48,18 +70,65 @@ export function CreateBoardColumnModal({
   const activeWorkspaceId = propWorkspaceId ?? storeWorkspaceId;
 
   useEffect(() => {
-    if (isOpen) {
-      if (columnToEdit) {
-        setName(columnToEdit.title || "");
-        setSelectedIcon(columnToEdit.icon || "sun");
-        setHasManuallyChangedIcon(false);
-      } else {
-        setName("");
-        setSelectedIcon("sun");
-        setHasManuallyChangedIcon(false);
-      }
+    if (propFocusActivities) {
+      setLoadedActivities(propFocusActivities);
+    }
+  }, [propFocusActivities]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    if (columnToEdit) {
+      setName(columnToEdit.title || "");
+      setSelectedIcon(columnToEdit.icon || "sun");
+      setHasManuallyChangedIcon(false);
+      setIncludeInFocus(columnToEdit.includeInFocus !== false);
+      setLinkedFocusActivityId(columnToEdit.linkedFocusActivityId || "");
+    } else {
+      setName("");
+      setSelectedIcon("sun");
+      setHasManuallyChangedIcon(false);
+      setIncludeInFocus(true);
+      setLinkedFocusActivityId("");
     }
   }, [isOpen, columnToEdit]);
+
+  useEffect(() => {
+    if (!isOpen || propFocusActivities !== undefined) return;
+    let cancelled = false;
+    setIsLoadingActivities(true);
+    void listFocusActivities()
+      .then((res) => {
+        if (!cancelled && res.success) {
+          setLoadedActivities(res.data ?? []);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setIsLoadingActivities(false);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, propFocusActivities]);
+
+  const focusActivities = propFocusActivities ?? loadedActivities;
+
+  const activitySelectOptions = useMemo(() => {
+    const mapped = focusActivities.map((act, index) => {
+      const ActIcon = getFocusIcon(act.icon);
+      const isLocked = !isPremium && index >= MAX_FOCUS_ACTIVITIES_FREE;
+      return {
+        value: act.id,
+        label: isLocked
+          ? `${act.name} ${t("linkedActivityLockedSuffix")}`
+          : act.name,
+        icon: <ActIcon size={14} aria-hidden="true" />,
+        disabled: isLocked,
+      };
+    });
+    return [{ value: "", label: t("linkedActivityNone") }, ...mapped];
+  }, [focusActivities, isPremium, t]);
 
   const handleNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const newName = e.target.value.slice(0, MAX_COLUMN_NAME_LENGTH);
@@ -91,6 +160,11 @@ export function CreateBoardColumnModal({
       return;
     }
 
+    const effectiveLinkedActivityId =
+      includeInFocus && linkedFocusActivityId.trim()
+        ? linkedFocusActivityId.trim()
+        : null;
+
     isSubmittingRef.current = true;
     startTransition(async () => {
       try {
@@ -98,6 +172,9 @@ export function CreateBoardColumnModal({
           const response = await updateBoardColumn(columnToEdit.id, {
             name: trimmedName,
             icon: selectedIcon,
+            includeInFocus,
+            linkedFocusActivityId: effectiveLinkedActivityId ?? undefined,
+            clearLinkedFocusActivity: !effectiveLinkedActivityId,
           });
 
           if (!response.success) {
@@ -110,6 +187,9 @@ export function CreateBoardColumnModal({
             ...columnToEdit,
             title: response.data.name || trimmedName,
             icon: response.data.icon || selectedIcon,
+            includeInFocus: response.data.includeInFocus ?? includeInFocus,
+            linkedFocusActivityId:
+              response.data.linkedFocusActivityId ?? effectiveLinkedActivityId,
           };
           onSuccess?.(updatedCol, true);
           onClose();
@@ -122,6 +202,10 @@ export function CreateBoardColumnModal({
           workspaceId: activeWorkspaceId,
           name: trimmedName,
           icon: selectedIcon,
+          includeInFocus,
+          ...(effectiveLinkedActivityId
+            ? { linkedFocusActivityId: effectiveLinkedActivityId }
+            : {}),
           ...(insertTarget ? { orderIndex: insertTarget.orderIndex } : {}),
         });
 
@@ -139,6 +223,9 @@ export function CreateBoardColumnModal({
           title: response.data.name || trimmedName,
           order: response.data.orderIndex ?? insertTarget?.orderIndex ?? 0,
           icon: response.data.icon || selectedIcon,
+          includeInFocus: response.data.includeInFocus ?? includeInFocus,
+          linkedFocusActivityId:
+            response.data.linkedFocusActivityId ?? effectiveLinkedActivityId,
           tasks: [],
         };
         onSuccess?.(newCol, false, insertTarget);
@@ -256,6 +343,82 @@ export function CreateBoardColumnModal({
             </div>
           )}
         </div>
+
+        {/* Integração com o Modo Foco */}
+        <fieldset className="flex flex-col gap-3 rounded-xl border border-neutral-700/75 dark:border-white/10 bg-surface/55 dark:bg-white/[0.03] p-3.5 m-0">
+          <legend className="sr-only">{t("focusSectionTitle")}</legend>
+          <div className="flex items-center gap-1.5 text-tiny font-bold uppercase tracking-wider text-neutral-300">
+            <Timer
+              size={13}
+              className="text-gold shrink-0"
+              aria-hidden="true"
+            />
+            <span>{t("focusSectionTitle")}</span>
+          </div>
+
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex flex-col gap-0.5 min-w-0">
+              <span
+                id={includeInFocusLabelId}
+                className="text-body-s font-medium text-neutral-100 leading-snug"
+              >
+                {t("includeInFocusLabel")}
+              </span>
+              <span
+                id={includeInFocusHintId}
+                className="text-label-g text-neutral-400 leading-relaxed"
+              >
+                {t("includeInFocusHint")}
+              </span>
+            </div>
+            <Switch
+              checked={includeInFocus}
+              onCheckedChange={(checked) => {
+                setIncludeInFocus(checked);
+                if (!checked) {
+                  setLinkedFocusActivityId("");
+                }
+              }}
+              disabled={isPending}
+              size="sm"
+              aria-labelledby={includeInFocusLabelId}
+              aria-describedby={includeInFocusHintId}
+              className="mt-0.5"
+            />
+          </div>
+
+          {includeInFocus && (
+            <div className="flex flex-col gap-1.5 pt-2.5 border-t border-neutral-700/60 dark:border-white/10">
+              {isLoadingActivities ? (
+                <div className="flex items-center gap-2 text-xs text-neutral-400 py-1">
+                  <Loader2
+                    size={13}
+                    className="animate-spin text-gold"
+                    aria-hidden="true"
+                  />
+                  <span>{t("linkedActivityLoading")}</span>
+                </div>
+              ) : focusActivities.length === 0 ? (
+                <span className="text-label-g text-neutral-400">
+                  {t("linkedActivityEmpty")}
+                </span>
+              ) : (
+                <Select
+                  id="column-linked-focus-activity"
+                  compact
+                  label={t("linkedActivityLabel")}
+                  hint={t("linkedActivityHint")}
+                  icon={<Target size={14} aria-hidden="true" />}
+                  placeholder={t("linkedActivityNone")}
+                  value={linkedFocusActivityId}
+                  onChange={setLinkedFocusActivityId}
+                  options={activitySelectOptions}
+                  disabled={isPending}
+                />
+              )}
+            </div>
+          )}
+        </fieldset>
 
         {/* Rodapé com botões de ação */}
         <div className="flex items-center justify-end gap-2.5 pt-3.5 border-t border-neutral-700 dark:border-white/10 mt-1">

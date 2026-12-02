@@ -230,7 +230,15 @@ public class TaskAdapter implements TaskRepository {
             row[4] != null ? row[4].toString() : "",
             row[5] instanceof Number n ? n.intValue() : 0,
             row[6] instanceof Number n ? n.intValue() : 0,
-            false))
+            false,
+            row.length > 7 && row[7] instanceof UUID colId ? colId : null,
+            row.length > 8 && row[8] instanceof UUID wsId ? wsId : null,
+            row.length > 9 && row[9] instanceof UUID actId ? actId : null,
+            row.length > 10 && row[10] instanceof LocalDate due ? due : null,
+            false,
+            false,
+            null,
+            null))
         .toList();
   }
 

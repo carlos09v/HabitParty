@@ -11,6 +11,7 @@ import {
   Timer,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { useMemo } from "react";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { Select } from "@/components/ui/Select";
 import { Textarea } from "@/components/ui/Textarea";
@@ -23,6 +24,7 @@ import type {
 } from "@/types/focus";
 import type { InventoryItemResponseDTO } from "@/types/inventory";
 import { formatFocusMinutes } from "@/utils/focusFormatters";
+import { sortFocusableTasks } from "@/utils/focusTaskOrdering";
 
 interface FocusManualTargetFieldsProps {
   isGamified: boolean;
@@ -82,6 +84,7 @@ export function FocusManualTargetFields({
   targetError,
 }: FocusManualTargetFieldsProps) {
   const t = useTranslations("focus.manualRecord");
+  const tSelector = useTranslations("focus.targetSelector");
 
   const SelectedActivityIcon = selectedActivity
     ? getFocusIcon(selectedActivity.icon || "book")
@@ -91,7 +94,7 @@ export function FocusManualTargetFields({
     effectiveFocusableTasks.length > 0 ||
     (isEditMode && (Boolean(selectedTaskId) || !selectedActivityId));
 
-  const activitySelectOptions = (() => {
+  const activitySelectOptions = useMemo(() => {
     const mapped = selectableActivities.map((act) => ({
       value: act.id,
       label: act.name,
@@ -100,16 +103,14 @@ export function FocusManualTargetFields({
       return [{ value: "", label: t("noActivityLinkedOption") }, ...mapped];
     }
     return mapped;
-  })();
+  }, [selectableActivities, canLeaveActivityEmpty, t]);
 
-  const taskSelectOptions = (() => {
-    const sortedTasks = [...effectiveFocusableTasks].sort((a, b) => {
-      const completedDiff =
-        Number(Boolean(a.completed)) - Number(Boolean(b.completed));
-      if (completedDiff !== 0) return completedDiff;
-      const focusDiff = (b.totalFocusMinutes ?? 0) - (a.totalFocusMinutes ?? 0);
-      if (focusDiff !== 0) return focusDiff;
-      return a.title.localeCompare(b.title);
+  const taskSelectOptions = useMemo(() => {
+    const sortedTasks = sortFocusableTasks(effectiveFocusableTasks, {
+      activeActivityId: selectedActivityId || null,
+      prioritizeLinkedList: true,
+      linkedPriority: "beforeRecent",
+      sortTieBreaker: "focusAndTitle",
     });
 
     return [
@@ -119,37 +120,63 @@ export function FocusManualTargetFields({
           task.type === "daily"
             ? t("taskTypeDailyLabel")
             : t("taskTypeTodoLabel");
+        const isLinkedToSelected = Boolean(
+          selectedActivityId &&
+            task.linkedFocusActivityId === selectedActivityId,
+        );
+        const statusTag = task.overdue
+          ? tSelector("overdueBadge")
+          : task.dueToday
+            ? tSelector("dueTodayBadge")
+            : undefined;
+        const focusMeta =
+          (task.totalFocusMinutes ?? 0) > 0
+            ? formatFocusMinutes(task.totalFocusMinutes ?? 0)
+            : undefined;
+        const metaParts = [statusTag, focusMeta].filter(Boolean);
         return {
           value: task.id,
           label: task.title,
           group: task.type,
-          badge: task.columnTitle || typeLabel,
-          meta:
-            (task.totalFocusMinutes ?? 0) > 0
-              ? formatFocusMinutes(task.totalFocusMinutes ?? 0)
-              : undefined,
-          keywords: [typeLabel, task.columnTitle, task.workspaceName]
+          badge: isLinkedToSelected
+            ? task.columnTitle || tSelector("linkedListBadge")
+            : task.columnTitle || typeLabel,
+          meta: metaParts.length > 0 ? metaParts.join(" • ") : undefined,
+          keywords: [
+            typeLabel,
+            task.columnTitle,
+            task.workspaceName,
+            statusTag,
+            isLinkedToSelected ? tSelector("linkedListBadge") : undefined,
+          ]
             .filter(Boolean)
             .join(" "),
         };
       }),
     ];
-  })();
+  }, [effectiveFocusableTasks, selectedActivityId, t, tSelector]);
 
-  const taskFilterTabs = [
-    { value: "", label: t("taskFilterAll") },
-    { value: "daily", label: t("taskFilterDaily") },
-    { value: "todo", label: t("taskFilterTodo") },
-  ];
+  const taskFilterTabs = useMemo(
+    () => [
+      { value: "", label: t("taskFilterAll") },
+      { value: "daily", label: t("taskFilterDaily") },
+      { value: "todo", label: t("taskFilterTodo") },
+    ],
+    [t],
+  );
 
-  const itemSelectOptions = availableBackpackItems.map((item) => {
-    const itemId = item.inventoryItemId || "";
-    const mins = resolveItemEffectiveMinutes(itemId);
-    return {
-      value: itemId,
-      label: `${item.rewardName || t("defaultFocusItemName")}${mins > 0 ? ` (${mins}m)` : ""}`,
-    };
-  });
+  const itemSelectOptions = useMemo(
+    () =>
+      availableBackpackItems.map((item) => {
+        const itemId = item.inventoryItemId || "";
+        const mins = resolveItemEffectiveMinutes(itemId);
+        return {
+          value: itemId,
+          label: `${item.rewardName || t("defaultFocusItemName")}${mins > 0 ? ` (${mins}m)` : ""}`,
+        };
+      }),
+    [availableBackpackItems, resolveItemEffectiveMinutes, t],
+  );
 
   return (
     <div className="flex flex-col gap-3.5 justify-between">

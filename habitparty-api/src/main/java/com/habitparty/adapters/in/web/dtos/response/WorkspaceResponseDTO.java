@@ -3,6 +3,7 @@ package com.habitparty.adapters.in.web.dtos.response;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import com.habitparty.core.domain.entities.KanbanBoard;
@@ -43,12 +44,23 @@ public record WorkspaceResponseDTO(
   }
 
   public static WorkspaceResponseDTO fromKanbanBoard(KanbanBoard board, LocalDate referenceDate, ZoneId zoneId) {
+    return fromKanbanBoard(board, referenceDate, zoneId, Map.of());
+  }
+
+  public static WorkspaceResponseDTO fromKanbanBoard(
+      KanbanBoard board,
+      LocalDate referenceDate,
+      ZoneId zoneId,
+      Map<UUID, List<LocalDate>> recentCompletedDatesByTaskId) {
     LocalDate effectiveDate = referenceDate != null ? referenceDate : LocalDate.now();
     ZoneId effectiveZone = zoneId != null ? zoneId : ZoneId.systemDefault();
+    Map<UUID, List<LocalDate>> safeMap = recentCompletedDatesByTaskId != null ? recentCompletedDatesByTaskId : Map.of();
     List<BoardColumnResponseDTO> columnDTOs = board.columns().stream()
         .map(col -> BoardColumnResponseDTO.fromDomain(
             col.column(),
-            col.tasks().stream().map(t -> TaskResponseDTO.fromDomain(t, effectiveDate, effectiveZone)).toList(),
+            col.tasks().stream()
+                .map(t -> TaskResponseDTO.fromDomain(t, effectiveDate, effectiveZone, safeMap.get(t.getId())))
+                .toList(),
             col.totalTasks(),
             col.completedTasks()
         ))

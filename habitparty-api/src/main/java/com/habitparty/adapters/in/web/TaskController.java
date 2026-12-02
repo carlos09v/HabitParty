@@ -3,6 +3,7 @@ package com.habitparty.adapters.in.web;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import org.springframework.data.domain.Page;
@@ -26,6 +27,7 @@ import com.habitparty.application.usecases.task.ChangeTaskStatusUseCase;
 import com.habitparty.application.usecases.task.CheckTaskHasHistoryUseCase;
 import com.habitparty.application.usecases.task.CreateTaskCommand;
 import com.habitparty.application.usecases.task.CreateTaskUseCase;
+import com.habitparty.application.usecases.task.DailyCompletionHistoryResolver;
 import com.habitparty.application.usecases.task.DeleteTaskUseCase;
 import com.habitparty.application.usecases.task.ListDashboardTasksUseCase;
 import com.habitparty.application.usecases.task.ListFocusableTasksUseCase;
@@ -58,10 +60,16 @@ public class TaskController implements TaskApi {
   private final ListFocusableTasksUseCase listFocusableTasksUseCase;
   private final UserTimeResolver userTimeResolver;
   private com.habitparty.application.usecases.task.DailyResetUseCase dailyResetUseCase;
+  private DailyCompletionHistoryResolver dailyCompletionHistoryResolver;
 
   @org.springframework.beans.factory.annotation.Autowired(required = false)
   public void setDailyResetUseCase(com.habitparty.application.usecases.task.DailyResetUseCase dailyResetUseCase) {
     this.dailyResetUseCase = dailyResetUseCase;
+  }
+
+  @org.springframework.beans.factory.annotation.Autowired(required = false)
+  public void setDailyCompletionHistoryResolver(DailyCompletionHistoryResolver dailyCompletionHistoryResolver) {
+    this.dailyCompletionHistoryResolver = dailyCompletionHistoryResolver;
   }
 
   private TaskResponseDTO toDto(Task task, UUID userId) {
@@ -130,8 +138,11 @@ public class TaskController implements TaskApi {
         userId,
         excludeArchivedCompleted,
         referenceDate);
+    Map<UUID, List<LocalDate>> recentDailyDates = dailyCompletionHistoryResolver != null
+        ? dailyCompletionHistoryResolver.resolveForTasks(userId, tasks, referenceDate, userZone)
+        : Map.of();
     List<TaskResponseDTO> responseList = tasks.stream()
-        .map(t -> TaskResponseDTO.fromDomain(t, referenceDate, userZone))
+        .map(t -> TaskResponseDTO.fromDomain(t, referenceDate, userZone, recentDailyDates.get(t.getId())))
         .toList();
 
     return ResponseEntity.ok(responseList);

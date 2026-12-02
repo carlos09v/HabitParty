@@ -67,6 +67,8 @@ export interface Task extends Omit<TaskResponseDTO, "id" | "difficulty"> {
   totalFocusMinutes?: number;
   /** Total de ciclos de Pomodoro concluídos vinculados a esta tarefa. */
   focusCyclesCount?: number;
+  /** Datas ISO (YYYY-MM-DD) recentes em que a tarefa Diária foi concluída (últimos 8 dias). */
+  recentCompletedDates?: string[];
 }
 
 export type HabitImportance = "low" | "normal" | "high";
@@ -77,6 +79,10 @@ export interface BoardColumn {
   order: number;
   icon?: string;
   tasks: Task[];
+  /** Controla se as tarefas desta coluna aparecem como vinculáveis no Modo Foco. */
+  includeInFocus?: boolean;
+  /** Atividade de Foco padrão vinculada a esta coluna (vínculo bidirecional Focus ↔ Tasks). */
+  linkedFocusActivityId?: string | null;
   /** Quantidade total de tarefas da coluna no banco (inclui concluídas arquivadas quando excluídas do GET). */
   archivedTotalCount?: number;
   /** Quantidade de tarefas concluídas arquivadas ainda não carregadas nesta coluna. */

@@ -3,6 +3,9 @@
 import {
   ArrowRightLeft,
   Backpack,
+  Calendar,
+  ClockAlert,
+  History,
   Layers,
   ListTodo,
   Loader2,
@@ -10,6 +13,7 @@ import {
   Package,
   Plus,
   Search,
+  Sparkles,
   Timer,
   X,
 } from "lucide-react";
@@ -20,18 +24,23 @@ import { useResolvedIsPremium } from "@/components/ui/CatalogItemShared";
 import { getFocusIcon } from "@/constants/focusIcons";
 import { MAX_FOCUS_ACTIVITIES_FREE } from "@/constants/focusRules";
 import { useExperienceMode } from "@/hooks/useExperienceMode";
+import { useLatestRef } from "@/hooks/useLatestRef";
 import type {
   FocusActiveTarget,
   FocusActivity,
   FocusableTaskItem,
 } from "@/types/focus";
 import type { InventoryItemResponseDTO } from "@/types/inventory";
-import { cn } from "@/utils";
+import { cn, normalizeSearchText } from "@/utils";
 import {
   formatFocusMinutes,
   getItemRemainingMinutes,
   isBackpackItemTimeDepleted,
 } from "@/utils/focusFormatters";
+import {
+  isTaskRecentInActivity,
+  sortFocusableTasks,
+} from "@/utils/focusTaskOrdering";
 import { getRewardIcon } from "@/utils/rewardMapper";
 
 export interface FocusStageTargetSelectorModalProps {
@@ -92,8 +101,27 @@ export function FocusStageTargetSelectorModal({
   const [taskTypeFilter, setTaskTypeFilter] = useState<
     "ALL" | "daily" | "todo"
   >("ALL");
+  const [taskScope, setTaskScope] = useState<"LINKED" | "TODAY" | "ALL">("ALL");
+  const [taskColumnFilter, setTaskColumnFilter] = useState<string>("ALL");
   const isPremium = useResolvedIsPremium(initialIsPremium);
   const isTaskSession = currentTarget?.type === "task";
+  const activeActivityId =
+    currentTarget?.type === "activity" ? currentTarget.id : null;
+  const activeActivity = useMemo(
+    () =>
+      activeActivityId
+        ? activities.find((act) => act.id === activeActivityId)
+        : undefined,
+    [activities, activeActivityId],
+  );
+  const activityHasLinkedColumns = useMemo(() => {
+    if (!activeActivityId) return false;
+    if ((activeActivity?.linkedColumnIds?.length ?? 0) > 0) return true;
+    return focusableTasks.some(
+      (task) => task.linkedFocusActivityId === activeActivityId,
+    );
+  }, [activeActivityId, activeActivity?.linkedColumnIds, focusableTasks]);
+
   const canLinkActivityToTask = isTaskSession && Boolean(onLinkActivityToTask);
   const isFilteredMode = onlyActivities || onlyTasks;
   const activeTab = onlyActivities
@@ -108,12 +136,43 @@ export function FocusStageTargetSelectorModal({
     >
   >({});
 
+  const linkedTasksCount = useMemo(() => {
+    if (!activeActivityId) return 0;
+    return focusableTasks.filter(
+      (task) => task.linkedFocusActivityId === activeActivityId,
+    ).length;
+  }, [focusableTasks, activeActivityId]);
+
+  const todayTasksCount = useMemo(
+    () =>
+      focusableTasks.filter((task) => Boolean(task.dueToday || task.overdue))
+        .length,
+    [focusableTasks],
+  );
+
+  const defaultTaskScope: "LINKED" | "TODAY" | "ALL" =
+    linkedTasksCount > 0 ? "LINKED" : todayTasksCount > 0 ? "TODAY" : "ALL";
+  const defaultTaskScopeRef = useLatestRef(defaultTaskScope);
+  const wasOpenRef = useRef(false);
+  const prevInitialTabRef = useRef(initialTab);
+
   useEffect(() => {
-    if (!isOpen) return;
+    const justOpened = isOpen && !wasOpenRef.current;
+    const initialTabChangedWhileOpen =
+      isOpen && wasOpenRef.current && prevInitialTabRef.current !== initialTab;
+    wasOpenRef.current = isOpen;
+    prevInitialTabRef.current = initialTab;
+
+    if (!justOpened && !initialTabChangedWhileOpen) return;
+
     setSelectorTab(initialTab);
-    setTaskSearch("");
-    setTaskTypeFilter("ALL");
-  }, [isOpen, initialTab]);
+    if (justOpened) {
+      setTaskSearch("");
+      setTaskTypeFilter("ALL");
+      setTaskColumnFilter("ALL");
+      setTaskScope(defaultTaskScopeRef.current);
+    }
+  }, [isOpen, initialTab, defaultTaskScopeRef]);
 
   const handleTabListKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
     const tabOrder = ["ACTIVITIES", "TASKS", "BACKPACK"] as const;
@@ -140,39 +199,146 @@ export function FocusStageTargetSelectorModal({
 
   const activeActivities = activities;
 
-  const indexedTasks = useMemo(() => {
-    const normalize = (val: string) =>
-      val
-        .normalize("NFD")
-        .replace(/\p{Diacritic}/gu, "")
-        .toLowerCase();
-    return focusableTasks.map((task) => ({
-      task,
-      haystack: normalize(
-        [task.title, task.columnTitle, task.workspaceName]
-          .filter(Boolean)
-          .join(" "),
-      ),
-    }));
-  }, [focusableTasks]);
+  const indexedTasks = useMemo(
+    () =>
+      focusableTasks.map((task) => ({
+        task,
+        haystack: normalizeSearchText(
+          [task.title, task.columnTitle, task.workspaceName]
+            .filter(Boolean)
+            .join(" "),
+        ),
+      })),
+    [focusableTasks],
+  );
+
+  const scopedTasks = useMemo(() => {
+    return indexedTasks.filter(({ task }) => {
+      if (taskScope === "LINKED" && activeActivityId) {
+        return task.linkedFocusActivityId === activeActivityId;
+      }
+      if (taskScope === "TODAY") {
+        return Boolean(task.dueToday || task.overdue);
+      }
+      return true;
+    });
+  }, [indexedTasks, taskScope, activeActivityId]);
+
+  const availableColumnsInScope = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const { task } of scopedTasks) {
+      if (task.columnId && task.columnTitle && !map.has(task.columnId)) {
+        map.set(task.columnId, task.columnTitle);
+      }
+    }
+    return Array.from(map.entries()).map(([id, title]) => ({ id, title }));
+  }, [scopedTasks]);
+
+  const effectiveColumnFilter =
+    taskColumnFilter !== "ALL" &&
+    availableColumnsInScope.some((col) => col.id === taskColumnFilter)
+      ? taskColumnFilter
+      : "ALL";
 
   const filteredTasks = useMemo(() => {
-    const q = taskSearch
-      .trim()
-      .normalize("NFD")
-      .replace(/\p{Diacritic}/gu, "")
-      .toLowerCase();
+    const q = normalizeSearchText(taskSearch.trim());
 
-    return indexedTasks
+    const matched = scopedTasks
       .filter(({ task, haystack }) => {
         if (taskTypeFilter !== "ALL" && task.type !== taskTypeFilter) {
+          return false;
+        }
+        if (
+          effectiveColumnFilter !== "ALL" &&
+          task.columnId !== effectiveColumnFilter
+        ) {
           return false;
         }
         if (!q) return true;
         return haystack.includes(q);
       })
       .map(({ task }) => task);
-  }, [indexedTasks, taskSearch, taskTypeFilter]);
+
+    return sortFocusableTasks(matched, {
+      activeActivityId,
+      selectedTaskId: currentTarget?.taskId ?? null,
+      prioritizeLinkedList: Boolean(activeActivityId && taskScope !== "LINKED"),
+      linkedPriority: "afterToday",
+      sortTieBreaker: "original",
+    });
+  }, [
+    scopedTasks,
+    taskSearch,
+    taskTypeFilter,
+    effectiveColumnFilter,
+    currentTarget?.taskId,
+    activeActivityId,
+    taskScope,
+  ]);
+
+  const taskSections = useMemo(() => {
+    const isSearching = taskSearch.trim().length > 0;
+    if (isSearching || filteredTasks.length === 0) {
+      return [{ key: "flat", label: null, tasks: filteredTasks }];
+    }
+
+    const selected: FocusableTaskItem[] = [];
+    const recent: FocusableTaskItem[] = [];
+    const dueOrOverdue: FocusableTaskItem[] = [];
+    const others: FocusableTaskItem[] = [];
+
+    for (const task of filteredTasks) {
+      if (currentTarget?.taskId && task.id === currentTarget.taskId) {
+        selected.push(task);
+      } else if (isTaskRecentInActivity(task, activeActivityId)) {
+        recent.push(task);
+      } else if (task.overdue || task.dueToday) {
+        dueOrOverdue.push(task);
+      } else {
+        others.push(task);
+      }
+    }
+
+    const nonEmptyBuckets = [
+      recent.length > 0
+        ? {
+            key: "recent",
+            label: t("recentInActivitySection"),
+            tasks: recent,
+          }
+        : null,
+      dueOrOverdue.length > 0
+        ? {
+            key: "today",
+            label: t("dueTodaySection"),
+            tasks: dueOrOverdue,
+          }
+        : null,
+      others.length > 0
+        ? {
+            key: "others",
+            label: t("otherTasksSection"),
+            tasks: others,
+          }
+        : null,
+    ].filter(
+      (
+        section,
+      ): section is {
+        key: string;
+        label: string;
+        tasks: FocusableTaskItem[];
+      } => section !== null,
+    );
+
+    if (nonEmptyBuckets.length <= 1) {
+      return [{ key: "flat", label: null, tasks: filteredTasks }];
+    }
+
+    return selected.length > 0
+      ? [{ key: "selected", label: null, tasks: selected }, ...nonEmptyBuckets]
+      : nonEmptyBuckets;
+  }, [filteredTasks, taskSearch, activeActivityId, currentTarget?.taskId, t]);
 
   return (
     <BaseModal
@@ -457,6 +623,79 @@ export function FocusStageTargetSelectorModal({
                       aria-label={t("searchTasksRegionAria")}
                       className="flex flex-col gap-2"
                     >
+                      {/* Escopo inteligente: Da atividade / Para hoje / Todas */}
+                      {(activityHasLinkedColumns || todayTasksCount > 0) && (
+                        <fieldset className="flex items-center gap-1.5 flex-wrap border-0 p-0 m-0">
+                          <legend className="sr-only">
+                            {t("taskScopeLegend")}
+                          </legend>
+                          {activityHasLinkedColumns && (
+                            <button
+                              type="button"
+                              aria-pressed={taskScope === "LINKED"}
+                              onClick={() => {
+                                setTaskScope("LINKED");
+                                setTaskColumnFilter("ALL");
+                              }}
+                              className={cn(
+                                "inline-flex items-center gap-1 px-2.5 py-1 pointer-coarse:min-h-9 rounded-lg border text-tiny font-bold transition-colors cursor-pointer",
+                                taskScope === "LINKED"
+                                  ? "bg-amber-500/15 border-amber-500/50 text-amber-800 dark:bg-gold/15 dark:border-gold/50 dark:text-gold shadow-glow-gold-xs"
+                                  : "bg-surface/60 border-neutral-700 text-neutral-300 hover:text-neutral-100 dark:bg-white/5 dark:border-white/10",
+                              )}
+                            >
+                              <Sparkles size={11} aria-hidden="true" />
+                              <span>
+                                {t("taskScopeLinked", {
+                                  count: linkedTasksCount,
+                                })}
+                              </span>
+                            </button>
+                          )}
+                          {todayTasksCount > 0 && (
+                            <button
+                              type="button"
+                              aria-pressed={taskScope === "TODAY"}
+                              onClick={() => {
+                                setTaskScope("TODAY");
+                                setTaskColumnFilter("ALL");
+                              }}
+                              className={cn(
+                                "inline-flex items-center gap-1 px-2.5 py-1 pointer-coarse:min-h-9 rounded-lg border text-tiny font-bold transition-colors cursor-pointer",
+                                taskScope === "TODAY"
+                                  ? "bg-amber-500/15 border-amber-500/50 text-amber-800 dark:bg-gold/15 dark:border-gold/50 dark:text-gold"
+                                  : "bg-surface/60 border-neutral-700 text-neutral-300 hover:text-neutral-100 dark:bg-white/5 dark:border-white/10",
+                              )}
+                            >
+                              <Calendar size={11} aria-hidden="true" />
+                              <span>
+                                {t("taskScopeToday", {
+                                  count: todayTasksCount,
+                                })}
+                              </span>
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            aria-pressed={taskScope === "ALL"}
+                            onClick={() => {
+                              setTaskScope("ALL");
+                              setTaskColumnFilter("ALL");
+                            }}
+                            className={cn(
+                              "px-2.5 py-1 pointer-coarse:min-h-9 rounded-lg border text-tiny font-bold transition-colors cursor-pointer",
+                              taskScope === "ALL"
+                                ? "bg-amber-500/15 border-amber-500/50 text-amber-800 dark:bg-gold/15 dark:border-gold/50 dark:text-gold"
+                                : "bg-surface/60 border-neutral-700 text-neutral-300 hover:text-neutral-100 dark:bg-white/5 dark:border-white/10",
+                            )}
+                          >
+                            {t("taskScopeAll", {
+                              count: focusableTasks.length,
+                            })}
+                          </button>
+                        </fieldset>
+                      )}
+
                       <div className="relative flex items-center">
                         <Search
                           size={13}
@@ -486,131 +725,255 @@ export function FocusStageTargetSelectorModal({
                           </button>
                         )}
                       </div>
-                      <fieldset className="flex items-center gap-1.5 flex-wrap border-0 p-0 m-0">
-                        <legend className="sr-only">
-                          {t("taskFilterLegend")}
-                        </legend>
-                        {(
-                          [
-                            { id: "ALL", label: t("taskFilterAll") },
-                            { id: "daily", label: t("taskFilterDaily") },
-                            { id: "todo", label: t("taskFilterTodo") },
-                          ] as const
-                        ).map((filterOpt) => {
-                          const active = taskTypeFilter === filterOpt.id;
-                          return (
+
+                      <div className="flex items-center justify-between gap-2 flex-wrap">
+                        <fieldset className="flex items-center gap-1.5 flex-wrap border-0 p-0 m-0">
+                          <legend className="sr-only">
+                            {t("taskFilterLegend")}
+                          </legend>
+                          {(
+                            [
+                              { id: "ALL", label: t("taskFilterAll") },
+                              { id: "daily", label: t("taskFilterDaily") },
+                              { id: "todo", label: t("taskFilterTodo") },
+                            ] as const
+                          ).map((filterOpt) => {
+                            const active = taskTypeFilter === filterOpt.id;
+                            return (
+                              <button
+                                key={filterOpt.id}
+                                type="button"
+                                aria-pressed={active}
+                                onClick={() => setTaskTypeFilter(filterOpt.id)}
+                                className={cn(
+                                  "px-2.5 py-0.5 pointer-coarse:min-h-8 rounded-md border text-tiny font-semibold transition-colors cursor-pointer",
+                                  active
+                                    ? "bg-amber-500/15 border-amber-500/45 text-amber-800 dark:bg-gold/15 dark:border-gold/45 dark:text-gold"
+                                    : "bg-surface/60 border-neutral-700 text-neutral-400 hover:text-neutral-100 dark:bg-white/5 dark:border-white/10",
+                                )}
+                              >
+                                {filterOpt.label}
+                              </button>
+                            );
+                          })}
+                        </fieldset>
+                      </div>
+
+                      {/* Chips rápidos de lista quando há > 1 coluna no escopo atual */}
+                      {availableColumnsInScope.length > 1 && (
+                        <fieldset className="min-w-0 w-full border-0 p-0 m-0">
+                          <legend className="sr-only">
+                            {t("taskColumnFilterLegend")}
+                          </legend>
+                          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar w-full min-w-0 pb-0.5">
                             <button
-                              key={filterOpt.id}
                               type="button"
-                              aria-pressed={active}
-                              onClick={() => setTaskTypeFilter(filterOpt.id)}
+                              aria-pressed={effectiveColumnFilter === "ALL"}
+                              onClick={() => setTaskColumnFilter("ALL")}
                               className={cn(
-                                "px-2.5 py-0.5 rounded-md border text-tiny font-semibold transition-colors cursor-pointer",
-                                active
-                                  ? "bg-amber-500/15 border-amber-500/45 text-amber-800 dark:bg-gold/15 dark:border-gold/45 dark:text-gold"
-                                  : "bg-surface/60 border-neutral-700 text-neutral-400 hover:text-neutral-100 dark:bg-white/5 dark:border-white/10",
+                                "px-2 py-0.5 pointer-coarse:min-h-8 rounded-md border text-label-m font-semibold shrink-0 transition-colors cursor-pointer",
+                                effectiveColumnFilter === "ALL"
+                                  ? "bg-primary/15 border-primary/40 text-primary dark:bg-primary/25 dark:border-primary-light/40 dark:text-neutral-50"
+                                  : "bg-surface/50 border-neutral-700/80 text-neutral-400 hover:text-neutral-100 dark:bg-white/5 dark:border-white/10",
                               )}
                             >
-                              {filterOpt.label}
+                              {t("taskColumnAll")}
                             </button>
-                          );
-                        })}
-                      </fieldset>
+                            {availableColumnsInScope.map((col) => {
+                              const active = effectiveColumnFilter === col.id;
+                              return (
+                                <button
+                                  key={col.id}
+                                  type="button"
+                                  aria-pressed={active}
+                                  onClick={() => setTaskColumnFilter(col.id)}
+                                  className={cn(
+                                    "px-2 py-0.5 pointer-coarse:min-h-8 rounded-md border text-label-m font-semibold shrink-0 max-w-[140px] truncate transition-colors cursor-pointer",
+                                    active
+                                      ? "bg-primary/15 border-primary/40 text-primary dark:bg-primary/25 dark:border-primary-light/40 dark:text-neutral-50"
+                                      : "bg-surface/50 border-neutral-700/80 text-neutral-400 hover:text-neutral-100 dark:bg-white/5 dark:border-white/10",
+                                  )}
+                                >
+                                  {col.title}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </fieldset>
+                      )}
                     </search>
                   )}
 
                   {filteredTasks.length === 0 ? (
-                    <div className="p-6 text-center text-xs text-neutral-400 border border-dashed border-neutral-700 dark:border-primary/30 rounded-xl">
-                      {t("emptyTasks")}
-                    </div>
-                  ) : (
-                    filteredTasks.map((task) => {
-                      const isLinked = currentTarget?.taskId === task.id;
-                      const canUnlink =
-                        isLinked && currentTarget?.type === "activity";
-
-                      return (
-                        <div
-                          key={task.id}
-                          className={cn(
-                            "flex items-center justify-between p-2.5 rounded-xl border transition-colors gap-2",
-                            isLinked
-                              ? "bg-amber-500/10 border-amber-500/50 text-amber-800 dark:bg-gold/15 dark:border-gold/60 dark:text-gold"
-                              : "bg-card dark:bg-surface/60 border-neutral-700 dark:border-primary/20 hover:border-amber-500/40 dark:hover:border-gold/40 hover:bg-surface",
-                          )}
+                    taskScope === "LINKED" &&
+                    activeActivityId &&
+                    focusableTasks.length > 0 &&
+                    taskTypeFilter === "ALL" &&
+                    effectiveColumnFilter === "ALL" &&
+                    !taskSearch.trim() ? (
+                      <div className="p-5 flex flex-col items-center justify-center gap-2.5 text-center text-xs text-neutral-400 border border-dashed border-neutral-700 dark:border-primary/30 rounded-xl">
+                        <p>
+                          {t("emptyLinkedTasks", {
+                            activityName: currentTarget?.name || "",
+                          })}
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setTaskScope("ALL");
+                            setTaskColumnFilter("ALL");
+                          }}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-800 border border-amber-500/40 dark:bg-gold/15 dark:hover:bg-gold/25 dark:text-gold dark:border-gold/40 text-xs font-bold transition-colors cursor-pointer"
                         >
-                          <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                            <div className="w-8 h-8 rounded-lg bg-primary/10 border border-primary/25 text-primary dark:bg-primary-dark/40 dark:border-primary/30 flex items-center justify-center dark:text-primary-light shrink-0">
-                              <ListTodo size={15} />
-                            </div>
-                            <div className="flex flex-col min-w-0 flex-1">
-                              <span className="text-xs font-bold text-neutral-100 truncate">
-                                {task.title}
-                              </span>
-                              <div className="flex items-center gap-2 text-tiny text-neutral-400 flex-wrap">
-                                <span>
-                                  {task.type === "daily"
-                                    ? t("taskTypeDaily")
-                                    : t("taskTypeTodo")}
-                                </span>
-                                {task.columnTitle && (
-                                  <span className="px-1.5 py-px rounded bg-surface border border-neutral-700/80 dark:bg-white/5 dark:border-white/10 text-neutral-300 truncate max-w-[140px]">
-                                    {task.columnTitle}
-                                  </span>
-                                )}
-                                {(task.totalFocusMinutes ?? 0) > 0 && (
-                                  <span className="inline-flex items-center gap-0.5 text-gold font-medium">
-                                    <Timer size={10} />
-                                    {formatFocusMinutes(
-                                      task.totalFocusMinutes ?? 0,
-                                    )}
-                                  </span>
-                                )}
-                              </div>
-                            </div>
-                          </div>
+                          {t("showAllTasksCta", {
+                            count: focusableTasks.length,
+                          })}
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="p-6 text-center text-xs text-neutral-400 border border-dashed border-neutral-700 dark:border-primary/30 rounded-xl">
+                        {t("emptyTasks")}
+                      </div>
+                    )
+                  ) : (
+                    taskSections.map((section) => (
+                      <div key={section.key} className="flex flex-col gap-1.5">
+                        {section.label && (
+                          <span className="text-label-m font-bold uppercase tracking-wider text-neutral-400 px-1 pt-1">
+                            {section.label}
+                          </span>
+                        )}
+                        {section.tasks.map((task) => {
+                          const isLinked = currentTarget?.taskId === task.id;
+                          const canUnlink =
+                            isLinked && currentTarget?.type === "activity";
+                          const isRecentInActivity = isTaskRecentInActivity(
+                            task,
+                            activeActivityId,
+                          );
+                          const isFromLinkedColumn = Boolean(
+                            activeActivityId &&
+                              task.linkedFocusActivityId === activeActivityId,
+                          );
 
-                          {canUnlink ? (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                onUnlinkTask?.();
-                                onClose();
-                              }}
-                              className="px-3 py-1 rounded-lg text-xs font-bold transition-colors shrink-0 bg-red-500/15 hover:bg-red-500/25 text-red-400 border border-red-500/35 cursor-pointer"
-                            >
-                              {t("unlink")}
-                            </button>
-                          ) : (
-                            <button
-                              type="button"
-                              disabled={isLinked}
-                              onClick={() => {
-                                if (isLinked) return;
-                                onSelectTask?.({
-                                  id: task.id,
-                                  title: task.title,
-                                });
-                                onClose();
-                              }}
+                          return (
+                            <div
+                              key={task.id}
                               className={cn(
-                                "px-3 py-1 rounded-lg text-xs font-bold transition-colors shrink-0",
+                                "flex items-center justify-between p-2.5 rounded-xl border transition-colors gap-2",
                                 isLinked
-                                  ? "bg-gold text-on-gold shadow-glow-gold-xs cursor-default"
-                                  : "bg-surface dark:bg-surface/80 hover:bg-amber-500/15 dark:hover:bg-gold/20 text-neutral-200 dark:text-neutral-300 hover:text-amber-800 dark:hover:text-gold border border-neutral-700 dark:border-primary/30 cursor-pointer",
+                                  ? "bg-amber-500/10 border-amber-500/50 text-amber-800 dark:bg-gold/15 dark:border-gold/60 dark:text-gold"
+                                  : "bg-card dark:bg-surface/60 border-neutral-700 dark:border-primary/20 hover:border-amber-500/40 dark:hover:border-gold/40 hover:bg-surface",
                               )}
                             >
-                              {isLinked
-                                ? t("selected")
-                                : isTaskSession ||
-                                    currentTarget?.type === "inventory"
-                                  ? t("switchAction")
-                                  : t("link")}
-                            </button>
-                          )}
-                        </div>
-                      );
-                    })
+                              <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                                <div className="hidden sm:flex w-8 h-8 rounded-lg bg-primary/10 border border-primary/25 text-primary dark:bg-primary-dark/40 dark:border-primary/30 items-center justify-center dark:text-primary-light shrink-0">
+                                  <ListTodo size={15} aria-hidden="true" />
+                                </div>
+                                <div className="flex flex-col min-w-0 flex-1 gap-0.5">
+                                  <span className="text-xs font-bold text-neutral-100 line-clamp-2 sm:truncate leading-snug">
+                                    {task.title}
+                                  </span>
+                                  <div className="flex items-center gap-1.5 text-tiny text-neutral-400 flex-wrap">
+                                    <span>
+                                      {task.type === "daily"
+                                        ? t("taskTypeDaily")
+                                        : t("taskTypeTodo")}
+                                    </span>
+                                    {task.columnTitle && (
+                                      <span className="px-1.5 py-px rounded bg-surface border border-neutral-700/80 dark:bg-white/5 dark:border-white/10 text-neutral-300 truncate max-w-[140px]">
+                                        {task.columnTitle}
+                                      </span>
+                                    )}
+                                    {task.overdue && (
+                                      <span className="inline-flex items-center gap-0.5 px-1.5 py-px rounded bg-danger-500/12 border border-danger-500/35 text-danger-500 font-semibold">
+                                        <ClockAlert
+                                          size={10}
+                                          aria-hidden="true"
+                                        />
+                                        <span>{t("overdueBadge")}</span>
+                                      </span>
+                                    )}
+                                    {!task.overdue && task.dueToday && (
+                                      <span className="inline-flex items-center gap-0.5 px-1.5 py-px rounded bg-amber-500/12 border border-amber-500/35 text-amber-800 dark:bg-gold/12 dark:border-gold/35 dark:text-gold font-semibold">
+                                        <Calendar
+                                          size={10}
+                                          aria-hidden="true"
+                                        />
+                                        <span>{t("dueTodayBadge")}</span>
+                                      </span>
+                                    )}
+                                    {isRecentInActivity && (
+                                      <span className="inline-flex items-center gap-0.5 px-1.5 py-px rounded bg-primary/12 border border-primary/30 text-primary dark:text-primary-light font-semibold">
+                                        <History size={10} aria-hidden="true" />
+                                        <span>{t("recentBadge")}</span>
+                                      </span>
+                                    )}
+                                    {isFromLinkedColumn &&
+                                      taskScope !== "LINKED" && (
+                                        <span className="inline-flex items-center gap-0.5 px-1.5 py-px rounded bg-amber-500/10 border border-amber-500/30 text-amber-800 dark:bg-gold/10 dark:border-gold/30 dark:text-gold font-medium">
+                                          <Sparkles
+                                            size={9}
+                                            aria-hidden="true"
+                                          />
+                                          <span>{t("linkedListBadge")}</span>
+                                        </span>
+                                      )}
+                                    {(task.totalFocusMinutes ?? 0) > 0 && (
+                                      <span className="inline-flex items-center gap-0.5 text-gold font-medium">
+                                        <Timer size={10} aria-hidden="true" />
+                                        {formatFocusMinutes(
+                                          task.totalFocusMinutes ?? 0,
+                                        )}
+                                      </span>
+                                    )}
+                                  </div>
+                                </div>
+                              </div>
+
+                              {canUnlink ? (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    onUnlinkTask?.();
+                                    onClose();
+                                  }}
+                                  className="px-3 py-1 rounded-lg text-xs font-bold transition-colors shrink-0 bg-red-500/15 hover:bg-red-500/25 text-red-400 border border-red-500/35 cursor-pointer"
+                                >
+                                  {t("unlink")}
+                                </button>
+                              ) : (
+                                <button
+                                  type="button"
+                                  disabled={isLinked}
+                                  onClick={() => {
+                                    if (isLinked) return;
+                                    onSelectTask?.({
+                                      id: task.id,
+                                      title: task.title,
+                                    });
+                                    onClose();
+                                  }}
+                                  className={cn(
+                                    "px-3 py-1 rounded-lg text-xs font-bold transition-colors shrink-0",
+                                    isLinked
+                                      ? "bg-gold text-on-gold shadow-glow-gold-xs cursor-default"
+                                      : "bg-surface dark:bg-surface/80 hover:bg-amber-500/15 dark:hover:bg-gold/20 text-neutral-200 dark:text-neutral-300 hover:text-amber-800 dark:hover:text-gold border border-neutral-700 dark:border-primary/30 cursor-pointer",
+                                  )}
+                                >
+                                  {isLinked
+                                    ? t("selected")
+                                    : isTaskSession ||
+                                        currentTarget?.type === "inventory"
+                                      ? t("switchAction")
+                                      : t("link")}
+                                </button>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    ))
                   )}
                 </div>
               ) : backpackItems.length === 0 ? (

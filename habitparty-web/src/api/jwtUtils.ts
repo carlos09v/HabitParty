@@ -106,15 +106,67 @@ export type TokenRefreshResult =
   | { status: "invalid" }
   | { status: "transient" };
 
-const RECENT_REFRESH_TTL_MS = 10_000;
-const REFRESH_FETCH_TIMEOUT_MS = 8_000;
+const RECENT_REFRESH_TTL_MS = 15_000;
+const REFRESH_FETCH_TIMEOUT_MS = 15_000;
 const MAX_RECENT_REFRESH_ENTRIES = 500;
 
-const inFlightRefreshes = new Map<string, Promise<TokenRefreshResult>>();
-const recentRefreshes = new Map<
-  string,
-  { tokens: RefreshedTokenPair; expiresAt: number }
->();
+interface SharedRefreshDedupState {
+  inFlightRefreshes: Map<string, Promise<TokenRefreshResult>>;
+  recentRefreshes: Map<
+    string,
+    { tokens: RefreshedTokenPair; expiresAt: number }
+  >;
+}
+
+const GLOBAL_REFRESH_DEDUP_SYMBOL = Symbol.for(
+  "habitparty.auth.refreshDedupState",
+);
+
+/**
+ * Mantém os mapas de deduplicação ancorados via `Symbol.for` em `globalThis` para que `proxy.ts`,
+ * Route Handlers (`/api/auth/session`, `/api/tasks/move`) e Server Actions (`actionApi`)
+ * compartilhem o mesmo estado no processo Node.js sem expor propriedades enumeráveis.
+ */
+function getSharedRefreshDedupState(): SharedRefreshDedupState {
+  const globalRecord = globalThis as unknown as Record<
+    symbol,
+    SharedRefreshDedupState | undefined
+  >;
+  let state = globalRecord[GLOBAL_REFRESH_DEDUP_SYMBOL];
+  if (!state) {
+    state = {
+      inFlightRefreshes: new Map(),
+      recentRefreshes: new Map(),
+    };
+    globalRecord[GLOBAL_REFRESH_DEDUP_SYMBOL] = state;
+  }
+  return state;
+}
+
+/**
+ * Gera uma chave opaca SHA-256 (Web Crypto) para indexar o refresh token na deduplicação
+ * sem manter o segredo bruto como chave de Map em `globalThis`.
+ */
+async function hashRefreshTokenKey(refreshToken: string): Promise<string> {
+  if (
+    typeof globalThis.crypto !== "undefined" &&
+    typeof globalThis.crypto.subtle?.digest === "function" &&
+    typeof TextEncoder !== "undefined"
+  ) {
+    try {
+      const digest = await globalThis.crypto.subtle.digest(
+        "SHA-256",
+        new TextEncoder().encode(refreshToken),
+      );
+      return Array.from(new Uint8Array(digest))
+        .map((b) => b.toString(16).padStart(2, "0"))
+        .join("");
+    } catch {
+      // Fallback determinístico caso SubtleCrypto não esteja disponível
+    }
+  }
+  return refreshToken;
+}
 
 function decodeBase64UrlToUtf8(input: string): string | null {
   try {
@@ -179,7 +231,10 @@ export function isJwtExpiredOrExpiringSoon(
   return expSeconds <= nowSeconds + bufferSeconds;
 }
 
-function pruneRecentRefreshes(now: number) {
+function pruneRecentRefreshes(
+  recentRefreshes: SharedRefreshDedupState["recentRefreshes"],
+  now: number,
+) {
   for (const [key, entry] of recentRefreshes.entries()) {
     if (entry.expiresAt <= now) {
       recentRefreshes.delete(key);
@@ -193,9 +248,10 @@ function pruneRecentRefreshes(now: number) {
 }
 
 /**
- * Executa `POST /auth/refresh` deduplicando chamadas simultâneas e rajadas curtas (10s)
- * para o mesmo `refreshToken`, encaminhando headers de IP do cliente e distinguindo
- * sessão efetivamente inválida (`400`/`401`) de falhas transitórias (`429`/`5xx`/rede).
+ * Executa `POST /auth/refresh` deduplicando chamadas simultâneas e rajadas curtas (15s)
+ * para o mesmo `refreshToken` entre `proxy.ts`, Route Handlers e Server Actions,
+ * encaminhando headers de IP do cliente e distinguindo sessão efetivamente inválida
+ * (`400`/`401`) de falhas transitórias (`429`/`5xx`/rede).
  */
 export async function requestDedupedTokenRefresh(
   refreshToken: string,
@@ -206,13 +262,15 @@ export async function requestDedupedTokenRefresh(
     return { status: "invalid" };
   }
 
+  const { inFlightRefreshes, recentRefreshes } = getSharedRefreshDedupState();
+  const dedupKey = await hashRefreshTokenKey(refreshToken);
   const now = Date.now();
-  const recent = recentRefreshes.get(refreshToken);
+  const recent = recentRefreshes.get(dedupKey);
   if (recent && recent.expiresAt > now) {
     return { status: "refreshed", tokens: recent.tokens };
   }
 
-  const existingPromise = inFlightRefreshes.get(refreshToken);
+  const existingPromise = inFlightRefreshes.get(dedupKey);
   if (existingPromise) {
     return existingPromise;
   }
@@ -272,8 +330,8 @@ export async function requestDedupedTokenRefresh(
       };
 
       const completedAt = Date.now();
-      pruneRecentRefreshes(completedAt);
-      recentRefreshes.set(refreshToken, {
+      pruneRecentRefreshes(recentRefreshes, completedAt);
+      recentRefreshes.set(dedupKey, {
         tokens: pair,
         expiresAt: completedAt + RECENT_REFRESH_TTL_MS,
       });
@@ -283,10 +341,10 @@ export async function requestDedupedTokenRefresh(
       console.error("[AuthRefresh:requestDedupedTokenRefresh]", err);
       return { status: "transient" };
     } finally {
-      inFlightRefreshes.delete(refreshToken);
+      inFlightRefreshes.delete(dedupKey);
     }
   })();
 
-  inFlightRefreshes.set(refreshToken, refreshPromise);
+  inFlightRefreshes.set(dedupKey, refreshPromise);
   return refreshPromise;
 }

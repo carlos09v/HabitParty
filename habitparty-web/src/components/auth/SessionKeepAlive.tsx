@@ -6,6 +6,7 @@ import { redirectToSessionExpiredSignIn } from "@/utils/authRedirect";
 const MIN_RECHECK_INTERVAL_MS = 60_000; // 1 min entre verificações oportunistas
 const PROACTIVE_LEAD_MS = 3 * 60_000; // Renova ~3 min antes do vencimento do JWT
 const MIN_TIMER_DELAY_MS = 30_000;
+const INITIAL_EXPIRED_RETRY_DELAY_MS = 15_000; // Retry rápido (15s) se o JWT já expirou ao retomar a aba
 const TRANSIENT_BACKOFF_MS = 2 * 60_000;
 const FALLBACK_IDLE_CHECK_MS = 25 * 60_000; // Fallback caso expiresAt não seja informado
 
@@ -38,6 +39,7 @@ export function SessionKeepAlive({
   const inFlightRef = useRef(false);
   const lastCheckAtRef = useRef(0);
   const expiresAtRef = useRef<number | null>(initialExpiresAt);
+  const transientFailuresRef = useRef(0);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -76,13 +78,33 @@ export function SessionKeepAlive({
       }, delayMs);
     };
 
+    const scheduleRetryAfter = (delayMs: number) => {
+      clearScheduledTimer();
+      if (disposed || document.visibilityState !== "visible") {
+        return;
+      }
+      timerRef.current = setTimeout(() => {
+        void checkSession(true);
+      }, delayMs);
+    };
+
     const scheduleTransientBackoff = () => {
-      scheduleNextCheck(Date.now() + TRANSIENT_BACKOFF_MS + PROACTIVE_LEAD_MS);
+      transientFailuresRef.current += 1;
+      const isAlreadyExpired =
+        expiresAtRef.current !== null && Date.now() >= expiresAtRef.current;
+      const delayMs =
+        isAlreadyExpired && transientFailuresRef.current === 1
+          ? INITIAL_EXPIRED_RETRY_DELAY_MS
+          : TRANSIENT_BACKOFF_MS;
+      scheduleRetryAfter(delayMs);
     };
 
     const checkSession = async (force = false) => {
       if (disposed || inFlightRef.current) return;
       if (typeof navigator !== "undefined" && navigator.onLine === false) {
+        // Caso o SO/navegador ainda esteja reconectando após suspensão sem disparar `online`,
+        // agenda nova tentativa em vez de abandonar o timer silenciosamente.
+        scheduleTransientBackoff();
         return;
       }
 
@@ -130,10 +152,11 @@ export function SessionKeepAlive({
             expiresAtRef.current = data.expiresAt;
           }
           if (data?.transient) {
-            // Falha transitória retornada com HTTP 200 (JWT antigo ainda válido): aplica backoff de 2min
-            // para evitar loop de 30s enquanto o backend se recupera.
+            // Falha transitória retornada com HTTP 200 (JWT antigo ainda válido): aplica backoff
+            // para evitar loop curto enquanto o backend se recupera.
             scheduleTransientBackoff();
           } else {
+            transientFailuresRef.current = 0;
             scheduleNextCheck(expiresAtRef.current);
           }
         } else {

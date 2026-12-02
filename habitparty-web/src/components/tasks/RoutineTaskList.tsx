@@ -13,6 +13,7 @@ import { RoutineQuickAddForm } from "@/components/tasks/RoutineQuickAddForm";
 import {
   BoardEmptyState,
   ColumnCompletedSection,
+  ColumnFocusBadge,
   useRoutineColumnTasks,
 } from "@/components/tasks/shared";
 import { TaskRow } from "@/components/tasks/shared/TaskRow";
@@ -39,6 +40,7 @@ interface RoutineTaskListSectionInternalProps
 
 const RoutineTaskListSection = memo(function RoutineTaskListSection({
   column,
+  linkedFocusActivity,
   selectedColumnId,
   selectedTaskId,
   deletingTaskIds,
@@ -235,6 +237,11 @@ const RoutineTaskListSection = memo(function RoutineTaskListSection({
               ? `${completedTasks}/${totalTasks}`
               : totalTasks}
           </span>
+          <ColumnFocusBadge
+            includeInFocus={column.includeInFocus}
+            linkedFocusActivity={linkedFocusActivity}
+            variant="list"
+          />
         </div>
 
         <div className="flex items-center gap-1 shrink-0">
@@ -420,6 +427,7 @@ const RoutineTaskListSection = memo(function RoutineTaskListSection({
 export function RoutineTaskList({
   columns,
   visibleColumnIds,
+  focusActivitiesById,
   selectedColumnId,
   selectedTaskId,
   deletingTaskIds,
@@ -522,6 +530,11 @@ export function RoutineTaskList({
               <RoutineTaskListSection
                 key={col.id}
                 column={col}
+                linkedFocusActivity={
+                  col.linkedFocusActivityId
+                    ? focusActivitiesById?.get(col.linkedFocusActivityId)
+                    : undefined
+                }
                 selectedColumnId={selectedColumnId}
                 selectedTaskId={colHasSelected ? selectedTaskId : undefined}
                 deletingTaskIds={deletingTaskIds}

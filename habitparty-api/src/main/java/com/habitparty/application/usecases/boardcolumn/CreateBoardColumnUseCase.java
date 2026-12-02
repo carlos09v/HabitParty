@@ -7,12 +7,15 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.habitparty.application.ports.BoardColumnRepository;
+import com.habitparty.application.ports.FocusActivityRepository;
 import com.habitparty.application.ports.UserRepository;
 import com.habitparty.application.ports.WorkspaceRepository;
+import com.habitparty.application.usecases.focus.FocusRecordSupport;
 import com.habitparty.application.usecases.workspace.WorkspaceWriteGuard;
 import com.habitparty.core.domain.entities.BoardColumn;
 import com.habitparty.core.domain.entities.User;
 import com.habitparty.core.domain.entities.Workspace;
+import com.habitparty.core.domain.entities.focus.FocusActivity;
 import com.habitparty.core.exceptions.LimitExceededException;
 import com.habitparty.core.exceptions.ResourceNotFoundException;
 
@@ -23,6 +26,7 @@ public class CreateBoardColumnUseCase {
   private final UserRepository userPort;
   private final BoardColumnRepository port;
   private WorkspaceWriteGuard workspaceWriteGuard;
+  private FocusActivityRepository focusActivityPort;
 
   public CreateBoardColumnUseCase(WorkspaceRepository workspacePort, BoardColumnRepository port, UserRepository userPort) {
     this.workspacePort = workspacePort;
@@ -33,6 +37,11 @@ public class CreateBoardColumnUseCase {
   @Autowired
   public void setWorkspaceWriteGuard(WorkspaceWriteGuard workspaceWriteGuard) {
     this.workspaceWriteGuard = workspaceWriteGuard;
+  }
+
+  @Autowired(required = false)
+  public void setFocusActivityPort(FocusActivityRepository focusActivityPort) {
+    this.focusActivityPort = focusActivityPort;
   }
 
   public BoardColumn execute(CreateBoardColumnCommand command, UUID userIdLogado) {
@@ -84,6 +93,19 @@ public class CreateBoardColumnUseCase {
 
     // LÓGICA DE UX: Se já existem 4 ou mais listas, a nova vai direto pra mochila (false)
     boolean isDefaultVisible = currentCount < 4;
+    boolean includeInFocus = command.includeInFocus() != null ? command.includeInFocus() : true;
+    UUID linkedFocusActivityId = includeInFocus ? command.linkedFocusActivityId() : null;
+
+    if (linkedFocusActivityId != null && focusActivityPort != null) {
+      FocusActivity activity = focusActivityPort.findById(linkedFocusActivityId)
+          .orElseThrow(() -> new ResourceNotFoundException("Atividade de foco não encontrada."));
+      activity.validateOwnership(userIdLogado);
+      FocusRecordSupport.validateFreePlanActivityAccess(
+          userIdLogado,
+          linkedFocusActivityId,
+          user,
+          focusActivityPort);
+    }
 
     BoardColumn newBoardColumn = new BoardColumn(
         UUID.randomUUID(),
@@ -92,7 +114,9 @@ public class CreateBoardColumnUseCase {
         command.name(),
         newIndex,
         command.icon(),
-        isDefaultVisible
+        isDefaultVisible,
+        includeInFocus,
+        linkedFocusActivityId
     );
 
     return port.save(newBoardColumn);

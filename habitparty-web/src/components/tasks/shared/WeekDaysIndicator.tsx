@@ -1,85 +1,345 @@
 "use client";
 
+import { Calendar, Check, X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { WEEK_DAYS } from "@/constants/task";
+import { useMemo } from "react";
+import { useCurrentDayKey } from "@/hooks/useCurrentDayKey";
 import { useUserStore } from "@/store/userStore";
-import type { DailyDaysOfWeek } from "@/types/task";
+import type { DailyDaysOfWeek, Task } from "@/types/task";
 import { cn } from "@/utils";
-import { getDatePartsInTimeZone } from "@/utils/date";
+import {
+  buildDailyScheduleSummary,
+  type DailyScheduleSummary,
+  type DailyWeekDayStatus,
+} from "@/utils/dailySchedule";
+import { DEFAULT_TIMEZONE } from "@/utils/date";
 
 interface WeekDaysIndicatorProps {
+  /** Tarefa Diária completa (preferencial: habilita histórico semanal, status de ontem e cadência real). */
+  task?: Pick<
+    Task,
+    | "id"
+    | "type"
+    | "taskType"
+    | "completed"
+    | "dueDate"
+    | "startDate"
+    | "repeatType"
+    | "repeatEvery"
+    | "daysOfWeek"
+    | "monthlyOption"
+    | "lastCompletedAt"
+    | "recentCompletedDates"
+  >;
+  /** Resumo pré-calculado para evitar recomputação quando o pai já chamou `buildDailyScheduleSummary`. */
+  scheduleSummary?: DailyScheduleSummary;
+  /** Compatibilidade legada quando apenas `daysOfWeek` está disponível. */
   daysOfWeek?: DailyDaysOfWeek[] | null;
+  completed?: boolean;
   isCompact?: boolean;
   variant?: "card" | "row";
   className?: string;
 }
 
+function resolveDayStatusText(
+  status: DailyWeekDayStatus,
+  t: ReturnType<typeof useTranslations<"dashboard.taskShared.weekDays">>,
+): string {
+  switch (status) {
+    case "past_done":
+      return t("doneStatus");
+    case "past_missed":
+      return t("missedStatus");
+    case "today_done":
+      return t("todayDoneStatus");
+    case "today_pending":
+      return t("todayPendingStatus");
+    case "today_off":
+      return t("todayOffStatus");
+    case "future_scheduled":
+      return t("activeStatus");
+    case "before_start":
+      return t("beforeStartStatus");
+    default:
+      return t("inactiveStatus");
+  }
+}
+
 /**
- * Indicador visual circular dos 7 dias da semana para tarefas Diárias.
- * Compartilhado entre o Kanban de Tasks e a Tabela do Dashboard.
+ * Indicador semanal fixo (Dom–Sáb) para tarefas Diárias com:
+ * - Check verde (✓) nos dias concluídos da semana (atualizado otimisticamente hoje)
+ * - Indicação discreta (×) nos dias agendados passados não realizados
+ * - Cursor explícito abaixo do dia atual (sem confundir folga com dia ativo)
+ * - Fallback compacto de "Ontem" no Domingo (1º dia após reset semanal)
+ * - Rótulo limpo para Diárias mensais/anuais (em vez de acender todos os 7 dias)
  */
 export function WeekDaysIndicator({
+  task,
+  scheduleSummary,
   daysOfWeek,
+  completed,
   isCompact = false,
   variant = "row",
   className,
 }: WeekDaysIndicatorProps) {
   const t = useTranslations("dashboard.taskShared.weekDays");
   const userTimeZone = useUserStore((s) => s.user?.timezone);
-  // Se daysOfWeek tiver itens, acende apenas os selecionados. Se for nulo/vazio em Diária, acende todos os dias.
-  const hasSelectedDays = Array.isArray(daysOfWeek) && daysOfWeek.length > 0;
-  const todayIndex = getDatePartsInTimeZone(new Date(), userTimeZone).weekday; // 0 = Domingo, 1 = Segunda, etc.
+  const effectiveTimeZone =
+    userTimeZone ??
+    (typeof window === "undefined" ? DEFAULT_TIMEZONE : undefined);
+  const currentDayKey = useCurrentDayKey(userTimeZone);
+
+  const summary = useMemo(() => {
+    if (scheduleSummary) return scheduleSummary;
+    const effectiveTask = task
+      ? {
+          ...task,
+          completed: completed ?? task.completed,
+        }
+      : {
+          id: "legacy-daily",
+          type: "daily" as const,
+          completed: Boolean(completed),
+          repeatType: (daysOfWeek && daysOfWeek.length > 0
+            ? "WEEKLY"
+            : "DAILY") as "WEEKLY" | "DAILY",
+          repeatEvery: 1,
+          daysOfWeek: daysOfWeek ?? undefined,
+        };
+    return buildDailyScheduleSummary(effectiveTask, {
+      timeZone: effectiveTimeZone,
+      todayKey: currentDayKey,
+    });
+  }, [
+    scheduleSummary,
+    task,
+    completed,
+    daysOfWeek,
+    effectiveTimeZone,
+    currentDayKey,
+  ]);
+
+  // Diárias mensais ou anuais: exibe cadência real em vez de 7 bolinhas de semana
+  if (!summary.usesWeeklyStrip) {
+    const repeatType = (task?.repeatType || "MONTHLY").toUpperCase();
+    const repeatEvery = Math.max(1, task?.repeatEvery ?? 1);
+    const cadenceLabel =
+      repeatType === "YEARLY"
+        ? repeatEvery > 1
+          ? t("everyYearsLabel", { count: repeatEvery })
+          : t("yearlyLabel")
+        : repeatEvery > 1
+          ? t("everyMonthsLabel", { count: repeatEvery })
+          : t("monthlyLabel");
+
+    const isDoneToday = Boolean(completed ?? task?.completed);
+
+    return (
+      <span
+        className={cn(
+          "inline-flex items-center gap-1 rounded-md border font-semibold leading-none shrink-0",
+          variant === "card"
+            ? isCompact
+              ? "h-[17px] px-1.5 text-label-s"
+              : "h-[19px] px-1.5 text-tiny"
+            : "h-[20px] px-2 text-tiny",
+          isDoneToday
+            ? "bg-emerald-500/12 border-emerald-500/35 text-emerald-700 dark:text-emerald-300"
+            : summary.isScheduledToday
+              ? "bg-primary/10 border-primary/35 text-primary dark:bg-magenta/15 dark:border-magenta/40 dark:text-fuchsia-300"
+              : "bg-surface border-neutral-700/70 text-neutral-400 dark:bg-white/[0.05] dark:border-white/10",
+          className,
+        )}
+        title={cadenceLabel}
+      >
+        {isDoneToday ? (
+          <Check
+            size={isCompact ? 9 : 10}
+            className="stroke-3 shrink-0"
+            aria-hidden="true"
+          />
+        ) : (
+          <Calendar
+            size={isCompact ? 9 : 10}
+            className="shrink-0"
+            aria-hidden="true"
+          />
+        )}
+        <span>{cadenceLabel}</span>
+      </span>
+    );
+  }
+
+  const circleSizeClass =
+    variant === "card"
+      ? isCompact
+        ? "w-[14px] h-[14px]"
+        : "w-[16px] h-[16px]"
+      : isCompact
+        ? "w-[15px] h-[15px]"
+        : "w-[18px] h-[18px]";
+
+  const dayLabelClass = isCompact
+    ? "text-[8px] leading-none"
+    : "text-[9px] leading-none";
+
+  const iconSize =
+    variant === "card" ? (isCompact ? 8 : 9) : isCompact ? 8 : 10;
+
+  const showSundayYesterdayFallback =
+    !summary.isYesterdayInCurrentWeek && summary.yesterdayStatus !== "off";
+
+  const yesterdayDayKey = summary.weekDays[summary.yesterdayWeekday]?.enumValue;
+  const yesterdayFullName = yesterdayDayKey ? t(`${yesterdayDayKey}.full`) : "";
+  const yesterdayTooltip =
+    summary.yesterdayStatus === "completed"
+      ? t("yesterdayDoneTitle", { day: yesterdayFullName })
+      : t("yesterdayMissedTitle", { day: yesterdayFullName });
 
   return (
     <div
       className={cn(
-        "flex items-center shrink-0",
-        variant === "card"
-          ? isCompact
-            ? "gap-[1.5px]"
-            : "gap-[2px]"
-          : "gap-0.5",
+        "flex flex-wrap items-center gap-y-1 min-w-0",
+        isCompact
+          ? "gap-x-[2px]"
+          : variant === "card"
+            ? "gap-x-[3px]"
+            : "gap-x-1",
         className,
       )}
-      title={t("activeDaysTitle")}
     >
-      {WEEK_DAYS.map((day, index) => {
-        const isActive = !hasSelectedDays || daysOfWeek.includes(day.enumValue);
-        const isToday = index === todayIndex;
+      <span className="sr-only">{t("activeDaysTitle")}: </span>
+      {summary.weekDays.map((day) => {
         const fullName = t(`${day.enumValue}.full`);
         const shortLabel = t(`${day.enumValue}.short`);
+        const statusText = resolveDayStatusText(day.status, t);
+        const tooltip = `${fullName}${day.isToday ? t("todaySuffix") : ""}: ${statusText}`;
+
+        const isDone =
+          day.status === "past_done" || day.status === "today_done";
+        const isMissed = day.status === "past_missed";
+        const isTodayPending = day.status === "today_pending";
+        const isTodayOff = day.status === "today_off";
+        const isFutureScheduled = day.status === "future_scheduled";
 
         return (
           <span
             key={day.enumValue}
-            title={`${fullName}${isToday ? t("todaySuffix") : ""}: ${isActive ? t("activeStatus") : t("inactiveStatus")}`}
-            className={cn(
-              "rounded-full flex items-center justify-center font-bold transition-colors shrink-0 leading-none",
-              variant === "card"
-                ? isCompact
-                  ? "w-[13px] h-[13px] text-label-s"
-                  : "w-4 h-4 text-label-m"
-                : isCompact
-                  ? "w-3.5 h-3.5 text-label-s"
-                  : "w-4.5 h-4.5 text-label-m",
-              isActive &&
-                isToday &&
-                "bg-primary dark:bg-magenta text-white dark:text-neutral-950 ring-2 ring-primary/25 dark:ring-1 dark:ring-white/40 dark:shadow-glow-magenta font-extrabold",
-              isActive &&
-                !isToday &&
-                "bg-amber-500/15 text-amber-800 border border-amber-500/30 dark:bg-gold dark:text-on-gold dark:border-transparent dark:shadow-glow-gold-xs font-extrabold",
-              !isActive &&
-                isToday &&
-                "border border-primary/70 dark:border-magenta/70 text-primary dark:text-fuchsia-300 font-bold bg-primary/10 dark:bg-magenta/10",
-              !isActive &&
-                !isToday &&
-                "bg-neutral-800 text-neutral-400 border border-neutral-700/60 dark:bg-white/5 dark:text-neutral-500 dark:border-white/5",
-            )}
+            title={tooltip}
+            className="inline-flex flex-col items-center gap-[1.5px] shrink-0"
           >
-            {shortLabel}
+            <span className="sr-only">{tooltip}</span>
+            {/* Letra do dia sempre visível acima do círculo (essencial em telas touch sem hover) */}
+            <span
+              aria-hidden="true"
+              className={cn(
+                "font-bold uppercase tracking-tight select-none transition-colors",
+                dayLabelClass,
+                day.isToday
+                  ? isDone
+                    ? "text-emerald-700 dark:text-emerald-300"
+                    : isTodayPending
+                      ? "text-primary dark:text-fuchsia-300"
+                      : "text-neutral-200 dark:text-neutral-200"
+                  : isDone
+                    ? "text-emerald-700/90 dark:text-emerald-300/90"
+                    : isMissed
+                      ? "text-danger-600/85 dark:text-danger-300/85"
+                      : isFutureScheduled
+                        ? "text-neutral-300 dark:text-neutral-300"
+                        : "text-neutral-500/75 dark:text-neutral-500",
+              )}
+            >
+              {shortLabel}
+            </span>
+            <span
+              aria-hidden="true"
+              className={cn(
+                "rounded-full flex items-center justify-center font-bold transition-colors shrink-0 leading-none",
+                circleSizeClass,
+                isDone &&
+                  "bg-emerald-500/18 border border-emerald-500/55 text-emerald-700 dark:bg-emerald-500/20 dark:border-emerald-400/55 dark:text-emerald-300",
+                isMissed &&
+                  "bg-danger-500/10 border border-danger-500/35 text-danger-600/85 dark:bg-danger-500/12 dark:border-danger-400/35 dark:text-danger-300/80",
+                isTodayPending &&
+                  "bg-primary dark:bg-magenta text-white dark:text-neutral-950 ring-2 ring-primary/25 dark:ring-magenta/35",
+                isTodayOff &&
+                  "bg-surface/80 border border-dashed border-neutral-500/75 text-neutral-400 dark:bg-white/[0.04] dark:border-white/25",
+                isFutureScheduled &&
+                  "bg-surface/90 border border-neutral-500/55 text-neutral-200 dark:bg-white/[0.07] dark:border-white/22",
+                !isDone &&
+                  !isMissed &&
+                  !isTodayPending &&
+                  !isTodayOff &&
+                  !isFutureScheduled &&
+                  "bg-transparent border border-neutral-700/35 dark:border-white/10",
+              )}
+            >
+              {isDone ? (
+                <Check
+                  size={iconSize}
+                  className="stroke-[3]"
+                  aria-hidden="true"
+                />
+              ) : isMissed ? (
+                <X
+                  size={iconSize}
+                  className="stroke-[2.5]"
+                  aria-hidden="true"
+                />
+              ) : isTodayPending ? (
+                <span className="w-1.5 h-1.5 rounded-full bg-current" />
+              ) : isFutureScheduled ? (
+                <span className="w-1 h-1 rounded-full bg-current opacity-65" />
+              ) : null}
+            </span>
+
+            {/* Cursor discreto de "Hoje": deixa inequívoca a posição do dia atual na semana */}
+            <span
+              aria-hidden="true"
+              className={cn(
+                "rounded-full transition-colors",
+                isCompact ? "w-2 h-[2px]" : "w-2.5 h-[2px]",
+                day.isToday
+                  ? isDone
+                    ? "bg-emerald-500 dark:bg-emerald-400"
+                    : isTodayPending
+                      ? "bg-primary dark:bg-magenta"
+                      : "bg-neutral-400/70 dark:bg-neutral-500"
+                  : "bg-transparent",
+              )}
+            />
           </span>
         );
       })}
+
+      {/* Fallback de ontem na virada da semana (Domingo): preserva a visão do dia anterior após o reset semanal */}
+      {showSundayYesterdayFallback && (
+        <span
+          title={yesterdayTooltip}
+          className={cn(
+            "inline-flex items-center gap-0.5 rounded-md border font-semibold leading-none shrink-0 ml-0.5",
+            isCompact
+              ? "px-1 h-[15px] text-[9px]"
+              : "px-1.5 h-[17px] text-[10px]",
+            summary.yesterdayStatus === "completed"
+              ? "bg-emerald-500/12 border-emerald-500/35 text-emerald-700 dark:text-emerald-300"
+              : "bg-danger-500/10 border-danger-500/30 text-danger-600/85 dark:text-danger-300/80",
+          )}
+        >
+          <span className="sr-only">{yesterdayTooltip}</span>
+          {summary.yesterdayStatus === "completed" ? (
+            <Check size={9} className="stroke-[3]" aria-hidden="true" />
+          ) : (
+            <X size={9} className="stroke-[2.5]" aria-hidden="true" />
+          )}
+          <span aria-hidden="true">
+            {summary.yesterdayStatus === "completed"
+              ? t("yesterdayDoneShort")
+              : t("yesterdayMissedShort")}
+          </span>
+        </span>
+      )}
     </div>
   );
 }

@@ -331,12 +331,27 @@ export const useFocusTimerStore = create<FocusTimerStoreState>()(
         if (isFocusSessionCompleting(get())) {
           return;
         }
+        const prevTarget = get().target;
+        const preservedTask =
+          prevTarget?.type === "activity" && prevTarget.taskId
+            ? { id: prevTarget.taskId, title: prevTarget.taskName ?? "" }
+            : undefined;
+        get().startFocusActivityWithTask(activity, preservedTask);
+      },
+
+      startFocusActivityWithTask: (
+        activity: FocusActivity,
+        task?: { id: string; title: string },
+      ) => {
+        if (isFocusSessionCompleting(get())) {
+          return;
+        }
         stopGlobalTicker();
         const minutes = activity.targetTimeMinutes || DEFAULT_POMO_MINUTES;
         const mode = activity.recordType || "POMO";
         playFocusStartSounds(true);
 
-        set((prev) => ({
+        set({
           ...buildIdleTimerPatch(minutes * 60, {
             isActive: true,
             mode,
@@ -348,19 +363,12 @@ export const useFocusTimerStore = create<FocusTimerStoreState>()(
               name: activity.name,
               icon: activity.icon,
               targetMinutes: minutes,
-              // Preserva a tarefa apenas quando já existia um vínculo explícito Atividade + Tarefa
-              taskId:
-                prev.target?.type === "activity"
-                  ? prev.target.taskId
-                  : undefined,
-              taskName:
-                prev.target?.type === "activity"
-                  ? prev.target.taskName
-                  : undefined,
+              taskId: task?.id,
+              taskName: task?.title || undefined,
             },
             lastTickTimestamp: Date.now(),
           }),
-        }));
+        });
         updateDocumentTitle(get());
         startGlobalTicker(get().tick);
       },

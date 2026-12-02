@@ -246,7 +246,7 @@ export function QuickAddConfigBar({
                   ? "TRIVIAL"
                   : imp.id === "HIGH"
                     ? "HARD"
-                    : "EASY";
+                    : "MEDIUM";
               const ImportanceIcon = imp.id === "HIGH" ? Swords : Sword;
               return (
                 <button

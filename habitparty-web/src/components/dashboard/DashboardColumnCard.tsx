@@ -1,13 +1,16 @@
 import { Filter, MoreVertical } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { ColumnFocusBadge } from "@/components/tasks/shared";
 import { ListCard } from "@/components/ui/ListCard";
 import { getColumnIcon } from "@/constants/routine";
 import type { DashboardColumnOption } from "@/types/dashboard";
+import type { FocusActivity } from "@/types/focus";
 import { cn } from "@/utils";
 
 interface DashboardColumnCardProps {
   column: DashboardColumnOption;
+  linkedFocusActivity?: FocusActivity;
   activeWorkspaceId?: string;
   dynamicCounts: { completed: number; total: number } | null;
   hasTaskCountsMap: boolean;
@@ -23,6 +26,7 @@ interface DashboardColumnCardProps {
 
 export function DashboardColumnCard({
   column,
+  linkedFocusActivity,
   activeWorkspaceId,
   dynamicCounts,
   hasTaskCountsMap,
@@ -66,6 +70,15 @@ export function DashboardColumnCard({
           reserveMenuSpace={true}
           reserveFilterSpace={Boolean(onFilterByColumn && column.id)}
           title={column.name || t("untitled")}
+          titleExtra={
+            column.includeInFocus === false || linkedFocusActivity ? (
+              <ColumnFocusBadge
+                includeInFocus={column.includeInFocus}
+                linkedFocusActivity={linkedFocusActivity}
+                variant="compact"
+              />
+            ) : undefined
+          }
           count={`${completedCount}/${totalCount}`}
           icon={<ColumnIcon size={15} aria-hidden="true" />}
         />

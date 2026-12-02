@@ -199,6 +199,7 @@ export interface SelectOption {
   meta?: string;
   keywords?: string;
   group?: string;
+  disabled?: boolean;
 }
 
 export interface DropdownFilter {

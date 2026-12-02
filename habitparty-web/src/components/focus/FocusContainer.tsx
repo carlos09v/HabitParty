@@ -31,6 +31,7 @@ import {
 import type {
   FocusActivity,
   FocusableTaskItem,
+  FocusColumnOption,
   FocusRecord,
   FocusRecordsScope,
 } from "@/types/focus";
@@ -210,6 +211,7 @@ interface FocusContainerProps {
   initialAllInventoryItems?: InventoryItemResponseDTO[];
   historyBundlePromise: Promise<FocusInitialHistoryBundle>;
   initialFocusableTasks?: FocusableTaskItem[];
+  initialColumnOptions?: FocusColumnOption[];
   initialSelectedActivityId?: string | null;
   initialSelectedItemId?: string | null;
   initialCreateActivity?: boolean;
@@ -240,6 +242,7 @@ function FocusContainerContent({
   initialAllInventoryItems = [],
   historyBundlePromise,
   initialFocusableTasks = [],
+  initialColumnOptions = [],
   initialSelectedActivityId = null,
   initialSelectedItemId = null,
   initialCreateActivity = false,
@@ -538,6 +541,7 @@ function FocusContainerContent({
           activities={initialActivities}
           backpackItems={initialBackpackItems}
           focusableTasks={focusableTasks}
+          columnOptions={initialColumnOptions}
           todaySummary={syncedStats.todaySummary}
           todayRewardableMinutes={syncedStats.todayRewardableMinutes}
           todayDurationByActivityId={syncedStats.todayDurationByActivityId}

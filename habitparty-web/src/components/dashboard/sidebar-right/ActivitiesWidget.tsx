@@ -265,6 +265,7 @@ export function ActivitiesWidget({
         <FocusActivityModal
           isOpen={isActivityModalOpen}
           activityToEdit={activityToEdit}
+          allActivities={activities}
           onClose={() => {
             setIsActivityModalOpen(false);
             setActivityToEdit(null);

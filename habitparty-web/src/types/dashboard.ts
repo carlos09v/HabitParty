@@ -64,6 +64,8 @@ export interface DashboardColumnOption extends ColumnSummaryDTO {
   workspaceId?: string;
   workspaceName?: string;
   isVisible?: boolean;
+  includeInFocus?: boolean;
+  linkedFocusActivityId?: string | null;
   isReadOnly?: boolean;
   totalTasks?: number;
   completedTasks?: number;
@@ -125,6 +127,7 @@ export interface DashboardMainProps {
   initialAllColumns?: DashboardColumnOption[];
   initialVisibleColumnIds?: string[];
   transactions?: DashboardTransactionSummary[];
+  focusActivities?: FocusActivity[];
   focusRecords?: DashboardFocusRecordSummary[];
   user?: DashboardUserSummary | null;
 }
@@ -167,6 +170,7 @@ export interface DashboardListSummaryProps {
   isReadOnly?: boolean;
   isPremium?: boolean;
   tasks?: Task[];
+  focusActivities?: FocusActivity[];
 }
 
 export interface DashboardTasksPanelProps {
@@ -175,6 +179,7 @@ export interface DashboardTasksPanelProps {
   activeWorkspaceId?: string;
   defaultColumnId?: string;
   isReadOnly?: boolean;
+  isPremium?: boolean;
   readOnlyWorkspaceIds?: ReadonlySet<string>;
   readOnlyColumnIds?: ReadonlySet<string>;
   tasks: Task[];
@@ -182,6 +187,7 @@ export interface DashboardTasksPanelProps {
   hasColumns?: boolean;
   createTaskTrigger?: number;
   onCreateFirstColumn?: () => void;
+  focusActivities?: FocusActivity[];
   timeZone?: string | null;
 }
 

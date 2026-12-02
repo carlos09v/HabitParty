@@ -1,6 +1,7 @@
 package com.habitparty.adapters.in.web.dtos.response;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.UUID;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
@@ -15,8 +16,13 @@ public record FocusActivityResponseDTO(
     int orderIndex,
     FocusRecordType recordType,
     Integer targetTimeMinutes,
-    LocalDateTime createdAt) {
+    LocalDateTime createdAt,
+    List<UUID> linkedColumnIds) {
       public static FocusActivityResponseDTO fromDomain(FocusActivity activity) {
+        return fromDomain(activity, null);
+      }
+
+      public static FocusActivityResponseDTO fromDomain(FocusActivity activity, List<UUID> linkedColumnIds) {
         return new FocusActivityResponseDTO(
             activity.getId(),
             activity.getName(),
@@ -24,7 +30,8 @@ public record FocusActivityResponseDTO(
             activity.getOrderIndex(),
             activity.getRecordType(),
             activity.getPomoDurationMinutes().orElse(null),
-            activity.getCreatedAt()
+            activity.getCreatedAt(),
+            linkedColumnIds
         );
     }
 }

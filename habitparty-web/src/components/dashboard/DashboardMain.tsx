@@ -45,6 +45,9 @@ const EMPTY_TASKS: Task[] = [];
 const EMPTY_WORKSPACES: DashboardWorkspaceOption[] = [];
 const EMPTY_COLUMNS: DashboardColumnOption[] = [];
 const EMPTY_TRANSACTIONS: DashboardTransactionSummary[] = [];
+const EMPTY_FOCUS_ACTIVITIES: NonNullable<
+  DashboardMainProps["focusActivities"]
+> = [];
 const EMPTY_FOCUS_RECORDS: DashboardFocusRecordSummary[] = [];
 
 /**
@@ -60,6 +63,7 @@ export function DashboardMain({
   initialAllColumns = EMPTY_COLUMNS,
   initialVisibleColumnIds,
   transactions = EMPTY_TRANSACTIONS,
+  focusActivities = EMPTY_FOCUS_ACTIVITIES,
   focusRecords = EMPTY_FOCUS_RECORDS,
   user = null,
 }: DashboardMainProps) {
@@ -492,6 +496,7 @@ export function DashboardMain({
         isReadOnly={isActiveWorkspaceReadOnly}
         isPremium={isPremium}
         tasks={tasks}
+        focusActivities={focusActivities}
       />
 
       {/* Seção: Filtros de Tarefas e Tabela com Paginação */}
@@ -506,8 +511,10 @@ export function DashboardMain({
         createTaskTrigger={createTaskTrigger}
         defaultColumnId={defaultWritableColumnId}
         isReadOnly={isActiveWorkspaceReadOnly}
+        isPremium={isPremium}
         readOnlyWorkspaceIds={readOnlyWorkspaceIds}
         readOnlyColumnIds={readOnlyColumnIds}
+        focusActivities={focusActivities}
         timeZone={userTimezone}
       />
     </div>

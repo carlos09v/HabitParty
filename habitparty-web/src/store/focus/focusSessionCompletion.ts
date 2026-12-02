@@ -18,6 +18,7 @@ import { useOptimisticDashboardStore } from "@/store/optimisticDashboardStore";
 import { useUIStore } from "@/store/uiStore";
 import { useUserStore } from "@/store/userStore";
 import type { FocusRecordType } from "@/types/focus";
+import { isNextRedirectError } from "@/utils/authRedirect";
 import { triggerCelebrationConfetti } from "@/utils/confetti";
 import { getTodayDateString, toLocalISOString } from "@/utils/date";
 import { formatCoins } from "@/utils/economy";
@@ -299,7 +300,10 @@ export async function executeCompleteSession(
     }
     toast.error(res.error || tStoreMsg("saveSessionFailedToast"));
     return false;
-  } catch {
+  } catch (err) {
+    if (isNextRedirectError(err)) {
+      return false;
+    }
     if (wasRunning) {
       startGlobalTicker(() => get().tick());
     }

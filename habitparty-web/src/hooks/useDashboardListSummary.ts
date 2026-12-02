@@ -9,6 +9,10 @@ import {
 } from "@/actions/boardColumnActions";
 import type { ColumnMoveWorkspaceOption } from "@/components/tasks/shared";
 import { resolveDashboardVisibleColumnIds } from "@/constants/routine";
+import {
+  type ColumnFocusVisibilityPatch,
+  useColumnFocusVisibilityToggle,
+} from "@/hooks/useColumnFocusVisibilityToggle";
 import { useContextMenu } from "@/hooks/useContextMenu";
 import { useLatestRef } from "@/hooks/useLatestRef";
 import { useUIStore } from "@/store/uiStore";
@@ -145,6 +149,8 @@ export function useDashboardListSummary({
       title: column.name || t("untitled"),
       order: column.orderIndex ?? 0,
       icon: column.icon || "sun",
+      includeInFocus: column.includeInFocus !== false,
+      linkedFocusActivityId: column.linkedFocusActivityId ?? null,
       tasks: [],
     }),
     [t],
@@ -213,7 +219,13 @@ export function useDashboardListSummary({
       setColumns((prev) =>
         prev.map((c) =>
           c.id === savedCol.id
-            ? { ...c, name: savedCol.title, icon: savedCol.icon }
+            ? {
+                ...c,
+                name: savedCol.title,
+                icon: savedCol.icon,
+                includeInFocus: savedCol.includeInFocus,
+                linkedFocusActivityId: savedCol.linkedFocusActivityId,
+              }
             : c,
         ),
       );
@@ -235,6 +247,8 @@ export function useDashboardListSummary({
           icon: savedCol.icon,
           orderIndex: savedCol.order,
           isVisible: true,
+          includeInFocus: savedCol.includeInFocus ?? true,
+          linkedFocusActivityId: savedCol.linkedFocusActivityId ?? null,
           isReadOnly,
           archivedCompletedCount: 0,
           archivedTotalCount: 0,
@@ -246,6 +260,34 @@ export function useDashboardListSummary({
     setIsColumnModalOpen(false);
     setColumnToEdit(null);
   };
+
+  const beforeToggleFocusVisibility = useCallback(() => {
+    if (!ensureWritable()) return false;
+    closeContextMenu();
+    return true;
+  }, [ensureWritable, closeContextMenu]);
+
+  const applyFocusVisibilityPatch = useCallback(
+    (columnId: string, patch: ColumnFocusVisibilityPatch) => {
+      setColumns((prev) =>
+        prev.map((c) =>
+          c.id === columnId
+            ? {
+                ...c,
+                includeInFocus: patch.includeInFocus,
+                linkedFocusActivityId: patch.linkedFocusActivityId,
+              }
+            : c,
+        ),
+      );
+    },
+    [setColumns],
+  );
+
+  const handleToggleColumnFocusVisibility = useColumnFocusVisibilityToggle({
+    beforeToggle: beforeToggleFocusVisibility,
+    applyPatch: applyFocusVisibilityPatch,
+  });
 
   const handleRequestEditColumn = (col: BoardColumn) => {
     if (!ensureWritable()) return;
@@ -392,5 +434,6 @@ export function useDashboardListSummary({
     handleRequestDeleteColumn,
     handleMoveColumnToWorkspace,
     handleMoveLockedWorkspace,
+    handleToggleColumnFocusVisibility,
   };
 }

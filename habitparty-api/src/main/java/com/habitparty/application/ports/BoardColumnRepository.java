@@ -22,6 +22,17 @@ public interface BoardColumnRepository {
     return List.of();
   }
 
+  default List<BoardColumn> findAllByUserId(UUID userId) {
+    return List.of();
+  }
+
+  default List<BoardColumn> findAllByLinkedFocusActivityId(UUID focusActivityId) {
+    return List.of();
+  }
+
+  default void nullifyLinkedFocusActivityId(UUID focusActivityId) {
+  }
+
   // Essencial para validar se a coluna existe antes de fazer algo com ela:
   Optional<BoardColumn> findById(UUID id);
 
@@ -31,6 +42,10 @@ public interface BoardColumnRepository {
 
   // Útil para o ReorderColumnsUseCase atualizar várias de uma vez:
   void reorderAll(List<BoardColumn> columns);
+
+  default void saveAll(List<BoardColumn> columns) {
+    reorderAll(columns);
+  }
 
   int countByWorkspaceId(UUID workspaceId); // Contagem pra validação do limite de 4 board_columns por workspace (plano free)
 

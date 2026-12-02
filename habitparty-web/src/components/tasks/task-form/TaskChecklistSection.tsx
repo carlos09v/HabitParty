@@ -13,7 +13,13 @@ import {
   RewardedStepToggleButton,
   useChecklistRewardRowHelpers,
 } from "@/components/tasks/shared/ChecklistRewardInfoTooltip";
+import { DescriptionCharCounter } from "@/components/ui/DescriptionCharCounter";
+import {
+  CHECKLIST_ITEM_MAX_LENGTH,
+  TASK_DESCRIPTION_COUNTER_THRESHOLD,
+} from "@/constants/task";
 import type { CreateTaskFormReturn } from "@/hooks/useCreateTaskForm";
+import { cn } from "@/utils";
 
 interface TaskChecklistSectionProps {
   form: CreateTaskFormReturn;
@@ -90,22 +96,39 @@ export function TaskChecklistSection({ form }: TaskChecklistSectionProps) {
       </div>
 
       {/* Input para adicionar item */}
-      <div className="flex gap-2 shrink-0">
-        <input
-          type="text"
-          value={newChecklistText}
-          onChange={(e) => setNewChecklistText(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") {
-              e.preventDefault();
-              handleAddChecklistItem();
+      <div className="flex items-center gap-2 shrink-0">
+        <div className="relative flex-1 min-w-0">
+          <input
+            type="text"
+            value={newChecklistText}
+            maxLength={CHECKLIST_ITEM_MAX_LENGTH}
+            onChange={(e) =>
+              setNewChecklistText(
+                e.target.value.slice(0, CHECKLIST_ITEM_MAX_LENGTH),
+              )
             }
-          }}
-          placeholder={t("inputPlaceholder")}
-          aria-label={t("inputPlaceholder")}
-          className="flex-1 min-w-0 bg-card border border-neutral-600 hover:border-neutral-500 rounded-lg px-3 py-1.5 text-neutral-50 placeholder:text-neutral-400 dark:placeholder:text-neutral-500 shadow-xs focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 dark:bg-primary-dark/20 dark:border-primary/30 dark:hover:border-primary/50 dark:shadow-none dark:focus:border-gold dark:focus:ring-1 dark:focus:ring-gold transition-colors text-body-s"
-          disabled={isPending}
-        />
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                handleAddChecklistItem();
+              }
+            }}
+            placeholder={t("inputPlaceholder")}
+            aria-label={t("inputPlaceholder")}
+            className={cn(
+              "w-full min-w-0 bg-card border border-neutral-600 hover:border-neutral-500 rounded-lg px-3 py-1.5 text-neutral-50 placeholder:text-neutral-400 dark:placeholder:text-neutral-500 shadow-xs focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 dark:bg-primary-dark/20 dark:border-primary/30 dark:hover:border-primary/50 dark:shadow-none dark:focus:border-gold dark:focus:ring-1 dark:focus:ring-gold transition-colors text-body-s",
+              newChecklistText.length >=
+                CHECKLIST_ITEM_MAX_LENGTH *
+                  TASK_DESCRIPTION_COUNTER_THRESHOLD && "pr-12",
+            )}
+            disabled={isPending}
+          />
+          <DescriptionCharCounter
+            length={newChecklistText.length}
+            max={CHECKLIST_ITEM_MAX_LENGTH}
+            className="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
+          />
+        </div>
         {canRewardChecklistItems && (
           <RewardedStepToggleButton
             size="md"

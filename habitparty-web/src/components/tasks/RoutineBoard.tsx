@@ -15,6 +15,7 @@ import { RoutineColumn } from "./RoutineColumn";
 export function RoutineBoard({
   columns,
   visibleColumnIds,
+  focusActivitiesById,
   selectedColumnId,
   selectedTaskId,
   deletingTaskIds,
@@ -192,6 +193,11 @@ export function RoutineBoard({
                 >
                   <RoutineColumn
                     column={column}
+                    linkedFocusActivity={
+                      column.linkedFocusActivityId
+                        ? focusActivitiesById?.get(column.linkedFocusActivityId)
+                        : undefined
+                    }
                     isSelected={selectedColumnId === column.id}
                     isReadOnly={isReadOnly}
                     selectedTaskId={colHasSelected ? selectedTaskId : undefined}

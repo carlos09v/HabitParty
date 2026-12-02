@@ -15,6 +15,7 @@ import {
   Minimize2,
   Pencil,
   Timer,
+  TimerOff,
   Trash2,
 } from "lucide-react";
 import type { ContextMenuItem } from "@/components/ui/ContextMenu";
@@ -162,6 +163,7 @@ export function buildColumnContextMenuItems(options: {
     targetWorkspaceName: string,
   ) => void;
   onMoveLockedWorkspace?: (reason: "source" | "target", name?: string) => void;
+  onToggleFocusVisibility?: (column: BoardColumn) => void;
   labels?: {
     edit?: string;
     delete?: string;
@@ -177,6 +179,8 @@ export function buildColumnContextMenuItems(options: {
     noTargetWorkspaces?: string;
     vipBadge?: string;
     readOnlyHint?: string;
+    showInFocus?: string;
+    hideFromFocus?: string;
   };
 }): ContextMenuItem[] {
   const {
@@ -195,9 +199,11 @@ export function buildColumnContextMenuItems(options: {
     onColumnWidthChange,
     onMoveToWorkspace,
     onMoveLockedWorkspace,
+    onToggleFocusVisibility,
     labels,
   } = options;
   const currentWidth = (column && columnWidths?.[column.id]) || "normal";
+  const isIncludedInFocus = column?.includeInFocus !== false;
 
   const moveWorkspaceChildren: ContextMenuItem[] =
     availableWorkspaces && availableWorkspaces.length > 0 && column
@@ -242,6 +248,21 @@ export function buildColumnContextMenuItems(options: {
         if (column) onEdit(column);
       },
     },
+    ...(onToggleFocusVisibility && column
+      ? [
+          {
+            label: isIncludedInFocus
+              ? labels?.hideFromFocus || "Ocultar no Foco"
+              : labels?.showInFocus || "Exibir no Foco",
+            icon: isIncludedInFocus ? (
+              <TimerOff size={14} className="text-neutral-400" />
+            ) : (
+              <Timer size={14} className="text-gold" />
+            ),
+            onClick: () => onToggleFocusVisibility(column),
+          },
+        ]
+      : []),
     ...(onMoveLeft && canMoveLeft && column
       ? [
           {

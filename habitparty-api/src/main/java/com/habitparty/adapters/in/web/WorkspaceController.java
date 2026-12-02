@@ -3,6 +3,7 @@ package com.habitparty.adapters.in.web;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import org.springframework.http.HttpStatus;
@@ -13,6 +14,7 @@ import com.habitparty.adapters.in.web.api.WorkspaceApi;
 import com.habitparty.adapters.in.web.dtos.request.CreateWorkspaceDTO;
 import com.habitparty.adapters.in.web.dtos.request.UpdateWorkspaceDTO;
 import com.habitparty.adapters.in.web.dtos.response.WorkspaceResponseDTO;
+import com.habitparty.application.usecases.task.DailyCompletionHistoryResolver;
 import com.habitparty.application.usecases.task.DailyResetUseCase;
 import com.habitparty.application.usecases.user.UserTimeResolver;
 import com.habitparty.application.usecases.workspace.CreateWorkspaceUseCase;
@@ -37,10 +39,16 @@ public class WorkspaceController implements WorkspaceApi {
   private final GetAllWorkspacesBoardsUseCase getAllWorkspacesBoardsUseCase;
   private final UserTimeResolver userTimeResolver;
   private DailyResetUseCase dailyResetUseCase;
+  private DailyCompletionHistoryResolver dailyCompletionHistoryResolver;
 
   @org.springframework.beans.factory.annotation.Autowired(required = false)
   public void setDailyResetUseCase(DailyResetUseCase dailyResetUseCase) {
     this.dailyResetUseCase = dailyResetUseCase;
+  }
+
+  @org.springframework.beans.factory.annotation.Autowired(required = false)
+  public void setDailyCompletionHistoryResolver(DailyCompletionHistoryResolver dailyCompletionHistoryResolver) {
+    this.dailyCompletionHistoryResolver = dailyCompletionHistoryResolver;
   }
 
   @Override
@@ -101,8 +109,11 @@ public class WorkspaceController implements WorkspaceApi {
     LocalDate today = LocalDate.now(userTimeResolver.clock().withZone(userZone));
     var kanbanBoard = getFullKanbanBoardUseCase.execute(
         workspaceId, userId, excludeArchivedCompleted, includeHidden, today);
+    Map<UUID, List<LocalDate>> recentDailyDates = dailyCompletionHistoryResolver != null
+        ? dailyCompletionHistoryResolver.resolveForBoard(userId, kanbanBoard, today, userZone)
+        : Map.of();
     return ResponseEntity.ok(WorkspaceResponseDTO.fromKanbanBoard(
-        kanbanBoard, today, userZone));
+        kanbanBoard, today, userZone, recentDailyDates));
   }
 
   @Override
@@ -114,8 +125,11 @@ public class WorkspaceController implements WorkspaceApi {
     ZoneId userZone = userTimeResolver.resolveZone(userId);
     LocalDate today = LocalDate.now(userTimeResolver.clock().withZone(userZone));
     var boards = getAllWorkspacesBoardsUseCase.execute(userId, excludeArchivedCompleted, today);
+    Map<UUID, List<LocalDate>> recentDailyDates = dailyCompletionHistoryResolver != null
+        ? dailyCompletionHistoryResolver.resolveForBoards(userId, boards, today, userZone)
+        : Map.of();
     return ResponseEntity.ok(boards.stream()
-        .map(board -> WorkspaceResponseDTO.fromKanbanBoard(board, today, userZone))
+        .map(board -> WorkspaceResponseDTO.fromKanbanBoard(board, today, userZone, recentDailyDates))
         .toList());
   }
 

@@ -11,6 +11,7 @@ import {
   updateChecklistItem,
 } from "@/actions/checklistActions";
 import {
+  CHECKLIST_ITEM_MAX_LENGTH,
   countRewardedChecklistItems,
   MAX_REWARDED_SUBTASKS,
 } from "@/constants/task";
@@ -91,7 +92,7 @@ export function useChecklist({
 
   const addItem = useCallback(
     async (text: string, isRewarded = false) => {
-      const trimmed = text.trim();
+      const trimmed = text.trim().slice(0, CHECKLIST_ITEM_MAX_LENGTH);
       if (!trimmed) return;
 
       let effectiveRewarded = Boolean(isRewarded);
@@ -335,7 +336,7 @@ export function useChecklist({
 
   const updateItem = useCallback(
     async (itemId?: string, newName?: string) => {
-      const trimmed = newName?.trim();
+      const trimmed = newName?.trim().slice(0, CHECKLIST_ITEM_MAX_LENGTH);
       if (!itemId || !trimmed) return;
 
       const currentItem = checklistRef.current.find((i) => i.id === itemId);

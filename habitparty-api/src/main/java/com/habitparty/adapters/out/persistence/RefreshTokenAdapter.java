@@ -44,7 +44,13 @@ public class RefreshTokenAdapter implements RefreshTokenRepository {
           mapper.updateEntityFromDomain(existing, refreshToken);
           return existing;
         })
-        .orElseGet(() -> mapper.toEntity(refreshToken));
+        .orElseGet(() -> {
+          RefreshTokenJpaEntity created = mapper.toEntity(refreshToken);
+          if (created.getCreatedAt() == null) {
+            created.setCreatedAt(LocalDateTime.now(clock));
+          }
+          return created;
+        });
     RefreshTokenJpaEntity savedEntity = repository.save(entity);
     return mapper.toDomain(savedEntity);
   }
@@ -100,6 +106,16 @@ public class RefreshTokenAdapter implements RefreshTokenRepository {
             repository.save(oldestToken);
           }
         });
+  }
+
+  @Override
+  @Transactional
+  public int revokeStaleActiveSiblingsByFamilyId(UUID familyId, UUID excludeTokenId, Instant staleBefore) {
+    if (familyId == null || excludeTokenId == null || staleBefore == null) {
+      return 0;
+    }
+    LocalDateTime staleCutoff = LocalDateTime.ofInstant(staleBefore, clock.getZone());
+    return repository.revokeStaleActiveSiblingsByFamilyId(familyId, excludeTokenId, staleCutoff);
   }
 
   @Override

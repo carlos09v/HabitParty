@@ -51,6 +51,21 @@ public interface RefreshTokenJpaRepository extends JpaRepository<RefreshTokenJpa
 
   @Modifying(clearAutomatically = true, flushAutomatically = true)
   @Transactional
+  @Query("""
+      UPDATE RefreshTokenJpaEntity r
+      SET r.revoked = true
+      WHERE r.familyId = :familyId
+        AND r.id <> :excludeTokenId
+        AND r.revoked = false
+        AND r.createdAt < :staleBefore
+      """)
+  int revokeStaleActiveSiblingsByFamilyId(
+      @Param("familyId") UUID familyId,
+      @Param("excludeTokenId") UUID excludeTokenId,
+      @Param("staleBefore") LocalDateTime staleBefore);
+
+  @Modifying(clearAutomatically = true, flushAutomatically = true)
+  @Transactional
   @Query("UPDATE RefreshTokenJpaEntity r SET r.revoked = true WHERE r.familyId = :familyId AND r.revoked = false")
   void revokeAllByFamilyId(@Param("familyId") UUID familyId);
 
