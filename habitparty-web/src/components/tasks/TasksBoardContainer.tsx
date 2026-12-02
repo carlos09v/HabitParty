@@ -44,6 +44,10 @@ import type {
 } from "@/types/task-ui";
 import { reindexTasksOrder } from "@/utils/boardDnd";
 import {
+  buildUnlockedFocusActivityMap,
+  resolveColumnLinkedFocusActivity,
+} from "@/utils/focusMapper";
+import {
   mapTaskResponseToTask,
   resetTaskOnMidnightRollover,
 } from "@/utils/taskMapper";
@@ -62,6 +66,7 @@ export function TasksBoardContainer({
   isPremium: isPremiumProp,
   workspaceId: workspaceIdProp,
   initialWorkspaces,
+  initialFocusActivities = [],
 }: TasksBoardContainerProps) {
   const t = useTranslations("tasks.container");
   const tColumn = useTranslations("tasks.column");
@@ -144,6 +149,7 @@ export function TasksBoardContainer({
     isDeletingColumn,
     handleMoveColumnToWorkspace,
     handleColumnReorder,
+    handleToggleColumnFocusVisibility,
   } = useRoutineColumns(
     initialColumns,
     is_Premium,
@@ -247,7 +253,31 @@ export function TasksBoardContainer({
     [setSelectedTaskDetails],
   );
 
-  const quickFocus = useQuickFocusTask();
+  const focusActivitiesById = useMemo(
+    () => buildUnlockedFocusActivityMap(initialFocusActivities, is_Premium),
+    [initialFocusActivities, is_Premium],
+  );
+
+  const columnsById = useMemo(
+    () => new Map(columns.map((col) => [col.id, col])),
+    [columns],
+  );
+
+  const resolveLinkedFocusActivity = useCallback(
+    (task: Task) => {
+      const col =
+        (task.columnId ? columnsById.get(task.columnId) : undefined) ??
+        columnsRef.current.find((c) =>
+          c.tasks.some((item) => item.id === task.id),
+        );
+      return resolveColumnLinkedFocusActivity(col, focusActivitiesById);
+    },
+    [columnsById, focusActivitiesById],
+  );
+
+  const quickFocus = useQuickFocusTask({
+    resolveLinkedActivity: resolveLinkedFocusActivity,
+  });
   const handleStartFocusTaskFromHook = quickFocus.handleStartFocusTask;
 
   useIsomorphicLayoutEffect(() => {
@@ -644,6 +674,16 @@ export function TasksBoardContainer({
     [ensureWriteAccess, handleStartFocusTaskFromHook, t],
   );
 
+  const guardedToggleColumnFocusVisibility = useCallback(
+    (col: BoardColumn) => {
+      if (!ensureWriteAccess(t("readOnlyColumnActionToast"))) {
+        return;
+      }
+      void handleToggleColumnFocusVisibility(col);
+    },
+    [ensureWriteAccess, handleToggleColumnFocusVisibility, t],
+  );
+
   // Alternativa acessível sem drag-and-drop: mover tarefa entre colunas via menu de contexto
   const handleMoveTaskToColumn = useCallback(
     (task: Task, targetColumnId: string) => {
@@ -814,6 +854,7 @@ export function TasksBoardContainer({
         localMatchCount={localMatchCount}
         filteredColumns={filteredColumns}
         visibleColumnIds={visibleColumnIds}
+        focusActivitiesById={focusActivitiesById}
         selectedColumnId={selectedColumnId}
         selectedTaskId={resolvedSelectedTaskDetails?.task.id}
         deletingTaskIds={checkingDeleteTaskIds}
@@ -887,6 +928,9 @@ export function TasksBoardContainer({
         onMoveLockedWorkspace={handleMoveLockedWorkspace}
         onMoveTaskToColumn={handleMoveTaskToColumn}
         onMoveColumnDirection={handleMoveColumnDirection}
+        focusActivities={initialFocusActivities}
+        onToggleColumnFocusVisibility={guardedToggleColumnFocusVisibility}
+        resolveLinkedFocusActivity={resolveLinkedFocusActivity}
         onStartFocus={guardedStartFocusTask}
         quickFocus={quickFocus}
         onOpenEditTask={handleEditTask}

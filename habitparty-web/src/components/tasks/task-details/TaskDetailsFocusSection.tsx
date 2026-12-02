@@ -9,6 +9,7 @@ import {
   Pause,
   Play,
   RotateCcw,
+  Target,
   Timer,
 } from "lucide-react";
 import Link from "next/link";
@@ -17,6 +18,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { useFocusTimerActions } from "@/hooks/useFocusTimer";
 import { useFocusTimerStore } from "@/store/focusTimerStore";
+import type { FocusActivity } from "@/types/focus";
 import type { Task } from "@/types/task";
 import { cn } from "@/utils";
 import { formatFocusMinutes, resolveLinkedTask } from "@/utils/focusFormatters";
@@ -26,6 +28,7 @@ interface TaskDetailsFocusSectionProps {
   currentTitle?: string;
   completed?: boolean;
   isReadOnly?: boolean;
+  linkedFocusActivity?: FocusActivity;
   onOpenFocusHistory?: () => void;
 }
 
@@ -34,6 +37,7 @@ export function TaskDetailsFocusSection({
   currentTitle,
   completed = false,
   isReadOnly = false,
+  linkedFocusActivity,
   onOpenFocusHistory,
 }: TaskDetailsFocusSectionProps) {
   const t = useTranslations("tasks.detailsPopover.focusSection");
@@ -43,6 +47,7 @@ export function TaskDetailsFocusSection({
 
   const {
     startFocusTask,
+    startFocusActivityWithTask,
     toggleTimer,
     resumeTimer,
     selectTaskTarget,
@@ -93,6 +98,14 @@ export function TaskDetailsFocusSection({
   // Cupom da mochila não pode ter o tempo transferido para tarefas
   const canAttachToCurrent = currentTargetType !== "inventory";
 
+  const startTaskOrLinkedActivity = () => {
+    if (linkedFocusActivity) {
+      startFocusActivityWithTask(linkedFocusActivity, taskPayload);
+      return;
+    }
+    startFocusTask(taskPayload);
+  };
+
   const handleToggleTimer = () => {
     if (isReadOnly) return;
     toggleTimer();
@@ -104,7 +117,7 @@ export function TaskDetailsFocusSection({
       setIsConflictOpen(true);
       return;
     }
-    startFocusTask(taskPayload);
+    startTaskOrLinkedActivity();
   };
 
   const handleAttachToCurrent = () => {
@@ -123,7 +136,7 @@ export function TaskDetailsFocusSection({
     try {
       const saved = await completeSession();
       if (saved) {
-        startFocusTask(taskPayload);
+        startTaskOrLinkedActivity();
         setIsConflictOpen(false);
       }
     } finally {
@@ -133,7 +146,7 @@ export function TaskDetailsFocusSection({
 
   const handleDiscardAndStart = () => {
     if (isReadOnly) return;
-    startFocusTask(taskPayload);
+    startTaskOrLinkedActivity();
     setIsConflictOpen(false);
   };
 
@@ -229,6 +242,19 @@ export function TaskDetailsFocusSection({
           )}
         </div>
       </div>
+
+      {/* Indicação discreta quando a lista possui atividade de foco vinculada automaticamente */}
+      {linkedFocusActivity &&
+        !completed &&
+        !isReadOnly &&
+        !(isTargetTask && isTimerActive) && (
+          <div className="flex items-center gap-1.5 text-label-m text-amber-800 dark:text-gold/90 pt-1.5 border-t border-neutral-700/50 dark:border-white/8 min-w-0">
+            <Target size={11} className="shrink-0" aria-hidden="true" />
+            <span className="truncate">
+              {t("linkedActivityHint", { activity: linkedFocusActivity.name })}
+            </span>
+          </div>
+        )}
 
       {/* Confirmação inline quando já existe outra sessão de foco com tempo decorrido */}
       {!isReadOnly &&

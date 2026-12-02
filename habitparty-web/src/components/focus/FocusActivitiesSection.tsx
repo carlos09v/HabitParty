@@ -13,7 +13,7 @@ import {
   MAX_FOCUS_ACTIVITIES_PREMIUM,
 } from "@/constants/focusRules";
 import { useReorderableList } from "@/hooks/useReorderableList";
-import type { FocusActivity } from "@/types/focus";
+import type { FocusActivity, FocusColumnOption } from "@/types/focus";
 import { cn } from "@/utils";
 import { FocusCard } from "./FocusCard";
 import { SortableFocusActivityCard } from "./SortableFocusActivityCard";
@@ -22,6 +22,7 @@ const DND_MODIFIERS = [restrictToParentElement, restrictToWindowEdges];
 
 interface FocusActivitiesSectionProps {
   activities: FocusActivity[];
+  columnOptions?: FocusColumnOption[];
   todayDurationByActivityId?: Record<string, number>;
   isPremium?: boolean;
   activeTargetId?: string;
@@ -39,6 +40,7 @@ interface FocusActivitiesSectionProps {
 
 export function FocusActivitiesSection({
   activities,
+  columnOptions = [],
   todayDurationByActivityId,
   isPremium = false,
   activeTargetId,
@@ -111,6 +113,25 @@ export function FocusActivitiesSection({
     [onToggleActivityFilter],
   );
 
+  const linkedColumnNamesByActivityId = useMemo(() => {
+    const map = new Map<string, string[]>();
+    for (const col of columnOptions) {
+      if (
+        !col.linkedFocusActivityId ||
+        col.includeInFocus === false ||
+        col.isVisible === false
+      ) {
+        continue;
+      }
+      const list = map.get(col.linkedFocusActivityId) ?? [];
+      if (col.name) {
+        list.push(col.name);
+      }
+      map.set(col.linkedFocusActivityId, list);
+    }
+    return map;
+  }, [columnOptions]);
+
   const planName = isPremium ? t("planPremium") : t("planFree");
   const createButtonAria = isLimitReached
     ? isPremium
@@ -129,6 +150,7 @@ export function FocusActivitiesSection({
         const isActRunning = Boolean(isActTarget && isTimerRunning);
         const isActFiltered = selectedActivityId === act.id;
         const todayMinutes = todayDurationByActivityId?.[act.id] ?? 0;
+        const linkedColumnNames = linkedColumnNamesByActivityId.get(act.id);
 
         if (isLocked || !canReorder) {
           return (
@@ -136,6 +158,7 @@ export function FocusActivitiesSection({
               key={act.id}
               variant="activity"
               activity={act}
+              linkedColumnNames={linkedColumnNames}
               todayMinutes={todayMinutes}
               isLocked={isLocked}
               onLockedClick={onOpenUpgradeModal}
@@ -159,6 +182,7 @@ export function FocusActivitiesSection({
             key={act.id}
             variant="activity"
             activity={act}
+            linkedColumnNames={linkedColumnNames}
             todayMinutes={todayMinutes}
             isLocked={false}
             onLockedClick={onOpenUpgradeModal}

@@ -15,6 +15,8 @@ export {
   useChecklistRewardRowHelpers,
 } from "./ChecklistRewardInfoTooltip";
 export { ColumnCompletedSection } from "./ColumnCompletedSection";
+export { ColumnFocusBadge } from "./ColumnFocusBadge";
+export { DailyScheduleBadge } from "./DailyScheduleBadge";
 export { FilterPopoverShell } from "./FilterPopoverShell";
 export { HierarchicalTagRow } from "./HierarchicalTagRow";
 export { LoadArchivedTasksButton } from "./LoadArchivedTasksButton";

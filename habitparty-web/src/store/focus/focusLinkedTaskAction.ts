@@ -12,6 +12,7 @@ import { stopGlobalTicker } from "@/store/focus/focusTimerTicker";
 import { useOptimisticDashboardStore } from "@/store/optimisticDashboardStore";
 import { useUIStore } from "@/store/uiStore";
 import { useUserStore } from "@/store/userStore";
+import { isNextRedirectError } from "@/utils/authRedirect";
 import { triggerCelebrationConfetti } from "@/utils/confetti";
 import { formatCoins, getTaskRewardBreakdown } from "@/utils/economy";
 import { resolveLinkedTask } from "@/utils/focusFormatters";
@@ -201,7 +202,10 @@ export async function executeCompleteLinkedTask(
     }
     toast.error(res.error || tStoreMsg("linkedTaskCompleteFailedToast"));
     return false;
-  } catch {
+  } catch (err) {
+    if (isNextRedirectError(err)) {
+      return false;
+    }
     toast.error(tStoreMsg("linkedTaskCompleteFailedToast"));
     return false;
   } finally {

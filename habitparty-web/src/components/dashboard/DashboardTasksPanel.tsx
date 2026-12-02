@@ -22,6 +22,10 @@ import { useDashboardFilterStore } from "@/store/dashboardFilterStore";
 import { useUIStore } from "@/store/uiStore";
 import type { DashboardTasksPanelProps } from "@/types/dashboard";
 import type { Task, TaskFilterType } from "@/types/task";
+import {
+  buildUnlockedFocusActivityMap,
+  resolveColumnLinkedFocusActivity,
+} from "@/utils/focusMapper";
 import { computeTagTaskCounts, extractAvailableTagOptions } from "@/utils/tags";
 import { isTaskInReadOnlyScope } from "@/utils/taskMapper";
 import { replaceUrlSearchParams } from "@/utils/urlParams";
@@ -32,6 +36,7 @@ export function DashboardTasksPanel({
   activeWorkspaceId,
   defaultColumnId: explicitDefaultColumnId,
   isReadOnly = false,
+  isPremium = false,
   readOnlyWorkspaceIds: propReadOnlyWorkspaceIds,
   readOnlyColumnIds: propReadOnlyColumnIds,
   tasks: tasksState,
@@ -39,6 +44,7 @@ export function DashboardTasksPanel({
   hasColumns = true,
   createTaskTrigger = 0,
   onCreateFirstColumn,
+  focusActivities = [],
   timeZone,
 }: DashboardTasksPanelProps) {
   const t = useTranslations("dashboard.tasksPanel");
@@ -90,7 +96,34 @@ export function DashboardTasksPanel({
   });
 
   const hasMultipleWorkspaces = workspaces.length > 1;
-  const quickFocus = useQuickFocusTask();
+  const unlockedFocusActivitiesById = useMemo(
+    () => buildUnlockedFocusActivityMap(focusActivities, isPremium),
+    [focusActivities, isPremium],
+  );
+  const columnsById = useMemo(
+    () =>
+      new Map(
+        columns
+          .filter((c): c is typeof c & { id: string } => Boolean(c.id))
+          .map((c) => [c.id, c]),
+      ),
+    [columns],
+  );
+
+  const resolveLinkedFocusActivity = useCallback(
+    (task: Task) => {
+      if (!task.columnId) return undefined;
+      return resolveColumnLinkedFocusActivity(
+        columnsById.get(task.columnId),
+        unlockedFocusActivitiesById,
+      );
+    },
+    [columnsById, unlockedFocusActivitiesById],
+  );
+
+  const quickFocus = useQuickFocusTask({
+    resolveLinkedActivity: resolveLinkedFocusActivity,
+  });
   const handleStartFocusTaskFromHook = quickFocus.handleStartFocusTask;
 
   const validWorkspaceIds = useMemo(
@@ -594,6 +627,7 @@ export function DashboardTasksPanel({
         showWorkspaceName={hasMultipleWorkspaces}
         isTaskReadOnly={isTaskReadOnly}
         quickFocus={quickFocus}
+        resolveLinkedFocusActivity={resolveLinkedFocusActivity}
         contextMenu={contextMenu}
         onCloseContextMenu={closeContextMenu}
         selectedTaskDetails={resolvedSelectedTaskDetails}

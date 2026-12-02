@@ -15,6 +15,10 @@ import { ListCard } from "@/components/ui/ListCard";
 import { useDashboardListSummary } from "@/hooks/useDashboardListSummary";
 import { useExperienceMode } from "@/hooks/useExperienceMode";
 import type { DashboardListSummaryProps } from "@/types/dashboard";
+import {
+  buildUnlockedFocusActivityMap,
+  resolveColumnLinkedFocusActivity,
+} from "@/utils/focusMapper";
 
 const CreateBoardColumnModal = dynamic(
   () =>
@@ -48,6 +52,7 @@ export function DashboardListSummary({
   isReadOnly = false,
   isPremium = false,
   tasks,
+  focusActivities,
 }: DashboardListSummaryProps) {
   const t = useTranslations("dashboard.listSummary");
   const tMenu = useTranslations("dashboard.taskShared.contextMenu");
@@ -80,6 +85,7 @@ export function DashboardListSummary({
     handleRequestDeleteColumn,
     handleMoveColumnToWorkspace,
     handleMoveLockedWorkspace,
+    handleToggleColumnFocusVisibility,
   } = useDashboardListSummary({
     initialVisibleColumnIds,
     columns: controlledColumns,
@@ -95,6 +101,11 @@ export function DashboardListSummary({
     tasks,
   });
 
+  const unlockedFocusActivitiesById = useMemo(
+    () => buildUnlockedFocusActivityMap(focusActivities, isPremium),
+    [focusActivities, isPremium],
+  );
+
   const columnMenuItems = useMemo(
     () =>
       buildColumnContextMenuItems({
@@ -109,6 +120,9 @@ export function DashboardListSummary({
           );
         },
         onMoveLockedWorkspace: handleMoveLockedWorkspace,
+        onToggleFocusVisibility: (col) => {
+          void handleToggleColumnFocusVisibility(col);
+        },
         onEdit: handleRequestEditColumn,
         onDelete: handleRequestDeleteColumn,
         labels: {
@@ -122,6 +136,8 @@ export function DashboardListSummary({
           noTargetWorkspaces: tMenu("noTargetWorkspaces"),
           vipBadge: tMenu("vipBadge"),
           readOnlyHint: tMenu("readOnlyWorkspaceHint"),
+          showInFocus: tMenu("showInFocus"),
+          hideFromFocus: tMenu("hideFromFocus"),
         },
       }),
     [
@@ -130,6 +146,7 @@ export function DashboardListSummary({
       isReadOnly,
       handleMoveColumnToWorkspace,
       handleMoveLockedWorkspace,
+      handleToggleColumnFocusVisibility,
       handleRequestEditColumn,
       handleRequestDeleteColumn,
       tMenu,
@@ -241,6 +258,10 @@ export function DashboardListSummary({
           <DashboardColumnCard
             key={column.id}
             column={column}
+            linkedFocusActivity={resolveColumnLinkedFocusActivity(
+              column,
+              unlockedFocusActivitiesById,
+            )}
             activeWorkspaceId={activeWorkspaceId}
             dynamicCounts={
               columnCountsMap && column.id
@@ -285,6 +306,7 @@ export function DashboardListSummary({
           isOpen={isColumnModalOpen}
           workspaceId={activeWorkspaceId}
           columnToEdit={columnToEdit}
+          focusActivities={focusActivities}
           onClose={() => {
             setIsColumnModalOpen(false);
             setColumnToEdit(null);

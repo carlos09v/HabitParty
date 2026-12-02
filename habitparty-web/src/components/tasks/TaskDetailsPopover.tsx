@@ -50,6 +50,7 @@ export function TaskDetailsPopover({
   onDuplicate,
   isDuplicating = false,
   isReadOnly = false,
+  linkedFocusActivity,
   onOpenFocusHistory,
 }: TaskDetailsPopoverProps) {
   const t = useTranslations("tasks.detailsPopover");
@@ -312,6 +313,7 @@ export function TaskDetailsPopover({
               currentTitle={title}
               completed={completed}
               isReadOnly={isReadOnly}
+              linkedFocusActivity={linkedFocusActivity}
               onOpenFocusHistory={
                 onOpenFocusHistory ? handleOpenFocusHistory : undefined
               }

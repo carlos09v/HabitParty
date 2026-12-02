@@ -63,6 +63,8 @@ function mapColumnToDashboardSummary(
     icon: col.icon,
     orderIndex: col.orderIndex,
     isVisible: col.isVisible,
+    includeInFocus: col.includeInFocus ?? true,
+    linkedFocusActivityId: col.linkedFocusActivityId ?? null,
     totalTasks,
     completedTasks,
     archivedTotalCount,

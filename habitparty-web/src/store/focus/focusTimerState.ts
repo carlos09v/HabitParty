@@ -61,6 +61,10 @@ export interface FocusTimerStoreState extends FocusTimerState {
   changeMode: (newMode: FocusRecordType) => void;
   changeDuration: (minutes: number) => void;
   startFocusActivity: (activity: FocusActivity) => void;
+  startFocusActivityWithTask: (
+    activity: FocusActivity,
+    task?: { id: string; title: string },
+  ) => void;
   startFocusItem: (item: InventoryItemResponseDTO) => void;
   startFocusTask: (task: { id: string; title: string }) => void;
   selectActivityTarget: (activity: FocusActivity | null) => void;

@@ -50,6 +50,14 @@ const STATIC_FOCUS_TIMER_ACTIONS = {
       ReturnType<typeof useFocusTimerStore.getState>["startFocusActivity"]
     >[0],
   ) => useFocusTimerStore.getState().startFocusActivity(activity),
+  startFocusActivityWithTask: (
+    activity: Parameters<
+      ReturnType<
+        typeof useFocusTimerStore.getState
+      >["startFocusActivityWithTask"]
+    >[0],
+    task: { id: string; title: string },
+  ) => useFocusTimerStore.getState().startFocusActivityWithTask(activity, task),
   startFocusItem: (
     item: Parameters<
       ReturnType<typeof useFocusTimerStore.getState>["startFocusItem"]

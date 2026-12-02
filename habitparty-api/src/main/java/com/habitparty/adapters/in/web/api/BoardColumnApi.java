@@ -12,6 +12,7 @@ import com.habitparty.adapters.in.web.dtos.request.CreateBoardColumnDTO;
 import com.habitparty.adapters.in.web.dtos.request.MoveBoardColumnDTO;
 import com.habitparty.adapters.in.web.dtos.request.UpdateBoardColumnDTO;
 import com.habitparty.adapters.in.web.dtos.request.UpdateBoardColumnOrderDTO;
+import com.habitparty.adapters.in.web.dtos.response.BoardColumnOptionResponseDTO;
 import com.habitparty.adapters.in.web.dtos.response.BoardColumnResponseDTO;
 import com.habitparty.application.ports.projections.BoardColumnSummaryDTO;
 import com.habitparty.infrastructure.security.AuthenticatedUser;
@@ -69,6 +70,12 @@ public interface BoardColumnApi {
     @GetMapping("/workspace/{workspaceId}")
     ResponseEntity<List<BoardColumnSummaryDTO>> getColumnListByWorkspaceId(
         @PathVariable UUID workspaceId,
+        @Parameter(hidden = true) @AuthenticationPrincipal AuthenticatedUser usuarioLogado
+    );
+
+    @Operation(summary = "Listar Opções de Colunas do Usuário", description = "Retorna todas as colunas do usuário com informações de vínculo e visibilidade para o Modo Foco.")
+    @GetMapping("/me")
+    ResponseEntity<List<BoardColumnOptionResponseDTO>> getAllUserColumnOptions(
         @Parameter(hidden = true) @AuthenticationPrincipal AuthenticatedUser usuarioLogado
     );
 }

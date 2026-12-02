@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
+  CHECKLIST_ITEM_MAX_LENGTH,
   countRewardedChecklistItems,
   MAX_REWARDED_SUBTASKS,
   MAX_TASK_TAGS,
@@ -255,7 +256,9 @@ export function useTaskDetailsPopover({
       });
     }
 
-    const pendingItem = newItemRef.current.trim();
+    const pendingItem = newItemRef.current
+      .trim()
+      .slice(0, CHECKLIST_ITEM_MAX_LENGTH);
     if (pendingItem) {
       const currentTaskForItem = getCurrentTask();
       const canMarkRewarded =
@@ -575,7 +578,7 @@ export function useTaskDetailsPopover({
 
   const handleAddCheckItem = async () => {
     if (isReadOnly) return;
-    const trimmed = newItemText.trim();
+    const trimmed = newItemText.trim().slice(0, CHECKLIST_ITEM_MAX_LENGTH);
     if (!trimmed) return;
     const shouldReward =
       canRewardChecklistItems &&
@@ -733,8 +736,9 @@ export function useTaskDetailsPopover({
     setIsAddingItem,
     newItemText,
     setNewItemText: (val: string) => {
-      setNewItemText(val);
-      newItemRef.current = val;
+      const clamped = val.slice(0, CHECKLIST_ITEM_MAX_LENGTH);
+      setNewItemText(clamped);
+      newItemRef.current = clamped;
     },
     isNewItemRewarded,
     setIsNewItemRewarded: (val: boolean) => {

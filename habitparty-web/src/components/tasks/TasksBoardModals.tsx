@@ -87,6 +87,9 @@ export const TasksBoardModals = memo(function TasksBoardModals({
   onMoveLockedWorkspace,
   onMoveTaskToColumn,
   onMoveColumnDirection,
+  focusActivities,
+  onToggleColumnFocusVisibility,
+  resolveLinkedFocusActivity,
   onStartFocus,
   quickFocus,
   onOpenEditTask,
@@ -226,6 +229,7 @@ export const TasksBoardModals = memo(function TasksBoardModals({
           }
         : undefined,
       onMoveLockedWorkspace,
+      onToggleFocusVisibility: onToggleColumnFocusVisibility,
       onDelete: handleRequestDeleteColumn,
       labels: {
         edit: tMenus("edit"),
@@ -242,6 +246,8 @@ export const TasksBoardModals = memo(function TasksBoardModals({
         noTargetWorkspaces: tMenus("noTargetWorkspaces"),
         vipBadge: tMenus("vipBadge"),
         readOnlyHint: tMenus("readOnlyWorkspaceHint"),
+        showInFocus: tMenus("showInFocus"),
+        hideFromFocus: tMenus("hideFromFocus"),
       },
     });
   }, [
@@ -257,6 +263,7 @@ export const TasksBoardModals = memo(function TasksBoardModals({
     handleInsertColumnRelative,
     onMoveColumnToWorkspace,
     onMoveLockedWorkspace,
+    onToggleColumnFocusVisibility,
     handleRequestDeleteColumn,
     tMenus,
   ]);
@@ -356,6 +363,7 @@ export const TasksBoardModals = memo(function TasksBoardModals({
         defaultColumnTitle={t("defaultColumnTitle")}
         isReadOnly={isWorkspaceReadOnly}
         quickFocus={quickFocus}
+        resolveLinkedFocusActivity={resolveLinkedFocusActivity}
         contextMenu={contextMenu}
         onCloseContextMenu={handleCloseTaskContextMenu}
         selectedTaskDetails={selectedTaskDetails}
@@ -424,6 +432,7 @@ export const TasksBoardModals = memo(function TasksBoardModals({
           workspaceId={workspaceId}
           columnToEdit={columnModalState.columnToEdit}
           insertTarget={columnModalState.insertTarget}
+          focusActivities={focusActivities}
           onClose={closeColumnModal}
           onSuccess={handleColumnSaved}
         />

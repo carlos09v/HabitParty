@@ -57,6 +57,7 @@ public record TaskResponseDTO(
         Integer repeatEvery, // Alterado para Integer para permitir null
         List<DailyDaysOfWeek> daysOfWeek,
         DailyRepeatMonthlyOption monthlyOption,
+        List<LocalDate> recentCompletedDates,
 
         // --- Campos específicos de Todo ---
         @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "HH:mm")
@@ -96,7 +97,16 @@ public record TaskResponseDTO(
     }
 
     public static TaskResponseDTO fromDomain(Task task, LocalDate referenceDate, ZoneId zoneId) {
-        return fromDomain(task, referenceDate, zoneId, null);
+        return fromDomain(task, referenceDate, zoneId, (Boolean) null);
+    }
+
+    public static TaskResponseDTO fromDomain(
+            Task task,
+            LocalDate referenceDate,
+            ZoneId zoneId,
+            List<LocalDate> recentCompletedDates) {
+        return fromDomain(
+                task, referenceDate, zoneId, null, null, null, null, null, null, null, recentCompletedDates);
     }
 
     public static TaskResponseDTO fromDomain(
@@ -126,6 +136,7 @@ public record TaskResponseDTO(
                 revertedCoins,
                 streakReverted,
                 null,
+                null,
                 null);
     }
 
@@ -140,6 +151,32 @@ public record TaskResponseDTO(
             Boolean streakReverted,
             Integer penaltyAppliedXp,
             java.math.BigDecimal penaltyAppliedCoins) {
+        return fromDomain(
+                task,
+                referenceDate,
+                zoneId,
+                rewardGranted,
+                rewardReverted,
+                revertedXp,
+                revertedCoins,
+                streakReverted,
+                penaltyAppliedXp,
+                penaltyAppliedCoins,
+                null);
+    }
+
+    public static TaskResponseDTO fromDomain(
+            Task task,
+            LocalDate referenceDate,
+            ZoneId zoneId,
+            Boolean rewardGranted,
+            Boolean rewardReverted,
+            Integer revertedXp,
+            java.math.BigDecimal revertedCoins,
+            Boolean streakReverted,
+            Integer penaltyAppliedXp,
+            java.math.BigDecimal penaltyAppliedCoins,
+            List<LocalDate> recentCompletedDates) {
         LocalDate effectiveDate = referenceDate != null ? referenceDate : LocalDate.now();
         ZoneId effectiveZone = zoneId != null ? zoneId : ZoneId.systemDefault();
         // Converte o checklist para DTO (se existir)
@@ -201,6 +238,7 @@ public record TaskResponseDTO(
                 task instanceof Daily d ? (Integer) d.getRepeatEvery() : null,
                 task instanceof Daily d ? d.getDaysOfWeek() : null,
                 task instanceof Daily d ? d.getMonthlyOpt().orElse(null) : null,
+                task instanceof Daily ? recentCompletedDates : null,
 
                 // Específicos do Todo
                 task instanceof Todo t ? t.getDueTime().orElse(null) : null,

@@ -1,6 +1,9 @@
 package com.habitparty.application.usecases.workspace;
 
+import java.util.Collection;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -76,6 +79,40 @@ public class WorkspaceWriteGuard {
     if (wsIndex >= FREE_ACTIVE_WORKSPACE_LIMIT) {
       throw new LimitExceededException(
           message != null && !message.isBlank() ? message : DEFAULT_READ_ONLY_MESSAGE);
+    }
+  }
+
+  public void assertWorkspacesWritable(UUID userId, Collection<UUID> workspaceIds, String message) {
+    if (userId == null || workspaceIds == null || workspaceIds.isEmpty()) {
+      return;
+    }
+    User user = userPort.findById(userId)
+        .orElseThrow(() -> new ResourceNotFoundException("Usuário não encontrado!"));
+    assertWorkspacesWritable(user, workspaceIds, message);
+  }
+
+  public void assertWorkspacesWritable(User user, Collection<UUID> workspaceIds, String message) {
+    if (user == null || user.isPremium() || workspaceIds == null || workspaceIds.isEmpty()) {
+      return;
+    }
+
+    List<Workspace> userWorkspaces = workspacePort.findAllByUserId(user.getId());
+    Set<UUID> readOnlyWorkspaceIds = new HashSet<>();
+    for (int i = FREE_ACTIVE_WORKSPACE_LIMIT; i < userWorkspaces.size(); i++) {
+      UUID wsId = userWorkspaces.get(i).getId();
+      if (wsId != null) {
+        readOnlyWorkspaceIds.add(wsId);
+      }
+    }
+    if (readOnlyWorkspaceIds.isEmpty()) {
+      return;
+    }
+
+    for (UUID workspaceId : workspaceIds) {
+      if (workspaceId != null && readOnlyWorkspaceIds.contains(workspaceId)) {
+        throw new LimitExceededException(
+            message != null && !message.isBlank() ? message : DEFAULT_READ_ONLY_MESSAGE);
+      }
     }
   }
 

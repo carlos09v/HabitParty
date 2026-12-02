@@ -1,5 +1,8 @@
 package com.habitparty.adapters.in.web.dtos.request;
 
+import java.util.List;
+import java.util.UUID;
+
 import com.habitparty.core.domain.enums.FocusRecordType;
 
 import jakarta.validation.constraints.NotBlank;
@@ -13,6 +16,14 @@ public record CreateFocusActivityDTO(
 
     @NotNull(message = "O tipo é obrigatório") FocusRecordType recordType,
 
-    Integer targetTimeMinutes) {
+    Integer targetTimeMinutes,
 
+    @Size(max = 100, message = "Máximo de 100 listas vinculadas.") List<UUID> linkedColumnIds) {
+  public CreateFocusActivityDTO(
+      String name,
+      String icon,
+      FocusRecordType recordType,
+      Integer targetTimeMinutes) {
+    this(name, icon, recordType, targetTimeMinutes, null);
+  }
 }

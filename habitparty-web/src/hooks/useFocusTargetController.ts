@@ -12,6 +12,7 @@ import type {
 } from "@/types/focus";
 import type { InventoryItemResponseDTO } from "@/types/inventory";
 import { removeBrowserQueryParam } from "@/utils";
+import { resolveUnlockedFocusActivity } from "@/utils/focusMapper";
 
 export interface PendingSwitchTarget {
   type: "activity" | "item" | "task";
@@ -62,6 +63,7 @@ export function useFocusTargetController({
     resumeTimer,
     changeMode,
     startFocusActivity,
+    startFocusActivityWithTask,
     startFocusItem,
     startFocusTask,
     selectActivityTarget,
@@ -489,6 +491,29 @@ export function useFocusTargetController({
     ],
   );
 
+  const startTaskWithOptionalLinkedActivity = useCallback(
+    (task: { id: string; title: string }) => {
+      const fullTask = focusableTasks.find((item) => item.id === task.id);
+      const linkedActivity = resolveUnlockedFocusActivity(
+        initialActivities,
+        fullTask?.linkedFocusActivityId,
+        isPremium,
+      );
+      if (linkedActivity) {
+        startFocusActivityWithTask(linkedActivity, task);
+        return;
+      }
+      startFocusTask(task);
+    },
+    [
+      focusableTasks,
+      initialActivities,
+      isPremium,
+      startFocusActivityWithTask,
+      startFocusTask,
+    ],
+  );
+
   const handleStartFocusTask = useCallback(
     (task: { id: string; title: string }) => {
       // 1. Re-selecionar a mesma tarefa já em sessão ativa/pausada: retoma sem zerar elapsedSeconds!
@@ -519,10 +544,10 @@ export function useFocusTargetController({
         return;
       }
 
-      // 3. Sem sessão em andamento: inicia foco direto na tarefa
+      // 3. Sem sessão em andamento: inicia foco na tarefa (ou Macro + Micro se a lista estiver vinculada a uma atividade desbloqueada)
       if (!hasUnsavedWorkSession) {
         setSelectedBackpackItemId(null);
-        startFocusTask(task);
+        startTaskWithOptionalLinkedActivity(task);
         return;
       }
 
@@ -536,7 +561,7 @@ export function useFocusTargetController({
       syncTargetMetadata,
       resumeTimer,
       selectTaskTarget,
-      startFocusTask,
+      startTaskWithOptionalLinkedActivity,
     ],
   );
 
@@ -577,11 +602,11 @@ export function useFocusTargetController({
         startFocusItem(targetToStart.item);
       } else if (targetToStart.type === "task" && targetToStart.task) {
         setSelectedBackpackItemId(null);
-        startFocusTask(targetToStart.task);
+        startTaskWithOptionalLinkedActivity(targetToStart.task);
       }
       setPendingSwitchTarget(null);
     },
-    [startFocusActivity, startFocusItem, startFocusTask],
+    [startFocusActivity, startFocusItem, startTaskWithOptionalLinkedActivity],
   );
 
   const handleSaveAndStartNew = useCallback(async (): Promise<boolean> => {

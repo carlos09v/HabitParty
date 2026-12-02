@@ -155,6 +155,7 @@ export function mapTaskResponseToTask(
     repeatEvery: taskDto.repeatEvery,
     daysOfWeek: taskDto.daysOfWeek,
     monthlyOption: taskDto.monthlyOption,
+    recentCompletedDates: taskDto.recentCompletedDates,
     priority: taskDto.priority,
     reminderType: taskDto.reminderType,
     sendEmailReminder: taskDto.sendEmailReminder,
@@ -200,6 +201,8 @@ export function mapWorkspaceToBoardColumns(
         title: col.name || "",
         order: col.orderIndex || 0,
         icon: col.icon || "sun",
+        includeInFocus: col.includeInFocus ?? true,
+        linkedFocusActivityId: col.linkedFocusActivityId ?? null,
         tasks: mappedTasks,
         archivedTotalCount,
         archivedCompletedCount,
@@ -588,6 +591,10 @@ export function mergeTaskWithResponseDTO(
         : isCompleted || dto.isRewardClaimed
           ? task.lastCompletedAt
           : undefined,
+    recentCompletedDates:
+      dto.recentCompletedDates !== undefined
+        ? dto.recentCompletedDates
+        : task.recentCompletedDates,
     isPenaltyApplied: nextPenaltyApplied,
   };
 }

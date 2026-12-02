@@ -6,6 +6,7 @@ import type {
   FocusActivity,
   FocusActivityResponseDTO,
   FocusableTaskItem,
+  FocusColumnOption,
   FocusRecord,
   FocusRecordResponseDTO,
   FocusRecordsScope,
@@ -29,6 +30,7 @@ export interface FocusCriticalPageData {
   backpackItems: InventoryItemResponseDTO[];
   allInventoryItems: InventoryItemResponseDTO[];
   focusableTasks: FocusableTaskItem[];
+  columnOptions: FocusColumnOption[];
 }
 
 export interface FocusInitialHistoryBundle {
@@ -305,7 +307,14 @@ export async function getFocusInitialRecords(
 async function fetchFocusableTasksCached(): Promise<FocusableTaskItem[]> {
   "use cache: private";
   cacheLife("privateShort");
-  cacheTag("tasks", "kanban", "workspaces", "user");
+  cacheTag(
+    "tasks",
+    "kanban",
+    "workspaces",
+    "board_columns",
+    "focus-activities",
+    "user",
+  );
 
   const { data, error } = await serverApi.GET("/tasks/focusable");
   if (error || !Array.isArray(data)) {
@@ -333,18 +342,59 @@ export async function getFocusableTasks(): Promise<FocusableTaskItem[]> {
   }
 }
 
+async function fetchUserBoardColumnOptionsCached(): Promise<
+  FocusColumnOption[]
+> {
+  "use cache: private";
+  cacheLife("privateShort");
+  cacheTag("board_columns", "workspaces", "focus-activities", "user");
+
+  const { data, error } = await serverApi.GET("/board_columns/me");
+  if (error || !Array.isArray(data)) {
+    throw new Error("BOARD_COLUMN_OPTIONS_FETCH_FAILED");
+  }
+  return data;
+}
+
+/**
+ * Carrega todas as colunas do usuário com metadados de vínculo e visibilidade no Modo Foco.
+ */
+export async function getUserBoardColumnOptions(): Promise<
+  FocusColumnOption[]
+> {
+  const token = await getServerAuthToken();
+  if (!token) {
+    return [];
+  }
+
+  try {
+    return await fetchUserBoardColumnOptionsCached();
+  } catch (err) {
+    console.error("[FocusService:getUserBoardColumnOptions]", err);
+    return [];
+  }
+}
+
 /**
  * Carrega os dados críticos imediatos para renderizar o Palco de Foco, Atividades e Mochila sem bloquear TTFB.
  */
 export async function getFocusCriticalPageData(): Promise<FocusCriticalPageData> {
-  const [{ activities, backpackItems, allInventoryItems }, focusableTasks] =
-    await Promise.all([getFocusActivitiesAndItems(), getFocusableTasks()]);
+  const [
+    { activities, backpackItems, allInventoryItems },
+    focusableTasks,
+    columnOptions,
+  ] = await Promise.all([
+    getFocusActivitiesAndItems(),
+    getFocusableTasks(),
+    getUserBoardColumnOptions(),
+  ]);
 
   return {
     activities,
     backpackItems,
     allInventoryItems,
     focusableTasks,
+    columnOptions,
   };
 }
 

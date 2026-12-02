@@ -48,6 +48,7 @@ export interface TaskToggleRollbackState {
   completed: boolean;
   hasClaimedReward?: boolean;
   lastCompletedAt?: string;
+  recentCompletedDates?: string[];
   checklist?: ChecklistItem[];
 }
 
@@ -79,12 +80,30 @@ export function applyOptimisticTaskToggle(
   task: Task,
   completed: boolean,
   nowIso = new Date().toISOString(),
+  timeZone?: string | null,
 ): Task {
+  const isDaily = task.type?.toLowerCase() === "daily";
+  let nextRecentCompletedDates = task.recentCompletedDates;
+  if (isDaily) {
+    const resolvedTz = timeZone ?? useUserStore.getState().user?.timezone;
+    const todayIso = getTodayDateString(new Date(nowIso), resolvedTz);
+    const prevSet = new Set(
+      (task.recentCompletedDates ?? []).map((d) => d.split("T")[0]),
+    );
+    if (completed) {
+      prevSet.add(todayIso);
+    } else {
+      prevSet.delete(todayIso);
+    }
+    nextRecentCompletedDates = Array.from(prevSet).sort();
+  }
+
   return {
     ...task,
     completed,
     hasClaimedReward: completed ? true : task.hasClaimedReward,
     lastCompletedAt: completed ? nowIso : task.lastCompletedAt,
+    recentCompletedDates: nextRecentCompletedDates,
     checklist:
       completed &&
       task.type?.toLowerCase() !== "habit" &&
@@ -104,6 +123,7 @@ export function applyOptimisticTaskRollback(
     completed: previousState.completed,
     hasClaimedReward: previousState.hasClaimedReward,
     lastCompletedAt: previousState.lastCompletedAt,
+    recentCompletedDates: previousState.recentCompletedDates,
     checklist:
       previousState.checklist !== undefined
         ? previousState.checklist
@@ -265,10 +285,18 @@ export function useTaskMutations({
         completed: Boolean(targetTask.completed),
         hasClaimedReward: targetTask.hasClaimedReward,
         lastCompletedAt: targetTask.lastCompletedAt,
+        recentCompletedDates: targetTask.recentCompletedDates
+          ? [...targetTask.recentCompletedDates]
+          : undefined,
         checklist: targetTask.checklist?.map((item) => ({ ...item })),
       };
       const optimisticStore = useOptimisticDashboardStore.getState();
-      const optimisticTask = applyOptimisticTaskToggle(targetTask, completed);
+      const optimisticTask = applyOptimisticTaskToggle(
+        targetTask,
+        completed,
+        undefined,
+        userTz,
+      );
 
       optimisticStore.markTaskInFlight(taskId);
       onOptimisticToggle(taskId, completed);

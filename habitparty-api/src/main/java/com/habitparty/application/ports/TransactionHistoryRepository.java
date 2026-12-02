@@ -272,4 +272,14 @@ public interface TransactionHistoryRepository {
       Collection<UUID> userIds, LocalDateTime since) {
     return List.of();
   }
+
+  record ReferenceTimestamp(UUID referenceId, LocalDateTime createdAt) {}
+
+  default List<ReferenceTimestamp> findReferenceTimestampsByUserIdAndTypeAndReferenceIdsSince(
+      UUID userId,
+      TransactionType transactionType,
+      Collection<UUID> referenceIds,
+      LocalDateTime since) {
+    return List.of();
+  }
 }

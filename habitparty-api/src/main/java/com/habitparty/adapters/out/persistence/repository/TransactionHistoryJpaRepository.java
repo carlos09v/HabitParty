@@ -255,4 +255,24 @@ public interface TransactionHistoryJpaRepository
       @Param("userIds") Collection<UUID> userIds,
       @Param("types") Collection<TransactionType> types,
       @Param("since") LocalDateTime since);
+
+  interface ReferenceTimestampProjection {
+    UUID getReferenceId();
+
+    LocalDateTime getCreatedAt();
+  }
+
+  @Query("""
+      SELECT t.referenceId AS referenceId, t.createdAt AS createdAt
+      FROM TransactionHistoryJpaEntity t
+      WHERE t.userId = :userId
+        AND t.transactionType = :type
+        AND t.referenceId IN :referenceIds
+        AND t.createdAt >= :since
+      """)
+  List<ReferenceTimestampProjection> findReferenceTimestampsByUserIdAndTypeAndReferenceIdsSince(
+      @Param("userId") UUID userId,
+      @Param("type") TransactionType type,
+      @Param("referenceIds") Collection<UUID> referenceIds,
+      @Param("since") LocalDateTime since);
 }

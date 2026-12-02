@@ -123,6 +123,34 @@ public class BoardColumnAdapter implements BoardColumnRepository {
   }
 
   @Override
+  public List<BoardColumn> findAllByUserId(UUID userId) {
+    if (userId == null) {
+      return List.of();
+    }
+    return repository.findByUserIdOrderByOrderIndexAsc(userId).stream()
+        .map(boardColumnMapper::toDomain)
+        .toList();
+  }
+
+  @Override
+  public List<BoardColumn> findAllByLinkedFocusActivityId(UUID focusActivityId) {
+    if (focusActivityId == null) {
+      return List.of();
+    }
+    return repository.findByLinkedFocusActivityId(focusActivityId).stream()
+        .map(boardColumnMapper::toDomain)
+        .toList();
+  }
+
+  @Override
+  public void nullifyLinkedFocusActivityId(UUID focusActivityId) {
+    if (focusActivityId == null) {
+      return;
+    }
+    repository.nullifyLinkedFocusActivityId(focusActivityId);
+  }
+
+  @Override
   public List<BoardColumn> findVisibleByWorkspaceId(UUID workspaceId) {
     List<BoardColumnJpaEntity> entities = repository
         .findByWorkspaceIdAndIsVisibleTrueOrderByOrderIndexAsc(workspaceId);
@@ -133,7 +161,7 @@ public class BoardColumnAdapter implements BoardColumnRepository {
 
   @Override
   @Transactional
-  public void reorderAll(List<BoardColumn> boardColumns) {
+  public void saveAll(List<BoardColumn> boardColumns) {
     if (boardColumns == null || boardColumns.isEmpty()) {
       return;
     }
@@ -156,6 +184,12 @@ public class BoardColumnAdapter implements BoardColumnRepository {
     }
 
     repository.saveAll(entities);
+  }
+
+  @Override
+  @Transactional
+  public void reorderAll(List<BoardColumn> boardColumns) {
+    saveAll(boardColumns);
   }
 
   @Override

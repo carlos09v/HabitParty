@@ -1,6 +1,7 @@
 import {
   Backpack,
   Check,
+  Columns3,
   Filter,
   GripVertical,
   Loader2,
@@ -51,6 +52,7 @@ export interface FocusCardBaseProps {
 export interface FocusActivityCardVariantProps extends FocusCardBaseProps {
   variant: "activity";
   activity: FocusActivity;
+  linkedColumnNames?: string[];
   todayMinutes?: number;
   isStagedTarget?: boolean;
   isSelected?: boolean;
@@ -98,6 +100,11 @@ export const FocusCard = memo(function FocusCard(props: FocusCardProps) {
 
   const isActivity = props.variant === "activity";
   const activity = isActivity ? props.activity : null;
+  const linkedColumnNames = isActivity ? (props.linkedColumnNames ?? []) : [];
+  const linkedColumnsCount =
+    linkedColumnNames.length > 0
+      ? linkedColumnNames.length
+      : (activity?.linkedColumnIds?.length ?? 0);
   const todayMinutes = isActivity ? (props.todayMinutes ?? 0) : 0;
   const isStagedTarget = isActivity ? Boolean(props.isStagedTarget) : false;
   const isLocked = isActivity ? Boolean(props.isLocked) : false;
@@ -307,6 +314,36 @@ export const FocusCard = memo(function FocusCard(props: FocusCardProps) {
                     {t("todayDurationBadge", {
                       duration: formatFocusMinutes(todayMinutes),
                     })}
+                  </span>
+                )}
+                {linkedColumnsCount > 0 && (
+                  <span
+                    title={
+                      linkedColumnNames.length > 0
+                        ? t("linkedListsTitle", {
+                            lists: linkedColumnNames.join(", "),
+                          })
+                        : undefined
+                    }
+                    className="inline-flex items-center gap-1 px-1.5 py-px rounded bg-primary/10 dark:bg-white/[0.06] border border-primary/25 dark:border-white/12 text-primary dark:text-neutral-200 font-medium"
+                  >
+                    <Columns3
+                      size={10}
+                      aria-hidden="true"
+                      className="shrink-0"
+                    />
+                    {linkedColumnNames.length > 0 && (
+                      <span className="sr-only">
+                        {t("linkedListsTitle", {
+                          lists: linkedColumnNames.join(", "),
+                        })}
+                      </span>
+                    )}
+                    <span
+                      aria-hidden={linkedColumnNames.length > 0 || undefined}
+                    >
+                      {t("linkedListsBadge", { count: linkedColumnsCount })}
+                    </span>
                   </span>
                 )}
               </div>

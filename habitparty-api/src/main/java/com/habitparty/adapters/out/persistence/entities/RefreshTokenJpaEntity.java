@@ -2,13 +2,13 @@ package com.habitparty.adapters.out.persistence.entities;
 
 import java.time.Instant;
 import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.util.UUID;
-
-import org.hibernate.annotations.CreationTimestamp;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
+import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -54,6 +54,12 @@ public class RefreshTokenJpaEntity extends BaseUuidJpaEntity {
   private Instant rotatedAt;
 
   @Column(name = "created_at", nullable = false, updatable = false)
-  @CreationTimestamp
   private LocalDateTime createdAt;
+
+  @PrePersist
+  protected void ensureCreatedAtUtc() {
+    if (this.createdAt == null) {
+      this.createdAt = LocalDateTime.now(ZoneOffset.UTC);
+    }
+  }
 }

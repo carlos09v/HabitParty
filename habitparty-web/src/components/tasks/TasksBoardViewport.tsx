@@ -20,6 +20,7 @@ import { RoutineTaskList } from "@/components/tasks/RoutineTaskList";
 import { TaskRow } from "@/components/tasks/shared/TaskRow";
 import { TasksBoardFilterBar } from "@/components/tasks/TasksBoardFilterBar";
 import { getColumnIcon } from "@/constants/routine";
+import type { FocusActivity } from "@/types/focus";
 import type {
   BoardColumn,
   CreateTaskDTO,
@@ -106,6 +107,7 @@ interface TasksBoardViewportProps {
   localMatchCount: number;
   filteredColumns: BoardColumn[];
   visibleColumnIds: string[];
+  focusActivitiesById?: ReadonlyMap<string, FocusActivity>;
   selectedColumnId: string | null;
   selectedTaskId?: string;
   deletingTaskIds: ReadonlySet<string>;
@@ -148,6 +150,7 @@ export function TasksBoardViewport({
   localMatchCount,
   filteredColumns,
   visibleColumnIds,
+  focusActivitiesById,
   selectedColumnId,
   selectedTaskId,
   deletingTaskIds,
@@ -253,6 +256,7 @@ export function TasksBoardViewport({
           <RoutineBoard
             columns={filteredColumns}
             visibleColumnIds={visibleColumnIds}
+            focusActivitiesById={focusActivitiesById}
             selectedColumnId={selectedColumnId}
             selectedTaskId={selectedTaskId}
             deletingTaskIds={deletingTaskIds}
@@ -281,6 +285,7 @@ export function TasksBoardViewport({
           <RoutineTaskList
             columns={filteredColumns}
             visibleColumnIds={visibleColumnIds}
+            focusActivitiesById={focusActivitiesById}
             selectedColumnId={selectedColumnId}
             selectedTaskId={selectedTaskId}
             deletingTaskIds={deletingTaskIds}

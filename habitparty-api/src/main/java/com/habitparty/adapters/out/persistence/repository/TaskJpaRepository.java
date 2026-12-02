@@ -207,12 +207,15 @@ public interface TaskJpaRepository extends JpaRepository<TaskJpaEntity, UUID> {
   List<Object[]> countMatchingTasksByWorkspace(@Param("userId") UUID userId, @Param("pattern") String pattern);
 
   @Query("""
-      SELECT t.id, t.name, t.taskType, c.name, w.name, t.totalFocusMinutes, t.focusCyclesCount
+      SELECT t.id, t.name, t.taskType, c.name, w.name, t.totalFocusMinutes, t.focusCyclesCount,
+             c.id, w.id, c.linkedFocusActivityId, t.dueDate
       FROM TaskJpaEntity t
       JOIN BoardColumnJpaEntity c ON t.boardColumnId = c.id
       JOIN WorkspaceJpaEntity w ON c.workspaceId = w.id
       WHERE t.userId = :userId
         AND w.id IN :workspaceIds
+        AND c.isVisible = true
+        AND c.includeInFocus = true
         AND t.taskType IN ('DAILY', 'TODO')
         AND t.status <> 'COMPLETED'
       ORDER BY w.createdAt ASC, c.orderIndex ASC, t.orderIndex ASC

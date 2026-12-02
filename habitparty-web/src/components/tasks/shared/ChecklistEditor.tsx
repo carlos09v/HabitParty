@@ -2,6 +2,11 @@
 
 import { Check, Pencil, Swords, Trash2, Zap } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { DescriptionCharCounter } from "@/components/ui/DescriptionCharCounter";
+import {
+  CHECKLIST_ITEM_MAX_LENGTH,
+  TASK_DESCRIPTION_COUNTER_THRESHOLD,
+} from "@/constants/task";
 import { useExperienceMode } from "@/hooks/useExperienceMode";
 import type { ChecklistItem } from "@/types/task";
 import { cn } from "@/utils";
@@ -11,8 +16,12 @@ export function useChecklistInlineEdit<K extends string | number>(
   disabled = false,
 ) {
   const [editingKey, setEditingKey] = useState<K | null>(null);
-  const [editingText, setEditingText] = useState("");
+  const [editingText, setEditingTextState] = useState("");
   const editInputRef = useRef<HTMLInputElement>(null);
+
+  const setEditingText = useCallback((value: string) => {
+    setEditingTextState(value.slice(0, CHECKLIST_ITEM_MAX_LENGTH));
+  }, []);
 
   useEffect(() => {
     if (editingKey !== null) {
@@ -25,25 +34,27 @@ export function useChecklistInlineEdit<K extends string | number>(
     (key: K, currentName?: string) => {
       if (disabled) return;
       setEditingKey(key);
-      setEditingText(currentName || "");
+      setEditingTextState(
+        (currentName || "").slice(0, CHECKLIST_ITEM_MAX_LENGTH),
+      );
     },
     [disabled],
   );
 
   const confirmEdit = useCallback(() => {
     if (editingKey !== null) {
-      const trimmed = editingText.trim();
+      const trimmed = editingText.trim().slice(0, CHECKLIST_ITEM_MAX_LENGTH);
       if (trimmed) {
         onConfirm(editingKey, trimmed);
       }
       setEditingKey(null);
-      setEditingText("");
+      setEditingTextState("");
     }
   }, [editingKey, editingText, onConfirm]);
 
   const cancelEdit = useCallback(() => {
     setEditingKey(null);
-    setEditingText("");
+    setEditingTextState("");
   }, []);
 
   return {
@@ -147,12 +158,17 @@ export function ChecklistItemRow({
       )}
     >
       {isEditing ? (
-        <div className="flex items-center gap-1.5 flex-1 min-w-0">
+        <div className="relative flex items-center flex-1 min-w-0">
           <input
             ref={editInputRef}
             type="text"
             value={editingText}
-            onChange={(e) => onEditingTextChange(e.target.value)}
+            maxLength={CHECKLIST_ITEM_MAX_LENGTH}
+            onChange={(e) =>
+              onEditingTextChange(
+                e.target.value.slice(0, CHECKLIST_ITEM_MAX_LENGTH),
+              )
+            }
             onKeyDown={(e) => {
               if (e.key === "Enter") {
                 e.preventDefault();
@@ -165,9 +181,17 @@ export function ChecklistItemRow({
             }}
             onBlur={onConfirmEdit}
             className={cn(
-              "flex-1 bg-card border border-primary/50 rounded text-neutral-50 focus:outline-none focus:border-primary dark:bg-background/60 dark:border-gold/60 dark:focus:border-gold min-w-0",
+              "w-full bg-card border border-primary/50 rounded text-neutral-50 focus:outline-none focus:border-primary dark:bg-background/60 dark:border-gold/60 dark:focus:border-gold min-w-0",
               isModal ? "px-2 py-0.5 text-body-s" : "px-1.5 py-0.5 text-xs",
+              editingText.length >=
+                CHECKLIST_ITEM_MAX_LENGTH *
+                  TASK_DESCRIPTION_COUNTER_THRESHOLD && "pr-11",
             )}
+          />
+          <DescriptionCharCounter
+            length={editingText.length}
+            max={CHECKLIST_ITEM_MAX_LENGTH}
+            className="absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none"
           />
         </div>
       ) : isModal ? (

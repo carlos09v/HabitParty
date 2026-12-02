@@ -205,15 +205,34 @@ export function Select({
     }
   }, [highlightedIndex, isOpen, popoverRef, searchable, selectId]);
 
+  const findNextEnabledIndex = (startIdx: number, delta: 1 | -1): number => {
+    const len = filteredOptions.length;
+    if (len === 0) return -1;
+    for (let step = 0; step < len; step++) {
+      const idx = (startIdx + step * delta + len) % len;
+      if (!filteredOptions[idx]?.disabled) {
+        return idx;
+      }
+    }
+    return -1;
+  };
+
   const moveHighlight = (delta: 1 | -1) => {
     if (filteredOptions.length === 0) return;
     setHighlightedIndex((prev) => {
-      if (prev < 0) return delta > 0 ? 0 : filteredOptions.length - 1;
-      return (prev + delta + filteredOptions.length) % filteredOptions.length;
+      const start =
+        prev < 0
+          ? delta > 0
+            ? 0
+            : filteredOptions.length - 1
+          : (prev + delta + filteredOptions.length) % filteredOptions.length;
+      const next = findNextEnabledIndex(start, delta);
+      return next >= 0 ? next : prev;
     });
   };
 
-  const handleSelect = (optionValue: string) => {
+  const handleSelect = (optionValue: string, isOptionDisabled?: boolean) => {
+    if (isOptionDisabled) return;
     if (!isControlled) {
       setInternalValue(optionValue);
     }
@@ -230,16 +249,18 @@ export function Select({
       moveHighlight(-1);
     } else if (e.key === "Home" && filteredOptions.length > 0) {
       e.preventDefault();
-      setHighlightedIndex(0);
+      const firstEnabled = findNextEnabledIndex(0, 1);
+      if (firstEnabled >= 0) setHighlightedIndex(firstEnabled);
     } else if (e.key === "End" && filteredOptions.length > 0) {
       e.preventDefault();
-      setHighlightedIndex(filteredOptions.length - 1);
+      const lastEnabled = findNextEnabledIndex(filteredOptions.length - 1, -1);
+      if (lastEnabled >= 0) setHighlightedIndex(lastEnabled);
     } else if (e.key === "Enter") {
       e.preventDefault();
       const target =
         filteredOptions[highlightedIndex >= 0 ? highlightedIndex : 0];
-      if (target) {
-        handleSelect(target.value);
+      if (target && !target.disabled) {
+        handleSelect(target.value, target.disabled);
       }
     } else if (e.key === "Escape") {
       e.preventDefault();
@@ -257,15 +278,13 @@ export function Select({
         toggle();
         if (!searchable) {
           const selectedIdx = filteredOptions.findIndex(
-            (opt) => opt.value === currentValue,
+            (opt) => opt.value === currentValue && !opt.disabled,
           );
-          setHighlightedIndex(
-            selectedIdx >= 0
-              ? selectedIdx
-              : delta > 0
-                ? 0
-                : Math.max(filteredOptions.length - 1, 0),
+          const fallbackIdx = findNextEnabledIndex(
+            delta > 0 ? 0 : Math.max(filteredOptions.length - 1, 0),
+            delta,
           );
+          setHighlightedIndex(selectedIdx >= 0 ? selectedIdx : fallbackIdx);
         }
       } else if (!searchable) {
         moveHighlight(delta);
@@ -286,10 +305,12 @@ export function Select({
       moveHighlight(-1);
     } else if (e.key === "Home" && filteredOptions.length > 0) {
       e.preventDefault();
-      setHighlightedIndex(0);
+      const firstEnabled = findNextEnabledIndex(0, 1);
+      if (firstEnabled >= 0) setHighlightedIndex(firstEnabled);
     } else if (e.key === "End" && filteredOptions.length > 0) {
       e.preventDefault();
-      setHighlightedIndex(filteredOptions.length - 1);
+      const lastEnabled = findNextEnabledIndex(filteredOptions.length - 1, -1);
+      if (lastEnabled >= 0) setHighlightedIndex(lastEnabled);
     } else if (e.key === "Escape") {
       e.preventDefault();
       close();
@@ -455,6 +476,7 @@ export function Select({
           filteredOptions.map((opt, index) => {
             const isSelected = opt.value === currentValue;
             const isHighlighted = highlightedIndex === index;
+            const isOptionDisabled = Boolean(opt.disabled);
             return (
               <button
                 key={opt.value}
@@ -462,9 +484,13 @@ export function Select({
                 type="button"
                 role="option"
                 aria-selected={isSelected}
-                onClick={() => handleSelect(opt.value)}
+                aria-disabled={isOptionDisabled || undefined}
+                onClick={() => handleSelect(opt.value, isOptionDisabled)}
                 className={cn(
-                  "w-full text-left cursor-pointer transition-colors flex items-center justify-between gap-2",
+                  "w-full text-left transition-colors flex items-center justify-between gap-2",
+                  isOptionDisabled
+                    ? "opacity-55 cursor-not-allowed text-neutral-400"
+                    : "cursor-pointer",
                   isInline
                     ? "px-2.5 py-1.5 rounded-lg text-xs"
                     : isFilter
@@ -475,11 +501,12 @@ export function Select({
                       : compact
                         ? "py-2 px-3 text-body-s"
                         : "py-2.5 px-4 text-body-s",
-                  isSelected
-                    ? "bg-primary/10 text-primary dark:bg-primary/20 dark:text-gold font-bold"
-                    : isHighlighted
-                      ? "bg-surface-hover text-neutral-50 dark:bg-primary/20 dark:text-neutral-50"
-                      : "text-neutral-200 hover:bg-surface-hover hover:text-neutral-50 dark:text-neutral-100 dark:hover:bg-primary/20 dark:hover:text-neutral-50",
+                  !isOptionDisabled &&
+                    (isSelected
+                      ? "bg-primary/10 text-primary dark:bg-primary/20 dark:text-gold font-bold"
+                      : isHighlighted
+                        ? "bg-surface-hover text-neutral-50 dark:bg-primary/20 dark:text-neutral-50"
+                        : "text-neutral-200 hover:bg-surface-hover hover:text-neutral-50 dark:text-neutral-100 dark:hover:bg-primary/20 dark:hover:text-neutral-50"),
                 )}
               >
                 <span className="flex items-center gap-2 min-w-0 flex-1">

@@ -1,5 +1,6 @@
 import type { Dispatch, SetStateAction } from "react";
 import type { ColumnMoveWorkspaceOption } from "@/components/tasks/shared";
+import type { FocusActivity } from "./focus";
 import type {
   BoardColumn,
   BoardFilterState,
@@ -83,6 +84,7 @@ export interface TaskDetailsPopoverProps {
   onDuplicate?: (task: Task) => void;
   isDuplicating?: boolean;
   isReadOnly?: boolean;
+  linkedFocusActivity?: FocusActivity;
   onOpenFocusHistory?: (task: Task) => void;
 }
 
@@ -117,6 +119,7 @@ export interface TasksBoardContainerProps {
   isPremium?: boolean;
   workspaceId?: string | null;
   initialWorkspaces?: WorkspaceResponseDTO[];
+  initialFocusActivities?: FocusActivity[];
 }
 
 export interface TasksBoardModalsProps {
@@ -240,11 +243,15 @@ export interface TasksBoardModalsProps {
     column: BoardColumn,
     direction: "left" | "right",
   ) => void;
+  focusActivities?: FocusActivity[];
+  onToggleColumnFocusVisibility?: (column: BoardColumn) => void;
+  resolveLinkedFocusActivity?: (task: Task) => FocusActivity | undefined;
 }
 
 export interface RoutineBoardProps {
   columns: BoardColumn[];
   visibleColumnIds: string[];
+  focusActivitiesById?: ReadonlyMap<string, FocusActivity>;
   selectedTaskId?: string;
   deletingTaskIds?: ReadonlySet<string>;
   selectedColumnId?: string | null;
@@ -285,6 +292,7 @@ export interface RoutineBoardProps {
 
 export interface RoutineColumnProps {
   column: BoardColumn;
+  linkedFocusActivity?: FocusActivity;
   isSelected?: boolean;
   isReadOnly?: boolean;
   selectedTaskId?: string;
@@ -321,6 +329,7 @@ export interface RoutineColumnProps {
 export interface RoutineTaskListProps {
   columns: BoardColumn[];
   visibleColumnIds: string[];
+  focusActivitiesById?: ReadonlyMap<string, FocusActivity>;
   selectedColumnId?: string | null;
   selectedTaskId?: string;
   deletingTaskIds?: ReadonlySet<string>;
@@ -367,6 +376,7 @@ export interface RoutineTaskListProps {
 
 export interface RoutineTaskListSectionProps {
   column: BoardColumn;
+  linkedFocusActivity?: FocusActivity;
   selectedColumnId?: string | null;
   selectedTaskId?: string;
   deletingTaskIds?: ReadonlySet<string>;
@@ -433,6 +443,7 @@ export interface CreateBoardColumnModalProps {
   workspaceId?: string | null;
   columnToEdit?: BoardColumn | null;
   insertTarget?: ColumnInsertTarget | null;
+  focusActivities?: FocusActivity[];
   onSuccess?: (
     column: BoardColumn,
     isEdit?: boolean,

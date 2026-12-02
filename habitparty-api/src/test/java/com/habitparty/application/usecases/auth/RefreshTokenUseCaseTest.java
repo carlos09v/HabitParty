@@ -98,6 +98,10 @@ class RefreshTokenUseCaseTest {
 
     ArgumentCaptor<RefreshToken> captor = ArgumentCaptor.forClass(RefreshToken.class);
     verify(refreshTokenRepository, times(2)).save(captor.capture());
+    verify(refreshTokenRepository).revokeStaleActiveSiblingsByFamilyId(
+        familyId,
+        current.getId(),
+        baseInstant.minusSeconds(RefreshTokenUseCase.STALE_SIBLING_TTL_SECONDS));
 
     RefreshToken newlyIssued = captor.getAllValues().get(1);
     assertEquals(familyId, newlyIssued.getFamilyId());
@@ -137,11 +141,12 @@ class RefreshTokenUseCaseTest {
   }
 
   @Test
-  @DisplayName("Deve permitir retry concorrente dentro da janela de tolerância de 20s enquanto a família estiver ativa")
+  @DisplayName("Deve permitir retry concorrente dentro da janela de tolerância de 30s enquanto a família estiver ativa")
   void shouldAllowConcurrentRetryWithinGraceWindowWhenFamilyActive() {
-    Instant rotatedAt = baseInstant.minusSeconds(10);
+    Instant rotatedAt = baseInstant.minusSeconds(25);
+    UUID rotatedId = UUID.randomUUID();
     RefreshToken recentlyRotated = new RefreshToken(
-        UUID.randomUUID(),
+        rotatedId,
         userId,
         familyId,
         UserToken.hashToken("raw-1"),
@@ -162,6 +167,10 @@ class RefreshTokenUseCaseTest {
 
     assertEquals("jwt-grace", tokens.accessToken());
     assertNotNull(tokens.refreshToken());
+    verify(refreshTokenRepository).revokeStaleActiveSiblingsByFamilyId(
+        familyId,
+        rotatedId,
+        baseInstant.minusSeconds(RefreshTokenUseCase.STALE_SIBLING_TTL_SECONDS));
     verify(refreshTokenRepository, never()).revokeAllByFamilyId(any());
     verify(refreshTokenRepository, times(1)).save(any(RefreshToken.class));
   }
@@ -191,7 +200,7 @@ class RefreshTokenUseCaseTest {
   }
 
   @Test
-  @DisplayName("Deve detectar reuso após a janela de tolerância de 20s, revogar toda a família e lançar 401")
+  @DisplayName("Deve detectar reuso após a janela de tolerância de 30s, revogar toda a família e lançar 401")
   void shouldRevokeEntireFamilyOnReuseAfterGraceWindow() {
     Instant rotatedAt = baseInstant.minusSeconds(RefreshTokenUseCase.ROTATION_GRACE_WINDOW_SECONDS + 5);
     RefreshToken replayed = new RefreshToken(

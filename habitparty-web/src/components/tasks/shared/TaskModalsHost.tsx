@@ -12,6 +12,7 @@ import {
 import { useIdlePreload } from "@/hooks/useIdlePreload";
 import type { useQuickFocusTask } from "@/hooks/useQuickFocusTask";
 import { useUIStore } from "@/store/uiStore";
+import type { FocusActivity } from "@/types/focus";
 import type { Task, TaskTypeOption } from "@/types/task";
 import type { InitialTaskFormData } from "@/types/task-ui";
 import { resolveTaskColumnTitle } from "@/utils/taskMapper";
@@ -106,6 +107,7 @@ export interface TaskModalsHostProps {
   onHabitChange?: (taskId: string, delta: number) => boolean | undefined;
   onStartFocus?: (task: Task) => void;
   quickFocus?: ReturnType<typeof useQuickFocusTask>;
+  resolveLinkedFocusActivity?: (task: Task) => FocusActivity | undefined;
   isReadOnly?: boolean;
   isTaskReadOnly?: (task: Task) => boolean;
   taskToDelete: { task: Task; columnId?: string } | null;
@@ -151,6 +153,7 @@ export function TaskModalsHost({
   onHabitChange,
   onStartFocus,
   quickFocus,
+  resolveLinkedFocusActivity,
   isReadOnly = false,
   isTaskReadOnly,
   taskToDelete,
@@ -375,6 +378,9 @@ export function TaskModalsHost({
           }}
           onToggleComplete={onToggleComplete}
           onHabitChange={onHabitChange}
+          linkedFocusActivity={resolveLinkedFocusActivity?.(
+            selectedTaskDetails.task,
+          )}
           onOpenFocusHistory={(task) => setFocusHistoryTask(task)}
         />
       )}

@@ -1323,6 +1323,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/board_columns/me": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Listar Opções de Colunas do Usuário
+     * @description Retorna todas as colunas do usuário com informações de vínculo e visibilidade para o Modo Foco.
+     */
+    get: operations["getAllUserColumnOptions"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/workspaces/{id}": {
     parameters: {
       query?: never;
@@ -1472,6 +1492,9 @@ export interface components {
       /** Format: uuid */
       workspaceId?: string;
       isVisible?: boolean;
+      includeInFocus?: boolean;
+      /** Format: uuid */
+      linkedFocusActivityId?: string | null;
       name?: string;
       /** Format: int32 */
       orderIndex?: number;
@@ -1481,6 +1504,22 @@ export interface components {
       totalTasks?: number;
       /** Format: int64 */
       completedTasks?: number;
+    };
+    BoardColumnOptionResponseDTO: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      workspaceId: string;
+      workspaceName: string;
+      name: string;
+      icon?: string | null;
+      /** Format: int32 */
+      orderIndex: number;
+      isVisible: boolean;
+      includeInFocus: boolean;
+      /** Format: uuid */
+      linkedFocusActivityId?: string | null;
+      isReadOnly: boolean;
     };
     ChecklistItemResponseDTO: {
       /** Format: uuid */
@@ -1537,6 +1576,7 @@ export interface components {
       )[];
       /** @enum {string} */
       monthlyOption?: "DAY_OF_THE_WEEK" | "DAY_OF_THE_MONTH";
+      recentCompletedDates?: string[];
       dueTime?: string;
       startTime?: string;
       dueEndTime?: string;
@@ -1974,6 +2014,7 @@ export interface components {
       recordType?: "POMO" | "STOPWATCH";
       /** Format: int32 */
       pomoTimeMinutes?: number;
+      linkedColumnIds?: string[];
     };
     FocusActivityResponseDTO: {
       /** Format: uuid */
@@ -1988,6 +2029,7 @@ export interface components {
       targetTimeMinutes?: number;
       /** Format: date-time */
       createdAt?: string;
+      linkedColumnIds?: string[];
     };
     FocusActivityDeletionSummaryResponseDTO: {
       /** Format: int64 */
@@ -2005,6 +2047,10 @@ export interface components {
     UpdateBoardColumnDTO: {
       name?: string;
       icon?: string;
+      includeInFocus?: boolean;
+      /** Format: uuid */
+      linkedFocusActivityId?: string | null;
+      clearLinkedFocusActivity?: boolean;
     };
     UpdateBoardColumnOrderDTO: {
       /** Format: uuid */
@@ -2113,6 +2159,21 @@ export interface components {
       /** Format: int32 */
       focusCyclesCount: number;
       completed: boolean;
+      /** Format: uuid */
+      columnId?: string;
+      /** Format: uuid */
+      workspaceId?: string;
+      /** Format: uuid */
+      linkedFocusActivityId?: string | null;
+      /** Format: date */
+      dueDate?: string | null;
+      dueToday?: boolean;
+      overdue?: boolean;
+      /** Format: date-time */
+      lastFocusedAt?: string | null;
+      /** Format: uuid */
+      lastFocusActivityId?: string | null;
+      recentFocusedAtByActivityId?: Record<string, string> | null;
     };
     UserLayoutSummaryResponseDTO: {
       /** Format: date-time */
@@ -2174,6 +2235,7 @@ export interface components {
       recordType: "POMO" | "STOPWATCH";
       /** Format: int32 */
       targetTimeMinutes?: number;
+      linkedColumnIds?: string[];
     };
     CreateBoardColumnDTO: {
       /** Format: uuid */
@@ -2182,6 +2244,9 @@ export interface components {
       icon?: string;
       /** Format: int32 */
       orderIndex?: number;
+      includeInFocus?: boolean;
+      /** Format: uuid */
+      linkedFocusActivityId?: string | null;
     };
     MoveBoardColumnDTO: {
       /** Format: uuid */
@@ -4040,6 +4105,26 @@ export interface operations {
         };
         content: {
           "*/*": components["schemas"]["BoardColumnSummaryDTO"][];
+        };
+      };
+    };
+  };
+  getAllUserColumnOptions: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "*/*": components["schemas"]["BoardColumnOptionResponseDTO"][];
         };
       };
     };

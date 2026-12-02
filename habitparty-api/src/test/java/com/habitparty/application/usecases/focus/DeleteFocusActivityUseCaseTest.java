@@ -23,6 +23,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import com.habitparty.application.ports.BoardColumnRepository;
 import com.habitparty.application.ports.FocusActivityRepository;
 import com.habitparty.application.ports.FocusRecordRepository;
 import com.habitparty.application.ports.InventoryItemRepository;
@@ -64,6 +65,9 @@ class DeleteFocusActivityUseCaseTest {
   @Mock
   private InventoryItemRepository inventoryItemPort;
 
+  @Mock
+  private BoardColumnRepository boardColumnPort;
+
   @InjectMocks
   private DeleteFocusActivityUseCase useCase;
 
@@ -76,6 +80,7 @@ class DeleteFocusActivityUseCaseTest {
     useCase.setUserPort(userPort);
     useCase.setTaskPort(taskPort);
     useCase.setInventoryItemPort(inventoryItemPort);
+    useCase.setBoardColumnPort(boardColumnPort);
     userId = UUID.randomUUID();
     activityId = UUID.randomUUID();
     activity = new FocusActivity(
@@ -170,6 +175,7 @@ class DeleteFocusActivityUseCaseTest {
     verify(taskPort).save(linkedTask);
     verify(transactionPort).deleteAllByReferenceIdsAndUserId(List.of(r1Id, r2Id), userId);
     verify(recordPort).deleteAllByFocusActivityId(activityId);
+    verify(boardColumnPort).nullifyLinkedFocusActivityId(activityId);
     verify(activityPort).deleteById(activityId);
   }
 
@@ -185,6 +191,7 @@ class DeleteFocusActivityUseCaseTest {
     verify(userPort, never()).findById(any());
     verify(taskPort, never()).findById(any());
     verify(transactionPort, never()).deleteAllByReferenceIdsAndUserId(anyList(), any());
+    verify(boardColumnPort).nullifyLinkedFocusActivityId(activityId);
     verify(activityPort).deleteById(activityId);
   }
 }

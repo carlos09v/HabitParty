@@ -7,6 +7,7 @@ interface TaskActionControlProps {
   task: Task;
   isHabit: boolean;
   isDaily?: boolean;
+  isRestDay?: boolean;
   completed?: boolean;
   disabled?: boolean;
   onToggle?: () => void;
@@ -24,6 +25,7 @@ export function TaskActionControl({
   task,
   isHabit,
   isDaily: propIsDaily,
+  isRestDay = false,
   completed = false,
   disabled = false,
   onToggle,
@@ -113,6 +115,11 @@ export function TaskActionControl({
         e.stopPropagation();
         if (!disabled) onToggle?.();
       }}
+      title={
+        isDaily && isRestDay && !completed
+          ? t("markCompletedEarlyTitle")
+          : undefined
+      }
       aria-label={completed ? t("markPendingAria") : t("markCompletedAria")}
       className={cn(
         "border-2 flex items-center justify-center transition-[transform,background-color,border-color,color] duration-150 cursor-pointer shrink-0 active:scale-90 disabled:opacity-45 disabled:cursor-not-allowed",
@@ -121,7 +128,9 @@ export function TaskActionControl({
         completed
           ? "bg-gold border-gold text-on-gold shadow-glow-gold-xs"
           : isDaily
-            ? "border-magenta/60 bg-magenta/10 hover:border-magenta hover:bg-magenta/20 hover:shadow-glow-magenta"
+            ? isRestDay
+              ? "border-dashed border-neutral-500/65 bg-surface/40 hover:border-solid hover:border-magenta/70 hover:bg-magenta/12"
+              : "border-magenta/60 bg-magenta/10 hover:border-magenta hover:bg-magenta/20 hover:shadow-glow-magenta"
             : "border-primary-light/55 bg-primary-dark/40 hover:border-gold hover:bg-gold/15 hover:shadow-glow-gold-xs",
         className,
       )}

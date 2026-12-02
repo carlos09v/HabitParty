@@ -1,10 +1,12 @@
 import { useTranslations } from "next-intl";
+import type { ReactNode } from "react";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import type { ListCardProps } from "@/types/ui";
 import { cn } from "@/utils";
 
 interface ExtendedListCardProps extends ListCardProps {
   reserveFilterSpace?: boolean;
+  titleExtra?: ReactNode;
 }
 
 export function ListCard({
@@ -17,6 +19,7 @@ export function ListCard({
   as = "button",
   reserveMenuSpace = false,
   reserveFilterSpace = false,
+  titleExtra,
   onClick,
   onContextMenu,
   className,
@@ -94,18 +97,26 @@ export function ListCard({
           isAdd ? "items-center gap-0.5" : "gap-1.5",
         )}
       >
-        <span
+        <div
           className={cn(
-            "font-semibold truncate max-w-full leading-tight transition-colors text-body-s",
-            disabled
-              ? "text-neutral-400"
-              : isAdd
-                ? "text-primary dark:text-neutral-100 group-hover:text-primary-dark dark:group-hover:text-gold"
-                : "text-neutral-100 group-hover:text-primary dark:group-hover:text-gold",
+            "flex items-center gap-1.5 w-full min-w-0",
+            isAdd ? "justify-center" : "justify-between",
           )}
         >
-          {title}
-        </span>
+          <span
+            className={cn(
+              "font-semibold truncate max-w-full leading-tight transition-colors text-body-s",
+              disabled
+                ? "text-neutral-400"
+                : isAdd
+                  ? "text-primary dark:text-neutral-100 group-hover:text-primary-dark dark:group-hover:text-gold"
+                  : "text-neutral-100 group-hover:text-primary dark:group-hover:text-gold",
+            )}
+          >
+            {title}
+          </span>
+          {!isAdd && titleExtra}
+        </div>
 
         {!isAdd && progressPercent !== null ? (
           <ProgressBar

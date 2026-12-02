@@ -23,6 +23,15 @@ public interface BoardColumnJpaRepository extends JpaRepository<BoardColumnJpaEn
 
   List<BoardColumnJpaEntity> findByWorkspaceIdInOrderByOrderIndexAsc(Collection<UUID> workspaceIds);
 
+  List<BoardColumnJpaEntity> findByUserIdOrderByOrderIndexAsc(UUID userId);
+
+  List<BoardColumnJpaEntity> findByLinkedFocusActivityId(UUID linkedFocusActivityId);
+
+  @Transactional
+  @Modifying(clearAutomatically = true, flushAutomatically = true)
+  @Query("UPDATE BoardColumnJpaEntity c SET c.linkedFocusActivityId = null WHERE c.linkedFocusActivityId = :focusActivityId")
+  void nullifyLinkedFocusActivityId(@Param("focusActivityId") UUID focusActivityId);
+
   @Transactional
   @Modifying(clearAutomatically = true, flushAutomatically = true)
   @Query("UPDATE BoardColumnJpaEntity c SET c.orderIndex = c.orderIndex - 1 WHERE c.workspaceId = :workspaceId AND c.orderIndex > :deletedIndex")

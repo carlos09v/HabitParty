@@ -14,7 +14,12 @@ import {
   RewardedStepToggleButton,
   useChecklistRewardRowHelpers,
 } from "@/components/tasks/shared/ChecklistRewardInfoTooltip";
+import { DescriptionCharCounter } from "@/components/ui/DescriptionCharCounter";
 import { ProgressBar } from "@/components/ui/ProgressBar";
+import {
+  CHECKLIST_ITEM_MAX_LENGTH,
+  TASK_DESCRIPTION_COUNTER_THRESHOLD,
+} from "@/constants/task";
 import type { ChecklistItem } from "@/types/task";
 import { cn } from "@/utils";
 
@@ -176,28 +181,45 @@ export function TaskDetailsChecklist({
 
         {disabled ? null : isAddingItem ? (
           <div className="flex items-center gap-1.5 mt-1">
-            <input
-              ref={newItemInputRef}
-              type="text"
-              aria-label={t("newItemPlaceholder")}
-              value={newItemText}
-              onChange={(e) => onNewItemTextChange(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  onAddItem();
-                  window.requestAnimationFrame(() => {
-                    newItemInputRef.current?.focus();
-                  });
-                } else if (e.key === "Escape") {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  onCancelAddItem();
+            <div className="relative flex-1 min-w-0">
+              <input
+                ref={newItemInputRef}
+                type="text"
+                aria-label={t("newItemPlaceholder")}
+                value={newItemText}
+                maxLength={CHECKLIST_ITEM_MAX_LENGTH}
+                onChange={(e) =>
+                  onNewItemTextChange(
+                    e.target.value.slice(0, CHECKLIST_ITEM_MAX_LENGTH),
+                  )
                 }
-              }}
-              placeholder={t("newItemPlaceholder")}
-              className="flex-1 min-w-0 bg-card border border-neutral-600 rounded px-2 py-0.5 text-xs text-neutral-50 placeholder:text-neutral-400 focus:outline-none focus:border-primary dark:bg-background/50 dark:border-primary/40 dark:placeholder:text-neutral-500 dark:focus:border-gold"
-            />
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    onAddItem();
+                    window.requestAnimationFrame(() => {
+                      newItemInputRef.current?.focus();
+                    });
+                  } else if (e.key === "Escape") {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    onCancelAddItem();
+                  }
+                }}
+                placeholder={t("newItemPlaceholder")}
+                className={cn(
+                  "w-full min-w-0 bg-card border border-neutral-600 rounded px-2 py-0.5 text-xs text-neutral-50 placeholder:text-neutral-400 focus:outline-none focus:border-primary dark:bg-background/50 dark:border-primary/40 dark:placeholder:text-neutral-500 dark:focus:border-gold",
+                  newItemText.length >=
+                    CHECKLIST_ITEM_MAX_LENGTH *
+                      TASK_DESCRIPTION_COUNTER_THRESHOLD && "pr-11",
+                )}
+              />
+              <DescriptionCharCounter
+                length={newItemText.length}
+                max={CHECKLIST_ITEM_MAX_LENGTH}
+                className="absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none"
+              />
+            </div>
             {canReward && onNewItemRewardedChange && (
               <RewardedStepToggleButton
                 size="sm"

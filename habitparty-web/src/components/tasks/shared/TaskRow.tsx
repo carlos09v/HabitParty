@@ -13,6 +13,7 @@ import {
 import { useTranslations } from "next-intl";
 import { type CSSProperties, memo, useMemo } from "react";
 import {
+  DailyScheduleBadge,
   TaskActionControl,
   TaskChecklistBadge,
   TaskDescriptionBadge,
@@ -148,6 +149,10 @@ const TaskRowContent = memo(function TaskRowContent({
     isTodoEvent,
     borderClass,
     dueDateInfo,
+    dailySchedule,
+    isDailyScheduledToday,
+    isDailyRestDay,
+    dailyNextLabel,
     displayTag,
     displayTagTitle,
     hasExtraTags,
@@ -250,6 +255,9 @@ const TaskRowContent = memo(function TaskRowContent({
         "border-l-4",
         isHardcoreOverdue &&
           "border-y-danger-500/70 border-r-danger-500/70 hover:border-y-danger-500/80 hover:border-r-danger-500/80 shadow-[0_0_10px_rgba(239,68,68,0.25)]",
+        isDailyRestDay &&
+          !isSelected &&
+          "border-dashed border-y-neutral-700/70 border-r-neutral-700/70 dark:border-y-primary/20 dark:border-r-primary/20 bg-surface/55 dark:bg-primary-dark/12",
         isDone && "dark:opacity-60 bg-card/80 dark:bg-primary-dark/15",
         isDeleteChecking && "opacity-75 pointer-events-none cursor-wait",
         isDragging &&
@@ -281,6 +289,7 @@ const TaskRowContent = memo(function TaskRowContent({
             task={task}
             isHabit={isHabit}
             isDaily={isDaily}
+            isRestDay={isDailyRestDay}
             completed={completed}
             disabled={isReadOnly}
             onToggle={toggleCompleted}
@@ -367,12 +376,25 @@ const TaskRowContent = memo(function TaskRowContent({
               showStreak={true}
               showRewards={!isHabit}
             />
-            <span className="@2xl:hidden inline-flex items-center gap-1 min-w-0 empty:hidden">
+            <span className="@2xl:hidden inline-flex flex-wrap items-center gap-1.5 min-w-0 empty:hidden">
               {isDaily ? (
-                <WeekDaysIndicator
-                  daysOfWeek={task.daysOfWeek}
-                  isCompact={true}
-                />
+                <>
+                  <DailyScheduleBadge
+                    isScheduledToday={isDailyScheduledToday}
+                    isRestDay={isDailyRestDay}
+                    isDone={isDone}
+                    nextLabel={dailyNextLabel}
+                    isCompact={true}
+                    className="@lg:hidden"
+                  />
+                  <WeekDaysIndicator
+                    task={task}
+                    scheduleSummary={dailySchedule}
+                    completed={completed}
+                    isCompact={true}
+                    variant="card"
+                  />
+                </>
               ) : isTodo && dueDateInfo.hasDueDate ? (
                 <TaskRowScheduleLabel
                   label={dueDateInfo.label}
@@ -456,9 +478,18 @@ const TaskRowContent = memo(function TaskRowContent({
         />
       </div>
 
-      {/* Coluna 3: Badge do Tipo + Badge de Evento */}
+      {/* Coluna 3: Badge do Tipo + Badge de Evento / Status Diária */}
       <div className="flex items-center gap-1 sm:gap-1.5 flex-wrap justify-start min-w-0">
         <TaskTypeBadge task={task} />
+        {isDaily && (
+          <DailyScheduleBadge
+            isScheduledToday={isDailyScheduledToday}
+            isRestDay={isDailyRestDay}
+            isDone={isDone}
+            nextLabel={dailyNextLabel}
+            className="hidden @lg:inline-flex"
+          />
+        )}
         {isTodoEvent && (
           <TaskEventBadge
             isInProgress={Boolean(dueDateInfo.isInProgress && !isDone)}
@@ -481,7 +512,11 @@ const TaskRowContent = memo(function TaskRowContent({
       {/* Coluna 5: Frequência / Prazo */}
       <div className="hidden @2xl:flex items-center min-w-0">
         {isDaily ? (
-          <WeekDaysIndicator daysOfWeek={task.daysOfWeek} />
+          <WeekDaysIndicator
+            task={task}
+            scheduleSummary={dailySchedule}
+            completed={completed}
+          />
         ) : isTodo ? (
           <TaskRowScheduleLabel
             label={dueDateInfo.label}

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useIsomorphicLayoutEffect } from "@/hooks/useIsomorphicLayoutEffect";
 import { useFocusTimerStore } from "@/store/focusTimerStore";
+import type { FocusActivity } from "@/types/focus";
 import type { Task } from "@/types/task";
 import { resolveLinkedTask } from "@/utils/focusFormatters";
 
@@ -118,26 +119,51 @@ export function useQuickFocusTarget<T>(adapter: QuickFocusTargetAdapter<T>) {
   );
 }
 
-const TASK_FOCUS_ADAPTER: QuickFocusTargetAdapter<Task> = {
-  isSameTarget: (store, task) =>
-    resolveLinkedTask(store.target).taskId === task.id,
-  startTarget: (store, task) =>
-    store.startFocusTask({ id: task.id, title: task.title }),
-  transferTarget: (store, task) => {
-    store.selectTaskTarget({ id: task.id, title: task.title });
-    const nextStore = useFocusTimerStore.getState();
-    if (nextStore.isPaused || !nextStore.isActive) {
-      nextStore.resumeTimer();
-    }
-  },
-};
+export interface UseQuickFocusTaskOptions {
+  /**
+   * Resolve uma atividade de foco vinculada (e desbloqueada) à lista da tarefa.
+   * Quando presente, iniciar o foco na tarefa cria automaticamente uma sessão Macro (Atividade) + Micro (Tarefa).
+   */
+  resolveLinkedActivity?: (task: Task) => FocusActivity | undefined;
+}
 
 /**
  * Coordinates Quick Focus Play/Pause actions for a task row or modal,
  * prompting via `pendingFocusTask` before interrupting an active unsaved
  * `WORK` session for a different focus target.
  */
-export function useQuickFocusTask() {
+export function useQuickFocusTask(options?: UseQuickFocusTaskOptions) {
+  const resolveLinkedActivityRef = useRef(options?.resolveLinkedActivity);
+  useIsomorphicLayoutEffect(() => {
+    resolveLinkedActivityRef.current = options?.resolveLinkedActivity;
+  }, [options?.resolveLinkedActivity]);
+
+  const adapter = useMemo<QuickFocusTargetAdapter<Task>>(
+    () => ({
+      isSameTarget: (store, task) =>
+        resolveLinkedTask(store.target).taskId === task.id,
+      startTarget: (store, task) => {
+        const linkedActivity = resolveLinkedActivityRef.current?.(task);
+        if (linkedActivity) {
+          store.startFocusActivityWithTask(linkedActivity, {
+            id: task.id,
+            title: task.title,
+          });
+          return;
+        }
+        store.startFocusTask({ id: task.id, title: task.title });
+      },
+      transferTarget: (store, task) => {
+        store.selectTaskTarget({ id: task.id, title: task.title });
+        const nextStore = useFocusTimerStore.getState();
+        if (nextStore.isPaused || !nextStore.isActive) {
+          nextStore.resumeTimer();
+        }
+      },
+    }),
+    [],
+  );
+
   const {
     pendingTarget: pendingFocusTask,
     currentFocusTarget,
@@ -146,7 +172,7 @@ export function useQuickFocusTask() {
     handleTransferTarget: handleTransferFocusTask,
     handleSaveAndStartTarget: handleSaveAndStartFocusTask,
     handleDiscardAndStartTarget: handleDiscardAndStartFocusTask,
-  } = useQuickFocusTarget(TASK_FOCUS_ADAPTER);
+  } = useQuickFocusTarget(adapter);
 
   return useMemo(
     () => ({

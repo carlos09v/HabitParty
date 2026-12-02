@@ -8,6 +8,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.habitparty.application.ports.BoardColumnRepository;
 import com.habitparty.application.ports.FocusActivityRepository;
 import com.habitparty.application.ports.FocusRecordRepository;
 import com.habitparty.application.ports.InventoryItemRepository;
@@ -26,6 +27,7 @@ public class DeleteFocusActivityUseCase {
   private UserRepository userPort;
   private TaskRepository taskPort;
   private InventoryItemRepository inventoryItemPort;
+  private BoardColumnRepository boardColumnPort;
   private Clock clock = Clock.systemUTC();
 
   public DeleteFocusActivityUseCase(
@@ -50,6 +52,11 @@ public class DeleteFocusActivityUseCase {
   @Autowired(required = false)
   public void setInventoryItemPort(InventoryItemRepository inventoryItemPort) {
     this.inventoryItemPort = inventoryItemPort;
+  }
+
+  @Autowired(required = false)
+  public void setBoardColumnPort(BoardColumnRepository boardColumnPort) {
+    this.boardColumnPort = boardColumnPort;
   }
 
   @Autowired(required = false)
@@ -85,6 +92,10 @@ public class DeleteFocusActivityUseCase {
       focusRecordPort.deleteAllByFocusActivityId(activityId);
     } else {
       focusRecordPort.nullifyFocusActivityId(activityId);
+    }
+
+    if (boardColumnPort != null) {
+      boardColumnPort.nullifyLinkedFocusActivityId(activityId);
     }
 
     int deletedOrderIndex = activity.getOrderIndex();

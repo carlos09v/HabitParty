@@ -15,6 +15,7 @@ import { useUIStore } from "@/store/uiStore";
 import type {
   FocusActivity,
   FocusableTaskItem,
+  FocusColumnOption,
   FocusRecordType,
 } from "@/types/focus";
 import type { InventoryItemResponseDTO } from "@/types/inventory";
@@ -55,6 +56,7 @@ interface FocusMainProps {
   activities: FocusActivity[];
   backpackItems: InventoryItemResponseDTO[];
   focusableTasks?: FocusableTaskItem[];
+  columnOptions?: FocusColumnOption[];
   todaySummary?: {
     minutes: number;
     sessionsCount: number;
@@ -85,6 +87,7 @@ export function FocusMain({
   activities,
   backpackItems,
   focusableTasks = [],
+  columnOptions = [],
   todaySummary,
   todayRewardableMinutes,
   todayDurationByActivityId,
@@ -262,6 +265,7 @@ export function FocusMain({
         {/* 3. Seção de Atividades */}
         <FocusActivitiesSection
           activities={activities}
+          columnOptions={columnOptions}
           todayDurationByActivityId={todayDurationByActivityId}
           isPremium={isPremium}
           activeTargetId={target?.id}
@@ -307,6 +311,8 @@ export function FocusMain({
           isOpen={activityModalOpen}
           onClose={() => setActivityModalOpen(false)}
           activityToEdit={editingActivity}
+          allActivities={activities}
+          columnOptions={columnOptions}
         />
       )}
 

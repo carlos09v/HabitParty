@@ -12,12 +12,14 @@ import com.habitparty.adapters.in.web.dtos.request.CreateBoardColumnDTO;
 import com.habitparty.adapters.in.web.dtos.request.MoveBoardColumnDTO;
 import com.habitparty.adapters.in.web.dtos.request.UpdateBoardColumnDTO;
 import com.habitparty.adapters.in.web.dtos.request.UpdateBoardColumnOrderDTO;
+import com.habitparty.adapters.in.web.dtos.response.BoardColumnOptionResponseDTO;
 import com.habitparty.adapters.in.web.dtos.response.BoardColumnResponseDTO;
 import com.habitparty.application.ports.projections.BoardColumnSummaryDTO;
 import com.habitparty.application.usecases.boardcolumn.BoardColumnOrderCommand;
 import com.habitparty.application.usecases.boardcolumn.CreateBoardColumnCommand;
 import com.habitparty.application.usecases.boardcolumn.CreateBoardColumnUseCase;
 import com.habitparty.application.usecases.boardcolumn.DeleteBoardColumnUseCase;
+import com.habitparty.application.usecases.boardcolumn.ListUserBoardColumnOptionsUseCase;
 import com.habitparty.application.usecases.boardcolumn.ListUserBoardColumnsUseCase;
 import com.habitparty.application.usecases.boardcolumn.MoveBoardColumnCommand;
 import com.habitparty.application.usecases.boardcolumn.MoveBoardColumnUseCase;
@@ -36,6 +38,7 @@ public class BoardColumnController implements BoardColumnApi {
   private final ReorderBoardColumnUseCase reorderBoardColumnUseCase;
   private final UpdateBoardColumnUseCase updateBoardColumnUseCase;  
   private final ListUserBoardColumnsUseCase listUserBoardColumnsUseCase;
+  private final ListUserBoardColumnOptionsUseCase listUserBoardColumnOptionsUseCase;
   private final MoveBoardColumnUseCase moveBoardColumnUseCase;
   private com.habitparty.application.usecases.task.DailyResetUseCase dailyResetUseCase;
 
@@ -49,7 +52,13 @@ public class BoardColumnController implements BoardColumnApi {
       CreateBoardColumnDTO requestDTO,
       AuthenticatedUser usuarioLogado) {
     UUID userId = usuarioLogado.id();
-    var command = new CreateBoardColumnCommand(requestDTO.workspaceId(), requestDTO.name(), requestDTO.icon(), requestDTO.orderIndex());
+    var command = new CreateBoardColumnCommand(
+        requestDTO.workspaceId(),
+        requestDTO.name(),
+        requestDTO.icon(),
+        requestDTO.orderIndex(),
+        requestDTO.includeInFocus(),
+        requestDTO.linkedFocusActivityId());
     BoardColumn createdColumn = createBoardColumnUseCase.execute(command, userId);
 
     return ResponseEntity.status(HttpStatus.CREATED).body(BoardColumnResponseDTO.fromDomain(createdColumn));
@@ -85,7 +94,12 @@ public class BoardColumnController implements BoardColumnApi {
       UpdateBoardColumnDTO dto,
       AuthenticatedUser usuarioLogado) {
     UUID userId = usuarioLogado.id();
-    var command = new com.habitparty.application.usecases.boardcolumn.UpdateBoardColumnCommand(dto.name(), dto.icon());
+    var command = new com.habitparty.application.usecases.boardcolumn.UpdateBoardColumnCommand(
+        dto.name(),
+        dto.icon(),
+        dto.includeInFocus(),
+        dto.linkedFocusActivityId(),
+        dto.clearLinkedFocusActivity());
     BoardColumn updated = updateBoardColumnUseCase.execute(boardColumnId, command, userId);
     return ResponseEntity.ok(BoardColumnResponseDTO.fromDomain(updated));
   }
@@ -115,5 +129,26 @@ public class BoardColumnController implements BoardColumnApi {
     );
 
     return ResponseEntity.ok(responseList);
+  }
+
+  @Override
+  public ResponseEntity<List<BoardColumnOptionResponseDTO>> getAllUserColumnOptions(
+      AuthenticatedUser usuarioLogado) {
+    List<BoardColumnOptionResponseDTO> options = listUserBoardColumnOptionsUseCase
+        .execute(usuarioLogado.id())
+        .stream()
+        .map(opt -> new BoardColumnOptionResponseDTO(
+            opt.id(),
+            opt.workspaceId(),
+            opt.workspaceName(),
+            opt.name(),
+            opt.icon(),
+            opt.orderIndex(),
+            opt.isVisible(),
+            opt.includeInFocus(),
+            opt.linkedFocusActivityId(),
+            opt.isReadOnly()))
+        .toList();
+    return ResponseEntity.ok(options);
   }
 }

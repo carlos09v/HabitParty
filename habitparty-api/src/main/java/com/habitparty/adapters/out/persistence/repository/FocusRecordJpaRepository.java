@@ -299,4 +299,16 @@ public interface FocusRecordJpaRepository extends JpaRepository<FocusRecordJpaEn
         AND f.inventoryItemId IS NULL
       """)
   LocalDateTime findEarliestProductiveEndTimeByUserId(@Param("userId") UUID userId);
+
+  @Query("""
+      SELECT f.taskId, f.focusActivityId, MAX(f.endTime)
+      FROM FocusRecordJpaEntity f
+      WHERE f.userId = :userId
+        AND f.taskId IN :taskIds
+        AND f.inventoryItemId IS NULL
+      GROUP BY f.taskId, f.focusActivityId
+      """)
+  List<Object[]> findRecentFocusMetaByUserIdAndTaskIds(
+      @Param("userId") UUID userId,
+      @Param("taskIds") Collection<UUID> taskIds);
 }
