@@ -335,35 +335,38 @@ public class CreateFocusRecordUseCase {
       }
     }
 
-    // 5. Registra a transação no extrato financeiro (reutilizando loadedActivity e loadedTask sem query extra)
-    FocusActivity transactionActivity = loadedActivity;
-    if (transactionActivity == null && savedRecord.getFocusActivityId().isPresent()) {
-      transactionActivity = focusActivityPort.findById(savedRecord.getFocusActivityId().get())
-          .orElseThrow(() -> new ResourceNotFoundException("Atividade de foco não encontrada."));
-      transactionActivity.validateOwnership(userIdLogado);
+    // 5. Registra a transação no extrato financeiro apenas quando houver impacto econômico (XP ou moedas > 0),
+    // evitando poluir o Histórico com sessões curtas (< 10 min) ou pós-teto diário (8h) que já vivem em focus_records.
+    if (hasCurrencyRewards && transactionHistoryPort != null) {
+      FocusActivity transactionActivity = loadedActivity;
+      if (transactionActivity == null && savedRecord.getFocusActivityId().isPresent()) {
+        transactionActivity = focusActivityPort.findById(savedRecord.getFocusActivityId().get())
+            .orElseThrow(() -> new ResourceNotFoundException("Atividade de foco não encontrada."));
+        transactionActivity.validateOwnership(userIdLogado);
+      }
+
+      FocusRecordTransactionSupport.FocusTransactionSnapshot snapshot =
+          FocusRecordTransactionSupport.buildSnapshot(savedRecord, transactionActivity, loadedTask);
+
+      TransactionHistory transaction = new TransactionHistory(
+          null,
+          userIdLogado,
+          savedRecord.getId(),
+          reward.coins(),
+          reward.xp(),
+          null,
+          TransactionType.FOCUS_COMPLETED,
+          snapshot.nameSnapshot(),
+          snapshot.iconSnapshot(),
+          null,
+          null,
+          java.util.List.of(snapshot.durationLabel()),
+          null,
+          snapshot.descriptionSnapshot(),
+          savedRecord.getEndTime());
+
+      transactionHistoryPort.save(transaction);
     }
-
-    FocusRecordTransactionSupport.FocusTransactionSnapshot snapshot =
-        FocusRecordTransactionSupport.buildSnapshot(savedRecord, transactionActivity, loadedTask);
-
-    TransactionHistory transaction = new TransactionHistory(
-        null,
-        userIdLogado,
-        savedRecord.getId(),
-        reward.coins(),
-        reward.xp(),
-        null,
-        TransactionType.FOCUS_COMPLETED,
-        snapshot.nameSnapshot(),
-        snapshot.iconSnapshot(),
-        null,
-        null,
-        java.util.List.of(snapshot.durationLabel()),
-        null,
-        snapshot.descriptionSnapshot(),
-        savedRecord.getEndTime());
-
-    transactionHistoryPort.save(transaction);
 
     return savedRecord;
   }

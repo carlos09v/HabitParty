@@ -1,4 +1,4 @@
-import { Dices, Sparkles, Ticket, Zap } from "lucide-react";
+import { Dices, Receipt, Sparkles, Ticket, Zap } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useId, useMemo } from "react";
 import {
@@ -14,6 +14,7 @@ interface RewardTypeSelectorProps {
   value: RewardType;
   resolvedTypeKey: string;
   isGamified: boolean;
+  isDebtMode?: boolean;
   disabled: boolean;
   onChange: (type: RewardType) => void;
 }
@@ -22,6 +23,7 @@ export function RewardTypeSelector({
   value,
   resolvedTypeKey,
   isGamified,
+  isDebtMode = false,
   disabled,
   onChange,
 }: RewardTypeSelectorProps) {
@@ -78,17 +80,31 @@ export function RewardTypeSelector({
               ? t("typeGuides.MysteryBox.description")
               : t("typeGuides.MysteryBox.descriptionProductivity"),
           }
-        : {
-            icon: Zap,
-            badgeClass:
-              "bg-purple-500/15 text-purple-700 border-purple-500/30 dark:text-purple-300",
-            containerClass:
-              "bg-purple-500/[0.06] border-purple-500/25 dark:bg-primary/10 dark:border-primary/30",
-            title: t("typeGuides.SingleUse.title"),
-            description: isGamified
-              ? t("typeGuides.SingleUse.descriptionGamified")
-              : t("typeGuides.SingleUse.descriptionProductivity"),
-          };
+        : isDebtMode
+          ? {
+              icon: Receipt,
+              badgeClass:
+                "bg-rose-500/15 text-rose-700 border-rose-500/35 dark:text-rose-300",
+              containerClass:
+                "bg-rose-500/[0.06] border-rose-500/25 dark:bg-rose-500/10 dark:border-rose-400/30",
+              title: isGamified
+                ? t("typeGuides.Debt.title")
+                : t("typeGuides.Debt.titleProductivity"),
+              description: isGamified
+                ? t("typeGuides.Debt.descriptionGamified")
+                : t("typeGuides.Debt.descriptionProductivity"),
+            }
+          : {
+              icon: Zap,
+              badgeClass:
+                "bg-purple-500/15 text-purple-700 border-purple-500/30 dark:text-purple-300",
+              containerClass:
+                "bg-purple-500/[0.06] border-purple-500/25 dark:bg-primary/10 dark:border-primary/30",
+              title: t("typeGuides.SingleUse.title"),
+              description: isGamified
+                ? t("typeGuides.SingleUse.descriptionGamified")
+                : t("typeGuides.SingleUse.descriptionProductivity"),
+            };
 
   const GuideIcon = typeGuideConfig.icon;
 

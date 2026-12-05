@@ -146,6 +146,7 @@ export function FocusMain({
     setDeleteModalActivity,
     deleteActivityHistory,
     setDeleteActivityHistory,
+    deleteActivityPartialReversal,
     isDeletingActivity,
     handleConfirmDeleteActivity,
     handleConsumeItem,
@@ -390,6 +391,7 @@ export function FocusMain({
           onDeleteHistoryChange={setDeleteActivityHistory}
           onClose={() => setDeleteModalActivity(null)}
           onConfirm={handleConfirmDeleteActivity}
+          serverPartialReversal={deleteActivityPartialReversal}
         />
       )}
     </div>

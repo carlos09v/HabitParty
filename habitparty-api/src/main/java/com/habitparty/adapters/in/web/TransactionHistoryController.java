@@ -46,11 +46,12 @@ public class TransactionHistoryController implements TransactionHistoryApi {
             String sort,
             String rewardType,
             String rewardCategory,
+            boolean includeOperational,
             int page,
             int size) {
 
         var result = listUseCase.executeWithSummary(
-                userId, tab, period, from, to, search, direction, sort, rewardType, rewardCategory, page, size);
+                userId, tab, period, from, to, search, direction, sort, rewardType, rewardCategory, includeOperational, page, size);
         return ResponseEntity.ok(
                 TransactionHistoryPageResponseDTO.fromDomain(result.page(), result.summary(), result.userZone()));
     }
@@ -67,6 +68,7 @@ public class TransactionHistoryController implements TransactionHistoryApi {
             String sort,
             String rewardType,
             String rewardCategory,
+            boolean includeOperational,
             String dateFormat,
             String timeFormat,
             String acceptLanguage,
@@ -89,6 +91,7 @@ public class TransactionHistoryController implements TransactionHistoryApi {
                     sort,
                     rewardType,
                     rewardCategory,
+                    includeOperational,
                     locale,
                     dateFormat,
                     timeFormat,

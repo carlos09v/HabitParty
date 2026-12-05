@@ -645,7 +645,7 @@ class Phase3ConcurrencyTransactionsAndJobsTest {
     User user = createDomainUser(userId, "diff_snap");
     user.initializeTimezone("UTC", fixedClock);
     user.addCoins(new BigDecimal("100.00"));
-    user.setTotalXp(100);
+    user.setTotalXp(125);
     user.getStats().recordTaskCompleted(true, false);
     assertEquals(1, user.getStats().getTotalHardTasksCompleted());
 

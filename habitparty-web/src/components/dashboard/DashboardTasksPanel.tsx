@@ -175,6 +175,10 @@ export function DashboardTasksPanel({
 
   const {
     handleToggleComplete,
+    pendingUncheckConfirmation,
+    isConfirmingUncheck,
+    confirmPendingUncheck,
+    cancelPendingUncheck,
     handleHabitChange,
     handleDeleteTask,
     scheduleUndoDeleteTask,
@@ -547,7 +551,7 @@ export function DashboardTasksPanel({
   return (
     <section
       id="dashboard-tasks-panel"
-      className="flex flex-col gap-3 scroll-mt-4"
+      className="flex flex-col gap-2 scroll-mt-4"
     >
       <header className="flex items-center justify-between gap-2 flex-wrap">
         <div className="flex items-center gap-2.5 min-w-0">
@@ -649,6 +653,10 @@ export function DashboardTasksPanel({
         onConfirmDeleteTask={confirmDeleteTask}
         onCancelDeleteTask={cancelDeleteTask}
         deleteModalLabels={deleteModalLabels}
+        pendingUncheckConfirmation={pendingUncheckConfirmation}
+        isConfirmingUncheck={isConfirmingUncheck}
+        onConfirmUncheck={confirmPendingUncheck}
+        onCancelUncheck={cancelPendingUncheck}
       />
     </section>
   );

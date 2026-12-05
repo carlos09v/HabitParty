@@ -92,7 +92,30 @@
     "confirmationModal": {
       "confirm": "Confirm",
       "cancel": "Cancel",
-      "processing": "Processing..."
+      "processing": "Processing...",
+      "partialReversal": {
+        "goldLabel": "Coins",
+        "goldLabelProductivity": "Credits",
+        "xpLabel": "XP",
+        "xpLabelProductivity": "Points",
+        "requiredLabel": "Reversal",
+        "availableLabel": "Available",
+        "missingBadge": "Short: {amount}",
+        "insufficientSummaryBoth": "You don't have the equivalent {goldLabel} or {xpLabel} available in your current level for a full reversal.",
+        "insufficientSummaryCoins": "You don't have the equivalent {goldLabel} available for a full reversal.",
+        "insufficientSummaryXp": "You don't have the equivalent {xpLabel} available above your current level floor for a full reversal.",
+        "defaultConsequence": "If you continue, only the available amount will be deducted (without a negative balance or level demotion).",
+        "defaultConsequenceProductivity": "If you continue, only the available amount will be deducted (without negative credits or rank demotion).",
+        "focusEditConsequence": "If you continue, only the available amount will be deducted (without a negative balance or level demotion) and this session will stay locked against future reward increases.",
+        "focusEditConsequenceProductivity": "If you continue, only the available amount will be deducted (without negative credits or rank demotion) and this session will stay locked against future reward increases.",
+        "experienceNotice": "By confirming, you acknowledge that you don't mind breaking the balance of this experience.",
+        "deleteAnyway": "Delete anyway",
+        "saveAnyway": "Save anyway",
+        "editModalTitleBoth": "Incomplete reversal ({goldLabel} & {xpLabel})",
+        "editModalTitleCoins": "Insufficient balance for reversal",
+        "editModalTitleXp": "Incomplete reversal ({xpLabel})",
+        "editModalIntro": "The new duration reduces this session's reward, but you don't have the equivalent available to fully reverse the difference."
+      }
     },
     "modal": {
       "close": "Close"

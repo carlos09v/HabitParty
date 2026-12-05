@@ -37,6 +37,7 @@ import {
   calculateFocusRewardEstimate,
   toFocusRewardEstimate,
 } from "@/utils/focusRewards";
+import { evaluateClientPartialReversal } from "@/utils/partialReversal";
 
 interface UseFocusManualRecordFormParams {
   isOpen: boolean;
@@ -78,6 +79,8 @@ export function useFocusManualRecordForm({
   const { isGamified } = useExperienceMode();
   const isPremium = useUserStore((s) => s.is_Premium);
   const userTimeZone = useUserStore((s) => s.user?.timezone);
+  const userTotalXp = useUserStore((s) => s.user?.totalXp);
+  const userCurrentCoins = useUserStore((s) => s.user?.currentCoins);
 
   const isEditMode = Boolean(editingRecord);
   const isOrphanedFreeSession = Boolean(
@@ -337,8 +340,17 @@ export function useFocusManualRecordForm({
 
     const nextNotices = [...(baseEstimate.notices ?? [])];
     if (xpDelta < 0 || coinsDelta < 0) {
+      const hasInsufficientReversal = Boolean(
+        evaluateClientPartialReversal(
+          xpDelta < 0 ? -xpDelta : 0,
+          coinsDelta < 0 ? -coinsDelta : 0,
+          userTotalXp !== undefined || userCurrentCoins !== undefined
+            ? { totalXp: userTotalXp, currentCoins: userCurrentCoins }
+            : null,
+        ),
+      );
       nextNotices.push({
-        tone: "info",
+        tone: hasInsufficientReversal ? "warning" : "info",
         title: t("editNegativeAdjustmentTitle"),
         message: t(
           isGamified
@@ -506,5 +518,9 @@ export function useFocusManualRecordForm({
     handlePresetSelect: timeWindow.handlePresetSelect,
     handleCompletedPomosStep: timeWindow.handleCompletedPomosStep,
     handleSubmit: submission.handleSubmit,
+    pendingPartialReversalEdit: submission.pendingPartialReversalEdit,
+    isConfirmingPartialReversalEdit: submission.isConfirmingPartialReversalEdit,
+    confirmPartialReversalEdit: submission.confirmPartialReversalEdit,
+    cancelPartialReversalEdit: submission.cancelPartialReversalEdit,
   };
 }

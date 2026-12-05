@@ -453,7 +453,7 @@ export function DashboardMain({
   const firstName = getFirstName(user?.fullName, user?.username, defaultName);
 
   return (
-    <div className="@container flex-1 min-w-0 flex flex-col overflow-y-auto custom-scrollbar transition-[padding,gap] duration-200 p-3.5 sm:p-4 md:p-5 pb-24 xl:pb-5 gap-4 sm:gap-5">
+    <div className="@container flex-1 min-w-0 flex flex-col overflow-y-auto custom-scrollbar transition-[padding,gap] duration-200 p-3.5 sm:p-4 md:px-5 md:py-3.5 pb-24 xl:pb-3.5 gap-3 sm:gap-3.5">
       {/* Resumo Diário do Jogador (HUD com Metas, Foco Hoje e Ações Rápidas) */}
       <DashboardDailyBriefing
         userId={user?.id}

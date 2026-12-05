@@ -18,10 +18,12 @@ import com.habitparty.application.ports.TransactionHistoryRepository;
 import com.habitparty.application.ports.UserRepository;
 import com.habitparty.core.domain.entities.User;
 import com.habitparty.core.domain.entities.UserStats;
+import com.habitparty.core.domain.entities.UserStats.TaskReversalCheck;
 import com.habitparty.core.domain.entities.focus.FocusRecord;
 import com.habitparty.core.domain.entities.focus.FocusRewardCalculator;
 import com.habitparty.core.domain.enums.InventoryItemStatus;
 import com.habitparty.core.domain.enums.TransactionType;
+import com.habitparty.core.exceptions.PartialReversalConfirmationRequiredException;
 
 /**
  * Helper compartilhado para estornar impactos econômicos, estatísticos e de metas
@@ -38,6 +40,52 @@ public final class FocusRecordReversalSupport {
   }
 
   private FocusRecordReversalSupport() {}
+
+  /**
+   * Avalia sem mutar o estado se o usuário possui moedas e XP disponíveis (acima do piso
+   * do nível atual) suficientes para estornar integralmente os registros produtivos informados.
+   * Lança {@link PartialReversalConfirmationRequiredException} quando houver déficit e
+   * {@code confirmPartialReversal} for falso.
+   */
+  public static void assertFullReversalOrConfirmed(
+      UUID userId,
+      List<FocusRecord> recordsToDelete,
+      UserRepository userPort,
+      boolean confirmPartialReversal) {
+    if (confirmPartialReversal || userPort == null || recordsToDelete == null || recordsToDelete.isEmpty()) {
+      return;
+    }
+
+    int totalXpToRevert = 0;
+    BigDecimal totalCoinsToRevert = BigDecimal.ZERO;
+    for (FocusRecord record : recordsToDelete) {
+      if (record == null || record.getInventoryItemId().isPresent()) {
+        continue;
+      }
+      totalXpToRevert += Math.max(0, record.getXpEarned().orElse(0));
+      BigDecimal recordCoins = record.getCoinsEarned().orElse(BigDecimal.ZERO);
+      if (recordCoins.compareTo(BigDecimal.ZERO) > 0) {
+        totalCoinsToRevert = totalCoinsToRevert.add(recordCoins);
+      }
+    }
+
+    if (totalXpToRevert == 0 && totalCoinsToRevert.compareTo(BigDecimal.ZERO) <= 0) {
+      return;
+    }
+
+    final int requiredXp = totalXpToRevert;
+    final BigDecimal requiredCoins = totalCoinsToRevert;
+    userPort.findById(userId).ifPresent(user -> {
+      UserStats stats = user.getStats();
+      if (stats == null) {
+        return;
+      }
+      TaskReversalCheck reversalCheck = stats.evaluateTaskReversal(requiredXp, requiredCoins);
+      if (!reversalCheck.canFullyRevert()) {
+        throw new PartialReversalConfirmationRequiredException(reversalCheck);
+      }
+    });
+  }
 
   /**
    * Estorna tempo de cupons, XP/moedas/estatísticas em {@link UserStats} (incluindo recorde de duração,

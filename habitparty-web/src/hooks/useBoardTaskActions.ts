@@ -579,6 +579,10 @@ export function useBoardTaskActions({
 
   const {
     handleToggleComplete,
+    pendingUncheckConfirmation,
+    isConfirmingUncheck,
+    confirmPendingUncheck,
+    cancelPendingUncheck,
     handleHabitChange,
     handleDeleteTask,
     scheduleUndoDeleteTask,
@@ -607,6 +611,10 @@ export function useBoardTaskActions({
     handleTaskMove,
     handleTaskDetailsUpdate,
     handleToggleComplete,
+    pendingUncheckConfirmation,
+    isConfirmingUncheck,
+    confirmPendingUncheck,
+    cancelPendingUncheck,
     handleHabitChange,
   };
 }

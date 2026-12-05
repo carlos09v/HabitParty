@@ -592,7 +592,7 @@ export function FocusActivityModal({
               {t("linkedColumnsEmpty")}
             </p>
           ) : (
-            <div className="flex flex-col gap-2.5 sm:max-h-48 sm:overflow-y-auto custom-scrollbar sm:pr-1">
+            <div className="flex flex-col gap-2.5 sm:max-h-48 sm:overflow-y-auto sm:overscroll-contain custom-scrollbar sm:pr-1">
               {groupedColumnOptions.map((group) => (
                 <div key={group.workspaceId} className="flex flex-col gap-1.5">
                   {hasMultipleWorkspaces && group.workspaceName && (
@@ -622,7 +622,7 @@ export function FocusActivityModal({
                           key={colId}
                           htmlFor={checkboxId}
                           className={cn(
-                            "flex items-start gap-2 px-2.5 py-2 rounded-lg border text-xs transition-colors select-none",
+                            "flex items-center gap-2.5 px-2.5 py-2 pointer-coarse:min-h-[44px] rounded-lg border text-xs transition-colors select-none",
                             isReadOnly
                               ? "opacity-55 cursor-not-allowed bg-surface/40 border-neutral-700/60 dark:border-white/8"
                               : isChecked
@@ -636,7 +636,7 @@ export function FocusActivityModal({
                             checked={isChecked}
                             disabled={isReadOnly || isSubmitting}
                             onChange={() => toggleColumnSelection(colId)}
-                            className="mt-0.5 h-4 w-4 sm:h-3.5 sm:w-3.5 shrink-0 rounded accent-amber-500 dark:accent-gold cursor-pointer disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+                            className="checkbox-custom"
                           />
                           <div className="flex flex-col min-w-0 flex-1 gap-0.5">
                             <span className="flex items-center gap-1.5 min-w-0 font-semibold leading-tight">

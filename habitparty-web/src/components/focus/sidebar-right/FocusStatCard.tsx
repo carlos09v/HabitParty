@@ -23,17 +23,17 @@ export function FocusStatCard({
 }: FocusStatCardProps) {
   return (
     <div
-      className="rounded-xl border border-neutral-700 dark:border-primary/25 bg-card dark:bg-surface/50 shadow-2xs dark:shadow-none flex flex-col justify-between transition-colors hover:border-primary/40 dark:hover:border-gold/30 p-2.5 gap-1.5"
+      className="rounded-xl border border-neutral-700 dark:border-primary/25 bg-card dark:bg-surface/50 shadow-2xs dark:shadow-none flex flex-col justify-between transition-colors hover:border-primary/40 dark:hover:border-gold/30 p-3 gap-2"
       title={tooltip}
     >
-      <div className="flex items-center justify-between text-neutral-400">
-        <span className="text-tiny font-medium truncate">{label}</span>
+      <div className="flex items-center justify-between gap-1.5 text-neutral-400">
+        <span className="text-xs font-medium truncate">{label}</span>
         {icon}
       </div>
-      <div className="flex flex-col">
+      <div className="flex flex-col gap-0.5 min-w-0">
         <div
           className={cn(
-            "text-body-m font-bold text-neutral-50 dark:text-neutral-100 tabular-nums",
+            "text-subtitle-s font-bold text-neutral-50 dark:text-neutral-100 leading-tight tabular-nums truncate",
             valueClassName,
           )}
         >

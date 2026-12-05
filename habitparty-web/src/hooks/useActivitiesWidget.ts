@@ -23,6 +23,7 @@ import type {
   FocusActivity,
   FocusActivityDeletionSummaryResponseDTO,
 } from "@/types/focus";
+import type { PartialReversalConfirmationData } from "@/types/task";
 import { calculateActivityDurationMap } from "@/utils/focusMetrics";
 import { deductUserPenalty } from "@/utils/gamification";
 
@@ -71,6 +72,8 @@ export function useActivitiesWidget(
   const [activityToDelete, setActivityToDelete] =
     useState<FocusActivity | null>(null);
   const [deleteHistory, setDeleteHistory] = useState(false);
+  const [deleteActivityPartialReversal, setDeleteActivityPartialReversal] =
+    useState<PartialReversalConfirmationData | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
   // Quick Play/Pause com proteção para sessão de foco já em andamento
@@ -86,7 +89,13 @@ export function useActivitiesWidget(
 
   const openDeleteActivityModal = (activity: FocusActivity | null) => {
     setDeleteHistory(false);
+    setDeleteActivityPartialReversal(null);
     setActivityToDelete(activity);
+  };
+
+  const handleDeleteHistoryChange = (checked: boolean) => {
+    setDeleteHistory(checked);
+    setDeleteActivityPartialReversal(null);
   };
 
   const maxActivities = isPremium
@@ -133,6 +142,7 @@ export function useActivitiesWidget(
 
   const handleConfirmDelete = async (
     summary?: FocusActivityDeletionSummaryResponseDTO | null,
+    confirmPartialReversal = false,
   ) => {
     if (!activityToDelete) return;
     const targetActivity = activityToDelete;
@@ -142,17 +152,26 @@ export function useActivitiesWidget(
       const res = await deleteFocusActivity(
         targetActivity.id,
         shouldDeleteHistory,
+        confirmPartialReversal,
       );
       if (!res.success) {
+        if (res.requiresPartialReversalConfirmation && res.partialReversal) {
+          setDeleteActivityPartialReversal(res.partialReversal);
+          return;
+        }
         toast.error(res.error || t("deleteError"));
         return;
       }
-      if (
-        shouldDeleteHistory &&
-        summary &&
-        (summary.totalXpEarned > 0 || summary.totalCoinsEarned > 0)
-      ) {
-        deductUserPenalty(summary.totalXpEarned, summary.totalCoinsEarned);
+      if (shouldDeleteHistory) {
+        const xpToDeduct = deleteActivityPartialReversal
+          ? deleteActivityPartialReversal.requiredXp
+          : (summary?.totalXpEarned ?? 0);
+        const coinsToDeduct = deleteActivityPartialReversal
+          ? deleteActivityPartialReversal.requiredCoins
+          : (summary?.totalCoinsEarned ?? 0);
+        if (xpToDeduct > 0 || coinsToDeduct > 0) {
+          deductUserPenalty(xpToDeduct, coinsToDeduct);
+        }
       }
       const timerStore = useFocusTimerStore.getState();
       if (timerStore.target?.id === targetActivity.id) {
@@ -162,6 +181,7 @@ export function useActivitiesWidget(
       setActivitiesList((prev) =>
         prev.filter((a) => a.id !== targetActivity.id),
       );
+      setDeleteActivityPartialReversal(null);
       setActivityToDelete(null);
       setDeleteHistory(false);
     } catch {
@@ -211,7 +231,8 @@ export function useActivitiesWidget(
     activityToDelete,
     setActivityToDelete: openDeleteActivityModal,
     deleteHistory,
-    setDeleteHistory,
+    setDeleteHistory: handleDeleteHistoryChange,
+    deleteActivityPartialReversal,
     isDeleting,
     openUpgradeModal,
     handleOpenCreateModal,

@@ -146,11 +146,27 @@ export function isTaskScheduledForDate(
           const offsetToMonday = day === 0 ? -6 : 1 - day;
           return d.getTime() + offsetToMonday * 86_400_000;
         };
-        const anchorObj = new Date(
+        let phaseAnchorObj = new Date(
           Date.UTC(anchorParts.year, anchorParts.month, anchorParts.day),
         );
+        if (task.daysOfWeek && task.daysOfWeek.length > 0) {
+          for (let i = 0; i < 7; i++) {
+            const candidate = new Date(
+              phaseAnchorObj.getTime() + i * 86_400_000,
+            );
+            if (
+              task.daysOfWeek.includes(ALL_WEEK_DAYS[candidate.getUTCDay()])
+            ) {
+              phaseAnchorObj = candidate;
+              break;
+            }
+          }
+        }
+        if (hasExplicitStart && dateObj.getTime() < phaseAnchorObj.getTime()) {
+          return false;
+        }
         const diffWeeks = Math.round(
-          (getMondayUtcMs(dateObj) - getMondayUtcMs(anchorObj)) /
+          (getMondayUtcMs(dateObj) - getMondayUtcMs(phaseAnchorObj)) /
             (7 * 86_400_000),
         );
         if (hasExplicitStart && diffWeeks < 0) return false;
@@ -171,12 +187,27 @@ export function isTaskScheduledForDate(
         const startObj = new Date(
           Date.UTC(startParts.year, startParts.month, startParts.day),
         );
+        const targetWeekday = startObj.getUTCDay();
+        if (dateObj.getUTCDay() !== targetWeekday) return false;
         const startOrdinalWeek = Math.floor((startParts.day - 1) / 7) + 1;
-        const targetOrdinalWeek = Math.floor((parts.day - 1) / 7) + 1;
-        return (
-          dateObj.getUTCDay() === startObj.getUTCDay() &&
-          targetOrdinalWeek === startOrdinalWeek
+        const firstDayOfTargetMonth = new Date(
+          Date.UTC(parts.year, parts.month, 1),
         );
+        const firstWeekdayOffset =
+          (targetWeekday - firstDayOfTargetMonth.getUTCDay() + 7) % 7;
+        let expectedDay = 1 + firstWeekdayOffset + (startOrdinalWeek - 1) * 7;
+        const lastDayOfTargetMonth = new Date(
+          Date.UTC(parts.year, parts.month + 1, 0),
+        ).getUTCDate();
+        if (expectedDay > lastDayOfTargetMonth) {
+          // Limita à última ocorrência do mesmo dia da semana no mês (alinha com Daily.isScheduledOn no backend)
+          const lastDateObj = new Date(
+            Date.UTC(parts.year, parts.month, lastDayOfTargetMonth),
+          );
+          const offsetBack = (lastDateObj.getUTCDay() - targetWeekday + 7) % 7;
+          expectedDay = lastDayOfTargetMonth - offsetBack;
+        }
+        return parts.day === expectedDay;
       }
       const lastDayOfTargetMonth = new Date(
         Date.UTC(parts.year, parts.month + 1, 0),

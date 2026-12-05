@@ -694,4 +694,38 @@ class CreateFocusRecordUseCaseTest {
         FocusRecordType.POMO, 1));
     assertEquals(1, user.getCurrentStreak());
   }
+
+  @Test
+  @DisplayName("Sessão produtiva sem recompensa (curta < 10 min ou após teto diário) não deve gravar transação FOCUS_COMPLETED")
+  void shouldNotLogTransactionWhenProductiveSessionYieldsZeroRewards() {
+    LocalDate date = LocalDate.of(2026, 10, 16);
+    FocusActivity activity = new FocusActivity(
+        activityId, userId, "Estudos", "book", 0, FocusRecordType.STOPWATCH, 25, LocalDateTime.now());
+
+    when(focusActivityPort.findById(activityId)).thenReturn(Optional.of(activity));
+    when(userPort.findById(userId)).thenReturn(Optional.of(user));
+    when(port.sumFocusMinutesOnDate(eq(userId), eq(date), any())).thenReturn(0);
+    when(port.save(any(FocusRecord.class))).thenAnswer(inv -> inv.getArgument(0));
+
+    // 5 minutos (< 10 min) -> 0 XP e 0 moedas
+    FocusRecord shortSession = useCase.execute(userId, new CreateFocusRecordCommand(
+        activityId, null, "Revisão rápida",
+        date.atTime(10, 0), date.atTime(10, 5),
+        FocusRecordType.STOPWATCH, null));
+
+    assertEquals(0, shortSession.getXpEarned().orElse(0));
+    assertEquals(0, BigDecimal.ZERO.compareTo(shortSession.getCoinsEarned().orElse(BigDecimal.ZERO)));
+    verify(transactionHistoryPort, never()).save(any(TransactionHistory.class));
+
+    // Pós-teto diário (>= 480 min) -> 0 XP e 0 moedas mesmo em sessão de 30 min
+    when(port.sumFocusMinutesOnDate(eq(userId), eq(date), any())).thenReturn(480);
+    FocusRecord postCapSession = useCase.execute(userId, new CreateFocusRecordCommand(
+        activityId, null, "Sessão pós-teto",
+        date.atTime(20, 0), date.atTime(20, 30),
+        FocusRecordType.POMO, 1));
+
+    assertEquals(0, postCapSession.getXpEarned().orElse(0));
+    assertEquals(0, BigDecimal.ZERO.compareTo(postCapSession.getCoinsEarned().orElse(BigDecimal.ZERO)));
+    verify(transactionHistoryPort, never()).save(any(TransactionHistory.class));
+  }
 }

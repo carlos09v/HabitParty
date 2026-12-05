@@ -21,6 +21,8 @@ interface UseTaskOptimisticAutoSaveOptions {
     fieldsToSync?: Partial<Task>,
   ) => void;
   onNewTaskSelected?: (task: Task) => void;
+  onBeforeTaskSwitch?: () => void;
+  onDescriptionSaveStatusChange?: (status: "idle" | "saving" | "saved") => void;
 }
 
 const SYNCED_EXTERNAL_STRING_FIELDS = [
@@ -57,6 +59,8 @@ export function useTaskOptimisticAutoSave({
   onTaskUpdate,
   applyFieldsToLocalState,
   onNewTaskSelected,
+  onBeforeTaskSwitch,
+  onDescriptionSaveStatusChange,
 }: UseTaskOptimisticAutoSaveOptions) {
   const t = useTranslations("tasks.hooks");
 
@@ -64,6 +68,7 @@ export function useTaskOptimisticAutoSave({
   const confirmedTaskRef = useRef<Task | undefined>(task ?? undefined);
   const confirmedByTaskIdRef = useRef<Map<string, Task>>(new Map());
   const latestSeqByTaskIdRef = useRef<Map<string, number>>(new Map());
+  const latestDescSeqByTaskIdRef = useRef<Map<string, number>>(new Map());
   const inFlightCountByTaskIdRef = useRef<Map<string, number>>(new Map());
   const pendingBatchRef = useRef<{
     task: Task;
@@ -78,13 +83,25 @@ export function useTaskOptimisticAutoSave({
   const isMountedRef = useRef(true);
   const onTaskUpdateRef = useRef(onTaskUpdate);
   const applyFieldsToLocalStateRef = useRef(applyFieldsToLocalState);
+  const onBeforeTaskSwitchRef = useRef(onBeforeTaskSwitch);
+  const onDescriptionSaveStatusChangeRef = useRef(
+    onDescriptionSaveStatusChange,
+  );
   const tRef = useRef(t);
 
   useEffect(() => {
     onTaskUpdateRef.current = onTaskUpdate;
     applyFieldsToLocalStateRef.current = applyFieldsToLocalState;
+    onBeforeTaskSwitchRef.current = onBeforeTaskSwitch;
+    onDescriptionSaveStatusChangeRef.current = onDescriptionSaveStatusChange;
     tRef.current = t;
-  }, [onTaskUpdate, applyFieldsToLocalState, t]);
+  }, [
+    onTaskUpdate,
+    applyFieldsToLocalState,
+    onBeforeTaskSwitch,
+    onDescriptionSaveStatusChange,
+    t,
+  ]);
 
   useEffect(() => {
     isMountedRef.current = true;
@@ -122,6 +139,9 @@ export function useTaskOptimisticAutoSave({
         const previousConfirmed =
           confirmedByTaskIdRef.current.get(snapshotTask.id) ??
           capturedConfirmed;
+        const isLatestDescForTask =
+          "description" in patchedFields &&
+          latestDescSeqByTaskIdRef.current.get(snapshotTask.id) === batchSeq;
         const rollbackToConfirmed = (errorMessage?: string) => {
           toast.error(errorMessage || tRef.current("saveChangesError"));
           const isLatestForTask =
@@ -131,6 +151,13 @@ export function useTaskOptimisticAutoSave({
             batchSeq === saveSequenceRef.current;
           if (isLatestForTask) {
             onTaskUpdateRef.current?.(previousConfirmed);
+          }
+          if (
+            isLatestDescForTask &&
+            syncedTaskIdRef.current === snapshotTask.id &&
+            isMountedRef.current
+          ) {
+            onDescriptionSaveStatusChangeRef.current?.("idle");
           }
           if (isStillViewingTask) {
             latestTaskRef.current = previousConfirmed;
@@ -195,6 +222,13 @@ export function useTaskOptimisticAutoSave({
             if (isLatestForTask) {
               onTaskUpdateRef.current?.(syncedTask);
             }
+            if (
+              isLatestDescForTask &&
+              syncedTaskIdRef.current === snapshotTask.id &&
+              isMountedRef.current
+            ) {
+              onDescriptionSaveStatusChangeRef.current?.("saved");
+            }
             if (isStillViewingTask) {
               latestTaskRef.current = syncedTask;
               if (isMountedRef.current) {
@@ -230,6 +264,9 @@ export function useTaskOptimisticAutoSave({
 
   useEffect(() => {
     if (!task) {
+      if (syncedTaskIdRef.current) {
+        onBeforeTaskSwitchRef.current?.();
+      }
       flushPendingBatch();
       saveSequenceRef.current += 1;
       syncedTaskIdRef.current = undefined;
@@ -327,6 +364,9 @@ export function useTaskOptimisticAutoSave({
       return;
     }
 
+    if (syncedTaskIdRef.current) {
+      onBeforeTaskSwitchRef.current?.();
+    }
     flushPendingBatch();
     saveSequenceRef.current += 1;
     syncedTaskIdRef.current = task.id;
@@ -427,16 +467,25 @@ export function useTaskOptimisticAutoSave({
           ? pendingBatchRef.current
           : null;
 
+      const nextBatchFields = {
+        ...(existingPending?.fields ?? {}),
+        ...fields,
+      };
+      if ("description" in nextBatchFields) {
+        latestDescSeqByTaskIdRef.current.set(updated.id, nextSeq);
+      }
+
       pendingBatchRef.current = {
         task: updated,
-        fields: {
-          ...(existingPending?.fields ?? {}),
-          ...fields,
-        },
+        fields: nextBatchFields,
         previousConfirmed:
           existingPending?.previousConfirmed ?? previousConfirmedForTask,
         seq: nextSeq,
       };
+
+      if ("description" in fields) {
+        onDescriptionSaveStatusChangeRef.current?.("saving");
+      }
 
       onTaskUpdate?.(updated);
 
@@ -455,8 +504,25 @@ export function useTaskOptimisticAutoSave({
     [task],
   );
 
-  const setLatestTaskDraft = useCallback((updatedTask: Task) => {
-    latestTaskRef.current = updatedTask;
+  const setLatestTaskDraft = useCallback(
+    (updatedTask: Task, options?: { markConfirmed?: boolean }) => {
+      latestTaskRef.current = updatedTask;
+      if (options?.markConfirmed) {
+        confirmedByTaskIdRef.current.set(updatedTask.id, updatedTask);
+        if (syncedTaskIdRef.current === updatedTask.id) {
+          confirmedTaskRef.current = updatedTask;
+        }
+      }
+    },
+    [],
+  );
+
+  const hasPendingSaves = useCallback(() => {
+    if (pendingBatchRef.current) return true;
+    for (const count of inFlightCountByTaskIdRef.current.values()) {
+      if (count > 0) return true;
+    }
+    return false;
   }, []);
 
   return {
@@ -464,5 +530,6 @@ export function useTaskOptimisticAutoSave({
     setLatestTaskDraft,
     saveTaskField,
     syncChecklistIntoTask,
+    hasPendingSaves,
   };
 }

@@ -66,6 +66,15 @@ public class DeleteFocusActivityUseCase {
 
   @Transactional
   public void execute(UUID userIdLogado, UUID activityId, boolean deleteHistory) {
+    execute(userIdLogado, activityId, deleteHistory, false);
+  }
+
+  @Transactional
+  public void execute(
+      UUID userIdLogado,
+      UUID activityId,
+      boolean deleteHistory,
+      boolean confirmPartialReversal) {
     FocusActivity activity = port.findById(activityId)
         .orElseThrow(() -> new ResourceNotFoundException("Atividade de foco não encontrada."));
     activity.validateOwnership(userIdLogado);
@@ -73,6 +82,12 @@ public class DeleteFocusActivityUseCase {
     if (deleteHistory) {
       List<FocusRecord> activityRecords = focusRecordPort.findAllByFocusActivityId(activityId);
       if (activityRecords != null && !activityRecords.isEmpty()) {
+        FocusRecordReversalSupport.assertFullReversalOrConfirmed(
+            userIdLogado,
+            activityRecords,
+            userPort,
+            confirmPartialReversal);
+
         FocusRecordReversalSupport.revertDeletedRecords(
             userIdLogado,
             activityRecords,

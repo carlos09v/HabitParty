@@ -13,10 +13,15 @@ import com.habitparty.adapters.in.web.dtos.request.UpdateFocusActivityDTO;
 import com.habitparty.adapters.in.web.dtos.request.UpdateFocusActivityOrderDTO;
 import com.habitparty.adapters.in.web.dtos.response.FocusActivityDeletionSummaryResponseDTO;
 import com.habitparty.adapters.in.web.dtos.response.FocusActivityResponseDTO;
+import com.habitparty.adapters.in.web.dtos.response.PartialReversalConflictDTO;
 import com.habitparty.infrastructure.security.AuthenticatedUser;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Size;
@@ -54,11 +59,23 @@ public interface FocusActivityApi {
         @Parameter(hidden = true) @AuthenticationPrincipal AuthenticatedUser usuarioLogado
     );
 
-    @Operation(summary = "Excluir Atividade de Foco", description = "Exclui a atividade de foco e opcionalmente seu histórico.")
+    @Operation(
+        summary = "Excluir Atividade de Foco",
+        description = "Exclui a atividade de foco e opcionalmente seu histórico. Com deleteHistory=true, se o saldo de moedas ou XP disponível no nível não cobrir o estorno acumulado, retorna HTTP 409 exigindo confirmPartialReversal=true.")
+    @ApiResponses({
+        @ApiResponse(responseCode = "204", description = "Atividade excluída com sucesso"),
+        @ApiResponse(
+            responseCode = "409",
+            description = "Saldo de moedas ou XP insuficiente para estorno integral; confirmação necessária",
+            content = @Content(
+                mediaType = "application/json",
+                schema = @Schema(implementation = PartialReversalConflictDTO.class)))
+    })
     @DeleteMapping("/{activityId}")
     ResponseEntity<Void> delete(
         @PathVariable UUID activityId,
         @RequestParam(defaultValue = "false") boolean deleteHistory,
+        @RequestParam(defaultValue = "false") boolean confirmPartialReversal,
         @Parameter(hidden = true) @AuthenticationPrincipal AuthenticatedUser usuarioLogado
     );
 

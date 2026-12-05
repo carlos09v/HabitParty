@@ -27,7 +27,7 @@ interface FocusDailyYieldMeterProps {
 }
 
 /**
- * Medidor visual do rendimento diário de foco (4h / 6h / 8h) com barras compostas na GPU (`scaleX`).
+ * Medidor visual do rendimento diário / cap de foco (4h / 6h / 8h) com barras compostas na GPU (`scaleX`).
  */
 export function FocusDailyYieldMeter({
   yieldInfo,
@@ -53,12 +53,12 @@ export function FocusDailyYieldMeter({
   );
 
   return (
-    <div className="pt-2 border-t border-neutral-700/60 dark:border-white/10 flex flex-col gap-1.5">
+    <div className="pt-2.5 border-t border-neutral-700/60 dark:border-white/10 flex flex-col gap-2">
       <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-1 min-w-0">
+        <div className="flex items-center gap-1.5 min-w-0">
           <span
             className={cn(
-              "inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[11px] font-bold leading-none",
+              "inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[11px] font-bold leading-none whitespace-nowrap",
               DAILY_YIELD_TIER_STYLES[yieldInfo.tierPercent],
             )}
           >
@@ -99,7 +99,7 @@ export function FocusDailyYieldMeter({
             }
             size={12}
             align="left"
-            side="top"
+            side="bottom"
             ariaLabel={
               isGamified
                 ? t("dailyYieldTooltipAria")
@@ -156,34 +156,51 @@ export function FocusDailyYieldMeter({
             </p>
           </InfoTooltip>
         </div>
-        <span className="text-[11px] font-semibold text-neutral-400 tabular-nums shrink-0">
+
+        <span className="text-xs font-semibold text-neutral-300 tabular-nums shrink-0">
           {formatFocusMinutes(yieldInfo.loggedMinutesToday)} /{" "}
           {formatFocusMinutes(yieldInfo.hardCapMinutes)}
         </span>
       </div>
 
-      {/* Barras animadas via GPU transform: scaleX(...) sem reflow */}
-      <div
-        className="flex items-center gap-0.5 h-1.5 w-full"
-        aria-hidden="true"
-      >
-        <div className="flex-[2] h-full rounded-l-full bg-neutral-800/80 dark:bg-white/10 overflow-hidden">
-          <div
-            className="w-full h-full bg-emerald-500/85 origin-left transition-transform duration-300"
-            style={{ transform: `scaleX(${seg1Fill / 100})` }}
-          />
+      {/* Barras segmentadas 4h (100%) / 6h (50%) / 8h (25%) animadas via GPU scaleX */}
+      <div className="flex flex-col gap-1" aria-hidden="true">
+        <div className="flex items-center gap-1 h-2 w-full">
+          <div className="flex-[2] h-full rounded-l-full bg-neutral-800/80 dark:bg-white/10 overflow-hidden">
+            <div
+              className="w-full h-full bg-emerald-500/85 origin-left transition-transform duration-300"
+              style={{ transform: `scaleX(${seg1Fill / 100})` }}
+            />
+          </div>
+          <div className="flex-1 h-full bg-neutral-800/80 dark:bg-white/10 overflow-hidden">
+            <div
+              className="w-full h-full bg-amber-500/85 origin-left transition-transform duration-300"
+              style={{ transform: `scaleX(${seg2Fill / 100})` }}
+            />
+          </div>
+          <div className="flex-1 h-full rounded-r-full bg-neutral-800/80 dark:bg-white/10 overflow-hidden">
+            <div
+              className="w-full h-full bg-orange-500/85 origin-left transition-transform duration-300"
+              style={{ transform: `scaleX(${seg3Fill / 100})` }}
+            />
+          </div>
         </div>
-        <div className="flex-1 h-full bg-neutral-800/80 dark:bg-white/10 overflow-hidden">
-          <div
-            className="w-full h-full bg-amber-500/85 origin-left transition-transform duration-300"
-            style={{ transform: `scaleX(${seg2Fill / 100})` }}
-          />
-        </div>
-        <div className="flex-1 h-full rounded-r-full bg-neutral-800/80 dark:bg-white/10 overflow-hidden">
-          <div
-            className="w-full h-full bg-orange-500/85 origin-left transition-transform duration-300"
-            style={{ transform: `scaleX(${seg3Fill / 100})` }}
-          />
+        <div className="flex items-center gap-1 text-[10px] font-medium text-neutral-400 tabular-nums">
+          <span className="flex-[2] flex items-center justify-between pr-0.5">
+            <span>0h</span>
+            <span className="text-emerald-700 dark:text-emerald-400/90">
+              100%
+            </span>
+            <span>4h</span>
+          </span>
+          <span className="flex-1 flex items-center justify-between px-0.5">
+            <span className="text-amber-700 dark:text-amber-400/90">50%</span>
+            <span>6h</span>
+          </span>
+          <span className="flex-1 flex items-center justify-between pl-0.5">
+            <span className="text-orange-700 dark:text-orange-400/90">25%</span>
+            <span>8h</span>
+          </span>
         </div>
       </div>
     </div>

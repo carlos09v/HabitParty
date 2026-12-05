@@ -258,6 +258,12 @@
         "description": "Lootbox with 3 prizes of varying odds (Common, Rare, and Jackpot) drawn on a roulette wheel in your Backpack.",
         "titleProductivity": "Break Draw — Weighted roulette",
         "descriptionProductivity": "Weighted roulette with 3 break/treat outcomes (Frequent, Mid-Tier, and Top Reward) drawn in your Inventory."
+      },
+      "Debt": {
+        "title": "Debt — Direct settlement without Backpack",
+        "titleProductivity": "Debt — Direct settlement without Inventory",
+        "descriptionGamified": "Pinned at the top of your showcase with daily interest after 1 grace day until paid off with coins.",
+        "descriptionProductivity": "Pinned at the top of your showcase with a daily surcharge after 1 grace day until settled with credits."
       }
     },
     "categoryLabel": "Category",
@@ -330,13 +336,13 @@
       "SINGLE_USE": "(+20% over Single-Use)"
     },
     "debtDurationLabel": "Duration (min)",
-    "debtDurationHint": "(optional • calculates proportional amount)",
-    "debtDurationPlaceholder": "E.g., 30, 45, 150...",
+    "debtDurationHint": "Optional • auto-calculates",
+    "debtDurationPlaceholder": "30, 60...",
     "debtUnitPricingTooltipTitle": "How should Debt be priced?",
     "debtUnitPricingTooltipBody": "Debts include a +20% unplanned-consumption fee so planning ahead in the Store always stays cheaper: Entertainment uses 12 coins/30m (vs. 10 for a voucher), Constructive (Hobbies, Development, and Wellness) uses the full base rate (8 coins/30m, without the −35% constructive discount), and Single-Use adds +20% over standard tiers (5 / 18 / 60 / 180). You can also enter any custom duration or amount manually.",
     "debtUnitPricingTooltipBodyProductivity": "Debts include a +20% unplanned-consumption fee so planning ahead in the Store always stays cheaper: Entertainment uses 12 credits/30m (vs. 10 for a voucher), Constructive (Hobbies, Development, and Wellness) uses the full base rate (8 credits/30m, without the −35% constructive discount), and Single-Use adds +20% over standard tiers (5 / 18 / 60 / 180). You can also enter any custom duration or amount manually.",
     "debtUnitPriceFieldLabel": "Debt Amount",
-    "debtUnitPriceFieldHint": "(base amount • disposable once paid)",
+    "debtUnitPriceFieldHint": "Base • cleared once paid",
     "debtInterestPreview": {
       "title": "Daily incremental interest",
       "titleProductivity": "Daily incremental surcharge",

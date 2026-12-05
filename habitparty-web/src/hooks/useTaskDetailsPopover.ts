@@ -1,8 +1,10 @@
 "use client";
 
-import { useTranslations } from "next-intl";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
+import { completeDailyYesterday } from "@/actions/taskActions";
+import type { DescriptionSaveStatus } from "@/components/tasks/shared/RichTextDescriptionEditor";
 import {
   CHECKLIST_ITEM_MAX_LENGTH,
   countRewardedChecklistItems,
@@ -16,19 +18,34 @@ import {
 import { useAnchoredPopoverPosition } from "@/hooks/useAnchoredPopoverPosition";
 import { useChecklist } from "@/hooks/useChecklist";
 import { useClickOutside } from "@/hooks/useClickOutside";
+import { useExperienceMode } from "@/hooks/useExperienceMode";
 import { useIsClient } from "@/hooks/useIsClient";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useTaskOptimisticAutoSave } from "@/hooks/useTaskOptimisticAutoSave";
+import type { AppLocale } from "@/i18n/config";
+import { useOptimisticDashboardStore } from "@/store/optimisticDashboardStore";
 import { useUserStore } from "@/store/userStore";
 import type { ChecklistItem, Task, TaskPriorityOption } from "@/types/task";
 import type { TaskDetailsPopoverProps } from "@/types/task-ui";
 import type { DatePickerEventSchedulePatch } from "@/types/ui";
+import { buildDailyScheduleSummary } from "@/utils/dailySchedule";
 import {
   isTaskHardcoreLocked,
   normalizeEventSchedulePatch,
 } from "@/utils/date";
+import {
+  calculateTaskReward,
+  formatCoins,
+  getTaskRewardBreakdown,
+} from "@/utils/economy";
+import { awardUserRewards } from "@/utils/gamification";
+import { soundEffects } from "@/utils/soundEffects";
 import { mergeTaskTagsWithLimit, replaceTaskTag } from "@/utils/tags";
-import { computeOptimisticHabitDelta, parseTaskTags } from "@/utils/taskMapper";
+import {
+  computeOptimisticHabitDelta,
+  mapTaskResponseToTask,
+  parseTaskTags,
+} from "@/utils/taskMapper";
 
 export function useTaskDetailsPopover({
   isOpen,
@@ -45,8 +62,16 @@ export function useTaskDetailsPopover({
   onOpenFocusHistory,
 }: Omit<TaskDetailsPopoverProps, "columnTitle">) {
   const t = useTranslations("tasks.hooks");
+  const tYesterday = useTranslations("tasks.detailsPopover.yesterdayCheckIn");
+  const tLevelUp = useTranslations("dashboard.taskShared.levelUp");
+  const locale = useLocale() as AppLocale;
+  const { isGamified } = useExperienceMode();
+  const userTimeZone = useUserStore((s) => s.user?.timezone);
   const popoverRef = useRef<HTMLDivElement>(null);
   const titleInputRef = useRef<HTMLInputElement>(null);
+  const descSavedClearTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
+    null,
+  );
 
   // Refs de sincronização imediata para flush ao fechar sem closures defasadas
   const titleRef = useRef(task?.title || "");
@@ -60,6 +85,7 @@ export function useTaskDetailsPopover({
   const syncChecklistRef = useRef<(nextList: ChecklistItem[]) => void>(
     () => {},
   );
+  const flushPendingChangesRef = useRef<() => void>(() => {});
 
   const mounted = useIsClient();
   const [completed, setCompleted] = useState(Boolean(task?.completed));
@@ -107,7 +133,42 @@ export function useTaskDetailsPopover({
   const [isAddingItem, setIsAddingItem] = useState(false);
   const [newItemText, setNewItemText] = useState("");
   const [isNewItemRewarded, setIsNewItemRewarded] = useState(false);
+  const [descriptionSaveStatus, setDescriptionSaveStatus] =
+    useState<DescriptionSaveStatus>("idle");
+  const [isCompletingYesterday, setIsCompletingYesterday] = useState(false);
   const isMobileScreen = useMediaQuery("(max-width: 639px)", false);
+
+  const clearDescriptionSavedTimer = useCallback(() => {
+    if (descSavedClearTimerRef.current) {
+      clearTimeout(descSavedClearTimerRef.current);
+      descSavedClearTimerRef.current = null;
+    }
+  }, []);
+
+  useEffect(
+    () => () => {
+      flushPendingChangesRef.current();
+      clearDescriptionSavedTimer();
+    },
+    [clearDescriptionSavedTimer],
+  );
+
+  const handleDescriptionSaveStatusChange = useCallback(
+    (status: DescriptionSaveStatus) => {
+      if (descSavedClearTimerRef.current) {
+        clearTimeout(descSavedClearTimerRef.current);
+        descSavedClearTimerRef.current = null;
+      }
+      setDescriptionSaveStatus(status);
+      if (status === "saved") {
+        descSavedClearTimerRef.current = setTimeout(() => {
+          descSavedClearTimerRef.current = null;
+          setDescriptionSaveStatus("idle");
+        }, 2400);
+      }
+    },
+    [],
+  );
 
   const popoverPosition = useAnchoredPopoverPosition(
     isOpen,
@@ -182,21 +243,31 @@ export function useTaskDetailsPopover({
       newItemRef.current = "";
       setIsNewItemRewarded(false);
       newItemRewardedRef.current = false;
+      clearDescriptionSavedTimer();
+      setDescriptionSaveStatus("idle");
+      setIsCompletingYesterday(false);
     },
-    [resetChecklist],
+    [resetChecklist, clearDescriptionSavedTimer],
   );
+
+  const handleBeforeTaskSwitch = useCallback(() => {
+    flushPendingChangesRef.current();
+  }, []);
 
   const {
     getCurrentTask,
     setLatestTaskDraft,
     saveTaskField,
     syncChecklistIntoTask,
+    hasPendingSaves,
   } = useTaskOptimisticAutoSave({
     task,
     checklistRef,
     onTaskUpdate,
     applyFieldsToLocalState,
     onNewTaskSelected: handleNewTaskSelected,
+    onBeforeTaskSwitch: handleBeforeTaskSwitch,
+    onDescriptionSaveStatusChange: handleDescriptionSaveStatusChange,
   });
 
   useEffect(() => {
@@ -212,10 +283,19 @@ export function useTaskDetailsPopover({
   const isDaily = taskType === "daily";
   const isTodo = taskType === "todo";
 
-  const flushPendingChanges = useCallback(() => {
-    if (isReadOnly) return;
+  const canCompleteYesterday = useMemo(() => {
+    if (!isDaily || !task || isReadOnly || task.isHardcoreModeEnabled) {
+      return false;
+    }
+    const schedule = buildDailyScheduleSummary(task, {
+      timeZone: userTimeZone,
+    });
+    return schedule.yesterdayStatus === "missed";
+  }, [isDaily, task, isReadOnly, userTimeZone]);
+
+  const readPendingTextChanges = useCallback(() => {
     const currentTask = getCurrentTask();
-    if (!currentTask) return;
+    if (!currentTask) return null;
 
     const flushedDesc = descriptionFlushRef.current?.();
     if (flushedDesc !== undefined) {
@@ -228,9 +308,50 @@ export function useTaskDetailsPopover({
     const trimmedDesc = descRef.current.trim();
     const originalDesc = (currentTask.description || "").trim();
 
-    const titleChanged =
-      trimmedTitle !== "" && trimmedTitle !== currentTask.title;
-    const descChanged = trimmedDesc !== originalDesc;
+    return {
+      trimmedTitle,
+      trimmedDesc,
+      titleChanged: trimmedTitle !== "" && trimmedTitle !== currentTask.title,
+      descChanged: trimmedDesc !== originalDesc,
+    };
+  }, [getCurrentTask]);
+
+  const flushUnsavedTextChanges = useCallback(() => {
+    if (isReadOnly) return;
+    const diff = readPendingTextChanges();
+    if (!diff) return;
+
+    if (diff.titleChanged || diff.descChanged) {
+      saveTaskField({
+        ...(diff.titleChanged ? { title: diff.trimmedTitle } : {}),
+        ...(diff.descChanged
+          ? { description: diff.trimmedDesc || undefined }
+          : {}),
+      });
+    }
+  }, [isReadOnly, readPendingTextChanges, saveTaskField]);
+
+  const hasUnsavedChanges = useCallback(() => {
+    if (isReadOnly) return false;
+    if (hasPendingSaves()) return true;
+    const diff = readPendingTextChanges();
+    if (!diff) return false;
+
+    const hasPendingTag = Boolean(newTagTextRef.current.trim());
+    const hasPendingChecklistItem = Boolean(newItemRef.current.trim());
+
+    return (
+      diff.titleChanged ||
+      diff.descChanged ||
+      hasPendingTag ||
+      hasPendingChecklistItem
+    );
+  }, [isReadOnly, hasPendingSaves, readPendingTextChanges]);
+
+  const flushPendingChanges = useCallback(() => {
+    if (isReadOnly) return;
+    const diff = readPendingTextChanges();
+    if (!diff) return;
 
     let flushedTags: string[] | undefined;
     const pendingTagInput = newTagTextRef.current.trim();
@@ -248,10 +369,12 @@ export function useTaskDetailsPopover({
       }
     }
 
-    if (titleChanged || descChanged || flushedTags) {
+    if (diff.titleChanged || diff.descChanged || flushedTags) {
       saveTaskField({
-        ...(titleChanged ? { title: trimmedTitle } : {}),
-        ...(descChanged ? { description: trimmedDesc || undefined } : {}),
+        ...(diff.titleChanged ? { title: diff.trimmedTitle } : {}),
+        ...(diff.descChanged
+          ? { description: diff.trimmedDesc || undefined }
+          : {}),
         ...(flushedTags ? { tags: flushedTags } : {}),
       });
     }
@@ -271,7 +394,42 @@ export function useTaskDetailsPopover({
       newItemRewardedRef.current = false;
       addChecklistItem(pendingItem, canMarkRewarded);
     }
-  }, [isReadOnly, getCurrentTask, saveTaskField, addChecklistItem]);
+  }, [
+    isReadOnly,
+    readPendingTextChanges,
+    getCurrentTask,
+    saveTaskField,
+    addChecklistItem,
+  ]);
+
+  useEffect(() => {
+    flushPendingChangesRef.current = flushPendingChanges;
+  }, [flushPendingChanges]);
+
+  // Persiste texto pendente ao ocultar a aba (ex.: alternância em mobile/desktop)
+  // e bloqueia saída/recarregamento acidental enquanto houver edições não salvas ou em voo.
+  useEffect(() => {
+    if (!isOpen || isReadOnly) return;
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "hidden") {
+        flushUnsavedTextChanges();
+      }
+    };
+
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (!hasUnsavedChanges()) return;
+      e.preventDefault();
+      e.returnValue = "";
+    };
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => {
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      window.removeEventListener("beforeunload", handleBeforeUnload);
+    };
+  }, [isOpen, isReadOnly, flushUnsavedTextChanges, hasUnsavedChanges]);
 
   const handleCloseWithSave = useCallback(() => {
     flushPendingChanges();
@@ -432,6 +590,126 @@ export function useTaskDetailsPopover({
     const trimmed = descRef.current.trim();
     if (trimmed !== (currentTask.description || "").trim()) {
       saveTaskField({ description: trimmed || undefined });
+    }
+  };
+
+  const handleDescriptionChange = (val: string) => {
+    setDescription(val);
+    descRef.current = val;
+  };
+
+  const handleCompleteYesterday = async () => {
+    if (!canCompleteYesterday || isCompletingYesterday) return;
+    const currentTask = getCurrentTask() ?? task;
+    if (!currentTask) return;
+    const targetTaskId = currentTask.id;
+    const capturedChecklist = checklistRef.current;
+
+    setIsCompletingYesterday(true);
+    try {
+      const res = await completeDailyYesterday(targetTaskId);
+      if (!res.success || !res.data) {
+        toast.error(
+          (!res.success ? res.error : undefined) || tYesterday("errorToast"),
+        );
+        return;
+      }
+
+      const responseTimeZone = useUserStore.getState().user?.timezone;
+      const workspaceMeta =
+        currentTask.workspaceId || currentTask.workspaceName
+          ? {
+              id: currentTask.workspaceId,
+              name: currentTask.workspaceName,
+            }
+          : undefined;
+      const mappedServer = mapTaskResponseToTask(
+        res.data,
+        currentTask.columnId || "",
+        responseTimeZone,
+        workspaceMeta,
+      );
+      const stillSameTask = getCurrentTask()?.id === targetTaskId;
+      const finalChecklist = stillSameTask
+        ? checklistRef.current
+        : (res.data.checklist ?? capturedChecklist);
+      const finalReward = calculateTaskReward({
+        ...mappedServer,
+        checklist: finalChecklist,
+        timeZone: responseTimeZone,
+      });
+      const syncedTask: Task = {
+        ...mappedServer,
+        checklist: finalChecklist,
+        rewardXp: finalReward.xp,
+        rewardGold: finalReward.gold,
+        totalFocusMinutes:
+          res.data.totalFocusMinutes ?? currentTask.totalFocusMinutes,
+        focusCyclesCount:
+          res.data.focusCyclesCount ?? currentTask.focusCyclesCount,
+      };
+
+      if (stillSameTask) {
+        setLatestTaskDraft(syncedTask, { markConfirmed: true });
+      }
+      onTaskUpdate?.(syncedTask);
+      useOptimisticDashboardStore.getState().upsertTask(syncedTask);
+
+      // Prioriza os valores exatos creditados pelo backend; fallback para cálculo local se ausentes
+      let xp: number;
+      let gold: number;
+      if (
+        typeof res.data.earnedXp === "number" &&
+        typeof res.data.earnedCoins === "number"
+      ) {
+        xp = res.data.earnedXp;
+        gold = Number(res.data.earnedCoins);
+      } else {
+        const streakAfter = syncedTask.streak ?? 1;
+        const effectiveYesterdayStreak = Math.max(
+          0,
+          streakAfter - (syncedTask.completed ? 2 : 1),
+        );
+        const breakdown = getTaskRewardBreakdown({
+          taskType: syncedTask.type,
+          difficulty: syncedTask.difficulty,
+          repeatType: syncedTask.repeatType,
+          currentStreak: effectiveYesterdayStreak,
+          isHardcoreModeEnabled: syncedTask.isHardcoreModeEnabled,
+          dueDate: syncedTask.dueDate,
+          checklist: finalChecklist,
+          locale,
+          timeZone: responseTimeZone,
+          isGamified,
+        });
+        xp = breakdown.finalReward.xp;
+        gold = breakdown.finalReward.gold;
+      }
+
+      soundEffects.playTaskCompleteSound();
+      // Conclusão retroativa (D-1) credita XP/moedas sem incrementar a ofensiva global de hoje
+      const rewardResult = awardUserRewards(xp, gold, {
+        locale,
+        levelUpTitle: tLevelUp("title"),
+        congratsPrefix: tLevelUp("congratsPrefix"),
+        congratsSuffix: tLevelUp("congratsSuffix"),
+      });
+
+      if (!rewardResult.didLevelUp) {
+        const xpUnit = isGamified ? "XP" : "pts";
+        const goldLabel = isGamified ? "🪙" : "⚡";
+        toast.success(
+          `${tYesterday("successToast")} (+${xp} ${xpUnit} • +${formatCoins(gold, { locale })} ${goldLabel})`,
+        );
+      }
+
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new Event("habitparty:tasks-changed"));
+      }
+    } catch {
+      toast.error(tYesterday("errorToast"));
+    } finally {
+      setIsCompletingYesterday(false);
     }
   };
 
@@ -707,11 +985,12 @@ export function useTaskDetailsPopover({
       titleRef.current = clamped;
     },
     description,
-    setDescription: (val: string) => {
-      setDescription(val);
-      descRef.current = val;
-    },
+    setDescription: handleDescriptionChange,
     descriptionFlushRef,
+    descriptionSaveStatus,
+    canCompleteYesterday,
+    isCompletingYesterday,
+    handleCompleteYesterday,
     dueDate,
     dueTime,
     startTime,

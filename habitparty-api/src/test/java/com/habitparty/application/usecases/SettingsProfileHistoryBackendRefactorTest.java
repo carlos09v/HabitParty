@@ -240,12 +240,31 @@ class SettingsProfileHistoryBackendRefactorTest {
     assertEquals(expectedStart, bounds.startInclusive());
     assertNull(bounds.endExclusive());
 
+    // Aba ALL limpa por padrão (includeOperational=false) exclui eventos operacionais via excludedTypes (NOT IN + índice parcial)
+    var cleanAllFilter = ListUserTransactionsUseCase.buildFilter(
+        "ALL", null, null, null, null, null, "NEWEST", null, null, false, fixed, sp);
+    assertNull(cleanAllFilter.types());
+    assertEquals(ListUserTransactionsUseCase.BACKPACK_OPERATIONAL_TYPES, cleanAllFilter.excludedTypes());
+
+    // Quando includeOperational=true na aba ALL, inclui todos os eventos (types == null && excludedTypes == null)
+    var fullAllFilter = ListUserTransactionsUseCase.buildFilter(
+        "ALL", null, null, null, null, null, "NEWEST", null, null, true, fixed, sp);
+    assertNull(fullAllFilter.types());
+    assertNull(fullAllFilter.excludedTypes());
+
+    // Aba BACKPACK sempre exibe eventos operacionais da mochila independente de includeOperational
+    var backpackFilter = ListUserTransactionsUseCase.buildFilter(
+        "BACKPACK", null, null, null, null, null, "NEWEST", null, null, false, fixed, sp);
+    assertEquals(ListUserTransactionsUseCase.BACKPACK_OPERATIONAL_TYPES, backpackFilter.types());
+    assertNull(backpackFilter.excludedTypes());
+
     // Aba ALL com filtro de recompensa restringe transaction_type para usar índices parciais da V26
     var allWithRewardFilter = ListUserTransactionsUseCase.buildFilter(
         "ALL", null, null, null, null, null, "NEWEST", "TIME_BASED", "CONSTRUCTIVE", fixed, sp);
     assertEquals(
         List.of(TransactionType.REWARD_BOUGHT, TransactionType.DEBT_PAID),
         allWithRewardFilter.types());
+    assertNull(allWithRewardFilter.excludedTypes());
     assertEquals("CONSTRUCTIVE", allWithRewardFilter.rewardCategory());
 
     // Abas que não são ALL nem SHOPPING ignoram filtros de recompensa (alinhado ao frontend)

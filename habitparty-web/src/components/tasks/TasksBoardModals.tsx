@@ -72,6 +72,10 @@ export const TasksBoardModals = memo(function TasksBoardModals({
   requestDeleteTask,
   onConfirmDeleteTask,
   onCancelDeleteTask,
+  pendingUncheckConfirmation,
+  isConfirmingUncheck,
+  onConfirmUncheck,
+  onCancelUncheck,
   handleTaskDetailsUpdate,
   handleToggleComplete,
   handleHabitChange,
@@ -386,6 +390,10 @@ export const TasksBoardModals = memo(function TasksBoardModals({
         onConfirmDeleteTask={onConfirmDeleteTask}
         onCancelDeleteTask={onCancelDeleteTask}
         deleteModalLabels={deleteModalLabels}
+        pendingUncheckConfirmation={pendingUncheckConfirmation}
+        isConfirmingUncheck={isConfirmingUncheck}
+        onConfirmUncheck={onConfirmUncheck}
+        onCancelUncheck={onCancelUncheck}
       />
 
       {/* Menu de Contexto da Coluna (3 pontos) */}

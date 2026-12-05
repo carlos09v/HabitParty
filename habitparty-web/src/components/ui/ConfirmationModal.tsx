@@ -182,8 +182,8 @@ export function ConfirmationModal({
         <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2 sm:gap-2.5 pt-3 border-t border-neutral-700 dark:border-white/10">
           <button
             type="button"
-            // biome-ignore lint/a11y/noAutofocus: Dialog destrutivo deve focar a ação segura (Cancelar) por padrão
-            autoFocus={isDanger}
+            // biome-ignore lint/a11y/noAutofocus: Dialog destrutivo ou de alerta deve focar a ação segura (Cancelar) por padrão
+            autoFocus={isDanger || isWarning}
             onClick={onClose}
             disabled={isLoading}
             className="w-full sm:w-auto px-4 py-2 rounded-lg text-xs font-semibold text-neutral-300 hover:bg-surface-hover dark:hover:bg-white/10 transition-colors cursor-pointer disabled:opacity-50 text-center focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"

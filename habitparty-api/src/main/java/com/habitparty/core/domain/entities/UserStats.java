@@ -490,6 +490,51 @@ public class UserStats {
       boolean fullyReverted) {
   }
 
+  public record TaskReversalCheck(
+      int requiredXp,
+      int availableXp,
+      int missingXp,
+      BigDecimal requiredCoins,
+      BigDecimal availableCoins,
+      BigDecimal missingCoins,
+      boolean insufficientXp,
+      boolean insufficientCoins) {
+    public boolean canFullyRevert() {
+      return !insufficientXp && !insufficientCoins;
+    }
+  }
+
+  /**
+   * Avalia sem mutar o estado se o usuário possui moedas e XP disponíveis (acima do piso
+   * do nível atual) suficientes para estornar integralmente uma tarefa concluída.
+   */
+  public TaskReversalCheck evaluateTaskReversal(int xpToRevert, BigDecimal coinsToRevert) {
+    int requiredXp = Math.max(0, xpToRevert);
+    int minXpForCurrentLevel = this.getCurrentLevel().getMinXpRequired();
+    int availableXp = Math.max(0, this.totalXp - minXpForCurrentLevel);
+    int missingXp = Math.max(0, requiredXp - availableXp);
+    boolean insufficientXp = missingXp > 0;
+
+    BigDecimal requiredCoins = coinsToRevert != null && coinsToRevert.compareTo(BigDecimal.ZERO) > 0
+        ? coinsToRevert
+        : BigDecimal.ZERO;
+    BigDecimal availableCoins = this.currentCoins != null && this.currentCoins.compareTo(BigDecimal.ZERO) > 0
+        ? this.currentCoins
+        : BigDecimal.ZERO;
+    BigDecimal missingCoins = requiredCoins.subtract(availableCoins).max(BigDecimal.ZERO);
+    boolean insufficientCoins = missingCoins.compareTo(BigDecimal.ZERO) > 0;
+
+    return new TaskReversalCheck(
+        requiredXp,
+        availableXp,
+        missingXp,
+        requiredCoins,
+        availableCoins,
+        missingCoins,
+        insufficientXp,
+        insufficientCoins);
+  }
+
   public TaskReversalOutcome revertTaskCompletion(
       int xpToRevert,
       BigDecimal coinsToRevert,

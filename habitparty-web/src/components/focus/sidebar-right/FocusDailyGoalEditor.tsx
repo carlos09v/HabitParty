@@ -228,7 +228,7 @@ export function FocusDailyGoalEditor({
           </div>
           <ProgressBar
             percent={dailyGoalPercent}
-            className="h-1.5 bg-neutral-800/80 dark:bg-white/10"
+            className="h-2 bg-neutral-800/80 dark:bg-white/10"
             fillClassName={cn(
               "transition-transform duration-300",
               isDailyGoalReached ? "bg-emerald-500" : "bg-gold",

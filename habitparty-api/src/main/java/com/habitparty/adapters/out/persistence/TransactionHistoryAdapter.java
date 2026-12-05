@@ -430,6 +430,8 @@ public class TransactionHistoryAdapter implements TransactionHistoryRepository {
 
     if (filter.types() != null && !filter.types().isEmpty()) {
       predicates.add(root.get("transactionType").in(filter.types()));
+    } else if (filter.excludedTypes() != null && !filter.excludedTypes().isEmpty()) {
+      predicates.add(cb.not(root.get("transactionType").in(filter.excludedTypes())));
     }
 
     if (filter.startDate() != null) {
@@ -716,15 +718,14 @@ public class TransactionHistoryAdapter implements TransactionHistoryRepository {
     if (referenceId == null || userId == null) {
       return 0;
     }
-    if (createdAt != null) {
-      repository.updateFocusCreatedAt(referenceId, userId, createdAt);
-    }
     List<TransactionHistoryJpaEntity> entities = repository
         .findAllByUserIdAndReferenceIdAndTransactionType(
             userId, referenceId, TransactionType.FOCUS_COMPLETED);
     if (entities.isEmpty()) {
       return 0;
     }
+    boolean createdAtChanged = createdAt != null
+        && entities.stream().anyMatch(entity -> !createdAt.equals(entity.getCreatedAt()));
     String cleanDescription = (descriptionSnapshot != null && !descriptionSnapshot.trim().isEmpty())
         ? descriptionSnapshot.trim()
         : null;
@@ -742,6 +743,9 @@ public class TransactionHistoryAdapter implements TransactionHistoryRepository {
       entity.setDescriptionSnapshot(cleanDescription);
     }
     repository.saveAll(entities);
+    if (createdAtChanged) {
+      repository.updateFocusCreatedAt(referenceId, userId, createdAt);
+    }
     return entities.size();
   }
 

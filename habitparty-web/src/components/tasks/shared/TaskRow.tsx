@@ -356,7 +356,9 @@ const TaskRowContent = memo(function TaskRowContent({
               <TaskHardcoreBadge isHardcoreOverdue={isHardcoreOverdue} />
             )}
 
-            {task.description && <TaskDescriptionBadge />}
+            {task.description && (
+              <TaskDescriptionBadge description={task.description} />
+            )}
 
             {isTodo && (
               <TaskReminderBadge

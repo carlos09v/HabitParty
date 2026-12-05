@@ -4,6 +4,7 @@ import {
   CheckCircle2,
   Coins,
   Flame,
+  Gift,
   HelpCircle,
   Receipt,
   ShieldCheck,
@@ -177,6 +178,12 @@ export const TRANSACTION_TYPE_CONFIG: Record<string, TransactionTypeStyle> = {
       "bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 border-cyan-500/35",
     icon: Sparkles,
   },
+  MYSTERY_BOX_OPENED: {
+    borderClass: "border-l-amber-500",
+    badgeClass:
+      "bg-amber-500/15 dark:bg-gold/15 text-amber-800 dark:text-gold border-amber-500/35 dark:border-gold/30",
+    icon: Gift,
+  },
   ITEM_DISCARDED: {
     borderClass: "border-l-neutral-500",
     badgeClass:
@@ -226,6 +233,7 @@ export const TRANSACTION_CONTEXT_ROUTE_MAP: Partial<
 > = {
   REWARD_BOUGHT: { href: "/rewards", routeKey: "rewards" },
   ITEM_CONSUMED: { href: "/inventory", routeKey: "inventory" },
+  MYSTERY_BOX_OPENED: { href: "/inventory", routeKey: "inventory" },
   FOCUS_COMPLETED: { href: "/focus", routeKey: "focus" },
   TASK_COMPLETED: { href: "/tasks", routeKey: "tasks" },
   HABIT_COMPLETED: { href: "/tasks", routeKey: "tasks" },

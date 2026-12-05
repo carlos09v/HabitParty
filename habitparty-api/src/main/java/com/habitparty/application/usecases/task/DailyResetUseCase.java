@@ -480,7 +480,7 @@ public class DailyResetUseCase {
             daily.getLastCompletedAt().toLocalDate(), false);
         if (nextExpectedAfterLast.isBefore(userToday)) {
           missedDueCycle = true;
-          daily.breakStreak();
+          daily.breakStreak(userToday);
         }
       }
       daily.changeStatus(TaskStatus.PENDING);
@@ -500,7 +500,7 @@ public class DailyResetUseCase {
         daily.advanceDueDateToAtLeast(userToday);
         return new RolloverOutcome(true, false);
       }
-      daily.breakStreak();
+      daily.breakStreak(userToday);
       daily.advanceDueDateToAtLeast(userToday);
       return new RolloverOutcome(true, true);
     }

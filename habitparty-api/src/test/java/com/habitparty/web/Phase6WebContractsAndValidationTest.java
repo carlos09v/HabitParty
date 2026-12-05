@@ -40,16 +40,19 @@ import com.habitparty.adapters.in.web.dtos.request.CreateUserDTO;
 import com.habitparty.adapters.in.web.dtos.request.UpdateFocusActivityOrderDTO;
 import com.habitparty.adapters.in.web.dtos.request.UpdateTaskOrderDTO;
 import com.habitparty.adapters.in.web.dtos.response.ErrorResponseDTO;
+import com.habitparty.adapters.in.web.dtos.response.PartialReversalConflictDTO;
 import com.habitparty.adapters.out.export.CsvTransactionExporterAdapter;
 import com.habitparty.adapters.out.persistence.BoardColumnAdapter;
 import com.habitparty.adapters.out.security.BcryptPasswordHasherAdapter;
 import com.habitparty.core.domain.entities.BoardColumn;
+import com.habitparty.core.domain.entities.UserStats.TaskReversalCheck;
 import com.habitparty.core.domain.entities.reward.MysteryBoxLootItem;
 import com.habitparty.core.domain.enums.RewardCategory;
 import com.habitparty.core.domain.enums.RewardPackageLevel;
 import com.habitparty.core.domain.enums.RewardType;
 import com.habitparty.core.domain.enums.UserGender;
 import com.habitparty.core.exceptions.DomainValidationException;
+import com.habitparty.core.exceptions.PartialReversalConfirmationRequiredException;
 import com.habitparty.core.exceptions.PaymentProcessingException;
 import com.habitparty.core.exceptions.UnauthenticatedException;
 import com.habitparty.core.exceptions.UnauthorizedException;
@@ -140,6 +143,25 @@ class Phase6WebContractsAndValidationTest {
     assertEquals(HttpStatus.BAD_REQUEST,
         handler.handleMultipartException(new MultipartException("corrupted boundary")).getStatusCode());
     assertNull(handler.handleAsyncRequestNotUsable(new AsyncRequestNotUsableException("broken pipe")));
+
+    // PartialReversalConfirmationRequiredException -> 409 Conflict com código e valores detalhados
+    TaskReversalCheck check = new TaskReversalCheck(
+        15, 5, 10,
+        new BigDecimal("2.50"), new BigDecimal("1.00"), new BigDecimal("1.50"),
+        true, true);
+    ResponseEntity<PartialReversalConflictDTO> partialReversal = handler.handlePartialReversalConfirmationRequired(
+        new PartialReversalConfirmationRequiredException(check));
+    assertEquals(HttpStatus.CONFLICT, partialReversal.getStatusCode());
+    assertNotNull(partialReversal.getBody());
+    assertEquals(PartialReversalConfirmationRequiredException.ERROR_CODE, partialReversal.getBody().code());
+    assertEquals(15, partialReversal.getBody().requiredXp());
+    assertEquals(5, partialReversal.getBody().availableXp());
+    assertEquals(10, partialReversal.getBody().missingXp());
+    assertEquals(0, new BigDecimal("2.50").compareTo(partialReversal.getBody().requiredCoins()));
+    assertEquals(0, new BigDecimal("1.00").compareTo(partialReversal.getBody().availableCoins()));
+    assertEquals(0, new BigDecimal("1.50").compareTo(partialReversal.getBody().missingCoins()));
+    assertTrue(partialReversal.getBody().insufficientXp());
+    assertTrue(partialReversal.getBody().insufficientCoins());
   }
 
   @Test

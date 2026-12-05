@@ -2,15 +2,23 @@ import { toast } from "sonner";
 import { deleteFocusRecord } from "@/actions/focusActions";
 import { useUserStore } from "@/store/userStore";
 import type { FocusRecord } from "@/types/focus";
+import type { PartialReversalConfirmationData } from "@/types/task";
 import { getTodayDateString } from "@/utils/date";
 import { toLocalDateKey } from "@/utils/focusMetrics";
 import { getBrowserDocumentLocale } from "@/utils/focusTimerBrowser";
 import { deductUserPenalty } from "@/utils/gamification";
 
+export type DeleteFocusRecordResult =
+  | { status: "deleted" }
+  | { status: "error" }
+  | {
+      status: "partial_reversal_required";
+      details: PartialReversalConfirmationData;
+    };
+
 /**
  * Helper compartilhado para exclusão de registro de foco com estorno otimista,
  * ajuste de minutos focados hoje, feedback visual e tratamento seguro de exceções.
- * Retorna `true` somente quando a exclusão é confirmada pelo backend.
  */
 export async function executeDeleteFocusRecord(
   recordId: string,
@@ -30,7 +38,8 @@ export async function executeDeleteFocusRecord(
       | "durationMinutes"
     >
   >,
-): Promise<boolean> {
+  confirmPartialReversal = false,
+): Promise<DeleteFocusRecordResult> {
   const isEn = getBrowserDocumentLocale() === "en";
   const fallbackError =
     messages?.error ||
@@ -39,10 +48,20 @@ export async function executeDeleteFocusRecord(
       : "Erro ao excluir registro de foco.");
 
   try {
-    const res = await deleteFocusRecord(recordId, deleteHistory);
+    const res = await deleteFocusRecord(
+      recordId,
+      deleteHistory,
+      confirmPartialReversal,
+    );
     if (!res.success) {
+      if (res.requiresPartialReversalConfirmation && res.partialReversal) {
+        return {
+          status: "partial_reversal_required",
+          details: res.partialReversal,
+        };
+      }
       toast.error(res.error || fallbackError);
-      return false;
+      return { status: "error" };
     }
 
     if (deletedRecord && !deletedRecord.inventoryItemId) {
@@ -77,9 +96,9 @@ export async function executeDeleteFocusRecord(
           : "Registro de foco removido com sucesso!"),
     );
     onSuccess?.();
-    return true;
+    return { status: "deleted" };
   } catch {
     toast.error(fallbackError);
-    return false;
+    return { status: "error" };
   }
 }

@@ -1,20 +1,27 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { type ReactNode, useCallback, useMemo, useState } from "react";
 import { buildTaskContextMenuItems } from "@/components/tasks/shared/taskMenuBuilders";
 import { ContextMenu } from "@/components/ui/ContextMenu";
+import { useExperienceMode } from "@/hooks/useExperienceMode";
 import {
   applyFocusRecordedToTask,
   useFocusTaskSync,
 } from "@/hooks/useFocusTaskSync";
 import { useIdlePreload } from "@/hooks/useIdlePreload";
 import type { useQuickFocusTask } from "@/hooks/useQuickFocusTask";
+import type { AppLocale } from "@/i18n/config";
 import { useUIStore } from "@/store/uiStore";
 import type { FocusActivity } from "@/types/focus";
-import type { Task, TaskTypeOption } from "@/types/task";
+import type {
+  PendingTaskUncheckConfirmation,
+  Task,
+  TaskTypeOption,
+} from "@/types/task";
 import type { InitialTaskFormData } from "@/types/task-ui";
+import { formatCoins } from "@/utils/economy";
 import { resolveTaskColumnTitle } from "@/utils/taskMapper";
 
 const CreateTaskModal = dynamic(
@@ -57,9 +64,13 @@ const SwitchFocusTargetModal = dynamic(
   { ssr: false },
 );
 
-function preloadSharedTaskModalChunks() {
-  void import("@/components/tasks/CreateTaskModal");
+function preloadTaskReadChunks() {
   void import("@/components/tasks/TaskDetailsPopover");
+  void import("@/components/tasks/shared/RichTextDescriptionEditor");
+}
+
+function preloadTaskEditChunks() {
+  void import("@/components/tasks/CreateTaskModal");
 }
 
 export interface TaskModalsHostProps {
@@ -123,6 +134,10 @@ export interface TaskModalsHostProps {
     deleteHistoryLabel: string;
     deleteHistoryHint: string;
   };
+  pendingUncheckConfirmation?: PendingTaskUncheckConfirmation | null;
+  isConfirmingUncheck?: boolean;
+  onConfirmUncheck?: () => void | Promise<void>;
+  onCancelUncheck?: () => void;
 }
 
 /**
@@ -162,11 +177,19 @@ export function TaskModalsHost({
   onConfirmDeleteTask,
   onCancelDeleteTask,
   deleteModalLabels,
+  pendingUncheckConfirmation,
+  isConfirmingUncheck = false,
+  onConfirmUncheck,
+  onCancelUncheck,
 }: TaskModalsHostProps) {
   const tMenus = useTranslations("dashboard.taskShared.contextMenu");
+  const tMutations = useTranslations("dashboard.taskShared.mutations");
+  const locale = useLocale() as AppLocale;
+  const { isGamified } = useExperienceMode();
+  useIdlePreload(preloadTaskReadChunks, 1200, columns.length > 0);
   useIdlePreload(
-    preloadSharedTaskModalChunks,
-    1200,
+    preloadTaskEditChunks,
+    1500,
     columns.length > 0 && !isReadOnly,
   );
 
@@ -281,6 +304,134 @@ export function TaskModalsHost({
     tMenus,
   ]);
 
+  const uncheckModalContent = useMemo(() => {
+    if (!pendingUncheckConfirmation) return null;
+    const { task, details } = pendingUncheckConfirmation;
+    const goldLabel = isGamified
+      ? tMutations("goldLabel")
+      : tMutations("goldLabelProductivity");
+    const xpLabel = isGamified
+      ? tMutations("xpLabel")
+      : tMutations("xpLabelProductivity");
+
+    const bothInsufficient =
+      details.insufficientCoins && details.insufficientXp;
+    const title = bothInsufficient
+      ? tMutations("uncheckInsufficientModal.titleBoth", {
+          goldLabel,
+          xpLabel,
+        })
+      : details.insufficientCoins
+        ? tMutations("uncheckInsufficientModal.titleCoins", { goldLabel })
+        : tMutations("uncheckInsufficientModal.titleXp", { xpLabel });
+
+    const introKey = bothInsufficient
+      ? "uncheckInsufficientModal.introBoth"
+      : details.insufficientCoins
+        ? "uncheckInsufficientModal.introCoins"
+        : "uncheckInsufficientModal.introXp";
+
+    const intro = tMutations.rich(introKey, {
+      title: task.title,
+      goldLabel,
+      xpLabel,
+      bold: (chunks) => (
+        <span className="font-bold text-neutral-100">{chunks}</span>
+      ),
+    });
+
+    const formattedRequiredCoins = formatCoins(details.requiredCoins, {
+      locale,
+    });
+    const formattedAvailableCoins = formatCoins(details.availableCoins, {
+      locale,
+    });
+    const formattedMissingCoins = formatCoins(details.missingCoins, { locale });
+
+    return {
+      title,
+      confirmText: tMutations("uncheckInsufficientModal.confirmText"),
+      cancelText: tMutations("uncheckInsufficientModal.cancelText"),
+      description: (
+        <div className="flex flex-col gap-3">
+          <p>{intro}</p>
+
+          <div className="flex flex-col gap-2.5 rounded-lg border border-amber-500/25 bg-surface/70 dark:bg-white/5 p-3 text-xs">
+            {details.insufficientCoins && (
+              <div className="flex flex-col gap-1">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-semibold text-neutral-200">
+                    {goldLabel}
+                  </span>
+                  <span className="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300 font-semibold tabular-nums">
+                    {tMutations("uncheckInsufficientModal.missingBadge", {
+                      amount: formattedMissingCoins,
+                    })}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-2 text-neutral-400 tabular-nums">
+                  <span>
+                    {tMutations("uncheckInsufficientModal.availableLabel")}:{" "}
+                    <strong className="text-neutral-100">
+                      {formattedAvailableCoins}
+                    </strong>
+                  </span>
+                  <span>
+                    {tMutations("uncheckInsufficientModal.requiredLabel")}:{" "}
+                    <strong className="text-neutral-200">
+                      {formattedRequiredCoins}
+                    </strong>
+                  </span>
+                </div>
+              </div>
+            )}
+
+            {details.insufficientCoins && details.insufficientXp && (
+              <div className="border-t border-neutral-700/60 dark:border-white/10" />
+            )}
+
+            {details.insufficientXp && (
+              <div className="flex flex-col gap-1">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-semibold text-neutral-200">
+                    {xpLabel}
+                  </span>
+                  <span className="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300 font-semibold tabular-nums">
+                    {tMutations("uncheckInsufficientModal.missingBadge", {
+                      amount: `${details.missingXp}`,
+                    })}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-2 text-neutral-400 tabular-nums">
+                  <span>
+                    {tMutations("uncheckInsufficientModal.availableLabel")}:{" "}
+                    <strong className="text-neutral-100">
+                      {details.availableXp}
+                    </strong>
+                  </span>
+                  <span>
+                    {tMutations("uncheckInsufficientModal.requiredLabel")}:{" "}
+                    <strong className="text-neutral-200">
+                      {details.requiredXp}
+                    </strong>
+                  </span>
+                </div>
+              </div>
+            )}
+          </div>
+
+          <p className="text-xs text-neutral-400 leading-relaxed">
+            {tMutations("uncheckInsufficientModal.consequence")}
+          </p>
+
+          <p className="text-xs text-neutral-300 font-medium leading-relaxed">
+            {tMutations("uncheckInsufficientModal.experienceNotice")}
+          </p>
+        </div>
+      ),
+    };
+  }, [pendingUncheckConfirmation, isGamified, locale, tMutations]);
+
   return (
     <>
       <ContextMenu
@@ -304,6 +455,20 @@ export function TaskModalsHost({
           onCheckboxChange={onDeleteHistoryChange}
           onClose={onCancelDeleteTask}
           onConfirm={onConfirmDeleteTask}
+        />
+      )}
+
+      {uncheckModalContent && onConfirmUncheck && onCancelUncheck && (
+        <ConfirmationModal
+          isOpen={true}
+          title={uncheckModalContent.title}
+          description={uncheckModalContent.description}
+          confirmText={uncheckModalContent.confirmText}
+          cancelText={uncheckModalContent.cancelText}
+          variant="warning"
+          isLoading={isConfirmingUncheck}
+          onClose={onCancelUncheck}
+          onConfirm={onConfirmUncheck}
         />
       )}
 

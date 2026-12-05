@@ -17,6 +17,7 @@ export interface GetHistoryParams {
   sort?: string;
   rewardType?: string;
   rewardCategory?: string;
+  includeOperational?: boolean;
   page?: number;
   size?: number;
 }
@@ -47,6 +48,7 @@ async function fetchHistoryDataCached(
     sort: params?.sort,
     rewardType: params?.rewardType,
     rewardCategory: params?.rewardCategory,
+    includeOperational: params?.includeOperational ? "true" : undefined,
     page: params?.page !== undefined ? String(params.page) : undefined,
     size: params?.size !== undefined ? String(params.size) : undefined,
   });
@@ -66,6 +68,8 @@ async function fetchHistoryDataCached(
   const sort = backendParams.get("sort") ?? undefined;
   const rewardType = backendParams.get("rewardType") ?? undefined;
   const rewardCategory = backendParams.get("rewardCategory") ?? undefined;
+  const includeOperational =
+    backendParams.get("includeOperational") === "true" ? true : undefined;
 
   const { data, error } = await serverApi.GET("/transactions", {
     params: {
@@ -81,6 +85,7 @@ async function fetchHistoryDataCached(
         ...(sort ? { sort } : {}),
         ...(rewardType ? { rewardType } : {}),
         ...(rewardCategory ? { rewardCategory } : {}),
+        ...(includeOperational ? { includeOperational } : {}),
       },
     },
   });

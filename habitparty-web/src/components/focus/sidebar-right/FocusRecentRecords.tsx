@@ -12,17 +12,21 @@ import dynamic from "next/dynamic";
 import { useLocale, useTranslations } from "next-intl";
 import { memo, useCallback, useId, useMemo, useRef, useState } from "react";
 import { CoinIcon } from "@/components/ui/CoinIcon";
+import { PartialReversalWarningBox } from "@/components/ui/PartialReversalWarningBox";
 import { useDateFormat } from "@/hooks/useDateFormat";
 import { useExperienceMode } from "@/hooks/useExperienceMode";
 import { useTimeFormat } from "@/hooks/useTimeFormat";
 import type { AppLocale } from "@/i18n/config";
 import { useUserStore } from "@/store/userStore";
 import type { FocusRecord, FocusRecordsScope } from "@/types/focus";
+import type { PartialReversalConfirmationData } from "@/types/task";
 import type { DateFormat, TimeFormat } from "@/types/ui";
 import { cn, formatCoins, formatDateTime } from "@/utils";
 import { formatFocusRecordDuration } from "@/utils/focusFormatters";
 import { resolveFocusRecordDisplay } from "@/utils/focusIcons";
 import { resolveFocusRecordTitle } from "@/utils/focusRecordDisplay";
+import type { DeleteFocusRecordResult } from "@/utils/focusRecordMutations";
+import { evaluateClientPartialReversal } from "@/utils/partialReversal";
 
 const ConfirmationModal = dynamic(
   () =>
@@ -122,31 +126,31 @@ const FocusRecentRecordItem = memo(function FocusRecentRecordItem({
     <article
       onContextMenu={(e) => onContextMenu(e, rec)}
       className={cn(
-        "group/row rounded-xl border bg-card dark:bg-surface/40 shadow-2xs dark:shadow-none flex items-center justify-between gap-2 hover:bg-card-hover dark:hover:bg-surface/70 transition-colors select-none p-2.5",
+        "group/row rounded-xl border bg-card dark:bg-surface/40 shadow-2xs dark:shadow-none flex items-center justify-between gap-1.5 hover:bg-card-hover dark:hover:bg-surface/70 transition-colors select-none p-2",
         isInventory
           ? "border-cyan-500/25 dark:border-cyan-400/20 hover:border-cyan-500/45 dark:hover:border-cyan-400/45"
           : "border-neutral-700 dark:border-primary/20 hover:border-gold/40",
         // Aplica content-visibility apenas nos itens abaixo da dobra inicial (após "Ver mais")
         isBelowInitialFold &&
-          "[content-visibility:auto] [contain-intrinsic-size:auto_none_auto_64px]",
+          "[content-visibility:auto] [contain-intrinsic-size:auto_none_auto_54px]",
       )}
     >
       <button
         type="button"
         onClick={(e) => onRowClick(e, rec)}
         title={labels.rowTooltip}
-        className="flex items-center justify-between gap-2.5 min-w-0 flex-1 text-left cursor-pointer rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/60"
+        className="flex items-center justify-between gap-2 min-w-0 flex-1 text-left cursor-pointer rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/60"
       >
-        <div className="flex items-center gap-2.5 min-w-0 flex-1">
+        <div className="flex items-center gap-2 min-w-0 flex-1">
           <div
             className={cn(
-              "w-8 h-8 rounded-lg border flex items-center justify-center shrink-0 transition-colors",
+              "w-7 h-7 rounded-lg border flex items-center justify-center shrink-0 transition-colors",
               isInventory
                 ? "bg-cyan-500/12 border-cyan-500/35 text-cyan-700 dark:text-cyan-300 group-hover/row:border-cyan-400/60"
                 : "bg-primary-dark/40 border-primary/30 text-primary-light group-hover/row:border-gold/40",
             )}
           >
-            <IconComp size={15} aria-hidden="true" />
+            <IconComp size={14} aria-hidden="true" />
           </div>
           <div className="flex flex-col min-w-0">
             <div className="flex items-center gap-1.5 min-w-0">
@@ -217,7 +221,7 @@ const FocusRecentRecordItem = memo(function FocusRecentRecordItem({
       </button>
 
       {(canEditRecord || onRequestDelete) && (
-        <div className="flex items-center gap-0.5 shrink-0">
+        <div className="flex items-center gap-0.5 shrink-0 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/row:opacity-100 [@media(hover:hover)]:group-focus-within/row:opacity-100 transition-opacity duration-150">
           {canEditRecord && onRequestEdit && (
             <button
               type="button"
@@ -225,7 +229,7 @@ const FocusRecentRecordItem = memo(function FocusRecentRecordItem({
                 e.stopPropagation();
                 onRequestEdit(rec);
               }}
-              className="min-w-8 min-h-8 sm:min-w-7 sm:min-h-7 pointer-coarse:min-w-9 pointer-coarse:min-h-9 rounded flex items-center justify-center text-neutral-400 hover:text-amber-700 dark:hover:text-gold hover:bg-amber-500/15 dark:hover:bg-gold/15 opacity-85 group-hover/row:opacity-100 transition-[opacity,color,background-color] duration-150 cursor-pointer shrink-0"
+              className="min-w-7 min-h-7 pointer-coarse:min-w-9 pointer-coarse:min-h-9 rounded flex items-center justify-center text-neutral-400 hover:text-amber-700 dark:hover:text-gold hover:bg-amber-500/15 dark:hover:bg-gold/15 transition-colors duration-150 cursor-pointer shrink-0"
               title={labels.editRecordAria}
               aria-label={labels.editRecordAria}
             >
@@ -240,7 +244,7 @@ const FocusRecentRecordItem = memo(function FocusRecentRecordItem({
                 e.stopPropagation();
                 onRequestDelete(rec);
               }}
-              className="min-w-8 min-h-8 sm:min-w-7 sm:min-h-7 pointer-coarse:min-w-9 pointer-coarse:min-h-9 rounded flex items-center justify-center text-neutral-400 hover:text-red-400 hover:bg-red-500/15 opacity-85 group-hover/row:opacity-100 transition-[opacity,color,background-color] duration-150 cursor-pointer shrink-0"
+              className="min-w-7 min-h-7 pointer-coarse:min-w-9 pointer-coarse:min-h-9 rounded flex items-center justify-center text-neutral-400 hover:text-red-400 hover:bg-red-500/15 transition-colors duration-150 cursor-pointer shrink-0"
               title={labels.deleteRecordAria}
               aria-label={labels.deleteRecordAria}
             >
@@ -275,7 +279,8 @@ interface FocusRecentRecordsProps {
   onDeleteRecord?: (
     recordId: string,
     deleteHistory: boolean,
-  ) => Promise<boolean> | boolean | undefined;
+    confirmPartialReversal?: boolean,
+  ) => Promise<DeleteFocusRecordResult> | DeleteFocusRecordResult | undefined;
   onRecordUpdated?: (updatedRecord: FocusRecord) => void;
   selectedActivityName?: string | null;
   onClearSelectedActivity?: () => void;
@@ -394,27 +399,60 @@ export function FocusRecentRecords({
     anchorElement: null,
   });
 
-  // Confirmação única de exclusão
+  // Confirmação única de exclusão (com alerta integrado de estorno parcial se faltar moedas/XP)
+  const tPartialReversal = useTranslations(
+    "ui.confirmationModal.partialReversal",
+  );
+  const userTotalXp = useUserStore((s) => s.user?.totalXp ?? 0);
+  const userCurrentCoins = useUserStore((s) => s.user?.currentCoins ?? 0);
   const [pendingDeleteRecord, setPendingDeleteRecord] =
     useState<FocusRecord | null>(null);
-  const [deleteHistory, setDeleteHistory] = useState(false);
+  const [deletePartialReversalConflict, setDeletePartialReversalConflict] =
+    useState<PartialReversalConfirmationData | null>(null);
   const [isDeletingRecord, setIsDeletingRecord] = useState(false);
 
+  const localDeletePartialReversal = useMemo(() => {
+    if (!pendingDeleteRecord || pendingDeleteRecord.inventoryItemId) {
+      return null;
+    }
+    return evaluateClientPartialReversal(
+      pendingDeleteRecord.xpEarned ?? 0,
+      Number(pendingDeleteRecord.coinsEarned ?? 0),
+      { totalXp: userTotalXp, currentCoins: userCurrentCoins },
+    );
+  }, [pendingDeleteRecord, userTotalXp, userCurrentCoins]);
+
+  const activeDeletePartialReversal =
+    deletePartialReversalConflict ?? localDeletePartialReversal;
+
   const handleRequestDelete = useCallback((record: FocusRecord) => {
-    setDeleteHistory(false);
+    setDeletePartialReversalConflict(null);
     setPendingDeleteRecord(record);
   }, []);
 
+  const handleCloseDeleteModal = useCallback(() => {
+    if (isDeletingRecord) return;
+    setPendingDeleteRecord(null);
+    setDeletePartialReversalConflict(null);
+  }, [isDeletingRecord]);
+
   const handleConfirmDelete = async () => {
     if (!pendingDeleteRecord || !onDeleteRecord) return;
+    const confirmPartialReversal = Boolean(activeDeletePartialReversal);
     setIsDeletingRecord(true);
     try {
-      const deleted = await onDeleteRecord(
+      const result = await onDeleteRecord(
         pendingDeleteRecord.id,
-        !pendingDeleteRecord.inventoryItemId && deleteHistory,
+        !pendingDeleteRecord.inventoryItemId,
+        confirmPartialReversal,
       );
-      if (deleted !== false) {
+      if (result?.status === "partial_reversal_required") {
+        setDeletePartialReversalConflict(result.details);
+        return;
+      }
+      if (!result || result.status === "deleted") {
         setPendingDeleteRecord(null);
+        setDeletePartialReversalConflict(null);
       }
     } finally {
       setIsDeletingRecord(false);
@@ -478,7 +516,7 @@ export function FocusRecentRecords({
         : t("emptyState");
 
   const listClassName =
-    "flex flex-col gap-2 xl:overflow-y-auto xl:overscroll-contain xl:min-h-[180px] custom-scrollbar xl:flex-1 xl:pr-1";
+    "flex flex-col gap-1.5 [@media(min-width:1280px)_and_(min-height:740px)]:flex-1 [@media(min-width:1280px)_and_(min-height:740px)]:min-h-0 [@media(min-width:1280px)_and_(min-height:740px)]:overflow-y-auto [@media(min-width:1280px)_and_(min-height:740px)]:overscroll-contain [@media(min-width:1280px)_and_(min-height:740px)]:[scrollbar-gutter:stable] custom-scrollbar [@media(min-width:1280px)_and_(min-height:740px)]:pr-1";
 
   const listContent =
     records.length === 0 && isLoadingScope ? (
@@ -562,7 +600,7 @@ export function FocusRecentRecords({
     );
 
   return (
-    <div className="flex flex-col gap-2.5 w-full xl:flex-1 xl:min-h-0">
+    <div className="flex flex-col gap-2.5 w-full [@media(min-width:1280px)_and_(min-height:740px)]:flex-1 [@media(min-width:1280px)_and_(min-height:740px)]:min-h-0">
       {/* Header com Título (<h3>), Contador e Ações */}
       <div className="flex items-center justify-between w-full">
         <div className="flex items-center gap-1.5 text-neutral-300">
@@ -683,38 +721,38 @@ export function FocusRecentRecords({
       {pendingDeleteRecord && (
         <ConfirmationModal
           isOpen={true}
-          onClose={() => !isDeletingRecord && setPendingDeleteRecord(null)}
+          onClose={handleCloseDeleteModal}
           onConfirm={handleConfirmDelete}
           isLoading={isDeletingRecord}
           title={t("deleteConfirmTitle")}
           description={
-            <p>
-              {t.rich(getDeleteConfirmDescriptionKey(pendingDeleteRecord), {
-                name: resolveFocusRecordTitle(
-                  pendingDeleteRecord,
-                  t("freeSession"),
-                  defaultItemName,
-                ).title,
-                strong: (chunks) => (
-                  <strong className="text-neutral-100">{chunks}</strong>
-                ),
-              })}
-            </p>
+            <div className="flex flex-col gap-3">
+              <p>
+                {t.rich(getDeleteConfirmDescriptionKey(pendingDeleteRecord), {
+                  name: resolveFocusRecordTitle(
+                    pendingDeleteRecord,
+                    t("freeSession"),
+                    defaultItemName,
+                  ).title,
+                  strong: (chunks) => (
+                    <strong className="text-neutral-100">{chunks}</strong>
+                  ),
+                })}
+              </p>
+              {activeDeletePartialReversal && (
+                <PartialReversalWarningBox
+                  details={activeDeletePartialReversal}
+                  showShortfallSummary
+                />
+              )}
+            </div>
           }
-          confirmText={t("deleteConfirmButton")}
+          confirmText={
+            activeDeletePartialReversal
+              ? tPartialReversal("deleteAnyway")
+              : t("deleteConfirmButton")
+          }
           variant="danger"
-          checkboxLabel={
-            !pendingDeleteRecord.inventoryItemId
-              ? t("deleteHistoryLabel")
-              : undefined
-          }
-          checkboxHint={
-            isGamified
-              ? t("deleteHistoryHint")
-              : t("deleteHistoryHintProductivity")
-          }
-          checkboxChecked={deleteHistory}
-          onCheckboxChange={setDeleteHistory}
         />
       )}
 

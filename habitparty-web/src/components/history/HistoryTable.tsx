@@ -231,8 +231,11 @@ export function HistoryTable({
   const metadataLabels = useMemo<TransactionMetadataLabels>(
     () => ({
       defaultTransactionLabel: tUtils("defaultTransactionLabel"),
-      getTransactionTypeLabel: (resolvedType: string) =>
-        tUtils.has(
+      getTransactionTypeLabel: (resolvedType: string) => {
+        if (resolvedType === "MYSTERY_BOX_OPENED" && !isGamified) {
+          return tUtils("transactionTypes.MYSTERY_BOX_OPENED_PRODUCTIVITY");
+        }
+        return tUtils.has(
           `transactionTypes.${resolvedType}` as Parameters<
             typeof tUtils.has
           >[0],
@@ -242,7 +245,8 @@ export function HistoryTable({
                 typeof tUtils
               >[0],
             )
-          : tUtils("defaultTransactionLabel"),
+          : tUtils("defaultTransactionLabel");
+      },
       getDifficultyLabel: (difficulty: string) =>
         tUtils.has(
           `difficulties.${difficulty}` as Parameters<typeof tUtils.has>[0],

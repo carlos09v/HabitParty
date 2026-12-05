@@ -9,6 +9,7 @@ import type {
   DailyRepeatTypeOption,
   HabitImportanceOption,
   HabitTypeOption,
+  PendingTaskUncheckConfirmation,
   ResetCounterOption,
   Task,
   TaskDifficultyOption,
@@ -19,7 +20,14 @@ import type { WorkspaceResponseDTO } from "./workspace";
 
 export type BoardAlignment = "left" | "center" | "right";
 export type ColumnWidthPreset = "compact" | "normal" | "wide";
-export type FormatSyntax = "bold" | "italic" | "highlight" | "bullet" | "code";
+export type FormatSyntax =
+  | "bold"
+  | "italic"
+  | "strike"
+  | "highlight"
+  | "bullet"
+  | "orderedList"
+  | "code";
 
 export interface ColumnInsertTarget {
   referenceColumnId: string;
@@ -211,6 +219,10 @@ export interface TasksBoardModalsProps {
   requestDeleteTask: (task: Task, columnId?: string) => void;
   onConfirmDeleteTask: () => void | Promise<void>;
   onCancelDeleteTask: () => void;
+  pendingUncheckConfirmation?: PendingTaskUncheckConfirmation | null;
+  isConfirmingUncheck?: boolean;
+  onConfirmUncheck?: () => void | Promise<void>;
+  onCancelUncheck?: () => void;
   handleTaskDetailsUpdate: (task: Task) => void;
   handleToggleComplete: (
     taskId: string,

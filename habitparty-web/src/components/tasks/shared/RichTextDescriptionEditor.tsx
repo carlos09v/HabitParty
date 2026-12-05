@@ -5,7 +5,17 @@ import Link from "@tiptap/extension-link";
 import Placeholder from "@tiptap/extension-placeholder";
 import { EditorContent, useEditor, useEditorState } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
-import { Check, ExternalLink, FileText } from "lucide-react";
+import {
+  Check,
+  ExternalLink,
+  FileText,
+  Link2,
+  Loader2,
+  Maximize2,
+  Minimize2,
+  Unlink,
+  X,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 import {
   type MutableRefObject,
@@ -25,8 +35,11 @@ import type { FormatSyntax } from "@/types/task-ui";
 import { cn } from "@/utils";
 import { markdownToEditorHtml, tiptapJsonToMarkdown } from "@/utils/markdown";
 
+export type DescriptionSaveStatus = "idle" | "saving" | "saved";
+
 export interface RichTextDescriptionEditorProps {
   id?: string;
+  ariaLabelledBy?: string;
   value: string;
   onChange: (value: string) => void;
   onBlur?: () => void;
@@ -38,6 +51,7 @@ export interface RichTextDescriptionEditorProps {
   variant?: "popover" | "modal";
   headerLabel?: string;
   doneLabel?: string;
+  saveStatus?: DescriptionSaveStatus;
   minHeightClassName?: string;
   maxHeightClassName?: string;
   className?: string;
@@ -49,34 +63,20 @@ const NonInclusiveLink = Link.extend({
   },
 });
 
-const BASE_EXTENSIONS = [
-  StarterKit.configure({
-    heading: false,
-    blockquote: false,
-    codeBlock: false,
-    horizontalRule: false,
-    orderedList: false,
-    strike: false,
-    underline: false,
-    link: false,
-  }),
-  NonInclusiveLink.configure({
-    autolink: true,
-    linkOnPaste: false,
-    openOnClick: false,
-    defaultProtocol: "https",
-    protocols: ["http", "https"],
-    HTMLAttributes: {
-      target: "_blank",
-      rel: "noopener noreferrer",
-      class:
-        "text-info hover:text-info/80 underline underline-offset-2 font-medium transition-colors cursor-pointer break-all",
-    },
-  }),
-  Highlight.configure({
-    multicolor: false,
-  }),
-];
+const STARTER_KIT_EXTENSION = StarterKit.configure({
+  heading: false,
+  blockquote: false,
+  codeBlock: false,
+  horizontalRule: false,
+  orderedList: {},
+  strike: {},
+  underline: false,
+  link: false,
+});
+
+const HIGHLIGHT_EXTENSION = Highlight.configure({
+  multicolor: false,
+});
 
 function getExternalAnchorHref(event: MouseEvent): string | null {
   const target =
@@ -99,13 +99,44 @@ function openExternalAnchor(event: MouseEvent): boolean {
   return true;
 }
 
+function normalizeHttpUrl(rawInput: string): string | null {
+  const trimmed = rawInput.trim();
+  if (!trimmed) return null;
+  const candidate = /^[a-zA-Z][a-zA-Z\d+\-.]*:/.test(trimmed)
+    ? trimmed
+    : `https://${trimmed}`;
+  try {
+    const parsed = new URL(candidate);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+      return null;
+    }
+    return parsed.href;
+  } catch {
+    return null;
+  }
+}
+
+function docContainsLink(editor: NonNullable<ReturnType<typeof useEditor>>) {
+  let hasLink = false;
+  editor.state.doc.descendants((node) => {
+    if (hasLink) return false;
+    if (node.marks.some((mark) => mark.type.name === "link")) {
+      hasLink = true;
+      return false;
+    }
+    return true;
+  });
+  return hasLink;
+}
+
 /**
  * Editor WYSIWYG baseado em TipTap com serialização bidirecional para Markdown.
- * Suporta negrito, itálico, destaque, código inline, links clicáveis (Ctrl/Cmd + Click ou clique com o scroll/botão do meio) e marcadores de lista reais
- * sem painéis extras de Preview nem inserção de texto placeholder nas listas.
+ * Suporta negrito, itálico, tachado, destaque, código inline, links clicáveis + inserção inline,
+ * listas com marcadores/numeradas (com Tab/Shift+Tab) e renderização imediata em cliente.
  */
 export function RichTextDescriptionEditor({
   id,
+  ariaLabelledBy,
   value,
   onChange,
   onBlur,
@@ -116,11 +147,14 @@ export function RichTextDescriptionEditor({
   variant = "popover",
   headerLabel,
   doneLabel,
+  saveStatus = "idle",
   minHeightClassName,
   maxHeightClassName,
   className,
 }: RichTextDescriptionEditorProps) {
   const tFooter = useTranslations("tasks.detailsPopover.footer");
+  const tDesc = useTranslations("tasks.detailsPopover.descriptionSave");
+  const rootContainerRef = useRef<HTMLDivElement>(null);
   const lastEmittedMarkdownRef = useRef(value);
   const isSyncingExternalRef = useRef(false);
   const isRevertingRef = useRef(false);
@@ -131,7 +165,13 @@ export function RichTextDescriptionEditor({
   const lastLimitToastAtRef = useRef(0);
   const onChangeRef = useRef(onChange);
   const onBlurRef = useRef(onBlur);
+  const linkInputRef = useRef<HTMLInputElement>(null);
+  const isLinkBarOpenRef = useRef(false);
   const [initialContent] = useState(() => markdownToEditorHtml(value));
+  const [isExpanded, setIsExpanded] = useState(false);
+  const [isLinkBarOpen, setIsLinkBarOpen] = useState(false);
+  const [linkDraft, setLinkDraft] = useState("");
+  const [linkError, setLinkError] = useState<string | null>(null);
 
   useEffect(() => {
     maxLengthRef.current = maxLength;
@@ -140,14 +180,41 @@ export function RichTextDescriptionEditor({
     onBlurRef.current = onBlur;
   }, [maxLength, disabled, onChange, onBlur]);
 
+  useEffect(() => {
+    isLinkBarOpenRef.current = isLinkBarOpen;
+    if (isLinkBarOpen) {
+      queueMicrotask(() => {
+        linkInputRef.current?.focus();
+        linkInputRef.current?.select();
+      });
+    }
+  }, [isLinkBarOpen]);
+
+  const linkHint = tDesc("linkHint");
+
   const extensions = useMemo(
     () => [
-      ...BASE_EXTENSIONS,
+      STARTER_KIT_EXTENSION,
+      NonInclusiveLink.configure({
+        autolink: true,
+        linkOnPaste: true,
+        openOnClick: false,
+        defaultProtocol: "https",
+        protocols: ["http", "https"],
+        HTMLAttributes: {
+          target: "_blank",
+          rel: "noopener noreferrer",
+          title: linkHint,
+          class:
+            "text-info hover:text-info/80 underline underline-offset-2 font-medium transition-colors cursor-pointer break-all",
+        },
+      }),
+      HIGHLIGHT_EXTENSION,
       Placeholder.configure({
         placeholder,
       }),
     ],
-    [placeholder],
+    [placeholder, linkHint],
   );
 
   const clearPendingDebounce = useCallback(() => {
@@ -157,31 +224,73 @@ export function RichTextDescriptionEditor({
     }
   }, []);
 
-  const notifyMaxLengthReached = useCallback(() => {
-    const now = Date.now();
-    if (now - lastLimitToastAtRef.current < 2500) return;
-    lastLimitToastAtRef.current = now;
-    toast.warning(tFooter("maxLengthToast", { max: maxLengthRef.current }));
-  }, [tFooter]);
+  const notifyMaxLengthReached = useCallback(
+    (truncated = false) => {
+      const now = Date.now();
+      if (now - lastLimitToastAtRef.current < 2500) return;
+      lastLimitToastAtRef.current = now;
+      toast.warning(
+        truncated
+          ? tDesc("maxLengthTruncatedToast", { max: maxLengthRef.current })
+          : tFooter("maxLengthToast", { max: maxLengthRef.current }),
+      );
+    },
+    [tDesc, tFooter],
+  );
 
-  const revertEditorToLastValid = useCallback(
-    (activeEditor: NonNullable<ReturnType<typeof useEditor>>): string => {
+  const clampOrRevertEditor = useCallback(
+    (
+      activeEditor: NonNullable<ReturnType<typeof useEditor>>,
+      candidateMarkdown: string,
+    ): string => {
+      const limit = maxLengthRef.current;
       isRevertingRef.current = true;
-      activeEditor.commands.undo();
-      let candidate = tiptapJsonToMarkdown(activeEditor.getJSON());
-      if (candidate.length > maxLengthRef.current) {
-        const fallback = lastEmittedMarkdownRef.current.slice(
-          0,
-          maxLengthRef.current,
-        );
-        activeEditor.commands.setContent(markdownToEditorHtml(fallback), {
-          emitUpdate: false,
-        });
-        candidate = fallback;
+
+      try {
+        // Se ainda havia espaço disponível (ex.: colar um texto grande), trunca evitando cortar um link Markdown ao meio
+        if (lastEmittedMarkdownRef.current.length < limit) {
+          let cutPoint = limit;
+          const openBracket = candidateMarkdown.lastIndexOf("[", cutPoint);
+          if (openBracket !== -1) {
+            const closeParen = candidateMarkdown.indexOf(")", openBracket);
+            if (closeParen === -1 || closeParen >= cutPoint) {
+              cutPoint = openBracket;
+            }
+          }
+          const truncated = candidateMarkdown.slice(0, cutPoint).trimEnd();
+          if (truncated.length > lastEmittedMarkdownRef.current.length) {
+            activeEditor.commands.setContent(markdownToEditorHtml(truncated), {
+              emitUpdate: false,
+            });
+            const settled = tiptapJsonToMarkdown(activeEditor.getJSON());
+            if (settled.length <= limit) {
+              notifyMaxLengthReached(true);
+              return settled;
+            }
+          }
+          const fallback = lastEmittedMarkdownRef.current.slice(0, limit);
+          activeEditor.commands.setContent(markdownToEditorHtml(fallback), {
+            emitUpdate: false,
+          });
+          notifyMaxLengthReached(false);
+          return fallback;
+        }
+
+        // Já estava no limite: tenta undo primeiro para preservar posição do cursor sem chamar setContent antes
+        activeEditor.commands.undo();
+        let candidate = tiptapJsonToMarkdown(activeEditor.getJSON());
+        if (candidate.length > limit) {
+          const fallback = lastEmittedMarkdownRef.current.slice(0, limit);
+          activeEditor.commands.setContent(markdownToEditorHtml(fallback), {
+            emitUpdate: false,
+          });
+          candidate = fallback;
+        }
+        notifyMaxLengthReached(false);
+        return candidate;
+      } finally {
+        isRevertingRef.current = false;
       }
-      isRevertingRef.current = false;
-      notifyMaxLengthReached();
-      return candidate;
     },
     [notifyMaxLengthReached],
   );
@@ -196,7 +305,7 @@ export function RichTextDescriptionEditor({
 
       let nextMarkdown = tiptapJsonToMarkdown(activeEditor.getJSON());
       if (nextMarkdown.length > maxLengthRef.current) {
-        nextMarkdown = revertEditorToLastValid(activeEditor);
+        nextMarkdown = clampOrRevertEditor(activeEditor, nextMarkdown);
       }
 
       if (nextMarkdown !== lastEmittedMarkdownRef.current) {
@@ -205,21 +314,57 @@ export function RichTextDescriptionEditor({
       }
       return lastEmittedMarkdownRef.current;
     },
-    [clearPendingDebounce, revertEditorToLastValid],
+    [clearPendingDebounce, clampOrRevertEditor],
   );
 
   const resolvedMinHeight =
     minHeightClassName ??
     (variant === "popover" ? "min-h-[68px]" : "min-h-[84px]");
   const resolvedMaxHeight =
-    maxHeightClassName ?? (variant === "popover" ? "max-h-44" : "max-h-48");
+    maxHeightClassName ??
+    (variant === "popover"
+      ? isExpanded
+        ? "max-h-80"
+        : "max-h-44"
+      : "max-h-48");
 
   const editor = useEditor({
-    immediatelyRender: false,
+    immediatelyRender: true,
     editable: !disabled,
     extensions,
     content: initialContent,
     editorProps: {
+      handleKeyDown: (_view, event) => {
+        const currentEditor = editorRef.current;
+        if (!currentEditor) return false;
+
+        // Tab / Shift+Tab indenta ou recua itens apenas quando o cursor está em uma lista
+        if (event.key === "Tab" && currentEditor.isActive("listItem")) {
+          event.preventDefault();
+          if (event.shiftKey) {
+            currentEditor.commands.liftListItem("listItem");
+          } else {
+            currentEditor.commands.sinkListItem("listItem");
+          }
+          return true;
+        }
+
+        // 1º Escape sai do modo de edição (e dispara save no blur) sem fechar o popover inteiro
+        if (event.key === "Escape") {
+          event.preventDefault();
+          event.stopPropagation();
+          if (isLinkBarOpenRef.current) {
+            isLinkBarOpenRef.current = false;
+            setIsLinkBarOpen(false);
+            setLinkError(null);
+            return true;
+          }
+          currentEditor.commands.blur();
+          return true;
+        }
+
+        return false;
+      },
       handleClick: (_view, _pos, event) => {
         if (event.button !== 0) return false;
         // Em modo somente leitura, permite toque/clique direto nos links; no modo edição, exige Ctrl/Cmd+Click
@@ -244,12 +389,13 @@ export function RichTextDescriptionEditor({
       },
       attributes: {
         ...(id ? { id } : {}),
-        "aria-label": headerLabel || placeholder,
+        ...(ariaLabelledBy
+          ? { "aria-labelledby": ariaLabelledBy }
+          : { "aria-label": headerLabel || placeholder }),
         class: cn(
-          "habitparty-tiptap w-full px-2.5 py-2 text-neutral-100 leading-relaxed focus:outline-none overflow-y-auto custom-scrollbar",
+          "w-full px-2.5 py-2 text-neutral-100 leading-relaxed focus:outline-none",
           variant === "popover" ? "text-xs" : "text-body-s",
           resolvedMinHeight,
-          resolvedMaxHeight,
         ),
       },
     },
@@ -267,29 +413,30 @@ export function RichTextDescriptionEditor({
       const textLength = currentEditor.state.doc.textContent.length;
       if (textLength > maxLengthRef.current) {
         queueMicrotask(() => {
-          const reverted = revertEditorToLastValid(currentEditor);
-          if (reverted !== lastEmittedMarkdownRef.current) {
-            lastEmittedMarkdownRef.current = reverted;
-            onChangeRef.current(reverted);
-          }
-        });
-        return;
-      }
-
-      // Perto do limite, valida o tamanho já serializado sem esperar o debounce de 150ms
-      if (textLength >= Math.max(0, maxLengthRef.current - 120)) {
-        queueMicrotask(() => {
           flushSerialization(currentEditor);
         });
         return;
       }
 
-      debounceTimerRef.current = setTimeout(() => {
-        debounceTimerRef.current = null;
-        flushSerialization(currentEditor);
-      }, 150);
+      // Perto do limite ou com links (cuja URL expande no Markdown), usa debounce curto (60ms) para validar sem re-render a cada tecla
+      const isNearLimit =
+        textLength >= Math.max(0, maxLengthRef.current - 120) ||
+        (textLength >= Math.max(0, maxLengthRef.current - 300) &&
+          docContainsLink(currentEditor));
+
+      debounceTimerRef.current = setTimeout(
+        () => {
+          debounceTimerRef.current = null;
+          flushSerialization(currentEditor);
+        },
+        isNearLimit ? 60 : 150,
+      );
     },
     onBlur: ({ editor: currentEditor }) => {
+      // Se o foco moveu para o input da barra inline de link, não dispara blur externo ainda
+      if (isLinkBarOpenRef.current) {
+        return;
+      }
       flushSerialization(currentEditor);
       onBlurRef.current?.();
     },
@@ -307,6 +454,27 @@ export function RichTextDescriptionEditor({
     };
   }, [editor, flushRef, flushSerialization]);
 
+  useEffect(() => {
+    const container = rootContainerRef.current;
+    if (!container) return;
+    const handleFocusOut = (e: FocusEvent) => {
+      if (!isLinkBarOpenRef.current) return;
+      const nextTarget = e.relatedTarget as Node | null;
+      if (nextTarget && container.contains(nextTarget)) {
+        return;
+      }
+      isLinkBarOpenRef.current = false;
+      setIsLinkBarOpen(false);
+      setLinkError(null);
+      flushSerialization(editorRef.current);
+      onBlurRef.current?.();
+    };
+    container.addEventListener("focusout", handleFocusOut);
+    return () => {
+      container.removeEventListener("focusout", handleFocusOut);
+    };
+  }, [flushSerialization]);
+
   useEffect(() => () => clearPendingDebounce(), [clearPendingDebounce]);
 
   useEffect(() => {
@@ -319,6 +487,12 @@ export function RichTextDescriptionEditor({
     if (value === lastEmittedMarkdownRef.current) return;
 
     clearPendingDebounce();
+    if (isLinkBarOpenRef.current) {
+      isLinkBarOpenRef.current = false;
+      setIsLinkBarOpen(false);
+      setLinkDraft("");
+      setLinkError(null);
+    }
     isSyncingExternalRef.current = true;
     lastEmittedMarkdownRef.current = value;
     editor.commands.setContent(markdownToEditorHtml(value), {
@@ -335,8 +509,10 @@ export function RichTextDescriptionEditor({
         return {
           bold: false,
           italic: false,
+          strike: false,
           highlight: false,
           bullet: false,
+          orderedList: false,
           code: false,
           isFocused: false,
           activeLinkHref: null as string | null,
@@ -350,8 +526,10 @@ export function RichTextDescriptionEditor({
       return {
         bold: currentEditor.isActive("bold"),
         italic: currentEditor.isActive("italic"),
+        strike: currentEditor.isActive("strike"),
         highlight: currentEditor.isActive("highlight"),
         bullet: currentEditor.isActive("bulletList"),
+        orderedList: currentEditor.isActive("orderedList"),
         code: currentEditor.isActive("code"),
         isFocused: currentEditor.isFocused,
         activeLinkHref,
@@ -369,16 +547,79 @@ export function RichTextDescriptionEditor({
       case "italic":
         editor.chain().focus().toggleItalic().run();
         break;
+      case "strike":
+        editor.chain().focus().toggleStrike().run();
+        break;
       case "highlight":
         editor.chain().focus().toggleHighlight().run();
         break;
       case "bullet":
         editor.chain().focus().toggleBulletList().run();
         break;
+      case "orderedList":
+        editor.chain().focus().toggleOrderedList().run();
+        break;
       case "code":
         editor.chain().focus().toggleCode().run();
         break;
     }
+  };
+
+  const handleToggleLinkBar = () => {
+    if (!editor || disabled) return;
+    if (isLinkBarOpen) {
+      isLinkBarOpenRef.current = false;
+      setIsLinkBarOpen(false);
+      setLinkError(null);
+      editor.commands.focus();
+      return;
+    }
+    isLinkBarOpenRef.current = true;
+    setLinkDraft(editorState?.activeLinkHref ?? "");
+    setLinkError(null);
+    setIsLinkBarOpen(true);
+  };
+
+  const handleApplyLink = () => {
+    if (!editor || disabled) return;
+    const normalized = normalizeHttpUrl(linkDraft);
+    if (!normalized) {
+      setLinkError(tDesc("invalidLink"));
+      return;
+    }
+
+    const { from, to } = editor.state.selection;
+    if (from === to && !editor.isActive("link")) {
+      editor
+        .chain()
+        .focus()
+        .insertContent({
+          type: "text",
+          text: normalized,
+          marks: [{ type: "link", attrs: { href: normalized } }],
+        })
+        .run();
+    } else {
+      editor
+        .chain()
+        .focus()
+        .extendMarkRange("link")
+        .setLink({ href: normalized })
+        .run();
+    }
+    isLinkBarOpenRef.current = false;
+    setIsLinkBarOpen(false);
+    setLinkDraft("");
+    setLinkError(null);
+  };
+
+  const handleUnsetLink = () => {
+    if (!editor || disabled) return;
+    editor.chain().focus().extendMarkRange("link").unsetLink().run();
+    isLinkBarOpenRef.current = false;
+    setIsLinkBarOpen(false);
+    setLinkDraft("");
+    setLinkError(null);
   };
 
   const containerClassName =
@@ -388,27 +629,53 @@ export function RichTextDescriptionEditor({
 
   return (
     <div
+      ref={rootContainerRef}
       className={cn(
         containerClassName,
         disabled && "opacity-60 cursor-not-allowed",
         className,
       )}
     >
-      {/* Barra Superior Integrada: Rótulo opcional + Comandos WYSIWYG */}
+      {/* Barra Superior Integrada: Rótulo + Status de Save + Toolbar WYSIWYG */}
       <div
         className={cn(
-          "flex items-center justify-between gap-1 px-2.5 py-1.5 border-b border-neutral-700/60 bg-surface/60 dark:border-white/6 dark:bg-white/[0.02]",
+          "flex items-center justify-between gap-1 px-2.5 py-1.5 border-b border-neutral-700/60 bg-surface/60 dark:border-white/6 dark:bg-white/[0.02] flex-wrap",
           !headerLabel && "justify-start",
         )}
       >
         {headerLabel && (
-          <div className="flex items-center gap-1.5 text-tiny font-semibold text-neutral-400 uppercase tracking-wider">
-            <FileText size={11} className="text-neutral-500" />
-            <span>{headerLabel}</span>
+          <div className="flex items-center gap-1.5 text-tiny font-semibold text-neutral-400 uppercase tracking-wider min-w-0">
+            <FileText size={11} className="text-neutral-500 shrink-0" />
+            <span className="truncate">{headerLabel}</span>
+            <output
+              aria-live="polite"
+              className="normal-case tracking-normal font-medium inline-flex items-center gap-1 text-[10px]"
+            >
+              {saveStatus === "saving" && (
+                <span className="inline-flex items-center gap-1 text-neutral-400">
+                  <Loader2
+                    size={10}
+                    aria-hidden="true"
+                    className="animate-spin"
+                  />
+                  <span>{tDesc("saving")}</span>
+                </span>
+              )}
+              {saveStatus === "saved" && (
+                <span className="inline-flex items-center gap-0.5 text-emerald-500 dark:text-emerald-400">
+                  <Check size={10} aria-hidden="true" />
+                  <span>{tDesc("saved")}</span>
+                </span>
+              )}
+            </output>
           </div>
         )}
 
-        <div className="flex items-center gap-0.5 flex-wrap">
+        <div
+          role="toolbar"
+          aria-label={tFooter("formatMenuAria")}
+          className="flex items-center gap-0.5 flex-wrap"
+        >
           {MARKDOWN_FORMAT_OPTIONS.map((item) => {
             const Icon = item.icon;
             const label = tFooter(`formats.${item.syntax}`);
@@ -428,7 +695,7 @@ export function RichTextDescriptionEditor({
                 aria-label={label}
                 aria-pressed={isActive}
                 className={cn(
-                  "min-h-7 min-w-7 pointer-coarse:min-h-10 pointer-coarse:min-w-10 inline-flex items-center justify-center p-1 rounded-md transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold",
+                  "min-h-7 min-w-7 pointer-coarse:min-h-9 pointer-coarse:min-w-9 inline-flex items-center justify-center p-1 rounded-md transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold",
                   isActive
                     ? "bg-primary/15 text-primary dark:bg-gold/15 dark:text-gold"
                     : "text-neutral-400 hover:text-primary dark:hover:text-gold hover:bg-surface-hover dark:hover:bg-white/10",
@@ -438,6 +705,38 @@ export function RichTextDescriptionEditor({
               </button>
             );
           })}
+
+          {/* Botão de Link Inline */}
+          <button
+            type="button"
+            disabled={disabled}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={handleToggleLinkBar}
+            title={tDesc("linkButton")}
+            aria-label={tDesc("linkButton")}
+            aria-pressed={Boolean(isLinkBarOpen || editorState?.activeLinkHref)}
+            className={cn(
+              "min-h-7 min-w-7 pointer-coarse:min-h-9 pointer-coarse:min-w-9 inline-flex items-center justify-center p-1 rounded-md transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold",
+              isLinkBarOpen || editorState?.activeLinkHref
+                ? "bg-sky-500/15 text-sky-600 dark:bg-info/15 dark:text-info"
+                : "text-neutral-400 hover:text-primary dark:hover:text-gold hover:bg-surface-hover dark:hover:bg-white/10",
+            )}
+          >
+            <Link2 size={13} aria-hidden="true" />
+          </button>
+
+          {editorState?.activeLinkHref && !disabled && (
+            <button
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={handleUnsetLink}
+              title={tDesc("unlinkButton")}
+              aria-label={tDesc("unlinkButton")}
+              className="min-h-7 min-w-7 pointer-coarse:min-h-9 pointer-coarse:min-w-9 inline-flex items-center justify-center p-1 rounded-md text-neutral-400 hover:text-red-400 hover:bg-red-500/10 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+            >
+              <Unlink size={12} aria-hidden="true" />
+            </button>
+          )}
 
           {editorState?.activeLinkHref && (
             <button
@@ -452,11 +751,28 @@ export function RichTextDescriptionEditor({
                   );
                 }
               }}
-              title={editorState.activeLinkHref}
-              className="ml-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-sky-500/12 border border-sky-500/35 text-sky-700 hover:bg-sky-500/20 dark:bg-info/15 dark:border-info/35 dark:text-info dark:hover:bg-info/25 text-tiny font-bold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+              title={`${editorState.activeLinkHref} — ${linkHint}`}
+              className="ml-0.5 inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-sky-500/12 border border-sky-500/35 text-sky-700 hover:bg-sky-500/20 dark:bg-info/15 dark:border-info/35 dark:text-info dark:hover:bg-info/25 text-tiny font-bold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
             >
               <ExternalLink size={10} aria-hidden="true" />
               <span>{tFooter("openLinkButton")}</span>
+            </button>
+          )}
+
+          {variant === "popover" && !maxHeightClassName && (
+            <button
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => setIsExpanded((prev) => !prev)}
+              title={isExpanded ? tDesc("collapse") : tDesc("expand")}
+              aria-label={isExpanded ? tDesc("collapse") : tDesc("expand")}
+              className="min-h-7 min-w-7 pointer-coarse:min-h-9 pointer-coarse:min-w-9 inline-flex items-center justify-center p-1 rounded-md text-neutral-400 hover:text-neutral-100 hover:bg-surface-hover dark:hover:bg-white/10 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+            >
+              {isExpanded ? (
+                <Minimize2 size={12} aria-hidden="true" />
+              ) : (
+                <Maximize2 size={12} aria-hidden="true" />
+              )}
             </button>
           )}
 
@@ -465,7 +781,7 @@ export function RichTextDescriptionEditor({
               type="button"
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => editor?.commands.blur()}
-              className="ml-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-primary/10 border border-primary/30 text-primary hover:bg-primary hover:text-white dark:bg-gold/15 dark:border-gold/30 dark:text-gold dark:hover:bg-gold dark:hover:text-on-gold text-tiny font-bold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+              className="ml-0.5 inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-primary/10 border border-primary/30 text-primary hover:bg-primary hover:text-white dark:bg-gold/15 dark:border-gold/30 dark:text-gold dark:hover:bg-gold dark:hover:text-on-gold text-tiny font-bold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
             >
               <Check size={10} aria-hidden="true" />
               <span>{doneLabel}</span>
@@ -473,6 +789,65 @@ export function RichTextDescriptionEditor({
           )}
         </div>
       </div>
+
+      {/* Barra Inline para Inserir / Editar Link */}
+      {isLinkBarOpen && !disabled && (
+        <div className="flex flex-col gap-1 px-2.5 py-1.5 border-b border-neutral-700/60 bg-surface/80 dark:border-white/10 dark:bg-primary-dark/30">
+          <div className="flex items-center gap-1.5">
+            <input
+              ref={linkInputRef}
+              type="url"
+              value={linkDraft}
+              onChange={(e) => {
+                setLinkDraft(e.target.value);
+                if (linkError) setLinkError(null);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  handleApplyLink();
+                } else if (e.key === "Escape") {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  isLinkBarOpenRef.current = false;
+                  setIsLinkBarOpen(false);
+                  setLinkError(null);
+                  editor?.commands.focus();
+                }
+              }}
+              placeholder={tDesc("linkPlaceholder")}
+              aria-label={tDesc("linkButton")}
+              className="flex-1 min-w-0 select-text bg-card dark:bg-surface/90 border border-neutral-700 dark:border-primary/35 focus:border-primary dark:focus:border-gold rounded-md px-2 py-1 text-xs text-neutral-100 placeholder:text-neutral-500 outline-none"
+            />
+            <button
+              type="button"
+              onClick={handleApplyLink}
+              className="min-h-7 px-2 py-1 rounded-md bg-gold text-on-gold hover:bg-gold-hover text-tiny font-bold transition-colors cursor-pointer shrink-0"
+            >
+              {tDesc("linkApply")}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                isLinkBarOpenRef.current = false;
+                setIsLinkBarOpen(false);
+                setLinkError(null);
+                editor?.commands.focus();
+              }}
+              aria-label={tDesc("linkCancel")}
+              className="min-h-7 min-w-7 rounded-md text-neutral-400 hover:text-neutral-100 hover:bg-white/10 flex items-center justify-center transition-colors cursor-pointer shrink-0"
+            >
+              <X size={12} aria-hidden="true" />
+            </button>
+          </div>
+          {linkError && (
+            <span className="text-[11px] text-red-400 font-medium">
+              {linkError}
+            </span>
+          )}
+        </div>
+      )}
 
       {/* Superfície WYSIWYG direta (sem aba Preview) */}
       {/* biome-ignore lint/a11y/useKeyWithClickEvents: Wrapper delegates container whitespace clicks to TipTap EditorContent */}
@@ -483,7 +858,10 @@ export function RichTextDescriptionEditor({
             editor.commands.focus();
           }
         }}
-        className="habitparty-tiptap select-text cursor-text"
+        className={cn(
+          "habitparty-tiptap select-text cursor-text overflow-y-auto overscroll-contain custom-scrollbar",
+          resolvedMaxHeight,
+        )}
       >
         <EditorContent editor={editor} />
       </div>

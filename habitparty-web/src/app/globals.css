@@ -1786,7 +1786,11 @@ html.light select option {
 
 .habitparty-tiptap .tiptap > p + p,
 .habitparty-tiptap .tiptap > p + ul,
-.habitparty-tiptap .tiptap > ul + p {
+.habitparty-tiptap .tiptap > ul + p,
+.habitparty-tiptap .tiptap > p + ol,
+.habitparty-tiptap .tiptap > ol + p,
+.habitparty-tiptap .tiptap > ul + ol,
+.habitparty-tiptap .tiptap > ol + ul {
   margin-top: 0.25rem;
 }
 
@@ -1811,19 +1815,41 @@ html:not(.light)
   margin: 0.15rem 0;
 }
 
-.habitparty-tiptap .tiptap ul li {
+.habitparty-tiptap .tiptap ul ul {
+  list-style-type: circle;
+}
+
+.habitparty-tiptap .tiptap ul ul ul {
+  list-style-type: square;
+}
+
+.habitparty-tiptap .tiptap ol {
+  list-style-type: decimal;
+  padding-left: 1.35rem;
+  margin: 0.15rem 0;
+}
+
+.habitparty-tiptap .tiptap ol ol {
+  list-style-type: lower-alpha;
+}
+
+.habitparty-tiptap .tiptap ul li,
+.habitparty-tiptap .tiptap ol li {
   margin: 0.125rem 0;
 }
 
-.habitparty-tiptap .tiptap ul li > p {
+.habitparty-tiptap .tiptap ul li > p,
+.habitparty-tiptap .tiptap ol li > p {
   margin: 0;
 }
 
-.habitparty-tiptap .tiptap ul li::marker {
+.habitparty-tiptap .tiptap ul li::marker,
+.habitparty-tiptap .tiptap ol li::marker {
   color: var(--color-gold);
 }
 
-:where(html.light) .habitparty-tiptap .tiptap ul li::marker {
+:where(html.light) .habitparty-tiptap .tiptap ul li::marker,
+:where(html.light) .habitparty-tiptap .tiptap ol li::marker {
   color: var(--color-primary);
 }
 
@@ -1834,6 +1860,11 @@ html:not(.light)
 
 .habitparty-tiptap .tiptap em {
   font-style: italic;
+}
+
+.habitparty-tiptap .tiptap s {
+  text-decoration: line-through;
+  opacity: 0.72;
 }
 
 .habitparty-tiptap .tiptap mark {

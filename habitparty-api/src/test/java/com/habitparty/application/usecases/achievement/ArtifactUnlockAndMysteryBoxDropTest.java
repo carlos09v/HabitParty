@@ -213,6 +213,10 @@ class ArtifactUnlockAndMysteryBoxDropTest {
     assertNotNull(result.item());
     assertEquals(1, user.getStats().getTotalMysteryBoxesOpened());
     verify(inventoryRepo).save(box);
-    verify(txRepo).save(any());
+    var txCaptor = org.mockito.ArgumentCaptor.forClass(com.habitparty.core.domain.entities.TransactionHistory.class);
+    verify(txRepo).save(txCaptor.capture());
+    assertEquals(
+        com.habitparty.core.domain.enums.TransactionType.MYSTERY_BOX_OPENED,
+        txCaptor.getValue().getTransactionType());
   }
 }

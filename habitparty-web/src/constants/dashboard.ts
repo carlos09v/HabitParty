@@ -109,6 +109,6 @@ export const ACTIVITY_PERIOD_OPTIONS: readonly {
 }[] = [{ id: "today" }, { id: "this_week" }, { id: "this_month" }] as const;
 
 /** Quantidade padrão de tarefas exibidas por página na tabela do Dashboard */
-export const DASHBOARD_ITEMS_PER_PAGE = 10;
+export const DASHBOARD_ITEMS_PER_PAGE = 5;
 
 export const DASHBOARD_PAGE_SIZE_OPTIONS = [5, 10, 20] as const;

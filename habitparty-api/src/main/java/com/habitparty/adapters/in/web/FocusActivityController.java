@@ -89,8 +89,9 @@ public class FocusActivityController implements FocusActivityApi {
   public ResponseEntity<Void> delete(
       UUID activityId,
       boolean deleteHistory,
+      boolean confirmPartialReversal,
       AuthenticatedUser usuarioLogado) {
-    deleteUseCase.execute(usuarioLogado.id(), activityId, deleteHistory);
+    deleteUseCase.execute(usuarioLogado.id(), activityId, deleteHistory, confirmPartialReversal);
     return ResponseEntity.noContent().build();
   }
 

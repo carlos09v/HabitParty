@@ -11,6 +11,7 @@ public enum TransactionType {
   BAD_HABIT_PENALTY("Penalidade de Hábito Negativo"),
   ITEM_CONSUMED("Item Consumido"), // Filtro de Mochila
   ITEM_DISCARDED("Item Descartado"), // Filtro de Mochila
+  MYSTERY_BOX_OPENED("Caixa Aberta"), // Filtro de Mochila (abertura de caixa misteriosa)
   FOCUS_COMPLETED("Sessão de Foco"), // Foco / Pomodoro
   MANUAL_ADJUSTMENT("Ajuste Manual"), // Filtro de Admin
   STREAK_RECOVERED("Ofensiva Recuperada"); // Proteção / Resgate de Ofensiva Global

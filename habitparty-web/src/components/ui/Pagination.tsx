@@ -15,6 +15,8 @@ export interface PaginationProps {
   buildHref?: (page: number) => string;
   /** Callback de troca de página no cliente (quando usado sem navegação <Link>). */
   onPageChange?: (page: number) => void;
+  /** Classes adicionais para customização do container `<nav>`. */
+  className?: string;
 }
 
 /**
@@ -31,6 +33,7 @@ export function Pagination({
   isCompact = false,
   buildHref,
   onPageChange,
+  className,
 }: PaginationProps) {
   const t = useTranslations("ui.pagination");
   const resolvedItemLabel = itemLabel ?? t("defaultItemLabel");
@@ -65,6 +68,7 @@ export function Pagination({
       className={cn(
         "flex flex-wrap items-center justify-center sm:justify-between gap-2 sm:gap-4 border-t border-neutral-700 dark:border-white/10 text-sm",
         isCompact ? "py-1.5 px-2" : "py-3 px-2",
+        className,
       )}
       aria-label={t("navAriaLabel", { itemLabel: resolvedItemLabel })}
     >

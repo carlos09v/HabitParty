@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
@@ -59,6 +60,7 @@ import com.habitparty.core.domain.enums.task.TaskType;
 import com.habitparty.core.domain.enums.task.TodoReminderType;
 import com.habitparty.core.exceptions.DomainValidationException;
 import com.habitparty.core.exceptions.LimitExceededException;
+import com.habitparty.core.exceptions.PartialReversalConfirmationRequiredException;
 
 @ExtendWith(MockitoExtension.class)
 class UpdateFocusRecordUseCaseTest {
@@ -188,6 +190,49 @@ class UpdateFocusRecordUseCaseTest {
   }
 
   @Test
+  @DisplayName("Atualização apenas de notas em registro de inventário ou sessão sem recompensa não deve disparar UPDATE no histórico")
+  void shouldSkipHistoryDescriptionUpdateForInventoryAndZeroRewardNotesOnlyUpdate() {
+    UUID itemId = UUID.randomUUID();
+    FocusRecord inventoryRecord = new FocusRecord(
+        recordId,
+        userId,
+        null,
+        itemId,
+        "Nota antiga",
+        LocalDateTime.of(2026, 10, 16, 10, 0),
+        LocalDateTime.of(2026, 10, 16, 10, 20),
+        FocusRecordType.STOPWATCH,
+        null);
+
+    when(port.findById(recordId)).thenReturn(Optional.of(inventoryRecord));
+    when(port.save(any(FocusRecord.class))).thenAnswer(inv -> inv.getArgument(0));
+    when(inventoryItemPort.findById(itemId)).thenReturn(Optional.empty());
+
+    useCase.execute(userId, recordId, "Nota inventário");
+    verify(transactionHistoryPort, never()).updateFocusDescriptionSnapshot(any(), any(), any());
+
+    UUID zeroRewardRecordId = UUID.randomUUID();
+    FocusRecord zeroRewardProductive = new FocusRecord(
+        zeroRewardRecordId,
+        userId,
+        activityId,
+        null,
+        null,
+        null,
+        null,
+        LocalDateTime.of(2026, 10, 16, 11, 0),
+        LocalDateTime.of(2026, 10, 16, 11, 2),
+        FocusRecordType.STOPWATCH,
+        null,
+        0,
+        BigDecimal.ZERO);
+    when(port.findById(zeroRewardRecordId)).thenReturn(Optional.of(zeroRewardProductive));
+
+    useCase.execute(userId, zeroRewardRecordId, "Nota sessão curta");
+    verify(transactionHistoryPort, never()).updateFocusDescriptionSnapshot(any(), any(), any());
+  }
+
+  @Test
   @DisplayName("Aumentar duração de sessão existente deve creditar apenas o delta líquido de XP/moedas respeitando cota diária excluindo o próprio registro")
   void shouldCreditNetDeltaAndRespectDailyCapExcludingSelfOnIncrease() {
     // Usuário no nível APPRENTICE (minXp = 100) com 105 XP e 0.20 moedas
@@ -265,7 +310,7 @@ class UpdateFocusRecordUseCaseTest {
   }
 
   @Test
-  @DisplayName("Reduzir duração ou perder recompensa deve estornar delta negativo respeitando piso do nível e saldo não negativo")
+  @DisplayName("Reduzir duração sem saldo/XP suficientes deve exigir confirmação (409) e, ao confirmar, estornar e travar recompensa")
   void shouldRevertNegativeDeltaWithinLevelFloorAndZeroCoinBalance() {
     // Usuário no nível APPRENTICE (minXp = 100) com 103 XP e 0.30 coins
     // Sessão original: 60m, 2 pomos -> 16 XP, 1.00 coins
@@ -296,9 +341,6 @@ class UpdateFocusRecordUseCaseTest {
     when(focusActivityPort.findById(activityId)).thenReturn(Optional.of(activity));
     when(port.sumFocusMinutesOnDateExcludingRecord(userId, retroDate, UTC_ZONE, recordId))
         .thenReturn(0);
-    when(port.findMaxProductiveDurationMinutesExcludingRecord(userId, recordId))
-        .thenReturn(45);
-    when(port.save(any(FocusRecord.class))).thenAnswer(inv -> inv.getArgument(0));
 
     // Edita para apenas 8m (< 10m -> 0 XP, 0 coins)
     UpdateFocusRecordCommand command = new UpdateFocusRecordCommand(
@@ -312,8 +354,31 @@ class UpdateFocusRecordUseCaseTest {
         null,
         null);
 
-    FocusRecord updated = useCase.execute(userId, recordId, command);
+    // Sem confirmação: lança 409 com déficit exato e sem salvar nada
+    PartialReversalConfirmationRequiredException conflict = assertThrows(
+        PartialReversalConfirmationRequiredException.class,
+        () -> useCase.execute(userId, recordId, command));
+    assertTrue(conflict.isInsufficientXp());
+    assertTrue(conflict.isInsufficientCoins());
+    assertEquals(16, conflict.getRequiredXp());
+    assertEquals(3, conflict.getAvailableXp());
+    assertEquals(13, conflict.getMissingXp());
+    assertEquals(0, new BigDecimal("1.00").compareTo(conflict.getRequiredCoins()));
+    assertEquals(0, new BigDecimal("0.30").compareTo(conflict.getAvailableCoins()));
+    assertEquals(0, new BigDecimal("0.70").compareTo(conflict.getMissingCoins()));
+    assertEquals(103, user.getTotalXp());
+    assertEquals(0, new BigDecimal("0.30").compareTo(user.getCurrentCoins()));
+    verify(port, never()).save(any());
+    verify(userPort, never()).save(any());
 
+    when(port.findMaxProductiveDurationMinutesExcludingRecord(userId, recordId))
+        .thenReturn(45);
+    when(port.save(any(FocusRecord.class))).thenAnswer(inv -> inv.getArgument(0));
+
+    // Com confirmação explícita: aplica estorno parcial e ativa trava rewardLocked
+    FocusRecord updated = useCase.execute(userId, recordId, command, true);
+
+    assertTrue(updated.isRewardLocked());
     assertEquals(0, updated.getXpEarned().orElse(0));
     assertEquals(0, BigDecimal.ZERO.compareTo(updated.getCoinsEarned().orElse(BigDecimal.ZERO)));
     assertEquals(UserLevel.APPRENTICE, user.getCurrentLevel());
@@ -691,5 +756,48 @@ class UpdateFocusRecordUseCaseTest {
     verify(inventoryItemPort).save(oldItem);
     verify(inventoryItemPort).save(newItem);
     verify(evaluateUserAchievementsUseCase).execute(user);
+  }
+
+  @Test
+  @DisplayName("Editar sessão de 0 recompensa para >= 10 min deve criar transação FOCUS_COMPLETED, e reduzir abaixo de 10 min deve removê-la")
+  void shouldCreateOrDeleteFocusCompletedTransactionAcrossZeroRewardBoundary() {
+    User user = createUser(200, new BigDecimal("5.00"), new BigDecimal("5.00"));
+    LocalDate targetDate = LocalDate.of(2026, 10, 16);
+    FocusActivity activity = createActivity(activityId, "Estudos", FocusRecordType.STOPWATCH, 30);
+
+    // 1) Sessão curta original (5m -> 0 XP / 0 moedas) aumentada para 30m -> deve inserir nova transação
+    FocusRecord shortExisting = new FocusRecord(
+        recordId, userId, activityId, null, null, null, "Nota",
+        targetDate.atTime(9, 0), targetDate.atTime(9, 5),
+        FocusRecordType.STOPWATCH, null, 5, 0, BigDecimal.ZERO);
+
+    when(port.findById(recordId)).thenReturn(Optional.of(shortExisting));
+    when(userPort.findById(userId)).thenReturn(Optional.of(user));
+    when(focusActivityPort.findById(activityId)).thenReturn(Optional.of(activity));
+    when(port.sumFocusMinutesOnDateExcludingRecord(userId, targetDate, UTC_ZONE, recordId)).thenReturn(0);
+    when(port.sumProductiveFocusMinutesOnDateExcludingRecord(userId, targetDate, UTC_ZONE, recordId)).thenReturn(0);
+    when(port.save(any(FocusRecord.class))).thenAnswer(inv -> inv.getArgument(0));
+    when(transactionHistoryPort.updateFocusCompletedSnapshot(
+        eq(recordId), eq(userId), any(), any(), any(), org.mockito.ArgumentMatchers.anyInt(), any(), any(), any())).thenReturn(0);
+
+    FocusRecord upgraded = useCase.execute(userId, recordId, new UpdateFocusRecordCommand(
+        activityId, null, null, "Nota",
+        targetDate.atTime(9, 0), targetDate.atTime(9, 30),
+        FocusRecordType.STOPWATCH, null, null));
+
+    assertTrue(upgraded.getXpEarned().orElse(0) > 0);
+    verify(transactionHistoryPort).save(any(com.habitparty.core.domain.entities.TransactionHistory.class));
+
+    // 2) Agora reduzir para 5m (0 XP / 0 moedas) -> deve deletar FOCUS_COMPLETED do histórico
+    when(port.findById(recordId)).thenReturn(Optional.of(upgraded));
+
+    FocusRecord downgraded = useCase.execute(userId, recordId, new UpdateFocusRecordCommand(
+        activityId, null, null, "Nota",
+        targetDate.atTime(9, 0), targetDate.atTime(9, 5),
+        FocusRecordType.STOPWATCH, null, null));
+
+    assertEquals(0, downgraded.getXpEarned().orElse(0));
+    verify(transactionHistoryPort).deleteAllByReferenceIdAndUserIdAndType(
+        recordId, userId, com.habitparty.core.domain.enums.TransactionType.FOCUS_COMPLETED);
   }
 }

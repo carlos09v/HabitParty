@@ -72,6 +72,7 @@ export default async function HistoryPage({ searchParams }: HistoryPageProps) {
       sort: query.sort,
       rewardType: query.rewardType,
       rewardCategory: query.rewardCategory,
+      includeOperational: query.includeOperational,
       page: query.page,
       size: query.size,
     }),

@@ -27,6 +27,8 @@ public non-sealed class Daily extends Task {
   private int currentStreak;
   private int highestStreak;
   private boolean highestStreakPreviouslyAchieved;
+  private int previousStreakBeforeBreak;
+  private LocalDate streakBrokenOnDate;
   private LocalDate startDate;
   private DailyRepeatType repeatType;
   private int repeatEvery;
@@ -279,6 +281,80 @@ public non-sealed class Daily extends Task {
     return this.allowedDaysOfWeek.contains(date.getDayOfWeek());
   }
 
+  /**
+   * Verifica se uma data específica corresponde a uma ocorrência agendada desta Diária,
+   * respeitando {@code startDate}, {@code repeatType}, {@code repeatEvery}, {@code daysOfWeek}
+   * e {@code monthlyOpt}.
+   */
+  public boolean isScheduledOn(LocalDate date) {
+    if (date == null) {
+      return false;
+    }
+    if (this.startDate != null && date.isBefore(this.startDate)) {
+      return false;
+    }
+    LocalDate anchor = this.startDate != null ? this.startDate : date;
+    int safeEvery = Math.max(1, this.repeatEvery);
+
+    return switch (this.repeatType) {
+      case DAILY -> {
+        if (safeEvery == 1) {
+          yield true;
+        }
+        long daysSinceStart = java.time.temporal.ChronoUnit.DAYS.between(anchor, date);
+        yield daysSinceStart >= 0 && daysSinceStart % safeEvery == 0;
+      }
+      case WEEKLY -> {
+        if (!matchesDayOfWeek(date)) {
+          yield false;
+        }
+        if (safeEvery == 1) {
+          yield true;
+        }
+        LocalDate firstOccurrence = calculateNextOccurrence(anchor, true);
+        if (date.isBefore(firstOccurrence)) {
+          yield false;
+        }
+        LocalDate startWeek = firstOccurrence.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+        LocalDate targetWeek = date.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+        long weeksBetween = java.time.temporal.ChronoUnit.WEEKS.between(startWeek, targetWeek);
+        yield weeksBetween >= 0 && weeksBetween % safeEvery == 0;
+      }
+      case MONTHLY -> {
+        YearMonth startYm = YearMonth.from(anchor);
+        YearMonth targetYm = YearMonth.from(date);
+        long monthsBetween = java.time.temporal.ChronoUnit.MONTHS.between(startYm, targetYm);
+        if (monthsBetween < 0 || monthsBetween % safeEvery != 0) {
+          yield false;
+        }
+        if (this.monthlyOpt == DailyRepeatMonthlyOption.DAY_OF_THE_MONTH) {
+          LocalDate expected = targetYm.atDay(Math.min(anchor.getDayOfMonth(), targetYm.lengthOfMonth()));
+          yield date.equals(expected);
+        }
+        int ordinalWeek = (anchor.getDayOfMonth() - 1) / 7 + 1;
+        DayOfWeek dayOfWeek = anchor.getDayOfWeek();
+        LocalDate expected = targetYm.atDay(1)
+            .with(TemporalAdjusters.dayOfWeekInMonth(ordinalWeek, dayOfWeek));
+        if (!YearMonth.from(expected).equals(targetYm)) {
+          expected = targetYm.atEndOfMonth().with(TemporalAdjusters.previousOrSame(dayOfWeek));
+        }
+        yield date.equals(expected);
+      }
+      case YEARLY -> {
+        int yearsBetween = date.getYear() - anchor.getYear();
+        if (yearsBetween < 0 || yearsBetween % safeEvery != 0) {
+          yield false;
+        }
+        if (date.getMonth() != anchor.getMonth()) {
+          yield false;
+        }
+        YearMonth targetYm = YearMonth.of(date.getYear(), anchor.getMonth());
+        LocalDate expected = targetYm.atDay(Math.min(anchor.getDayOfMonth(), targetYm.lengthOfMonth()));
+        yield date.equals(expected);
+      }
+    };
+  }
+
   public void shiftToNextOccurrence(LocalDate referenceDate) {
     this.dueDate = calculateNextOccurrence(referenceDate, false);
   }
@@ -336,10 +412,7 @@ public non-sealed class Daily extends Task {
 
   public void refreshStreakForDate(LocalDate referenceDate) {
     if (this.currentStreak > 0 && !isStreakStillActive(referenceDate)) {
-      this.currentStreak = 0;
-      if (this.highestStreak > 0) {
-        this.highestStreakPreviouslyAchieved = true;
-      }
+      breakStreak(referenceDate);
     }
   }
 
@@ -353,6 +426,67 @@ public non-sealed class Daily extends Task {
     return calculateRewardForUnits(referenceDate, getRewardMultiplierUnits(), true);
   }
 
+  private boolean isStreakContinuousForDate(LocalDate targetDate) {
+    if (this.currentStreak <= 0 || targetDate == null) {
+      return false;
+    }
+    if (this.lastCompletedAt != null) {
+      LocalDate lastDate = this.lastCompletedAt.toLocalDate();
+      if (!lastDate.isBefore(targetDate)) {
+        return true;
+      }
+      LocalDate nextExpected = calculateNextOccurrence(lastDate, false);
+      return !nextExpected.isBefore(targetDate);
+    }
+    return this.dueDate != null && !this.dueDate.isBefore(targetDate);
+  }
+
+  private boolean canPreserveStreakForYesterdayBreak(LocalDate brokenOnDate) {
+    if (brokenOnDate == null) {
+      return false;
+    }
+    LocalDate yesterday = brokenOnDate.minusDays(1);
+    if (!isScheduledOn(yesterday)) {
+      return false;
+    }
+    if (this.lastCompletedAt != null) {
+      LocalDate lastDate = this.lastCompletedAt.toLocalDate();
+      if (!lastDate.isBefore(yesterday)) {
+        return false;
+      }
+      LocalDate nextExpected = calculateNextOccurrence(lastDate, false);
+      if (nextExpected.equals(yesterday)) {
+        return true;
+      }
+      return this.dueDate != null
+          && this.dueDate.equals(yesterday)
+          && calculateNextOccurrence(nextExpected, false).equals(yesterday);
+    }
+    return this.dueDate != null && this.dueDate.equals(yesterday);
+  }
+
+  public TaskReward calculateYesterdayReward(LocalDate yesterday, LocalDate today) {
+    LocalDate effectiveToday = today != null ? today : LocalDate.now();
+    LocalDate effectiveYesterday = yesterday != null ? yesterday : effectiveToday.minusDays(1);
+    boolean completedTodayAlready = this.getStatus() == TaskStatus.COMPLETED
+        && this.lastCompletedAt != null
+        && !this.lastCompletedAt.toLocalDate().isBefore(effectiveToday);
+    int restoredBaseStreak;
+    if (this.previousStreakBeforeBreak > 0
+        && this.streakBrokenOnDate != null
+        && this.streakBrokenOnDate.equals(effectiveToday)) {
+      restoredBaseStreak = this.previousStreakBeforeBreak;
+    } else if (completedTodayAlready) {
+      restoredBaseStreak = 0;
+    } else if (isStreakContinuousForDate(effectiveYesterday)) {
+      restoredBaseStreak = this.currentStreak;
+    } else {
+      restoredBaseStreak = 0;
+    }
+    boolean applyBonus = restoredBaseStreak >= CONSISTENCY_BONUS_THRESHOLD;
+    return calculateRewardForUnitsWithBonus(getRewardMultiplierUnits(), applyBonus);
+  }
+
   @Override
   public TaskReward calculatePenalty(LocalDate referenceDate) {
     // Penalidades não devem ser amplificadas pelo bônus de consistência de +10% (alinha com rollover e frontend)
@@ -364,14 +498,19 @@ public non-sealed class Daily extends Task {
       LocalDate referenceDate,
       int effortUnits,
       boolean applyConsistencyBonus) {
+    int effectiveStreak = getEffectiveStreak(referenceDate);
+    boolean applyBonus = applyConsistencyBonus && effectiveStreak >= CONSISTENCY_BONUS_THRESHOLD;
+    return calculateRewardForUnitsWithBonus(effortUnits, applyBonus);
+  }
+
+  private TaskReward calculateRewardForUnitsWithBonus(int effortUnits, boolean applyConsistencyBonus) {
     // 1. Base pela DIFICULDADE (Exclusivo de Daily/Todo) multiplicada pelas Etapas Recompensadas
     TaskReward unitScaledBase = calculateDifficultyBaseReward(effortUnits);
     int baseXp = unitScaledBase.xp();
     BigDecimal baseCoins = unitScaledBase.coins();
 
     // 2. Bônus de consistência de +10% após 14 execuções seguidas nos dias agendados (sem decaimento)
-    int effectiveStreak = getEffectiveStreak(referenceDate);
-    BigDecimal multiplier = applyConsistencyBonus && effectiveStreak >= CONSISTENCY_BONUS_THRESHOLD
+    BigDecimal multiplier = applyConsistencyBonus
         ? DAILY_CONSISTENCY_BONUS_RATE
         : BigDecimal.ONE;
 
@@ -402,7 +541,18 @@ public non-sealed class Daily extends Task {
   public void registerCompletion(LocalDateTime completionTime) {
     LocalDateTime effectiveTime = completionTime != null ? completionTime : LocalDateTime.now();
     LocalDate today = effectiveTime.toLocalDate();
+    if (this.streakBrokenOnDate != null && !this.streakBrokenOnDate.equals(today)) {
+      this.previousStreakBeforeBreak = 0;
+      this.streakBrokenOnDate = null;
+    }
     if (this.currentStreak > 0 && !isStreakStillActive(today)) {
+      if (canPreserveStreakForYesterdayBreak(today)) {
+        this.previousStreakBeforeBreak = this.currentStreak;
+        this.streakBrokenOnDate = today;
+      } else {
+        this.previousStreakBeforeBreak = 0;
+        this.streakBrokenOnDate = null;
+      }
       this.currentStreak = 1;
     } else {
       this.currentStreak++;
@@ -416,12 +566,56 @@ public non-sealed class Daily extends Task {
     this.lastCompletedAt = effectiveTime;
   }
 
+  /**
+   * Registra conclusão retroativa referente ao dia anterior (D-1), restaurando a ofensiva
+   * quebrada na virada de hoje quando aplicável e preservando o estado pendente/concluído de hoje.
+   */
+  public void registerYesterdayCompletion(LocalDate yesterday, LocalDate today) {
+    LocalDate effectiveToday = today != null ? today : LocalDate.now();
+    LocalDate effectiveYesterday = yesterday != null ? yesterday : effectiveToday.minusDays(1);
+    boolean completedTodayAlready = this.getStatus() == TaskStatus.COMPLETED
+        && this.lastCompletedAt != null
+        && !this.lastCompletedAt.toLocalDate().isBefore(effectiveToday);
+    boolean canRestoreBrokenStreak = this.previousStreakBeforeBreak > 0
+        && this.streakBrokenOnDate != null
+        && this.streakBrokenOnDate.equals(effectiveToday);
+
+    if (canRestoreBrokenStreak) {
+      this.currentStreak = this.previousStreakBeforeBreak + 1 + (completedTodayAlready ? 1 : 0);
+      this.previousStreakBeforeBreak = 0;
+      this.streakBrokenOnDate = null;
+    } else if (completedTodayAlready) {
+      this.currentStreak = Math.max(1, this.currentStreak) + 1;
+    } else if (this.currentStreak > 0 && isStreakContinuousForDate(effectiveYesterday)) {
+      this.currentStreak++;
+    } else {
+      this.currentStreak = 1;
+    }
+
+    if (this.currentStreak > this.highestStreak) {
+      this.highestStreak = this.currentStreak;
+      this.highestStreakPreviouslyAchieved = false;
+    } else if (this.currentStreak == this.highestStreak && this.highestStreak > 0) {
+      this.highestStreakPreviouslyAchieved = true;
+    }
+
+    LocalDateTime yesterdayEndOfDay = effectiveYesterday.atTime(23, 59, 0);
+    if (this.lastCompletedAt == null || this.lastCompletedAt.toLocalDate().isBefore(effectiveYesterday)) {
+      this.lastCompletedAt = yesterdayEndOfDay;
+    }
+  }
+
   public void restoreHighestStreak(int highestStreak) {
     int restored = Math.max(Math.max(0, this.currentStreak), Math.max(0, highestStreak));
     if (restored > this.currentStreak) {
       this.highestStreakPreviouslyAchieved = true;
     }
     this.highestStreak = restored;
+  }
+
+  public void restoreStreakBreakMetadata(int previousStreakBeforeBreak, LocalDate streakBrokenOnDate) {
+    this.previousStreakBeforeBreak = Math.max(0, previousStreakBeforeBreak);
+    this.streakBrokenOnDate = this.previousStreakBeforeBreak > 0 ? streakBrokenOnDate : null;
   }
 
   @Override
@@ -436,7 +630,20 @@ public non-sealed class Daily extends Task {
   }
 
   public void breakStreak() {
-    this.currentStreak = 0;
+    breakStreak(null);
+  }
+
+  public void breakStreak(LocalDate brokenOnDate) {
+    if (this.currentStreak > 0) {
+      if (canPreserveStreakForYesterdayBreak(brokenOnDate)) {
+        this.previousStreakBeforeBreak = this.currentStreak;
+        this.streakBrokenOnDate = brokenOnDate;
+      } else {
+        this.previousStreakBeforeBreak = 0;
+        this.streakBrokenOnDate = null;
+      }
+      this.currentStreak = 0;
+    }
     if (this.highestStreak > 0) {
       this.highestStreakPreviouslyAchieved = true;
     }
@@ -470,6 +677,14 @@ public non-sealed class Daily extends Task {
 
   public int getHighestStreak() {
     return highestStreak;
+  }
+
+  public int getPreviousStreakBeforeBreak() {
+    return previousStreakBeforeBreak;
+  }
+
+  public LocalDate getStreakBrokenOnDate() {
+    return streakBrokenOnDate;
   }
 
   public LocalDate getStartDate() {

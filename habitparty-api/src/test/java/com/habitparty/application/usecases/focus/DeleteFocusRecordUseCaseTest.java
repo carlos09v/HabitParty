@@ -1,6 +1,8 @@
 package com.habitparty.application.usecases.focus;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -35,6 +37,7 @@ import com.habitparty.core.domain.enums.TransactionType;
 import com.habitparty.core.domain.enums.UserGender;
 import com.habitparty.core.domain.enums.UserLevel;
 import com.habitparty.core.domain.enums.UserRole;
+import com.habitparty.core.exceptions.PartialReversalConfirmationRequiredException;
 
 @ExtendWith(MockitoExtension.class)
 class DeleteFocusRecordUseCaseTest {
@@ -93,7 +96,7 @@ class DeleteFocusRecordUseCaseTest {
   }
 
   @Test
-  @DisplayName("Deve estornar XP e Moedas ao excluir registro de foco, respeitando piso do nível atual e saldo não negativo")
+  @DisplayName("Deve exigir confirmação (409) ao excluir registro de foco sem saldo/XP suficientes e estornar com segurança quando confirmado")
   void shouldRevertXpAndCoinsSafelyWithinLevelFloorAndNonNegativeBalance() {
     // Usuário no nível APPRENTICE (minXp = 100) com 105 XP e 0.30 moedas (já gastou parte)
     User user = createUser(105, new BigDecimal("0.30"), new BigDecimal("2.00"));
@@ -116,9 +119,29 @@ class DeleteFocusRecordUseCaseTest {
 
     when(port.findById(recordId)).thenReturn(Optional.of(record));
     when(userPort.findById(userId)).thenReturn(Optional.of(user));
+
+    // Sem confirmação explícita: lança 409 sem mutar saldo, XP, transações ou registro
+    PartialReversalConfirmationRequiredException conflict = assertThrows(
+        PartialReversalConfirmationRequiredException.class,
+        () -> useCase.execute(userId, recordId, true));
+    assertTrue(conflict.isInsufficientXp());
+    assertTrue(conflict.isInsufficientCoins());
+    assertEquals(15, conflict.getRequiredXp());
+    assertEquals(5, conflict.getAvailableXp());
+    assertEquals(10, conflict.getMissingXp());
+    assertEquals(0, new BigDecimal("1.00").compareTo(conflict.getRequiredCoins()));
+    assertEquals(0, new BigDecimal("0.30").compareTo(conflict.getAvailableCoins()));
+    assertEquals(0, new BigDecimal("0.70").compareTo(conflict.getMissingCoins()));
+    assertEquals(105, user.getTotalXp());
+    assertEquals(0, new BigDecimal("0.30").compareTo(user.getCurrentCoins()));
+    verify(userPort, never()).save(any());
+    verify(transactionPort, never()).deleteAllByReferenceIdAndUserId(any(), any());
+    verify(port, never()).deleteById(any());
+
     when(port.findMaxProductiveDurationMinutesExcludingRecord(userId, recordId)).thenReturn(0);
 
-    useCase.execute(userId, recordId, true);
+    // Com confirmação explícita: estorna respeitando piso do nível e saldo >= 0
+    useCase.execute(userId, recordId, true, true);
 
     // XP não cai abaixo de 100 (piso do nível APPRENTICE)
     assertEquals(100, user.getTotalXp());
@@ -138,8 +161,8 @@ class DeleteFocusRecordUseCaseTest {
   }
 
   @Test
-  @DisplayName("Não deve excluir transação do Histórico quando deleteHistory for false")
-  void shouldNotDeleteHistoryWhenFlagIsFalse() {
+  @DisplayName("Deve remover transação FOCUS_COMPLETED mesmo quando deleteHistory for false (evita fantasma +XP/+Ouro)")
+  void shouldDeleteFocusCompletedTransactionEvenWhenFlagIsFalse() {
     User user = createUser(200, new BigDecimal("5.00"), new BigDecimal("5.00"));
     FocusRecord record = new FocusRecord(
         recordId,
@@ -164,6 +187,7 @@ class DeleteFocusRecordUseCaseTest {
     assertEquals(192, user.getTotalXp());
     assertEquals(new BigDecimal("4.50"), user.getCurrentCoins());
     verify(transactionPort, never()).deleteAllByReferenceIdAndUserId(any(), any());
+    verify(transactionPort).deleteAllByReferenceIdAndUserIdAndType(recordId, userId, TransactionType.FOCUS_COMPLETED);
     verify(port).deleteById(recordId);
   }
 

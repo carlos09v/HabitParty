@@ -13,6 +13,7 @@ import { useEffect, useState } from "react";
 import { getFocusActivityDeletionSummary } from "@/actions/focusActions";
 import { CoinIcon } from "@/components/ui/CoinIcon";
 import { ConfirmationModal } from "@/components/ui/ConfirmationModal";
+import { PartialReversalWarningBox } from "@/components/ui/PartialReversalWarningBox";
 import { useExperienceMode } from "@/hooks/useExperienceMode";
 import type { AppLocale } from "@/i18n/config";
 import { useUserStore } from "@/store/userStore";
@@ -20,8 +21,10 @@ import type {
   FocusActivity,
   FocusActivityDeletionSummaryResponseDTO,
 } from "@/types/focus";
+import type { PartialReversalConfirmationData } from "@/types/task";
 import { cn, formatCoins } from "@/utils";
 import { getCurrentLevel } from "@/utils/levels";
+import { evaluateClientPartialReversal } from "@/utils/partialReversal";
 
 interface DeleteFocusActivityModalProps {
   activity: FocusActivity | null;
@@ -29,7 +32,12 @@ interface DeleteFocusActivityModalProps {
   deleteHistory: boolean;
   onDeleteHistoryChange: (checked: boolean) => void;
   onClose: () => void;
-  onConfirm: (summary: FocusActivityDeletionSummaryResponseDTO | null) => void;
+  onConfirm: (
+    summary: FocusActivityDeletionSummaryResponseDTO | null,
+    confirmPartialReversal?: boolean,
+  ) => void;
+  /** Conflito 409 retornado pelo servidor caso o saldo local estivesse defasado. */
+  serverPartialReversal?: PartialReversalConfirmationData | null;
 }
 
 /**
@@ -44,8 +52,12 @@ export function DeleteFocusActivityModal({
   onDeleteHistoryChange,
   onClose,
   onConfirm,
+  serverPartialReversal = null,
 }: DeleteFocusActivityModalProps) {
   const t = useTranslations("focus.main.deleteModal");
+  const tPartialReversal = useTranslations(
+    "ui.confirmationModal.partialReversal",
+  );
   const locale = useLocale() as AppLocale;
   const { isGamified } = useExperienceMode();
   const userTotalXp = useUserStore((s) => s.user?.totalXp ?? 0);
@@ -119,13 +131,25 @@ export function DeleteFocusActivityModal({
   const xpUnit = isGamified ? t("xpLabel") : t("xpProductivityLabel");
   const goldUnit = isGamified ? t("goldLabel") : t("goldProductivityLabel");
 
+  const localPartialReversal =
+    deleteHistory && summary && totalRecordsCount > 0
+      ? evaluateClientPartialReversal(totalXp, totalCoins, {
+          totalXp: userTotalXp,
+          currentCoins: userCurrentCoins,
+        })
+      : null;
+
+  const activePartialReversal = deleteHistory
+    ? (serverPartialReversal ?? localPartialReversal)
+    : null;
+
   return (
     <ConfirmationModal
       isOpen={Boolean(activity)}
       onClose={() => {
         if (!isDeleting) onClose();
       }}
-      onConfirm={() => onConfirm(summary)}
+      onConfirm={() => onConfirm(summary, Boolean(activePartialReversal))}
       isLoading={isDeleting}
       confirmDisabled={isLoadingSummary || summaryError}
       title={t("title")}
@@ -234,7 +258,7 @@ export function DeleteFocusActivityModal({
                 </span>
               </div>
 
-              {deleteHistory && (
+              {deleteHistory && !activePartialReversal && (
                 <p className="text-[11px] leading-relaxed text-neutral-400 flex items-start gap-1.5 pt-0.5">
                   <ShieldCheck
                     size={13}
@@ -250,9 +274,18 @@ export function DeleteFocusActivityModal({
               )}
             </div>
           ) : null}
+
+          {activePartialReversal && (
+            <PartialReversalWarningBox
+              details={activePartialReversal}
+              showShortfallSummary
+            />
+          )}
         </div>
       }
-      confirmText={t("confirm")}
+      confirmText={
+        activePartialReversal ? tPartialReversal("deleteAnyway") : t("confirm")
+      }
       cancelText={t("cancel")}
       variant="danger"
       checkboxLabel={

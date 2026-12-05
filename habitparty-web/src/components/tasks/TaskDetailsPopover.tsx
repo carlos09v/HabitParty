@@ -1,12 +1,13 @@
 "use client";
 
-import { Crown, Lock } from "lucide-react";
-import dynamic from "next/dynamic";
+import { Crown, Loader2, Lock, RotateCcw } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { createPortal } from "react-dom";
 import { TaskActionControl, TaskTagSelector } from "@/components/tasks/shared";
+import { DynamicRichTextDescriptionEditor as RichTextDescriptionEditor } from "@/components/tasks/shared/DynamicRichTextDescriptionEditor";
 import { DescriptionCharCounter } from "@/components/ui/DescriptionCharCounter";
 import { MAX_TASK_TAGS, TASK_TITLE_MAX_LENGTH } from "@/constants/task";
+import { useExperienceMode } from "@/hooks/useExperienceMode";
 import { useTaskDetailsPopover } from "@/hooks/useTaskDetailsPopover";
 import { useUIStore } from "@/store/uiStore";
 import type { TaskDetailsPopoverProps } from "@/types/task-ui";
@@ -17,22 +18,6 @@ import {
   TaskDetailsFooter,
   TaskDetailsHeader,
 } from "./task-details";
-
-const RichTextDescriptionEditor = dynamic(
-  () =>
-    import("@/components/tasks/shared/RichTextDescriptionEditor").then(
-      (mod) => ({ default: mod.RichTextDescriptionEditor }),
-    ),
-  {
-    ssr: false,
-    loading: () => (
-      <div
-        className="min-h-[104px] rounded-xl border border-neutral-700/60 bg-surface/40 animate-pulse"
-        aria-hidden="true"
-      />
-    ),
-  },
-);
 
 export function TaskDetailsPopover({
   isOpen,
@@ -54,6 +39,7 @@ export function TaskDetailsPopover({
   onOpenFocusHistory,
 }: TaskDetailsPopoverProps) {
   const t = useTranslations("tasks.detailsPopover");
+  const { isGamified } = useExperienceMode();
   const openUpgradeModal = useUIStore((s) => s.openUpgradeModal);
   const {
     mounted,
@@ -67,6 +53,10 @@ export function TaskDetailsPopover({
     description,
     setDescription,
     descriptionFlushRef,
+    descriptionSaveStatus,
+    canCompleteYesterday,
+    isCompletingYesterday,
+    handleCompleteYesterday,
     dueDate,
     dueTime,
     startTime,
@@ -269,6 +259,48 @@ export function TaskDetailsPopover({
             />
           </div>
 
+          {/* CHECK-IN RETROATIVO DE ONTEM (D-1) PARA DIÁRIAS NÃO-HARDCORE */}
+          {canCompleteYesterday && (
+            <div className="flex items-center justify-between gap-2.5 px-2.5 py-2 rounded-xl border border-amber-500/35 dark:border-gold/30 bg-amber-500/10 dark:bg-gold/10">
+              <div className="flex items-start gap-2 min-w-0">
+                <RotateCcw
+                  size={14}
+                  aria-hidden="true"
+                  className="text-amber-700 dark:text-gold shrink-0 mt-0.5"
+                />
+                <div className="flex flex-col min-w-0">
+                  <span className="text-xs font-bold text-amber-800 dark:text-gold leading-tight">
+                    {t("yesterdayCheckIn.title")}
+                  </span>
+                  <span className="text-[11px] text-neutral-300 leading-snug">
+                    {isGamified
+                      ? t("yesterdayCheckIn.description")
+                      : t("yesterdayCheckIn.descriptionProductivity")}
+                  </span>
+                </div>
+              </div>
+              <button
+                type="button"
+                disabled={isCompletingYesterday}
+                onClick={handleCompleteYesterday}
+                className="min-h-7 px-2.5 py-1 rounded-lg bg-gold text-on-gold hover:bg-gold-hover disabled:opacity-60 text-tiny font-bold transition-colors cursor-pointer shrink-0 inline-flex items-center gap-1"
+              >
+                {isCompletingYesterday && (
+                  <Loader2
+                    size={11}
+                    aria-hidden="true"
+                    className="animate-spin"
+                  />
+                )}
+                <span>
+                  {isCompletingYesterday
+                    ? t("yesterdayCheckIn.submitting")
+                    : t("yesterdayCheckIn.actionButton")}
+                </span>
+              </button>
+            </div>
+          )}
+
           {/* DESCRIÇÃO WYSIWYG COM TIPTAP */}
           <RichTextDescriptionEditor
             variant="popover"
@@ -280,6 +312,7 @@ export function TaskDetailsPopover({
             placeholder={t("descriptionPlaceholder")}
             headerLabel={t("descriptionLabel")}
             doneLabel={t("doneEditing")}
+            saveStatus={descriptionSaveStatus}
           />
 
           {/* CHECKLIST / SUBTAREFAS */}

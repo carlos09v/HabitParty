@@ -382,4 +382,161 @@ class DailyDomainTest {
     assertEquals(30, streak14Penalty.xp());
     assertEquals(0, new BigDecimal("5.00").compareTo(streak14Penalty.coins()));
   }
+
+  @Test
+  @DisplayName("isScheduledOn valida recorrência DAILY, WEEKLY e startDate corretamente")
+  void testIsScheduledOn() {
+    LocalDate start = LocalDate.of(2026, 6, 1); // Segunda-feira
+    Daily every2Days = new Daily(
+        UUID.randomUUID(), columnId, userId, "A cada 2 dias", null, 1,
+        TaskPriority.MEDIUM, List.of(), TaskDifficulty.EASY, TaskStatus.PENDING,
+        TaskType.DAILY, false, start, LocalDateTime.now(), List.of(),
+        0, start, DailyRepeatType.DAILY, 2, null, null, null);
+
+    assertFalse(every2Days.isScheduledOn(start.minusDays(1)));
+    assertTrue(every2Days.isScheduledOn(start));
+    assertFalse(every2Days.isScheduledOn(start.plusDays(1)));
+    assertTrue(every2Days.isScheduledOn(start.plusDays(2)));
+
+    Daily monWed = new Daily(
+        UUID.randomUUID(), columnId, userId, "Seg e Qua", null, 1,
+        TaskPriority.MEDIUM, List.of(), TaskDifficulty.EASY, TaskStatus.PENDING,
+        TaskType.DAILY, false, start, LocalDateTime.now(), List.of(),
+        0, start, DailyRepeatType.WEEKLY, 1,
+        List.of(DailyDaysOfWeek.MONDAY, DailyDaysOfWeek.WEDNESDAY), null, null);
+
+    assertTrue(monWed.isScheduledOn(LocalDate.of(2026, 6, 1))); // Segunda
+    assertFalse(monWed.isScheduledOn(LocalDate.of(2026, 6, 2))); // Terça
+    assertTrue(monWed.isScheduledOn(LocalDate.of(2026, 6, 3))); // Quarta
+  }
+
+  @Test
+  @DisplayName("registerYesterdayCompletion restaura streak quebrado no rollover de hoje e preserva status de hoje")
+  void testRegisterYesterdayCompletionRestoresBrokenStreakForPendingAndCompletedToday() {
+    LocalDate today = LocalDate.of(2026, 6, 10);
+    LocalDate yesterday = today.minusDays(1);
+    LocalDate twoDaysAgo = today.minusDays(2);
+
+    Daily missedDaily = new Daily(
+        UUID.randomUUID(), columnId, userId, "Meditar", null, 1,
+        TaskPriority.MEDIUM, List.of(), TaskDifficulty.MEDIUM, TaskStatus.PENDING,
+        TaskType.DAILY, false, today, LocalDateTime.now(), List.of(),
+        14, twoDaysAgo.minusDays(20), DailyRepeatType.DAILY, 1, null, null, twoDaysAgo.atTime(9, 0));
+
+    // Rollover da meia-noite de hoje quebra o streak e guarda metadados
+    missedDaily.breakStreak(today);
+    assertEquals(0, missedDaily.getCurrentStreak());
+    assertEquals(14, missedDaily.getPreviousStreakBeforeBreak());
+    assertEquals(today, missedDaily.getStreakBrokenOnDate());
+
+    // Recompensa de ontem considera o streak anterior (14 -> bônus +10%)
+    Task.TaskReward yesterdayReward = missedDaily.calculateYesterdayReward(yesterday, today);
+    assertEquals(17, yesterdayReward.xp());
+    assertEquals(new BigDecimal("2.75"), yesterdayReward.coins());
+
+    // 1) Cenário PENDING hoje: streak restaurado para 15, status permanece PENDING, lastCompletedAt = ontem 23:59
+    missedDaily.registerYesterdayCompletion(yesterday, today);
+    assertEquals(15, missedDaily.getCurrentStreak());
+    assertEquals(15, missedDaily.getHighestStreak());
+    assertEquals(TaskStatus.PENDING, missedDaily.getStatus());
+    assertEquals(yesterday.atTime(23, 59), missedDaily.getLastCompletedAt());
+    assertEquals(0, missedDaily.getPreviousStreakBeforeBreak());
+    assertNull(missedDaily.getStreakBrokenOnDate());
+
+    // 2) Cenário onde o usuário já concluiu HOJE (streak reiniciado para 1) antes de resgatar ontem
+    Daily completedTodayDaily = new Daily(
+        UUID.randomUUID(), columnId, userId, "Alongamento", null, 1,
+        TaskPriority.MEDIUM, List.of(), TaskDifficulty.MEDIUM, TaskStatus.PENDING,
+        TaskType.DAILY, false, today, LocalDateTime.now(), List.of(),
+        6, twoDaysAgo.minusDays(10), DailyRepeatType.DAILY, 1, null, null, twoDaysAgo.atTime(9, 0));
+    completedTodayDaily.breakStreak(today);
+    completedTodayDaily.registerCompletion(today.atTime(8, 30));
+    completedTodayDaily.changeStatus(TaskStatus.COMPLETED);
+
+    assertEquals(1, completedTodayDaily.getCurrentStreak());
+    assertEquals(6, completedTodayDaily.getPreviousStreakBeforeBreak());
+
+    completedTodayDaily.registerYesterdayCompletion(yesterday, today);
+    // 6 (antes da quebra) + 1 (ontem) + 1 (hoje) = 8
+    assertEquals(8, completedTodayDaily.getCurrentStreak());
+    assertEquals(8, completedTodayDaily.getHighestStreak());
+    assertEquals(TaskStatus.COMPLETED, completedTodayDaily.getStatus());
+    assertEquals(today.atTime(8, 30), completedTodayDaily.getLastCompletedAt());
+  }
+
+  @Test
+  @DisplayName("Quebra após múltiplos dias perdidos não deve preservar previousStreakBeforeBreak para restauração via D-1")
+  void testMultiDayGapDoesNotPreserveOrRestoreStreakViaYesterday() {
+    LocalDate today = LocalDate.of(2026, 6, 10);
+    LocalDate yesterday = today.minusDays(1);
+    LocalDate fourDaysAgo = today.minusDays(4);
+
+    // 1) Rollover após 3 dias ausente (última conclusão em 06/06, perdeu 07, 08 e 09)
+    Daily multiDayMissed = new Daily(
+        UUID.randomUUID(), columnId, userId, "Meditar", null, 1,
+        TaskPriority.MEDIUM, List.of(), TaskDifficulty.MEDIUM, TaskStatus.PENDING,
+        TaskType.DAILY, false, fourDaysAgo.plusDays(1), LocalDateTime.now(), List.of(),
+        15, fourDaysAgo.minusDays(20), DailyRepeatType.DAILY, 1, null, null, fourDaysAgo.atTime(9, 0));
+
+    multiDayMissed.breakStreak(today);
+    assertEquals(0, multiDayMissed.getCurrentStreak());
+    assertEquals(0, multiDayMissed.getPreviousStreakBeforeBreak());
+    assertNull(multiDayMissed.getStreakBrokenOnDate());
+
+    // Recompensa de ontem NÃO aplica bônus +10% (streak anterior não é restaurável)
+    Task.TaskReward reward = multiDayMissed.calculateYesterdayReward(yesterday, today);
+    assertEquals(15, reward.xp());
+    assertEquals(new BigDecimal("2.50"), reward.coins());
+
+    multiDayMissed.registerYesterdayCompletion(yesterday, today);
+    assertEquals(1, multiDayMissed.getCurrentStreak());
+
+    // 2) registerCompletion de hoje sem rollover anterior também não preserva streak após hiato > 1 dia
+    Daily multiDayDirectCompletion = new Daily(
+        UUID.randomUUID(), columnId, userId, "Correr", null, 1,
+        TaskPriority.MEDIUM, List.of(), TaskDifficulty.MEDIUM, TaskStatus.PENDING,
+        TaskType.DAILY, false, fourDaysAgo.plusDays(1), LocalDateTime.now(), List.of(),
+        15, fourDaysAgo.minusDays(20), DailyRepeatType.DAILY, 1, null, null, fourDaysAgo.atTime(9, 0));
+    multiDayDirectCompletion.registerCompletion(today.atTime(8, 0));
+    multiDayDirectCompletion.changeStatus(TaskStatus.COMPLETED);
+    assertEquals(1, multiDayDirectCompletion.getCurrentStreak());
+    assertEquals(0, multiDayDirectCompletion.getPreviousStreakBeforeBreak());
+    assertNull(multiDayDirectCompletion.getStreakBrokenOnDate());
+
+    multiDayDirectCompletion.registerYesterdayCompletion(yesterday, today);
+    assertEquals(2, multiDayDirectCompletion.getCurrentStreak());
+
+    // 3) Mesmo com dueDate já em hoje e status PENDING, lastCompletedAt antigo não permite continuidade em ontem
+    Daily staleLastCompleted = new Daily(
+        UUID.randomUUID(), columnId, userId, "Estudar", null, 1,
+        TaskPriority.MEDIUM, List.of(), TaskDifficulty.MEDIUM, TaskStatus.PENDING,
+        TaskType.DAILY, false, today, LocalDateTime.now(), List.of(),
+        15, fourDaysAgo.minusDays(20), DailyRepeatType.DAILY, 1, null, null, fourDaysAgo.atTime(9, 0));
+    assertEquals(15, staleLastCompleted.calculateYesterdayReward(yesterday, today).xp());
+    staleLastCompleted.registerYesterdayCompletion(yesterday, today);
+    assertEquals(1, staleLastCompleted.getCurrentStreak());
+  }
+
+  @Test
+  @DisplayName("isScheduledOn WEEKLY com repeatEvery > 1 alinha fase na primeira ocorrência válida igual a calculateNextOccurrence")
+  void testIsScheduledOnWeeklyRepeatEveryPhaseAlignment() {
+    // startDate = Quarta-feira 2026-04-08, daysOfWeek = [MONDAY], repeatEvery = 2
+    // Primeira ocorrência real: Segunda 2026-04-13; próxima: Segunda 2026-04-27
+    LocalDate wednesdayStart = LocalDate.of(2026, 4, 8);
+    Daily biweeklyMonday = new Daily(
+        UUID.randomUUID(), columnId, userId, "Revisão quinzenal", null, 1,
+        TaskPriority.MEDIUM, List.of(), TaskDifficulty.EASY, TaskStatus.PENDING,
+        TaskType.DAILY, false, LocalDate.of(2026, 4, 13), LocalDateTime.now(), List.of(),
+        0, wednesdayStart, DailyRepeatType.WEEKLY, 2,
+        List.of(DailyDaysOfWeek.MONDAY), null, null);
+
+    LocalDate first = biweeklyMonday.calculateNextOccurrence(wednesdayStart, true);
+    LocalDate second = biweeklyMonday.calculateNextOccurrence(first, false);
+    assertEquals(LocalDate.of(2026, 4, 13), first);
+    assertEquals(LocalDate.of(2026, 4, 27), second);
+
+    assertTrue(biweeklyMonday.isScheduledOn(first));
+    assertFalse(biweeklyMonday.isScheduledOn(LocalDate.of(2026, 4, 20)));
+    assertTrue(biweeklyMonday.isScheduledOn(second));
+  }
 }
