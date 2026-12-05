@@ -98,7 +98,7 @@ export interface FocusableTaskItem {
   recentFocusedAtByActivityId?: Record<string, string> | null;
 }
 
-export type FocusPeriodTab = "HOJE" | "TOTAL";
+export type FocusPeriodTab = "HOJE" | "TOTAL" | "SEMANA";
 
 export interface FocusMetrics {
   todayRecordsCount: number;

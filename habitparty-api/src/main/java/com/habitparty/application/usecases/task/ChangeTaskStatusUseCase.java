@@ -25,6 +25,7 @@ import com.habitparty.application.events.TaskCompletedEvent;
 import com.habitparty.core.domain.entities.TransactionHistory;
 import com.habitparty.core.domain.entities.User;
 import com.habitparty.core.domain.entities.UserStats;
+import com.habitparty.core.domain.entities.UserStats.TaskReversalCheck;
 import com.habitparty.core.domain.entities.UserStats.TaskReversalOutcome;
 import com.habitparty.core.domain.entities.task.ChecklistItem;
 import com.habitparty.core.domain.entities.task.Daily;
@@ -37,6 +38,7 @@ import com.habitparty.core.domain.enums.UserLevel;
 import com.habitparty.core.domain.enums.task.TaskDifficulty;
 import com.habitparty.core.domain.enums.task.TaskStatus;
 import com.habitparty.core.exceptions.DomainValidationException;
+import com.habitparty.core.exceptions.PartialReversalConfirmationRequiredException;
 import com.habitparty.core.exceptions.ResourceNotFoundException;
 
 @Service
@@ -126,11 +128,25 @@ public class ChangeTaskStatusUseCase {
 
   @Transactional
   public Task execute(UUID taskId, UUID userIdLogado, TaskStatus newStatus) {
-    return executeWithResult(taskId, userIdLogado, newStatus).task();
+    return execute(taskId, userIdLogado, newStatus, false);
+  }
+
+  @Transactional
+  public Task execute(UUID taskId, UUID userIdLogado, TaskStatus newStatus, boolean confirmPartialReversal) {
+    return executeWithResult(taskId, userIdLogado, newStatus, confirmPartialReversal).task();
   }
 
   @Transactional
   public ExecutionResult executeWithResult(UUID taskId, UUID userIdLogado, TaskStatus newStatus) {
+    return executeWithResult(taskId, userIdLogado, newStatus, false);
+  }
+
+  @Transactional
+  public ExecutionResult executeWithResult(
+      UUID taskId,
+      UUID userIdLogado,
+      TaskStatus newStatus,
+      boolean confirmPartialReversal) {
     if (dailyResetUseCase != null) {
       dailyResetUseCase.resetUserIfDue(userIdLogado);
     }
@@ -213,7 +229,7 @@ public class ChangeTaskStatusUseCase {
     } else if (newStatus == TaskStatus.PENDING
         && task.getStatus() == TaskStatus.COMPLETED
         && (task instanceof Daily || task instanceof Todo)) {
-      reversal = revertTaskCompletionIfClaimed(task, userIdLogado);
+      reversal = revertTaskCompletionIfClaimed(task, userIdLogado, confirmPartialReversal);
       checklistItemsToSave = task.revertAutoCompletedChecklistItems();
     }
 
@@ -248,7 +264,10 @@ public class ChangeTaskStatusUseCase {
         penaltyAppliedCoins);
   }
 
-  private ReversalResult revertTaskCompletionIfClaimed(Task task, UUID userIdLogado) {
+  private ReversalResult revertTaskCompletionIfClaimed(
+      Task task,
+      UUID userIdLogado,
+      boolean confirmPartialReversal) {
     User user = userPort.findById(userIdLogado)
         .orElseThrow(() -> new ResourceNotFoundException("Usuário não encontrado."));
     ZoneId userZone = user.resolveZoneId(clock.getZone());
@@ -288,6 +307,14 @@ public class ChangeTaskStatusUseCase {
         .map(amount -> amount.max(BigDecimal.ZERO))
         .orElse(BigDecimal.ZERO);
 
+    UserStats stats = user.getStats();
+    if (stats != null && !confirmPartialReversal) {
+      TaskReversalCheck reversalCheck = stats.evaluateTaskReversal(xpToRevert, coinsToRevert);
+      if (!reversalCheck.canFullyRevert()) {
+        throw new PartialReversalConfirmationRequiredException(reversalCheck);
+      }
+    }
+
     // Usa o snapshot imutável de dificuldade da conclusão para evitar dessincronização se a tarefa foi editada depois
     boolean isHard = latestTx.getDifficultySnapshot().orElse(task.getDifficulty()) == TaskDifficulty.HARD;
     boolean isHardcore = task.isHardcoreModeEnabled();
@@ -304,7 +331,6 @@ public class ChangeTaskStatusUseCase {
       wasOnTimeTodo = !todo.isOverdue(completionDate);
     }
 
-    UserStats stats = user.getStats();
     TaskReversalOutcome outcome = stats != null
         ? stats.revertTaskCompletion(
             xpToRevert,

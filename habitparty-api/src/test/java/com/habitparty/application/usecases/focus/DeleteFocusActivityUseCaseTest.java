@@ -1,6 +1,8 @@
 package com.habitparty.application.usecases.focus;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.eq;
@@ -43,6 +45,7 @@ import com.habitparty.core.domain.enums.task.TaskPriority;
 import com.habitparty.core.domain.enums.task.TaskStatus;
 import com.habitparty.core.domain.enums.task.TaskType;
 import com.habitparty.core.domain.enums.task.TodoReminderType;
+import com.habitparty.core.exceptions.PartialReversalConfirmationRequiredException;
 
 @ExtendWith(MockitoExtension.class)
 class DeleteFocusActivityUseCaseTest {
@@ -154,11 +157,28 @@ class DeleteFocusActivityUseCaseTest {
 
     when(activityPort.findById(activityId)).thenReturn(Optional.of(activity));
     when(recordPort.findAllByFocusActivityId(activityId)).thenReturn(List.of(r1, r2));
-    when(recordPort.findMaxProductiveDurationMinutesExcludingRecords(eq(userId), anyList())).thenReturn(0);
     when(userPort.findById(userId)).thenReturn(Optional.of(user));
+
+    // Sem confirmação: soma das duas sessões (25 XP / 1.50 moedas) excede 10 XP / 0.60 moedas disponíveis -> 409 sem mutação
+    PartialReversalConfirmationRequiredException conflict = assertThrows(
+        PartialReversalConfirmationRequiredException.class,
+        () -> useCase.execute(userId, activityId, true));
+    assertTrue(conflict.isInsufficientXp());
+    assertTrue(conflict.isInsufficientCoins());
+    assertEquals(25, conflict.getRequiredXp());
+    assertEquals(10, conflict.getAvailableXp());
+    assertEquals(15, conflict.getMissingXp());
+    assertEquals(0, new BigDecimal("1.50").compareTo(conflict.getRequiredCoins()));
+    assertEquals(0, new BigDecimal("0.60").compareTo(conflict.getAvailableCoins()));
+    assertEquals(0, new BigDecimal("0.90").compareTo(conflict.getMissingCoins()));
+    verify(userPort, never()).save(any());
+    verify(activityPort, never()).deleteById(any());
+    verify(recordPort, never()).deleteAllByFocusActivityId(any());
+
+    when(recordPort.findMaxProductiveDurationMinutesExcludingRecords(eq(userId), anyList())).thenReturn(0);
     when(taskPort.findById(taskId)).thenReturn(Optional.of(linkedTask));
 
-    useCase.execute(userId, activityId, true);
+    useCase.execute(userId, activityId, true, true);
 
     assertEquals(UserLevel.APPRENTICE, user.getCurrentLevel());
     assertEquals(100, user.getTotalXp());

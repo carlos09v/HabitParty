@@ -132,3 +132,19 @@ export type DailyDaysOfWeek = NonNullable<CreateTaskDTO["daysOfWeek"]>[number];
 export type DailyRepeatMonthlyOption = NonNullable<
   CreateTaskDTO["monthlyOption"]
 >;
+
+export interface PartialReversalConfirmationData {
+  requiredXp: number;
+  availableXp: number;
+  missingXp: number;
+  requiredCoins: number;
+  availableCoins: number;
+  missingCoins: number;
+  insufficientXp: boolean;
+  insufficientCoins: boolean;
+}
+
+export interface PendingTaskUncheckConfirmation {
+  task: Task;
+  details: PartialReversalConfirmationData;
+}

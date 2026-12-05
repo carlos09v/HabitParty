@@ -40,6 +40,7 @@ import com.habitparty.core.domain.enums.task.TaskPriority;
 import com.habitparty.core.domain.enums.task.TaskStatus;
 import com.habitparty.core.domain.enums.task.TaskType;
 import com.habitparty.core.domain.enums.task.TodoReminderType;
+import com.habitparty.core.exceptions.PartialReversalConfirmationRequiredException;
 import com.habitparty.core.exceptions.ResourceNotFoundException;
 import com.habitparty.core.exceptions.UnauthorizedException;
 
@@ -357,7 +358,7 @@ class ChangeTaskStatusUseCaseTest {
   }
 
   @Test
-  @DisplayName("Deve travar novo resgate se usuário gastou moedas antes de desmarcar (antifraude) e não deduzir em dobro")
+  @DisplayName("Deve exigir confirmação (409) ao desmarcar após gastar moedas e só aplicar estorno parcial com trava antifraude quando confirmado")
   void testTodoUncheckedAfterSpendingCoinsKeepsRewardLockedAndPreventsDoubleReversal() {
     List<TransactionHistory> store = wireTransactionStore();
     when(taskPort.findById(taskId)).thenReturn(Optional.of(todoTask));
@@ -371,8 +372,26 @@ class ChangeTaskStatusUseCaseTest {
     user.spendMoney(new BigDecimal("1.00"));
     assertEquals(new BigDecimal("1.50"), user.getCurrentCoins());
 
-    // Desmarca: estorna 15 XP e apenas os 1.50 disponíveis (não fica negativo); mantém isRewardAlreadyClaimed travado
-    var uncheckResult = changeTaskStatusUseCase.executeWithResult(taskId, userId, TaskStatus.PENDING);
+    // 1ª tentativa sem confirmação: bloqueia sem mutar tarefa, saldo, XP nem histórico
+    PartialReversalConfirmationRequiredException conflict = assertThrows(
+        PartialReversalConfirmationRequiredException.class,
+        () -> changeTaskStatusUseCase.executeWithResult(taskId, userId, TaskStatus.PENDING));
+    assertTrue(conflict.isInsufficientCoins());
+    assertFalse(conflict.isInsufficientXp());
+    assertEquals(0, new BigDecimal("2.50").compareTo(conflict.getRequiredCoins()));
+    assertEquals(0, new BigDecimal("1.50").compareTo(conflict.getAvailableCoins()));
+    assertEquals(0, new BigDecimal("1.00").compareTo(conflict.getMissingCoins()));
+    assertEquals(15, conflict.getRequiredXp());
+    assertEquals(15, conflict.getAvailableXp());
+    assertEquals(0, conflict.getMissingXp());
+    assertEquals(TaskStatus.COMPLETED, todoTask.getStatus());
+    assertEquals(15, user.getTotalXp());
+    assertEquals(new BigDecimal("1.50"), user.getCurrentCoins());
+    assertEquals(1, store.size());
+    verify(transactionPort, never()).deleteById(any());
+
+    // Confirma desmarque (confirmPartialReversal=true): estorna 15 XP e os 1.50 disponíveis; mantém isRewardAlreadyClaimed travado
+    var uncheckResult = changeTaskStatusUseCase.executeWithResult(taskId, userId, TaskStatus.PENDING, true);
     assertTrue(uncheckResult.rewardReverted());
     assertEquals(15, uncheckResult.revertedXp());
     assertEquals(0, new BigDecimal("1.50").compareTo(uncheckResult.revertedCoins()));
@@ -382,13 +401,13 @@ class ChangeTaskStatusUseCaseTest {
     assertEquals(0, store.size());
     assertTrue(todoTask.isRewardAlreadyClaimed());
 
-    // Recompreta: bloqueado pelo antifraude (não gera XP/Ouro novamente)
+    // Recompleta: bloqueado pelo antifraude (não gera XP/Ouro novamente)
     var recompletion = changeTaskStatusUseCase.executeWithResult(taskId, userId, TaskStatus.COMPLETED);
     assertFalse(recompletion.rewardGranted());
     assertEquals(0, user.getTotalXp());
     assertEquals(0, user.getCurrentCoins().compareTo(BigDecimal.ZERO));
 
-    // Dá nova moeda ao usuário e desmarca pela 2ª vez: como tx já foi apagada, não deduz em dobro
+    // Dá nova moeda ao usuário e desmarca pela 2ª vez: como tx já foi apagada, não pede confirmação nem deduz em dobro
     user.addCoins(new BigDecimal("5.00"));
     var secondUncheck = changeTaskStatusUseCase.executeWithResult(taskId, userId, TaskStatus.PENDING);
     assertFalse(secondUncheck.rewardReverted());
@@ -396,7 +415,7 @@ class ChangeTaskStatusUseCaseTest {
   }
 
   @Test
-  @DisplayName("Deve respeitar piso de XP do nível ao desmarcar e manter recompensa travada quando XP é limitado pelo nível")
+  @DisplayName("Deve exigir confirmação quando XP atingiria o piso do nível e aplicar estorno parcial com trava ao confirmar")
   void testTodoUncheckedAtXpLevelFloorClampsXpAndKeepsRewardLocked() {
     List<TransactionHistory> store = wireTransactionStore();
     // 90 XP -> completa Todo (+15 XP) -> sobe para APPRENTICE (min 100 XP, total 105 XP)
@@ -411,8 +430,21 @@ class ChangeTaskStatusUseCaseTest {
     assertEquals(UserLevel.APPRENTICE, user.getCurrentLevel());
     assertEquals(105, user.getTotalXp());
 
-    // Desmarca: estorna apenas 5 XP até o piso de 100 XP de APPRENTICE -> estorno parcial mantém trava
-    var uncheckResult = changeTaskStatusUseCase.executeWithResult(taskId, userId, TaskStatus.PENDING);
+    // Sem confirmação: sinaliza déficit de XP (precisa 15, só há 5 acima do piso 100) sem alterar estado
+    PartialReversalConfirmationRequiredException conflict = assertThrows(
+        PartialReversalConfirmationRequiredException.class,
+        () -> changeTaskStatusUseCase.executeWithResult(taskId, userId, TaskStatus.PENDING));
+    assertTrue(conflict.isInsufficientXp());
+    assertFalse(conflict.isInsufficientCoins());
+    assertEquals(15, conflict.getRequiredXp());
+    assertEquals(5, conflict.getAvailableXp());
+    assertEquals(10, conflict.getMissingXp());
+    assertEquals(TaskStatus.COMPLETED, todoTask.getStatus());
+    assertEquals(105, user.getTotalXp());
+    assertEquals(1, store.size());
+
+    // Com confirmação: estorna apenas 5 XP até o piso de 100 XP de APPRENTICE -> estorno parcial mantém trava
+    var uncheckResult = changeTaskStatusUseCase.executeWithResult(taskId, userId, TaskStatus.PENDING, true);
     assertTrue(uncheckResult.rewardReverted());
     assertEquals(5, uncheckResult.revertedXp());
     assertEquals(UserLevel.APPRENTICE.getMinXpRequired(), user.getTotalXp());
@@ -421,6 +453,48 @@ class ChangeTaskStatusUseCaseTest {
     var recompletion = changeTaskStatusUseCase.executeWithResult(taskId, userId, TaskStatus.COMPLETED);
     assertFalse(recompletion.rewardGranted());
     assertEquals(100, user.getTotalXp());
+  }
+
+  @Test
+  @DisplayName("Deve sinalizar déficit simultâneo de moedas e XP preservando checklist auto-concluído até confirmação")
+  void testUncheckWithBothInsufficientCoinsAndXpPreservesChecklistUntilConfirmed() {
+    List<TransactionHistory> store = wireTransactionStore();
+    user.addXp(90); // +15 XP -> 105 XP (APPRENTICE, apenas 5 XP disponíveis)
+
+    ChecklistItem autoStep = new ChecklistItem(UUID.randomUUID(), taskId, userId, "Passo 1", false, false);
+    Todo todoWithChecklist = new Todo(
+        taskId, UUID.randomUUID(), userId, "Com Checklist", "", 1,
+        TaskPriority.MEDIUM, List.of(), TaskDifficulty.MEDIUM, TaskStatus.PENDING,
+        TaskType.TODO, false, LocalDate.now(), LocalDateTime.now(), List.of(autoStep),
+        TodoReminderType.NONE, null, null);
+
+    when(taskPort.findById(taskId)).thenReturn(Optional.of(todoWithChecklist));
+    when(userPort.findById(userId)).thenReturn(Optional.of(user));
+    when(transactionPort.countCompletedTasksToday(eq(userId), any())).thenAnswer(inv -> store.size());
+    when(focusRecordPort.sumProductiveFocusMinutesOnDate(eq(userId), any(), any())).thenReturn(0);
+    when(taskPort.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+    changeTaskStatusUseCase.execute(taskId, userId, TaskStatus.COMPLETED);
+    assertTrue(autoStep.isCompleted());
+    user.spendMoney(new BigDecimal("2.00")); // sobram 0.50 de 2.50
+
+    PartialReversalConfirmationRequiredException conflict = assertThrows(
+        PartialReversalConfirmationRequiredException.class,
+        () -> changeTaskStatusUseCase.executeWithResult(taskId, userId, TaskStatus.PENDING));
+    assertTrue(conflict.isInsufficientCoins());
+    assertTrue(conflict.isInsufficientXp());
+    assertEquals(10, conflict.getMissingXp());
+    assertEquals(0, new BigDecimal("2.00").compareTo(conflict.getMissingCoins()));
+    assertEquals(TaskStatus.COMPLETED, todoWithChecklist.getStatus());
+    assertTrue(autoStep.isCompleted());
+
+    var confirmed = changeTaskStatusUseCase.executeWithResult(taskId, userId, TaskStatus.PENDING, true);
+    assertTrue(confirmed.rewardReverted());
+    assertEquals(5, confirmed.revertedXp());
+    assertEquals(0, new BigDecimal("0.50").compareTo(confirmed.revertedCoins()));
+    assertEquals(TaskStatus.PENDING, todoWithChecklist.getStatus());
+    assertFalse(autoStep.isCompleted());
+    assertTrue(todoWithChecklist.isRewardAlreadyClaimed());
   }
 
   @Test
@@ -678,7 +752,7 @@ class ChangeTaskStatusUseCaseTest {
   @Test
   @DisplayName("Estornar transação legada sem effortUnitsSnapshot reverte exatamente 1 unidade sem subfluxo")
   void revertingLegacyTransactionWithoutEffortSnapshotDefaultsToOneUnit() {
-    user.addXp(100);
+    user.addXp(130);
     user.getStats().recordTaskCompleted(true, false, 1);
 
     ChecklistItem rewarded = new ChecklistItem(UUID.randomUUID(), taskId, userId, "Etapa", true, true);

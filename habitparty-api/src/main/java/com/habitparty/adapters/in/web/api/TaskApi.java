@@ -15,6 +15,7 @@ import com.habitparty.adapters.in.web.dtos.request.UpdateTaskOrderDTO;
 import com.habitparty.adapters.in.web.dtos.response.DashboardTaskResponseDTO;
 import com.habitparty.application.ports.projections.FocusableTaskDTO;
 import com.habitparty.application.ports.projections.TaskSearchWorkspaceCountDTO;
+import com.habitparty.adapters.in.web.dtos.response.PartialReversalConflictDTO;
 import com.habitparty.adapters.in.web.dtos.response.TaskHistoryStatusResponseDTO;
 import com.habitparty.adapters.in.web.dtos.response.TaskResponseDTO;
 import com.habitparty.infrastructure.security.AuthenticatedUser;
@@ -22,6 +23,10 @@ import com.habitparty.core.domain.enums.task.TaskStatus;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Size;
@@ -97,12 +102,32 @@ public interface TaskApi {
         @Parameter(hidden = true) @AuthenticationPrincipal AuthenticatedUser userIdLogado,
         @RequestBody @Size(max = 500, message = "Máximo de 500 itens por reordenação.") List<@Valid UpdateTaskOrderDTO> itemsToMove);
 
-    @Operation(summary = "Alterar Status da Tarefa", description = "Altera o status de uma tarefa e ganha recompensa se concluída.")
+    @Operation(
+        summary = "Alterar Status da Tarefa",
+        description = "Altera o status de uma tarefa e ganha recompensa se concluída. Ao desmarcar (PENDING) sem moedas ou XP disponíveis suficientes para estorno integral, retorna HTTP 409 exigindo confirmação explícita via confirmPartialReversal=true.")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Status alterado com sucesso"),
+        @ApiResponse(
+            responseCode = "409",
+            description = "Saldo de moedas ou XP insuficiente para estorno integral; confirmação necessária",
+            content = @Content(
+                mediaType = "application/json",
+                schema = @Schema(implementation = PartialReversalConflictDTO.class)))
+    })
     @PatchMapping("/{taskId}/status")
     ResponseEntity<TaskResponseDTO> changeStatus(
         @PathVariable UUID taskId,
         @Parameter(hidden = true) @AuthenticationPrincipal AuthenticatedUser userIdLogado,
-        @RequestParam TaskStatus newStatus);
+        @RequestParam TaskStatus newStatus,
+        @RequestParam(defaultValue = "false") boolean confirmPartialReversal);
+
+    @Operation(
+        summary = "Concluir Diária de Ontem (D-1)",
+        description = "Registra retroativamente a conclusão de ontem para uma tarefa Diária (não Hardcore) que estava agendada ontem e não foi marcada antes da virada do dia.")
+    @PostMapping("/{taskId}/complete-yesterday")
+    ResponseEntity<TaskResponseDTO> completeDailyYesterday(
+        @PathVariable UUID taskId,
+        @Parameter(hidden = true) @AuthenticationPrincipal AuthenticatedUser userIdLogado);
 
     @Operation(summary = "Registrar Pontuação de Hábito", description = "Registra a repetição positiva (+1) ou negativa (-1) de um hábito, calculando recompensas ou penalidades.")
     @PostMapping("/{taskId}/score")

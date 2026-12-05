@@ -110,6 +110,7 @@ public class FocusRecordController implements FocusRecordApi {
   public ResponseEntity<FocusRecordResponseDTO> update(
       UUID recordId,
       UpdateFocusRecordDTO request,
+      boolean confirmPartialReversal,
       AuthenticatedUser usuarioLogado) {
 
     var command = new UpdateFocusRecordCommand(
@@ -122,7 +123,7 @@ public class FocusRecordController implements FocusRecordApi {
         request.recordType(),
         request.completedPomos(),
         request.pomoTargetMinutes());
-    var record = updateUseCase.execute(usuarioLogado.id(), recordId, command);
+    var record = updateUseCase.execute(usuarioLogado.id(), recordId, command, confirmPartialReversal);
     ZoneId userZone = userTimeResolver.resolveZone(usuarioLogado.id());
     return ResponseEntity.ok(FocusRecordResponseDTO.fromDomain(record, userZone));
   }
@@ -131,9 +132,10 @@ public class FocusRecordController implements FocusRecordApi {
   public ResponseEntity<Void> delete(
       UUID recordId,
       boolean deleteHistory,
+      boolean confirmPartialReversal,
       AuthenticatedUser usuarioLogado) {
 
-    deleteUseCase.execute(usuarioLogado.id(), recordId, deleteHistory);
+    deleteUseCase.execute(usuarioLogado.id(), recordId, deleteHistory, confirmPartialReversal);
     return ResponseEntity.noContent().build();
   }
 }

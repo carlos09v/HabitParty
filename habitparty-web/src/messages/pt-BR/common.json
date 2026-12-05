@@ -92,7 +92,30 @@
     "confirmationModal": {
       "confirm": "Confirmar",
       "cancel": "Cancelar",
-      "processing": "Processando..."
+      "processing": "Processando...",
+      "partialReversal": {
+        "goldLabel": "Moedas",
+        "goldLabelProductivity": "Créditos",
+        "xpLabel": "XP",
+        "xpLabelProductivity": "Pontos",
+        "requiredLabel": "Estorno",
+        "availableLabel": "Disponível",
+        "missingBadge": "Falta: {amount}",
+        "insufficientSummaryBoth": "Você não tem o equivalente de {goldLabel} nem de {xpLabel} disponíveis neste nível para o estorno integral.",
+        "insufficientSummaryCoins": "Você não tem o equivalente de {goldLabel} disponíveis para o estorno integral.",
+        "insufficientSummaryXp": "Você não tem o equivalente de {xpLabel} disponíveis acima do piso do nível atual para o estorno integral.",
+        "defaultConsequence": "Ao continuar, apenas o valor disponível será descontado (sem negativar o saldo nem rebaixar seu nível).",
+        "defaultConsequenceProductivity": "Ao continuar, apenas o valor disponível será descontado (sem negativar seus créditos nem rebaixar sua patente).",
+        "focusEditConsequence": "Ao continuar, apenas o valor disponível será descontado (sem negativar o saldo nem rebaixar seu nível) e esta sessão ficará bloqueada para ganhos adicionais futuros.",
+        "focusEditConsequenceProductivity": "Ao continuar, apenas o valor disponível será descontado (sem negativar seus créditos nem rebaixar sua patente) e esta sessão ficará bloqueada para ganhos adicionais futuros.",
+        "experienceNotice": "Ao confirmar, você indica que não se importa de estragar o equilíbrio dessa experiência.",
+        "deleteAnyway": "Excluir mesmo assim",
+        "saveAnyway": "Salvar mesmo assim",
+        "editModalTitleBoth": "Estorno incompleto ({goldLabel} e {xpLabel})",
+        "editModalTitleCoins": "Saldo insuficiente para estorno",
+        "editModalTitleXp": "Estorno incompleto ({xpLabel})",
+        "editModalIntro": "A nova duração reduz o ganho desta sessão, mas você não possui o equivalente disponível para estornar toda a diferença."
+      }
     },
     "modal": {
       "close": "Fechar"

@@ -157,6 +157,11 @@ export function TaskTable({
 
   const panelId = selectedDate ? "panel-date" : `panel-${activeFilter}`;
   const tabId = selectedDate ? undefined : `tab-${activeFilter}`;
+  const showItemsPerPageSelector = Boolean(
+    onItemsPerPageChange && totalItems > 5,
+  );
+  const showFooter =
+    totalItems > 0 && (showItemsPerPageSelector || totalPages > 1);
 
   return (
     <section
@@ -164,12 +169,12 @@ export function TaskTable({
       role={selectedDate ? undefined : "tabpanel"}
       aria-labelledby={tabId}
       aria-label={selectedDate ? t("ariaLabel") : undefined}
-      className="@container flex flex-col gap-2 w-full"
+      className="@container flex flex-col gap-1.5 w-full"
     >
       {/* Cabeçalho da Grade Responsivo */}
       <div
         className={cn(
-          "grid items-center text-xs font-semibold text-neutral-300 border-l-4 border-r border-transparent gap-2.5 @lg:gap-3 px-3 @lg:px-4 py-2",
+          "grid items-center text-xs font-semibold text-neutral-300 border-l-4 border-r border-transparent gap-2.5 @lg:gap-3 px-3 @lg:px-4 py-1",
           TASK_TABLE_GRID_COLS,
         )}
         aria-hidden="true"
@@ -224,6 +229,7 @@ export function TaskTable({
             >
               <TaskRow
                 task={task}
+                className="sm:py-1.5"
                 columnTitle={
                   columns
                     ? (task.columnId
@@ -259,9 +265,9 @@ export function TaskTable({
         </ul>
       )}
 
-      {totalItems > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-          {onItemsPerPageChange && totalItems > 5 && (
+      {showFooter && (
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-neutral-700/70 dark:border-white/10 pt-2">
+          {showItemsPerPageSelector && onItemsPerPageChange && (
             <div className="flex items-center gap-1.5 text-tiny text-neutral-400">
               <span>{t("itemsPerPageLabel")}</span>
               <div className="inline-flex items-center rounded-lg bg-surface dark:bg-white/5 border border-neutral-700 dark:border-white/10 p-0.5">
@@ -295,6 +301,8 @@ export function TaskTable({
               totalItems={totalItems}
               itemsPerPage={itemsPerPage}
               itemLabel={t("paginationItemLabel")}
+              isCompact={true}
+              className="border-t-0 py-0 px-0"
               onPageChange={(newPage) => {
                 if (newPage < 1 || newPage > totalPages) return;
                 onPageChange?.(newPage);

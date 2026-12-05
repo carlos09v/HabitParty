@@ -6,6 +6,8 @@ import { FocusManualScheduleFields } from "@/components/focus/modals/FocusManual
 import { FocusManualTargetFields } from "@/components/focus/modals/FocusManualTargetFields";
 import { FocusModalFooter } from "@/components/focus/modals/FocusModalFooter";
 import { BaseModal } from "@/components/ui/BaseModal";
+import { ConfirmationModal } from "@/components/ui/ConfirmationModal";
+import { PartialReversalWarningBox } from "@/components/ui/PartialReversalWarningBox";
 import { RewardPreview } from "@/components/ui/reward/RewardPreview";
 import { useExperienceMode } from "@/hooks/useExperienceMode";
 import { useFocusManualRecordForm } from "@/hooks/useFocusManualRecordForm";
@@ -58,6 +60,9 @@ function FocusManualRecordModalContent({
   onRecordUpdated,
 }: FocusManualRecordModalProps) {
   const t = useTranslations("focus.manualRecord");
+  const tPartialReversal = useTranslations(
+    "ui.confirmationModal.partialReversal",
+  );
   const { isGamified } = useExperienceMode();
 
   const effectiveFocusableTasks: FocusableTaskItem[] =
@@ -91,102 +96,154 @@ function FocusManualRecordModalContent({
   });
 
   const isItemMode = form.targetType === "ITEM";
+  const pendingPartialReversal = form.pendingPartialReversalEdit;
+
+  const partialReversalTitle = (() => {
+    if (!pendingPartialReversal) return "";
+    const goldLabel = isGamified
+      ? tPartialReversal("goldLabel")
+      : tPartialReversal("goldLabelProductivity");
+    const xpLabel = isGamified
+      ? tPartialReversal("xpLabel")
+      : tPartialReversal("xpLabelProductivity");
+    if (
+      pendingPartialReversal.insufficientCoins &&
+      pendingPartialReversal.insufficientXp
+    ) {
+      return tPartialReversal("editModalTitleBoth", { goldLabel, xpLabel });
+    }
+    if (pendingPartialReversal.insufficientCoins) {
+      return tPartialReversal("editModalTitleCoins");
+    }
+    return tPartialReversal("editModalTitleXp", { xpLabel });
+  })();
 
   return (
-    <BaseModal
-      isOpen={isOpen}
-      onClose={onClose}
-      maxWidth="max-w-3xl"
-      preventClose={form.isSubmitting}
-      headerIcon={
-        form.isEditMode ? (
-          <Pencil size={20} aria-hidden="true" />
-        ) : (
-          <History size={20} aria-hidden="true" />
-        )
-      }
-      title={form.isEditMode ? t("editTitle") : t("title")}
-      headerBadge={
-        <span className="text-tiny uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-800 border border-amber-500/30 dark:bg-gold/15 dark:text-gold dark:border-gold/30">
-          {form.isEditMode ? t("editBadge") : t("manualBadge")}
-        </span>
-      }
-      description={form.isEditMode ? t("editDescription") : t("description")}
-    >
-      <form
-        noValidate
-        onSubmit={form.handleSubmit}
-        className="flex flex-col gap-4 mt-1"
+    <>
+      <BaseModal
+        isOpen={isOpen}
+        onClose={onClose}
+        maxWidth="max-w-3xl"
+        preventClose={
+          form.isSubmitting ||
+          Boolean(pendingPartialReversal) ||
+          form.isConfirmingPartialReversalEdit
+        }
+        headerIcon={
+          form.isEditMode ? (
+            <Pencil size={20} aria-hidden="true" />
+          ) : (
+            <History size={20} aria-hidden="true" />
+          )
+        }
+        title={form.isEditMode ? t("editTitle") : t("title")}
+        headerBadge={
+          <span className="text-tiny uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-800 border border-amber-500/30 dark:bg-gold/15 dark:text-gold dark:border-gold/30">
+            {form.isEditMode ? t("editBadge") : t("manualBadge")}
+          </span>
+        }
+        description={form.isEditMode ? t("editDescription") : t("description")}
       >
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-stretch">
-          <FocusManualTargetFields
-            isGamified={isGamified}
-            isEditMode={form.isEditMode}
-            isPremium={form.isPremium}
-            totalActivitiesCount={activities.length}
-            targetType={form.targetType}
-            onTargetTypeChange={form.handleTargetTypeChange}
-            selectableActivities={form.selectableActivities}
-            selectedActivityId={form.selectedActivityId}
-            selectedActivity={form.selectedActivity}
-            onSelectActivity={form.handleSelectActivity}
-            effectiveFocusableTasks={effectiveFocusableTasks}
-            selectedTaskId={form.selectedTaskId}
-            onSelectTask={form.setSelectedTaskId}
-            availableBackpackItems={form.availableBackpackItems}
-            selectedItemId={form.selectedItemId}
-            selectedItem={form.selectedItem}
-            selectedItemMinutes={form.selectedItemMinutes}
-            resolveItemEffectiveMinutes={form.resolveItemEffectiveMinutes}
-            onSelectBackpackItem={form.handleSelectBackpackItem}
-            recordType={form.recordType}
-            onRecordTypeChange={form.setRecordType}
-            notes={form.notes}
-            onNotesChange={form.setNotes}
-            targetError={form.fieldErrors.target}
+        <form
+          noValidate
+          onSubmit={form.handleSubmit}
+          className="flex flex-col gap-4 mt-1"
+        >
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-stretch">
+            <FocusManualTargetFields
+              isGamified={isGamified}
+              isEditMode={form.isEditMode}
+              isPremium={form.isPremium}
+              totalActivitiesCount={activities.length}
+              targetType={form.targetType}
+              onTargetTypeChange={form.handleTargetTypeChange}
+              selectableActivities={form.selectableActivities}
+              selectedActivityId={form.selectedActivityId}
+              selectedActivity={form.selectedActivity}
+              onSelectActivity={form.handleSelectActivity}
+              effectiveFocusableTasks={effectiveFocusableTasks}
+              selectedTaskId={form.selectedTaskId}
+              onSelectTask={form.setSelectedTaskId}
+              availableBackpackItems={form.availableBackpackItems}
+              selectedItemId={form.selectedItemId}
+              selectedItem={form.selectedItem}
+              selectedItemMinutes={form.selectedItemMinutes}
+              resolveItemEffectiveMinutes={form.resolveItemEffectiveMinutes}
+              onSelectBackpackItem={form.handleSelectBackpackItem}
+              recordType={form.recordType}
+              onRecordTypeChange={form.setRecordType}
+              notes={form.notes}
+              onNotesChange={form.setNotes}
+              targetError={form.fieldErrors.target}
+            />
+
+            <FocusManualScheduleFields
+              isEditMode={form.isEditMode}
+              isItemMode={isItemMode}
+              recordType={form.recordType}
+              selectedItemMinutes={form.selectedItemMinutes}
+              durationMinutes={form.durationMinutes}
+              durationInput={form.durationInput}
+              onDurationInputChange={form.handleDurationInputChange}
+              onDurationStep={form.handleDurationStep}
+              onPresetSelect={form.handlePresetSelect}
+              completedPomos={form.completedPomos}
+              onCompletedPomosStep={form.handleCompletedPomosStep}
+              sessionDate={form.sessionDate}
+              maxDate={form.maxDate}
+              onSessionDateChange={form.setSessionDate}
+              startTimeStr={form.startTimeStr}
+              endTimeStr={form.endTimeStr}
+              crossesMidnight={form.crossesMidnight}
+              onStartTimeChange={form.handleStartTimeChange}
+              onEndTimeChange={form.handleEndTimeChange}
+              fieldErrors={form.fieldErrors}
+            />
+          </div>
+
+          <RewardPreview
+            estimate={form.rewardEstimate}
+            label={t("rewardEstimateLabel")}
           />
 
-          <FocusManualScheduleFields
-            isEditMode={form.isEditMode}
-            isItemMode={isItemMode}
-            recordType={form.recordType}
-            selectedItemMinutes={form.selectedItemMinutes}
-            durationMinutes={form.durationMinutes}
-            durationInput={form.durationInput}
-            onDurationInputChange={form.handleDurationInputChange}
-            onDurationStep={form.handleDurationStep}
-            onPresetSelect={form.handlePresetSelect}
-            completedPomos={form.completedPomos}
-            onCompletedPomosStep={form.handleCompletedPomosStep}
-            sessionDate={form.sessionDate}
-            maxDate={form.maxDate}
-            onSessionDateChange={form.setSessionDate}
-            startTimeStr={form.startTimeStr}
-            endTimeStr={form.endTimeStr}
-            crossesMidnight={form.crossesMidnight}
-            onStartTimeChange={form.handleStartTimeChange}
-            onEndTimeChange={form.handleEndTimeChange}
-            fieldErrors={form.fieldErrors}
+          <FocusModalFooter
+            cancelLabel={t("cancelButton")}
+            submitLabel={
+              form.isEditMode ? t("updateSubmitButton") : t("submitButton")
+            }
+            submittingLabel={
+              form.isEditMode ? t("updatingButton") : t("submittingButton")
+            }
+            isSubmitting={form.isSubmitting}
+            onCancel={onClose}
           />
-        </div>
+        </form>
+      </BaseModal>
 
-        <RewardPreview
-          estimate={form.rewardEstimate}
-          label={t("rewardEstimateLabel")}
-        />
-
-        <FocusModalFooter
-          cancelLabel={t("cancelButton")}
-          submitLabel={
-            form.isEditMode ? t("updateSubmitButton") : t("submitButton")
+      {pendingPartialReversal && (
+        <ConfirmationModal
+          isOpen={true}
+          onClose={form.cancelPartialReversalEdit}
+          onConfirm={form.confirmPartialReversalEdit}
+          isLoading={form.isConfirmingPartialReversalEdit}
+          variant="warning"
+          title={partialReversalTitle}
+          confirmText={tPartialReversal("saveAnyway")}
+          description={
+            <div className="flex flex-col gap-3">
+              <p>{tPartialReversal("editModalIntro")}</p>
+              <PartialReversalWarningBox
+                details={pendingPartialReversal}
+                consequence={tPartialReversal(
+                  isGamified
+                    ? "focusEditConsequence"
+                    : "focusEditConsequenceProductivity",
+                )}
+              />
+            </div>
           }
-          submittingLabel={
-            form.isEditMode ? t("updatingButton") : t("submittingButton")
-          }
-          isSubmitting={form.isSubmitting}
-          onCancel={onClose}
         />
-      </form>
-    </BaseModal>
+      )}
+    </>
   );
 }

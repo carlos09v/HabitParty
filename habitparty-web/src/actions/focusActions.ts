@@ -24,6 +24,10 @@ import {
   normalizeFocusSummary,
 } from "@/utils/focusMapper";
 import { invalidateFocusDomainTags } from "./cacheInvalidation";
+import {
+  extractPartialReversalConflict,
+  type PartialReversalActionResult,
+} from "./partialReversal";
 import { type ActionState, getErrorMessage } from "./types";
 
 /**
@@ -146,17 +150,35 @@ export async function getFocusActivityDeletionSummary(
 export async function deleteFocusActivity(
   activityId: string,
   deleteHistory = false,
-): Promise<ActionState<void>> {
+  confirmPartialReversal = false,
+): Promise<PartialReversalActionResult<void>> {
   const t = await getTranslations("focus.actions");
   try {
-    const { error } = await actionApi.DELETE("/focus-activities/{activityId}", {
-      params: {
-        path: { activityId },
-        query: { deleteHistory },
+    const { error, response } = await actionApi.DELETE(
+      "/focus-activities/{activityId}",
+      {
+        params: {
+          path: { activityId },
+          query: {
+            deleteHistory,
+            ...(confirmPartialReversal ? { confirmPartialReversal: true } : {}),
+          },
+        },
       },
-    });
+    );
 
     if (error) {
+      if (response?.status === 409) {
+        const partialReversal = extractPartialReversalConflict(error);
+        if (partialReversal) {
+          return {
+            success: false,
+            error: getErrorMessage(error, t("deleteActivityFailed")),
+            requiresPartialReversalConfirmation: true,
+            partialReversal,
+          };
+        }
+      }
       return {
         success: false,
         error: getErrorMessage(error, t("deleteActivityFailed")),
@@ -252,15 +274,35 @@ export async function createFocusRecord(
 export async function updateFocusRecord(
   recordId: string,
   dto: UpdateFocusRecordDTO,
-): Promise<ActionState<FocusRecordResponseDTO>> {
+  confirmPartialReversal = false,
+): Promise<PartialReversalActionResult<FocusRecordResponseDTO>> {
   const t = await getTranslations("focus.actions");
   try {
-    const { data, error } = await actionApi.PUT("/focus-records/{recordId}", {
-      params: { path: { recordId } },
-      body: dto,
-    });
+    const { data, error, response } = await actionApi.PUT(
+      "/focus-records/{recordId}",
+      {
+        params: {
+          path: { recordId },
+          ...(confirmPartialReversal
+            ? { query: { confirmPartialReversal: true } }
+            : {}),
+        },
+        body: dto,
+      },
+    );
 
     if (error) {
+      if (response?.status === 409) {
+        const partialReversal = extractPartialReversalConflict(error);
+        if (partialReversal) {
+          return {
+            success: false,
+            error: getErrorMessage(error, t("updateRecordFailed")),
+            requiresPartialReversalConfirmation: true,
+            partialReversal,
+          };
+        }
+      }
       return {
         success: false,
         error: getErrorMessage(error, t("updateRecordFailed")),
@@ -276,11 +318,12 @@ export async function updateFocusRecord(
       dto.recordType !== undefined ||
       dto.completedPomos !== undefined ||
       dto.pomoTargetMinutes !== undefined;
+    const isInventoryEdit = Boolean(dto.inventoryItemId);
 
     invalidateFocusDomainTags({
       records: true,
       rewardsAndInventory: hasFullPayload,
-      tasks: hasFullPayload,
+      tasks: hasFullPayload && !isInventoryEdit,
     });
     return { success: true, data: data as FocusRecordResponseDTO };
   } catch (err) {
@@ -299,14 +342,35 @@ export async function updateFocusRecord(
 export async function deleteFocusRecord(
   recordId: string,
   deleteHistory = false,
-): Promise<ActionState<void>> {
+  confirmPartialReversal = false,
+): Promise<PartialReversalActionResult<void>> {
   const t = await getTranslations("focus.actions");
   try {
-    const { error } = await actionApi.DELETE("/focus-records/{recordId}", {
-      params: { path: { recordId }, query: { deleteHistory } },
-    });
+    const { error, response } = await actionApi.DELETE(
+      "/focus-records/{recordId}",
+      {
+        params: {
+          path: { recordId },
+          query: {
+            deleteHistory,
+            ...(confirmPartialReversal ? { confirmPartialReversal: true } : {}),
+          },
+        },
+      },
+    );
 
     if (error) {
+      if (response?.status === 409) {
+        const partialReversal = extractPartialReversalConflict(error);
+        if (partialReversal) {
+          return {
+            success: false,
+            error: getErrorMessage(error, t("deleteRecordFailed")),
+            requiresPartialReversalConfirmation: true,
+            partialReversal,
+          };
+        }
+      }
       return {
         success: false,
         error: getErrorMessage(error, t("deleteRecordFailed")),

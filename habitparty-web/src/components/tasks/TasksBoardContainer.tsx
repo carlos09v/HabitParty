@@ -354,6 +354,10 @@ export function TasksBoardContainer({
     handleTaskMove,
     handleTaskDetailsUpdate,
     handleToggleComplete,
+    pendingUncheckConfirmation,
+    isConfirmingUncheck,
+    confirmPendingUncheck,
+    cancelPendingUncheck,
     handleHabitChange,
   } = useBoardTaskActions({
     columns,
@@ -913,6 +917,10 @@ export function TasksBoardContainer({
         requestDeleteTask={guardedRequestDeleteTask}
         onConfirmDeleteTask={confirmDeleteTask}
         onCancelDeleteTask={cancelDeleteTask}
+        pendingUncheckConfirmation={pendingUncheckConfirmation}
+        isConfirmingUncheck={isConfirmingUncheck}
+        onConfirmUncheck={confirmPendingUncheck}
+        onCancelUncheck={cancelPendingUncheck}
         handleTaskDetailsUpdate={guardedTaskDetailsUpdate}
         handleToggleComplete={guardedToggleComplete}
         handleHabitChange={guardedHabitChange}

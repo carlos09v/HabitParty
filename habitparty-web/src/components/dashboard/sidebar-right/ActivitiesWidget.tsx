@@ -69,6 +69,7 @@ export function ActivitiesWidget({
     setActivityToDelete,
     deleteHistory,
     setDeleteHistory,
+    deleteActivityPartialReversal,
     isDeleting,
     openUpgradeModal,
     handleOpenCreateModal,
@@ -284,6 +285,7 @@ export function ActivitiesWidget({
             if (!isDeleting) setActivityToDelete(null);
           }}
           onConfirm={handleConfirmDelete}
+          serverPartialReversal={deleteActivityPartialReversal}
         />
       )}
 

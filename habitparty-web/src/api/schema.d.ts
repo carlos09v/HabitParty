@@ -944,6 +944,28 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/tasks/{taskId}/complete-yesterday": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        taskId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Concluir Diária de Ontem (D-1)
+     * @description Conclui retroativamente uma tarefa Diária não-Hardcore que estava agendada para ontem, restaurando a sequência sem alterar o estado de hoje.
+     */
+    post: operations["completeDailyYesterday"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/tasks/checklists/{itemId}/toggle": {
     parameters: {
       query?: never;
@@ -1596,6 +1618,9 @@ export interface components {
       emailReminderSent?: boolean;
       isRewardClaimed?: boolean;
       rewardGranted?: boolean;
+      /** Format: int32 */
+      earnedXp?: number;
+      earnedCoins?: number;
       rewardReverted?: boolean;
       /** Format: int32 */
       revertedXp?: number;
@@ -1663,6 +1688,22 @@ export interface components {
       nextEligibleRecoveryDate?: string | null;
       /** Format: date */
       lastRecoveredMissedDate?: string | null;
+    };
+    PartialReversalConflictDTO: {
+      error?: string;
+      message?: string;
+      code?: string;
+      /** Format: int32 */
+      requiredXp?: number;
+      /** Format: int32 */
+      availableXp?: number;
+      /** Format: int32 */
+      missingXp?: number;
+      requiredCoins?: number;
+      availableCoins?: number;
+      missingCoins?: number;
+      insufficientXp?: boolean;
+      insufficientCoins?: boolean;
     };
     UserResponseDTO: {
       /** Format: uuid */
@@ -2354,6 +2395,7 @@ export interface components {
         | "TASK_FAILED"
         | "BAD_HABIT_PENALTY"
         | "ITEM_CONSUMED"
+        | "MYSTERY_BOX_OPENED"
         | "ITEM_DISCARDED"
         | "MANUAL_ADJUSTMENT"
         | "FOCUS_COMPLETED"
@@ -2808,7 +2850,9 @@ export interface operations {
   };
   update_3: {
     parameters: {
-      query?: never;
+      query?: {
+        confirmPartialReversal?: boolean;
+      };
       header?: never;
       path: {
         recordId: string;
@@ -2830,12 +2874,22 @@ export interface operations {
           "*/*": components["schemas"]["FocusRecordResponseDTO"];
         };
       };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PartialReversalConflictDTO"];
+        };
+      };
     };
   };
   delete: {
     parameters: {
       query?: {
         deleteHistory?: boolean;
+        confirmPartialReversal?: boolean;
       };
       header?: never;
       path: {
@@ -2851,6 +2905,15 @@ export interface operations {
           [name: string]: unknown;
         };
         content?: never;
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PartialReversalConflictDTO"];
+        };
       };
     };
   };
@@ -2884,6 +2947,7 @@ export interface operations {
     parameters: {
       query?: {
         deleteHistory?: boolean;
+        confirmPartialReversal?: boolean;
       };
       header?: never;
       path: {
@@ -2899,6 +2963,15 @@ export interface operations {
           [name: string]: unknown;
         };
         content?: never;
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PartialReversalConflictDTO"];
+        };
       };
     };
   };
@@ -3649,6 +3722,40 @@ export interface operations {
           | "COMPLETED"
           | "FAILED"
           | "CANCELED";
+        confirmPartialReversal?: boolean;
+      };
+      header?: never;
+      path: {
+        taskId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "*/*": components["schemas"]["TaskResponseDTO"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PartialReversalConflictDTO"];
+        };
+      };
+    };
+  };
+  recordHabitScore: {
+    parameters: {
+      query?: {
+        delta?: number;
       };
       header?: never;
       path: {
@@ -3669,11 +3776,9 @@ export interface operations {
       };
     };
   };
-  recordHabitScore: {
+  completeDailyYesterday: {
     parameters: {
-      query?: {
-        delta?: number;
-      };
+      query?: never;
       header?: never;
       path: {
         taskId: string;
@@ -3896,6 +4001,7 @@ export interface operations {
         sort?: string;
         rewardType?: string;
         rewardCategory?: string;
+        includeOperational?: boolean;
         page?: number;
         size?: number;
       };
@@ -3928,6 +4034,7 @@ export interface operations {
         sort?: string;
         rewardType?: string;
         rewardCategory?: string;
+        includeOperational?: boolean;
       };
       header?: never;
       path?: never;

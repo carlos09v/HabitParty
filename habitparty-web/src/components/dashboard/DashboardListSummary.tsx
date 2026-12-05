@@ -154,7 +154,7 @@ export function DashboardListSummary({
   );
 
   return (
-    <section className="flex flex-col shrink-0 gap-2.5">
+    <section className="flex flex-col shrink-0 gap-2">
       <header className="flex items-center justify-between gap-2 flex-wrap">
         <div className="flex items-center gap-2.5 flex-wrap">
           <h2 className="font-bold text-neutral-50 text-lg">{t("title")}</h2>
@@ -289,6 +289,7 @@ export function DashboardListSummary({
               isAdd={true}
               onClick={handleOpenCreateModal}
               icon={<Plus size={17} aria-hidden="true" />}
+              className="min-h-[64px] p-2 sm:px-3 sm:py-2 gap-1"
             />
           </li>
         )}

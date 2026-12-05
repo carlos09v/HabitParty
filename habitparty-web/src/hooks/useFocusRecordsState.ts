@@ -22,7 +22,10 @@ import type {
 } from "@/types/focus";
 import type { InventoryItemResponseDTO } from "@/types/inventory";
 import { mapFocusRecords } from "@/utils/focusMapper";
-import { executeDeleteFocusRecord } from "@/utils/focusRecordMutations";
+import {
+  type DeleteFocusRecordResult,
+  executeDeleteFocusRecord,
+} from "@/utils/focusRecordMutations";
 
 const GLOBAL_SUMMARY_KEY = "__GLOBAL__";
 
@@ -43,6 +46,7 @@ interface PaginationBucket {
   hasMore: boolean;
   totalElements: number;
   initialized: boolean;
+  stale?: boolean;
 }
 
 interface UseFocusRecordsStateParams {
@@ -157,11 +161,13 @@ export function useFocusRecordsState({
   const [isLoadingMoreRecords, setIsLoadingMoreRecords] = useState(false);
   const isFirstReconcileRef = useRef(true);
   const hasPaginatedBeyondInitialRef = useRef(false);
+  const preserveScopedSummariesOnNextReconcileRef = useRef(false);
   const filterRequestSeqRef = useRef(0);
   const scopeRequestSeqRef = useRef(0);
   const loadMoreSeqRef = useRef(0);
 
   // Reconcilia estado otimista, cache de resumo e páginas extras sempre que o servidor revalidar
+  // usando stale-while-revalidate para evitar flicker/colapso da lista ativa (Mochila/Foco/Atividade)
   useEffect(() => {
     if (isFirstReconcileRef.current) {
       isFirstReconcileRef.current = false;
@@ -171,14 +177,47 @@ export function useFocusRecordsState({
     filterRequestSeqRef.current += 1;
     scopeRequestSeqRef.current += 1;
     loadMoreSeqRef.current += 1;
-    const nextSummaryByScope = initialSummary
-      ? { [initialScopeKey]: initialSummary }
-      : {};
-    // Zera refs sincronamente para evitar race com os efeitos de fetch no mesmo commit
-    activityPaginationRef.current = {};
-    scopePaginationRef.current = {};
-    scopedRecordsByFilterRef.current = {};
-    activityRecordsByIdRef.current = {};
+    const preserveScopedSummaries =
+      preserveScopedSummariesOnNextReconcileRef.current;
+    preserveScopedSummariesOnNextReconcileRef.current = false;
+    const nextSummaryByScope: Record<string, FocusSummaryData | null> =
+      preserveScopedSummaries
+        ? {
+            ...summaryByScopeRef.current,
+            ...(initialSummary ? { [initialScopeKey]: initialSummary } : {}),
+          }
+        : initialSummary
+          ? { [initialScopeKey]: initialSummary }
+          : {};
+
+    // Marca paginações cacheadas como stale em vez de zerar os registros já visíveis na tela
+    const staleActivityPagination: Record<string, PaginationBucket> = {};
+    for (const [actId, bucket] of Object.entries(
+      activityPaginationRef.current,
+    )) {
+      staleActivityPagination[actId] = {
+        ...bucket,
+        initialized: false,
+        stale: true,
+      };
+    }
+    const staleScopePagination: Partial<
+      Record<ScopedRecordsFilter, PaginationBucket>
+    > = {};
+    for (const key of ["PRODUCTIVE", "INVENTORY"] as const) {
+      const bucket = scopePaginationRef.current[key];
+      if (bucket) {
+        staleScopePagination[key] = {
+          ...bucket,
+          initialized: false,
+          stale: true,
+        };
+      }
+    }
+
+    // Atualiza refs sincronamente para evitar race com os efeitos de fetch no mesmo commit
+    activityPaginationRef.current = staleActivityPagination;
+    scopePaginationRef.current = staleScopePagination;
     summaryByScopeRef.current = nextSummaryByScope;
 
     setEditedRecordsById({});
@@ -186,10 +225,8 @@ export function useFocusRecordsState({
     setDeletedRecordIds(new Set());
     setPreservedActivityIds(new Set());
     setInventoryStatusOverrides({});
-    setActivityPagination({});
-    setScopePagination({});
-    setScopedRecordsByFilter({});
-    setActivityRecordsById({});
+    setActivityPagination(staleActivityPagination);
+    setScopePagination(staleScopePagination);
     setIsLoadingRecordsScope(false);
     setTotalServerRecords(initialTotalRecordsCount ?? initialRecords.length);
     setSummaryByScope(nextSummaryByScope);
@@ -295,6 +332,7 @@ export function useFocusRecordsState({
             hasMore: pageData.hasMore,
             totalElements: pageData.totalElements,
             initialized: true,
+            stale: false,
           },
         }));
       }
@@ -327,7 +365,11 @@ export function useFocusRecordsState({
 
     const reqSeq = ++scopeRequestSeqRef.current;
     let cancelled = false;
-    setIsLoadingRecordsScope(true);
+    const hasCachedScopedRecords =
+      targetScope in scopedRecordsByFilterRef.current;
+    if (!hasCachedScopedRecords) {
+      setIsLoadingRecordsScope(true);
+    }
 
     void (async () => {
       try {
@@ -359,6 +401,7 @@ export function useFocusRecordsState({
             hasMore: pageData.hasMore,
             totalElements: pageData.totalElements,
             initialized: true,
+            stale: false,
           },
         }));
       } finally {
@@ -659,8 +702,57 @@ export function useFocusRecordsState({
     setIsLoadingMoreRecords(true);
     try {
       if (targetActivityId) {
+        const currentBucket = activityPaginationRef.current[targetActivityId];
+        if (currentBucket?.stale) {
+          // Cancela revalidação de página 0 em andamento e recarrega páginas 0 e 1 sincronizadas sem perder ordem
+          filterRequestSeqRef.current += 1;
+          const [page0Res, page1Res] = await Promise.all([
+            getFocusActivityRecordsPage(targetActivityId, 0),
+            getFocusActivityRecordsPage(targetActivityId, 1),
+          ]);
+          if (reqSeq !== loadMoreSeqRef.current) return;
+          if (!page0Res.success || !page0Res.data) {
+            toast.error(
+              !page0Res.success ? page0Res.error : t("loadMoreRecordsError"),
+            );
+            return;
+          }
+          const mapped0 = mapFocusRecords(
+            page0Res.data.records,
+            initialActivities,
+            effectiveTimeZone,
+            initialAllInventoryItems,
+          );
+          const page1Data = page1Res.success ? page1Res.data : undefined;
+          const mapped1 = page1Data
+            ? mapFocusRecords(
+                page1Data.records,
+                initialActivities,
+                effectiveTimeZone,
+                initialAllInventoryItems,
+              )
+            : [];
+          const finalPageData = page1Data ?? page0Res.data;
+          setActivityRecordsById((prev) => ({
+            ...prev,
+            [targetActivityId]: mergeUniqueRecords(mapped0, mapped1),
+          }));
+          setActivityPagination((prev) => ({
+            ...prev,
+            [targetActivityId]: {
+              nextPage: finalPageData.currentPage + 1,
+              hasMore: finalPageData.hasMore,
+              totalElements: finalPageData.totalElements,
+              initialized: true,
+              stale: false,
+            },
+          }));
+          analytics.showMoreRecords(10);
+          return;
+        }
+
         const nextPage =
-          selectedActivityPagination?.nextPage ??
+          currentBucket?.nextPage ??
           Math.floor(analytics.relevantRecordsCount / 20);
         const res = await getFocusActivityRecordsPage(
           targetActivityId,
@@ -698,6 +790,7 @@ export function useFocusRecordsState({
             hasMore: res.data.hasMore,
             totalElements: res.data.totalElements,
             initialized: true,
+            stale: false,
           },
         }));
         analytics.showMoreRecords(10);
@@ -705,8 +798,57 @@ export function useFocusRecordsState({
       }
 
       if (targetScope !== "ALL") {
+        const currentBucket = scopePaginationRef.current[targetScope];
+        if (currentBucket?.stale) {
+          // Cancela revalidação de página 0 em andamento e recarrega páginas 0 e 1 sincronizadas
+          scopeRequestSeqRef.current += 1;
+          const [page0Res, page1Res] = await Promise.all([
+            getFocusRecordsPage(0, initialRecordsPageSize, targetScope),
+            getFocusRecordsPage(1, initialRecordsPageSize, targetScope),
+          ]);
+          if (reqSeq !== loadMoreSeqRef.current) return;
+          if (!page0Res.success || !page0Res.data) {
+            toast.error(
+              !page0Res.success ? page0Res.error : t("loadMoreRecordsError"),
+            );
+            return;
+          }
+          const mapped0 = mapFocusRecords(
+            page0Res.data.records,
+            initialActivities,
+            effectiveTimeZone,
+            initialAllInventoryItems,
+          );
+          const page1Data = page1Res.success ? page1Res.data : undefined;
+          const mapped1 = page1Data
+            ? mapFocusRecords(
+                page1Data.records,
+                initialActivities,
+                effectiveTimeZone,
+                initialAllInventoryItems,
+              )
+            : [];
+          const finalPageData = page1Data ?? page0Res.data;
+          setScopedRecordsByFilter((prev) => ({
+            ...prev,
+            [targetScope]: mergeUniqueRecords(mapped0, mapped1),
+          }));
+          setScopePagination((prev) => ({
+            ...prev,
+            [targetScope]: {
+              nextPage: finalPageData.currentPage + 1,
+              hasMore: finalPageData.hasMore,
+              totalElements: finalPageData.totalElements,
+              initialized: true,
+              stale: false,
+            },
+          }));
+          analytics.showMoreRecords(10);
+          return;
+        }
+
         const nextPage =
-          activeRecordsScopePagination?.nextPage ??
+          currentBucket?.nextPage ??
           Math.floor(analytics.relevantRecordsCount / initialRecordsPageSize);
         const res = await getFocusRecordsPage(
           nextPage,
@@ -747,6 +889,7 @@ export function useFocusRecordsState({
             hasMore: res.data.hasMore,
             totalElements: res.data.totalElements,
             initialized: true,
+            stale: false,
           },
         }));
         analytics.showMoreRecords(10);
@@ -799,7 +942,11 @@ export function useFocusRecordsState({
   ]);
 
   const handleDeleteRecord = useCallback(
-    async (recordId: string, deleteHistory: boolean): Promise<boolean> => {
+    async (
+      recordId: string,
+      deleteHistory: boolean,
+      confirmPartialReversal = false,
+    ): Promise<DeleteFocusRecordResult> => {
       const deletedRecord =
         activeScopedRecordsRef.current?.find((r) => r.id === recordId) ??
         allRecordsRef.current.find((r) => r.id === recordId);
@@ -898,15 +1045,21 @@ export function useFocusRecordsState({
               cycles: -(deletedRecord.completedPomos ?? 0),
             });
           }
-          // Invalida outros escopos e atualiza o resumo agregado do escopo atual em segundo plano
-          setSummaryByScope((prev) => {
-            const current = prev[activeScopeKey];
-            return current ? { [activeScopeKey]: current } : {};
-          });
-          void refreshSummaryForScope(selectedActivityId);
+          // Invalida outros escopos e atualiza o resumo agregado apenas para sessões produtivas
+          if (!deletedRecord?.inventoryItemId) {
+            preserveScopedSummariesOnNextReconcileRef.current = false;
+            setSummaryByScope((prev) => {
+              const current = prev[activeScopeKey];
+              return current ? { [activeScopeKey]: current } : {};
+            });
+            void refreshSummaryForScope(selectedActivityId);
+          } else {
+            preserveScopedSummariesOnNextReconcileRef.current = true;
+          }
         },
         deleteHistory,
         deletedRecord,
+        confirmPartialReversal,
       );
     },
     [t, isGamified, activeScopeKey, selectedActivityId, refreshSummaryForScope],
@@ -1018,12 +1171,28 @@ export function useFocusRecordsState({
         });
       }
 
-      // Recarrega o resumo agregado exato após edição de duração/atividade/data
-      setSummaryByScope((prev) => {
-        const current = prev[activeScopeKey];
-        return current ? { [activeScopeKey]: current } : {};
-      });
-      void refreshSummaryForScope(selectedActivityId);
+      // Recarrega o resumo agregado apenas quando uma sessão produtiva teve alteração relevante de métricas
+      const isInventoryRecord = Boolean(updatedRecord.inventoryItemId);
+      const isNotesOnlyChange =
+        Boolean(previousRecord) &&
+        previousRecord?.focusActivityId === updatedRecord.focusActivityId &&
+        previousRecord?.durationMinutes === updatedRecord.durationMinutes &&
+        previousRecord?.startTime === updatedRecord.startTime &&
+        previousRecord?.endTime === updatedRecord.endTime &&
+        previousRecord?.completedPomos === updatedRecord.completedPomos &&
+        previousRecord?.xpEarned === updatedRecord.xpEarned &&
+        previousRecord?.coinsEarned === updatedRecord.coinsEarned;
+
+      if (!isInventoryRecord && !isNotesOnlyChange) {
+        preserveScopedSummariesOnNextReconcileRef.current = false;
+        setSummaryByScope((prev) => {
+          const current = prev[activeScopeKey];
+          return current ? { [activeScopeKey]: current } : {};
+        });
+        void refreshSummaryForScope(selectedActivityId);
+      } else {
+        preserveScopedSummariesOnNextReconcileRef.current = true;
+      }
     },
     [activeScopeKey, selectedActivityId, refreshSummaryForScope],
   );
@@ -1148,6 +1317,7 @@ export function useFocusRecordsState({
 
       const nextScopeId =
         selectedActivityId === activityId ? null : selectedActivityId;
+      preserveScopedSummariesOnNextReconcileRef.current = false;
       setSummaryByScope({});
       void refreshSummaryForScope(nextScopeId);
     },

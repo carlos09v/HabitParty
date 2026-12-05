@@ -253,6 +253,7 @@ public class CsvTransactionExporterAdapter implements TransactionCsvExporterPort
           case DEBT_PAID -> "Pendência Quitada";
           case ITEM_CONSUMED -> "Item Utilizado";
           case ITEM_DISCARDED -> "Item Descartado";
+          case MYSTERY_BOX_OPENED -> "Pacote Aberto";
           case FOCUS_COMPLETED -> "Sessão de Foco";
           case MANUAL_ADJUSTMENT -> "Ajuste Manual";
           case STREAK_RECOVERED -> "Ofensiva Recuperada";
@@ -271,6 +272,7 @@ public class CsvTransactionExporterAdapter implements TransactionCsvExporterPort
       case DEBT_PAID -> "Debt Paid";
       case ITEM_CONSUMED -> "Item Used";
       case ITEM_DISCARDED -> "Item Discarded";
+      case MYSTERY_BOX_OPENED -> isProductivity ? "Pack Opened" : "Mystery Box Opened";
       case FOCUS_COMPLETED -> "Focus Session";
       case MANUAL_ADJUSTMENT -> "Manual Adjustment";
       case STREAK_RECOVERED -> "Streak Recovered";

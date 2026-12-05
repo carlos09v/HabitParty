@@ -10,11 +10,13 @@ import {
   Zap,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { memo, useMemo } from "react";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { TASK_PRIORITY_META, toPriorityMessageKey } from "@/constants/task";
 import { useExperienceMode } from "@/hooks/useExperienceMode";
 import type { Task } from "@/types/task";
 import { cn } from "@/utils";
+import { markdownToPlainTextSnippet } from "@/utils/markdown";
 
 export function TaskChecklistBadge({
   checklistCompleted,
@@ -105,23 +107,29 @@ export function TaskChecklistBadge({
   );
 }
 
-export function TaskDescriptionBadge({
+export const TaskDescriptionBadge = memo(function TaskDescriptionBadge({
+  description,
   isCompact = false,
   className,
 }: {
+  description?: string;
   isCompact?: boolean;
   className?: string;
 }) {
   const t = useTranslations("dashboard.taskShared.badges");
+  const preview = useMemo(
+    () => markdownToPlainTextSnippet(description, 140),
+    [description],
+  );
   return (
     <span
-      title={t("descriptionTitle")}
+      title={preview || t("descriptionTitle")}
       className={cn("text-neutral-400 shrink-0", className)}
     >
       <MessageSquare size={isCompact ? 10 : 12} />
     </span>
   );
-}
+});
 
 export function TaskPriorityBadge({
   priority,

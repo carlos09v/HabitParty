@@ -237,5 +237,18 @@ class TransactionHistoryAdapterIntegrationTest {
         null, null, null, null, null, "NEWEST", RewardType.SINGLE_USE, "SHOPPING");
     var shoppingPage = txRepository.findFiltered(userId, shoppingSingleFilter, 0, 10);
     assertEquals(List.of(txSingleUseId), shoppingPage.getContent().stream().map(TransactionHistory::getId).toList());
+
+    // Filtro com excludedTypes (NOT IN): exclui eventos operacionais da mochila no extrato ALL padrão
+    UUID txBoxOpenedId = UUID.randomUUID();
+    txRepository.save(new TransactionHistory(
+        txBoxOpenedId, userId, UUID.randomUUID(), BigDecimal.ZERO, 0, null,
+        TransactionType.MYSTERY_BOX_OPENED, "Caixa Aberta: Baú", "gift", null, null, List.of(), null, null,
+        baseTime.plusHours(4)));
+    var excludedOperationalFilter = new TransactionHistoryFilter(
+        null, null, null, null, null, "NEWEST", null, null,
+        List.of(TransactionType.ITEM_CONSUMED, TransactionType.ITEM_DISCARDED, TransactionType.MYSTERY_BOX_OPENED));
+    var cleanPage = txRepository.findFiltered(userId, excludedOperationalFilter, 0, 10);
+    assertEquals(4, cleanPage.getTotalElements());
+    assertTrue(cleanPage.getContent().stream().noneMatch(tx -> tx.getId().equals(txBoxOpenedId)));
   }
 }

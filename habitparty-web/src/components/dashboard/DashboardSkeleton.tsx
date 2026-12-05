@@ -14,9 +14,9 @@ export function DashboardSkeleton() {
       <RouteLoadingAnnouncement route="dashboard" />
 
       {/* Área Principal (espelha @container e padding exato de DashboardMain) */}
-      <div className="@container flex-1 min-w-0 h-full overflow-hidden flex flex-col p-3.5 sm:p-4 md:p-5 pb-24 xl:pb-5 gap-4 sm:gap-5">
+      <div className="@container flex-1 min-w-0 h-full overflow-hidden flex flex-col p-3.5 sm:p-4 md:px-5 md:py-3.5 pb-24 xl:pb-3.5 gap-3 sm:gap-3.5">
         {/* Briefing Card + 4 KPI Cards */}
-        <div className="w-full shrink-0 rounded-2xl border border-neutral-700/60 dark:border-primary/25 bg-card/60 dark:bg-surface/40 p-3.5 @lg:p-4 flex flex-col gap-3 @lg:gap-3.5">
+        <div className="w-full shrink-0 rounded-2xl border border-neutral-700/60 dark:border-primary/25 bg-card/60 dark:bg-surface/40 p-3 @lg:px-4 @lg:py-3 flex flex-col gap-2.5">
           <div className="flex flex-col @xl:flex-row @xl:items-start justify-between gap-3">
             <div className="flex flex-col gap-1.5">
               <div className="h-3.5 w-32 rounded bg-neutral-700/45 dark:bg-white/8" />
@@ -33,7 +33,7 @@ export function DashboardSkeleton() {
             {[0, 1, 2, 3].map((idx) => (
               <div
                 key={idx}
-                className="h-[74px] rounded-xl border border-neutral-700/60 dark:border-white/10 bg-surface/60 dark:bg-white/5 p-2.5 sm:p-3 flex items-center gap-3"
+                className="h-[70px] rounded-xl border border-neutral-700/60 dark:border-white/10 bg-surface/60 dark:bg-white/5 p-2.5 flex items-center gap-3"
               >
                 <div className="w-10 h-10 rounded-lg bg-neutral-700/45 dark:bg-white/10 shrink-0" />
                 <div className="flex flex-col gap-1.5 flex-1 min-w-0">
@@ -46,7 +46,7 @@ export function DashboardSkeleton() {
         </div>
 
         {/* Resumo das Listas */}
-        <div className="flex flex-col gap-2.5 shrink-0">
+        <div className="flex flex-col gap-2 shrink-0">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <div className="h-6 w-36 rounded bg-neutral-700/60 dark:bg-white/10" />
@@ -62,7 +62,7 @@ export function DashboardSkeleton() {
             {[0, 1, 2, 3].map((idx) => (
               <div
                 key={idx}
-                className="h-[88px] rounded-xl border border-neutral-700/60 dark:border-primary/20 bg-card/60 dark:bg-surface/40 p-3 flex flex-col justify-between"
+                className="h-[74px] rounded-xl border border-neutral-700/60 dark:border-primary/20 bg-card/60 dark:bg-surface/40 px-3 py-2 flex flex-col justify-between"
               >
                 <div className="flex items-center gap-2">
                   <div className="h-7 w-7 rounded-lg bg-neutral-700/50 dark:bg-white/10 shrink-0" />
@@ -75,7 +75,7 @@ export function DashboardSkeleton() {
         </div>
 
         {/* Painel de Tarefas */}
-        <div className="flex flex-col gap-3 flex-1 min-h-0">
+        <div className="flex flex-col gap-2 flex-1 min-h-0">
           <div className="flex items-center gap-2">
             <div className="h-6 w-28 rounded bg-neutral-700/60 dark:bg-white/10" />
             <div className="h-5 w-8 rounded-md bg-neutral-700/45 dark:bg-white/8" />
@@ -97,12 +97,12 @@ export function DashboardSkeleton() {
             </div>
           </div>
 
-          {/* Linhas separadas (espelha TaskTable ul gap-1.5) */}
+          {/* Linhas separadas (espelha TaskTable ul gap-1.5 com padrão de 5 itens) */}
           <div className="flex flex-col gap-1.5">
-            {[0, 1, 2, 3, 4, 5].map((idx) => (
+            {[0, 1, 2, 3, 4].map((idx) => (
               <div
                 key={idx}
-                className="flex items-center justify-between gap-3 px-3 sm:px-4 py-3 rounded-xl border border-neutral-700/60 dark:border-primary/20 bg-card/55 dark:bg-surface/35"
+                className="flex items-center justify-between gap-3 px-3 sm:px-4 py-2.5 rounded-xl border border-neutral-700/60 dark:border-primary/20 bg-card/55 dark:bg-surface/35"
               >
                 <div className="flex items-center gap-3 min-w-0 flex-1">
                   <div className="h-5 w-5 rounded-md bg-neutral-700/50 dark:bg-white/10 shrink-0" />

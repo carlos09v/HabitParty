@@ -91,11 +91,41 @@ public class ListUserTransactionsUseCase {
       String rewardCategory,
       int page,
       int requestedSize) {
+    return executeWithSummary(
+        userId,
+        tab,
+        period,
+        fromDate,
+        toDate,
+        search,
+        direction,
+        sort,
+        rewardType,
+        rewardCategory,
+        false,
+        page,
+        requestedSize);
+  }
+
+  public HistoryPageResult executeWithSummary(
+      UUID userId,
+      String tab,
+      String period,
+      LocalDate fromDate,
+      LocalDate toDate,
+      String search,
+      String direction,
+      String sort,
+      String rewardType,
+      String rewardCategory,
+      boolean includeOperational,
+      int page,
+      int requestedSize) {
     int safePage = Math.max(page, 0);
     int safeSize = Math.min(Math.max(requestedSize, 1), 100);
     ZoneId userZone = userTimeResolver != null ? userTimeResolver.resolveZone(userId) : clock.getZone();
     TransactionHistoryFilter filter = buildFilter(
-        tab, period, fromDate, toDate, search, direction, sort, rewardType, rewardCategory, clock, userZone);
+        tab, period, fromDate, toDate, search, direction, sort, rewardType, rewardCategory, includeOperational, clock, userZone);
 
     if (port.supportsDirectPageContent()) {
       TransactionHistorySummary summary = port.summarizeFiltered(userId, filter);
@@ -121,7 +151,7 @@ public class ListUserTransactionsUseCase {
       String sort,
       Clock clock,
       ZoneId userZone) {
-    return buildFilter(tab, period, fromDate, toDate, search, direction, sort, null, null, clock, userZone);
+    return buildFilter(tab, period, fromDate, toDate, search, direction, sort, null, null, false, clock, userZone);
   }
 
   public static TransactionHistoryFilter buildFilter(
@@ -136,18 +166,44 @@ public class ListUserTransactionsUseCase {
       String rewardCategory,
       Clock clock,
       ZoneId userZone) {
-    List<TransactionType> typesToFilter = resolveTypesForTab(tab);
+    return buildFilter(
+        tab, period, fromDate, toDate, search, direction, sort, rewardType, rewardCategory, false, clock, userZone);
+  }
+
+  public static TransactionHistoryFilter buildFilter(
+      String tab,
+      String period,
+      LocalDate fromDate,
+      LocalDate toDate,
+      String search,
+      String direction,
+      String sort,
+      String rewardType,
+      String rewardCategory,
+      boolean includeOperational,
+      Clock clock,
+      ZoneId userZone) {
+    String trimmedTab = tab != null ? tab.trim() : "";
+    List<TransactionType> explicitTabTypes = (trimmedTab.isEmpty() || trimmedTab.equalsIgnoreCase("ALL"))
+        ? null
+        : getTypesForTab(trimmedTab);
+    boolean isAllTab = explicitTabTypes == null;
+    List<TransactionType> typesToFilter = explicitTabTypes;
+    List<TransactionType> excludedTypes = (isAllTab && !includeOperational)
+        ? BACKPACK_OPERATIONAL_TYPES
+        : null;
     DateRangeBounds bounds = resolveDateBounds(period, fromDate, toDate, clock, userZone);
     String safeSearch = (search != null && !search.trim().isEmpty()) ? search.trim() : null;
     String safeDirection = normalizeDirection(direction);
     String safeSort = normalizeSort(sort);
-    boolean allowsRewardFilters = typesToFilter == null || SHOPPING_TRANSACTION_TYPES.equals(typesToFilter);
+    boolean allowsRewardFilters = isAllTab || SHOPPING_TRANSACTION_TYPES.equals(typesToFilter);
     RewardType safeRewardType = allowsRewardFilters ? normalizeRewardType(rewardType) : null;
     String safeRewardCategory = allowsRewardFilters ? RewardHistoryCategory.normalizeFilter(rewardCategory) : null;
     // Ao filtrar por metadados de recompensa na aba ALL, restringe explicitamente a REWARD_BOUGHT/DEBT_PAID
     // para que o planejador do PostgreSQL aproveite os índices parciais da V26.
-    if (typesToFilter == null && (safeRewardType != null || safeRewardCategory != null)) {
+    if (isAllTab && (safeRewardType != null || safeRewardCategory != null)) {
       typesToFilter = SHOPPING_TRANSACTION_TYPES;
+      excludedTypes = null;
     }
     return new TransactionHistoryFilter(
         typesToFilter,
@@ -157,14 +213,26 @@ public class ListUserTransactionsUseCase {
         safeDirection,
         safeSort,
         safeRewardType,
-        safeRewardCategory);
+        safeRewardCategory,
+        excludedTypes);
   }
 
   public static List<TransactionType> resolveTypesForTab(String tab) {
-    if (tab == null || tab.trim().isEmpty() || tab.equalsIgnoreCase("ALL")) {
-      return null;
+    return resolveTypesForTab(tab, true);
+  }
+
+  public static List<TransactionType> resolveTypesForTab(String tab, boolean includeOperational) {
+    if (isAllOrDefaultTab(tab)) {
+      return includeOperational ? null : FINANCIAL_ALL_TRANSACTION_TYPES;
     }
     return getTypesForTab(tab.trim());
+  }
+
+  private static boolean isAllOrDefaultTab(String tab) {
+    if (tab == null || tab.trim().isEmpty() || tab.equalsIgnoreCase("ALL")) {
+      return true;
+    }
+    return getTypesForTab(tab.trim()) == null;
   }
 
   public static LocalDateTime resolveStartDateForPeriod(String period) {
@@ -273,10 +341,24 @@ public class ListUserTransactionsUseCase {
       TransactionType.REWARD_BOUGHT,
       TransactionType.DEBT_PAID);
 
+  public static final List<TransactionType> BACKPACK_OPERATIONAL_TYPES = List.of(
+      TransactionType.ITEM_CONSUMED,
+      TransactionType.ITEM_DISCARDED,
+      TransactionType.MYSTERY_BOX_OPENED);
+
+  /**
+   * Tipos com impacto financeiro/gamificação exibidos por padrão na aba ALL (extrato limpo),
+   * excluindo eventos puramente operacionais da Mochila (0 XP / 0 Moedas).
+   */
+  private static final List<TransactionType> FINANCIAL_ALL_TRANSACTION_TYPES = java.util.Arrays
+      .stream(TransactionType.values())
+      .filter(type -> !BACKPACK_OPERATIONAL_TYPES.contains(type))
+      .toList();
+
   private static List<TransactionType> getTypesForTab(String tab) {
     return switch (tab.toUpperCase(Locale.ROOT)) {
       case "SHOPPING" -> SHOPPING_TRANSACTION_TYPES;
-      case "BACKPACK" -> List.of(TransactionType.ITEM_CONSUMED, TransactionType.ITEM_DISCARDED);
+      case "BACKPACK" -> BACKPACK_OPERATIONAL_TYPES;
       case "TASKS" -> List.of(
           TransactionType.HABIT_COMPLETED,
           TransactionType.DAILY_COMPLETED,

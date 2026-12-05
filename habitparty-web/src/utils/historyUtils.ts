@@ -94,6 +94,7 @@ export interface NormalizedHistoryQuery {
   sort: HistorySortOption;
   rewardType: HistoryRewardTypeFilter;
   rewardCategory: HistoryRewardCategoryFilter;
+  includeOperational: boolean;
   page: number;
   size: number;
 }
@@ -108,6 +109,7 @@ export interface RawHistorySearchParams {
   sort?: RawParamValue;
   rewardType?: RawParamValue;
   rewardCategory?: RawParamValue;
+  includeOperational?: RawParamValue;
   page?: RawParamValue;
   size?: RawParamValue;
 }
@@ -179,6 +181,13 @@ export function normalizeHistoryQuery(
 
   const search = firstParam(raw.search)?.trim() ?? "";
 
+  const rawIncludeOperational = firstParam(raw.includeOperational)
+    ?.trim()
+    .toLowerCase();
+  const includeOperational =
+    tab === "ALL" &&
+    (rawIncludeOperational === "true" || rawIncludeOperational === "1");
+
   return {
     tab,
     period,
@@ -189,6 +198,7 @@ export function normalizeHistoryQuery(
     sort,
     rewardType,
     rewardCategory,
+    includeOperational,
     page,
     size,
   };
@@ -212,6 +222,7 @@ export function hasActiveHistoryFilters(
     | "direction"
     | "rewardType"
     | "rewardCategory"
+    | "includeOperational"
   >,
 ): boolean {
   return (
@@ -223,7 +234,8 @@ export function hasActiveHistoryFilters(
     Boolean(query.search.trim()) ||
     query.direction !== "ALL" ||
     query.rewardType !== "ALL" ||
-    query.rewardCategory !== "ALL"
+    query.rewardCategory !== "ALL" ||
+    Boolean(query.includeOperational)
   );
 }
 
@@ -305,6 +317,9 @@ export function serializeHistorySearchParams(
   }
   if (query.rewardCategory && query.rewardCategory !== "ALL") {
     params.set("rewardCategory", query.rewardCategory);
+  }
+  if (query.includeOperational && (!query.tab || query.tab === "ALL")) {
+    params.set("includeOperational", "true");
   }
   if (includePagination) {
     if (query.size && query.size !== DEFAULT_HISTORY_PAGE_SIZE) {

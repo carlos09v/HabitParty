@@ -493,6 +493,7 @@
     "periodTabsAria": "Focus metrics period",
     "todayTab": "Today",
     "totalTab": "Total",
+    "weekTab": "Week",
     "globalScopeBadge": "Global",
     "globalScopeTitle": "Reflects all your focus activities today, regardless of the active filter.",
     "focusedTodayLabel": "Time Focused Today",
@@ -534,8 +535,8 @@
     "dailyYieldZeroReachedHint": "You reached the 8h daily cap. Focus sessions still count in your history.",
     "dailyYieldRemainingHint": "{remaining} left at this rate ({untilCap} until 0%).",
     "activeYieldRateSub": "Current rate: {percent}%",
-    "dailyYieldCappedLabelProductivity": "0% • 8h cap",
     "dailyYieldRateLabelProductivity": "{percent}% yield",
+    "dailyYieldCappedLabelProductivity": "0% • 8h cap",
     "dailyYieldTooltipTitleProductivity": "Daily Sustainability (Anti-Burnout)",
     "dailyYieldTooltipAriaProductivity": "Learn how daily focus sustainability pacing works",
     "dailyYieldTooltipIntroProductivity": "Counts reward-eligible minutes only (sessions ≥ 10m, capped at 2h each). Yield steps down over the day:",
@@ -616,12 +617,9 @@
     "deleteConfirmDescriptionInventoryConsumedProductivity": "Are you sure you want to delete the usage record for <strong>\"{name}\"</strong>? The session time will be refunded, the coupon will return to your inventory, and its consumption entry will be removed from History.",
     "deleteConfirmDescriptionInventoryDiscarded": "Are you sure you want to delete the usage record for <strong>\"{name}\"</strong>? Since this item was already discarded, only this session log will be removed (no time or balance will be refunded).",
     "deleteConfirmButton": "Yes, delete",
-    "deleteHistoryLabel": "Also delete from History",
-    "deleteHistoryHint": "Also removes this session entry from History. Coins and XP are already reverted safely (never dropping below your level floor or negative balance).",
     "showMore": "Show more",
     "loadingMore": "Loading...",
-    "deleteConfirmDescriptionProductivity": "Are you sure you want to permanently delete the session record <strong>\"{name}\"</strong>? Points and credits earned from this session will also be safely reverted. This action cannot be undone.",
-    "deleteHistoryHintProductivity": "Also removes this session entry from History. Credits and points are already reverted safely (never dropping below your rank floor or negative balance)."
+    "deleteConfirmDescriptionProductivity": "Are you sure you want to permanently delete the session record <strong>\"{name}\"</strong>? Points and credits earned from this session will also be safely reverted. This action cannot be undone."
   },
   "recordDetails": {
     "dialogAriaLabel": "Focus Record Details",

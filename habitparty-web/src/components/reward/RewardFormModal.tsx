@@ -1,8 +1,10 @@
 "use client";
 
-import { Check, Gift, Info, Loader2, X } from "lucide-react";
+import { Check, Gift, Info, Loader2, Receipt, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { DebtHardcoreModeToggle } from "@/components/reward/form/DebtHardcoreModeToggle";
+import { RewardDebtModeToggle } from "@/components/reward/form/RewardDebtModeToggle";
 import { RewardGroupPackagesEditor } from "@/components/reward/form/RewardGroupPackagesEditor";
 import {
   type MysteryBoxFormTab,
@@ -330,6 +332,8 @@ export function RewardFormModal({
   );
 
   const isDebtCategory = toCategoryMessageKey(category) === "DEBT";
+  const isSingleUseForm = !isEditingGroup && resolvedTypeKey === "SingleUse";
+  const hideTypeSelector = isEditingDebt || restrictToDebtOnly;
 
   const categoryField = (
     <div className="flex flex-col gap-1.5">
@@ -397,7 +401,19 @@ export function RewardFormModal({
       <BaseModal
         isOpen={isOpen}
         onClose={handleRequestClose}
-        headerIcon={<Gift size={20} />}
+        headerIcon={isDebtCategory ? <Receipt size={20} /> : <Gift size={20} />}
+        headerIconClassName={
+          isDebtCategory
+            ? "bg-rose-500/12 border-rose-500/35 text-rose-700 shadow-none dark:bg-rose-500/15 dark:border-rose-400/35 dark:text-rose-300"
+            : undefined
+        }
+        headerBadge={
+          isDebtCategory ? (
+            <span className="text-tiny uppercase font-bold tracking-wider px-2 py-0.5 rounded-full border bg-rose-500/12 border-rose-500/35 text-rose-700 dark:bg-rose-500/15 dark:border-rose-400/35 dark:text-rose-300">
+              {tOptions("categories.DEBT")}
+            </span>
+          ) : undefined
+        }
         title={
           isEditingGroup
             ? t("editGroupTitle")
@@ -425,18 +441,19 @@ export function RewardFormModal({
           noValidate={isMysteryBox}
           className="flex flex-col gap-3"
         >
-          <RewardTypeSelector
-            value={type}
-            resolvedTypeKey={resolvedTypeKey}
-            isGamified={isGamified}
-            disabled={
-              isPending || isEditingGroup || restrictToDebtOnly || isEditingDebt
-            }
-            onChange={(val) => {
-              handleTypeChange(val);
-              setActiveMysteryTab("identity");
-            }}
-          />
+          {!hideTypeSelector && (
+            <RewardTypeSelector
+              value={type}
+              resolvedTypeKey={resolvedTypeKey}
+              isGamified={isGamified}
+              isDebtMode={isDebtCategory}
+              disabled={isPending || isEditingGroup}
+              onChange={(val) => {
+                handleTypeChange(val);
+                setActiveMysteryTab("identity");
+              }}
+            />
+          )}
 
           {isMysteryBox ? (
             <RewardMysteryBoxSection
@@ -463,18 +480,54 @@ export function RewardFormModal({
               categoryField={categoryField}
             />
           ) : (
-            /* LAYOUT EM 2 COLUNAS NO DESKTOP PARA USO ÚNICO E CUPOM DE TEMPO */
-            <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
-              {/* COLUNA ESQUERDA: IDENTIDADE & CATEGORIA */}
-              <div className="md:col-span-5 flex flex-col gap-3">
+            /* LAYOUT EM 2 COLUNAS NO DESKTOP (6/6 PARA USO ÚNICO/DÍVIDA E 5/7 PARA CUPOM/GRUPO) */
+            <div
+              className={cn(
+                "grid grid-cols-1 gap-4 items-start",
+                isSingleUseForm ? "md:grid-cols-2" : "md:grid-cols-12",
+              )}
+            >
+              {/* COLUNA ESQUERDA: IDENTIDADE, CATEGORIA & REGRAS DE DÍVIDA */}
+              <div
+                className={cn(
+                  "flex flex-col gap-3 min-w-0",
+                  !isSingleUseForm && "md:col-span-5",
+                )}
+              >
                 {titleField}
                 {descriptionField}
-                {(resolvedTypeKey === "TimeBased" || !isDebtCategory) &&
+                {(resolvedTypeKey === "TimeBased" ||
+                  isEditingGroup ||
+                  !isDebtCategory) &&
                   categoryField}
+                {isSingleUseForm && (
+                  <RewardDebtModeToggle
+                    isDebtCategory={isDebtCategory}
+                    isEditingDebt={isEditingDebt}
+                    isDisabled={restrictToDebtOnly}
+                    isGamified={isGamified}
+                    isPending={isPending}
+                    onChange={handleDebtToggleChange}
+                  />
+                )}
+                {isSingleUseForm && isDebtCategory && (
+                  <DebtHardcoreModeToggle
+                    isHardcore={isDebtHardcore}
+                    onChange={setIsDebtHardcore}
+                    isGamified={isGamified}
+                    disabled={isPending}
+                    isLocked={isHardcoreLocked}
+                  />
+                )}
               </div>
 
-              {/* COLUNA DIREITA: ECONOMIA & REGRAS */}
-              <div className="md:col-span-7 flex flex-col gap-3">
+              {/* COLUNA DIREITA: ECONOMIA, CALCULADORA & JUROS */}
+              <div
+                className={cn(
+                  "flex flex-col gap-3 min-w-0",
+                  !isSingleUseForm && "md:col-span-7",
+                )}
+              >
                 {isEditingGroup ? (
                   <RewardGroupPackagesEditor
                     type={type}
@@ -515,7 +568,6 @@ export function RewardFormModal({
                 ) : (
                   <RewardSingleUseSection
                     isDebtCategory={isDebtCategory}
-                    isDebtToggleDisabled={restrictToDebtOnly}
                     isEditingDebt={isEditingDebt}
                     isHardcoreLocked={isHardcoreLocked}
                     lockedMinPrincipal={lockedMinPrincipal}
@@ -532,7 +584,6 @@ export function RewardFormModal({
                     priceAnalysis={priceAnalysis}
                     onApplySuggestedPrice={applySuggestedPrice}
                     onSingleUseTierSelect={handleSingleUseTierSelect}
-                    onDebtToggleChange={handleDebtToggleChange}
                     debtReferenceProfile={debtReferenceProfile}
                     onDebtReferenceProfileChange={
                       handleDebtReferenceProfileChange
@@ -540,8 +591,6 @@ export function RewardFormModal({
                     debtDurationMinutes={debtDurationMinutes}
                     onDebtDurationChange={handleDebtDurationChange}
                     onSelectDebtTimePreset={handleSelectDebtTimePreset}
-                    isDebtHardcore={isDebtHardcore}
-                    onDebtHardcoreChange={setIsDebtHardcore}
                     existingDebtInterest={rewardToEdit?.debtInterest}
                   />
                 )}

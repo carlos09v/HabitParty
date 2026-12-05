@@ -123,7 +123,7 @@ public class OpenMysteryBoxUseCase {
         BigDecimal.ZERO,
         0,
         item.getPriceSnapshot(),
-        TransactionType.ITEM_CONSUMED,
+        TransactionType.MYSTERY_BOX_OPENED,
         "Caixa Aberta: " + result.name(),
         result.icon(),
         level,

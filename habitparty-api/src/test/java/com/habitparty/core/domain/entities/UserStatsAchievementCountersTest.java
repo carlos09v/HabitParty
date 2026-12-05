@@ -92,4 +92,45 @@ class UserStatsAchievementCountersTest {
     assertEquals(0, stats.getTotalChecklistTasksCompleted());
     assertEquals(0, stats.getTotalOnTimeTodosCompleted());
   }
+
+  @Test
+  void deveAvaliarEstornoIntegralEParcialSemMutarEstado() {
+    stats.addXp(105); // APPRENTICE (piso 100 -> 5 XP disponíveis)
+    stats.addCoins(new java.math.BigDecimal("1.50"));
+
+    // Integral possível
+    var ok = stats.evaluateTaskReversal(5, new java.math.BigDecimal("1.50"));
+    assertEquals(true, ok.canFullyRevert());
+    assertEquals(false, ok.insufficientXp());
+    assertEquals(false, ok.insufficientCoins());
+    assertEquals(0, ok.missingXp());
+    assertEquals(0, java.math.BigDecimal.ZERO.compareTo(ok.missingCoins()));
+
+    // Insuficiente apenas em moedas
+    var coinsShort = stats.evaluateTaskReversal(5, new java.math.BigDecimal("2.50"));
+    assertEquals(false, coinsShort.canFullyRevert());
+    assertEquals(false, coinsShort.insufficientXp());
+    assertEquals(true, coinsShort.insufficientCoins());
+    assertEquals(0, new java.math.BigDecimal("1.00").compareTo(coinsShort.missingCoins()));
+
+    // Insuficiente apenas em XP (piso do nível)
+    var xpShort = stats.evaluateTaskReversal(15, new java.math.BigDecimal("1.00"));
+    assertEquals(false, xpShort.canFullyRevert());
+    assertEquals(true, xpShort.insufficientXp());
+    assertEquals(false, xpShort.insufficientCoins());
+    assertEquals(5, xpShort.availableXp());
+    assertEquals(10, xpShort.missingXp());
+
+    // Insuficiente em ambos
+    var bothShort = stats.evaluateTaskReversal(15, new java.math.BigDecimal("2.50"));
+    assertEquals(false, bothShort.canFullyRevert());
+    assertEquals(true, bothShort.insufficientXp());
+    assertEquals(true, bothShort.insufficientCoins());
+    assertEquals(10, bothShort.missingXp());
+    assertEquals(0, new java.math.BigDecimal("1.00").compareTo(bothShort.missingCoins()));
+
+    // Estado permanece intocado
+    assertEquals(105, stats.getTotalXp());
+    assertEquals(0, new java.math.BigDecimal("1.50").compareTo(stats.getCurrentCoins()));
+  }
 }

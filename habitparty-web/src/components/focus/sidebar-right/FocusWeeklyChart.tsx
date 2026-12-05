@@ -55,7 +55,7 @@ export function FocusWeeklyChart({
   return (
     <div
       ref={chartContainerRef}
-      className="rounded-2xl border border-neutral-700 dark:border-primary/25 bg-card dark:bg-surface/50 shadow-2xs dark:shadow-none flex flex-col w-full transition-colors p-4 gap-3"
+      className="rounded-xl border border-neutral-700 dark:border-primary/25 bg-card dark:bg-surface/50 shadow-2xs dark:shadow-none flex flex-col w-full transition-colors p-4 gap-3"
     >
       <output aria-live="polite" aria-atomic="true" className="sr-only">
         {weekAnnouncement}
@@ -184,7 +184,7 @@ export function FocusWeeklyChart({
                   </div>
                 )}
 
-                <div className="w-full h-20 flex items-end">
+                <div className="w-full h-32 flex items-end">
                   <div
                     className={cn(
                       "w-full rounded-t-md transition-[transform,scale,background-color] duration-300 ease-out origin-bottom",

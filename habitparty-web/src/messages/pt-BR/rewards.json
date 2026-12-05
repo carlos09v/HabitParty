@@ -258,6 +258,12 @@
         "description": "Lootbox com 3 prêmios de chances diferentes (Comum, Raro e Jackpot) sorteados ao abrir na Mochila.",
         "titleProductivity": "Sorteio de Pausa — Roleta ponderada",
         "descriptionProductivity": "Roleta com 3 opções de pausa ou mimo (Frequente, Intermediário e Especial) sorteadas ao abrir no Inventário."
+      },
+      "Debt": {
+        "title": "Dívida — Quitação direta sem Mochila",
+        "titleProductivity": "Dívida — Quitação direta sem Inventário",
+        "descriptionGamified": "Fica fixada no topo da vitrine com juros diários após 1 dia de carência até você quitar com moedas.",
+        "descriptionProductivity": "Fica fixada no topo da vitrine com acréscimo diário após 1 dia de carência até você quitar com créditos."
       }
     },
     "categoryLabel": "Categoria",
@@ -330,13 +336,13 @@
       "SINGLE_USE": "(+20% sobre Uso Único)"
     },
     "debtDurationLabel": "Duração (min)",
-    "debtDurationHint": "(opcional • calcula o valor proporcional)",
-    "debtDurationPlaceholder": "Ex: 30, 45, 150...",
+    "debtDurationHint": "Opcional • calcula o valor",
+    "debtDurationPlaceholder": "30, 60...",
     "debtUnitPricingTooltipTitle": "Como definir o valor da Dívida?",
     "debtUnitPricingTooltipBody": "Dívidas funcionam como 'juros' (+20%) pelo consumo fora do planejado, garantindo que comprar o cupom ou recompensa antes na Loja saia sempre mais barato: Entretenimento usa 12 moedas/30m (vs. 10 do cupom), Construtivo (Hobbies, Desenvolvimento e Bem-estar) usa a tarifa base cheia (8 moedas/30m, sem o desconto de −35%) e Uso Único aplica +20% sobre os níveis padrão (5 / 18 / 60 / 180). Você também pode digitar qualquer duração ou valor manualmente.",
     "debtUnitPricingTooltipBodyProductivity": "Dívidas funcionam como acréscimo (+20%) pelo consumo fora do planejado, garantindo que planejar o cupom ou pausa antes na Loja saia sempre mais barato: Entretenimento usa 12 créditos/30m (vs. 10 do cupom), Construtivo (Hobbies, Desenvolvimento e Bem-estar) usa a tarifa base cheia (8 créditos/30m, sem o desconto de −35%) e Uso Único aplica +20% sobre os níveis padrão (5 / 18 / 60 / 180). Você também pode digitar qualquer duração ou valor manualmente.",
     "debtUnitPriceFieldLabel": "Valor da Dívida",
-    "debtUnitPriceFieldHint": "(valor base • descartável ao quitar)",
+    "debtUnitPriceFieldHint": "Base • descartável ao quitar",
     "debtInterestPreview": {
       "title": "Juros diários progressivos",
       "titleProductivity": "Acréscimo diário progressivo",

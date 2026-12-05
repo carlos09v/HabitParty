@@ -1,6 +1,12 @@
 "use client";
 
-import { Download, Loader2, RotateCcw, SlidersHorizontal } from "lucide-react";
+import {
+  Download,
+  Loader2,
+  Package,
+  RotateCcw,
+  SlidersHorizontal,
+} from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import {
@@ -192,6 +198,7 @@ export function HistoryFilters({ query }: HistoryFiltersProps) {
     const allowRewardFilters = tabId === "ALL" || tabId === "SHOPPING";
     applyFilterPatch({
       tab: tabId,
+      ...(tabId !== "ALL" ? { includeOperational: false } : {}),
       ...(!allowRewardFilters
         ? { rewardType: "ALL", rewardCategory: "ALL" }
         : {}),
@@ -245,8 +252,29 @@ export function HistoryFilters({ query }: HistoryFiltersProps) {
       sort: "NEWEST",
       rewardType: "ALL",
       rewardCategory: "ALL",
+      includeOperational: false,
       page: 1,
       size: DEFAULT_HISTORY_PAGE_SIZE,
+    });
+  };
+
+  const handleToggleIncludeOperational = () => {
+    const nextValue = !optimisticQuery.includeOperational;
+    applyFilterPatch({
+      includeOperational: nextValue,
+      ...(nextValue
+        ? {
+            ...(optimisticQuery.direction !== "ALL"
+              ? { direction: "ALL" as const }
+              : {}),
+            ...(optimisticQuery.rewardType !== "ALL"
+              ? { rewardType: "ALL" as const }
+              : {}),
+            ...(optimisticQuery.rewardCategory !== "ALL"
+              ? { rewardCategory: "ALL" as const }
+              : {}),
+          }
+        : {}),
     });
   };
 
@@ -326,11 +354,17 @@ export function HistoryFilters({ query }: HistoryFiltersProps) {
         <Select
           options={localizedRewardTypeOptions}
           value={optimisticQuery.rewardType}
-          onChange={(val) =>
+          onChange={(val) => {
+            const nextRewardType = (val as HistoryRewardTypeFilter) || "ALL";
             applyFilterPatch({
-              rewardType: (val as HistoryRewardTypeFilter) || "ALL",
-            })
-          }
+              rewardType: nextRewardType,
+              ...(optimisticQuery.tab === "ALL" &&
+              nextRewardType !== "ALL" &&
+              optimisticQuery.includeOperational
+                ? { includeOperational: false }
+                : {}),
+            });
+          }}
           aria-label={t("rewardTypeAria")}
           compact
           triggerClassName="py-1.5 text-xs bg-card dark:bg-surface border-neutral-600 dark:border-white/15"
@@ -344,11 +378,18 @@ export function HistoryFilters({ query }: HistoryFiltersProps) {
         <Select
           options={localizedRewardCategoryOptions}
           value={optimisticQuery.rewardCategory}
-          onChange={(val) =>
+          onChange={(val) => {
+            const nextRewardCategory =
+              (val as HistoryRewardCategoryFilter) || "ALL";
             applyFilterPatch({
-              rewardCategory: (val as HistoryRewardCategoryFilter) || "ALL",
-            })
-          }
+              rewardCategory: nextRewardCategory,
+              ...(optimisticQuery.tab === "ALL" &&
+              nextRewardCategory !== "ALL" &&
+              optimisticQuery.includeOperational
+                ? { includeOperational: false }
+                : {}),
+            });
+          }}
           aria-label={t("rewardCategoryAria")}
           compact
           triggerClassName="py-1.5 text-xs bg-card dark:bg-surface border-neutral-600 dark:border-white/15"
@@ -425,6 +466,51 @@ export function HistoryFilters({ query }: HistoryFiltersProps) {
                 triggerClassName="py-1.5 text-xs bg-card dark:bg-surface border-neutral-600 dark:border-white/15"
               />
             </div>
+
+            {optimisticQuery.tab === "ALL" && (
+              <button
+                type="button"
+                role="switch"
+                aria-checked={optimisticQuery.includeOperational}
+                onClick={handleToggleIncludeOperational}
+                title={
+                  isGamified
+                    ? t("includeOperationalTitleGamified")
+                    : t("includeOperationalTitleProductivity")
+                }
+                className={cn(
+                  "inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-gold/50",
+                  optimisticQuery.includeOperational
+                    ? "border-cyan-500/45 bg-cyan-500/15 text-cyan-800 dark:border-cyan-400/45 dark:bg-cyan-400/15 dark:text-cyan-200"
+                    : "border-neutral-600 dark:border-white/15 bg-card dark:bg-surface text-neutral-300 hover:text-neutral-100 hover:border-neutral-500 dark:hover:border-white/25",
+                )}
+              >
+                <Package size={13} aria-hidden="true" className="shrink-0" />
+                <span className="whitespace-nowrap">
+                  {isGamified
+                    ? t("includeOperationalLabelGamified")
+                    : t("includeOperationalLabelProductivity")}
+                </span>
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "relative inline-flex h-3.5 w-6 shrink-0 items-center rounded-full transition-colors",
+                    optimisticQuery.includeOperational
+                      ? "bg-cyan-600 dark:bg-cyan-400"
+                      : "bg-neutral-600/80 dark:bg-white/20",
+                  )}
+                >
+                  <span
+                    className={cn(
+                      "inline-block h-2.5 w-2.5 rounded-full bg-white shadow-xs transition-transform",
+                      optimisticQuery.includeOperational
+                        ? "translate-x-3"
+                        : "translate-x-0.5",
+                    )}
+                  />
+                </span>
+              </button>
+            )}
 
             <button
               type="button"
@@ -541,11 +627,17 @@ export function HistoryFilters({ query }: HistoryFiltersProps) {
             <Select
               options={localizedDirectionOptions}
               value={optimisticQuery.direction}
-              onChange={(val) =>
+              onChange={(val) => {
+                const nextDirection = (val as HistoryDirectionFilter) || "ALL";
                 applyFilterPatch({
-                  direction: (val as HistoryDirectionFilter) || "ALL",
-                })
-              }
+                  direction: nextDirection,
+                  ...(optimisticQuery.tab === "ALL" &&
+                  nextDirection !== "ALL" &&
+                  optimisticQuery.includeOperational
+                    ? { includeOperational: false }
+                    : {}),
+                });
+              }}
               aria-label={t("directionAria")}
               compact
               triggerClassName="py-1.5 text-xs bg-card dark:bg-surface border-neutral-600 dark:border-white/15"

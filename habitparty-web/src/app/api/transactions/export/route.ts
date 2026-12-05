@@ -23,6 +23,8 @@ export async function GET(request: Request) {
       rewardType: incomingUrl.searchParams.get("rewardType") ?? undefined,
       rewardCategory:
         incomingUrl.searchParams.get("rewardCategory") ?? undefined,
+      includeOperational:
+        incomingUrl.searchParams.get("includeOperational") ?? undefined,
     });
 
     const upstreamParams = buildHistoryBackendParams(normalizedQuery);

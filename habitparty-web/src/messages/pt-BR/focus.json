@@ -493,6 +493,7 @@
     "periodTabsAria": "Período das métricas de foco",
     "todayTab": "Hoje",
     "totalTab": "Total",
+    "weekTab": "Semana",
     "globalScopeBadge": "Global",
     "globalScopeTitle": "Reflete todas as suas atividades de foco hoje, independente do filtro selecionado.",
     "focusedTodayLabel": "Tempo Focado Hoje",
@@ -534,8 +535,8 @@
     "dailyYieldZeroReachedHint": "Você atingiu o teto diário de 8h. O cronômetro continua registrando seu tempo normalmente.",
     "dailyYieldRemainingHint": "Restam {remaining} neste nível ({untilCap} até zerar ganhos).",
     "activeYieldRateSub": "Taxa atual: {percent}%",
-    "dailyYieldCappedLabelProductivity": "0% • Teto 8h",
     "dailyYieldRateLabelProductivity": "{percent}% de rendimento",
+    "dailyYieldCappedLabelProductivity": "0% • Teto 8h",
     "dailyYieldTooltipTitleProductivity": "Sustentabilidade Diária (Anti-Burnout)",
     "dailyYieldTooltipAriaProductivity": "Entender a escala diária de sustentabilidade por tempo focado",
     "dailyYieldTooltipIntroProductivity": "Considera apenas minutos elegíveis a Pontos e Créditos (sessões ≥ 10 min, teto de 2h cada):",
@@ -616,12 +617,9 @@
     "deleteConfirmDescriptionInventoryConsumedProductivity": "Tem certeza que deseja excluir o registro de uso de <strong>\"{name}\"</strong>? O tempo desta sessão será devolvido, o cupom voltará para o seu inventário e o registro de consumo será removido do Histórico.",
     "deleteConfirmDescriptionInventoryDiscarded": "Tem certeza que deseja excluir o registro de uso de <strong>\"{name}\"</strong>? Como este item já foi descartado, apenas o histórico desta sessão será removido (sem devolução de tempo ou saldo).",
     "deleteConfirmButton": "Sim, excluir",
-    "deleteHistoryLabel": "Excluir também do Histórico",
-    "deleteHistoryHint": "Remove também o registro desta sessão do extrato do Histórico. Moedas e XP já são estornados automaticamente (sem baixar seu nível ou zerar saldo abaixo de 0).",
     "showMore": "Ver mais",
     "loadingMore": "Carregando...",
-    "deleteConfirmDescriptionProductivity": "Tem certeza que deseja excluir permanentemente o registro da sessão <strong>\"{name}\"</strong>? Os pontos e créditos ganhos nesta sessão também serão estornados com segurança. Esta ação é irreversível.",
-    "deleteHistoryHintProductivity": "Remove também o registro desta sessão do extrato do Histórico. Créditos e pontos já são estornados automaticamente (sem baixar sua patente ou zerar saldo abaixo de 0)."
+    "deleteConfirmDescriptionProductivity": "Tem certeza que deseja excluir permanentemente o registro da sessão <strong>\"{name}\"</strong>? Os pontos e créditos ganhos nesta sessão também serão estornados com segurança. Esta ação é irreversível."
   },
   "recordDetails": {
     "dialogAriaLabel": "Detalhes do Registro de Foco",

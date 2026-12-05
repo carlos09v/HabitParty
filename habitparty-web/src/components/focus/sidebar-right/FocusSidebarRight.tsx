@@ -7,9 +7,9 @@ import type {
   WeeklyFocusDayData,
 } from "@/types/focus";
 import { cn } from "@/utils";
+import type { DeleteFocusRecordResult } from "@/utils/focusRecordMutations";
 import { FocusMetricsGrid } from "./FocusMetricsGrid";
 import { FocusRecentRecords } from "./FocusRecentRecords";
-import { FocusWeeklyChart } from "./FocusWeeklyChart";
 
 interface FocusSidebarRightProps {
   metrics: FocusMetrics;
@@ -39,7 +39,8 @@ interface FocusSidebarRightProps {
   onDeleteRecord?: (
     recordId: string,
     deleteHistory: boolean,
-  ) => Promise<boolean> | boolean | undefined;
+    confirmPartialReversal?: boolean,
+  ) => Promise<DeleteFocusRecordResult> | DeleteFocusRecordResult | undefined;
   onRecordUpdated?: (updatedRecord: FocusRecord) => void;
   selectedActivityName?: string | null;
   onClearSelectedActivity?: () => void;
@@ -84,7 +85,7 @@ export function FocusSidebarRight({
     <aside
       data-panel="sidebar-right"
       className={cn(
-        "shrink-0 bg-background dark:bg-primary-dark/25 border-t xl:border-t-0 xl:border-l border-neutral-700 dark:border-primary/30 h-full flex flex-col overflow-y-auto overscroll-contain [scrollbar-gutter:stable] custom-scrollbar w-full xl:w-[345px] p-4 gap-4",
+        "shrink-0 bg-background dark:bg-primary-dark/25 border-t xl:border-t-0 xl:border-l border-neutral-700 dark:border-primary/30 h-full flex flex-col overflow-y-auto [@media(min-width:1280px)_and_(min-height:740px)]:overflow-hidden overscroll-contain [scrollbar-gutter:stable] custom-scrollbar w-full xl:w-[345px] p-4 gap-3.5",
         className,
       )}
       aria-label={t("ariaLabel")}
@@ -112,21 +113,13 @@ export function FocusSidebarRight({
         </div>
       )}
 
-      {/* 1. Visão Geral e Grid de Métricas */}
+      {/* 1. Visão Geral Unificada (Hoje | Total | Semana) — bloco fixo no topo */}
       <FocusMetricsGrid
         metrics={metrics}
         todayProductiveMinutes={todayProductiveMinutes}
         todayRewardableMinutes={todayRewardableMinutes}
         dailyFocusGoalMinutes={dailyFocusGoalMinutes}
-        isPartialTotalWindow={isPartialTotalWindow}
-        isFilteredByActivity={Boolean(selectedActivityName)}
-      />
-
-      <div className="h-px w-full bg-neutral-700 dark:bg-white/10 shrink-0" />
-
-      {/* 2. Gráfico Semanal (Análise de Foco com Navegação de Semanas) */}
-      <FocusWeeklyChart
-        days={weeklyDays}
+        weeklyDays={weeklyDays}
         totalWeekMinutes={totalWeekMinutes}
         weekOffset={weekOffset}
         weekLabel={resolvedWeekLabel}
@@ -134,11 +127,13 @@ export function FocusSidebarRight({
         onPrevWeek={onPrevWeek}
         onNextWeek={onNextWeek}
         onResetWeek={onResetWeek}
+        isPartialTotalWindow={isPartialTotalWindow}
+        isFilteredByActivity={Boolean(selectedActivityName)}
       />
 
       <div className="h-px w-full bg-neutral-700 dark:bg-white/10 shrink-0" />
 
-      {/* 3. Foco em Registro (Histórico Recente com botões + e ...) */}
+      {/* 2. Foco em Registro (área única com scroll vertical no desktop) */}
       <FocusRecentRecords
         records={recentRecords}
         totalRecordsCount={totalRecordsCount}

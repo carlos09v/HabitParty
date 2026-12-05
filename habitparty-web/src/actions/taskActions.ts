@@ -12,6 +12,10 @@ import {
   cloneTaskChecklistItems,
   syncTaskChecklistChanges,
 } from "./checklistActions";
+import {
+  extractPartialReversalConflict,
+  type PartialReversalActionResult,
+} from "./partialReversal";
 import { type ActionState, getErrorMessage } from "./types";
 
 type CreateTaskDTO = components["schemas"]["CreateTaskDTO"];
@@ -271,10 +275,51 @@ export async function deleteTask(
   }
 }
 
+export type ChangeTaskStatusActionResult =
+  PartialReversalActionResult<TaskResponseDTO>;
+
 export async function completeTask(
   taskId: string,
-): Promise<ActionState<TaskResponseDTO>> {
+): Promise<ChangeTaskStatusActionResult> {
   return changeTaskStatus(taskId, "COMPLETED");
+}
+
+/**
+ * Conclui retroativamente uma tarefa Diária não-Hardcore referente apenas a ontem (D-1),
+ * restaurando eventual sequência quebrada na virada sem alterar o status de hoje.
+ */
+export async function completeDailyYesterday(
+  taskId: string,
+): Promise<ActionState<TaskResponseDTO>> {
+  const t = await getTranslations("tasks.actions");
+  try {
+    const { data, error } = await actionApi.POST(
+      "/tasks/{taskId}/complete-yesterday",
+      {
+        params: { path: { taskId } },
+      },
+    );
+
+    if (error || !data) {
+      return {
+        success: false,
+        error: getErrorMessage(error, t("completeDailyYesterdayFailed")),
+      };
+    }
+
+    invalidateTaskDomainTags({
+      includeColumnSummaries: true,
+      includeUserAndTransactions: true,
+    });
+    return { success: true, data };
+  } catch (err) {
+    unstable_rethrow(err);
+    console.error("[TaskAction:CompleteDailyYesterday]", err);
+    return {
+      success: false,
+      error: t("communicationError"),
+    };
+  }
 }
 
 /**
@@ -321,17 +366,35 @@ export async function recordHabitScore(
 export async function changeTaskStatus(
   taskId: string,
   newStatus: TaskStatus,
-): Promise<ActionState<TaskResponseDTO>> {
+  confirmPartialReversal = false,
+): Promise<ChangeTaskStatusActionResult> {
   const t = await getTranslations("tasks.actions");
   try {
-    const { data, error } = await actionApi.PATCH("/tasks/{taskId}/status", {
-      params: {
-        path: { taskId },
-        query: { newStatus },
+    const { data, error, response } = await actionApi.PATCH(
+      "/tasks/{taskId}/status",
+      {
+        params: {
+          path: { taskId },
+          query: {
+            newStatus,
+            ...(confirmPartialReversal ? { confirmPartialReversal: true } : {}),
+          },
+        },
       },
-    });
+    );
 
-    if (error) {
+    if (error || !data) {
+      if (response?.status === 409) {
+        const partialReversal = extractPartialReversalConflict(error);
+        if (partialReversal) {
+          return {
+            success: false,
+            error: getErrorMessage(error, t("changeTaskStatusFailed")),
+            requiresPartialReversalConfirmation: true,
+            partialReversal,
+          };
+        }
+      }
       return {
         success: false,
         error: getErrorMessage(error, t("changeTaskStatusFailed")),

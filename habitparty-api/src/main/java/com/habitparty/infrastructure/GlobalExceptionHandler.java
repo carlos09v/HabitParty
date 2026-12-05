@@ -33,8 +33,10 @@ import org.springframework.web.multipart.support.MissingServletRequestPartExcept
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import com.habitparty.adapters.in.web.dtos.response.ErrorResponseDTO;
+import com.habitparty.adapters.in.web.dtos.response.PartialReversalConflictDTO;
 import com.habitparty.core.exceptions.DomainValidationException;
 import com.habitparty.core.exceptions.LimitExceededException;
+import com.habitparty.core.exceptions.PartialReversalConfirmationRequiredException;
 import com.habitparty.core.exceptions.PaymentProcessingException;
 import com.habitparty.core.exceptions.ResourceNotFoundException;
 import com.habitparty.core.exceptions.UnauthenticatedException;
@@ -264,6 +266,25 @@ public class GlobalExceptionHandler {
         }
         ErrorResponseDTO error = new ErrorResponseDTO("Acesso Negado", ex.getMessage());
         return ResponseEntity.status(HttpStatus.FORBIDDEN).body(error);
+    }
+
+    // Estorno parcial ao desmarcar tarefa sem moedas/XP suficientes -> 409 (Conflict) exigindo confirmação
+    @ExceptionHandler(PartialReversalConfirmationRequiredException.class)
+    public ResponseEntity<PartialReversalConflictDTO> handlePartialReversalConfirmationRequired(
+            PartialReversalConfirmationRequiredException ex) {
+        PartialReversalConflictDTO error = new PartialReversalConflictDTO(
+                "Confirmação de Estorno Necessária",
+                ex.getMessage(),
+                PartialReversalConfirmationRequiredException.ERROR_CODE,
+                ex.getRequiredXp(),
+                ex.getAvailableXp(),
+                ex.getMissingXp(),
+                ex.getRequiredCoins(),
+                ex.getAvailableCoins(),
+                ex.getMissingCoins(),
+                ex.isInsufficientXp(),
+                ex.isInsufficientCoins());
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(error);
     }
 
     // Regras de negócio/validação de atributos violadas -> 400 (Bad Request)

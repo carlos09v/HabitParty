@@ -25,6 +25,7 @@ import { BaseModal } from "@/components/ui/BaseModal";
 import { CoinIcon } from "@/components/ui/CoinIcon";
 import { ConfirmationModal } from "@/components/ui/ConfirmationModal";
 import { Pagination } from "@/components/ui/Pagination";
+import { PartialReversalWarningBox } from "@/components/ui/PartialReversalWarningBox";
 import { useDateFormat } from "@/hooks/useDateFormat";
 import { useExperienceMode } from "@/hooks/useExperienceMode";
 import { dispatchTaskFocusRecorded } from "@/hooks/useFocusTaskSync";
@@ -36,7 +37,7 @@ import type {
   FocusableTaskItem,
   FocusRecord,
 } from "@/types/focus";
-import type { Task } from "@/types/task";
+import type { PartialReversalConfirmationData, Task } from "@/types/task";
 import { formatCoins, formatDateTime } from "@/utils";
 import {
   formatFocusMinutes,
@@ -45,6 +46,7 @@ import {
 import { mapFocusRecords } from "@/utils/focusMapper";
 import { resolveFocusRecordTitle } from "@/utils/focusRecordDisplay";
 import { executeDeleteFocusRecord } from "@/utils/focusRecordMutations";
+import { evaluateClientPartialReversal } from "@/utils/partialReversal";
 
 const FocusManualRecordModal = dynamic(
   () =>
@@ -70,11 +72,16 @@ export function TaskFocusHistoryModal({
   onTaskUpdate,
 }: TaskFocusHistoryModalProps) {
   const t = useTranslations("tasks.detailsPopover.focusHistoryModal");
+  const tPartialReversal = useTranslations(
+    "ui.confirmationModal.partialReversal",
+  );
   const locale = useLocale() as AppLocale;
   const { isGamified } = useExperienceMode();
   const { dateFormat } = useDateFormat();
   const { timeFormat } = useTimeFormat();
   const userTimeZone = useUserStore((s) => s.user?.timezone);
+  const userTotalXp = useUserStore((s) => s.user?.totalXp ?? 0);
+  const userCurrentCoins = useUserStore((s) => s.user?.currentCoins ?? 0);
 
   const [page, setPage] = useState(0);
   const [records, setRecords] = useState<FocusRecord[]>([]);
@@ -97,8 +104,23 @@ export function TaskFocusHistoryModal({
 
   const [pendingDeleteRecord, setPendingDeleteRecord] =
     useState<FocusRecord | null>(null);
-  const [deleteHistory, setDeleteHistory] = useState(false);
+  const [deletePartialReversalConflict, setDeletePartialReversalConflict] =
+    useState<PartialReversalConfirmationData | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
+
+  const localDeletePartialReversal = useMemo(() => {
+    if (!pendingDeleteRecord || pendingDeleteRecord.inventoryItemId) {
+      return null;
+    }
+    return evaluateClientPartialReversal(
+      pendingDeleteRecord.xpEarned ?? 0,
+      Number(pendingDeleteRecord.coinsEarned ?? 0),
+      { totalXp: userTotalXp, currentCoins: userCurrentCoins },
+    );
+  }, [pendingDeleteRecord, userTotalXp, userCurrentCoins]);
+
+  const activeDeletePartialReversal =
+    deletePartialReversalConflict ?? localDeletePartialReversal;
 
   useEffect(() => {
     if (task) {
@@ -297,16 +319,23 @@ export function TaskFocusHistoryModal({
 
   const handleRequestDelete = (record: FocusRecord) => {
     if (isReadOnly) return;
-    setDeleteHistory(false);
+    setDeletePartialReversalConflict(null);
     setPendingDeleteRecord(record);
+  };
+
+  const handleCloseDeleteModal = () => {
+    if (isDeleting) return;
+    setPendingDeleteRecord(null);
+    setDeletePartialReversalConflict(null);
   };
 
   const handleConfirmDelete = async () => {
     if (isReadOnly || !pendingDeleteRecord || !task) return;
     const recordToDelete = pendingDeleteRecord;
+    const confirmPartialReversal = Boolean(activeDeletePartialReversal);
     setIsDeleting(true);
     try {
-      const deleted = await executeDeleteFocusRecord(
+      const result = await executeDeleteFocusRecord(
         recordToDelete.id,
         {
           success: t("deleteRecordSuccess"),
@@ -344,11 +373,17 @@ export function TaskFocusHistoryModal({
             void loadPage(page);
           }
         },
-        deleteHistory,
+        true,
         recordToDelete,
+        confirmPartialReversal,
       );
-      if (deleted) {
+      if (result.status === "partial_reversal_required") {
+        setDeletePartialReversalConflict(result.details);
+        return;
+      }
+      if (result.status === "deleted") {
         setPendingDeleteRecord(null);
+        setDeletePartialReversalConflict(null);
       }
     } finally {
       setIsDeleting(false);
@@ -596,28 +631,36 @@ export function TaskFocusHistoryModal({
       {!isReadOnly && pendingDeleteRecord && (
         <ConfirmationModal
           isOpen={pendingDeleteRecord !== null}
-          onClose={() => !isDeleting && setPendingDeleteRecord(null)}
+          onClose={handleCloseDeleteModal}
           onConfirm={handleConfirmDelete}
           isLoading={isDeleting}
           title={t("deleteConfirmTitle")}
           description={
-            <p>
-              {t.rich("deleteConfirmDescription", {
-                duration: formatFocusMinutes(
-                  pendingDeleteRecord.durationMinutes,
-                ),
-                strong: (chunks) => (
-                  <strong className="text-neutral-100">{chunks}</strong>
-                ),
-              })}
-            </p>
+            <div className="flex flex-col gap-3">
+              <p>
+                {t.rich("deleteConfirmDescription", {
+                  duration: formatFocusMinutes(
+                    pendingDeleteRecord.durationMinutes,
+                  ),
+                  strong: (chunks) => (
+                    <strong className="text-neutral-100">{chunks}</strong>
+                  ),
+                })}
+              </p>
+              {activeDeletePartialReversal && (
+                <PartialReversalWarningBox
+                  details={activeDeletePartialReversal}
+                  showShortfallSummary
+                />
+              )}
+            </div>
           }
-          confirmText={t("deleteConfirmButton")}
+          confirmText={
+            activeDeletePartialReversal
+              ? tPartialReversal("deleteAnyway")
+              : t("deleteConfirmButton")
+          }
           variant="danger"
-          checkboxLabel={t("deleteHistoryLabel")}
-          checkboxHint={t("deleteHistoryHint")}
-          checkboxChecked={deleteHistory}
-          onCheckboxChange={setDeleteHistory}
         />
       )}
     </>

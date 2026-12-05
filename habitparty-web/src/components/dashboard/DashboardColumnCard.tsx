@@ -81,6 +81,7 @@ export function DashboardColumnCard({
           }
           count={`${completedCount}/${totalCount}`}
           icon={<ColumnIcon size={15} aria-hidden="true" />}
+          className="min-h-[64px] p-2 sm:px-3 sm:py-2 gap-1"
         />
       </Link>
 

@@ -11,10 +11,15 @@ import com.habitparty.adapters.in.web.dtos.request.CreateFocusRecordDTO;
 import com.habitparty.adapters.in.web.dtos.request.UpdateFocusRecordDTO;
 import com.habitparty.adapters.in.web.dtos.response.FocusRecordResponseDTO;
 import com.habitparty.adapters.in.web.dtos.response.FocusSummaryResponseDTO;
+import com.habitparty.adapters.in.web.dtos.response.PartialReversalConflictDTO;
 import com.habitparty.infrastructure.security.AuthenticatedUser;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 
@@ -61,19 +66,43 @@ public interface FocusRecordApi {
         @Parameter(hidden = true) @AuthenticationPrincipal AuthenticatedUser usuarioLogado
     );
 
-    @Operation(summary = "Atualizar Registro de Foco", description = "Atualiza anotações ou os dados completos de uma sessão de foco, recalculando recompensas, limites, tarefas vinculadas, itens e histórico.")
+    @Operation(
+        summary = "Atualizar Registro de Foco",
+        description = "Atualiza anotações ou os dados completos de uma sessão de foco, recalculando recompensas, limites, tarefas vinculadas, itens e histórico. Se a edição exigir estorno maior que o saldo de moedas ou XP disponível no nível, retorna HTTP 409 exigindo confirmPartialReversal=true.")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Registro atualizado com sucesso"),
+        @ApiResponse(
+            responseCode = "409",
+            description = "Saldo de moedas ou XP insuficiente para estorno integral; confirmação necessária",
+            content = @Content(
+                mediaType = "application/json",
+                schema = @Schema(implementation = PartialReversalConflictDTO.class)))
+    })
     @PutMapping("/{recordId}")
     ResponseEntity<FocusRecordResponseDTO> update(
         @PathVariable UUID recordId,
         @RequestBody @Valid UpdateFocusRecordDTO request,
+        @RequestParam(defaultValue = "false") boolean confirmPartialReversal,
         @Parameter(hidden = true) @AuthenticationPrincipal AuthenticatedUser usuarioLogado
     );
 
-    @Operation(summary = "Excluir Registro de Foco", description = "Remove um registro de sessão de foco. Use deleteHistory=true para remover também seu registro do Histórico.")
+    @Operation(
+        summary = "Excluir Registro de Foco",
+        description = "Remove um registro de sessão de foco. Use deleteHistory=true para remover também seu registro do Histórico. Se não houver moedas ou XP disponíveis suficientes para o estorno, retorna HTTP 409 exigindo confirmPartialReversal=true.")
+    @ApiResponses({
+        @ApiResponse(responseCode = "204", description = "Registro excluído com sucesso"),
+        @ApiResponse(
+            responseCode = "409",
+            description = "Saldo de moedas ou XP insuficiente para estorno integral; confirmação necessária",
+            content = @Content(
+                mediaType = "application/json",
+                schema = @Schema(implementation = PartialReversalConflictDTO.class)))
+    })
     @DeleteMapping("/{recordId}")
     ResponseEntity<Void> delete(
         @PathVariable UUID recordId,
         @RequestParam(defaultValue = "false") boolean deleteHistory,
+        @RequestParam(defaultValue = "false") boolean confirmPartialReversal,
         @Parameter(hidden = true) @AuthenticationPrincipal AuthenticatedUser usuarioLogado
     );
 }

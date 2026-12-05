@@ -25,6 +25,7 @@ import com.habitparty.adapters.in.web.dtos.response.TaskResponseDTO;
 import com.habitparty.infrastructure.security.AuthenticatedUser;
 import com.habitparty.application.usecases.task.ChangeTaskStatusUseCase;
 import com.habitparty.application.usecases.task.CheckTaskHasHistoryUseCase;
+import com.habitparty.application.usecases.task.CompleteDailyYesterdayUseCase;
 import com.habitparty.application.usecases.task.CreateTaskCommand;
 import com.habitparty.application.usecases.task.CreateTaskUseCase;
 import com.habitparty.application.usecases.task.DailyCompletionHistoryResolver;
@@ -53,6 +54,7 @@ public class TaskController implements TaskApi {
   private final CheckTaskHasHistoryUseCase checkTaskHasHistoryUseCase;
   private final MoveTaskUseCase moveTaskUseCase;
   private final ChangeTaskStatusUseCase changeTaskStatusUseCase;
+  private final CompleteDailyYesterdayUseCase completeDailyYesterdayUseCase;
   private final RecordHabitScoreUseCase recordHabitScoreUseCase;
   private final ListTasksByColumnUseCase listTasksByColumnUseCase;
   private final ListDashboardTasksUseCase listDashboardTasksUseCase;
@@ -265,9 +267,10 @@ public class TaskController implements TaskApi {
   public ResponseEntity<TaskResponseDTO> changeStatus(
       UUID taskId,
       AuthenticatedUser userIdLogado,
-      TaskStatus newStatus) {
+      TaskStatus newStatus,
+      boolean confirmPartialReversal) {
     UUID userId = userIdLogado.id();
-    var result = changeTaskStatusUseCase.executeWithResult(taskId, userId, newStatus);
+    var result = changeTaskStatusUseCase.executeWithResult(taskId, userId, newStatus, confirmPartialReversal);
     Boolean rewardGranted = newStatus == TaskStatus.COMPLETED ? result.rewardGranted() : null;
     Boolean rewardReverted = newStatus == TaskStatus.PENDING ? result.rewardReverted() : null;
     Integer revertedXp = result.rewardReverted() ? result.revertedXp() : null;
@@ -284,6 +287,34 @@ public class TaskController implements TaskApi {
             streakReverted,
             result.penaltyAppliedXp(),
             result.penaltyAppliedCoins()));
+  }
+
+  @Override
+  public ResponseEntity<TaskResponseDTO> completeDailyYesterday(
+      UUID taskId,
+      AuthenticatedUser userIdLogado) {
+    UUID userId = userIdLogado.id();
+    var result = completeDailyYesterdayUseCase.execute(taskId, userId);
+    ZoneId userZone = result.userZone();
+    LocalDate userToday = result.userToday();
+    Map<UUID, List<LocalDate>> recentDates = dailyCompletionHistoryResolver != null
+        ? dailyCompletionHistoryResolver.resolveForTasks(userId, List.of(result.task()), userToday, userZone)
+        : Map.of();
+    return ResponseEntity.ok(
+        TaskResponseDTO.fromDomain(
+            result.task(),
+            userToday,
+            userZone,
+            true,
+            result.earnedXp(),
+            result.earnedCoins(),
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            recentDates.get(result.task().getId())));
   }
 
   @Override

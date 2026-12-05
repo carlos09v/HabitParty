@@ -45,6 +45,7 @@ public class TaskMapper {
           d.getCurrentStreak(), d.getStartDate(), d.getRepeatType(), d.getRepeatEvery(),
           d.getDaysOfWeek(), d.getMonthlyOption(), d.getLastCompletedAt());
       daily.restoreHighestStreak(d.getHighestStreak());
+      daily.restoreStreakBreakMetadata(d.getPreviousStreakBeforeBreak(), d.getStreakBrokenOnDate());
       daily.restoreFocusMetrics(d.getTotalFocusMinutes(), d.getFocusCyclesCount());
       return daily;
     } else if (unwrapped instanceof TodoJpaEntity t) {
@@ -83,6 +84,8 @@ public class TaskMapper {
           .id(d.getId())
           .currentStreak(d.getCurrentStreak())
           .highestStreak(d.getHighestStreak())
+          .previousStreakBeforeBreak(d.getPreviousStreakBeforeBreak())
+          .streakBrokenOnDate(d.getStreakBrokenOnDate())
           .startDate(d.getStartDate())
           .repeatType(d.getRepeatType())
           .repeatEvery(d.getRepeatEvery())
@@ -129,6 +132,8 @@ public class TaskMapper {
     } else if (domain instanceof Daily d && unwrapped instanceof DailyJpaEntity dailyEntity) {
       dailyEntity.setCurrentStreak(d.getCurrentStreak());
       dailyEntity.setHighestStreak(d.getHighestStreak());
+      dailyEntity.setPreviousStreakBeforeBreak(d.getPreviousStreakBeforeBreak());
+      dailyEntity.setStreakBrokenOnDate(d.getStreakBrokenOnDate());
       dailyEntity.setStartDate(d.getStartDate());
       dailyEntity.setRepeatType(d.getRepeatType());
       dailyEntity.setRepeatEvery(d.getRepeatEvery());

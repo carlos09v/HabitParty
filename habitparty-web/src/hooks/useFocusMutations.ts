@@ -17,6 +17,7 @@ import type {
   FocusActivityDeletionSummaryResponseDTO,
 } from "@/types/focus";
 import type { InventoryItemResponseDTO } from "@/types/inventory";
+import type { PartialReversalConfirmationData } from "@/types/task";
 import { triggerCelebrationConfetti } from "@/utils/confetti";
 import { getTodayDateString, toLocalISOString } from "@/utils/date";
 import { deductUserPenalty } from "@/utils/gamification";
@@ -63,14 +64,22 @@ export function useFocusMutations({
   const [isDeletingActivity, setIsDeletingActivity] = useState(false);
   // Opção do modal: excluir também as sessões da atividade e seus registros no Histórico
   const [deleteActivityHistory, setDeleteActivityHistory] = useState(false);
+  const [deleteActivityPartialReversal, setDeleteActivityPartialReversal] =
+    useState<PartialReversalConfirmationData | null>(null);
 
   const openDeleteActivityModal = useCallback(
     (activity: FocusActivity | null) => {
       setDeleteActivityHistory(false);
+      setDeleteActivityPartialReversal(null);
       setDeleteModalActivity(activity);
     },
     [],
   );
+
+  const handleDeleteActivityHistoryChange = useCallback((checked: boolean) => {
+    setDeleteActivityHistory(checked);
+    setDeleteActivityPartialReversal(null);
+  }, []);
 
   const resetAndFallbackTarget = useCallback(
     (excludedActivityId?: string) => {
@@ -89,7 +98,10 @@ export function useFocusMutations({
   );
 
   const handleConfirmDeleteActivity = useCallback(
-    async (summary?: FocusActivityDeletionSummaryResponseDTO | null) => {
+    async (
+      summary?: FocusActivityDeletionSummaryResponseDTO | null,
+      confirmPartialReversal = false,
+    ) => {
       if (!deleteModalActivity) return;
       const deletingActivity = deleteModalActivity;
       const shouldDeleteHistory = deleteActivityHistory;
@@ -98,17 +110,18 @@ export function useFocusMutations({
         const res = await deleteFocusActivity(
           deletingActivity.id,
           shouldDeleteHistory,
+          confirmPartialReversal,
         );
         if (res.success) {
           if (shouldDeleteHistory) {
-            if (
-              summary &&
-              (summary.totalXpEarned > 0 || summary.totalCoinsEarned > 0)
-            ) {
-              deductUserPenalty(
-                summary.totalXpEarned,
-                summary.totalCoinsEarned,
-              );
+            const xpToDeduct = deleteActivityPartialReversal
+              ? deleteActivityPartialReversal.requiredXp
+              : (summary?.totalXpEarned ?? 0);
+            const coinsToDeduct = deleteActivityPartialReversal
+              ? deleteActivityPartialReversal.requiredCoins
+              : (summary?.totalCoinsEarned ?? 0);
+            if (xpToDeduct > 0 || coinsToDeduct > 0) {
+              deductUserPenalty(xpToDeduct, coinsToDeduct);
             }
             const deletedTodayMinutes =
               todayDurationByActivityId?.[deletingActivity.id] ?? 0;
@@ -130,7 +143,13 @@ export function useFocusMutations({
           }
           onActivityDeleted?.(deletingActivity.id, shouldDeleteHistory);
           toast.success(t("deleteActivitySuccess"));
+          setDeleteActivityPartialReversal(null);
           setDeleteModalActivity(null);
+        } else if (
+          res.requiresPartialReversalConfirmation &&
+          res.partialReversal
+        ) {
+          setDeleteActivityPartialReversal(res.partialReversal);
         } else {
           toast.error(res.error || t("deleteActivityError"));
         }
@@ -143,6 +162,7 @@ export function useFocusMutations({
     [
       deleteModalActivity,
       deleteActivityHistory,
+      deleteActivityPartialReversal,
       todayDurationByActivityId,
       selectedActivityId,
       activeTarget?.id,
@@ -259,7 +279,8 @@ export function useFocusMutations({
     deleteModalActivity,
     setDeleteModalActivity: openDeleteActivityModal,
     deleteActivityHistory,
-    setDeleteActivityHistory,
+    setDeleteActivityHistory: handleDeleteActivityHistoryChange,
+    deleteActivityPartialReversal,
     isDeletingActivity,
     handleConfirmDeleteActivity,
     handleConsumeItem,

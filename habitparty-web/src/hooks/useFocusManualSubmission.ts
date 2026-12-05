@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { createFocusRecord, updateFocusRecord } from "@/actions/focusActions";
 import type { AppLocale } from "@/i18n/config";
@@ -11,6 +11,7 @@ import type {
   FocusRecordType,
 } from "@/types/focus";
 import type { InventoryItemResponseDTO } from "@/types/inventory";
+import type { PartialReversalConfirmationData } from "@/types/task";
 import {
   getDatePartsInTimeZone,
   getTodayDateString,
@@ -31,6 +32,21 @@ export interface ManualRecordFieldErrors {
   duration?: string;
   sessionDate?: string;
   endTime?: string;
+}
+
+interface PendingEditSubmissionContext {
+  editingRecord: FocusRecord;
+  payload: Parameters<typeof updateFocusRecord>[1];
+  submitTz?: string | null;
+  targetType: "ACTIVITY" | "ITEM";
+  selectedActivityId: string;
+  selectedTaskId: string;
+  selectedItemId: string;
+  durationMinutes: number;
+  resolvedCompletedPomos: number;
+  editingEndParts: ParsedRecordDateParts | null;
+  todayDateKey: string;
+  isSessionToday: boolean;
 }
 
 interface UseFocusManualSubmissionParams {
@@ -102,6 +118,13 @@ export function useFocusManualSubmission({
 }: UseFocusManualSubmissionParams) {
   const [isPending, startTransition] = useTransition();
   const [hasAttemptedSubmit, setHasAttemptedSubmit] = useState(false);
+  const [pendingPartialReversalEdit, setPendingPartialReversalEdit] =
+    useState<PartialReversalConfirmationData | null>(null);
+  const [isConfirmingPartialReversalEdit, setIsConfirmingPartialReversalEdit] =
+    useState(false);
+  const pendingEditContextRef = useRef<PendingEditSubmissionContext | null>(
+    null,
+  );
 
   const computeValidationErrors = (
     referenceNow: Date,
@@ -184,8 +207,96 @@ export function useFocusManualSubmission({
     }
   };
 
+  const runEditSubmission = async (
+    context: PendingEditSubmissionContext,
+    confirmPartialReversal: boolean,
+  ) => {
+    const res = await updateFocusRecord(
+      context.editingRecord.id,
+      context.payload,
+      confirmPartialReversal,
+    );
+
+    if (res.success && res.data) {
+      const matchedActivity =
+        context.targetType === "ACTIVITY" && context.selectedActivityId
+          ? selectableActivities.find(
+              (a) => a.id === context.selectedActivityId,
+            )
+          : undefined;
+      const matchedItem =
+        context.targetType === "ITEM" && context.selectedItemId
+          ? availableBackpackItems.find(
+              (b) => b.inventoryItemId === context.selectedItemId,
+            )
+          : undefined;
+      const mappedUpdated = mapFocusRecordDtoToRecord(
+        res.data,
+        matchedActivity,
+        context.submitTz,
+        matchedItem,
+      );
+
+      applyUpdatedFocusRecordSideEffects({
+        editingRecord: context.editingRecord,
+        resData: res.data,
+        targetType: context.targetType,
+        selectedTaskId: context.selectedTaskId,
+        durationMinutes: context.durationMinutes,
+        resolvedCompletedPomos: context.resolvedCompletedPomos,
+        editingEndParts: context.editingEndParts,
+        todayDateKey: context.todayDateKey,
+        isSessionToday: context.isSessionToday,
+        isGamified,
+        locale,
+        t,
+      });
+
+      pendingEditContextRef.current = null;
+      setPendingPartialReversalEdit(null);
+      onRecordUpdated?.(mappedUpdated);
+      onSuccess?.();
+      onClose();
+      return;
+    }
+
+    if (
+      !res.success &&
+      res.requiresPartialReversalConfirmation &&
+      res.partialReversal
+    ) {
+      pendingEditContextRef.current = context;
+      setPendingPartialReversalEdit(res.partialReversal);
+      return;
+    }
+
+    toast.error(
+      (!res.success ? res.error : undefined) || t("toasts.updateFailed"),
+    );
+  };
+
+  const confirmPartialReversalEdit = async () => {
+    const context = pendingEditContextRef.current;
+    if (!context || isConfirmingPartialReversalEdit) return;
+    setIsConfirmingPartialReversalEdit(true);
+    try {
+      await runEditSubmission(context, true);
+    } catch {
+      toast.error(t("toasts.unexpectedError"));
+    } finally {
+      setIsConfirmingPartialReversalEdit(false);
+    }
+  };
+
+  const cancelPartialReversalEdit = () => {
+    if (isConfirmingPartialReversalEdit) return;
+    pendingEditContextRef.current = null;
+    setPendingPartialReversalEdit(null);
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (pendingPartialReversalEdit || isConfirmingPartialReversalEdit) return;
 
     const now = new Date();
     const activeTz = useUserStore.getState().user?.timezone ?? userTimeZone;
@@ -243,53 +354,26 @@ export function useFocusManualSubmission({
         };
 
         if (editingRecord) {
-          const res = await updateFocusRecord(editingRecord.id, {
-            ...basePayload,
-            notes: notes.trim(),
-          });
-
-          if (res.success && res.data) {
-            const matchedActivity =
-              targetType === "ACTIVITY" && selectedActivityId
-                ? selectableActivities.find((a) => a.id === selectedActivityId)
-                : undefined;
-            const matchedItem =
-              targetType === "ITEM" && selectedItemId
-                ? availableBackpackItems.find(
-                    (b) => b.inventoryItemId === selectedItemId,
-                  )
-                : undefined;
-            const mappedUpdated = mapFocusRecordDtoToRecord(
-              res.data,
-              matchedActivity,
-              submitTz,
-              matchedItem,
-            );
-
-            applyUpdatedFocusRecordSideEffects({
+          await runEditSubmission(
+            {
               editingRecord,
-              resData: res.data,
+              payload: {
+                ...basePayload,
+                notes: notes.trim(),
+              },
+              submitTz,
               targetType,
+              selectedActivityId,
               selectedTaskId,
+              selectedItemId,
               durationMinutes,
               resolvedCompletedPomos,
               editingEndParts,
               todayDateKey,
               isSessionToday,
-              isGamified,
-              locale,
-              t,
-            });
-
-            onRecordUpdated?.(mappedUpdated);
-            onSuccess?.();
-            onClose();
-          } else {
-            toast.error(
-              (!res.success ? res.error : undefined) ||
-                t("toasts.updateFailed"),
-            );
-          }
+            },
+            false,
+          );
           return;
         }
 
@@ -327,5 +411,9 @@ export function useFocusManualSubmission({
     fieldErrors,
     resetValidation,
     handleSubmit,
+    pendingPartialReversalEdit,
+    isConfirmingPartialReversalEdit,
+    confirmPartialReversalEdit,
+    cancelPartialReversalEdit,
   };
 }

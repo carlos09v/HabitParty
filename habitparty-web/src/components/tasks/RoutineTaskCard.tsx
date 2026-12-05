@@ -241,6 +241,7 @@ export const RoutineTaskCard = memo(function RoutineTaskCard({
 
             {task.description && (
               <TaskDescriptionBadge
+                description={task.description}
                 isCompact={isCompact}
                 className="hover:text-primary dark:hover:text-gold transition-colors p-0.5"
               />

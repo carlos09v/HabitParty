@@ -152,6 +152,10 @@ export function useDashboardTaskActions({
 
   const {
     handleToggleComplete,
+    pendingUncheckConfirmation,
+    isConfirmingUncheck,
+    confirmPendingUncheck,
+    cancelPendingUncheck,
     handleHabitChange,
     handleDeleteTask,
     scheduleUndoDeleteTask,
@@ -199,6 +203,10 @@ export function useDashboardTaskActions({
 
   return {
     handleToggleComplete,
+    pendingUncheckConfirmation,
+    isConfirmingUncheck,
+    confirmPendingUncheck,
+    cancelPendingUncheck,
     handleHabitChange,
     handleDeleteTask,
     scheduleUndoDeleteTask,

@@ -26,8 +26,10 @@ import com.habitparty.application.usecases.task.DailyResetUseCase;
 import com.habitparty.application.usecases.user.GlobalStreakSupport;
 import com.habitparty.application.usecases.workspace.WorkspaceWriteGuard;
 import com.habitparty.core.domain.entities.InventoryItem;
+import com.habitparty.core.domain.entities.TransactionHistory;
 import com.habitparty.core.domain.entities.User;
 import com.habitparty.core.domain.entities.UserStats;
+import com.habitparty.core.domain.entities.UserStats.TaskReversalCheck;
 import com.habitparty.core.domain.entities.focus.FocusActivity;
 import com.habitparty.core.domain.entities.focus.FocusRecord;
 import com.habitparty.core.domain.entities.focus.FocusReward;
@@ -38,6 +40,7 @@ import com.habitparty.core.domain.enums.InventoryItemStatus;
 import com.habitparty.core.domain.enums.TransactionType;
 import com.habitparty.core.domain.enums.UserLevel;
 import com.habitparty.core.exceptions.DomainValidationException;
+import com.habitparty.core.exceptions.PartialReversalConfirmationRequiredException;
 import com.habitparty.core.exceptions.ResourceNotFoundException;
 
 @Service
@@ -111,6 +114,14 @@ public class UpdateFocusRecordUseCase {
   }
 
   public FocusRecord execute(UUID userIdLogado, UUID recordId, UpdateFocusRecordCommand command) {
+    return execute(userIdLogado, recordId, command, false);
+  }
+
+  public FocusRecord execute(
+      UUID userIdLogado,
+      UUID recordId,
+      UpdateFocusRecordCommand command,
+      boolean confirmPartialReversal) {
     FocusRecord existing = port.findById(recordId)
         .orElseThrow(() -> new ResourceNotFoundException("Registro de foco não encontrado."));
     existing.validateOwnership(userIdLogado);
@@ -163,17 +174,23 @@ public class UpdateFocusRecordUseCase {
       return updateInventoryRecord(userIdLogado, existing, command);
     }
 
-    return updateProductiveRecord(userIdLogado, existing, command);
+    return updateProductiveRecord(userIdLogado, existing, command, confirmPartialReversal);
   }
 
   private void syncNotesDescriptionSnapshot(UUID recordId, UUID userIdLogado, FocusRecord saved) {
-    if (transactionHistoryPort != null) {
-      String descriptionSnapshot = saved.getNotes()
-          .map(String::trim)
-          .filter(n -> !n.isEmpty())
-          .orElse(null);
-      transactionHistoryPort.updateFocusDescriptionSnapshot(recordId, userIdLogado, descriptionSnapshot);
+    if (transactionHistoryPort == null || saved.getInventoryItemId().isPresent()) {
+      return;
     }
+    boolean hasRecordedReward = saved.getXpEarned().orElse(0) > 0
+        || saved.getCoinsEarned().orElse(BigDecimal.ZERO).compareTo(BigDecimal.ZERO) > 0;
+    if (!hasRecordedReward) {
+      return;
+    }
+    String descriptionSnapshot = saved.getNotes()
+        .map(String::trim)
+        .filter(n -> !n.isEmpty())
+        .orElse(null);
+    transactionHistoryPort.updateFocusDescriptionSnapshot(recordId, userIdLogado, descriptionSnapshot);
   }
 
   private FocusRecord updateInventoryRecord(
@@ -308,7 +325,8 @@ public class UpdateFocusRecordUseCase {
   private FocusRecord updateProductiveRecord(
       UUID userIdLogado,
       FocusRecord existing,
-      UpdateFocusRecordCommand command) {
+      UpdateFocusRecordCommand command,
+      boolean confirmPartialReversal) {
     boolean wasOrphaned = existing.getFocusActivityId().isEmpty() && existing.getTaskId().isEmpty();
     if (!wasOrphaned && command.focusActivityId() == null && command.taskId() == null) {
       throw new DomainValidationException(
@@ -405,21 +423,22 @@ public class UpdateFocusRecordUseCase {
             oldCoins.min(computedReward.coins()))
         : computedReward;
 
+    int xpDeltaPreview = effectiveReward.xp() - oldXp;
+    BigDecimal coinsDeltaPreview = effectiveReward.coins().subtract(oldCoins);
+    int xpToRevert = xpDeltaPreview < 0 ? -xpDeltaPreview : 0;
+    BigDecimal coinsToRevert = coinsDeltaPreview.compareTo(BigDecimal.ZERO) < 0
+        ? coinsDeltaPreview.negate()
+        : BigDecimal.ZERO;
+
     boolean nextRewardLocked = existing.isRewardLocked();
-    if (!nextRewardLocked && loadedUser != null && loadedUser.getStats() != null) {
-      UserStats stats = loadedUser.getStats();
-      int xpDeltaPreview = effectiveReward.xp() - oldXp;
-      BigDecimal coinsDeltaPreview = effectiveReward.coins().subtract(oldCoins);
-      boolean xpFullyReverted = true;
-      if (xpDeltaPreview < 0) {
-        int minXpForCurrentLevel = stats.getCurrentLevel().getMinXpRequired();
-        xpFullyReverted = (stats.getTotalXp() - (-xpDeltaPreview)) >= minXpForCurrentLevel;
-      }
-      boolean coinsFullyReverted = true;
-      if (coinsDeltaPreview.compareTo(BigDecimal.ZERO) < 0) {
-        coinsFullyReverted = stats.getCurrentCoins().compareTo(coinsDeltaPreview.negate()) >= 0;
-      }
-      if (!xpFullyReverted || !coinsFullyReverted) {
+    if (loadedUser != null
+        && loadedUser.getStats() != null
+        && (xpToRevert > 0 || coinsToRevert.compareTo(BigDecimal.ZERO) > 0)) {
+      TaskReversalCheck reversalCheck = loadedUser.getStats().evaluateTaskReversal(xpToRevert, coinsToRevert);
+      if (!reversalCheck.canFullyRevert()) {
+        if (!confirmPartialReversal) {
+          throw new PartialReversalConfirmationRequiredException(reversalCheck);
+        }
         nextRewardLocked = true;
       }
     }
@@ -468,18 +487,46 @@ public class UpdateFocusRecordUseCase {
     }
 
     if (transactionHistoryPort != null) {
-      FocusRecordTransactionSupport.FocusTransactionSnapshot snapshot =
-          FocusRecordTransactionSupport.buildSnapshot(savedRecord, loadedActivity, loadedTask);
-      transactionHistoryPort.updateFocusCompletedSnapshot(
-          existing.getId(),
-          userIdLogado,
-          snapshot.nameSnapshot(),
-          snapshot.iconSnapshot(),
-          effectiveReward.coins(),
-          effectiveReward.xp(),
-          List.of(snapshot.durationLabel()),
-          snapshot.descriptionSnapshot(),
-          savedRecord.getEndTime());
+      boolean hasNewReward = effectiveReward.xp() > 0
+          || effectiveReward.coins().compareTo(BigDecimal.ZERO) > 0;
+      boolean hadPriorReward = oldXp > 0 || oldCoins.compareTo(BigDecimal.ZERO) > 0;
+
+      if (hasNewReward) {
+        FocusRecordTransactionSupport.FocusTransactionSnapshot snapshot =
+            FocusRecordTransactionSupport.buildSnapshot(savedRecord, loadedActivity, loadedTask);
+        int updatedRows = transactionHistoryPort.updateFocusCompletedSnapshot(
+            existing.getId(),
+            userIdLogado,
+            snapshot.nameSnapshot(),
+            snapshot.iconSnapshot(),
+            effectiveReward.coins(),
+            effectiveReward.xp(),
+            List.of(snapshot.durationLabel()),
+            snapshot.descriptionSnapshot(),
+            savedRecord.getEndTime());
+        if (updatedRows == 0 && !hadPriorReward) {
+          TransactionHistory newTransaction = new TransactionHistory(
+              null,
+              userIdLogado,
+              savedRecord.getId(),
+              effectiveReward.coins(),
+              effectiveReward.xp(),
+              null,
+              TransactionType.FOCUS_COMPLETED,
+              snapshot.nameSnapshot(),
+              snapshot.iconSnapshot(),
+              null,
+              null,
+              List.of(snapshot.durationLabel()),
+              null,
+              snapshot.descriptionSnapshot(),
+              savedRecord.getEndTime());
+          transactionHistoryPort.save(newTransaction);
+        }
+      } else {
+        transactionHistoryPort.deleteAllByReferenceIdAndUserIdAndType(
+            existing.getId(), userIdLogado, TransactionType.FOCUS_COMPLETED);
+      }
     }
 
     return savedRecord;

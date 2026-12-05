@@ -240,6 +240,8 @@ class Phase4PerformanceAndQueryOptimizationTest {
           task_id UUID PRIMARY KEY,
           current_streak INTEGER NOT NULL,
           highest_streak INTEGER NOT NULL DEFAULT 0,
+          previous_streak_before_break INTEGER NOT NULL DEFAULT 0,
+          streak_broken_on_date DATE,
           start_date DATE NOT NULL,
           repeat_type VARCHAR(50) NOT NULL,
           repeat_every INTEGER NOT NULL,

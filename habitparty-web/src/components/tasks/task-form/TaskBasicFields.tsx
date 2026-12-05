@@ -1,11 +1,11 @@
 "use client";
 
 import { Flag } from "lucide-react";
-import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
-import { useMemo } from "react";
+import { useId, useMemo } from "react";
 import { toast } from "sonner";
 import { TaskTagSelector } from "@/components/tasks/shared";
+import { DynamicRichTextDescriptionEditor as RichTextDescriptionEditor } from "@/components/tasks/shared/DynamicRichTextDescriptionEditor";
 import { DescriptionCharCounter } from "@/components/ui/DescriptionCharCounter";
 import { Select } from "@/components/ui/Select";
 import {
@@ -23,22 +23,6 @@ import { parseTaskTags } from "@/utils/taskMapper";
 import { HabitImportanceSelector } from "./HabitImportanceSelector";
 import { TaskDifficultySelector } from "./TaskDifficultySelector";
 
-const RichTextDescriptionEditor = dynamic(
-  () =>
-    import("@/components/tasks/shared/RichTextDescriptionEditor").then(
-      (mod) => ({ default: mod.RichTextDescriptionEditor }),
-    ),
-  {
-    ssr: false,
-    loading: () => (
-      <div
-        className="min-h-[120px] rounded-lg border border-neutral-600/60 bg-surface/40 animate-pulse"
-        aria-hidden="true"
-      />
-    ),
-  },
-);
-
 interface TaskBasicFieldsProps {
   form: CreateTaskFormReturn;
   columns: { id: string; title: string }[];
@@ -53,6 +37,7 @@ export function TaskBasicFields({
   const t = useTranslations("tasks.taskModal.basicFields");
   const tOptions = useTranslations("tasks.options");
   const tHooks = useTranslations("tasks.hooks");
+  const descLabelId = useId();
   const {
     taskType,
     columnId,
@@ -184,17 +169,17 @@ export function TaskBasicFields({
       {/* Descrição */}
       <div className="flex flex-col gap-1.5">
         <div className="flex items-center justify-between">
-          <label
-            htmlFor="taskDesc"
+          <span
+            id={descLabelId}
             className="text-body-s text-neutral-300 font-medium"
           >
             {t("descriptionLabel")}{" "}
             <span className="text-neutral-400 text-xs">{t("optional")}</span>
-          </label>
+          </span>
           <DescriptionCharCounter length={description.length} />
         </div>
         <RichTextDescriptionEditor
-          id="taskDesc"
+          ariaLabelledBy={descLabelId}
           value={description}
           onChange={setDescription}
           flushRef={descriptionFlushRef}

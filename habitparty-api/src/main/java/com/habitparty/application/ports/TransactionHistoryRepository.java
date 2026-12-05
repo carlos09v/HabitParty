@@ -34,9 +34,10 @@ public interface TransactionHistoryRepository {
       String direction,
       String sort,
       RewardType rewardType,
-      String rewardCategory) {
+      String rewardCategory,
+      List<TransactionType> excludedTypes) {
     public TransactionHistoryFilter(List<TransactionType> types, LocalDateTime startDate, String search) {
-      this(types, startDate, null, search, null, null, null, null);
+      this(types, startDate, null, search, null, null, null, null, null);
     }
 
     public TransactionHistoryFilter(
@@ -46,7 +47,19 @@ public interface TransactionHistoryRepository {
         String search,
         String direction,
         String sort) {
-      this(types, startDate, endDate, search, direction, sort, null, null);
+      this(types, startDate, endDate, search, direction, sort, null, null, null);
+    }
+
+    public TransactionHistoryFilter(
+        List<TransactionType> types,
+        LocalDateTime startDate,
+        LocalDateTime endDate,
+        String search,
+        String direction,
+        String sort,
+        RewardType rewardType,
+        String rewardCategory) {
+      this(types, startDate, endDate, search, direction, sort, rewardType, rewardCategory, null);
     }
   }
 

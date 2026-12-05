@@ -14,6 +14,7 @@ import com.habitparty.application.ports.TaskRepository;
 import com.habitparty.application.ports.TransactionHistoryRepository;
 import com.habitparty.application.ports.UserRepository;
 import com.habitparty.core.domain.entities.focus.FocusRecord;
+import com.habitparty.core.domain.enums.TransactionType;
 import com.habitparty.core.exceptions.ResourceNotFoundException;
 
 
@@ -58,9 +59,24 @@ public class DeleteFocusRecordUseCase {
      */
     @Transactional
     public void execute(UUID userIdLogado, UUID recordId, boolean deleteHistory) {
+        execute(userIdLogado, recordId, deleteHistory, false);
+    }
+
+    /**
+     * @param deleteHistory quando verdadeiro, remove também o registro FOCUS_COMPLETED desta sessão no Histórico.
+     * @param confirmPartialReversal quando verdadeiro, autoriza o estorno parcial mesmo sem moedas/XP suficientes.
+     */
+    @Transactional
+    public void execute(UUID userIdLogado, UUID recordId, boolean deleteHistory, boolean confirmPartialReversal) {
         FocusRecord record = port.findById(recordId)
             .orElseThrow(() -> new ResourceNotFoundException("Registro não encontrado."));
         record.validateOwnership(userIdLogado);
+
+        FocusRecordReversalSupport.assertFullReversalOrConfirmed(
+            userIdLogado,
+            List.of(record),
+            userPort,
+            confirmPartialReversal);
 
         FocusRecordReversalSupport.revertDeletedRecords(
             userIdLogado,
@@ -72,8 +88,15 @@ public class DeleteFocusRecordUseCase {
             transactionPort,
             clock);
 
-        if (deleteHistory) {
-            transactionPort.deleteAllByReferenceIdAndUserId(recordId, userIdLogado);
+        if (record.getInventoryItemId().isEmpty()) {
+            if (deleteHistory) {
+                transactionPort.deleteAllByReferenceIdAndUserId(recordId, userIdLogado);
+            } else {
+                // Como o estorno econômico da sessão produtiva sempre ocorre na exclusão do registro,
+                // remove também a transação FOCUS_COMPLETED para evitar ganhos fantasmas no Histórico.
+                transactionPort.deleteAllByReferenceIdAndUserIdAndType(
+                    recordId, userIdLogado, TransactionType.FOCUS_COMPLETED);
+            }
         }
 
         port.deleteById(recordId);

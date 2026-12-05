@@ -307,7 +307,7 @@ export function DashboardDailyBriefing({
   return (
     <section
       aria-label={t("ariaLabel")}
-      className="w-full shrink-0 min-h-fit rounded-2xl border border-neutral-700 dark:border-primary/35 bg-linear-to-br from-primary/[0.05] via-card to-amber-500/[0.03] dark:from-primary-dark/50 dark:via-surface/80 dark:to-primary-dark/35 shadow-xs dark:shadow-[0_0_20px_color-mix(in_srgb,var(--color-primary)_14%,transparent)] relative overflow-hidden flex flex-col p-3.5 @lg:p-4 gap-3 @lg:gap-3.5"
+      className="w-full shrink-0 min-h-fit rounded-2xl border border-neutral-700 dark:border-primary/35 bg-linear-to-br from-primary/[0.05] via-card to-amber-500/[0.03] dark:from-primary-dark/50 dark:via-surface/80 dark:to-primary-dark/35 shadow-xs dark:shadow-[0_0_20px_color-mix(in_srgb,var(--color-primary)_14%,transparent)] relative overflow-hidden flex flex-col p-3 @lg:px-4 @lg:py-3 gap-2.5"
     >
       {/* Bloco Superior: Saudação, Alerta Crítico e CTAs Rápidos */}
       <div className="flex flex-col @xl:flex-row @xl:items-start justify-between gap-3 min-w-0">
@@ -343,7 +343,7 @@ export function DashboardDailyBriefing({
 
           <h1
             key={`greeting-${tzRenderKey}`}
-            className="font-extrabold text-neutral-50 tracking-tight text-xl sm:text-2xl"
+            className="font-extrabold text-neutral-50 tracking-tight text-xl sm:text-[22px] sm:leading-7"
             suppressHydrationWarning
           >
             {greeting},{" "}
@@ -427,7 +427,7 @@ export function DashboardDailyBriefing({
         {/* Card 1: Ofensiva (estado normal → calendário semanal; recuperação disponível → modal de resgate com moedas) */}
         <div
           className={cn(
-            "flex items-center gap-2 p-2.5 sm:p-3 rounded-xl border transition-colors min-w-0",
+            "flex items-center gap-2 p-2.5 rounded-xl border transition-colors min-w-0",
             isRecoveryAvailable
               ? "bg-amber-500/[0.07] dark:bg-gold/[0.08] border-amber-500/45 dark:border-gold/45 shadow-xs dark:shadow-[0_0_16px_color-mix(in_srgb,var(--color-gold)_16%,transparent)]"
               : "bg-card dark:bg-white/5 border-neutral-700 dark:border-white/10 shadow-xs dark:shadow-none hover:border-orange-500/40",
@@ -613,7 +613,7 @@ export function DashboardDailyBriefing({
         <button
           type="button"
           onClick={handleJumpToToday}
-          className="flex items-center gap-3 p-2.5 sm:p-3 rounded-xl bg-card dark:bg-white/5 border border-neutral-700 dark:border-white/10 shadow-xs dark:shadow-none hover:border-indigo-500/40 dark:hover:border-emerald-500/40 transition-colors min-w-0 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+          className="flex items-center gap-3 p-2.5 rounded-xl bg-card dark:bg-white/5 border border-neutral-700 dark:border-white/10 shadow-xs dark:shadow-none hover:border-indigo-500/40 dark:hover:border-emerald-500/40 transition-colors min-w-0 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
           title={
             totalTodayTasks === 0
               ? t("noTasksTodayTitle")
@@ -694,7 +694,7 @@ export function DashboardDailyBriefing({
         {/* Card 3: Foco Hoje vs Meta Diária (clicável → /focus) */}
         <Link
           href="/focus?from=dashboard"
-          className="flex items-center gap-3 p-2.5 sm:p-3 rounded-xl bg-card dark:bg-white/5 border border-neutral-700 dark:border-white/10 shadow-xs dark:shadow-none hover:border-sky-500/40 dark:hover:border-sky-400/40 transition-colors min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+          className="flex items-center gap-3 p-2.5 rounded-xl bg-card dark:bg-white/5 border border-neutral-700 dark:border-white/10 shadow-xs dark:shadow-none hover:border-sky-500/40 dark:hover:border-sky-400/40 transition-colors min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
           title={
             effectiveFocusGoal
               ? t("focusGoalProgressTitle", {
@@ -777,7 +777,7 @@ export function DashboardDailyBriefing({
         {/* Card 4: XP / Pontos Acumulados Hoje (clicável → /history) */}
         <Link
           href="/history"
-          className="flex items-center gap-3 p-2.5 sm:p-3 rounded-xl bg-card dark:bg-white/5 border border-neutral-700 dark:border-white/10 shadow-xs dark:shadow-none hover:border-amber-500/40 dark:hover:border-gold/40 transition-colors min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+          className="flex items-center gap-3 p-2.5 rounded-xl bg-card dark:bg-white/5 border border-neutral-700 dark:border-white/10 shadow-xs dark:shadow-none hover:border-amber-500/40 dark:hover:border-gold/40 transition-colors min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
           title={t("todayGainsTitle")}
         >
           <div className="w-10 h-10 rounded-lg bg-amber-500/10 dark:bg-gold/15 border border-amber-500/20 dark:border-gold/30 flex items-center justify-center text-amber-700 dark:text-gold shrink-0">

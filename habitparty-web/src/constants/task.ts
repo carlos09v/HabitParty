@@ -4,7 +4,9 @@ import {
   Highlighter,
   Italic,
   List,
+  ListOrdered,
   type LucideIcon,
+  Strikethrough,
 } from "lucide-react";
 import type {
   BoardFilterState,
@@ -550,6 +552,14 @@ export const MARKDOWN_FORMAT_OPTIONS: ReadonlyArray<{
     labelClass: "italic",
   },
   {
+    syntax: "strike",
+    label: "Tachado",
+    hint: "~~s~~",
+    icon: Strikethrough,
+    iconColorClass: "text-neutral-300",
+    labelClass: "line-through",
+  },
+  {
     syntax: "highlight",
     label: "Destacar",
     hint: "==txt==",
@@ -561,6 +571,13 @@ export const MARKDOWN_FORMAT_OPTIONS: ReadonlyArray<{
     label: "Lista",
     hint: "•",
     icon: List,
+    iconColorClass: "text-primary-light",
+  },
+  {
+    syntax: "orderedList",
+    label: "Lista numerada",
+    hint: "1.",
+    icon: ListOrdered,
     iconColorClass: "text-primary-light",
   },
   {
