@@ -23,6 +23,8 @@ public interface FocusRecordJpaRepository extends JpaRepository<FocusRecordJpaEn
 
   List<FocusRecordJpaEntity> findAllByTaskIdOrderByStartTimeDesc(UUID taskId);
 
+  List<FocusRecordJpaEntity> findAllByInventoryItemIdOrderByStartTimeAsc(UUID inventoryItemId);
+
   @Modifying(clearAutomatically = true, flushAutomatically = true)
   @Query("DELETE FROM FocusRecordJpaEntity f WHERE f.focusActivityId = :focusActivityId")
   void deleteAllByFocusActivityId(@Param("focusActivityId") UUID focusActivityId);
@@ -36,16 +38,16 @@ public interface FocusRecordJpaRepository extends JpaRepository<FocusRecordJpaEn
   void nullifyFocusActivityId(@Param("focusActivityId") UUID focusActivityId);
 
   @Modifying(clearAutomatically = true, flushAutomatically = true)
-  @Query("UPDATE FocusRecordJpaEntity f SET f.taskId = null WHERE f.taskId = :taskId")
+  @Query("UPDATE FocusRecordJpaEntity f SET f.taskId = null, f.taskLinkLocked = false WHERE f.taskId = :taskId")
   void nullifyTaskId(@Param("taskId") UUID taskId);
 
   @Modifying(clearAutomatically = true, flushAutomatically = true)
-  @Query("UPDATE FocusRecordJpaEntity f SET f.taskId = null WHERE f.taskId IN :taskIds")
+  @Query("UPDATE FocusRecordJpaEntity f SET f.taskId = null, f.taskLinkLocked = false WHERE f.taskId IN :taskIds")
   void nullifyTaskIdIn(@Param("taskIds") Collection<UUID> taskIds);
 
   Page<FocusRecordJpaEntity> findAllByFocusActivityIdOrderByStartTimeDesc(UUID focusActivityId, Pageable pageable);
 
-  Page<FocusRecordJpaEntity> findAllByTaskIdOrderByStartTimeDesc(UUID taskId, Pageable pageable);
+  Page<FocusRecordJpaEntity> findAllByTaskIdOrderByEndTimeDescStartTimeDesc(UUID taskId, Pageable pageable);
 
   Page<FocusRecordJpaEntity> findAllByUserIdOrderByStartTimeDesc(UUID userId, Pageable pageable);
 
@@ -311,4 +313,65 @@ public interface FocusRecordJpaRepository extends JpaRepository<FocusRecordJpaEn
   List<Object[]> findRecentFocusMetaByUserIdAndTaskIds(
       @Param("userId") UUID userId,
       @Param("taskIds") Collection<UUID> taskIds);
+
+  @Query("""
+      SELECT f.taskId, COALESCE(SUM(CASE WHEN f.durationMinutes > 0 THEN f.durationMinutes ELSE 0 END), 0)
+      FROM FocusRecordJpaEntity f
+      WHERE f.userId = :userId
+        AND f.taskId IN :taskIds
+        AND f.inventoryItemId IS NULL
+        AND f.endTime >= :startOfDay
+        AND f.endTime < :nextDayStart
+      GROUP BY f.taskId
+      """)
+  List<Object[]> sumProductiveFocusMinutesByTaskIdsInRange(
+      @Param("userId") UUID userId,
+      @Param("taskIds") Collection<UUID> taskIds,
+      @Param("startOfDay") LocalDateTime startOfDay,
+      @Param("nextDayStart") LocalDateTime nextDayStart);
+
+  @Query("""
+      SELECT f.taskId, COALESCE(SUM(CASE WHEN f.durationMinutes > 0 THEN f.durationMinutes ELSE 0 END), 0)
+      FROM FocusRecordJpaEntity f
+      WHERE f.userId = :userId
+        AND f.taskId IS NOT NULL
+        AND f.inventoryItemId IS NULL
+        AND f.endTime >= :startOfDay
+        AND f.endTime < :nextDayStart
+      GROUP BY f.taskId
+      """)
+  List<Object[]> sumProductiveFocusMinutesByTaskInRange(
+      @Param("userId") UUID userId,
+      @Param("startOfDay") LocalDateTime startOfDay,
+      @Param("nextDayStart") LocalDateTime nextDayStart);
+
+  @Modifying(clearAutomatically = true, flushAutomatically = true)
+  @Query("""
+      UPDATE FocusRecordJpaEntity f
+      SET f.taskLinkLocked = :locked
+      WHERE f.userId = :userId
+        AND f.taskId = :taskId
+        AND f.inventoryItemId IS NULL
+      """)
+  int updateTaskLinkLockedForTask(
+      @Param("userId") UUID userId,
+      @Param("taskId") UUID taskId,
+      @Param("locked") boolean locked);
+
+  @Modifying(clearAutomatically = true, flushAutomatically = true)
+  @Query("""
+      UPDATE FocusRecordJpaEntity f
+      SET f.taskLinkLocked = :locked
+      WHERE f.userId = :userId
+        AND f.taskId = :taskId
+        AND f.inventoryItemId IS NULL
+        AND f.endTime >= :startOfDay
+        AND f.endTime < :nextDayStart
+      """)
+  int updateTaskLinkLockedForTaskInRange(
+      @Param("userId") UUID userId,
+      @Param("taskId") UUID taskId,
+      @Param("startOfDay") LocalDateTime startOfDay,
+      @Param("nextDayStart") LocalDateTime nextDayStart,
+      @Param("locked") boolean locked);
 }

@@ -423,6 +423,9 @@
       "workspaceReadOnlyTitle": "Workspace: {workspace} (read-only on Free plan)",
       "focusRunningTitle": "Focus timer running on this task",
       "focusTimeTitle": "Focused time: {time} ({cycles, plural, one {# cycle} other {# cycles}})",
+      "focusTimeDailyTitle": "Today: {today} • Total: {total} ({cycles, plural, one {# cycle} other {# cycles}})",
+      "focusTimeClickHint": "Click to open focus history",
+      "focusTodayPrefix": "Today",
       "focusActiveShort": "Focus",
       "rewardPointsTitle": "Yield: +{xp} Points",
       "rewardCreditsTitle": "Yield: +{gold} Credits"
@@ -447,6 +450,7 @@
     },
     "contextMenu": {
       "startFocus": "Focus on this task",
+      "focusHistory": "Focus history",
       "edit": "Edit",
       "duplicate": "Duplicate",
       "delete": "Delete",
@@ -501,6 +505,18 @@
       "decayOverdue": "{stage} (-{percent}% overdue penalty)",
       "decayRoutine": "{stage} (-{percent}% formed routine)",
       "bonusRoutine": "{stage} (+{percent}% consistency bonus)",
+      "effortUpgradeAction": "Upgrade (+{deltaXp} {xpUnit})",
+      "effortUpgradeLine": "You focused {time} — {tier} effort (+{deltaXp} {xpUnit} • +{deltaCoins} {coinsUnit}).",
+      "effortUpgradeStandaloneDaily": "You focused {time} — {tier} effort. Upgrade today's reward (+{deltaXp} {xpUnit} • +{deltaCoins} {coinsUnit})?",
+      "effortUpgradeStandaloneTodo": "You focused {time} — {tier} effort. Upgrade this task's reward (+{deltaXp} {xpUnit} • +{deltaCoins} {coinsUnit})?",
+      "effortUpgradeSuccess": "Effort upgraded to {tier}! (+{deltaXp} {xpUnit} • +{deltaCoins} {coinsUnit})",
+      "effortUpgradeError": "Could not upgrade this completion's effort.",
+      "effortDifficulties": {
+        "TRIVIAL": "Trivial",
+        "EASY": "Easy",
+        "MEDIUM": "Medium",
+        "HARD": "Hard"
+      },
       "habitScoreError": "Failed to record habit score.",
       "habitRecorded": "Habit logged!",
       "habitRewardCapReached": "Habit logged! Daily reward limit ({limit}x/day) reached for this habit — your progress still counts.",

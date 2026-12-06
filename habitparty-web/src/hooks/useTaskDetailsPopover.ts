@@ -41,9 +41,15 @@ import {
 import { awardUserRewards } from "@/utils/gamification";
 import { soundEffects } from "@/utils/soundEffects";
 import { mergeTaskTagsWithLimit, replaceTaskTag } from "@/utils/tags";
+import { normalizeTaskEffortSuggestion } from "@/utils/taskEffortPolicy";
+import {
+  type EffortUpgradeLabels,
+  executeTaskEffortUpgrade,
+} from "@/utils/taskEffortToast";
 import {
   computeOptimisticHabitDelta,
   mapTaskResponseToTask,
+  mergeTaskWithResponseDTO,
   parseTaskTags,
 } from "@/utils/taskMapper";
 
@@ -63,6 +69,9 @@ export function useTaskDetailsPopover({
 }: Omit<TaskDetailsPopoverProps, "columnTitle">) {
   const t = useTranslations("tasks.hooks");
   const tYesterday = useTranslations("tasks.detailsPopover.yesterdayCheckIn");
+  const tEffortUpgrade = useTranslations("tasks.detailsPopover.effortUpgrade");
+  const tOptions = useTranslations("tasks.options");
+  const tMutations = useTranslations("dashboard.taskShared.mutations");
   const tLevelUp = useTranslations("dashboard.taskShared.levelUp");
   const locale = useLocale() as AppLocale;
   const { isGamified } = useExperienceMode();
@@ -645,8 +654,16 @@ export function useTaskDetailsPopover({
         rewardGold: finalReward.gold,
         totalFocusMinutes:
           res.data.totalFocusMinutes ?? currentTask.totalFocusMinutes,
+        todayFocusMinutes:
+          res.data.todayFocusMinutes ?? currentTask.todayFocusMinutes,
         focusCyclesCount:
           res.data.focusCyclesCount ?? currentTask.focusCyclesCount,
+        effortSuggestion:
+          res.data.effortSuggestion !== undefined
+            ? normalizeTaskEffortSuggestion(res.data.effortSuggestion)
+            : currentTask.completed
+              ? (currentTask.effortSuggestion ?? null)
+              : null,
       };
 
       if (stillSameTask) {
@@ -940,6 +957,62 @@ export function useTaskDetailsPopover({
     task,
   ]);
 
+  const [isUpgradingEffort, setIsUpgradingEffort] = useState(false);
+
+  const activeEffortSuggestion = useMemo(() => {
+    if (isReadOnly || isHabit || !completed || !task) return null;
+    return normalizeTaskEffortSuggestion(task.effortSuggestion);
+  }, [isReadOnly, isHabit, completed, task]);
+
+  const handleUpgradeEffort = async () => {
+    if (!task || !activeEffortSuggestion || isUpgradingEffort || isReadOnly) {
+      return;
+    }
+    const currentTask = getCurrentTask() ?? task;
+    const targetTaskId = currentTask.id;
+    setIsUpgradingEffort(true);
+    try {
+      const xpUnit = isGamified
+        ? tMutations("xpLabel")
+        : tMutations("xpLabelProductivity");
+      const coinsUnit = isGamified
+        ? tMutations("goldLabel")
+        : tMutations("goldLabelProductivity");
+      const labels: EffortUpgradeLabels = {
+        getDifficultyLabel: (diff) => tOptions(`difficulties.${diff}`),
+        actionLabel: (deltaXp, unit) =>
+          tEffortUpgrade("actionButton", { xp: deltaXp, xpUnit: unit }),
+        successToast: (params) => tEffortUpgrade("successToast", params),
+        errorToast: tEffortUpgrade("errorToast"),
+        xpUnit,
+        coinsUnit,
+        levelUpTitle: tLevelUp("title"),
+        congratsPrefix: tLevelUp("congratsPrefix"),
+        congratsSuffix: tLevelUp("congratsSuffix"),
+      };
+      await executeTaskEffortUpgrade({
+        taskId: targetTaskId,
+        suggestion: activeEffortSuggestion,
+        locale,
+        labels,
+        onUpgraded: (updatedDto) => {
+          const stillSameTask = getCurrentTask()?.id === targetTaskId;
+          const reconciled = {
+            ...mergeTaskWithResponseDTO(currentTask, updatedDto, userTimeZone),
+            effortSuggestion: null,
+          };
+          if (stillSameTask) {
+            setLatestTaskDraft(reconciled, { markConfirmed: true });
+          }
+          useOptimisticDashboardStore.getState().upsertTask(reconciled);
+          onTaskUpdate?.(reconciled);
+        },
+      });
+    } finally {
+      setIsUpgradingEffort(false);
+    }
+  };
+
   const handleDeleteTask = () => {
     if (isReadOnly || !task) return;
     onDelete?.(task.id);
@@ -991,6 +1064,9 @@ export function useTaskDetailsPopover({
     canCompleteYesterday,
     isCompletingYesterday,
     handleCompleteYesterday,
+    activeEffortSuggestion,
+    isUpgradingEffort,
+    handleUpgradeEffort,
     dueDate,
     dueTime,
     startTime,

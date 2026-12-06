@@ -1,0 +1,429 @@
+package com.habitparty.application.usecases.task;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.*;
+
+import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import com.habitparty.application.ports.FocusRecordRepository;
+import com.habitparty.application.ports.TaskRepository;
+import com.habitparty.application.ports.TransactionHistoryRepository;
+import com.habitparty.application.ports.UserRepository;
+import com.habitparty.core.domain.entities.TransactionHistory;
+import com.habitparty.core.domain.entities.User;
+import com.habitparty.core.domain.entities.task.Daily;
+import com.habitparty.core.domain.entities.task.Habit;
+import com.habitparty.core.domain.entities.task.Todo;
+import com.habitparty.core.domain.enums.TransactionType;
+import com.habitparty.core.domain.enums.UserGender;
+import com.habitparty.core.domain.enums.UserRole;
+import com.habitparty.core.domain.enums.task.DailyRepeatType;
+import com.habitparty.core.domain.enums.task.HabitImportanceType;
+import com.habitparty.core.domain.enums.task.HabitResetCounter;
+import com.habitparty.core.domain.enums.task.HabitType;
+import com.habitparty.core.domain.enums.task.TaskDifficulty;
+import com.habitparty.core.domain.enums.task.TaskPriority;
+import com.habitparty.core.domain.enums.task.TaskStatus;
+import com.habitparty.core.domain.enums.task.TaskType;
+import com.habitparty.core.domain.enums.task.TodoReminderType;
+import com.habitparty.core.exceptions.DomainValidationException;
+import com.habitparty.core.exceptions.UnauthorizedException;
+
+@ExtendWith(MockitoExtension.class)
+class UpgradeTaskCompletionEffortUseCaseTest {
+
+  private static final ZoneId ZONE = ZoneId.of("America/Sao_Paulo");
+  private static final Clock FIXED_CLOCK = Clock.fixed(Instant.parse("2026-12-05T21:00:00Z"), ZONE);
+  private static final LocalDate TODAY = LocalDate.of(2026, 12, 5);
+
+  @Mock
+  private TaskRepository taskPort;
+  @Mock
+  private TransactionHistoryRepository transactionPort;
+  @Mock
+  private UserRepository userPort;
+  @Mock
+  private FocusRecordRepository focusRecordPort;
+
+  private UpgradeTaskCompletionEffortUseCase useCase;
+  private UUID userId;
+  private UUID taskId;
+  private UUID txId;
+  private User user;
+
+  @BeforeEach
+  void setUp() {
+    useCase = new UpgradeTaskCompletionEffortUseCase(
+        taskPort, transactionPort, userPort, focusRecordPort, FIXED_CLOCK);
+    userId = UUID.randomUUID();
+    taskId = UUID.randomUUID();
+    txId = UUID.randomUUID();
+    user = new User(
+        userId,
+        UserRole.USER,
+        false,
+        "Musician",
+        "musician",
+        "music@habitparty.com",
+        "hash",
+        new BigDecimal("2.50"),
+        BigDecimal.ZERO,
+        LocalDate.of(1998, 5, 10),
+        null,
+        UserGender.MALE,
+        0,
+        0,
+        0,
+        TODAY.minusDays(10).atStartOfDay());
+    user.addXp(15);
+    user.setTimezone("America/Sao_Paulo");
+    user.getStats().recordTaskCompleted(false, false, 1);
+  }
+
+  @Test
+  @DisplayName("Daily Média concluída com 2h39m hoje credita delta (+45 XP / +7,50 moedas) sem alterar a dificuldade fixa da Daily")
+  void upgradesDailyTodayEffortWithoutMutatingDailyDifficulty() {
+    Daily daily = new Daily(
+        taskId,
+        UUID.randomUUID(),
+        userId,
+        "Music Theory/Practice",
+        null,
+        0,
+        TaskPriority.MEDIUM,
+        List.of("Music"),
+        TaskDifficulty.MEDIUM,
+        TaskStatus.COMPLETED,
+        TaskType.DAILY,
+        false,
+        TODAY,
+        TODAY.minusDays(5).atStartOfDay(),
+        List.of(),
+        3,
+        TODAY.minusDays(5),
+        DailyRepeatType.DAILY,
+        1,
+        null,
+        null,
+        TODAY.atTime(17, 30));
+
+    TransactionHistory latestTx = new TransactionHistory(
+        txId,
+        userId,
+        taskId,
+        new BigDecimal("2.50"),
+        15,
+        null,
+        TransactionType.DAILY_COMPLETED,
+        "Music Theory/Practice",
+        null,
+        null,
+        TaskDifficulty.MEDIUM,
+        List.of("Music"),
+        "Rotinas",
+        null,
+        false,
+        1,
+        TODAY.atTime(17, 30));
+
+    when(userPort.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
+    when(taskPort.findById(taskId)).thenReturn(Optional.of(daily));
+    when(transactionPort.findTop2ByUserIdAndReferenceIdAndType(userId, taskId, TransactionType.DAILY_COMPLETED))
+        .thenReturn(List.of(latestTx));
+    when(focusRecordPort.sumProductiveFocusMinutesByTaskIdOnDate(userId, taskId, TODAY, ZONE))
+        .thenReturn(159);
+    when(transactionPort.updateTaskCompletionEffortSnapshot(
+        txId, userId, 60, new BigDecimal("10.00"), TaskDifficulty.HARD, 2))
+        .thenReturn(1);
+
+    var result = useCase.execute(taskId, userId);
+
+    assertEquals(45, result.earnedXp());
+    assertEquals(new BigDecimal("7.50"), result.earnedCoins());
+    assertEquals(TaskDifficulty.HARD, result.upgradedDifficulty());
+    assertEquals(2, result.upgradedEffortUnits());
+    // A dificuldade fixa da Daily continua MEDIUM para o próximo dia!
+    assertEquals(TaskDifficulty.MEDIUM, daily.getDifficulty());
+    // Saldo e stats atualizados com simetria
+    assertEquals(60, user.getStats().getTotalXp());
+    assertEquals(new BigDecimal("10.00"), user.getStats().getCurrentCoins());
+    assertEquals(2, user.getStats().getTotalTasksCompleted());
+    assertEquals(2, user.getStats().getTotalHardTasksCompleted());
+
+    verify(transactionPort).updateTaskCompletionEffortSnapshot(
+        txId, userId, 60, new BigDecimal("10.00"), TaskDifficulty.HARD, 2);
+    verify(focusRecordPort).updateTaskLinkLockedForTaskOnDate(userId, taskId, TODAY, ZONE, true);
+    verify(taskPort, never()).save(any());
+  }
+
+  @Test
+  @DisplayName("To-Do Médio concluído com 90 min atualiza também a dificuldade do próprio To-Do para HARD")
+  void upgradesTodoDifficultyAndCreditsDelta() {
+    Todo todo = new Todo(
+        taskId,
+        UUID.randomUUID(),
+        userId,
+        "Configurar Teclado",
+        null,
+        0,
+        TaskPriority.MEDIUM,
+        List.of(),
+        TaskDifficulty.MEDIUM,
+        TaskStatus.COMPLETED,
+        TaskType.TODO,
+        false,
+        TODAY,
+        TODAY.atTime(10, 0),
+        List.of(),
+        TodoReminderType.NONE,
+        null,
+        TODAY.atTime(17, 30),
+        false);
+    todo.restoreFocusMetrics(90, 3);
+
+    TransactionHistory latestTx = new TransactionHistory(
+        txId,
+        userId,
+        taskId,
+        new BigDecimal("2.50"),
+        15,
+        null,
+        TransactionType.TODO_COMPLETED,
+        "Configurar Teclado",
+        null,
+        null,
+        TaskDifficulty.MEDIUM,
+        List.of(),
+        "Estudos",
+        null,
+        false,
+        1,
+        TODAY.atTime(17, 30));
+
+    when(userPort.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
+    when(taskPort.findById(taskId)).thenReturn(Optional.of(todo));
+    when(transactionPort.findTop2ByUserIdAndReferenceIdAndType(userId, taskId, TransactionType.TODO_COMPLETED))
+        .thenReturn(List.of(latestTx));
+    when(focusRecordPort.sumProductiveFocusMinutesByTaskIdOnDate(userId, taskId, TODAY, ZONE))
+        .thenReturn(90);
+    when(taskPort.save(todo)).thenReturn(todo);
+    when(transactionPort.updateTaskCompletionEffortSnapshot(
+        eq(txId), eq(userId), eq(30), eq(new BigDecimal("5.00")), eq(TaskDifficulty.HARD), eq(1)))
+        .thenReturn(1);
+
+    var result = useCase.execute(taskId, userId);
+
+    assertEquals(15, result.earnedXp());
+    assertEquals(new BigDecimal("2.50"), result.earnedCoins());
+    assertEquals(TaskDifficulty.HARD, todo.getDifficulty());
+    verify(taskPort).save(todo);
+    verify(transactionPort).updateTaskCompletionEffortSnapshot(
+        eq(txId), eq(userId), eq(30), eq(new BigDecimal("5.00")), eq(TaskDifficulty.HARD), eq(1));
+    verify(focusRecordPort).updateTaskLinkLockedForTask(userId, taskId, true);
+  }
+
+  @Test
+  @DisplayName("Bloqueia tentativa repetida (anti-exploit) quando transação já está no patamar compatível")
+  void rejectsDuplicateUpgradeWhenAlreadyAtSuggestedTier() {
+    Daily daily = new Daily(
+        taskId,
+        UUID.randomUUID(),
+        userId,
+        "Music Theory/Practice",
+        null,
+        0,
+        TaskPriority.MEDIUM,
+        List.of(),
+        TaskDifficulty.MEDIUM,
+        TaskStatus.COMPLETED,
+        TaskType.DAILY,
+        false,
+        TODAY,
+        TODAY.minusDays(2).atStartOfDay(),
+        List.of(),
+        2,
+        TODAY.minusDays(2),
+        DailyRepeatType.DAILY,
+        1,
+        null,
+        null,
+        TODAY.atTime(17, 30));
+
+    TransactionHistory alreadyUpgradedTx = new TransactionHistory(
+        txId,
+        userId,
+        taskId,
+        new BigDecimal("10.00"),
+        60,
+        null,
+        TransactionType.DAILY_COMPLETED,
+        "Music Theory/Practice",
+        null,
+        null,
+        TaskDifficulty.HARD,
+        List.of(),
+        "Rotinas",
+        null,
+        false,
+        2,
+        TODAY.atTime(17, 30));
+
+    when(userPort.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
+    when(taskPort.findById(taskId)).thenReturn(Optional.of(daily));
+    when(transactionPort.findTop2ByUserIdAndReferenceIdAndType(userId, taskId, TransactionType.DAILY_COMPLETED))
+        .thenReturn(List.of(alreadyUpgradedTx));
+    when(focusRecordPort.sumProductiveFocusMinutesByTaskIdOnDate(userId, taskId, TODAY, ZONE))
+        .thenReturn(159);
+
+    assertThrows(DomainValidationException.class, () -> useCase.execute(taskId, userId));
+    verify(userPort, never()).save(any());
+    verify(transactionPort, never()).updateTaskCompletionEffortSnapshot(any(), any(), anyInt(), any(), any(), anyInt());
+  }
+
+  @Test
+  @DisplayName("To-Do Hardcore concluído no prazo ontem e elevado hoje não sofre penalidade tardia de 50%")
+  void doesNotPenalizeOnTimeHardcoreTodoCompletedYesterdayAndUpgradedToday() {
+    LocalDate yesterday = TODAY.minusDays(1);
+    Todo onTimeTodo = new Todo(
+        taskId, UUID.randomUUID(), userId, "Entrega Hardcore", null, 0,
+        TaskPriority.HIGH, List.of(), TaskDifficulty.MEDIUM, TaskStatus.COMPLETED,
+        TaskType.TODO, true, yesterday, yesterday.atTime(10, 0), List.of(),
+        TodoReminderType.NONE, null, yesterday.atTime(23, 0), false);
+    onTimeTodo.restoreFocusMetrics(90, 3);
+
+    TransactionHistory latestTx = new TransactionHistory(
+        txId, userId, taskId, new BigDecimal("2.50"), 15, null,
+        TransactionType.TODO_COMPLETED, "Entrega Hardcore", null, null, TaskDifficulty.MEDIUM, List.of(),
+        "Dev", null, false, 1, yesterday.atTime(23, 0));
+
+    when(userPort.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
+    when(taskPort.findById(taskId)).thenReturn(Optional.of(onTimeTodo));
+    when(transactionPort.findTop2ByUserIdAndReferenceIdAndType(userId, taskId, TransactionType.TODO_COMPLETED))
+        .thenReturn(List.of(latestTx));
+    when(taskPort.save(onTimeTodo)).thenReturn(onTimeTodo);
+    when(transactionPort.updateTaskCompletionEffortSnapshot(
+        txId, userId, 30, new BigDecimal("5.00"), TaskDifficulty.HARD, 1))
+        .thenReturn(1);
+
+    var result = useCase.execute(taskId, userId);
+
+    // Sem penalidade de 50%: delta completo (15 -> 30 XP; 2.50 -> 5.00 moedas)
+    assertEquals(15, result.earnedXp());
+    assertEquals(new BigDecimal("2.50"), result.earnedCoins());
+  }
+
+  @Test
+  @DisplayName("Daily concluída sem bônus +10% (mesmo que streak suba depois para >= 15) não aplica bônus indevidamente no upgrade")
+  void doesNotApplyConsistencyBonusIfOriginalCompletionDidNotHaveIt() {
+    Daily daily = new Daily(
+        taskId, UUID.randomUUID(), userId, "Meditação", null, 0,
+        TaskPriority.MEDIUM, List.of(), TaskDifficulty.MEDIUM, TaskStatus.COMPLETED,
+        TaskType.DAILY, false, TODAY, TODAY.minusDays(20).atStartOfDay(), List.of(),
+        16, // Streak retroativamente >= 15
+        TODAY.minusDays(20), DailyRepeatType.DAILY, 1, null, null, TODAY.atTime(10, 0));
+
+    // Transação original teve moedas base 2.50 (sem +10%, que seria 2.75)
+    TransactionHistory latestTx = new TransactionHistory(
+        txId, userId, taskId, new BigDecimal("2.50"), 15, null,
+        TransactionType.DAILY_COMPLETED, "Meditação", null, null, TaskDifficulty.MEDIUM, List.of(),
+        "Rotinas", null, false, 1, TODAY.atTime(10, 0));
+
+    when(userPort.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
+    when(taskPort.findById(taskId)).thenReturn(Optional.of(daily));
+    when(transactionPort.findTop2ByUserIdAndReferenceIdAndType(userId, taskId, TransactionType.DAILY_COMPLETED))
+        .thenReturn(List.of(latestTx));
+    when(focusRecordPort.sumProductiveFocusMinutesByTaskIdOnDate(userId, taskId, TODAY, ZONE))
+        .thenReturn(90);
+    when(transactionPort.updateTaskCompletionEffortSnapshot(
+        txId, userId, 30, new BigDecimal("5.00"), TaskDifficulty.HARD, 1))
+        .thenReturn(1);
+
+    var result = useCase.execute(taskId, userId);
+
+    assertEquals(15, result.earnedXp());
+    // Sem bônus +10%: 5.00 - 2.50 = 2.50 (não 5.50 - 2.50 = 3.00)
+    assertEquals(new BigDecimal("2.50"), result.earnedCoins());
+  }
+
+  @Test
+  @DisplayName("Aborta transação quando updateTaskCompletionEffortSnapshot retorna 0 linhas afetadas")
+  void abortsWhenSnapshotUpdateAffectsZeroRows() {
+    Daily daily = new Daily(
+        taskId, UUID.randomUUID(), userId, "Music", null, 0,
+        TaskPriority.MEDIUM, List.of(), TaskDifficulty.MEDIUM, TaskStatus.COMPLETED,
+        TaskType.DAILY, false, TODAY, TODAY.minusDays(2).atStartOfDay(), List.of(),
+        2, TODAY.minusDays(2), DailyRepeatType.DAILY, 1, null, null, TODAY.atTime(17, 0));
+
+    TransactionHistory latestTx = new TransactionHistory(
+        txId, userId, taskId, new BigDecimal("2.50"), 15, null,
+        TransactionType.DAILY_COMPLETED, "Music", null, null, TaskDifficulty.MEDIUM, List.of(),
+        "Rotinas", null, false, 1, TODAY.atTime(17, 0));
+
+    when(userPort.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
+    when(taskPort.findById(taskId)).thenReturn(Optional.of(daily));
+    when(transactionPort.findTop2ByUserIdAndReferenceIdAndType(userId, taskId, TransactionType.DAILY_COMPLETED))
+        .thenReturn(List.of(latestTx));
+    when(focusRecordPort.sumProductiveFocusMinutesByTaskIdOnDate(userId, taskId, TODAY, ZONE))
+        .thenReturn(90);
+    when(transactionPort.updateTaskCompletionEffortSnapshot(
+        txId, userId, 30, new BigDecimal("5.00"), TaskDifficulty.HARD, 1))
+        .thenReturn(0);
+
+    assertThrows(DomainValidationException.class, () -> useCase.execute(taskId, userId));
+    verify(focusRecordPort, never()).updateTaskLinkLockedForTaskOnDate(any(), any(), any(), any(), anyBoolean());
+  }
+
+  @Test
+  @DisplayName("Rejeita Habit, To-Do fora da janela (> ontem) e usuário não proprietário")
+  void rejectsHabitExpiredTodoAndNonOwner() {
+    Habit habit = new Habit(
+        taskId, UUID.randomUUID(), userId, "Beber Água", null, 0,
+        TaskPriority.Low, List.of(), TaskDifficulty.EASY, TaskStatus.PENDING,
+        TaskType.HABIT, false, null, TODAY.atStartOfDay(), List.of(),
+        0, HabitType.POSITIVE, HabitResetCounter.DAILY, HabitImportanceType.NORMAL, null);
+    when(userPort.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
+    when(taskPort.findById(taskId)).thenReturn(Optional.of(habit));
+    assertThrows(DomainValidationException.class, () -> useCase.execute(taskId, userId));
+
+    UUID otherUserId = UUID.randomUUID();
+    Todo otherTodo = new Todo(
+        taskId, UUID.randomUUID(), otherUserId, "Outro", null, 0,
+        TaskPriority.MEDIUM, List.of(), TaskDifficulty.EASY, TaskStatus.COMPLETED,
+        TaskType.TODO, false, TODAY, TODAY.atStartOfDay(), List.of(),
+        TodoReminderType.NONE, null, TODAY.atTime(12, 0), false);
+    when(taskPort.findById(taskId)).thenReturn(Optional.of(otherTodo));
+    assertThrows(UnauthorizedException.class, () -> useCase.execute(taskId, userId));
+
+    Todo expiredTodo = new Todo(
+        taskId, UUID.randomUUID(), userId, "Antigo", null, 0,
+        TaskPriority.MEDIUM, List.of(), TaskDifficulty.EASY, TaskStatus.COMPLETED,
+        TaskType.TODO, false, TODAY.minusDays(5), TODAY.minusDays(5).atStartOfDay(), List.of(),
+        TodoReminderType.NONE, null, TODAY.minusDays(2).atTime(10, 0), false);
+    expiredTodo.restoreFocusMetrics(90, 3);
+    TransactionHistory oldTx = new TransactionHistory(
+        txId, userId, taskId, new BigDecimal("1.00"), 10, null,
+        TransactionType.TODO_COMPLETED, "Antigo", null, null, TaskDifficulty.EASY, List.of(),
+        "Dev", null, false, 1, TODAY.minusDays(2).atTime(10, 0));
+    when(taskPort.findById(taskId)).thenReturn(Optional.of(expiredTodo));
+    when(transactionPort.findTop2ByUserIdAndReferenceIdAndType(userId, taskId, TransactionType.TODO_COMPLETED))
+        .thenReturn(List.of(oldTx));
+    assertThrows(DomainValidationException.class, () -> useCase.execute(taskId, userId));
+  }
+}

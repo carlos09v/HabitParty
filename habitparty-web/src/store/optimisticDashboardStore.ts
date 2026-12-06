@@ -22,6 +22,11 @@ interface OptimisticDashboardState {
     transactionType: TransactionHistoryDTO["transactionType"];
     isReversal?: boolean;
   }) => void;
+  adjustTaskTransaction: (params: {
+    taskId: string;
+    deltaXp: number;
+    deltaCoins: number;
+  }) => void;
   revertTaskTransaction: (params: {
     taskId: string;
     revertedXp: number;
@@ -73,6 +78,48 @@ export const useOptimisticDashboardStore = create<OptimisticDashboardState>(
             : state.streakRevertedTaskId,
         };
       }),
+    adjustTaskTransaction: ({ taskId, deltaXp, deltaCoins }) =>
+      set((state) => {
+        const safeXp = Math.max(0, Math.round(deltaXp));
+        const safeCoins = Math.max(0, Math.round(deltaCoins * 100) / 100);
+        if (safeXp <= 0 && safeCoins <= 0) {
+          return state;
+        }
+        // Se a conclusão original ainda estiver na fila otimista desta sessão,
+        // soma o delta nela mesma sem inflar o contador de tarefas concluídas.
+        for (let i = state.transactions.length - 1; i >= 0; i--) {
+          const item = state.transactions[i];
+          if (
+            item.referenceId === taskId &&
+            !item.isReversal &&
+            item.transactionType &&
+            TASK_COMPLETION_TRANSACTION_TYPES.has(item.transactionType)
+          ) {
+            const updated = state.transactions.slice();
+            updated[i] = {
+              ...item,
+              xpAmount: (item.xpAmount ?? 0) + safeXp,
+              goldAmount:
+                Math.round(((item.goldAmount ?? 0) + safeCoins) * 100) / 100,
+            };
+            return { transactions: updated };
+          }
+        }
+        // Caso a conclusão já tenha vindo via SSR, registra apenas ajuste financeiro/XP (sem duplicar conclusão)
+        return {
+          transactions: [
+            ...state.transactions,
+            {
+              id: `opt-upg-${Date.now()}-${state.transactions.length}`,
+              referenceId: taskId,
+              createdAt: new Date().toISOString(),
+              xpAmount: safeXp,
+              goldAmount: safeCoins,
+              transactionType: "MANUAL_ADJUSTMENT" as const,
+            },
+          ],
+        };
+      }),
     revertTaskTransaction: ({
       taskId,
       revertedXp,
@@ -81,7 +128,8 @@ export const useOptimisticDashboardStore = create<OptimisticDashboardState>(
     }) =>
       set((state) => {
         // Se a conclusão original ainda estiver na fila otimista desta sessão,
-        // remove-a diretamente para não deixar um evento de conclusão fantasma.
+        // remove-a diretamente (junto de eventuais deltas de upgrade otimistas da mesma tarefa)
+        // para não deixar um evento de conclusão fantasma.
         let matchIndex = -1;
         for (let i = state.transactions.length - 1; i >= 0; i--) {
           const item = state.transactions[i];
@@ -98,10 +146,25 @@ export const useOptimisticDashboardStore = create<OptimisticDashboardState>(
 
         const nextTransactions =
           matchIndex >= 0
-            ? state.transactions.filter((_, index) => index !== matchIndex)
+            ? state.transactions.filter(
+                (item, index) =>
+                  index !== matchIndex &&
+                  !(
+                    item.referenceId === taskId &&
+                    !item.isReversal &&
+                    item.transactionType === "MANUAL_ADJUSTMENT"
+                  ),
+              )
             : revertedXp > 0 || revertedCoins > 0
               ? [
-                  ...state.transactions,
+                  ...state.transactions.filter(
+                    (item) =>
+                      !(
+                        item.referenceId === taskId &&
+                        !item.isReversal &&
+                        item.transactionType === "MANUAL_ADJUSTMENT"
+                      ),
+                  ),
                   {
                     id: `opt-rev-${Date.now()}-${state.transactions.length}`,
                     referenceId: taskId,

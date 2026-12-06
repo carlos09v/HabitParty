@@ -131,8 +131,16 @@ export function TransactionDetailPopover({
     });
   };
 
+  const isTimeCouponConsumed =
+    metadata.resolvedType === "ITEM_CONSUMED" &&
+    transaction.rewardType === "TIME_BASED";
+  const showRewardMeta = metadata.hasRewardMetadata;
+  const isSessionNotesBlock = metadata.isFocus || isTimeCouponConsumed;
+
   const routeConfig = transaction.referenceId
-    ? TRANSACTION_CONTEXT_ROUTE_MAP[metadata.resolvedType]
+    ? isTimeCouponConsumed
+      ? { href: "/focus", routeKey: "focus" as const }
+      : TRANSACTION_CONTEXT_ROUTE_MAP[metadata.resolvedType]
     : undefined;
   const contextualRouteLabel = routeConfig
     ? routeConfig.routeKey === "inventory"
@@ -274,7 +282,9 @@ export function TransactionDetailPopover({
             />
             <div className="flex flex-col gap-0.5 min-w-0">
               <span className="text-tiny font-semibold text-neutral-400 uppercase tracking-wider">
-                {t("descriptionLabel")}
+                {isSessionNotesBlock
+                  ? t("sessionNotesLabel")
+                  : t("descriptionLabel")}
               </span>
               <p className="text-xs text-neutral-200 leading-relaxed whitespace-pre-wrap break-words">
                 {description}
@@ -393,7 +403,7 @@ export function TransactionDetailPopover({
             </div>
           )}
 
-          {metadata.isRewardOrDebt && metadata.rewardTypeLabel && (
+          {showRewardMeta && metadata.rewardTypeLabel && (
             <div className="flex items-center justify-between py-1.5 border-b border-neutral-700/70 dark:border-white/5">
               <dt className="text-neutral-400">{t("rewardTypeLabel")}</dt>
               <dd
@@ -408,7 +418,7 @@ export function TransactionDetailPopover({
             </div>
           )}
 
-          {metadata.isRewardOrDebt && metadata.rewardCategoryLabel && (
+          {showRewardMeta && metadata.rewardCategoryLabel && (
             <div className="flex items-center justify-between py-1.5 border-b border-neutral-700/70 dark:border-white/5">
               <dt className="text-neutral-400">{t("rewardCategoryLabel")}</dt>
               <dd
@@ -423,7 +433,7 @@ export function TransactionDetailPopover({
             </div>
           )}
 
-          {metadata.isRewardOrDebt && metadata.durationLabel && (
+          {showRewardMeta && metadata.durationLabel && (
             <div className="flex items-center justify-between py-1.5 border-b border-neutral-700/70 dark:border-white/5">
               <dt className="text-neutral-400">{t("rewardDurationLabel")}</dt>
               <dd

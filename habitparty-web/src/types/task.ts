@@ -5,6 +5,16 @@ export type DashboardTaskDTO = components["schemas"]["DashboardTaskDTO"];
 export type CreateTaskDTO = components["schemas"]["CreateTaskDTO"];
 export type UpdateTaskDTO = components["schemas"]["UpdateTaskDTO"];
 export type UpdateTaskOrderDTO = components["schemas"]["UpdateTaskOrderDTO"];
+export interface TaskEffortSuggestion {
+  focusedMinutes: number;
+  currentDifficulty: TaskDifficultyOption;
+  currentEffortUnits: number;
+  suggestedDifficulty: TaskDifficultyOption;
+  suggestedEffortUnits: number;
+  deltaXp: number;
+  deltaCoins: number;
+}
+
 export type TaskResponseDTO = components["schemas"]["TaskResponseDTO"] & {
   highestStreak?: number;
 };
@@ -29,7 +39,8 @@ export interface DashboardTask extends DashboardTaskDTO {
   isLoading?: boolean;
 }
 
-export interface Task extends Omit<TaskResponseDTO, "id" | "difficulty"> {
+export interface Task
+  extends Omit<TaskResponseDTO, "id" | "difficulty" | "effortSuggestion"> {
   id: string; // Ensure ID is required
   isDragging?: boolean;
   isLoading?: boolean;
@@ -65,8 +76,12 @@ export interface Task extends Omit<TaskResponseDTO, "id" | "difficulty"> {
   hasClaimedReward?: boolean;
   /** Total acumulado de minutos dedicados em sessões de foco vinculadas a esta tarefa. */
   totalFocusMinutes?: number;
+  /** Minutos produtivos de foco registrados hoje (no fuso do usuário) vinculados a esta tarefa. */
+  todayFocusMinutes?: number;
   /** Total de ciclos de Pomodoro concluídos vinculados a esta tarefa. */
   focusCyclesCount?: number;
+  /** Sugestão ativa do servidor para elevar o esforço da conclusão recente com base no foco real. */
+  effortSuggestion?: TaskEffortSuggestion | null;
   /** Datas ISO (YYYY-MM-DD) recentes em que a tarefa Diária foi concluída (últimos 8 dias). */
   recentCompletedDates?: string[];
 }

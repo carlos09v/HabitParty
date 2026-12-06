@@ -23,12 +23,20 @@ public class GetFocusRecordsByTaskUseCase {
     this.taskPort = taskPort;
   }
 
+  public static final int DEFAULT_PAGE_SIZE = 10;
+  public static final int MAX_PAGE_SIZE = 50;
+
   public Page<FocusRecord> execute(UUID userIdLogado, UUID taskId, int page) {
+    return execute(userIdLogado, taskId, page, DEFAULT_PAGE_SIZE);
+  }
+
+  public Page<FocusRecord> execute(UUID userIdLogado, UUID taskId, int page, int size) {
     Task task = taskPort.findById(taskId)
         .orElseThrow(() -> new ResourceNotFoundException("Tarefa não encontrada."));
     task.validateOwnership(userIdLogado);
 
     int safePage = Math.max(page, 0);
-    return port.findAllByTaskId(taskId, safePage, 20);
+    int safeSize = Math.min(Math.max(size, 1), MAX_PAGE_SIZE);
+    return port.findAllByTaskId(taskId, safePage, safeSize);
   }
 }

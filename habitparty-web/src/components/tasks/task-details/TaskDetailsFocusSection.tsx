@@ -9,19 +9,26 @@ import {
   Pause,
   Play,
   RotateCcw,
+  Sparkles,
   Target,
   Timer,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
+import { useEffect, useMemo, useState } from "react";
+import { normalizeTaskType } from "@/constants/task";
+import { useExperienceMode } from "@/hooks/useExperienceMode";
 import { useFocusTimerActions } from "@/hooks/useFocusTimer";
+import type { AppLocale } from "@/i18n/config";
 import { useFocusTimerStore } from "@/store/focusTimerStore";
+import { useUserStore } from "@/store/userStore";
 import type { FocusActivity } from "@/types/focus";
 import type { Task } from "@/types/task";
-import { cn } from "@/utils";
+import { cn, formatCoins } from "@/utils";
 import { formatFocusMinutes, resolveLinkedTask } from "@/utils/focusFormatters";
+import { evaluatePendingTaskEffortHint } from "@/utils/taskEffortPolicy";
+import { formatSuggestedTierLabel } from "@/utils/taskEffortToast";
 
 interface TaskDetailsFocusSectionProps {
   task: Task;
@@ -41,6 +48,11 @@ export function TaskDetailsFocusSection({
   onOpenFocusHistory,
 }: TaskDetailsFocusSectionProps) {
   const t = useTranslations("tasks.detailsPopover.focusSection");
+  const tOptions = useTranslations("tasks.options");
+  const tMutations = useTranslations("dashboard.taskShared.mutations");
+  const locale = useLocale() as AppLocale;
+  const { isGamified } = useExperienceMode();
+  const userTimeZone = useUserStore((s) => s.user?.timezone);
   const pathname = usePathname();
   const focusHref =
     pathname === "/dashboard" ? "/focus?from=dashboard" : "/focus?from=tasks";
@@ -86,7 +98,50 @@ export function TaskDetailsFocusSection({
 
   // Lê diretamente do task vivo (DashboardTasksPanel e TasksBoardContainer já escutam useFocusTaskSync)
   const localMinutes = task.totalFocusMinutes ?? 0;
+  const localTodayMinutes = task.todayFocusMinutes ?? 0;
   const localCycles = task.focusCyclesCount ?? 0;
+  const isDailyTask = normalizeTaskType(task) === "daily";
+
+  const pendingEffortHint = useMemo(
+    () =>
+      !completed && !isReadOnly
+        ? evaluatePendingTaskEffortHint(
+            {
+              ...task,
+              completed,
+            },
+            userTimeZone,
+          )
+        : null,
+    [task, completed, isReadOnly, userTimeZone],
+  );
+
+  const summaryText = useMemo(() => {
+    const cyclesSuffix =
+      localCycles > 0 ? ` • ${t("cyclesShort", { cycles: localCycles })}` : "";
+    if (isDailyTask && localTodayMinutes > 0) {
+      if (localMinutes > localTodayMinutes) {
+        return `${t("todayAndTotalSummary", {
+          today: formatFocusMinutes(localTodayMinutes),
+          total: formatFocusMinutes(localMinutes),
+        })}${cyclesSuffix}`;
+      }
+      return `${t("todayOnlySummary", {
+        today: formatFocusMinutes(localTodayMinutes),
+      })}${cyclesSuffix}`;
+    }
+    if (localMinutes > 0) {
+      return localCycles > 0
+        ? t("accumulatedSummary", {
+            time: formatFocusMinutes(localMinutes),
+            cycles: localCycles,
+          })
+        : t("accumulatedSummaryNoCycles", {
+            time: formatFocusMinutes(localMinutes),
+          });
+    }
+    return t("noFocusYet");
+  }, [isDailyTask, localTodayMinutes, localMinutes, localCycles, t]);
 
   const isTimerRunning = isTimerActive && !isTimerPaused;
   const isFocusingThisTask = isTargetTask && isTimerRunning && isWorkPhase;
@@ -162,23 +217,14 @@ export function TaskDetailsFocusSection({
                 : "bg-primary/10 dark:bg-primary-dark/40 border-primary/30 text-primary dark:text-primary-light",
             )}
           >
-            <Timer size={14} />
+            <Timer size={14} aria-hidden="true" />
           </div>
           <div className="flex flex-col min-w-0">
             <span className="text-xs font-bold text-neutral-100 leading-tight">
               {t("title")}
             </span>
             <span className="text-tiny text-neutral-400 truncate">
-              {localMinutes > 0
-                ? localCycles > 0
-                  ? t("accumulatedSummary", {
-                      time: formatFocusMinutes(localMinutes),
-                      cycles: localCycles,
-                    })
-                  : t("accumulatedSummaryNoCycles", {
-                      time: formatFocusMinutes(localMinutes),
-                    })
-                : t("noFocusYet")}
+              {summaryText}
             </span>
           </div>
         </div>
@@ -199,12 +245,20 @@ export function TaskDetailsFocusSection({
                 >
                   {isTimerRunning ? (
                     <>
-                      <Pause size={12} className="fill-current" />
+                      <Pause
+                        size={12}
+                        className="fill-current"
+                        aria-hidden="true"
+                      />
                       <span>{t("pauseButton")}</span>
                     </>
                   ) : (
                     <>
-                      <Play size={12} className="fill-current" />
+                      <Play
+                        size={12}
+                        className="fill-current"
+                        aria-hidden="true"
+                      />
                       <span>{t("resumeButton")}</span>
                     </>
                   )}
@@ -213,35 +267,66 @@ export function TaskDetailsFocusSection({
               <Link
                 href={focusHref}
                 title={t("openStageTooltip")}
-                className="w-7 h-7 rounded-lg border border-neutral-700 dark:border-primary/30 bg-card hover:border-gold/40 text-neutral-300 hover:text-gold flex items-center justify-center transition-colors"
+                aria-label={t("openStageTooltip")}
+                className="w-7 h-7 rounded-lg border border-neutral-700 dark:border-primary/30 bg-card hover:border-gold/40 text-neutral-300 hover:text-gold flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/70"
               >
-                <ExternalLink size={12} />
+                <ExternalLink size={12} aria-hidden="true" />
               </Link>
             </>
           ) : !completed && !isReadOnly ? (
             <button
               type="button"
               onClick={handleStartFocus}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-gold/15 hover:bg-gold text-gold hover:text-on-gold border border-gold/40 text-xs font-bold transition-colors cursor-pointer shadow-glow-gold-xs"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-gold/15 hover:bg-gold text-gold hover:text-on-gold border border-gold/40 text-xs font-bold transition-colors cursor-pointer shadow-glow-gold-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/70"
             >
-              <Play size={11} className="fill-current" />
+              <Play size={11} className="fill-current" aria-hidden="true" />
               <span>{t("startFocusButton")}</span>
             </button>
           ) : null}
 
-          {(localCycles > 0 || localMinutes > 0) && onOpenFocusHistory && (
+          {onOpenFocusHistory && (
             <button
               type="button"
               onClick={onOpenFocusHistory}
               title={t("openHistoryTooltip")}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-neutral-700 dark:border-primary/30 bg-card/70 hover:bg-surface text-neutral-300 hover:text-neutral-100 text-tiny font-semibold transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-neutral-700 dark:border-primary/30 bg-card/70 hover:bg-surface text-neutral-300 hover:text-neutral-100 text-tiny font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/70"
             >
-              <History size={12} className="text-gold" />
+              <History size={12} className="text-gold" aria-hidden="true" />
               <span>{t("openHistoryButton")}</span>
             </button>
           )}
         </div>
       </div>
+
+      {/* Sinalização preventiva quando o foco já superou a dificuldade configurada da tarefa pendente */}
+      {pendingEffortHint && (
+        <div className="flex items-start gap-1.5 text-label-m text-amber-800 dark:text-gold/95 pt-1.5 border-t border-amber-500/25 dark:border-gold/20 leading-snug">
+          <Sparkles size={11} className="shrink-0 mt-0.5" aria-hidden="true" />
+          <span>
+            {t(
+              isDailyTask ? "pendingEffortHintDaily" : "pendingEffortHintTodo",
+              {
+                time: formatFocusMinutes(pendingEffortHint.focusedMinutes),
+                tier: formatSuggestedTierLabel(
+                  pendingEffortHint.suggestedDifficulty,
+                  pendingEffortHint.suggestedEffortUnits,
+                  (diff) => tOptions(`difficulties.${diff}`),
+                ),
+                xp: pendingEffortHint.estimatedDeltaXp,
+                coins: formatCoins(pendingEffortHint.estimatedDeltaCoins, {
+                  locale,
+                }),
+                xpUnit: isGamified
+                  ? tMutations("xpLabel")
+                  : tMutations("xpLabelProductivity"),
+                coinsUnit: isGamified
+                  ? tMutations("goldLabel")
+                  : tMutations("goldLabelProductivity"),
+              },
+            )}
+          </span>
+        </div>
+      )}
 
       {/* Indicação discreta quando a lista possui atividade de foco vinculada automaticamente */}
       {linkedFocusActivity &&

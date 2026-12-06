@@ -33,7 +33,8 @@ interface FocusSidebarRightProps {
   onPrevWeek?: () => void;
   onNextWeek?: () => void;
   onResetWeek?: () => void;
-  onAddRecord?: () => void;
+  hasAvailableBackpackItems?: boolean;
+  onAddRecord?: (scope?: FocusRecordsScope) => void;
   onOptionsClick?: (scope: FocusRecordsScope) => void;
   onEditRecord?: (record: FocusRecord) => void;
   onDeleteRecord?: (
@@ -69,6 +70,7 @@ export function FocusSidebarRight({
   onPrevWeek,
   onNextWeek,
   onResetWeek,
+  hasAvailableBackpackItems = false,
   onAddRecord,
   onOptionsClick,
   onEditRecord,
@@ -143,6 +145,7 @@ export function FocusSidebarRight({
         hasMoreRecords={hasMoreRecords}
         isLoadingMore={isLoadingMoreRecords}
         onShowMore={onShowMoreRecords}
+        hasAvailableBackpackItems={hasAvailableBackpackItems}
         onAddRecord={onAddRecord}
         onOptionsClick={onOptionsClick}
         onEditRecord={onEditRecord}

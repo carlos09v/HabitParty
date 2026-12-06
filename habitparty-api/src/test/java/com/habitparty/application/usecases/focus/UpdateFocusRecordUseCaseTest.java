@@ -547,8 +547,11 @@ class UpdateFocusRecordUseCaseTest {
         FocusRecordType.STOPWATCH,
         null);
 
+    User user = createUser(200, BigDecimal.ONE, BigDecimal.ONE);
+    user.getStats().recordCouponDepleted();
     when(port.findById(recordId)).thenReturn(Optional.of(existingItemRecord));
-    when(inventoryItemPort.findById(itemId)).thenReturn(Optional.of(coupon));
+    when(userPort.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
+    when(inventoryItemPort.findByIdForUpdate(itemId)).thenReturn(Optional.of(coupon));
     when(port.save(any(FocusRecord.class))).thenAnswer(inv -> inv.getArgument(0));
 
     // Tentar converter registro de item em sessão produtiva deve falhar
@@ -559,7 +562,7 @@ class UpdateFocusRecordUseCaseTest {
             LocalDateTime.of(2026, 10, 16, 10, 20),
             FocusRecordType.STOPWATCH, null, null)));
 
-    // Reduz duração de 30m (1800s) para 20m (1200s): devolve 600s e reativa cupom como AVAILABLE
+    // Reduz duração de 30m (1800s) para 20m (1200s): devolve 600s, reativa cupom e estorna totalCouponsDepleted
     FocusRecord updated = useCase.execute(userId, recordId, new UpdateFocusRecordCommand(
         null, itemId, null, "Meio episódio",
         LocalDateTime.of(2026, 10, 16, 10, 0),
@@ -572,7 +575,9 @@ class UpdateFocusRecordUseCaseTest {
     assertEquals(InventoryItemStatus.AVAILABLE, coupon.getStatus());
     assertEquals(Optional.of(InventoryItemStatus.AVAILABLE), updated.getInventoryItemStatus());
     assertEquals(true, updated.isInventoryItemReactivated());
+    assertEquals(0, user.getStats().getTotalCouponsDepleted());
     verify(inventoryItemPort).save(coupon);
+    verify(userPort).save(user);
     verify(transactionHistoryPort).deleteAllByReferenceIdAndUserIdAndType(
         itemId, userId, TransactionType.ITEM_CONSUMED);
     verify(transactionHistoryPort, never()).updateFocusCompletedSnapshot(
@@ -733,9 +738,9 @@ class UpdateFocusRecordUseCaseTest {
         null);
 
     when(port.findById(recordId)).thenReturn(Optional.of(existingItemRecord));
-    when(userPort.findById(userId)).thenReturn(Optional.of(user));
-    when(inventoryItemPort.findById(oldItemId)).thenReturn(Optional.of(oldItem));
-    when(inventoryItemPort.findById(newItemId)).thenReturn(Optional.of(newItem));
+    when(userPort.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
+    when(inventoryItemPort.findByIdForUpdate(oldItemId)).thenReturn(Optional.of(oldItem));
+    when(inventoryItemPort.findByIdForUpdate(newItemId)).thenReturn(Optional.of(newItem));
     when(port.save(any(FocusRecord.class))).thenAnswer(inv -> inv.getArgument(0));
 
     FocusRecord updated = useCase.execute(userId, recordId, new UpdateFocusRecordCommand(
@@ -799,5 +804,182 @@ class UpdateFocusRecordUseCaseTest {
     assertEquals(0, downgraded.getXpEarned().orElse(0));
     verify(transactionHistoryPort).deleteAllByReferenceIdAndUserIdAndType(
         recordId, userId, com.habitparty.core.domain.enums.TransactionType.FOCUS_COMPLETED);
+  }
+
+  @Test
+  @DisplayName("Atualizar anotações de registro de item CONSUMED deve consolidar todas as notas na transação ITEM_CONSUMED")
+  void shouldConsolidateInventoryNotesIntoItemConsumedOnNotesOnlyUpdate() {
+    UUID itemId = UUID.randomUUID();
+    InventoryItem consumedItem = new InventoryItem(
+        itemId, userId, UUID.randomUUID(), "Cupom Série", new BigDecimal("5.00"),
+        RewardType.TIME_BASED, InventoryItemStatus.CONSUMED, 0, "tv", null, 0,
+        LocalDateTime.of(2026, 10, 15, 10, 0));
+
+    FocusRecord firstRecord = new FocusRecord(
+        UUID.randomUUID(), userId, null, itemId, "Episódio 1",
+        LocalDateTime.of(2026, 10, 16, 10, 0), LocalDateTime.of(2026, 10, 16, 10, 15),
+        FocusRecordType.STOPWATCH, null);
+    FocusRecord secondRecord = new FocusRecord(
+        recordId, userId, null, itemId, "Nota antiga",
+        LocalDateTime.of(2026, 10, 16, 11, 0), LocalDateTime.of(2026, 10, 16, 11, 15),
+        FocusRecordType.STOPWATCH, null);
+
+    when(port.findById(recordId)).thenReturn(Optional.of(secondRecord));
+    when(port.save(any(FocusRecord.class))).thenAnswer(inv -> inv.getArgument(0));
+    when(inventoryItemPort.findById(itemId)).thenReturn(Optional.of(consumedItem));
+    when(port.findAllByInventoryItemIdOrderByStartTimeAsc(itemId))
+        .thenReturn(List.of(firstRecord, secondRecord));
+
+    useCase.execute(userId, recordId, "Episódio 2 - final");
+
+    verify(transactionHistoryPort).updateItemConsumedDescriptionSnapshot(
+        itemId, userId, "Episódio 1\nEpisódio 2 - final");
+    verify(transactionHistoryPort, never()).updateFocusDescriptionSnapshot(any(), any(), any());
+  }
+
+  @Test
+  @DisplayName("Editar registro de item até zerar saldo com autoConsumeOnDepletion=true deve concluir item e gravar ITEM_CONSUMED com notas")
+  void shouldAutoConsumeInventoryItemWhenEditingRecordToDepletion() {
+    UUID itemId = UUID.randomUUID();
+    User user = createUser(200, BigDecimal.ONE, BigDecimal.ONE);
+    InventoryItem inFocusItem = new InventoryItem(
+        itemId, userId, UUID.randomUUID(), "Cupom Jogo", new BigDecimal("10.00"),
+        RewardType.TIME_BASED, InventoryItemStatus.IN_FOCUS, 0, "gamepad", null, 600,
+        LocalDateTime.of(2026, 10, 15, 10, 0));
+
+    FocusRecord existingRecord = new FocusRecord(
+        recordId, userId, null, itemId, "Parte 1",
+        LocalDateTime.of(2026, 10, 16, 10, 0), LocalDateTime.of(2026, 10, 16, 10, 20),
+        FocusRecordType.STOPWATCH, null);
+
+    when(port.findById(recordId)).thenReturn(Optional.of(existingRecord));
+    when(userPort.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
+    when(inventoryItemPort.findByIdForUpdate(itemId)).thenReturn(Optional.of(inFocusItem));
+    when(port.save(any(FocusRecord.class))).thenAnswer(inv -> inv.getArgument(0));
+    when(port.findAllByInventoryItemIdOrderByStartTimeAsc(itemId)).thenReturn(List.of(existingRecord));
+
+    FocusRecord updated = useCase.execute(userId, recordId, new UpdateFocusRecordCommand(
+        null, itemId, null, "Zerei a campanha!",
+        LocalDateTime.of(2026, 10, 16, 10, 0),
+        LocalDateTime.of(2026, 10, 16, 10, 30),
+        FocusRecordType.STOPWATCH, null, null, true));
+
+    assertTrue(updated.isInventoryItemConsumed());
+    assertEquals(InventoryItemStatus.CONSUMED, inFocusItem.getStatus());
+    assertEquals(Optional.of(0), inFocusItem.getRemainingSeconds());
+
+    org.mockito.ArgumentCaptor<com.habitparty.core.domain.entities.TransactionHistory> txCaptor =
+        org.mockito.ArgumentCaptor.forClass(com.habitparty.core.domain.entities.TransactionHistory.class);
+    verify(transactionHistoryPort).save(txCaptor.capture());
+    com.habitparty.core.domain.entities.TransactionHistory tx = txCaptor.getValue();
+    assertEquals(TransactionType.ITEM_CONSUMED, tx.getTransactionType());
+    assertEquals(Optional.of("Zerei a campanha!"), tx.getDescriptionSnapshot());
+    assertEquals(Optional.of(RewardType.TIME_BASED), tx.getRewardTypeSnapshot());
+    assertEquals(Optional.of(30), tx.getDurationMinutesSnapshot());
+  }
+
+  @Test
+  @DisplayName("Editar registro de item já CONSUMED mantendo duração ou reduzindo 1s com autoConsumeOnDepletion=true não gera ITEM_CONSUMED duplicado")
+  void shouldNotCreateDuplicateItemConsumedWhenEditingAlreadyConsumedCoupon() {
+    UUID itemId = UUID.randomUUID();
+    User user = createUser(200, BigDecimal.ONE, BigDecimal.ONE);
+    user.getStats().recordCouponDepleted();
+    InventoryItem consumedItem = new InventoryItem(
+        itemId, userId, UUID.randomUUID(), "Cupom Filme", new BigDecimal("10.00"),
+        RewardType.TIME_BASED, InventoryItemStatus.CONSUMED, 0, "tv", null, 0,
+        LocalDateTime.of(2026, 10, 15, 10, 0));
+
+    FocusRecord existingRecord = new FocusRecord(
+        recordId, userId, null, itemId, "Filme",
+        LocalDateTime.of(2026, 10, 16, 10, 0, 0), LocalDateTime.of(2026, 10, 16, 10, 30, 0),
+        FocusRecordType.STOPWATCH, null);
+
+    when(port.findById(recordId)).thenReturn(Optional.of(existingRecord));
+    when(userPort.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
+    when(inventoryItemPort.findByIdForUpdate(itemId)).thenReturn(Optional.of(consumedItem));
+    when(port.save(any(FocusRecord.class))).thenAnswer(inv -> inv.getArgument(0));
+    when(port.findAllByInventoryItemIdOrderByStartTimeAsc(itemId)).thenReturn(List.of(existingRecord));
+
+    // Mantendo mesma duração (0s restantes) com autoConsumeOnDepletion=true -> não deve inserir ITEM_CONSUMED duplicado!
+    FocusRecord sameDuration = useCase.execute(userId, recordId, new UpdateFocusRecordCommand(
+        null, itemId, null, "Filme nota editada",
+        LocalDateTime.of(2026, 10, 16, 10, 0, 0),
+        LocalDateTime.of(2026, 10, 16, 10, 30, 0),
+        FocusRecordType.STOPWATCH, null, null, true));
+
+    assertEquals(InventoryItemStatus.CONSUMED, consumedItem.getStatus());
+    assertEquals(false, sameDuration.isInventoryItemConsumed());
+    verify(transactionHistoryPort, never()).save(any());
+
+    // Reduzindo em 1s (remaining=1s) com autoConsumeOnDepletion=true -> reativa cupom, remove ITEM_CONSUMED,
+    // estorna totalCouponsDepleted e NÃO gera novo ITEM_CONSUMED!
+    when(port.findById(recordId)).thenReturn(Optional.of(sameDuration));
+    FocusRecord shortened = useCase.execute(userId, recordId, new UpdateFocusRecordCommand(
+        null, itemId, null, "Filme 1s menor",
+        LocalDateTime.of(2026, 10, 16, 10, 0, 0),
+        LocalDateTime.of(2026, 10, 16, 10, 29, 59),
+        FocusRecordType.STOPWATCH, null, null, true));
+
+    assertEquals(InventoryItemStatus.AVAILABLE, consumedItem.getStatus());
+    assertEquals(Optional.of(1), consumedItem.getRemainingSeconds());
+    assertEquals(true, shortened.isInventoryItemReactivated());
+    assertEquals(false, shortened.isInventoryItemConsumed());
+    assertEquals(0, user.getStats().getTotalCouponsDepleted());
+    verify(transactionHistoryPort).deleteAllByReferenceIdAndUserIdAndType(itemId, userId, TransactionType.ITEM_CONSUMED);
+    verify(transactionHistoryPort, never()).save(any());
+  }
+
+  @Test
+  @DisplayName("Deve bloquear troca ou desvinculação de taskId quando registro estiver travado por upgrade de esforço (taskLinkLocked)")
+  void shouldBlockTaskReassignmentWhenTaskLinkIsLocked() {
+    UUID originalTaskId = UUID.randomUUID();
+    UUID otherTaskId = UUID.randomUUID();
+    User user = createUser(200, new BigDecimal("5.00"), new BigDecimal("5.00"));
+    FocusActivity activity = createActivity(activityId, "Estudos", FocusRecordType.STOPWATCH, 30);
+    LocalDate targetDate = LocalDate.of(2026, 10, 16);
+
+    FocusRecord lockedRecord = new FocusRecord(
+        recordId, userId, activityId, null, originalTaskId, null, "Sessão travada",
+        targetDate.atTime(9, 0), targetDate.atTime(10, 30),
+        FocusRecordType.STOPWATCH, null, null, 30, new BigDecimal("2.00"), false, true);
+
+    Todo originalTask = new Todo(
+        originalTaskId, UUID.randomUUID(), userId, "Tarefa A", null, 0,
+        TaskPriority.MEDIUM, List.of(), TaskDifficulty.HARD, TaskStatus.COMPLETED,
+        TaskType.TODO, false, targetDate, targetDate.atStartOfDay(), List.of(),
+        TodoReminderType.NONE, null, targetDate.atTime(11, 0), false);
+    originalTask.restoreFocusMetrics(90, 0);
+
+    when(port.findById(recordId)).thenReturn(Optional.of(lockedRecord));
+    when(userPort.findById(userId)).thenReturn(Optional.of(user));
+    when(focusActivityPort.findById(activityId)).thenReturn(Optional.of(activity));
+
+    // Tentar mover para outra tarefa -> bloqueado
+    assertThrows(DomainValidationException.class, () -> useCase.execute(userId, recordId,
+        new UpdateFocusRecordCommand(
+            activityId, null, otherTaskId, "Sessão travada",
+            targetDate.atTime(9, 0), targetDate.atTime(10, 30),
+            FocusRecordType.STOPWATCH, null, null)));
+
+    // Tentar desvincular (taskId = null) -> bloqueado
+    assertThrows(DomainValidationException.class, () -> useCase.execute(userId, recordId,
+        new UpdateFocusRecordCommand(
+            activityId, null, null, "Sessão travada",
+            targetDate.atTime(9, 0), targetDate.atTime(10, 30),
+            FocusRecordType.STOPWATCH, null, null)));
+
+    // Manter o mesmo taskId (editando apenas anotações) -> permitido e preserva taskLinkLocked=true
+    when(taskPort.findById(originalTaskId)).thenReturn(Optional.of(originalTask));
+    when(port.sumFocusMinutesOnDateExcludingRecord(userId, targetDate, UTC_ZONE, recordId)).thenReturn(0);
+    when(port.sumProductiveFocusMinutesOnDateExcludingRecord(userId, targetDate, UTC_ZONE, recordId)).thenReturn(0);
+    when(port.save(any(FocusRecord.class))).thenAnswer(inv -> inv.getArgument(0));
+
+    FocusRecord updated = useCase.execute(userId, recordId, new UpdateFocusRecordCommand(
+        activityId, null, originalTaskId, "Anotação atualizada",
+        targetDate.atTime(9, 0), targetDate.atTime(10, 30),
+        FocusRecordType.STOPWATCH, null, null));
+
+    assertEquals(Optional.of(originalTaskId), updated.getTaskId());
+    assertTrue(updated.isTaskLinkLocked());
   }
 }

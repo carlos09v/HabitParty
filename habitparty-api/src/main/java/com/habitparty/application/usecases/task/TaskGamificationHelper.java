@@ -39,29 +39,31 @@ public final class TaskGamificationHelper {
         .orElse(null);
   }
 
-  public static void awardTaskCompletion(
+  public record AwardResult(TaskReward reward, int effortUnits) {}
+
+  public static AwardResult awardTaskCompletion(
       User user,
       Task task,
       TransactionType txType,
       UserRepository userPort,
       TransactionHistoryRepository transactionPort) {
-    awardTaskCompletion(user, task, txType, userPort, transactionPort, null);
+    return awardTaskCompletion(user, task, txType, userPort, transactionPort, null);
   }
 
   /**
    * @param columnName nome da lista (BoardColumn) da tarefa, salvo como snapshot no Histórico
    */
-  public static void awardTaskCompletion(
+  public static AwardResult awardTaskCompletion(
       User user,
       Task task,
       TransactionType txType,
       UserRepository userPort,
       TransactionHistoryRepository transactionPort,
       String columnName) {
-    awardTaskCompletion(user, task, txType, userPort, transactionPort, columnName, LocalDate.now());
+    return awardTaskCompletion(user, task, txType, userPort, transactionPort, columnName, LocalDate.now());
   }
 
-  public static void awardTaskCompletion(
+  public static AwardResult awardTaskCompletion(
       User user,
       Task task,
       TransactionType txType,
@@ -69,11 +71,11 @@ public final class TaskGamificationHelper {
       TransactionHistoryRepository transactionPort,
       String columnName,
       LocalDate referenceDate) {
-    awardTaskCompletion(
-        user, task, txType, userPort, transactionPort, null, columnName, referenceDate, Clock.systemDefaultZone());
+    return awardTaskCompletion(
+        user, task, txType, userPort, transactionPort, null, columnName, referenceDate, Clock.systemUTC());
   }
 
-  public static void awardTaskCompletion(
+  public static AwardResult awardTaskCompletion(
       User user,
       Task task,
       TransactionType txType,
@@ -83,8 +85,9 @@ public final class TaskGamificationHelper {
       String columnName,
       LocalDate referenceDate,
       Clock clock) {
-    Clock effectiveClock = clock != null ? clock : Clock.systemDefaultZone();
-    ZoneId userZone = user.resolveZoneId(effectiveClock.getZone());
+    Clock effectiveClock = clock != null ? clock : Clock.systemUTC();
+    ZoneId storageZone = effectiveClock.getZone();
+    ZoneId userZone = user.resolveZoneId(storageZone);
     LocalDate effectiveDate = referenceDate != null ? referenceDate : LocalDate.now(effectiveClock.withZone(userZone));
     TaskReward reward = task.calculateReward(effectiveDate);
     int effortUnits = Math.max(1, task.getRewardMultiplierUnits());
@@ -139,9 +142,10 @@ public final class TaskGamificationHelper {
         null,
         task instanceof Habit ? null : checklistCompleted,
         effortUnits,
-        LocalDateTime.ofInstant(effectiveClock.instant(), ZoneId.systemDefault())
+        LocalDateTime.ofInstant(effectiveClock.instant(), storageZone)
     );
     transactionPort.save(transaction);
+    return new AwardResult(reward, effortUnits);
   }
 
   public static TransactionHistory buildPenaltyTransaction(

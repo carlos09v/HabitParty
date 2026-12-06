@@ -31,6 +31,7 @@ public class FocusRecordMapper {
         .xpEarned(domain.getXpEarned().orElse(0))
         .coinsEarned(domain.getCoinsEarned().orElse(BigDecimal.ZERO))
         .rewardLocked(domain.isRewardLocked())
+        .taskLinkLocked(domain.isTaskLinkLocked())
         .build();
   }
 
@@ -49,6 +50,7 @@ public class FocusRecordMapper {
     entity.setXpEarned(domain.getXpEarned().orElse(0));
     entity.setCoinsEarned(domain.getCoinsEarned().orElse(BigDecimal.ZERO));
     entity.setRewardLocked(domain.isRewardLocked());
+    entity.setTaskLinkLocked(domain.isTaskLinkLocked());
   }
 
   public FocusRecord toDomain(FocusRecordJpaEntity entity) {
@@ -70,6 +72,7 @@ public class FocusRecordMapper {
         entity.getPomoTargetMinutes(),
         entity.getXpEarned() != null ? entity.getXpEarned() : 0,
         entity.getCoinsEarned() != null ? entity.getCoinsEarned() : BigDecimal.ZERO,
-        entity.isRewardLocked());
+        entity.isRewardLocked(),
+        entity.isTaskLinkLocked());
   }
 }

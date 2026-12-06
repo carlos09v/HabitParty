@@ -145,13 +145,15 @@ public class CreateFocusRecordUseCase {
     if (record.getInventoryItemId().isPresent()) {
       UUID itemId = record.getInventoryItemId().get();
 
+      // Mantém ordem canônica de lock User -> InventoryItem para evitar deadlocks com conquistas/stats
+      if (loadedUser == null && userPort != null) {
+        loadedUser = userPort.findByIdForUpdate(userIdLogado).orElse(null);
+      }
+
       InventoryItem item = inventoryItemPort.findByIdForUpdate(itemId)
           .orElseThrow(() -> new ResourceNotFoundException("Item de inventário não encontrado."));
       item.validateOwnership(userIdLogado);
 
-      if (loadedUser == null && userPort != null) {
-        loadedUser = userPort.findById(userIdLogado).orElse(null);
-      }
       ZoneId itemUserZone = FocusRecordSupport.resolveUserZone(loadedUser);
       LocalDateTime serverStartTime = FocusRecordSupport.toServerTime(record.getStartTime(), itemUserZone);
       LocalDateTime serverEndTime = FocusRecordSupport.toServerTime(record.getEndTime(), itemUserZone);
@@ -193,19 +195,16 @@ public class CreateFocusRecordUseCase {
       FocusRecord savedInventoryRecord = port.save(serverInventoryRecord);
 
       if (autoConsumed && transactionHistoryPort != null) {
-        TransactionHistory consumedTransaction = new TransactionHistory(
-            null,
+        java.util.List<FocusRecord> itemRecords = FocusRecordSupport.collectInventoryRecordsIncluding(
+            item.getId(), savedInventoryRecord, port);
+        String consolidatedNotes = FocusRecordSupport.consolidateInventoryNotes(itemRecords);
+        Integer consumedDurationMinutes = FocusRecordSupport.resolveConsumedDurationMinutes(
+            item, itemRecords, (int) Math.max(0L, secondsSpent));
+        TransactionHistory consumedTransaction = FocusRecordSupport.buildItemConsumedTransaction(
             userIdLogado,
-            item.getId(),
-            BigDecimal.ZERO,
-            0,
-            item.getPriceSnapshot(),
-            TransactionType.ITEM_CONSUMED,
-            item.getNameSnapshot(),
-            item.getIconSnapshot().orElse(null),
-            item.getPackageLevelSnapshot().orElse(null),
-            null,
-            null,
+            item,
+            consolidatedNotes,
+            consumedDurationMinutes,
             serverEndTime);
         transactionHistoryPort.save(consumedTransaction);
       }

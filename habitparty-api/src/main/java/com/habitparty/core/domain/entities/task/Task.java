@@ -129,16 +129,17 @@ public abstract sealed class Task implements OwnedByUser permits Habit, Daily, T
     return new TaskReward(penaltyXp, penaltyCoins);
   }
 
-  protected TaskReward calculateDifficultyBaseReward(int effortUnits) {
+  public static TaskReward calculateDifficultyBaseReward(TaskDifficulty difficulty, int effortUnits) {
+    TaskDifficulty effectiveDifficulty = difficulty != null ? difficulty : TaskDifficulty.MEDIUM;
     int safeUnits = Math.max(1, effortUnits);
-    int unitXp = switch (this.difficulty) {
+    int unitXp = switch (effectiveDifficulty) {
       case TRIVIAL -> 2;
       case EASY -> 5;
       case MEDIUM -> 15;
       case HARD -> 30;
     };
 
-    BigDecimal unitCoins = switch (this.difficulty) {
+    BigDecimal unitCoins = switch (effectiveDifficulty) {
       case TRIVIAL -> new BigDecimal("0.25");
       case EASY -> new BigDecimal("0.75");
       case MEDIUM -> new BigDecimal("2.50");
@@ -146,6 +147,22 @@ public abstract sealed class Task implements OwnedByUser permits Habit, Daily, T
     };
 
     return new TaskReward(unitXp * safeUnits, unitCoins.multiply(BigDecimal.valueOf(safeUnits)));
+  }
+
+  protected TaskReward calculateDifficultyBaseReward(int effortUnits) {
+    return calculateDifficultyBaseReward(this.difficulty, effortUnits);
+  }
+
+  /**
+   * Eleva a dificuldade da tarefa (apenas para cima, sem rebaixar) para refletir esforço real superior.
+   */
+  public void upgradeDifficulty(TaskDifficulty newDifficulty) {
+    if (this.taskType == TaskType.HABIT || newDifficulty == null) {
+      return;
+    }
+    if (this.difficulty == null || newDifficulty.ordinal() > this.difficulty.ordinal()) {
+      this.difficulty = newDifficulty;
+    }
   }
 
   public boolean supportsRewardedChecklistSteps() {

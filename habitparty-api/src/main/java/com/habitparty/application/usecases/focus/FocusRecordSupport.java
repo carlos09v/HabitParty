@@ -1,22 +1,32 @@
 package com.habitparty.application.usecases.focus;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 import org.springframework.lang.Nullable;
 
 import com.habitparty.application.ports.FocusActivityRepository;
+import com.habitparty.application.ports.FocusRecordRepository;
 import com.habitparty.application.ports.TaskRepository;
+import com.habitparty.application.ports.TransactionHistoryRepository;
 import com.habitparty.application.ports.UserRepository;
 import com.habitparty.application.usecases.achievement.EvaluateUserAchievementsUseCase;
 import com.habitparty.application.usecases.common.UtcDateTimeMapper;
 import com.habitparty.application.usecases.workspace.WorkspaceWriteGuard;
 import com.habitparty.core.domain.entities.InventoryItem;
+import com.habitparty.core.domain.entities.TransactionHistory;
 import com.habitparty.core.domain.entities.User;
 import com.habitparty.core.domain.entities.focus.FocusActivity;
+import com.habitparty.core.domain.entities.focus.FocusRecord;
 import com.habitparty.core.domain.entities.task.Task;
+import com.habitparty.core.domain.enums.RewardType;
+import com.habitparty.core.domain.enums.TransactionType;
 import com.habitparty.core.domain.enums.task.TaskType;
 import com.habitparty.core.exceptions.DomainValidationException;
 import com.habitparty.core.exceptions.LimitExceededException;
@@ -29,6 +39,7 @@ import com.habitparty.core.exceptions.ResourceNotFoundException;
 public final class FocusRecordSupport {
 
   public static final int FREE_ACTIVE_ACTIVITY_LIMIT = 4;
+  public static final int MAX_HISTORY_DESCRIPTION_LENGTH = 500;
 
   private FocusRecordSupport() {}
 
@@ -87,7 +98,7 @@ public final class FocusRecordSupport {
     }
   }
 
-  static void evaluateCouponDepletionAchievement(
+  public static void evaluateCouponDepletionAchievement(
       UUID userId,
       InventoryItem item,
       int secondsBefore,
@@ -109,6 +120,171 @@ public final class FocusRecordSupport {
         evaluateUserAchievementsUseCase.execute(couponOwner);
       }
     }
+  }
+
+  /**
+   * Estorna o contador de cupons esgotados quando um cupom TIME_BASED volta do estado
+   * CONSUMED para AVAILABLE (exclusão ou encurtamento do registro de foco), impedindo
+   * farm infinito da conquista "Alquimista do Tempo".
+   */
+  public static void revertCouponDepletionStat(
+      UUID userId,
+      int reactivatedCouponsCount,
+      @Nullable User loadedUser,
+      @Nullable UserRepository userPort) {
+    if (reactivatedCouponsCount <= 0 || userPort == null || userId == null) {
+      return;
+    }
+    User couponOwner = loadedUser != null
+        ? loadedUser
+        : userPort.findByIdForUpdate(userId).orElse(null);
+    if (couponOwner != null && couponOwner.getStats() != null) {
+      for (int i = 0; i < reactivatedCouponsCount; i++) {
+        couponOwner.getStats().revertCouponDepleted();
+      }
+      userPort.save(couponOwner);
+    }
+  }
+
+  /**
+   * Coleta todos os registros de foco de um item de inventário em ordem cronológica,
+   * garantindo que o registro recém-salvo ({@code currentRecord}) esteja incluído/atualizado.
+   */
+  public static List<FocusRecord> collectInventoryRecordsIncluding(
+      UUID itemId,
+      @Nullable FocusRecord currentRecord,
+      @Nullable FocusRecordRepository focusRecordPort) {
+    List<FocusRecord> records = new ArrayList<>();
+    if (focusRecordPort != null && itemId != null) {
+      List<FocusRecord> fetched = focusRecordPort.findAllByInventoryItemIdOrderByStartTimeAsc(itemId);
+      if (fetched != null) {
+        for (FocusRecord r : fetched) {
+          if (r != null) {
+            records.add(r);
+          }
+        }
+      }
+    }
+    if (currentRecord != null) {
+      boolean replaced = false;
+      for (int i = 0; i < records.size(); i++) {
+        if (Objects.equals(records.get(i).getId(), currentRecord.getId())) {
+          records.set(i, currentRecord);
+          replaced = true;
+          break;
+        }
+      }
+      if (!replaced) {
+        records.add(currentRecord);
+      }
+    }
+    records.sort(
+        Comparator.comparing(FocusRecord::getStartTime, Comparator.nullsLast(Comparator.naturalOrder()))
+            .thenComparing(FocusRecord::getEndTime, Comparator.nullsLast(Comparator.naturalOrder()))
+            .thenComparing(FocusRecord::getId, Comparator.nullsLast(Comparator.naturalOrder())));
+    return records;
+  }
+
+  /**
+   * Consolida todas as anotações não vazias de um cupom em ordem cronológica, separadas por
+   * quebra de linha e limitadas ao tamanho máximo aceito pela coluna {@code description_snapshot},
+   * preservando pares substitutos UTF-16 (emojis) ao truncar.
+   */
+  @Nullable
+  public static String consolidateInventoryNotes(List<FocusRecord> records) {
+    if (records == null || records.isEmpty()) {
+      return null;
+    }
+    List<String> nonEmptyNotes = new ArrayList<>();
+    for (FocusRecord record : records) {
+      if (record == null) {
+        continue;
+      }
+      record.getNotes()
+          .map(String::trim)
+          .filter(n -> !n.isEmpty())
+          .ifPresent(nonEmptyNotes::add);
+    }
+    if (nonEmptyNotes.isEmpty()) {
+      return null;
+    }
+    String joined = String.join("\n", nonEmptyNotes);
+    if (joined.length() <= MAX_HISTORY_DESCRIPTION_LENGTH) {
+      return joined;
+    }
+    int cutIndex = MAX_HISTORY_DESCRIPTION_LENGTH - 1;
+    if (cutIndex > 0 && Character.isHighSurrogate(joined.charAt(cutIndex - 1))) {
+      cutIndex--;
+    }
+    return joined.substring(0, cutIndex).trim() + "…";
+  }
+
+  @Nullable
+  public static Integer resolveConsumedDurationMinutes(
+      InventoryItem item,
+      List<FocusRecord> records,
+      int fallbackSeconds) {
+    if (item == null || item.getRewardTypeSnapshot() != RewardType.TIME_BASED) {
+      return null;
+    }
+    long totalSeconds = 0L;
+    if (records != null) {
+      for (FocusRecord record : records) {
+        if (record != null) {
+          totalSeconds += Math.max(0, record.getDurationSeconds());
+        }
+      }
+    }
+    if (totalSeconds <= 0L) {
+      totalSeconds = Math.max(0, fallbackSeconds);
+    }
+    if (totalSeconds <= 0L) {
+      return null;
+    }
+    return Math.max(1, (int) Math.ceil(totalSeconds / 60.0));
+  }
+
+  public static TransactionHistory buildItemConsumedTransaction(
+      UUID userId,
+      InventoryItem item,
+      @Nullable String descriptionSnapshot,
+      @Nullable Integer durationMinutesSnapshot,
+      @Nullable LocalDateTime createdAt) {
+    return new TransactionHistory(
+        null,
+        userId,
+        item.getId(),
+        BigDecimal.ZERO,
+        0,
+        item.getPriceSnapshot(),
+        TransactionType.ITEM_CONSUMED,
+        item.getNameSnapshot(),
+        item.getIconSnapshot().orElse(null),
+        item.getPackageLevelSnapshot().orElse(null),
+        null,
+        null,
+        null,
+        descriptionSnapshot,
+        null,
+        null,
+        item.getRewardTypeSnapshot(),
+        null,
+        durationMinutesSnapshot,
+        createdAt);
+  }
+
+  public static void syncConsumedItemDescriptionSnapshot(
+      UUID userId,
+      UUID itemId,
+      @Nullable FocusRecord updatedRecord,
+      @Nullable FocusRecordRepository focusRecordPort,
+      @Nullable TransactionHistoryRepository transactionHistoryPort) {
+    if (transactionHistoryPort == null || itemId == null || userId == null) {
+      return;
+    }
+    List<FocusRecord> records = collectInventoryRecordsIncluding(itemId, updatedRecord, focusRecordPort);
+    String consolidatedNotes = consolidateInventoryNotes(records);
+    transactionHistoryPort.updateItemConsumedDescriptionSnapshot(itemId, userId, consolidatedNotes);
   }
 
   static ZoneId resolveUserZone(@Nullable User user) {

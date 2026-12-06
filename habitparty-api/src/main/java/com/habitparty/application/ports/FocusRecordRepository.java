@@ -6,6 +6,7 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -25,6 +26,11 @@ public interface FocusRecordRepository {
 
   // Busca o histórico de foco vinculado a uma ÚNICA tarefa
   List<FocusRecord> findAllByTaskId(UUID taskId);
+
+  // Busca o histórico cronológico de uso de um ÚNICO item de inventário (ex.: consolidação de notas no histórico)
+  default List<FocusRecord> findAllByInventoryItemIdOrderByStartTimeAsc(UUID inventoryItemId) {
+    return List.of();
+  }
 
   void deleteById(UUID id);
 
@@ -163,6 +169,34 @@ public interface FocusRecordRepository {
   default int sumProductiveFocusMinutesOnDateExcludingRecord(
       UUID userId, LocalDate targetDate, ZoneId userZone, UUID excludedRecordId) {
     return sumProductiveFocusMinutesOnDate(userId, targetDate, userZone);
+  }
+
+  default int sumProductiveFocusMinutesByTaskIdOnDate(
+      UUID userId, UUID taskId, LocalDate targetDate, ZoneId userZone) {
+    if (userId == null || taskId == null) {
+      return 0;
+    }
+    return sumProductiveFocusMinutesByTaskIdsOnDate(userId, List.of(taskId), targetDate, userZone)
+        .getOrDefault(taskId, 0);
+  }
+
+  default Map<UUID, Integer> sumProductiveFocusMinutesByTaskIdsOnDate(
+      UUID userId, Collection<UUID> taskIds, LocalDate targetDate, ZoneId userZone) {
+    return Map.of();
+  }
+
+  default Map<UUID, Integer> sumProductiveFocusMinutesByTaskOnDate(
+      UUID userId, LocalDate targetDate, ZoneId userZone) {
+    return Map.of();
+  }
+
+  default int updateTaskLinkLockedForTask(UUID userId, UUID taskId, boolean locked) {
+    return 0;
+  }
+
+  default int updateTaskLinkLockedForTaskOnDate(
+      UUID userId, UUID taskId, LocalDate targetDate, ZoneId userZone, boolean locked) {
+    return 0;
   }
 
   default List<FocusSessionSummary> findProductiveFocusSessionsByUserIdsSince(

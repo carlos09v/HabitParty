@@ -45,6 +45,7 @@ export interface InventoryCardProps {
   isReorderDisabled?: boolean;
   onOpenFocus?: (itemId: string) => void;
   onUse?: (item: InventoryItem) => void;
+  onUseCouponNow?: (item: InventoryItem) => void;
   onSendToFocus?: (item: InventoryItem) => void;
   onOpenMysteryBox?: (item: InventoryItem) => void;
   onContextMenu?: (e: React.MouseEvent, item: InventoryItem) => void;

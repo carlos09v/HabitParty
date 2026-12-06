@@ -67,7 +67,7 @@ export function getInventoryItemActionMeta(
 }
 
 /**
- * Resolve o estado de carregamento da ação principal do card/linha de inventário.
+ * Resolve o estado de carregamento das ações principal e secundária do card/linha de inventário.
  */
 export function resolveInventoryItemLoadingState(
   meta: Pick<
@@ -79,20 +79,23 @@ export function resolveInventoryItemLoadingState(
     isSendingToFocus?: boolean;
     isReturning?: boolean;
   },
-): { isPrimaryLoading: boolean } {
+): { isPrimaryLoading: boolean; isSecondaryLoading: boolean } {
   const isUsing = Boolean(loading?.isUsing);
   const isSendingToFocus = Boolean(loading?.isSendingToFocus);
   const isReturning = Boolean(loading?.isReturning);
+  const isAvailableActiveCoupon =
+    meta.isCoupon && !meta.isInFocus && !meta.isDepletedCoupon;
   const isPrimaryLoading = meta.isDepletedCoupon
     ? isUsing || isReturning
     : meta.isInFocus
-      ? isReturning
+      ? isReturning || isUsing
       : meta.isMystery
         ? false
         : meta.isCoupon
-          ? isSendingToFocus || isUsing
+          ? isSendingToFocus
           : isUsing;
-  return { isPrimaryLoading };
+  const isSecondaryLoading = isAvailableActiveCoupon ? isUsing : false;
+  return { isPrimaryLoading, isSecondaryLoading };
 }
 
 export interface InventoryActionDispatchers {

@@ -1,4 +1,5 @@
 import {
+  Calendar,
   ChevronDown,
   History,
   Loader2,
@@ -20,9 +21,14 @@ import type { AppLocale } from "@/i18n/config";
 import { useUserStore } from "@/store/userStore";
 import type { FocusRecord, FocusRecordsScope } from "@/types/focus";
 import type { PartialReversalConfirmationData } from "@/types/task";
-import type { DateFormat, TimeFormat } from "@/types/ui";
-import { cn, formatCoins, formatDateTime } from "@/utils";
-import { formatFocusRecordDuration } from "@/utils/focusFormatters";
+import type { TimeFormat } from "@/types/ui";
+import { cn, formatCoins } from "@/utils";
+import { groupItemsByDay, type RelativeDayLabels } from "@/utils/dateGrouping";
+import {
+  formatFocusMinutes,
+  formatFocusRecordDuration,
+  formatFocusSessionTimeRange,
+} from "@/utils/focusFormatters";
 import { resolveFocusRecordDisplay } from "@/utils/focusIcons";
 import { resolveFocusRecordTitle } from "@/utils/focusRecordDisplay";
 import type { DeleteFocusRecordResult } from "@/utils/focusRecordMutations";
@@ -68,7 +74,6 @@ interface FocusRecentRecordItemProps {
   isBelowInitialFold: boolean;
   isGamified: boolean;
   locale: AppLocale;
-  dateFormat: DateFormat;
   timeFormat: TimeFormat;
   userTimeZone?: string | null;
   labels: FocusRecentRecordItemLabels;
@@ -86,7 +91,6 @@ const FocusRecentRecordItem = memo(function FocusRecentRecordItem({
   isBelowInitialFold,
   isGamified,
   locale,
-  dateFormat,
   timeFormat,
   userTimeZone,
   labels,
@@ -173,12 +177,10 @@ const FocusRecentRecordItem = memo(function FocusRecentRecordItem({
                 </span>
               )}
             </div>
-            <span className="text-tiny text-neutral-400 truncate">
-              {formatDateTime(rec.endTime, {
-                isLocal: true,
-                locale,
-                dateFormat,
+            <span className="text-tiny text-neutral-400 truncate tabular-nums">
+              {formatFocusSessionTimeRange(rec.startTime, rec.endTime, {
                 timeFormat,
+                locale,
                 timeZone: userTimeZone,
               })}
             </span>
@@ -272,7 +274,8 @@ interface FocusRecentRecordsProps {
   hasMoreRecords?: boolean;
   isLoadingMore?: boolean;
   onShowMore?: () => void;
-  onAddRecord?: () => void;
+  hasAvailableBackpackItems?: boolean;
+  onAddRecord?: (scope?: FocusRecordsScope) => void;
   onOptionsClick?: (scope: FocusRecordsScope) => void;
   onEditRecord?: (record: FocusRecord) => void;
   /** Exclui o registro; `deleteHistory` remove também o registro correspondente no Histórico. */
@@ -295,6 +298,7 @@ export function FocusRecentRecords({
   hasMoreRecords = false,
   isLoadingMore = false,
   onShowMore,
+  hasAvailableBackpackItems = false,
   onAddRecord,
   onOptionsClick,
   onEditRecord,
@@ -515,8 +519,45 @@ export function FocusRecentRecords({
           : t("emptyInventoryStateProductivity")
         : t("emptyState");
 
+  const dayLabels = useMemo<RelativeDayLabels>(
+    () => ({
+      today: t("dayToday"),
+      yesterday: t("dayYesterday"),
+      unknownDate: t("dayUnknown"),
+    }),
+    [t],
+  );
+
+  const groupedRecords = useMemo(() => {
+    const groups = groupItemsByDay(
+      records,
+      (rec) => rec.endTime || rec.startTime,
+      {
+        isLocal: true,
+        locale,
+        dateFormat,
+        timeZone: userTimeZone,
+        dayLabels,
+      },
+    );
+    let runningIndex = 0;
+    return groups.map((group) => {
+      const startIndex = runningIndex;
+      runningIndex += group.items.length;
+      let totalMinutes = 0;
+      for (const rec of group.items) {
+        totalMinutes += Math.max(0, rec.durationMinutes);
+      }
+      return {
+        ...group,
+        startIndex,
+        totalMinutes,
+      };
+    });
+  }, [records, locale, dateFormat, userTimeZone, dayLabels]);
+
   const listClassName =
-    "flex flex-col gap-1.5 [@media(min-width:1280px)_and_(min-height:740px)]:flex-1 [@media(min-width:1280px)_and_(min-height:740px)]:min-h-0 [@media(min-width:1280px)_and_(min-height:740px)]:overflow-y-auto [@media(min-width:1280px)_and_(min-height:740px)]:overscroll-contain [@media(min-width:1280px)_and_(min-height:740px)]:[scrollbar-gutter:stable] custom-scrollbar [@media(min-width:1280px)_and_(min-height:740px)]:pr-1";
+    "flex flex-col gap-2.5 [@media(min-width:1280px)_and_(min-height:740px)]:flex-1 [@media(min-width:1280px)_and_(min-height:740px)]:min-h-0 [@media(min-width:1280px)_and_(min-height:740px)]:overflow-y-auto [@media(min-width:1280px)_and_(min-height:740px)]:scroll-pt-8 [@media(min-width:1280px)_and_(min-height:740px)]:overscroll-contain [@media(min-width:1280px)_and_(min-height:740px)]:[scrollbar-gutter:stable] custom-scrollbar [@media(min-width:1280px)_and_(min-height:740px)]:pr-1";
 
   const listContent =
     records.length === 0 && isLoadingScope ? (
@@ -542,36 +583,72 @@ export function FocusRecentRecords({
               {t("clearFilterButton")}
             </button>
           )}
-          {onAddRecord && effectiveHistoryScope !== "INVENTORY" && (
-            <button
-              type="button"
-              onClick={onAddRecord}
-              className="min-h-7 px-2 py-1 text-xs font-bold text-amber-700 dark:text-gold hover:underline cursor-pointer"
-            >
-              {t("addFirstRecord")}
-            </button>
-          )}
+          {onAddRecord &&
+            (effectiveHistoryScope !== "INVENTORY" ||
+              hasAvailableBackpackItems) && (
+              <button
+                type="button"
+                onClick={() => onAddRecord(effectiveHistoryScope)}
+                className="min-h-7 px-2 py-1 text-xs font-bold text-amber-700 dark:text-gold hover:underline cursor-pointer"
+              >
+                {t("addFirstRecord")}
+              </button>
+            )}
         </div>
       </div>
     ) : (
       <>
-        {records.map((rec, index) => (
-          <FocusRecentRecordItem
-            key={rec.id}
-            record={rec}
-            isBelowInitialFold={index >= INITIAL_FOLD_COUNT}
-            isGamified={isGamified}
-            locale={locale}
-            dateFormat={dateFormat}
-            timeFormat={timeFormat}
-            userTimeZone={userTimeZone}
-            labels={itemLabels}
-            onRowClick={handleRowClick}
-            onContextMenu={handleContextMenu}
-            onRequestEdit={onEditRecord}
-            onRequestDelete={onDeleteRecord ? handleRequestDelete : undefined}
-          />
-        ))}
+        {groupedRecords.map((group, groupIndex) => {
+          const isPartialLastGroup =
+            hasMoreRecords && groupIndex === groupedRecords.length - 1;
+          return (
+            <div
+              key={group.dateKey}
+              className="flex flex-col gap-1.5 [overflow-anchor:none]"
+            >
+              <div className="sticky top-0 z-10 flex items-center gap-1.5 py-0.5 px-0.5 bg-background/95 backdrop-blur-xs">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-surface/90 border border-neutral-700/80 dark:border-primary/30 text-label-m font-bold text-neutral-200 shrink-0">
+                  <Calendar
+                    size={10}
+                    aria-hidden="true"
+                    className="text-amber-800 dark:text-gold shrink-0"
+                  />
+                  <span>{group.label}</span>
+                </span>
+                <div className="h-px flex-1 bg-neutral-700/50 dark:bg-white/10" />
+                <span
+                  title={
+                    isPartialLastGroup ? t("daySubtotalTooltip") : undefined
+                  }
+                  className="text-label-m font-semibold text-neutral-400 tabular-nums shrink-0"
+                >
+                  {formatFocusMinutes(group.totalMinutes)}
+                </span>
+              </div>
+
+              {group.items.map((rec, localIdx) => (
+                <FocusRecentRecordItem
+                  key={rec.id}
+                  record={rec}
+                  isBelowInitialFold={
+                    group.startIndex + localIdx >= INITIAL_FOLD_COUNT
+                  }
+                  isGamified={isGamified}
+                  locale={locale}
+                  timeFormat={timeFormat}
+                  userTimeZone={userTimeZone}
+                  labels={itemLabels}
+                  onRowClick={handleRowClick}
+                  onContextMenu={handleContextMenu}
+                  onRequestEdit={onEditRecord}
+                  onRequestDelete={
+                    onDeleteRecord ? handleRequestDelete : undefined
+                  }
+                />
+              ))}
+            </div>
+          );
+        })}
         {hasMoreRecords && onShowMore && (
           <button
             type="button"
@@ -619,15 +696,19 @@ export function FocusRecentRecords({
             {countBadgeText}
           </span>
 
-          <button
-            type="button"
-            onClick={onAddRecord}
-            title={t("addRecordAria")}
-            aria-label={t("addRecordAria")}
-            className="min-w-8 min-h-8 pointer-coarse:min-w-9 pointer-coarse:min-h-9 rounded-lg border border-neutral-700 dark:border-primary/30 bg-card dark:bg-surface/70 hover:bg-amber-500/15 dark:hover:bg-gold/20 text-neutral-300 hover:text-amber-700 dark:hover:text-gold hover:border-amber-500/40 dark:hover:border-gold/50 flex items-center justify-center transition-colors cursor-pointer shadow-xs"
-          >
-            <Plus size={14} aria-hidden="true" />
-          </button>
+          {onAddRecord &&
+            (effectiveHistoryScope !== "INVENTORY" ||
+              hasAvailableBackpackItems) && (
+              <button
+                type="button"
+                onClick={() => onAddRecord(effectiveHistoryScope)}
+                title={t("addRecordAria")}
+                aria-label={t("addRecordAria")}
+                className="min-w-8 min-h-8 pointer-coarse:min-w-9 pointer-coarse:min-h-9 rounded-lg border border-neutral-700 dark:border-primary/30 bg-card dark:bg-surface/70 hover:bg-amber-500/15 dark:hover:bg-gold/20 text-neutral-300 hover:text-amber-700 dark:hover:text-gold hover:border-amber-500/40 dark:hover:border-gold/50 flex items-center justify-center transition-colors cursor-pointer shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/70"
+              >
+                <Plus size={14} aria-hidden="true" />
+              </button>
+            )}
 
           <button
             type="button"

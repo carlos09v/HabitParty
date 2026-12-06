@@ -100,5 +100,15 @@ public class DeleteFocusRecordUseCase {
         }
 
         port.deleteById(recordId);
+
+        if (record.getInventoryItemId().isPresent() && inventoryItemPort != null) {
+            UUID itemId = record.getInventoryItemId().get();
+            inventoryItemPort.findById(itemId).ifPresent(item -> {
+                if (item.getStatus() == com.habitparty.core.domain.enums.InventoryItemStatus.CONSUMED) {
+                    FocusRecordSupport.syncConsumedItemDescriptionSnapshot(
+                        userIdLogado, itemId, null, port, transactionPort);
+                }
+            });
+        }
     }
 }

@@ -127,7 +127,7 @@ export function resolveStartEndDiffMinutes(
   return null;
 }
 
-export function resolveItemEffectiveMinutesHelper(params: {
+export function resolveItemEffectiveSecondsHelper(params: {
   itemId: string;
   itemsList: InventoryItemResponseDTO[];
   isEditMode: boolean;
@@ -149,28 +149,51 @@ export function resolveItemEffectiveMinutesHelper(params: {
     itemId === editingRecord.inventoryItemId
   ) {
     if (item.remainingSeconds !== undefined && item.remainingSeconds !== null) {
-      const effectiveSeconds =
-        Math.max(0, item.remainingSeconds) + editingOldDurationSeconds;
-      return Math.max(1, Math.floor(effectiveSeconds / 60));
+      return Math.max(0, item.remainingSeconds) + editingOldDurationSeconds;
     }
     return 0;
   }
-  return getItemRemainingMinutes(item.remainingSeconds);
+  const remaining = item.remainingSeconds;
+  if (remaining === undefined || remaining === null || remaining <= 1) {
+    return 0;
+  }
+  return remaining;
+}
+
+export function resolveItemEffectiveMinutesHelper(params: {
+  itemId: string;
+  itemsList: InventoryItemResponseDTO[];
+  isEditMode: boolean;
+  editingRecord?: FocusRecord | null;
+  editingOldDurationSeconds: number;
+}): number {
+  const effectiveSeconds = resolveItemEffectiveSecondsHelper(params);
+  if (
+    params.isEditMode &&
+    params.editingRecord?.inventoryItemId &&
+    params.itemId === params.editingRecord.inventoryItemId
+  ) {
+    return effectiveSeconds > 0
+      ? Math.max(1, Math.ceil(effectiveSeconds / 60))
+      : 0;
+  }
+  return getItemRemainingMinutes(effectiveSeconds);
 }
 
 export function buildManualRecordTimestamps(params: {
   now: Date;
   activeTz?: string | null;
-  targetType: "ACTIVITY" | "ITEM";
   sessionDate: string;
   startTimeStr: string;
   endTimeStr: string;
   durationMinutes: number;
   maxLimit: number;
+  exactDurationSeconds?: number | null;
   editingRecord?: FocusRecord | null;
   editingStartParts: ParsedRecordDateParts | null;
   editingEndParts: ParsedRecordDateParts | null;
   editingInitialDurationMinutes: number;
+  editingOldDurationSeconds?: number;
 }): {
   startTime: string;
   endTime: string;
@@ -180,73 +203,36 @@ export function buildManualRecordTimestamps(params: {
   const {
     now,
     activeTz,
-    targetType,
     sessionDate,
     startTimeStr,
     endTimeStr,
     durationMinutes,
     maxLimit,
+    exactDurationSeconds,
     editingRecord,
     editingStartParts,
     editingEndParts,
     editingInitialDurationMinutes,
+    editingOldDurationSeconds,
   } = params;
 
   const todayDateKey = getTodayDateString(now, activeTz);
-  let isSessionToday = true;
+  const needsExactSecondsOverride = Boolean(
+    exactDurationSeconds &&
+      exactDurationSeconds > 0 &&
+      exactDurationSeconds !== editingOldDurationSeconds,
+  );
 
   const isEditingSameTimeWindow = Boolean(
     editingRecord &&
       editingStartParts &&
       editingEndParts &&
+      !needsExactSecondsOverride &&
       sessionDate === editingEndParts.dateKey &&
       startTimeStr === editingStartParts.timeHHMM &&
       endTimeStr === editingEndParts.timeHHMM &&
       durationMinutes === editingInitialDurationMinutes,
   );
-
-  if (targetType === "ITEM") {
-    if (
-      editingRecord &&
-      durationMinutes === editingInitialDurationMinutes &&
-      editingStartParts &&
-      editingEndParts
-    ) {
-      return {
-        startTime: editingStartParts.wallIso,
-        endTime: editingEndParts.wallIso,
-        todayDateKey,
-        isSessionToday,
-      };
-    }
-    if (editingRecord && editingEndParts) {
-      const endTime = editingEndParts.wallIso;
-      const durationMs = durationMinutes * 60 * 1000;
-      let startTime: string;
-      if (editingEndParts.hasExplicitTz && editingEndParts.timestampMs) {
-        startTime = toLocalISOString(
-          new Date(editingEndParts.timestampMs - durationMs),
-          activeTz,
-        );
-      } else {
-        const endWallMs = parseWallIsoToUtcMs(editingEndParts.wallIso);
-        startTime =
-          endWallMs !== null
-            ? formatWallUtc(new Date(endWallMs - durationMs))
-            : toLocalISOString(new Date(now.getTime() - durationMs), activeTz);
-      }
-      return { startTime, endTime, todayDateKey, isSessionToday };
-    }
-    return {
-      endTime: toLocalISOString(now, activeTz),
-      startTime: toLocalISOString(
-        new Date(now.getTime() - durationMinutes * 60 * 1000),
-        activeTz,
-      ),
-      todayDateKey,
-      isSessionToday,
-    };
-  }
 
   if (isEditingSameTimeWindow && editingStartParts && editingEndParts) {
     return {
@@ -258,29 +244,33 @@ export function buildManualRecordTimestamps(params: {
   }
 
   const baseDateStr = sessionDate || todayDateKey;
-  isSessionToday = baseDateStr === todayDateKey;
+  const isSessionToday = baseDateStr === todayDateKey;
   const [y, m, d] = baseDateStr.split("-").map(Number);
   const startMins = parseTimeToMinutes(startTimeStr);
   const endMins = parseTimeToMinutes(endTimeStr);
+  const hasExactSeconds =
+    typeof exactDurationSeconds === "number" && exactDurationSeconds > 0;
 
-  if (startMins !== null && endMins !== null) {
+  if (startMins !== null && endMins !== null && durationMinutes < 1440) {
     const resolved = resolveStartEndDiffMinutes(startMins, endMins, maxLimit);
     if (resolved) {
       const endUtc = new Date(
         Date.UTC(y, m - 1, d, Math.floor(endMins / 60), endMins % 60, 0),
       );
-      const startUtc = resolved.crossesMidnight
-        ? new Date(endUtc.getTime() - resolved.diffMinutes * 60 * 1000)
-        : new Date(
-            Date.UTC(
-              y,
-              m - 1,
-              d,
-              Math.floor(startMins / 60),
-              startMins % 60,
-              0,
-            ),
-          );
+      const startUtc = hasExactSeconds
+        ? new Date(endUtc.getTime() - exactDurationSeconds * 1000)
+        : resolved.crossesMidnight
+          ? new Date(endUtc.getTime() - resolved.diffMinutes * 60 * 1000)
+          : new Date(
+              Date.UTC(
+                y,
+                m - 1,
+                d,
+                Math.floor(startMins / 60),
+                startMins % 60,
+                0,
+              ),
+            );
       return {
         startTime: formatWallUtc(startUtc),
         endTime: formatWallUtc(endUtc),
@@ -302,7 +292,10 @@ export function buildManualRecordTimestamps(params: {
       0,
     ),
   );
-  const startUtc = new Date(endUtc.getTime() - durationMinutes * 60 * 1000);
+  const effectiveDurationMs = hasExactSeconds
+    ? exactDurationSeconds * 1000
+    : durationMinutes * 60 * 1000;
+  const startUtc = new Date(endUtc.getTime() - effectiveDurationMs);
   return {
     startTime: formatWallUtc(startUtc),
     endTime: formatWallUtc(endUtc),

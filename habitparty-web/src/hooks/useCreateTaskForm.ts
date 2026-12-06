@@ -39,6 +39,7 @@ import { formatCoins } from "@/utils";
 import { getTodayDateString, normalizeEventSchedulePatch } from "@/utils/date";
 import { calculateTaskReward } from "@/utils/economy";
 import { soundEffects } from "@/utils/soundEffects";
+import { normalizeTaskEffortSuggestion } from "@/utils/taskEffortPolicy";
 import {
   buildCreateTaskPayloadFromTask,
   buildUpdateTaskPayload,
@@ -596,10 +597,17 @@ export function useCreateTaskForm({
             rewardXp: syncedRewards.xp,
             rewardGold: syncedRewards.gold,
             totalFocusMinutes:
-              mappedServerTask.totalFocusMinutes ??
-              taskToEdit.totalFocusMinutes,
+              serverTaskDto?.totalFocusMinutes ?? taskToEdit.totalFocusMinutes,
+            todayFocusMinutes:
+              serverTaskDto?.todayFocusMinutes ?? taskToEdit.todayFocusMinutes,
             focusCyclesCount:
-              mappedServerTask.focusCyclesCount ?? taskToEdit.focusCyclesCount,
+              serverTaskDto?.focusCyclesCount ?? taskToEdit.focusCyclesCount,
+            effortSuggestion:
+              serverTaskDto?.effortSuggestion !== undefined
+                ? normalizeTaskEffortSuggestion(serverTaskDto.effortSuggestion)
+                : taskToEdit.completed
+                  ? (taskToEdit.effortSuggestion ?? null)
+                  : null,
           };
           if (checklistFailedCount > 0) {
             toast.error(t("checklistSyncError"));

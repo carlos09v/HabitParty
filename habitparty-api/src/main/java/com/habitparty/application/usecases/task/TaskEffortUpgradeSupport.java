@@ -1,0 +1,96 @@
+package com.habitparty.application.usecases.task;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.Optional;
+
+import com.habitparty.core.domain.entities.TransactionHistory;
+import com.habitparty.core.domain.entities.task.Daily;
+import com.habitparty.core.domain.entities.task.Task;
+import com.habitparty.core.domain.entities.task.Task.TaskReward;
+import com.habitparty.core.domain.entities.task.TaskFocusEffortPolicy;
+import com.habitparty.core.domain.entities.task.TaskFocusEffortPolicy.EffortUpgradeEvaluation;
+import com.habitparty.core.domain.entities.task.Todo;
+import com.habitparty.core.domain.enums.TransactionType;
+import com.habitparty.core.domain.enums.task.TaskDifficulty;
+
+/**
+ * Helper interno compartilhado entre {@link TaskFocusSnapshotResolver} e
+ * {@link UpgradeTaskCompletionEffortUseCase} para manter fonte única de verdade
+ * nas regras de janela de elegibilidade, bônus de consistência e data de referência.
+ */
+final class TaskEffortUpgradeSupport {
+
+  private TaskEffortUpgradeSupport() {
+  }
+
+  static TransactionType completionTransactionType(Task task) {
+    return task instanceof Daily
+        ? TransactionType.DAILY_COMPLETED
+        : TransactionType.TODO_COMPLETED;
+  }
+
+  static LocalDate resolveTransactionDate(
+      TransactionHistory tx,
+      ZoneId storageZone,
+      ZoneId userZone) {
+    if (tx == null || tx.getCreatedAt() == null) {
+      return null;
+    }
+    return tx.getCreatedAt()
+        .atZone(storageZone)
+        .withZoneSameInstant(userZone)
+        .toLocalDate();
+  }
+
+  static boolean isWithinUpgradeWindow(Task task, LocalDate txDate, LocalDate effectiveToday) {
+    if (task == null || txDate == null || effectiveToday == null) {
+      return false;
+    }
+    if (task instanceof Daily) {
+      return txDate.equals(effectiveToday);
+    }
+    if (task instanceof Todo) {
+      return !txDate.isBefore(effectiveToday.minusDays(1));
+    }
+    return false;
+  }
+
+  static Optional<EffortUpgradeEvaluation> evaluateFromTransaction(
+      Task task,
+      TransactionHistory latestTx,
+      int relevantMinutes,
+      LocalDate txDate) {
+    if (task == null || latestTx == null || txDate == null) {
+      return Optional.empty();
+    }
+
+    TaskDifficulty recordedDifficulty = latestTx.getDifficultySnapshot().orElse(task.getDifficulty());
+    int recordedUnits = Math.max(1, latestTx.getEffortUnitsSnapshot().orElse(1));
+    int recordedXp = Math.max(0, latestTx.getXpAmount());
+    BigDecimal recordedCoins = latestTx.getGoldAmount().orElse(BigDecimal.ZERO);
+
+    // Deriva o bônus de consistência (+10%) diretamente do snapshot imutável da conclusão,
+    // evitando falso positivo quando a streak é restaurada retroativamente após concluir hoje.
+    TaskReward baseAtRecorded = Task.calculateDifficultyBaseReward(recordedDifficulty, recordedUnits);
+    boolean hadDailyConsistencyBonus = task instanceof Daily
+        && recordedCoins.compareTo(baseAtRecorded.coins()) > 0;
+
+    // Para To-Do concluído ontem e elevado hoje, avalia isOverdue na data real de conclusão
+    // para não aplicar corte indevido de 50% a um Afazer Hardcore concluído no prazo.
+    LocalDate rewardReferenceDate = (task instanceof Todo todo && todo.getCompletedAt() != null)
+        ? todo.getCompletedAt().toLocalDate()
+        : txDate;
+
+    return TaskFocusEffortPolicy.evaluate(
+        task,
+        relevantMinutes,
+        recordedDifficulty,
+        recordedUnits,
+        recordedXp,
+        recordedCoins,
+        hadDailyConsistencyBonus,
+        rewardReferenceDate);
+  }
+}

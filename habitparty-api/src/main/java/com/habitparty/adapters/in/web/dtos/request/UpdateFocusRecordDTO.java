@@ -22,9 +22,33 @@ public record UpdateFocusRecordDTO(
     Integer completedPomos,
     @Min(value = 1, message = "A duração alvo do Pomodoro deve ser de pelo menos 1 minuto.")
     @Max(value = 180, message = "A duração alvo do Pomodoro não pode exceder 180 minutos.")
-    Integer pomoTargetMinutes) {
+    Integer pomoTargetMinutes,
+    Boolean autoConsumeOnDepletion) {
 
   public UpdateFocusRecordDTO(String notes) {
-    this(null, null, null, notes, null, null, null, null, null);
+    this(null, null, null, notes, null, null, null, null, null, null);
+  }
+
+  public UpdateFocusRecordDTO(
+      UUID focusActivityId,
+      UUID inventoryItemId,
+      UUID taskId,
+      String notes,
+      LocalDateTime startTime,
+      LocalDateTime endTime,
+      FocusRecordType recordType,
+      Integer completedPomos,
+      Integer pomoTargetMinutes) {
+    this(
+        focusActivityId,
+        inventoryItemId,
+        taskId,
+        notes,
+        startTime,
+        endTime,
+        recordType,
+        completedPomos,
+        pomoTargetMinutes,
+        null);
   }
 }

@@ -1,7 +1,7 @@
 "use client";
 
-import { Crown, Loader2, Lock, RotateCcw } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { Crown, Loader2, Lock, RotateCcw, Sparkles } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
 import { createPortal } from "react-dom";
 import { TaskActionControl, TaskTagSelector } from "@/components/tasks/shared";
 import { DynamicRichTextDescriptionEditor as RichTextDescriptionEditor } from "@/components/tasks/shared/DynamicRichTextDescriptionEditor";
@@ -9,9 +9,12 @@ import { DescriptionCharCounter } from "@/components/ui/DescriptionCharCounter";
 import { MAX_TASK_TAGS, TASK_TITLE_MAX_LENGTH } from "@/constants/task";
 import { useExperienceMode } from "@/hooks/useExperienceMode";
 import { useTaskDetailsPopover } from "@/hooks/useTaskDetailsPopover";
+import type { AppLocale } from "@/i18n/config";
 import { useUIStore } from "@/store/uiStore";
 import type { TaskDetailsPopoverProps } from "@/types/task-ui";
-import { cn } from "@/utils";
+import { cn, formatCoins } from "@/utils";
+import { formatFocusMinutes } from "@/utils/focusFormatters";
+import { formatSuggestedTierLabel } from "@/utils/taskEffortToast";
 import {
   TaskDetailsChecklist,
   TaskDetailsFocusSection,
@@ -39,6 +42,9 @@ export function TaskDetailsPopover({
   onOpenFocusHistory,
 }: TaskDetailsPopoverProps) {
   const t = useTranslations("tasks.detailsPopover");
+  const tOptions = useTranslations("tasks.options");
+  const tMutations = useTranslations("dashboard.taskShared.mutations");
+  const locale = useLocale() as AppLocale;
   const { isGamified } = useExperienceMode();
   const openUpgradeModal = useUIStore((s) => s.openUpgradeModal);
   const {
@@ -57,6 +63,9 @@ export function TaskDetailsPopover({
     canCompleteYesterday,
     isCompletingYesterday,
     handleCompleteYesterday,
+    activeEffortSuggestion,
+    isUpgradingEffort,
+    handleUpgradeEffort,
     dueDate,
     dueTime,
     startTime,
@@ -259,6 +268,87 @@ export function TaskDetailsPopover({
             />
           </div>
 
+          {/* ELEVAÇÃO DE ESFORÇO POR FOCO (fallback permanente do toast inteligente) */}
+          {activeEffortSuggestion && (
+            <div className="flex flex-col gap-2 px-2.5 py-2 rounded-xl border border-amber-500/40 dark:border-gold/35 bg-amber-500/10 dark:bg-gold/10">
+              <div className="flex items-start gap-2 min-w-0">
+                <Sparkles
+                  size={14}
+                  aria-hidden="true"
+                  className="text-amber-700 dark:text-gold shrink-0 mt-0.5"
+                />
+                <div className="flex flex-col min-w-0">
+                  <span className="text-xs font-bold text-amber-800 dark:text-gold leading-tight">
+                    {t(
+                      isDaily
+                        ? "effortUpgrade.titleDaily"
+                        : "effortUpgrade.titleTodo",
+                      {
+                        time: formatFocusMinutes(
+                          activeEffortSuggestion.focusedMinutes,
+                        ),
+                      },
+                    )}
+                  </span>
+                  <span className="text-label-m text-neutral-300 leading-snug mt-0.5">
+                    {t(
+                      isDaily
+                        ? "effortUpgrade.descriptionDaily"
+                        : isGamified
+                          ? "effortUpgrade.descriptionTodo"
+                          : "effortUpgrade.descriptionTodoProductivity",
+                      {
+                        time: formatFocusMinutes(
+                          activeEffortSuggestion.focusedMinutes,
+                        ),
+                        tier: formatSuggestedTierLabel(
+                          activeEffortSuggestion.suggestedDifficulty,
+                          activeEffortSuggestion.suggestedEffortUnits,
+                          (diff) => tOptions(`difficulties.${diff}`),
+                        ),
+                        xp: activeEffortSuggestion.deltaXp,
+                        coins: formatCoins(activeEffortSuggestion.deltaCoins, {
+                          locale,
+                        }),
+                        xpUnit: isGamified
+                          ? tMutations("xpLabel")
+                          : tMutations("xpLabelProductivity"),
+                        coinsUnit: isGamified
+                          ? tMutations("goldLabel")
+                          : tMutations("goldLabelProductivity"),
+                      },
+                    )}
+                  </span>
+                </div>
+              </div>
+              <button
+                type="button"
+                disabled={isUpgradingEffort}
+                aria-busy={isUpgradingEffort}
+                onClick={() => void handleUpgradeEffort()}
+                className="self-end min-h-7 px-2.5 py-1 rounded-lg bg-gold text-on-gold hover:bg-gold-hover disabled:opacity-60 text-tiny font-bold transition-colors cursor-pointer shrink-0 inline-flex items-center gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/70"
+              >
+                {isUpgradingEffort && (
+                  <Loader2
+                    size={11}
+                    aria-hidden="true"
+                    className="animate-spin"
+                  />
+                )}
+                <span>
+                  {isUpgradingEffort
+                    ? t("effortUpgrade.submitting")
+                    : t("effortUpgrade.actionButton", {
+                        xp: activeEffortSuggestion.deltaXp,
+                        xpUnit: isGamified
+                          ? tMutations("xpLabel")
+                          : tMutations("xpLabelProductivity"),
+                      })}
+                </span>
+              </button>
+            </div>
+          )}
+
           {/* CHECK-IN RETROATIVO DE ONTEM (D-1) PARA DIÁRIAS NÃO-HARDCORE */}
           {canCompleteYesterday && (
             <div className="flex items-center justify-between gap-2.5 px-2.5 py-2 rounded-xl border border-amber-500/35 dark:border-gold/30 bg-amber-500/10 dark:bg-gold/10">
@@ -272,7 +362,7 @@ export function TaskDetailsPopover({
                   <span className="text-xs font-bold text-amber-800 dark:text-gold leading-tight">
                     {t("yesterdayCheckIn.title")}
                   </span>
-                  <span className="text-[11px] text-neutral-300 leading-snug">
+                  <span className="text-label-m text-neutral-300 leading-snug">
                     {isGamified
                       ? t("yesterdayCheckIn.description")
                       : t("yesterdayCheckIn.descriptionProductivity")}

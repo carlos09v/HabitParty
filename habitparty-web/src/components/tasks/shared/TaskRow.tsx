@@ -11,7 +11,7 @@ import {
   MoreHorizontal,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { type CSSProperties, memo, useMemo } from "react";
+import { type CSSProperties, memo, useCallback, useMemo } from "react";
 import {
   DailyScheduleBadge,
   TaskActionControl,
@@ -31,6 +31,7 @@ import {
   WeekDaysIndicator,
 } from "@/components/tasks/shared";
 import { TASK_TABLE_GRID_COLS } from "@/constants/task";
+import { dispatchOpenTaskFocusHistory } from "@/hooks/useFocusTaskSync";
 import { useTaskItemMeta } from "@/hooks/useTaskCardItem";
 import type { TaskRowProps } from "@/types/task-ui";
 import { cn } from "@/utils";
@@ -225,6 +226,11 @@ const TaskRowContent = memo(function TaskRowContent({
     }
   };
 
+  const handleOpenFocusHistory = useCallback(() => {
+    if (isOverlay || isDragging || isDeleteChecking) return;
+    dispatchOpenTaskFocusHistory(task);
+  }, [isDeleteChecking, isDragging, isOverlay, task]);
+
   const ElementTag = isSortable ? "li" : "div";
 
   return (
@@ -339,7 +345,10 @@ const TaskRowContent = memo(function TaskRowContent({
               <TaskFocusTimeBadge
                 taskId={task.id}
                 totalFocusMinutes={task.totalFocusMinutes}
+                todayFocusMinutes={task.todayFocusMinutes}
                 focusCyclesCount={task.focusCyclesCount}
+                isDaily={isDaily}
+                onClick={handleOpenFocusHistory}
               />
             )}
 

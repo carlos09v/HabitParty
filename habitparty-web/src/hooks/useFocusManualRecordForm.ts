@@ -1,7 +1,7 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import {
   MAX_FOCUS_ACTIVITIES_FREE,
   MAX_MANUAL_FOCUS_MINUTES,
@@ -31,6 +31,7 @@ import {
   estimatePomosFromMinutes,
   parseRecordDateParts,
   resolveItemEffectiveMinutesHelper,
+  resolveItemEffectiveSecondsHelper,
   resolveRecordDurationSeconds,
 } from "@/utils/focusRecordTimeWindow";
 import {
@@ -90,15 +91,24 @@ export function useFocusManualRecordForm({
       !editingRecord.taskId,
   );
 
-  const editingStartParts = editingRecord
-    ? parseRecordDateParts(editingRecord.startTime, userTimeZone)
-    : null;
-  const editingEndParts = editingRecord
-    ? parseRecordDateParts(editingRecord.endTime, userTimeZone)
-    : null;
-  const editingOldDurationSeconds = editingRecord
-    ? resolveRecordDurationSeconds(editingRecord)
-    : 0;
+  const editingStartParts = useMemo(
+    () =>
+      editingRecord
+        ? parseRecordDateParts(editingRecord.startTime, userTimeZone)
+        : null,
+    [editingRecord, userTimeZone],
+  );
+  const editingEndParts = useMemo(
+    () =>
+      editingRecord
+        ? parseRecordDateParts(editingRecord.endTime, userTimeZone)
+        : null,
+    [editingRecord, userTimeZone],
+  );
+  const editingOldDurationSeconds = useMemo(
+    () => (editingRecord ? resolveRecordDurationSeconds(editingRecord) : 0),
+    [editingRecord],
+  );
   const editingInitialDurationMinutes = editingRecord
     ? Math.max(
         1,
@@ -108,7 +118,7 @@ export function useFocusManualRecordForm({
       )
     : 0;
 
-  const selectableActivities = (() => {
+  const selectableActivities = useMemo(() => {
     const base = isPremium
       ? activities
       : activities.slice(0, MAX_FOCUS_ACTIVITIES_FREE);
@@ -124,9 +134,9 @@ export function useFocusManualRecordForm({
       }
     }
     return base;
-  })();
+  }, [activities, editingRecord?.focusActivityId, isPremium]);
 
-  const availableBackpackItems = (() => {
+  const availableBackpackItems = useMemo(() => {
     const editingItemId = editingRecord?.inventoryItemId;
     const base = backpackItems.filter(
       (item) =>
@@ -155,7 +165,15 @@ export function useFocusManualRecordForm({
       ];
     }
     return base;
-  })();
+  }, [
+    allInventoryItems,
+    backpackItems,
+    editingRecord?.inventoryItemId,
+    editingRecord?.itemIcon,
+    editingRecord?.itemName,
+    editingRecord?.itemStatus,
+    t,
+  ]);
 
   const defaultInitActivity = !editingRecord
     ? (selectableActivities.find((a) => a.id === initialActivityId) ??
@@ -204,22 +222,37 @@ export function useFocusManualRecordForm({
 
   const [notes, setNotes] = useState(() => editingRecord?.notes ?? "");
 
-  const resolveItemEffectiveMinutes = (
-    itemId: string,
-    itemsList: InventoryItemResponseDTO[] = availableBackpackItems,
-  ): number =>
-    resolveItemEffectiveMinutesHelper({
-      itemId,
-      itemsList,
-      isEditMode,
-      editingRecord,
+  const resolveItemEffectiveMinutes = useCallback(
+    (
+      itemId: string,
+      itemsList: InventoryItemResponseDTO[] = availableBackpackItems,
+    ): number =>
+      resolveItemEffectiveMinutesHelper({
+        itemId,
+        itemsList,
+        isEditMode,
+        editingRecord,
+        editingOldDurationSeconds,
+      }),
+    [
+      availableBackpackItems,
       editingOldDurationSeconds,
-    });
+      editingRecord,
+      isEditMode,
+    ],
+  );
 
   const selectedItem = availableBackpackItems.find(
     (b) => b.inventoryItemId === selectedItemId,
   );
   const selectedItemMinutes = resolveItemEffectiveMinutes(selectedItemId);
+  const selectedItemEffectiveSeconds = resolveItemEffectiveSecondsHelper({
+    itemId: selectedItemId,
+    itemsList: availableBackpackItems,
+    isEditMode,
+    editingRecord,
+    editingOldDurationSeconds,
+  });
   const selectedActivity = selectableActivities.find(
     (a) => a.id === selectedActivityId,
   );
@@ -263,20 +296,28 @@ export function useFocusManualRecordForm({
     editingRecord,
     editingStartParts,
     editingEndParts,
-    editingInitialDurationMinutes,
     initialDurationMinutes,
     initialCompletedPomos,
   });
 
-  const filteredRecordsForYield = editingRecord
-    ? records.filter((r) => r.id !== editingRecord.id)
-    : records;
-  const priorFocusMinutesForDate = calculateRewardableMinutesForDate(
-    filteredRecordsForYield,
+  const priorFocusMinutesForDate = useMemo(() => {
+    if (targetType !== "ACTIVITY") return 0;
+    const filteredRecordsForYield = editingRecord
+      ? records.filter((r) => r.id !== editingRecord.id)
+      : records;
+    return calculateRewardableMinutesForDate(
+      filteredRecordsForYield,
+      timeWindow.sessionDate,
+      userTimeZone,
+      "endTime",
+    );
+  }, [
+    editingRecord,
+    records,
+    targetType,
     timeWindow.sessionDate,
     userTimeZone,
-    "endTime",
-  );
+  ]);
 
   const effectivePomoTargetMinutes = (() => {
     if (recordType !== "POMO") return undefined;
@@ -290,18 +331,40 @@ export function useFocusManualRecordForm({
     return selectedActivity?.targetTimeMinutes;
   })();
 
-  const estimatedRewards = calculateFocusRewardEstimate(
-    targetType,
-    recordType,
-    timeWindow.durationMinutes,
-    timeWindow.completedPomos,
-    priorFocusMinutesForDate,
-    locale,
-    effectivePomoTargetMinutes,
-    isGamified,
-  );
+  const rewardEstimate = useMemo(() => {
+    if (targetType === "ITEM") {
+      return toFocusRewardEstimate(
+        calculateFocusRewardEstimate(
+          "ITEM",
+          recordType,
+          timeWindow.durationMinutes,
+          0,
+          0,
+          locale,
+          undefined,
+          isGamified,
+        ),
+        {
+          durationMinutes: timeWindow.durationMinutes,
+          completedPomos: 0,
+          recordType,
+          locale,
+        },
+        locale,
+      );
+    }
 
-  const rewardEstimate = (() => {
+    const estimatedRewards = calculateFocusRewardEstimate(
+      targetType,
+      recordType,
+      timeWindow.durationMinutes,
+      timeWindow.completedPomos,
+      priorFocusMinutesForDate,
+      locale,
+      effectivePomoTargetMinutes,
+      isGamified,
+    );
+
     const baseEstimate = toFocusRewardEstimate(
       estimatedRewards,
       {
@@ -313,7 +376,7 @@ export function useFocusManualRecordForm({
       locale,
     );
 
-    if (!editingRecord || targetType !== "ACTIVITY") {
+    if (!editingRecord) {
       return baseEstimate;
     }
 
@@ -365,10 +428,31 @@ export function useFocusManualRecordForm({
       breakdown: nextBreakdown,
       notices: nextNotices,
     };
-  })();
+  }, [
+    editingRecord,
+    effectivePomoTargetMinutes,
+    isGamified,
+    locale,
+    priorFocusMinutesForDate,
+    recordType,
+    t,
+    targetType,
+    timeWindow.completedPomos,
+    timeWindow.durationMinutes,
+    userCurrentCoins,
+    userTotalXp,
+  ]);
 
   const translator = (key: string, values?: Record<string, string | number>) =>
     t(key as never, values as never);
+
+  const willCompleteItem = Boolean(
+    targetType === "ITEM" &&
+      selectedItem &&
+      selectedItemMinutes > 0 &&
+      timeWindow.durationMinutes >= selectedItemMinutes &&
+      (!isEditMode || selectedItem.status !== "CONSUMED"),
+  );
 
   const submission = useFocusManualSubmission({
     t: translator,
@@ -382,6 +466,8 @@ export function useFocusManualRecordForm({
     selectedTaskId,
     selectedItemId,
     selectedItemMinutes,
+    selectedItemEffectiveSeconds,
+    willCompleteItem,
     selectableActivities,
     availableBackpackItems,
     recordType,
@@ -397,6 +483,7 @@ export function useFocusManualRecordForm({
     editingStartParts,
     editingEndParts,
     editingInitialDurationMinutes,
+    editingOldDurationSeconds,
     onSuccess,
     onRecordUpdated,
     onClose,
@@ -512,6 +599,7 @@ export function useFocusManualRecordForm({
     fieldErrors: submission.fieldErrors,
     selectedItem,
     selectedItemMinutes,
+    willCompleteItem,
     resolveItemEffectiveMinutes,
     selectedActivity,
     rewardEstimate,

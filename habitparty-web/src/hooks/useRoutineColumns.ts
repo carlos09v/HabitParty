@@ -246,9 +246,19 @@ export function useRoutineColumns(
 
   // Atualiza métricas de foco e conclusão em tempo real quando sessões finalizam no SidebarFocusWidget
   useFocusTaskSync({
-    onFocusRecorded: (taskId, durationMinutes, cycles) => {
+    onFocusRecorded: (
+      taskId,
+      durationMinutes,
+      cycles,
+      todayDurationMinutes,
+    ) => {
       const updater = (t: Task) =>
-        applyFocusRecordedToTask(t, durationMinutes, cycles);
+        applyFocusRecordedToTask(
+          t,
+          durationMinutes,
+          cycles,
+          todayDurationMinutes,
+        );
       setColumns((prev) => mapTaskInColumns(prev, taskId, updater));
       onFocusTaskSyncedRef.current?.(taskId, updater);
     },

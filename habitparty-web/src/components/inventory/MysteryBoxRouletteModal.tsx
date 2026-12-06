@@ -88,6 +88,7 @@ interface MysteryBoxRouletteModalProps {
   onSuccess?: (result: MysteryBoxOpenResult) => void;
   onSendWonToFocus?: (wonItem: InventoryItem) => void;
   onUseWonItem?: (wonItem: InventoryItem) => void;
+  onUseWonCouponNow?: (wonItem: InventoryItem) => void;
   onOpenNextBox?: () => void;
 }
 
@@ -100,6 +101,7 @@ export function MysteryBoxRouletteModal({
   onSuccess,
   onSendWonToFocus,
   onUseWonItem,
+  onUseWonCouponNow,
   onOpenNextBox,
 }: MysteryBoxRouletteModalProps) {
   const router = useRouter();
@@ -479,6 +481,20 @@ export function MysteryBoxRouletteModal({
               >
                 <Flame size={16} className="shrink-0" aria-hidden="true" />
                 <span>{t("sendWonToFocusButton")}</span>
+              </button>
+            )}
+
+            {wonInventoryItem && isWonTimeBased && onUseWonCouponNow && (
+              <button
+                type="button"
+                onClick={() => {
+                  onUseWonCouponNow(wonInventoryItem);
+                  onClose();
+                }}
+                className="w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-2.5 bg-surface hover:bg-surface-hover dark:bg-white/5 dark:hover:bg-white/10 border border-neutral-600 dark:border-white/15 rounded-xl text-neutral-100 font-bold text-body-s active:scale-95 transition-colors cursor-pointer"
+              >
+                <Zap size={16} className="shrink-0" aria-hidden="true" />
+                <span>{t("useWonNowButton")}</span>
               </button>
             )}
 

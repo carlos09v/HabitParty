@@ -21,6 +21,8 @@ import type {
   FocusSummaryData,
 } from "@/types/focus";
 import type { InventoryItemResponseDTO } from "@/types/inventory";
+import { getTodayDateString } from "@/utils/date";
+import { resolveDayKeyFromDateString } from "@/utils/dateGrouping";
 import { mapFocusRecords } from "@/utils/focusMapper";
 import {
   type DeleteFocusRecordResult,
@@ -1039,9 +1041,17 @@ export function useFocusRecordsState({
             });
           }
           if (deletedRecord?.taskId) {
+            const removedMins = Math.max(1, deletedRecord.durationMinutes);
+            const todayKey = getTodayDateString(new Date(), effectiveTimeZone);
+            const isDeletedToday =
+              resolveDayKeyFromDateString(
+                deletedRecord.endTime || deletedRecord.startTime,
+                { isLocal: true, timeZone: effectiveTimeZone },
+              ) === todayKey;
             dispatchTaskFocusRecorded({
               taskId: deletedRecord.taskId,
-              durationMinutes: -Math.max(1, deletedRecord.durationMinutes),
+              durationMinutes: -removedMins,
+              todayDurationMinutes: isDeletedToday ? -removedMins : 0,
               cycles: -(deletedRecord.completedPomos ?? 0),
             });
           }
@@ -1062,7 +1072,14 @@ export function useFocusRecordsState({
         confirmPartialReversal,
       );
     },
-    [t, isGamified, activeScopeKey, selectedActivityId, refreshSummaryForScope],
+    [
+      t,
+      isGamified,
+      activeScopeKey,
+      selectedActivityId,
+      refreshSummaryForScope,
+      effectiveTimeZone,
+    ],
   );
 
   const handleRecordUpdated = useCallback(
@@ -1223,15 +1240,27 @@ export function useFocusRecordsState({
         );
 
         if (typeof window !== "undefined") {
+          const todayKey = getTodayDateString(new Date(), effectiveTimeZone);
           const taskDeltas = new Map<
             string,
-            { minutes: number; pomos: number }
+            { minutes: number; todayMinutes: number; pomos: number }
           >();
           for (const rec of affectedRecords) {
             if (!rec.taskId) continue;
-            const prev = taskDeltas.get(rec.taskId) ?? { minutes: 0, pomos: 0 };
+            const recMins = Math.max(1, rec.durationMinutes);
+            const isRecToday =
+              resolveDayKeyFromDateString(rec.endTime || rec.startTime, {
+                isLocal: true,
+                timeZone: effectiveTimeZone,
+              }) === todayKey;
+            const prev = taskDeltas.get(rec.taskId) ?? {
+              minutes: 0,
+              todayMinutes: 0,
+              pomos: 0,
+            };
             taskDeltas.set(rec.taskId, {
-              minutes: prev.minutes + Math.max(1, rec.durationMinutes),
+              minutes: prev.minutes + recMins,
+              todayMinutes: prev.todayMinutes + (isRecToday ? recMins : 0),
               pomos: prev.pomos + (rec.completedPomos ?? 0),
             });
           }
@@ -1239,9 +1268,15 @@ export function useFocusRecordsState({
             dispatchTaskFocusRecorded({
               taskId,
               durationMinutes: -delta.minutes,
+              todayDurationMinutes: -delta.todayMinutes,
               cycles: -delta.pomos,
             });
           });
+          // Se a atividade possuía mais registros no servidor do que os carregados em memória,
+          // dispara revalidação global de tarefas para manter métricas de tarefas vinculadas sincronizadas.
+          if (removedCount > affectedRecords.length) {
+            window.dispatchEvent(new Event("habitparty:tasks-changed"));
+          }
         }
         setDeletedActivityIds((prev) => new Set(prev).add(activityId));
         setExtraRecords((prev) =>
@@ -1321,7 +1356,7 @@ export function useFocusRecordsState({
       setSummaryByScope({});
       void refreshSummaryForScope(nextScopeId);
     },
-    [selectedActivityId, refreshSummaryForScope],
+    [selectedActivityId, refreshSummaryForScope, effectiveTimeZone],
   );
 
   return {

@@ -240,10 +240,16 @@ export async function executeCompleteSession(
     });
 
     if (res.success) {
+      const serverDurationMinutes =
+        typeof res.data?.durationMinutes === "number" &&
+        res.data.durationMinutes > 0
+          ? res.data.durationMinutes
+          : Math.max(1, Math.floor(exactSeconds / 60));
       if (resolvedTaskId) {
         dispatchTaskFocusRecorded({
           taskId: resolvedTaskId,
-          durationMinutes: Math.max(1, Math.floor(exactSeconds / 60)),
+          durationMinutes: serverDurationMinutes,
+          todayDurationMinutes: serverDurationMinutes,
           cycles: isCompletedPomo ? 1 : 0,
         });
       }

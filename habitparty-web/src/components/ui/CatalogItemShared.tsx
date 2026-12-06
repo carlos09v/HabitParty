@@ -168,6 +168,7 @@ interface CatalogPrimaryActionButtonProps {
   isPartialDebtAction?: boolean;
   isGamified: boolean;
   isActionLoading: boolean;
+  isDisabled?: boolean;
   onAction?: () => void;
 }
 
@@ -188,12 +189,17 @@ export function CatalogPrimaryActionButton({
   isPartialDebtAction = false,
   isGamified,
   isActionLoading,
+  isDisabled = false,
   onAction,
 }: CatalogPrimaryActionButtonProps) {
   const t = useTranslations("ui.itemCatalog");
   const locale = useLocale() as AppLocale;
   const isPrimaryDisabled =
-    isLocked || !canAfford || (inUse && !isFocusNavigate) || isActionLoading;
+    isLocked ||
+    !canAfford ||
+    (inUse && !isFocusNavigate) ||
+    isActionLoading ||
+    isDisabled;
 
   return (
     <button
@@ -228,6 +234,7 @@ export function CatalogPrimaryActionButton({
           ? "rounded-md px-3 py-1.5 sm:py-1"
           : "rounded-lg px-3 py-1",
         !isActionLoading &&
+          !isDisabled &&
           !isLocked &&
           (isFocusNavigate || (canAfford && !inUse))
           ? isPartialDebtAction
@@ -254,24 +261,35 @@ export function CatalogPrimaryActionButton({
   );
 }
 
+export type CatalogSecondaryActionTone = "debt" | "subtle";
+
 interface CatalogSecondaryActionButtonProps {
   variant: CatalogUtilityVariant;
   label: string;
   title: string;
+  tooltip?: string;
+  tone?: CatalogSecondaryActionTone;
+  icon?: ReactNode;
+  isLoading?: boolean;
   disabled?: boolean;
   onClick: () => void;
 }
 
 /**
- * Botão secundário compacto (ex.: "Abater" ao lado de "Pagar Dívida" quando o usuário pode escolher).
+ * Botão secundário compacto (ex.: "Abater" ao lado de "Pagar Dívida" ou "Usar" ao lado de "Enviar ao Foco").
  */
 export function CatalogSecondaryActionButton({
   variant,
   label,
   title,
+  tooltip,
+  tone = "debt",
+  icon,
+  isLoading = false,
   disabled = false,
   onClick,
 }: CatalogSecondaryActionButtonProps) {
+  const isDisabled = disabled || isLoading;
   return (
     <button
       type="button"
@@ -281,17 +299,32 @@ export function CatalogSecondaryActionButton({
         onClick();
       }}
       onDoubleClick={(e) => e.stopPropagation()}
-      disabled={disabled}
-      aria-label={`${label} ${title}`}
-      title={`${label} — ${title}`}
+      disabled={isDisabled}
+      aria-busy={isLoading}
+      aria-label={
+        tooltip ? `${label} (${tooltip}) — ${title}` : `${label} ${title}`
+      }
+      title={tooltip ? `${tooltip} — ${title}` : `${label} — ${title}`}
       className={cn(
-        "inline-flex items-center justify-center font-semibold transition-[transform,background-color,border-color,color,opacity] duration-150 shrink-0 pointer-coarse:min-h-9 text-xs border border-rose-500/40 bg-rose-500/10 hover:bg-rose-500/20 text-rose-700 dark:text-rose-200 cursor-pointer active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-1 focus-visible:ring-offset-card disabled:opacity-50 disabled:cursor-not-allowed",
+        "inline-flex items-center justify-center gap-1 font-semibold transition-[transform,background-color,border-color,color,opacity] duration-150 shrink-0 pointer-coarse:min-h-9 text-xs border cursor-pointer active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-offset-card disabled:opacity-50 disabled:cursor-not-allowed",
+        tone === "subtle"
+          ? "border-neutral-600/80 dark:border-white/15 bg-surface/80 dark:bg-white/5 hover:bg-surface-hover dark:hover:bg-white/10 hover:border-amber-500/45 dark:hover:border-gold/40 text-neutral-200 hover:text-neutral-50 focus-visible:ring-gold"
+          : "border-rose-500/40 bg-rose-500/10 hover:bg-rose-500/20 text-rose-700 dark:text-rose-200 focus-visible:ring-rose-500",
         variant === "row"
           ? "rounded-md px-2.5 py-1.5 sm:py-1"
-          : "rounded-lg px-2.5 py-1",
+          : "rounded-lg px-2 py-1",
       )}
     >
-      {label}
+      {isLoading ? (
+        <Loader2
+          size={12}
+          className="animate-spin shrink-0"
+          aria-hidden="true"
+        />
+      ) : (
+        icon
+      )}
+      <span>{label}</span>
     </button>
   );
 }

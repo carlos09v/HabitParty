@@ -13,6 +13,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.habitparty.core.domain.entities.task.Daily;
 import com.habitparty.core.domain.entities.task.Habit;
 import com.habitparty.core.domain.entities.task.Task;
+import com.habitparty.core.domain.entities.task.TaskFocusEffortPolicy.EffortUpgradeEvaluation;
 import com.habitparty.core.domain.entities.task.Todo;
 import com.habitparty.core.domain.enums.task.DailyDaysOfWeek;
 import com.habitparty.core.domain.enums.task.DailyRepeatMonthlyOption;
@@ -86,7 +87,9 @@ public record TaskResponseDTO(
 
         // --- Métricas de Foco Vinculado ---
         Integer totalFocusMinutes,
+        Integer todayFocusMinutes,
         Integer focusCyclesCount,
+        @JsonInclude(JsonInclude.Include.NON_NULL) TaskEffortSuggestionResponseDTO effortSuggestion,
 
         // --- A lista de Checklist ---
         List<ChecklistItemResponseDTO> checklist) {
@@ -109,6 +112,31 @@ public record TaskResponseDTO(
             List<LocalDate> recentCompletedDates) {
         return fromDomain(
                 task, referenceDate, zoneId, null, null, null, null, null, null, null, recentCompletedDates);
+    }
+
+    public static TaskResponseDTO fromDomain(
+            Task task,
+            LocalDate referenceDate,
+            ZoneId zoneId,
+            List<LocalDate> recentCompletedDates,
+            Integer todayFocusMinutes,
+            EffortUpgradeEvaluation effortSuggestion) {
+        return fromDomain(
+                task,
+                referenceDate,
+                zoneId,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                recentCompletedDates,
+                todayFocusMinutes,
+                effortSuggestion);
     }
 
     public static TaskResponseDTO fromDomain(
@@ -209,6 +237,40 @@ public record TaskResponseDTO(
             Integer penaltyAppliedXp,
             java.math.BigDecimal penaltyAppliedCoins,
             List<LocalDate> recentCompletedDates) {
+        return fromDomain(
+                task,
+                referenceDate,
+                zoneId,
+                rewardGranted,
+                earnedXp,
+                earnedCoins,
+                rewardReverted,
+                revertedXp,
+                revertedCoins,
+                streakReverted,
+                penaltyAppliedXp,
+                penaltyAppliedCoins,
+                recentCompletedDates,
+                null,
+                null);
+    }
+
+    public static TaskResponseDTO fromDomain(
+            Task task,
+            LocalDate referenceDate,
+            ZoneId zoneId,
+            Boolean rewardGranted,
+            Integer earnedXp,
+            java.math.BigDecimal earnedCoins,
+            Boolean rewardReverted,
+            Integer revertedXp,
+            java.math.BigDecimal revertedCoins,
+            Boolean streakReverted,
+            Integer penaltyAppliedXp,
+            java.math.BigDecimal penaltyAppliedCoins,
+            List<LocalDate> recentCompletedDates,
+            Integer todayFocusMinutes,
+            EffortUpgradeEvaluation effortSuggestion) {
         LocalDate effectiveDate = referenceDate != null ? referenceDate : LocalDate.now();
         ZoneId effectiveZone = zoneId != null ? zoneId : ZoneId.systemDefault();
         // Converte o checklist para DTO (se existir)
@@ -296,7 +358,9 @@ public record TaskResponseDTO(
 
                 // Métricas de Foco
                 task.getTotalFocusMinutes(),
+                task instanceof Habit ? null : todayFocusMinutes,
                 task.getFocusCyclesCount(),
+                task instanceof Habit ? null : TaskEffortSuggestionResponseDTO.fromEvaluation(effortSuggestion),
 
                 checklistDTOs);
     }

@@ -3,6 +3,7 @@
 import { unstable_rethrow } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { actionApi } from "@/api/server";
+import type { FocusRecordResponseDTO } from "@/types/focus";
 import type {
   MysteryBoxOpenResult,
   UpdateInventoryOrderDTO,
@@ -61,6 +62,37 @@ export async function consumeInventoryItem(
   } catch (err) {
     unstable_rethrow(err);
     console.error("[InventoryAction:Consume]", err);
+    return {
+      success: false,
+      error: t("communicationError"),
+    };
+  }
+}
+
+export async function consumeInventoryCouponNow(
+  itemId: string,
+): Promise<ActionState<FocusRecordResponseDTO>> {
+  const t = await getTranslations("inventory.actions");
+  try {
+    const { data, error } = await actionApi.POST(
+      "/inventory/{itemId}/use-now",
+      {
+        params: { path: { itemId } },
+      },
+    );
+
+    if (error) {
+      return {
+        success: false,
+        error: getErrorMessage(error, t("useCouponNowFailed")),
+      };
+    }
+
+    invalidateInventoryDomainTags(true, true);
+    return { success: true, data: data as FocusRecordResponseDTO };
+  } catch (err) {
+    unstable_rethrow(err);
+    console.error("[InventoryAction:UseNow]", err);
     return {
       success: false,
       error: t("communicationError"),

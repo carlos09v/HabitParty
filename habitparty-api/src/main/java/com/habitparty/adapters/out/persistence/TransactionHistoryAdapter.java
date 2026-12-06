@@ -43,6 +43,7 @@ import com.habitparty.application.ports.TransactionHistoryRepository;
 import com.habitparty.core.domain.entities.TransactionHistory;
 import com.habitparty.core.domain.enums.RewardHistoryCategory;
 import com.habitparty.core.domain.enums.TransactionType;
+import com.habitparty.core.domain.enums.task.TaskDifficulty;
 
 @Component
 public class TransactionHistoryAdapter implements TransactionHistoryRepository {
@@ -704,6 +705,18 @@ public class TransactionHistoryAdapter implements TransactionHistoryRepository {
   }
 
   @Override
+  public int updateItemConsumedDescriptionSnapshot(
+      UUID referenceId, UUID userId, String descriptionSnapshot) {
+    if (referenceId == null || userId == null) {
+      return 0;
+    }
+    String cleanDescription = (descriptionSnapshot != null && !descriptionSnapshot.trim().isEmpty())
+        ? descriptionSnapshot.trim()
+        : null;
+    return repository.updateItemConsumedDescriptionSnapshot(referenceId, userId, cleanDescription);
+  }
+
+  @Override
   @Transactional
   public int updateFocusCompletedSnapshot(
       UUID referenceId,
@@ -776,5 +789,44 @@ public class TransactionHistoryAdapter implements TransactionHistoryRepository {
         .filter(row -> row.getReferenceId() != null && row.getCreatedAt() != null)
         .map(row -> new ReferenceTimestamp(row.getReferenceId(), row.getCreatedAt()))
         .toList();
+  }
+
+  @Override
+  public List<TransactionHistory> findByUserIdAndTypesAndReferenceIdsSinceOrderByCreatedAtDesc(
+      UUID userId,
+      Collection<TransactionType> types,
+      Collection<UUID> referenceIds,
+      LocalDateTime since) {
+    if (userId == null
+        || types == null || types.isEmpty()
+        || referenceIds == null || referenceIds.isEmpty()
+        || since == null) {
+      return List.of();
+    }
+    return repository.findByUserIdAndTypesAndReferenceIdsSinceOrderByCreatedAtDesc(
+            userId, types, referenceIds, since)
+        .stream()
+        .map(mapper::toDomain)
+        .toList();
+  }
+
+  @Override
+  public int updateTaskCompletionEffortSnapshot(
+      UUID transactionId,
+      UUID userId,
+      int xpAmount,
+      BigDecimal goldAmount,
+      TaskDifficulty difficultySnapshot,
+      int effortUnitsSnapshot) {
+    if (transactionId == null || userId == null || difficultySnapshot == null) {
+      return 0;
+    }
+    return repository.updateTaskCompletionEffortSnapshot(
+        transactionId,
+        userId,
+        Math.max(0, xpAmount),
+        goldAmount != null ? goldAmount : BigDecimal.ZERO,
+        difficultySnapshot,
+        Math.max(1, effortUnitsSnapshot));
   }
 }

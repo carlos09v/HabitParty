@@ -2,9 +2,11 @@
 
 import { Timer, Zap } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { memo } from "react";
 import { useExperienceMode } from "@/hooks/useExperienceMode";
 import { useTaskFocusStatus } from "@/hooks/useTaskFocusStatus";
 import { cn } from "@/utils";
+import { STOP_DRAG_PROPAGATION_PROPS } from "@/utils/dom";
 import { formatFocusMinutes } from "@/utils/focusFormatters";
 
 export function TaskHardcoreBadge({
@@ -35,74 +37,134 @@ export function TaskHardcoreBadge({
           : "text-warning-500 hover:text-warning-hover",
       )}
     >
-      <Zap size={isCompact ? 10 : 12} />
+      <Zap size={isCompact ? 10 : 12} aria-hidden="true" />
     </span>
   );
 }
 
-export function TaskFocusTimeBadge({
+export const TaskFocusTimeBadge = memo(function TaskFocusTimeBadge({
   taskId,
   totalFocusMinutes = 0,
+  todayFocusMinutes = 0,
   focusCyclesCount = 0,
+  isDaily = false,
   isCompact = false,
   variant = "row",
+  onClick,
 }: {
   taskId: string;
   totalFocusMinutes?: number;
+  todayFocusMinutes?: number;
   focusCyclesCount?: number;
+  isDaily?: boolean;
   isCompact?: boolean;
   variant?: "card" | "row";
+  onClick?: (e: React.MouseEvent<HTMLButtonElement>) => void;
 }) {
   const t = useTranslations("dashboard.taskShared.badges");
   const focusState = useTaskFocusStatus(taskId);
 
-  if (focusState === "none" && totalFocusMinutes <= 0) {
+  if (
+    focusState === "none" &&
+    totalFocusMinutes <= 0 &&
+    todayFocusMinutes <= 0
+  ) {
     return null;
   }
 
-  const formattedTime =
-    totalFocusMinutes > 0 ? formatFocusMinutes(totalFocusMinutes) : null;
-  const displayTime =
-    formattedTime && variant === "card"
-      ? formattedTime.replace(/\s+/g, "")
-      : formattedTime;
+  const hasTodayOnDaily = isDaily && todayFocusMinutes > 0;
+  const primaryMinutes = hasTodayOnDaily
+    ? todayFocusMinutes
+    : totalFocusMinutes;
+  const formattedPrimary =
+    primaryMinutes > 0 ? formatFocusMinutes(primaryMinutes) : null;
+  const formattedTotal =
+    totalFocusMinutes > 0 ? formatFocusMinutes(totalFocusMinutes) : "0m";
+  const formattedToday =
+    todayFocusMinutes > 0 ? formatFocusMinutes(todayFocusMinutes) : "0m";
 
-  return (
-    <span
-      title={
-        focusState === "running"
-          ? t("focusRunningTitle")
-          : t("focusTimeTitle", {
-              time: formattedTime || "0m",
-              cycles: focusCyclesCount,
-            })
-      }
-      className={cn(
-        "inline-flex items-center font-medium rounded-md border shrink-0 transition-colors leading-none tabular-nums whitespace-nowrap",
-        variant === "card"
-          ? isCompact
-            ? "h-[17px] gap-0.5 px-1 text-label-s"
-            : "h-[19px] gap-0.5 px-1.5 text-tiny"
-          : isCompact
-            ? "gap-1 px-1.5 py-0.5 text-label-s"
-            : "gap-1 px-1.5 py-0.5 text-tiny",
-        focusState === "running"
-          ? "text-amber-800 bg-amber-500/15 border-amber-500/45 dark:text-gold dark:bg-gold/15 dark:border-gold/50 animate-pulse font-semibold"
-          : focusState !== "none"
-            ? "text-amber-700 bg-amber-500/10 border-amber-500/35 dark:text-gold/90 dark:bg-gold/10 dark:border-gold/30"
-            : "text-neutral-300 bg-surface border-neutral-700 dark:bg-white/5 dark:border-white/12",
-      )}
-    >
+  const displayTime =
+    formattedPrimary && variant === "card"
+      ? formattedPrimary.replace(/\s+/g, "")
+      : formattedPrimary;
+
+  const baseTooltip =
+    focusState === "running"
+      ? t("focusRunningTitle")
+      : isDaily
+        ? t("focusTimeDailyTitle", {
+            today: formattedToday,
+            total: formattedTotal,
+            cycles: focusCyclesCount,
+          })
+        : t("focusTimeTitle", {
+            time: formattedTotal,
+            cycles: focusCyclesCount,
+          });
+  const title = onClick
+    ? `${baseTooltip} • ${t("focusTimeClickHint")}`
+    : baseTooltip;
+
+  const badgeClass = cn(
+    "inline-flex items-center font-medium rounded-md border shrink-0 transition-colors leading-none tabular-nums whitespace-nowrap",
+    variant === "card"
+      ? isCompact
+        ? "h-[17px] gap-0.5 px-1 text-label-s"
+        : "h-[19px] gap-0.5 px-1.5 text-tiny"
+      : isCompact
+        ? "gap-1 px-1.5 py-0.5 text-label-s"
+        : "gap-1 px-1.5 py-0.5 text-tiny",
+    focusState === "running"
+      ? "text-amber-800 bg-amber-500/15 border-amber-500/45 dark:text-gold dark:bg-gold/15 dark:border-gold/50 animate-pulse font-semibold"
+      : focusState !== "none" || hasTodayOnDaily
+        ? "text-amber-700 bg-amber-500/10 border-amber-500/35 dark:text-gold/95 dark:bg-gold/10 dark:border-gold/35 font-semibold"
+        : "text-neutral-300 bg-surface border-neutral-700 dark:bg-white/5 dark:border-white/12",
+    onClick &&
+      "cursor-pointer hover:border-amber-500/60 dark:hover:border-gold/60 hover:bg-amber-500/15 dark:hover:bg-gold/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/60 pointer-coarse:min-h-7 pointer-coarse:px-2",
+  );
+
+  const labelText =
+    displayTime && hasTodayOnDaily && variant === "row"
+      ? `${t("focusTodayPrefix")}: ${displayTime}`
+      : displayTime || t("focusActiveShort");
+
+  const content = (
+    <>
       <Timer
         size={isCompact ? 9 : 10}
+        aria-hidden="true"
         className={cn(
           "shrink-0",
-          focusState !== "none"
+          focusState !== "none" || hasTodayOnDaily
             ? "text-gold-ink dark:text-gold"
             : "text-primary dark:text-primary-light",
         )}
       />
-      <span>{displayTime || t("focusActiveShort")}</span>
+      <span>{labelText}</span>
+    </>
+  );
+
+  if (onClick) {
+    return (
+      <button
+        type="button"
+        title={title}
+        aria-label={title}
+        {...STOP_DRAG_PROPAGATION_PROPS}
+        onClick={(e) => {
+          e.stopPropagation();
+          onClick(e);
+        }}
+        className={badgeClass}
+      >
+        {content}
+      </button>
+    );
+  }
+
+  return (
+    <span title={title} className={badgeClass}>
+      {content}
     </span>
   );
-}
+});

@@ -7,6 +7,7 @@ import {
   Columns3,
   Copy,
   FolderInput,
+  History,
   Layers,
   LayoutGrid,
   Loader2,
@@ -33,6 +34,7 @@ export function buildTaskContextMenuItems(options: {
   onDuplicate: (task: Task) => void;
   onDelete: (task: Task) => void;
   onStartFocus?: (task: Task) => void;
+  onOpenFocusHistory?: (task: Task) => void;
   moveColumns?: ReadonlyArray<{
     id: string;
     title: string;
@@ -42,6 +44,7 @@ export function buildTaskContextMenuItems(options: {
   isDuplicating?: boolean;
   labels?: {
     startFocus?: string;
+    focusHistory?: string;
     edit?: string;
     duplicate?: string;
     moveToColumn?: string;
@@ -54,15 +57,15 @@ export function buildTaskContextMenuItems(options: {
     onDuplicate,
     onDelete,
     onStartFocus,
+    onOpenFocusHistory,
     moveColumns,
     onMoveToColumn,
     isDuplicating = false,
     labels,
   } = options;
-  const canFocus =
-    Boolean(task) &&
-    normalizeTaskType(task as Task) !== "habit" &&
-    !task?.completed;
+  const isFocusableType =
+    Boolean(task) && normalizeTaskType(task as Task) !== "habit";
+  const canFocus = isFocusableType && !task?.completed;
 
   const targetMoveColumns =
     task && onMoveToColumn && moveColumns
@@ -85,6 +88,17 @@ export function buildTaskContextMenuItems(options: {
                 });
               }
             },
+          },
+        ]
+      : []),
+    ...(isFocusableType && task && onOpenFocusHistory
+      ? [
+          {
+            label: labels?.focusHistory || "Histórico de foco",
+            icon: (
+              <History size={14} className="text-amber-700 dark:text-gold" />
+            ),
+            onClick: () => onOpenFocusHistory(task),
           },
         ]
       : []),

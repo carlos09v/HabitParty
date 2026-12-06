@@ -219,6 +219,7 @@ function InventoryContainerContent({
     isReturningActive,
     handleConfirmReturnActive,
     handleUseItem,
+    handleUseCouponNow,
     handleSendToFocus,
     usingItemIds,
     sendingItemIds,
@@ -407,6 +408,7 @@ function InventoryContainerContent({
           sensors={sensors}
           onDragEnd={handleDragEnd}
           onUse={handleUseItem}
+          onUseCouponNow={handleUseCouponNow}
           onSendToFocus={handleSendToFocus}
           usingItemIds={usingItemIds}
           sendingItemIds={sendingItemIds}
@@ -503,6 +505,7 @@ function InventoryContainerContent({
           onSuccess={handleMysteryBoxOpened}
           onSendWonToFocus={handleSendToFocus}
           onUseWonItem={handleUseItem}
+          onUseWonCouponNow={handleUseCouponNow}
           onOpenNextBox={handleOpenNextMysteryBox}
         />
       )}

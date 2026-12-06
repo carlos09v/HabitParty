@@ -37,6 +37,7 @@ public class FocusRecord implements OwnedByUser {
   private final Integer xpEarned;
   private final BigDecimal coinsEarned;
   private final boolean rewardLocked;
+  private final boolean taskLinkLocked;
   private final boolean inventoryItemConsumed;
   private final boolean inventoryItemReactivated;
 
@@ -83,9 +84,19 @@ public class FocusRecord implements OwnedByUser {
       LocalDateTime startTime, LocalDateTime endTime, FocusRecordType recordType,
       Integer completedPomos, Integer pomoTargetMinutes, Integer xpEarned, BigDecimal coinsEarned,
       boolean rewardLocked) {
+    this(id, userId, focusActivityId, inventoryItemId, taskId, taskNameSnapshot, notes,
+        startTime, endTime, recordType, completedPomos, pomoTargetMinutes, xpEarned, coinsEarned,
+        rewardLocked, false);
+  }
+
+  public FocusRecord(UUID id, UUID userId, UUID focusActivityId, UUID inventoryItemId,
+      UUID taskId, String taskNameSnapshot, String notes,
+      LocalDateTime startTime, LocalDateTime endTime, FocusRecordType recordType,
+      Integer completedPomos, Integer pomoTargetMinutes, Integer xpEarned, BigDecimal coinsEarned,
+      boolean rewardLocked, boolean taskLinkLocked) {
     this(id, userId, focusActivityId, inventoryItemId, null, null, null, taskId, taskNameSnapshot, notes,
         startTime, endTime, recordType, completedPomos, pomoTargetMinutes, xpEarned, coinsEarned,
-        rewardLocked, false, false);
+        rewardLocked, taskLinkLocked, false, false);
   }
 
   private FocusRecord(UUID id, UUID userId, UUID focusActivityId, UUID inventoryItemId,
@@ -93,7 +104,7 @@ public class FocusRecord implements OwnedByUser {
       UUID taskId, String taskNameSnapshot, String notes,
       LocalDateTime startTime, LocalDateTime endTime, FocusRecordType recordType,
       Integer completedPomos, Integer pomoTargetMinutes, Integer xpEarned, BigDecimal coinsEarned,
-      boolean rewardLocked, boolean inventoryItemConsumed, boolean inventoryItemReactivated) {
+      boolean rewardLocked, boolean taskLinkLocked, boolean inventoryItemConsumed, boolean inventoryItemReactivated) {
     // 1. Validações Básicas
     if (userId == null) {
       throw new DomainValidationException("O ID do usuário é obrigatório.");
@@ -158,6 +169,7 @@ public class FocusRecord implements OwnedByUser {
         ? coinsEarned.max(BigDecimal.ZERO).setScale(2, RoundingMode.HALF_UP)
         : BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
     this.rewardLocked = rewardLocked;
+    this.taskLinkLocked = taskLinkLocked;
     this.inventoryItemConsumed = inventoryItemConsumed;
     this.inventoryItemReactivated = inventoryItemReactivated;
   }
@@ -185,6 +197,7 @@ public class FocusRecord implements OwnedByUser {
         xpEarned,
         coinsEarned,
         rewardLocked,
+        taskLinkLocked,
         inventoryItemConsumed,
         inventoryItemReactivated);
   }
@@ -209,6 +222,7 @@ public class FocusRecord implements OwnedByUser {
         xpEarned,
         coinsEarned,
         rewardLocked,
+        taskLinkLocked,
         consumed,
         inventoryItemReactivated);
   }
@@ -233,6 +247,7 @@ public class FocusRecord implements OwnedByUser {
         xpEarned,
         coinsEarned,
         rewardLocked,
+        taskLinkLocked,
         inventoryItemConsumed,
         reactivated);
   }
@@ -324,6 +339,10 @@ public class FocusRecord implements OwnedByUser {
 
   public boolean isRewardLocked() {
     return rewardLocked;
+  }
+
+  public boolean isTaskLinkLocked() {
+    return taskLinkLocked;
   }
 
   public boolean isInventoryItemConsumed() {

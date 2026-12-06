@@ -174,6 +174,7 @@ export function FocusMain({
       onAddManualRecord: (params) => {
         onOpenManualRecord?.(params);
       },
+      onConsumeItem: handleConsumeItem,
       onRequestReturnToBackpack: (item) => {
         setReturnModalItem(item);
       },

@@ -219,7 +219,8 @@
     "deleteButton": "Remover do extrato",
     "closeButton": "Fechar",
     "columnLabel": "Lista:",
-    "descriptionLabel": "Descrição"
+    "descriptionLabel": "Descrição",
+    "sessionNotesLabel": "Anotações da Sessão"
   },
   "utils": {
     "unknownDate": "Data desconhecida",

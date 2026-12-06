@@ -423,6 +423,9 @@
       "workspaceReadOnlyTitle": "Ambiente: {workspace} (somente leitura no plano gratuito)",
       "focusRunningTitle": "Foco em andamento nesta tarefa",
       "focusTimeTitle": "Tempo focado: {time} ({cycles, plural, one {# ciclo} other {# ciclos}})",
+      "focusTimeDailyTitle": "Hoje: {today} • Total: {total} ({cycles, plural, one {# ciclo} other {# ciclos}})",
+      "focusTimeClickHint": "Clique para abrir o histórico de foco",
+      "focusTodayPrefix": "Hoje",
       "focusActiveShort": "Foco",
       "rewardPointsTitle": "Rendimento: +{xp} Pontos",
       "rewardCreditsTitle": "Rendimento: +{gold} Créditos"
@@ -447,6 +450,7 @@
     },
     "contextMenu": {
       "startFocus": "Focar nesta tarefa",
+      "focusHistory": "Histórico de foco",
       "edit": "Editar",
       "duplicate": "Duplicar",
       "delete": "Excluir",
@@ -501,6 +505,18 @@
       "decayOverdue": "{stage} (-{percent}% por atraso)",
       "decayRoutine": "{stage} (-{percent}% por rotina fixada)",
       "bonusRoutine": "{stage} (+{percent}% por consistência)",
+      "effortUpgradeAction": "Elevar (+{deltaXp} {xpUnit})",
+      "effortUpgradeLine": "Você focou {time} — esforço nível {tier} (+{deltaXp} {xpUnit} • +{deltaCoins} {coinsUnit}).",
+      "effortUpgradeStandaloneDaily": "Você focou {time} — esforço nível {tier}. Elevar a recompensa de hoje (+{deltaXp} {xpUnit} • +{deltaCoins} {coinsUnit})?",
+      "effortUpgradeStandaloneTodo": "Você focou {time} — esforço nível {tier}. Elevar a recompensa desta tarefa (+{deltaXp} {xpUnit} • +{deltaCoins} {coinsUnit})?",
+      "effortUpgradeSuccess": "Esforço elevado para {tier}! (+{deltaXp} {xpUnit} • +{deltaCoins} {coinsUnit})",
+      "effortUpgradeError": "Não foi possível elevar o esforço desta conclusão.",
+      "effortDifficulties": {
+        "TRIVIAL": "Trivial",
+        "EASY": "Fácil",
+        "MEDIUM": "Médio",
+        "HARD": "Difícil"
+      },
       "habitScoreError": "Erro ao registrar pontuação do hábito.",
       "habitRecorded": "Hábito registrado!",
       "habitRewardCapReached": "Hábito registrado! Limite diário de recompensas ({limit}x/dia) atingido para este hábito — seu progresso continua contando.",

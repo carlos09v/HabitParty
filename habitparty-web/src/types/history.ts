@@ -63,6 +63,7 @@ export interface TransactionMetadata {
   icon: LucideIcon;
   isFocus: boolean;
   isRewardOrDebt: boolean;
+  hasRewardMetadata: boolean;
   resolvedType: string;
   difficultyLabel: string | null;
   packageLabel: string | null;

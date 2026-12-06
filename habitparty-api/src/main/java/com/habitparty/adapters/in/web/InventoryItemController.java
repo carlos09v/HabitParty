@@ -1,5 +1,6 @@
 package com.habitparty.adapters.in.web;
 
+import java.time.ZoneId;
 import java.util.List;
 import java.util.UUID;
 
@@ -8,6 +9,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.habitparty.adapters.in.web.api.InventoryItemApi;
 import com.habitparty.adapters.in.web.dtos.request.UpdateInventoryOrderDTO;
+import com.habitparty.adapters.in.web.dtos.response.FocusRecordResponseDTO;
 import com.habitparty.adapters.in.web.dtos.response.InventoryItemResponseDTO;
 import com.habitparty.application.usecases.inventory.ConsumeInventoryItemUseCase;
 import com.habitparty.application.usecases.inventory.DiscardInventoryItemUseCase;
@@ -17,7 +19,9 @@ import com.habitparty.application.usecases.inventory.OpenMysteryBoxUseCase;
 import com.habitparty.application.usecases.inventory.ReorderInventoryItemUseCase;
 import com.habitparty.application.usecases.inventory.ReturnItemToBagUseCase;
 import com.habitparty.application.usecases.inventory.SendItemToFocusUseCase;
+import com.habitparty.application.usecases.user.UserTimeResolver;
 import com.habitparty.core.domain.entities.InventoryItem;
+import com.habitparty.core.domain.entities.focus.FocusRecord;
 import com.habitparty.infrastructure.security.AuthenticatedUser;
 
 import lombok.RequiredArgsConstructor;
@@ -32,6 +36,7 @@ public class InventoryItemController implements InventoryItemApi {
     private final SendItemToFocusUseCase sendItemFocusUseCase;
     private final ReturnItemToBagUseCase returnItemBagUseCase;
     private final OpenMysteryBoxUseCase openMysteryBoxUseCase;
+    private final UserTimeResolver userTimeResolver;
 
     @Override
     public ResponseEntity<List<InventoryItemResponseDTO>> getMyInventory(
@@ -68,6 +73,17 @@ public class InventoryItemController implements InventoryItemApi {
         consumeUseCase.execute(itemId, userId);
 
         return ResponseEntity.noContent().build();
+    }
+
+    @Override
+    public ResponseEntity<FocusRecordResponseDTO> useInventoryItemNow(
+            UUID itemId,
+            AuthenticatedUser usuarioLogado) {
+        UUID userId = usuarioLogado.id();
+        FocusRecord record = consumeUseCase.executeUseNow(itemId, userId);
+        ZoneId userZone = userTimeResolver.resolveZone(userId);
+
+        return ResponseEntity.ok(FocusRecordResponseDTO.fromDomain(record, userZone));
     }
 
     @Override

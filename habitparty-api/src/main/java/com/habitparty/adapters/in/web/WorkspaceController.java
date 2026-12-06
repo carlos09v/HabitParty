@@ -14,8 +14,10 @@ import com.habitparty.adapters.in.web.api.WorkspaceApi;
 import com.habitparty.adapters.in.web.dtos.request.CreateWorkspaceDTO;
 import com.habitparty.adapters.in.web.dtos.request.UpdateWorkspaceDTO;
 import com.habitparty.adapters.in.web.dtos.response.WorkspaceResponseDTO;
+import com.habitparty.application.ports.projections.TaskFocusSnapshot;
 import com.habitparty.application.usecases.task.DailyCompletionHistoryResolver;
 import com.habitparty.application.usecases.task.DailyResetUseCase;
+import com.habitparty.application.usecases.task.TaskFocusSnapshotResolver;
 import com.habitparty.application.usecases.user.UserTimeResolver;
 import com.habitparty.application.usecases.workspace.CreateWorkspaceUseCase;
 import com.habitparty.application.usecases.workspace.DeleteWorkspaceUseCase;
@@ -40,6 +42,7 @@ public class WorkspaceController implements WorkspaceApi {
   private final UserTimeResolver userTimeResolver;
   private DailyResetUseCase dailyResetUseCase;
   private DailyCompletionHistoryResolver dailyCompletionHistoryResolver;
+  private TaskFocusSnapshotResolver taskFocusSnapshotResolver;
 
   @org.springframework.beans.factory.annotation.Autowired(required = false)
   public void setDailyResetUseCase(DailyResetUseCase dailyResetUseCase) {
@@ -49,6 +52,11 @@ public class WorkspaceController implements WorkspaceApi {
   @org.springframework.beans.factory.annotation.Autowired(required = false)
   public void setDailyCompletionHistoryResolver(DailyCompletionHistoryResolver dailyCompletionHistoryResolver) {
     this.dailyCompletionHistoryResolver = dailyCompletionHistoryResolver;
+  }
+
+  @org.springframework.beans.factory.annotation.Autowired(required = false)
+  public void setTaskFocusSnapshotResolver(TaskFocusSnapshotResolver taskFocusSnapshotResolver) {
+    this.taskFocusSnapshotResolver = taskFocusSnapshotResolver;
   }
 
   @Override
@@ -112,8 +120,11 @@ public class WorkspaceController implements WorkspaceApi {
     Map<UUID, List<LocalDate>> recentDailyDates = dailyCompletionHistoryResolver != null
         ? dailyCompletionHistoryResolver.resolveForBoard(userId, kanbanBoard, today, userZone)
         : Map.of();
+    Map<UUID, TaskFocusSnapshot> focusSnapshots = taskFocusSnapshotResolver != null
+        ? taskFocusSnapshotResolver.resolveForBoard(userId, kanbanBoard, today, userZone)
+        : Map.of();
     return ResponseEntity.ok(WorkspaceResponseDTO.fromKanbanBoard(
-        kanbanBoard, today, userZone, recentDailyDates));
+        kanbanBoard, today, userZone, recentDailyDates, focusSnapshots));
   }
 
   @Override
@@ -128,8 +139,11 @@ public class WorkspaceController implements WorkspaceApi {
     Map<UUID, List<LocalDate>> recentDailyDates = dailyCompletionHistoryResolver != null
         ? dailyCompletionHistoryResolver.resolveForBoards(userId, boards, today, userZone)
         : Map.of();
+    Map<UUID, TaskFocusSnapshot> focusSnapshots = taskFocusSnapshotResolver != null
+        ? taskFocusSnapshotResolver.resolveForBoards(userId, boards, today, userZone)
+        : Map.of();
     return ResponseEntity.ok(boards.stream()
-        .map(board -> WorkspaceResponseDTO.fromKanbanBoard(board, today, userZone, recentDailyDates))
+        .map(board -> WorkspaceResponseDTO.fromKanbanBoard(board, today, userZone, recentDailyDates, focusSnapshots))
         .toList());
   }
 

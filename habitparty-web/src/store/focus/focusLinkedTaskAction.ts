@@ -23,6 +23,13 @@ import {
 } from "@/utils/focusTimerBrowser";
 import { awardUserRewards, deductUserPenalty } from "@/utils/gamification";
 import { soundEffects } from "@/utils/soundEffects";
+import { normalizeTaskEffortSuggestion } from "@/utils/taskEffortPolicy";
+import {
+  buildEffortSuggestionLine,
+  buildEffortUpgradeToastAction,
+  type EffortUpgradeLabels,
+  showStandaloneEffortUpgradeToast,
+} from "@/utils/taskEffortToast";
 
 let isCompletingLinkedTaskGuard = false;
 
@@ -125,34 +132,95 @@ export async function executeCompleteLinkedTask(
           isTaskCompletion: true,
         });
         optimisticStore.addTransaction({
+          referenceId: taskId,
           xpAmount: xp,
           goldAmount: gold,
           transactionType: "TASK_COMPLETED",
         });
 
+        const effortSuggestion = normalizeTaskEffortSuggestion(
+          taskData?.effortSuggestion,
+        );
+        const isDailyTask = taskData?.taskType === "DAILY";
+        const effortLabels: EffortUpgradeLabels = {
+          getDifficultyLabel: (diff) => tStoreMsg(`effortDifficulty${diff}`),
+          actionLabel: (deltaXp, xpUnit) =>
+            tStoreMsg("effortUpgradeAction", { deltaXp, xpUnit }),
+          suggestionLine: (params) => tStoreMsg("effortUpgradeLine", params),
+          standalonePrompt: (params) =>
+            tStoreMsg(
+              isDailyTask
+                ? "effortUpgradeStandaloneDaily"
+                : "effortUpgradeStandaloneTodo",
+              params,
+            ),
+          successToast: (params) => tStoreMsg("effortUpgradeSuccess", params),
+          errorToast: tStoreMsg("effortUpgradeError"),
+          xpUnit: tStoreMsg(
+            isGamified ? "xpUnitGamified" : "xpUnitProductivity",
+          ),
+          coinsUnit: tStoreMsg(
+            isGamified ? "coinsUnitGamified" : "coinsUnitProductivity",
+          ),
+        };
+        const effortToastAction = effortSuggestion
+          ? buildEffortUpgradeToastAction({
+              taskId,
+              suggestion: effortSuggestion,
+              locale,
+              labels: effortLabels,
+            })
+          : undefined;
+        const effortSuggestionLine = effortSuggestion
+          ? buildEffortSuggestionLine(effortSuggestion, locale, effortLabels)
+          : null;
+
         if (!rewardResult.didLevelUp) {
           soundEffects.playTaskCompleteSound();
           triggerCelebrationConfetti();
           if (xp > 0 || gold > 0) {
+            const baseMessage = tStoreMsg(
+              isGamified
+                ? "linkedTaskCompletedRewardsToast"
+                : "linkedTaskCompletedRewardsToastProductivity",
+              {
+                name: resolvedName,
+                xp,
+                coins: formatCoins(gold, { locale }),
+              },
+            );
             toast.success(
-              tStoreMsg(
-                isGamified
-                  ? "linkedTaskCompletedRewardsToast"
-                  : "linkedTaskCompletedRewardsToastProductivity",
-                {
-                  name: resolvedName,
-                  xp,
-                  coins: formatCoins(gold, { locale }),
-                },
-              ),
+              baseMessage,
+              effortToastAction || effortSuggestionLine
+                ? {
+                    description: effortSuggestionLine ?? undefined,
+                    action: effortToastAction,
+                    duration: 9500,
+                  }
+                : undefined,
             );
           } else {
+            const baseMessage = tStoreMsg("linkedTaskCompletedToast", {
+              name: resolvedName,
+            });
             toast.success(
-              tStoreMsg("linkedTaskCompletedToast", {
-                name: resolvedName,
-              }),
+              baseMessage,
+              effortToastAction || effortSuggestionLine
+                ? {
+                    description: effortSuggestionLine ?? undefined,
+                    action: effortToastAction,
+                    duration: 9500,
+                  }
+                : undefined,
             );
           }
+        } else if (effortSuggestion) {
+          showStandaloneEffortUpgradeToast({
+            taskId,
+            suggestion: effortSuggestion,
+            locale,
+            labels: effortLabels,
+          });
         }
       }
 

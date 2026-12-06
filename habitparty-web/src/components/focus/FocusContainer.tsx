@@ -38,6 +38,7 @@ import type {
 import type { InventoryItemResponseDTO } from "@/types/inventory";
 import type { ExperienceMode } from "@/types/ui";
 import { cn } from "@/utils/cn";
+import { isBackpackItemTimeDepleted } from "@/utils/focusFormatters";
 import { FocusMain } from "./FocusMain";
 import { FocusSidebarRight } from "./sidebar-right/FocusSidebarRight";
 import { FocusSidebarRightSkeleton } from "./sidebar-right/FocusSidebarRightSkeleton";
@@ -82,8 +83,9 @@ interface FocusSidebarStreamProps {
   initialDailyFocusGoalMinutes: number | null;
   initialTimeZone: string | null;
   filterActivityId: string | null;
+  hasAvailableBackpackItems: boolean;
   className: string;
-  onAddRecord: () => void;
+  onAddRecord: (scope?: FocusRecordsScope) => void;
   onOptionsClick: (scope: FocusRecordsScope) => void;
   onEditRecord: (record: FocusRecord) => void;
   onClearSelectedActivity: () => void;
@@ -102,6 +104,7 @@ function FocusSidebarStreamSection({
   initialDailyFocusGoalMinutes,
   initialTimeZone,
   filterActivityId,
+  hasAvailableBackpackItems,
   className,
   onAddRecord,
   onOptionsClick,
@@ -193,6 +196,7 @@ function FocusSidebarStreamSection({
       onPrevWeek={handlePrevWeek}
       onNextWeek={handleNextWeek}
       onResetWeek={handleResetWeek}
+      hasAvailableBackpackItems={hasAvailableBackpackItems}
       onAddRecord={onAddRecord}
       onOptionsClick={onOptionsClick}
       onEditRecord={onEditRecord}
@@ -447,9 +451,24 @@ function FocusContainerContent({
     setManualRecordModalOpen(true);
   }, []);
 
-  const handleAddRecordSidebar = useCallback(() => {
-    handleOpenManualRecordModal();
-  }, [handleOpenManualRecordModal]);
+  const firstAvailableBackpackItemId = useMemo(
+    () =>
+      initialBackpackItems.find(
+        (item) => !isBackpackItemTimeDepleted(item.remainingSeconds),
+      )?.inventoryItemId,
+    [initialBackpackItems],
+  );
+
+  const handleAddRecordSidebar = useCallback(
+    (scope?: FocusRecordsScope) => {
+      if (scope === "INVENTORY" && firstAvailableBackpackItemId) {
+        handleOpenManualRecordModal({ itemId: firstAvailableBackpackItemId });
+        return;
+      }
+      handleOpenManualRecordModal();
+    },
+    [firstAvailableBackpackItemId, handleOpenManualRecordModal],
+  );
 
   const handleOpenHistoryOptions = useCallback(
     (scope: FocusRecordsScope = "ALL") => {
@@ -576,6 +595,7 @@ function FocusContainerContent({
           initialDailyFocusGoalMinutes={initialDailyFocusGoalMinutes}
           initialTimeZone={initialTimeZone}
           filterActivityId={filterActivityId}
+          hasAvailableBackpackItems={Boolean(firstAvailableBackpackItemId)}
           className={sidebarVisibilityClass}
           onAddRecord={handleAddRecordSidebar}
           onOptionsClick={handleOpenHistoryOptions}

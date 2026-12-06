@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { MAX_MANUAL_FOCUS_MINUTES } from "@/constants/focusRules";
 import type { FocusRecord, FocusRecordType } from "@/types/focus";
 import {
@@ -25,7 +25,6 @@ interface UseFocusManualTimeWindowParams {
   editingRecord: FocusRecord | null;
   editingStartParts: ParsedRecordDateParts | null;
   editingEndParts: ParsedRecordDateParts | null;
-  editingInitialDurationMinutes: number;
   initialDurationMinutes: number;
   initialCompletedPomos: number;
 }
@@ -74,7 +73,10 @@ export function useFocusManualTimeWindow({
       .startTimeStr;
   });
 
-  const maxDate = getTodayDateString(new Date(), userTimeZone);
+  const maxDate = useMemo(
+    () => getTodayDateString(mountDate, userTimeZone),
+    [mountDate, userTimeZone],
+  );
 
   const resolveMaxDurationLimit = (
     overrideMaxDuration?: number,
@@ -226,7 +228,7 @@ export function useFocusManualTimeWindow({
   };
 
   const crossesMidnight = (() => {
-    if (targetType === "ITEM") return false;
+    if (durationMinutes >= 1440) return true;
     const startMins = parseTimeToMinutes(startTimeStr);
     const endMins = parseTimeToMinutes(endTimeStr);
     if (startMins === null || endMins === null) return false;

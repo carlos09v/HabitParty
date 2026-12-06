@@ -14,6 +14,7 @@ import org.springframework.data.repository.query.Param;
 
 import com.habitparty.adapters.out.persistence.entities.TransactionHistoryJpaEntity;
 import com.habitparty.core.domain.enums.TransactionType;
+import com.habitparty.core.domain.enums.task.TaskDifficulty;
 
 public interface TransactionHistoryJpaRepository
     extends JpaRepository<TransactionHistoryJpaEntity, UUID>, JpaSpecificationExecutor<TransactionHistoryJpaEntity> {
@@ -228,6 +229,19 @@ public interface TransactionHistoryJpaRepository
   @Modifying(clearAutomatically = true, flushAutomatically = true)
   @Query("""
       UPDATE TransactionHistoryJpaEntity th
+      SET th.descriptionSnapshot = :descriptionSnapshot
+      WHERE th.referenceId = :referenceId
+        AND th.userId = :userId
+        AND th.transactionType = com.habitparty.core.domain.enums.TransactionType.ITEM_CONSUMED
+      """)
+  int updateItemConsumedDescriptionSnapshot(
+      @Param("referenceId") UUID referenceId,
+      @Param("userId") UUID userId,
+      @Param("descriptionSnapshot") String descriptionSnapshot);
+
+  @Modifying(clearAutomatically = true, flushAutomatically = true)
+  @Query("""
+      UPDATE TransactionHistoryJpaEntity th
       SET th.createdAt = :createdAt
       WHERE th.referenceId = :referenceId
         AND th.userId = :userId
@@ -275,4 +289,41 @@ public interface TransactionHistoryJpaRepository
       @Param("type") TransactionType type,
       @Param("referenceIds") Collection<UUID> referenceIds,
       @Param("since") LocalDateTime since);
+
+  @Query("""
+      SELECT t
+      FROM TransactionHistoryJpaEntity t
+      WHERE t.userId = :userId
+        AND t.transactionType IN :types
+        AND t.referenceId IN :referenceIds
+        AND t.createdAt >= :since
+      ORDER BY t.createdAt DESC, t.id DESC
+      """)
+  List<TransactionHistoryJpaEntity> findByUserIdAndTypesAndReferenceIdsSinceOrderByCreatedAtDesc(
+      @Param("userId") UUID userId,
+      @Param("types") Collection<TransactionType> types,
+      @Param("referenceIds") Collection<UUID> referenceIds,
+      @Param("since") LocalDateTime since);
+
+  @Modifying(clearAutomatically = true, flushAutomatically = true)
+  @Query("""
+      UPDATE TransactionHistoryJpaEntity th
+      SET th.xpAmount = :xpAmount,
+          th.goldAmount = :goldAmount,
+          th.difficultySnapshot = :difficultySnapshot,
+          th.effortUnitsSnapshot = :effortUnitsSnapshot
+      WHERE th.id = :transactionId
+        AND th.userId = :userId
+        AND th.transactionType IN (
+          com.habitparty.core.domain.enums.TransactionType.DAILY_COMPLETED,
+          com.habitparty.core.domain.enums.TransactionType.TODO_COMPLETED
+        )
+      """)
+  int updateTaskCompletionEffortSnapshot(
+      @Param("transactionId") UUID transactionId,
+      @Param("userId") UUID userId,
+      @Param("xpAmount") int xpAmount,
+      @Param("goldAmount") BigDecimal goldAmount,
+      @Param("difficultySnapshot") TaskDifficulty difficultySnapshot,
+      @Param("effortUnitsSnapshot") int effortUnitsSnapshot);
 }

@@ -41,6 +41,13 @@ import {
 import { awardUserRewards, deductUserPenalty } from "@/utils/gamification";
 import { getCurrentLevel } from "@/utils/levels";
 import { soundEffects } from "@/utils/soundEffects";
+import { normalizeTaskEffortSuggestion } from "@/utils/taskEffortPolicy";
+import {
+  buildEffortSuggestionLine,
+  buildEffortUpgradeToastAction,
+  type EffortUpgradeLabels,
+  showStandaloneEffortUpgradeToast,
+} from "@/utils/taskEffortToast";
 import {
   buildCreateTaskPayloadFromTask,
   computeOptimisticHabitDelta,
@@ -597,7 +604,59 @@ export function useTaskMutations({
             transactionType: "TASK_COMPLETED",
           });
 
-          // Se não subiu de nível, exibe o toast padrão contextual ao tipo da atividade
+          const effortSuggestion = normalizeTaskEffortSuggestion(
+            res.data?.effortSuggestion,
+          );
+          const isDailyTask = targetTask.type?.toLowerCase() === "daily";
+          const effortLabels: EffortUpgradeLabels = {
+            getDifficultyLabel: (diff) => t(`effortDifficulties.${diff}`),
+            actionLabel: (deltaXp, xpUnit) =>
+              t("effortUpgradeAction", { deltaXp, xpUnit }),
+            suggestionLine: (params) => t("effortUpgradeLine", params),
+            standalonePrompt: (params) =>
+              t(
+                isDailyTask
+                  ? "effortUpgradeStandaloneDaily"
+                  : "effortUpgradeStandaloneTodo",
+                params,
+              ),
+            successToast: (params) => t("effortUpgradeSuccess", params),
+            errorToast: t("effortUpgradeError"),
+            xpUnit: xpLabel,
+            coinsUnit: goldLabel,
+            levelUpTitle: tLevelUp("title"),
+            congratsPrefix: tLevelUp("congratsPrefix"),
+            congratsSuffix: tLevelUp("congratsSuffix"),
+          };
+          const handleEffortUpgraded = (updatedDto: TaskResponseDTO) => {
+            const latestTask = findTask(taskId) ?? reconciledTask ?? targetTask;
+            const upgradedTask = {
+              ...mergeTaskWithResponseDTO(
+                latestTask,
+                updatedDto,
+                useUserStore.getState().user?.timezone,
+              ),
+              effortSuggestion: null,
+            };
+            onReconcileTask?.(upgradedTask);
+            optimisticStore.upsertTask(upgradedTask);
+            onTaskUpdatedInDetails?.(upgradedTask);
+          };
+
+          const effortToastAction = effortSuggestion
+            ? buildEffortUpgradeToastAction({
+                taskId,
+                suggestion: effortSuggestion,
+                locale,
+                labels: effortLabels,
+                onUpgraded: handleEffortUpgraded,
+              })
+            : undefined;
+          const effortSuggestionLine = effortSuggestion
+            ? buildEffortSuggestionLine(effortSuggestion, locale, effortLabels)
+            : null;
+
+          // Se não subiu de nível, exibe o toast padrão (enriquecido com sugestão inteligente de esforço quando aplicável)
           if (!rewardResult.didLevelUp) {
             if (xp > 0 || gold > 0) {
               toast.success(
@@ -632,11 +691,41 @@ export function useTaskMutations({
                           })}
                     </span>
                   )}
+                  {effortSuggestionLine && (
+                    <span className="block text-label-g text-amber-700 dark:text-gold mt-1 font-medium">
+                      {effortSuggestionLine}
+                    </span>
+                  )}
                 </span>,
+                effortToastAction
+                  ? { action: effortToastAction, duration: 9500 }
+                  : undefined,
               );
             } else {
-              toast.success(completionLabel);
+              toast.success(
+                effortSuggestionLine ? (
+                  <span>
+                    {completionLabel}
+                    <span className="block text-label-g text-amber-700 dark:text-gold mt-1 font-medium">
+                      {effortSuggestionLine}
+                    </span>
+                  </span>
+                ) : (
+                  completionLabel
+                ),
+                effortToastAction
+                  ? { action: effortToastAction, duration: 9500 }
+                  : undefined,
+              );
             }
+          } else if (effortSuggestion) {
+            showStandaloneEffortUpgradeToast({
+              taskId,
+              suggestion: effortSuggestion,
+              locale,
+              labels: effortLabels,
+              onUpgraded: handleEffortUpgraded,
+            });
           }
         } finally {
           inFlightToggleTasksRef.current.delete(taskId);

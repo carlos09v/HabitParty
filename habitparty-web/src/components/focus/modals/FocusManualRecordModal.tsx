@@ -180,6 +180,7 @@ function FocusManualRecordModalContent({
             <FocusManualScheduleFields
               isEditMode={form.isEditMode}
               isItemMode={isItemMode}
+              willCompleteItem={form.willCompleteItem}
               recordType={form.recordType}
               selectedItemMinutes={form.selectedItemMinutes}
               durationMinutes={form.durationMinutes}
@@ -201,18 +202,29 @@ function FocusManualRecordModalContent({
             />
           </div>
 
-          <RewardPreview
-            estimate={form.rewardEstimate}
-            label={t("rewardEstimateLabel")}
-          />
+          {!isItemMode && (
+            <RewardPreview
+              estimate={form.rewardEstimate}
+              label={t("rewardEstimateLabel")}
+            />
+          )}
 
           <FocusModalFooter
             cancelLabel={t("cancelButton")}
+            submitVariant={form.willCompleteItem ? "success" : "gold"}
             submitLabel={
-              form.isEditMode ? t("updateSubmitButton") : t("submitButton")
+              form.willCompleteItem
+                ? t("completeItemButton")
+                : form.isEditMode
+                  ? t("updateSubmitButton")
+                  : t("submitButton")
             }
             submittingLabel={
-              form.isEditMode ? t("updatingButton") : t("submittingButton")
+              form.willCompleteItem
+                ? t("completingItemButton")
+                : form.isEditMode
+                  ? t("updatingButton")
+                  : t("submittingButton")
             }
             isSubmitting={form.isSubmitting}
             onCancel={onClose}

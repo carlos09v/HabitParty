@@ -484,6 +484,30 @@ public class UserStats {
     touch();
   }
 
+  /**
+   * Ajusta incrementalmente os contadores de conclusão quando uma tarefa já concluída
+   * tem seu esforço/dificuldade elevados após sessão de foco superior, mantendo simetria exata
+   * com {@link #revertTaskCompletion}.
+   */
+  public void recordTaskEffortUpgrade(
+      boolean wasHard,
+      boolean isNowHard,
+      boolean isHardcore,
+      int previousUnits,
+      int newUnits) {
+    int safePrev = Math.max(1, previousUnits);
+    int safeNew = Math.max(safePrev, newUnits);
+    int deltaUnits = safeNew - safePrev;
+    this.totalTasksCompleted += deltaUnits;
+    if (isNowHard) {
+      this.totalHardTasksCompleted += wasHard ? deltaUnits : safeNew;
+    }
+    if (isHardcore) {
+      this.totalHardcoreTasksCompleted += deltaUnits;
+    }
+    touch();
+  }
+
   public record TaskReversalOutcome(
       int xpReverted,
       BigDecimal coinsReverted,
@@ -717,6 +741,13 @@ public class UserStats {
   public void recordCouponDepleted() {
     this.totalCouponsDepleted += 1;
     touch();
+  }
+
+  public void revertCouponDepleted() {
+    if (this.totalCouponsDepleted > 0) {
+      this.totalCouponsDepleted -= 1;
+      touch();
+    }
   }
 
   public void recordWorkspaceCreated() {

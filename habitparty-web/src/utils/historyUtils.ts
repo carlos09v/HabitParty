@@ -19,7 +19,6 @@ import { PACKAGE_LEVEL_COLOR } from "@/constants/reward";
 import { COLUMN_ICON_MAP } from "@/constants/routine";
 import { DIFFICULTY_BORDER, TASK_DIFFICULTY_META } from "@/constants/task";
 import type { AppLocale } from "@/i18n/config";
-import { getUtilityTranslator } from "@/i18n/utilityTranslator";
 import type {
   HistoryDirectionFilter,
   HistoryPageSummary,
@@ -36,15 +35,12 @@ import type {
 import type { DateFormat, TimeFormat } from "@/types/ui";
 import { formatFocusMinutes } from "@/utils/focusFormatters";
 import { findRewardIcon, toPackageMessageKey } from "@/utils/rewardMapper";
+import { formatDateTime, formatTimeDisplay, parseServerDate } from "./date";
 import {
-  formatDateTime,
-  formatShortDate,
-  formatTimeDisplay,
-  getCapitalizedWeekDays,
-  getDateKeyInTimeZone,
-  getDatePartsInTimeZone,
-  parseServerDate,
-} from "./date";
+  formatRelativeDayLabel,
+  groupItemsByDay,
+  type RelativeDayLabels,
+} from "./dateGrouping";
 
 const VALID_TABS = new Set<string>(HISTORY_TABS.map((t) => t.id));
 const VALID_PERIODS = new Set<string>(PERIOD_OPTIONS.map((p) => p.value));
@@ -434,6 +430,7 @@ export function resolveTransactionMetadata(
     rawType === "TASK_COMPLETED" ? resolveLegacyTaskType(transaction) : rawType;
   const isRewardOrDebt =
     resolvedType === "REWARD_BOUGHT" || resolvedType === "DEBT_PAID";
+  const hasRewardMetadata = isRewardOrDebt || resolvedType === "ITEM_CONSUMED";
 
   const typeConfig =
     TRANSACTION_TYPE_CONFIG[resolvedType] || DEFAULT_TRANSACTION_STYLE;
@@ -457,7 +454,7 @@ export function resolveTransactionMetadata(
     : null;
 
   const rewardTypeKey =
-    isRewardOrDebt && transaction.rewardType ? transaction.rewardType : null;
+    hasRewardMetadata && transaction.rewardType ? transaction.rewardType : null;
   const rewardTypeLabel = rewardTypeKey
     ? labels?.getRewardTypeLabel
       ? labels.getRewardTypeLabel(rewardTypeKey, resolvedType)
@@ -468,7 +465,7 @@ export function resolveTransactionMetadata(
       "bg-surface dark:bg-white/10 border-neutral-600/40 dark:border-white/15 text-neutral-700 dark:text-neutral-200")
     : null;
 
-  const rawRewardCategory = isRewardOrDebt
+  const rawRewardCategory = hasRewardMetadata
     ? transaction.rewardCategory?.trim().toUpperCase()
     : undefined;
   const rewardCategoryKey =
@@ -488,7 +485,7 @@ export function resolveTransactionMetadata(
     : null;
 
   const durationLabel =
-    isRewardOrDebt &&
+    hasRewardMetadata &&
     typeof transaction.durationMinutes === "number" &&
     Number.isFinite(transaction.durationMinutes) &&
     transaction.durationMinutes > 0
@@ -521,6 +518,7 @@ export function resolveTransactionMetadata(
     icon: resolveTransactionIcon(transaction, isFocus, typeConfig.icon),
     isFocus,
     isRewardOrDebt,
+    hasRewardMetadata,
     resolvedType,
     difficultyLabel,
     packageLabel,
@@ -546,81 +544,7 @@ export function resolveTransactionMetadata(
   };
 }
 
-export interface TransactionDayLabels {
-  unknownDate: string;
-  today: string;
-  yesterday: string;
-}
-
-interface ReferenceDayContext {
-  todayYear: number;
-  todayKey: string;
-  yesterdayKey: string;
-  weekDays: readonly string[];
-}
-
-function buildReferenceDayContext(
-  referenceDate: Date,
-  locale: AppLocale,
-  timeZone?: string | null,
-): ReferenceDayContext {
-  const todayParts = getDatePartsInTimeZone(referenceDate, timeZone);
-  const todayKey = `${todayParts.year}-${String(todayParts.month).padStart(2, "0")}-${String(todayParts.day).padStart(2, "0")}`;
-  const yesterdayUtc = new Date(
-    Date.UTC(todayParts.year, todayParts.month - 1, todayParts.day - 1),
-  );
-  const yesterdayKey = `${yesterdayUtc.getUTCFullYear()}-${String(yesterdayUtc.getUTCMonth() + 1).padStart(2, "0")}-${String(yesterdayUtc.getUTCDate()).padStart(2, "0")}`;
-  return {
-    todayYear: todayParts.year,
-    todayKey,
-    yesterdayKey,
-    weekDays: getCapitalizedWeekDays(locale),
-  };
-}
-
-function formatTransactionDayLabelWithContext(
-  dateKey: string,
-  ctx: ReferenceDayContext,
-  locale: AppLocale,
-  dateFormat?: DateFormat,
-  dayLabels?: TransactionDayLabels,
-): string {
-  if (!dateKey || dateKey === "unknown") {
-    return (
-      dayLabels?.unknownDate ??
-      getUtilityTranslator(locale, "history")("unknownDate")
-    );
-  }
-
-  if (dateKey === ctx.todayKey) {
-    return dayLabels?.today ?? getUtilityTranslator(locale, "history")("today");
-  }
-
-  if (dateKey === ctx.yesterdayKey) {
-    return (
-      dayLabels?.yesterday ??
-      getUtilityTranslator(locale, "history")("yesterday")
-    );
-  }
-
-  const [y, m, d] = dateKey.split("-").map(Number);
-  if (!y || !m || !d) return dateKey;
-
-  const utcDayOfWeek = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
-  const weekDay = ctx.weekDays[utcDayOfWeek];
-  const includeYear = y !== ctx.todayYear;
-  const formattedDate = formatShortDate(dateKey, {
-    includeYear,
-    monthFormat: "short",
-    locale,
-    dateFormat,
-  });
-
-  if (includeYear) {
-    return formattedDate;
-  }
-  return `${weekDay}, ${formattedDate}`;
-}
+export type TransactionDayLabels = RelativeDayLabels;
 
 /**
  * Formata um rótulo amigável para o divisor de data do extrato ("Hoje", "Ontem", "Ter, 12 Out" ou "12 Out 2025"),
@@ -634,12 +558,12 @@ export function formatTransactionDayLabel(
   timeZone?: string | null,
   dayLabels?: TransactionDayLabels,
 ): string {
-  const ctx = buildReferenceDayContext(referenceDate, locale, timeZone);
-  return formatTransactionDayLabelWithContext(
+  return formatRelativeDayLabel(
     dateKey,
-    ctx,
+    referenceDate,
     locale,
     dateFormat,
+    timeZone,
     dayLabels,
   );
 }
@@ -655,34 +579,13 @@ export function groupTransactionsByDay(
   timeZone?: string | null,
   dayLabels?: TransactionDayLabels,
 ): TransactionDayGroup[] {
-  const groups: TransactionDayGroup[] = [];
-  const groupMap = new Map<string, TransactionDayGroup>();
-  const refCtx = buildReferenceDayContext(referenceDate, locale, timeZone);
-
-  for (const tx of transactions) {
-    const parsed = parseServerDate(tx.createdAt);
-    const dateKey = parsed ? getDateKeyInTimeZone(parsed, timeZone) : "unknown";
-
-    let group = groupMap.get(dateKey);
-    if (!group) {
-      group = {
-        dateKey,
-        label: formatTransactionDayLabelWithContext(
-          dateKey,
-          refCtx,
-          locale,
-          dateFormat,
-          dayLabels,
-        ),
-        items: [],
-      };
-      groupMap.set(dateKey, group);
-      groups.push(group);
-    }
-    group.items.push(tx);
-  }
-
-  return groups;
+  return groupItemsByDay(transactions, (tx) => tx.createdAt, {
+    referenceDate,
+    locale,
+    dateFormat,
+    timeZone,
+    dayLabels,
+  });
 }
 
 /**

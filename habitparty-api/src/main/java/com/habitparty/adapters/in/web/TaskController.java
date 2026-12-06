@@ -19,6 +19,7 @@ import com.habitparty.adapters.in.web.dtos.request.UpdateTaskDTO;
 import com.habitparty.adapters.in.web.dtos.request.UpdateTaskOrderDTO;
 import com.habitparty.adapters.in.web.dtos.response.DashboardTaskResponseDTO;
 import com.habitparty.application.ports.projections.FocusableTaskDTO;
+import com.habitparty.application.ports.projections.TaskFocusSnapshot;
 import com.habitparty.application.ports.projections.TaskSearchWorkspaceCountDTO;
 import com.habitparty.adapters.in.web.dtos.response.TaskHistoryStatusResponseDTO;
 import com.habitparty.adapters.in.web.dtos.response.TaskResponseDTO;
@@ -38,7 +39,9 @@ import com.habitparty.application.usecases.task.MoveTaskUseCase;
 import com.habitparty.application.usecases.task.UpdateTaskCommand;
 import com.habitparty.application.usecases.task.RecordHabitScoreUseCase;
 import com.habitparty.application.usecases.task.SearchTasksAcrossWorkspacesUseCase;
+import com.habitparty.application.usecases.task.TaskFocusSnapshotResolver;
 import com.habitparty.application.usecases.task.UpdateTaskUseCase;
+import com.habitparty.application.usecases.task.UpgradeTaskCompletionEffortUseCase;
 import com.habitparty.application.usecases.user.UserTimeResolver;
 import com.habitparty.core.domain.entities.task.Task;
 import com.habitparty.core.domain.enums.task.TaskStatus;
@@ -55,6 +58,7 @@ public class TaskController implements TaskApi {
   private final MoveTaskUseCase moveTaskUseCase;
   private final ChangeTaskStatusUseCase changeTaskStatusUseCase;
   private final CompleteDailyYesterdayUseCase completeDailyYesterdayUseCase;
+  private final UpgradeTaskCompletionEffortUseCase upgradeTaskCompletionEffortUseCase;
   private final RecordHabitScoreUseCase recordHabitScoreUseCase;
   private final ListTasksByColumnUseCase listTasksByColumnUseCase;
   private final ListDashboardTasksUseCase listDashboardTasksUseCase;
@@ -63,6 +67,7 @@ public class TaskController implements TaskApi {
   private final UserTimeResolver userTimeResolver;
   private com.habitparty.application.usecases.task.DailyResetUseCase dailyResetUseCase;
   private DailyCompletionHistoryResolver dailyCompletionHistoryResolver;
+  private TaskFocusSnapshotResolver taskFocusSnapshotResolver;
 
   @org.springframework.beans.factory.annotation.Autowired(required = false)
   public void setDailyResetUseCase(com.habitparty.application.usecases.task.DailyResetUseCase dailyResetUseCase) {
@@ -74,37 +79,19 @@ public class TaskController implements TaskApi {
     this.dailyCompletionHistoryResolver = dailyCompletionHistoryResolver;
   }
 
+  @org.springframework.beans.factory.annotation.Autowired(required = false)
+  public void setTaskFocusSnapshotResolver(TaskFocusSnapshotResolver taskFocusSnapshotResolver) {
+    this.taskFocusSnapshotResolver = taskFocusSnapshotResolver;
+  }
+
   private TaskResponseDTO toDto(Task task, UUID userId) {
     return toDto(task, userId, null);
   }
 
   private TaskResponseDTO toDto(Task task, UUID userId, Boolean rewardGranted) {
-    return toDto(task, userId, rewardGranted, null, null, null, null, null, null);
-  }
-
-  private TaskResponseDTO toDto(
-      Task task,
-      UUID userId,
-      Boolean rewardGranted,
-      Boolean rewardReverted,
-      Integer revertedXp,
-      java.math.BigDecimal revertedCoins,
-      Boolean streakReverted,
-      Integer penaltyAppliedXp,
-      java.math.BigDecimal penaltyAppliedCoins) {
     ZoneId userZone = userTimeResolver.resolveZone(userId);
     LocalDate userToday = LocalDate.now(userTimeResolver.clock().withZone(userZone));
-    return TaskResponseDTO.fromDomain(
-        task,
-        userToday,
-        userZone,
-        rewardGranted,
-        rewardReverted,
-        revertedXp,
-        revertedCoins,
-        streakReverted,
-        penaltyAppliedXp,
-        penaltyAppliedCoins);
+    return TaskResponseDTO.fromDomain(task, userToday, userZone, rewardGranted);
   }
 
   @Override
@@ -143,8 +130,20 @@ public class TaskController implements TaskApi {
     Map<UUID, List<LocalDate>> recentDailyDates = dailyCompletionHistoryResolver != null
         ? dailyCompletionHistoryResolver.resolveForTasks(userId, tasks, referenceDate, userZone)
         : Map.of();
+    Map<UUID, TaskFocusSnapshot> focusSnapshots = taskFocusSnapshotResolver != null
+        ? taskFocusSnapshotResolver.resolveForTasks(userId, tasks, referenceDate, userZone)
+        : Map.of();
     List<TaskResponseDTO> responseList = tasks.stream()
-        .map(t -> TaskResponseDTO.fromDomain(t, referenceDate, userZone, recentDailyDates.get(t.getId())))
+        .map(t -> {
+          TaskFocusSnapshot snapshot = focusSnapshots.get(t.getId());
+          return TaskResponseDTO.fromDomain(
+              t,
+              referenceDate,
+              userZone,
+              recentDailyDates.get(t.getId()),
+              snapshot != null ? snapshot.todayFocusMinutes() : null,
+              snapshot != null ? snapshot.effortSuggestion() : null);
+        })
         .toList();
 
     return ResponseEntity.ok(responseList);
@@ -276,17 +275,27 @@ public class TaskController implements TaskApi {
     Integer revertedXp = result.rewardReverted() ? result.revertedXp() : null;
     java.math.BigDecimal revertedCoins = result.rewardReverted() ? result.revertedCoins() : null;
     Boolean streakReverted = result.rewardReverted() ? result.streakReverted() : null;
+    ZoneId userZone = result.userZone() != null ? result.userZone() : userTimeResolver.resolveZone(userId);
+    LocalDate userToday = result.userToday() != null
+        ? result.userToday()
+        : LocalDate.now(userTimeResolver.clock().withZone(userZone));
     return ResponseEntity.ok(
-        toDto(
+        TaskResponseDTO.fromDomain(
             result.task(),
-            userId,
+            userToday,
+            userZone,
             rewardGranted,
+            null,
+            null,
             rewardReverted,
             revertedXp,
             revertedCoins,
             streakReverted,
             result.penaltyAppliedXp(),
-            result.penaltyAppliedCoins()));
+            result.penaltyAppliedCoins(),
+            null,
+            result.todayFocusMinutes(),
+            result.effortSuggestion()));
   }
 
   @Override
@@ -315,6 +324,36 @@ public class TaskController implements TaskApi {
             null,
             null,
             recentDates.get(result.task().getId())));
+  }
+
+  @Override
+  public ResponseEntity<TaskResponseDTO> upgradeCompletionEffort(
+      UUID taskId,
+      AuthenticatedUser userIdLogado) {
+    UUID userId = userIdLogado.id();
+    var result = upgradeTaskCompletionEffortUseCase.execute(taskId, userId);
+    ZoneId userZone = result.userZone();
+    LocalDate userToday = result.userToday();
+    Map<UUID, List<LocalDate>> recentDates = dailyCompletionHistoryResolver != null
+        ? dailyCompletionHistoryResolver.resolveForTasks(userId, List.of(result.task()), userToday, userZone)
+        : Map.of();
+    return ResponseEntity.ok(
+        TaskResponseDTO.fromDomain(
+            result.task(),
+            userToday,
+            userZone,
+            true,
+            result.earnedXp(),
+            result.earnedCoins(),
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            recentDates.get(result.task().getId()),
+            result.todayFocusMinutes(),
+            null));
   }
 
   @Override

@@ -129,6 +129,14 @@ public interface TaskApi {
         @PathVariable UUID taskId,
         @Parameter(hidden = true) @AuthenticationPrincipal AuthenticatedUser userIdLogado);
 
+    @Operation(
+        summary = "Elevar Esforço da Conclusão por Foco",
+        description = "Ajusta a recompensa (XP e moedas) e os snapshots da conclusão recente quando o tempo real focado superou a dificuldade original. Em Diárias, preserva a dificuldade configurada para os próximos dias.")
+    @PostMapping("/{taskId}/upgrade-completion-effort")
+    ResponseEntity<TaskResponseDTO> upgradeCompletionEffort(
+        @PathVariable UUID taskId,
+        @Parameter(hidden = true) @AuthenticationPrincipal AuthenticatedUser userIdLogado);
+
     @Operation(summary = "Registrar Pontuação de Hábito", description = "Registra a repetição positiva (+1) ou negativa (-1) de um hábito, calculando recompensas ou penalidades.")
     @PostMapping("/{taskId}/score")
     ResponseEntity<TaskResponseDTO> recordHabitScore(

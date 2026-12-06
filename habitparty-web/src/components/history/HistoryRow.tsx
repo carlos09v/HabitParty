@@ -1,4 +1,4 @@
-import { FolderKanban, Timer, Trash2 } from "lucide-react";
+import { FolderKanban, MessageSquare, Timer, Trash2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { memo } from "react";
 import { CoinIcon } from "@/components/ui/CoinIcon";
@@ -144,8 +144,9 @@ function TransactionMetaBadges({
     );
   }
 
+  const showRewardMeta = metadata.hasRewardMetadata;
   const hasRewardMeta =
-    metadata.isRewardOrDebt &&
+    showRewardMeta &&
     Boolean(
       metadata.durationLabel ||
         metadata.rewardTypeLabel ||
@@ -162,7 +163,7 @@ function TransactionMetaBadges({
 
   return (
     <>
-      {metadata.isRewardOrDebt &&
+      {showRewardMeta &&
         (metadata.durationLabel ? (
           <span
             title={metadata.rewardTypeLabel ?? undefined}
@@ -187,7 +188,7 @@ function TransactionMetaBadges({
           </span>
         ) : null)}
 
-      {metadata.isRewardOrDebt && metadata.rewardCategoryLabel && (
+      {showRewardMeta && metadata.rewardCategoryLabel && (
         <span
           className={cn(
             "inline-flex items-center px-1.5 py-0.5 rounded-md border text-label-g font-semibold",
@@ -270,6 +271,7 @@ export const HistoryRow = memo(function HistoryRow({
 
   const canSelect = Boolean(selectable && onToggleSelect && transaction.id);
   const rowName = transaction.name || t("defaultTransactionName");
+  const trimmedDescription = transaction.description?.trim();
 
   const subtext = (
     <TransactionSubtext
@@ -346,9 +348,19 @@ export const HistoryRow = memo(function HistoryRow({
             <IconComponent size={13} aria-hidden="true" />
           </div>
           <div className="flex flex-col min-w-0">
-            <span className="font-bold text-neutral-100 max-md:text-xs leading-tight truncate md:group-hover:text-primary dark:md:group-hover:text-gold transition-colors">
-              {rowName}
-            </span>
+            <div className="flex items-center gap-1.5 min-w-0">
+              <span className="font-bold text-neutral-100 max-md:text-xs leading-tight truncate md:group-hover:text-primary dark:md:group-hover:text-gold transition-colors">
+                {rowName}
+              </span>
+              {trimmedDescription && (
+                <span
+                  title={trimmedDescription}
+                  className="relative z-20 text-neutral-400 md:group-hover:text-primary dark:md:group-hover:text-gold transition-colors shrink-0 inline-flex items-center"
+                >
+                  <MessageSquare size={11} aria-hidden="true" />
+                </span>
+              )}
+            </div>
             {subtext}
           </div>
         </button>

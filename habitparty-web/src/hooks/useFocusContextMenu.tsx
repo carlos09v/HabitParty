@@ -1,11 +1,19 @@
 "use client";
 
-import { Pencil, Play, PlusCircle, Trash2, Undo2 } from "lucide-react";
+import {
+  CheckCircle2,
+  Pencil,
+  Play,
+  PlusCircle,
+  Trash2,
+  Undo2,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useExperienceMode } from "@/hooks/useExperienceMode";
 import type { FocusActivity } from "@/types/focus";
 import type { InventoryItemResponseDTO } from "@/types/inventory";
+import { isBackpackItemTimeDepleted } from "@/utils/focusFormatters";
 
 export interface ContextMenuState {
   isOpen: boolean;
@@ -20,6 +28,7 @@ interface UseFocusContextMenuParams {
   onStartFocusItem: (item: InventoryItemResponseDTO) => void;
   onEditActivity: (act: FocusActivity) => void;
   onAddManualRecord: (params: { activityId?: string; itemId?: string }) => void;
+  onConsumeItem?: (item: InventoryItemResponseDTO) => void;
   onRequestReturnToBackpack?: (item: InventoryItemResponseDTO) => void;
   onRequestDeleteActivity?: (act: FocusActivity) => void;
 }
@@ -29,6 +38,7 @@ export function useFocusContextMenu({
   onStartFocusItem,
   onEditActivity,
   onAddManualRecord,
+  onConsumeItem,
   onRequestReturnToBackpack,
   onRequestDeleteActivity,
 }: UseFocusContextMenuParams) {
@@ -74,83 +84,80 @@ export function useFocusContextMenu({
     setContextMenu((prev) => ({ ...prev, isOpen: false }));
   }, []);
 
-  const activityMenuItems = contextMenu.activityTarget
-    ? [
+  const menuItems = useMemo(() => {
+    if (!contextMenu.isOpen) return [];
+    if (contextMenu.targetType === "activity") {
+      const target = contextMenu.activityTarget;
+      if (!target) return [];
+      return [
         {
           label: t("startFocus"),
           icon: <Play size={15} />,
-          onClick: () => {
-            if (contextMenu.activityTarget) {
-              onStartFocusActivity(contextMenu.activityTarget);
-            }
-          },
+          onClick: () => onStartFocusActivity(target),
         },
         {
           label: t("addRecord"),
           icon: <PlusCircle size={15} />,
-          onClick: () => {
-            onAddManualRecord({
-              activityId: contextMenu.activityTarget?.id,
-            });
-          },
+          onClick: () => onAddManualRecord({ activityId: target.id }),
         },
         {
           label: t("editActivity"),
           icon: <Pencil size={15} />,
-          onClick: () => {
-            if (contextMenu.activityTarget) {
-              onEditActivity(contextMenu.activityTarget);
-            }
-          },
+          onClick: () => onEditActivity(target),
         },
         {
           label: t("deleteActivity"),
           icon: <Trash2 size={15} />,
           variant: "destructive" as const,
-          onClick: () => {
-            if (contextMenu.activityTarget && onRequestDeleteActivity) {
-              onRequestDeleteActivity(contextMenu.activityTarget);
-            }
-          },
+          onClick: () => onRequestDeleteActivity?.(target),
         },
-      ]
-    : [];
+      ];
+    }
 
-  const itemMenuItems = contextMenu.itemTarget
-    ? [
+    const target = contextMenu.itemTarget;
+    if (!target) return [];
+    if (isBackpackItemTimeDepleted(target.remainingSeconds)) {
+      return [
         {
-          label: t("startFocusWithItem"),
-          icon: <Play size={15} />,
-          onClick: () => {
-            if (contextMenu.itemTarget) {
-              onStartFocusItem(contextMenu.itemTarget);
-            }
-          },
+          label: t("completeCoupon"),
+          icon: <CheckCircle2 size={15} />,
+          onClick: () => onConsumeItem?.(target),
         },
-        {
-          label: t("addRecord"),
-          icon: <PlusCircle size={15} />,
-          onClick: () => {
-            onAddManualRecord({
-              itemId: contextMenu.itemTarget?.inventoryItemId,
-            });
-          },
-        },
-        {
-          label: isGamified ? t("returnToBackpack") : t("returnToInventory"),
-          icon: <Undo2 size={15} />,
-          variant: "warning" as const,
-          onClick: () => {
-            if (contextMenu.itemTarget && onRequestReturnToBackpack) {
-              onRequestReturnToBackpack(contextMenu.itemTarget);
-            }
-          },
-        },
-      ]
-    : [];
-
-  const menuItems =
-    contextMenu.targetType === "activity" ? activityMenuItems : itemMenuItems;
+      ];
+    }
+    return [
+      {
+        label: t("startFocusWithItem"),
+        icon: <Play size={15} />,
+        onClick: () => onStartFocusItem(target),
+      },
+      {
+        label: t("addRecord"),
+        icon: <PlusCircle size={15} />,
+        onClick: () => onAddManualRecord({ itemId: target.inventoryItemId }),
+      },
+      {
+        label: isGamified ? t("returnToBackpack") : t("returnToInventory"),
+        icon: <Undo2 size={15} />,
+        variant: "warning" as const,
+        onClick: () => onRequestReturnToBackpack?.(target),
+      },
+    ];
+  }, [
+    contextMenu.activityTarget,
+    contextMenu.isOpen,
+    contextMenu.itemTarget,
+    contextMenu.targetType,
+    isGamified,
+    onAddManualRecord,
+    onConsumeItem,
+    onEditActivity,
+    onRequestDeleteActivity,
+    onRequestReturnToBackpack,
+    onStartFocusActivity,
+    onStartFocusItem,
+    t,
+  ]);
 
   return {
     contextMenu,

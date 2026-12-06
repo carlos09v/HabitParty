@@ -130,15 +130,24 @@ public class UpdateFocusRecordUseCase {
       String notes = command != null ? command.notes() : null;
       existing.updateNotes(notes);
       FocusRecord saved = port.save(existing);
-      syncNotesDescriptionSnapshot(recordId, userIdLogado, saved);
-      if (saved.getInventoryItemId().isPresent() && inventoryItemPort != null) {
-        return inventoryItemPort.findById(saved.getInventoryItemId().get())
-            .map(item -> saved.withInventoryItemMetadata(
-                item.getNameSnapshot(),
-                item.getIconSnapshot().orElse(null),
-                item.getStatus()))
-            .orElse(saved);
+      if (saved.getInventoryItemId().isPresent()) {
+        UUID itemId = saved.getInventoryItemId().get();
+        InventoryItem item = inventoryItemPort != null
+            ? inventoryItemPort.findById(itemId).orElse(null)
+            : null;
+        if (item == null || item.getStatus() == InventoryItemStatus.CONSUMED) {
+          FocusRecordSupport.syncConsumedItemDescriptionSnapshot(
+              userIdLogado, itemId, saved, port, transactionHistoryPort);
+        }
+        if (item != null) {
+          return saved.withInventoryItemMetadata(
+              item.getNameSnapshot(),
+              item.getIconSnapshot().orElse(null),
+              item.getStatus());
+        }
+        return saved;
       }
+      syncNotesDescriptionSnapshot(recordId, userIdLogado, saved);
       return saved;
     }
 
@@ -205,7 +214,8 @@ public class UpdateFocusRecordUseCase {
       throw new IllegalStateException("Repositório de inventário não disponível para atualizar o registro.");
     }
 
-    User loadedUser = userPort != null ? userPort.findById(userIdLogado).orElse(null) : null;
+    // Adquire lock exclusivo na ordem canônica User -> InventoryItem para evitar deadlocks e corridas
+    User loadedUser = userPort != null ? userPort.findByIdForUpdate(userIdLogado).orElse(null) : null;
     ZoneId userZone = FocusRecordSupport.resolveUserZone(loadedUser);
 
     LocalDateTime serverStartTime = FocusRecordSupport.toServerTime(command.startTime(), userZone);
@@ -226,15 +236,28 @@ public class UpdateFocusRecordUseCase {
     int targetSecondsBefore;
     int targetSecondsAfter;
     boolean reactivatedCoupon = false;
+    boolean autoConsumed = false;
+    boolean shouldSyncOldItemNotes = false;
 
     if (oldItemId.equals(newItemId)) {
-      targetItem = inventoryItemPort.findById(oldItemId)
+      targetItem = inventoryItemPort.findByIdForUpdate(oldItemId)
           .orElseThrow(() -> new ResourceNotFoundException("Item de inventário não encontrado."));
       targetItem.validateOwnership(userIdLogado);
       boolean wasConsumed = targetItem.getStatus() == InventoryItemStatus.CONSUMED;
       targetSecondsBefore = targetItem.getRemainingSeconds().orElse(0);
       targetItem.adjustFocusSeconds(oldSeconds, newSeconds);
       targetSecondsAfter = targetItem.getRemainingSeconds().orElse(0);
+      // Nunca auto-consome um cupom que já estava CONSUMED e acabou de ser encurtado (evita ITEM_CONSUMED duplicado)
+      autoConsumed = !wasConsumed
+          && command.autoConsumeOnDepletion()
+          && targetItem.getRemainingSeconds().isPresent()
+          && targetSecondsAfter <= 1
+          && (targetItem.getStatus() == InventoryItemStatus.IN_FOCUS
+              || targetItem.getStatus() == InventoryItemStatus.AVAILABLE);
+      if (autoConsumed) {
+        targetItem.consume();
+        targetSecondsAfter = 0;
+      }
       inventoryItemPort.save(targetItem);
       if (wasConsumed && targetItem.getStatus() != InventoryItemStatus.CONSUMED) {
         reactivatedCoupon = true;
@@ -244,15 +267,25 @@ public class UpdateFocusRecordUseCase {
         }
       }
     } else {
-      InventoryItem oldItem = inventoryItemPort.findById(oldItemId)
-          .orElseThrow(() -> new ResourceNotFoundException("Item de inventário anterior não encontrado."));
+      // Lock determinístico por UUID para evitar deadlock em trocas concorrentes entre dois itens
+      InventoryItem oldItem;
+      InventoryItem newItem;
+      if (oldItemId.compareTo(newItemId) < 0) {
+        oldItem = inventoryItemPort.findByIdForUpdate(oldItemId)
+            .orElseThrow(() -> new ResourceNotFoundException("Item de inventário anterior não encontrado."));
+        newItem = inventoryItemPort.findByIdForUpdate(newItemId)
+            .orElseThrow(() -> new ResourceNotFoundException("Item de inventário não encontrado."));
+      } else {
+        newItem = inventoryItemPort.findByIdForUpdate(newItemId)
+            .orElseThrow(() -> new ResourceNotFoundException("Item de inventário não encontrado."));
+        oldItem = inventoryItemPort.findByIdForUpdate(oldItemId)
+            .orElseThrow(() -> new ResourceNotFoundException("Item de inventário anterior não encontrado."));
+      }
       oldItem.validateOwnership(userIdLogado);
       if (oldItem.getStatus() == InventoryItemStatus.DISCARDED) {
         throw new DomainValidationException("Não é possível alterar o tempo de um item descartado.");
       }
 
-      InventoryItem newItem = inventoryItemPort.findById(newItemId)
-          .orElseThrow(() -> new ResourceNotFoundException("Item de inventário não encontrado."));
       newItem.validateOwnership(userIdLogado);
       if (newItem.getStatus() != InventoryItemStatus.IN_FOCUS) {
         throw new DomainValidationException("O item precisa estar no modo Foco para receber este registro.");
@@ -272,10 +305,20 @@ public class UpdateFocusRecordUseCase {
           transactionHistoryPort.deleteAllByReferenceIdAndUserIdAndType(
               oldItemId, userIdLogado, TransactionType.ITEM_CONSUMED);
         }
+      } else if (oldWasConsumed && oldItem.getStatus() == InventoryItemStatus.CONSUMED) {
+        shouldSyncOldItemNotes = true;
       }
 
       newItem.deductSeconds(newSeconds);
       targetSecondsAfter = newItem.getRemainingSeconds().orElse(0);
+      autoConsumed = command.autoConsumeOnDepletion()
+          && newItem.getRemainingSeconds().isPresent()
+          && targetSecondsAfter <= 1
+          && newItem.getStatus() == InventoryItemStatus.IN_FOCUS;
+      if (autoConsumed) {
+        newItem.consume();
+        targetSecondsAfter = 0;
+      }
       inventoryItemPort.save(newItem);
       targetItem = newItem;
     }
@@ -305,6 +348,33 @@ public class UpdateFocusRecordUseCase {
 
     FocusRecord saved = port.save(updatedRecord);
 
+    if (shouldSyncOldItemNotes && transactionHistoryPort != null) {
+      FocusRecordSupport.syncConsumedItemDescriptionSnapshot(
+          userIdLogado, oldItemId, null, port, transactionHistoryPort);
+    }
+
+    if (autoConsumed && transactionHistoryPort != null) {
+      List<FocusRecord> itemRecords = FocusRecordSupport.collectInventoryRecordsIncluding(
+          newItemId, saved, port);
+      String consolidatedNotes = FocusRecordSupport.consolidateInventoryNotes(itemRecords);
+      Integer consumedDurationMinutes = FocusRecordSupport.resolveConsumedDurationMinutes(
+          targetItem, itemRecords, newSeconds);
+      TransactionHistory consumedTransaction = FocusRecordSupport.buildItemConsumedTransaction(
+          userIdLogado,
+          targetItem,
+          consolidatedNotes,
+          consumedDurationMinutes,
+          serverEndTime);
+      transactionHistoryPort.save(consumedTransaction);
+    } else if (targetItem.getStatus() == InventoryItemStatus.CONSUMED && transactionHistoryPort != null) {
+      FocusRecordSupport.syncConsumedItemDescriptionSnapshot(
+          userIdLogado, newItemId, saved, port, transactionHistoryPort);
+    }
+
+    if (reactivatedCoupon) {
+      FocusRecordSupport.revertCouponDepletionStat(userIdLogado, 1, loadedUser, userPort);
+    }
+
     FocusRecordSupport.evaluateCouponDepletionAchievement(
         userIdLogado,
         targetItem,
@@ -319,7 +389,13 @@ public class UpdateFocusRecordUseCase {
         targetItem.getIconSnapshot().orElse(null),
         targetItem.getStatus());
 
-    return reactivatedCoupon ? enriched.withInventoryItemReactivated(true) : enriched;
+    if (autoConsumed) {
+      enriched = enriched.withInventoryItemConsumed(true);
+    }
+    if (reactivatedCoupon) {
+      enriched = enriched.withInventoryItemReactivated(true);
+    }
+    return enriched;
   }
 
   private FocusRecord updateProductiveRecord(
@@ -331,6 +407,12 @@ public class UpdateFocusRecordUseCase {
     if (!wasOrphaned && command.focusActivityId() == null && command.taskId() == null) {
       throw new DomainValidationException(
           "O registro deve estar vinculado a uma Atividade ou a uma Tarefa.");
+    }
+
+    // Antifraude: impede transferir/desvincular sessões já contabilizadas por uma elevação de esforço
+    if (existing.isTaskLinkLocked() && !Objects.equals(existing.getTaskId().orElse(null), command.taskId())) {
+      throw new DomainValidationException(
+          "Não é possível desvincular ou transferir uma sessão de foco que já foi utilizada para elevar o esforço da tarefa concluída.");
     }
 
     Task loadedTask = null;
@@ -465,7 +547,8 @@ public class UpdateFocusRecordUseCase {
         resolvedPomoTargetMinutes,
         effectiveReward.xp(),
         effectiveReward.coins(),
-        nextRewardLocked);
+        nextRewardLocked,
+        existing.isTaskLinkLocked());
 
     FocusRecord savedRecord = port.save(updatedRecord);
 

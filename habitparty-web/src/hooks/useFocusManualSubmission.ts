@@ -4,6 +4,7 @@ import { useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { createFocusRecord, updateFocusRecord } from "@/actions/focusActions";
 import type { AppLocale } from "@/i18n/config";
+import { useFocusTimerStore } from "@/store/focusTimerStore";
 import { useUserStore } from "@/store/userStore";
 import type {
   FocusActivity,
@@ -61,6 +62,8 @@ interface UseFocusManualSubmissionParams {
   selectedTaskId: string;
   selectedItemId: string;
   selectedItemMinutes: number;
+  selectedItemEffectiveSeconds: number;
+  willCompleteItem: boolean;
   selectableActivities: FocusActivity[];
   availableBackpackItems: InventoryItemResponseDTO[];
   recordType: FocusRecordType;
@@ -76,6 +79,7 @@ interface UseFocusManualSubmissionParams {
   editingStartParts: ParsedRecordDateParts | null;
   editingEndParts: ParsedRecordDateParts | null;
   editingInitialDurationMinutes: number;
+  editingOldDurationSeconds: number;
   onSuccess?: () => void;
   onRecordUpdated?: (updatedRecord: FocusRecord) => void;
   onClose: () => void;
@@ -97,6 +101,8 @@ export function useFocusManualSubmission({
   selectedTaskId,
   selectedItemId,
   selectedItemMinutes,
+  selectedItemEffectiveSeconds,
+  willCompleteItem,
   selectableActivities,
   availableBackpackItems,
   recordType,
@@ -112,12 +118,15 @@ export function useFocusManualSubmission({
   editingStartParts,
   editingEndParts,
   editingInitialDurationMinutes,
+  editingOldDurationSeconds,
   onSuccess,
   onRecordUpdated,
   onClose,
 }: UseFocusManualSubmissionParams) {
   const [isPending, startTransition] = useTransition();
   const [hasAttemptedSubmit, setHasAttemptedSubmit] = useState(false);
+  const [validationNow, setValidationNow] = useState<Date>(() => new Date());
+  const isSubmittingRef = useRef(false);
   const [pendingPartialReversalEdit, setPendingPartialReversalEdit] =
     useState<PartialReversalConfirmationData | null>(null);
   const [isConfirmingPartialReversalEdit, setIsConfirmingPartialReversalEdit] =
@@ -163,18 +172,16 @@ export function useFocusManualSubmission({
       });
     }
 
-    if (targetType === "ACTIVITY") {
-      const todayStr = getTodayDateString(referenceNow, activeTz);
-      const baseDateStr = sessionDate || todayStr;
-      if (baseDateStr > todayStr) {
-        errors.sessionDate = t("toasts.futureDateNotAllowed");
-      } else if (baseDateStr === todayStr) {
-        const endMins = parseTimeToMinutes(endTimeStr);
-        const nowParts = getDatePartsInTimeZone(referenceNow, activeTz);
-        const nowMins = nowParts.hour * 60 + nowParts.minute;
-        if (endMins !== null && endMins > nowMins) {
-          errors.endTime = t("toasts.futureEndTimeNotAllowed");
-        }
+    const todayStr = getTodayDateString(referenceNow, activeTz);
+    const baseDateStr = sessionDate || todayStr;
+    if (baseDateStr > todayStr) {
+      errors.sessionDate = t("toasts.futureDateNotAllowed");
+    } else if (baseDateStr === todayStr) {
+      const endMins = parseTimeToMinutes(endTimeStr);
+      const nowParts = getDatePartsInTimeZone(referenceNow, activeTz);
+      const nowMins = nowParts.hour * 60 + nowParts.minute;
+      if (endMins !== null && endMins > nowMins) {
+        errors.endTime = t("toasts.futureEndTimeNotAllowed");
       }
     }
 
@@ -182,7 +189,7 @@ export function useFocusManualSubmission({
   };
 
   const fieldErrors: ManualRecordFieldErrors = hasAttemptedSubmit
-    ? computeValidationErrors(new Date(), userTimeZone)
+    ? computeValidationErrors(validationNow, userTimeZone)
     : {};
 
   const resetValidation = () => setHasAttemptedSubmit(false);
@@ -242,6 +249,7 @@ export function useFocusManualSubmission({
         resData: res.data,
         targetType: context.targetType,
         selectedTaskId: context.selectedTaskId,
+        selectedItemId: context.selectedItemId,
         durationMinutes: context.durationMinutes,
         resolvedCompletedPomos: context.resolvedCompletedPomos,
         editingEndParts: context.editingEndParts,
@@ -296,9 +304,16 @@ export function useFocusManualSubmission({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (pendingPartialReversalEdit || isConfirmingPartialReversalEdit) return;
+    if (
+      isSubmittingRef.current ||
+      pendingPartialReversalEdit ||
+      isConfirmingPartialReversalEdit
+    ) {
+      return;
+    }
 
     const now = new Date();
+    setValidationNow(now);
     const activeTz = useUserStore.getState().user?.timezone ?? userTimeZone;
     const errors = computeValidationErrors(now, activeTz);
 
@@ -308,24 +323,45 @@ export function useFocusManualSubmission({
       return;
     }
 
+    if (targetType === "ITEM" && selectedItemId) {
+      const timerState = useFocusTimerStore.getState();
+      if (
+        timerState.target?.type === "inventory" &&
+        timerState.target.id === selectedItemId &&
+        (timerState.isActive || timerState.elapsedSeconds > 0)
+      ) {
+        toast.info(t("toasts.itemTimerActiveConflict"));
+        return;
+      }
+    }
+
+    isSubmittingRef.current = true;
     startTransition(async () => {
       try {
         const submitNow = new Date();
         const submitTz = useUserStore.getState().user?.timezone ?? activeTz;
+        const exactDurationSeconds =
+          targetType === "ITEM" &&
+          willCompleteItem &&
+          selectedItemEffectiveSeconds > 0
+            ? Math.min(durationMinutes * 60, selectedItemEffectiveSeconds)
+            : undefined;
+
         const { startTime, endTime, todayDateKey, isSessionToday } =
           buildManualRecordTimestamps({
             now: submitNow,
             activeTz: submitTz,
-            targetType,
             sessionDate,
             startTimeStr,
             endTimeStr,
             durationMinutes,
             maxLimit,
+            exactDurationSeconds,
             editingRecord,
             editingStartParts,
             editingEndParts,
             editingInitialDurationMinutes,
+            editingOldDurationSeconds,
           });
 
         const resolvedCompletedPomos =
@@ -349,6 +385,7 @@ export function useFocusManualSubmission({
             targetType === "ITEM" ? ("STOPWATCH" as const) : recordType,
           completedPomos: resolvedCompletedPomos,
           pomoTargetMinutes: resolvedPomoTargetMinutes,
+          autoConsumeOnDepletion: willCompleteItem ? true : undefined,
           startTime,
           endTime,
         };
@@ -387,6 +424,7 @@ export function useFocusManualSubmission({
             resData: res.data,
             targetType,
             selectedTaskId,
+            selectedItemId,
             durationMinutes,
             resolvedCompletedPomos,
             todayDateKey,
@@ -402,6 +440,8 @@ export function useFocusManualSubmission({
         }
       } catch {
         toast.error(t("toasts.unexpectedError"));
+      } finally {
+        isSubmittingRef.current = false;
       }
     });
   };

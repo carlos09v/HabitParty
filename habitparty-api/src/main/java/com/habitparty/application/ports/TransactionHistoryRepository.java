@@ -15,6 +15,7 @@ import org.springframework.data.domain.Page;
 import com.habitparty.core.domain.entities.TransactionHistory;
 import com.habitparty.core.domain.enums.RewardType;
 import com.habitparty.core.domain.enums.TransactionType;
+import com.habitparty.core.domain.enums.task.TaskDifficulty;
 
 public interface TransactionHistoryRepository {
   // 1. Para salvar um novo registro (Usado silenciosamente por outros UseCases)
@@ -266,6 +267,11 @@ public interface TransactionHistoryRepository {
     return 0;
   }
 
+  default int updateItemConsumedDescriptionSnapshot(
+      UUID referenceId, UUID userId, String descriptionSnapshot) {
+    return 0;
+  }
+
   default int updateFocusCompletedSnapshot(
       UUID referenceId,
       UUID userId,
@@ -294,5 +300,23 @@ public interface TransactionHistoryRepository {
       Collection<UUID> referenceIds,
       LocalDateTime since) {
     return List.of();
+  }
+
+  default List<TransactionHistory> findByUserIdAndTypesAndReferenceIdsSinceOrderByCreatedAtDesc(
+      UUID userId,
+      Collection<TransactionType> types,
+      Collection<UUID> referenceIds,
+      LocalDateTime since) {
+    return List.of();
+  }
+
+  default int updateTaskCompletionEffortSnapshot(
+      UUID transactionId,
+      UUID userId,
+      int xpAmount,
+      BigDecimal goldAmount,
+      TaskDifficulty difficultySnapshot,
+      int effortUnitsSnapshot) {
+    return 0;
   }
 }

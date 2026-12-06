@@ -406,15 +406,18 @@ export interface TaskFocusRecordsPage {
 export async function getTaskFocusRecords(
   taskId: string,
   page = 0,
+  size = 10,
 ): Promise<ActionState<TaskFocusRecordsPage>> {
   const t = await getTranslations("focus.actions");
   try {
+    const safePage = Math.max(page, 0);
+    const safeSize = Math.min(Math.max(size, 1), 50);
     const { data, error } = await actionApi.GET(
       "/focus-records/task/{taskId}",
       {
         params: {
           path: { taskId },
-          query: { page },
+          query: { page: safePage, size: safeSize },
         },
       },
     );
@@ -426,7 +429,7 @@ export async function getTaskFocusRecords(
       };
     }
 
-    const normalized = normalizeFocusRecordsPage(data, page);
+    const normalized = normalizeFocusRecordsPage(data, safePage);
     return {
       success: true,
       data: {

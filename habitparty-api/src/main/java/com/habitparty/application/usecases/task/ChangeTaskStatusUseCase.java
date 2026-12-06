@@ -32,6 +32,8 @@ import com.habitparty.core.domain.entities.task.Daily;
 import com.habitparty.core.domain.entities.task.Habit;
 import com.habitparty.core.domain.entities.task.Task;
 import com.habitparty.core.domain.entities.task.Task.TaskReward;
+import com.habitparty.core.domain.entities.task.TaskFocusEffortPolicy;
+import com.habitparty.core.domain.entities.task.TaskFocusEffortPolicy.EffortUpgradeEvaluation;
 import com.habitparty.core.domain.entities.task.Todo;
 import com.habitparty.core.domain.enums.TransactionType;
 import com.habitparty.core.domain.enums.UserLevel;
@@ -100,9 +102,13 @@ public class ChangeTaskStatusUseCase {
       BigDecimal revertedCoins,
       boolean streakReverted,
       Integer penaltyAppliedXp,
-      BigDecimal penaltyAppliedCoins) {
+      BigDecimal penaltyAppliedCoins,
+      Integer todayFocusMinutes,
+      EffortUpgradeEvaluation effortSuggestion,
+      ZoneId userZone,
+      LocalDate userToday) {
     public ExecutionResult(Task task, boolean rewardGranted) {
-      this(task, rewardGranted, false, 0, BigDecimal.ZERO, false, null, null);
+      this(task, rewardGranted, false, 0, BigDecimal.ZERO, false, null, null, null, null, null, null);
     }
 
     public ExecutionResult(
@@ -112,7 +118,21 @@ public class ChangeTaskStatusUseCase {
         int revertedXp,
         BigDecimal revertedCoins,
         boolean streakReverted) {
-      this(task, rewardGranted, rewardReverted, revertedXp, revertedCoins, streakReverted, null, null);
+      this(task, rewardGranted, rewardReverted, revertedXp, revertedCoins, streakReverted,
+          null, null, null, null, null, null);
+    }
+
+    public ExecutionResult(
+        Task task,
+        boolean rewardGranted,
+        boolean rewardReverted,
+        int revertedXp,
+        BigDecimal revertedCoins,
+        boolean streakReverted,
+        Integer penaltyAppliedXp,
+        BigDecimal penaltyAppliedCoins) {
+      this(task, rewardGranted, rewardReverted, revertedXp, revertedCoins, streakReverted,
+          penaltyAppliedXp, penaltyAppliedCoins, null, null, null, null);
     }
   }
 
@@ -120,9 +140,17 @@ public class ChangeTaskStatusUseCase {
       boolean rewardReverted,
       int revertedXp,
       BigDecimal revertedCoins,
-      boolean streakReverted) {
+      boolean streakReverted,
+      boolean shouldUnlockTaskLinks,
+      LocalDate reversedTxDate,
+      ZoneId userZone,
+      LocalDate userToday) {
     static ReversalResult none() {
-      return new ReversalResult(false, 0, BigDecimal.ZERO, false);
+      return new ReversalResult(false, 0, BigDecimal.ZERO, false, false, null, null, null);
+    }
+
+    static ReversalResult none(ZoneId userZone, LocalDate userToday) {
+      return new ReversalResult(false, 0, BigDecimal.ZERO, false, false, null, userZone, userToday);
     }
   }
 
@@ -171,12 +199,20 @@ public class ChangeTaskStatusUseCase {
     ReversalResult reversal = ReversalResult.none();
     Integer penaltyAppliedXp = null;
     BigDecimal penaltyAppliedCoins = null;
+    Integer todayFocusMinutes = null;
+    EffortUpgradeEvaluation effortSuggestion = null;
+    ZoneId resolvedUserZone = null;
+    LocalDate resolvedUserToday = null;
     List<ChecklistItem> checklistItemsToSave = List.of();
     if (newStatus == TaskStatus.COMPLETED && task.getStatus() != TaskStatus.COMPLETED) {
-      User user = userPort.findById(userIdLogado)
+      // Lock pessimista no usuário serializa conclusão/desmarcação concorrente com elevação de esforço
+      User user = userPort.findByIdForUpdate(userIdLogado)
           .orElseThrow(() -> new ResourceNotFoundException("Usuário não encontrado."));
+      ZoneId userZone = user.resolveZoneId(clock.getZone());
       LocalDate today = user.resolveLocalDate(clock);
       LocalDateTime now = user.resolveLocalDateTime(clock);
+      resolvedUserZone = userZone;
+      resolvedUserToday = today;
 
       if (!task.isRewardAlreadyClaimed(today)) {
         String columnName = TaskGamificationHelper.resolveColumnName(boardColumnPort, task);
@@ -214,8 +250,11 @@ public class ChangeTaskStatusUseCase {
           case TODO -> TransactionType.TODO_COMPLETED;
         };
 
+        boolean hadDailyConsistencyBonus = task instanceof Daily daily
+            && daily.getEffectiveStreak(today) >= Daily.CONSISTENCY_BONUS_THRESHOLD;
+
         UserLevel levelBefore = user.getCurrentLevel();
-        TaskGamificationHelper.awardTaskCompletion(
+        TaskGamificationHelper.AwardResult awardResult = TaskGamificationHelper.awardTaskCompletion(
             user, task, txType, userPort, transactionPort, focusRecordPort, columnName, today, clock);
         UserLevel levelAfter = user.getCurrentLevel();
         if (levelAfter.ordinal() > levelBefore.ordinal()) {
@@ -223,6 +262,23 @@ public class ChangeTaskStatusUseCase {
         }
         task.registerCompletion(now);
         rewardedUser = user;
+
+        if (task instanceof Daily || task instanceof Todo) {
+          int focusedToday = focusRecordPort != null
+              ? focusRecordPort.sumProductiveFocusMinutesByTaskIdOnDate(userIdLogado, task.getId(), today, userZone)
+              : 0;
+          todayFocusMinutes = focusedToday;
+          int relevantMinutes = TaskFocusSnapshotResolver.resolveRelevantFocusMinutes(task, focusedToday);
+          effortSuggestion = TaskFocusEffortPolicy.evaluate(
+              task,
+              relevantMinutes,
+              task.getDifficulty(),
+              awardResult.effortUnits(),
+              awardResult.reward().xp(),
+              awardResult.reward().coins(),
+              hadDailyConsistencyBonus,
+              today).orElse(null);
+        }
       } else if (task instanceof Daily || task instanceof Todo) {
         checklistItemsToSave = task.markAllChecklistItemsCompleted();
       }
@@ -230,6 +286,8 @@ public class ChangeTaskStatusUseCase {
         && task.getStatus() == TaskStatus.COMPLETED
         && (task instanceof Daily || task instanceof Todo)) {
       reversal = revertTaskCompletionIfClaimed(task, userIdLogado, confirmPartialReversal);
+      resolvedUserZone = reversal.userZone();
+      resolvedUserToday = reversal.userToday();
       checklistItemsToSave = task.revertAutoCompletedChecklistItems();
     }
 
@@ -240,6 +298,16 @@ public class ChangeTaskStatusUseCase {
     Task savedTask = taskPort.save(task);
     if (!checklistItemsToSave.isEmpty()) {
       taskPort.saveChecklistItems(checklistItemsToSave);
+    }
+
+    // Libera a trava de reatribuição das sessões de foco após salvar a Task (evita clearAutomatically antes do save)
+    if (reversal.shouldUnlockTaskLinks() && focusRecordPort != null) {
+      if (task instanceof Daily && reversal.reversedTxDate() != null) {
+        focusRecordPort.updateTaskLinkLockedForTaskOnDate(
+            userIdLogado, task.getId(), reversal.reversedTxDate(), reversal.userZone(), false);
+      } else if (task instanceof Todo) {
+        focusRecordPort.updateTaskLinkLockedForTask(userIdLogado, task.getId(), false);
+      }
     }
 
     if (rewardedUser != null) {
@@ -261,20 +329,24 @@ public class ChangeTaskStatusUseCase {
         reversal.revertedCoins(),
         reversal.streakReverted(),
         penaltyAppliedXp,
-        penaltyAppliedCoins);
+        penaltyAppliedCoins,
+        todayFocusMinutes,
+        effortSuggestion,
+        resolvedUserZone,
+        resolvedUserToday);
   }
 
   private ReversalResult revertTaskCompletionIfClaimed(
       Task task,
       UUID userIdLogado,
       boolean confirmPartialReversal) {
-    User user = userPort.findById(userIdLogado)
+    User user = userPort.findByIdForUpdate(userIdLogado)
         .orElseThrow(() -> new ResourceNotFoundException("Usuário não encontrado."));
     ZoneId userZone = user.resolveZoneId(clock.getZone());
     LocalDate today = LocalDate.now(clock.withZone(userZone));
 
     if (!task.isRewardAlreadyClaimed(today)) {
-      return ReversalResult.none();
+      return ReversalResult.none(userZone, today);
     }
 
     TransactionType txType = task instanceof Daily
@@ -283,7 +355,7 @@ public class ChangeTaskStatusUseCase {
     List<TransactionHistory> latestTxs = transactionPort.findTop2ByUserIdAndReferenceIdAndType(
         userIdLogado, task.getId(), txType);
     if (latestTxs == null || latestTxs.isEmpty()) {
-      return ReversalResult.none();
+      return ReversalResult.none(userZone, today);
     }
 
     TransactionHistory latestTx = latestTxs.get(0);
@@ -298,7 +370,7 @@ public class ChangeTaskStatusUseCase {
           ? daily.getLastCompletedAt().toLocalDate()
           : today;
       if (txUserDate == null || txUserDate.isBefore(completedDate)) {
-        return ReversalResult.none();
+        return ReversalResult.none(userZone, today);
       }
     }
 
@@ -380,6 +452,10 @@ public class ChangeTaskStatusUseCase {
         true,
         outcome.xpReverted(),
         outcome.coinsReverted(),
-        streakReverted);
+        streakReverted,
+        outcome.fullyReverted(),
+        txUserDate,
+        userZone,
+        today);
   }
 }

@@ -82,4 +82,31 @@ class InventoryItemDomainTest {
     assertThrows(DomainValidationException.class, zeroSeconds::returnToBackpack);
     assertThrows(DomainValidationException.class, oneSecond::returnToBackpack);
   }
+
+  @Test
+  @DisplayName("Deve permitir consumo imediato de cupom TIME_BASED AVAILABLE ou IN_FOCUS zerando saldo restante")
+  void shouldAllowImmediateConsumptionOfTimeBasedCoupon() {
+    InventoryItem availableCoupon = buildItem(RewardType.TIME_BASED, InventoryItemStatus.AVAILABLE, 1800);
+    InventoryItem inFocusCoupon = buildItem(RewardType.TIME_BASED, InventoryItemStatus.IN_FOCUS, 600);
+
+    availableCoupon.consumeImmediately();
+    inFocusCoupon.consumeImmediately();
+
+    assertEquals(InventoryItemStatus.CONSUMED, availableCoupon.getStatus());
+    assertEquals(0, availableCoupon.getRemainingSeconds().orElse(-1));
+    assertEquals(InventoryItemStatus.CONSUMED, inFocusCoupon.getStatus());
+    assertEquals(0, inFocusCoupon.getRemainingSeconds().orElse(-1));
+  }
+
+  @Test
+  @DisplayName("Deve rejeitar consumo imediato para caixa misteriosa ou item já consumido/descartado")
+  void shouldRejectImmediateConsumptionForInvalidStatesOrMysteryBox() {
+    InventoryItem mysteryBox = buildItem(RewardType.MISTERY_BOX, InventoryItemStatus.AVAILABLE, null);
+    InventoryItem consumed = buildItem(RewardType.TIME_BASED, InventoryItemStatus.CONSUMED, 0);
+    InventoryItem discarded = buildItem(RewardType.TIME_BASED, InventoryItemStatus.DISCARDED, 1200);
+
+    assertThrows(DomainValidationException.class, mysteryBox::consumeImmediately);
+    assertThrows(DomainValidationException.class, consumed::consumeImmediately);
+    assertThrows(DomainValidationException.class, discarded::consumeImmediately);
+  }
 }

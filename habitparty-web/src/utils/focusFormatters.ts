@@ -10,7 +10,13 @@ import {
 } from "@/constants/focusRules";
 import type { AppLocale } from "@/i18n/config";
 import { getUtilityTranslator } from "@/i18n/utilityTranslator";
-import { hasTimeZoneSuffix, parseLocalDate, parseServerDate } from "./date";
+import type { TimeFormat } from "@/types/ui";
+import {
+  formatTimeDisplay,
+  hasTimeZoneSuffix,
+  parseLocalDate,
+  parseServerDate,
+} from "./date";
 
 /**
  * Formata segundos no padrão MM:SS (ex: 25:00 ou 04:05).
@@ -423,6 +429,48 @@ export function formatFocusRecordDuration(
   }
 
   return "0m";
+}
+
+/**
+ * Formata um intervalo horário de sessão de foco (ex: "14:00 – 14:25" ou "02:00 PM – 02:25 PM"),
+ * respeitando strings wall-clock locais sem offset e convertendo corretamente timestamps UTC/offset
+ * para o fuso horário do usuário.
+ */
+export function formatFocusSessionTimeRange(
+  startTime?: string | null,
+  endTime?: string | null,
+  options?: {
+    timeFormat?: TimeFormat;
+    locale?: AppLocale;
+    timeZone?: string | null;
+  },
+): string {
+  const formatPoint = (raw?: string | null): string => {
+    if (!raw) return "";
+    const trimmed = raw.trim();
+    if (!trimmed) return "";
+    if (!hasTimeZoneSuffix(trimmed)) {
+      const match = trimmed.match(/[T ](\d{2}:\d{2})/);
+      if (match) {
+        return formatTimeDisplay(match[1], {
+          timeFormat: options?.timeFormat,
+          locale: options?.locale,
+        });
+      }
+    }
+    const parsed = parseServerDate(trimmed);
+    if (!parsed) return "";
+    return formatTimeDisplay(parsed, {
+      timeFormat: options?.timeFormat,
+      locale: options?.locale,
+      timeZone: options?.timeZone,
+    });
+  };
+
+  const start = formatPoint(startTime);
+  const end = formatPoint(endTime);
+  if (start && end) return `${start} – ${end}`;
+  return start || end || "";
 }
 
 /**

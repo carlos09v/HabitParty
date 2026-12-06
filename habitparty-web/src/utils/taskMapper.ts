@@ -19,12 +19,15 @@ import type {
 } from "@/types/task";
 import type { WorkspaceResponseDTO } from "@/types/workspace";
 import {
+  getDateKeyInTimeZone,
   getDatePartsInTimeZone,
+  getOffsetDateString,
   getTodayDateString,
   parseServerDate,
 } from "./date";
 import { calculateTaskReward } from "./economy";
 import { normalizeTagPath } from "./tags";
+import { normalizeTaskEffortSuggestion } from "./taskEffortPolicy";
 
 const IMPORTANCE_MAP: Record<string, HabitImportance> = {
   LOW: "low",
@@ -163,7 +166,9 @@ export function mapTaskResponseToTask(
     isHardcoreModeEnabled: taskDto.isHardcoreModeEnabled,
     isPenaltyApplied: taskDto.isPenaltyApplied,
     totalFocusMinutes: taskDto.totalFocusMinutes ?? 0,
+    todayFocusMinutes: taskDto.todayFocusMinutes ?? 0,
     focusCyclesCount: taskDto.focusCyclesCount ?? 0,
+    effortSuggestion: normalizeTaskEffortSuggestion(taskDto.effortSuggestion),
     columnId: columnId,
     workspaceId: workspaceMeta?.id,
     workspaceName: workspaceMeta?.name,
@@ -558,12 +563,16 @@ export function mergeTaskWithResponseDTO(
   timeZone?: string | null,
 ): Task {
   const isCompleted = dto.status === "COMPLETED";
+  const nextDifficulty = dto.difficulty
+    ? normalizeTaskDifficulty(dto.difficulty)
+    : task.difficulty;
   const nextChecklist = dto.checklist ?? task.checklist;
   const nextStreak =
     dto.currentStreak !== undefined ? dto.currentStreak : task.streak;
   const nextPenaltyApplied = dto.isPenaltyApplied ?? task.isPenaltyApplied;
   const reward = calculateTaskReward({
     ...task,
+    difficulty: nextDifficulty,
     streak: nextStreak,
     currentStreak: nextStreak,
     positiveCount: dto.positiveCount ?? task.positiveCount,
@@ -573,6 +582,7 @@ export function mergeTaskWithResponseDTO(
   });
   return {
     ...task,
+    difficulty: nextDifficulty,
     checklist: nextChecklist,
     rewardXp: reward.xp,
     rewardGold: reward.gold,
@@ -596,6 +606,21 @@ export function mergeTaskWithResponseDTO(
         ? dto.recentCompletedDates
         : task.recentCompletedDates,
     isPenaltyApplied: nextPenaltyApplied,
+    totalFocusMinutes:
+      dto.totalFocusMinutes != null
+        ? dto.totalFocusMinutes
+        : task.totalFocusMinutes,
+    todayFocusMinutes:
+      dto.todayFocusMinutes != null
+        ? dto.todayFocusMinutes
+        : task.todayFocusMinutes,
+    focusCyclesCount:
+      dto.focusCyclesCount != null
+        ? dto.focusCyclesCount
+        : task.focusCyclesCount,
+    effortSuggestion: isCompleted
+      ? normalizeTaskEffortSuggestion(dto.effortSuggestion)
+      : null,
   };
 }
 
@@ -820,6 +845,8 @@ export function resetTaskOnMidnightRollover(
       ...task,
       completed: false,
       hasClaimedReward: false,
+      todayFocusMinutes: 0,
+      effortSuggestion: null,
       checklist:
         shouldResetChecklist && task.checklist
           ? task.checklist.map((item) => ({ ...item, isCompleted: false }))
@@ -851,6 +878,27 @@ export function resetTaskOnMidnightRollover(
         hasClaimedReward: false,
         positiveCount: 0,
         negativeCount: 0,
+      };
+    }
+  }
+  if (type === "todo") {
+    const hasTodayFocus = (task.todayFocusMinutes ?? 0) > 0;
+    let shouldClearExpiredSuggestion = false;
+    if (task.effortSuggestion && task.lastCompletedAt) {
+      const parsedCompleted = parseServerDate(task.lastCompletedAt);
+      if (parsedCompleted) {
+        const completedKey = getDateKeyInTimeZone(parsedCompleted, timeZone);
+        const yesterdayIso = getOffsetDateString(-1, referenceDate, timeZone);
+        if (completedKey < yesterdayIso) {
+          shouldClearExpiredSuggestion = true;
+        }
+      }
+    }
+    if (hasTodayFocus || shouldClearExpiredSuggestion) {
+      return {
+        ...task,
+        todayFocusMinutes: 0,
+        ...(shouldClearExpiredSuggestion ? { effortSuggestion: null } : {}),
       };
     }
   }

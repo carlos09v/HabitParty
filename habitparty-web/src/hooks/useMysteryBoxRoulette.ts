@@ -293,6 +293,7 @@ export function useMysteryBoxRoulette({
       };
 
       if (prefersReducedMotion) {
+        setPhase("spinning");
         setTranslateX(finalTranslate);
         winTimeoutRef.current = setTimeout(finishReveal, 120);
         return;

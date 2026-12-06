@@ -2,7 +2,13 @@
 
 import dynamic from "next/dynamic";
 import { useLocale, useTranslations } from "next-intl";
-import { type ReactNode, useCallback, useMemo, useState } from "react";
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
 import { buildTaskContextMenuItems } from "@/components/tasks/shared/taskMenuBuilders";
 import { ContextMenu } from "@/components/ui/ContextMenu";
 import { useExperienceMode } from "@/hooks/useExperienceMode";
@@ -195,14 +201,43 @@ export function TaskModalsHost({
 
   const [focusHistoryTask, setFocusHistoryTask] = useState<Task | null>(null);
 
+  useEffect(() => {
+    const handleOpenFocusHistory = (event: Event) => {
+      const detail = (event as CustomEvent<{ task?: Task }>).detail;
+      if (detail?.task) {
+        setFocusHistoryTask(detail.task);
+      }
+    };
+    window.addEventListener(
+      "habitparty:open-task-focus-history",
+      handleOpenFocusHistory,
+    );
+    return () => {
+      window.removeEventListener(
+        "habitparty:open-task-focus-history",
+        handleOpenFocusHistory,
+      );
+    };
+  }, []);
+
   // Mantém `focusHistoryTask` sincronizado com eventos externos de foco (ex.: conclusão via timer/PiP)
   // mesmo se o popover de detalhes já tiver sido fechado.
   useFocusTaskSync({
     onFocusRecorded: useCallback(
-      (taskId: string, durationMinutes: number, cycles: number) => {
+      (
+        taskId: string,
+        durationMinutes: number,
+        cycles: number,
+        todayDurationMinutes?: number,
+      ) => {
         setFocusHistoryTask((prev) =>
           prev && prev.id === taskId
-            ? applyFocusRecordedToTask(prev, durationMinutes, cycles)
+            ? applyFocusRecordedToTask(
+                prev,
+                durationMinutes,
+                cycles,
+                todayDurationMinutes,
+              )
             : prev,
         );
       },
@@ -276,6 +311,7 @@ export function TaskModalsHost({
         onRequestDeleteTask(task, colId);
       },
       onStartFocus: handleGuardedStartFocus,
+      onOpenFocusHistory: (task) => setFocusHistoryTask(task),
       moveColumns,
       onMoveToColumn: onMoveTaskToColumn,
       isDuplicating: Boolean(
@@ -283,6 +319,7 @@ export function TaskModalsHost({
       ),
       labels: {
         startFocus: tMenus("startFocus"),
+        focusHistory: tMenus("focusHistory"),
         edit: tMenus("edit"),
         duplicate: tMenus("duplicate"),
         moveToColumn: tMenus("moveToColumn"),
@@ -552,10 +589,14 @@ export function TaskModalsHost({
 
       {resolvedFocusHistoryTask && (
         <TaskFocusHistoryModal
+          key={resolvedFocusHistoryTask.id}
           isOpen={Boolean(resolvedFocusHistoryTask)}
           onClose={() => setFocusHistoryTask(null)}
           task={resolvedFocusHistoryTask}
           isReadOnly={isFocusHistoryTaskReadOnly}
+          linkedFocusActivity={resolveLinkedFocusActivity?.(
+            resolvedFocusHistoryTask,
+          )}
           onTaskUpdate={(updated) => {
             onTaskDetailsUpdate(updated);
             setFocusHistoryTask(updated);

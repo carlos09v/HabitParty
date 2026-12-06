@@ -80,4 +80,8 @@ public class FocusRecordJpaEntity extends BaseUuidJpaEntity {
   @Builder.Default
   @Column(name = "reward_locked", nullable = false, columnDefinition = "boolean default false")
   private boolean rewardLocked = false;
+
+  @Builder.Default
+  @Column(name = "task_link_locked", nullable = false, columnDefinition = "boolean default false")
+  private boolean taskLinkLocked = false;
 }

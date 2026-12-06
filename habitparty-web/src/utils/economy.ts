@@ -606,16 +606,16 @@ export function getTaskRewardBreakdown(
     };
   }
 
-  // To-Do: se for modo Hardcore e estiver atrasado (dueDate < today) ou com penalidade aplicada, concede apenas 50%
+  // To-Do: se já teve penalidade aplicada ou é Hardcore atrasado (dueDate < today), concede 50% (alinhado a Todo.java e TaskFocusEffortPolicy.java)
   const isLateHardcoreTodo =
     normalizedType === "todo" &&
-    Boolean(task.isHardcoreModeEnabled) &&
     (Boolean(task.isPenaltyApplied) ||
-      isTaskHardcoreLocked(task, new Date(), task.timeZone));
+      (Boolean(task.isHardcoreModeEnabled) &&
+        isTaskHardcoreLocked(task, new Date(), task.timeZone)));
 
   if (isLateHardcoreTodo) {
     const finalXp = Math.max(1, Math.floor(base.xp * 0.5));
-    const finalGold = Math.max(0.01, roundHalfDownTwoDecimals(base.gold * 0.5));
+    const finalGold = Math.max(0.01, roundHalfUpTwoDecimals(base.gold * 0.5));
     const finalCoinsFormatted = formatUnit(formatCoins(finalGold, { locale }));
 
     return {

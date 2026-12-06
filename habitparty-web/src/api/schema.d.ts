@@ -636,6 +636,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/inventory/{itemId}/use-now": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Usar Cupom de Tempo Agora
+     * @description Consome imediatamente o tempo restante de um cupom de tempo, criando o registro de foco e a transação no histórico.
+     */
+    post: operations["useInventoryItemNow"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/inventory/{itemId}/open": {
     parameters: {
       query?: never;
@@ -960,6 +980,28 @@ export interface paths {
      * @description Conclui retroativamente uma tarefa Diária não-Hardcore que estava agendada para ontem, restaurando a sequência sem alterar o estado de hoje.
      */
     post: operations["completeDailyYesterday"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/tasks/{taskId}/upgrade-completion-effort": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        taskId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Elevar Esforço da Conclusão por Foco
+     * @description Ajusta a recompensa e os snapshots da conclusão recente quando o tempo real focado superou a dificuldade original.
+     */
+    post: operations["upgradeCompletionEffort"];
     delete?: never;
     options?: never;
     head?: never;
@@ -1634,8 +1676,26 @@ export interface components {
       /** Format: int32 */
       totalFocusMinutes?: number;
       /** Format: int32 */
+      todayFocusMinutes?: number;
+      /** Format: int32 */
       focusCyclesCount?: number;
+      effortSuggestion?: components["schemas"]["TaskEffortSuggestionResponseDTO"];
       checklist?: components["schemas"]["ChecklistItemResponseDTO"][];
+    };
+    TaskEffortSuggestionResponseDTO: {
+      /** Format: int32 */
+      focusedMinutes?: number;
+      /** @enum {string} */
+      currentDifficulty?: "TRIVIAL" | "EASY" | "MEDIUM" | "HARD";
+      /** Format: int32 */
+      currentEffortUnits?: number;
+      /** @enum {string} */
+      suggestedDifficulty?: "TRIVIAL" | "EASY" | "MEDIUM" | "HARD";
+      /** Format: int32 */
+      suggestedEffortUnits?: number;
+      /** Format: int32 */
+      deltaXp?: number;
+      deltaCoins?: number;
     };
     TaskHistoryStatusResponseDTO: {
       hasHistory?: boolean;
@@ -1974,6 +2034,7 @@ export interface components {
       completedPomos?: number;
       /** Format: int32 */
       pomoTargetMinutes?: number;
+      autoConsumeOnDepletion?: boolean;
     };
     FocusSummaryResponseDTO: {
       /** Format: int32 */
@@ -3369,6 +3430,28 @@ export interface operations {
       };
     };
   };
+  useInventoryItemNow: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        itemId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "*/*": components["schemas"]["FocusRecordResponseDTO"];
+        };
+      };
+    };
+  };
   openMysteryBox: {
     parameters: {
       query?: never;
@@ -3798,6 +3881,28 @@ export interface operations {
       };
     };
   };
+  upgradeCompletionEffort: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        taskId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "*/*": components["schemas"]["TaskResponseDTO"];
+        };
+      };
+    };
+  };
   toggleItem: {
     parameters: {
       query?: never;
@@ -4127,6 +4232,7 @@ export interface operations {
     parameters: {
       query?: {
         page?: number;
+        size?: number;
       };
       header?: never;
       path: {

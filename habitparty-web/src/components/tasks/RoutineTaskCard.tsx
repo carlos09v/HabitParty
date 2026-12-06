@@ -9,7 +9,7 @@ import {
   MoreHorizontal,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { memo, useMemo } from "react";
+import { memo, useCallback, useMemo } from "react";
 import {
   DailyScheduleBadge,
   TaskActionControl,
@@ -27,6 +27,7 @@ import {
   TaskTypeBadge,
   WeekDaysIndicator,
 } from "@/components/tasks/shared";
+import { dispatchOpenTaskFocusHistory } from "@/hooks/useFocusTaskSync";
 import { useTaskCardItem } from "@/hooks/useTaskCardItem";
 import type { RoutineTaskCardProps } from "@/types/task-ui";
 import { cn } from "@/utils";
@@ -127,6 +128,11 @@ export const RoutineTaskCard = memo(function RoutineTaskCard({
       listeners?.onKeyDown?.(e);
     }
   };
+
+  const handleOpenFocusHistory = useCallback(() => {
+    if (isOverlay || isDragging || isDeleteChecking) return;
+    dispatchOpenTaskFocusHistory(task);
+  }, [isDeleteChecking, isDragging, isOverlay, task]);
 
   return (
     // biome-ignore lint/a11y/useKeyWithClickEvents: Pointer convenience click on card; keyboard activation & DnD live on the semantic title button
@@ -494,9 +500,12 @@ export const RoutineTaskCard = memo(function RoutineTaskCard({
             <TaskFocusTimeBadge
               taskId={task.id}
               totalFocusMinutes={task.totalFocusMinutes}
+              todayFocusMinutes={task.todayFocusMinutes}
               focusCyclesCount={task.focusCyclesCount}
+              isDaily={isDaily}
               isCompact={isCompact}
               variant="card"
+              onClick={handleOpenFocusHistory}
             />
           )}
 

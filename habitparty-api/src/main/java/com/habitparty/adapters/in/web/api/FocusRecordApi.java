@@ -56,6 +56,7 @@ public interface FocusRecordApi {
     ResponseEntity<Page<FocusRecordResponseDTO>> getByTask(
         @PathVariable UUID taskId,
         @RequestParam(defaultValue = "0") int page,
+        @RequestParam(defaultValue = "10") int size,
         @Parameter(hidden = true) @AuthenticationPrincipal AuthenticatedUser usuarioLogado
     );
 

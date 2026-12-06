@@ -193,6 +193,23 @@ public class InventoryItem implements OwnedByUser {
     this.status = InventoryItemStatus.CONSUMED;
   }
 
+  /**
+   * Consome um cupom imediatamente, zerando qualquer tempo restante (TIME_BASED)
+   * e marcando o item como CONSUMED sem exigir passagem prévia pelo timer do modo Foco.
+   */
+  public void consumeImmediately() {
+    if (this.status != InventoryItemStatus.AVAILABLE && this.status != InventoryItemStatus.IN_FOCUS) {
+      throw new DomainValidationException("Este item não pode ser consumido no estado atual.");
+    }
+    if (this.rewardTypeSnapshot == RewardType.MISTERY_BOX) {
+      throw new DomainValidationException("Caixas misteriosas devem ser abertas antes de serem consumidas.");
+    }
+    if (this.rewardTypeSnapshot == RewardType.TIME_BASED) {
+      this.remainingSeconds = 0;
+    }
+    this.status = InventoryItemStatus.CONSUMED;
+  }
+
   public void discard() {
     if (this.status == InventoryItemStatus.CONSUMED) {
       throw new DomainValidationException("Não é possível descartar um item que já foi consumido.");

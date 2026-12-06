@@ -1,3 +1,4 @@
+import { Zap } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { memo, useCallback, useMemo } from "react";
 import { InventoryLiveStatusBadge } from "@/components/inventory/InventoryLiveStatusBadge";
@@ -10,6 +11,10 @@ import {
   resolveInventoryItemLoadingState,
 } from "@/utils/inventoryHelpers";
 
+const QUICK_USE_ICON = (
+  <Zap size={12} className="shrink-0" aria-hidden="true" />
+);
+
 function useInventoryItemCardPresentation(
   {
     item,
@@ -17,6 +22,7 @@ function useInventoryItemCardPresentation(
     isReorderDisabled = false,
     onOpenFocus,
     onUse,
+    onUseCouponNow,
     onSendToFocus,
     onOpenMysteryBox,
     onContextMenu,
@@ -40,11 +46,12 @@ function useInventoryItemCardPresentation(
     [item, isGamified, t],
   );
 
-  const { isPrimaryLoading } = resolveInventoryItemLoadingState(meta, {
-    isUsing,
-    isSendingToFocus,
-    isReturning,
-  });
+  const { isPrimaryLoading, isSecondaryLoading } =
+    resolveInventoryItemLoadingState(meta, {
+      isUsing,
+      isSendingToFocus,
+      isReturning,
+    });
 
   const handleAction = useCallback(() => {
     executeInventoryItemAction(item, {
@@ -54,6 +61,16 @@ function useInventoryItemCardPresentation(
       onUse,
     });
   }, [item, onOpenFocus, onOpenMysteryBox, onSendToFocus, onUse]);
+
+  const showQuickUseCouponAction =
+    meta.isCoupon &&
+    !meta.isInFocus &&
+    !meta.isDepletedCoupon &&
+    Boolean(onUseCouponNow);
+
+  const handleUseCouponNow = useCallback(() => {
+    onUseCouponNow?.(item);
+  }, [onUseCouponNow, item]);
 
   const handleContextMenu = useCallback(
     (e: React.MouseEvent) => {
@@ -102,6 +119,22 @@ function useInventoryItemCardPresentation(
     isDragDisabled: isReorderDisabled,
     actionLabel: meta.actionLabel,
     onAction: handleAction,
+    secondaryActionLabel: showQuickUseCouponAction
+      ? variant === "row"
+        ? t("useNow")
+        : t("useNowShort")
+      : undefined,
+    secondaryActionTooltip: showQuickUseCouponAction
+      ? t("useNowTooltip")
+      : undefined,
+    secondaryActionTone: showQuickUseCouponAction
+      ? ("subtle" as const)
+      : undefined,
+    secondaryActionIcon: showQuickUseCouponAction ? QUICK_USE_ICON : undefined,
+    isSecondaryActionLoading: isSecondaryLoading,
+    onSecondaryAction: showQuickUseCouponAction
+      ? handleUseCouponNow
+      : undefined,
     onContextMenu: handleContextMenu,
     dragData,
     lootItems: reward.lootItems,

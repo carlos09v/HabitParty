@@ -1,4 +1,4 @@
-import { Clock, Flame, Minus, Moon, Plus } from "lucide-react";
+import { CheckCircle2, Clock, Flame, Minus, Moon, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useId } from "react";
 import { DatePicker } from "@/components/ui/DatePicker";
@@ -18,6 +18,7 @@ import { formatTimeDisplay } from "@/utils/date";
 interface FocusManualScheduleFieldsProps {
   isEditMode: boolean;
   isItemMode: boolean;
+  willCompleteItem?: boolean;
   recordType: FocusRecordType;
   selectedItemMinutes: number;
   durationMinutes: number;
@@ -45,6 +46,7 @@ interface FocusManualScheduleFieldsProps {
 export function FocusManualScheduleFields({
   isEditMode,
   isItemMode,
+  willCompleteItem = false,
   recordType,
   selectedItemMinutes,
   durationMinutes,
@@ -80,12 +82,14 @@ export function FocusManualScheduleFields({
       : undefined
     : MAX_MANUAL_FOCUS_MINUTES;
 
+  const showFullBalancePreset = isItemMode && selectedItemMinutes > 0;
   const durationPresets = isItemMode
     ? FOCUS_MANUAL_PRESETS.filter(
-        (mins) => selectedItemMinutes <= 0 || mins <= selectedItemMinutes,
+        (mins) => selectedItemMinutes <= 0 || mins < selectedItemMinutes,
       )
     : FOCUS_MANUAL_PRESETS;
 
+  const remainingAfterLog = Math.max(0, selectedItemMinutes - durationMinutes);
   const formattedStartTime = formatTimeDisplay(startTimeStr, { timeFormat });
   const formattedEndTime = formatTimeDisplay(endTimeStr, { timeFormat });
 
@@ -100,11 +104,11 @@ export function FocusManualScheduleFields({
               className="text-primary dark:text-gold"
               aria-hidden="true"
             />
-            {t("focusTimeLabel")}
+            {isItemMode ? t("couponTimeLabel") : t("focusTimeLabel")}
           </span>
           <fieldset
             aria-label={t("durationPresetsAria")}
-            className="flex items-center gap-1 border-0 p-0 m-0"
+            className="flex flex-wrap items-center gap-1 border-0 p-0 m-0"
           >
             {durationPresets.map((mins) => (
               <button
@@ -113,7 +117,7 @@ export function FocusManualScheduleFields({
                 aria-pressed={durationMinutes === mins}
                 onClick={() => onPresetSelect(mins)}
                 className={cn(
-                  "min-h-6 px-2 py-0.5 rounded-md text-tiny font-semibold border transition-colors cursor-pointer",
+                  "min-h-6 px-2 py-0.5 rounded-md text-tiny font-semibold border transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/70",
                   durationMinutes === mins
                     ? "bg-amber-500/20 border-amber-500 text-amber-800 dark:bg-gold/25 dark:border-gold dark:text-gold font-bold shadow-glow-gold-xs"
                     : "bg-card dark:bg-surface/60 border-neutral-600 dark:border-primary/25 text-neutral-400 hover:text-amber-700 dark:hover:text-gold hover:border-amber-500/40 dark:hover:border-gold/40",
@@ -122,6 +126,23 @@ export function FocusManualScheduleFields({
                 {mins}m
               </button>
             ))}
+            {showFullBalancePreset && (
+              <button
+                type="button"
+                aria-pressed={durationMinutes === selectedItemMinutes}
+                onClick={() => onPresetSelect(selectedItemMinutes)}
+                className={cn(
+                  "min-h-6 px-2 py-0.5 rounded-md text-tiny font-semibold border transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/70",
+                  durationMinutes === selectedItemMinutes
+                    ? willCompleteItem
+                      ? "bg-emerald-500/20 border-emerald-500 text-emerald-800 dark:bg-emerald-500/25 dark:border-emerald-400 dark:text-emerald-200 font-bold"
+                      : "bg-amber-500/20 border-amber-500 text-amber-800 dark:bg-gold/25 dark:border-gold dark:text-gold font-bold shadow-glow-gold-xs"
+                    : "bg-card dark:bg-surface/60 border-emerald-500/35 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/10 hover:border-emerald-500/60",
+                )}
+              >
+                {t("fullBalancePreset", { minutes: selectedItemMinutes })}
+              </button>
+            )}
           </fieldset>
         </div>
 
@@ -223,56 +244,76 @@ export function FocusManualScheduleFields({
         </div>
 
         {isItemMode && (
-          <div className="flex items-center justify-between px-3 py-2 rounded-lg bg-card dark:bg-white/5 border border-neutral-700 dark:border-white/10 text-label-m text-neutral-300">
-            <span>{t("remainingBalanceAfterLog")}</span>
-            <strong className="text-amber-700 dark:text-gold font-semibold tabular-nums">
-              {Math.max(0, selectedItemMinutes - durationMinutes)}m
-            </strong>
+          <div
+            className={cn(
+              "flex items-center justify-between gap-2 px-3 py-2 rounded-lg border text-label-m transition-colors",
+              willCompleteItem
+                ? "bg-emerald-500/12 border-emerald-500/40 text-emerald-800 dark:bg-emerald-500/15 dark:border-emerald-400/40 dark:text-emerald-200"
+                : "bg-card dark:bg-white/5 border-neutral-700 dark:border-white/10 text-neutral-300",
+            )}
+          >
+            <span className="flex items-center gap-1.5 min-w-0">
+              {willCompleteItem && (
+                <CheckCircle2
+                  size={14}
+                  className="shrink-0 text-emerald-600 dark:text-emerald-400"
+                  aria-hidden="true"
+                />
+              )}
+              <span className={cn(willCompleteItem && "font-medium")}>
+                {willCompleteItem
+                  ? t("willAutoCompleteNotice")
+                  : t("remainingBalanceAfterLog")}
+              </span>
+            </span>
+            {!willCompleteItem && (
+              <strong className="font-semibold tabular-nums shrink-0 text-amber-700 dark:text-gold">
+                {remainingAfterLog}m
+              </strong>
+            )}
           </div>
         )}
 
-        {/* Divisor sutil integrando Data e Janela de Horário apenas para Atividades */}
-        {!isItemMode && (
-          <div className="border-t border-neutral-700 dark:border-white/10 pt-3 flex flex-col gap-2.5">
-            <DatePicker
-              id="session-date"
-              label={t("sessionDateLabel")}
-              value={sessionDate}
-              onChange={onSessionDateChange}
-              maxDate={maxDate}
-              placeholder={t("todayPlaceholder")}
-              error={fieldErrors.sessionDate}
+        {/* Divisor sutil integrando Data e Janela de Horário (Atividades e Itens) */}
+        <div className="border-t border-neutral-700 dark:border-white/10 pt-3 flex flex-col gap-2.5">
+          <DatePicker
+            id="session-date"
+            label={t("sessionDateLabel")}
+            value={sessionDate}
+            onChange={onSessionDateChange}
+            maxDate={maxDate}
+            placeholder={t("todayPlaceholder")}
+            error={fieldErrors.sessionDate}
+            compact
+            allowClear={false}
+            align="left"
+          />
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 items-start">
+            <TimePicker
+              id="session-start-time"
+              label={t("startTimeLabel")}
+              value={startTimeStr}
+              onChange={onStartTimeChange}
               compact
-              allowClear={false}
               align="left"
             />
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 items-start">
-              <TimePicker
-                id="session-start-time"
-                label={t("startTimeLabel")}
-                value={startTimeStr}
-                onChange={onStartTimeChange}
-                compact
-                align="left"
-              />
-
-              <TimePicker
-                id="session-end-time"
-                label={t("endTimeLabel")}
-                value={endTimeStr}
-                onChange={onEndTimeChange}
-                error={fieldErrors.endTime}
-                compact
-                align="right"
-              />
-            </div>
+            <TimePicker
+              id="session-end-time"
+              label={t("endTimeLabel")}
+              value={endTimeStr}
+              onChange={onEndTimeChange}
+              error={fieldErrors.endTime}
+              compact
+              align="right"
+            />
           </div>
-        )}
+        </div>
       </div>
 
       {/* Resumo sincronizado compacto na base do painel de tempo (respeita 12h/24h e meia-noite) */}
-      {!isItemMode && (
+      {durationMinutes > 0 && (
         <div className="flex flex-col gap-1.5 px-2.5 py-1.5 rounded-lg bg-card dark:bg-white/5 border border-neutral-700 dark:border-white/10 text-tiny text-neutral-300">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span>{t("syncedWindowLabel")}</span>
@@ -285,7 +326,7 @@ export function FocusManualScheduleFields({
             </strong>
           </div>
           {crossesMidnight && (
-            <div className="flex items-center gap-1.5 text-[11px] font-medium text-indigo-700 dark:text-indigo-300">
+            <div className="flex items-center gap-1.5 text-label-m font-medium text-indigo-700 dark:text-indigo-300">
               <Moon size={11} className="shrink-0" aria-hidden="true" />
               <span>{t("crossesMidnightBadge")}</span>
             </div>

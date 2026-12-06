@@ -7,7 +7,9 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -81,6 +83,16 @@ public class FocusRecordAdapter implements FocusRecordRepository {
   }
 
   @Override
+  public List<FocusRecord> findAllByInventoryItemIdOrderByStartTimeAsc(UUID inventoryItemId) {
+    if (inventoryItemId == null) {
+      return List.of();
+    }
+    return repository.findAllByInventoryItemIdOrderByStartTimeAsc(inventoryItemId).stream()
+        .map(mapper::toDomain)
+        .toList();
+  }
+
+  @Override
   public void deleteById(UUID id) {
     repository.deleteById(id);
   }
@@ -131,7 +143,7 @@ public class FocusRecordAdapter implements FocusRecordRepository {
   @Override
   public Page<FocusRecord> findAllByTaskId(UUID taskId, int page, int size) {
     PageRequest pageRequest = PageRequest.of(page, size);
-    return repository.findAllByTaskIdOrderByStartTimeDesc(taskId, pageRequest)
+    return repository.findAllByTaskIdOrderByEndTimeDescStartTimeDesc(taskId, pageRequest)
         .map(mapper::toDomain);
   }
 
@@ -223,6 +235,59 @@ public class FocusRecordAdapter implements FocusRecordRepository {
     LocalDateTime[] range = resolveServerDayRange(targetDate, userZone);
     return repository.sumProductiveFocusMinutesByUserIdExcludingRecord(
         userId, range[0], range[1], excludedRecordId);
+  }
+
+  @Override
+  public Map<UUID, Integer> sumProductiveFocusMinutesByTaskIdsOnDate(
+      UUID userId, Collection<UUID> taskIds, LocalDate targetDate, ZoneId userZone) {
+    if (userId == null || taskIds == null || taskIds.isEmpty()) {
+      return Map.of();
+    }
+    LocalDateTime[] range = resolveServerDayRange(targetDate, userZone);
+    return toTaskMinutesMap(
+        repository.sumProductiveFocusMinutesByTaskIdsInRange(userId, taskIds, range[0], range[1]));
+  }
+
+  @Override
+  public Map<UUID, Integer> sumProductiveFocusMinutesByTaskOnDate(
+      UUID userId, LocalDate targetDate, ZoneId userZone) {
+    if (userId == null) {
+      return Map.of();
+    }
+    LocalDateTime[] range = resolveServerDayRange(targetDate, userZone);
+    return toTaskMinutesMap(
+        repository.sumProductiveFocusMinutesByTaskInRange(userId, range[0], range[1]));
+  }
+
+  @Override
+  public int updateTaskLinkLockedForTask(UUID userId, UUID taskId, boolean locked) {
+    if (userId == null || taskId == null) {
+      return 0;
+    }
+    return repository.updateTaskLinkLockedForTask(userId, taskId, locked);
+  }
+
+  @Override
+  public int updateTaskLinkLockedForTaskOnDate(
+      UUID userId, UUID taskId, LocalDate targetDate, ZoneId userZone, boolean locked) {
+    if (userId == null || taskId == null || targetDate == null) {
+      return 0;
+    }
+    LocalDateTime[] range = resolveServerDayRange(targetDate, userZone);
+    return repository.updateTaskLinkLockedForTaskInRange(userId, taskId, range[0], range[1], locked);
+  }
+
+  private static Map<UUID, Integer> toTaskMinutesMap(List<Object[]> rows) {
+    if (rows == null || rows.isEmpty()) {
+      return Map.of();
+    }
+    Map<UUID, Integer> totals = new HashMap<>(rows.size());
+    for (Object[] row : rows) {
+      if (row != null && row.length >= 2 && row[0] instanceof UUID taskId && row[1] instanceof Number minutes) {
+        totals.put(taskId, Math.max(0, minutes.intValue()));
+      }
+    }
+    return totals;
   }
 
   @Override

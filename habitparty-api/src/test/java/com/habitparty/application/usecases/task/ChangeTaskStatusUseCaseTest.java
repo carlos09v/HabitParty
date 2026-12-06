@@ -118,7 +118,7 @@ class ChangeTaskStatusUseCaseTest {
   @DisplayName("Deve completar tarefa pela 1ª vez no dia e incrementar o streak quando foco ainda não atingiu 30m")
   void testCompleteTaskFirstTimeTodayIncrementsStreak() {
     when(taskPort.findById(taskId)).thenReturn(Optional.of(todoTask));
-    when(userPort.findById(userId)).thenReturn(Optional.of(user));
+    when(userPort.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
     when(transactionPort.countCompletedTasksToday(eq(userId), any())).thenReturn(0);
     when(focusRecordPort.sumProductiveFocusMinutesOnDate(eq(userId), any(), any())).thenReturn(0);
     when(taskPort.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
@@ -143,7 +143,7 @@ class ChangeTaskStatusUseCaseTest {
   void testCompleteTaskAfter30MinutesFocusTodayDoesNotIncrementStreakTwice() {
     user.incrementStreak(); // Já havia garantido +1 hoje via 30m de foco
     when(taskPort.findById(taskId)).thenReturn(Optional.of(todoTask));
-    when(userPort.findById(userId)).thenReturn(Optional.of(user));
+    when(userPort.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
     when(transactionPort.countCompletedTasksToday(eq(userId), any())).thenReturn(0);
     when(focusRecordPort.sumProductiveFocusMinutesOnDate(eq(userId), any(), any())).thenReturn(30);
     when(taskPort.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
@@ -161,7 +161,7 @@ class ChangeTaskStatusUseCaseTest {
   void testCompleteTaskSubsequentTimeTodayDoesNotIncrementStreakTwice() {
     user.incrementStreak(); // Já estava streak = 1
     when(taskPort.findById(taskId)).thenReturn(Optional.of(todoTask));
-    when(userPort.findById(userId)).thenReturn(Optional.of(user));
+    when(userPort.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
     when(transactionPort.countCompletedTasksToday(eq(userId), any())).thenReturn(1);
     when(taskPort.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -222,7 +222,7 @@ class ChangeTaskStatusUseCaseTest {
     );
 
     when(taskPort.findById(taskId)).thenReturn(Optional.of(overdueTodo));
-    when(userPort.findById(userId)).thenReturn(Optional.of(user));
+    when(userPort.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
     when(transactionPort.countCompletedTasksToday(eq(userId), any())).thenReturn(0);
     when(taskPort.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -249,7 +249,7 @@ class ChangeTaskStatusUseCaseTest {
     );
 
     when(taskPort.findById(taskId)).thenReturn(Optional.of(overdueTodo));
-    when(userPort.findById(userId)).thenReturn(Optional.of(user));
+    when(userPort.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
     when(transactionPort.countCompletedTasksToday(eq(userId), any())).thenReturn(0);
     when(taskPort.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -314,7 +314,7 @@ class ChangeTaskStatusUseCaseTest {
   void testTodoUncheckedRevertsFullRewardAndAllowsCleanRecompletion() {
     List<TransactionHistory> store = wireTransactionStore();
     when(taskPort.findById(taskId)).thenReturn(Optional.of(todoTask));
-    when(userPort.findById(userId)).thenReturn(Optional.of(user));
+    when(userPort.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
     when(transactionPort.countCompletedTasksToday(eq(userId), any())).thenAnswer(inv -> store.size());
     when(focusRecordPort.sumProductiveFocusMinutesOnDate(eq(userId), any(), any())).thenReturn(0);
     when(taskPort.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
@@ -345,6 +345,7 @@ class ChangeTaskStatusUseCaseTest {
     assertEquals(0, user.getStats().getTotalOnTimeTodosCompleted());
     assertEquals(0, store.size());
     assertFalse(todoTask.isRewardAlreadyClaimed());
+    verify(focusRecordPort).updateTaskLinkLockedForTask(userId, taskId, false);
 
     // Conclui novamente: como o estorno foi integral, ganha 1x de forma limpa
     var secondResult = changeTaskStatusUseCase.executeWithResult(taskId, userId, TaskStatus.COMPLETED);
@@ -362,7 +363,7 @@ class ChangeTaskStatusUseCaseTest {
   void testTodoUncheckedAfterSpendingCoinsKeepsRewardLockedAndPreventsDoubleReversal() {
     List<TransactionHistory> store = wireTransactionStore();
     when(taskPort.findById(taskId)).thenReturn(Optional.of(todoTask));
-    when(userPort.findById(userId)).thenReturn(Optional.of(user));
+    when(userPort.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
     when(transactionPort.countCompletedTasksToday(eq(userId), any())).thenAnswer(inv -> store.size());
     when(focusRecordPort.sumProductiveFocusMinutesOnDate(eq(userId), any(), any())).thenReturn(0);
     when(taskPort.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
@@ -400,6 +401,7 @@ class ChangeTaskStatusUseCaseTest {
     assertEquals(0, user.getStats().getTotalGoldEarned().compareTo(BigDecimal.ZERO));
     assertEquals(0, store.size());
     assertTrue(todoTask.isRewardAlreadyClaimed());
+    verify(focusRecordPort, never()).updateTaskLinkLockedForTask(any(), any(), eq(false));
 
     // Recompleta: bloqueado pelo antifraude (não gera XP/Ouro novamente)
     var recompletion = changeTaskStatusUseCase.executeWithResult(taskId, userId, TaskStatus.COMPLETED);
@@ -421,7 +423,7 @@ class ChangeTaskStatusUseCaseTest {
     // 90 XP -> completa Todo (+15 XP) -> sobe para APPRENTICE (min 100 XP, total 105 XP)
     user.addXp(90);
     when(taskPort.findById(taskId)).thenReturn(Optional.of(todoTask));
-    when(userPort.findById(userId)).thenReturn(Optional.of(user));
+    when(userPort.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
     when(transactionPort.countCompletedTasksToday(eq(userId), any())).thenAnswer(inv -> store.size());
     when(focusRecordPort.sumProductiveFocusMinutesOnDate(eq(userId), any(), any())).thenReturn(0);
     when(taskPort.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
@@ -469,7 +471,7 @@ class ChangeTaskStatusUseCaseTest {
         TodoReminderType.NONE, null, null);
 
     when(taskPort.findById(taskId)).thenReturn(Optional.of(todoWithChecklist));
-    when(userPort.findById(userId)).thenReturn(Optional.of(user));
+    when(userPort.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
     when(transactionPort.countCompletedTasksToday(eq(userId), any())).thenAnswer(inv -> store.size());
     when(focusRecordPort.sumProductiveFocusMinutesOnDate(eq(userId), any(), any())).thenReturn(0);
     when(taskPort.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
@@ -517,7 +519,7 @@ class ChangeTaskStatusUseCaseTest {
     dailyTask.restoreHighestStreak(1);
 
     when(taskPort.findById(taskId)).thenReturn(Optional.of(dailyTask));
-    when(userPort.findById(userId)).thenReturn(Optional.of(user));
+    when(userPort.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
     when(transactionPort.countCompletedTasksToday(eq(userId), any())).thenAnswer(inv ->
         (int) store.stream().filter(t -> !t.getCreatedAt().toLocalDate().isBefore(LocalDate.now())).count());
     when(focusRecordPort.sumProductiveFocusMinutesOnDate(eq(userId), any(), any())).thenReturn(0);
@@ -558,7 +560,7 @@ class ChangeTaskStatusUseCaseTest {
   void testUncheckDoesNotRevertGlobalStreakWhenOtherTaskOrQualifiedFocusExistsToday() {
     List<TransactionHistory> store = wireTransactionStore();
     when(taskPort.findById(taskId)).thenReturn(Optional.of(todoTask));
-    when(userPort.findById(userId)).thenReturn(Optional.of(user));
+    when(userPort.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
     when(transactionPort.countCompletedTasksToday(eq(userId), any())).thenReturn(0);
     when(taskPort.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -602,7 +604,7 @@ class ChangeTaskStatusUseCaseTest {
         0, LocalDate.now().minusDays(1), DailyRepeatType.DAILY, 1, null, null, null);
 
     when(taskPort.findById(taskId)).thenReturn(Optional.of(dailyTask));
-    when(userPort.findById(userId)).thenReturn(Optional.of(user));
+    when(userPort.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
     when(transactionPort.countCompletedTasksToday(eq(userId), any())).thenReturn(0);
     when(focusRecordPort.sumProductiveFocusMinutesOnDate(eq(userId), any(), any())).thenReturn(0);
     when(taskPort.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
@@ -633,7 +635,7 @@ class ChangeTaskStatusUseCaseTest {
         TodoReminderType.NONE, null, null, true);
 
     when(taskPort.findById(taskId)).thenReturn(Optional.of(overdueTodo));
-    when(userPort.findById(userId)).thenReturn(Optional.of(user));
+    when(userPort.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
     when(transactionPort.countCompletedTasksToday(eq(userId), any())).thenAnswer(inv -> store.size());
     when(focusRecordPort.sumProductiveFocusMinutesOnDate(eq(userId), any(), any())).thenReturn(0);
     when(taskPort.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
@@ -671,7 +673,7 @@ class ChangeTaskStatusUseCaseTest {
         TodoReminderType.NONE, null, null, false);
 
     when(taskPort.findById(taskId)).thenReturn(Optional.of(hardTodo));
-    when(userPort.findById(userId)).thenReturn(Optional.of(user));
+    when(userPort.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
     when(transactionPort.countCompletedTasksToday(eq(userId), any())).thenAnswer(inv -> store.size());
     when(focusRecordPort.sumProductiveFocusMinutesOnDate(eq(userId), any(), any())).thenReturn(0);
     when(taskPort.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
@@ -727,7 +729,7 @@ class ChangeTaskStatusUseCaseTest {
         0, LocalDate.now().minusDays(1), DailyRepeatType.DAILY, 1, null, null, null);
 
     when(taskPort.findById(taskId)).thenReturn(Optional.of(hardcoreHardDaily));
-    when(userPort.findById(userId)).thenReturn(Optional.of(user));
+    when(userPort.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
     when(transactionPort.countCompletedTasksToday(eq(userId), any())).thenAnswer(inv -> store.size());
     when(focusRecordPort.sumProductiveFocusMinutesOnDate(eq(userId), any(), any())).thenReturn(0);
     when(taskPort.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
@@ -769,7 +771,7 @@ class ChangeTaskStatusUseCaseTest {
         null, null, Boolean.TRUE, null, LocalDateTime.now());
 
     when(taskPort.findById(taskId)).thenReturn(Optional.of(legacyCompletedTodo));
-    when(userPort.findById(userId)).thenReturn(Optional.of(user));
+    when(userPort.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
     when(transactionPort.findTop2ByUserIdAndReferenceIdAndType(userId, taskId, TransactionType.TODO_COMPLETED))
         .thenReturn(List.of(legacyTx));
     when(taskPort.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
@@ -797,7 +799,7 @@ class ChangeTaskStatusUseCaseTest {
         TodoReminderType.NONE, null, null, false);
 
     when(taskPort.findById(taskId)).thenReturn(Optional.of(checklistTodo));
-    when(userPort.findById(userId)).thenReturn(Optional.of(user));
+    when(userPort.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
     when(transactionPort.countCompletedTasksToday(eq(userId), any())).thenAnswer(inv -> store.size());
     when(focusRecordPort.sumProductiveFocusMinutesOnDate(eq(userId), any(), any())).thenReturn(0);
     when(taskPort.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
@@ -833,7 +835,7 @@ class ChangeTaskStatusUseCaseTest {
         TodoReminderType.NONE, null, null, false);
 
     when(taskPort.findById(taskId)).thenReturn(Optional.of(overdueHardTodo));
-    when(userPort.findById(userId)).thenReturn(Optional.of(user));
+    when(userPort.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
     when(transactionPort.countCompletedTasksToday(eq(userId), any())).thenReturn(0);
     when(focusRecordPort.sumProductiveFocusMinutesOnDate(eq(userId), any(), any())).thenReturn(0);
     when(taskPort.save(any())).thenAnswer(invocation -> invocation.getArgument(0));

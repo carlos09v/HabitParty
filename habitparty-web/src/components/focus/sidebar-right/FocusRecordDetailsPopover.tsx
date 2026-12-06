@@ -403,7 +403,9 @@ export function FocusRecordDetailsPopover({
                 }
               }
             }}
-            placeholder={t("notesPlaceholder")}
+            placeholder={
+              isInventory ? t("notesPlaceholderItem") : t("notesPlaceholder")
+            }
             className="w-full bg-transparent text-xs text-neutral-100 placeholder:text-neutral-500 outline-none resize-none custom-scrollbar leading-relaxed"
           />
         </div>

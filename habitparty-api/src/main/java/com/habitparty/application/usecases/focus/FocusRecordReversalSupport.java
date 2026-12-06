@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 import java.util.UUID;
 
 import com.habitparty.application.ports.FocusRecordRepository;
@@ -104,20 +105,31 @@ public final class FocusRecordReversalSupport {
       return;
     }
 
-    revertInventoryCoupons(userId, recordsToDelete, inventoryItemPort, transactionPort);
+    // Mantém ordem canônica de lock User -> InventoryItem quando houver cupons a estornar
+    boolean hasInventoryRecords = recordsToDelete.stream()
+        .anyMatch(r -> r != null && r.getInventoryItemId().isPresent());
+    User lockedUserForCoupons = (hasInventoryRecords && userPort != null)
+        ? userPort.findByIdForUpdate(userId).orElse(null)
+        : null;
+
+    int reactivatedCoupons = revertInventoryCoupons(userId, recordsToDelete, inventoryItemPort, transactionPort);
+    if (reactivatedCoupons > 0) {
+      FocusRecordSupport.revertCouponDepletionStat(userId, reactivatedCoupons, lockedUserForCoupons, userPort);
+    }
     revertProductiveUserStats(userId, recordsToDelete, focusRecordPort, userPort, transactionPort, clock);
     revertTaskFocusMetrics(recordsToDelete, taskPort);
   }
 
-  private static void revertInventoryCoupons(
+  private static int revertInventoryCoupons(
       UUID userId,
       List<FocusRecord> records,
       InventoryItemRepository inventoryItemPort,
       TransactionHistoryRepository transactionPort) {
     if (inventoryItemPort == null) {
-      return;
+      return 0;
     }
-    Map<UUID, Integer> secondsByItemId = new LinkedHashMap<>();
+    // TreeMap garante ordem determinística por UUID ao adquirir FOR UPDATE em múltiplos itens
+    Map<UUID, Integer> secondsByItemId = new TreeMap<>();
     for (FocusRecord record : records) {
       if (record.getInventoryItemId().isEmpty()) {
         continue;
@@ -129,18 +141,25 @@ public final class FocusRecordReversalSupport {
       }
     }
 
+    int[] reactivatedCoupons = {0};
     secondsByItemId.forEach((itemId, totalSeconds) ->
-        inventoryItemPort.findById(itemId).ifPresent(item -> {
+        inventoryItemPort.findByIdForUpdate(itemId).ifPresent(item -> {
           if (item.getStatus() == InventoryItemStatus.DISCARDED) {
             return;
           }
           boolean wasConsumed = item.getStatus() == InventoryItemStatus.CONSUMED;
           item.refundSeconds(totalSeconds);
           inventoryItemPort.save(item);
-          if (wasConsumed && item.getStatus() != InventoryItemStatus.CONSUMED && transactionPort != null) {
-            transactionPort.deleteAllByReferenceIdAndUserIdAndType(itemId, userId, TransactionType.ITEM_CONSUMED);
+          if (wasConsumed && item.getStatus() != InventoryItemStatus.CONSUMED) {
+            if (item.getRemainingSeconds().isPresent()) {
+              reactivatedCoupons[0]++;
+            }
+            if (transactionPort != null) {
+              transactionPort.deleteAllByReferenceIdAndUserIdAndType(itemId, userId, TransactionType.ITEM_CONSUMED);
+            }
           }
         }));
+    return reactivatedCoupons[0];
   }
 
   private static void revertProductiveUserStats(

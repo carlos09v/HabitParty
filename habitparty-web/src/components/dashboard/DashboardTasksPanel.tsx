@@ -74,11 +74,21 @@ export function DashboardTasksPanel({
   // Sincroniza eventos de foco com a lista controlada (resolvedSelectedTaskDetails deriva o task vivo automaticamente)
   useFocusTaskSync({
     onFocusRecorded: useCallback(
-      (taskId: string, durationMinutes: number, cycles: number) => {
+      (
+        taskId: string,
+        durationMinutes: number,
+        cycles: number,
+        todayDurationMinutes?: number,
+      ) => {
         setTasksState((prev) =>
           prev.map((task) =>
             task.id === taskId
-              ? applyFocusRecordedToTask(task, durationMinutes, cycles)
+              ? applyFocusRecordedToTask(
+                  task,
+                  durationMinutes,
+                  cycles,
+                  todayDurationMinutes,
+                )
               : task,
           ),
         );

@@ -728,4 +728,61 @@ class CreateFocusRecordUseCaseTest {
     assertEquals(0, BigDecimal.ZERO.compareTo(postCapSession.getCoinsEarned().orElse(BigDecimal.ZERO)));
     verify(transactionHistoryPort, never()).save(any(TransactionHistory.class));
   }
+
+  @Test
+  @DisplayName("Auto-consumo de cupom ao esgotar tempo deve consolidar notas de todas as sessões e preencher metadados no Histórico")
+  void shouldConsolidateAllSessionNotesAndPopulateRewardMetaOnAutoConsume() {
+    FocusRecord earlier = new FocusRecord(
+        UUID.randomUUID(),
+        userId,
+        null,
+        inventoryItemId,
+        "Sessão 1: Fase inicial",
+        LocalDateTime.of(2026, 10, 16, 9, 0),
+        LocalDateTime.of(2026, 10, 16, 9, 15),
+        FocusRecordType.STOPWATCH,
+        null);
+
+    InventoryItem item = new InventoryItem(
+        inventoryItemId,
+        userId,
+        UUID.randomUUID(),
+        "Jogar Videogame",
+        new BigDecimal("10.00"),
+        RewardType.TIME_BASED,
+        InventoryItemStatus.IN_FOCUS,
+        0,
+        "gamepad",
+        null,
+        900,
+        LocalDateTime.now());
+
+    CreateFocusRecordCommand command = new CreateFocusRecordCommand(
+        null,
+        inventoryItemId,
+        null,
+        "Sessão 2: Chefe final",
+        LocalDateTime.of(2026, 10, 16, 10, 0),
+        LocalDateTime.of(2026, 10, 16, 10, 15),
+        FocusRecordType.STOPWATCH,
+        null,
+        null,
+        true);
+
+    when(inventoryItemPort.findByIdForUpdate(inventoryItemId)).thenReturn(Optional.of(item));
+    when(userPort.findById(userId)).thenReturn(Optional.of(user));
+    when(port.save(any(FocusRecord.class))).thenAnswer(inv -> inv.getArgument(0));
+    when(port.findAllByInventoryItemIdOrderByStartTimeAsc(inventoryItemId)).thenReturn(List.of(earlier));
+
+    FocusRecord result = useCase.execute(userId, command);
+
+    assertTrue(result.isInventoryItemConsumed());
+    ArgumentCaptor<TransactionHistory> txCaptor = ArgumentCaptor.forClass(TransactionHistory.class);
+    verify(transactionHistoryPort).save(txCaptor.capture());
+    TransactionHistory tx = txCaptor.getValue();
+    assertEquals(TransactionType.ITEM_CONSUMED, tx.getTransactionType());
+    assertEquals(Optional.of("Sessão 1: Fase inicial\nSessão 2: Chefe final"), tx.getDescriptionSnapshot());
+    assertEquals(Optional.of(RewardType.TIME_BASED), tx.getRewardTypeSnapshot());
+    assertEquals(Optional.of(30), tx.getDurationMinutesSnapshot());
+  }
 }

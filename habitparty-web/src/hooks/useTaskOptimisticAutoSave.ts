@@ -7,6 +7,7 @@ import { updateTask } from "@/actions/taskActions";
 import { useUserStore } from "@/store/userStore";
 import type { ChecklistItem, Task } from "@/types/task";
 import { calculateTaskReward } from "@/utils/economy";
+import { normalizeTaskEffortSuggestion } from "@/utils/taskEffortPolicy";
 import {
   buildUpdateTaskPayload,
   mapTaskResponseToTask,
@@ -212,8 +213,16 @@ export function useTaskOptimisticAutoSave({
               rewardGold: finalReward.gold,
               totalFocusMinutes:
                 res.data.totalFocusMinutes ?? snapshotTask.totalFocusMinutes,
+              todayFocusMinutes:
+                res.data.todayFocusMinutes ?? snapshotTask.todayFocusMinutes,
               focusCyclesCount:
                 res.data.focusCyclesCount ?? snapshotTask.focusCyclesCount,
+              effortSuggestion:
+                res.data.effortSuggestion !== undefined
+                  ? normalizeTaskEffortSuggestion(res.data.effortSuggestion)
+                  : snapshotTask.completed
+                    ? (snapshotTask.effortSuggestion ?? null)
+                    : null,
             };
             confirmedByTaskIdRef.current.set(snapshotTask.id, syncedTask);
             if (syncedTaskIdRef.current === snapshotTask.id) {

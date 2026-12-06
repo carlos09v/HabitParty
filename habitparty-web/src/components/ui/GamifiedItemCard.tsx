@@ -13,6 +13,7 @@ import {
 import {
   CatalogPrimaryActionButton,
   CatalogSecondaryActionButton,
+  type CatalogSecondaryActionTone,
   CatalogStatusBadge,
   CatalogUtilityActions,
   calculateMissingBalance,
@@ -60,6 +61,11 @@ export interface GamifiedItemCardProps {
   onAction?: () => void;
   isPartialDebtAction?: boolean;
   secondaryActionLabel?: string;
+  secondaryActionTooltip?: string;
+  secondaryActionTone?: CatalogSecondaryActionTone;
+  secondaryActionIcon?: ReactNode;
+  isSecondaryActionLoading?: boolean;
+  isPrimaryActionDisabled?: boolean;
   onSecondaryAction?: () => void;
   onDoubleClick?: (e: React.MouseEvent) => void;
   onContextMenu?: (e: React.MouseEvent) => void;
@@ -100,6 +106,11 @@ function GamifiedItemCardContent({
   onAction,
   isPartialDebtAction = false,
   secondaryActionLabel,
+  secondaryActionTooltip,
+  secondaryActionTone = "debt",
+  secondaryActionIcon,
+  isSecondaryActionLoading = false,
+  isPrimaryActionDisabled = false,
   onSecondaryAction,
   onDoubleClick,
   onContextMenu,
@@ -484,7 +495,7 @@ function GamifiedItemCardContent({
           </div>
         )}
 
-        <div className="flex items-center justify-between gap-2 w-full">
+        <div className="flex flex-wrap items-center justify-between gap-2 w-full">
           <div className="flex items-center min-w-0">
             {typeof price === "number" ? (
               <CatalogItemPricePill
@@ -525,6 +536,10 @@ function GamifiedItemCardContent({
                 variant="card"
                 label={secondaryActionLabel}
                 title={title}
+                tooltip={secondaryActionTooltip}
+                tone={secondaryActionTone}
+                icon={secondaryActionIcon}
+                isLoading={isSecondaryActionLoading}
                 disabled={isActionLoading}
                 onClick={onSecondaryAction}
               />
@@ -544,6 +559,7 @@ function GamifiedItemCardContent({
               isPartialDebtAction={isPartialDebtAction}
               isGamified={isGamified}
               isActionLoading={isActionLoading}
+              isDisabled={isPrimaryActionDisabled || isSecondaryActionLoading}
               onAction={onAction}
             />
           </div>

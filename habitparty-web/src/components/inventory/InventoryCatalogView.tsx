@@ -29,6 +29,7 @@ interface InventoryCatalogViewProps {
   sensors: SensorDescriptor<SensorOptions>[];
   onDragEnd: (event: DragEndEvent) => void;
   onUse: (item: InventoryItem) => void;
+  onUseCouponNow: (item: InventoryItem) => void;
   onSendToFocus: (item: InventoryItem) => void;
   onOpenMysteryBox: (item: InventoryItem) => void;
   onContextMenu: (e: MouseEvent, item: InventoryItem) => void;
@@ -47,6 +48,7 @@ export function InventoryCatalogView({
   sensors,
   onDragEnd,
   onUse,
+  onUseCouponNow,
   onSendToFocus,
   onOpenMysteryBox,
   onContextMenu,
@@ -135,6 +137,7 @@ export function InventoryCatalogView({
           isReorderDisabled: effectiveDragDisabled,
           onOpenFocus: handleOpenFocus,
           onUse,
+          onUseCouponNow,
           onSendToFocus,
           onOpenMysteryBox,
           onContextMenu,

@@ -219,7 +219,8 @@
     "deleteButton": "Remove from statement",
     "closeButton": "Close",
     "columnLabel": "List:",
-    "descriptionLabel": "Description"
+    "descriptionLabel": "Description",
+    "sessionNotesLabel": "Session Notes"
   },
   "utils": {
     "unknownDate": "Unknown date",

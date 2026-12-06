@@ -323,6 +323,44 @@ export async function completeDailyYesterday(
 }
 
 /**
+ * Eleva o esforço/recompensa da conclusão recente da tarefa quando o tempo real focado
+ * superou a dificuldade original (em Diárias, preserva a configuração fixa para amanhã).
+ */
+export async function upgradeTaskCompletionEffort(
+  taskId: string,
+): Promise<ActionState<TaskResponseDTO>> {
+  const t = await getTranslations("tasks.actions");
+  try {
+    const { data, error } = await actionApi.POST(
+      "/tasks/{taskId}/upgrade-completion-effort",
+      {
+        params: { path: { taskId } },
+      },
+    );
+
+    if (error || !data) {
+      return {
+        success: false,
+        error: getErrorMessage(error, t("upgradeCompletionEffortFailed")),
+      };
+    }
+
+    invalidateTaskDomainTags({
+      includeColumnSummaries: true,
+      includeUserAndTransactions: true,
+    });
+    return { success: true, data };
+  } catch (err) {
+    unstable_rethrow(err);
+    console.error("[TaskAction:UpgradeCompletionEffort]", err);
+    return {
+      success: false,
+      error: t("communicationError"),
+    };
+  }
+}
+
+/**
  * Registra a pontuação de um hábito (positivo ou negativo).
  * Chama o endpoint dedicado POST /tasks/{taskId}/score?delta={delta},
  * computando recompensas para delta > 0 ou penalidades para delta < 0

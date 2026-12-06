@@ -19,7 +19,9 @@ import {
   useState,
 } from "react";
 import { toast } from "sonner";
+import { deleteFocusRecord } from "@/actions/focusActions";
 import {
+  consumeInventoryCouponNow,
   consumeInventoryItem,
   discardInventoryItem,
   returnItemToBackpack,
@@ -30,6 +32,7 @@ import { useContextMenu } from "@/hooks/useContextMenu";
 import { useExperienceMode } from "@/hooks/useExperienceMode";
 import { useInFlightSet } from "@/hooks/useInFlightSet";
 import { useFocusTimerStore } from "@/store/focusTimerStore";
+import { useUserStore } from "@/store/userStore";
 import type {
   InventoryItem,
   InventoryItemType,
@@ -139,45 +142,29 @@ function removePhysicalItemFromStack(
     .filter((item) => item.quantity > 0);
 }
 
-function movePhysicalItemToStatus(
+function upsertPhysicalItemIntoStacks(
   items: InventoryItem[],
-  groupId: string,
+  sourceItem: InventoryItem,
   physicalItemId: string,
+  physicalOrderIndex: number,
   targetStatus: "AVAILABLE" | "IN_FOCUS",
 ): InventoryItem[] {
-  const currentStack = items.find(
-    (i) => i.id === groupId || i.itemIds?.includes(physicalItemId),
-  );
-  if (!currentStack) return items;
-
-  const physicalIdx = currentStack.itemIds?.indexOf(physicalItemId) ?? 0;
-  const physicalOrderIndex =
-    currentStack.itemOrderIndexes?.[physicalIdx >= 0 ? physicalIdx : 0] ??
-    currentStack.orderIndex ??
-    0;
-
   const stackTarget = {
     status: targetStatus,
-    rewardId: currentStack.reward.id,
-    type: currentStack.reward.type,
-    packageLevel: currentStack.reward.packageLevel,
-    normalizedTitle: currentStack.reward.title.trim().toLowerCase(),
-    remainingSeconds: currentStack.remainingSeconds,
+    rewardId: sourceItem.reward.id,
+    type: sourceItem.reward.type,
+    packageLevel: sourceItem.reward.packageLevel,
+    normalizedTitle: sourceItem.reward.title.trim().toLowerCase(),
+    remainingSeconds: sourceItem.remainingSeconds,
   };
 
-  const existingTargetStack = items.find(
-    (i) =>
-      i.id !== currentStack.id && isSameInventoryStackTarget(i, stackTarget),
+  const existingTargetStack = items.find((i) =>
+    isSameInventoryStackTarget(i, stackTarget),
   );
 
   if (existingTargetStack) {
-    const decremented = removePhysicalItemFromStack(
-      items,
-      currentStack.id,
-      physicalItemId,
-    );
     return sortStacksByOrderIndex(
-      decremented.map((i) =>
+      items.map((i) =>
         i.id === existingTargetStack.id
           ? {
               ...i,
@@ -198,36 +185,20 @@ function movePhysicalItemToStatus(
   }
 
   const nextStackKey = buildInventoryStackKey({
-    rewardId: currentStack.reward.id,
-    rawType:
-      UI_TO_BACKEND_REWARD_TYPE[currentStack.reward.type] || "SINGLE_USE",
+    rewardId: sourceItem.reward.id,
+    rawType: UI_TO_BACKEND_REWARD_TYPE[sourceItem.reward.type] || "SINGLE_USE",
     packageKey:
-      UI_TO_BACKEND_PACKAGE[currentStack.reward.packageLevel || "Nenhum"] ||
+      UI_TO_BACKEND_PACKAGE[sourceItem.reward.packageLevel || "Nenhum"] ||
       "NONE",
-    title: currentStack.reward.title,
+    title: sourceItem.reward.title,
     status: targetStatus,
-    remainingSeconds: currentStack.remainingSeconds,
+    remainingSeconds: sourceItem.remainingSeconds,
   });
 
-  if (currentStack.quantity <= 1) {
-    return sortStacksByOrderIndex(
-      items.map((i) =>
-        i.id === currentStack.id
-          ? { ...i, status: targetStatus, stackKey: nextStackKey }
-          : i,
-      ),
-    );
-  }
-
-  const decremented = removePhysicalItemFromStack(
-    items,
-    currentStack.id,
-    physicalItemId,
-  );
   return sortStacksByOrderIndex([
-    ...decremented,
+    ...items,
     {
-      ...currentStack,
+      ...sourceItem,
       id: physicalItemId,
       stackKey: nextStackKey,
       inventoryItemId: physicalItemId,
@@ -238,6 +209,83 @@ function movePhysicalItemToStatus(
       status: targetStatus,
     },
   ]);
+}
+
+function movePhysicalItemToStatus(
+  items: InventoryItem[],
+  groupId: string,
+  physicalItemId: string,
+  targetStatus: "AVAILABLE" | "IN_FOCUS",
+): InventoryItem[] {
+  const currentStack = items.find(
+    (i) => i.id === groupId || i.itemIds?.includes(physicalItemId),
+  );
+  if (!currentStack) return items;
+
+  const physicalIdx = currentStack.itemIds?.indexOf(physicalItemId) ?? 0;
+  const physicalOrderIndex =
+    currentStack.itemOrderIndexes?.[physicalIdx >= 0 ? physicalIdx : 0] ??
+    currentStack.orderIndex ??
+    0;
+
+  const decremented = removePhysicalItemFromStack(
+    items,
+    currentStack.id,
+    physicalItemId,
+  );
+  return upsertPhysicalItemIntoStacks(
+    decremented,
+    currentStack,
+    physicalItemId,
+    physicalOrderIndex,
+    targetStatus,
+  );
+}
+
+function restorePhysicalItemToAvailable(
+  items: InventoryItem[],
+  sourceItem: InventoryItem,
+  physicalItemId: string,
+  physicalOrderIndex: number,
+): InventoryItem[] {
+  if (
+    items.some(
+      (i) => i.id === physicalItemId || i.itemIds?.includes(physicalItemId),
+    )
+  ) {
+    return items;
+  }
+  return upsertPhysicalItemIntoStacks(
+    items,
+    sourceItem,
+    physicalItemId,
+    physicalOrderIndex,
+    "AVAILABLE",
+  );
+}
+
+function resolveCouponTimerConflict(
+  item: InventoryItem,
+  activeTimerItemId: string | null,
+  isTimerBusy: boolean,
+): {
+  chosenId: string;
+  isBlockedByActiveTimer: boolean;
+  isLoadedIdle: boolean;
+} {
+  const candidateIds = item.itemIds?.length
+    ? item.itemIds
+    : [item.inventoryItemId || item.id];
+  const idleId = candidateIds.find((id) => id !== activeTimerItemId);
+  const chosenId = idleId || candidateIds[0];
+  const matchesActiveTimer = Boolean(
+    activeTimerItemId && chosenId === activeTimerItemId,
+  );
+  return {
+    chosenId,
+    isBlockedByActiveTimer: matchesActiveTimer && isTimerBusy,
+    isLoadedIdle: matchesActiveTimer && !isTimerBusy,
+  };
 }
 
 function findLiveMysteryBoxStack(
@@ -261,6 +309,12 @@ export function useInventoryCatalogActions({
   const t = useTranslations("inventory.container");
   const tMysteryTiers = useTranslations("rewards.mysteryBox.tiers");
   const { isGamified } = useExperienceMode();
+  const activeTimerInventoryId = useFocusTimerStore((s) =>
+    s.target?.type === "inventory" ? s.target.id : null,
+  );
+  const isTimerBusy = useFocusTimerStore(
+    (s) => s.isActive || s.elapsedSeconds > 0,
+  );
 
   const itemsRef = useRef(items);
   itemsRef.current = items;
@@ -392,7 +446,10 @@ export function useInventoryCatalogActions({
       const prizeStackKey = buildInventoryStackKey({
         rewardId: prizeRewardId,
         rawType,
-        packageKey: result.rewardPackageLevel || "NONE",
+        packageKey:
+          result.rewardPackageLevel ||
+          UI_TO_BACKEND_PACKAGE[mappedPkg || "Nenhum"] ||
+          "NONE",
         title: prizeTitle,
         status: "AVAILABLE",
         remainingSeconds: resolvedRemainingSeconds,
@@ -541,6 +598,128 @@ export function useInventoryCatalogActions({
     [isItemReturning, isItemSending, isItemUsing, setItemUsing, setItems, t],
   );
 
+  const handleUseCouponNow = useCallback(
+    async (item: InventoryItem) => {
+      const inFlightKey = getInventoryInFlightKey(item);
+      if (
+        isItemUsing(inFlightKey) ||
+        isItemSending(inFlightKey) ||
+        isItemReturning(inFlightKey)
+      ) {
+        return;
+      }
+
+      const timerState = useFocusTimerStore.getState();
+      const { chosenId: targetItemId, isBlockedByActiveTimer } =
+        resolveCouponTimerConflict(
+          item,
+          timerState.target?.type === "inventory" ? timerState.target.id : null,
+          timerState.isActive || timerState.elapsedSeconds > 0,
+        );
+
+      if (isBlockedByActiveTimer) {
+        toast.info(t("toasts.useCouponNowActiveTimerBlocked"));
+        return;
+      }
+
+      const physicalIdx = item.itemIds?.indexOf(targetItemId) ?? 0;
+      const physicalOrderIndex =
+        item.itemOrderIndexes?.[physicalIdx >= 0 ? physicalIdx : 0] ??
+        item.orderIndex ??
+        0;
+
+      setItemUsing(inFlightKey, true);
+      try {
+        const res = await consumeInventoryCouponNow(targetItemId);
+        if (!res.success) {
+          toast.error(res.error || t("toasts.useCouponNowError"));
+          return;
+        }
+
+        const latestTimerState = useFocusTimerStore.getState();
+        if (
+          latestTimerState.target?.type === "inventory" &&
+          latestTimerState.target.id === targetItemId
+        ) {
+          latestTimerState.resetTarget();
+        }
+
+        setItems((prev) =>
+          removePhysicalItemFromStack(prev, item.id, targetItemId),
+        );
+        soundEffects.playFocusSessionCompleteSound();
+        useUserStore.getState().triggerAchievementCheck();
+
+        const createdRecordId = res.data?.id;
+        let undoing = false;
+
+        toast.success(
+          t("toasts.useCouponNowSuccess", { title: item.reward.title }),
+          {
+            duration: 6500,
+            action: createdRecordId
+              ? {
+                  label: t("toasts.undoAction"),
+                  onClick: () => {
+                    if (undoing) return;
+                    undoing = true;
+                    void (async () => {
+                      try {
+                        const undoRes = await deleteFocusRecord(
+                          createdRecordId,
+                          false,
+                          false,
+                        );
+                        if (!undoRes.success) {
+                          undoing = false;
+                          toast.error(
+                            undoRes.error || t("toasts.undoUseError"),
+                          );
+                          return;
+                        }
+                        setItems((prev) =>
+                          restorePhysicalItemToAvailable(
+                            prev,
+                            item,
+                            targetItemId,
+                            physicalOrderIndex,
+                          ),
+                        );
+                        router.refresh();
+                        toast.success(
+                          t("toasts.undoUseSuccess", {
+                            title: item.reward.title,
+                          }),
+                        );
+                      } catch (undoError) {
+                        if (isNextRedirectError(undoError)) return;
+                        undoing = false;
+                        toast.error(t("toasts.undoUseError"));
+                      }
+                    })();
+                  },
+                }
+              : undefined,
+          },
+        );
+      } catch (error) {
+        if (isNextRedirectError(error)) return;
+        toast.error(t("toasts.serverError"));
+      } finally {
+        setItemUsing(inFlightKey, false);
+      }
+    },
+    [
+      isItemReturning,
+      isItemSending,
+      isItemUsing,
+      router,
+      setItemUsing,
+      setItems,
+      t,
+    ],
+  );
+
   const handleSendToFocus = useCallback(
     async (item: InventoryItem) => {
       const inFlightKey = getInventoryInFlightKey(item);
@@ -647,31 +826,22 @@ export function useInventoryCatalogActions({
       if (isItemReturning(inFlightKey)) return;
 
       const timerState = useFocusTimerStore.getState();
-      const activeTimerItemId =
-        timerState.target?.type === "inventory" ? timerState.target.id : null;
-      const isTimerActive =
-        timerState.isActive || timerState.elapsedSeconds > 0;
-
-      const candidateIds = item.itemIds?.length
-        ? item.itemIds
-        : [item.inventoryItemId || item.id];
-
       // Prefere devolver um item ocioso da pilha quando houver mais de 1 unidade no palco
-      const idleId = candidateIds.find((id) => id !== activeTimerItemId);
-      const chosenId = idleId || candidateIds[0];
+      const {
+        chosenId,
+        isBlockedByActiveTimer,
+        isLoadedIdle: shouldResetLoadedIdle,
+      } = resolveCouponTimerConflict(
+        item,
+        timerState.target?.type === "inventory" ? timerState.target.id : null,
+        timerState.isActive || timerState.elapsedSeconds > 0,
+      );
 
-      if (
-        activeTimerItemId &&
-        chosenId === activeTimerItemId &&
-        isTimerActive
-      ) {
+      if (isBlockedByActiveTimer) {
         setActiveReturnConfirm({ item, physicalItemId: chosenId });
         return;
       }
 
-      const shouldResetLoadedIdle = Boolean(
-        activeTimerItemId && chosenId === activeTimerItemId,
-      );
       await executeReturnToBackpack(item, chosenId, shouldResetLoadedIdle);
     },
     [executeReturnToBackpack, isItemReturning],
@@ -748,12 +918,21 @@ export function useInventoryCatalogActions({
 
       const primaryPhysicalId =
         target.itemIds?.[0] || target.inventoryItemId || target.id;
+      const { isBlockedByActiveTimer: isUseRemainingBlocked } =
+        resolveCouponTimerConflict(target, activeTimerInventoryId, isTimerBusy);
+
       return [
         {
           label: t("contextMenu.openInFocus"),
           icon: <Flame size={15} />,
           onClick: () =>
             router.push(`/focus?from=inventory&itemId=${primaryPhysicalId}`),
+        },
+        {
+          label: t("contextMenu.useRemainingNow"),
+          icon: <Zap size={15} />,
+          disabled: targetBusy || isUseRemainingBlocked,
+          onClick: () => handleUseCouponNow(target),
         },
         {
           label: isGamified
@@ -796,7 +975,7 @@ export function useInventoryCatalogActions({
           label: t("contextMenu.useImmediately"),
           icon: <Zap size={15} />,
           disabled: targetBusy,
-          onClick: () => handleUseItem(target),
+          onClick: () => handleUseCouponNow(target),
         },
       );
     } else {
@@ -818,9 +997,11 @@ export function useInventoryCatalogActions({
 
     return actions;
   }, [
+    activeTimerInventoryId,
     contextMenu.item,
     isGamified,
     isDiscarding,
+    isTimerBusy,
     returningItemIds,
     sendingItemIds,
     usingItemIds,
@@ -830,6 +1011,7 @@ export function useInventoryCatalogActions({
     handleOpenMysteryBox,
     handleSendToFocus,
     handleUseItem,
+    handleUseCouponNow,
   ]);
 
   return {
@@ -852,6 +1034,7 @@ export function useInventoryCatalogActions({
     isReturningActive,
     handleConfirmReturnActive,
     handleUseItem,
+    handleUseCouponNow,
     handleSendToFocus,
     contextMenu,
     closeContextMenu,

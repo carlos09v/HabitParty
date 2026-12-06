@@ -365,7 +365,11 @@ export function FocusManualTargetFields({
         rows={targetType === "ITEM" ? 4 : 2}
         value={notes}
         onChange={(e) => onNotesChange(e.target.value)}
-        placeholder={t("notesPlaceholder")}
+        placeholder={
+          targetType === "ITEM"
+            ? t("notesPlaceholderItem")
+            : t("notesPlaceholder")
+        }
         maxLength={500}
       />
     </div>

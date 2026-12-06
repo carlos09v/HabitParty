@@ -1,13 +1,26 @@
 import { toast } from "sonner";
 import { dispatchTaskFocusRecorded } from "@/hooks/useFocusTaskSync";
 import type { AppLocale } from "@/i18n/config";
+import { useFocusTimerStore } from "@/store/focusTimerStore";
 import { useOptimisticDashboardStore } from "@/store/optimisticDashboardStore";
 import { useUserStore } from "@/store/userStore";
 import type { FocusRecord, FocusRecordResponseDTO } from "@/types/focus";
+import { triggerCelebrationConfetti } from "@/utils/confetti";
 import { formatCoins } from "@/utils/economy";
 import type { ParsedRecordDateParts } from "@/utils/focusRecordTimeWindow";
 import { awardUserRewards, deductUserPenalty } from "@/utils/gamification";
 import { soundEffects } from "@/utils/soundEffects";
+
+function resetTimerIfTargetItemConsumed(selectedItemId?: string) {
+  if (!selectedItemId) return;
+  const timerState = useFocusTimerStore.getState();
+  if (
+    timerState.target?.type === "inventory" &&
+    timerState.target.id === selectedItemId
+  ) {
+    timerState.resetTarget();
+  }
+}
 
 export function formatSignedInt(val: number): string {
   return val > 0 ? `+${val}` : `${val}`;
@@ -28,6 +41,7 @@ export function applyUpdatedFocusRecordSideEffects(params: {
   resData: FocusRecordResponseDTO;
   targetType: "ACTIVITY" | "ITEM";
   selectedTaskId: string;
+  selectedItemId?: string;
   durationMinutes: number;
   resolvedCompletedPomos: number;
   editingEndParts: ParsedRecordDateParts | null;
@@ -42,6 +56,7 @@ export function applyUpdatedFocusRecordSideEffects(params: {
     resData,
     targetType,
     selectedTaskId,
+    selectedItemId,
     durationMinutes,
     resolvedCompletedPomos,
     editingEndParts,
@@ -63,13 +78,17 @@ export function applyUpdatedFocusRecordSideEffects(params: {
   );
   const newTaskPomos = resolvedCompletedPomos;
 
+  const wasOnToday = editingEndParts?.dateKey === todayDateKey;
   if (oldTaskId && oldTaskId === newTaskId) {
     const minsDelta = newTaskMins - oldTaskMins;
     const pomosDelta = newTaskPomos - oldTaskPomos;
-    if (minsDelta !== 0 || pomosDelta !== 0) {
+    const todayMinsDelta =
+      (isSessionToday ? newTaskMins : 0) - (wasOnToday ? oldTaskMins : 0);
+    if (minsDelta !== 0 || pomosDelta !== 0 || todayMinsDelta !== 0) {
       dispatchTaskFocusRecorded({
         taskId: newTaskId,
         durationMinutes: minsDelta,
+        todayDurationMinutes: todayMinsDelta,
         cycles: pomosDelta,
       });
     }
@@ -78,6 +97,7 @@ export function applyUpdatedFocusRecordSideEffects(params: {
       dispatchTaskFocusRecorded({
         taskId: oldTaskId,
         durationMinutes: -oldTaskMins,
+        todayDurationMinutes: wasOnToday ? -oldTaskMins : 0,
         cycles: -oldTaskPomos,
       });
     }
@@ -85,13 +105,13 @@ export function applyUpdatedFocusRecordSideEffects(params: {
       dispatchTaskFocusRecorded({
         taskId: newTaskId,
         durationMinutes: newTaskMins,
+        todayDurationMinutes: isSessionToday ? newTaskMins : 0,
         cycles: newTaskPomos,
       });
     }
   }
 
   if (targetType === "ACTIVITY") {
-    const wasOnToday = editingEndParts?.dateKey === todayDateKey;
     const oldFocusMins = Math.max(0, editingRecord.durationMinutes);
     const newFocusMins = Math.max(
       0,
@@ -168,6 +188,13 @@ export function applyUpdatedFocusRecordSideEffects(params: {
         toast.success(t("toasts.recordUpdated"));
       }
     }
+  } else if (resData.inventoryItemConsumed) {
+    resetTimerIfTargetItemConsumed(
+      selectedItemId || editingRecord.inventoryItemId,
+    );
+    soundEffects.playFocusSessionCompleteSound();
+    triggerCelebrationConfetti();
+    toast.success(t("toasts.itemCompletedAndLogged"));
   } else {
     soundEffects.playCreateSound();
     if (resData.inventoryItemReactivated) {
@@ -190,6 +217,7 @@ export function applyCreatedFocusRecordSideEffects(params: {
   resData?: FocusRecordResponseDTO;
   targetType: "ACTIVITY" | "ITEM";
   selectedTaskId: string;
+  selectedItemId?: string;
   durationMinutes: number;
   resolvedCompletedPomos: number;
   todayDateKey: string;
@@ -202,6 +230,7 @@ export function applyCreatedFocusRecordSideEffects(params: {
     resData,
     targetType,
     selectedTaskId,
+    selectedItemId,
     durationMinutes,
     resolvedCompletedPomos,
     todayDateKey,
@@ -215,12 +244,14 @@ export function applyCreatedFocusRecordSideEffects(params: {
   const coins = Number(resData?.coinsEarned ?? 0);
 
   if (targetType === "ACTIVITY" && selectedTaskId) {
+    const createdDuration = Math.max(
+      1,
+      Number(resData?.durationMinutes ?? durationMinutes),
+    );
     dispatchTaskFocusRecorded({
       taskId: selectedTaskId,
-      durationMinutes: Math.max(
-        1,
-        Number(resData?.durationMinutes ?? durationMinutes),
-      ),
+      durationMinutes: createdDuration,
+      todayDurationMinutes: isSessionToday ? createdDuration : 0,
       cycles: resolvedCompletedPomos,
     });
   }
@@ -261,6 +292,11 @@ export function applyCreatedFocusRecordSideEffects(params: {
         toast.success(t("toasts.recordSaved"));
       }
     }
+  } else if (resData?.inventoryItemConsumed) {
+    resetTimerIfTargetItemConsumed(selectedItemId);
+    soundEffects.playFocusSessionCompleteSound();
+    triggerCelebrationConfetti();
+    toast.success(t("toasts.itemCompletedAndLogged"));
   } else {
     soundEffects.playCreateSound();
     toast.success(t("toasts.itemTimeLogged"));

@@ -12,6 +12,7 @@ import {
   CatalogPinnedBadge,
   CatalogPrimaryActionButton,
   CatalogSecondaryActionButton,
+  type CatalogSecondaryActionTone,
   CatalogStatusBadge,
   CatalogUtilityActions,
   calculateMissingBalance,
@@ -60,6 +61,11 @@ export interface ItemRowProps {
   onAction: () => void;
   isPartialDebtAction?: boolean;
   secondaryActionLabel?: string;
+  secondaryActionTooltip?: string;
+  secondaryActionTone?: CatalogSecondaryActionTone;
+  secondaryActionIcon?: ReactNode;
+  isSecondaryActionLoading?: boolean;
+  isPrimaryActionDisabled?: boolean;
   onSecondaryAction?: () => void;
   onDoubleClick?: (e: React.MouseEvent) => void;
   onContextMenu?: (e: React.MouseEvent) => void;
@@ -101,6 +107,11 @@ function ItemRowContent({
   onAction,
   isPartialDebtAction = false,
   secondaryActionLabel,
+  secondaryActionTooltip,
+  secondaryActionTone = "debt",
+  secondaryActionIcon,
+  isSecondaryActionLoading = false,
+  isPrimaryActionDisabled = false,
   onSecondaryAction,
   onDoubleClick,
   onContextMenu,
@@ -408,6 +419,10 @@ function ItemRowContent({
               variant="row"
               label={secondaryActionLabel}
               title={title}
+              tooltip={secondaryActionTooltip}
+              tone={secondaryActionTone}
+              icon={secondaryActionIcon}
+              isLoading={isSecondaryActionLoading}
               disabled={isActionLoading}
               onClick={onSecondaryAction}
             />
@@ -427,6 +442,7 @@ function ItemRowContent({
             isPartialDebtAction={isPartialDebtAction}
             isGamified={isGamified}
             isActionLoading={isActionLoading}
+            isDisabled={isPrimaryActionDisabled || isSecondaryActionLoading}
             onAction={onAction}
           />
 

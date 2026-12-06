@@ -236,9 +236,13 @@ class DeleteFocusRecordUseCaseTest {
   }
 
   @Test
-  @DisplayName("Deve reembolsar segundos exatos (não truncados para minutos) e reativar cupom esgotado")
+  @DisplayName("Deve reembolsar segundos exatos (não truncados para minutos), reativar cupom esgotado e estornar totalCouponsDepleted")
   void shouldRefundExactSecondsForInventoryCouponRecord() {
     UUID itemId = UUID.randomUUID();
+    User user = createUser(200, new BigDecimal("5.00"), new BigDecimal("5.00"));
+    user.getStats().recordCouponDepleted();
+    assertEquals(1, user.getStats().getTotalCouponsDepleted());
+
     InventoryItem coupon = new InventoryItem(
         itemId,
         userId,
@@ -267,15 +271,17 @@ class DeleteFocusRecordUseCaseTest {
         null);
 
     when(port.findById(recordId)).thenReturn(Optional.of(record));
-    when(inventoryItemPort.findById(itemId)).thenReturn(Optional.of(coupon));
+    when(userPort.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
+    when(inventoryItemPort.findByIdForUpdate(itemId)).thenReturn(Optional.of(coupon));
 
     useCase.execute(userId, recordId, false);
 
     assertEquals(Optional.of(1545), coupon.getRemainingSeconds());
     assertEquals(InventoryItemStatus.AVAILABLE, coupon.getStatus());
+    assertEquals(0, user.getStats().getTotalCouponsDepleted());
     verify(inventoryItemPort).save(coupon);
+    verify(userPort).save(user);
     verify(transactionPort).deleteAllByReferenceIdAndUserIdAndType(itemId, userId, TransactionType.ITEM_CONSUMED);
-    verify(userPort, never()).findById(any());
   }
 
   @Test
@@ -308,7 +314,7 @@ class DeleteFocusRecordUseCaseTest {
         null);
 
     when(port.findById(recordId)).thenReturn(Optional.of(record));
-    when(inventoryItemPort.findById(itemId)).thenReturn(Optional.of(discardedCoupon));
+    when(inventoryItemPort.findByIdForUpdate(itemId)).thenReturn(Optional.of(discardedCoupon));
 
     useCase.execute(userId, recordId, false);
 

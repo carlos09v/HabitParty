@@ -6,6 +6,7 @@ import { useLatestRef } from "@/hooks/useLatestRef";
 import { useUserStore } from "@/store/userStore";
 import type { Task, TaskResponseDTO } from "@/types/task";
 import { calculateTaskReward } from "@/utils/economy";
+import { resolveSuggestedFocusEffortTier } from "@/utils/taskEffortPolicy";
 import {
   computeOptimisticHabitDelta,
   mergeTaskWithResponseDTO,
@@ -14,6 +15,7 @@ import {
 export interface FocusRecordedEventDetail {
   taskId?: string;
   durationMinutes?: number;
+  todayDurationMinutes?: number;
   cycles?: number;
 }
 
@@ -32,18 +34,77 @@ export interface FocusTaskCompletedEventDetail {
   updatedTask?: TaskResponseDTO;
 }
 
+export interface TaskEffortUpgradedEventDetail {
+  taskId?: string;
+  updatedTask?: TaskResponseDTO;
+}
+
+export function dispatchTaskEffortUpgraded(
+  detail: TaskEffortUpgradedEventDetail,
+) {
+  if (typeof window === "undefined" || !detail.taskId) return;
+  window.dispatchEvent(
+    new CustomEvent<TaskEffortUpgradedEventDetail>(
+      "habitparty:task-effort-upgraded",
+      { detail },
+    ),
+  );
+}
+
+export function dispatchOpenTaskFocusHistory(task: Task) {
+  if (typeof window === "undefined" || !task?.id) return;
+  window.dispatchEvent(
+    new CustomEvent<{ task: Task }>("habitparty:open-task-focus-history", {
+      detail: { task },
+    }),
+  );
+}
+
 export function applyFocusRecordedToTask(
   task: Task,
   durationMinutes: number,
   cycles: number,
+  todayDurationMinutes?: number,
 ): Task {
+  const effectiveTodayDelta =
+    todayDurationMinutes !== undefined ? todayDurationMinutes : durationMinutes;
+  const nextTotalFocusMinutes = Math.max(
+    0,
+    (task.totalFocusMinutes ?? 0) + durationMinutes,
+  );
+  const nextTodayFocusMinutes = Math.max(
+    0,
+    (task.todayFocusMinutes ?? 0) + effectiveTodayDelta,
+  );
+
+  let nextEffortSuggestion = task.effortSuggestion;
+  if (
+    nextEffortSuggestion &&
+    (durationMinutes < 0 || effectiveTodayDelta < 0)
+  ) {
+    const taskType = normalizeTaskType(task);
+    const relevantMinutes =
+      taskType === "daily"
+        ? nextTodayFocusMinutes
+        : Math.max(nextTodayFocusMinutes, nextTotalFocusMinutes);
+    const nextTier = resolveSuggestedFocusEffortTier(relevantMinutes);
+    const stillMatchesSuggestion =
+      nextTier !== null &&
+      nextTier.difficulty === nextEffortSuggestion.suggestedDifficulty &&
+      nextTier.effortUnits >= nextEffortSuggestion.suggestedEffortUnits;
+    if (!stillMatchesSuggestion) {
+      nextEffortSuggestion = null;
+    }
+  }
+
   return {
     ...task,
-    totalFocusMinutes: Math.max(
-      0,
-      (task.totalFocusMinutes ?? 0) + durationMinutes,
-    ),
+    totalFocusMinutes: nextTotalFocusMinutes,
+    todayFocusMinutes: nextTodayFocusMinutes,
     focusCyclesCount: Math.max(0, (task.focusCyclesCount ?? 0) + cycles),
+    ...(nextEffortSuggestion !== task.effortSuggestion
+      ? { effortSuggestion: nextEffortSuggestion }
+      : {}),
   };
 }
 
@@ -100,13 +161,15 @@ interface UseFocusTaskSyncOptions {
     taskId: string,
     durationMinutes: number,
     cycles: number,
+    todayDurationMinutes?: number,
   ) => void;
   onTaskCompleted?: (taskId: string, transformTask: (t: Task) => Task) => void;
 }
 
 /**
- * Hook unificado para sincronizar eventos do Palco/Widget de Foco (`habitparty:task-focus-recorded`
- * e `habitparty:task-completed-from-focus`) com listas de tarefas, colunas do Kanban e popovers.
+ * Hook unificado para sincronizar eventos do Palco/Widget de Foco (`habitparty:task-focus-recorded`,
+ * `habitparty:task-completed-from-focus` e `habitparty:task-effort-upgraded`) com listas de tarefas,
+ * colunas do Kanban e popovers.
  */
 export function useFocusTaskSync({
   onFocusRecorded,
@@ -123,6 +186,7 @@ export function useFocusTaskSync({
         detail.taskId,
         detail.durationMinutes ?? 0,
         detail.cycles ?? 0,
+        detail.todayDurationMinutes,
       );
     };
 
@@ -136,6 +200,18 @@ export function useFocusTaskSync({
       );
     };
 
+    const handleTaskEffortUpgraded = (event: Event) => {
+      const detail = (event as CustomEvent<TaskEffortUpgradedEventDetail>)
+        .detail;
+      if (!detail?.taskId || !detail.updatedTask) return;
+      const updatedDto = detail.updatedTask;
+      const tz = useUserStore.getState().user?.timezone;
+      onTaskCompletedRef.current?.(detail.taskId, (task) => ({
+        ...mergeTaskWithResponseDTO(task, updatedDto, tz),
+        effortSuggestion: null,
+      }));
+    };
+
     window.addEventListener(
       "habitparty:task-focus-recorded",
       handleFocusRecorded,
@@ -143,6 +219,10 @@ export function useFocusTaskSync({
     window.addEventListener(
       "habitparty:task-completed-from-focus",
       handleTaskCompleted,
+    );
+    window.addEventListener(
+      "habitparty:task-effort-upgraded",
+      handleTaskEffortUpgraded,
     );
     return () => {
       window.removeEventListener(
@@ -152,6 +232,10 @@ export function useFocusTaskSync({
       window.removeEventListener(
         "habitparty:task-completed-from-focus",
         handleTaskCompleted,
+      );
+      window.removeEventListener(
+        "habitparty:task-effort-upgraded",
+        handleTaskEffortUpgraded,
       );
     };
   }, [onFocusRecordedRef, onTaskCompletedRef]);

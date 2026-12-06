@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import com.habitparty.application.ports.projections.TaskFocusSnapshot;
 import com.habitparty.core.domain.entities.KanbanBoard;
 import com.habitparty.core.domain.entities.Workspace;
 
@@ -52,14 +53,33 @@ public record WorkspaceResponseDTO(
       LocalDate referenceDate,
       ZoneId zoneId,
       Map<UUID, List<LocalDate>> recentCompletedDatesByTaskId) {
+    return fromKanbanBoard(board, referenceDate, zoneId, recentCompletedDatesByTaskId, Map.of());
+  }
+
+  public static WorkspaceResponseDTO fromKanbanBoard(
+      KanbanBoard board,
+      LocalDate referenceDate,
+      ZoneId zoneId,
+      Map<UUID, List<LocalDate>> recentCompletedDatesByTaskId,
+      Map<UUID, TaskFocusSnapshot> focusSnapshotsByTaskId) {
     LocalDate effectiveDate = referenceDate != null ? referenceDate : LocalDate.now();
     ZoneId effectiveZone = zoneId != null ? zoneId : ZoneId.systemDefault();
     Map<UUID, List<LocalDate>> safeMap = recentCompletedDatesByTaskId != null ? recentCompletedDatesByTaskId : Map.of();
+    Map<UUID, TaskFocusSnapshot> safeFocusMap = focusSnapshotsByTaskId != null ? focusSnapshotsByTaskId : Map.of();
     List<BoardColumnResponseDTO> columnDTOs = board.columns().stream()
         .map(col -> BoardColumnResponseDTO.fromDomain(
             col.column(),
             col.tasks().stream()
-                .map(t -> TaskResponseDTO.fromDomain(t, effectiveDate, effectiveZone, safeMap.get(t.getId())))
+                .map(t -> {
+                  TaskFocusSnapshot snapshot = safeFocusMap.get(t.getId());
+                  return TaskResponseDTO.fromDomain(
+                      t,
+                      effectiveDate,
+                      effectiveZone,
+                      safeMap.get(t.getId()),
+                      snapshot != null ? snapshot.todayFocusMinutes() : null,
+                      snapshot != null ? snapshot.effortSuggestion() : null);
+                })
                 .toList(),
             col.totalTasks(),
             col.completedTasks()

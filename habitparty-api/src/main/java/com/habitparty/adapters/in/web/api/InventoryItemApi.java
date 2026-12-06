@@ -9,6 +9,7 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import com.habitparty.adapters.in.web.dtos.request.UpdateInventoryOrderDTO;
+import com.habitparty.adapters.in.web.dtos.response.FocusRecordResponseDTO;
 import com.habitparty.adapters.in.web.dtos.response.InventoryItemResponseDTO;
 import com.habitparty.infrastructure.security.AuthenticatedUser;
 
@@ -40,6 +41,13 @@ public interface InventoryItemApi {
     @Operation(summary = "Consumir Item", description = "Consome um item do inventário.")
     @PostMapping("/{itemId}/consume")
     ResponseEntity<Void> consumeItem(
+        @PathVariable UUID itemId,
+        @Parameter(hidden = true) @AuthenticationPrincipal AuthenticatedUser usuarioLogado
+    );
+
+    @Operation(summary = "Usar Cupom de Tempo Agora", description = "Consome imediatamente o tempo restante de um cupom de tempo, criando o registro de foco e a transação no histórico.")
+    @PostMapping("/{itemId}/use-now")
+    ResponseEntity<FocusRecordResponseDTO> useInventoryItemNow(
         @PathVariable UUID itemId,
         @Parameter(hidden = true) @AuthenticationPrincipal AuthenticatedUser usuarioLogado
     );
