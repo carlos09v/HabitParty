@@ -15,8 +15,23 @@ import type {
   MysteryBoxPreset,
   MysteryBoxPresetId,
   MysteryBoxTier,
+  PackageMessageKey,
   RouletteItem,
 } from "@/types/reward";
+
+/**
+ * Probabilidade bônus (%) de drop de Artefato de Exploração ao abrir uma Caixa Misteriosa.
+ * Espelha `MysteryBoxArtifactDropTable.java` no backend (nunca substitui o prêmio principal).
+ */
+export const MYSTERY_BOX_ARTIFACT_DROP_CHANCE: Readonly<
+  Record<PackageMessageKey, number>
+> = {
+  NONE: 5,
+  BASIC: 5,
+  PREMIUM: 15,
+  EPIC: 28,
+  LEGENDARY: 50,
+};
 
 export const MYSTERY_BADGE_VARIANT_CLASSES: Record<
   MysteryBoxDropRate["badgeVariant"],

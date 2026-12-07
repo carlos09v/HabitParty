@@ -13,6 +13,7 @@ import {
 } from "@/store/focus/focusSessionCompletion";
 import {
   buildIdleTimerPatch,
+  dismissLinkedTaskPromptToasts,
   type FocusTimerStoreState,
   resolveWorkDurationSeconds,
 } from "@/store/focus/focusTimerState";
@@ -32,6 +33,7 @@ import type {
 } from "@/types/focus";
 import type { InventoryItemResponseDTO } from "@/types/inventory";
 import {
+  isBreakPhase,
   resolveFocusBreakPlan,
   resolveLinkedTask,
 } from "@/utils/focusFormatters";
@@ -168,9 +170,7 @@ export const useFocusTimerStore = create<FocusTimerStoreState>()(
           toast.info(tStoreMsg("itemAlreadyCompletedToast"));
           return;
         }
-        const isBreakPhase =
-          state.phase === "SHORT_BREAK" || state.phase === "LONG_BREAK";
-        if (!isBreakPhase) {
+        if (!isBreakPhase(state.phase)) {
           playFocusStartSounds(true);
         }
         set({
@@ -189,8 +189,7 @@ export const useFocusTimerStore = create<FocusTimerStoreState>()(
         stopGlobalTicker();
         pauseAmbientIfSynced();
         set((prev) => {
-          const isBreak =
-            prev.phase === "SHORT_BREAK" || prev.phase === "LONG_BREAK";
+          const isBreak = isBreakPhase(prev.phase);
           const duration = isBreak
             ? resolveWorkDurationSeconds(prev)
             : prev.totalDurationSeconds || resolveWorkDurationSeconds(prev);
@@ -247,7 +246,7 @@ export const useFocusTimerStore = create<FocusTimerStoreState>()(
         if (isFocusSessionCompleting(state)) {
           return false;
         }
-        if (state.phase === "SHORT_BREAK" || state.phase === "LONG_BREAK") {
+        if (isBreakPhase(state.phase)) {
           return true;
         }
         const success = await get().completeSession(undefined, {
@@ -261,6 +260,49 @@ export const useFocusTimerStore = create<FocusTimerStoreState>()(
         const focusPrefs = useFocusPreferencesStore.getState();
         const { minutes: breakMinutes, phase: nextPhase } =
           resolveFocusBreakPlan(cycles, focusPrefs);
+        const breakSeconds = breakMinutes * 60;
+
+        if (useSoundPreferencesStore.getState().timerSoundsEnabled) {
+          soundEffects.playBreakStartSound();
+        }
+
+        set({
+          phase: nextPhase,
+          isActive: true,
+          isPaused: false,
+          secondsRemaining: breakSeconds,
+          totalDurationSeconds: breakSeconds,
+          elapsedSeconds: 0,
+          lastTickTimestamp: Date.now(),
+          hasTriggeredOvertimeAlert: false,
+        });
+        updateDocumentTitle(get());
+        startGlobalTicker(get().tick);
+        return true;
+      },
+
+      startManualBreak: async () => {
+        const state = get();
+        if (isFocusSessionCompleting(state)) {
+          return false;
+        }
+        if (isBreakPhase(state.phase)) {
+          return true;
+        }
+        // Se há sessão produtiva com >= 60s acumulados, salva primeiro antes de entrar em pausa
+        if (
+          state.target &&
+          state.target.type !== "inventory" &&
+          state.elapsedSeconds >= 60
+        ) {
+          return get().startBreak();
+        }
+
+        stopGlobalTicker();
+        pauseAmbientIfSynced();
+        const focusPrefs = useFocusPreferencesStore.getState();
+        const { minutes: breakMinutes, phase: nextPhase } =
+          resolveFocusBreakPlan(state.completedCycles, focusPrefs);
         const breakSeconds = breakMinutes * 60;
 
         if (useSoundPreferencesStore.getState().timerSoundsEnabled) {
@@ -309,9 +351,15 @@ export const useFocusTimerStore = create<FocusTimerStoreState>()(
       },
 
       changeDuration: (minutes: number) => {
-        if (isFocusSessionCompleting(get())) {
+        const current = get();
+        if (
+          isFocusSessionCompleting(current) ||
+          current.target?.type === "inventory"
+        ) {
           return;
         }
+        stopGlobalTicker();
+        pauseAmbientIfSynced();
         set((prev) => {
           if (prev.target?.type === "inventory") {
             return prev;
@@ -498,6 +546,9 @@ export const useFocusTimerStore = create<FocusTimerStoreState>()(
 
       selectTaskTarget: (task: { id: string; title: string } | null) => {
         const current = get();
+        if (isFocusSessionCompleting(current)) {
+          return;
+        }
         // Tempo de cupom da mochila em andamento nunca pode ser convertido em foco de tarefa
         if (
           task &&
@@ -580,6 +631,9 @@ export const useFocusTimerStore = create<FocusTimerStoreState>()(
       },
 
       unlinkTaskFromTarget: () => {
+        if (isFocusSessionCompleting(get())) {
+          return;
+        }
         set((prev) => {
           if (!prev.target) return prev;
           if (prev.target.type === "activity") {
@@ -611,6 +665,7 @@ export const useFocusTimerStore = create<FocusTimerStoreState>()(
 
       handleExternalTaskRemovedOrCompleted: (taskId: string) => {
         if (!taskId) return;
+        dismissLinkedTaskPromptToasts(taskId);
         let shouldResetDirectTaskSession = false;
         set((prev) => {
           if (!prev.target) return prev;
@@ -769,7 +824,9 @@ export const useFocusTimerStore = create<FocusTimerStoreState>()(
 
       linkActivityToTask: (activity: FocusActivity) => {
         const state = get();
-        if (state.target?.type !== "task") return;
+        if (isFocusSessionCompleting(state) || state.target?.type !== "task") {
+          return;
+        }
 
         const minutes = activity.targetTimeMinutes || DEFAULT_POMO_MINUTES;
         const taskTarget = state.target;

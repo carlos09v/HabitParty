@@ -5,17 +5,30 @@ import { createContext, type ReactNode, useContext } from "react";
 import { useExperienceMode } from "@/hooks/useExperienceMode";
 import { cn } from "@/utils/cn";
 
-const ShowcaseStatsVisibilityContext = createContext(true);
+interface ShowcaseStatsVisibilityContextValue {
+  canViewAchievements: boolean;
+  isVisitorMode: boolean;
+}
+
+const ShowcaseStatsVisibilityContext =
+  createContext<ShowcaseStatsVisibilityContextValue>({
+    canViewAchievements: true,
+    isVisitorMode: false,
+  });
 
 export function ShowcaseStatsVisibilityProvider({
   canViewAchievements,
+  isVisitorMode = false,
   children,
 }: {
   canViewAchievements: boolean;
+  isVisitorMode?: boolean;
   children: ReactNode;
 }) {
   return (
-    <ShowcaseStatsVisibilityContext.Provider value={canViewAchievements}>
+    <ShowcaseStatsVisibilityContext.Provider
+      value={{ canViewAchievements, isVisitorMode }}
+    >
       {children}
     </ShowcaseStatsVisibilityContext.Provider>
   );
@@ -47,6 +60,7 @@ export interface ShowcaseStatCardData {
   sub: string;
   essentialSub?: string;
   extraSub?: string;
+  visitorExtraSub?: string;
 }
 
 interface ShowcaseStatsGridViewProps {
@@ -61,7 +75,9 @@ export function ShowcaseStatsGridView({
   cards,
 }: ShowcaseStatsGridViewProps) {
   const { isGamified } = useExperienceMode();
-  const canViewAchievements = useContext(ShowcaseStatsVisibilityContext);
+  const { canViewAchievements, isVisitorMode } = useContext(
+    ShowcaseStatsVisibilityContext,
+  );
   const visibleCards = canViewAchievements
     ? cards
     : cards.filter((card) => card.id !== "achievementsProgress");
@@ -88,6 +104,9 @@ export function ShowcaseStatsGridView({
           const subLabel = isGamified
             ? card.sub
             : (card.essentialSub ?? card.sub);
+          const resolvedExtraSub = isVisitorMode
+            ? (card.visitorExtraSub ?? card.extraSub)
+            : card.extraSub;
           return (
             <div
               key={card.id}
@@ -112,12 +131,12 @@ export function ShowcaseStatsGridView({
                 <span className="text-tiny text-neutral-400 block truncate mt-0.5">
                   {subLabel}
                 </span>
-                {card.extraSub && (
+                {resolvedExtraSub && (
                   <span
                     className="text-[11px] font-medium text-amber-700 dark:text-gold/85 block truncate mt-0.5"
-                    title={card.extraSub}
+                    title={resolvedExtraSub}
                   >
-                    {card.extraSub}
+                    {resolvedExtraSub}
                   </span>
                 )}
               </div>

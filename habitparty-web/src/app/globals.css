@@ -309,6 +309,68 @@ html.light .zen-dimmed-dark .timer-display-shadow {
   contain-intrinsic-size: auto none auto 4rem;
 }
 
+/* Aplicado apenas em cards do Kanban estritamente abaixo da dobra (idx >= 8) fora de arrasto */
+.deferred-kanban-card {
+  content-visibility: auto;
+  contain-intrinsic-size: auto none auto 9.5rem;
+}
+
+/* ========================================================
+   SCROLL-DRIVEN HORIZONTAL EDGE FADE (Abas mobile / strips)
+   ======================================================== */
+@property --fade-start {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --fade-end {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@keyframes reveal-horizontal-fade-start {
+  to {
+    --fade-start: var(--fade-size);
+  }
+}
+
+@keyframes hide-horizontal-fade-end {
+  from {
+    --fade-end: var(--fade-size);
+  }
+}
+
+@supports (animation-timeline: scroll(self inline)) {
+  .horizontal-scroll-fade {
+    --fade-size: 2rem;
+    --fade-dir: right;
+    --fade-start-pos: 0;
+    --fade-end-pos: 100%;
+    scroll-padding-inline: var(--fade-size);
+    mask:
+      linear-gradient(black, black) no-clip subtract,
+      linear-gradient(to var(--fade-dir), black, transparent)
+      var(--fade-start-pos) 0 / var(--fade-start) 100% no-repeat no-clip,
+      linear-gradient(to var(--fade-dir), transparent, black)
+      var(--fade-end-pos) 0 / var(--fade-end) 100% no-repeat no-clip;
+    animation:
+      reveal-horizontal-fade-start linear both,
+      hide-horizontal-fade-end linear both;
+    animation-timeline: scroll(self inline);
+    animation-range:
+      0 var(--fade-size),
+      calc(100% - var(--fade-size)) 100%;
+  }
+
+  .horizontal-scroll-fade:dir(rtl) {
+    --fade-dir: left;
+    --fade-start-pos: 100%;
+    --fade-end-pos: 0;
+  }
+}
+
 /* Seções abaixo da dobra na Landing Page (não aplicar no Hero) */
 .landing-section-deferred {
   content-visibility: auto;
@@ -1502,18 +1564,33 @@ html.light select option {
   }
 }
 
-.animate-frame-spin {
-  animation: frame-spin-slow 6s linear infinite;
-}
+@media (prefers-reduced-motion: no-preference) {
+  .animate-frame-spin {
+    animation: frame-spin-slow 6s linear infinite;
+  }
 
-.animate-frame-pulse {
-  animation: frame-pulse-glow 3s ease-in-out infinite;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .animate-frame-spin,
   .animate-frame-pulse {
-    animation: none !important;
+    animation: frame-pulse-glow 3s ease-in-out infinite;
+  }
+}
+
+/* ========================================================
+   PAINÉIS DE ABAS DA VITRINE COM PRESERVAÇÃO DE ESTADO
+   Usa content-visibility: hidden para reter DOM/scroll/filtros
+   com custo mínimo de layout/paint e fallback para browsers antigos.
+   ======================================================== */
+.showcase-tab-panel[data-inactive="true"] {
+  content-visibility: hidden;
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+@supports not (content-visibility: hidden) {
+  .showcase-tab-panel[data-inactive="true"] {
+    display: none;
   }
 }
 

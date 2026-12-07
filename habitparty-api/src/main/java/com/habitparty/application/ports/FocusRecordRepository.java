@@ -70,6 +70,15 @@ public interface FocusRecordRepository {
     return Page.empty();
   }
 
+  default Page<FocusRecord> findAllByUserIdAndActivityId(UUID userId, UUID focusActivityId, int page, int size) {
+    return Page.empty();
+  }
+
+  default Page<FocusRecord> findAllByUserIdOnDate(
+      UUID userId, LocalDate targetDate, ZoneId userZone, String scope, UUID activityId, int page, int size) {
+    return Page.empty();
+  }
+
   record ActivityDeletionSummary(
       long totalRecordsCount,
       int totalXpEarned,

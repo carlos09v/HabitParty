@@ -14,6 +14,30 @@ import type {
 export type { TimerSoundType, AmbientSoundType, AmbientSoundOption };
 export { AMBIENT_SOUND_OPTIONS };
 
+const VALID_TIMER_SOUND_TYPES = new Set<TimerSoundType>([
+  "zen",
+  "arcade",
+  "digital",
+  "harp",
+]);
+const VALID_AMBIENT_SOUND_TYPES = new Set<AmbientSoundType>([
+  "none",
+  "rain",
+  "cafe",
+  "lofi",
+  "fire",
+]);
+
+export interface ServerSoundPreferencesPatch {
+  uiSoundsEnabled?: boolean;
+  timerSoundsEnabled?: boolean;
+  timerVolume?: number;
+  timerSoundType?: string;
+  browserNotificationsEnabled?: boolean;
+  ambientSoundType?: string;
+  ambientVolume?: number;
+}
+
 export interface SoundPreferencesState {
   uiSoundsEnabled: boolean;
   timerSoundsEnabled: boolean;
@@ -38,6 +62,7 @@ export interface SoundPreferencesState {
   setAmbientVolume: (volume: number) => void;
   setIsAmbientPlaying: (playing: boolean) => void;
   toggleAmbientPlaying: () => void;
+  hydrateFromServer: (patch: ServerSoundPreferencesPatch) => void;
 }
 
 export const useSoundPreferencesStore = create<SoundPreferencesState>()(
@@ -81,6 +106,47 @@ export const useSoundPreferencesStore = create<SoundPreferencesState>()(
               ? "rain"
               : state.ambientSoundType,
         })),
+      hydrateFromServer: (patch) =>
+        set((state) => {
+          const next: Partial<SoundPreferencesState> = {};
+          if (typeof patch.uiSoundsEnabled === "boolean") {
+            next.uiSoundsEnabled = patch.uiSoundsEnabled;
+          }
+          if (typeof patch.timerSoundsEnabled === "boolean") {
+            next.timerSoundsEnabled = patch.timerSoundsEnabled;
+          }
+          if (
+            typeof patch.timerVolume === "number" &&
+            Number.isFinite(patch.timerVolume)
+          ) {
+            next.timerVolume = Math.max(0, Math.min(1, patch.timerVolume));
+          }
+          if (
+            typeof patch.timerSoundType === "string" &&
+            VALID_TIMER_SOUND_TYPES.has(patch.timerSoundType as TimerSoundType)
+          ) {
+            next.timerSoundType = patch.timerSoundType as TimerSoundType;
+          }
+          if (typeof patch.browserNotificationsEnabled === "boolean") {
+            next.browserNotificationsEnabled =
+              patch.browserNotificationsEnabled;
+          }
+          if (
+            typeof patch.ambientSoundType === "string" &&
+            VALID_AMBIENT_SOUND_TYPES.has(
+              patch.ambientSoundType as AmbientSoundType,
+            )
+          ) {
+            next.ambientSoundType = patch.ambientSoundType as AmbientSoundType;
+          }
+          if (
+            typeof patch.ambientVolume === "number" &&
+            Number.isFinite(patch.ambientVolume)
+          ) {
+            next.ambientVolume = Math.max(0, Math.min(1, patch.ambientVolume));
+          }
+          return { ...state, ...next };
+        }),
     }),
     {
       name: "habitparty_sound_preferences",

@@ -1,0 +1,2 @@
+export const FREE_INVENTORY_CAPACITY = 20;
+export const PREMIUM_INVENTORY_CAPACITY = 100;

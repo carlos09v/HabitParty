@@ -827,6 +827,6 @@ public class TransactionHistoryAdapter implements TransactionHistoryRepository {
         Math.max(0, xpAmount),
         goldAmount != null ? goldAmount : BigDecimal.ZERO,
         difficultySnapshot,
-        Math.max(1, effortUnitsSnapshot));
+        Math.max(0, effortUnitsSnapshot));
   }
 }

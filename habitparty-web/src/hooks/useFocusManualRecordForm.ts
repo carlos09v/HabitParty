@@ -84,6 +84,8 @@ export function useFocusManualRecordForm({
   const userCurrentCoins = useUserStore((s) => s.user?.currentCoins);
 
   const isEditMode = Boolean(editingRecord);
+  const isTaskLinkLocked = Boolean(editingRecord?.taskLinkLocked);
+  const isRewardLocked = Boolean(editingRecord?.rewardLocked);
   const isOrphanedFreeSession = Boolean(
     editingRecord &&
       !editingRecord.inventoryItemId &&
@@ -210,8 +212,16 @@ export function useFocusManualRecordForm({
     return availableBackpackItems[0]?.inventoryItemId ?? "";
   });
 
-  const [selectedTaskId, setSelectedTaskId] = useState<string>(() =>
+  const [selectedTaskId, setSelectedTaskIdState] = useState<string>(() =>
     editingRecord ? (editingRecord.taskId ?? "") : (initialTaskId ?? ""),
+  );
+
+  const setSelectedTaskId = useCallback(
+    (nextTaskId: string) => {
+      if (isTaskLinkLocked) return;
+      setSelectedTaskIdState(nextTaskId);
+    },
+    [isTaskLinkLocked],
   );
 
   const [recordType, setRecordType] = useState<FocusRecordType>(() =>
@@ -564,6 +574,8 @@ export function useFocusManualRecordForm({
 
   return {
     isEditMode,
+    isTaskLinkLocked,
+    isRewardLocked,
     isOrphanedFreeSession,
     isPremium,
     selectableActivities,

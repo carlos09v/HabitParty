@@ -21,6 +21,7 @@ interface TaskDatePickerProps {
   onEventScheduleChange?: (patch: DatePickerEventSchedulePatch) => void;
   disabled?: boolean;
   disabledReason?: "hardcore" | "readonly";
+  allowClear?: boolean;
 }
 
 /**
@@ -38,6 +39,7 @@ export function TaskDatePicker({
   onEventScheduleChange,
   disabled = false,
   disabledReason,
+  allowClear,
 }: TaskDatePickerProps) {
   const t = useTranslations("tasks.detailsPopover.header");
   const locale = useLocale() as AppLocale;
@@ -88,7 +90,7 @@ export function TaskDatePicker({
         badgeLabel={dateInfo.label}
         isOverdue={Boolean(!isCompleted && dateInfo.isOverdue)}
         clearLabel={t("noDueDate")}
-        allowClear={!disabled}
+        allowClear={allowClear ?? !disabled}
         disabled={disabled}
         enableTime={Boolean(onEventScheduleChange)}
         timeValue={dueTime}

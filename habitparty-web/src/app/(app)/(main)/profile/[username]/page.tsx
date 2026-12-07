@@ -1,4 +1,4 @@
-import { AlertTriangle, UserX } from "lucide-react";
+import { UserX } from "lucide-react";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
@@ -6,20 +6,24 @@ import { PageWrapper } from "@/components/layout/PageWrapper";
 import { PrivateProfileNotice } from "@/components/showcase/PrivateProfileNotice";
 import { PublicFriendActionsBar } from "@/components/showcase/PublicFriendActionsBar";
 import { PublicShowcaseView } from "@/components/showcase/PublicShowcaseView";
+import { ShowcaseErrorCard } from "@/components/showcase/ShowcaseErrorCard";
 import { ShowcaseStatsGrid } from "@/components/showcase/ShowcaseStatsGrid";
 import { ContextualBackButton } from "@/components/ui/ContextualBackButton";
-import { RetryRefreshButton } from "@/components/ui/RetryRefreshButton";
 import { UserAvatar } from "@/components/ui/UserAvatar";
-import { resolveAvatarFrameId } from "@/constants/avatarFrames";
+import { resolveUserAvatarFrame } from "@/constants/avatarFrames";
 import { ExperienceModeFallbackProvider } from "@/hooks/useExperienceMode";
 import { ScopedIntlProvider } from "@/i18n/ScopedIntlProvider";
 import { getPublicUserShowcaseWithStatus } from "@/services/showcaseService";
 import { getCurrentUser } from "@/services/userService";
 import { resolveExperienceMode } from "@/utils/experienceMode";
-import { safeDecodeURIComponent } from "@/utils/showcaseUtils";
+import {
+  resolveShowcaseTab,
+  safeDecodeURIComponent,
+} from "@/utils/showcaseUtils";
 
 type PublicProfilePageProps = {
   params: Promise<{ username: string }>;
+  searchParams: Promise<{ tab?: string | string[] }>;
 };
 
 export async function generateMetadata({
@@ -38,9 +42,18 @@ export async function generateMetadata({
 
 export default async function PublicProfilePage({
   params,
+  searchParams,
 }: PublicProfilePageProps) {
-  const { username } = await params;
+  const [{ username }, resolvedSearchParams] = await Promise.all([
+    params,
+    searchParams,
+  ]);
   const decodedUsername = safeDecodeURIComponent(username);
+  const requestedTab = resolveShowcaseTab(resolvedSearchParams.tab);
+  const initialPublicTab =
+    requestedTab === "progression" || requestedTab === "retrospective"
+      ? requestedTab
+      : "overview";
 
   const [currentUser, showcaseResult, t, tError] = await Promise.all([
     getCurrentUser(),
@@ -61,26 +74,11 @@ export default async function PublicProfilePage({
     return (
       <ExperienceModeFallbackProvider mode={resolvedMode}>
         <PageWrapper>
-          <div
-            role="alert"
-            className="flex flex-col items-center justify-center max-w-lg mx-auto my-12 rounded-2xl border border-red-500/35 bg-card dark:bg-surface/60 p-8 text-center gap-4"
-          >
-            <div className="w-14 h-14 rounded-2xl bg-red-500/15 border border-red-500/35 flex items-center justify-center text-red-700 dark:text-red-400">
-              <AlertTriangle size={26} aria-hidden="true" />
-            </div>
-            <div>
-              <h1 className="text-xl font-extrabold text-neutral-100">
-                {t("loadErrorTitle")}
-              </h1>
-              <p className="text-xs text-neutral-400 mt-1 leading-relaxed">
-                {t("loadErrorDesc")}
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center justify-center gap-2.5">
-              <RetryRefreshButton
-                label={tError("retry")}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-extrabold bg-gold text-on-gold hover:bg-amber-300 shadow-glow-gold-xs transition-colors cursor-pointer disabled:opacity-60"
-              />
+          <ShowcaseErrorCard
+            title={t("loadErrorTitle")}
+            description={t("loadErrorDesc")}
+            retryLabel={tError("retry")}
+            extraAction={
               <ContextualBackButton
                 fallbackHref="/profile?tab=friends"
                 preferHistoryBack
@@ -88,8 +86,8 @@ export default async function PublicProfilePage({
                 historyLabel={t("backToPrevious")}
                 className="px-4 py-2 rounded-xl border border-neutral-700 bg-surface/70 hover:bg-surface text-neutral-200 font-bold"
               />
-            </div>
-          </div>
+            }
+          />
         </PageWrapper>
       </ExperienceModeFallbackProvider>
     );
@@ -152,8 +150,9 @@ export default async function PublicProfilePage({
                       }
                       size="lg"
                       hasRing={publicShowcase.user.isPremium}
-                      frameId={resolveAvatarFrameId(
+                      frameId={resolveUserAvatarFrame(
                         publicShowcase.user.avatarFrame,
+                        publicShowcase.user.isPremium,
                       )}
                       presetId={publicShowcase.user.avatarPreset}
                     />
@@ -188,6 +187,9 @@ export default async function PublicProfilePage({
             <PublicShowcaseView
               key={publicShowcase.user.id}
               data={publicShowcase}
+              initialTab={
+                publicShowcase.canViewStats ? initialPublicTab : "overview"
+              }
               statsSlot={
                 publicShowcase.canViewStats && publicShowcase.stats ? (
                   <ShowcaseStatsGrid

@@ -1,46 +1,12 @@
 "use client";
 
-import { Timer, Zap } from "lucide-react";
+import { Timer } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { memo } from "react";
-import { useExperienceMode } from "@/hooks/useExperienceMode";
 import { useTaskFocusStatus } from "@/hooks/useTaskFocusStatus";
 import { cn } from "@/utils";
 import { STOP_DRAG_PROPAGATION_PROPS } from "@/utils/dom";
 import { formatFocusMinutes } from "@/utils/focusFormatters";
-
-export function TaskHardcoreBadge({
-  isHardcoreOverdue,
-  isCompact = false,
-}: {
-  isHardcoreOverdue: boolean;
-  isCompact?: boolean;
-}) {
-  const t = useTranslations("dashboard.taskShared.badges");
-  const { isGamified } = useExperienceMode();
-
-  const title = isGamified
-    ? isHardcoreOverdue
-      ? t("hardcoreOverdueTitle")
-      : t("hardcoreActiveTitle")
-    : isHardcoreOverdue
-      ? t("hardcoreOverdueTitleProductivity")
-      : t("hardcoreActiveTitleProductivity");
-
-  return (
-    <span
-      title={title}
-      className={cn(
-        "shrink-0 transition-colors",
-        isHardcoreOverdue
-          ? "text-danger-500 animate-pulse"
-          : "text-warning-500 hover:text-warning-hover",
-      )}
-    >
-      <Zap size={isCompact ? 10 : 12} aria-hidden="true" />
-    </span>
-  );
-}
 
 export const TaskFocusTimeBadge = memo(function TaskFocusTimeBadge({
   taskId,

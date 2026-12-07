@@ -2,13 +2,13 @@
 
 import { Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
 import { cn } from "@/utils";
 
 interface LoadArchivedTasksButtonProps {
   columnId: string;
   archivedCompletedCount: number;
   onLoadArchivedCompleted: (columnId: string) => Promise<void>;
+  isLoading?: boolean;
   className?: string;
 }
 
@@ -20,21 +20,16 @@ export function LoadArchivedTasksButton({
   columnId,
   archivedCompletedCount,
   onLoadArchivedCompleted,
+  isLoading = false,
   className,
 }: LoadArchivedTasksButtonProps) {
   const t = useTranslations("tasks.column");
-  const [isLoading, setIsLoading] = useState(false);
 
   if (archivedCompletedCount <= 0) return null;
 
-  const handleClick = async () => {
+  const handleClick = () => {
     if (isLoading) return;
-    setIsLoading(true);
-    try {
-      await onLoadArchivedCompleted(columnId);
-    } finally {
-      setIsLoading(false);
-    }
+    void onLoadArchivedCompleted(columnId);
   };
 
   return (

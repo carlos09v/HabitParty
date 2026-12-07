@@ -3,7 +3,7 @@
 import type { DragEndEvent } from "@dnd-kit/core";
 import { arrayMove } from "@dnd-kit/sortable";
 import { useTranslations } from "next-intl";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import type { ActionState } from "@/actions/types";
 import { useDndSensors } from "@/hooks/useDndSensors";
@@ -52,7 +52,7 @@ export function useReorderableList<
   initialItems,
   onReorderServerAction,
   isFiltering = false,
-  onlyChangedOrderIndex = false,
+  onlyChangedOrderIndex = true,
   maxUnlockedCount,
   resolveDragReorder,
 }: UseReorderableListOptions<T>) {
@@ -60,8 +60,15 @@ export function useReorderableList<
   const [items, setItems] = useState<T[]>(initialItems);
   const itemsRef = useLatestRef(items);
   const resolveDragReorderRef = useLatestRef(resolveDragReorder);
+  const reorderSeqRef = useRef(0);
+  const inFlightCountRef = useRef(0);
 
   useEffect(() => {
+    // Evita que uma revalidação RSC intermediária sobrescreva um drag otimista ainda em voo
+    if (inFlightCountRef.current > 0) {
+      return;
+    }
+    reorderSeqRef.current += 1;
     setItems(initialItems);
   }, [initialItems]);
 
@@ -111,6 +118,9 @@ export function useReorderableList<
 
       if (onlyChangedOrderIndex) {
         nextItems = newItems.map((item, index) => {
+          if (maxUnlockedCount !== undefined && index >= maxUnlockedCount) {
+            return item;
+          }
           if (item.orderIndex !== index) {
             updates.push({ id: item.id, newIndex: index });
             return { ...item, orderIndex: index };
@@ -119,11 +129,18 @@ export function useReorderableList<
         });
         if (updates.length === 0) return;
       } else {
-        for (let index = 0; index < newItems.length; index++) {
+        const limit =
+          maxUnlockedCount !== undefined
+            ? Math.min(newItems.length, maxUnlockedCount)
+            : newItems.length;
+        for (let index = 0; index < limit; index++) {
           updates.push({ id: newItems[index].id, newIndex: index });
         }
+        if (updates.length === 0) return;
       }
 
+      const mySeq = ++reorderSeqRef.current;
+      inFlightCountRef.current += 1;
       setItems(nextItems);
 
       try {
@@ -132,13 +149,19 @@ export function useReorderableList<
           nextItems,
         });
         if (!result.success) {
-          setItems(previousItems);
+          if (reorderSeqRef.current === mySeq) {
+            setItems(previousItems);
+          }
           toast.error(result.error || t("reorderError"));
         }
       } catch (error) {
         if (isNextRedirectError(error)) return;
-        setItems(previousItems);
+        if (reorderSeqRef.current === mySeq) {
+          setItems(previousItems);
+        }
         toast.error(t("communicationError"));
+      } finally {
+        inFlightCountRef.current = Math.max(0, inFlightCountRef.current - 1);
       }
     },
     [

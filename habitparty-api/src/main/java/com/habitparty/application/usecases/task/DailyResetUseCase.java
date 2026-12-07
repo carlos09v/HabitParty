@@ -363,7 +363,7 @@ public class DailyResetUseCase {
     List<Task> candidateTodos = port.findOverdueHardcoreTodosByUserIds(dueTodayById.keySet(), maxUserToday);
     List<Task> overdueTodos = new ArrayList<>();
     for (Task task : candidateTodos) {
-      if (!(task instanceof Todo todo) || todo.isPenaltyApplied()) {
+      if (!(task instanceof Todo todo) || todo.isPenaltyApplied() || todo.hasIncrementalClaimBaseline()) {
         continue;
       }
       LocalDate ownerToday = dueTodayById.get(todo.getUserId());

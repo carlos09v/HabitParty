@@ -22,7 +22,7 @@ export type ExperienceMode = "GAMIFIED" | "PRODUCTIVITY";
 export type AppLocale = "en" | "pt-BR";
 export type DateFormat = "DD/MM/YYYY" | "MM/DD/YYYY" | "YYYY-MM-DD";
 export type TimeFormat = "24h" | "12h";
-export type ViewMode = "card" | "list" | "grid";
+export type ViewMode = "card" | "list";
 
 export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   ref?: Ref<HTMLInputElement>;
@@ -150,6 +150,7 @@ export interface SelectProps {
 }
 
 export interface WelcomeCardStat {
+  id?: string;
   label: string;
   value: string | number;
   icon?: LucideIcon;
@@ -225,8 +226,8 @@ export interface FilterBarProps {
     placeholder?: string;
   };
   viewMode?: {
-    value: "list" | "card" | "grid";
-    onChange: (mode: "list" | "card" | "grid") => void;
+    value: ViewMode;
+    onChange: (mode: ViewMode) => void;
   };
   dropdownFilters?: DropdownFilter[];
   onDropdownChange?: (filterLabel: string, value: string) => void;

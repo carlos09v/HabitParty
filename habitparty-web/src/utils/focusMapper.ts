@@ -154,6 +154,8 @@ export function mapFocusRecordDtoToRecord(
     durationMinutes: dto.durationMinutes || 0,
     xpEarned: dto.inventoryItemId ? 0 : (dto.xpEarned ?? 0),
     coinsEarned: dto.inventoryItemId ? 0 : Number(dto.coinsEarned ?? 0),
+    rewardLocked: Boolean(dto.rewardLocked),
+    taskLinkLocked: Boolean(dto.taskLinkLocked),
   };
 }
 
@@ -271,6 +273,12 @@ export function normalizeFocusSummary(
     globalTodayRewardableMinutes: toInt(dto.globalTodayRewardableMinutes),
     todayDurationByActivityId: dto.todayDurationByActivityId
       ? { ...dto.todayDurationByActivityId }
+      : {},
+    weekDurationByActivityId: dto.weekDurationByActivityId
+      ? { ...dto.weekDurationByActivityId }
+      : {},
+    totalDurationByActivityId: dto.totalDurationByActivityId
+      ? { ...dto.totalDurationByActivityId }
       : {},
     dailyMinutes: dto.dailyMinutes ? { ...dto.dailyMinutes } : {},
   };

@@ -75,6 +75,10 @@ class GetFocusSummaryUseCaseTest {
     assertEquals(148, result.globalTodayProductiveMinutes());
     assertEquals(120, result.globalTodayRewardableMinutes());
     assertEquals(Map.of(ACT_A, 140, ACT_B, 8), result.todayDurationByActivityId());
+    // Semana atual (2026-11-23 seg..2026-11-29 dom): ACT_A = 140 + 35 = 175; ACT_B = 8 + 25 = 33
+    assertEquals(Map.of(ACT_A, 175, ACT_B, 33), result.weekDurationByActivityId());
+    // Total histórico: ACT_A = 175 + 40 = 215; ACT_B = 33
+    assertEquals(Map.of(ACT_A, 215, ACT_B, 33), result.totalDurationByActivityId());
     assertEquals(Map.of(
         "2026-11-16", 40,
         "2026-11-24", 25,

@@ -77,7 +77,12 @@
       "lateHardcoreExplanation": "Afazer concluído após o prazo no Modo Hardcore. Rendimento reduzido em 50% ({baseCoinsFormatted} -> {finalCoinsFormatted}).",
       "lateStrictExplanation": "Afazer concluído após o Prazo Rígido. Rendimento reduzido em 50% ({baseCoinsFormatted} -> {finalCoinsFormatted}).",
       "standardLabel": "Padrão",
-      "standardExplanation": "Tarefas do tipo Afazer (To-Do) concedem sempre 100% da recompensa da dificuldade ao serem concluídas."
+      "standardExplanation": "Tarefas do tipo Afazer (To-Do) concedem sempre 100% da recompensa da dificuldade ao serem concluídas.",
+      "reopenedAlreadyPaidBadge": "Já pago",
+      "reopenedAlreadyPaidBadgeProductivity": "Já registrado",
+      "reopenedDeltaBadge": "Acréscimo extra",
+      "reopenedZeroDeltaReason": "Valor já recebido na entrega anterior. Adicione novas etapas recompensadas ou eleve a dificuldade para receber a diferença.",
+      "reopenedZeroDeltaReasonProductivity": "Rendimento já registrado na entrega anterior. Adicione novas etapas de esforço ou eleve a complexidade para contabilizar a diferença."
     },
     "units": {
       "repetitions": "repetições",
@@ -88,11 +93,17 @@
       "hardcoreTitle": "Modo Hardcore Ativo",
       "strictDeadlineTitle": "Prazo Rígido Ativo",
       "dailyCommitmentTitle": "Compromisso Diário Ativo",
-      "hardcorePenaltyMessage": "Falhas ou atrasos aplicam penalidade de -50% sobre os ganhos."
+      "hardcorePenaltyMessage": "Falhas ou atrasos aplicam penalidade de -50% sobre os ganhos.",
+      "reopenedDowngradeTitle": "Dificuldade abaixo do piso já pago",
+      "reopenedDowngradeMessage": "A dificuldade selecionada é menor que a já remunerada antes da reabertura — concluir assim não gerará ganho extra.",
+      "reopenedDowngradeMessageProductivity": "A complexidade selecionada é menor que a já registrada antes da reabertura — concluir assim não gerará acréscimo."
     },
     "breakdown": {
       "baseReward": "Recompensa Base",
       "baseValueProductivity": "+{formattedGold} créditos / +{xp} pts",
+      "alreadyClaimed": "Já pago anteriormente",
+      "alreadyClaimedProductivity": "Já registrado anteriormente",
+      "alreadyClaimedValueProductivity": "-{formattedGold} créditos / -{xp} pts",
       "rewardedSteps": "Etapas Recompensadas ({count}/{max})",
       "rewardedStepsProductivity": "Etapas de Esforço ({count}/{max})",
       "routineBonus": "Bônus de Rotina",

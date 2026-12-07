@@ -51,7 +51,7 @@ public record TransactionHistory(
 
     id = id != null ? id : UUID.randomUUID();
     goldAmount = goldAmount != null ? goldAmount : BigDecimal.ZERO;
-    effortUnitsSnapshot = (effortUnitsSnapshot != null && effortUnitsSnapshot > 0) ? effortUnitsSnapshot : null;
+    effortUnitsSnapshot = (effortUnitsSnapshot != null && effortUnitsSnapshot >= 0) ? effortUnitsSnapshot : null;
     rewardCategorySnapshot = (rewardCategorySnapshot != null && !rewardCategorySnapshot.trim().isEmpty())
         ? rewardCategorySnapshot.trim().toUpperCase(Locale.ROOT)
         : null;
@@ -254,7 +254,7 @@ public record TransactionHistory(
   }
 
   public Optional<Integer> getEffortUnitsSnapshot() {
-    return Optional.ofNullable(effortUnitsSnapshot).filter(v -> v > 0);
+    return Optional.ofNullable(effortUnitsSnapshot).filter(v -> v >= 0);
   }
 
   public Optional<RewardType> getRewardTypeSnapshot() {

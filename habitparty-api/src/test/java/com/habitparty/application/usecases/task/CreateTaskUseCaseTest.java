@@ -1,8 +1,12 @@
 package com.habitparty.application.usecases.task;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -30,6 +34,7 @@ import com.habitparty.application.ports.UserRepository;
 import com.habitparty.application.ports.WorkspaceRepository;
 import com.habitparty.core.domain.entities.BoardColumn;
 import com.habitparty.core.domain.entities.User;
+import com.habitparty.core.domain.entities.task.ChecklistItem;
 import com.habitparty.core.domain.entities.task.Task;
 import com.habitparty.core.domain.enums.UserGender;
 import com.habitparty.core.domain.enums.UserRole;
@@ -37,6 +42,7 @@ import com.habitparty.core.domain.enums.task.TaskDifficulty;
 import com.habitparty.core.domain.enums.task.TaskPriority;
 import com.habitparty.core.domain.enums.task.TaskType;
 import com.habitparty.core.domain.enums.task.TodoReminderType;
+import com.habitparty.core.exceptions.DomainValidationException;
 
 @ExtendWith(MockitoExtension.class)
 class CreateTaskUseCaseTest {
@@ -126,5 +132,87 @@ class CreateTaskUseCaseTest {
 
     assertEquals(5, created.getOrderIndex());
     verify(taskPort, never()).shiftOrderIndexUpAfter(any(), anyInt());
+  }
+
+  @Test
+  @DisplayName("Deve criar checklist inline em lote preservando ordem, sanitização e etapas recompensadas")
+  void shouldCreateInlineChecklistInBatchWithOrderAndRewardedFlags() {
+    when(taskPort.findMaxOrderIndexByBoardColumnId(columnId)).thenReturn(0);
+    when(taskPort.save(any(Task.class))).thenAnswer(inv -> inv.getArgument(0));
+    when(taskPort.saveChecklistItems(anyList())).thenAnswer(inv -> inv.getArgument(0));
+
+    List<CreateTaskCommand.ChecklistItemInput> items = List.of(
+        new CreateTaskCommand.ChecklistItemInput("  Etapa 1  ", true),
+        new CreateTaskCommand.ChecklistItemInput("Etapa 2", false),
+        new CreateTaskCommand.ChecklistItemInput("Etapa 3", true));
+
+    CreateTaskCommand command = new CreateTaskCommand(
+        "Projeto Grande", null, TaskPriority.HIGH, List.of(),
+        TaskDifficulty.HARD, TaskType.TODO, false, null,
+        null, null, null, null, null, null, null, null,
+        TodoReminderType.NONE, null, false, null, null, null, false, null, items);
+
+    Task created = useCase.execute(userId, columnId, command);
+
+    assertEquals(3, created.getChecklist().size());
+    ChecklistItem first = created.getChecklist().get(0);
+    ChecklistItem second = created.getChecklist().get(1);
+    ChecklistItem third = created.getChecklist().get(2);
+    assertEquals("Etapa 1", first.getName());
+    assertEquals(0, first.getOrderIndex());
+    assertTrue(first.isRewarded());
+    assertFalse(first.isCompleted());
+    assertEquals(created.getId(), first.getTaskId());
+    assertEquals(1, second.getOrderIndex());
+    assertFalse(second.isRewarded());
+    assertEquals(2, third.getOrderIndex());
+    assertTrue(third.isRewarded());
+    verify(taskPort).saveChecklistItems(anyList());
+  }
+
+  @Test
+  @DisplayName("Deve rejeitar etapas recompensadas inline em tarefa não-Difícil ou acima do limite")
+  void shouldRejectInvalidInlineRewardedChecklistItems() {
+    when(taskPort.findMaxOrderIndexByBoardColumnId(columnId)).thenReturn(0);
+
+    CreateTaskCommand nonHardCmd = new CreateTaskCommand(
+        "Afazer Médio", null, TaskPriority.NONE, List.of(),
+        TaskDifficulty.MEDIUM, TaskType.TODO, false, null,
+        null, null, null, null, null, null, null, null,
+        TodoReminderType.NONE, null, false, null, null, null, false, null,
+        List.of(new CreateTaskCommand.ChecklistItemInput("Etapa", true)));
+
+    assertThrows(DomainValidationException.class, () -> useCase.execute(userId, columnId, nonHardCmd));
+
+    List<CreateTaskCommand.ChecklistItemInput> tooManyRewarded = List.of(
+        new CreateTaskCommand.ChecklistItemInput("1", true),
+        new CreateTaskCommand.ChecklistItemInput("2", true),
+        new CreateTaskCommand.ChecklistItemInput("3", true),
+        new CreateTaskCommand.ChecklistItemInput("4", true),
+        new CreateTaskCommand.ChecklistItemInput("5", true));
+    CreateTaskCommand tooManyCmd = new CreateTaskCommand(
+        "Afazer Difícil", null, TaskPriority.NONE, List.of(),
+        TaskDifficulty.HARD, TaskType.TODO, false, null,
+        null, null, null, null, null, null, null, null,
+        TodoReminderType.NONE, null, false, null, null, null, false, null, tooManyRewarded);
+
+    assertThrows(DomainValidationException.class, () -> useCase.execute(userId, columnId, tooManyCmd));
+    verify(taskPort, never()).save(any());
+  }
+
+  @Test
+  @DisplayName("Deve rejeitar checklist inline em Hábitos")
+  void shouldRejectInlineChecklistOnHabit() {
+    when(taskPort.findMaxOrderIndexByBoardColumnId(columnId)).thenReturn(0);
+
+    CreateTaskCommand habitCmd = new CreateTaskCommand(
+        "Beber água", null, TaskPriority.NONE, List.of(),
+        TaskDifficulty.EASY, TaskType.HABIT, false, null,
+        null, null, null, null, null, null, null, null,
+        null, null, false, null, null, null, false, null,
+        List.of(new CreateTaskCommand.ChecklistItemInput("Copo 1", false)));
+
+    assertThrows(DomainValidationException.class, () -> useCase.execute(userId, columnId, habitCmd));
+    verify(taskPort, never()).save(any());
   }
 }

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import { getTranslations } from "next-intl/server";
 import { PageWrapper } from "@/components/layout/PageWrapper";
 import { RewardsContainer } from "@/components/reward/RewardsContainer";
@@ -6,6 +7,7 @@ import { ScopedIntlProvider } from "@/i18n/ScopedIntlProvider";
 import { getRawInventoryItems } from "@/services/inventoryService";
 import { getRewardsData } from "@/services/rewardService";
 import { getCurrentUser } from "@/services/userService";
+import { readViewModeFromCookieStore } from "@/utils/boardPreferences";
 import { toRewardTypeMessageKey } from "@/utils/rewardMapper";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -17,11 +19,15 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function RewardsPage() {
-  const [{ rewards: initialRewards }, rawInventory, user] = await Promise.all([
-    getRewardsData(),
-    getRawInventoryItems(),
-    getCurrentUser(),
-  ]);
+  const [{ rewards: initialRewards }, rawInventory, user, cookieStore] =
+    await Promise.all([
+      getRewardsData(),
+      getRawInventoryItems(),
+      getCurrentUser(),
+      cookies(),
+    ]);
+
+  const initialViewMode = readViewModeFromCookieStore(cookieStore, "rewards");
 
   const rewardTypeById = new Map(
     initialRewards.map((reward) => [
@@ -31,11 +37,13 @@ export default async function RewardsPage() {
   );
 
   const initialOwnedCounts: Record<string, number> = {};
+  let initialBackpackCount = 0;
   for (const item of rawInventory) {
-    if (
-      !item.rewardId ||
-      (item.status !== "AVAILABLE" && item.status !== "IN_FOCUS")
-    ) {
+    if (item.status !== "AVAILABLE" && item.status !== "IN_FOCUS") {
+      continue;
+    }
+    initialBackpackCount += 1;
+    if (!item.rewardId) {
       continue;
     }
     const storeRewardType = rewardTypeById.get(item.rewardId);
@@ -55,9 +63,11 @@ export default async function RewardsPage() {
         <RewardsContainer
           initialRewards={initialRewards}
           initialOwnedCounts={initialOwnedCounts}
+          initialBackpackCount={initialBackpackCount}
           initialCoins={user?.currentCoins ?? 0}
           initialIsPremium={Boolean(user?.isPremium)}
           initialExperienceMode={user?.experienceMode ?? "PRODUCTIVITY"}
+          initialViewMode={initialViewMode}
         />
       </PageWrapper>
     </ScopedIntlProvider>

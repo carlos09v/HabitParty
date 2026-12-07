@@ -48,6 +48,9 @@ import type {
   SingleUseTierOption,
 } from "@/types/reward";
 import type { IconOption } from "@/types/ui";
+import { roundHalfUpTwoDecimals } from "@/utils/economy";
+
+export const REWARD_MAX_PRICE = 99999;
 
 export {
   DEFAULT_MYSTERY_BOX_LOOT,
@@ -344,9 +347,6 @@ export const DEBT_SINGLE_USE_PRICE_PRESETS: readonly DebtSingleUsePricePreset[] 
     { id: "LEGENDARY", price: 180 },
   ] as const;
 
-export const DEBT_UNIT_PRICE_PRESETS: readonly DebtUnitPricePreset[] =
-  DEBT_TIME_PRICE_PRESETS.ENTERTAINMENT;
-
 export const DEBT_DEFAULT_UNIT_PRICE = 12;
 export const DEBT_MAX_DURATION_MINUTES = 1440;
 export const MAX_ACTIVE_DEBT_CARDS = 15;
@@ -371,10 +371,7 @@ export interface DebtInterestPreview {
 }
 
 export function roundMoneyHalfUp(value: number): number {
-  const scaled = Number((value * 100).toPrecision(12));
-  const floor = Math.floor(scaled);
-  const fraction = scaled - floor;
-  return (fraction >= 0.5 ? floor + 1 : floor) / 100;
+  return roundHalfUpTwoDecimals(value);
 }
 
 export function getDebtDailyInterestRate(

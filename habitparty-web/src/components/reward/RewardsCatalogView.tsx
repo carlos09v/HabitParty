@@ -4,8 +4,12 @@ import type {
   SensorOptions,
 } from "@dnd-kit/core";
 import {
+  Backpack,
+  CheckCircle2,
   Coffee,
+  Crown,
   Gamepad2,
+  Loader2,
   Lock,
   Package,
   Plus,
@@ -14,6 +18,7 @@ import {
   Store,
   TrendingUp,
 } from "lucide-react";
+import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { type MouseEvent, useMemo } from "react";
 import { CatalogEmptyState } from "@/components/ui/CatalogEmptyState";
@@ -33,8 +38,71 @@ import {
 } from "@/utils/rewardGrouping";
 import { RewardCard, RewardItemRow } from "./RewardCard";
 
+export interface RewardStarterTemplate {
+  id: string;
+  icon: typeof Coffee;
+  label: string;
+  meta: string;
+  draft: RewardPrefillDraft;
+}
+
+export function buildRewardStarterTemplates(
+  t: ReturnType<typeof useTranslations<"rewards.container">>,
+  isGamified: boolean,
+): RewardStarterTemplate[] {
+  return [
+    {
+      id: "coffee",
+      icon: Coffee,
+      label: t("empty.templates.coffeeTitle"),
+      meta: t("empty.templates.coffeeMeta"),
+      draft: {
+        title: t("empty.templates.coffeeTitle"),
+        category: "Bem-estar",
+        type: "SingleUse",
+        icon: "coffee",
+        price: 3,
+        suggestedPackageLevel: "Básico",
+      },
+    },
+    {
+      id: "gaming",
+      icon: Gamepad2,
+      label: t("empty.templates.gamingTitle"),
+      meta: t("empty.templates.gamingMeta"),
+      draft: {
+        title: extractRewardGroupBaseTitle(t("empty.templates.gamingTitle")),
+        category: "Entretenimento",
+        type: "TimeBased",
+        icon: "gamepad",
+        baseDurationMinutes: 30,
+        suggestedPackageLevel: "Básico",
+      },
+    },
+    {
+      id: "box",
+      icon: Package,
+      label: isGamified
+        ? t("empty.templates.boxTitleGamified")
+        : t("empty.templates.boxTitleProductivity"),
+      meta: t("empty.templates.boxMeta"),
+      draft: {
+        title: isGamified
+          ? t("empty.templates.boxTitleGamified")
+          : t("empty.templates.boxTitleProductivity"),
+        category: "Sorte",
+        type: "MysteryBox",
+        icon: "mystery_box",
+        price: 5,
+        suggestedPackageLevel: "Básico",
+      },
+    },
+  ];
+}
+
 interface RewardsCatalogViewProps {
   entries: RewardDisplayEntry[];
+  precomputedSummary?: ReturnType<typeof summarizeDebtEntries>;
   fullGroupById?: ReadonlyMap<string, RewardGroupContext>;
   totalVisibleRewardsCount: number;
   viewMode: ViewMode;
@@ -62,10 +130,17 @@ interface RewardsCatalogViewProps {
   onClearFilters: () => void;
   hasHardcoreDebt?: boolean;
   hardcoreDebtsCount?: number;
+  isBackpackFull?: boolean;
+  backpackCount?: number;
+  maxBackpackCapacity?: number;
+  isPremium?: boolean;
+  onOpenUpgradeModal?: () => void;
+  cheapestAffordableDebt?: Reward | null;
 }
 
 export function RewardsCatalogView({
   entries,
+  precomputedSummary,
   fullGroupById,
   totalVisibleRewardsCount,
   viewMode,
@@ -89,6 +164,12 @@ export function RewardsCatalogView({
   onClearFilters,
   hasHardcoreDebt = false,
   hardcoreDebtsCount = 0,
+  isBackpackFull = false,
+  backpackCount = 0,
+  maxBackpackCapacity = 20,
+  isPremium = false,
+  onOpenUpgradeModal,
+  cheapestAffordableDebt,
 }: RewardsCatalogViewProps) {
   const t = useTranslations("rewards.container");
   const locale = useLocale() as AppLocale;
@@ -100,71 +181,28 @@ export function RewardsCatalogView({
     debtTomorrowIncrease,
     regularEntries,
     sortableItemIds,
-  } = useMemo(() => summarizeDebtEntries(entries), [entries]);
+  } = useMemo(
+    () => precomputedSummary ?? summarizeDebtEntries(entries),
+    [precomputedSummary, entries],
+  );
 
   const storeLockReason = hasHardcoreDebt
     ? isGamified
       ? t("hardcoreLock.buttonTooltip")
       : t("hardcoreLock.buttonTooltipProductivity")
-    : undefined;
+    : isBackpackFull
+      ? isGamified
+        ? t("backpackFull.buttonTooltipGamified")
+        : t("backpackFull.buttonTooltipProductivity")
+      : undefined;
+  const isStoreBlocked = hasHardcoreDebt || isBackpackFull;
+  const isPayingCheapestDebt = Boolean(
+    cheapestAffordableDebt &&
+      redeemingRewardIds?.has(cheapestAffordableDebt.id),
+  );
 
-  const starterTemplates = useMemo<
-    Array<{
-      id: string;
-      icon: typeof Coffee;
-      label: string;
-      meta: string;
-      draft: RewardPrefillDraft;
-    }>
-  >(
-    () => [
-      {
-        id: "coffee",
-        icon: Coffee,
-        label: t("empty.templates.coffeeTitle"),
-        meta: t("empty.templates.coffeeMeta"),
-        draft: {
-          title: t("empty.templates.coffeeTitle"),
-          category: "Bem-estar",
-          type: "SingleUse",
-          icon: "coffee",
-          price: 4,
-          suggestedPackageLevel: "Básico",
-        },
-      },
-      {
-        id: "gaming",
-        icon: Gamepad2,
-        label: t("empty.templates.gamingTitle"),
-        meta: t("empty.templates.gamingMeta"),
-        draft: {
-          title: extractRewardGroupBaseTitle(t("empty.templates.gamingTitle")),
-          category: "Entretenimento",
-          type: "TimeBased",
-          icon: "gamepad",
-          baseDurationMinutes: 30,
-          suggestedPackageLevel: "Básico",
-        },
-      },
-      {
-        id: "box",
-        icon: Package,
-        label: isGamified
-          ? t("empty.templates.boxTitleGamified")
-          : t("empty.templates.boxTitleProductivity"),
-        meta: t("empty.templates.boxMeta"),
-        draft: {
-          title: isGamified
-            ? t("empty.templates.boxTitleGamified")
-            : t("empty.templates.boxTitleProductivity"),
-          category: "Sorte",
-          type: "MysteryBox",
-          icon: "mystery_box",
-          price: 5,
-          suggestedPackageLevel: "Básico",
-        },
-      },
-    ],
+  const starterTemplates = useMemo(
+    () => buildRewardStarterTemplates(t, isGamified),
     [isGamified, t],
   );
 
@@ -292,7 +330,7 @@ export function RewardsCatalogView({
       isDeleteChecking,
       isRedeeming,
       isReorderDisabled: isDebt || effectiveDragDisabled,
-      isStoreLocked: !isDebt && hasHardcoreDebt,
+      isStoreLocked: !isDebt && isStoreBlocked,
       storeLockReason: !isDebt ? storeLockReason : undefined,
     };
 
@@ -361,6 +399,36 @@ export function RewardsCatalogView({
               <p className="text-[11px] font-medium text-neutral-400">
                 {t("sections.debtsHint")}
               </p>
+              {cheapestAffordableDebt && (
+                <button
+                  type="button"
+                  disabled={isPayingCheapestDebt}
+                  onClick={() => onBuy(cheapestAffordableDebt)}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-emerald-500/40 bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/20 text-[11px] font-bold transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-wait"
+                >
+                  {isPayingCheapestDebt ? (
+                    <Loader2
+                      size={12}
+                      className="animate-spin shrink-0"
+                      aria-hidden="true"
+                    />
+                  ) : (
+                    <CheckCircle2
+                      size={12}
+                      className="shrink-0"
+                      aria-hidden="true"
+                    />
+                  )}
+                  <span className="truncate max-w-44">
+                    {t("sections.payCheapestDebtButton", {
+                      title: cheapestAffordableDebt.title,
+                      amount: formatCoins(cheapestAffordableDebt.price, {
+                        locale,
+                      }),
+                    })}
+                  </span>
+                </button>
+              )}
             </div>
           </div>
 
@@ -415,6 +483,54 @@ export function RewardsCatalogView({
                   { count: hardcoreDebtsCount },
                 )}
               </span>
+            </output>
+          )}
+
+          {isBackpackFull && (
+            <output className="flex flex-wrap items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl border border-amber-500/35 bg-amber-500/10 text-amber-800 dark:text-amber-300 text-xs">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span
+                  className="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-amber-500/15 border border-amber-500/30 shrink-0"
+                  aria-hidden="true"
+                >
+                  <Backpack size={13} />
+                </span>
+                <span className="font-medium leading-snug">
+                  {t(
+                    isGamified
+                      ? "backpackFull.bannerGamified"
+                      : "backpackFull.bannerProductivity",
+                    {
+                      current: backpackCount,
+                      max: maxBackpackCapacity,
+                    },
+                  )}
+                </span>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <Link
+                  href="/inventory"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-amber-500/40 bg-amber-500/15 hover:bg-amber-500/25 font-bold text-[11px] transition-colors"
+                >
+                  <span>
+                    {t(
+                      isGamified
+                        ? "backpackFull.freeSpaceLinkGamified"
+                        : "backpackFull.freeSpaceLinkProductivity",
+                    )}
+                  </span>
+                </Link>
+                {!isPremium && onOpenUpgradeModal && (
+                  <button
+                    type="button"
+                    onClick={onOpenUpgradeModal}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-gold/50 bg-gold/15 text-amber-900 dark:text-gold hover:bg-gold/25 font-bold text-[11px] transition-colors cursor-pointer"
+                  >
+                    <Crown size={11} aria-hidden="true" />
+                    <span>{t("backpackFull.upgradeCta")}</span>
+                  </button>
+                )}
+              </div>
             </output>
           )}
 

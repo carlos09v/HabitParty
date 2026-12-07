@@ -1,4 +1,7 @@
-import { normalizeTaskType } from "@/constants/task";
+import {
+  hasTodoMetOriginalDeadline,
+  normalizeTaskType,
+} from "@/constants/task";
 import type { AppLocale } from "@/i18n/config";
 import { getUtilityTranslator } from "@/i18n/utilityTranslator";
 import type {
@@ -176,11 +179,90 @@ export function isTodoTimeOverdueToday(
   );
 }
 
+interface DueDateCoreEvaluation {
+  diffDays: number;
+  targetWeekday: number;
+  shortDayMonth: string;
+  schedule: ResolvedTaskSchedule;
+  isTodayTimeOverdue: boolean;
+  isInProgress: boolean;
+}
+
+/**
+ * Núcleo compartilhado entre `getTaskDueDateInfo` e `getPopoverDueDateInfo`:
+ * parseia `YYYY-MM-DD`, calcula `diffDays` no fuso do usuário, formata data curta
+ * e resolve o status horário (atraso / evento em andamento).
+ */
+function evaluateDueDateCore(
+  dueDate: string,
+  options: {
+    locale: AppLocale;
+    dueTime?: string | null;
+    startTime?: string | null;
+    dueEndTime?: string | null;
+    isAllDay?: boolean | null;
+    dateFormat?: DateFormat;
+    timeFormat?: TimeFormat;
+    timeZone?: string | null;
+    precomputedSchedule?: ResolvedTaskSchedule;
+  },
+): DueDateCoreEvaluation | null {
+  const [y, m, d] = dueDate.split("T")[0].split("-").map(Number);
+  if (!y || !m || !d) return null;
+
+  const now = new Date();
+  const nowParts = getDatePartsInTimeZone(now, options.timeZone);
+  const targetUtcMs = Date.UTC(y, m - 1, d);
+  const todayUtcMs = Date.UTC(nowParts.year, nowParts.month - 1, nowParts.day);
+  const diffDays = Math.round(
+    (targetUtcMs - todayUtcMs) / (1000 * 60 * 60 * 24),
+  );
+  const targetWeekday = new Date(targetUtcMs).getUTCDay();
+
+  const schedule =
+    options.precomputedSchedule ??
+    resolveTaskScheduleStrings({
+      dueTime: options.dueTime,
+      startTime: options.startTime,
+      dueEndTime: options.dueEndTime,
+      isAllDay: options.isAllDay,
+      locale: options.locale,
+      timeFormat: options.timeFormat,
+    });
+  const { isTodayTimeOverdue, isInProgress } = computeTaskTimeStatus(
+    schedule,
+    diffDays,
+    now,
+    options.timeZone,
+  );
+
+  const resolvedFormat = resolveEffectiveDateFormat(
+    options.dateFormat,
+    options.locale,
+  );
+  const shortDayMonth = formatShortMonthCalendarDate(
+    y,
+    m,
+    d,
+    resolvedFormat,
+    options.locale,
+    false,
+  );
+
+  return {
+    diffDays,
+    targetWeekday,
+    shortDayMonth,
+    schedule,
+    isTodayTimeOverdue,
+    isInProgress,
+  };
+}
+
 export function getTaskDueDateInfo(
   dueDate?: string | null,
   options?: {
     activeFilter?: string;
-    selectedDate?: string | null;
     locale?: AppLocale;
     dueTime?: string | null;
     /** Horário de início ("HH:mm") quando configurado como Evento. */
@@ -233,8 +315,14 @@ export function getTaskDueDateInfo(
   }
 
   try {
-    const [y, m, d] = dueDate.split("T")[0].split("-").map(Number);
-    if (!y || !m || !d) {
+    const core = evaluateDueDateCore(dueDate, {
+      locale,
+      dateFormat: options?.dateFormat,
+      timeFormat: options?.timeFormat,
+      timeZone: options?.timeZone,
+      precomputedSchedule: schedule,
+    });
+    if (!core) {
       return {
         label: dueDate,
         isToday: false,
@@ -245,39 +333,13 @@ export function getTaskDueDateInfo(
       };
     }
 
-    const now = new Date();
-    const nowParts = getDatePartsInTimeZone(now, options?.timeZone);
-    const targetUtcMs = Date.UTC(y, m - 1, d);
-    const todayUtcMs = Date.UTC(
-      nowParts.year,
-      nowParts.month - 1,
-      nowParts.day,
-    );
-    const targetWeekday = new Date(targetUtcMs).getUTCDay();
-
-    const diffDays = Math.round(
-      (targetUtcMs - todayUtcMs) / (1000 * 60 * 60 * 24),
-    );
-
-    const { isTodayTimeOverdue, isInProgress } = computeTaskTimeStatus(
-      schedule,
+    const {
       diffDays,
-      now,
-      options?.timeZone,
-    );
-
-    const resolvedFormat = resolveEffectiveDateFormat(
-      options?.dateFormat,
-      locale,
-    );
-    const shortDayMonth = formatShortMonthCalendarDate(
-      y,
-      m,
-      d,
-      resolvedFormat,
-      locale,
-      false,
-    );
+      targetWeekday,
+      shortDayMonth,
+      isTodayTimeOverdue,
+      isInProgress,
+    } = core;
     const appendTime = (baseLabel: string) =>
       formattedTimeRange ? `${baseLabel}, ${formattedTimeRange}` : baseLabel;
 
@@ -379,8 +441,17 @@ export function getPopoverDueDateInfo(
   }
 
   try {
-    const [y, m, d] = dueDate.split("T")[0].split("-").map(Number);
-    if (!y || !m || !d) {
+    const core = evaluateDueDateCore(dueDate, {
+      locale,
+      dueTime,
+      startTime,
+      dueEndTime,
+      isAllDay,
+      dateFormat,
+      timeFormat,
+      timeZone,
+    });
+    if (!core) {
       return {
         label: dueDate,
         isOverdue: false,
@@ -389,47 +460,17 @@ export function getPopoverDueDateInfo(
       };
     }
 
-    const now = new Date();
-    const nowParts = getDatePartsInTimeZone(now, timeZone);
-    const targetUtcMs = Date.UTC(y, m - 1, d);
-    const todayUtcMs = Date.UTC(
-      nowParts.year,
-      nowParts.month - 1,
-      nowParts.day,
-    );
-    const diffDays = Math.round(
-      (targetUtcMs - todayUtcMs) / (1000 * 60 * 60 * 24),
-    );
-
-    const schedule = resolveTaskScheduleStrings({
-      dueTime,
-      startTime,
-      dueEndTime,
-      isAllDay,
-      locale,
-      timeFormat,
-    });
-    const { isTodayTimeOverdue } = computeTaskTimeStatus(
-      schedule,
+    const {
       diffDays,
-      now,
-      timeZone,
-    );
+      targetWeekday,
+      shortDayMonth,
+      schedule,
+      isTodayTimeOverdue,
+    } = core;
     const timeSuffix = schedule.formattedTimeRange
       ? ` · ${schedule.formattedTimeRange}`
       : "";
-
-    const capitalizedWeekDay =
-      getCapitalizedWeekDays(locale)[new Date(targetUtcMs).getUTCDay()];
-    const resolvedFormat = resolveEffectiveDateFormat(dateFormat, locale);
-    const shortDayMonth = formatShortMonthCalendarDate(
-      y,
-      m,
-      d,
-      resolvedFormat,
-      locale,
-      false,
-    );
+    const capitalizedWeekDay = getCapitalizedWeekDays(locale)[targetWeekday];
 
     if (diffDays < 0) {
       const overdueDays = Math.abs(diffDays);
@@ -502,6 +543,10 @@ export function isTaskHardcoreLocked(
     type?: string;
     taskType?: string;
     isHardcoreModeEnabled?: boolean;
+    isPenaltyApplied?: boolean;
+    claimedXp?: number | null;
+    claimedCoins?: number | null;
+    claimedEffortUnits?: number | null;
     dueDate?: string | null;
   } | null,
   now: Date = new Date(),
@@ -509,6 +554,9 @@ export function isTaskHardcoreLocked(
 ): boolean {
   if (!task?.isHardcoreModeEnabled || !task?.dueDate) return false;
   if ((task.type || task.taskType) && normalizeTaskType(task) !== "todo") {
+    return false;
+  }
+  if (hasTodoMetOriginalDeadline(task)) {
     return false;
   }
   const datePart = task.dueDate.split("T")[0];
@@ -525,6 +573,10 @@ export function isTaskHardcoreOverdue(
     taskType?: string;
     completed?: boolean;
     isHardcoreModeEnabled?: boolean;
+    isPenaltyApplied?: boolean;
+    claimedXp?: number | null;
+    claimedCoins?: number | null;
+    claimedEffortUnits?: number | null;
     dueDate?: string;
     dueTime?: string;
     startTime?: string;
@@ -541,6 +593,7 @@ export function isTaskHardcoreOverdue(
   const isDone = options?.isDone ?? Boolean(task.completed);
   if (isDone) return false;
   if (normalizeTaskType(task) !== "todo") return false;
+  if (hasTodoMetOriginalDeadline(task)) return false;
   if (options?.dueDateInfo) {
     return Boolean(options.dueDateInfo.isOverdue);
   }

@@ -1,9 +1,12 @@
 "use client";
 
+import { Layers } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
+import { createTask } from "@/actions/taskActions";
+import { DashboardQuickAddBar } from "@/components/dashboard/DashboardQuickAddBar";
 import { TaskFilters } from "@/components/dashboard/TaskFilters";
 import { TaskTable } from "@/components/dashboard/TaskTable";
 import { useResolvedReadOnlySets } from "@/components/dashboard/useResolvedReadOnlySets";
@@ -16,24 +19,41 @@ import {
 } from "@/hooks/useFocusTaskSync";
 import { useLatestRef } from "@/hooks/useLatestRef";
 import { useQuickFocusTask } from "@/hooks/useQuickFocusTask";
+import { useResolvedSelectedTask } from "@/hooks/useResolvedSelectedTask";
 import { useTaskDeleteFlow } from "@/hooks/useTaskDeleteFlow";
 import { useTaskInteractionModals } from "@/hooks/useTaskInteractionModals";
 import { useDashboardFilterStore } from "@/store/dashboardFilterStore";
+import { useOptimisticDashboardStore } from "@/store/optimisticDashboardStore";
 import { useUIStore } from "@/store/uiStore";
+import { useUserStore } from "@/store/userStore";
+import {
+  registerPendingBoardMove,
+  useWorkspaceStore,
+} from "@/store/workspaceStore";
 import type { DashboardTasksPanelProps } from "@/types/dashboard";
-import type { Task, TaskFilterType } from "@/types/task";
+import type { CreateTaskDTO, Task, TaskTypeOption } from "@/types/task";
+import type { InitialTaskFormData } from "@/types/task-ui";
+import { redirectToSessionExpiredSignIn } from "@/utils/authRedirect";
 import {
   buildUnlockedFocusActivityMap,
   resolveColumnLinkedFocusActivity,
 } from "@/utils/focusMapper";
+import { shouldIgnoreGlobalShortcut } from "@/utils/keyboardShortcuts";
+import { soundEffects } from "@/utils/soundEffects";
 import { computeTagTaskCounts, extractAvailableTagOptions } from "@/utils/tags";
-import { isTaskInReadOnlyScope } from "@/utils/taskMapper";
+import {
+  buildQuickCreateTaskPayload,
+  enrichTaskWithColumnWorkspace,
+  isTaskInReadOnlyScope,
+  mapTaskResponseToTask,
+} from "@/utils/taskMapper";
 import { replaceUrlSearchParams } from "@/utils/urlParams";
+
+let dashboardQuickAddTempSeq = 0;
 
 export function DashboardTasksPanel({
   columns,
   workspaces = [],
-  activeWorkspaceId,
   defaultColumnId: explicitDefaultColumnId,
   isReadOnly = false,
   isPremium = false,
@@ -42,13 +62,17 @@ export function DashboardTasksPanel({
   tasks: tasksState,
   onTasksChange: setTasksState,
   hasColumns = true,
-  createTaskTrigger = 0,
+  hasWritableColumns,
   onCreateFirstColumn,
   focusActivities = [],
   timeZone,
 }: DashboardTasksPanelProps) {
   const t = useTranslations("dashboard.tasksPanel");
+  const tMutations = useTranslations("dashboard.taskShared.mutations");
+  const tTaskHooks = useTranslations("tasks.hooks");
   const searchParams = useSearchParams();
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const quickAddInputRef = useRef<HTMLInputElement | null>(null);
   const openUpgradeModal = useUIStore((s) => s.openUpgradeModal);
   const itemsPerPage = useDashboardFilterStore((s) => s.itemsPerPage);
   const setItemsPerPage = useDashboardFilterStore((s) => s.setItemsPerPage);
@@ -189,6 +213,9 @@ export function DashboardTasksPanel({
     isConfirmingUncheck,
     confirmPendingUncheck,
     cancelPendingUncheck,
+    handleReopenTodo,
+    reopenPendingUncheck,
+    isReopeningTodo,
     handleHabitChange,
     handleDeleteTask,
     scheduleUndoDeleteTask,
@@ -259,38 +286,6 @@ export function DashboardTasksPanel({
       });
     }
   }, [currentPage, totalPages]);
-
-  const handleFilterChangeWithReset = useCallback(
-    (filter: TaskFilterType) => {
-      setActiveFilter(filter);
-    },
-    [setActiveFilter],
-  );
-
-  const handleClearDateWithReset = useCallback(() => {
-    handleClearDate();
-  }, [handleClearDate]);
-
-  const handleSearchChangeWithReset = useCallback(
-    (query: string) => {
-      setSearchQuery(query);
-    },
-    [setSearchQuery],
-  );
-
-  const handleAdvancedFiltersChangeWithReset = useCallback(
-    (filters: typeof advancedFilters) => {
-      setAdvancedFilters(filters);
-    },
-    [setAdvancedFilters],
-  );
-
-  const handleItemsPerPageChange = useCallback(
-    (size: number) => {
-      setItemsPerPage(size);
-    },
-    [setItemsPerPage],
-  );
 
   const {
     taskToDelete,
@@ -376,8 +371,23 @@ export function DashboardTasksPanel({
     defaultColumnId,
   ]);
 
+  const effectiveHasWritableColumns =
+    hasWritableColumns ?? writableColumns.length > 0;
+  const isFilteredToReadOnlyWorkspace =
+    advancedFilters.workspaceId !== "all" &&
+    readOnlyWorkspaceIds.has(advancedFilters.workspaceId);
+
   const handleOpenCreateTaskModal = useCallback(() => {
+    if (isFilteredToReadOnlyWorkspace) {
+      openUpgradeModal();
+      toast.error(t("readOnlyTaskActionError"));
+      return;
+    }
     if (writableColumns.length === 0) {
+      if (!isReadOnly && onCreateFirstColumn) {
+        onCreateFirstColumn();
+        return;
+      }
       openUpgradeModal();
       toast.error(t("newTaskNoWritableTitle"));
       return;
@@ -396,7 +406,10 @@ export function DashboardTasksPanel({
       initialValues: contextualInitialValues,
     });
   }, [
+    isFilteredToReadOnlyWorkspace,
     writableColumns.length,
+    isReadOnly,
+    onCreateFirstColumn,
     defaultWritableColumnId,
     advancedFilters.taskType,
     selectedDate,
@@ -406,14 +419,7 @@ export function DashboardTasksPanel({
     t,
   ]);
 
-  const prevCreateTaskTriggerRef = useRef(createTaskTrigger);
   const openCreateTaskRef = useLatestRef(handleOpenCreateTaskModal);
-  useEffect(() => {
-    if (createTaskTrigger > prevCreateTaskTriggerRef.current) {
-      prevCreateTaskTriggerRef.current = createTaskTrigger;
-      openCreateTaskRef.current();
-    }
-  }, [createTaskTrigger, openCreateTaskRef]);
 
   const handleEditTask = useCallback(
     (task: Task, columnId?: string) => {
@@ -439,6 +445,14 @@ export function DashboardTasksPanel({
       return handleToggleComplete(taskId, completed);
     },
     [ensureTaskIdWritable, handleToggleComplete],
+  );
+
+  const guardedReopenTodo = useCallback(
+    async (taskId: string) => {
+      if (!ensureTaskIdWritable(taskId)) return false;
+      return handleReopenTodo(taskId);
+    },
+    [ensureTaskIdWritable, handleReopenTodo],
   );
 
   const guardedHabitChange = useCallback(
@@ -481,23 +495,299 @@ export function DashboardTasksPanel({
     [ensureTaskWritable, handleStartFocusTaskFromHook],
   );
 
-  const resolvedSelectedTaskDetails = useMemo(() => {
-    if (!selectedTaskDetails) return null;
-    const liveTask = tasksState.find(
-      (item) => item.id === selectedTaskDetails.task.id,
-    );
-    return liveTask ? { ...selectedTaskDetails, task: liveTask } : null;
-  }, [selectedTaskDetails, tasksState]);
+  // Mover tarefa para outra lista diretamente pelo Dashboard (Menu de Contexto e Popover de Detalhes)
+  const handleMoveTaskToColumn = useCallback(
+    (task: Task, targetColumnId: string) => {
+      if (!targetColumnId || task.columnId === targetColumnId) return;
+      if (!ensureTaskWritable(task)) return;
+      const targetColumn = columnsById.get(targetColumnId);
+      if (!targetColumn) return;
+      if (
+        readOnlyColumnIds.has(targetColumnId) ||
+        (targetColumn.workspaceId &&
+          readOnlyWorkspaceIds.has(targetColumn.workspaceId))
+      ) {
+        openUpgradeModal();
+        toast.error(t("readOnlyTaskActionError"));
+        return;
+      }
 
+      const previousTask =
+        tasksStateRef.current.find((item) => item.id === task.id) ?? task;
+      const movedTask: Task = enrichTaskWithColumnWorkspace(
+        {
+          ...previousTask,
+          ...task,
+          columnId: targetColumnId,
+          order: 0,
+        },
+        columns,
+      );
+
+      setTasksState((prev) =>
+        prev.map((item) =>
+          item.id === task.id
+            ? enrichTaskWithColumnWorkspace(
+                {
+                  ...item,
+                  ...task,
+                  columnId: targetColumnId,
+                  order: 0,
+                },
+                columns,
+              )
+            : item,
+        ),
+      );
+      useOptimisticDashboardStore.getState().upsertTask(movedTask);
+
+      const rollbackMove = () => {
+        setTasksState((prev) =>
+          prev.map((item) =>
+            item.id === task.id
+              ? {
+                  ...item,
+                  columnId: previousTask.columnId,
+                  workspaceId: previousTask.workspaceId,
+                  workspaceName: previousTask.workspaceName,
+                  order: previousTask.order,
+                }
+              : item,
+          ),
+        );
+        useOptimisticDashboardStore.getState().upsertTask(previousTask);
+      };
+
+      const wsStore = useWorkspaceStore.getState();
+      wsStore.markBoardOrderDirty(previousTask.workspaceId);
+      if (
+        movedTask.workspaceId &&
+        movedTask.workspaceId !== previousTask.workspaceId
+      ) {
+        wsStore.markBoardOrderDirty(movedTask.workspaceId);
+      }
+
+      const targetTitle = targetColumn.name || t("defaultList");
+      const movePromise = (async () => {
+        try {
+          const response = await fetch("/api/tasks/move", {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify([
+              {
+                taskId: task.id,
+                boardColumnId: targetColumnId,
+                newOrderIndex: 0,
+              },
+            ]),
+          });
+
+          if (response.ok) {
+            toast.success(
+              tMutations("moveTaskSuccess", { column: targetTitle }),
+            );
+            if (typeof window !== "undefined") {
+              window.dispatchEvent(new Event("habitparty:tasks-changed"));
+            }
+            return;
+          }
+
+          if (response.status === 401) {
+            redirectToSessionExpiredSignIn();
+            return;
+          }
+
+          let errorMsg: string | undefined;
+          try {
+            const body = (await response.json()) as { error?: unknown };
+            if (typeof body?.error === "string" && body.error.trim()) {
+              errorMsg = body.error;
+            }
+          } catch {
+            // resposta sem JSON válido
+          }
+
+          rollbackMove();
+          toast.error(errorMsg || tTaskHooks("moveTaskColumnError"));
+        } catch {
+          rollbackMove();
+          toast.error(tTaskHooks("moveTaskColumnError"));
+        }
+      })();
+
+      registerPendingBoardMove(movePromise);
+    },
+    [
+      columns,
+      columnsById,
+      ensureTaskWritable,
+      openUpgradeModal,
+      readOnlyColumnIds,
+      readOnlyWorkspaceIds,
+      setTasksState,
+      t,
+      tMutations,
+      tTaskHooks,
+      tasksStateRef,
+    ],
+  );
+
+  // Captura rápida inline (Quick-Add) diretamente no Dashboard com inserção otimista
+  const handleQuickCreateTask = useCallback(
+    async (
+      title: string,
+      targetColumnId: string,
+      taskType: TaskTypeOption = "TODO",
+      extraPayload?: Partial<CreateTaskDTO>,
+    ): Promise<boolean> => {
+      const targetColumn = columnsById.get(targetColumnId);
+      if (
+        !targetColumn ||
+        readOnlyColumnIds.has(targetColumnId) ||
+        (targetColumn.workspaceId &&
+          readOnlyWorkspaceIds.has(targetColumn.workspaceId))
+      ) {
+        openUpgradeModal();
+        toast.error(t("readOnlyTaskActionError"));
+        return false;
+      }
+
+      dashboardQuickAddTempSeq += 1;
+      const tempId = `temp-dash-${Date.now()}-${dashboardQuickAddTempSeq}`;
+      const userTimeZone = useUserStore.getState().user?.timezone ?? timeZone;
+      const workspaceMeta = targetColumn.workspaceId
+        ? {
+            id: targetColumn.workspaceId,
+            name: targetColumn.workspaceName,
+          }
+        : undefined;
+
+      const { payload, optimisticTask } = buildQuickCreateTaskPayload(
+        title,
+        targetColumnId,
+        taskType,
+        extraPayload,
+        tempId,
+        userTimeZone,
+      );
+      const enrichedOptimistic = enrichTaskWithColumnWorkspace(
+        optimisticTask,
+        columns,
+      );
+
+      setTasksState((prev) => [enrichedOptimistic, ...prev]);
+
+      const res = await createTask(targetColumnId, payload);
+      if (res.success && res.data) {
+        const realTask = enrichTaskWithColumnWorkspace(
+          mapTaskResponseToTask(
+            res.data,
+            targetColumnId,
+            userTimeZone,
+            workspaceMeta,
+          ),
+          columns,
+        );
+        setTasksState((prev) =>
+          prev.map((item) => (item.id === tempId ? realTask : item)),
+        );
+        setSelectedTaskDetails((prev) =>
+          prev && prev.task.id === tempId
+            ? {
+                ...prev,
+                task: realTask,
+                columnId: realTask.columnId ?? prev.columnId,
+              }
+            : prev,
+        );
+        useOptimisticDashboardStore.getState().upsertTask(realTask);
+        useWorkspaceStore
+          .getState()
+          .markBoardOrderDirty(targetColumn.workspaceId);
+        if (typeof window !== "undefined") {
+          window.dispatchEvent(new Event("habitparty:tasks-changed"));
+        }
+        soundEffects.playCreateSound();
+        return true;
+      }
+
+      setTasksState((prev) => prev.filter((item) => item.id !== tempId));
+      const errMsg = !res.success ? res.error : tTaskHooks("quickCreateError");
+      toast.error(errMsg || tTaskHooks("quickCreateError"));
+      return false;
+    },
+    [
+      columns,
+      columnsById,
+      openUpgradeModal,
+      readOnlyColumnIds,
+      readOnlyWorkspaceIds,
+      setSelectedTaskDetails,
+      setTasksState,
+      t,
+      tTaskHooks,
+      timeZone,
+    ],
+  );
+
+  const handleOpenDetailedFromQuickAdd = useCallback(
+    (params: {
+      columnId: string;
+      taskType: TaskTypeOption;
+      initialTitle: string;
+      initialValues: InitialTaskFormData;
+    }) => {
+      closeTaskDetails();
+      setTaskModalState({
+        isOpen: true,
+        taskToEdit: null,
+        columnId: params.columnId,
+        defaultTaskType: params.taskType,
+        initialTitle: params.initialTitle,
+        initialValues: params.initialValues,
+      });
+    },
+    [closeTaskDetails, setTaskModalState],
+  );
+
+  // Atalhos de teclado globais no Dashboard: "/" foca busca, "N" foca Quick-Add (Shift+N abre modal)
   useEffect(() => {
-    if (selectedTaskDetails && !resolvedSelectedTaskDetails) {
-      setSelectedTaskDetails(null);
-    }
-  }, [
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "/") {
+        if (shouldIgnoreGlobalShortcut(e, { allowShift: true })) return;
+        e.preventDefault();
+        searchInputRef.current?.focus();
+        return;
+      }
+
+      if (e.key === "n" || e.key === "N") {
+        if (shouldIgnoreGlobalShortcut(e, { allowShift: true })) return;
+        e.preventDefault();
+        if (!e.shiftKey && quickAddInputRef.current) {
+          quickAddInputRef.current.focus();
+          return;
+        }
+        openCreateTaskRef.current();
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [openCreateTaskRef]);
+
+  const findLiveTask = useCallback(
+    (taskId: string) => {
+      const liveTask = tasksState.find((item) => item.id === taskId);
+      return liveTask ? { task: liveTask, columnId: liveTask.columnId } : null;
+    },
+    [tasksState],
+  );
+
+  const resolvedSelectedTaskDetails = useResolvedSelectedTask(
     selectedTaskDetails,
-    resolvedSelectedTaskDetails,
     setSelectedTaskDetails,
-  ]);
+    findLiveTask,
+  );
 
   const hasActiveSearchOrFilters =
     searchQuery.trim() !== "" ||
@@ -558,45 +848,92 @@ export function DashboardTasksPanel({
     [writableColumns, hasMultipleWorkspaces, t],
   );
 
+  const activeScopeLabel = useMemo(() => {
+    if (!hasMultipleWorkspaces) return null;
+    if (advancedFilters.workspaceId === "all") {
+      return t("scopeAllWorkspaces");
+    }
+    return (
+      workspaces.find((ws) => ws.id === advancedFilters.workspaceId)?.name ||
+      t("scopeAllWorkspaces")
+    );
+  }, [hasMultipleWorkspaces, advancedFilters.workspaceId, workspaces, t]);
+
   return (
     <section
       id="dashboard-tasks-panel"
       className="flex flex-col gap-2 scroll-mt-4"
     >
       <header className="flex items-center justify-between gap-2 flex-wrap">
-        <div className="flex items-center gap-2.5 min-w-0">
+        <div className="flex items-center gap-2.5 min-w-0 flex-wrap">
           <h2 className="font-bold text-neutral-50 text-lg">{t("title")}</h2>
-          <span className="px-2 py-0.5 rounded-md bg-surface/80 dark:bg-surface/60 border border-neutral-700/70 dark:border-primary/30 text-xs text-neutral-300 font-bold tabular-nums shrink-0">
+          <output
+            aria-live="polite"
+            aria-label={t("tasksCountAria", { count: filteredTasks.length })}
+            className="px-2 py-0.5 rounded-md bg-surface/80 dark:bg-surface/60 border border-neutral-700/70 dark:border-primary/30 text-xs text-neutral-300 font-bold tabular-nums shrink-0"
+          >
             {filteredTasks.length}
-          </span>
+          </output>
+          {activeScopeLabel && (
+            <span
+              title={t("scopeWorkspaceAria", { scope: activeScopeLabel })}
+              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-primary/10 dark:bg-white/6 border border-primary/25 dark:border-white/12 text-tiny font-semibold text-primary dark:text-neutral-300 max-w-[180px] truncate"
+            >
+              <Layers size={11} className="shrink-0" aria-hidden="true" />
+              <span className="sr-only">
+                {t("scopeWorkspaceAria", { scope: activeScopeLabel })}
+              </span>
+              <span aria-hidden="true" className="truncate">
+                {activeScopeLabel}
+              </span>
+            </span>
+          )}
         </div>
       </header>
 
       <TaskFilters
         activeFilter={activeFilter}
-        onFilterChange={handleFilterChangeWithReset}
+        onFilterChange={setActiveFilter}
         selectedDate={selectedDate}
-        onClearDate={handleClearDateWithReset}
+        onClearDate={handleClearDate}
         searchQuery={searchQuery}
-        onSearchQueryChange={handleSearchChangeWithReset}
-        activeWorkspaceId={activeWorkspaceId}
+        onSearchQueryChange={setSearchQuery}
         columns={columns}
         workspaces={workspaces}
         availableTags={availableTags}
         tagCounts={tagCounts}
         advancedFilters={advancedFilters}
-        onAdvancedFiltersChange={handleAdvancedFiltersChangeWithReset}
+        onAdvancedFiltersChange={setAdvancedFilters}
         onClearAllFilters={handleResetSearchAndFilters}
         onCreateTask={handleOpenCreateTaskModal}
         canCreateTask={writableColumns.length > 0}
         createTaskDisabledReason={t("newTaskNoWritableTitle")}
         overdueCount={overdueCount}
         timeZone={timeZone}
+        searchInputRef={searchInputRef}
       />
+
+      {writableColumns.length > 0 && !isFilteredToReadOnlyWorkspace && (
+        <DashboardQuickAddBar
+          columns={formColumns}
+          defaultColumnId={defaultWritableColumnId}
+          activeFilter={activeFilter}
+          selectedDate={selectedDate}
+          defaultTaskType={
+            advancedFilters.taskType !== "all"
+              ? advancedFilters.taskType
+              : undefined
+          }
+          timeZone={timeZone}
+          inputRef={quickAddInputRef}
+          onQuickCreate={handleQuickCreateTask}
+          onOpenDetailedModal={handleOpenDetailedFromQuickAdd}
+        />
+      )}
 
       <TaskTable
         itemsPerPage={itemsPerPage}
-        onItemsPerPageChange={handleItemsPerPageChange}
+        onItemsPerPageChange={setItemsPerPage}
         currentPage={currentPage}
         onPageChange={setCurrentPage}
         tasks={filteredTasks}
@@ -609,23 +946,27 @@ export function DashboardTasksPanel({
         onHabitChange={guardedHabitChange}
         onContextMenu={handleOpenContextMenu}
         onOpenDetails={handleOpenDetails}
-        onEditTask={handleEditTask}
         onStartFocus={guardedStartFocusTask}
         selectedDate={selectedDate}
         timeZone={timeZone}
         emptyVariant={
-          !hasColumns
+          !hasColumns ||
+          (!effectiveHasWritableColumns && !isFilteredToReadOnlyWorkspace)
             ? isReadOnly
               ? "no_columns_readonly"
               : "no_columns"
             : "default"
         }
         onEmptyAction={
-          !hasColumns
+          !hasColumns ||
+          (!effectiveHasWritableColumns && !isFilteredToReadOnlyWorkspace)
             ? isReadOnly
               ? openUpgradeModal
               : onCreateFirstColumn
             : undefined
+        }
+        onCreateTask={
+          writableColumns.length > 0 ? handleOpenCreateTaskModal : undefined
         }
         hasActiveFilters={hasActiveSearchOrFilters}
         onClearFilters={handleResetSearchAndFilters}
@@ -641,6 +982,7 @@ export function DashboardTasksPanel({
         showWorkspaceName={hasMultipleWorkspaces}
         isTaskReadOnly={isTaskReadOnly}
         quickFocus={quickFocus}
+        focusActivities={focusActivities}
         resolveLinkedFocusActivity={resolveLinkedFocusActivity}
         contextMenu={contextMenu}
         onCloseContextMenu={closeContextMenu}
@@ -654,6 +996,7 @@ export function DashboardTasksPanel({
         onDuplicateTask={guardedDuplicateTask}
         duplicatingTaskIds={duplicatingTaskIds}
         onRequestDeleteTask={guardedRequestDeleteTask}
+        onMoveTaskToColumn={handleMoveTaskToColumn}
         onToggleComplete={guardedToggleComplete}
         onHabitChange={guardedHabitChange}
         onStartFocus={guardedStartFocusTask}
@@ -667,6 +1010,9 @@ export function DashboardTasksPanel({
         isConfirmingUncheck={isConfirmingUncheck}
         onConfirmUncheck={confirmPendingUncheck}
         onCancelUncheck={cancelPendingUncheck}
+        onReopenTodo={guardedReopenTodo}
+        onReopenPendingUncheck={reopenPendingUncheck}
+        isReopeningTodo={isReopeningTodo}
       />
     </section>
   );

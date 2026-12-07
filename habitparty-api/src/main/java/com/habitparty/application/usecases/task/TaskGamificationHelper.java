@@ -93,10 +93,7 @@ public final class TaskGamificationHelper {
     int effortUnits = Math.max(1, task.getRewardMultiplierUnits());
     user.addXp(reward.xp());
     user.addCoins(reward.coins());
-    boolean checklistCompleted = user.getStats() != null
-        && task.getChecklist() != null
-        && !task.getChecklist().isEmpty()
-        && task.getChecklist().stream().allMatch(ChecklistItem::isCompleted);
+    boolean checklistCompleted = user.getStats() != null && isChecklistFullyCompleted(task);
     if (user.getStats() != null) {
       user.getStats().recordTaskCompleted(
           task.getDifficulty() == TaskDifficulty.HARD,
@@ -116,12 +113,7 @@ public final class TaskGamificationHelper {
       }
     }
 
-    int tasksCompletedToday = transactionPort.countCompletedTasksToday(user.getId(), userZone);
-    if (tasksCompletedToday == 0
-        && !GlobalStreakSupport.hasQualifiedFocusOnDate(user.getId(), effectiveDate, userZone, focusRecordPort)) {
-      GlobalStreakSupport.incrementTodayStreakIfYesterdayVerified(
-          user, userZone, effectiveDate, transactionPort, focusRecordPort);
-    }
+    incrementTodayStreakIfEligible(user, userZone, effectiveDate, transactionPort, focusRecordPort);
 
     userPort.save(user);
 
@@ -146,6 +138,60 @@ public final class TaskGamificationHelper {
     );
     transactionPort.save(transaction);
     return new AwardResult(reward, effortUnits);
+  }
+
+  public static boolean isChecklistFullyCompleted(Task task) {
+    return task != null
+        && task.getChecklist() != null
+        && !task.getChecklist().isEmpty()
+        && task.getChecklist().stream().allMatch(ChecklistItem::isCompleted);
+  }
+
+  public static void incrementTodayStreakIfEligible(
+      User user,
+      ZoneId userZone,
+      LocalDate today,
+      TransactionHistoryRepository transactionPort,
+      FocusRecordRepository focusRecordPort) {
+    if (user == null || transactionPort == null) {
+      return;
+    }
+    int tasksCompletedToday = transactionPort.countCompletedTasksToday(user.getId(), userZone);
+    if (tasksCompletedToday == 0
+        && !GlobalStreakSupport.hasQualifiedFocusOnDate(user.getId(), today, userZone, focusRecordPort)) {
+      GlobalStreakSupport.incrementTodayStreakIfYesterdayVerified(
+          user, userZone, today, transactionPort, focusRecordPort);
+    }
+  }
+
+  public static TransactionHistory buildTodoDeltaTransaction(
+      UUID userId,
+      Todo todo,
+      int deltaXp,
+      java.math.BigDecimal deltaCoins,
+      TaskDifficulty difficultySnapshot,
+      int deltaEffortUnits,
+      String columnName,
+      Clock clock) {
+    Clock effectiveClock = clock != null ? clock : Clock.systemUTC();
+    return new TransactionHistory(
+        null,
+        userId,
+        todo.getId(),
+        deltaCoins != null ? deltaCoins : java.math.BigDecimal.ZERO,
+        Math.max(0, deltaXp),
+        null,
+        TransactionType.TODO_COMPLETED,
+        todo.getName(),
+        null,
+        null,
+        difficultySnapshot != null ? difficultySnapshot : todo.getDifficulty(),
+        todo.getTags(),
+        columnName,
+        null,
+        isChecklistFullyCompleted(todo),
+        Math.max(0, deltaEffortUnits),
+        LocalDateTime.ofInstant(effectiveClock.instant(), effectiveClock.getZone()));
   }
 
   public static TransactionHistory buildPenaltyTransaction(

@@ -159,16 +159,18 @@ export function buildDailyScheduleSummary(
     }
 
     let status: DailyWeekDayStatus;
-    if (isBeforeStart) {
-      status = isCompleted ? "past_done" : "before_start";
-    } else if (isToday) {
+    if (isToday) {
       if (isCompleted) {
         status = "today_done";
+      } else if (isBeforeStart) {
+        status = "before_start";
       } else if (isScheduled) {
         status = "today_pending";
       } else {
         status = "today_off";
       }
+    } else if (isBeforeStart) {
+      status = isCompleted ? "past_done" : "before_start";
     } else if (isPast) {
       if (isCompleted) {
         status = "past_done";
@@ -225,8 +227,22 @@ export function buildDailyScheduleSummary(
     if (dueIso && dueIso > todayIso) {
       nextOccurrenceIso = dueIso;
     } else {
-      for (let offset = 1; offset <= 31; offset++) {
-        const candidateIso = utcMsToIso(todayUtcMs + offset * DAY_MS);
+      let scanStartUtcMs = todayUtcMs + DAY_MS;
+      if (startIso && startIso > todayIso) {
+        const startParts = parseDateParts(startIso);
+        if (startParts) {
+          const startUtcMs = Date.UTC(
+            startParts.year,
+            startParts.month,
+            startParts.day,
+          );
+          if (startUtcMs > scanStartUtcMs) {
+            scanStartUtcMs = startUtcMs;
+          }
+        }
+      }
+      for (let offset = 0; offset < 366; offset++) {
+        const candidateIso = utcMsToIso(scanStartUtcMs + offset * DAY_MS);
         if (
           !(startIso && candidateIso < startIso) &&
           isTaskScheduledForDate(normalizedTaskForSchedule, candidateIso, {

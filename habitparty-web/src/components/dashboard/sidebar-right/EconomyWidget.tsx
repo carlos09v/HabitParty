@@ -23,6 +23,7 @@ import { EconomyWeeklyChart } from "./EconomyWeeklyChart";
  * recalculando proporcionalmente todas as 4 barras em tempo real.
  */
 export function EconomyWidget({
+  userId,
   balance = 0,
   weeklyEarnings = 0,
   weeklySpent = 0,
@@ -33,11 +34,15 @@ export function EconomyWidget({
   const t = useTranslations("dashboard.sidebarRight.economyWidget");
   const { isGamified } = useExperienceMode();
   const locale = useLocale() as AppLocale;
+  const isSameStoreUser = useUserStore((s) =>
+    userId ? s.user?.id === userId : Boolean(s.user),
+  );
   const storeTimeZone = useUserStore((s) => s.user?.timezone);
   const storeCoins = useUserStore((s) => s.user?.currentCoins);
-  const userTimeZone = storeTimeZone ?? timeZone;
+  const userTimeZone =
+    (isSameStoreUser ? storeTimeZone : undefined) ?? timeZone;
   useMidnightRollover(userTimeZone);
-  const currentBalance = storeCoins ?? balance;
+  const currentBalance = isSameStoreUser ? (storeCoins ?? balance) : balance;
   const leisureEquivalence =
     !isGamified && currentBalance > 0
       ? formatCreditsLeisureEquivalence(currentBalance)
@@ -130,7 +135,7 @@ export function EconomyWidget({
               <Link
                 href="/rewards"
                 className={cn(
-                  "flex items-center justify-between gap-1.5 px-2.5 py-2 rounded-lg border transition-colors group",
+                  "flex items-center justify-between gap-1.5 px-2.5 py-2 rounded-lg border transition-colors group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold",
                   isStoreLocked
                     ? "bg-danger-500/10 border-danger-500/35 hover:bg-danger-500/15 hover:border-danger-500/55"
                     : rewardsBridge.redeemableCount > 0
@@ -208,7 +213,7 @@ export function EconomyWidget({
 
           <Link
             href="/inventory"
-            className="flex items-center justify-between gap-1.5 px-2.5 py-2 rounded-lg border bg-card dark:bg-primary-dark/20 border-neutral-700 dark:border-primary/30 hover:border-amber-500/40 dark:hover:border-gold/40 transition-colors group"
+            className="flex items-center justify-between gap-1.5 px-2.5 py-2 rounded-lg border bg-card dark:bg-primary-dark/20 border-neutral-700 dark:border-primary/30 hover:border-amber-500/40 dark:hover:border-gold/40 transition-colors group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
             title={t("rewardsBridgeBackpackTitle", {
               count: rewardsBridge.inventoryAvailableCount,
             })}

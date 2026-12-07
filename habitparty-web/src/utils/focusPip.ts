@@ -1,6 +1,8 @@
+import { DEFAULT_POMO_MINUTES } from "@/constants/focusRules";
 import type { FocusActiveTarget } from "@/types/focus";
 import {
   formatFocusDisplayTime,
+  formatFocusTime,
   getFocusProgressPercent,
   getFocusTimerDerivedState,
 } from "@/utils/focusFormatters";
@@ -10,6 +12,7 @@ import {
   getFocusPipSnapshot,
   updateFocusPipSnapshot,
 } from "@/utils/focusPipState";
+import { getBrowserDocumentLocale } from "@/utils/focusTimerBrowser";
 
 export type { FocusPipMode, FocusPipSnapshot };
 
@@ -612,11 +615,18 @@ export function renderVideoPipFrame(frame: VideoPipFrameData) {
   ctx.fillText(frame.timeText, w / 2, 160, w - 40);
 
   // Linked task, 2h cap, or localized fallback footer
+  const isPt = getBrowserDocumentLocale() === "pt-BR";
   const footerText =
     frame.capLabel ||
     (frame.taskName ? `✓ ${frame.taskName}` : "") ||
     frame.footerFallbackText ||
-    (frame.isRunning ? "HabitParty • Focus" : "Paused • HabitParty");
+    (frame.isRunning
+      ? isPt
+        ? "HabitParty • Foco"
+        : "HabitParty • Focus"
+      : isPt
+        ? "Pausado • HabitParty"
+        : "Paused • HabitParty");
   if (frame.capLabel || frame.taskName) {
     ctx.fillStyle = palette.isLight ? palette.goldInk : "#fbbf24";
     ctx.font = "600 15px system-ui, -apple-system, sans-serif";
@@ -831,11 +841,14 @@ async function executeOpenFocusPip(
       video.srcObject = stream;
       document.body.appendChild(video);
 
+      const isPtFallback = getBrowserDocumentLocale() === "pt-BR";
       renderVideoPipFrame(
         options?.initialVideoFrame ?? {
-          timeText: "25:00",
-          targetName: options?.windowTitle || "HabitParty Focus",
-          phaseLabel: "Focus",
+          timeText: formatFocusTime(DEFAULT_POMO_MINUTES * 60),
+          targetName:
+            options?.windowTitle ||
+            (isPtFallback ? "HabitParty Foco" : "HabitParty Focus"),
+          phaseLabel: isPtFallback ? "Foco" : "Focus",
           progressPercent: 0,
           isRunning: false,
           isBreak: false,

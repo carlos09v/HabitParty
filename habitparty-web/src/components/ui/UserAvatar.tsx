@@ -46,6 +46,7 @@ export interface UserAvatarProps {
   hasRing?: boolean;
   frameId?: AvatarFrameId;
   presetId?: string | null;
+  animateFrame?: boolean;
 }
 
 const SIZE_CLASSES = {
@@ -104,6 +105,7 @@ function UserAvatarCore({
   className,
   hasRing = false,
   presetId,
+  animateFrame = true,
   resolvedFrameId,
 }: UserAvatarCoreProps) {
   const tAvatar = useTranslations("ui.avatar");
@@ -210,7 +212,8 @@ function UserAvatarCore({
         <div
           aria-hidden="true"
           className={cn(
-            "absolute rounded-full animate-frame-spin pointer-events-none",
+            "absolute rounded-full pointer-events-none",
+            animateFrame && "animate-frame-spin",
             frame.ringClass,
             FRAME_OFFSET_CLASSES[size],
           )}
@@ -218,7 +221,8 @@ function UserAvatarCore({
         <div
           aria-hidden="true"
           className={cn(
-            "absolute rounded-full animate-frame-pulse pointer-events-none",
+            "absolute rounded-full pointer-events-none",
+            animateFrame && "animate-frame-pulse",
             frame.ringClass,
             frame.glowClass,
             FRAME_OFFSET_CLASSES[size],

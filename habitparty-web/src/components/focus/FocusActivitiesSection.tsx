@@ -4,10 +4,12 @@ import {
   restrictToWindowEdges,
 } from "@dnd-kit/modifiers";
 import { rectSortingStrategy, SortableContext } from "@dnd-kit/sortable";
-import { Crown, Plus, X } from "lucide-react";
+import { Crown, Plus, Target, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useCallback, useMemo } from "react";
 import { reorderFocusActivities } from "@/actions/focusActions";
+import { CatalogEmptyState } from "@/components/ui/CatalogEmptyState";
+import { CatalogCapacityPill } from "@/components/ui/CatalogItemShared";
 import {
   MAX_FOCUS_ACTIVITIES_FREE,
   MAX_FOCUS_ACTIVITIES_PREMIUM,
@@ -15,7 +17,6 @@ import {
 import { useReorderableList } from "@/hooks/useReorderableList";
 import type { FocusActivity, FocusColumnOption } from "@/types/focus";
 import { cn } from "@/utils";
-import { FocusCard } from "./FocusCard";
 import { SortableFocusActivityCard } from "./SortableFocusActivityCard";
 
 const DND_MODIFIERS = [restrictToParentElement, restrictToWindowEdges];
@@ -152,31 +153,6 @@ export function FocusActivitiesSection({
         const todayMinutes = todayDurationByActivityId?.[act.id] ?? 0;
         const linkedColumnNames = linkedColumnNamesByActivityId.get(act.id);
 
-        if (isLocked || !canReorder) {
-          return (
-            <FocusCard
-              key={act.id}
-              variant="activity"
-              activity={act}
-              linkedColumnNames={linkedColumnNames}
-              todayMinutes={todayMinutes}
-              isLocked={isLocked}
-              onLockedClick={onOpenUpgradeModal}
-              isActiveTarget={isActTarget}
-              isStagedTarget={isActStaged}
-              isTimerRunning={isActRunning}
-              onToggleTimer={onToggleTimer}
-              isSelected={isActFiltered}
-              onSelect={handleSelectCard}
-              onToggleFilter={
-                onToggleActivityFilter ? handleToggleFilter : undefined
-              }
-              onStartFocus={onStartFocus}
-              onContextMenu={onContextMenu}
-            />
-          );
-        }
-
         return (
           <SortableFocusActivityCard
             key={act.id}
@@ -184,7 +160,8 @@ export function FocusActivitiesSection({
             activity={act}
             linkedColumnNames={linkedColumnNames}
             todayMinutes={todayMinutes}
-            isLocked={false}
+            isLocked={isLocked}
+            dragDisabled={!canReorder}
             onLockedClick={onOpenUpgradeModal}
             isActiveTarget={isActTarget}
             isStagedTarget={isActStaged}
@@ -240,13 +217,12 @@ export function FocusActivitiesSection({
         </div>
 
         <div className="flex items-center gap-2">
-          <div
-            className={cn(
-              "flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-medium",
-              isLimitReached
-                ? "border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300"
-                : "border-neutral-700 bg-surface dark:border-primary/30 dark:bg-surface/60 text-neutral-300",
-            )}
+          <CatalogCapacityPill
+            current={orderedActivities.length}
+            max={maxActivities}
+            isPremium={isPremium}
+            isWarning={isLimitReached}
+            planName={planName}
             title={
               isLimitReached
                 ? t("limitReachedTitle", {
@@ -259,21 +235,7 @@ export function FocusActivitiesSection({
                     max: maxActivities,
                   })
             }
-          >
-            {isPremium && (
-              <Crown
-                size={12}
-                aria-hidden="true"
-                className="text-amber-700 dark:text-gold fill-gold/20"
-              />
-            )}
-            <span className="tabular-nums">
-              {orderedActivities.length}/{maxActivities}
-            </span>
-            <span className="text-tiny text-neutral-400 hidden sm:inline">
-              ({planName})
-            </span>
-          </div>
+          />
 
           <button
             type="button"
@@ -313,21 +275,25 @@ export function FocusActivitiesSection({
         </div>
       </div>
 
-      {/* Lista de Atividades (pula DndContext quando há ≤ 1 atividade destravada) */}
+      {/* Lista de Atividades (DndContext permanece montado para evitar remount dos cards ao cruzar 1 <-> 2 itens) */}
       {orderedActivities.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-neutral-700 dark:border-primary/30 bg-card/60 dark:bg-surface/30 p-6 flex flex-col items-center justify-center text-center gap-2">
-          <p className="text-body-s text-neutral-400">{t("emptyState")}</p>
-          {!isLimitReached && (
-            <button
-              type="button"
-              onClick={onOpenCreateModal}
-              className="text-xs font-bold text-amber-700 dark:text-gold hover:underline cursor-pointer"
-            >
-              {t("createFirstButton")}
-            </button>
-          )}
-        </div>
-      ) : canReorder ? (
+        <CatalogEmptyState
+          icon={Target}
+          title={t("emptyState")}
+          className="rounded-2xl py-6 px-4 bg-card/60 dark:bg-surface/30"
+          action={
+            !isLimitReached ? (
+              <button
+                type="button"
+                onClick={onOpenCreateModal}
+                className="text-xs font-bold text-amber-700 dark:text-gold hover:underline cursor-pointer"
+              >
+                {t("createFirstButton")}
+              </button>
+            ) : undefined
+          }
+        />
+      ) : (
         <DndContext
           id="focus-activities-dnd-context"
           sensors={sensors}
@@ -337,14 +303,12 @@ export function FocusActivitiesSection({
           autoScroll={false}
         >
           <SortableContext
-            items={unlockedActivityIds}
+            items={canReorder ? unlockedActivityIds : []}
             strategy={rectSortingStrategy}
           >
             {renderCards()}
           </SortableContext>
         </DndContext>
-      ) : (
-        renderCards()
       )}
     </section>
   );

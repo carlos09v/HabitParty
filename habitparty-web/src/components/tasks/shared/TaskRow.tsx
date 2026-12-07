@@ -2,8 +2,6 @@
 
 import type { DraggableAttributes } from "@dnd-kit/core";
 import type { SyntheticListenerMap } from "@dnd-kit/core/dist/hooks/utilities";
-import { useSortable } from "@dnd-kit/sortable";
-import { CSS } from "@dnd-kit/utilities";
 import {
   CalendarClock,
   GripVertical,
@@ -17,6 +15,7 @@ import {
   TaskActionControl,
   TaskChecklistBadge,
   TaskDescriptionBadge,
+  TaskEffortUpgradeBadge,
   TaskEventBadge,
   TaskFocusActionButton,
   TaskFocusTimeBadge,
@@ -24,18 +23,25 @@ import {
   TaskHardcoreBadge,
   TaskPriorityBadge,
   TaskReminderBadge,
+  TaskReopenedBadge,
   TaskRewardBadges,
   TaskTagBadges,
   TaskTypeBadge,
   TaskWorkspaceBadge,
+  TaskYesterdayMissedBadge,
   WeekDaysIndicator,
 } from "@/components/tasks/shared";
 import { TASK_TABLE_GRID_COLS } from "@/constants/task";
 import { dispatchOpenTaskFocusHistory } from "@/hooks/useFocusTaskSync";
-import { useTaskItemMeta } from "@/hooks/useTaskCardItem";
+import { useSortableTaskNode, useTaskItemMeta } from "@/hooks/useTaskCardItem";
 import type { TaskRowProps } from "@/types/task-ui";
 import { cn } from "@/utils";
-import { getClickAnchorRect, STOP_DRAG_PROPAGATION_PROPS } from "@/utils/dom";
+import {
+  getClickAnchorRect,
+  STOP_DRAG_PROPAGATION_PROPS,
+  splitSortableDragHandleProps,
+} from "@/utils/dom";
+import { preloadTaskDetailsChunks } from "@/utils/taskChunkPreload";
 
 interface TaskRowContentProps extends TaskRowProps {
   setNodeRef?: (node: HTMLElement | null) => void;
@@ -112,14 +118,15 @@ function TaskRowScheduleLabel({
 
 const TaskRowContent = memo(function TaskRowContent({
   task,
+  as,
   className,
   isSelected = false,
   columnId = task.columnId,
   columnTitle = task.category,
   workspaceName,
   isReadOnly = false,
+  isActionDisabled = false,
   activeFilter,
-  selectedDate,
   isSortable = false,
   isOverlay = false,
   isDeleteChecking = false,
@@ -154,6 +161,10 @@ const TaskRowContent = memo(function TaskRowContent({
     isDailyScheduledToday,
     isDailyRestDay,
     dailyNextLabel,
+    canCompleteYesterday,
+    activeEffortSuggestion,
+    pendingEffortHint,
+    hasIncrementalClaimBaseline,
     displayTag,
     displayTagTitle,
     hasExtraTags,
@@ -167,11 +178,15 @@ const TaskRowContent = memo(function TaskRowContent({
     isHardcoreOverdue,
   } = useTaskItemMeta({
     task,
+    isReadOnly,
     onToggleCompleted: effectiveToggle,
     onHabitChange,
     activeFilter,
-    selectedDate,
   });
+
+  const hasAlertHighlight = Boolean(
+    activeEffortSuggestion || canCompleteYesterday,
+  );
 
   const inProgressTitle =
     dueDateInfo.isInProgress && !isDone
@@ -198,12 +213,11 @@ const TaskRowContent = memo(function TaskRowContent({
     }
   };
 
-  const { role: _dndRole, ...sortableButtonAttrs } = attributes ?? {};
-  const pointerDragListeners = useMemo(() => {
-    if (!canDragRow || !listeners) return undefined;
-    const { onKeyDown: _omitKeyDown, ...pointerOnly } = listeners;
-    return pointerOnly;
-  }, [canDragRow, listeners]);
+  const { pointerDragListeners, sortableHandleAttrs: sortableButtonAttrs } =
+    useMemo(
+      () => splitSortableDragHandleProps(attributes, listeners, !canDragRow),
+      [attributes, listeners, canDragRow],
+    );
 
   const handleTitleButtonKeyDown = (
     e: React.KeyboardEvent<HTMLButtonElement>,
@@ -231,7 +245,7 @@ const TaskRowContent = memo(function TaskRowContent({
     dispatchOpenTaskFocusHistory(task);
   }, [isDeleteChecking, isDragging, isOverlay, task]);
 
-  const ElementTag = isSortable ? "li" : "div";
+  const ElementTag = as ?? (isSortable ? "li" : "div");
 
   return (
     <ElementTag
@@ -240,6 +254,12 @@ const TaskRowContent = memo(function TaskRowContent({
       style={style}
       aria-busy={isDeleteChecking || undefined}
       {...pointerDragListeners}
+      onPointerEnter={
+        onOpenDetails && !isOverlay ? preloadTaskDetailsChunks : undefined
+      }
+      onFocus={
+        onOpenDetails && !isOverlay ? preloadTaskDetailsChunks : undefined
+      }
       onClick={handleClick}
       onContextMenu={handleContextMenu}
       className={cn(
@@ -264,7 +284,10 @@ const TaskRowContent = memo(function TaskRowContent({
         isDailyRestDay &&
           !isSelected &&
           "border-dashed border-y-neutral-700/70 border-r-neutral-700/70 dark:border-y-primary/20 dark:border-r-primary/20 bg-surface/55 dark:bg-primary-dark/12",
-        isDone && "dark:opacity-60 bg-card/80 dark:bg-primary-dark/15",
+        isDone &&
+          (hasAlertHighlight
+            ? "dark:opacity-85 bg-card/88 dark:bg-primary-dark/20"
+            : "dark:opacity-60 bg-card/80 dark:bg-primary-dark/15"),
         isDeleteChecking && "opacity-75 pointer-events-none cursor-wait",
         isDragging &&
           "transition-none! opacity-30 border-dashed border-y-primary-light border-r-primary-light scale-95",
@@ -275,14 +298,27 @@ const TaskRowContent = memo(function TaskRowContent({
     >
       {/* Coluna 1: [Grip opcional] + Ação + Título + Metadados (Streak, Recompensas e Saldo) */}
       <div className="flex items-center gap-2.5 min-w-0">
-        {canDragRow && (
-          <div
-            className="w-5 h-5 flex items-center justify-center shrink-0 text-neutral-400 group-hover:text-primary dark:group-hover:text-gold transition-colors p-0.5 pointer-events-none"
-            aria-hidden="true"
-          >
-            <GripVertical size={15} />
-          </div>
-        )}
+        {canDragRow &&
+          (onOpenDetails || isOverlay ? (
+            <div
+              className="w-5 h-5 flex items-center justify-center shrink-0 text-neutral-400 group-hover:text-primary dark:group-hover:text-gold transition-colors p-0.5 pointer-events-none"
+              aria-hidden="true"
+            >
+              <GripVertical size={15} />
+            </div>
+          ) : (
+            <button
+              type="button"
+              {...sortableButtonAttrs}
+              onKeyDown={(e) => {
+                if (!isDeleteChecking) listeners?.onKeyDown?.(e);
+              }}
+              aria-label={task.title}
+              className="w-5 h-5 flex items-center justify-center shrink-0 text-neutral-400 group-hover:text-primary dark:group-hover:text-gold transition-colors p-0.5 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/60 cursor-grab active:cursor-grabbing"
+            >
+              <GripVertical size={15} aria-hidden="true" />
+            </button>
+          ))}
 
         {/* biome-ignore lint/a11y/noStaticElementInteractions: Evita propagação de clique para o pai */}
         <div
@@ -297,7 +333,7 @@ const TaskRowContent = memo(function TaskRowContent({
             isDaily={isDaily}
             isRestDay={isDailyRestDay}
             completed={completed}
-            disabled={isReadOnly}
+            disabled={isReadOnly || isActionDisabled}
             onToggle={toggleCompleted}
             onDelta={changeHabit}
           />
@@ -339,6 +375,24 @@ const TaskRowContent = memo(function TaskRowContent({
               >
                 {task.title}
               </button>
+            )}
+
+            {(activeEffortSuggestion || pendingEffortHint) && (
+              <TaskEffortUpgradeBadge
+                activeSuggestion={activeEffortSuggestion}
+                pendingHint={pendingEffortHint}
+                variant="row"
+              />
+            )}
+
+            {canCompleteYesterday && <TaskYesterdayMissedBadge variant="row" />}
+
+            {hasIncrementalClaimBaseline && (
+              <TaskReopenedBadge
+                claimedXp={task.claimedXp}
+                claimedCoins={task.claimedCoins}
+                variant="row"
+              />
             )}
 
             {!isHabit && (
@@ -444,19 +498,24 @@ const TaskRowContent = memo(function TaskRowContent({
                   size="xs"
                   isReadOnly={isReadOnly}
                 />
-                {(columnTitle || displayTag) && (
-                  <span className="text-tiny px-1.5 py-0.5 rounded bg-surface/80 dark:bg-white/5 border border-neutral-700/60 dark:border-white/10 text-neutral-300 truncate max-w-[110px]">
-                    {columnTitle || displayTag}
-                  </span>
-                )}
-                {columnTitle && task.tags && task.tags.length > 0 && (
-                  <span
-                    className="text-tiny px-1 py-0.5 rounded bg-surface/80 dark:bg-white/5 border border-neutral-700/60 dark:border-white/10 text-neutral-400 shrink-0"
-                    title={task.tags.join(", ")}
-                  >
-                    +{task.tags.length}
-                  </span>
-                )}
+                <TaskTagBadges
+                  primaryLabel={columnTitle || displayTag}
+                  primaryTitle={columnTitle || displayTagTitle}
+                  hasExtraTags={
+                    columnTitle
+                      ? Boolean(task.tags && task.tags.length > 0)
+                      : hasExtraTags
+                  }
+                  extraTagsCount={
+                    columnTitle ? (task.tags?.length ?? 0) : extraTagsCount
+                  }
+                  extraTagsTitle={
+                    columnTitle
+                      ? task.tags?.join(", ")
+                      : task.tags?.slice(1).join(", ")
+                  }
+                  variant="card"
+                />
               </span>
             )}
           </div>
@@ -565,7 +624,7 @@ const TaskRowContent = memo(function TaskRowContent({
           </output>
         ) : (
           <>
-            {onStartFocus && !isReadOnly && (
+            {onStartFocus && !isReadOnly && !isOverlay && (
               <TaskFocusActionButton
                 task={task}
                 isHabit={isHabit}
@@ -574,21 +633,21 @@ const TaskRowContent = memo(function TaskRowContent({
                 onStartFocus={onStartFocus}
               />
             )}
-            <button
-              type="button"
-              {...STOP_DRAG_PROPAGATION_PROPS}
-              onClick={(e) => {
-                e.stopPropagation();
-                if (onContextMenu) {
+            {!isOverlay && onContextMenu && (
+              <button
+                type="button"
+                {...STOP_DRAG_PROPAGATION_PROPS}
+                onClick={(e) => {
+                  e.stopPropagation();
                   onContextMenu(e, task, columnId);
-                }
-              }}
-              aria-label={t("actions.taskOptionsAria", { title: task.title })}
-              title={t("actions.taskOptionsTitle")}
-              className="p-1.5 sm:p-1 pointer-coarse:min-w-9 pointer-coarse:min-h-9 inline-flex items-center justify-center rounded text-neutral-400 group-hover:text-neutral-200 hover:text-gold-ink! dark:hover:text-gold! hover:bg-surface-hover! dark:hover:bg-white/10! focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/60 transition-colors cursor-pointer"
-            >
-              <MoreHorizontal size={16} aria-hidden="true" />
-            </button>
+                }}
+                aria-label={t("actions.taskOptionsAria", { title: task.title })}
+                title={t("actions.taskOptionsTitle")}
+                className="p-1.5 sm:p-1 pointer-coarse:min-w-9 pointer-coarse:min-h-9 inline-flex items-center justify-center rounded text-neutral-400 group-hover:text-neutral-200 hover:text-gold-ink! dark:hover:text-gold! hover:bg-surface-hover! dark:hover:bg-white/10! focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/60 transition-colors cursor-pointer"
+              >
+                <MoreHorizontal size={16} aria-hidden="true" />
+              </button>
+            )}
           </>
         )}
       </div>
@@ -597,42 +656,12 @@ const TaskRowContent = memo(function TaskRowContent({
 });
 
 function SortableTaskRow(props: TaskRowProps) {
-  const {
-    task,
-    columnId = task.columnId,
-    isOverlay = false,
-    isReadOnly = false,
-  } = props;
-  const sortableData = useMemo(
-    () => ({
-      type: "Task" as const,
-      task,
-      columnId,
-    }),
-    [task, columnId],
-  );
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    transform,
-    transition,
-    isDragging,
-  } = useSortable({
-    id: task.id,
-    data: sortableData,
-    disabled: isOverlay || isReadOnly,
-  });
-
-  const transformStr = CSS.Translate.toString(transform);
-  const resolvedTransition = isDragging ? undefined : transition;
-  const style: CSSProperties = useMemo(
-    () => ({
-      transform: transformStr,
-      transition: resolvedTransition,
-    }),
-    [transformStr, resolvedTransition],
-  );
+  const { setNodeRef, style, attributes, listeners, isDragging } =
+    useSortableTaskNode({
+      task: props.task,
+      columnId: props.columnId ?? props.task.columnId,
+      disabled: props.isOverlay || props.isReadOnly,
+    });
 
   return (
     <TaskRowContent
@@ -648,10 +677,10 @@ function SortableTaskRow(props: TaskRowProps) {
 
 /**
  * Linha de Tarefa Unificada (Dashboard & Quadro Kanban em Lista).
- * Evita registrar hooks e sensores do `@dnd-kit/sortable` quando `isSortable = false` (Dashboard).
+ * Evita registrar hooks e sensores do `@dnd-kit/sortable` quando `isSortable = false`, `isOverlay` ou `isReadOnly`.
  */
 export const TaskRow = memo(function TaskRow(props: TaskRowProps) {
-  if (props.isSortable && !props.isOverlay) {
+  if (props.isSortable && !props.isOverlay && !props.isReadOnly) {
     return <SortableTaskRow {...props} />;
   }
   return <TaskRowContent {...props} />;

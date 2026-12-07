@@ -1,24 +1,33 @@
+import { Suspense } from "react";
 import type { DashboardWidgetsListProps } from "@/types/dashboard";
 import { ActivitiesWidget } from "./ActivitiesWidget";
+import { DashboardEconomyWidgetServer } from "./DashboardEconomyWidgetServer";
 import { EconomyWidget } from "./EconomyWidget";
 import { PartyWidget } from "./PartyWidget";
 import { WeeklyCalendar } from "./WeeklyCalendar";
+import { EconomyWidgetSkeleton, PartyWidgetSkeleton } from "./WidgetSkeletons";
 
 export function DashboardWidgetsList({
+  userId,
   experienceMode = "PRODUCTIVITY",
   isPremium = false,
   timeZone,
   balance = 0,
-  weeklyEarnings = 0,
-  weeklySpent = 0,
+  locale = "pt-BR",
+  rawTransactions,
+  weeklyEarnings,
+  weeklySpent,
   bars,
   rewardsBridge,
-  transactions = [],
-  tasks = [],
-  activities = [],
-  records = [],
+  transactions,
+  tasks,
+  activities,
+  records,
   friendsOverview,
 }: DashboardWidgetsListProps) {
+  const shouldStreamEconomy =
+    rawTransactions !== undefined && bars === undefined;
+
   return (
     <>
       <WeeklyCalendar
@@ -35,19 +44,34 @@ export function DashboardWidgetsList({
         timeZone={timeZone}
       />
       <div className="h-px w-full bg-neutral-700/70 dark:bg-white/10 shrink-0" />
-      <EconomyWidget
-        balance={balance}
-        weeklyEarnings={weeklyEarnings}
-        weeklySpent={weeklySpent}
-        bars={bars}
-        rewardsBridge={rewardsBridge}
-        timeZone={timeZone}
-      />
+      {shouldStreamEconomy ? (
+        <Suspense fallback={<EconomyWidgetSkeleton />}>
+          <DashboardEconomyWidgetServer
+            userId={userId}
+            balance={balance}
+            rawTransactions={rawTransactions}
+            locale={locale}
+            timeZone={timeZone}
+          />
+        </Suspense>
+      ) : (
+        <EconomyWidget
+          userId={userId}
+          balance={balance}
+          weeklyEarnings={weeklyEarnings}
+          weeklySpent={weeklySpent}
+          bars={bars}
+          rewardsBridge={rewardsBridge}
+          timeZone={timeZone}
+        />
+      )}
       <div className="h-px w-full bg-neutral-700/70 dark:bg-white/10 shrink-0" />
-      <PartyWidget
-        experienceMode={experienceMode}
-        initialOverview={friendsOverview}
-      />
+      <Suspense fallback={<PartyWidgetSkeleton />}>
+        <PartyWidget
+          experienceMode={experienceMode}
+          initialOverview={friendsOverview}
+        />
+      </Suspense>
     </>
   );
 }

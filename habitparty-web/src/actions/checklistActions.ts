@@ -199,8 +199,8 @@ export async function cloneTaskChecklistItems(
   const validItems = items.filter((item) => Boolean(item.name?.trim()));
   if (validItems.length === 0) return [];
 
-  // Sequencial intencionalmente: ChecklistItemJpaEntity não possui orderIndex no banco,
-  // portanto a ordem de exibição depende diretamente da ordem de inserção.
+  // Fallback sequencial usado apenas quando a API não processa `checklistItems` inline na criação,
+  // preservando a ordem determinística de `orderIndex` atribuída por `AddChecklistItemUseCase`.
   const createdItems: ChecklistItemResponseDTO[] = [];
   const pendingCompletedToggles: Array<{ index: number; itemId: string }> = [];
   for (const item of validItems) {

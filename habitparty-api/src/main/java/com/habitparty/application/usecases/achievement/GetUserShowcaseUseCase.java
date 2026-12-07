@@ -642,8 +642,9 @@ public class GetUserShowcaseUseCase {
         pendingFriendRequestsCount = friendshipPort.countIncomingPendingByUserId(user.getId());
       }
       if (retrospectiveUseCase != null) {
-        seasonalRetroYear = retrospectiveUseCase.resolveSeasonalBannerYear(user).orElse(null);
-        eligibleRetroArchetypes = retrospectiveUseCase.findEligibleArchetypesForUser(user).stream()
+        var retroSummary = retrospectiveUseCase.resolveShowcaseRetrospectiveSummary(user);
+        seasonalRetroYear = retroSummary.seasonalBannerYear().orElse(null);
+        eligibleRetroArchetypes = retroSummary.eligibleArchetypes().stream()
             .map(Enum::name)
             .sorted()
             .toList();

@@ -4,12 +4,15 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -227,5 +230,63 @@ class GetUserFocusRecordsUseCaseTest {
   @DisplayName("Deve rejeitar escopo inválido com DomainValidationException")
   void shouldRejectInvalidScope() {
     assertThrows(DomainValidationException.class, () -> useCase.execute(userId, 0, 20, "INVALID"));
+  }
+
+  @Test
+  @DisplayName("Deve consultar registros filtrados por data no fuso do usuário e enriquecer inventário")
+  void shouldQueryRecordsByDateAndEnrichInventoryMetadata() {
+    LocalDate targetDate = LocalDate.of(2026, 10, 16);
+    ZoneId userZone = ZoneId.of("America/Sao_Paulo");
+    UUID itemId = UUID.randomUUID();
+
+    FocusRecord itemRecord = new FocusRecord(
+        UUID.randomUUID(),
+        userId,
+        null,
+        itemId,
+        "Descanso",
+        LocalDateTime.of(2026, 10, 16, 20, 0),
+        LocalDateTime.of(2026, 10, 16, 20, 30),
+        FocusRecordType.STOPWATCH,
+        null);
+
+    InventoryItem item = new InventoryItem(
+        itemId,
+        userId,
+        UUID.randomUUID(),
+        "Filme",
+        new BigDecimal("5.00"),
+        RewardType.TIME_BASED,
+        InventoryItemStatus.CONSUMED,
+        0,
+        "film",
+        null,
+        0,
+        LocalDateTime.of(2026, 10, 15, 10, 0));
+
+    when(focusRecordPort.findAllByUserIdOnDate(userId, targetDate, userZone, "ALL", null, 0, 100))
+        .thenReturn(new PageImpl<>(List.of(itemRecord)));
+    when(inventoryItemPort.findAllByIds(List.of(itemId)))
+        .thenReturn(List.of(item));
+
+    Page<FocusRecord> result = useCase.execute(userId, 0, 100, null, targetDate, null, userZone);
+
+    assertEquals(1, result.getContent().size());
+    assertEquals(Optional.of("Filme"), result.getContent().get(0).getInventoryItemName());
+    verify(focusRecordPort).findAllByUserIdOnDate(userId, targetDate, userZone, "ALL", null, 0, 100);
+  }
+
+  @Test
+  @DisplayName("Deve retornar página vazia quando activityId for combinado com scope=INVENTORY")
+  void shouldReturnEmptyPageWhenActivityCombinedWithInventoryScope() {
+    LocalDate targetDate = LocalDate.of(2026, 10, 16);
+    ZoneId userZone = ZoneId.of("America/Sao_Paulo");
+    UUID activityId = UUID.randomUUID();
+
+    Page<FocusRecord> result = useCase.execute(userId, 0, 50, "INVENTORY", targetDate, activityId, userZone);
+
+    assertEquals(0, result.getContent().size());
+    verify(focusRecordPort, never()).findAllByUserIdOnDate(any(), any(), any(), any(), any(), anyInt(), anyInt());
+    verify(inventoryItemPort, never()).findAllByIds(any());
   }
 }

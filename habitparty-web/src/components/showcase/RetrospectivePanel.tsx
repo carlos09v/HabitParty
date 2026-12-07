@@ -36,6 +36,8 @@ interface RetrospectivePanelProps {
   onRetry?: () => void;
   isGamified: boolean;
   isOwnProfile?: boolean;
+  /** Quando true, usa o endpoint privado do usuário autenticado mesmo em pré-visualização de visitante. */
+  useOwnEndpoint?: boolean;
   targetUsername?: string;
   onOpenExportModal?: (retro: UserRetrospectiveData) => void;
   onRetrospectiveChange?: (next: UserRetrospectiveData) => void;
@@ -48,6 +50,7 @@ export function RetrospectivePanel({
   onRetry,
   isGamified,
   isOwnProfile = true,
+  useOwnEndpoint,
   targetUsername,
   onOpenExportModal,
   onRetrospectiveChange,
@@ -63,6 +66,7 @@ export function RetrospectivePanel({
     initialRetrospective,
   );
   const [isPending, startTransition] = useTransition();
+  const shouldUseOwnEndpoint = useOwnEndpoint ?? isOwnProfile;
 
   useEffect(() => {
     setRetro(initialRetrospective);
@@ -71,7 +75,7 @@ export function RetrospectivePanel({
   const handleSelectYear = (year: number) => {
     if (retro?.year === year) return;
     startTransition(async () => {
-      const res = isOwnProfile
+      const res = shouldUseOwnEndpoint
         ? await getMyRetrospectiveAction(year)
         : targetUsername
           ? await getPublicUserRetrospectiveAction(targetUsername, year)

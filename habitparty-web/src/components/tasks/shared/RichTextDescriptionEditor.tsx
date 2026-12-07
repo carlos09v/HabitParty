@@ -50,7 +50,6 @@ export interface RichTextDescriptionEditorProps {
   disabled?: boolean;
   variant?: "popover" | "modal";
   headerLabel?: string;
-  doneLabel?: string;
   saveStatus?: DescriptionSaveStatus;
   minHeightClassName?: string;
   maxHeightClassName?: string;
@@ -146,7 +145,6 @@ export function RichTextDescriptionEditor({
   disabled = false,
   variant = "popover",
   headerLabel,
-  doneLabel,
   saveStatus = "idle",
   minHeightClassName,
   maxHeightClassName,
@@ -514,7 +512,6 @@ export function RichTextDescriptionEditor({
           bullet: false,
           orderedList: false,
           code: false,
-          isFocused: false,
           activeLinkHref: null as string | null,
         };
       }
@@ -531,7 +528,6 @@ export function RichTextDescriptionEditor({
         bullet: currentEditor.isActive("bulletList"),
         orderedList: currentEditor.isActive("orderedList"),
         code: currentEditor.isActive("code"),
-        isFocused: currentEditor.isFocused,
         activeLinkHref,
       };
     },
@@ -624,8 +620,8 @@ export function RichTextDescriptionEditor({
 
   const containerClassName =
     variant === "popover"
-      ? "flex flex-col rounded-xl border border-neutral-700 bg-card focus-within:border-primary dark:border-primary/25 dark:bg-surface/45 dark:focus-within:border-gold/70 dark:focus-within:bg-surface/70 transition-colors overflow-hidden"
-      : "flex flex-col rounded-lg border border-neutral-600 hover:border-neutral-500 bg-card shadow-xs focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/15 dark:bg-primary-dark/20 dark:border-primary/30 dark:hover:border-primary/50 dark:shadow-none dark:focus-within:border-gold dark:focus-within:ring-1 dark:focus-within:ring-gold transition-colors overflow-hidden";
+      ? "shrink-0 flex flex-col rounded-xl border border-neutral-700 bg-card focus-within:border-primary dark:border-primary/25 dark:bg-surface/45 dark:focus-within:border-gold/70 dark:focus-within:bg-surface/70 transition-colors overflow-hidden"
+      : "shrink-0 flex flex-col rounded-lg border border-neutral-600 hover:border-neutral-500 bg-card shadow-xs focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/15 dark:bg-primary-dark/20 dark:border-primary/30 dark:hover:border-primary/50 dark:shadow-none dark:focus-within:border-gold dark:focus-within:ring-1 dark:focus-within:ring-gold transition-colors overflow-hidden";
 
   return (
     <div
@@ -773,18 +769,6 @@ export function RichTextDescriptionEditor({
               ) : (
                 <Maximize2 size={12} aria-hidden="true" />
               )}
-            </button>
-          )}
-
-          {variant === "popover" && doneLabel && editorState?.isFocused && (
-            <button
-              type="button"
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={() => editor?.commands.blur()}
-              className="ml-0.5 inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-primary/10 border border-primary/30 text-primary hover:bg-primary hover:text-white dark:bg-gold/15 dark:border-gold/30 dark:text-gold dark:hover:bg-gold dark:hover:text-on-gold text-tiny font-bold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
-            >
-              <Check size={10} aria-hidden="true" />
-              <span>{doneLabel}</span>
             </button>
           )}
         </div>

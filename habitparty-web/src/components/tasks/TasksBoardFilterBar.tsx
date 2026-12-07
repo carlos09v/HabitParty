@@ -1,11 +1,16 @@
 "use client";
 
-import { RotateCcw, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useMemo } from "react";
+import { HiddenColumnsSearchBanner } from "@/components/tasks/HiddenColumnsSearchBanner";
 import { RoutineFilters } from "@/components/tasks/RoutineFilters";
+import {
+  type ActiveFilterChip,
+  ActiveFilterChips,
+} from "@/components/tasks/shared";
 import { WorkspaceSearchHintBanner } from "@/components/tasks/WorkspaceSearchHintBanner";
 import { DEFAULT_BOARD_FILTERS, toPriorityMessageKey } from "@/constants/task";
+import type { HiddenColumnMatch } from "@/hooks/useBoardFilters";
 import { useExperienceMode } from "@/hooks/useExperienceMode";
 import type { RoutineFiltersProps } from "@/types/task-ui";
 import { getTagLeafLabel } from "@/utils/tags";
@@ -17,23 +22,24 @@ interface TasksBoardFilterBarProps {
   >;
   searchQuery: string;
   localMatchCount: number;
+  hiddenColumnMatches?: ReadonlyArray<HiddenColumnMatch>;
+  onRevealColumn?: (columnId: string) => void;
+  onManageColumns?: () => void;
   isDraggingColumn: boolean;
   enableDroppable: boolean;
-}
-
-interface ActiveFilterChip {
-  key: string;
-  label: string;
-  value: string;
-  onRemove: () => void;
+  onClearAllFilters?: () => void;
 }
 
 export function TasksBoardFilterBar({
   sharedFilterProps,
   searchQuery,
   localMatchCount,
+  hiddenColumnMatches = [],
+  onRevealColumn,
+  onManageColumns,
   isDraggingColumn,
   enableDroppable,
+  onClearAllFilters,
 }: TasksBoardFilterBarProps) {
   const t = useTranslations("tasks.filters");
   const tPopover = useTranslations("tasks.filters.popover");
@@ -46,6 +52,35 @@ export function TasksBoardFilterBar({
     if (!filters || !onFilterChange) return [];
 
     const chips: ActiveFilterChip[] = [];
+
+    if (filters.schedule !== "all") {
+      chips.push({
+        key: `schedule-${filters.schedule}`,
+        label: tPopover("scheduleLabel"),
+        value: tPopover(`schedules.${filters.schedule}`),
+        onRemove: () => onFilterChange({ ...filters, schedule: "all" }),
+      });
+    }
+
+    if (filters.hardcoreOnly) {
+      chips.push({
+        key: "hardcoreOnly",
+        label: isGamified
+          ? tPopover("hardcoreChipLabel")
+          : tPopover("hardcoreChipLabelProductivity"),
+        value: tPopover("hardcoreChipValue"),
+        onRemove: () => onFilterChange({ ...filters, hardcoreOnly: false }),
+      });
+    }
+
+    if (filters.sortBy !== "manual") {
+      chips.push({
+        key: `sort-${filters.sortBy}`,
+        label: tPopover("sortLabel"),
+        value: tPopover(`sorts.${filters.sortBy}`),
+        onRemove: () => onFilterChange({ ...filters, sortBy: "manual" }),
+      });
+    }
 
     if (filters.taskType !== "all") {
       chips.push({
@@ -105,48 +140,35 @@ export function TasksBoardFilterBar({
         enableDroppable={enableDroppable}
       />
 
-      {activeChips.length > 0 && onFilterChange && (
-        <section
-          aria-label={t("activeFiltersAria")}
-          className="flex flex-wrap items-center gap-1.5 px-0.5"
-        >
-          {activeChips.map((chip) => (
-            <span
-              key={chip.key}
-              className="inline-flex items-center gap-1.5 pl-2.5 pr-1.5 py-1 rounded-full text-xs font-medium bg-primary/10 dark:bg-gold/12 border border-primary/25 dark:border-gold/30 text-neutral-100"
-            >
-              <span className="text-neutral-400 font-normal">
-                {chip.label}:
-              </span>
-              <span className="font-semibold text-primary dark:text-gold max-w-[160px] truncate">
-                {chip.value}
-              </span>
-              <button
-                type="button"
-                onClick={chip.onRemove}
-                aria-label={t("removeFilterAria", {
-                  label: chip.label,
-                  value: chip.value,
-                })}
-                className="p-0.5 rounded-full text-neutral-400 hover:text-neutral-50 hover:bg-white/15 transition-colors cursor-pointer"
-              >
-                <X size={12} aria-hidden="true" />
-              </button>
-            </span>
-          ))}
-
-          {activeChips.length >= 2 && (
-            <button
-              type="button"
-              onClick={() => onFilterChange(DEFAULT_BOARD_FILTERS)}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold text-neutral-400 hover:text-neutral-100 hover:bg-white/8 transition-colors cursor-pointer"
-            >
-              <RotateCcw size={11} aria-hidden="true" />
-              <span>{t("clearAllFilters")}</span>
-            </button>
-          )}
-        </section>
+      {onFilterChange && (
+        <ActiveFilterChips
+          variant="board"
+          chips={activeChips}
+          ariaLabel={t("activeFiltersAria")}
+          getRemoveAriaLabel={(chip) =>
+            t("removeFilterAria", {
+              label: chip.label,
+              value: chip.value,
+            })
+          }
+          clearAllLabel={t("clearAllFilters")}
+          showClearAll={
+            activeChips.length >= 2 ||
+            (activeChips.length >= 1 && searchQuery.trim() !== "")
+          }
+          onClearAll={() =>
+            onClearAllFilters
+              ? onClearAllFilters()
+              : onFilterChange(DEFAULT_BOARD_FILTERS)
+          }
+        />
       )}
+
+      <HiddenColumnsSearchBanner
+        matches={hiddenColumnMatches}
+        onRevealColumn={onRevealColumn}
+        onManageColumns={onManageColumns}
+      />
 
       <WorkspaceSearchHintBanner
         searchQuery={searchQuery}

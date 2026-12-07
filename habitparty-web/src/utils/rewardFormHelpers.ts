@@ -4,6 +4,7 @@ import {
   COUPON_PACKAGE_OPTIONS,
   DEBT_MAX_DURATION_MINUTES,
   type DebtReferenceProfile,
+  REWARD_MAX_PRICE,
 } from "@/constants/reward";
 import type { AppLocale } from "@/i18n/config";
 import type {
@@ -82,6 +83,7 @@ export function buildGroupUpdateDto(params: {
   selectedIcon: string;
   type: RewardType;
   category: RewardCategory;
+  deleteRemovedHistory?: boolean;
   formatPackageLabel?: (pkgKey: PackageMessageKey) => string;
 }):
   | { ok: true; dto: UpdateRewardGroupDTO }
@@ -100,6 +102,7 @@ export function buildGroupUpdateDto(params: {
     selectedIcon,
     type,
     category,
+    deleteRemovedHistory = false,
     formatPackageLabel,
   } = params;
 
@@ -121,7 +124,10 @@ export function buildGroupUpdateDto(params: {
 
   if (
     parsedVariants.some(
-      (item) => Number.isNaN(item.numericPrice) || item.numericPrice <= 0,
+      (item) =>
+        Number.isNaN(item.numericPrice) ||
+        item.numericPrice <= 0 ||
+        item.numericPrice > REWARD_MAX_PRICE,
     )
   ) {
     return { ok: false, errorKey: "invalidPrice" };
@@ -207,7 +213,7 @@ export function buildGroupUpdateDto(params: {
           baseDurationMinutes: numericDuration,
         }),
       ),
-      deleteRemovedHistory: false,
+      deleteRemovedHistory,
     },
   };
 }
@@ -292,8 +298,9 @@ export function buildSingleRewardFormInput(params: {
       ? Math.min(DEBT_MAX_DURATION_MINUTES, parsedDebtDurationRaw)
       : undefined;
 
+  const typeKey = toRewardTypeMessageKey(params.type);
   const parsedDuration =
-    params.type === "TimeBased"
+    typeKey === "TimeBased"
       ? Math.min(
           1440,
           Math.max(5, Number.parseInt(params.baseDurationMinutes, 10) || 30),
@@ -307,7 +314,7 @@ export function buildSingleRewardFormInput(params: {
   );
 
   const normalizedLootItems =
-    params.type === "MysteryBox"
+    typeKey === "MysteryBox"
       ? params.lootItems.map((slot, idx) => {
           const slotIdx = idx as 0 | 1 | 2;
           const tierCap = tier.slotMaxMinutes[slotIdx];

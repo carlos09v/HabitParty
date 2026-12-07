@@ -1,4 +1,9 @@
 export {
+  type ActiveFilterChip,
+  ActiveFilterChips,
+  type ActiveFilterChipsProps,
+} from "./ActiveFilterChips";
+export {
   BoardEmptyState,
   type BoardEmptyStateVariant,
 } from "./BoardEmptyState";
@@ -26,17 +31,18 @@ export {
   TaskFocusActionButton,
   type TaskFocusActionButtonProps,
 } from "./TaskFocusActionButton";
-export {
-  TaskFocusTimeBadge,
-  TaskHardcoreBadge,
-} from "./TaskMetaIndicators";
+export { TaskFocusTimeBadge } from "./TaskFocusTimeBadge";
 export { TaskModalsHost, type TaskModalsHostProps } from "./TaskModalsHost";
 export {
   TaskChecklistBadge,
   TaskDescriptionBadge,
+  TaskEffortUpgradeBadge,
   TaskHabitScoreBadge,
+  TaskHardcoreBadge,
   TaskPriorityBadge,
   TaskReminderBadge,
+  TaskReopenedBadge,
+  TaskYesterdayMissedBadge,
 } from "./TaskPureMetaIndicators";
 export { TaskRewardBadges } from "./TaskRewardBadges";
 export { TaskRow } from "./TaskRow";
@@ -46,7 +52,9 @@ export { TaskTypeBadge } from "./TaskTypeBadge";
 export { TaskWorkspaceBadge } from "./TaskWorkspaceBadge";
 export {
   buildColumnContextMenuItems,
+  buildColumnContextMenuLabels,
   buildTaskContextMenuItems,
+  type ColumnContextMenuLabels,
   type ColumnMoveWorkspaceOption,
 } from "./taskMenuBuilders";
 export { useRoutineColumnTasks } from "./useRoutineColumnTasks";

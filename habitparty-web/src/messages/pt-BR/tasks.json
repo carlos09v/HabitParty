@@ -6,25 +6,8 @@
   "loading": {
     "label": "Carregando tarefas e rotinas..."
   },
-  "welcomeStats": {
-    "tasksOnBoardLabel": "Tarefas no Quadro",
-    "taskSingular": "tarefa",
-    "taskPlural": "tarefas",
-    "columnSingular": "coluna",
-    "columnPlural": "colunas",
-    "completedLabel": "Concluídas",
-    "completedSingular": "feita",
-    "completedPlural": "feitas",
-    "completionPercent": "{percent}% de conclusão",
-    "noTasksHint": "nenhuma tarefa",
-    "activeHabitsLabel": "Hábitos Ativos",
-    "habitSingular": "hábito",
-    "habitPlural": "hábitos",
-    "dailyConsistencyHint": "constância diária"
-  },
   "container": {
     "boardAria": "Quadro de rotinas",
-    "currentSessionFallback": "Sessão Atual",
     "defaultColumnTitle": "Coluna",
     "defaultWorkspaceName": "Ambiente",
     "readOnlyCreateColumnToast": "Este ambiente está no modo somente leitura (Bloqueado). Reative o plano Premium para criar novas listas!",
@@ -82,7 +65,6 @@
     },
     "popover": {
       "triggerLabel": "Filtrar",
-      "closeAria": "Fechar popover de filtros",
       "title": "Filtrar Atividades",
       "clear": "Limpar",
       "typeLabel": "Tipo de Tarefa",
@@ -91,6 +73,27 @@
       "effortLabel": "Esforço",
       "priorityLabel": "Prioridade",
       "tagsLabel": "Tags",
+      "scheduleLabel": "Agenda / Prazo",
+      "schedules": {
+        "all": "Todas",
+        "today": "Hoje",
+        "overdue": "Atrasadas"
+      },
+      "hardcoreOnlyLabel": "Somente Hardcore",
+      "hardcoreOnlyLabelProductivity": "Somente Prazo Rígido",
+      "hardcoreChipLabel": "Modo",
+      "hardcoreChipLabelProductivity": "Compromisso",
+      "hardcoreChipValue": "Hardcore",
+      "sortLabel": "Ordenar colunas",
+      "sorts": {
+        "manual": "Manual",
+        "overdue": "Atrasadas",
+        "dueDate": "Prazo",
+        "priority": "Prioridade",
+        "difficulty": "Dificuldade",
+        "reward": "Recompensa"
+      },
+      "sortManualDragPausedHint": "Arrastar tarefas manualmente fica pausado enquanto a ordenação automática estiver ativa.",
       "allOptions": "Todas",
       "types": {
         "all": "Todos",
@@ -119,6 +122,11 @@
       }
     }
   },
+  "hiddenColumnsHint": {
+    "summary": "{count, plural, one {# resultado encontrado} other {# resultados encontrados}} em {columns, plural, one {# coluna oculta} other {# colunas ocultas}}:",
+    "revealColumnTitle": "Exibir coluna \"{column}\" no quadro",
+    "manageColumnsButton": "Gerenciar colunas"
+  },
   "workspaceSearchHint": {
     "notFoundSwitchPrompt": "Não encontrou sua tarefa? Troque de Ambiente para ver se encontra:",
     "foundInOtherWorkspacesEmptyLocal": "Não encontramos neste Ambiente, mas há resultados em:",
@@ -128,7 +136,6 @@
   },
   "columnsDrawer": {
     "dialogAria": "Gerenciador de Colunas do Quadro",
-    "backdropAria": "Fechar gaveta de colunas",
     "title": "Gerenciar Colunas",
     "activeCount": "{visible}/{max} ativas",
     "createdCount": "{total} criadas",
@@ -148,6 +155,10 @@
     "hiddenFromBoard": "Oculta do quadro",
     "editColumnTitle": "Editar nome ou ícone",
     "deleteColumnTitle": "Excluir coluna",
+    "moveColumnUpAria": "Mover coluna {title} para cima",
+    "moveColumnUpTitle": "Mover para cima",
+    "moveColumnDownAria": "Mover coluna {title} para baixo",
+    "moveColumnDownTitle": "Mover para baixo",
     "onlyVisibleTitle": "Pelo menos uma coluna precisa ficar visível",
     "toggleHideTitle": "Ocultar do quadro",
     "toggleShowTitle": "Exibir no quadro",
@@ -170,7 +181,11 @@
     "createFirstColumnButton": "Criar Primeira Coluna",
     "allHiddenTitle": "Todas as colunas estão ocultas",
     "allHiddenDescription": "Abra o gerenciador de colunas na barra de filtros para reexibi-las no quadro.",
-    "mobileColumnsNavAria": "Navegar entre listas"
+    "noFilterMatchesTitle": "Nenhuma tarefa encontrada",
+    "noFilterMatchesDescription": "Nenhuma tarefa corresponde à busca ou aos filtros ativos. Tente ajustar os critérios ou limpar os filtros.",
+    "mobileColumnsNavAria": "Navegar entre listas",
+    "scrollLeftAria": "Rolar colunas para a esquerda",
+    "scrollRightAria": "Rolar colunas para a direita"
   },
   "dnd": {
     "instructions": "Para mover um item, pressione Espaço. Use as setas para reposicionar, Espaço para soltar ou Esc para cancelar.",
@@ -235,7 +250,6 @@
     "frequencyLabel": "Frequência:",
     "everyDay": "Todo dia",
     "weekdays": "Seg-Sex",
-    "creating": "Criando...",
     "createButton": "Criar",
     "cancelButton": "Cancelar",
     "moreOptionsTitle": "Abrir formulário detalhado com mais opções",
@@ -254,10 +268,6 @@
     "headerPriority": "Prioridade",
     "headerFrequencyDue": "Frequência / Prazo",
     "headerActions": "Ações",
-    "noVisibleColumnsTitle": "Nenhuma coluna visível",
-    "noVisibleColumnsDesc": "Selecione ou crie uma coluna para visualizar suas tarefas.",
-    "allClearTitle": "Tudo limpo por aqui! 🎉",
-    "allClearDesc": "Nenhuma tarefa cadastrada nas colunas visíveis.",
     "overlayTasksCount": "{count} tarefas"
   },
   "columnModal": {
@@ -356,7 +366,6 @@
       "hardSplitHintProductivity": "⚡ Tarefa extensa (+2h)? Adicione subtarefas no checklist abaixo e marque até {max} como Etapas de Esforço para acumular +{xp} pts e +{gold} Créditos por etapa em um único card!",
       "tagsLabel": "Tags",
       "tagsHint": "Use > para aninhar",
-      "tagsPlaceholder": "Ex: saúde, Concurso > BB (máx. {max})",
       "priorityLabel": "Prioridade",
       "creditsUnit": "Créditos"
     },
@@ -431,14 +440,7 @@
       "dueDateHardcorePlaceholder": "Selecione o prazo obrigatório...",
       "dueDatePlaceholder": "Definir prazo...",
       "dueDateFrozenHint": "🔒 Data congelada: prazo expirado no Modo Hardcore.",
-      "dueTimeLabel": "Horário / Prazo (Opcional)",
-      "dueStartTimeLabel": "Início do Evento",
       "dueTimePlaceholder": "Definir hora...",
-      "dueEndTimeLabel": "Término / Fim (Opcional)",
-      "dueEndTimePlaceholder": "Definir término...",
-      "dueEndTimeRequiresStartPlaceholder": "Defina o início primeiro",
-      "singleDueTimeHint": "Horário único funciona como prazo final. Para um evento com duração, defina também o Término.",
-      "eventTimeRangeHint": "Evento das {start} às {end} — fica \"Em andamento\" nesse período e só atrasa após {end}.",
       "reminderLabel": "Lembrete",
       "reminderRequiresDueDate": "Defina um prazo primeiro para ativar lembretes",
       "inAppReminderAlertInfo": "Você receberá um alerta nas notificações do app ({when}). Se quiser também receber por e-mail, marque a opção abaixo.",
@@ -453,9 +455,7 @@
       "emailReminderTitle": "Receber lembrete por e-mail?",
       "emailReminderQuotaFree": "Até 5 e-mails",
       "emailReminderQuotaVip": "Até 30 e-mails (VIP)",
-      "emailReminderQuotaBadge": "Free: até 5 ativos (20/mês) • VIP: até 30 ativos (100/mês)",
       "emailUnverifiedDesc": "Confirme seu e-mail da conta para ativar alertas por e-mail.",
-      "emailVerifiedDesc": "Enviaremos um alerta por e-mail quando o momento do alarme chegar.",
       "emailSwitchAria": "Receber lembrete por e-mail",
       "dueDateStrictLabel": "Prazo Rígido",
       "dueDateStrictPlaceholder": "Definir prazo rígido...",
@@ -470,7 +470,9 @@
       "markPendingAria": "Marcar subtarefa como pendente",
       "markCompletedAria": "Marcar subtarefa como concluída",
       "editItemAria": "Editar subtarefa {name}",
-      "removeItemAria": "Remover item {name}"
+      "removeItemAria": "Remover item {name}",
+      "reopenedFloorHint": "Piso já pago: {units}x de esforço — adicione etapas recompensadas além desse piso para gerar bônus extra.",
+      "reopenedFloorHintProductivity": "Piso já registrado: {units}x de esforço — adicione etapas de esforço além desse piso para somar a diferença."
     },
     "hardcore": {
       "title": "Modo Hardcore (Anti-Procrastinação)",
@@ -529,8 +531,6 @@
     "titleInputAria": "Título da tarefa",
     "descriptionLabel": "Descrição",
     "descriptionPlaceholder": "Adicione uma descrição ou anotações...",
-    "doneEditing": "Concluir",
-    "clickToEditDescription": "Clique para editar a descrição",
     "yesterdayCheckIn": {
       "title": "Esqueceu ontem?",
       "description": "Marque a diária de ontem para restaurar sua ofensiva sem alterar hoje.",
@@ -551,6 +551,15 @@
       "successToast": "Esforço elevado para {tier}! (+{deltaXp} {xpUnit} • +{deltaCoins} {coinsUnit})",
       "errorToast": "Não foi possível elevar o esforço desta conclusão."
     },
+    "reopenTodo": {
+      "title": "Precisa continuar esta tarefa?",
+      "description": "Reabra mantendo o que já foi pago — novas etapas ou esforço extra pagam só a diferença.",
+      "descriptionProductivity": "Reabra mantendo o que já foi registrado — novas etapas ou esforço extra contam só a diferença.",
+      "actionButton": "Reabrir",
+      "submitting": "Reabrindo...",
+      "reopenedBanner": "Tarefa reaberta (+{xp} {xpUnit} • +{coins} {coinsUnit} já pagos). Ao concluir de novo, apenas acréscimos positivos serão creditados.",
+      "reopenedBannerProductivity": "Tarefa reaberta (+{xp} {xpUnit} • +{coins} {coinsUnit} já registrados). Ao concluir de novo, apenas acréscimos positivos serão contabilizados."
+    },
     "descriptionSave": {
       "saving": "Salvando...",
       "saved": "Salvo",
@@ -566,7 +575,6 @@
       "maxLengthTruncatedToast": "Limite de {max} caracteres atingido. O conteúdo excedente foi ajustado."
     },
     "header": {
-      "habitBadge": "Hábito",
       "resetWeekly": "Reset semanal",
       "resetMonthly": "Reset mensal",
       "resetDaily": "Reset diário",
@@ -574,7 +582,6 @@
       "repetitionsCount": "{score} repetições",
       "markPendingAria": "Marcar como pendente",
       "markCompletedAria": "Marcar como concluída",
-      "dailyBadge": "Diária",
       "streakTitle": "Ofensiva de {streak} dia(s)",
       "streakCyclesTitle": "Ofensiva de {streak} ciclo(s) agendado(s)",
       "streakWithRecordTitle": "Ofensiva atual de {streak} dia(s) • Recorde pessoal: {highestStreak}",
@@ -587,14 +594,13 @@
       "dateFrozenTitle": "Data congelada: prazo expirado no Modo Hardcore",
       "dateReadOnlyTitle": "Ambiente em modo somente leitura",
       "noDueDate": "Sem prazo",
-      "dueTimeBadge": "Hora",
-      "clearDueTime": "Sem hora",
       "priorityButtonTitle": "Prioridade: {label} (clique para alterar)",
-      "priorityHeader": "Prioridade"
+      "priorityHeader": "Prioridade",
+      "moveColumnAria": "Mover tarefa para outra lista",
+      "repeatEvery": "A cada {count} {unit}"
     },
     "tags": {
       "removeTagTitle": "Remover tag {tag}",
-      "tagPlaceholder": "Tag...",
       "maxTagsTitle": "Limite máximo de {max} tags atingido",
       "maxTagsLabel": "Máx. {max} tags",
       "addTagTitle": "Adicionar Tag ({current}/{max})",
@@ -607,7 +613,9 @@
       "newItemPlaceholder": "Nome da subtarefa...",
       "okButton": "OK",
       "cancelButtonAria": "Cancelar adição de item",
-      "addItemButton": "Adicionar item"
+      "addItemButton": "Adicionar item",
+      "reopenedFloorHint": "Piso já pago: {units}x de esforço — adicione etapas recompensadas além desse piso para gerar bônus extra.",
+      "reopenedFloorHintProductivity": "Piso já registrado: {units}x de esforço — adicione etapas de esforço além desse piso para somar a diferença."
     },
     "focusSection": {
       "title": "Foco & Esforço",
@@ -625,9 +633,6 @@
       "openStageTooltip": "Abrir Palco de Foco",
       "openHistoryButton": "Histórico",
       "openHistoryTooltip": "Abrir histórico de sessões desta tarefa",
-      "toggleHistoryTooltip": "Ver histórico de sessões desta tarefa",
-      "loadingHistory": "Carregando sessões...",
-      "emptyHistory": "Nenhuma sessão encontrada.",
       "directTaskFocus": "Sessão na tarefa",
       "accumulatedSummaryNoCycles": "{time} acumulados",
       "conflictDescription": "Já existe uma sessão em andamento em <strong>{name}</strong>. O que deseja fazer com o tempo atual?",
@@ -676,11 +681,7 @@
     },
     "footer": {
       "rewardsLabel": "Recompensas",
-      "formatButtonTitle": "Formatação de texto (Negrito, Destacar, Lista, etc.)",
-      "formatButtonAria": "Abrir opções de formatação de texto",
       "formatMenuAria": "Opções de formatação de texto",
-      "formatHeader": "Formatação",
-      "markdownLabel": "Markdown",
       "formats": {
         "bold": "Negrito",
         "italic": "Itálico",
@@ -693,7 +694,6 @@
         "code": "Código"
       },
       "moreOptionsTitle": "Mais opções",
-      "editFull": "Editar completo",
       "duplicate": "Duplicar",
       "deleteTask": "Excluir tarefa",
       "openLinkButton": "Abrir link",
@@ -747,10 +747,6 @@
     "columnRequired": "Selecione uma lista/coluna para a tarefa.",
     "maxTagsError": "Uma tarefa pode ter no máximo {max} tags.",
     "tagAlreadyAdded": "Esta tag já foi adicionada.",
-    "hardcoreDueDateRequired": "No Modo Hardcore, afazeres exigem uma data de vencimento.",
-    "hardcorePastDateError": "A data de vencimento de um afazer Hardcore não pode ser no passado.",
-    "hardcoreDisableOverdueError": "Não é permitido desativar o Modo Hardcore de uma tarefa com prazo vencido.",
-    "hardcoreChangeOverdueDateError": "Não é permitido alterar a data de uma tarefa hardcore vencida.",
     "updateTaskError": "Erro ao atualizar tarefa.",
     "moveTaskColumnError": "Erro ao mover tarefa para a nova coluna no servidor.",
     "updateTaskSuccess": "Tarefa atualizada com sucesso!",
@@ -777,8 +773,8 @@
     "rewardedStepsHardOnlyProductivity": "Etapas de esforço estão disponíveis apenas em Diárias e Tarefas na dificuldade Difícil.",
     "maxRewardedStepsReached": "Limite máximo de {max} etapas recompensadas por tarefa atingido.",
     "maxRewardedStepsReachedProductivity": "Limite máximo de {max} etapas de esforço por tarefa atingido.",
-    "rewardLockedWhileCompleted": "Desmarque a tarefa para alterar etapas recompensadas.",
-    "rewardLockedWhileCompletedProductivity": "Desmarque a tarefa para alterar etapas de esforço.",
+    "rewardLockedWhileCompleted": "Desmarque ou reabra a tarefa para alterar etapas recompensadas.",
+    "rewardLockedWhileCompletedProductivity": "Desmarque ou reabra a tarefa para alterar etapas de esforço.",
     "dueEndTimeAfterStartError": "O horário de término deve ser posterior ao horário de início.",
     "typeLabels": {
       "HABIT": "Hábito",
@@ -797,6 +793,7 @@
     "changeTaskStatusFailed": "Falha ao alterar status da tarefa.",
     "completeDailyYesterdayFailed": "Falha ao concluir a diária de ontem.",
     "upgradeCompletionEffortFailed": "Não foi possível elevar o esforço desta conclusão.",
+    "reopenTodoFailed": "Falha ao reabrir a tarefa.",
     "moveTasksFailed": "Falha ao reordenar tarefas.",
     "createColumnFailed": "Falha ao criar coluna.",
     "updateColumnFailed": "Falha ao atualizar coluna.",
@@ -834,8 +831,8 @@
     "toggleAddTitleProductivity": "Transformar em etapa de esforço (+{xp} pts • +{gold} Créditos ao concluir)",
     "toggleRemoveTitleProductivity": "Remover status de etapa de esforço (volta a subtarefa padrão)",
     "limitReachedTitle": "Limite de {max} etapas atingido nesta tarefa",
-    "rewardLockedWhileCompletedTitle": "Desmarque a tarefa para alterar etapas recompensadas",
-    "rewardLockedWhileCompletedTitleProductivity": "Desmarque a tarefa para alterar etapas de esforço",
+    "rewardLockedWhileCompletedTitle": "Desmarque ou reabra a tarefa para alterar etapas recompensadas",
+    "rewardLockedWhileCompletedTitleProductivity": "Desmarque ou reabra a tarefa para alterar etapas de esforço",
     "addRewardedStepAria": "Adicionar nova subtarefa como etapa recompensada",
     "addRewardedStepAriaProductivity": "Adicionar nova subtarefa como etapa de esforço",
     "addRewardedStepTitle": "Criar nova subtarefa já como etapa recompensada (+{xp} XP • +{gold} 🪙)",

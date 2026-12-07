@@ -618,7 +618,10 @@ const resilientServerFetch: typeof fetch = async (input, init) => {
       const isAborted =
         (input instanceof Request && input.signal?.aborted) ||
         Boolean(init?.signal?.aborted);
-      if (isAborted || attempt === totalAttempts - 1) {
+      if (isAborted) {
+        throw err;
+      }
+      if (attempt === totalAttempts - 1) {
         console.error(
           `[serverApi] ${method} ${getSafeRequestPathname(input)} erro de rede:`,
           err instanceof Error ? err.message : String(err),

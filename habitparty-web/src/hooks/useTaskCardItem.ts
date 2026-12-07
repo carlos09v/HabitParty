@@ -3,10 +3,11 @@
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { useLocale, useTranslations } from "next-intl";
-import { useMemo } from "react";
+import { type CSSProperties, useMemo } from "react";
 import {
   countRewardedChecklistItems,
   getTaskBorderClass,
+  hasTodoIncrementalBaseline,
   normalizeTaskType,
   supportsRewardedChecklistSteps,
   TASK_PRIORITY_META,
@@ -28,38 +29,35 @@ import {
   isTaskHardcoreOverdue,
 } from "@/utils/date";
 import { getTagLeafLabel } from "@/utils/tags";
+import {
+  evaluatePendingTaskEffortHint,
+  normalizeTaskEffortSuggestion,
+} from "@/utils/taskEffortPolicy";
 
-export interface UseTaskCardItemOptions {
+export interface UseTaskItemMetaOptions {
   task: Task;
-  columnId?: string;
-  isOverlay?: boolean;
-  isSortable?: boolean;
   isCompact?: boolean;
+  isReadOnly?: boolean;
   onToggleCompleted?: (
     taskId: string,
     completed: boolean,
   ) => boolean | undefined;
   onHabitChange?: (taskId: string, delta: number) => boolean | undefined;
-  useTranslateTransform?: boolean;
   activeFilter?: string;
-  selectedDate?: string | null;
 }
 
 /**
  * Hook leve de metadados e progresso da tarefa, SEM assinar o contexto `@dnd-kit/sortable`.
- * Ideal para linhas estáticas do Dashboard e overlays onde Drag-and-Drop não é necessário.
+ * Ideal para linhas estáticas do Dashboard, cartões somente-leitura e DragOverlay.
  */
 export function useTaskItemMeta({
   task,
   isCompact: propIsCompact,
+  isReadOnly = false,
   onToggleCompleted,
   onHabitChange,
   activeFilter,
-  selectedDate,
-}: Omit<
-  UseTaskCardItemOptions,
-  "columnId" | "isOverlay" | "isSortable" | "useTranslateTransform"
->) {
+}: UseTaskItemMetaOptions) {
   const locale = useLocale() as AppLocale;
   const tWeekDays = useTranslations("dashboard.taskShared.weekDays");
   const dateFormat = useUIStore((state) => state.dateFormat);
@@ -85,6 +83,7 @@ export function useTaskItemMeta({
     isTodo &&
       !isDone &&
       task.dueDate &&
+      task.dueDate.split("T")[0] === currentDayKey &&
       (task.dueTime || task.startTime || task.dueEndTime),
   );
   useMinuteTicker(needsMinuteTick);
@@ -93,7 +92,6 @@ export function useTaskItemMeta({
   );
   const dueDateInfo = getTaskDueDateInfo(task.dueDate, {
     activeFilter,
-    selectedDate,
     locale,
     dueTime: task.dueTime,
     startTime: task.startTime,
@@ -169,6 +167,70 @@ export function useTaskItemMeta({
     );
   }, [dailySchedule, isDailyRestDay, locale, tWeekDays, dateFormat]);
 
+  const canCompleteYesterday = Boolean(
+    !isReadOnly &&
+      isDaily &&
+      !task.isHardcoreModeEnabled &&
+      dailySchedule?.yesterdayStatus === "missed",
+  );
+
+  const activeEffortSuggestion = useMemo(() => {
+    if (isReadOnly || isHabit || !isDone) return null;
+    return normalizeTaskEffortSuggestion(task.effortSuggestion);
+  }, [isReadOnly, isHabit, isDone, task.effortSuggestion]);
+
+  const hasIncrementalClaimBaseline = Boolean(
+    isTodo && !isDone && hasTodoIncrementalBaseline(task),
+  );
+
+  const pendingEffortHint = useMemo(() => {
+    if (isReadOnly || isHabit || isDone) return null;
+    return evaluatePendingTaskEffortHint(
+      {
+        type: task.type,
+        taskType: task.taskType,
+        difficulty: task.difficulty,
+        completed,
+        hasClaimedReward: task.hasClaimedReward,
+        claimedXp: task.claimedXp,
+        claimedCoins: task.claimedCoins,
+        claimedEffortUnits: task.claimedEffortUnits,
+        claimedDifficulty: task.claimedDifficulty,
+        checklist: task.checklist,
+        todayFocusMinutes: task.todayFocusMinutes,
+        totalFocusMinutes: task.totalFocusMinutes,
+        streak: task.streak,
+        currentStreak: task.currentStreak,
+        isHardcoreModeEnabled: task.isHardcoreModeEnabled,
+        isPenaltyApplied: task.isPenaltyApplied,
+        dueDate: task.dueDate,
+      },
+      effectiveTimeZone,
+    );
+  }, [
+    isReadOnly,
+    isHabit,
+    isDone,
+    task.type,
+    task.taskType,
+    task.difficulty,
+    completed,
+    task.hasClaimedReward,
+    task.claimedXp,
+    task.claimedCoins,
+    task.claimedEffortUnits,
+    task.claimedDifficulty,
+    task.checklist,
+    task.todayFocusMinutes,
+    task.totalFocusMinutes,
+    task.streak,
+    task.currentStreak,
+    task.isHardcoreModeEnabled,
+    task.isPenaltyApplied,
+    task.dueDate,
+    effectiveTimeZone,
+  ]);
+
   return {
     isCompact,
     completed,
@@ -187,6 +249,10 @@ export function useTaskItemMeta({
     isDailyScheduledToday,
     isDailyRestDay,
     dailyNextLabel,
+    canCompleteYesterday,
+    hasIncrementalClaimBaseline,
+    activeEffortSuggestion,
+    pendingEffortHint,
     displayTag,
     displayTagTitle,
     hasExtraTags,
@@ -202,29 +268,19 @@ export function useTaskItemMeta({
 }
 
 /**
- * Hook completo que combina `useTaskItemMeta` com `@dnd-kit/sortable` para cards e linhas arrastáveis no Kanban.
+ * Hook compartilhado de `@dnd-kit/sortable` para itens arrastáveis de tarefa
+ * (`SortableRoutineTaskCard` e `SortableTaskRow`), isolado para que overlays,
+ * linhas do Dashboard e cartões somente-leitura nunca registrem sensores DnD.
  */
-export function useTaskCardItem({
+export function useSortableTaskNode({
   task,
   columnId,
-  isOverlay = false,
-  isSortable = true,
-  isCompact: propIsCompact,
-  onToggleCompleted,
-  onHabitChange,
-  useTranslateTransform = true,
-  activeFilter,
-  selectedDate,
-}: UseTaskCardItemOptions) {
-  const meta = useTaskItemMeta({
-    task,
-    isCompact: propIsCompact,
-    onToggleCompleted,
-    onHabitChange,
-    activeFilter,
-    selectedDate,
-  });
-
+  disabled = false,
+}: {
+  task: Task;
+  columnId?: string;
+  disabled?: boolean;
+}) {
   const sortableData = useMemo(
     () => ({
       type: "Task" as const,
@@ -244,20 +300,20 @@ export function useTaskCardItem({
   } = useSortable({
     id: task.id,
     data: sortableData,
-    disabled: isOverlay || !isSortable,
+    disabled,
   });
 
-  const style = isSortable
-    ? {
-        transform: useTranslateTransform
-          ? CSS.Translate.toString(transform)
-          : CSS.Transform.toString(transform),
-        transition: isDragging ? undefined : transition,
-      }
-    : undefined;
+  const transformStr = CSS.Translate.toString(transform);
+  const resolvedTransition = isDragging ? undefined : transition;
+  const style: CSSProperties = useMemo(
+    () => ({
+      transform: transformStr,
+      transition: resolvedTransition,
+    }),
+    [transformStr, resolvedTransition],
+  );
 
   return {
-    ...meta,
     attributes,
     listeners,
     setNodeRef,

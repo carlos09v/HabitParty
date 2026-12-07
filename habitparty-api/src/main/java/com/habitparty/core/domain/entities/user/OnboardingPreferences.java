@@ -35,6 +35,24 @@ public record OnboardingPreferences(
       Integer newDailyFocusGoalMinutes,
       String newPeakPeriod,
       String newDisciplineStyle) {
+    return update(
+        newUsageMode,
+        newPrimaryGoals,
+        newMainObstacle,
+        newDailyFocusGoalMinutes,
+        false,
+        newPeakPeriod,
+        newDisciplineStyle);
+  }
+
+  public OnboardingPreferences update(
+      String newUsageMode,
+      List<String> newPrimaryGoals,
+      String newMainObstacle,
+      Integer newDailyFocusGoalMinutes,
+      boolean clearDailyFocusGoal,
+      String newPeakPeriod,
+      String newDisciplineStyle) {
     String resolvedUsageMode = this.usageMode;
     if (newUsageMode != null && !newUsageMode.isBlank()) {
       String normalized = newUsageMode.trim().toLowerCase(Locale.ROOT);
@@ -65,7 +83,9 @@ public record OnboardingPreferences(
     }
 
     Integer resolvedDailyFocusGoalMinutes = this.dailyFocusGoalMinutes;
-    if (newDailyFocusGoalMinutes != null) {
+    if (clearDailyFocusGoal) {
+      resolvedDailyFocusGoalMinutes = null;
+    } else if (newDailyFocusGoalMinutes != null) {
       if (newDailyFocusGoalMinutes < 15 || newDailyFocusGoalMinutes > 720) {
         throw new DomainValidationException("Meta diária de foco deve ficar entre 15 e 720 minutos.");
       }

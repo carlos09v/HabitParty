@@ -33,19 +33,24 @@ export interface FocusCriticalPageData {
   columnOptions: FocusColumnOption[];
 }
 
+export interface FocusFilteredActivityInitialPage {
+  activityId: string;
+  records: FocusRecord[];
+  currentPage: number;
+  hasMore: boolean;
+  totalElements: number;
+}
+
 export interface FocusInitialHistoryBundle {
   initialSummary: FocusSummaryData | null;
   initialSummaryActivityId: string | null;
   initialRecords: FocusRecord[];
+  initialFilteredActivityPage?: FocusFilteredActivityInitialPage | null;
   totalRecordsCount: number;
   hasMoreRecords: boolean;
   initialLoadedRecordsPage: number;
   initialRecordsPageSize: number;
 }
-
-export interface FocusPageData
-  extends FocusCriticalPageData,
-    FocusInitialHistoryBundle {}
 
 async function fetchRawFocusActivitiesCached(): Promise<
   FocusActivityResponseDTO[]
@@ -448,10 +453,27 @@ export async function getFocusInitialHistoryBundle(
     options?.timeZone,
   );
 
+  const initialFilteredActivityPage: FocusFilteredActivityInitialPage | null =
+    effectiveActivityId && filteredFirstPage
+      ? {
+          activityId: effectiveActivityId,
+          records: await getFocusInitialRecords(
+            activities,
+            filteredFirstPage.records,
+            allInventoryItems,
+            options?.timeZone,
+          ),
+          currentPage: filteredFirstPage.currentPage,
+          hasMore: filteredFirstPage.hasMore,
+          totalElements: filteredFirstPage.totalElements,
+        }
+      : null;
+
   return {
     initialSummary,
     initialSummaryActivityId: effectiveActivityId,
     initialRecords,
+    initialFilteredActivityPage,
     totalRecordsCount: firstRecordsPage
       ? firstRecordsPage.totalElements
       : initialRecords.length,
@@ -460,25 +482,5 @@ export async function getFocusInitialHistoryBundle(
       ? firstRecordsPage.currentPage
       : 0,
     initialRecordsPageSize: INITIAL_FOCUS_RECORDS_PAGE_SIZE,
-  };
-}
-
-/**
- * Obtém todos os dados iniciais necessários para a renderização da tela de Foco.
- */
-export async function getFocusPageData(options?: {
-  initialActivityId?: string | null;
-  timeZone?: string | null;
-}): Promise<FocusPageData> {
-  const critical = await getFocusCriticalPageData();
-  const historyBundle = await getFocusInitialHistoryBundle(
-    critical.activities,
-    critical.allInventoryItems,
-    options,
-  );
-
-  return {
-    ...critical,
-    ...historyBundle,
   };
 }

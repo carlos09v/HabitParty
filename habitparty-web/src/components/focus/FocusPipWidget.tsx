@@ -6,10 +6,10 @@ import { useExperienceMode } from "@/hooks/useExperienceMode";
 import {
   useFocusTimerActions,
   useFocusTimerControls,
-  useFocusTimerDisplay,
+  useFocusTimerLiveTick,
 } from "@/hooks/useFocusTimer";
 import { cn } from "@/utils/cn";
-import { resolveLinkedTask } from "@/utils/focusFormatters";
+import { isBreakPhase, resolveLinkedTask } from "@/utils/focusFormatters";
 import { closeFocusPip } from "@/utils/focusPip";
 import { FocusSessionCapBadgeView } from "./stage/FocusSessionCapBadge";
 import { FocusTimerActionButtons } from "./stage/FocusTimerActionButtons";
@@ -18,7 +18,7 @@ import { FocusTimerActionButtons } from "./stage/FocusTimerActionButtons";
  * Folha isolada a 1Hz para a barra de progresso do Document PiP.
  */
 function FocusPipProgressStrip() {
-  const { progressPercent, isBreak, isOvertime } = useFocusTimerDisplay();
+  const { progressPercent, isBreak, isOvertime } = useFocusTimerLiveTick();
 
   return (
     <div className="w-full h-1.5 rounded-full bg-neutral-700 dark:bg-surface overflow-hidden shrink-0">
@@ -48,7 +48,7 @@ function FocusPipClockDisplay() {
     isBreak,
     isOvertime,
     isRunning,
-  } = useFocusTimerDisplay();
+  } = useFocusTimerLiveTick();
 
   const timerFontClass =
     displayTime.length > 6
@@ -124,7 +124,7 @@ export function FocusPipWidget() {
     };
   }, []);
 
-  const isBreak = phase === "SHORT_BREAK" || phase === "LONG_BREAK";
+  const isBreak = isBreakPhase(phase);
   const { taskId: linkedTaskId, taskName: linkedTaskTitle } =
     resolveLinkedTask(target);
   const capBadgeLabel = isGamified

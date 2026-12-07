@@ -137,6 +137,22 @@ export function resolveAvatarFrameId(frame?: string | null): AvatarFrameId {
   return getAvatarFrame(frame ?? undefined).id;
 }
 
+/**
+ * Resolve de forma pura e segura a moldura ativa do avatar considerando o status Premium
+ * (seguro tanto em Server Components quanto em Client Components).
+ */
+export function resolveUserAvatarFrame(
+  avatarFrame?: string | null,
+  isPremium = false,
+): AvatarFrameId {
+  const candidate = avatarFrame ?? (isPremium ? "cosmic_gold" : "none");
+  const resolved = getAvatarFrame(candidate);
+  if (resolved.isPremium && !isPremium) {
+    return "none";
+  }
+  return resolved.id;
+}
+
 export interface AvatarFrameUnlockContext {
   isPremium: boolean;
   totalXp: number;

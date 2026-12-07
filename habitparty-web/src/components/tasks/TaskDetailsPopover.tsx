@@ -1,9 +1,22 @@
 "use client";
 
-import { Crown, Loader2, Lock, RotateCcw, Sparkles } from "lucide-react";
+import {
+  ChevronsUp,
+  Crown,
+  History,
+  Loader2,
+  Lock,
+  Repeat,
+  RotateCcw,
+} from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
+import { useMemo } from "react";
 import { createPortal } from "react-dom";
-import { TaskActionControl, TaskTagSelector } from "@/components/tasks/shared";
+import {
+  TaskActionControl,
+  TaskTagSelector,
+  WeekDaysIndicator,
+} from "@/components/tasks/shared";
 import { DynamicRichTextDescriptionEditor as RichTextDescriptionEditor } from "@/components/tasks/shared/DynamicRichTextDescriptionEditor";
 import { DescriptionCharCounter } from "@/components/ui/DescriptionCharCounter";
 import { MAX_TASK_TAGS, TASK_TITLE_MAX_LENGTH } from "@/constants/task";
@@ -28,11 +41,15 @@ export function TaskDetailsPopover({
   task,
   columnTitle,
   workspaceName,
+  columns = [],
+  onMoveToColumn,
   availableTags = [],
   anchorRect,
   onTaskUpdate,
   onDelete,
   onToggleComplete,
+  onReopenTodo,
+  isReopeningTodo: propIsReopeningTodo = false,
   onHabitChange,
   onEdit,
   onDuplicate,
@@ -42,7 +59,9 @@ export function TaskDetailsPopover({
   onOpenFocusHistory,
 }: TaskDetailsPopoverProps) {
   const t = useTranslations("tasks.detailsPopover");
+  const tHeader = useTranslations("tasks.detailsPopover.header");
   const tOptions = useTranslations("tasks.options");
+  const tDailyUnits = useTranslations("tasks.taskModal.dailyFields.units");
   const tMutations = useTranslations("dashboard.taskShared.mutations");
   const locale = useLocale() as AppLocale;
   const { isGamified } = useExperienceMode();
@@ -66,6 +85,10 @@ export function TaskDetailsPopover({
     activeEffortSuggestion,
     isUpgradingEffort,
     handleUpgradeEffort,
+    canReopenTodo,
+    hasIncrementalClaimBaseline,
+    isReopeningTodo,
+    handleReopenTodo,
     dueDate,
     dueTime,
     startTime,
@@ -99,6 +122,7 @@ export function TaskDetailsPopover({
     handleDateChange,
     handleEventScheduleChange,
     handlePrioritySelect,
+    handleMoveToColumn,
     handleAddTag,
     handleRemoveTag,
     handleUpdateTag,
@@ -119,12 +143,42 @@ export function TaskDetailsPopover({
     onTaskUpdate,
     onDelete,
     onToggleComplete,
+    onReopenTodo,
+    isReopeningTodo: propIsReopeningTodo,
     onHabitChange,
     onEdit,
     onDuplicate,
+    onMoveToColumn,
     isReadOnly,
     onOpenFocusHistory,
   });
+
+  const dailyRecurrenceSummary = useMemo(() => {
+    if (!isDaily || !task) return null;
+    const repeatType = (task.repeatType || "DAILY") as
+      | "DAILY"
+      | "WEEKLY"
+      | "MONTHLY"
+      | "YEARLY";
+    const repeatEvery = Math.max(1, task.repeatEvery ?? 1);
+    if (repeatEvery > 1) {
+      return tHeader("repeatEvery", {
+        count: repeatEvery,
+        unit: tDailyUnits(repeatType),
+      });
+    }
+    return tOptions(`repeats.${repeatType}`);
+  }, [isDaily, task, tHeader, tDailyUnits, tOptions]);
+
+  const liveTaskForFooter = useMemo(() => {
+    if (!task) return undefined;
+    return {
+      ...task,
+      completed,
+      dueDate: dueDate || undefined,
+      checklist,
+    };
+  }, [task, completed, dueDate, checklist]);
 
   if (!isOpen || !mounted || !task) return null;
 
@@ -151,8 +205,8 @@ export function TaskDetailsPopover({
           "fixed z-[120] select-none flex flex-col gap-3 shadow-2xl focus:outline-none",
           // Mobile (< sm): Bottom Sheet fixado na base com scroll único interno
           "max-sm:inset-x-0 max-sm:bottom-0 max-sm:w-full max-sm:rounded-t-2xl max-sm:rounded-b-none max-sm:border-t max-sm:border-x-0 max-sm:border-b-0 max-sm:border-primary/40 max-sm:bg-card dark:max-sm:bg-popover max-sm:p-4 max-sm:pb-[max(1rem,env(safe-area-inset-bottom))] max-sm:max-h-[85dvh] max-sm:overflow-hidden max-sm:overscroll-contain max-sm:animate-in max-sm:slide-in-from-bottom max-sm:duration-200",
-          // Desktop (sm+): Popover flutuante ancorado
-          "sm:w-[390px] sm:max-w-[calc(100vw-24px)] sm:max-h-[calc(100dvh-24px)] sm:rounded-2xl sm:border sm:border-primary/40 sm:bg-card dark:sm:bg-popover sm:p-4 sm:animate-in sm:zoom-in-95 sm:duration-150",
+          // Desktop (sm+): Popover flutuante ancorado ao card
+          "sm:w-[410px] sm:max-w-[calc(100vw-24px)] sm:max-h-[calc(100dvh-24px)] sm:rounded-2xl sm:border sm:border-primary/40 sm:bg-card dark:sm:bg-popover sm:p-4 sm:animate-in sm:zoom-in-95 sm:duration-150",
         )}
         role="dialog"
         aria-modal={isMobileScreen ? true : undefined}
@@ -161,11 +215,12 @@ export function TaskDetailsPopover({
         {/* Pílula visual de puxar para mobile */}
         <div className="sm:hidden w-12 h-1.5 rounded-full bg-white/25 mx-auto -mt-1 mb-1 shrink-0" />
 
-        {/* 1. TOPO: Coluna + Tipo / Prazo + Hora + Prioridade + Editar + Fechar */}
+        {/* 1. TOPO: Coluna (com troca rápida) + Tipo / Prazo + Hora + Prioridade + Editar + Fechar */}
         <TaskDetailsHeader
           task={task}
           columnTitle={columnTitle}
           workspaceName={workspaceName}
+          columns={columns}
           completed={completed}
           isHabit={isHabit}
           isDaily={isDaily}
@@ -180,12 +235,13 @@ export function TaskDetailsPopover({
           onDateChange={handleDateChange}
           onEventScheduleChange={handleEventScheduleChange}
           onPrioritySelect={handlePrioritySelect}
+          onMoveToColumn={onMoveToColumn ? handleMoveToColumn : undefined}
           onEdit={isReadOnly ? undefined : handleOpenFullModal}
           onClose={handleCloseWithSave}
         />
 
         {isReadOnly && (
-          <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-amber-500/10 dark:bg-gold/10 border border-amber-500/35 dark:border-gold/30 text-tiny text-amber-800 dark:text-gold">
+          <div className="shrink-0 flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-amber-500/10 dark:bg-gold/10 border border-amber-500/35 dark:border-gold/30 text-tiny text-amber-800 dark:text-gold">
             <span className="flex items-center gap-1.5 min-w-0 font-semibold">
               <Lock size={12} className="shrink-0" aria-hidden="true" />
               <span className="truncate">{t("readOnlyNotice")}</span>
@@ -205,9 +261,9 @@ export function TaskDetailsPopover({
         )}
 
         {/* 2. ÁREA CENTRAL ROLÁVEL COM CABEÇALHO E RODAPÉ FIXOS */}
-        <div className="flex flex-col gap-3 flex-1 min-h-0 overflow-y-auto custom-scrollbar pr-1 sm:max-h-[min(500px,calc(100dvh-200px))]">
+        <div className="flex flex-col gap-3 flex-1 min-h-0 overflow-y-auto custom-scrollbar pr-1 sm:max-h-[min(600px,calc(100dvh-140px))]">
           {/* HERO: AÇÃO + TÍTULO EDITÁVEL + TAGS */}
-          <div className="flex flex-col gap-2">
+          <div className="shrink-0 flex flex-col gap-2">
             <div className="flex items-center gap-2.5 min-w-0">
               <TaskActionControl
                 task={task}
@@ -268,12 +324,32 @@ export function TaskDetailsPopover({
             />
           </div>
 
+          {/* DIÁRIA: FAIXA COMPACTA DE LEITURA (RECORRÊNCIA + HISTÓRICO SEMANAL) */}
+          {isDaily && dailyRecurrenceSummary && (
+            <div className="shrink-0 flex items-center justify-between gap-2 flex-wrap px-2.5 py-1.5 rounded-xl border border-neutral-700/60 dark:border-white/8 bg-surface/50 dark:bg-white/[0.025]">
+              <span className="inline-flex items-center gap-1.5 text-tiny font-semibold text-neutral-300">
+                <Repeat
+                  size={11}
+                  className="text-magenta dark:text-fuchsia-300 shrink-0"
+                  aria-hidden="true"
+                />
+                <span>{dailyRecurrenceSummary}</span>
+              </span>
+              <WeekDaysIndicator
+                task={task}
+                completed={completed}
+                variant="row"
+                isCompact
+              />
+            </div>
+          )}
+
           {/* ELEVAÇÃO DE ESFORÇO POR FOCO (fallback permanente do toast inteligente) */}
           {activeEffortSuggestion && (
-            <div className="flex flex-col gap-2 px-2.5 py-2 rounded-xl border border-amber-500/40 dark:border-gold/35 bg-amber-500/10 dark:bg-gold/10">
+            <div className="shrink-0 flex flex-col gap-2 px-2.5 py-2 rounded-xl border border-amber-500/40 dark:border-gold/35 bg-amber-500/10 dark:bg-gold/10">
               <div className="flex items-start gap-2 min-w-0">
-                <Sparkles
-                  size={14}
+                <ChevronsUp
+                  size={15}
                   aria-hidden="true"
                   className="text-amber-700 dark:text-gold shrink-0 mt-0.5"
                 />
@@ -349,11 +425,82 @@ export function TaskDetailsPopover({
             </div>
           )}
 
-          {/* CHECK-IN RETROATIVO DE ONTEM (D-1) PARA DIÁRIAS NÃO-HARDCORE */}
-          {canCompleteYesterday && (
-            <div className="flex items-center justify-between gap-2.5 px-2.5 py-2 rounded-xl border border-amber-500/35 dark:border-gold/30 bg-amber-500/10 dark:bg-gold/10">
+          {/* REABRIR AFAZER CONCLUÍDO MANTENDO O JÁ PAGO (CENÁRIO B) */}
+          {canReopenTodo && (
+            <div className="shrink-0 flex items-center justify-between gap-2.5 px-2.5 py-2 rounded-xl border border-neutral-700/80 dark:border-white/12 bg-surface/65 dark:bg-white/[0.04]">
               <div className="flex items-start gap-2 min-w-0">
                 <RotateCcw
+                  size={14}
+                  aria-hidden="true"
+                  className="text-primary dark:text-gold shrink-0 mt-0.5"
+                />
+                <div className="flex flex-col min-w-0">
+                  <span className="text-xs font-bold text-neutral-100 leading-tight">
+                    {t("reopenTodo.title")}
+                  </span>
+                  <span className="text-label-m text-neutral-400 leading-snug">
+                    {isGamified
+                      ? t("reopenTodo.description")
+                      : t("reopenTodo.descriptionProductivity")}
+                  </span>
+                </div>
+              </div>
+              <button
+                type="button"
+                disabled={isReopeningTodo}
+                aria-busy={isReopeningTodo}
+                onClick={() => void handleReopenTodo()}
+                className="min-h-7 px-2.5 py-1 rounded-lg bg-primary/15 hover:bg-primary/25 dark:bg-gold/15 dark:hover:bg-gold/25 border border-primary/35 dark:border-gold/40 text-primary dark:text-gold disabled:opacity-60 text-tiny font-bold transition-colors cursor-pointer shrink-0 inline-flex items-center gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/70"
+              >
+                {isReopeningTodo && (
+                  <Loader2
+                    size={11}
+                    aria-hidden="true"
+                    className="animate-spin"
+                  />
+                )}
+                <span>
+                  {isReopeningTodo
+                    ? t("reopenTodo.submitting")
+                    : t("reopenTodo.actionButton")}
+                </span>
+              </button>
+            </div>
+          )}
+
+          {/* AVISO DISCRETO PARA AFAZER REABERTO (PAGAMENTO INCREMENTAL) */}
+          {hasIncrementalClaimBaseline && (
+            <div className="shrink-0 flex items-start gap-2 px-2.5 py-1.5 rounded-lg border border-primary/25 dark:border-gold/25 bg-primary/[0.06] dark:bg-gold/[0.07] text-label-m text-neutral-300 leading-snug">
+              <RotateCcw
+                size={12}
+                aria-hidden="true"
+                className="text-primary dark:text-gold shrink-0 mt-0.5"
+              />
+              <span>
+                {t(
+                  isGamified
+                    ? "reopenTodo.reopenedBanner"
+                    : "reopenTodo.reopenedBannerProductivity",
+                  {
+                    xp: task.claimedXp ?? 0,
+                    coins: formatCoins(task.claimedCoins ?? 0, { locale }),
+                    xpUnit: isGamified
+                      ? tMutations("xpLabel")
+                      : tMutations("xpLabelProductivity"),
+                    coinsUnit: isGamified
+                      ? tMutations("goldLabel")
+                      : tMutations("goldLabelProductivity"),
+                  },
+                )}
+              </span>
+            </div>
+          )}
+
+          {/* CHECK-IN RETROATIVO DE ONTEM (D-1) PARA DIÁRIAS NÃO-HARDCORE */}
+          {canCompleteYesterday && (
+            <div className="shrink-0 flex items-center justify-between gap-2.5 px-2.5 py-2 rounded-xl border border-amber-500/35 dark:border-gold/30 bg-amber-500/10 dark:bg-gold/10">
+              <div className="flex items-start gap-2 min-w-0">
+                <History
                   size={14}
                   aria-hidden="true"
                   className="text-amber-700 dark:text-gold shrink-0 mt-0.5"
@@ -391,7 +538,7 @@ export function TaskDetailsPopover({
             </div>
           )}
 
-          {/* DESCRIÇÃO WYSIWYG COM TIPTAP */}
+          {/* DESCRIÇÃO WYSIWYG COM TIPTAP (AUTO-SAVE POR DEBOUNCE + BLUR) */}
           <RichTextDescriptionEditor
             variant="popover"
             disabled={isReadOnly}
@@ -401,7 +548,6 @@ export function TaskDetailsPopover({
             onBlur={handleDescriptionBlur}
             placeholder={t("descriptionPlaceholder")}
             headerLabel={t("descriptionLabel")}
-            doneLabel={t("doneEditing")}
             saveStatus={descriptionSaveStatus}
           />
 
@@ -412,6 +558,11 @@ export function TaskDetailsPopover({
               disabled={isReadOnly}
               canReward={canRewardChecklistItems}
               isTaskCompleted={completed}
+              claimedEffortUnits={
+                hasIncrementalClaimBaseline
+                  ? task.claimedEffortUnits
+                  : undefined
+              }
               isAddingItem={isAddingItem}
               newItemText={newItemText}
               onNewItemTextChange={setNewItemText}
@@ -446,15 +597,13 @@ export function TaskDetailsPopover({
 
         {/* 3. RODAPÉ */}
         <TaskDetailsFooter
-          task={task}
-          columnTitle={columnTitle}
+          task={liveTaskForFooter}
           isReadOnly={isReadOnly}
           onDeleteTask={handleDeleteTask}
           onDuplicateTask={
             onDuplicate && !isReadOnly ? handleDuplicateTask : undefined
           }
           isDuplicating={isDuplicating}
-          onOpenEdit={isReadOnly ? undefined : handleOpenFullModal}
         />
       </div>
     </>,

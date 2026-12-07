@@ -36,19 +36,21 @@ public class UpdateChecklistItemUseCase {
     ChecklistItem item = port.findChecklistItemByIdAndUserId(itemId, userIdLogado)
         .orElseThrow(() -> new ResourceNotFoundException("Item não encontrado."));
 
+    boolean rewardFlagChanged = isRewarded != null && isRewarded.booleanValue() != item.isRewarded();
     boolean shouldPromoteReward = Boolean.TRUE.equals(isRewarded) && !item.isRewarded();
-    Task task = shouldPromoteReward
+    Task task = rewardFlagChanged
         ? ChecklistItemValidationHelper.loadOwnedWritableTask(
             port, workspaceWriteGuard, item.getTaskId(), userIdLogado)
         : null;
-    if (!shouldPromoteReward) {
+    if (!rewardFlagChanged) {
       ChecklistItemValidationHelper.assertTaskWritable(
           port, workspaceWriteGuard, item.getTaskId(), userIdLogado);
     }
 
     item.updateName(newName);
 
-    if (isRewarded != null) {
+    if (rewardFlagChanged) {
+      task.validateCanModifyRewardedChecklistSteps();
       if (shouldPromoteReward) {
         task.validateCanRewardChecklistItem(item.getId());
       }

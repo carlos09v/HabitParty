@@ -11,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.habitparty.application.ports.UserRepository;
 import com.habitparty.application.usecases.user.EffectiveStreakResolver.UserWithEffectiveStreak;
 import com.habitparty.core.domain.entities.User;
+import com.habitparty.core.domain.entities.user.UserFocusPreferences;
 import com.habitparty.core.exceptions.ResourceNotFoundException;
 
 @Service
@@ -86,6 +87,7 @@ public class UpdateUserProfileUseCase {
         command.primaryGoals(),
         command.mainObstacle(),
         command.dailyFocusGoalMinutes(),
+        command.clearDailyFocusGoal(),
         command.peakPeriod(),
         command.disciplineStyle()
     );
@@ -111,5 +113,16 @@ public class UpdateUserProfileUseCase {
 
   public UserWithEffectiveStreak updateThemeWithEffectiveStreak(UUID userIdLogado, String theme) {
     return effectiveStreakResolver.wrap(updateTheme(userIdLogado, theme));
+  }
+
+  public User updateFocusPreferences(UUID userIdLogado, UserFocusPreferences patch) {
+    User user = findUserOrThrow(userIdLogado);
+    user.updateFocusPreferences(patch);
+    return port.save(user);
+  }
+
+  public UserWithEffectiveStreak updateFocusPreferencesWithEffectiveStreak(
+      UUID userIdLogado, UserFocusPreferences patch) {
+    return effectiveStreakResolver.wrap(updateFocusPreferences(userIdLogado, patch));
   }
 }

@@ -314,13 +314,19 @@ export function TaskTagDropdownPortal({
       >
         {canShowCreateRow && (
           <button
-            id={`${listboxId}-opt-0`}
-            data-option-index={0}
+            id={
+              isLimitReached
+                ? `${listboxId}-create-disabled`
+                : `${listboxId}-opt-0`
+            }
+            data-option-index={isLimitReached ? undefined : 0}
             type="button"
             role="option"
-            aria-selected={highlightedIndex === 0}
+            aria-selected={false}
             onClick={onCommitTypedInput}
-            onMouseEnter={() => onHighlightIndexChange(0)}
+            onMouseEnter={() => {
+              if (!isLimitReached) onHighlightIndexChange(0);
+            }}
             disabled={isLimitReached}
             className={cn(
               "w-full text-left px-2.5 py-1.5 rounded-lg text-xs flex items-center gap-1.5 transition-colors cursor-pointer",

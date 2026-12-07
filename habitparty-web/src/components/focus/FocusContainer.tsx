@@ -13,6 +13,8 @@ import {
   useRef,
   useState,
 } from "react";
+import { useResolvedIsPremium } from "@/components/ui/CatalogItemShared";
+import { useBoardStaleRefresh } from "@/hooks/useBoardStaleRefresh";
 import {
   ExperienceModeFallbackProvider,
   useExperienceMode,
@@ -23,11 +25,7 @@ import { useFocusTaskSync } from "@/hooks/useFocusTaskSync";
 import { useFocusContainerTimerSlice } from "@/hooks/useFocusTimer";
 import { useIdlePreload } from "@/hooks/useIdlePreload";
 import type { FocusInitialHistoryBundle } from "@/services/focusService";
-import { useUserStore } from "@/store/userStore";
-import {
-  useWorkspaceStore,
-  waitForPendingBoardMoves,
-} from "@/store/workspaceStore";
+import { useFocusTimerStore } from "@/store/focusTimerStore";
 import type {
   FocusActivity,
   FocusableTaskItem,
@@ -37,8 +35,10 @@ import type {
 } from "@/types/focus";
 import type { InventoryItemResponseDTO } from "@/types/inventory";
 import type { ExperienceMode } from "@/types/ui";
+import { removeBrowserQueryParam } from "@/utils";
 import { cn } from "@/utils/cn";
 import { isBackpackItemTimeDepleted } from "@/utils/focusFormatters";
+import { mergeUniqueRecords } from "@/utils/focusRecordsCache";
 import { FocusMain } from "./FocusMain";
 import { FocusSidebarRight } from "./sidebar-right/FocusSidebarRight";
 import { FocusSidebarRightSkeleton } from "./sidebar-right/FocusSidebarRightSkeleton";
@@ -68,7 +68,6 @@ interface SyncedTodayStats {
   todaySummary: { minutes: number; sessionsCount: number };
   todayRewardableMinutes: number;
   todayDurationByActivityId: Record<string, number>;
-  allRecords: FocusRecord[];
 }
 
 interface RecordsMutationBridge {
@@ -88,8 +87,10 @@ interface FocusSidebarStreamProps {
   onAddRecord: (scope?: FocusRecordsScope) => void;
   onOptionsClick: (scope: FocusRecordsScope) => void;
   onEditRecord: (record: FocusRecord) => void;
+  onSelectActivity: (activityId: string | null) => void;
   onClearSelectedActivity: () => void;
   onSyncTodayStats: (stats: SyncedTodayStats) => void;
+  allRecordsRef: React.RefObject<FocusRecord[]>;
   mutationBridgeRef: React.RefObject<RecordsMutationBridge>;
 }
 
@@ -109,8 +110,10 @@ function FocusSidebarStreamSection({
   onAddRecord,
   onOptionsClick,
   onEditRecord,
+  onSelectActivity,
   onClearSelectedActivity,
   onSyncTodayStats,
+  allRecordsRef,
   mutationBridgeRef,
 }: FocusSidebarStreamProps) {
   const bundle = use(historyBundlePromise);
@@ -119,6 +122,7 @@ function FocusSidebarStreamSection({
     initialActivities,
     initialAllInventoryItems,
     initialRecords: bundle.initialRecords,
+    initialFilteredActivityPage: bundle.initialFilteredActivityPage,
     initialSummary: bundle.initialSummary,
     initialSummaryActivityId: bundle.initialSummaryActivityId,
     initialTotalRecordsCount: bundle.totalRecordsCount,
@@ -135,8 +139,12 @@ function FocusSidebarStreamSection({
     handleNextWeek,
     handleResetWeek,
     selectedActivity,
+    relevantRecords,
     recentRecords,
     metrics,
+    todayDurationByActivityId,
+    weekDurationByActivityId,
+    totalDurationByActivityId,
     weeklyDays,
     totalWeekMinutes,
     weekLabel,
@@ -154,6 +162,20 @@ function FocusSidebarStreamSection({
     recordsState.handleActivityDeleted,
   ]);
 
+  // Mantém a lista completa de registros em ref para o modal manual sem re-renderizar `FocusMain` em paginação
+  useEffect(() => {
+    allRecordsRef.current = recordsState.selectedDateRecords?.length
+      ? mergeUniqueRecords(
+          recordsState.allRecords,
+          recordsState.selectedDateRecords,
+        )
+      : recordsState.allRecords;
+  }, [
+    allRecordsRef,
+    recordsState.allRecords,
+    recordsState.selectedDateRecords,
+  ]);
+
   useEffect(() => {
     onSyncTodayStats({
       todaySummary: {
@@ -162,7 +184,6 @@ function FocusSidebarStreamSection({
       },
       todayRewardableMinutes: recordsState.todayRewardableMinutes,
       todayDurationByActivityId: recordsState.todayDurationByActivityId,
-      allRecords: recordsState.allRecords,
     });
   }, [
     onSyncTodayStats,
@@ -170,22 +191,30 @@ function FocusSidebarStreamSection({
     metrics.todayRecordsCount,
     recordsState.todayRewardableMinutes,
     recordsState.todayDurationByActivityId,
-    recordsState.allRecords,
   ]);
 
   return (
     <FocusSidebarRight
+      activities={initialActivities}
       metrics={metrics}
       todayProductiveMinutes={recordsState.todayProductiveMinutes}
       todayRewardableMinutes={recordsState.todayRewardableMinutes}
+      todayDurationByActivityId={todayDurationByActivityId}
+      weekDurationByActivityId={weekDurationByActivityId}
+      totalDurationByActivityId={totalDurationByActivityId}
       dailyFocusGoalMinutes={initialDailyFocusGoalMinutes}
       weeklyDays={weeklyDays}
       totalWeekMinutes={totalWeekMinutes}
       recentRecords={recentRecords}
+      searchableRecords={recordsState.selectedDateRecords ?? relevantRecords}
       totalRecordsCount={recordsState.displayedTotalRecordsCount}
       recordsScope={recordsState.recordsScope}
       onRecordsScopeChange={recordsState.setRecordsScope}
-      isLoadingRecordsScope={recordsState.isLoadingRecordsScope}
+      isLoadingRecordsScope={
+        recordsState.isLoadingRecordsScope || recordsState.isLoadingSelectedDate
+      }
+      selectedDateKey={recordsState.selectedDateKey}
+      onSelectDateKey={recordsState.setSelectedDateKey}
       isPartialTotalWindow={recordsState.isPartialTotalWindow}
       hasMoreRecords={recordsState.hasMoreRecordsToShow}
       isLoadingMoreRecords={recordsState.isLoadingMoreRecords}
@@ -202,7 +231,9 @@ function FocusSidebarStreamSection({
       onEditRecord={onEditRecord}
       onDeleteRecord={recordsState.handleDeleteRecord}
       onRecordUpdated={recordsState.handleRecordUpdated}
+      selectedActivityId={filterActivityId}
       selectedActivityName={selectedActivity?.name}
+      onSelectActivity={onSelectActivity}
       onClearSelectedActivity={onClearSelectedActivity}
       className={className}
     />
@@ -259,9 +290,7 @@ function FocusContainerContent({
   const t = useTranslations("focus.container");
   const { isGamified } = useExperienceMode();
   const router = useRouter();
-  const isPremium = useUserStore((s) =>
-    s.user ? s.is_Premium : initialIsPremium,
-  );
+  const isPremium = useResolvedIsPremium(initialIsPremium);
   useIdlePreload(preloadFocusContainerModalChunks);
 
   const [focusableTasks, setFocusableTasks] = useState<FocusableTaskItem[]>(
@@ -274,20 +303,7 @@ function FocusContainerContent({
 
   // Caso tenha ocorrido reordenação/movimentação via `/api/tasks/move`, aguarda o PUT em voo
   // e atualiza a lista de tarefas focáveis ao retornar para `/focus` dentro da janela de Router Cache.
-  useEffect(() => {
-    if (!useWorkspaceStore.getState().consumeFocusBoardStale()) {
-      return;
-    }
-    let cancelled = false;
-    void waitForPendingBoardMoves().then(() => {
-      if (!cancelled) {
-        router.refresh();
-      }
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [router]);
+  useBoardStaleRefresh({ scope: "focus" });
 
   const handleTaskCompletedFromFocus = useCallback((taskId: string) => {
     setFocusableTasks((prev) => prev.filter((task) => task.id !== taskId));
@@ -365,8 +381,10 @@ function FocusContainerContent({
     todaySummary: { minutes: 0, sessionsCount: 0 },
     todayRewardableMinutes: 0,
     todayDurationByActivityId: EMPTY_DURATION_MAP,
-    allRecords: EMPTY_RECORDS,
   });
+  const allRecordsRef = useRef<FocusRecord[]>(EMPTY_RECORDS);
+  const [manualModalRecords, setManualModalRecords] =
+    useState<FocusRecord[]>(EMPTY_RECORDS);
   const mutationBridgeRef = useRef<RecordsMutationBridge>({
     onRecordUpdated: () => {},
     onActivityDeleted: () => {},
@@ -401,7 +419,16 @@ function FocusContainerContent({
   const clearSelectedBackpackItemRef = useRef<() => void>(() => {});
 
   const handleSessionSaved = useCallback(() => {
-    setFilterActivityId(null);
+    const currentTarget = useFocusTimerStore.getState().target;
+    const savedActivityId =
+      currentTarget?.type === "activity" ? currentTarget.id : null;
+    setFilterActivityId((prev) => {
+      if (prev && prev !== savedActivityId) {
+        removeBrowserQueryParam("activityId");
+        return null;
+      }
+      return prev;
+    });
     clearSelectedBackpackItemRef.current();
   }, []);
 
@@ -431,6 +458,7 @@ function FocusContainerContent({
 
   const handleOpenManualRecordModal = useCallback(
     (params?: { activityId?: string; itemId?: string }) => {
+      setManualModalRecords(allRecordsRef.current);
       setEditingFocusRecord(null);
       setManualInitialActivityId(
         params?.activityId ?? filterActivityId ?? undefined,
@@ -445,6 +473,7 @@ function FocusContainerContent({
     if (record.inventoryItemId && record.itemStatus === "DISCARDED") {
       return;
     }
+    setManualModalRecords(allRecordsRef.current);
     setManualInitialActivityId(undefined);
     setManualInitialItemId(undefined);
     setEditingFocusRecord(record);
@@ -486,7 +515,10 @@ function FocusContainerContent({
   }, [handleToggleActivityFilter]);
 
   const sidebarVisibilityClass = useMemo(
-    () => (mobileTab === "metrics" ? "flex flex-1 w-full" : "hidden xl:flex"),
+    () =>
+      mobileTab === "metrics"
+        ? "flex flex-1 w-full xl:flex-none xl:w-auto"
+        : "hidden xl:flex",
     [mobileTab],
   );
 
@@ -504,9 +536,11 @@ function FocusContainerContent({
             ref={(el) => {
               mobileTabRefs.current.timer = el;
             }}
+            id="focus-mobile-tab-timer"
             type="button"
             role="tab"
             aria-selected={mobileTab === "timer"}
+            aria-controls="focus-mobile-panel-timer"
             tabIndex={mobileTab === "timer" ? 0 : -1}
             onClick={() => setMobileTab("timer")}
             className={cn(
@@ -529,9 +563,11 @@ function FocusContainerContent({
             ref={(el) => {
               mobileTabRefs.current.metrics = el;
             }}
+            id="focus-mobile-tab-metrics"
             type="button"
             role="tab"
             aria-selected={mobileTab === "metrics"}
+            aria-controls="focus-mobile-panel-metrics"
             tabIndex={mobileTab === "metrics" ? 0 : -1}
             onClick={() => setMobileTab("metrics")}
             className={cn(
@@ -549,6 +585,9 @@ function FocusContainerContent({
 
       {/* Área Central Principal (renderizada imediatamente sem aguardar histórico/resumo) */}
       <div
+        id="focus-mobile-panel-timer"
+        role="tabpanel"
+        aria-labelledby="focus-mobile-tab-timer"
         className={cn(
           "flex-1 min-h-0 min-w-0 h-full",
           mobileTab === "timer"
@@ -583,28 +622,37 @@ function FocusContainerContent({
       </div>
 
       {/* Sidebar Direita com Streaming via Suspense */}
-      <Suspense
-        fallback={
-          <FocusSidebarRightSkeleton className={sidebarVisibilityClass} />
-        }
+      <div
+        id="focus-mobile-panel-metrics"
+        role="tabpanel"
+        aria-labelledby="focus-mobile-tab-metrics"
+        className={cn("min-h-0 h-full", sidebarVisibilityClass)}
       >
-        <FocusSidebarStreamSection
-          historyBundlePromise={historyBundlePromise}
-          initialActivities={initialActivities}
-          initialAllInventoryItems={initialAllInventoryItems}
-          initialDailyFocusGoalMinutes={initialDailyFocusGoalMinutes}
-          initialTimeZone={initialTimeZone}
-          filterActivityId={filterActivityId}
-          hasAvailableBackpackItems={Boolean(firstAvailableBackpackItemId)}
-          className={sidebarVisibilityClass}
-          onAddRecord={handleAddRecordSidebar}
-          onOptionsClick={handleOpenHistoryOptions}
-          onEditRecord={handleOpenEditRecordModal}
-          onClearSelectedActivity={handleClearSelectedActivity}
-          onSyncTodayStats={handleSyncTodayStats}
-          mutationBridgeRef={mutationBridgeRef}
-        />
-      </Suspense>
+        <Suspense
+          fallback={
+            <FocusSidebarRightSkeleton className="flex flex-1 w-full xl:flex-none" />
+          }
+        >
+          <FocusSidebarStreamSection
+            historyBundlePromise={historyBundlePromise}
+            initialActivities={initialActivities}
+            initialAllInventoryItems={initialAllInventoryItems}
+            initialDailyFocusGoalMinutes={initialDailyFocusGoalMinutes}
+            initialTimeZone={initialTimeZone}
+            filterActivityId={filterActivityId}
+            hasAvailableBackpackItems={Boolean(firstAvailableBackpackItemId)}
+            className="flex flex-1 w-full xl:flex-none"
+            onAddRecord={handleAddRecordSidebar}
+            onOptionsClick={handleOpenHistoryOptions}
+            onEditRecord={handleOpenEditRecordModal}
+            onSelectActivity={setFilterActivityId}
+            onClearSelectedActivity={handleClearSelectedActivity}
+            onSyncTodayStats={handleSyncTodayStats}
+            allRecordsRef={allRecordsRef}
+            mutationBridgeRef={mutationBridgeRef}
+          />
+        </Suspense>
+      </div>
 
       {/* Modal Centralizado de Inserção / Edição de Registro Manual */}
       {manualRecordModalOpen && (
@@ -620,7 +668,7 @@ function FocusContainerContent({
           backpackItems={initialBackpackItems}
           allInventoryItems={initialAllInventoryItems}
           focusableTasks={focusableTasks}
-          records={syncedStats.allRecords}
+          records={manualModalRecords}
           editingRecord={editingFocusRecord}
           initialActivityId={manualInitialActivityId}
           initialItemId={manualInitialItemId}

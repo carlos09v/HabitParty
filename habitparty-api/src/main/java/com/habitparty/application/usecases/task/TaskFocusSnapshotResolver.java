@@ -185,8 +185,7 @@ public class TaskFocusSnapshotResolver {
       ZoneId userZone,
       ZoneId storageZone,
       Map<TxKey, TransactionHistory> latestTxByKey) {
-    if (latestTxByKey.isEmpty()
-        || task.getStatus() != TaskStatus.COMPLETED
+    if (task.getStatus() != TaskStatus.COMPLETED
         || !task.isRewardAlreadyClaimed(effectiveToday)) {
       return null;
     }
@@ -198,17 +197,24 @@ public class TaskFocusSnapshotResolver {
 
     TransactionType txType = TaskEffortUpgradeSupport.completionTransactionType(task);
     TransactionHistory latestTx = latestTxByKey.get(new TxKey(task.getId(), txType));
-    if (latestTx == null) {
-      return null;
+    if (latestTx != null) {
+      LocalDate txDate = TaskEffortUpgradeSupport.resolveTransactionDate(latestTx, storageZone, userZone);
+      if (TaskEffortUpgradeSupport.isWithinUpgradeWindow(task, txDate, effectiveToday)) {
+        return TaskEffortUpgradeSupport.evaluateFromTransaction(task, latestTx, relevantMinutes, txDate)
+            .orElse(null);
+      }
     }
 
-    LocalDate txDate = TaskEffortUpgradeSupport.resolveTransactionDate(latestTx, storageZone, userZone);
-    if (!TaskEffortUpgradeSupport.isWithinUpgradeWindow(task, txDate, effectiveToday)) {
-      return null;
+    // Afazer reaberto e reconcluído na janela atual sem gerar nova transação (delta 0) mas com foco acima do piso
+    if (task instanceof Todo todo
+        && todo.hasIncrementalClaimBaseline()
+        && todo.getCompletedAt() != null
+        && TaskEffortUpgradeSupport.isWithinUpgradeWindow(todo, todo.getCompletedAt().toLocalDate(), effectiveToday)) {
+      return TaskEffortUpgradeSupport.evaluateFromTodoBaseline(todo, relevantMinutes, effectiveToday)
+          .orElse(null);
     }
 
-    return TaskEffortUpgradeSupport.evaluateFromTransaction(task, latestTx, relevantMinutes, txDate)
-        .orElse(null);
+    return null;
   }
 
   public static int resolveRelevantFocusMinutes(Task task, int todayFocusMinutes) {

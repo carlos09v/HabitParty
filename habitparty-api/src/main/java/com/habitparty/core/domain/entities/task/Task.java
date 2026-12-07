@@ -169,7 +169,15 @@ public abstract sealed class Task implements OwnedByUser permits Habit, Daily, T
     return this.taskType != TaskType.HABIT && this.difficulty == TaskDifficulty.HARD;
   }
 
+  public void validateCanModifyRewardedChecklistSteps() {
+    if (this.status == TaskStatus.COMPLETED) {
+      throw new DomainValidationException(
+          "Desmarque ou reabra a tarefa antes de alterar etapas recompensadas.");
+    }
+  }
+
   public void validateCanRewardChecklistItem(UUID excludedItemId) {
+    validateCanModifyRewardedChecklistSteps();
     if (!supportsRewardedChecklistSteps()) {
       throw new DomainValidationException(
           "Etapas recompensadas estão disponíveis apenas para tarefas diárias e to-dos na dificuldade difícil.");
@@ -313,10 +321,14 @@ public abstract sealed class Task implements OwnedByUser permits Habit, Daily, T
     updateBaseDetails(name, description, priority, difficulty, tags, isHardcoreModeEnabled, LocalDate.now());
   }
 
+  public boolean isHardcoreOverdueLocked(LocalDate referenceDate) {
+    return this.isHardcoreModeEnabled && this.isOverdue(referenceDate);
+  }
+
   public void updateBaseDetails(String name, String description, TaskPriority priority,
       TaskDifficulty difficulty, List<String> tags,
       boolean isHardcoreModeEnabled, LocalDate referenceDate) {
-    if (this.isHardcoreModeEnabled && !isHardcoreModeEnabled && this.isOverdue(referenceDate)) {
+    if (!isHardcoreModeEnabled && this.isHardcoreOverdueLocked(referenceDate)) {
       throw new DomainValidationException("Não é permitido desativar o modo Hardcore de uma tarefa com prazo vencido.");
     }
     this.name = name;

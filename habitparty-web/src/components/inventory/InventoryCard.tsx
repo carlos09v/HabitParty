@@ -4,6 +4,7 @@ import { memo, useCallback, useMemo } from "react";
 import { InventoryLiveStatusBadge } from "@/components/inventory/InventoryLiveStatusBadge";
 import { GamifiedItemCard } from "@/components/ui/GamifiedItemCard";
 import { ItemRow } from "@/components/ui/ItemRow";
+import { useFocusTimerStore } from "@/store/focusTimerStore";
 import type { InventoryCardProps } from "@/types/inventory";
 import {
   executeInventoryItemAction,
@@ -54,11 +55,15 @@ function useInventoryItemCardPresentation(
     });
 
   const handleAction = useCallback(() => {
+    const timerTarget = useFocusTimerStore.getState().target;
+    const activeTimerInventoryId =
+      timerTarget?.type === "inventory" ? timerTarget.id : null;
     executeInventoryItemAction(item, {
       onOpenFocus: (itemId) => onOpenFocus?.(itemId),
       onOpenMysteryBox,
       onSendToFocus,
       onUse,
+      activeTimerInventoryId,
     });
   }, [item, onOpenFocus, onOpenMysteryBox, onSendToFocus, onUse]);
 

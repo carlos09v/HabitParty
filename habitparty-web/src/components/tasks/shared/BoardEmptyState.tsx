@@ -1,4 +1,4 @@
-import { CalendarCheck, Columns3, Eye, Plus } from "lucide-react";
+import { Columns3, Eye, FilterX, Plus, SearchX } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 export type BoardEmptyStateVariant =
@@ -18,7 +18,7 @@ interface BoardEmptyStateProps {
  * Estado vazio unificado para o Quadro de Tarefas (Visualização em Cards e em Lista):
  * - `no_columns`: ambiente sem listas criadas (com CTA de criação quando editável).
  * - `all_hidden`: todas as listas ocultas (com CTA para gerenciar/exibir colunas).
- * - `no_filter_matches`: filtros/busca sem resultados (com CTA "Limpar filtros").
+ * - `no_filter_matches`: filtros/busca sem resultados (com ícone de busca e CTA "Limpar filtros").
  */
 export function BoardEmptyState({
   variant,
@@ -28,15 +28,14 @@ export function BoardEmptyState({
   onClearFilters,
 }: BoardEmptyStateProps) {
   const tBoard = useTranslations("tasks.board");
-  const tList = useTranslations("tasks.taskList");
   const tFilters = useTranslations("tasks.filters");
   const tColumnsDrawer = useTranslations("tasks.columnsDrawer");
 
   if (variant === "no_columns") {
     return (
       <div className="w-full flex-1 flex flex-col items-center justify-center text-center p-6 sm:p-12">
-        <div className="max-w-md w-full flex flex-col items-center gap-4 p-8 rounded-2xl border border-dashed border-primary/35 bg-primary-dark/20">
-          <div className="w-16 h-16 rounded-2xl bg-gold/15 border border-gold/30 flex items-center justify-center text-gold shadow-glow-gold-xs">
+        <div className="max-w-md w-full flex flex-col items-center gap-4 p-8 rounded-2xl border border-dashed border-primary/35 bg-surface/70 dark:bg-primary-dark/20">
+          <div className="w-16 h-16 rounded-2xl bg-amber-500/15 dark:bg-gold/15 border border-amber-500/30 dark:border-gold/30 flex items-center justify-center text-amber-700 dark:text-gold shadow-glow-gold-xs">
             <Columns3 size={32} aria-hidden="true" />
           </div>
           <div className="flex flex-col gap-1.5 items-center">
@@ -65,7 +64,7 @@ export function BoardEmptyState({
   if (variant === "all_hidden") {
     return (
       <div className="w-full flex-1 flex flex-col items-center justify-center text-center p-6">
-        <div className="max-w-md w-full flex flex-col items-center gap-3 p-6 rounded-2xl border border-dashed border-neutral-700/80 dark:border-white/15 bg-surface/50 dark:bg-white/5">
+        <div className="max-w-md w-full flex flex-col items-center gap-3 p-6 rounded-2xl border border-dashed border-neutral-700/80 dark:border-white/15 bg-surface/65 dark:bg-white/5">
           <Columns3 size={28} className="text-neutral-500" aria-hidden="true" />
           <h3 className="text-base font-bold text-neutral-200">
             {tBoard("allHiddenTitle")}
@@ -90,23 +89,24 @@ export function BoardEmptyState({
 
   return (
     <div className="w-full flex-1 flex flex-col items-center justify-center text-center py-16 px-4">
-      <div className="max-w-md w-full flex flex-col items-center gap-2 p-6 rounded-2xl border border-dashed border-neutral-700/80 dark:border-white/15 bg-primary-dark/10">
-        <CalendarCheck
-          size={32}
-          className="text-amber-700 dark:text-gold mb-1"
-          aria-hidden="true"
-        />
-        <h3 className="text-body-m font-bold text-neutral-200">
-          {tList("allClearTitle")}
+      <div className="max-w-md w-full flex flex-col items-center gap-2.5 p-6 rounded-2xl border border-dashed border-neutral-700/80 dark:border-white/15 bg-surface/70 dark:bg-primary-dark/15">
+        <div className="w-12 h-12 rounded-full bg-primary/10 dark:bg-primary/20 border border-primary/25 dark:border-primary/35 flex items-center justify-center text-primary dark:text-gold mb-0.5">
+          <SearchX size={24} aria-hidden="true" />
+        </div>
+        <h3 className="text-body-m font-bold text-neutral-100">
+          {tBoard("noFilterMatchesTitle")}
         </h3>
-        <p className="text-body-s text-neutral-400">{tList("allClearDesc")}</p>
+        <p className="text-body-s text-neutral-400 max-w-sm">
+          {tBoard("noFilterMatchesDescription")}
+        </p>
         {onClearFilters && (
           <button
             type="button"
             onClick={onClearFilters}
-            className="mt-3 inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-surface hover:bg-surface-hover border border-neutral-700 dark:border-white/15 text-xs font-semibold text-neutral-100 hover:text-primary dark:hover:text-gold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/70"
+            className="mt-2 inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-surface hover:bg-surface-hover border border-neutral-700 dark:border-white/15 text-xs font-semibold text-neutral-100 hover:text-primary dark:hover:text-gold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/70"
           >
-            {tFilters("clearAllFilters")}
+            <FilterX size={14} aria-hidden="true" />
+            <span>{tFilters("clearAllFilters")}</span>
           </button>
         )}
       </div>

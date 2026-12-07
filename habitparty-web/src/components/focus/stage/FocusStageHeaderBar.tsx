@@ -6,6 +6,7 @@ import {
   PictureInPicture2,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { type KeyboardEvent, useRef } from "react";
 import { useExperienceMode } from "@/hooks/useExperienceMode";
 import { useFocusPipAction } from "@/hooks/useFocusPipAction";
 import type {
@@ -60,6 +61,33 @@ export function FocusStageHeaderBar({
   const t = useTranslations("focus.hero");
   const { isGamified } = useExperienceMode();
   const { isPipOpen, isPipSupported, togglePip } = useFocusPipAction();
+  const modeButtonRefs = useRef<
+    Partial<Record<FocusRecordType, HTMLButtonElement | null>>
+  >({});
+
+  const handleModeKeyDown = (e: KeyboardEvent<HTMLButtonElement>) => {
+    if (
+      e.key !== "ArrowLeft" &&
+      e.key !== "ArrowRight" &&
+      e.key !== "ArrowUp" &&
+      e.key !== "ArrowDown" &&
+      e.key !== "Home" &&
+      e.key !== "End"
+    ) {
+      return;
+    }
+    e.preventDefault();
+    const nextMode: FocusRecordType =
+      e.key === "Home"
+        ? "POMO"
+        : e.key === "End"
+          ? "STOPWATCH"
+          : mode === "POMO"
+            ? "STOPWATCH"
+            : "POMO";
+    onChangeMode(nextMode);
+    modeButtonRefs.current[nextMode]?.focus();
+  };
 
   return (
     <div className="relative z-30 flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 mb-2 sm:mb-3">
@@ -179,12 +207,17 @@ export function FocusStageHeaderBar({
           >
             {/* biome-ignore lint/a11y/useSemanticElements: Segmented buttons in radiogroup toolbar pattern */}
             <button
+              ref={(el) => {
+                modeButtonRefs.current.POMO = el;
+              }}
               type="button"
               role="radio"
               aria-checked={mode === "POMO"}
+              tabIndex={mode === "POMO" ? 0 : -1}
               onClick={() => onChangeMode("POMO")}
+              onKeyDown={handleModeKeyDown}
               className={cn(
-                "min-h-7 pointer-coarse:min-h-9 px-2.5 py-1 text-xs font-bold rounded-lg transition-colors cursor-pointer",
+                "min-h-7 pointer-coarse:min-h-9 px-2.5 py-1 text-xs font-bold rounded-lg transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-gold",
                 mode === "POMO"
                   ? "bg-gold text-on-gold shadow-glow-gold-xs"
                   : "text-neutral-400 hover:text-neutral-200",
@@ -194,12 +227,17 @@ export function FocusStageHeaderBar({
             </button>
             {/* biome-ignore lint/a11y/useSemanticElements: Segmented buttons in radiogroup toolbar pattern */}
             <button
+              ref={(el) => {
+                modeButtonRefs.current.STOPWATCH = el;
+              }}
               type="button"
               role="radio"
               aria-checked={mode === "STOPWATCH"}
+              tabIndex={mode === "STOPWATCH" ? 0 : -1}
               onClick={() => onChangeMode("STOPWATCH")}
+              onKeyDown={handleModeKeyDown}
               className={cn(
-                "min-h-7 pointer-coarse:min-h-9 px-2.5 py-1 text-xs font-bold rounded-lg transition-colors cursor-pointer",
+                "min-h-7 pointer-coarse:min-h-9 px-2.5 py-1 text-xs font-bold rounded-lg transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-gold",
                 mode === "STOPWATCH"
                   ? "bg-gold text-on-gold shadow-glow-gold-xs"
                   : "text-neutral-400 hover:text-neutral-200",

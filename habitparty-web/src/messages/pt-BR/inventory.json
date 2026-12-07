@@ -1,14 +1,10 @@
 {
   "metadata": {
     "title": "Mochila & Inventário | HabitParty",
-    "titleGamified": "Mochila & Inventário | HabitParty",
-    "titleProductivity": "Inventário & Recompensas | HabitParty",
     "description": "Gerencie suas recompensas resgatadas, consumíveis, caixas misteriosas e cupons de foco."
   },
   "loading": {
-    "label": "Carregando mochila...",
-    "labelGamified": "Carregando mochila...",
-    "labelProductivity": "Carregando inventário..."
+    "label": "Carregando mochila..."
   },
   "card": {
     "openInFocus": "Abrir no Foco",
@@ -22,11 +18,16 @@
     "completeCoupon": "Concluir",
     "runningNow": "Rodando agora",
     "pausedInFocus": "Pausado no Foco",
-    "stagedInFocus": "No palco"
+    "stagedInFocus": "No palco",
+    "pauseTimerAria": "Pausar cronômetro no Foco",
+    "resumeTimerAria": "Retomar cronômetro no Foco"
   },
   "container": {
     "listAriaLabel": "Itens do inventário",
     "capacityTitle": "Capacidade ocupada: {current} de {max} itens",
+    "loadErrorTitle": "Não foi possível carregar seu inventário",
+    "loadErrorDescription": "Ocorreu um erro ao buscar seus itens no servidor. Tente atualizar novamente.",
+    "retryButton": "Tentar novamente",
     "quickLinks": {
       "history": "Histórico",
       "storeGamified": "Loja",
@@ -47,25 +48,67 @@
       "sortLabel": "Ordenar",
       "sortDefault": "Ordem Padrão",
       "sortQuantityDesc": "Maior Quantidade",
+      "sortRemainingAsc": "Menor Tempo Restante",
+      "sortRarityDesc": "Maior Raridade",
+      "sortPriceDesc": "Maior Valor",
       "sortName": "Nome (A-Z)",
       "typeMysteryBoxProductivity": "Sorteio de Pausa"
     },
+    "tabs": {
+      "ariaLabel": "Filtrar itens do inventário",
+      "all": "Todos",
+      "inFocus": "No Foco",
+      "SingleUse": "Uso Único",
+      "TimeBased": "Cupons",
+      "MysteryBox": "Caixas",
+      "MysteryBoxProductivity": "Sorteios"
+    },
+    "viewSwitch": {
+      "ariaLabel": "Alternar entre itens ativos e histórico de itens",
+      "activeGamified": "Na Mochila",
+      "activeProductivity": "Ativos",
+      "past": "Usados / Descartados"
+    },
+    "sections": {
+      "inFocusTitle": "Ativos no Foco",
+      "boxesTitleGamified": "Caixas Misteriosas fechadas",
+      "boxesTitleProductivity": "Sorteios de Pausa fechados",
+      "availableTitle": "Disponíveis"
+    },
+    "fullBanner": {
+      "messageGamified": "Sua Mochila atingiu o limite máximo ({current}/{max}). Use ou descarte itens para liberar espaço antes de novas compras na Loja.",
+      "messageProductivity": "Seu Inventário atingiu a capacidade máxima ({current}/{max}). Use ou descarte itens para liberar espaço antes de novos resgates.",
+      "upgradeCta": "Expandir para 100 slots (Premium)"
+    },
+    "pastView": {
+      "filterAll": "Todos ({count})",
+      "filterConsumed": "Consumidos ({count})",
+      "filterDiscarded": "Descartados ({count})",
+      "refresh": "Atualizar",
+      "fullHistoryLink": "Extrato completo",
+      "loading": "Carregando itens usados e descartados...",
+      "retry": "Tentar novamente",
+      "emptyTitle": "Nenhum item usado ou descartado encontrado",
+      "emptyDescriptionGamified": "Quando você consumir ou descartar itens da sua mochila, eles aparecerão aqui para consulta rápida.",
+      "emptyDescriptionProductivity": "Quando você consumir ou descartar itens do seu inventário, eles aparecerão aqui para consulta rápida.",
+      "unnamedItem": "Item de Recompensa",
+      "statusConsumed": "Consumido",
+      "statusDiscarded": "Descartado"
+    },
     "emptyState": {
-      "emptyTitle": "Sua mochila está vazia! 🎒",
       "emptyTitleGamified": "Sua mochila está vazia! 🎒",
       "emptyTitleProductivity": "Seu inventário está vazio! 📦",
       "noResultsTitle": "Nenhum item encontrado",
-      "emptyDescription": "Você ainda não possui itens ou cupons no seu inventário. Conquiste moedas completando suas tarefas diárias e resgate recompensas épicas na Loja!",
       "emptyDescriptionGamified": "Você ainda não possui itens ou cupons na sua mochila. Conquiste moedas completando suas tarefas diárias e resgate recompensas épicas na Loja!",
       "emptyDescriptionProductivity": "Você ainda não possui itens ou cupons no seu inventário. Acumule créditos completando suas tarefas e resgate recompensas na Vitrine!",
       "noResultsDescription": "Não encontramos nenhum item que corresponda aos filtros aplicados.",
       "exploreStore": "Explorar a Loja",
+      "exploreStoreProductivity": "Explorar a Vitrine",
       "clearFilters": "Limpar Filtros"
     },
     "contextMenu": {
       "openInFocus": "Abrir no Foco",
       "completeCoupon": "Concluir cupom esgotado",
-      "returnToBackpack": "Devolver para a mochila",
       "returnToBackpackGamified": "Devolver para a mochila",
       "returnToBackpackProductivity": "Devolver ao inventário",
       "openMysteryBox": "Abrir Caixa Misteriosa",
@@ -76,8 +119,14 @@
       "discardItem": "Descartar Item",
       "openMysteryBoxProductivity": "Iniciar Sorteio de Pausa"
     },
+    "useConfirmModal": {
+      "title": "Confirmar uso do item?",
+      "description": "Deseja marcar 1x <strong>\"{title}\"</strong> como usado? Esta ação consome o item permanentemente e não pode ser desfeita.",
+      "confirmText": "Sim, usar item",
+      "cancelText": "Cancelar",
+      "remainingUnitsHint": "Restarão {remaining} {remaining, plural, one {unidade} other {unidades}} na pilha após usar."
+    },
     "discardModal": {
-      "title": "Descartar item da mochila?",
       "titleGamified": "Descartar item da mochila?",
       "titleProductivity": "Descartar item do inventário?",
       "description": "Tem certeza que deseja descartar 1x <strong>\"{title}\"</strong>? Esta ação não reembolsa as moedas gastas.",
@@ -106,10 +155,8 @@
       "sendToFocusError": "Erro ao adicionar item ao Foco.",
       "sendToFocusSuccess": "\"{title}\" adicionado ao Foco com sucesso!",
       "goToFocusAction": "Ir para o Foco",
-      "returnToBackpackError": "Erro ao devolver item para a mochila.",
       "returnToBackpackErrorGamified": "Erro ao devolver item para a mochila.",
       "returnToBackpackErrorProductivity": "Erro ao devolver item ao inventário.",
-      "returnToBackpackSuccess": "\"{title}\" devolvido para a mochila!",
       "returnToBackpackSuccessGamified": "\"{title}\" devolvido para a mochila!",
       "returnToBackpackSuccessProductivity": "\"{title}\" devolvido ao inventário!",
       "discardSuccess": "Item \"{title}\" descartado.",
@@ -132,14 +179,14 @@
       "b1": "Pausa Revigorante",
       "b2": "Cupom de Lazer Médio",
       "b3": "Sessão Focada de Hobby",
-      "p1": "Lazer Padrão",
+      "p1": "Sessão de Videogame",
       "p2": "Vale-Lazer Estendido",
       "p3": "Noite Gamer / Cinema",
       "e1": "Bloco Estendido de Lazer",
       "e2": "Noite Livre Completa",
       "e3": "Tarde de Desconexão",
       "l1": "Day-Off Parcial de Elite",
-      "l2": "Day-Off Estendido",
+      "l2": "Day-Off Integral",
       "l3": "Celebração Absoluta"
     },
     "wonBadgeLabelProductivity": "SELECIONADO!",
@@ -200,7 +247,15 @@
     "storeInBackpackButtonProductivity": "Salvar no Inventário",
     "sendWonToFocusButton": "Enviar ao Foco",
     "useWonNowButton": "Usar agora",
-    "openNextBoxButton": "Abrir próxima ({count} {count, plural, one {restante} other {restantes}})"
+    "openNextBoxButton": "Abrir próxima ({count} {count, plural, one {restante} other {restantes}})",
+    "skipAnimationButton": "Pular animação",
+    "batchOpenButton": "Abrir {count}x agora",
+    "batchOpenMoreButton": "Abrir mais {count}x",
+    "batchOpeningProgress": "Abrindo {current} de {total}...",
+    "batchSummaryTitle": "{count} {count, plural, one {item aberto} other {itens abertos}} em lote!",
+    "batchFallbackName": "Prêmio",
+    "batchArtifactsUnlockedGamified": "{count, plural, one {1 relíquia bônus obtida!} other {# relíquias bônus obtidas!}}",
+    "batchArtifactsUnlockedProductivity": "{count, plural, one {1 marco colecionável obtido!} other {# marcos colecionáveis obtidos!}}"
   },
   "actions": {
     "communicationError": "Erro interno de comunicação com o servidor.",
@@ -210,6 +265,7 @@
     "discardFailed": "Falha ao descartar item.",
     "sendToFocusFailed": "Falha ao enviar item para o Foco.",
     "returnToBackpackFailed": "Falha ao devolver item para a mochila.",
-    "openMysteryBoxFailed": "Falha ao abrir caixa misteriosa."
+    "openMysteryBoxFailed": "Falha ao abrir caixa misteriosa.",
+    "loadPastFailed": "Falha ao carregar itens usados e descartados."
   }
 }

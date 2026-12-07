@@ -1,6 +1,6 @@
 import { Check, SlidersHorizontal, X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect, useRef, useState } from "react";
+import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { FOCUS_POMO_PRESETS } from "@/constants/focusRules";
 import { cn } from "@/utils";
 
@@ -26,7 +26,41 @@ export function FocusDurationPresets({
   const [customDraft, setCustomDraft] = useState(String(currentMinutes));
   const customInputRef = useRef<HTMLInputElement>(null);
   const customButtonRef = useRef<HTMLButtonElement>(null);
+  const presetButtonRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const shouldRestoreFocusRef = useRef(false);
+
+  const totalRadioSlots = FOCUS_POMO_PRESETS.length + 1;
+  const selectedRadioIndex = isCustomActive
+    ? FOCUS_POMO_PRESETS.length
+    : Math.max(
+        0,
+        FOCUS_POMO_PRESETS.findIndex((m) => totalDurationSeconds === m * 60),
+      );
+
+  const handleRadioKeyDown = (
+    e: KeyboardEvent<HTMLButtonElement>,
+    index: number,
+  ) => {
+    let nextIdx = -1;
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") {
+      nextIdx = (index + 1) % totalRadioSlots;
+    } else if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
+      nextIdx = (index - 1 + totalRadioSlots) % totalRadioSlots;
+    } else if (e.key === "Home") {
+      nextIdx = 0;
+    } else if (e.key === "End") {
+      nextIdx = totalRadioSlots - 1;
+    }
+    if (nextIdx === -1) return;
+    e.preventDefault();
+    if (nextIdx < FOCUS_POMO_PRESETS.length) {
+      closeCustomEditor(false);
+      onChangeDuration(FOCUS_POMO_PRESETS[nextIdx]);
+      presetButtonRefs.current[nextIdx]?.focus();
+    } else {
+      customButtonRef.current?.focus();
+    }
+  };
 
   useEffect(() => {
     if (isEditingCustom) {
@@ -68,21 +102,26 @@ export function FocusDurationPresets({
       <span className="text-xs text-neutral-400 mr-1">
         {t("durationLabel")}
       </span>
-      {FOCUS_POMO_PRESETS.map((m) => {
+      {FOCUS_POMO_PRESETS.map((m, index) => {
         const isSelected = totalDurationSeconds === m * 60;
         return (
           // biome-ignore lint/a11y/useSemanticElements: Segmented buttons in radiogroup toolbar pattern
           <button
             key={m}
+            ref={(el) => {
+              presetButtonRefs.current[index] = el;
+            }}
             type="button"
             role="radio"
             aria-checked={isSelected}
+            tabIndex={index === selectedRadioIndex ? 0 : -1}
             onClick={() => {
               closeCustomEditor(false);
               onChangeDuration(m);
             }}
+            onKeyDown={(e) => handleRadioKeyDown(e, index)}
             className={cn(
-              "min-h-7 pointer-coarse:min-h-9 px-2.5 py-1 text-xs font-semibold rounded-lg border transition-colors cursor-pointer",
+              "min-h-7 pointer-coarse:min-h-9 px-2.5 py-1 text-xs font-semibold rounded-lg border transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-gold",
               isSelected
                 ? "bg-gold text-on-gold border-gold font-bold shadow-glow-gold-xs"
                 : "bg-card dark:bg-surface/80 border-neutral-700 dark:border-primary/30 text-neutral-300 hover:text-amber-700 dark:hover:text-gold hover:border-amber-500/45 dark:hover:border-gold/40",
@@ -142,10 +181,12 @@ export function FocusDurationPresets({
           type="button"
           role="radio"
           aria-checked={isCustomActive}
+          tabIndex={selectedRadioIndex === FOCUS_POMO_PRESETS.length ? 0 : -1}
           onClick={openCustomEditor}
+          onKeyDown={(e) => handleRadioKeyDown(e, FOCUS_POMO_PRESETS.length)}
           title={t("customDurationTitle")}
           className={cn(
-            "inline-flex items-center gap-1 min-h-7 pointer-coarse:min-h-9 px-2.5 py-1 text-xs font-semibold rounded-lg border transition-colors cursor-pointer",
+            "inline-flex items-center gap-1 min-h-7 pointer-coarse:min-h-9 px-2.5 py-1 text-xs font-semibold rounded-lg border transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-gold",
             isCustomActive
               ? "bg-gold text-on-gold border-gold font-bold shadow-glow-gold-xs"
               : "bg-card dark:bg-surface/80 border-dashed border-neutral-600 dark:border-primary/35 text-neutral-300 hover:text-amber-700 dark:hover:text-gold hover:border-amber-500/45 dark:hover:border-gold/40",

@@ -8,132 +8,283 @@ import {
   useRef,
   useState,
 } from "react";
+import { DEFAULT_BOARD_FILTERS, normalizeTaskType } from "@/constants/task";
+import { useMidnightRollover } from "@/hooks/useMidnightRollover";
+import { useMinuteTicker } from "@/hooks/useMinuteTicker";
+import { useUserStore } from "@/store/userStore";
+import type { BoardColumn, BoardFilterState, Task } from "@/types/task";
+import { isCompletedTodoSectionTask } from "@/utils/boardDnd";
+import { isTaskScheduledForDate } from "@/utils/dashboardMetrics";
+import { formatDateParts, getDatePartsInTimeZone } from "@/utils/date";
+import { computeTagTaskCounts, extractAvailableTagOptions } from "@/utils/tags";
 import {
-  DEFAULT_BOARD_FILTERS,
-  normalizeTaskDifficulty,
-  normalizeTaskType,
-} from "@/constants/task";
-import type { BoardColumn, BoardFilterState } from "@/types/task";
-import {
-  computeTagTaskCounts,
-  doesTaskMatchTagFilter,
-  extractAvailableTagOptions,
-} from "@/utils/tags";
+  isTodoTaskOverdueFast,
+  matchesCommonTaskFilters,
+  matchesTaskSearchQuery,
+  sortTasksByCriterion,
+} from "@/utils/taskFilters";
+import { replaceUrlSearchParams } from "@/utils/urlParams";
+
+export interface HiddenColumnMatch {
+  columnId: string;
+  title: string;
+  count: number;
+}
+
+const URL_SEARCH_SYNC_DEBOUNCE_MS = 280;
 
 /**
- * Hook dedicado ao controle de busca, filtros de tags, tipos, dificuldade e status no Kanban.
+ * Hook dedicado ao controle de busca (?q= sincronizado na URL), filtros de tags,
+ * tipos, dificuldade, prioridade, status, agenda temporal, modo Hardcore e
+ * ordenação dentro das colunas no Kanban.
  * Utiliza useDeferredValue para garantir digitação suave a 60/120fps sem travar o thread principal.
  */
 export function useBoardFilters(
   columns: BoardColumn[],
   initialSearchQuery = "",
+  options?: {
+    visibleColumnIds?: string[];
+    timeZone?: string | null;
+  },
 ) {
+  const storeUserTimeZone = useUserStore((s) => s.user?.timezone);
+  const userTimeZone = storeUserTimeZone ?? options?.timeZone;
+  const visibleColumnIds = options?.visibleColumnIds;
+
   const [searchQuery, setSearchQuery] = useState(initialSearchQuery);
   const prevInitialSearchRef = useRef(initialSearchQuery);
+  const lastSyncedUrlQueryRef = useRef(initialSearchQuery.trim());
   useEffect(() => {
     if (prevInitialSearchRef.current !== initialSearchQuery) {
       prevInitialSearchRef.current = initialSearchQuery;
-      setSearchQuery(initialSearchQuery);
+      const incomingTrimmed = initialSearchQuery.trim();
+      if (incomingTrimmed !== lastSyncedUrlQueryRef.current) {
+        lastSyncedUrlQueryRef.current = incomingTrimmed;
+        setSearchQuery(initialSearchQuery);
+      }
     }
   }, [initialSearchQuery]);
+
+  // Sincroniza `?q=` na URL com debounce (e limpa imediatamente quando esvaziado)
+  const hasMountedUrlSyncRef = useRef(false);
+  useEffect(() => {
+    const trimmed = searchQuery.trim();
+    if (!hasMountedUrlSyncRef.current) {
+      hasMountedUrlSyncRef.current = true;
+      // Evita mexer na URL no mount inicial se o estado já espelha a URL
+      if (trimmed === lastSyncedUrlQueryRef.current) return;
+    }
+
+    if (trimmed === lastSyncedUrlQueryRef.current) return;
+
+    if (!trimmed) {
+      lastSyncedUrlQueryRef.current = "";
+      replaceUrlSearchParams((params) => {
+        params.delete("q");
+      });
+      return;
+    }
+
+    const timer = setTimeout(() => {
+      lastSyncedUrlQueryRef.current = trimmed;
+      replaceUrlSearchParams((params) => {
+        params.set("q", trimmed);
+      });
+    }, URL_SEARCH_SYNC_DEBOUNCE_MS);
+
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
 
   const deferredSearchQuery = useDeferredValue(searchQuery);
   const [filters, setFilters] = useState<BoardFilterState>(
     DEFAULT_BOARD_FILTERS,
   );
 
-  const hasActiveFilters =
+  const todayIsoRollover = useMidnightRollover(userTimeZone);
+  const needsOverdueTimeClock =
+    filters.schedule === "overdue" || filters.sortBy === "overdue";
+
+  const hasTimedTodoToday = useMemo(() => {
+    if (!needsOverdueTimeClock) return false;
+    return columns.some((col) =>
+      col.tasks.some((task) => {
+        if (
+          normalizeTaskType(task) !== "todo" ||
+          task.completed ||
+          !task.dueDate
+        ) {
+          return false;
+        }
+        return (
+          task.dueDate.split("T")[0] === todayIsoRollover &&
+          Boolean(task.dueTime || task.startTime || task.dueEndTime)
+        );
+      }),
+    );
+  }, [columns, needsOverdueTimeClock, todayIsoRollover]);
+
+  const minuteTick = useMinuteTicker(hasTimedTodoToday);
+
+  const hasActiveFilterCriteria =
     searchQuery.trim() !== "" ||
     filters.taskType !== "all" ||
     filters.difficulty !== "all" ||
     filters.priority !== "all" ||
     filters.status !== "all" ||
+    filters.schedule !== "all" ||
+    filters.hardcoreOnly ||
     filters.tag !== null;
+
+  const hasActiveFilters =
+    hasActiveFilterCriteria || filters.sortBy !== "manual";
 
   const clearAllFilters = useCallback(() => {
     setSearchQuery("");
     setFilters(DEFAULT_BOARD_FILTERS);
   }, []);
 
-  // Lista de tags únicas presentes nas tarefas atuais (com ancestrais hierárquicos expostos para filtro)
-  const allTasks = useMemo(
-    () => columns.flatMap((col) => col.tasks),
-    [columns],
-  );
+  // Lista de tags únicas presentes nas tarefas atuais (estabilizadas por igualdade rasa para evitar re-renders em toggles/drags)
+  const prevAvailableTagsRef = useRef<string[]>([]);
+  const prevTagCountsRef = useRef<Record<string, number>>({});
+  const { availableTags, tagCounts } = useMemo(() => {
+    const allTasks = columns.flatMap((col) => col.tasks);
+    const nextTags = extractAvailableTagOptions(allTasks);
+    const prevTags = prevAvailableTagsRef.current;
+    const tagsUnchanged =
+      prevTags.length === nextTags.length &&
+      prevTags.every((tag, idx) => tag === nextTags[idx]);
+    const stableTags = tagsUnchanged ? prevTags : nextTags;
+    if (!tagsUnchanged) {
+      prevAvailableTagsRef.current = stableTags;
+    }
 
-  const availableTags = useMemo(() => {
-    return extractAvailableTagOptions(allTasks);
-  }, [allTasks]);
+    const nextCounts = computeTagTaskCounts(allTasks, stableTags);
+    const prevCounts = prevTagCountsRef.current;
+    const prevKeys = Object.keys(prevCounts);
+    const nextKeys = Object.keys(nextCounts);
+    const countsUnchanged =
+      prevKeys.length === nextKeys.length &&
+      nextKeys.every((key) => prevCounts[key] === nextCounts[key]);
+    const stableCounts = countsUnchanged ? prevCounts : nextCounts;
+    if (!countsUnchanged) {
+      prevTagCountsRef.current = stableCounts;
+    }
 
-  const tagCounts = useMemo(() => {
-    return computeTagTaskCounts(allTasks, availableTags);
-  }, [allTasks, availableTags]);
+    return { availableTags: stableTags, tagCounts: stableCounts };
+  }, [columns]);
 
-  // Colunas com tarefas filtradas aplicadas em memória
+  const hasDeferredFilterCriteria =
+    deferredSearchQuery.trim() !== "" ||
+    filters.taskType !== "all" ||
+    filters.difficulty !== "all" ||
+    filters.priority !== "all" ||
+    filters.status !== "all" ||
+    filters.schedule !== "all" ||
+    filters.hardcoreOnly ||
+    filters.tag !== null;
+
+  // Cache por coluna para preservar estabilidade referencial das colunas intocadas durante filtros/ordenação
+  const columnFilterCacheRef = useRef<{
+    signature: string;
+    entries: Map<string, { source: BoardColumn; result: BoardColumn }>;
+  }>({ signature: "", entries: new Map() });
+
+  // Colunas com tarefas filtradas e ordenadas aplicadas em memória
   const filteredColumns = useMemo(() => {
-    const hasFilter =
-      deferredSearchQuery.trim() !== "" ||
-      filters.taskType !== "all" ||
-      filters.difficulty !== "all" ||
-      filters.priority !== "all" ||
-      filters.status !== "all" ||
-      filters.tag !== null;
+    const sortCriterion = filters.sortBy !== "manual" ? filters.sortBy : null;
 
-    if (!hasFilter) return columns;
+    if (!hasDeferredFilterCriteria && !sortCriterion) {
+      columnFilterCacheRef.current = { signature: "", entries: new Map() };
+      return columns;
+    }
 
+    const effectiveMinuteTick = needsOverdueTimeClock ? minuteTick : 0;
     const q = deferredSearchQuery.toLowerCase().trim();
+    const signature = `${q}|${filters.taskType}|${filters.difficulty}|${filters.priority}|${filters.status}|${filters.schedule}|${filters.hardcoreOnly ? "1" : "0"}|${filters.tag ?? ""}|${filters.sortBy}|${userTimeZone ?? ""}|${todayIsoRollover}|${effectiveMinuteTick}`;
+    const prevCache =
+      columnFilterCacheRef.current.signature === signature
+        ? columnFilterCacheRef.current.entries
+        : null;
+    const nextCache = new Map<
+      string,
+      { source: BoardColumn; result: BoardColumn }
+    >();
+
+    const now = new Date();
+    const nowParts = getDatePartsInTimeZone(now, userTimeZone);
+    const currentMinutes = nowParts.hour * 60 + nowParts.minute;
+    const todayIso = formatDateParts(
+      nowParts.year,
+      nowParts.month - 1,
+      nowParts.day,
+    );
+
     const canKeepArchivedCompleted =
-      filters.status === "completed" &&
+      (filters.status === "all" || filters.status === "completed") &&
       q === "" &&
       (filters.taskType === "all" || filters.taskType === "TODO") &&
       filters.difficulty === "all" &&
       filters.priority === "all" &&
+      filters.schedule === "all" &&
+      !filters.hardcoreOnly &&
       filters.tag === null;
 
-    return columns.map((col) => {
-      const nextTasks = col.tasks.filter((task) => {
-        // 1. Busca textual (título, descrição ou tags — alinhado com o Dashboard)
-        if (q) {
-          const matchesTitle = task.title.toLowerCase().includes(q);
-          const matchesDesc = (task.description || "")
-            .toLowerCase()
-            .includes(q);
-          const matchesTags =
-            task.tags?.some((tag) => tag.toLowerCase().includes(q)) ?? false;
-          if (!matchesTitle && !matchesDesc && !matchesTags) return false;
+    const mapped = columns.map((col) => {
+      const cached = prevCache?.get(col.id);
+      if (cached && cached.source === col) {
+        nextCache.set(col.id, cached);
+        return cached.result;
+      }
+
+      let nextTasks: Task[] = hasDeferredFilterCriteria
+        ? col.tasks.filter((task) => {
+            if (!matchesTaskSearchQuery(task, q)) return false;
+            if (!matchesCommonTaskFilters(task, filters)) return false;
+            if (filters.status === "completed" && !task.completed) return false;
+            if (filters.status === "pending" && task.completed) return false;
+            if (filters.hardcoreOnly && !task.isHardcoreModeEnabled) {
+              return false;
+            }
+            if (filters.schedule === "overdue") {
+              if (!isTodoTaskOverdueFast(task, todayIso, currentMinutes)) {
+                return false;
+              }
+            } else if (filters.schedule === "today") {
+              if (
+                !isTaskScheduledForDate(task, todayIso, {
+                  includeHabits: false,
+                })
+              ) {
+                return false;
+              }
+            }
+            return true;
+          })
+        : col.tasks;
+
+      if (sortCriterion && nextTasks.length > 1) {
+        const activeList: Task[] = [];
+        const completedTodoList: Task[] = [];
+        for (const task of nextTasks) {
+          if (isCompletedTodoSectionTask(task)) {
+            completedTodoList.push(task);
+          } else {
+            activeList.push(task);
+          }
         }
-
-        const resolvedType = normalizeTaskType(task);
-
-        // 2. Filtro por Tipo de Tarefa
-        if (filters.taskType !== "all") {
-          if (resolvedType.toUpperCase() !== filters.taskType) return false;
-        }
-
-        // 3. Filtro por Dificuldade
-        if (filters.difficulty !== "all") {
-          const normalizedTDiff = normalizeTaskDifficulty(task.difficulty);
-          if (normalizedTDiff !== filters.difficulty) return false;
-        }
-
-        // 4. Filtro por Prioridade
-        if (filters.priority !== "all") {
-          const taskPriority = (task.priority || "NONE").toUpperCase();
-          const filterPriority = filters.priority.toUpperCase();
-          if (taskPriority !== filterPriority) return false;
-        }
-
-        // 5. Filtro por Status
-        if (filters.status === "completed" && !task.completed) return false;
-        if (filters.status === "pending" && task.completed) return false;
-
-        // 6. Filtro por Tag (suporta tags hierárquicas: selecionar pai casa filhos)
-        if (filters.tag && !doesTaskMatchTagFilter(task, filters.tag)) {
-          return false;
-        }
-
-        return true;
-      });
+        const sortCtx = { todayIso, currentMinutes };
+        const sortedActive = sortTasksByCriterion(
+          activeList,
+          sortCriterion,
+          sortCtx,
+        );
+        const sortedCompleted = sortTasksByCriterion(
+          completedTodoList,
+          sortCriterion,
+          sortCtx,
+        );
+        nextTasks = [...sortedActive, ...sortedCompleted];
+      }
 
       const nextArchivedTotal = canKeepArchivedCompleted
         ? col.archivedTotalCount
@@ -142,22 +293,52 @@ export function useBoardFilters(
         ? col.archivedCompletedCount
         : 0;
 
-      if (
+      const result =
+        !sortCriterion &&
         nextTasks.length === col.tasks.length &&
         nextArchivedTotal === col.archivedTotalCount &&
         nextArchivedCompleted === col.archivedCompletedCount
-      ) {
-        return col;
-      }
+          ? col
+          : {
+              ...col,
+              tasks: nextTasks,
+              archivedTotalCount: nextArchivedTotal,
+              archivedCompletedCount: nextArchivedCompleted,
+            };
 
-      return {
-        ...col,
-        tasks: nextTasks,
-        archivedTotalCount: nextArchivedTotal,
-        archivedCompletedCount: nextArchivedCompleted,
-      };
+      nextCache.set(col.id, { source: col, result });
+      return result;
     });
-  }, [columns, deferredSearchQuery, filters]);
+
+    columnFilterCacheRef.current = { signature, entries: nextCache };
+    return mapped;
+  }, [
+    columns,
+    deferredSearchQuery,
+    hasDeferredFilterCriteria,
+    filters,
+    needsOverdueTimeClock,
+    userTimeZone,
+    todayIsoRollover,
+    minuteTick,
+  ]);
+
+  // Detecta resultados correspondentes em colunas ocultas sincronizado com filteredColumns (deferred)
+  const hiddenColumnMatches = useMemo<HiddenColumnMatch[]>(() => {
+    if (!hasDeferredFilterCriteria || !visibleColumnIds) return [];
+    const visibleSet = new Set(visibleColumnIds);
+    const matches: HiddenColumnMatch[] = [];
+    for (const col of filteredColumns) {
+      if (!visibleSet.has(col.id) && col.tasks.length > 0) {
+        matches.push({
+          columnId: col.id,
+          title: col.title,
+          count: col.tasks.length,
+        });
+      }
+    }
+    return matches;
+  }, [hasDeferredFilterCriteria, visibleColumnIds, filteredColumns]);
 
   return {
     searchQuery,
@@ -165,9 +346,11 @@ export function useBoardFilters(
     filters,
     setFilters,
     hasActiveFilters,
+    hasActiveFilterCriteria,
     clearAllFilters,
     availableTags,
     tagCounts,
     filteredColumns,
+    hiddenColumnMatches,
   };
 }

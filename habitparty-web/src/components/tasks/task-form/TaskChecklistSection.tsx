@@ -19,14 +19,20 @@ import {
   TASK_DESCRIPTION_COUNTER_THRESHOLD,
 } from "@/constants/task";
 import type { CreateTaskFormReturn } from "@/hooks/useCreateTaskForm";
+import { useExperienceMode } from "@/hooks/useExperienceMode";
 import { cn } from "@/utils";
 
 interface TaskChecklistSectionProps {
   form: CreateTaskFormReturn;
+  claimedEffortUnits?: number;
 }
 
-export function TaskChecklistSection({ form }: TaskChecklistSectionProps) {
+export function TaskChecklistSection({
+  form,
+  claimedEffortUnits = 0,
+}: TaskChecklistSectionProps) {
   const t = useTranslations("tasks.taskModal.checklistSection");
+  const { isGamified } = useExperienceMode();
   const {
     checklist,
     canRewardChecklistItems,
@@ -94,6 +100,19 @@ export function TaskChecklistSection({ form }: TaskChecklistSectionProps) {
           </span>
         </div>
       </div>
+
+      {canRewardChecklistItems &&
+        !isTaskCompleted &&
+        claimedEffortUnits > 0 && (
+          <p className="text-label-s text-neutral-400 leading-snug">
+            {t(
+              isGamified
+                ? "reopenedFloorHint"
+                : "reopenedFloorHintProductivity",
+              { units: claimedEffortUnits },
+            )}
+          </p>
+        )}
 
       {/* Input para adicionar item */}
       <div className="flex items-center gap-2 shrink-0">

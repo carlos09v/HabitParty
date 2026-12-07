@@ -1,12 +1,12 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { MAX_MANUAL_FOCUS_MINUTES } from "@/constants/focusRules";
+import { useCurrentDayKey } from "@/hooks/useCurrentDayKey";
 import type { FocusRecord, FocusRecordType } from "@/types/focus";
 import {
   computeTimeWindowFromDuration,
   formatTimeHHMM,
-  getTodayDateString,
   minutesToTimeHHMM,
   parseTimeToMinutes,
 } from "@/utils/date";
@@ -46,6 +46,8 @@ export function useFocusManualTimeWindow({
   initialCompletedPomos,
 }: UseFocusManualTimeWindowParams) {
   const [mountDate] = useState(() => new Date());
+  const liveTodayKey = useCurrentDayKey(userTimeZone);
+  const prevLiveTodayKeyRef = useRef(liveTodayKey);
 
   const [durationMinutes, setDurationMinutes] = useState<number>(
     initialDurationMinutes,
@@ -58,8 +60,7 @@ export function useFocusManualTimeWindow({
   );
 
   const [sessionDate, setSessionDate] = useState<string>(
-    () =>
-      editingEndParts?.dateKey ?? getTodayDateString(mountDate, userTimeZone),
+    () => editingEndParts?.dateKey ?? liveTodayKey,
   );
   const [endTimeStr, setEndTimeStr] = useState<string>(
     () => editingEndParts?.timeHHMM ?? formatTimeHHMM(mountDate, userTimeZone),
@@ -73,10 +74,15 @@ export function useFocusManualTimeWindow({
       .startTimeStr;
   });
 
-  const maxDate = useMemo(
-    () => getTodayDateString(mountDate, userTimeZone),
-    [mountDate, userTimeZone],
-  );
+  // Mantém a data padrão sincronizada quando o fuso hidrata ou ao cruzar a meia-noite (sem sobrescrever escolha manual)
+  useEffect(() => {
+    const prevKey = prevLiveTodayKeyRef.current;
+    prevLiveTodayKeyRef.current = liveTodayKey;
+    if (isEditMode || prevKey === liveTodayKey) return;
+    setSessionDate((current) => (current === prevKey ? liveTodayKey : current));
+  }, [isEditMode, liveTodayKey]);
+
+  const maxDate = liveTodayKey;
 
   const resolveMaxDurationLimit = (
     overrideMaxDuration?: number,

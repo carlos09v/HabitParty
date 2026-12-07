@@ -6,9 +6,6 @@
   "loading": "Loading dashboard...",
   "dailyBriefing": {
     "ariaLabel": "Player Daily Summary",
-    "greetingMorning": "Good morning",
-    "greetingAfternoon": "Good afternoon",
-    "greetingEvening": "Good evening",
     "defaultName": "Adventurer",
     "defaultNameGamified": "Adventurer",
     "defaultNameProductivity": "Member",
@@ -17,7 +14,6 @@
     "motivationalActive": "Stay consistent and focused on your mission to level up!",
     "motivationalActiveGamified": "Stay consistent and focused on your mission to level up!",
     "motivationalActiveProductivity": "Stay consistent and focused on your priorities to reach your goals!",
-    "todayGoal": "Today's Goal",
     "progressAriaLabel": "Today's task progress: {percent}%",
     "streakLabel": "Streak",
     "streakCount": "{count} {count, plural, one {Day} other {Days}}",
@@ -35,8 +31,6 @@
     "noTasksTodayTitle": "No tasks scheduled for today",
     "allCompletedTitle": "All of today's tasks are completed!",
     "pendingCountTitle": "{count} {count, plural, one {pending task} other {pending tasks}} for today",
-    "goalMetBadge": "Goal met! 🎯",
-    "pendingCountBadge": "{count} pending",
     "xpEarnedLabel": "XP Earned",
     "xpEarnedLabelGamified": "XP Earned",
     "xpEarnedLabelProductivity": "Points Today",
@@ -46,15 +40,16 @@
     "todayGainsBadgeProductivity": "Today's yield ✨",
     "overdueAlertTitle": "{count, plural, one {# overdue task — click to view} other {# overdue tasks — click to view}}",
     "overdueAlertBadge": "{count} overdue",
-    "quickAddTaskCta": "New Task",
-    "quickFocusCta": "Focus",
     "levelShort": "Lv.{level}",
     "focusTodayLabel": "Focus Today",
     "focusGoalProgressTitle": "Focused today: {current} of {goal} daily goal",
     "focusCardTitle": "Open Focus Stage and track today's sessions",
     "focusGoalAriaLabel": "Daily focus goal progress: {percent}%",
     "focusActiveBadge": "In focus rhythm ⏱️",
-    "focusStartBadge": "Start session ⏱️"
+    "focusStartBadge": "Start session ⏱️",
+    "liveFocusCardActive": "Live",
+    "liveFocusCardPaused": "Paused",
+    "liveFocusCardBreak": "Break"
   },
   "streakRecovery": {
     "currencyCoins": "coins",
@@ -113,7 +108,6 @@
   },
   "listSummary": {
     "title": "Lists Summary",
-    "workspaceContextAria": "Active workspace: {workspace}",
     "readOnlyBadge": "Read-only",
     "readOnlyHint": "This workspace is in read-only mode on the Free plan. Upgrade to VIP to create or edit lists.",
     "readOnlyActionError": "This workspace is in read-only mode. Reactivate VIP to create or edit lists.",
@@ -156,7 +150,9 @@
   "tasksPanel": {
     "title": "Your Tasks",
     "defaultList": "List",
-    "currentSessionFallback": "Current Session",
+    "scopeAllWorkspaces": "All workspaces",
+    "scopeWorkspaceAria": "Displayed scope: {scope}",
+    "tasksCountAria": "{count} {count, plural, one {task shown} other {tasks shown}}",
     "newTaskButton": "New Task",
     "newTaskNoWritableTitle": "No editable list available. Create a list in an active workspace or upgrade to VIP.",
     "readOnlyTaskActionError": "This task belongs to a read-only workspace. Reactivate VIP to modify it.",
@@ -167,6 +163,25 @@
     "deleteModalCancel": "Cancel",
     "deleteHistoryLabel": "Also delete this task's records from History",
     "deleteHistoryHint": "Removes completion, failure, and penalty transactions of this task from your history. Coins and XP already earned are not changed."
+  },
+  "quickAdd": {
+    "formAria": "Quick task capture",
+    "inputAria": "New task title",
+    "shortcutHintTitle": "Shortcut: press N to quickly capture a task",
+    "placeholderTodo": "Quick add to-do... (Enter)",
+    "placeholderDaily": "Quick add daily... (Enter)",
+    "placeholderHabit": "Quick add habit... (Enter)",
+    "typeGroupAria": "New task type",
+    "typeTodo": "To-Do",
+    "typeDaily": "Daily",
+    "typeHabit": "Habit",
+    "dueTodayChip": "Today",
+    "noDateChip": "No due date",
+    "dueDateActiveTitle": "Scheduled for {date} — click to create without due date",
+    "dueDateInactiveTitle": "No due date — click to schedule",
+    "columnSelectAria": "Destination list",
+    "moreOptionsTitle": "Open full form with more options",
+    "addButton": "Add"
   },
   "taskFilters": {
     "ariaLabel": "Task Date Filters",
@@ -179,7 +194,6 @@
       "nodate": "No due date",
       "overdue": "Overdue"
     },
-    "workspacePillsAria": "Quick workspace filter",
     "workspaceFilterAria": "Filter tasks by workspace",
     "overdueBadgeAria": "{count} overdue {count, plural, one {task} other {tasks}}",
     "readOnlyWorkspaceSuffix": "(read-only)",
@@ -228,12 +242,9 @@
     "sortDifficulty": "Difficulty (Highest first)",
     "sortPriority": "Priority (Highest first)",
     "sortReward": "Highest Reward (XP/Gold)",
-    "hideCompletedLabel": "Hide completed tasks",
     "searchPlaceholder": "Search tasks...",
     "searchAriaLabel": "Search tasks by title, description, or tag",
-    "clearSearchAria": "Clear search",
-    "currentWorkspaceOnly": "Current workspace",
-    "currentWorkspaceOnlyTitle": "Toggle between all workspaces and only the active workspace"
+    "clearSearchAria": "Clear search"
   },
   "taskTable": {
     "ariaLabel": "Task list",
@@ -246,9 +257,10 @@
     "colActions": "Actions",
     "paginationItemLabel": "tasks",
     "itemsPerPageLabel": "Per page:",
+    "emptyCreateTaskCta": "New Task",
     "emptyFallbackTitle": "No tasks found",
     "emptyFallbackDesc": "We couldn't find any tasks for the selected filter.",
-    "emptyDateTitle": "All clear on this date! 🎉",
+    "emptyDateTitle": "All clear on this date!",
     "emptyDateDesc": "No tasks scheduled for {date}.",
     "empty": {
       "noColumns": {
@@ -262,7 +274,7 @@
         "action": "Reactivate VIP"
       },
       "today": {
-        "title": "All clear for today! 🎉",
+        "title": "All clear for today!",
         "description": "You have no pending tasks for today."
       },
       "next7days": {
@@ -270,11 +282,11 @@
         "description": "Your week looks calm. How about planning new goals?"
       },
       "this_month": {
-        "title": "Quiet month! 📅",
+        "title": "Quiet month!",
         "description": "You have no pending tasks for this month."
       },
       "overdue": {
-        "title": "All caught up! ✨",
+        "title": "All caught up!",
         "description": "Awesome! You have no overdue tasks."
       },
       "nodate": {
@@ -382,9 +394,22 @@
       "checklistTitle": "Subtasks: {completed} of {total} completed",
       "checklistWithRewardedTitle": "Subtasks: {completed} of {total} completed • {rewarded} rewarded {rewarded, plural, one {step} other {steps}}",
       "checklistWithRewardedTitleProductivity": "Subtasks: {completed} of {total} completed • {rewarded} effort {rewarded, plural, one {step} other {steps}}",
-      "cardDoubleClickHint": "Click: details • Double-click: edit",
-      "quickEditButtonTitle": "Edit task (or double-click card)",
-      "doubleClickEditOneTimeTip": "Tip: double-click any card to open the full edit modal directly!",
+      "effortUpgradeReadyTitle": "Higher effort than planned ({time}) • Open to upgrade to {tier} (+{xp} {xpUnit} • +{coins} {coinsUnit})",
+      "effortUpgradePendingTitle": "Focus exceeded current difficulty ({time}) • On completion, you can upgrade to {tier} (+{xp} {xpUnit} • +{coins} {coinsUnit})",
+      "yesterdayMissedTitle": "Forgot yesterday? Open to complete yesterday and restore your streak.",
+      "yesterdayMissedTitleProductivity": "Forgot yesterday? Open to log yesterday and keep your consistency.",
+      "yesterdayMissedShort": "Yesterday",
+      "reopenedTodoShort": "Reopened",
+      "reopenedTodoTitle": "Reopened to-do (+{xp} {xpUnit} • +{coins} {coinsUnit} already paid). Future additions only pay the difference.",
+      "reopenedTodoTitleProductivity": "Reopened task (+{xp} {xpUnit} • +{coins} {coinsUnit} already logged). Future additions only count the difference.",
+      "reopenedAlreadyPaidShort": "Already paid",
+      "reopenedAlreadyPaidShortProductivity": "Already logged",
+      "reopenedAlreadyPaidTitle": "Reward already paid previously (+{xp} XP • +{coins} Gold). Raise difficulty or add rewarded steps to earn the difference.",
+      "reopenedAlreadyPaidTitleProductivity": "Yield already logged previously (+{xp} pts • +{coins} Credits). Raise complexity or add effort steps to earn the difference.",
+      "reopenedDeltaXpTitle": "Extra reward on re-completion: +{xp} XP ({claimedXp} XP already paid)",
+      "reopenedDeltaPointsTitle": "Extra yield on re-completion: +{xp} Points ({claimedXp} pts already logged)",
+      "reopenedDeltaGoldTitle": "Extra reward on re-completion: +{gold} Gold ({claimedCoins} already paid)",
+      "reopenedDeltaCreditsTitle": "Extra yield on re-completion: +{gold} Credits ({claimedCoins} already logged)",
       "eventBadgeLabel": "Event",
       "eventBadgeTitle": "Scheduled event with set time",
       "eventInProgressLabel": "In progress",
@@ -449,14 +474,13 @@
       "checkingDeleteAria": "Checking task history..."
     },
     "contextMenu": {
+      "reopenTodo": "Reopen & continue",
       "startFocus": "Focus on this task",
       "focusHistory": "Focus history",
       "edit": "Edit",
       "duplicate": "Duplicate",
       "delete": "Delete",
       "moveToColumn": "Move to column",
-      "moveLeft": "Move column left",
-      "moveRight": "Move column right",
       "insertLeft": "Insert column to the left",
       "insertRight": "Insert column to the right",
       "layout": "Layout",
@@ -467,7 +491,6 @@
       "noTargetWorkspaces": "No other workspace available",
       "vipBadge": "VIP",
       "readOnlyWorkspaceHint": "Premium only (workspace in read-only mode)",
-      "focusSettings": "Focus Mode",
       "showInFocus": "Show in Focus",
       "hideFromFocus": "Hide from Focus",
       "focusHiddenSuccess": "List hidden from Focus Mode.",
@@ -479,10 +502,18 @@
       "habitCompleted": "Habit completed!",
       "dailyCompleted": "Daily completed!",
       "todoCompleted": "Task completed!",
+      "todoIncrementalCompleted": "Extra progress credited!",
+      "incrementalExtraSuffix": "extra",
+      "todoRecompletedNoDelta": "already paid previously",
+      "todoRecompletedNoDeltaProductivity": "already logged previously",
       "rewardAlreadyClaimed": "Reward already claimed",
       "taskUnchecked": "Task unchecked.",
       "taskUncheckedReverted": "Task unchecked (-{xp} {xpLabel} • -{coins} {goldLabel}).",
+      "taskUncheckedDeltaReverted": "Task unchecked — extra payout reverted (-{xp} {xpLabel} • -{coins} {goldLabel}). Rewards earned before reopening were kept.",
       "taskUncheckedPartialReward": "Task unchecked (-{xp} {xpLabel} • -{coins} {goldLabel}). Reward stays locked because part of the payout was already spent or hit the level XP floor.",
+      "reopenTodoError": "Could not reopen task.",
+      "todoReopenedSuccess": "Task reopened! Previously earned rewards are kept — future additions will only pay the difference.",
+      "todoReopenedSuccessProductivity": "Task reopened! Previously logged progress is kept — future additions will only count the difference.",
       "uncheckInsufficientModal": {
         "titleBoth": "Incomplete reversal ({goldLabel} & {xpLabel})",
         "titleCoins": "Insufficient balance for reversal",
@@ -493,6 +524,11 @@
         "requiredLabel": "Reversal",
         "availableLabel": "Available",
         "missingBadge": "Short: {amount}",
+        "reopenOptionTitle": "Recommended: Reopen keeping earned rewards",
+        "reopenOptionDescription": "Returns the task to pending with no reversal. If you add new rewarded steps or raise its difficulty, you'll only receive the difference when completing it again.",
+        "reopenOptionDescriptionProductivity": "Returns the task to pending with no reversal. If you add new effort steps or raise its complexity, you'll only receive the difference when completing it again.",
+        "reopenOptionButton": "Reopen & continue (keep earned)",
+        "reopenOptionSubmitting": "Reopening...",
         "consequence": "If you continue, the available amount will be deducted (without a negative balance or level demotion) and this task's reward will remain locked for this cycle.",
         "experienceNotice": "By confirming, you acknowledge that you don't mind breaking the balance of this experience.",
         "confirmText": "Uncheck anyway",
@@ -545,7 +581,6 @@
       "fabTitle": "Open calendar and financial summary",
       "fabLabel": "Summary",
       "drawerAriaLabel": "Dashboard Summary and Weekly Calendar",
-      "backdropAriaLabel": "Close side summary",
       "headerTitle": "Summary & Calendar",
       "headerSubtitle": "Activities, finances, and goals",
       "closeAriaLabel": "Close summary"
@@ -589,8 +624,6 @@
       },
       "deleteModal": {
         "title": "Delete Activity",
-        "questionPrefix": "Are you sure you want to delete the activity",
-        "questionSuffix": "? Your previous session history will remain preserved.",
         "confirm": "Yes, delete",
         "cancel": "Cancel"
       },
@@ -631,7 +664,6 @@
       "title": "Party & Friends",
       "titleGamified": "Party & Friends",
       "titleProductivity": "Team & Network",
-      "comingSoon": "Coming soon",
       "friendsCount": "{count} {count, plural, one {friend connected} other {friends connected}}",
       "emptyTitleGamified": "Your party awaits allies",
       "emptyTitleProductivity": "No connections yet",

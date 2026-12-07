@@ -251,7 +251,7 @@ export interface TaskFocusHistoryModalProps {
   task: Task | null;
   isReadOnly?: boolean;
   linkedFocusActivity?: FocusActivity;
-  onTaskUpdate?: (updatedTask: Task) => void;
+  initialFocusActivities?: FocusActivity[];
 }
 
 export function TaskFocusHistoryModal({
@@ -260,6 +260,7 @@ export function TaskFocusHistoryModal({
   task,
   isReadOnly = false,
   linkedFocusActivity,
+  initialFocusActivities,
 }: TaskFocusHistoryModalProps) {
   const t = useTranslations("tasks.detailsPopover.focusHistoryModal");
   const tPartialReversal = useTranslations(
@@ -284,8 +285,17 @@ export function TaskFocusHistoryModal({
   const quotaSeqRef = useRef(0);
   const listScrollRef = useRef<HTMLDivElement>(null);
 
-  const [activities, setActivities] = useState<FocusActivity[]>([]);
-  const activitiesRef = useRef<FocusActivity[]>([]);
+  const [activities, setActivities] = useState<FocusActivity[]>(
+    () => initialFocusActivities ?? [],
+  );
+  const activitiesRef = useRef<FocusActivity[]>(initialFocusActivities ?? []);
+
+  useEffect(() => {
+    if (initialFocusActivities !== undefined) {
+      activitiesRef.current = initialFocusActivities;
+      setActivities(initialFocusActivities);
+    }
+  }, [initialFocusActivities]);
   const [dailyQuotaRecords, setDailyQuotaRecords] = useState<FocusRecord[]>([]);
   const quotaRecordsLoadedRef = useRef(false);
   const [editingRecord, setEditingRecord] = useState<FocusRecord | null>(null);
@@ -385,6 +395,8 @@ export function TaskFocusHistoryModal({
     [task?.id, userTimeZone, t],
   );
 
+  const hasInitialFocusActivities = initialFocusActivities !== undefined;
+
   useEffect(() => {
     if (!isOpen || !task?.id) {
       loadSeqRef.current += 1;
@@ -424,13 +436,18 @@ export function TaskFocusHistoryModal({
     void (async () => {
       try {
         const [actRes, recordsRes] = await Promise.all([
-          listFocusActivities(),
+          hasInitialFocusActivities
+            ? Promise.resolve(null)
+            : listFocusActivities(),
           getTaskFocusRecords(task.id, 0, TASK_HISTORY_PAGE_SIZE),
         ]);
         if (cancelled || reqSeq !== loadSeqRef.current) return;
-        const loadedActivities =
-          actRes.success && actRes.data ? actRes.data : [];
-        if (actRes.success && actRes.data) {
+        const loadedActivities = hasInitialFocusActivities
+          ? activitiesRef.current
+          : actRes?.success && actRes.data
+            ? actRes.data
+            : [];
+        if (!hasInitialFocusActivities && actRes?.success && actRes.data) {
           activitiesRef.current = actRes.data;
           setActivities(actRes.data);
         }
@@ -467,7 +484,7 @@ export function TaskFocusHistoryModal({
       loadSeqRef.current += 1;
       quotaSeqRef.current += 1;
     };
-  }, [isOpen, task?.id, userTimeZone, t]);
+  }, [isOpen, task?.id, userTimeZone, hasInitialFocusActivities, t]);
 
   const ensureDailyQuotaLoaded = useCallback(async () => {
     if (quotaRecordsLoadedRef.current) return;

@@ -1,6 +1,6 @@
 "use client";
 
-import { useLocale, useTranslations } from "next-intl";
+import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useMemo } from "react";
 import { resolveProfileTitleLabel } from "@/constants/cosmetics";
 import type { AppLocale } from "@/i18n/config";
@@ -78,6 +78,7 @@ export function useProfileCardRenderInput({
   includeFriendCode,
 }: UseProfileCardRenderInputParams): ProfileCardRenderInput {
   const locale = useLocale() as AppLocale;
+  const format = useFormatter();
   const t = useTranslations("showcase.previewCard");
   const tRetro = useTranslations("showcase.retrospective");
   const tRarities = useTranslations("showcase.rarities");
@@ -207,20 +208,20 @@ export function useProfileCardRenderInput({
         retroArchetypeLabel: tRetro("archetypeLabel"),
         retroCoinsSub: isGamified
           ? tRetro("metrics.coinsEarned", {
-              coins: retrospective?.coinsEarned ?? 0,
+              coins: format.number(retrospective?.coinsEarned ?? 0),
             })
           : tRetro("metrics.creditsEarned", {
-              credits: retrospective?.coinsEarned ?? 0,
+              credits: format.number(retrospective?.coinsEarned ?? 0),
             }),
         retroHardTasksSub: tRetro("metrics.hardTasks", {
-          count: retrospective?.hardTasksCompleted ?? 0,
+          count: format.number(retrospective?.hardTasksCompleted ?? 0),
         }),
         retroFocusSessionsSub: tRetro("metrics.focusSessions", {
-          sessions: retrospective?.focusSessionsCount ?? 0,
-          pomodoros: retrospective?.pomodorosCompleted ?? 0,
+          sessions: format.number(retrospective?.focusSessionsCount ?? 0),
+          pomodoros: format.number(retrospective?.pomodorosCompleted ?? 0),
         }),
         retroBestMonthSub: tRetro("metrics.bestMonthSub", {
-          count: retrospective?.bestMonthTasksCount ?? 0,
+          count: format.number(retrospective?.bestMonthTasksCount ?? 0),
         }),
         retroNoRarest: tRetro("noRarestYet", {
           year: retrospective?.year ?? "",
@@ -243,6 +244,7 @@ export function useProfileCardRenderInput({
     retrospective,
     includeFriendCode,
     locale,
+    format,
     t,
     tRetro,
     tRarities,

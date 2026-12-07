@@ -135,40 +135,56 @@ export function RewardPreview({
             id={contentId}
             className="flex items-center gap-2 animate-in fade-in zoom-in-95 duration-150 flex-wrap"
           >
-            <div
-              className={cn(
-                "flex items-center gap-1.5 px-2 py-0.5 rounded-md border",
-                isGamified
-                  ? "bg-amber-500/15 dark:bg-gold/15 border-amber-500/35 dark:border-gold/40 shadow-glow-gold-xs"
-                  : "bg-sky-500/10 dark:bg-sky-500/15 border-sky-500/35 dark:border-sky-400/35",
-              )}
-            >
-              <CoinAmount
-                amount={estimate.gold}
-                size="xs"
-                withGlow={isGamified}
-              />
-            </div>
-            <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-magenta/15 border border-magenta/40">
-              <XpAmount amount={estimate.xp} size="xs" />
-            </div>
-            {leisureEquivalence && (
-              <span className="text-[10px] font-medium px-1.5 py-0.5 rounded border border-sky-500/30 bg-sky-500/10 text-sky-700 dark:text-sky-300 tabular-nums">
-                {t("leisureEquivalentChip", { duration: leisureEquivalence })}
-              </span>
-            )}
-
-            {estimate.stageLabel && (
+            {isZero && estimate.zeroReason ? (
               <span
-                className={cn(
-                  "text-[10px] font-bold px-1.5 py-0.5 rounded border",
-                  estimate.status === "boosted"
-                    ? "text-emerald-700 dark:text-emerald-300 bg-emerald-500/10 dark:bg-emerald-500/15 border-emerald-500/30"
-                    : "text-primary dark:text-primary-light bg-primary/10 dark:bg-primary/15 border-primary/25 dark:border-primary/35",
-                )}
+                title={estimate.zeroReason}
+                className="text-[11px] font-medium px-2 py-0.5 rounded-md border border-neutral-700/80 dark:border-white/12 bg-surface/80 dark:bg-white/5 text-neutral-300"
               >
-                {estimate.stageLabel}
+                {estimate.stageLabel ||
+                  (isGamified
+                    ? t("zeroGainDefault")
+                    : t("zeroGainDefaultProductivity"))}
               </span>
+            ) : (
+              <>
+                <div
+                  className={cn(
+                    "flex items-center gap-1.5 px-2 py-0.5 rounded-md border",
+                    isGamified
+                      ? "bg-amber-500/15 dark:bg-gold/15 border-amber-500/35 dark:border-gold/40 shadow-glow-gold-xs"
+                      : "bg-sky-500/10 dark:bg-sky-500/15 border-sky-500/35 dark:border-sky-400/35",
+                  )}
+                >
+                  <CoinAmount
+                    amount={estimate.gold}
+                    size="xs"
+                    withGlow={isGamified}
+                  />
+                </div>
+                <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-magenta/15 border border-magenta/40">
+                  <XpAmount amount={estimate.xp} size="xs" />
+                </div>
+                {leisureEquivalence && (
+                  <span className="text-[10px] font-medium px-1.5 py-0.5 rounded border border-sky-500/30 bg-sky-500/10 text-sky-700 dark:text-sky-300 tabular-nums">
+                    {t("leisureEquivalentChip", {
+                      duration: leisureEquivalence,
+                    })}
+                  </span>
+                )}
+
+                {estimate.stageLabel && (
+                  <span
+                    className={cn(
+                      "text-[10px] font-bold px-1.5 py-0.5 rounded border",
+                      estimate.status === "boosted"
+                        ? "text-emerald-700 dark:text-emerald-300 bg-emerald-500/10 dark:bg-emerald-500/15 border-emerald-500/30"
+                        : "text-primary dark:text-primary-light bg-primary/10 dark:bg-primary/15 border-primary/25 dark:border-primary/35",
+                    )}
+                  >
+                    {estimate.stageLabel}
+                  </span>
+                )}
+              </>
             )}
           </div>
         )}

@@ -45,17 +45,18 @@ const RoutineTaskListSection = memo(function RoutineTaskListSection({
   selectedTaskId,
   deletingTaskIds,
   isReadOnly = false,
+  isTaskDragDisabled = false,
   forceExpandCompleted = false,
   activeDraggedTaskId = null,
   onAddTaskToColumn,
   onQuickCreateTask,
   onOpenDetails,
-  onEditTask,
   onContextMenu,
   onOpenColumnMenu,
   onToggleComplete,
   onHabitChange,
   onStartFocus,
+  isLoadingArchived = false,
   onLoadArchivedCompleted,
 }: RoutineTaskListSectionInternalProps) {
   const t = useTranslations("tasks.taskList");
@@ -134,13 +135,6 @@ const RoutineTaskListSection = memo(function RoutineTaskListSection({
       onContextMenu(e, task, colId || column.id);
     },
     [onContextMenu, column.id],
-  );
-
-  const handleEditRowTask = useCallback(
-    (task: Task, colId?: string) => {
-      onEditTask?.(task, colId || column.id);
-    },
-    [onEditTask, column.id],
   );
 
   const handleTriggerAdd = () => {
@@ -334,6 +328,7 @@ const RoutineTaskListSection = memo(function RoutineTaskListSection({
               <TaskRow
                 key={task.id}
                 task={task}
+                as="li"
                 className={
                   idx >= DEFERRED_ROW_START_INDEX
                     ? "deferred-list-row"
@@ -344,9 +339,8 @@ const RoutineTaskListSection = memo(function RoutineTaskListSection({
                 isDeleteChecking={Boolean(deletingTaskIds?.has(task.id))}
                 columnId={column.id}
                 columnTitle={column.title}
-                isSortable={true}
+                isSortable={!isTaskDragDisabled}
                 onOpenDetails={handleOpenRowDetails}
-                onEditTask={onEditTask ? handleEditRowTask : undefined}
                 onContextMenu={handleRowContextMenu}
                 onToggleCompleted={onToggleComplete}
                 onHabitChange={onHabitChange}
@@ -372,6 +366,7 @@ const RoutineTaskListSection = memo(function RoutineTaskListSection({
               completedTodoTasks.length + archivedCompletedCount
             }
             archivedCompletedCount={archivedCompletedCount}
+            isLoadingArchived={isLoadingArchived}
             onLoadArchivedCompleted={onLoadArchivedCompleted}
           >
             {completedTodoTasks.length > 0 && (
@@ -380,6 +375,7 @@ const RoutineTaskListSection = memo(function RoutineTaskListSection({
                   <TaskRow
                     key={task.id}
                     task={task}
+                    as="li"
                     className={
                       idx >= DEFERRED_ROW_START_INDEX
                         ? "deferred-list-row"
@@ -390,9 +386,8 @@ const RoutineTaskListSection = memo(function RoutineTaskListSection({
                     isDeleteChecking={Boolean(deletingTaskIds?.has(task.id))}
                     columnId={column.id}
                     columnTitle={column.title}
-                    isSortable={true}
+                    isSortable={!isTaskDragDisabled}
                     onOpenDetails={handleOpenRowDetails}
-                    onEditTask={onEditTask ? handleEditRowTask : undefined}
                     onContextMenu={handleRowContextMenu}
                     onToggleCompleted={onToggleComplete}
                     onHabitChange={onHabitChange}
@@ -412,6 +407,7 @@ const RoutineTaskListSection = memo(function RoutineTaskListSection({
           >
             <TaskRow
               task={draggedCompletedTask}
+              as="li"
               columnId={column.id}
               columnTitle={column.title}
               isReadOnly={isReadOnly}
@@ -432,6 +428,7 @@ export function RoutineTaskList({
   selectedTaskId,
   deletingTaskIds,
   isReadOnly = false,
+  isTaskDragDisabled = false,
   forceExpandCompleted = false,
   hasActiveFilters = false,
   onClearFilters,
@@ -440,19 +437,16 @@ export function RoutineTaskList({
   onAddTaskToColumn,
   onQuickCreateTask,
   onOpenDetails,
-  onEditTask,
   onContextMenu,
   onOpenColumnMenu,
   onToggleComplete,
   onHabitChange,
   onStartFocus,
+  loadingArchivedColumnIds,
   onLoadArchivedCompleted,
-  activeDraggedTaskId: activeDraggedTaskIdProp = null,
-  dndState,
+  activeDraggedTaskId = null,
 }: RoutineTaskListProps) {
   const t = useTranslations("tasks.taskList");
-  const resolvedDraggedTaskId =
-    activeDraggedTaskIdProp ?? dndState?.activeTask?.id ?? null;
 
   const visibleColumns = useMemo(
     () => columns.filter((col) => visibleColumnIds.includes(col.id)),
@@ -473,27 +467,41 @@ export function RoutineTaskList({
     [visibleColumns],
   );
 
+  const isEmptyState =
+    columns.length === 0 ||
+    visibleColumns.length === 0 ||
+    (totalTasksCount === 0 && hasActiveFilters);
+
   const listContent = (
     <div className="@container flex-1 min-h-0 w-full flex flex-col gap-6 overflow-y-auto overflow-x-hidden pr-1 pb-10">
-      {/* Cabeçalho tabular global */}
-      <div
-        className={cn(
-          "hidden @lg:grid items-center text-xs font-semibold text-neutral-400 border-b border-b-neutral-700 dark:border-b-white/10 border-l-4 border-l-transparent border-r border-r-transparent select-none gap-2.5 @lg:gap-3 px-3 @lg:px-4 py-2",
-          TASK_TABLE_GRID_COLS,
-        )}
-        aria-hidden="true"
-      >
-        <span className="min-w-0 truncate pl-16 sm:pl-15">
-          {t("headerTaskName")}
-        </span>
-        <span className="min-w-0">{t("headerList")}</span>
-        <span className="min-w-0">{t("headerType")}</span>
-        <span className="text-center min-w-0">{t("headerPriority")}</span>
-        <span className="hidden @2xl:block min-w-0 truncate">
-          {t("headerFrequencyDue")}
-        </span>
-        <span className="text-right pr-1 min-w-0">{t("headerActions")}</span>
-      </div>
+      {/* Cabeçalho tabular global sticky (oculto nos estados vazios) */}
+      {!isEmptyState && (
+        <div
+          className={cn(
+            "hidden @lg:grid sticky top-0 z-10 bg-background/95 backdrop-blur-xs items-center text-xs font-semibold text-neutral-400 border-b border-b-neutral-700 dark:border-b-white/10 border-l-4 border-l-transparent border-r border-r-transparent select-none gap-2.5 @lg:gap-3 px-3 @lg:px-4 py-2",
+            TASK_TABLE_GRID_COLS,
+          )}
+          aria-hidden="true"
+        >
+          <span
+            className={cn(
+              "min-w-0 truncate",
+              isReadOnly || isTaskDragDisabled
+                ? "pl-8.5 sm:pl-7.5"
+                : "pl-16 sm:pl-15",
+            )}
+          >
+            {t("headerTaskName")}
+          </span>
+          <span className="min-w-0">{t("headerList")}</span>
+          <span className="min-w-0">{t("headerType")}</span>
+          <span className="text-center min-w-0">{t("headerPriority")}</span>
+          <span className="hidden @2xl:block min-w-0 truncate">
+            {t("headerFrequencyDue")}
+          </span>
+          <span className="text-right pr-1 min-w-0">{t("headerActions")}</span>
+        </div>
+      )}
 
       {columns.length === 0 ? (
         <BoardEmptyState
@@ -522,8 +530,13 @@ export function RoutineTaskList({
                 col.tasks.some((task) => task.id === selectedTaskId),
             );
             const colHasDragged = Boolean(
-              resolvedDraggedTaskId &&
-                col.tasks.some((task) => task.id === resolvedDraggedTaskId),
+              activeDraggedTaskId &&
+                col.tasks.some((task) => task.id === activeDraggedTaskId),
+            );
+            const colHasDeleting = Boolean(
+              deletingTaskIds &&
+                deletingTaskIds.size > 0 &&
+                col.tasks.some((task) => deletingTaskIds.has(task.id)),
             );
 
             return (
@@ -537,21 +550,22 @@ export function RoutineTaskList({
                 }
                 selectedColumnId={selectedColumnId}
                 selectedTaskId={colHasSelected ? selectedTaskId : undefined}
-                deletingTaskIds={deletingTaskIds}
+                deletingTaskIds={colHasDeleting ? deletingTaskIds : undefined}
                 isReadOnly={isReadOnly}
+                isTaskDragDisabled={isTaskDragDisabled}
                 forceExpandCompleted={forceExpandCompleted}
-                activeDraggedTaskId={
-                  colHasDragged ? resolvedDraggedTaskId : null
-                }
+                activeDraggedTaskId={colHasDragged ? activeDraggedTaskId : null}
                 onAddTaskToColumn={onAddTaskToColumn}
                 onQuickCreateTask={onQuickCreateTask}
                 onOpenDetails={onOpenDetails}
-                onEditTask={onEditTask}
                 onContextMenu={onContextMenu}
                 onOpenColumnMenu={onOpenColumnMenu}
                 onToggleComplete={onToggleComplete}
                 onHabitChange={onHabitChange}
                 onStartFocus={onStartFocus}
+                isLoadingArchived={Boolean(
+                  loadingArchivedColumnIds?.has(col.id),
+                )}
                 onLoadArchivedCompleted={onLoadArchivedCompleted}
               />
             );

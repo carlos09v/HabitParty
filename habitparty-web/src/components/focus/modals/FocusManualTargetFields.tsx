@@ -29,6 +29,7 @@ import { sortFocusableTasks } from "@/utils/focusTaskOrdering";
 interface FocusManualTargetFieldsProps {
   isGamified: boolean;
   isEditMode: boolean;
+  isTaskLinkLocked?: boolean;
   isPremium: boolean;
   totalActivitiesCount: number;
   targetType: "ACTIVITY" | "ITEM";
@@ -60,6 +61,7 @@ interface FocusManualTargetFieldsProps {
 export function FocusManualTargetFields({
   isGamified,
   isEditMode,
+  isTaskLinkLocked = false,
   isPremium,
   totalActivitiesCount,
   targetType,
@@ -271,20 +273,35 @@ export function FocusManualTargetFields({
             )}
 
             {effectiveFocusableTasks.length > 0 && (
-              <Select
-                id="select-task"
-                compact
-                searchable
-                searchPlaceholder={t("searchTasksPlaceholder")}
-                noResultsMessage={t("noTasksMatchingSearch")}
-                filterTabs={taskFilterTabs}
-                icon={<ListTodo size={16} aria-hidden="true" />}
-                label={t("taskSelectLabel")}
-                placeholder={t("noTaskLinkedOption")}
-                value={selectedTaskId}
-                onChange={onSelectTask}
-                options={taskSelectOptions}
-              />
+              <div className="flex flex-col gap-1">
+                <Select
+                  id="select-task"
+                  compact
+                  searchable
+                  disabled={isTaskLinkLocked}
+                  searchPlaceholder={t("searchTasksPlaceholder")}
+                  noResultsMessage={t("noTasksMatchingSearch")}
+                  filterTabs={taskFilterTabs}
+                  icon={
+                    isTaskLinkLocked ? (
+                      <Lock size={15} aria-hidden="true" />
+                    ) : (
+                      <ListTodo size={16} aria-hidden="true" />
+                    )
+                  }
+                  label={t("taskSelectLabel")}
+                  placeholder={t("noTaskLinkedOption")}
+                  value={selectedTaskId}
+                  onChange={onSelectTask}
+                  options={taskSelectOptions}
+                />
+                {isTaskLinkLocked && (
+                  <span className="inline-flex items-center gap-1 text-tiny text-amber-700 dark:text-amber-300 px-0.5">
+                    <Lock size={11} className="shrink-0" aria-hidden="true" />
+                    <span>{t("taskLinkLockedHint")}</span>
+                  </span>
+                )}
+              </div>
             )}
           </div>
         ) : (

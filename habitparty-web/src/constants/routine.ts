@@ -51,27 +51,24 @@ export const MAX_COLUMNS_PREMIUM = 6;
 /** Máximo de ambientes editáveis no plano gratuito; os demais ficam em modo somente leitura. */
 export const FREE_ACTIVE_WORKSPACE_LIMIT = 2;
 
-export type ColumnIconOption = IconOption;
-
 /** Classes de largura das colunas do quadro Kanban por preset. */
 export const COLUMN_WIDTH_CLASSES: Readonly<Record<ColumnWidthPreset, string>> =
   {
     compact:
-      "w-[min(250px,calc(100vw-2.5rem))] min-w-[min(240px,calc(100vw-2.5rem))] max-w-[min(270px,calc(100vw-2rem))]",
+      "w-[min(260px,calc(100vw-2.5rem))] min-w-[min(250px,calc(100vw-2.5rem))] max-w-[min(280px,calc(100vw-2rem))]",
     normal:
-      "w-[min(300px,calc(100vw-2.5rem))] min-w-[min(270px,calc(100vw-2.5rem))] max-w-[min(320px,calc(100vw-2rem))]",
+      "w-[min(316px,calc(100vw-2.5rem))] min-w-[min(286px,calc(100vw-2.5rem))] max-w-[min(336px,calc(100vw-2rem))]",
     wide: "w-[min(420px,calc(100vw-2.5rem))] min-w-[min(380px,calc(100vw-2.5rem))] max-w-[min(460px,calc(100vw-2rem))]",
   };
 
 /** Opções de alinhamento horizontal do quadro Kanban. */
 export const ALIGNMENT_OPTIONS: ReadonlyArray<{
   id: BoardAlignment;
-  label: string;
   icon: LucideIcon;
 }> = [
-  { id: "left", label: "Alinhar à esquerda", icon: AlignLeft },
-  { id: "center", label: "Centralizar quadro", icon: AlignCenter },
-  { id: "right", label: "Alinhar à direita", icon: AlignRight },
+  { id: "left", icon: AlignLeft },
+  { id: "center", icon: AlignCenter },
+  { id: "right", icon: AlignRight },
 ] as const;
 
 /** Ícones pré-configurados para seleção de listas/colunas. */
@@ -152,9 +149,9 @@ export { TASK_TYPE_FILTER_OPTIONS } from "@/constants/task";
 
 /** Opções de filtro por Status no quadro Kanban. */
 export const STATUS_FILTER_OPTIONS = [
-  { id: "all", label: "Todos" },
-  { id: "pending", label: "Pendentes" },
-  { id: "completed", label: "Concluídas" },
+  { id: "all" },
+  { id: "pending" },
+  { id: "completed" },
 ] as const;
 
 /** Mapeamento de palavras-chave para sugestão automática de ícone de coluna. */

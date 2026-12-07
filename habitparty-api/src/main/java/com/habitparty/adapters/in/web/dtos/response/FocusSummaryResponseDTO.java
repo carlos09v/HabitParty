@@ -24,6 +24,8 @@ public record FocusSummaryResponseDTO(
     int globalTodayProductiveMinutes,
     int globalTodayRewardableMinutes,
     Map<UUID, Integer> todayDurationByActivityId,
+    Map<UUID, Integer> weekDurationByActivityId,
+    Map<UUID, Integer> totalDurationByActivityId,
     Map<String, Integer> dailyMinutes) {
 
   public static FocusSummaryResponseDTO fromResult(FocusSummaryResult result) {
@@ -45,6 +47,8 @@ public record FocusSummaryResponseDTO(
         result.globalTodayProductiveMinutes(),
         result.globalTodayRewardableMinutes(),
         result.todayDurationByActivityId(),
+        result.weekDurationByActivityId(),
+        result.totalDurationByActivityId(),
         result.dailyMinutes());
   }
 }

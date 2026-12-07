@@ -6,6 +6,7 @@ interface GalleryPinButtonProps {
   pinnedLabel: string;
   pinLabel: string;
   unpinLabel: string;
+  itemTitle?: string;
   onPin: () => void;
   onUnpin?: () => void;
 }
@@ -18,14 +19,24 @@ export function GalleryPinButton({
   pinnedLabel,
   pinLabel,
   unpinLabel,
+  itemTitle,
   onPin,
   onUnpin,
 }: GalleryPinButtonProps) {
+  const visiblePinLabel = isPinned ? pinnedLabel : pinLabel;
+  const resolvedPinAriaLabel = itemTitle
+    ? `${visiblePinLabel}: ${itemTitle}`
+    : undefined;
+  const resolvedUnpinAriaLabel = itemTitle
+    ? `${unpinLabel}: ${itemTitle}`
+    : unpinLabel;
+
   return (
     <div className="inline-flex items-center gap-1 shrink-0">
       <button
         type="button"
         onClick={onPin}
+        aria-label={resolvedPinAriaLabel}
         className={cn(
           "inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-colors cursor-pointer whitespace-nowrap shrink-0",
           isPinned
@@ -34,13 +45,13 @@ export function GalleryPinButton({
         )}
       >
         <Pin size={11} aria-hidden="true" />
-        <span>{isPinned ? pinnedLabel : pinLabel}</span>
+        <span>{visiblePinLabel}</span>
       </button>
       {isPinned && onUnpin && (
         <button
           type="button"
           onClick={onUnpin}
-          aria-label={unpinLabel}
+          aria-label={resolvedUnpinAriaLabel}
           title={unpinLabel}
           className="inline-flex items-center justify-center p-1 rounded-lg border border-neutral-700 bg-surface/70 text-neutral-300 hover:border-red-500/40 hover:text-red-600 dark:hover:text-red-400 transition-colors cursor-pointer"
         >

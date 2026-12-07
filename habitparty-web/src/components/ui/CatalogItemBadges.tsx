@@ -483,11 +483,8 @@ export function CatalogItemVariantChips({
       );
 
   return (
-    <fieldset
-      className={fieldsetClassName}
-      aria-label={t("packageVariantsAria")}
-      {...STOP_DRAG_PROPAGATION_PROPS}
-    >
+    <fieldset className={fieldsetClassName} {...STOP_DRAG_PROPAGATION_PROPS}>
+      <legend className="sr-only">{t("packageVariantsAria")}</legend>
       {variants.map((item) => {
         const pkgKey = toPackageMessageKey(item.packageLevel);
         const chipStyle = TIER_CHIP_STYLES[pkgKey] ?? TIER_CHIP_STYLES.NONE;
@@ -523,7 +520,7 @@ export function CatalogItemVariantChips({
             }}
             onDoubleClick={(e) => e.stopPropagation()}
             className={cn(
-              "inline-flex items-center gap-1 border font-semibold leading-tight transition-[color,background-color,border-color,box-shadow] cursor-pointer select-none focus-visible:outline-2 focus-visible:outline-gold focus-visible:outline-offset-1",
+              "inline-flex items-center gap-1 border font-semibold leading-tight transition-[color,background-color,border-color,box-shadow] cursor-pointer select-none pointer-coarse:min-h-10 focus-visible:outline-2 focus-visible:outline-gold focus-visible:outline-offset-1",
               isRow
                 ? "px-1.5 py-0.5 rounded-md text-[11px] tabular-nums"
                 : "justify-center min-h-6 px-1.5 py-1 rounded-lg text-[10.5px] min-w-0",

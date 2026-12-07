@@ -35,7 +35,10 @@ interface DebtPartialPaymentModalProps {
   isGamified: boolean;
   isSubmitting: boolean;
   onClose: () => void;
-  onConfirm: (amount: number) => Promise<boolean>;
+  onConfirm: (
+    amount: number,
+    options?: { payFull?: boolean; expectedMaxAmount?: number },
+  ) => Promise<boolean>;
 }
 
 function formatInputValue(value: number, locale: AppLocale): string {
@@ -215,7 +218,13 @@ export function DebtPartialPaymentModal({
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!isAmountValid || isSubmitting) return;
-    await onConfirm(roundedAmount);
+    const isFullPayoff = Boolean(simulation?.fullyPaid);
+    await onConfirm(
+      roundedAmount,
+      isFullPayoff
+        ? { payFull: true, expectedMaxAmount: effectivePrice }
+        : undefined,
+    );
   };
 
   return (

@@ -119,11 +119,16 @@ export function ShowcaseBioEditor({
           compact
         />
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <DescriptionCharCounter
-            length={draftBio.length}
-            max={BIO_MAX_LENGTH}
-            alwaysVisible
-          />
+          <div className="flex flex-wrap items-center gap-2">
+            <DescriptionCharCounter
+              length={draftBio.length}
+              max={BIO_MAX_LENGTH}
+              alwaysVisible
+            />
+            <span className="hidden sm:inline text-[11px] text-neutral-400">
+              • {t("bioShortcutHint")}
+            </span>
+          </div>
           <div className="flex items-center gap-2">
             <button
               type="button"

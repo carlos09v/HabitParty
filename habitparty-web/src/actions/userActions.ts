@@ -22,9 +22,14 @@ import type { ExperienceMode } from "@/types/ui";
 import type {
   AccountResetScope,
   UpdateUserDTO,
+  UpdateUserFocusPreferencesDTO,
   UpdateUserPasswordDTO,
   UserResponseDTO,
 } from "@/types/user";
+import {
+  BOARD_LAYOUT_MAP_COOKIE_NAME,
+  VIEW_MODE_MAP_COOKIE_NAME,
+} from "@/utils/boardPreferences";
 import { VISIBLE_COLUMNS_MAP_COOKIE_NAME } from "@/utils/columnVisibility";
 import { isValidIanaTimeZone, TIMEZONE_COOKIE } from "@/utils/date";
 
@@ -75,6 +80,40 @@ export async function updateUserProfileAction(
   } catch (err) {
     unstable_rethrow(err);
     console.error("[UserAction:UpdateProfile]", err);
+    return {
+      success: false,
+      error: t("updateProfileNetworkError"),
+    };
+  }
+}
+
+/**
+ * Atualiza parcialmente as preferências de Pomodoro e Áudio do usuário no servidor.
+ */
+export async function updateUserFocusPreferencesAction(
+  payload: UpdateUserFocusPreferencesDTO,
+): Promise<ActionState<UserResponseDTO>> {
+  const t = await getTranslations("settings.userActions");
+  try {
+    const { data, error } = await actionApi.PATCH(
+      "/users/me/focus-preferences",
+      {
+        body: payload,
+      },
+    );
+
+    if (error || !data) {
+      return {
+        success: false,
+        error: getErrorMessage(error, t("updateProfileError")),
+      };
+    }
+
+    updateTag("user");
+    return { success: true, data: data as UserResponseDTO };
+  } catch (err) {
+    unstable_rethrow(err);
+    console.error("[UserAction:UpdateFocusPreferences]", err);
     return {
       success: false,
       error: t("updateProfileNetworkError"),
@@ -240,6 +279,8 @@ export async function deleteUserAccountAction(): Promise<ActionState<void>> {
     cookieStore.delete(TIMEZONE_COOKIE);
     cookieStore.delete("activeWorkspaceId");
     cookieStore.delete(VISIBLE_COLUMNS_MAP_COOKIE_NAME);
+    cookieStore.delete(VIEW_MODE_MAP_COOKIE_NAME);
+    cookieStore.delete(BOARD_LAYOUT_MAP_COOKIE_NAME);
     invalidateSessionCacheTags();
     return { success: true, data: undefined };
   } catch (err) {

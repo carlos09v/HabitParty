@@ -55,6 +55,7 @@ public class UserMapper {
     entity.setDailyFocusGoalMinutes(domain.getDailyFocusGoalMinutes());
     entity.setPeakPeriod(domain.getPeakPeriod());
     entity.setDisciplineStyle(domain.getDisciplineStyle());
+    entity.setFocusPreferences(domain.getFocusPreferences());
     entity.setBirthDate(domain.getBirthDate());
     entity.setProfilePhotoUrl(domain.getProfilePhotoUrl().orElse(null));
     entity.setBio(domain.getBio().orElse(null));
@@ -234,6 +235,7 @@ public class UserMapper {
     user.setDailyFocusGoalMinutes(entity.getDailyFocusGoalMinutes());
     user.setPeakPeriod(entity.getPeakPeriod());
     user.setDisciplineStyle(entity.getDisciplineStyle());
+    user.setFocusPreferences(entity.getFocusPreferences());
     return user;
   }
 }

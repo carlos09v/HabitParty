@@ -9,7 +9,8 @@ import {
   setActiveWorkspaceCookie,
 } from "@/utils/urlParams";
 
-const WORKSPACE_SCOPED_URL_PARAMS = ["columnId", "createColumn", "page"];
+const WORKSPACE_SCOPED_URL_PARAMS = ["columnId", "createColumn", "page", "q"];
+const DASHBOARD_WORKSPACE_SCOPED_URL_PARAMS = ["columnId", "createColumn"];
 
 export interface SwitchWorkspaceOptions {
   /** Parâmetros extras na URL (ex: `{ q: searchQuery }` ao migrar busca entre ambientes). */
@@ -60,9 +61,10 @@ export function useSwitchWorkspace() {
       const nextSearch = params.toString();
 
       // Dashboard já possui todos os workspaces carregados em memória: troca em 0ms sem RouteLoading
+      // e preserva ?page= pois a tabela do Dashboard é multi-ambiente
       if (isDashboardRoute && !options?.forceNavigation) {
         replaceUrlSearchParams((urlParams) => {
-          for (const scopedKey of WORKSPACE_SCOPED_URL_PARAMS) {
+          for (const scopedKey of DASHBOARD_WORKSPACE_SCOPED_URL_PARAMS) {
             urlParams.delete(scopedKey);
           }
           urlParams.set("workspaceId", id);
@@ -80,7 +82,10 @@ export function useSwitchWorkspace() {
       }
 
       if (isTasksRoute || options?.forceNavigation) {
-        useWorkspaceStore.setState({ isSwitchingWorkspace: true });
+        useWorkspaceStore.setState({
+          isSwitchingWorkspace: true,
+          switchFromWorkspaceId: activeWorkspaceId,
+        });
         useProgressStore.getState().start("workspace-switch");
       }
 
@@ -91,7 +96,5 @@ export function useSwitchWorkspace() {
 
   return {
     switchWorkspace,
-    isDashboardRoute: Boolean(pathname?.startsWith("/dashboard")),
-    isTasksRoute: Boolean(pathname?.startsWith("/tasks")),
   };
 }

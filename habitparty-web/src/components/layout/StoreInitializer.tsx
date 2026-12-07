@@ -5,6 +5,7 @@ import { useEffect, useRef } from "react";
 import type { components } from "@/api/schema";
 import { FOCUS_REWARD_RULES } from "@/constants/focusRules";
 import { resolveThemeSessionState } from "@/constants/themes";
+import { useFocusPreferencesSync } from "@/hooks/useFocusPreferencesSync";
 import { useIsomorphicLayoutEffect } from "@/hooks/useIsomorphicLayoutEffect";
 import { useFocusTimerStore } from "@/store/focusTimerStore";
 import {
@@ -94,6 +95,8 @@ export function StoreInitializer({
   const initializedWorkspaces = useRef(false);
   const prevServerActiveWorkspaceIdRef = useRef<string | null>(null);
   const prevServerFocusMinutesRef = useRef<number | null>(null);
+
+  useFocusPreferencesSync(user);
 
   // Registra os tradutores globais do timer de foco uma única vez no shell `(main)`
   // e atualiza imediatamente ao trocar de idioma em qualquer página (ex.: /settings).
@@ -296,7 +299,11 @@ export function StoreInitializer({
       currentStoreUser?.peakPeriod !== user.peakPeriod ||
       currentStoreUser?.disciplineStyle !== user.disciplineStyle ||
       JSON.stringify(currentStoreUser?.primaryGoals ?? null) !==
-        JSON.stringify(user.primaryGoals ?? null);
+        JSON.stringify(user.primaryGoals ?? null) ||
+      JSON.stringify(currentStoreUser?.streakRecovery ?? null) !==
+        JSON.stringify(user.streakRecovery ?? null) ||
+      JSON.stringify(currentStoreUser?.focusPreferences ?? null) !==
+        JSON.stringify(user.focusPreferences ?? null);
 
     if (!clientCookieTheme || clientCookieTheme !== allowedTheme) {
       applyThemeToDocument(allowedTheme, {

@@ -634,6 +634,57 @@ public class UserStats {
     return new TaskReversalOutcome(xpReverted, coinsReverted, xpFullyReverted && coinsFullyReverted);
   }
 
+  /**
+   * Estorna apenas uma parcela incremental de um Afazer reaberto, mantendo simetria exata
+   * com {@link #recordTaskEffortUpgrade} (sem decrementar contadores de checklist ou pontualidade
+   * pertencentes à entrega original e suportando deltas de 0 unidades quando houve apenas elevação de dificuldade).
+   */
+  public TaskReversalOutcome revertIncrementalTaskCompletion(
+      int xpToRevert,
+      BigDecimal coinsToRevert,
+      int deltaUnitsToRevert,
+      int hardUnitsToRevert,
+      int hardcoreUnitsToRevert) {
+    int xpReverted = 0;
+    boolean xpFullyReverted = true;
+    if (xpToRevert > 0) {
+      int minXpForCurrentLevel = this.getCurrentLevel().getMinXpRequired();
+      int targetXp = this.totalXp - xpToRevert;
+      int nextXp = Math.max(minXpForCurrentLevel, targetXp);
+      xpReverted = Math.max(0, this.totalXp - nextXp);
+      xpFullyReverted = targetXp >= minXpForCurrentLevel;
+      this.totalXp = nextXp;
+    }
+
+    BigDecimal coinsReverted = BigDecimal.ZERO;
+    boolean coinsFullyReverted = true;
+    if (coinsToRevert != null && coinsToRevert.compareTo(BigDecimal.ZERO) > 0) {
+      coinsFullyReverted = this.currentCoins.compareTo(coinsToRevert) >= 0;
+      coinsReverted = this.currentCoins.min(coinsToRevert);
+      this.currentCoins = this.currentCoins.subtract(coinsToRevert);
+      if (this.currentCoins.compareTo(BigDecimal.ZERO) < 0) {
+        this.currentCoins = BigDecimal.ZERO;
+      }
+      this.totalGoldEarned = this.totalGoldEarned.subtract(coinsToRevert);
+      if (this.totalGoldEarned.compareTo(BigDecimal.ZERO) < 0) {
+        this.totalGoldEarned = BigDecimal.ZERO;
+      }
+    }
+
+    if (deltaUnitsToRevert > 0) {
+      this.totalTasksCompleted = Math.max(0, this.totalTasksCompleted - deltaUnitsToRevert);
+    }
+    if (hardUnitsToRevert > 0) {
+      this.totalHardTasksCompleted = Math.max(0, this.totalHardTasksCompleted - hardUnitsToRevert);
+    }
+    if (hardcoreUnitsToRevert > 0) {
+      this.totalHardcoreTasksCompleted = Math.max(0, this.totalHardcoreTasksCompleted - hardcoreUnitsToRevert);
+    }
+
+    touch();
+    return new TaskReversalOutcome(xpReverted, coinsReverted, xpFullyReverted && coinsFullyReverted);
+  }
+
   public void recordFocusCompleted(int durationMinutes, int completedPomos) {
     if (durationMinutes >= 10) {
       this.totalFocusMinutes += durationMinutes;

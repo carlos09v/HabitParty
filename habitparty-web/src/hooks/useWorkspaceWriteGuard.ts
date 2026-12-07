@@ -6,15 +6,22 @@ import { toast } from "sonner";
 import { FREE_ACTIVE_WORKSPACE_LIMIT } from "@/constants/routine";
 import { useUIStore } from "@/store/uiStore";
 import type { BoardColumn } from "@/types/task";
-import type { WorkspaceResponseDTO } from "@/types/workspace";
 
 export { FREE_ACTIVE_WORKSPACE_LIMIT };
 
+export interface GuardWorkspaceOption {
+  id?: string | null;
+  name?: string | null;
+  isReadOnly?: boolean;
+}
+
 export interface UseWorkspaceWriteGuardOptions {
-  workspaces: WorkspaceResponseDTO[];
+  workspaces: ReadonlyArray<GuardWorkspaceOption>;
   activeWorkspaceId?: string | null;
   isPremium: boolean;
-  onMoveColumnToWorkspace: (
+  isReadOnlyOverride?: boolean;
+  translationNamespace?: "tasks.container" | "dashboard.listSummary";
+  onMoveColumnToWorkspace?: (
     column: BoardColumn,
     targetWorkspaceId: string,
     targetWorkspaceName: string,
@@ -30,10 +37,12 @@ export function useWorkspaceWriteGuard({
   workspaces,
   activeWorkspaceId,
   isPremium,
+  isReadOnlyOverride,
+  translationNamespace = "tasks.container",
   onMoveColumnToWorkspace,
   onColumnMoved,
 }: UseWorkspaceWriteGuardOptions) {
-  const t = useTranslations("tasks.container");
+  const t = useTranslations(translationNamespace);
   const openUpgradeModal = useUIStore((s) => s.openUpgradeModal);
 
   const activeWorkspaceIndex = useMemo(() => {
@@ -43,7 +52,9 @@ export function useWorkspaceWriteGuard({
   }, [workspaces, activeWorkspaceId]);
 
   const isWorkspaceReadOnly =
-    !isPremium && activeWorkspaceIndex >= FREE_ACTIVE_WORKSPACE_LIMIT;
+    isReadOnlyOverride !== undefined
+      ? isReadOnlyOverride
+      : !isPremium && activeWorkspaceIndex >= FREE_ACTIVE_WORKSPACE_LIMIT;
 
   const ensureWriteAccess = useCallback(
     (errorMessage: string): boolean => {
@@ -77,7 +88,10 @@ export function useWorkspaceWriteGuard({
         .map((ws, index) => ({
           id: ws.id || "",
           name: ws.name || t("defaultWorkspaceName"),
-          isLocked: !isPremium && index >= FREE_ACTIVE_WORKSPACE_LIMIT,
+          isLocked:
+            ws.isReadOnly !== undefined
+              ? Boolean(ws.isReadOnly)
+              : !isPremium && index >= FREE_ACTIVE_WORKSPACE_LIMIT,
         }))
         .filter((ws) => ws.id && ws.id !== activeWorkspaceId),
     [workspaces, activeWorkspaceId, isPremium, t],
@@ -89,6 +103,7 @@ export function useWorkspaceWriteGuard({
       targetWorkspaceId: string,
       targetWorkspaceName: string,
     ) => {
+      if (!onMoveColumnToWorkspace) return false;
       const targetMeta = availableTargetWorkspaces.find(
         (ws) => ws.id === targetWorkspaceId,
       );

@@ -23,6 +23,7 @@ export interface ProgressionPyramidPanelProps {
   friends?: FriendConnectionItem[];
   activeFrameId?: AvatarFrameId;
   isVisitorMode?: boolean;
+  viewerTier?: UserLevelTier | null;
 }
 
 export function ProgressionPyramidPanel({
@@ -32,6 +33,7 @@ export function ProgressionPyramidPanel({
   friends = EMPTY_FRIENDS,
   activeFrameId,
   isVisitorMode = false,
+  viewerTier = null,
 }: ProgressionPyramidPanelProps) {
   const inspectorAsideRef = useRef<HTMLElement>(null);
   const {
@@ -111,6 +113,7 @@ export function ProgressionPyramidPanel({
           selectedTier={selectedTierView.entry.tier}
           isGamified={isGamified}
           isVisitorMode={isVisitorMode}
+          viewerTier={viewerTier}
           onSelectTier={handleSelectTier}
           friendsByTier={friendsByTier}
           progress={progress}

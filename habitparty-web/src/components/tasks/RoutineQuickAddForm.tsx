@@ -9,7 +9,8 @@ import {
   TASK_TITLE_MAX_LENGTH,
   WEEKDAYS_ONLY,
 } from "@/constants/task";
-import { useClickOutside } from "@/hooks/useClickOutside";
+import { useClickOutside, useEscapeStack } from "@/hooks/useClickOutside";
+import { useLatestRef } from "@/hooks/useLatestRef";
 import { useUserStore } from "@/store/userStore";
 import type {
   CreateTaskDTO,
@@ -52,7 +53,15 @@ export function RoutineQuickAddForm({
   const [difficulty, setDifficulty] = useState<TaskDifficultyOption>("MEDIUM");
   const [dueOffset, setDueOffset] = useState<number | null>(null);
   const [dueTime, setDueTime] = useState("");
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const isMountedRef = useRef(true);
+  const titleRef = useLatestRef(title);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
 
   const handleDueOffsetChange = (nextOffset: number | null) => {
     setDueOffset(nextOffset);
@@ -69,9 +78,21 @@ export function RoutineQuickAddForm({
     }
   };
 
-  useClickOutside(containerRef, onClose, { onEscape: onClose });
+  // Clique fora só fecha quando o rascunho está vazio (evita descarte acidental de texto digitado);
+  // Escape fecha via pilha LIFO global (fechando primeiro TimePicker/dropdowns internos abertos).
+  useClickOutside(containerRef, onClose, {
+    enabled: title.trim() === "",
+  });
+  useEscapeStack(containerRef, onClose, true);
 
   useEffect(() => {
+    const prefersReducedMotion =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    containerRef.current?.scrollIntoView({
+      block: "nearest",
+      behavior: prefersReducedMotion ? "auto" : "smooth",
+    });
     inputRef.current?.focus();
   }, []);
 
@@ -153,28 +174,35 @@ export function RoutineQuickAddForm({
     };
   };
 
-  const handleSubmit = async () => {
+  const handleSubmit = () => {
     const trimmedTitle = title.trim();
-    if (!trimmedTitle || isSubmitting) return;
+    if (!trimmedTitle) return;
 
-    setIsSubmitting(true);
-    try {
-      const { extraPayload } = buildQuickAddFields(trimmedTitle);
-      const created = await onQuickCreateTask?.(
-        trimmedTitle,
-        columnId,
-        taskType,
-        extraPayload,
-      );
-      if (created === false) {
-        return;
-      }
-      setTitle("");
-      window.requestAnimationFrame(() => {
-        inputRef.current?.focus();
+    const { extraPayload } = buildQuickAddFields(trimmedTitle);
+    // Limpa e devolve foco imediatamente para captura rápida em sequência (a criação já é otimista);
+    // se a criação falhar e o usuário não começou outro rascunho, restaura o texto digitado.
+    setTitle("");
+    window.requestAnimationFrame(() => {
+      inputRef.current?.focus();
+    });
+
+    const createPromise = onQuickCreateTask?.(
+      trimmedTitle,
+      columnId,
+      taskType,
+      extraPayload,
+    );
+    if (createPromise) {
+      void Promise.resolve(createPromise).then((created) => {
+        if (
+          created === false &&
+          isMountedRef.current &&
+          titleRef.current.trim() === ""
+        ) {
+          setTitle(trimmedTitle);
+          inputRef.current?.focus();
+        }
       });
-    } finally {
-      setIsSubmitting(false);
     }
   };
 
@@ -240,17 +268,12 @@ export function RoutineQuickAddForm({
         onChange={(e) =>
           setTitle(e.target.value.slice(0, TASK_TITLE_MAX_LENGTH))
         }
-        onKeyDown={async (e) => {
+        onKeyDown={(e) => {
           if (e.key === "Enter" && !e.shiftKey) {
             e.preventDefault();
-            await handleSubmit();
-          } else if (e.key === "Escape") {
-            e.preventDefault();
-            e.stopPropagation();
-            onClose();
+            handleSubmit();
           }
         }}
-        disabled={isSubmitting}
         className="w-full bg-transparent text-neutral-100 placeholder:text-neutral-400 dark:placeholder:text-neutral-500 text-xs sm:text-sm font-medium outline-none px-1"
       />
 
@@ -281,15 +304,15 @@ export function RoutineQuickAddForm({
           <button
             type="button"
             onClick={handleSubmit}
-            disabled={!title.trim() || isSubmitting}
-            className="px-2.5 py-1 rounded-md bg-gold hover:bg-gold-hover text-on-gold font-bold text-xs disabled:bg-neutral-700 disabled:text-neutral-400 disabled:opacity-100 dark:disabled:bg-gold dark:disabled:text-on-gold dark:disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed shadow-xs transition-[transform,background-color] active:scale-95"
+            disabled={!title.trim()}
+            className="px-2.5 py-1 rounded-md bg-gold hover:bg-gold-hover text-on-gold font-bold text-xs disabled:bg-neutral-700 disabled:text-neutral-400 disabled:opacity-100 dark:disabled:bg-gold dark:disabled:text-on-gold dark:disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed shadow-xs transition-[transform,background-color] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
           >
-            {isSubmitting ? t("creating") : t("createButton")}
+            {t("createButton")}
           </button>
           <button
             type="button"
             onClick={onClose}
-            className="px-2 py-1 rounded-md text-neutral-300 dark:text-neutral-400 hover:text-neutral-50 dark:hover:text-neutral-200 text-xs cursor-pointer transition-colors"
+            className="px-2 py-1 rounded-md text-neutral-300 dark:text-neutral-400 hover:text-neutral-50 dark:hover:text-neutral-200 text-xs cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
           >
             {t("cancelButton")}
           </button>
@@ -309,9 +332,9 @@ export function RoutineQuickAddForm({
             );
           }}
           title={t("moreOptionsTitle")}
-          className="text-neutral-300 dark:text-neutral-400 hover:text-primary dark:hover:text-gold flex items-center gap-1 transition-colors cursor-pointer shrink-0 rounded p-1 hover:bg-surface dark:hover:bg-white/5"
+          className="text-neutral-300 dark:text-neutral-400 hover:text-primary dark:hover:text-gold flex items-center gap-1 transition-colors cursor-pointer shrink-0 rounded p-1 hover:bg-surface dark:hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
         >
-          <SlidersHorizontal size={13} />
+          <SlidersHorizontal size={13} aria-hidden="true" />
           <span
             className={cn(isColumnCompact ? "hidden" : "inline text-label-g")}
           >

@@ -1,12 +1,12 @@
 import { useTranslations } from "next-intl";
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { DEFAULT_CYCLES_UNTIL_LONG_BREAK } from "@/constants/focusRules";
-import { useFocusTimerDisplay } from "@/hooks/useFocusTimer";
+import { useFocusTimerLiveTick } from "@/hooks/useFocusTimer";
 import { useIsClient } from "@/hooks/useIsClient";
 import { useFocusPreferencesStore } from "@/store/focusPreferencesStore";
 import { useFocusTimerStore } from "@/store/focusTimerStore";
 import { cn } from "@/utils";
-import { isFocusOvertime } from "@/utils/focusFormatters";
+import { isBreakPhase, isFocusOvertime } from "@/utils/focusFormatters";
 
 export interface FocusStageTimerCircleProps {
   size?: "sm" | "md" | "lg" | "zen";
@@ -17,91 +17,26 @@ const RADIUS = 120;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 
 /**
- * Anel SVG de progresso (1Hz isolado).
- * Oculta o traço em 0% para evitar o ponto residual criado por `strokeLinecap="round"`.
+ * Superfície unificada a 1Hz (anel SVG + dígitos do relógio em uma única assinatura enxuta).
+ * Recebe `statusSlot` como prop estável do pai para que badge de status e bolinhas de ciclo
+ * nunca re-renderizem a cada tick de 1 segundo.
  */
-function FocusTimerSvgRing() {
-  const { progressPercent, isBreak, isOvertime } = useFocusTimerDisplay();
+function FocusTimerLiveRingAndClock({
+  size,
+  statusSlot,
+}: {
+  size: "sm" | "md" | "lg" | "zen";
+  statusSlot: ReactNode;
+}) {
+  const { formattedTime, progressPercent, isBreak, isOvertime } =
+    useFocusTimerLiveTick();
 
   const clampedProgress = Math.max(0, Math.min(100, progressPercent));
   const strokeDashoffset =
     CIRCUMFERENCE - (clampedProgress / 100) * CIRCUMFERENCE;
   const hasVisibleProgress = clampedProgress > 0;
 
-  return (
-    <svg
-      className="w-full h-full -rotate-90 transform"
-      viewBox="0 0 280 280"
-      aria-hidden="true"
-    >
-      <circle
-        cx="140"
-        cy="140"
-        r={RADIUS}
-        strokeWidth="10"
-        fill="transparent"
-        className={cn(
-          "transition-colors duration-500",
-          isBreak
-            ? "stroke-emerald-500/20 dark:stroke-emerald-950/40"
-            : isOvertime
-              ? "stroke-cyan-500/25 dark:stroke-cyan-950/45"
-              : "stroke-neutral-700 dark:stroke-white/10",
-        )}
-      />
-      {hasVisibleProgress && (
-        <>
-          <circle
-            cx="140"
-            cy="140"
-            r={RADIUS}
-            strokeWidth="16"
-            strokeDasharray={CIRCUMFERENCE}
-            strokeDashoffset={strokeDashoffset}
-            strokeLinecap="round"
-            fill="transparent"
-            className={cn(
-              "transition-colors duration-300",
-              isBreak
-                ? "stroke-emerald-600/25 dark:stroke-emerald-400/20"
-                : isOvertime
-                  ? "stroke-cyan-600/25 dark:stroke-cyan-400/25"
-                  : "stroke-gold/25 dark:stroke-gold/18",
-            )}
-          />
-          <circle
-            cx="140"
-            cy="140"
-            r={RADIUS}
-            strokeWidth="10"
-            strokeDasharray={CIRCUMFERENCE}
-            strokeDashoffset={strokeDashoffset}
-            strokeLinecap="round"
-            fill="transparent"
-            className={cn(
-              "transition-colors duration-300",
-              isBreak
-                ? "stroke-emerald-600 dark:stroke-emerald-400"
-                : isOvertime
-                  ? "stroke-cyan-600 dark:stroke-cyan-400"
-                  : "stroke-gold",
-            )}
-          />
-        </>
-      )}
-    </svg>
-  );
-}
-
-/**
- * Dígitos centrais do relógio (1Hz isolado).
- * Usa `role="timer" aria-live="off"` para não spamar leitores de tela a cada tick
- * e reduz automaticamente a escala tipográfica quando exibe horas (`HH:MM:SS` / `+HH:MM:SS`).
- */
-function FocusTimerClockDigits({ size }: { size: "sm" | "md" | "lg" | "zen" }) {
-  const { formattedTime, isBreak, isOvertime } = useFocusTimerDisplay();
   const isLongTimeFormat = formattedTime.length >= 8;
-
   const fontClasses = isLongTimeFormat
     ? {
         sm: "text-2xl sm:text-[1.75rem]",
@@ -117,21 +52,93 @@ function FocusTimerClockDigits({ size }: { size: "sm" | "md" | "lg" | "zen" }) {
       }[size];
 
   return (
-    <span
-      role="timer"
-      aria-live="off"
-      className={cn(
-        "font-mono font-black tracking-tight tabular-nums timer-display-shadow transition-colors duration-500",
-        fontClasses,
-        isBreak
-          ? "text-emerald-700 dark:text-emerald-300"
-          : isOvertime
-            ? "text-cyan-700 dark:text-cyan-200"
-            : "text-neutral-50",
-      )}
-    >
-      {formattedTime}
-    </span>
+    <>
+      <svg
+        className="w-full h-full -rotate-90 transform"
+        viewBox="0 0 280 280"
+        aria-hidden="true"
+      >
+        <circle
+          cx="140"
+          cy="140"
+          r={RADIUS}
+          strokeWidth="10"
+          fill="transparent"
+          className={cn(
+            "transition-colors duration-500",
+            isBreak
+              ? "stroke-emerald-500/20 dark:stroke-emerald-950/40"
+              : isOvertime
+                ? "stroke-cyan-500/25 dark:stroke-cyan-950/45"
+                : "stroke-neutral-700 dark:stroke-white/10",
+          )}
+        />
+        {hasVisibleProgress && (
+          <>
+            <circle
+              cx="140"
+              cy="140"
+              r={RADIUS}
+              strokeWidth="16"
+              strokeDasharray={CIRCUMFERENCE}
+              strokeDashoffset={strokeDashoffset}
+              strokeLinecap="round"
+              fill="transparent"
+              className={cn(
+                "transition-colors duration-300",
+                isBreak
+                  ? "stroke-emerald-600/25 dark:stroke-emerald-400/20"
+                  : isOvertime
+                    ? "stroke-cyan-600/25 dark:stroke-cyan-400/25"
+                    : "stroke-gold/25 dark:stroke-gold/18",
+              )}
+            />
+            <circle
+              cx="140"
+              cy="140"
+              r={RADIUS}
+              strokeWidth="10"
+              strokeDasharray={CIRCUMFERENCE}
+              strokeDashoffset={strokeDashoffset}
+              strokeLinecap="round"
+              fill="transparent"
+              className={cn(
+                "transition-colors duration-300",
+                isBreak
+                  ? "stroke-emerald-600 dark:stroke-emerald-400"
+                  : isOvertime
+                    ? "stroke-cyan-600 dark:stroke-cyan-400"
+                    : "stroke-gold",
+              )}
+            />
+          </>
+        )}
+      </svg>
+
+      <div
+        className={cn(
+          "absolute inset-0 flex flex-col items-center justify-center transition-transform duration-200",
+          size === "sm" ? "gap-1" : "gap-1.5",
+        )}
+      >
+        <span
+          role="timer"
+          aria-live="off"
+          className={cn(
+            "font-mono font-black tracking-tight tabular-nums timer-display-shadow transition-colors duration-500",
+            fontClasses,
+            isBreak
+              ? "text-emerald-700 dark:text-emerald-300"
+              : isOvertime
+                ? "text-cyan-700 dark:text-cyan-200"
+                : "text-neutral-50",
+          )}
+        >
+          {formattedTime}
+        </span>
+        {statusSlot}
+      </div>
+    </>
   );
 }
 
@@ -172,7 +179,7 @@ function FocusTimerStatusAndCycles({
     ? Math.max(2, rawCyclesUntilLongBreak)
     : DEFAULT_CYCLES_UNTIL_LONG_BREAK;
 
-  const isBreak = phase === "SHORT_BREAK" || phase === "LONG_BREAK";
+  const isBreak = isBreakPhase(phase);
 
   const statusLabel = isBreak
     ? isRunning
@@ -302,18 +309,10 @@ export function FocusStageTimerCircle({
   }[size];
 
   const content = (
-    <>
-      <FocusTimerSvgRing />
-      <div
-        className={cn(
-          "absolute inset-0 flex flex-col items-center justify-center transition-transform duration-200",
-          size === "sm" ? "gap-1" : "gap-1.5",
-        )}
-      >
-        <FocusTimerClockDigits size={size} />
-        <FocusTimerStatusAndCycles size={size} />
-      </div>
-    </>
+    <FocusTimerLiveRingAndClock
+      size={size}
+      statusSlot={<FocusTimerStatusAndCycles size={size} />}
+    />
   );
 
   if (onToggle) {

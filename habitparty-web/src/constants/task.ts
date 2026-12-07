@@ -368,6 +368,9 @@ export const DEFAULT_BOARD_FILTERS: BoardFilterState = {
   difficulty: "all",
   priority: "all",
   status: "all",
+  schedule: "all",
+  hardcoreOnly: false,
+  sortBy: "manual",
   tag: null,
 };
 
@@ -453,7 +456,7 @@ export const HABIT_IMPORTANCE_META: Record<
 export const TASK_TITLE_MAX_LENGTH = 50;
 
 /** Limite máximo de caracteres do nome de uma subtarefa / item de checklist (espelha o @Size do backend). */
-export const CHECKLIST_ITEM_MAX_LENGTH = 30;
+export const CHECKLIST_ITEM_MAX_LENGTH = 40;
 
 /** Limite máximo de tags permitidas por tarefa */
 export const MAX_TASK_TAGS = 5;
@@ -522,7 +525,7 @@ export const TASK_TABLE_GRID_COLS =
 
 /** Dimensões padrão de ancoragem para o TaskDetailsPopover */
 export const TASK_DETAILS_POPOVER_OPTIONS = {
-  popoverWidth: 390,
+  popoverWidth: 410,
   popoverHeight: 420,
 } as const;
 
@@ -638,4 +641,44 @@ export function countRewardedChecklistItems(
     }
   }
   return count;
+}
+
+/**
+ * Fonte única de verdade no frontend para detectar se um Afazer (To-Do) possui
+ * piso cumulativo já pago (reabertura incremental / entrega anterior preservada).
+ * Espelha `Todo.hasIncrementalClaimBaseline()` no backend.
+ */
+export function hasTodoIncrementalBaseline(
+  task?: {
+    type?: string;
+    taskType?: string;
+    claimedXp?: number | null;
+    claimedCoins?: number | null;
+    claimedEffortUnits?: number | null;
+  } | null,
+): boolean {
+  if (!task || normalizeTaskType(task) !== "todo") return false;
+  return (
+    (task.claimedEffortUnits ?? 0) > 0 ||
+    (task.claimedXp ?? 0) > 0 ||
+    (task.claimedCoins ?? 0) > 0
+  );
+}
+
+/**
+ * Indica se o Afazer já cumpriu o prazo original (foi entregue e remunerado sem penalidade),
+ * protegendo Afazeres Hardcore reabertos contra trava de data/hardcore e corte de 50%.
+ * Espelha `Todo.hasMetOriginalDeadline()` no backend.
+ */
+export function hasTodoMetOriginalDeadline(
+  task?: {
+    type?: string;
+    taskType?: string;
+    isPenaltyApplied?: boolean;
+    claimedXp?: number | null;
+    claimedCoins?: number | null;
+    claimedEffortUnits?: number | null;
+  } | null,
+): boolean {
+  return hasTodoIncrementalBaseline(task) && !task?.isPenaltyApplied;
 }

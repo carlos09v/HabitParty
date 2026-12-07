@@ -29,6 +29,11 @@ public non-sealed class Todo extends Task {
   private boolean sendEmailReminder;
   private boolean emailReminderSent;
   private int reminderAttempts;
+  private int claimedXp = 0;
+  private BigDecimal claimedCoins = BigDecimal.ZERO;
+  private int claimedEffortUnits = 0;
+  private TaskDifficulty claimedDifficulty;
+  private boolean lastCompletionGrantedReward = false;
 
   public Todo(
       // --- Campos da Base (Task) ---
@@ -71,6 +76,7 @@ public non-sealed class Todo extends Task {
     this.isPenaltyApplied = isPenaltyApplied;
     this.sendEmailReminder = sendEmailReminder;
     this.emailReminderSent = emailReminderSent;
+    this.lastCompletionGrantedReward = status == TaskStatus.COMPLETED && completedAt != null;
   }
 
   public Todo(
@@ -147,8 +153,8 @@ public non-sealed class Todo extends Task {
     LocalDate effectiveDueDate = newDueDate != null ? newDueDate : (newDueTime != null ? effectiveReferenceDate : null);
 
     if (effectiveDueDate != null && !effectiveDueDate.equals(this.dueDate)) {
-      // Trava anti-burla: se o afazer é hardcore e já está vencido, a data não pode ser alterada
-      if (this.isHardcoreModeEnabled() && this.isOverdue(effectiveReferenceDate)) {
+      // Trava anti-burla: se o afazer é hardcore e já está vencido sem ter cumprido o prazo original, a data não pode ser alterada
+      if (this.isHardcoreOverdueLocked(effectiveReferenceDate)) {
         throw new DomainValidationException("Não é permitido alterar a data de um afazer hardcore com prazo vencido.");
       }
       this.dueDate = effectiveDueDate; // Acessa o atributo protected herdado de Task
@@ -163,6 +169,12 @@ public non-sealed class Todo extends Task {
       this.startTime = null;
       this.dueEndTime = null;
       this.isAllDay = false;
+      this.reminderType = TodoReminderType.NONE;
+      this.reminderAt = null;
+      this.sendEmailReminder = false;
+      this.emailReminderSent = false;
+      this.reminderAttempts = 0;
+      return;
     } else if (this.dueTime != null) {
       this.startTime = null;
       this.isAllDay = false;
@@ -177,7 +189,19 @@ public non-sealed class Todo extends Task {
       this.reminderType = newReminderType;
     }
 
-    if (newReminderAt != null && !newReminderAt.equals(this.reminderAt)) {
+    if (this.reminderType == null || this.reminderType == TodoReminderType.NONE || newReminderAt == null) {
+      if (this.reminderAt != null) {
+        this.reminderAt = null;
+        this.emailReminderSent = false;
+        this.reminderAttempts = 0;
+      }
+      if (this.reminderType == null || this.reminderType == TodoReminderType.NONE) {
+        this.reminderType = TodoReminderType.NONE;
+        this.sendEmailReminder = false;
+        this.emailReminderSent = false;
+        this.reminderAttempts = 0;
+      }
+    } else if (!newReminderAt.equals(this.reminderAt)) {
       this.reminderAt = newReminderAt;
       // Se a data/hora do lembrete mudou, permite que o novo e-mail seja disparado no novo momento
       this.emailReminderSent = false;
@@ -185,7 +209,10 @@ public non-sealed class Todo extends Task {
     }
 
     if (sendEmailReminder != null) {
-      this.sendEmailReminder = sendEmailReminder;
+      boolean allowEmailReminder = Boolean.TRUE.equals(sendEmailReminder)
+          && this.reminderType != TodoReminderType.NONE
+          && this.reminderAt != null;
+      this.sendEmailReminder = allowEmailReminder;
       if (!this.sendEmailReminder) {
         this.emailReminderSent = false;
         this.reminderAttempts = 0;
@@ -225,8 +252,8 @@ public non-sealed class Todo extends Task {
   public TaskReward calculateReward(LocalDate referenceDate) {
     TaskReward base = calculateBaseReward();
 
-    // Se a penalidade já foi aplicada ou o afazer hardcore está com prazo vencido, ganha apenas 50%
-    if (this.isPenaltyApplied || (this.isHardcoreModeEnabled() && this.isOverdue(referenceDate))) {
+    // Se a penalidade já foi aplicada ou o afazer hardcore venceu sem ter sido entregue no prazo original, ganha apenas 50%
+    if (this.isPenaltyApplied || this.isHardcoreOverdueLocked(referenceDate)) {
       int reducedXp = Math.max(1, BigDecimal.valueOf(base.xp()).multiply(HALF_RATE).intValue());
       BigDecimal reducedCoins = base.coins()
           .multiply(HALF_RATE)
@@ -253,11 +280,131 @@ public non-sealed class Todo extends Task {
 
   @Override
   public boolean isRewardAlreadyClaimed() {
-    return this.completedAt != null;
+    return this.completedAt != null || hasIncrementalClaimBaseline();
+  }
+
+  public boolean hasIncrementalClaimBaseline() {
+    return this.claimedEffortUnits > 0
+        || this.claimedXp > 0
+        || (this.claimedCoins != null && this.claimedCoins.compareTo(BigDecimal.ZERO) > 0);
+  }
+
+  /**
+   * Indica se o Afazer já cumpriu o contrato do prazo original (entrega já remunerada sem penalidade),
+   * protegendo Afazeres Hardcore reabertos contra multas indevidas na virada do dia e cortes de 50%.
+   */
+  public boolean hasMetOriginalDeadline() {
+    return hasIncrementalClaimBaseline() && !this.isPenaltyApplied;
+  }
+
+  @Override
+  public boolean isHardcoreOverdueLocked(LocalDate referenceDate) {
+    return this.isHardcoreModeEnabled() && !hasMetOriginalDeadline() && this.isOverdue(referenceDate);
+  }
+
+  public void restoreClaimedReward(
+      int claimedXp,
+      BigDecimal claimedCoins,
+      int claimedEffortUnits,
+      TaskDifficulty claimedDifficulty) {
+    restoreClaimedReward(
+        claimedXp,
+        claimedCoins,
+        claimedEffortUnits,
+        claimedDifficulty,
+        getStatus() == TaskStatus.COMPLETED && this.completedAt != null);
+  }
+
+  public void restoreClaimedReward(
+      int claimedXp,
+      BigDecimal claimedCoins,
+      int claimedEffortUnits,
+      TaskDifficulty claimedDifficulty,
+      boolean lastCompletionGrantedReward) {
+    this.claimedXp = Math.max(0, claimedXp);
+    this.claimedCoins = claimedCoins != null && claimedCoins.compareTo(BigDecimal.ZERO) > 0
+        ? claimedCoins.setScale(2, java.math.RoundingMode.HALF_UP)
+        : BigDecimal.ZERO;
+    this.claimedEffortUnits = Math.max(0, claimedEffortUnits);
+    this.claimedDifficulty = (this.claimedEffortUnits > 0 || this.claimedXp > 0)
+        ? claimedDifficulty
+        : null;
+    this.lastCompletionGrantedReward = lastCompletionGrantedReward;
+  }
+
+  public void markLastCompletionGrantedReward(boolean granted) {
+    this.lastCompletionGrantedReward = granted;
+  }
+
+  public boolean isLastCompletionGrantedReward() {
+    return lastCompletionGrantedReward;
+  }
+
+  /**
+   * Reabre um Afazer concluído para continuidade preservando o piso já pago e sinalizando
+   * que a próxima desmarcação não deve estornar transações anteriores caso não haja novo delta pago.
+   */
+  public void markReopened() {
+    changeStatus(TaskStatus.PENDING);
+    this.lastCompletionGrantedReward = false;
+  }
+
+  /**
+   * Atualiza monotonicamente o piso cumulativo já pago para este Afazer, garantindo
+   * que reaberturas incrementais nunca paguem novamente o esforço já entregue.
+   */
+  public void recordClaimedReward(
+      int totalClaimedXp,
+      BigDecimal totalClaimedCoins,
+      int totalClaimedEffortUnits,
+      TaskDifficulty highestClaimedDifficulty) {
+    int safeXp = Math.max(0, totalClaimedXp);
+    BigDecimal safeCoins = totalClaimedCoins != null && totalClaimedCoins.compareTo(BigDecimal.ZERO) > 0
+        ? totalClaimedCoins.setScale(2, java.math.RoundingMode.HALF_UP)
+        : BigDecimal.ZERO;
+    int safeUnits = Math.max(1, totalClaimedEffortUnits);
+
+    this.claimedXp = Math.max(this.claimedXp, safeXp);
+    this.claimedCoins = this.claimedCoins != null ? this.claimedCoins.max(safeCoins) : safeCoins;
+    this.claimedEffortUnits = Math.max(this.claimedEffortUnits, safeUnits);
+    if (highestClaimedDifficulty != null
+        && (this.claimedDifficulty == null
+            || highestClaimedDifficulty.ordinal() > this.claimedDifficulty.ordinal())) {
+      this.claimedDifficulty = highestClaimedDifficulty;
+    }
+  }
+
+  /**
+   * Reverte apenas a parcela de uma conclusão incremental estornada integralmente,
+   * preservando o piso pago pelas conclusões anteriores deste mesmo Afazer.
+   */
+  public void revertIncrementalClaim(
+      int xpReverted,
+      BigDecimal coinsReverted,
+      int unitsReverted,
+      TaskDifficulty previousDifficulty,
+      LocalDateTime previousCompletedAt) {
+    this.claimedXp = Math.max(0, this.claimedXp - Math.max(0, xpReverted));
+    BigDecimal safeCoins = coinsReverted != null ? coinsReverted.max(BigDecimal.ZERO) : BigDecimal.ZERO;
+    this.claimedCoins = (this.claimedCoins != null ? this.claimedCoins : BigDecimal.ZERO)
+        .subtract(safeCoins)
+        .max(BigDecimal.ZERO)
+        .setScale(2, java.math.RoundingMode.HALF_UP);
+    this.claimedEffortUnits = Math.max(1, this.claimedEffortUnits - Math.max(0, unitsReverted));
+    if (previousDifficulty != null) {
+      this.claimedDifficulty = previousDifficulty;
+    }
+    this.completedAt = previousCompletedAt;
+    this.lastCompletionGrantedReward = false;
   }
 
   public void clearCompletion() {
     this.completedAt = null;
+    this.claimedXp = 0;
+    this.claimedCoins = BigDecimal.ZERO;
+    this.claimedEffortUnits = 0;
+    this.claimedDifficulty = null;
+    this.lastCompletionGrantedReward = false;
   }
 
   public void markPenaltyApplied() {
@@ -433,5 +580,21 @@ public non-sealed class Todo extends Task {
 
   public LocalDateTime getCompletedAt() {
     return completedAt;
+  }
+
+  public int getClaimedXp() {
+    return claimedXp;
+  }
+
+  public BigDecimal getClaimedCoins() {
+    return claimedCoins != null ? claimedCoins : BigDecimal.ZERO;
+  }
+
+  public int getClaimedEffortUnits() {
+    return claimedEffortUnits;
+  }
+
+  public Optional<TaskDifficulty> getClaimedDifficulty() {
+    return Optional.ofNullable(claimedDifficulty);
   }
 }

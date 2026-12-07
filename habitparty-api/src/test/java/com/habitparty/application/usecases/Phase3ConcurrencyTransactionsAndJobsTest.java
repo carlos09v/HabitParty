@@ -736,8 +736,9 @@ class Phase3ConcurrencyTransactionsAndJobsTest {
     createFocusUseCase.setClock(fixedClock);
 
     // Sessão curta (2 min, 0 XP/moedas) com tarefa vinculada e usuário ausente: nunca deve lançar NullPointerException
-    LocalDateTime start = LocalDateTime.of(2026, 11, 25, 14, 0);
-    LocalDateTime end = LocalDateTime.of(2026, 11, 25, 14, 2);
+    // fixedClock = 15:00Z = 12:00 em America/Sao_Paulo (fuso padrão quando usuário está ausente)
+    LocalDateTime start = LocalDateTime.of(2026, 11, 25, 11, 0);
+    LocalDateTime end = LocalDateTime.of(2026, 11, 25, 11, 2);
     FocusRecord created = createFocusUseCase.execute(userId, new CreateFocusRecordCommand(
         null, null, linkedTaskId, "Sem user", start, end, FocusRecordType.STOPWATCH, 0));
     assertNotNull(created);

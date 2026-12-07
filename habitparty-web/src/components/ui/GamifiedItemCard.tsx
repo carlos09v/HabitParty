@@ -142,14 +142,19 @@ function GamifiedItemCardContent({
     isFocusNavigate,
   } = visuals;
 
-  const { setRootRef, dragStyle, isDragging, rootInteractionProps } =
-    useCatalogItemInteraction<HTMLElement>({
-      sortable,
-      mysteryPopover,
-      isDragDisabled,
-      onDoubleClick,
-      onContextMenu,
-    });
+  const {
+    setRootRef,
+    dragStyle,
+    isDragging,
+    dragHandleProps,
+    rootInteractionProps,
+  } = useCatalogItemInteraction<HTMLElement>({
+    sortable,
+    mysteryPopover,
+    isDragDisabled,
+    onDoubleClick,
+    onContextMenu,
+  });
 
   const trimmedDescription = description?.trim() ?? "";
   const selectableVariants =
@@ -213,7 +218,7 @@ function GamifiedItemCardContent({
       style={dragStyle}
       {...rootInteractionProps}
       className={cn(
-        "catalog-subgrid-card relative rounded-xl bg-card dark:bg-linear-to-b dark:from-surface dark:via-surface dark:to-popover/95 border transition-[border-color,background-color,transform] duration-150 group select-none shadow-xs dark:shadow-sm hover:shadow-card-deep hover:-translate-y-0.5 overflow-hidden p-3",
+        "catalog-subgrid-card relative rounded-xl bg-card dark:bg-linear-to-b dark:from-surface dark:via-surface dark:to-popover/95 border transition-[border-color,background-color,transform] duration-150 group shadow-xs dark:shadow-sm hover:shadow-card-deep hover:-translate-y-0.5 overflow-hidden p-3",
         inUse
           ? "border-amber-500/45 bg-card dark:border-amber-500/40 dark:bg-amber-500/5"
           : isDebtCategory
@@ -265,7 +270,7 @@ function GamifiedItemCardContent({
 
         <div className="flex flex-col flex-1 min-w-0 gap-1">
           <div className="flex items-start justify-between gap-1.5 w-full min-w-0">
-            <h4
+            <h3
               className={cn(
                 "font-bold text-neutral-100 truncate min-w-0 flex-1 transition-colors leading-snug pt-0.5 text-body-s",
                 isDebtCategory
@@ -275,9 +280,10 @@ function GamifiedItemCardContent({
               title={title}
             >
               {title}
-            </h4>
+            </h3>
 
             {(isDebtCategory ||
+              dragHandleProps ||
               mysteryPopover ||
               onContextMenu ||
               isDeleteChecking) && (
@@ -285,6 +291,8 @@ function GamifiedItemCardContent({
                 <CatalogUtilityActions
                   variant="card"
                   showPin={isDebtCategory}
+                  dragHandleProps={dragHandleProps}
+                  dragHandleTitle={title}
                   mysteryPopover={mysteryPopover}
                   isGamified={isGamified}
                   isDeleteChecking={isDeleteChecking}

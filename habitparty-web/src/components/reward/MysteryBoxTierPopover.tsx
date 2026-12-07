@@ -1,6 +1,8 @@
+import { Sparkles } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import type { CSSProperties, Ref } from "react";
 import { CoinIcon } from "@/components/ui/CoinIcon";
+import { MYSTERY_BOX_ARTIFACT_DROP_CHANCE } from "@/constants/mysteryBox";
 import { getMysteryBadgeTextClass } from "@/constants/reward";
 import type { AppLocale } from "@/i18n/config";
 import type { MysteryBoxLootItem, MysteryBoxTier } from "@/types/reward";
@@ -158,6 +160,21 @@ export function MysteryBoxTierPopover({
                 </div>
               );
             })}
+          </div>
+
+          {/* Chance bônus de Artefato / Marco Colecionável (espelha MysteryBoxArtifactDropTable.java) */}
+          <div className="flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg bg-amber-500/10 dark:bg-gold/10 border border-amber-500/30 dark:border-gold/25 text-tiny">
+            <span className="inline-flex items-center gap-1.5 font-semibold text-amber-800 dark:text-gold min-w-0">
+              <Sparkles size={11} className="shrink-0" aria-hidden="true" />
+              <span className="truncate">
+                {isGamified
+                  ? t("bonusArtifactLabel")
+                  : t("bonusArtifactLabelProductivity")}
+              </span>
+            </span>
+            <span className="font-black text-amber-800 dark:text-gold tabular-nums shrink-0">
+              +{MYSTERY_BOX_ARTIFACT_DROP_CHANCE[tierKey] ?? 5}%
+            </span>
           </div>
         </div>
 

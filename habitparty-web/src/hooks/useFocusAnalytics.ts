@@ -130,6 +130,8 @@ export function useFocusAnalytics({
         globalTodayRewardableMinutes:
           activeSummary.globalTodayRewardableMinutes,
         todayDurationByActivityId: activeSummary.todayDurationByActivityId,
+        weekDurationByActivityId: activeSummary.weekDurationByActivityId,
+        totalDurationByActivityId: activeSummary.totalDurationByActivityId,
       };
     }
 
@@ -174,6 +176,7 @@ export function useFocusAnalytics({
     handleNextWeek,
     handleResetWeek,
     selectedActivity,
+    relevantRecords,
     recentRecords,
     relevantRecordsCount: relevantRecords.length,
     showMoreRecords,
@@ -181,6 +184,8 @@ export function useFocusAnalytics({
     globalTodayProductiveMinutes: aggregated.globalTodayProductiveMinutes,
     globalTodayRewardableMinutes: aggregated.globalTodayRewardableMinutes,
     todayDurationByActivityId: aggregated.todayDurationByActivityId,
+    weekDurationByActivityId: aggregated.weekDurationByActivityId,
+    totalDurationByActivityId: aggregated.totalDurationByActivityId,
     weeklyDays: weekly.weeklyDays,
     totalWeekMinutes: weekly.totalWeekMinutes,
     weekLabel: weekly.weekLabel,

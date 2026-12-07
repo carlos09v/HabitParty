@@ -270,6 +270,7 @@ export function useFocusTargetController({
           name: currentAct.name,
           icon: currentAct.icon,
           targetMinutes: currentAct.targetTimeMinutes,
+          recordType: currentAct.recordType,
         });
         if (target.taskId) {
           const linkedTask = focusableTasks.find(

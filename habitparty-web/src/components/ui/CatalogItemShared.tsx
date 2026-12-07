@@ -1,5 +1,6 @@
 import {
   Crown,
+  GripVertical,
   HelpCircle,
   Loader2,
   Lock,
@@ -8,6 +9,7 @@ import {
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import type { MouseEvent, ReactNode } from "react";
+import type { CatalogDragHandleProps } from "@/hooks/useCatalogItemInteraction";
 import type { MysteryPopoverBridge } from "@/hooks/useMysteryBoxItemPopover";
 import type { AppLocale } from "@/i18n/config";
 import { useUserStore } from "@/store/userStore";
@@ -48,7 +50,8 @@ export function CatalogCapacityPill({
   isPremium,
   isWarning = false,
   title,
-}: CatalogCapacityPillProps) {
+  planName,
+}: CatalogCapacityPillProps & { planName?: string }) {
   return (
     <div
       className={cn(
@@ -62,13 +65,22 @@ export function CatalogCapacityPill({
       {isPremium && (
         <Crown
           size={12}
-          className="text-gold fill-gold/20"
+          className="text-amber-700 dark:text-gold fill-gold/20"
           aria-hidden="true"
         />
       )}
-      <span>
+      <span aria-hidden="true">
         {current}/{max}
       </span>
+      {planName && (
+        <span
+          aria-hidden="true"
+          className="text-tiny text-neutral-400 hidden sm:inline"
+        >
+          ({planName})
+        </span>
+      )}
+      <span className="sr-only">{title}</span>
     </div>
   );
 }
@@ -148,7 +160,7 @@ export function CatalogStatusBadge({
           : "text-tiny gap-1 px-1.5 py-0.5 whitespace-nowrap",
       )}
     >
-      <span className="w-1.5 h-1.5 rounded-full bg-amber-500 dark:bg-amber-400 animate-pulse" />
+      <span className="w-1.5 h-1.5 rounded-full bg-amber-500 dark:bg-amber-400 motion-safe:animate-pulse" />
       {t("inFocus")}
     </span>
   );
@@ -339,7 +351,8 @@ const UTILITY_VARIANT_STYLE: Record<
   }
 > = {
   card: {
-    buttonSize: "min-w-7 min-h-7 pointer-coarse:min-w-8 pointer-coarse:min-h-8",
+    buttonSize:
+      "min-w-7 min-h-7 pointer-coarse:min-w-10 pointer-coarse:min-h-10",
     helpIconSize: 14,
     actionIconSize: 15,
     pinClassName:
@@ -347,7 +360,7 @@ const UTILITY_VARIANT_STYLE: Record<
   },
   row: {
     buttonSize:
-      "shrink-0 w-8 h-8 pointer-coarse:w-9 pointer-coarse:h-9 border border-transparent",
+      "shrink-0 w-8 h-8 pointer-coarse:w-10 pointer-coarse:h-10 border border-transparent",
     helpIconSize: 15,
     actionIconSize: 16,
     pinClassName:
@@ -376,6 +389,8 @@ export function CatalogPinnedBadge({
 interface CatalogUtilityActionsProps {
   variant: CatalogUtilityVariant;
   showPin?: boolean;
+  dragHandleProps?: CatalogDragHandleProps;
+  dragHandleTitle?: string;
   mysteryPopover?: MysteryPopoverBridge;
   isGamified: boolean;
   isDeleteChecking?: boolean;
@@ -383,12 +398,14 @@ interface CatalogUtilityActionsProps {
 }
 
 /**
- * Controles utilitários compartilhados (Pin de dívida no card, detalhes da caixa misteriosa,
- * indicador de checagem de exclusão e botão de menu de contexto) para `GamifiedItemCard` e `ItemRow`.
+ * Controles utilitários compartilhados (alça de arrasto acessível, Pin de dívida no card,
+ * detalhes da caixa misteriosa, indicador de checagem de exclusão e menu de contexto).
  */
 export function CatalogUtilityActions({
   variant,
   showPin = false,
+  dragHandleProps,
+  dragHandleTitle,
   mysteryPopover,
   isGamified,
   isDeleteChecking = false,
@@ -399,13 +416,35 @@ export function CatalogUtilityActions({
   const tierDetailsLabel = isGamified
     ? t("tierDetailsAria")
     : t("tierDetailsAriaProductivity");
+  const reorderAriaLabel = dragHandleTitle
+    ? t("reorderItemAria", { title: dragHandleTitle })
+    : undefined;
 
   return (
     <>
       {showPin && <CatalogPinnedBadge variant={variant} />}
 
+      {dragHandleProps && (
+        <button
+          type="button"
+          {...dragHandleProps}
+          onDoubleClick={(e) => e.stopPropagation()}
+          aria-label={reorderAriaLabel}
+          title={reorderAriaLabel}
+          className={cn(
+            "inline-flex items-center justify-center rounded-md text-neutral-500 hover:text-neutral-200 hover:bg-white/10 active:bg-white/15 transition-colors cursor-grab active:cursor-grabbing touch-none focus:outline-none focus-visible:ring-2 focus-visible:ring-gold",
+            sizing.buttonSize,
+          )}
+        >
+          <GripVertical size={sizing.helpIconSize} aria-hidden="true" />
+        </button>
+      )}
+
       {mysteryPopover && (
         <button
+          ref={(node) => {
+            mysteryPopover.tierTriggerRef.current = node;
+          }}
           type="button"
           {...STOP_DRAG_PROPAGATION_PROPS}
           onClick={(e) => {

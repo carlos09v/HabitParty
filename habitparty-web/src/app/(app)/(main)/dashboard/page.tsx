@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { getTranslations } from "next-intl/server";
 import { DashboardEmptyWorkspace } from "@/components/dashboard/DashboardEmptyWorkspace";
 import { DashboardMain } from "@/components/dashboard/DashboardMain";
+import { DashboardSharedDataProvider } from "@/components/dashboard/DashboardSharedDataProvider";
 import { DashboardSidebarRight } from "@/components/dashboard/DashboardSidebarRight";
 import {
   MAX_COLUMNS_PREMIUM,
@@ -10,7 +11,7 @@ import {
   resolveDashboardVisibleColumnIds,
 } from "@/constants/routine";
 import { ScopedIntlProvider } from "@/i18n/ScopedIntlProvider";
-import { getDashboardData } from "@/services/dashboardService";
+import { getDashboardCoreData } from "@/services/dashboardService";
 import { readVisibleColumnsFromCookieStore } from "@/utils/columnVisibility";
 
 type PageProps = {
@@ -27,8 +28,9 @@ export async function generateMetadata(): Promise<Metadata> {
 
 /**
  * Página Principal do Dashboard (Server Component).
- * Orquestra a renderização do painel principal e da sidebar direita,
- * consumindo os dados paralelizados via dashboardService (zero waterfall).
+ * Carrega apenas o núcleo essencial (Core) para liberar TTFB/LCP imediatamente,
+ * envia arrays compartilhados uma única vez via `DashboardSharedDataProvider`
+ * e faz streaming independente de EconomyWidget e PartyWidget via `<Suspense>`.
  */
 export default async function DashboardPage({ searchParams }: PageProps) {
   const resolvedSearchParams = await searchParams;
@@ -37,7 +39,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
   const paramWorkspaceId = resolvedSearchParams.workspaceId;
   const cookieWorkspaceId = cookieStore.get("activeWorkspaceId")?.value;
 
-  const dashboardData = await getDashboardData(
+  const dashboardData = await getDashboardCoreData(
     paramWorkspaceId || cookieWorkspaceId,
   );
 
@@ -53,19 +55,16 @@ export default async function DashboardPage({ searchParams }: PageProps) {
     workspaces,
     activeWorkspaceId,
     initialTasks,
-    calendarTasks,
     initialColumns,
     initialAllColumns,
     transactions,
+    rawTransactions,
     userBalance,
-    weeklyEarnings,
-    weeklySpent,
-    bars,
-    rewardsBridge,
     focusActivities,
     focusRecords,
-    friendsOverview,
     user,
+    timeZone,
+    locale,
   } = dashboardData;
 
   const isPremium = user?.isPremium ?? false;
@@ -83,35 +82,35 @@ export default async function DashboardPage({ searchParams }: PageProps) {
 
   return (
     <ScopedIntlProvider scope="dashboard">
-      <div className="flex h-full w-full overflow-hidden">
-        <DashboardMain
-          initialTasks={initialTasks}
-          workspaces={workspaces}
-          activeWorkspaceId={activeWorkspaceId}
-          initialAllColumns={initialAllColumns}
-          initialVisibleColumnIds={initialVisibleColumnIds}
-          transactions={transactions}
-          focusActivities={focusActivities}
-          focusRecords={focusRecords}
-          user={user}
-        />
+      <DashboardSharedDataProvider
+        initialTasks={initialTasks}
+        workspaces={workspaces}
+        allColumns={initialAllColumns}
+        transactions={transactions}
+        focusActivities={focusActivities}
+        focusRecords={focusRecords}
+      >
+        <div className="flex h-full w-full overflow-hidden">
+          <DashboardMain
+            workspaces={workspaces}
+            activeWorkspaceId={activeWorkspaceId}
+            initialAllColumns={initialAllColumns}
+            initialVisibleColumnIds={initialVisibleColumnIds}
+            user={user}
+            timeZone={timeZone}
+          />
 
-        <DashboardSidebarRight
-          experienceMode={user?.experienceMode}
-          isPremium={isPremium}
-          timeZone={user?.timezone}
-          balance={userBalance}
-          weeklyEarnings={weeklyEarnings}
-          weeklySpent={weeklySpent}
-          bars={bars}
-          rewardsBridge={rewardsBridge}
-          transactions={transactions}
-          tasks={calendarTasks}
-          activities={focusActivities}
-          records={focusRecords}
-          friendsOverview={friendsOverview}
-        />
-      </div>
+          <DashboardSidebarRight
+            userId={user?.id}
+            experienceMode={user?.experienceMode}
+            isPremium={isPremium}
+            timeZone={timeZone}
+            balance={userBalance}
+            locale={locale}
+            rawTransactions={rawTransactions}
+          />
+        </div>
+      </DashboardSharedDataProvider>
     </ScopedIntlProvider>
   );
 }

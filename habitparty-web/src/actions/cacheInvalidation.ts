@@ -120,21 +120,45 @@ export function invalidateStreakRecoveryTags() {
   updateTag("social");
 }
 
+export interface InvalidateInventoryDomainOptions {
+  includeFocusRecords?: boolean;
+  includeTransactions?: boolean;
+  includeUserAndShowcase?: boolean;
+  includeSocialAndRetrospective?: boolean;
+}
+
 /**
- * Invalida as tags de cache RSC do domínio de Inventário/Mochila.
+ * Invalida as tags de cache RSC do domínio de Inventário/Mochila com granularidade cirúrgica.
+ * Aceita assinatura booleana legada ou objeto explícito para evitar invalidar `user`/`showcase`
+ * desnecessariamente em `consume`/`discard` e incluir `social`/`retrospective` em abertura de caixas.
  */
 export function invalidateInventoryDomainTags(
-  includeFocusRecords = false,
+  optionsOrFocusRecords: boolean | InvalidateInventoryDomainOptions = false,
   includeUserAndTransactions = false,
 ) {
   updateTag("inventory");
-  if (includeFocusRecords) {
+  const normalized: InvalidateInventoryDomainOptions =
+    typeof optionsOrFocusRecords === "boolean"
+      ? {
+          includeFocusRecords: optionsOrFocusRecords,
+          includeTransactions: includeUserAndTransactions,
+          includeUserAndShowcase: includeUserAndTransactions,
+        }
+      : optionsOrFocusRecords;
+
+  if (normalized.includeFocusRecords) {
     updateTag("focus-records");
   }
-  if (includeUserAndTransactions) {
-    updateTag("user");
+  if (normalized.includeTransactions) {
     updateTag("transactions");
+  }
+  if (normalized.includeUserAndShowcase) {
+    updateTag("user");
     updateTag("showcase");
+  }
+  if (normalized.includeSocialAndRetrospective) {
+    updateTag("social");
+    updateTag("retrospective");
   }
 }
 

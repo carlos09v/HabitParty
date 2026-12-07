@@ -8,6 +8,7 @@ import { PrimaryActionButton } from "@/components/ui/PrimaryActionButton";
 import { DEFAULT_BOARD_FILTERS } from "@/constants/task";
 import type { RoutineFiltersProps } from "@/types/task-ui";
 import { cn } from "@/utils";
+import { preloadCreateTaskModalChunk } from "@/utils/taskChunkPreload";
 import { BoardAlignmentSelector } from "./filters/BoardAlignmentSelector";
 import { RoutineFilterPopover } from "./filters/RoutineFilterPopover";
 
@@ -31,8 +32,10 @@ function StoreColumnButtonUI({
   setNodeRef,
 }: StoreColumnButtonUIProps) {
   const t = useTranslations("tasks.filters");
-  // Apenas considera "isOver" se o elemento arrastado for de fato uma Coluna, nunca um Card de Tarefa
-  const isOverValid = isOver && isDraggingColumn;
+  // Apenas permite guardar arrastando se houver mais de 1 coluna visível (nunca zera o quadro)
+  const canDropToStore = isDraggingColumn && visibleCount > 1;
+  // Apenas considera "isOver" se o elemento arrastado for de fato uma Coluna e puder ser guardada
+  const isOverValid = isOver && canDropToStore;
   const hasHiddenColumns = totalCount > visibleCount;
   const hasSurplusColumns = totalCount > maxColumns;
 
@@ -42,7 +45,7 @@ function StoreColumnButtonUI({
       type="button"
       onClick={onOpenColumnsDrawer}
       title={
-        isDraggingColumn
+        canDropToStore
           ? t("storeColumnDropTitle")
           : hasHiddenColumns
             ? t("storeColumnManageWithHiddenTitle", {
@@ -55,12 +58,12 @@ function StoreColumnButtonUI({
         "flex items-center gap-1.5 rounded-lg border font-semibold shadow-xs transition-[transform,background-color,border-color,color] cursor-pointer select-none active:scale-98 shrink-0 px-3 py-2.5 text-body-s focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold",
         isOverValid
           ? "bg-amber-500/20 border-amber-500 text-amber-900 dark:bg-gold/25 dark:border-gold dark:text-white ring-2 ring-amber-500/50 dark:ring-gold/70 dark:shadow-glow-gold scale-105"
-          : isDraggingColumn
+          : canDropToStore
             ? "border-dashed border-amber-500 bg-amber-500/10 text-amber-800 dark:border-gold/70 dark:bg-gold/10 dark:text-gold animate-pulse dark:shadow-glow-gold-xs"
             : "bg-card border-neutral-700 text-neutral-200 hover:border-primary/40 hover:bg-surface hover:text-primary dark:bg-surface dark:border-white/15 dark:text-neutral-200 dark:hover:border-gold/50 dark:hover:bg-surface-hover dark:hover:text-white",
       )}
     >
-      {isDraggingColumn ? (
+      {canDropToStore ? (
         <ArchiveRestore
           size={15}
           aria-hidden="true"
@@ -79,7 +82,7 @@ function StoreColumnButtonUI({
       <span>
         {isOverValid
           ? t("dropHere")
-          : isDraggingColumn
+          : canDropToStore
             ? t("storeDragging")
             : t("columnsLabel")}
       </span>
@@ -88,11 +91,11 @@ function StoreColumnButtonUI({
           ? `${visibleCount}/${maxColumns}`
           : `${totalCount}/${maxColumns}`}
       </span>
-      {!isDraggingColumn && hasSurplusColumns ? (
+      {!canDropToStore && hasSurplusColumns ? (
         <span className="rounded bg-amber-500/12 border border-amber-500/30 dark:bg-gold/12 dark:border-gold/30 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-amber-800 dark:text-gold">
           {t("surplusTotalBadge", { total: totalCount })}
         </span>
-      ) : hasHiddenColumns && !isDraggingColumn ? (
+      ) : hasHiddenColumns && !canDropToStore ? (
         <span className="rounded bg-surface border border-neutral-700/80 dark:bg-white/10 dark:border-white/10 px-1.5 py-0.5 text-[10px] font-medium leading-none text-neutral-300">
           {t("visibleCountBadge", { count: visibleCount })}
         </span>
@@ -107,7 +110,7 @@ function DroppableStoreColumnButton(
   const { setNodeRef, isOver } = useDroppable({
     id: "store-column-button",
     data: { type: "ColumnStoreButton" },
-    disabled: !props.isDraggingColumn,
+    disabled: !props.isDraggingColumn || props.visibleCount <= 1,
   });
 
   return (
@@ -224,6 +227,8 @@ export function RoutineFilters({
       <PrimaryActionButton
         label={t("newTaskButton")}
         onClick={onOpenCreateTask}
+        onPointerEnter={canCreateTask ? preloadCreateTaskModalChunk : undefined}
+        onFocus={canCreateTask ? preloadCreateTaskModalChunk : undefined}
         disabled={!canCreateTask}
         title={
           isReadOnly

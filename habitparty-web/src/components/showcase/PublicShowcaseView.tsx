@@ -23,10 +23,15 @@ import {
 import { ContextualBackButton } from "@/components/ui/ContextualBackButton";
 import { useExperienceMode } from "@/hooks/useExperienceMode";
 import { useLazyRetrospective } from "@/hooks/useLazyRetrospective";
+import { useUserStore } from "@/store/userStore";
 import type { ShowcaseStatsResponseDTO } from "@/types/showcase";
 import type { PublicUserShowcaseData, SocialUserSummary } from "@/types/social";
 import type { UserResponseDTO } from "@/types/user";
-import { createEmptyShowcaseData } from "@/utils/showcaseUtils";
+import { getCurrentLevel } from "@/utils/levels";
+import {
+  createEmptyShowcaseData,
+  replaceWindowQueryParams,
+} from "@/utils/showcaseUtils";
 
 type PublicShowcaseTabId = "overview" | "progression" | "retrospective";
 
@@ -64,26 +69,48 @@ function mapSocialSummaryToUserDTO(
 
 interface PublicShowcaseViewProps {
   data: PublicUserShowcaseData;
+  initialTab?: PublicShowcaseTabId;
   statsSlot?: ReactNode;
 }
 
 export function PublicShowcaseView({
   data,
+  initialTab = "overview",
   statsSlot,
 }: PublicShowcaseViewProps) {
   const t = useTranslations("showcase.publicProfile");
   const tTabs = useTranslations("showcase.tabs");
   const { isGamified } = useExperienceMode();
+  const viewerUser = useUserStore((s) => s.user);
   const tabsBaseId = useId();
 
-  const [activeTab, setActiveTab] = useState<PublicShowcaseTabId>("overview");
+  const canShowStatsTabs = Boolean(data.canViewProfile && data.canViewStats);
+  const resolvedInitialTab: PublicShowcaseTabId = canShowStatsTabs
+    ? initialTab
+    : "overview";
 
-  const canShowProgressionTab = Boolean(
-    data.canViewProfile && data.canViewStats,
+  const [activeTab, setActiveTab] =
+    useState<PublicShowcaseTabId>(resolvedInitialTab);
+  const [visitedTabs, setVisitedTabs] = useState<Set<PublicShowcaseTabId>>(
+    () => new Set([resolvedInitialTab, "overview"]),
   );
-  // Exibe a aba Retrospectiva quando estatísticas são visíveis, carregando sob demanda
-  // (também permite consultar anos anteriores elegíveis mesmo se o ano atual ainda não liberou).
-  const canShowRetroTab = Boolean(data.canViewProfile && data.canViewStats);
+
+  const handleSelectTab = (tab: PublicShowcaseTabId) => {
+    setActiveTab(tab);
+    setVisitedTabs((prev) => {
+      if (prev.has(tab)) return prev;
+      const next = new Set(prev);
+      next.add(tab);
+      return next;
+    });
+    replaceWindowQueryParams((params) => {
+      if (tab === "overview") {
+        params.delete("tab");
+      } else {
+        params.set("tab", tab);
+      }
+    });
+  };
 
   const {
     retrospective,
@@ -93,7 +120,7 @@ export function PublicShowcaseView({
     ensureLoaded: ensurePublicRetroLoaded,
     setRetrospectiveData: setRetrospective,
   } = useLazyRetrospective({
-    enabled: canShowRetroTab,
+    enabled: canShowStatsTabs,
     fetcher: (year) =>
       getPublicUserRetrospectiveAction(data.user.username, year),
   });
@@ -106,6 +133,10 @@ export function PublicShowcaseView({
 
   const mappedUser = mapSocialSummaryToUserDTO(data.user);
   const artifactsList = data.artifacts ?? EMPTY_ARTIFACTS;
+  const viewerTier =
+    data.relationshipStatus !== "SELF" && viewerUser
+      ? getCurrentLevel(Math.max(0, viewerUser.totalXp ?? 0)).tier
+      : null;
 
   const fallbackStats: ShowcaseStatsResponseDTO = data.stats ?? {
     ...createEmptyShowcaseData(mappedUser).stats,
@@ -128,7 +159,7 @@ export function PublicShowcaseView({
 
   const tabs: ShowcaseTabItem<PublicShowcaseTabId>[] = [
     { id: "overview", label: tTabs("overview"), icon: Trophy },
-    ...(canShowProgressionTab
+    ...(canShowStatsTabs
       ? [
           {
             id: "progression" as const,
@@ -136,10 +167,6 @@ export function PublicShowcaseView({
             icon: Mountain,
             onPreload: preloadProgressionPanel,
           },
-        ]
-      : []),
-    ...(canShowRetroTab
-      ? [
           {
             id: "retrospective" as const,
             label: tTabs("retrospective"),
@@ -180,75 +207,87 @@ export function PublicShowcaseView({
         hideAchievements={!data.canViewAchievements}
         onToggleVisitorMode={() => {}}
         onOpenProgression={
-          canShowProgressionTab ? () => setActiveTab("progression") : undefined
+          canShowStatsTabs ? () => handleSelectTab("progression") : undefined
         }
         extraHeaderActions={friendActions}
       />
 
-      {(canShowProgressionTab || canShowRetroTab) && (
+      {canShowStatsTabs && (
         <ShowcaseTabs
           baseId={tabsBaseId}
           ariaLabel={tTabs("navAria")}
           tabs={tabs}
           activeTab={activeTab}
-          onSelectTab={setActiveTab}
+          onSelectTab={handleSelectTab}
           className="w-fit max-w-full"
         />
       )}
 
-      {activeTab === "overview" && (
-        <ShowcaseOverviewLayout
-          panelId={overviewIds.panelId}
-          labelledById={overviewIds.tabId}
-          user={mappedUser}
-          stats={fallbackStats}
-          highlights={data.highlights}
-          achievements={data.achievements}
-          artifacts={artifactsList}
-          isVisitorMode
-          canViewStats={data.canViewStats}
-          canViewAchievements={data.canViewAchievements}
-          statsSlot={statsSlot}
-          onOpenPicker={noop}
-          totalAchievementsCount={fallbackStats.totalAchievementsCount}
-          totalArtifactsCount={fallbackStats.totalArtifactsCount}
-        />
-      )}
-
-      {activeTab === "progression" && canShowProgressionTab && (
-        <div
-          id={progressionIds.panelId}
-          role="tabpanel"
-          aria-labelledby={progressionIds.tabId}
-        >
-          <ProgressionPyramidPanel
+      <div className="relative">
+        {visitedTabs.has("overview") && (
+          <ShowcaseOverviewLayout
+            panelId={overviewIds.panelId}
+            labelledById={overviewIds.tabId}
+            isPanelActive={activeTab === "overview"}
             user={mappedUser}
             stats={fallbackStats}
-            achievements={data.canViewAchievements ? data.achievements : []}
-            friends={EMPTY_FRIENDS}
+            highlights={data.highlights}
+            achievements={data.achievements}
+            artifacts={artifactsList}
             isVisitorMode
+            canViewStats={data.canViewStats}
+            canViewAchievements={data.canViewAchievements}
+            statsSlot={statsSlot}
+            onOpenPicker={noop}
+            totalAchievementsCount={fallbackStats.totalAchievementsCount}
+            totalArtifactsCount={fallbackStats.totalArtifactsCount}
           />
-        </div>
-      )}
+        )}
 
-      {activeTab === "retrospective" && canShowRetroTab && (
-        <div
-          id={retrospectiveIds.panelId}
-          role="tabpanel"
-          aria-labelledby={retrospectiveIds.tabId}
-        >
-          <RetrospectivePanel
-            initialRetrospective={retrospective}
-            isLoading={isRetroLoading}
-            loadError={isRetroLoadError}
-            onRetry={() => void ensurePublicRetroLoaded(true)}
-            isGamified={isGamified}
-            isOwnProfile={false}
-            targetUsername={data.user.username}
-            onRetrospectiveChange={setRetrospective}
-          />
-        </div>
-      )}
+        {visitedTabs.has("progression") && canShowStatsTabs && (
+          <div
+            id={progressionIds.panelId}
+            role="tabpanel"
+            aria-labelledby={progressionIds.tabId}
+            aria-hidden={activeTab !== "progression"}
+            inert={activeTab !== "progression" ? true : undefined}
+            data-inactive={activeTab !== "progression" ? "true" : undefined}
+            className="showcase-tab-panel"
+          >
+            <ProgressionPyramidPanel
+              user={mappedUser}
+              stats={fallbackStats}
+              achievements={data.canViewAchievements ? data.achievements : []}
+              friends={EMPTY_FRIENDS}
+              isVisitorMode
+              viewerTier={viewerTier}
+            />
+          </div>
+        )}
+
+        {visitedTabs.has("retrospective") && canShowStatsTabs && (
+          <div
+            id={retrospectiveIds.panelId}
+            role="tabpanel"
+            aria-labelledby={retrospectiveIds.tabId}
+            aria-hidden={activeTab !== "retrospective"}
+            inert={activeTab !== "retrospective" ? true : undefined}
+            data-inactive={activeTab !== "retrospective" ? "true" : undefined}
+            className="showcase-tab-panel"
+          >
+            <RetrospectivePanel
+              initialRetrospective={retrospective}
+              isLoading={isRetroLoading}
+              loadError={isRetroLoadError}
+              onRetry={() => void ensurePublicRetroLoaded(true)}
+              isGamified={isGamified}
+              isOwnProfile={false}
+              targetUsername={data.user.username}
+              onRetrospectiveChange={setRetrospective}
+            />
+          </div>
+        )}
+      </div>
     </div>
   );
 }

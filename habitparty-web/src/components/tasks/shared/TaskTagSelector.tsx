@@ -280,7 +280,7 @@ export function TaskTagSelector({
         />
       </div>
 
-      {isOpen && dropdownPortal}
+      {!disabled && isOpen && dropdownPortal}
     </div>
   );
 }

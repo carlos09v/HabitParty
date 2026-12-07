@@ -19,12 +19,14 @@ import {
   DASHBOARD_PAGE_SIZE_OPTIONS,
   isDashboardStandardFilterId,
 } from "@/constants/dashboard";
-import { TASK_TABLE_GRID_COLS } from "@/constants/task";
+import { normalizeTaskType, TASK_TABLE_GRID_COLS } from "@/constants/task";
+import { useCurrentDayKey } from "@/hooks/useCurrentDayKey";
 import { useDateFormat } from "@/hooks/useDateFormat";
 import type { AppLocale } from "@/i18n/config";
 import { useUserStore } from "@/store/userStore";
 import type { TaskTableProps } from "@/types/dashboard";
 import { cn } from "@/utils";
+import { isTaskCompletedOnDate } from "@/utils/dashboardMetrics";
 import { formatShortDate } from "@/utils/date";
 import { isTaskInReadOnlyScope } from "@/utils/taskMapper";
 import { replaceUrlSearchParams } from "@/utils/urlParams";
@@ -43,13 +45,13 @@ export function TaskTable({
   onHabitChange,
   onContextMenu,
   onOpenDetails,
-  onEditTask,
   selectedDate,
   onPageChange,
   deletingTaskIds,
   onStartFocus,
   emptyVariant = "default",
   onEmptyAction,
+  onCreateTask,
   hasActiveFilters = false,
   onClearFilters,
   timeZone,
@@ -58,6 +60,8 @@ export function TaskTable({
   const locale = useLocale() as AppLocale;
   const { dateFormat } = useDateFormat();
   const userTimeZone = useUserStore((s) => s.user?.timezone) ?? timeZone;
+  const todayIso = useCurrentDayKey(userTimeZone);
+  const isViewingPastDate = Boolean(selectedDate && selectedDate < todayIso);
   const totalItems = tasks.length;
   const hasMultipleWorkspaces = workspaces.length > 1;
   const { columnTitleMap, columnWorkspaceMap } = useMemo(() => {
@@ -105,6 +109,15 @@ export function TaskTable({
   const isFilteredEmpty =
     !isNoColumns && !isNoColumnsReadOnly && hasActiveFilters;
 
+  const canShowCreateCta = Boolean(
+    onCreateTask &&
+      !isViewingPastDate &&
+      activeFilter !== "overdue" &&
+      !isNoColumns &&
+      !isNoColumnsReadOnly &&
+      !isFilteredEmpty,
+  );
+
   const emptyMeta = isNoColumns
     ? {
         title: t("empty.noColumns.title"),
@@ -138,17 +151,32 @@ export function TaskTable({
           ? {
               title: t("emptyDateTitle"),
               description: t("emptyDateDesc", { date: formattedDate }),
+              actionLabel: canShowCreateCta
+                ? t("emptyCreateTaskCta")
+                : undefined,
+              actionIcon: Plus,
+              onAction: canShowCreateCta ? onCreateTask : undefined,
               icon: CalendarCheck,
             }
           : isDashboardStandardFilterId(activeFilter)
             ? {
                 title: t(`empty.${activeFilter}.title`),
                 description: t(`empty.${activeFilter}.description`),
+                actionLabel: canShowCreateCta
+                  ? t("emptyCreateTaskCta")
+                  : undefined,
+                actionIcon: Plus,
+                onAction: canShowCreateCta ? onCreateTask : undefined,
                 icon: EmptyIcon,
               }
             : {
                 title: t("emptyFallbackTitle"),
                 description: t("emptyFallbackDesc"),
+                actionLabel: canShowCreateCta
+                  ? t("emptyCreateTaskCta")
+                  : undefined,
+                actionIcon: Plus,
+                onAction: canShowCreateCta ? onCreateTask : undefined,
                 icon: CalendarCheck,
               };
 
@@ -197,7 +225,7 @@ export function TaskTable({
 
       {/* Linhas de Tarefas ou Estado Vazio */}
       {paginatedTasks.length === 0 ? (
-        <div className="w-full flex flex-col items-center justify-center text-center rounded-xl border border-dashed border-neutral-700 dark:border-primary/30 bg-primary-dark/20 py-12 px-6 gap-3.5">
+        <div className="w-full flex flex-col items-center justify-center text-center rounded-xl border border-dashed border-neutral-700 dark:border-primary/30 bg-surface/70 dark:bg-primary-dark/20 py-12 px-6 gap-3.5">
           <div className="w-12 h-12 rounded-full bg-primary/10 dark:bg-primary/25 border border-primary/25 dark:border-primary/40 flex items-center justify-center text-primary dark:text-gold shadow-xs">
             <EmptyStateIcon size={24} aria-hidden="true" />
           </div>
@@ -213,7 +241,7 @@ export function TaskTable({
             <button
               type="button"
               onClick={emptyMeta.onAction}
-              className="mt-1 inline-flex items-center gap-1.5 rounded-lg bg-primary hover:bg-primary-dark text-white font-semibold px-4 py-2 text-xs shadow-sm transition-colors cursor-pointer"
+              className="mt-1 inline-flex items-center gap-1.5 rounded-lg bg-primary hover:bg-primary-dark text-white font-semibold px-4 py-2 text-xs shadow-sm transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
             >
               <EmptyActionIcon size={15} aria-hidden="true" />
               <span>{emptyMeta.actionLabel}</span>
@@ -222,46 +250,68 @@ export function TaskTable({
         </div>
       ) : (
         <ul className="flex flex-col gap-1.5 w-full p-0 m-0 list-none">
-          {paginatedTasks.map((task, idx) => (
-            <li
-              key={task.id}
-              className={cn("list-none", idx >= 12 && "deferred-list-row")}
-            >
-              <TaskRow
-                task={task}
-                className="sm:py-1.5"
-                columnTitle={
-                  columns
-                    ? (task.columnId
-                        ? columnTitleMap.get(task.columnId)
-                        : undefined) || ""
-                    : undefined
-                }
-                workspaceName={
-                  hasMultipleWorkspaces
-                    ? task.workspaceName ||
-                      (task.columnId
-                        ? columnWorkspaceMap.get(task.columnId)
-                        : undefined)
-                    : undefined
-                }
-                isReadOnly={isTaskInReadOnlyScope(
-                  task,
-                  readOnlyWorkspaceIds,
-                  readOnlyColumnIds,
-                )}
-                activeFilter={activeFilter}
-                selectedDate={selectedDate}
-                isDeleteChecking={Boolean(deletingTaskIds?.has(task.id))}
-                onToggle={onToggle}
-                onHabitChange={onHabitChange}
-                onContextMenu={onContextMenu}
-                onOpenDetails={onOpenDetails}
-                onEditTask={onEditTask}
-                onStartFocus={onStartFocus}
-              />
-            </li>
-          ))}
+          {paginatedTasks.map((task, idx) => {
+            const isHistoricalDaily = Boolean(
+              isViewingPastDate &&
+                selectedDate &&
+                normalizeTaskType(task) === "daily",
+            );
+            const displayTask =
+              isHistoricalDaily && selectedDate
+                ? {
+                    ...task,
+                    completed: isTaskCompletedOnDate(
+                      task,
+                      selectedDate,
+                      userTimeZone,
+                    ),
+                  }
+                : task;
+            return (
+              <li
+                key={task.id}
+                className={cn("list-none", idx >= 12 && "deferred-list-row")}
+              >
+                <TaskRow
+                  task={displayTask}
+                  className="sm:py-1.5"
+                  columnTitle={
+                    columns
+                      ? (task.columnId
+                          ? columnTitleMap.get(task.columnId)
+                          : undefined) || ""
+                      : undefined
+                  }
+                  workspaceName={
+                    hasMultipleWorkspaces
+                      ? task.workspaceName ||
+                        (task.columnId
+                          ? columnWorkspaceMap.get(task.columnId)
+                          : undefined)
+                      : undefined
+                  }
+                  isReadOnly={isTaskInReadOnlyScope(
+                    task,
+                    readOnlyWorkspaceIds,
+                    readOnlyColumnIds,
+                  )}
+                  isActionDisabled={isHistoricalDaily}
+                  activeFilter={activeFilter}
+                  isDeleteChecking={Boolean(deletingTaskIds?.has(task.id))}
+                  onToggle={isHistoricalDaily ? undefined : onToggle}
+                  onHabitChange={onHabitChange}
+                  onContextMenu={onContextMenu}
+                  onOpenDetails={
+                    isHistoricalDaily && onOpenDetails
+                      ? (_displayTask, anchorRect) =>
+                          onOpenDetails(task, anchorRect)
+                      : onOpenDetails
+                  }
+                  onStartFocus={onStartFocus}
+                />
+              </li>
+            );
+          })}
         </ul>
       )}
 
@@ -280,7 +330,7 @@ export function TaskTable({
                       onClick={() => onItemsPerPageChange(size)}
                       aria-pressed={isActive}
                       className={cn(
-                        "px-2 py-0.5 rounded-md font-bold tabular-nums transition-colors cursor-pointer",
+                        "px-2 py-0.5 pointer-coarse:min-w-11 pointer-coarse:min-h-11 inline-flex items-center justify-center rounded-md font-bold tabular-nums transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold",
                         isActive
                           ? "bg-gold text-on-gold shadow-xs"
                           : "text-neutral-400 hover:text-neutral-100",

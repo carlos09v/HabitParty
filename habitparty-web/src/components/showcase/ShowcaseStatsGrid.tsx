@@ -53,6 +53,12 @@ export async function ShowcaseStatsGrid({
                 streak: format.number(stats.highestTaskStreak ?? 0),
               })
           : undefined,
+      visitorExtraSub:
+        (stats.highestTaskStreak ?? 0) > 0
+          ? t("highestStreak.taskRecord", {
+              streak: format.number(stats.highestTaskStreak ?? 0),
+            })
+          : undefined,
     },
     {
       id: "tasksCompleted",

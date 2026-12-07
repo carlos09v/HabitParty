@@ -20,6 +20,7 @@ import {
   CHECKLIST_ITEM_MAX_LENGTH,
   TASK_DESCRIPTION_COUNTER_THRESHOLD,
 } from "@/constants/task";
+import { useExperienceMode } from "@/hooks/useExperienceMode";
 import type { ChecklistItem } from "@/types/task";
 import { cn } from "@/utils";
 
@@ -28,6 +29,7 @@ interface TaskDetailsChecklistProps {
   disabled?: boolean;
   canReward?: boolean;
   isTaskCompleted?: boolean;
+  claimedEffortUnits?: number;
   isAddingItem: boolean;
   newItemText: string;
   onNewItemTextChange: (val: string) => void;
@@ -47,6 +49,7 @@ export function TaskDetailsChecklist({
   disabled = false,
   canReward = false,
   isTaskCompleted = false,
+  claimedEffortUnits = 0,
   isAddingItem,
   newItemText,
   onNewItemTextChange,
@@ -61,6 +64,7 @@ export function TaskDetailsChecklist({
   onDeleteItem,
 }: TaskDetailsChecklistProps) {
   const t = useTranslations("tasks.detailsPopover.checklist");
+  const { isGamified } = useExperienceMode();
   const newItemInputRef = useRef<HTMLInputElement>(null);
   const { rewardedCount, isLimitReached } = getChecklistRewardStats(checklist);
   const {
@@ -107,7 +111,7 @@ export function TaskDetailsChecklist({
   const isAllDone = totalCount > 0 && completedCount === totalCount;
 
   return (
-    <div className="flex flex-col gap-2 pt-1.5 border-t border-neutral-700/60 dark:border-white/8">
+    <div className="shrink-0 flex flex-col gap-2 pt-1.5 border-t border-neutral-700/60 dark:border-white/8">
       <div className="flex flex-col gap-1.5">
         <div className="flex items-center justify-between gap-2 text-tiny font-bold text-neutral-400 uppercase tracking-wider">
           <div className="flex items-center gap-1.5">
@@ -146,8 +150,19 @@ export function TaskDetailsChecklist({
             )}
           />
         )}
+
+        {canReward && !isTaskCompleted && claimedEffortUnits > 0 && (
+          <p className="text-label-s text-neutral-400 leading-snug">
+            {t(
+              isGamified
+                ? "reopenedFloorHint"
+                : "reopenedFloorHintProductivity",
+              { units: claimedEffortUnits },
+            )}
+          </p>
+        )}
       </div>
-      <div className="flex flex-col gap-1.5 max-h-40 overflow-y-auto custom-scrollbar pr-0.5">
+      <div className="flex flex-col gap-1.5 max-h-44 overflow-y-auto custom-scrollbar pr-0.5">
         {checklist.map((item) => (
           <ChecklistItemRow
             key={item.id}

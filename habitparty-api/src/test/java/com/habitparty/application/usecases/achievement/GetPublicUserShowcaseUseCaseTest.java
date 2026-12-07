@@ -171,4 +171,36 @@ class GetPublicUserShowcaseUseCaseTest {
     verify(streakResolver, never()).resolve(target);
     verify(showcaseUseCase).executeReadOnly(target, false);
   }
+
+  @Test
+  void shouldSanitizeExpiredPremiumAvatarFrameWhilePreservingMasteryFrameForVisitors() {
+    UUID nonPremiumId = UUID.randomUUID();
+    UserSubscription expiredSub = new UserSubscription(
+        nonPremiumId, false, false, null, null, null, null, LocalDateTime.now());
+    User expiredUser = new User(
+        nonPremiumId,
+        UserRole.USER,
+        "ExVip",
+        "exvip",
+        "exvip@secret.test",
+        "hash",
+        true,
+        null,
+        LocalDate.of(1992, 5, 10),
+        null,
+        null,
+        LocalDateTime.now(),
+        UserStats.createInitial(nonPremiumId),
+        expiredSub);
+    expiredUser.setAvatarFrame("cosmic_gold");
+
+    var summaryPremiumFrame = com.habitparty.application.usecases.social.SocialUserSummary
+        .fromUserForViewer(expiredUser, 0, SocialRelationshipStatus.NONE);
+    assertEquals("none", summaryPremiumFrame.avatarFrame());
+
+    expiredUser.setAvatarFrame("forged_silver");
+    var summaryMasteryFrame = com.habitparty.application.usecases.social.SocialUserSummary
+        .fromUserForViewer(expiredUser, 0, SocialRelationshipStatus.NONE);
+    assertEquals("forged_silver", summaryMasteryFrame.avatarFrame());
+  }
 }

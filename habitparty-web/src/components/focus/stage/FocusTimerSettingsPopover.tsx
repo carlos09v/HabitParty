@@ -299,7 +299,7 @@ export function FocusTimerSettingsPopover() {
         aria-label={t("buttonAria")}
         title={t("buttonTitle")}
         className={cn(
-          "relative flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-xs font-bold transition-colors cursor-pointer shadow-2xs dark:shadow-sm group focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold",
+          "relative flex items-center gap-1.5 min-h-8 pointer-coarse:min-h-10 px-2.5 py-1.5 rounded-xl border text-xs font-bold transition-colors cursor-pointer shadow-2xs dark:shadow-sm group focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold",
           isOpen || isCustomized
             ? "border-amber-500/45 dark:border-gold/50 bg-amber-500/10 dark:bg-gold/15 text-amber-800 dark:text-gold"
             : "border-neutral-700 dark:border-primary/30 bg-surface dark:bg-surface/90 hover:bg-amber-500/15 dark:hover:bg-gold/15 hover:border-amber-500/45 dark:hover:border-gold/50 text-neutral-200 hover:text-amber-700 dark:hover:text-gold",

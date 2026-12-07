@@ -389,6 +389,7 @@ export function FocusStageTargetSelectorModal({
               type="button"
               role="tab"
               aria-selected={selectorTab === "ACTIVITIES"}
+              aria-controls="target-selector-panel-ACTIVITIES"
               tabIndex={selectorTab === "ACTIVITIES" ? 0 : -1}
               onClick={() => setSelectorTab("ACTIVITIES")}
               className={cn(
@@ -411,6 +412,7 @@ export function FocusStageTargetSelectorModal({
               type="button"
               role="tab"
               aria-selected={selectorTab === "TASKS"}
+              aria-controls="target-selector-panel-TASKS"
               tabIndex={selectorTab === "TASKS" ? 0 : -1}
               onClick={() => setSelectorTab("TASKS")}
               className={cn(
@@ -433,6 +435,7 @@ export function FocusStageTargetSelectorModal({
               type="button"
               role="tab"
               aria-selected={selectorTab === "BACKPACK"}
+              aria-controls="target-selector-panel-BACKPACK"
               tabIndex={selectorTab === "BACKPACK" ? 0 : -1}
               onClick={() => setSelectorTab("BACKPACK")}
               className={cn(

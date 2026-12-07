@@ -3,10 +3,12 @@ import {
   normalizeTaskDifficulty,
   normalizeTaskType,
 } from "@/constants/task";
+import type { AppLocale } from "@/i18n/config";
 import type { WeeklyCalendarTaskSummary } from "@/types/dashboard";
 import type {
   BoardColumn,
   BoardColumnResponseDTO,
+  ChecklistItem,
   CreateTaskDTO,
   HabitImportance,
   HabitImportanceOption,
@@ -128,6 +130,17 @@ export function mapTaskResponseToTask(
     rewardGold: reward.gold,
     completed: isCompleted,
     hasClaimedReward: Boolean(taskDto.isRewardClaimed || isCompleted),
+    claimedXp:
+      taskDto.claimedXp != null ? Number(taskDto.claimedXp) : undefined,
+    claimedCoins:
+      taskDto.claimedCoins != null ? Number(taskDto.claimedCoins) : undefined,
+    claimedEffortUnits:
+      taskDto.claimedEffortUnits != null
+        ? Number(taskDto.claimedEffortUnits)
+        : undefined,
+    claimedDifficulty: taskDto.claimedDifficulty
+      ? normalizeTaskDifficulty(taskDto.claimedDifficulty)
+      : undefined,
     lastCompletedAt: taskDto.lastCompletedAt,
     streak:
       (taskDto.taskType?.toLowerCase() as TaskType) === "todo"
@@ -161,6 +174,7 @@ export function mapTaskResponseToTask(
     recentCompletedDates: taskDto.recentCompletedDates,
     priority: taskDto.priority,
     reminderType: taskDto.reminderType,
+    reminderAt: taskDto.reminderAt,
     sendEmailReminder: taskDto.sendEmailReminder,
     emailReminderSent: taskDto.emailReminderSent,
     isHardcoreModeEnabled: taskDto.isHardcoreModeEnabled,
@@ -299,6 +313,15 @@ export function buildUpdateTaskPayload(
   const difficulty = normalizeTaskDifficulty(merged.difficulty);
   const isTodo = !isHabit && !isDaily;
   const schedule = normalizeTaskScheduleFields(merged, isTodo, timeZone);
+  const rawReminderType = schedule.dueDate
+    ? merged.reminderType || "NONE"
+    : "NONE";
+  const customReminderAt =
+    rawReminderType === "CUSTOM" ? merged.reminderAt || undefined : undefined;
+  const resolvedReminderType =
+    rawReminderType === "CUSTOM" && !customReminderAt
+      ? "NONE"
+      : rawReminderType;
 
   const payload: UpdateTaskDTO = {
     name: merged.title,
@@ -335,8 +358,14 @@ export function buildUpdateTaskPayload(
       }),
     }),
     ...(isTodo && {
-      reminderType: merged.reminderType || "NONE",
-      sendEmailReminder: Boolean(merged.sendEmailReminder),
+      reminderType: resolvedReminderType,
+      ...(resolvedReminderType === "CUSTOM" && customReminderAt
+        ? { customReminderAt }
+        : {}),
+      sendEmailReminder:
+        Boolean(schedule.dueDate) &&
+        resolvedReminderType !== "NONE" &&
+        Boolean(merged.sendEmailReminder),
     }),
   };
 
@@ -355,11 +384,21 @@ export function buildCreateTaskPayloadFromTask(
   const isDaily = resolvedType === "daily";
   const isTodo = resolvedType === "todo";
   const schedule = normalizeTaskScheduleFields(task, isTodo, timeZone);
+  const rawReminderType = schedule.dueDate
+    ? task.reminderType || "NONE"
+    : "NONE";
+  const customReminderAt =
+    rawReminderType === "CUSTOM" ? task.reminderAt || undefined : undefined;
+  const resolvedReminderType =
+    rawReminderType === "CUSTOM" && !customReminderAt
+      ? "NONE"
+      : rawReminderType;
 
   return {
     name: task.title,
     description: task.description?.trim() || undefined,
     taskType: (resolvedType.toUpperCase() as TaskTypeOption) || "TODO",
+    priority: (task.priority as TaskPriorityOption) || "NONE",
     isHardcoreModeEnabled: Boolean(task.isHardcoreModeEnabled),
     tags: task.tags && task.tags.length > 0 ? task.tags : undefined,
     difficulty: normalizeTaskDifficulty(task.difficulty),
@@ -383,14 +422,19 @@ export function buildCreateTaskPayloadFromTask(
       }),
     }),
     ...(isTodo && {
-      priority: (task.priority as TaskPriorityOption) || "NONE",
       dueDate: schedule.dueDate,
       dueTime: schedule.dueTime,
       startTime: schedule.startTime,
       dueEndTime: schedule.dueEndTime,
       isAllDay: schedule.isAllDay,
-      reminderType: task.reminderType || "NONE",
-      sendEmailReminder: Boolean(task.sendEmailReminder),
+      reminderType: resolvedReminderType,
+      ...(resolvedReminderType === "CUSTOM" && customReminderAt
+        ? { customReminderAt }
+        : {}),
+      sendEmailReminder:
+        Boolean(schedule.dueDate) &&
+        resolvedReminderType !== "NONE" &&
+        Boolean(task.sendEmailReminder),
     }),
   };
 }
@@ -554,6 +598,89 @@ export function computeOptimisticHabitDelta(
   };
 }
 
+export interface ReconcileTaskWithServerOptions {
+  columnId?: string;
+  checklist?: ChecklistItem[];
+  timeZone?: string | null;
+  locale?: AppLocale;
+  isGamified?: boolean;
+  /** Quando true, preserva estado local de conclusão/recompensa (útil quando um toggle ocorreu enquanto um PUT estava em voo). */
+  preserveCompletionState?: boolean;
+}
+
+/**
+ * Reconcilia uma Task local com a resposta autorizada do backend (PUT, D-1, modal de edição),
+ * preservando metadados de ambiente, histórico recente de Diárias, foco e sugestão de esforço.
+ */
+export function reconcileTaskWithServerDTO(
+  previousTask: Task,
+  dto: TaskResponseDTO,
+  options: ReconcileTaskWithServerOptions = {},
+): Task {
+  const resolvedColumnId = options.columnId ?? previousTask.columnId ?? "";
+  const workspaceMeta =
+    previousTask.workspaceId || previousTask.workspaceName
+      ? { id: previousTask.workspaceId, name: previousTask.workspaceName }
+      : undefined;
+  const mappedServer = mapTaskResponseToTask(
+    dto,
+    resolvedColumnId,
+    options.timeZone,
+    workspaceMeta,
+  );
+  const finalChecklist =
+    options.checklist ?? dto.checklist ?? previousTask.checklist;
+  const preservedCompletionFields = options.preserveCompletionState
+    ? {
+        completed: previousTask.completed,
+        hasClaimedReward: previousTask.hasClaimedReward,
+        claimedXp: previousTask.claimedXp,
+        claimedCoins: previousTask.claimedCoins,
+        claimedEffortUnits: previousTask.claimedEffortUnits,
+        claimedDifficulty: previousTask.claimedDifficulty,
+        lastCompletedAt: previousTask.lastCompletedAt,
+        recentCompletedDates:
+          dto.recentCompletedDates !== undefined
+            ? dto.recentCompletedDates
+            : previousTask.recentCompletedDates,
+      }
+    : {
+        recentCompletedDates:
+          dto.recentCompletedDates !== undefined
+            ? dto.recentCompletedDates
+            : previousTask.recentCompletedDates,
+      };
+  const mergedTask: Task = {
+    ...mappedServer,
+    ...preservedCompletionFields,
+    checklist: finalChecklist,
+  };
+  const finalReward = calculateTaskReward({
+    ...mergedTask,
+    timeZone: options.timeZone,
+    locale: options.locale,
+    isGamified: options.isGamified,
+  });
+  const isCompleted = Boolean(mergedTask.completed);
+
+  return {
+    ...mergedTask,
+    title: dto.name || previousTask.title,
+    columnId: resolvedColumnId,
+    rewardXp: finalReward.xp,
+    rewardGold: finalReward.gold,
+    totalFocusMinutes: dto.totalFocusMinutes ?? previousTask.totalFocusMinutes,
+    todayFocusMinutes: dto.todayFocusMinutes ?? previousTask.todayFocusMinutes,
+    focusCyclesCount: dto.focusCyclesCount ?? previousTask.focusCyclesCount,
+    effortSuggestion:
+      dto.effortSuggestion !== undefined
+        ? normalizeTaskEffortSuggestion(dto.effortSuggestion)
+        : isCompleted
+          ? (previousTask.effortSuggestion ?? null)
+          : null,
+  };
+}
+
 /**
  * Reconcilia uma Task local com o DTO autorizado retornado pelo backend após uma mutação.
  */
@@ -580,6 +707,9 @@ export function mergeTaskWithResponseDTO(
     checklist: nextChecklist,
     timeZone,
   });
+  const nextHasClaimedReward = Boolean(dto.isRewardClaimed || isCompleted);
+  const resetClaimedBaseline =
+    normalizeTaskType(task) === "todo" && dto.isRewardClaimed === false;
   return {
     ...task,
     difficulty: nextDifficulty,
@@ -587,7 +717,27 @@ export function mergeTaskWithResponseDTO(
     rewardXp: reward.xp,
     rewardGold: reward.gold,
     completed: isCompleted,
-    hasClaimedReward: Boolean(dto.isRewardClaimed || isCompleted),
+    hasClaimedReward: nextHasClaimedReward,
+    claimedXp: resetClaimedBaseline
+      ? undefined
+      : dto.claimedXp !== undefined
+        ? Number(dto.claimedXp)
+        : task.claimedXp,
+    claimedCoins: resetClaimedBaseline
+      ? undefined
+      : dto.claimedCoins !== undefined
+        ? Number(dto.claimedCoins)
+        : task.claimedCoins,
+    claimedEffortUnits: resetClaimedBaseline
+      ? undefined
+      : dto.claimedEffortUnits !== undefined
+        ? Number(dto.claimedEffortUnits)
+        : task.claimedEffortUnits,
+    claimedDifficulty: resetClaimedBaseline
+      ? undefined
+      : dto.claimedDifficulty !== undefined
+        ? normalizeTaskDifficulty(dto.claimedDifficulty)
+        : task.claimedDifficulty,
     positiveCount: dto.positiveCount ?? task.positiveCount,
     negativeCount: dto.negativeCount ?? task.negativeCount,
     streak: nextStreak,

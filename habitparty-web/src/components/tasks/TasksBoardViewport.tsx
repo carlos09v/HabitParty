@@ -20,6 +20,8 @@ import { RoutineTaskList } from "@/components/tasks/RoutineTaskList";
 import { TaskRow } from "@/components/tasks/shared/TaskRow";
 import { TasksBoardFilterBar } from "@/components/tasks/TasksBoardFilterBar";
 import { getColumnIcon } from "@/constants/routine";
+import type { HiddenColumnMatch } from "@/hooks/useBoardFilters";
+import { useLatestRef } from "@/hooks/useLatestRef";
 import type { FocusActivity } from "@/types/focus";
 import type {
   BoardColumn,
@@ -29,11 +31,12 @@ import type {
 } from "@/types/task";
 import type {
   BoardAlignment,
+  BoardDndState,
   ColumnWidthPreset,
   InitialTaskFormData,
   RoutineFiltersProps,
-  RoutineTaskListProps,
 } from "@/types/task-ui";
+import type { ViewMode } from "@/types/ui";
 import { cn } from "@/utils";
 
 const CARD_DND_MODIFIERS = [restrictToWindowEdges];
@@ -97,14 +100,17 @@ function RoutineColumnDragOverlay({
 }
 
 interface TasksBoardViewportProps {
-  viewMode: "card" | "list" | "grid";
+  viewMode: ViewMode;
   isReadOnly?: boolean;
+  isTaskDragDisabled?: boolean;
   sharedFilterProps: Omit<
     RoutineFiltersProps,
     "isDraggingColumn" | "enableDroppable"
   >;
   searchQuery: string;
   localMatchCount: number;
+  hiddenColumnMatches?: ReadonlyArray<HiddenColumnMatch>;
+  onRevealColumn?: (columnId: string) => void;
   filteredColumns: BoardColumn[];
   visibleColumnIds: string[];
   focusActivitiesById?: ReadonlyMap<string, FocusActivity>;
@@ -118,7 +124,7 @@ interface TasksBoardViewportProps {
   hasActiveFilters?: boolean;
   onClearFilters?: () => void;
   onManageColumns?: () => void;
-  boardDnd: NonNullable<RoutineTaskListProps["dndState"]>;
+  boardDnd: BoardDndState;
   onOpenCreateColumn: () => void;
   onAddTaskToColumn: (
     colId: string,
@@ -133,21 +139,24 @@ interface TasksBoardViewportProps {
     extraPayload?: Partial<CreateTaskDTO>,
   ) => Promise<boolean | undefined> | Promise<void>;
   onOpenDetails: (task: Task, columnId: string, anchorRect?: DOMRect) => void;
-  onEditTask: (task: Task, columnId: string) => void;
   onContextMenu: (e: React.MouseEvent, task: Task, columnId: string) => void;
   onOpenColumnMenu: (e: React.MouseEvent, column: BoardColumn) => void;
   onToggleComplete: (taskId: string, completed: boolean) => boolean | undefined;
   onHabitChange: (taskId: string, delta: number) => boolean | undefined;
   onStartFocusTask: (task: Task) => void;
   onLoadArchivedCompleted: (columnId: string) => Promise<void>;
+  loadingArchivedColumnIds?: ReadonlySet<string>;
 }
 
 export function TasksBoardViewport({
   viewMode,
   isReadOnly = false,
+  isTaskDragDisabled = false,
   sharedFilterProps,
   searchQuery,
   localMatchCount,
+  hiddenColumnMatches,
+  onRevealColumn,
   filteredColumns,
   visibleColumnIds,
   focusActivitiesById,
@@ -166,13 +175,13 @@ export function TasksBoardViewport({
   onAddTaskToColumn,
   onQuickCreateTask,
   onOpenDetails,
-  onEditTask,
   onContextMenu,
   onOpenColumnMenu,
   onToggleComplete,
   onHabitChange,
   onStartFocusTask,
   onLoadArchivedCompleted,
+  loadingArchivedColumnIds,
 }: TasksBoardViewportProps) {
   const t = useTranslations("tasks.container");
   const tList = useTranslations("tasks.taskList");
@@ -182,20 +191,22 @@ export function TasksBoardViewport({
     ? filteredColumns.find((c) => c.id === boardDnd.activeTask?.columnId)
     : undefined;
 
+  const filteredColumnsRef = useLatestRef(filteredColumns);
+
   const resolveDndLabel = useCallback(
     (id: UniqueIdentifier): string => {
       const strId = String(id);
       if (strId === "store-column-button") {
         return tDnd("storeColumnTarget");
       }
-      for (const col of filteredColumns) {
+      for (const col of filteredColumnsRef.current) {
         if (col.id === strId) return col.title;
         const foundTask = col.tasks.find((item) => item.id === strId);
         if (foundTask) return foundTask.title;
       }
       return strId;
     },
-    [filteredColumns, tDnd],
+    [filteredColumnsRef, tDnd],
   );
 
   const dndAccessibility = useMemo(() => {
@@ -244,8 +255,12 @@ export function TasksBoardViewport({
         sharedFilterProps={sharedFilterProps}
         searchQuery={searchQuery}
         localMatchCount={localMatchCount}
+        hiddenColumnMatches={hiddenColumnMatches}
+        onRevealColumn={onRevealColumn}
+        onManageColumns={onManageColumns}
         isDraggingColumn={Boolean(boardDnd.activeColumn)}
         enableDroppable={!isReadOnly}
+        onClearAllFilters={onClearFilters}
       />
 
       <section
@@ -261,6 +276,7 @@ export function TasksBoardViewport({
             selectedTaskId={selectedTaskId}
             deletingTaskIds={deletingTaskIds}
             isReadOnly={isReadOnly}
+            isTaskDragDisabled={isTaskDragDisabled}
             alignment={alignment}
             columnWidths={columnWidths}
             getColumnWidthClass={getColumnWidthClass}
@@ -271,13 +287,13 @@ export function TasksBoardViewport({
             onAddTaskToColumn={onAddTaskToColumn}
             onQuickCreateTask={onQuickCreateTask}
             onOpenDetails={onOpenDetails}
-            onEditTask={onEditTask}
             onContextMenu={onContextMenu}
             onOpenColumnMenu={onOpenColumnMenu}
             onToggleComplete={onToggleComplete}
             onHabitChange={onHabitChange}
             onStartFocus={onStartFocusTask}
             onLoadArchivedCompleted={onLoadArchivedCompleted}
+            loadingArchivedColumnIds={loadingArchivedColumnIds}
             forceExpandCompleted={forceExpandCompleted}
             activeDraggedTaskId={boardDnd.activeTask?.id}
           />
@@ -290,6 +306,7 @@ export function TasksBoardViewport({
             selectedTaskId={selectedTaskId}
             deletingTaskIds={deletingTaskIds}
             isReadOnly={isReadOnly}
+            isTaskDragDisabled={isTaskDragDisabled}
             forceExpandCompleted={forceExpandCompleted}
             hasActiveFilters={hasActiveFilters}
             onClearFilters={onClearFilters}
@@ -298,13 +315,13 @@ export function TasksBoardViewport({
             onAddTaskToColumn={onAddTaskToColumn}
             onQuickCreateTask={onQuickCreateTask}
             onOpenDetails={onOpenDetails}
-            onEditTask={onEditTask}
             onContextMenu={onContextMenu}
             onOpenColumnMenu={onOpenColumnMenu}
             onToggleComplete={onToggleComplete}
             onHabitChange={onHabitChange}
             onStartFocus={onStartFocusTask}
             onLoadArchivedCompleted={onLoadArchivedCompleted}
+            loadingArchivedColumnIds={loadingArchivedColumnIds}
             activeDraggedTaskId={boardDnd.activeTask?.id}
           />
         )}
@@ -350,12 +367,12 @@ export function TasksBoardViewport({
               isOverlay
             />
           ) : (
-            <ul className="opacity-95 shadow-2xl scale-102 list-none m-0 p-0">
+            <ul className="@container opacity-95 shadow-2xl scale-102 list-none m-0 p-0">
               <TaskRow
                 task={boardDnd.activeTask}
+                as="li"
                 columnId={boardDnd.activeTask.columnId || ""}
                 columnTitle={activeTaskColumn?.title}
-                onStartFocus={onStartFocusTask}
                 isSortable
                 isOverlay
               />

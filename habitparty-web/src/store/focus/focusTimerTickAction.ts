@@ -17,7 +17,7 @@ import {
 import { useFocusPreferencesStore } from "@/store/focusPreferencesStore";
 import { useSoundPreferencesStore } from "@/store/soundPreferencesStore";
 import { triggerCelebrationConfetti } from "@/utils/confetti";
-import { resolveFocusBreakPlan } from "@/utils/focusFormatters";
+import { isBreakPhase, resolveFocusBreakPlan } from "@/utils/focusFormatters";
 import {
   sendBrowserNotification,
   tNotifMsg,
@@ -33,6 +33,20 @@ import { soundEffects } from "@/utils/soundEffects";
  */
 const MAX_CONTINUOUS_TICK_GAP_SECONDS =
   FOCUS_REWARD_RULES.MAX_EFFECTIVE_MINUTES * 60;
+
+/**
+ * Dispara som, toast e notificação de início de overtime do Pomodoro.
+ */
+function notifyOvertimeStarted() {
+  if (useSoundPreferencesStore.getState().timerSoundsEnabled) {
+    soundEffects.playFocusSessionCompleteSound();
+  }
+  toast.success(tStoreMsg("overtimeStartedToast"));
+  sendBrowserNotification(
+    tNotifMsg("overtimeStartedTitle"),
+    tNotifMsg("overtimeStartedBody"),
+  );
+}
 
 /**
  * Executa a transição de 1 tick da store do timer de foco, protegendo contra
@@ -83,7 +97,7 @@ export function executeFocusTick(set: FocusStoreSetter, get: FocusStoreGetter) {
     ? state.lastTickTimestamp + delta * 1000
     : now;
 
-  const isBreak = state.phase === "SHORT_BREAK" || state.phase === "LONG_BREAK";
+  const isBreak = isBreakPhase(state.phase);
   const isWorkPomo =
     !isBreak && state.mode === "POMO" && state.target?.type !== "inventory";
   const isCountdown =
@@ -120,7 +134,12 @@ export function executeFocusTick(set: FocusStoreSetter, get: FocusStoreGetter) {
         void get()
           .startBreak()
           .then((started) => {
-            if (!started) return;
+            if (!started) {
+              // Falha ao salvar a sessão: o timer segue em overtime, então avisa o usuário
+              // (o alerta já foi marcado como disparado e não se repetiria no próximo tick).
+              notifyOvertimeStarted();
+              return;
+            }
             triggerCelebrationConfetti();
             const completedCount = get().completedCycles;
             toast.info(
@@ -141,14 +160,7 @@ export function executeFocusTick(set: FocusStoreSetter, get: FocusStoreGetter) {
       }
 
       triggerCelebrationConfetti();
-      if (useSoundPreferencesStore.getState().timerSoundsEnabled) {
-        soundEffects.playFocusSessionCompleteSound();
-      }
-      toast.success(tStoreMsg("overtimeStartedToast"));
-      sendBrowserNotification(
-        tNotifMsg("overtimeStartedTitle"),
-        tNotifMsg("overtimeStartedBody"),
-      );
+      notifyOvertimeStarted();
     }
     return;
   }

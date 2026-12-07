@@ -4,20 +4,24 @@ import {
   ArrowRight,
   Check,
   Dices,
+  FastForward,
   Flame,
+  Layers,
+  Loader2,
   PackageOpen,
   Sparkles,
   Zap,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { memo } from "react";
+import { memo, useEffect, useId, useMemo, useRef, useState } from "react";
 import { AchievementIcon } from "@/components/showcase/AchievementIcon";
 import { BaseModal } from "@/components/ui/BaseModal";
 import { getRarityTheme } from "@/constants/achievements";
 import { getMysteryBadgeVariantClass } from "@/constants/reward";
 import { useExperienceMode } from "@/hooks/useExperienceMode";
 import {
+  MAX_BATCH_OPEN_BOXES,
   type RouletteItem,
   useMysteryBoxRoulette,
 } from "@/hooks/useMysteryBoxRoulette";
@@ -85,10 +89,11 @@ interface MysteryBoxRouletteModalProps {
   item: InventoryItem | null;
   wonInventoryItem?: InventoryItem | null;
   remainingBoxesCount?: number;
+  remainingBoxIds?: string[];
   onSuccess?: (result: MysteryBoxOpenResult) => void;
-  onSendWonToFocus?: (wonItem: InventoryItem) => void;
-  onUseWonItem?: (wonItem: InventoryItem) => void;
-  onUseWonCouponNow?: (wonItem: InventoryItem) => void;
+  onSendWonToFocus?: (wonItem: InventoryItem) => Promise<void> | void;
+  onUseWonItem?: (wonItem: InventoryItem) => Promise<void> | void;
+  onUseWonCouponNow?: (wonItem: InventoryItem) => Promise<void> | void;
   onOpenNextBox?: () => void;
 }
 
@@ -98,6 +103,7 @@ export function MysteryBoxRouletteModal({
   item,
   wonInventoryItem,
   remainingBoxesCount = 0,
+  remainingBoxIds = [],
   onSuccess,
   onSendWonToFocus,
   onUseWonItem,
@@ -108,37 +114,117 @@ export function MysteryBoxRouletteModal({
   const t = useTranslations("inventory.rouletteModal");
   const tArtifacts = useTranslations("showcase.artifacts");
   const { isGamified } = useExperienceMode();
+  const titleId = useId();
+  const spinButtonRef = useRef<HTMLButtonElement>(null);
+  const [isPerformingWonAction, setIsPerformingWonAction] = useState(false);
   const {
     phase,
     wonResult,
+    batchResults,
+    batchProgress,
     translateX,
     trackItems,
     poolItems,
     isOpeningServer,
+    isInstantReveal,
     containerRef,
     handleSpin,
+    handleSkipSpin,
+    handleBatchOpen,
     tierConfig,
     winningIndex,
   } = useMysteryBoxRoulette({
     isOpen,
     item,
+    remainingBoxIds,
     onSuccess,
   });
+
+  // Foca diretamente o botão principal de girar ao abrir a modal em idle (evita foco inicial no botão X)
+  useEffect(() => {
+    if (!isOpen || phase !== "idle") return;
+    const rafId = requestAnimationFrame(() => {
+      spinButtonRef.current?.focus();
+    });
+    return () => cancelAnimationFrame(rafId);
+  }, [isOpen, phase]);
+
+  const groupedBatchPrizes = useMemo(() => {
+    if (batchResults.length === 0) return [];
+    const map = new Map<
+      string,
+      {
+        key: string;
+        name: string;
+        icon?: string;
+        minutes?: number;
+        count: number;
+      }
+    >();
+    for (const res of batchResults) {
+      const name = res.rewardName || t("batchFallbackName");
+      const mins = res.remainingMinutes ?? 0;
+      const key = `${name}|${mins}|${res.rewardIcon ?? ""}`;
+      const existing = map.get(key);
+      if (existing) {
+        existing.count += 1;
+      } else {
+        map.set(key, {
+          key,
+          name,
+          icon: res.rewardIcon,
+          minutes: mins > 0 ? mins : undefined,
+          count: 1,
+        });
+      }
+    }
+    return Array.from(map.values());
+  }, [batchResults, t]);
+
+  const batchArtifacts = useMemo(
+    () =>
+      batchResults
+        .map((res) => res.droppedArtifact)
+        .filter((art): art is NonNullable<typeof art> => Boolean(art)),
+    [batchResults],
+  );
 
   if (!isOpen || !item) return null;
 
   const TierIcon = tierConfig.icon;
   const isSpinning = phase === "spinning";
-  const isCloseBlocked = isSpinning || isOpeningServer;
+  const isBatchOpening = phase === "batch-opening";
+  const isCloseBlocked =
+    isSpinning || isBatchOpening || isOpeningServer || isPerformingWonAction;
   const isWonTimeBased = Boolean(
     wonInventoryItem?.reward.type === "TimeBased" ||
       (wonResult?.remainingMinutes && wonResult.remainingMinutes > 0),
   );
+  const idleStackCount = item.itemIds?.length ?? item.quantity ?? 1;
+  const batchIdleCount = Math.min(idleStackCount, MAX_BATCH_OPEN_BOXES);
+  const batchRemainingCount = Math.min(
+    remainingBoxIds.length,
+    MAX_BATCH_OPEN_BOXES,
+  );
+
+  const runWonActionAndClose = async (
+    action?: (wonItem: InventoryItem) => Promise<void> | void,
+  ) => {
+    if (!wonInventoryItem || !action || isPerformingWonAction) return;
+    setIsPerformingWonAction(true);
+    try {
+      await Promise.resolve(action(wonInventoryItem));
+      onClose();
+    } finally {
+      setIsPerformingWonAction(false);
+    }
+  };
 
   return (
     <BaseModal
       isOpen={isOpen}
       onClose={onClose}
+      ariaLabelledBy={titleId}
       maxWidth="max-w-2xl"
       preventClose={isCloseBlocked}
       showCloseButton={!isCloseBlocked}
@@ -176,12 +262,15 @@ export function MysteryBoxRouletteModal({
               aria-hidden="true"
             />
           </div>
-          <h2 className="text-body-l font-black text-neutral-50 uppercase tracking-wide">
+          <h2
+            id={titleId}
+            className="text-body-l font-black text-neutral-50 uppercase tracking-wide"
+          >
             {item.reward.title}
           </h2>
         </div>
         <p className="text-label-g text-neutral-300">
-          {phase === "won"
+          {phase === "won" || phase === "batch-won"
             ? isGamified
               ? t("subtitleWon")
               : t("subtitleWonProductivity")
@@ -191,61 +280,162 @@ export function MysteryBoxRouletteModal({
         </p>
       </div>
 
-      {/* Roleta Horizontal decorativa (oculta para leitores de tela para evitar ruído com 45 cards) */}
-      <div
-        className="w-full flex flex-col items-center relative my-2"
-        aria-hidden="true"
-      >
-        <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 z-30 pointer-events-none flex flex-col items-center">
-          <span className="text-amber-800 dark:text-gold text-xs leading-none dark:drop-shadow-[0_0_8px_rgba(255,184,0,0.8)] animate-pulse motion-reduce:animate-none">
-            ▼
-          </span>
-        </div>
-
-        <div className="absolute inset-y-0 left-1/2 -translate-x-1/2 w-0.5 bg-linear-to-b from-amber-500 via-amber-500/60 to-amber-500 dark:from-gold dark:via-gold/60 dark:to-gold z-20 pointer-events-none shadow-xs dark:shadow-[0_0_12px_rgba(255,184,0,0.8)]" />
-
+      {/* Roleta Horizontal decorativa (oculta no resumo em lote) */}
+      {phase !== "batch-opening" && phase !== "batch-won" && (
         <div
-          ref={containerRef}
-          className="relative w-full h-[164px] bg-surface/80 dark:bg-neutral-950/80 border-2 border-neutral-700 dark:border-primary/40 rounded-2xl overflow-hidden shadow-inner flex items-center"
+          className="w-full flex flex-col items-center relative my-2"
+          aria-hidden="true"
         >
-          <div className="absolute left-0 inset-y-0 w-7 sm:w-16 bg-linear-to-r from-card via-card/70 dark:from-neutral-950 dark:via-neutral-950/70 to-transparent z-10 pointer-events-none" />
-          <div className="absolute right-0 inset-y-0 w-7 sm:w-16 bg-linear-to-l from-card via-card/70 dark:from-neutral-950 dark:via-neutral-950/70 to-transparent z-10 pointer-events-none" />
+          <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 z-30 pointer-events-none flex flex-col items-center">
+            <span className="text-amber-800 dark:text-gold text-xs leading-none dark:drop-shadow-[0_0_8px_rgba(255,184,0,0.8)] animate-pulse motion-reduce:animate-none">
+              ▼
+            </span>
+          </div>
+
+          <div className="absolute inset-y-0 left-1/2 -translate-x-1/2 w-0.5 bg-linear-to-b from-amber-500 via-amber-500/60 to-amber-500 dark:from-gold dark:via-gold/60 dark:to-gold z-20 pointer-events-none shadow-xs dark:shadow-[0_0_12px_rgba(255,184,0,0.8)]" />
 
           <div
-            className={cn(
-              "flex items-center gap-3 absolute left-0 pl-4 select-none",
-              isSpinning && "will-change-transform",
-            )}
-            style={{
-              transform: `translateX(${translateX}px)`,
-              transition: isSpinning
-                ? "transform 4.5s cubic-bezier(0.12, 0.8, 0.2, 1)"
-                : "none",
-            }}
+            ref={containerRef}
+            className="relative w-full h-[164px] bg-surface/80 dark:bg-neutral-950/80 border-2 border-neutral-700 dark:border-primary/40 rounded-2xl overflow-hidden shadow-inner flex items-center"
           >
-            {trackItems.map((trackItem, index) => (
-              <RouletteTrackCard
-                key={trackItem.id}
-                trackItem={trackItem}
-                isSelectedWinningCard={
-                  phase === "won" && index === winningIndex
-                }
-                durationLabel={
-                  trackItem.minutes
-                    ? t("trackCouponMinutes", { minutes: trackItem.minutes })
-                    : t("trackSingleUse")
-                }
-              />
-            ))}
+            <div className="absolute left-0 inset-y-0 w-7 sm:w-16 bg-linear-to-r from-card via-card/70 dark:from-neutral-950 dark:via-neutral-950/70 to-transparent z-10 pointer-events-none" />
+            <div className="absolute right-0 inset-y-0 w-7 sm:w-16 bg-linear-to-l from-card via-card/70 dark:from-neutral-950 dark:via-neutral-950/70 to-transparent z-10 pointer-events-none" />
+
+            <div
+              className={cn(
+                "flex items-center gap-3 absolute left-0 pl-4 select-none",
+                isSpinning && !isInstantReveal && "will-change-transform",
+              )}
+              style={{
+                transform: `translateX(${translateX}px)`,
+                transition:
+                  isSpinning && !isInstantReveal
+                    ? "transform 4.5s cubic-bezier(0.12, 0.8, 0.2, 1)"
+                    : "none",
+              }}
+            >
+              {trackItems.map((trackItem, index) => (
+                <RouletteTrackCard
+                  key={trackItem.id}
+                  trackItem={trackItem}
+                  isSelectedWinningCard={
+                    phase === "won" && index === winningIndex
+                  }
+                  durationLabel={
+                    trackItem.minutes
+                      ? t("trackCouponMinutes", { minutes: trackItem.minutes })
+                      : t("trackSingleUse")
+                  }
+                />
+              ))}
+            </div>
+          </div>
+
+          <div className="absolute -bottom-3.5 left-1/2 -translate-x-1/2 z-30 pointer-events-none flex flex-col items-center">
+            <span className="text-amber-800 dark:text-gold text-xs leading-none dark:drop-shadow-[0_0_8px_rgba(255,184,0,0.8)] animate-pulse motion-reduce:animate-none">
+              ▲
+            </span>
           </div>
         </div>
+      )}
 
-        <div className="absolute -bottom-3.5 left-1/2 -translate-x-1/2 z-30 pointer-events-none flex flex-col items-center">
-          <span className="text-amber-800 dark:text-gold text-xs leading-none dark:drop-shadow-[0_0_8px_rgba(255,184,0,0.8)] animate-pulse motion-reduce:animate-none">
-            ▲
-          </span>
+      {/* Progresso da abertura em lote */}
+      {phase === "batch-opening" && batchProgress && (
+        <div className="w-full flex flex-col items-center gap-3 py-6 px-4 rounded-2xl border border-gold/30 bg-gold/5">
+          <Loader2
+            size={28}
+            className="animate-spin text-amber-700 dark:text-gold"
+            aria-hidden="true"
+          />
+          <p className="text-sm font-bold text-neutral-100 tabular-nums">
+            {t("batchOpeningProgress", {
+              current: batchProgress.current,
+              total: batchProgress.total,
+            })}
+          </p>
         </div>
-      </div>
+      )}
+
+      {/* Resumo da abertura em lote */}
+      {phase === "batch-won" && groupedBatchPrizes.length > 0 && (
+        <div className="w-full flex flex-col gap-3 p-4 rounded-xl bg-amber-500/10 border border-amber-500/35 dark:bg-gold/10 dark:border-gold/40 animate-in zoom-in-95 duration-200 motion-reduce:animate-none">
+          <div className="flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-2 text-amber-800 dark:text-gold font-bold text-body-m">
+              <Sparkles size={18} className="shrink-0" aria-hidden="true" />
+              <span>
+                {t("batchSummaryTitle", { count: batchResults.length })}
+              </span>
+            </span>
+          </div>
+
+          <ul className="flex flex-col gap-1.5 max-h-56 overflow-y-auto custom-scrollbar pr-1">
+            {groupedBatchPrizes.map((prize) => {
+              const PrizeIcon = getRewardIcon(prize.icon);
+              return (
+                <li
+                  key={prize.key}
+                  className="flex items-center justify-between gap-3 px-3 py-2 rounded-lg bg-card/90 dark:bg-surface/80 border border-neutral-700/80 dark:border-white/10"
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span className="w-8 h-8 rounded-lg bg-gold/15 border border-gold/30 text-amber-800 dark:text-gold flex items-center justify-center shrink-0">
+                      <PrizeIcon size={15} aria-hidden="true" />
+                    </span>
+                    <div className="flex flex-col min-w-0">
+                      <span className="text-xs font-bold text-neutral-100 truncate">
+                        {prize.name}
+                      </span>
+                      <span className="text-[11px] text-neutral-400">
+                        {prize.minutes
+                          ? t("trackCouponMinutes", { minutes: prize.minutes })
+                          : t("trackSingleUse")}
+                      </span>
+                    </div>
+                  </div>
+                  <span className="px-2 py-0.5 rounded-md bg-gold/20 border border-gold/35 text-xs font-black text-amber-900 dark:text-gold tabular-nums shrink-0">
+                    {prize.count}x
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+
+          {batchArtifacts.length > 0 && (
+            <div className="flex flex-col gap-1.5 pt-2 border-t border-gold/25">
+              <span className="text-xs font-extrabold uppercase tracking-wider text-amber-800 dark:text-gold">
+                {isGamified
+                  ? t("batchArtifactsUnlockedGamified", {
+                      count: batchArtifacts.length,
+                    })
+                  : t("batchArtifactsUnlockedProductivity", {
+                      count: batchArtifacts.length,
+                    })}
+              </span>
+              <div className="flex flex-wrap gap-1.5">
+                {batchArtifacts.map((art, idx) => {
+                  const { name } = resolveArtifactCopy(
+                    art,
+                    isGamified,
+                    tArtifacts,
+                  );
+                  return (
+                    <span
+                      key={`${art.code ?? art.id ?? idx}-${idx}`}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-card dark:bg-neutral-900/90 border border-gold/40 text-xs font-bold text-neutral-100"
+                    >
+                      <AchievementIcon
+                        iconKey={art.iconName}
+                        size={14}
+                        fallback="sparkles"
+                      />
+                      <span>{name}</span>
+                    </span>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Grade de 3 Prêmios Possíveis e suas Probabilidades */}
       {phase === "idle" && poolItems.length > 0 && (
@@ -344,9 +534,13 @@ export function MysteryBoxRouletteModal({
             isGamified,
             tArtifacts,
           );
-          const rarityBadge = t(
-            `artifactDrop.badgeByRarity.${artifact.rarity}`,
-          );
+          const rarityKey =
+            `artifactDrop.badgeByRarity.${artifact.rarity}` as Parameters<
+              typeof t
+            >[0];
+          const rarityBadge = t.has(rarityKey)
+            ? t(rarityKey)
+            : t("artifactDrop.badgeByRarity.COMMON");
 
           return (
             <article
@@ -426,93 +620,90 @@ export function MysteryBoxRouletteModal({
       {/* Botões de Ação */}
       <div className="flex flex-wrap items-center justify-center gap-2.5 w-full pt-2">
         {phase === "idle" && (
-          <button
-            type="button"
-            disabled={isOpeningServer}
-            onClick={handleSpin}
-            className="w-full sm:w-auto flex items-center justify-center gap-2 px-6 py-3 bg-gold hover:bg-gold-hover active:bg-gold-pressed border border-gold rounded-xl text-on-gold font-bold text-body-m active:scale-95 transition-[transform,background-color,border-color,box-shadow] shadow-glow-gold-xs cursor-pointer disabled:opacity-50"
-          >
-            <Dices size={20} className="text-on-gold shrink-0" />
-            <span>
-              {isOpeningServer
-                ? t("drawingButton")
-                : isGamified
-                  ? t("spinButton")
-                  : t("spinButtonProductivity")}
-            </span>
-          </button>
+          <>
+            <button
+              ref={spinButtonRef}
+              type="button"
+              disabled={isOpeningServer}
+              onClick={handleSpin}
+              className="w-full sm:w-auto flex items-center justify-center gap-2 px-6 py-3 bg-gold hover:bg-gold-hover active:bg-gold-pressed border border-gold rounded-xl text-on-gold font-bold text-body-m active:scale-95 transition-[transform,background-color,border-color,box-shadow] shadow-glow-gold-xs cursor-pointer disabled:opacity-50"
+            >
+              <Dices size={20} className="text-on-gold shrink-0" />
+              <span>
+                {isOpeningServer
+                  ? t("drawingButton")
+                  : isGamified
+                    ? t("spinButton")
+                    : t("spinButtonProductivity")}
+              </span>
+            </button>
+
+            {batchIdleCount >= 2 && (
+              <button
+                type="button"
+                disabled={isOpeningServer}
+                onClick={handleBatchOpen}
+                className="w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-3 bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/45 dark:bg-gold/15 dark:border-gold/40 rounded-xl text-amber-800 dark:text-gold font-bold text-body-s active:scale-95 transition-colors cursor-pointer disabled:opacity-50"
+              >
+                <Layers size={17} className="shrink-0" aria-hidden="true" />
+                <span>{t("batchOpenButton", { count: batchIdleCount })}</span>
+              </button>
+            )}
+          </>
         )}
 
         {isSpinning && (
-          <div className="flex items-center justify-center gap-2 text-amber-700 dark:text-gold font-bold py-2 animate-pulse motion-reduce:animate-none">
-            <Sparkles size={18} aria-hidden="true" />
-            <span>
-              {isGamified
-                ? t("spinningStatus")
-                : t("spinningStatusProductivity")}
-            </span>
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            <div className="flex items-center justify-center gap-2 text-amber-700 dark:text-gold font-bold py-2 animate-pulse motion-reduce:animate-none">
+              <Sparkles size={18} aria-hidden="true" />
+              <span>
+                {isGamified
+                  ? t("spinningStatus")
+                  : t("spinningStatusProductivity")}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={handleSkipSpin}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-neutral-600 dark:border-white/20 bg-surface/80 hover:bg-surface-hover dark:bg-white/5 dark:hover:bg-white/10 text-xs font-bold text-neutral-100 transition-colors cursor-pointer"
+            >
+              <FastForward size={14} aria-hidden="true" />
+              <span>{t("skipAnimationButton")}</span>
+            </button>
           </div>
         )}
 
-        {phase === "won" && (
+        {phase === "batch-won" && (
           <>
-            {wonResult?.droppedArtifact && (
+            {batchArtifacts.length > 0 && (
               <button
                 type="button"
                 onClick={() => {
                   onClose();
-                  router.push("/profile");
+                  router.push("/profile?collection=artifacts");
                 }}
-                className="w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-2.5 bg-neutral-800 hover:bg-neutral-700 border border-neutral-600 dark:border-primary/25 rounded-xl text-neutral-50 font-bold text-body-s active:scale-95 transition-[transform,background-color,border-color] cursor-pointer"
+                className="w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-2.5 bg-neutral-800 hover:bg-neutral-700 border border-neutral-600 dark:border-primary/25 rounded-xl text-neutral-50 font-bold text-body-s active:scale-95 transition-colors cursor-pointer"
               >
                 <span>{t("artifactDrop.viewShowcaseButton")}</span>
                 <ArrowRight size={16} className="shrink-0" aria-hidden="true" />
               </button>
             )}
 
-            {wonInventoryItem && isWonTimeBased && onSendWonToFocus && (
+            {batchRemainingCount >= 2 && (
               <button
                 type="button"
-                onClick={() => {
-                  onSendWonToFocus(wonInventoryItem);
-                  onClose();
-                }}
-                className="w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-2.5 bg-emerald-600/15 hover:bg-emerald-600/25 border border-emerald-500/40 rounded-xl text-emerald-700 dark:text-emerald-300 font-bold text-body-s active:scale-95 transition-colors cursor-pointer"
+                disabled={isOpeningServer}
+                onClick={handleBatchOpen}
+                className="w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-2.5 bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/45 dark:bg-gold/15 dark:border-gold/40 rounded-xl text-amber-800 dark:text-gold font-bold text-body-s active:scale-95 transition-colors cursor-pointer"
               >
-                <Flame size={16} className="shrink-0" aria-hidden="true" />
-                <span>{t("sendWonToFocusButton")}</span>
+                <Layers size={16} className="shrink-0" aria-hidden="true" />
+                <span>
+                  {t("batchOpenMoreButton", { count: batchRemainingCount })}
+                </span>
               </button>
             )}
 
-            {wonInventoryItem && isWonTimeBased && onUseWonCouponNow && (
-              <button
-                type="button"
-                onClick={() => {
-                  onUseWonCouponNow(wonInventoryItem);
-                  onClose();
-                }}
-                className="w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-2.5 bg-surface hover:bg-surface-hover dark:bg-white/5 dark:hover:bg-white/10 border border-neutral-600 dark:border-white/15 rounded-xl text-neutral-100 font-bold text-body-s active:scale-95 transition-colors cursor-pointer"
-              >
-                <Zap size={16} className="shrink-0" aria-hidden="true" />
-                <span>{t("useWonNowButton")}</span>
-              </button>
-            )}
-
-            {wonInventoryItem && !isWonTimeBased && onUseWonItem && (
-              <button
-                type="button"
-                onClick={() => {
-                  onUseWonItem(wonInventoryItem);
-                  onClose();
-                }}
-                className="w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-2.5 bg-primary/15 hover:bg-primary/25 border border-primary/40 rounded-xl text-primary dark:text-primary-light font-bold text-body-s active:scale-95 transition-colors cursor-pointer"
-              >
-                <Zap size={16} className="shrink-0" aria-hidden="true" />
-                <span>{t("useWonNowButton")}</span>
-              </button>
-            )}
-
-            {remainingBoxesCount > 0 && onOpenNextBox && (
+            {remainingBoxesCount === 1 && onOpenNextBox && (
               <button
                 type="button"
                 onClick={onOpenNextBox}
@@ -533,6 +724,133 @@ export function MysteryBoxRouletteModal({
               type="button"
               onClick={onClose}
               className="w-full sm:w-auto flex items-center justify-center gap-2 px-6 py-2.5 bg-gold hover:bg-gold-hover active:bg-gold-pressed border border-gold rounded-xl text-on-gold font-bold text-body-s active:scale-95 transition-[transform,background-color,border-color,box-shadow] shadow-glow-gold-xs cursor-pointer"
+            >
+              <Check
+                size={18}
+                className="text-on-gold shrink-0"
+                aria-hidden="true"
+              />
+              <span>
+                {isGamified
+                  ? t("storeInBackpackButton")
+                  : t("storeInBackpackButtonProductivity")}
+              </span>
+            </button>
+          </>
+        )}
+
+        {phase === "won" && (
+          <>
+            {wonResult?.droppedArtifact && (
+              <button
+                type="button"
+                disabled={isPerformingWonAction}
+                onClick={() => {
+                  onClose();
+                  router.push("/profile?collection=artifacts");
+                }}
+                className="w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-2.5 bg-neutral-800 hover:bg-neutral-700 border border-neutral-600 dark:border-primary/25 rounded-xl text-neutral-50 font-bold text-body-s active:scale-95 transition-[transform,background-color,border-color] cursor-pointer disabled:opacity-50"
+              >
+                <span>{t("artifactDrop.viewShowcaseButton")}</span>
+                <ArrowRight size={16} className="shrink-0" aria-hidden="true" />
+              </button>
+            )}
+
+            {wonInventoryItem && isWonTimeBased && onSendWonToFocus && (
+              <button
+                type="button"
+                disabled={isPerformingWonAction}
+                onClick={() => {
+                  void runWonActionAndClose(onSendWonToFocus);
+                }}
+                className="w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-2.5 bg-emerald-600/15 hover:bg-emerald-600/25 border border-emerald-500/40 rounded-xl text-emerald-700 dark:text-emerald-300 font-bold text-body-s active:scale-95 transition-colors cursor-pointer disabled:opacity-50"
+              >
+                {isPerformingWonAction ? (
+                  <Loader2
+                    size={16}
+                    className="animate-spin shrink-0"
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <Flame size={16} className="shrink-0" aria-hidden="true" />
+                )}
+                <span>{t("sendWonToFocusButton")}</span>
+              </button>
+            )}
+
+            {wonInventoryItem && isWonTimeBased && onUseWonCouponNow && (
+              <button
+                type="button"
+                disabled={isPerformingWonAction}
+                onClick={() => {
+                  void runWonActionAndClose(onUseWonCouponNow);
+                }}
+                className="w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-2.5 bg-surface hover:bg-surface-hover dark:bg-white/5 dark:hover:bg-white/10 border border-neutral-600 dark:border-white/15 rounded-xl text-neutral-100 font-bold text-body-s active:scale-95 transition-colors cursor-pointer disabled:opacity-50"
+              >
+                {isPerformingWonAction ? (
+                  <Loader2
+                    size={16}
+                    className="animate-spin shrink-0"
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <Zap size={16} className="shrink-0" aria-hidden="true" />
+                )}
+                <span>{t("useWonNowButton")}</span>
+              </button>
+            )}
+
+            {wonInventoryItem && !isWonTimeBased && onUseWonItem && (
+              <button
+                type="button"
+                disabled={isPerformingWonAction}
+                onClick={() => {
+                  void runWonActionAndClose(onUseWonItem);
+                }}
+                className="w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-2.5 bg-primary/15 hover:bg-primary/25 border border-primary/40 rounded-xl text-primary dark:text-primary-light font-bold text-body-s active:scale-95 transition-colors cursor-pointer disabled:opacity-50"
+              >
+                <Zap size={16} className="shrink-0" aria-hidden="true" />
+                <span>{t("useWonNowButton")}</span>
+              </button>
+            )}
+
+            {remainingBoxesCount > 0 && onOpenNextBox && (
+              <button
+                type="button"
+                disabled={isPerformingWonAction}
+                onClick={onOpenNextBox}
+                className="w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-2.5 bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/45 dark:bg-gold/15 dark:border-gold/40 rounded-xl text-amber-800 dark:text-gold font-bold text-body-s active:scale-95 transition-colors cursor-pointer disabled:opacity-50"
+              >
+                <PackageOpen
+                  size={16}
+                  className="shrink-0"
+                  aria-hidden="true"
+                />
+                <span>
+                  {t("openNextBoxButton", { count: remainingBoxesCount })}
+                </span>
+              </button>
+            )}
+
+            {batchRemainingCount >= 2 && (
+              <button
+                type="button"
+                disabled={isPerformingWonAction || isOpeningServer}
+                onClick={handleBatchOpen}
+                className="w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-2.5 bg-surface hover:bg-surface-hover dark:bg-white/5 dark:hover:bg-white/10 border border-amber-500/35 dark:border-gold/30 rounded-xl text-amber-800 dark:text-gold font-bold text-body-s active:scale-95 transition-colors cursor-pointer disabled:opacity-50"
+              >
+                <Layers size={16} className="shrink-0" aria-hidden="true" />
+                <span>
+                  {t("batchOpenMoreButton", { count: batchRemainingCount })}
+                </span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              disabled={isPerformingWonAction}
+              onClick={onClose}
+              className="w-full sm:w-auto flex items-center justify-center gap-2 px-6 py-2.5 bg-gold hover:bg-gold-hover active:bg-gold-pressed border border-gold rounded-xl text-on-gold font-bold text-body-s active:scale-95 transition-[transform,background-color,border-color,box-shadow] shadow-glow-gold-xs cursor-pointer disabled:opacity-50"
             >
               <Check
                 size={18}

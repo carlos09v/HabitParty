@@ -1,8 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { normalizeTaskType } from "@/constants/task";
 import type { BoardColumn, Task } from "@/types/task";
+import { isCompletedTodoSectionTask } from "@/utils/boardDnd";
 import { isTaskConsideredDone } from "@/utils/taskMapper";
 
 /**
@@ -39,7 +39,7 @@ export function useRoutineColumnTasks(
     const active: Task[] = [];
     const completedTodos: Task[] = [];
     for (const taskItem of column.tasks) {
-      if (normalizeTaskType(taskItem) === "todo" && taskItem.completed) {
+      if (isCompletedTodoSectionTask(taskItem)) {
         completedTodos.push(taskItem);
       } else {
         active.push(taskItem);
@@ -67,11 +67,6 @@ export function useRoutineColumnTasks(
     }
     return draggedCompletedTask ? [draggedCompletedTask.id] : [];
   }, [completedTodoTasks, draggedCompletedTask, isCompletedExpanded]);
-
-  const taskIds = useMemo(
-    () => [...activeTaskIds, ...completedTaskIds],
-    [activeTaskIds, completedTaskIds],
-  );
 
   const { totalTasks, completedTasks, progressPercent, isAllDone } =
     useMemo(() => {
@@ -109,7 +104,6 @@ export function useRoutineColumnTasks(
     draggedCompletedTask,
     activeTaskIds,
     completedTaskIds,
-    taskIds,
     totalTasks,
     completedTasks,
     progressPercent,

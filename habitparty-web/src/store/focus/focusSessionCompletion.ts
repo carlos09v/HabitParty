@@ -5,10 +5,13 @@ import { dispatchTaskFocusRecorded } from "@/hooks/useFocusTaskSync";
 import { pauseAmbientIfSynced } from "@/store/focus/focusAmbientSync";
 import {
   buildIdleTimerPatch,
+  dismissLinkedTaskPromptToasts,
   type FocusStoreGetter,
   type FocusStoreSetter,
   type FocusTimerStoreState,
   notifyFocusSessionSaved,
+  registerLinkedTaskPromptToast,
+  unregisterLinkedTaskPromptToast,
 } from "@/store/focus/focusTimerState";
 import {
   startGlobalTicker,
@@ -20,10 +23,15 @@ import { useUserStore } from "@/store/userStore";
 import type { FocusRecordType } from "@/types/focus";
 import { isNextRedirectError } from "@/utils/authRedirect";
 import { triggerCelebrationConfetti } from "@/utils/confetti";
-import { getTodayDateString, toLocalISOString } from "@/utils/date";
+import {
+  getTodayDateString,
+  parseServerDate,
+  toLocalISOString,
+} from "@/utils/date";
 import { formatCoins } from "@/utils/economy";
 import {
   formatDurationMinSec,
+  isBreakPhase,
   resolveLinkedTask,
 } from "@/utils/focusFormatters";
 import {
@@ -82,7 +90,7 @@ function notifyStandardCompletion(
 ) {
   const timeStr = formatDurationMinSec(exactSeconds);
   const recordData = resData as
-    | { xpEarned?: number; coinsEarned?: number }
+    | { xpEarned?: number; coinsEarned?: number; endTime?: string }
     | undefined;
   const xp = recordData?.xpEarned ?? 0;
   const coins = recordData?.coinsEarned ?? 0;
@@ -91,6 +99,7 @@ function notifyStandardCompletion(
   const rewardResult = awardUserRewards(xp, coins, { locale });
   if (xp > 0 || coins > 0) {
     useOptimisticDashboardStore.getState().addTransaction({
+      createdAt: recordData?.endTime,
       xpAmount: xp,
       goldAmount: coins,
       transactionType: "FOCUS_COMPLETED",
@@ -99,24 +108,42 @@ function notifyStandardCompletion(
     useUserStore.getState().triggerAchievementCheck();
   }
 
+  let taskActionTriggered = false;
   const taskAction =
     resolvedTaskId && !options?.suppressLinkedTaskAction
       ? {
           label: tStoreMsg("completeLinkedTaskAction"),
           onClick: () => {
+            if (taskActionTriggered) return;
+            taskActionTriggered = true;
+            dismissLinkedTaskPromptToasts(resolvedTaskId);
             void get().completeLinkedTask(resolvedTaskId, resolvedTaskName);
           },
         }
       : undefined;
+
+  const buildTaskPromptToastOptions = () => {
+    if (!taskAction || !resolvedTaskId) return undefined;
+    dismissLinkedTaskPromptToasts(resolvedTaskId);
+    return {
+      action: taskAction,
+      duration: 8000,
+      onDismiss: (t: { id: string | number }) =>
+        unregisterLinkedTaskPromptToast(resolvedTaskId, t.id),
+      onAutoClose: (t: { id: string | number }) =>
+        unregisterLinkedTaskPromptToast(resolvedTaskId, t.id),
+    };
+  };
 
   if (!rewardResult.didLevelUp) {
     if (!options?.suppressCompleteSound) {
       soundEffects.playFocusSessionCompleteSound();
     }
     if (!options?.suppressSuccessToast) {
+      const toastOptions = buildTaskPromptToastOptions();
       if (xp > 0 || coins > 0) {
         const isGamified = useUIStore.getState().experienceMode === "GAMIFIED";
-        toast.success(
+        const toastId = toast.success(
           tStoreMsg(
             isGamified
               ? "sessionCompletedRewardsToast"
@@ -127,25 +154,30 @@ function notifyStandardCompletion(
               coins: formatCoins(Number(coins), { locale }),
             },
           ),
-          taskAction ? { action: taskAction, duration: 8000 } : undefined,
+          toastOptions,
         );
+        if (resolvedTaskId && taskAction) {
+          registerLinkedTaskPromptToast(resolvedTaskId, toastId);
+        }
       } else {
-        toast.success(
+        const toastId = toast.success(
           tStoreMsg("sessionCompletedLoggedToast", { time: timeStr }),
-          taskAction ? { action: taskAction, duration: 8000 } : undefined,
+          toastOptions,
         );
+        if (resolvedTaskId && taskAction) {
+          registerLinkedTaskPromptToast(resolvedTaskId, toastId);
+        }
       }
     }
-  } else if (taskAction && !options?.suppressSuccessToast) {
-    toast.info(
+  } else if (taskAction && resolvedTaskId && !options?.suppressSuccessToast) {
+    const toastOptions = buildTaskPromptToastOptions();
+    const toastId = toast.info(
       tStoreMsg("levelUpLinkedTaskPrompt", {
         name: resolvedTaskName || tStoreMsg("defaultTaskName"),
       }),
-      {
-        action: taskAction,
-        duration: 8000,
-      },
+      toastOptions,
     );
+    registerLinkedTaskPromptToast(resolvedTaskId, toastId);
   }
 }
 
@@ -164,7 +196,7 @@ export async function executeCompleteSession(
   }
 
   const state = get();
-  if (state.phase === "SHORT_BREAK" || state.phase === "LONG_BREAK") {
+  if (isBreakPhase(state.phase)) {
     get().skipBreak();
     return true;
   }
@@ -233,6 +265,7 @@ export async function executeCompleteSession(
       completedPomos: isCompletedPomo ? 1 : 0,
       pomoTargetMinutes,
       autoConsumeOnDepletion: isInventory ? true : undefined,
+      anchorToServerTime: true,
       startTime,
       endTime,
       notes:
@@ -262,11 +295,12 @@ export async function executeCompleteSession(
           Math.floor(exactSeconds / 60),
         );
         if (recordedDurationMinutes > 0) {
+          const serverEndDate = parseServerDate(res.data?.endTime) ?? now;
           useUserStore
             .getState()
             .recordFocusMinutesToday(
               recordedDurationMinutes,
-              getTodayDateString(now, userTimeZone),
+              getTodayDateString(serverEndDate, userTimeZone),
             );
         }
         notifyStandardCompletion(

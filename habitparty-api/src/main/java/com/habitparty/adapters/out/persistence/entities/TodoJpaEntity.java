@@ -1,8 +1,10 @@
 package com.habitparty.adapters.out.persistence.entities;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 
+import com.habitparty.core.domain.enums.task.TaskDifficulty;
 import com.habitparty.core.domain.enums.task.TodoReminderType;
 
 import jakarta.persistence.Column;
@@ -65,4 +67,24 @@ public class TodoJpaEntity extends TaskJpaEntity {
   @Builder.Default
   @Column(name = "reminder_attempts", nullable = false, columnDefinition = "int default 0")
   private int reminderAttempts = 0;
+
+  @Builder.Default
+  @Column(name = "claimed_xp", nullable = false, columnDefinition = "int default 0")
+  private int claimedXp = 0;
+
+  @Builder.Default
+  @Column(name = "claimed_coins", nullable = false, precision = 19, scale = 2, columnDefinition = "numeric(19,2) default 0.00")
+  private BigDecimal claimedCoins = BigDecimal.ZERO;
+
+  @Builder.Default
+  @Column(name = "claimed_effort_units", nullable = false, columnDefinition = "int default 0")
+  private int claimedEffortUnits = 0;
+
+  @Enumerated(EnumType.STRING)
+  @Column(name = "claimed_difficulty", length = 30)
+  private TaskDifficulty claimedDifficulty;
+
+  @Builder.Default
+  @Column(name = "last_completion_rewarded", nullable = false, columnDefinition = "boolean default false")
+  private boolean lastCompletionRewarded = false;
 }

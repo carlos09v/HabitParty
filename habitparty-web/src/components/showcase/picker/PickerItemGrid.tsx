@@ -1,6 +1,6 @@
 import { Check, Lock } from "lucide-react";
 import type { ReactNode } from "react";
-import { AchievementIcon } from "@/components/showcase/AchievementIcon";
+import { AchievementMedallion } from "@/components/showcase/AchievementMedallion";
 import { Pagination } from "@/components/ui/Pagination";
 import {
   getRarityTheme,
@@ -96,19 +96,13 @@ export function PickerItemGrid({
                     : "border-neutral-700 bg-card hover:border-primary/45 dark:border-primary/20 dark:bg-surface/50 cursor-pointer",
               )}
             >
-              <div
-                className={cn(
-                  "w-10 h-10 rounded-xl border flex items-center justify-center shrink-0",
-                  theme.iconBg,
-                  theme.iconText,
-                )}
-              >
-                <AchievementIcon
-                  iconKey={item.iconKey}
-                  size={20}
-                  fallback={item.iconFallback}
-                />
-              </div>
+              <AchievementMedallion
+                iconKey={item.iconKey}
+                rarity={item.rarity}
+                unlocked={!isLocked}
+                fallback={item.iconFallback}
+                size="sm"
+              />
 
               <div className="flex-1 min-w-0">
                 <div

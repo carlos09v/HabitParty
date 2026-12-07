@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import type { ReactNode } from "react";
+import { type KeyboardEvent, type ReactNode, useRef } from "react";
 import { cn } from "@/utils";
 
 export interface SegmentedControlOption<T extends string = string> {
@@ -22,7 +22,7 @@ export interface SegmentedControlProps<T extends string = string> {
 }
 
 /**
- * Seletor segmentado com navegação tátil acessível (radiogroup).
+ * Seletor segmentado com navegação tátil e roving tabindex acessível (radiogroup WAI-ARIA).
  * Substitui seletores inline duplicados com estilo gamificado consistente.
  */
 export function SegmentedControl<T extends string = string>({
@@ -34,6 +34,44 @@ export function SegmentedControl<T extends string = string>({
   disabled = false,
   ariaLabel,
 }: SegmentedControlProps<T>) {
+  const buttonRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const enabledIndexes = options
+    .map((opt, index) => (disabled || opt.disabled ? -1 : index))
+    .filter((index) => index !== -1);
+  const selectedIndex = options.findIndex((opt) => opt.value === value);
+  const focusableIndex =
+    selectedIndex !== -1 && enabledIndexes.includes(selectedIndex)
+      ? selectedIndex
+      : (enabledIndexes[0] ?? -1);
+
+  const handleKeyDown = (
+    e: KeyboardEvent<HTMLButtonElement>,
+    currentIndex: number,
+  ) => {
+    if (enabledIndexes.length <= 1) return;
+    const pos = enabledIndexes.indexOf(currentIndex);
+    if (pos === -1) return;
+
+    let nextPos = -1;
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") {
+      nextPos = (pos + 1) % enabledIndexes.length;
+    } else if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
+      nextPos = (pos - 1 + enabledIndexes.length) % enabledIndexes.length;
+    } else if (e.key === "Home") {
+      nextPos = 0;
+    } else if (e.key === "End") {
+      nextPos = enabledIndexes.length - 1;
+    }
+
+    if (nextPos === -1) return;
+    e.preventDefault();
+    const targetIdx = enabledIndexes[nextPos];
+    const targetOption = options[targetIdx];
+    if (!targetOption) return;
+    onChange(targetOption.value);
+    buttonRefs.current[targetIdx]?.focus();
+  };
+
   return (
     <div
       role="radiogroup"
@@ -47,7 +85,7 @@ export function SegmentedControl<T extends string = string>({
         className,
       )}
     >
-      {options.map((option) => {
+      {options.map((option, index) => {
         const isSelected = option.value === value;
         const isDisabled = disabled || option.disabled;
         const Icon = option.icon;
@@ -56,11 +94,16 @@ export function SegmentedControl<T extends string = string>({
           // biome-ignore lint/a11y/useSemanticElements: Segmented buttons in radiogroup toolbar pattern
           <button
             key={option.value}
+            ref={(el) => {
+              buttonRefs.current[index] = el;
+            }}
             type="button"
             role="radio"
             aria-checked={isSelected}
+            tabIndex={index === focusableIndex ? 0 : -1}
             disabled={isDisabled}
             onClick={() => onChange(option.value)}
+            onKeyDown={(e) => handleKeyDown(e, index)}
             className={cn(
               "min-w-0 rounded-lg font-semibold transition-colors flex items-center justify-center gap-1.5 sm:gap-2 cursor-pointer outline-none",
               size === "sm"

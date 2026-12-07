@@ -14,6 +14,7 @@ export interface RarityThemeTokens {
   cardGlow: string;
   iconBg: string;
   iconText: string;
+  medallionGlow: string;
   progressFill: string;
   accentGradient: string;
 }
@@ -22,17 +23,19 @@ export const RARITY_THEMES: Record<AchievementRarity, RarityThemeTokens> = {
   COMMON: {
     rarity: "COMMON",
     points: 10,
-    badgeBg: "bg-slate-500/15 dark:bg-slate-400/15",
-    badgeText: "text-slate-700 dark:text-slate-300",
-    badgeBorder: "border-slate-500/30 dark:border-slate-400/30",
-    cardBorder: "border-neutral-700 dark:border-slate-500/35",
+    badgeBg: "bg-primary/12 dark:bg-primary-light/12",
+    badgeText: "text-primary dark:text-primary-light",
+    badgeBorder: "border-primary/30 dark:border-primary-light/30",
+    cardBorder: "border-neutral-700 dark:border-primary/30",
     cardGlow:
-      "shadow-xs dark:shadow-none hover:border-slate-400/70 dark:hover:border-slate-400/55",
+      "shadow-xs dark:shadow-none hover:border-primary/55 dark:hover:border-primary-light/45",
     iconBg:
-      "bg-gradient-to-br from-slate-500/20 to-slate-600/10 border-slate-400/35",
-    iconText: "text-slate-700 dark:text-slate-200",
+      "bg-gradient-to-br from-primary/18 via-primary/10 to-surface/75 dark:from-primary/30 dark:via-primary-dark/45 dark:to-surface/80 border-primary/35 dark:border-primary-light/35",
+    iconText: "text-primary dark:text-primary-light",
+    medallionGlow:
+      "shadow-[0_4px_12px_-4px_rgba(124,58,237,0.22)] dark:shadow-[0_0_16px_-4px_rgba(167,139,250,0.32)]",
     progressFill: "bg-emerald-500",
-    accentGradient: "from-slate-400/25 via-transparent to-transparent",
+    accentGradient: "from-primary/20 via-primary-light/8 to-transparent",
   },
   UNCOMMON: {
     rarity: "UNCOMMON",
@@ -44,8 +47,10 @@ export const RARITY_THEMES: Record<AchievementRarity, RarityThemeTokens> = {
     cardGlow:
       "shadow-xs hover:border-emerald-500/60 dark:hover:border-emerald-400/60 dark:shadow-[0_0_20px_-8px_rgba(16,185,129,0.22)]",
     iconBg:
-      "bg-gradient-to-br from-emerald-500/25 to-teal-500/10 border-emerald-400/40",
+      "bg-gradient-to-br from-emerald-500/24 via-teal-500/14 to-surface/75 dark:from-emerald-500/30 dark:via-teal-600/25 dark:to-surface/80 border-emerald-500/40 dark:border-emerald-400/45",
     iconText: "text-emerald-700 dark:text-emerald-300",
+    medallionGlow:
+      "shadow-[0_4px_12px_-4px_rgba(16,185,129,0.25)] dark:shadow-[0_0_16px_-4px_rgba(52,211,153,0.34)]",
     progressFill: "bg-emerald-500",
     accentGradient: "from-emerald-500/25 via-transparent to-transparent",
   },
@@ -59,8 +64,10 @@ export const RARITY_THEMES: Record<AchievementRarity, RarityThemeTokens> = {
     cardGlow:
       "shadow-xs hover:border-sky-500/70 dark:hover:border-sky-400/70 dark:shadow-[0_0_24px_-6px_rgba(14,165,233,0.28)]",
     iconBg:
-      "bg-gradient-to-br from-sky-500/25 to-blue-600/15 border-sky-400/45",
+      "bg-gradient-to-br from-sky-500/24 via-blue-500/15 to-surface/75 dark:from-sky-500/30 dark:via-blue-600/28 dark:to-surface/80 border-sky-500/45 dark:border-sky-400/50",
     iconText: "text-sky-700 dark:text-sky-300",
+    medallionGlow:
+      "shadow-[0_4px_14px_-4px_rgba(14,165,233,0.28)] dark:shadow-[0_0_18px_-4px_rgba(56,189,248,0.38)]",
     progressFill: "bg-sky-500",
     accentGradient: "from-sky-500/25 via-transparent to-transparent",
   },
@@ -74,8 +81,10 @@ export const RARITY_THEMES: Record<AchievementRarity, RarityThemeTokens> = {
     cardGlow:
       "shadow-xs hover:border-purple-500/70 dark:hover:border-purple-400/75 dark:shadow-[0_0_28px_-6px_rgba(168,85,247,0.34)]",
     iconBg:
-      "bg-gradient-to-br from-purple-500/30 to-fuchsia-600/15 border-purple-400/50",
+      "bg-gradient-to-br from-purple-500/28 via-fuchsia-500/16 to-surface/75 dark:from-purple-500/35 dark:via-fuchsia-600/28 dark:to-surface/80 border-purple-500/50 dark:border-purple-400/55",
     iconText: "text-purple-700 dark:text-purple-300",
+    medallionGlow:
+      "shadow-[0_4px_14px_-3px_rgba(168,85,247,0.32)] dark:shadow-[0_0_20px_-4px_rgba(192,132,252,0.44)]",
     progressFill: "bg-purple-500",
     accentGradient: "from-purple-500/30 via-fuchsia-500/10 to-transparent",
   },
@@ -89,8 +98,9 @@ export const RARITY_THEMES: Record<AchievementRarity, RarityThemeTokens> = {
     cardGlow:
       "shadow-xs hover:border-amber-500 dark:hover:border-gold dark:shadow-[0_0_32px_-6px_rgba(245,158,11,0.42)]",
     iconBg:
-      "bg-gradient-to-br from-gold/30 via-amber-500/20 to-orange-500/10 border-gold/60",
+      "bg-gradient-to-br from-gold/35 via-amber-500/20 to-surface/75 dark:from-gold/35 dark:via-amber-500/26 dark:to-surface/80 border-amber-500/60 dark:border-gold/65",
     iconText: "text-amber-700 dark:text-gold",
+    medallionGlow: "shadow-glow-gold-sm",
     progressFill: "bg-gradient-to-r from-amber-500 via-gold to-yellow-300",
     accentGradient: "from-gold/35 via-amber-500/12 to-transparent",
   },

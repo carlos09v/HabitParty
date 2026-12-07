@@ -71,7 +71,8 @@ public record UserResponseDTO(
         String mainObstacle,
         Integer dailyFocusGoalMinutes,
         String peakPeriod,
-        String disciplineStyle) {
+        String disciplineStyle,
+        UserFocusPreferencesResponseDTO focusPreferences) {
     public static UserResponseDTO fromDomain(User user) {
         return fromDomain(user, user.getCurrentStreak());
     }
@@ -142,6 +143,7 @@ public record UserResponseDTO(
                 user.getMainObstacle(),
                 user.getDailyFocusGoalMinutes(),
                 user.getPeakPeriod(),
-                user.getDisciplineStyle());
+                user.getDisciplineStyle(),
+                UserFocusPreferencesResponseDTO.fromDomain(user.getFocusPreferences()));
     }
 }

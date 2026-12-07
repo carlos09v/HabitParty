@@ -1,4 +1,4 @@
-import { Calendar, Lock, Repeat, Target } from "lucide-react";
+import { Calendar, Repeat, Target } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { TaskTypeOption } from "@/types/task";
 import { cn } from "@/utils";
@@ -7,14 +7,12 @@ interface TaskTypeTabsProps {
   taskType: TaskTypeOption;
   onChange: (type: TaskTypeOption) => void;
   disabled?: boolean;
-  isEditing?: boolean;
 }
 
 export function TaskTypeTabs({
   taskType,
   onChange,
   disabled = false,
-  isEditing = false,
 }: TaskTypeTabsProps) {
   const t = useTranslations("tasks.taskModal.tabs");
 
@@ -32,15 +30,7 @@ export function TaskTypeTabs({
             : "text-neutral-300 hover:text-sky-700 dark:hover:text-info hover:bg-white/60 dark:hover:bg-white/5",
         )}
       >
-        {isEditing && taskType !== "HABIT" ? (
-          <Lock
-            size={13}
-            className="text-neutral-400 shrink-0"
-            aria-hidden="true"
-          />
-        ) : (
-          <Repeat size={15} className="shrink-0" aria-hidden="true" />
-        )}
+        <Repeat size={15} className="shrink-0" aria-hidden="true" />
         <span className="truncate">{t("HABIT")}</span>
       </button>
 
@@ -56,15 +46,7 @@ export function TaskTypeTabs({
             : "text-neutral-300 hover:text-magenta dark:hover:text-fuchsia-300 hover:bg-card/70 dark:hover:bg-white/5",
         )}
       >
-        {isEditing && taskType !== "DAILY" ? (
-          <Lock
-            size={13}
-            className="text-neutral-400 shrink-0"
-            aria-hidden="true"
-          />
-        ) : (
-          <Calendar size={15} className="shrink-0" aria-hidden="true" />
-        )}
+        <Calendar size={15} className="shrink-0" aria-hidden="true" />
         <span className="truncate">{t("DAILY")}</span>
       </button>
 
@@ -80,15 +62,7 @@ export function TaskTypeTabs({
             : "text-neutral-300 hover:text-amber-700 dark:hover:text-gold hover:bg-white/60 dark:hover:bg-white/5",
         )}
       >
-        {isEditing && taskType !== "TODO" ? (
-          <Lock
-            size={13}
-            className="text-neutral-400 shrink-0"
-            aria-hidden="true"
-          />
-        ) : (
-          <Target size={15} className="shrink-0" aria-hidden="true" />
-        )}
+        <Target size={15} className="shrink-0" aria-hidden="true" />
         <span className="truncate">{t("TODO")}</span>
       </button>
     </div>

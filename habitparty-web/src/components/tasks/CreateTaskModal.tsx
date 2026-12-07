@@ -31,7 +31,7 @@ import { useUserStore } from "@/store/userStore";
 import type { CreateTaskModalProps } from "@/types/task-ui";
 import { cn } from "@/utils";
 import { isTaskHardcoreLocked } from "@/utils/date";
-import { getTaskRewardBreakdown, toTaskRewardEstimate } from "@/utils/economy";
+import { computeTaskRewardEstimate } from "@/utils/taskEffortPolicy";
 
 export function CreateTaskModal({
   isOpen,
@@ -51,7 +51,6 @@ export function CreateTaskModal({
   const { isGamified } = useExperienceMode();
 
   const form = useCreateTaskForm({
-    isOpen,
     columns,
     defaultColumnId,
     defaultTaskType,
@@ -69,46 +68,49 @@ export function CreateTaskModal({
     isEditing && isTaskHardcoreLocked(taskToEdit, new Date(), userTimeZone),
   );
 
-  const rewardEstimate = useMemo(() => {
-    const breakdown = getTaskRewardBreakdown({
-      taskType: form.taskType,
-      difficulty: form.difficulty,
-      importanceType: form.importanceType,
-      resetCounter: form.resetCounter,
-      repeatType: form.repeatType,
-      currentStreak:
-        taskToEdit?.currentStreak ??
-        taskToEdit?.streak ??
-        taskToEdit?.positiveCount ??
-        0,
-      isHardcoreModeEnabled: form.isHardcore,
-      dueDate: form.dueDate,
-      isPenaltyApplied: taskToEdit?.isPenaltyApplied,
-      checklist: form.checklist,
+  const rewardEstimate = useMemo(
+    () =>
+      computeTaskRewardEstimate({
+        taskType: form.taskType,
+        difficulty: form.difficulty,
+        importanceType: form.importanceType,
+        resetCounter: form.resetCounter,
+        repeatType: form.repeatType,
+        currentStreak:
+          taskToEdit?.currentStreak ??
+          taskToEdit?.streak ??
+          taskToEdit?.positiveCount ??
+          0,
+        isHardcoreModeEnabled: form.isHardcore,
+        dueDate: form.dueDate,
+        isPenaltyApplied: taskToEdit?.isPenaltyApplied,
+        claimedXp: taskToEdit?.claimedXp,
+        claimedCoins: taskToEdit?.claimedCoins,
+        claimedEffortUnits: taskToEdit?.claimedEffortUnits,
+        claimedDifficulty: taskToEdit?.claimedDifficulty,
+        checklist: form.checklist,
+        baselineTask: isEditing ? taskToEdit : null,
+        includeIncrementalBaseline: isEditing,
+        locale,
+        timeZone: userTimeZone,
+        isGamified,
+      }),
+    [
+      isEditing,
+      form.taskType,
+      form.difficulty,
+      form.importanceType,
+      form.resetCounter,
+      form.repeatType,
+      form.isHardcore,
+      form.dueDate,
+      form.checklist,
+      taskToEdit,
       locale,
-      timeZone: userTimeZone,
+      userTimeZone,
       isGamified,
-    });
-    return toTaskRewardEstimate(breakdown, {
-      isHardcore: form.isHardcore,
-      taskType: form.taskType,
-      locale,
-      isGamified,
-    });
-  }, [
-    form.taskType,
-    form.difficulty,
-    form.importanceType,
-    form.resetCounter,
-    form.repeatType,
-    form.isHardcore,
-    form.dueDate,
-    form.checklist,
-    taskToEdit,
-    locale,
-    userTimeZone,
-    isGamified,
-  ]);
+    ],
+  );
 
   const TypeHeaderIcon =
     form.taskType === "HABIT"
@@ -155,7 +157,6 @@ export function CreateTaskModal({
               taskType={form.taskType}
               onChange={form.setTaskType}
               disabled={form.isPending}
-              isEditing={false}
             />
           </div>
         )}
@@ -193,7 +194,17 @@ export function CreateTaskModal({
 
                 {/* CHECKLIST / SUBTAREFAS (Para ToDo e Daily) */}
                 {(form.taskType === "TODO" || form.taskType === "DAILY") && (
-                  <TaskChecklistSection form={form} />
+                  <TaskChecklistSection
+                    form={form}
+                    claimedEffortUnits={
+                      isEditing &&
+                      taskToEdit &&
+                      !taskToEdit.completed &&
+                      form.taskType === "TODO"
+                        ? taskToEdit.claimedEffortUnits
+                        : undefined
+                    }
+                  />
                 )}
               </div>
 

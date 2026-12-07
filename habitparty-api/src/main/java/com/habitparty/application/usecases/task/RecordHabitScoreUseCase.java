@@ -84,7 +84,16 @@ public class RecordHabitScoreUseCase {
     this.focusRecordPort = focusRecordPort;
   }
 
-  public record HabitScoreResult(Task task, boolean rewardGranted) {
+  public record HabitScoreResult(
+      Task task,
+      boolean rewardGranted,
+      Integer earnedXp,
+      java.math.BigDecimal earnedCoins,
+      Integer penaltyAppliedXp,
+      java.math.BigDecimal penaltyAppliedCoins) {
+    public HabitScoreResult(Task task, boolean rewardGranted) {
+      this(task, rewardGranted, null, null, null, null);
+    }
   }
 
   @Transactional
@@ -135,11 +144,15 @@ public class RecordHabitScoreUseCase {
       boolean grantReward = rewardedToday < Habit.MAX_DAILY_REWARDED_SCORES;
 
       UserLevel reachedLevel = null;
+      Integer earnedXp = null;
+      java.math.BigDecimal earnedCoins = null;
       if (grantReward) {
         UserLevel levelBefore = user.getCurrentLevel();
-        TaskGamificationHelper.awardTaskCompletion(
+        var awardResult = TaskGamificationHelper.awardTaskCompletion(
             user, habit, TransactionType.HABIT_COMPLETED, userPort, transactionPort,
             focusRecordPort, columnName, today, clock);
+        earnedXp = awardResult.reward().xp();
+        earnedCoins = awardResult.reward().coins();
         UserLevel levelAfter = user.getCurrentLevel();
         reachedLevel = levelAfter.ordinal() > levelBefore.ordinal() ? levelAfter : null;
       }
@@ -159,7 +172,7 @@ public class RecordHabitScoreUseCase {
         }
       }
 
-      return new HabitScoreResult(savedHabit, grantReward);
+      return new HabitScoreResult(savedHabit, grantReward, earnedXp, earnedCoins, null, null);
     } else if (delta < 0) {
       if (habit.getHabitType() == HabitType.POSITIVE) {
         throw new DomainValidationException("Este hábito é do tipo Positivo e não permite pontuação negativa.");
@@ -174,6 +187,8 @@ public class RecordHabitScoreUseCase {
       TransactionHistory negativeTransaction = TaskGamificationHelper.buildPenaltyTransaction(
           userIdLogado, habit, penalty, TransactionType.BAD_HABIT_PENALTY, "Penalidade de hábito: ", columnName);
       transactionPort.save(negativeTransaction);
+
+      return new HabitScoreResult(taskPort.save(habit), false, null, null, penalty.xp(), penalty.coins());
     }
 
     return new HabitScoreResult(taskPort.save(habit), false);

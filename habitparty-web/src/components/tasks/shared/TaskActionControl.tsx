@@ -1,7 +1,9 @@
 import { Check, Minus, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { normalizeTaskType } from "@/constants/task";
 import type { Task } from "@/types/task";
 import { cn } from "@/utils";
+import { STOP_DRAG_PROPAGATION_PROPS } from "@/utils/dom";
 
 interface TaskActionControlProps {
   task: Task;
@@ -49,10 +51,7 @@ export function TaskActionControl({
           <button
             type="button"
             disabled={disabled}
-            onPointerDown={(e) => e.stopPropagation()}
-            onMouseDown={(e) => e.stopPropagation()}
-            onTouchStart={(e) => e.stopPropagation()}
-            onDoubleClick={(e) => e.stopPropagation()}
+            {...STOP_DRAG_PROPAGATION_PROPS}
             onClick={(e) => {
               e.stopPropagation();
               if (!disabled) onDelta?.(1);
@@ -73,10 +72,7 @@ export function TaskActionControl({
           <button
             type="button"
             disabled={disabled}
-            onPointerDown={(e) => e.stopPropagation()}
-            onMouseDown={(e) => e.stopPropagation()}
-            onTouchStart={(e) => e.stopPropagation()}
-            onDoubleClick={(e) => e.stopPropagation()}
+            {...STOP_DRAG_PROPAGATION_PROPS}
             onClick={(e) => {
               e.stopPropagation();
               if (!disabled) onDelta?.(-1);
@@ -97,20 +93,13 @@ export function TaskActionControl({
     );
   }
 
-  const isDaily =
-    propIsDaily ??
-    (Boolean(task.repeatType) ||
-      (Array.isArray(task.daysOfWeek) && task.daysOfWeek.length > 0) ||
-      (task.type || "").toLowerCase() === "daily");
+  const isDaily = propIsDaily ?? normalizeTaskType(task) === "daily";
 
   return (
     <button
       type="button"
       disabled={disabled}
-      onPointerDown={(e) => e.stopPropagation()}
-      onMouseDown={(e) => e.stopPropagation()}
-      onTouchStart={(e) => e.stopPropagation()}
-      onDoubleClick={(e) => e.stopPropagation()}
+      {...STOP_DRAG_PROPAGATION_PROPS}
       onClick={(e) => {
         e.stopPropagation();
         if (!disabled) onToggle?.();

@@ -6,9 +6,6 @@
   "loading": "Carregando painel...",
   "dailyBriefing": {
     "ariaLabel": "Resumo do Dia do Jogador",
-    "greetingMorning": "Bom dia",
-    "greetingAfternoon": "Boa tarde",
-    "greetingEvening": "Boa noite",
     "defaultName": "Aventureiro",
     "defaultNameGamified": "Aventureiro",
     "defaultNameProductivity": "Membro",
@@ -17,7 +14,6 @@
     "motivationalActive": "Mantenha a constância e o foco na missão para avançar seus níveis!",
     "motivationalActiveGamified": "Mantenha a constância e o foco na missão para avançar seus níveis!",
     "motivationalActiveProductivity": "Mantenha a constância e o foco nas suas prioridades para avançar nas metas!",
-    "todayGoal": "Meta de Hoje",
     "progressAriaLabel": "Progresso de tarefas de hoje: {percent}%",
     "streakLabel": "Ofensiva",
     "streakCount": "{count} {count, plural, one {Dia} other {Dias}}",
@@ -35,8 +31,6 @@
     "noTasksTodayTitle": "Nenhuma tarefa agendada para hoje",
     "allCompletedTitle": "Todas as tarefas de hoje foram concluídas!",
     "pendingCountTitle": "{count} {count, plural, one {tarefa pendente} other {tarefas pendentes}} para hoje",
-    "goalMetBadge": "Meta cumprida! 🎯",
-    "pendingCountBadge": "{count} {count, plural, one {pendente} other {pendentes}}",
     "xpEarnedLabel": "XP Conquistado",
     "xpEarnedLabelGamified": "XP Conquistado",
     "xpEarnedLabelProductivity": "Pontos Hoje",
@@ -46,15 +40,16 @@
     "todayGainsBadgeProductivity": "Rendimentos de hoje ✨",
     "overdueAlertTitle": "{count, plural, one {# tarefa atrasada — clique para ver} other {# tarefas atrasadas — clique para ver}}",
     "overdueAlertBadge": "{count, plural, one {# atrasada} other {# atrasadas}}",
-    "quickAddTaskCta": "Nova Tarefa",
-    "quickFocusCta": "Focar",
     "levelShort": "Nv.{level}",
     "focusTodayLabel": "Foco Hoje",
     "focusGoalProgressTitle": "Tempo focado hoje: {current} de {goal} da meta diária",
     "focusCardTitle": "Abrir Palco de Foco e acompanhar sessões de hoje",
     "focusGoalAriaLabel": "Progresso da meta diária de foco: {percent}%",
     "focusActiveBadge": "Em ritmo de foco ⏱️",
-    "focusStartBadge": "Iniciar sessão ⏱️"
+    "focusStartBadge": "Iniciar sessão ⏱️",
+    "liveFocusCardActive": "Ao vivo",
+    "liveFocusCardPaused": "Pausado",
+    "liveFocusCardBreak": "Pausa"
   },
   "streakRecovery": {
     "currencyCoins": "moedas",
@@ -113,7 +108,6 @@
   },
   "listSummary": {
     "title": "Resumo de Listas",
-    "workspaceContextAria": "Ambiente ativo: {workspace}",
     "readOnlyBadge": "Somente leitura",
     "readOnlyHint": "Este ambiente está em modo somente leitura no plano gratuito. Reative o VIP para criar ou editar listas.",
     "readOnlyActionError": "Este ambiente está em modo somente leitura. Reative o plano VIP para criar ou editar listas.",
@@ -156,7 +150,9 @@
   "tasksPanel": {
     "title": "Suas Tarefas",
     "defaultList": "Lista",
-    "currentSessionFallback": "Sessão Atual",
+    "scopeAllWorkspaces": "Todos os ambientes",
+    "scopeWorkspaceAria": "Escopo exibido: {scope}",
+    "tasksCountAria": "{count} {count, plural, one {tarefa exibida} other {tarefas exibidas}}",
     "newTaskButton": "Nova Tarefa",
     "newTaskNoWritableTitle": "Nenhuma lista editável disponível. Crie uma lista em um ambiente ativo ou reative o VIP.",
     "readOnlyTaskActionError": "Esta tarefa pertence a um ambiente em modo somente leitura. Reative o plano VIP para alterá-la.",
@@ -167,6 +163,25 @@
     "deleteModalCancel": "Cancelar",
     "deleteHistoryLabel": "Excluir também os registros desta tarefa no Histórico",
     "deleteHistoryHint": "Remove as transações de conclusão, falha e penalidade desta tarefa do extrato. Moedas e XP já recebidos não são alterados."
+  },
+  "quickAdd": {
+    "formAria": "Criação rápida de tarefa",
+    "inputAria": "Título da nova tarefa",
+    "shortcutHintTitle": "Atalho: pressione N para capturar uma tarefa",
+    "placeholderTodo": "Adicionar tarefa rápida... (Enter)",
+    "placeholderDaily": "Adicionar diária rápida... (Enter)",
+    "placeholderHabit": "Adicionar hábito rápido... (Enter)",
+    "typeGroupAria": "Tipo da nova tarefa",
+    "typeTodo": "Afazer",
+    "typeDaily": "Diária",
+    "typeHabit": "Hábito",
+    "dueTodayChip": "Hoje",
+    "noDateChip": "Sem prazo",
+    "dueDateActiveTitle": "Agendada para {date} — clique para criar sem prazo",
+    "dueDateInactiveTitle": "Sem prazo — clique para agendar",
+    "columnSelectAria": "Lista de destino",
+    "moreOptionsTitle": "Abrir formulário completo com mais opções",
+    "addButton": "Criar"
   },
   "taskFilters": {
     "ariaLabel": "Filtros de Data das Tarefas",
@@ -179,7 +194,6 @@
       "nodate": "Sem prazo",
       "overdue": "Atrasado"
     },
-    "workspacePillsAria": "Filtro rápido por ambiente",
     "workspaceFilterAria": "Filtrar tarefas por ambiente",
     "overdueBadgeAria": "{count} {count, plural, one {tarefa atrasada} other {tarefas atrasadas}}",
     "readOnlyWorkspaceSuffix": "(somente leitura)",
@@ -228,12 +242,9 @@
     "sortDifficulty": "Dificuldade (Maior primeiro)",
     "sortPriority": "Prioridade (Alta primeiro)",
     "sortReward": "Maior Recompensa (XP/Gold)",
-    "hideCompletedLabel": "Ocultar tarefas concluídas",
     "searchPlaceholder": "Buscar tarefas...",
     "searchAriaLabel": "Buscar tarefas por título, descrição ou tag",
-    "clearSearchAria": "Limpar busca",
-    "currentWorkspaceOnly": "Ambiente atual",
-    "currentWorkspaceOnlyTitle": "Alternar entre todos os ambientes e apenas o ambiente ativo"
+    "clearSearchAria": "Limpar busca"
   },
   "taskTable": {
     "ariaLabel": "Lista de tarefas",
@@ -246,9 +257,10 @@
     "colActions": "Ações",
     "paginationItemLabel": "tarefas",
     "itemsPerPageLabel": "Por página:",
+    "emptyCreateTaskCta": "Nova Tarefa",
     "emptyFallbackTitle": "Nenhuma tarefa encontrada",
     "emptyFallbackDesc": "Não encontramos tarefas para o filtro selecionado.",
-    "emptyDateTitle": "Tudo limpo nesta data! 🎉",
+    "emptyDateTitle": "Tudo limpo nesta data!",
     "emptyDateDesc": "Não há tarefas agendadas para o dia {date}.",
     "empty": {
       "noColumns": {
@@ -262,7 +274,7 @@
         "action": "Reativar VIP"
       },
       "today": {
-        "title": "Tudo limpo por hoje! 🎉",
+        "title": "Tudo limpo por hoje!",
         "description": "Você não possui nenhuma tarefa pendente para hoje."
       },
       "next7days": {
@@ -270,11 +282,11 @@
         "description": "Sua semana está tranquila. Que tal planejar novas metas?"
       },
       "this_month": {
-        "title": "Mês tranquilo! 📅",
+        "title": "Mês tranquilo!",
         "description": "Você não possui nenhuma tarefa pendente para este mês."
       },
       "overdue": {
-        "title": "Tudo em dia! ✨",
+        "title": "Tudo em dia!",
         "description": "Parabéns, você não possui nenhuma tarefa atrasada."
       },
       "nodate": {
@@ -382,9 +394,22 @@
       "checklistTitle": "Subtarefas: {completed} de {total} concluídas",
       "checklistWithRewardedTitle": "Subtarefas: {completed} de {total} concluídas • {rewarded} {rewarded, plural, one {etapa recompensada} other {etapas recompensadas}}",
       "checklistWithRewardedTitleProductivity": "Subtarefas: {completed} de {total} concluídas • {rewarded} {rewarded, plural, one {etapa de esforço} other {etapas de esforço}}",
-      "cardDoubleClickHint": "Clique: detalhes • Duplo clique: editar",
-      "quickEditButtonTitle": "Editar tarefa (ou dê duplo clique no card)",
-      "doubleClickEditOneTimeTip": "Dica: dê duplo clique em qualquer card para abrir direto a edição completa!",
+      "effortUpgradeReadyTitle": "Esforço acima do previsto ({time}) • Abra para elevar para {tier} (+{xp} {xpUnit} • +{coins} {coinsUnit})",
+      "effortUpgradePendingTitle": "Foco acima da dificuldade ({time}) • Ao concluir, você poderá elevar para {tier} (+{xp} {xpUnit} • +{coins} {coinsUnit})",
+      "yesterdayMissedTitle": "Esqueceu ontem? Abra para concluir ontem e restaurar sua ofensiva.",
+      "yesterdayMissedTitleProductivity": "Esqueceu ontem? Abra para registrar ontem e manter sua consistência.",
+      "yesterdayMissedShort": "Ontem",
+      "reopenedTodoShort": "Reaberto",
+      "reopenedTodoTitle": "Afazer reaberto (+{xp} {xpUnit} • +{coins} {coinsUnit} já pagos). Adições futuras pagam só a diferença.",
+      "reopenedTodoTitleProductivity": "Tarefa reaberta (+{xp} {xpUnit} • +{coins} {coinsUnit} já registrados). Adições futuras contam só a diferença.",
+      "reopenedAlreadyPaidShort": "Já pago",
+      "reopenedAlreadyPaidShortProductivity": "Já registrado",
+      "reopenedAlreadyPaidTitle": "Recompensa já paga anteriormente (+{xp} XP • +{coins} Ouro). Eleve a dificuldade ou adicione etapas recompensadas para ganhar a diferença.",
+      "reopenedAlreadyPaidTitleProductivity": "Rendimento já registrado anteriormente (+{xp} pts • +{coins} Créditos). Eleve a complexidade ou adicione etapas de esforço para somar a diferença.",
+      "reopenedDeltaXpTitle": "Acréscimo extra ao reconcluir: +{xp} XP ({claimedXp} XP já pagos)",
+      "reopenedDeltaPointsTitle": "Acréscimo extra ao reconcluir: +{xp} Pontos ({claimedXp} pts já registrados)",
+      "reopenedDeltaGoldTitle": "Acréscimo extra ao reconcluir: +{gold} Ouro ({claimedCoins} já pagos)",
+      "reopenedDeltaCreditsTitle": "Acréscimo extra ao reconcluir: +{gold} Créditos ({claimedCoins} já registrados)",
       "eventBadgeLabel": "Evento",
       "eventBadgeTitle": "Compromisso com data e horário definidos",
       "eventInProgressLabel": "Em andamento",
@@ -449,14 +474,13 @@
       "checkingDeleteAria": "Verificando histórico da tarefa..."
     },
     "contextMenu": {
+      "reopenTodo": "Reabrir e continuar",
       "startFocus": "Focar nesta tarefa",
       "focusHistory": "Histórico de foco",
       "edit": "Editar",
       "duplicate": "Duplicar",
       "delete": "Excluir",
       "moveToColumn": "Mover para coluna",
-      "moveLeft": "Mover coluna à esquerda",
-      "moveRight": "Mover coluna à direita",
       "insertLeft": "Inserir coluna à esquerda",
       "insertRight": "Inserir coluna à direita",
       "layout": "Layout",
@@ -467,7 +491,6 @@
       "noTargetWorkspaces": "Nenhum outro ambiente disponível",
       "vipBadge": "VIP",
       "readOnlyWorkspaceHint": "Disponível apenas no plano Premium (ambiente em modo somente leitura)",
-      "focusSettings": "Modo Foco",
       "showInFocus": "Exibir no Foco",
       "hideFromFocus": "Ocultar no Foco",
       "focusHiddenSuccess": "Lista ocultada do Modo Foco.",
@@ -479,10 +502,18 @@
       "habitCompleted": "Hábito concluído!",
       "dailyCompleted": "Diária concluída!",
       "todoCompleted": "Tarefa concluída!",
+      "todoIncrementalCompleted": "Diferença creditada!",
+      "incrementalExtraSuffix": "extra",
+      "todoRecompletedNoDelta": "valor já pago anteriormente",
+      "todoRecompletedNoDeltaProductivity": "rendimento já registrado anteriormente",
       "rewardAlreadyClaimed": "Recompensa já adquirida",
       "taskUnchecked": "Tarefa desmarcada.",
       "taskUncheckedReverted": "Tarefa desmarcada (-{xp} {xpLabel} • -{coins} {goldLabel}).",
+      "taskUncheckedDeltaReverted": "Tarefa desmarcada — acréscimo extra estornado (-{xp} {xpLabel} • -{coins} {goldLabel}). O valor pago antes de reabrir foi mantido.",
       "taskUncheckedPartialReward": "Tarefa desmarcada (-{xp} {xpLabel} • -{coins} {goldLabel}). Recompensa mantida bloqueada porque parte do ganho já foi usada ou atingiu o piso do nível.",
+      "reopenTodoError": "Não foi possível reabrir a tarefa.",
+      "todoReopenedSuccess": "Tarefa reaberta! O que já foi pago continua garantido — adições futuras pagarão apenas a diferença.",
+      "todoReopenedSuccessProductivity": "Tarefa reaberta! O rendimento já registrado foi mantido — adições futuras contarão apenas a diferença.",
       "uncheckInsufficientModal": {
         "titleBoth": "Estorno incompleto ({goldLabel} e {xpLabel})",
         "titleCoins": "Saldo insuficiente para estorno",
@@ -493,6 +524,11 @@
         "requiredLabel": "Estorno",
         "availableLabel": "Disponível",
         "missingBadge": "Falta: {amount}",
+        "reopenOptionTitle": "Recomendado: Reabrir mantendo o já pago",
+        "reopenOptionDescription": "Volta a tarefa para pendente sem estornar nada. Se você adicionar novas etapas recompensadas ou elevar a dificuldade, receberá apenas a diferença ao concluir de novo.",
+        "reopenOptionDescriptionProductivity": "Volta a tarefa para pendente sem estornar nada. Se você adicionar novas etapas de esforço ou elevar a complexidade, receberá apenas a diferença ao concluir de novo.",
+        "reopenOptionButton": "Reabrir e continuar (manter o já pago)",
+        "reopenOptionSubmitting": "Reabrindo...",
         "consequence": "Ao continuar, o valor disponível será descontado (sem negativar o saldo nem rebaixar seu nível) e a recompensa desta tarefa ficará bloqueada neste ciclo.",
         "experienceNotice": "Ao confirmar, você indica que não se importa de estragar o equilíbrio dessa experiência.",
         "confirmText": "Desmarcar mesmo assim",
@@ -545,7 +581,6 @@
       "fabTitle": "Abrir calendário e resumo financeiro",
       "fabLabel": "Resumo",
       "drawerAriaLabel": "Resumo do Painel e Calendário Semanal",
-      "backdropAriaLabel": "Fechar resumo lateral",
       "headerTitle": "Resumo & Calendário",
       "headerSubtitle": "Atividades, finanças e metas",
       "closeAriaLabel": "Fechar resumo"
@@ -589,8 +624,6 @@
       },
       "deleteModal": {
         "title": "Excluir Atividade",
-        "questionPrefix": "Tem certeza de que deseja excluir a atividade",
-        "questionSuffix": "? O histórico de sessões anteriores continuará preservado.",
         "confirm": "Sim, excluir",
         "cancel": "Cancelar"
       },
@@ -631,7 +664,6 @@
       "title": "Party & Amigos",
       "titleGamified": "Party & Amigos",
       "titleProductivity": "Equipe & Rede",
-      "comingSoon": "Em breve",
       "friendsCount": "{count} {count, plural, one {amigo conectado} other {amigos conectados}}",
       "emptyTitleGamified": "Sua party aguarda aliados",
       "emptyTitleProductivity": "Nenhuma conexão ainda",

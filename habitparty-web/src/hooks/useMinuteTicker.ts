@@ -81,3 +81,77 @@ export function useMinuteTicker(enabled = true): number {
     getServerSnapshot,
   );
 }
+
+// --- Ticker global por hora (para saudações e contagem regressiva em horas sem 60 renders/h) ---
+let currentHourTick = 0;
+const hourListeners = new Set<() => void>();
+let hourTimerId: ReturnType<typeof setTimeout> | null = null;
+let hasHourVisibilityListener = false;
+
+function notifyHourListeners() {
+  currentHourTick += 1;
+  for (const listener of hourListeners) {
+    listener();
+  }
+}
+
+function scheduleNextHourTick() {
+  if (hourTimerId !== null || typeof window === "undefined") return;
+  const msUntilNextHour = 3_600_000 - (Date.now() % 3_600_000) + 100;
+  hourTimerId = setTimeout(() => {
+    hourTimerId = null;
+    if (hourListeners.size === 0) return;
+    notifyHourListeners();
+    scheduleNextHourTick();
+  }, msUntilNextHour);
+}
+
+function handleHourVisibilityChange() {
+  if (document.visibilityState === "visible" && hourListeners.size > 0) {
+    notifyHourListeners();
+  }
+}
+
+function subscribeHourTicker(listener: () => void): () => void {
+  hourListeners.add(listener);
+  if (hourListeners.size === 1 && typeof window !== "undefined") {
+    scheduleNextHourTick();
+    if (!hasHourVisibilityListener) {
+      document.addEventListener("visibilitychange", handleHourVisibilityChange);
+      hasHourVisibilityListener = true;
+    }
+  }
+
+  return () => {
+    hourListeners.delete(listener);
+    if (hourListeners.size === 0) {
+      if (hourTimerId !== null) {
+        clearTimeout(hourTimerId);
+        hourTimerId = null;
+      }
+      if (hasHourVisibilityListener && typeof document !== "undefined") {
+        document.removeEventListener(
+          "visibilitychange",
+          handleHourVisibilityChange,
+        );
+        hasHourVisibilityListener = false;
+      }
+    }
+  };
+}
+
+function getHourSnapshot() {
+  return currentHourTick;
+}
+
+/**
+ * Ticker global alinhado à virada de hora (e retorno da aba), ideal para
+ * saudações e contagens regressivas em horas sem re-renderizar a cada minuto.
+ */
+export function useHourTicker(enabled = true): number {
+  return useSyncExternalStore(
+    enabled ? subscribeHourTicker : noopSubscribe,
+    getHourSnapshot,
+    getServerSnapshot,
+  );
+}

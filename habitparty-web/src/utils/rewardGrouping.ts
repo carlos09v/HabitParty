@@ -112,12 +112,65 @@ export function normalizeRewardTitleKey(baseTitle: string): string {
     .trim();
 }
 
+export type RewardGroupIndexEntry = {
+  id: string;
+  pkgKey: PackageMessageKey;
+};
+
+export type RewardGroupIndex = ReadonlyMap<
+  string,
+  readonly RewardGroupIndexEntry[]
+>;
+
+function buildGroupLookupKey(
+  typeKey: string,
+  categoryKey: string,
+  titleKey: string,
+): string {
+  return `${typeKey}::${categoryKey}::${titleKey}`;
+}
+
 /**
- * Encontra os pacotes existentes do mesmo card na vitrine e quais níveis nomeados
- * (Básico, Premium, Épico, Lendário) já estão em uso nele.
+ * Pré-indexa recompensas agrupáveis por `tipo::categoria::título-base` em O(N)
+ * para consultas O(1) de pacotes em uso durante a digitação no formulário.
  */
-export function findMatchingGroupTierUsage(
-  rewards: Reward[],
+export function buildRewardGroupIndex(
+  rewards: readonly Reward[],
+): RewardGroupIndex {
+  const index = new Map<string, RewardGroupIndexEntry[]>();
+  for (const r of rewards) {
+    const typeKey = toRewardTypeMessageKey(r.type);
+    const categoryKey = toCategoryMessageKey(r.category);
+    if (
+      categoryKey === "DEBT" ||
+      (typeKey !== "TimeBased" && typeKey !== "SingleUse")
+    ) {
+      continue;
+    }
+    const titleKey = normalizeRewardTitleKey(
+      extractRewardGroupBaseTitle(r.title),
+    );
+    if (!titleKey) continue;
+    const key = buildGroupLookupKey(typeKey, categoryKey, titleKey);
+    const bucket = index.get(key);
+    const entry: RewardGroupIndexEntry = {
+      id: r.id,
+      pkgKey: toPackageMessageKey(r.packageLevel),
+    };
+    if (bucket) {
+      bucket.push(entry);
+    } else {
+      index.set(key, [entry]);
+    }
+  }
+  return index;
+}
+
+/**
+ * Consulta O(1) usando um índice pré-construído por `buildRewardGroupIndex`.
+ */
+export function findMatchingGroupTierUsageFromIndex(
+  index: RewardGroupIndex,
   params: {
     title: string;
     type: RewardType;
@@ -145,24 +198,45 @@ export function findMatchingGroupTierUsage(
     return { matchingCount: 0, usedPackageKeys };
   }
 
-  let matchingCount = 0;
-  for (const r of rewards) {
-    if (params.excludeRewardId && r.id === params.excludeRewardId) continue;
-    if (toRewardTypeMessageKey(r.type) !== targetTypeKey) continue;
-    if (toCategoryMessageKey(r.category) !== targetCatKey) continue;
-    const itemTitleKey = normalizeRewardTitleKey(
-      extractRewardGroupBaseTitle(r.title),
-    );
-    if (itemTitleKey !== targetTitleKey) continue;
+  const bucket = index.get(
+    buildGroupLookupKey(targetTypeKey, targetCatKey, targetTitleKey),
+  );
+  if (!bucket) {
+    return { matchingCount: 0, usedPackageKeys };
+  }
 
+  let matchingCount = 0;
+  for (const entry of bucket) {
+    if (params.excludeRewardId && entry.id === params.excludeRewardId) continue;
     matchingCount += 1;
-    const pkgKey = toPackageMessageKey(r.packageLevel);
-    if (pkgKey !== "NONE") {
-      usedPackageKeys.add(pkgKey);
+    if (entry.pkgKey !== "NONE") {
+      usedPackageKeys.add(entry.pkgKey);
     }
   }
 
   return { matchingCount, usedPackageKeys };
+}
+
+/**
+ * Encontra os pacotes existentes do mesmo card na vitrine e quais níveis nomeados
+ * (Básico, Premium, Épico, Lendário) já estão em uso nele.
+ */
+export function findMatchingGroupTierUsage(
+  rewards: Reward[],
+  params: {
+    title: string;
+    type: RewardType;
+    category: RewardCategory;
+    excludeRewardId?: string;
+  },
+): {
+  matchingCount: number;
+  usedPackageKeys: Set<PackageMessageKey>;
+} {
+  return findMatchingGroupTierUsageFromIndex(
+    buildRewardGroupIndex(rewards),
+    params,
+  );
 }
 
 function compareRewardVariants(a: Reward, b: Reward): number {

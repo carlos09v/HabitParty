@@ -125,13 +125,18 @@ export function useTaskTagSelector({
     if (controlledOpen === undefined) return;
     if (prevControlledOpenRef.current !== controlledOpen) {
       prevControlledOpenRef.current = controlledOpen;
-      if (controlledOpen && !floating.isOpen && !disabled && !isLimitReached) {
-        floating.open();
+      const isBlocked = disabled || (isPopoverVariant && isLimitReached);
+      if (controlledOpen) {
+        if (isBlocked) {
+          onOpenChangeRef.current?.(false);
+        } else if (!floating.isOpen) {
+          floating.open();
+        }
       } else if (!controlledOpen && floating.isOpen) {
         floating.close();
       }
     }
-  }, [controlledOpen, floating, disabled, isLimitReached]);
+  }, [controlledOpen, floating, disabled, isPopoverVariant, isLimitReached]);
 
   const closeSelector = useCallback(() => {
     floating.close();

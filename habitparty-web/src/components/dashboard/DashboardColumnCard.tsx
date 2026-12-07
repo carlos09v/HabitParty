@@ -40,12 +40,13 @@ export function DashboardColumnCard({
   const ColumnIcon = getColumnIcon(column.icon);
   const archivedCompleted = column.archivedCompletedCount ?? 0;
   const archivedTotal = column.archivedTotalCount ?? 0;
-  const completedCount = hasTaskCountsMap
-    ? (dynamicCounts?.completed ?? 0) + archivedCompleted
-    : (column.completedTasks ?? 0);
   const totalCount = hasTaskCountsMap
     ? (dynamicCounts?.total ?? 0) + archivedTotal
     : (column.totalTasks ?? 0);
+  const rawCompletedCount = hasTaskCountsMap
+    ? (dynamicCounts?.completed ?? 0) + archivedCompleted
+    : (column.completedTasks ?? 0);
+  const completedCount = Math.min(totalCount, Math.max(0, rawCompletedCount));
   const colName = column.name || t("defaultList");
 
   const href = activeWorkspaceId
@@ -60,7 +61,7 @@ export function DashboardColumnCard({
       <Link
         href={href}
         className={cn(
-          "focus:outline-none focus:ring-2 focus:ring-gold rounded-xl block w-full",
+          "focus:outline-none focus-visible:ring-2 focus-visible:ring-gold rounded-xl block w-full",
           isFiltered && "ring-2 ring-amber-500/70 dark:ring-gold/80",
         )}
         title={t("openListTitle", { name: colName })}
@@ -81,11 +82,11 @@ export function DashboardColumnCard({
           }
           count={`${completedCount}/${totalCount}`}
           icon={<ColumnIcon size={15} aria-hidden="true" />}
-          className="min-h-[64px] p-2 sm:px-3 sm:py-2 gap-1"
+          className="min-h-[64px] p-2 sm:px-3 sm:py-2 gap-1 pointer-coarse:pr-24"
         />
       </Link>
 
-      <div className="absolute top-2 right-1.5 z-10 flex items-center gap-0.5">
+      <div className="absolute top-1.5 right-1 z-10 flex items-center gap-0.5">
         {onFilterByColumn && column.id && (
           <button
             type="button"
@@ -103,10 +104,10 @@ export function DashboardColumnCard({
               onFilterByColumn(column.id as string, column.workspaceId);
             }}
             className={cn(
-              "flex items-center justify-center w-6 h-6 rounded-md transition-[opacity,background-color,color] cursor-pointer focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold",
+              "flex items-center justify-center w-6 h-6 pointer-coarse:min-w-11 pointer-coarse:min-h-11 rounded-md transition-[opacity,background-color,color] cursor-pointer focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold",
               isFiltered
                 ? "opacity-100 bg-amber-500/20 text-amber-800 dark:bg-gold/25 dark:text-gold"
-                : "text-neutral-400 hover:text-amber-700 dark:hover:text-gold hover:bg-neutral-800/70 dark:hover:bg-white/10 opacity-100 sm:opacity-0 sm:group-hover/listcard:opacity-100 pointer-coarse:opacity-100 focus-visible:opacity-100",
+                : "text-neutral-400 hover:text-amber-700 dark:hover:text-gold hover:bg-surface-hover dark:hover:bg-white/10 opacity-75 sm:opacity-55 sm:group-hover/listcard:opacity-100 pointer-coarse:opacity-100 focus-visible:opacity-100",
             )}
           >
             <Filter size={12} aria-hidden="true" />
@@ -121,9 +122,9 @@ export function DashboardColumnCard({
           onMouseDown={(e) => e.stopPropagation()}
           onClick={(e) => onMenuButtonClick(e, column)}
           className={cn(
-            "flex items-center justify-center w-6 h-6 rounded-md transition-[opacity,background-color,color] cursor-pointer",
-            "text-neutral-400 hover:text-neutral-50 hover:bg-neutral-800/70 dark:hover:bg-white/10",
-            "opacity-85 sm:opacity-65 group-hover/listcard:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold",
+            "flex items-center justify-center w-6 h-6 pointer-coarse:min-w-11 pointer-coarse:min-h-11 rounded-md transition-[opacity,background-color,color] cursor-pointer",
+            "text-neutral-400 hover:text-neutral-100 hover:bg-surface-hover dark:hover:bg-white/10",
+            "opacity-85 sm:opacity-65 group-hover/listcard:opacity-100 pointer-coarse:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold",
           )}
         >
           <MoreVertical size={13} aria-hidden="true" />

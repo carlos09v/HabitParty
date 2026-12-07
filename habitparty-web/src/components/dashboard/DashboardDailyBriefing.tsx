@@ -4,7 +4,6 @@ import {
   AlertTriangle,
   Calendar,
   Flame,
-  Plus,
   RotateCcw,
   ShieldAlert,
   ShieldCheck,
@@ -12,19 +11,21 @@ import {
   Target,
   Timer,
 } from "lucide-react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
-import { StreakRecoveryModal } from "@/components/dashboard/StreakRecoveryModal";
+import { BriefingLiveFocusCardStatus } from "@/components/dashboard/BriefingLiveFocusStatus";
 import { CoinIcon } from "@/components/ui/CoinIcon";
 import { InfoTooltip } from "@/components/ui/InfoTooltip";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { FOCUS_REWARD_RULES } from "@/constants/focusRules";
+import { normalizeTaskType } from "@/constants/task";
 import { isTodoTaskOverdue } from "@/hooks/useDashboardTaskFilters";
 import { useExperienceMode } from "@/hooks/useExperienceMode";
 import { useIsClient } from "@/hooks/useIsClient";
 import { useMidnightRollover } from "@/hooks/useMidnightRollover";
-import { useMinuteTicker } from "@/hooks/useMinuteTicker";
+import { useHourTicker, useMinuteTicker } from "@/hooks/useMinuteTicker";
 import { useTodayFocusMinutes } from "@/hooks/useTodayFocusMinutes";
 import { type AppLocale, toIntlLocale } from "@/i18n/config";
 import {
@@ -50,11 +51,88 @@ import { formatShortIsoDate, isValidIanaTimeZone } from "@/utils/date";
 import { formatFocusMinutes } from "@/utils/focusFormatters";
 import { getLevelProgress } from "@/utils/levels";
 
+const StreakRecoveryModal = dynamic(
+  () =>
+    import("@/components/dashboard/StreakRecoveryModal").then((mod) => ({
+      default: mod.StreakRecoveryModal,
+    })),
+  { ssr: false },
+);
+
+interface MobileProgressionMicroStripProps {
+  userId?: string | null;
+  initialUserXp: number;
+  initialUserCoins: number;
+}
+
+/**
+ * Leaf isolado para o micro-strip mobile (`< lg`), evitando que mudanças em `totalXp`
+ * ou `currentCoins` re-renderizem o `DashboardDailyBriefing` inteiro no desktop.
+ */
+function MobileProgressionMicroStrip({
+  userId,
+  initialUserXp,
+  initialUserCoins,
+}: MobileProgressionMicroStripProps) {
+  const t = useTranslations("dashboard.dailyBriefing");
+  const { isGamified } = useExperienceMode();
+  const locale = useLocale() as AppLocale;
+  const isSameStoreUser = useUserStore((s) =>
+    Boolean(s.user?.id && userId && s.user.id === userId),
+  );
+  const storeTotalXp = useUserStore((s) => s.user?.totalXp);
+  const storeCoins = useUserStore((s) => s.user?.currentCoins);
+  const userXp = isSameStoreUser
+    ? (storeTotalXp ?? initialUserXp)
+    : initialUserXp;
+  const userCoins = isSameStoreUser
+    ? (storeCoins ?? initialUserCoins)
+    : initialUserCoins;
+  const levelProgress = useMemo(() => getLevelProgress(userXp), [userXp]);
+
+  return (
+    <div className="flex lg:hidden items-center justify-between gap-3 px-2.5 py-1.5 rounded-xl bg-surface/70 dark:bg-white/5 border border-neutral-700/70 dark:border-white/10">
+      <Link
+        href="/profile"
+        className="flex items-center gap-2 min-w-0 flex-1 group rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+      >
+        <span className="px-1.5 py-0.5 rounded-md bg-primary/15 dark:bg-gold/15 border border-primary/30 dark:border-gold/30 text-tiny font-extrabold text-primary dark:text-gold shrink-0 tabular-nums">
+          {isGamified
+            ? t("levelShort", { level: levelProgress.currentLevel.tier })
+            : `${userXp} pts`}
+        </span>
+        <div className="flex-1 min-w-0 flex items-center gap-1.5">
+          <ProgressBar
+            decorative
+            percent={levelProgress.percent}
+            className="h-1.5 flex-1 bg-neutral-700 dark:bg-white/10"
+            fillClassName="bg-linear-to-r from-primary to-gold"
+          />
+          <span className="text-tiny font-bold text-neutral-400 tabular-nums shrink-0">
+            {levelProgress.percent}%
+          </span>
+        </div>
+      </Link>
+
+      <Link
+        href="/history"
+        className="flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-500/12 dark:bg-gold/15 border border-amber-500/30 dark:border-gold/30 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+      >
+        <CoinIcon size={12} withGlow={isGamified} />
+        <span className="text-tiny font-bold text-amber-800 dark:text-gold tabular-nums">
+          {formatCoins(userCoins, { locale })}
+        </span>
+      </Link>
+    </div>
+  );
+}
+
 /**
  * Painel de Resumo Diário do Jogador (Client Component).
- * - Usa `useMinuteTicker(true)` compartilhado (sem setInterval próprio).
+ * - Ativa `useMinuteTicker` apenas quando há afazeres com horário vencendo hoje,
+ *   e usa `useHourTicker` para manter saudação e contagem regressiva em horas sempre precisas.
  * - Exibe 4 KPIs clicáveis (Ofensiva, Tarefas do Dia, Foco Hoje vs Meta, XP/Pontos Hoje),
- *   alerta de tarefas atrasadas, CTAs rápidos e micro-strip de progressão mobile (< lg).
+ *   alerta de tarefas atrasadas e micro-strip de progressão mobile (< lg).
  */
 export function DashboardDailyBriefing({
   userId,
@@ -68,8 +146,6 @@ export function DashboardDailyBriefing({
   dailyFocusGoalMinutes: initialDailyFocusGoalMinutes = null,
   userXp: initialUserXp = 0,
   userCoins: initialUserCoins = 0,
-  onQuickCreateTask,
-  canQuickCreateTask = true,
 }: DashboardDailyBriefingProps) {
   const t = useTranslations("dashboard.dailyBriefing");
   const tRecovery = useTranslations("dashboard.streakRecovery");
@@ -81,19 +157,22 @@ export function DashboardDailyBriefing({
     ? timezone.trim()
     : undefined;
   const rolloverIso = useMidnightRollover(resolvedTimeZone);
-  const hasTimedUncompletedTask = useMemo(
+
+  const hasTimedTodoToday = useMemo(
     () =>
       tasks.some(
         (task) =>
+          normalizeTaskType(task) === "todo" &&
           !task.completed &&
-          !task.isAllDay &&
+          task.dueDate?.split("T")[0] === rolloverIso &&
           Boolean(task.dueTime || task.startTime || task.dueEndTime),
       ),
-    [tasks],
+    [tasks, rolloverIso],
   );
-  const minuteTick = useMinuteTicker(hasTimedUncompletedTask);
+  const minuteTick = useMinuteTicker(hasTimedTodoToday);
+  const hourTick = useHourTicker(true);
 
-  // Seletores granulares de progressão isolados neste leaf (mudanças de XP/moedas/streak não re-renderizam o Dashboard inteiro)
+  // Seletores granulares isolados: `currentCoins` só é lido quando o resgate de ofensiva está disponível
   const isSameStoreUser = useUserStore((s) =>
     Boolean(s.user?.id && userId && s.user.id === userId),
   );
@@ -102,22 +181,26 @@ export function DashboardDailyBriefing({
   const storeDailyFocusGoalMinutes = useUserStore(
     (s) => s.user?.dailyFocusGoalMinutes,
   );
-  const storeTotalXp = useUserStore((s) => s.user?.totalXp);
-  const storeCoins = useUserStore((s) => s.user?.currentCoins);
 
   const streak = isSameStoreUser ? (storeStreak ?? 0) : initialStreak;
   const streakRecovery = isSameStoreUser
-    ? (storeStreakRecovery ?? initialStreakRecovery)
+    ? (storeStreakRecovery ?? null)
     : initialStreakRecovery;
   const dailyFocusGoalMinutes = isSameStoreUser
     ? (storeDailyFocusGoalMinutes ?? initialDailyFocusGoalMinutes)
     : initialDailyFocusGoalMinutes;
-  const userXp = isSameStoreUser
-    ? (storeTotalXp ?? initialUserXp)
-    : initialUserXp;
-  const userCoins = isSameStoreUser
-    ? (storeCoins ?? initialUserCoins)
-    : initialUserCoins;
+
+  const recoverableStreak = streakRecovery?.recoverableStreak ?? 0;
+  const isRecoveryAvailable = Boolean(
+    streakRecovery?.available && recoverableStreak > 0,
+  );
+  const storeCoinsForRecovery = useUserStore((s) =>
+    isRecoveryAvailable ? s.user?.currentCoins : undefined,
+  );
+  const userCoins =
+    isRecoveryAvailable && isSameStoreUser
+      ? (storeCoinsForRecovery ?? initialUserCoins)
+      : initialUserCoins;
 
   const streakRevertedDate = useOptimisticDashboardStore(
     (s) => s.streakRevertedDate,
@@ -128,8 +211,11 @@ export function DashboardDailyBriefing({
     (s) => s.resetAdvancedFilters,
   );
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: sincroniza relógio com o rollover e o ticker condicional de 1 minuto
-  const now = useMemo(() => new Date(), [minuteTick, rolloverIso, isHydrated]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: sincroniza relógio com o rollover, virada de hora e ticker condicional de minuto
+  const now = useMemo(
+    () => new Date(),
+    [minuteTick, hourTick, rolloverIso, isHydrated],
+  );
 
   const tzRenderKey = resolvedTimeZone ?? (isHydrated ? "local-tz" : "ssr-tz");
   const greeting = getGreeting(now, locale, resolvedTimeZone);
@@ -203,12 +289,6 @@ export function DashboardDailyBriefing({
     effectiveFocusGoal && focusMinutesToday >= effectiveFocusGoal,
   );
 
-  const levelProgress = useMemo(() => getLevelProgress(userXp), [userXp]);
-
-  const recoverableStreak = streakRecovery?.recoverableStreak ?? 0;
-  const isRecoveryAvailable = Boolean(
-    streakRecovery?.available && recoverableStreak > 0,
-  );
   const recoveryCost = Number(streakRecovery?.cost ?? 0);
   const restoredStreakPreview =
     streakRecovery?.restoredStreakPreview ??
@@ -281,7 +361,7 @@ export function DashboardDailyBriefing({
 
   const handleJumpToOverdue = () => {
     setSearchQuery("");
-    resetAdvancedFilters();
+    resetAdvancedFilters({ preservePreferences: true });
     setStoreFilter("overdue");
     syncDashboardFilterUrl("overdue", null);
     scrollToDashboardTasksPanel();
@@ -289,7 +369,7 @@ export function DashboardDailyBriefing({
 
   const handleJumpToToday = () => {
     setSearchQuery("");
-    resetAdvancedFilters();
+    resetAdvancedFilters({ preservePreferences: true });
     setStoreFilter("today");
     syncDashboardFilterUrl("today", null);
     scrollToDashboardTasksPanel();
@@ -309,118 +389,67 @@ export function DashboardDailyBriefing({
       aria-label={t("ariaLabel")}
       className="w-full shrink-0 min-h-fit rounded-2xl border border-neutral-700 dark:border-primary/35 bg-linear-to-br from-primary/[0.05] via-card to-amber-500/[0.03] dark:from-primary-dark/50 dark:via-surface/80 dark:to-primary-dark/35 shadow-xs dark:shadow-[0_0_20px_color-mix(in_srgb,var(--color-primary)_14%,transparent)] relative overflow-hidden flex flex-col p-3 @lg:px-4 @lg:py-3 gap-2.5"
     >
-      {/* Bloco Superior: Saudação, Alerta Crítico e CTAs Rápidos */}
-      <div className="flex flex-col @xl:flex-row @xl:items-start justify-between gap-3 min-w-0">
-        <div className="flex flex-col gap-1 min-w-0">
-          <div className="flex items-center gap-2 text-xs font-semibold text-neutral-400 flex-wrap">
-            <span className="inline-flex items-center gap-1.5">
-              <Calendar
-                size={14}
-                className="text-primary dark:text-gold shrink-0"
-                aria-hidden="true"
-              />
-              <span
-                key={`day-${tzRenderKey}`}
-                className="capitalize"
-                suppressHydrationWarning
-              >
-                {capitalizedDay}
-              </span>
-            </span>
-
-            {overdueCount > 0 && (
-              <button
-                type="button"
-                onClick={handleJumpToOverdue}
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-danger-500/15 hover:bg-danger-500/25 border border-danger-500/35 text-danger-600 dark:text-danger-300 text-tiny font-bold transition-colors cursor-pointer"
-                title={t("overdueAlertTitle", { count: overdueCount })}
-              >
-                <AlertTriangle size={11} aria-hidden="true" />
-                <span>{t("overdueAlertBadge", { count: overdueCount })}</span>
-              </button>
-            )}
-          </div>
-
-          <h1
-            key={`greeting-${tzRenderKey}`}
-            className="font-extrabold text-neutral-50 tracking-tight text-xl sm:text-[22px] sm:leading-7"
-            suppressHydrationWarning
-          >
-            {greeting},{" "}
-            <span className="text-primary dark:text-gold">{firstName}</span>!{" "}
-            <span
-              className="font-normal not-italic inline-block"
+      {/* Bloco Superior: Saudação e Alerta Crítico */}
+      <div className="flex flex-col gap-1 min-w-0">
+        <div className="flex items-center gap-2 text-xs font-semibold text-neutral-400 flex-wrap">
+          <span className="inline-flex items-center gap-1.5">
+            <Calendar
+              size={14}
+              className="text-primary dark:text-gold shrink-0"
               aria-hidden="true"
+            />
+            <span
+              key={`day-${tzRenderKey}`}
+              className="capitalize"
+              suppressHydrationWarning
             >
-              👋
+              {capitalizedDay}
             </span>
-          </h1>
+          </span>
 
-          <p
-            key={`motivation-${tzRenderKey}`}
-            className="text-body-s text-neutral-300 font-medium leading-snug"
-            suppressHydrationWarning
-          >
-            {motivationalMessage}
-          </p>
-        </div>
-
-        {/* CTAs rápidos do Dashboard */}
-        <div className="flex items-center gap-2 shrink-0 flex-wrap">
-          {onQuickCreateTask && canQuickCreateTask && (
+          {overdueCount > 0 && (
             <button
               type="button"
-              onClick={onQuickCreateTask}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gold hover:bg-gold-hover text-on-gold font-bold text-xs shadow-xs hover:shadow-glow-gold-xs active:scale-95 transition-[background-color,box-shadow,transform] cursor-pointer"
+              onClick={handleJumpToOverdue}
+              className="inline-flex items-center gap-1 px-2 py-0.5 pointer-coarse:min-h-9 rounded-full bg-danger-500/15 hover:bg-danger-500/25 border border-danger-500/35 text-danger-600 dark:text-danger-300 text-tiny font-bold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger-500"
+              title={t("overdueAlertTitle", { count: overdueCount })}
             >
-              <Plus size={14} strokeWidth={2.5} aria-hidden="true" />
-              <span>{t("quickAddTaskCta")}</span>
+              <AlertTriangle size={11} aria-hidden="true" />
+              <span>{t("overdueAlertBadge", { count: overdueCount })}</span>
             </button>
           )}
-          <Link
-            href="/focus?from=dashboard"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-surface/80 hover:bg-surface-hover dark:bg-white/8 dark:hover:bg-white/14 border border-neutral-700 dark:border-primary/35 text-neutral-100 hover:text-primary dark:hover:text-gold font-semibold text-xs transition-colors"
-          >
-            <Timer size={14} aria-hidden="true" />
-            <span>{t("quickFocusCta")}</span>
-          </Link>
         </div>
+
+        <h1
+          key={`greeting-${tzRenderKey}`}
+          className="font-extrabold text-neutral-50 tracking-tight text-xl sm:text-[22px] sm:leading-7"
+          suppressHydrationWarning
+        >
+          {greeting},{" "}
+          <span className="text-primary dark:text-gold">{firstName}</span>!{" "}
+          <span
+            className="font-normal not-italic inline-block"
+            aria-hidden="true"
+          >
+            👋
+          </span>
+        </h1>
+
+        <p
+          key={`motivation-${tzRenderKey}`}
+          className="text-body-s text-neutral-300 font-medium leading-snug"
+          suppressHydrationWarning
+        >
+          {motivationalMessage}
+        </p>
       </div>
 
-      {/* Micro-strip Mobile (< lg): Progressão de Nível + Moedas (espelha o HUD da Sidebar desktop) */}
-      <div className="flex lg:hidden items-center justify-between gap-3 px-2.5 py-1.5 rounded-xl bg-surface/70 dark:bg-white/5 border border-neutral-700/70 dark:border-white/10">
-        <Link
-          href="/profile"
-          className="flex items-center gap-2 min-w-0 flex-1 group"
-        >
-          <span className="px-1.5 py-0.5 rounded-md bg-primary/15 dark:bg-gold/15 border border-primary/30 dark:border-gold/30 text-tiny font-extrabold text-primary dark:text-gold shrink-0 tabular-nums">
-            {isGamified
-              ? t("levelShort", { level: levelProgress.currentLevel.tier })
-              : `${userXp} pts`}
-          </span>
-          <div className="flex-1 min-w-0 flex items-center gap-1.5">
-            <ProgressBar
-              decorative
-              percent={levelProgress.percent}
-              className="h-1.5 flex-1 bg-neutral-700 dark:bg-white/10"
-              fillClassName="bg-linear-to-r from-primary to-gold"
-            />
-            <span className="text-tiny font-bold text-neutral-400 tabular-nums shrink-0">
-              {levelProgress.percent}%
-            </span>
-          </div>
-        </Link>
-
-        <Link
-          href="/history"
-          className="flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-500/12 dark:bg-gold/15 border border-amber-500/30 dark:border-gold/30 shrink-0"
-        >
-          <CoinIcon size={12} withGlow={isGamified} />
-          <span className="text-tiny font-bold text-amber-800 dark:text-gold tabular-nums">
-            {formatCoins(userCoins, { locale })}
-          </span>
-        </Link>
-      </div>
+      {/* Micro-strip Mobile (< lg): Progressão de Nível + Moedas (leaf isolado para 0 re-renders no desktop) */}
+      <MobileProgressionMicroStrip
+        userId={userId}
+        initialUserXp={initialUserXp}
+        initialUserCoins={initialUserCoins}
+      />
 
       {/* Bloco Inferior: 4 Cards de Indicadores Chave Interativos */}
       <div className="grid grid-cols-1 @md:grid-cols-2 @3xl:grid-cols-4 gap-2.5 w-full">
@@ -715,9 +744,12 @@ export function DashboardDailyBriefing({
             <Timer size={20} aria-hidden="true" />
           </div>
           <div className="flex flex-col min-w-0 flex-1">
-            <span className="text-tiny font-bold text-neutral-400 uppercase tracking-wider">
-              {t("focusTodayLabel")}
-            </span>
+            <div className="flex items-center justify-between gap-1.5 min-w-0">
+              <span className="text-tiny font-bold text-neutral-400 uppercase tracking-wider shrink-0">
+                {t("focusTodayLabel")}
+              </span>
+              <BriefingLiveFocusCardStatus />
+            </div>
             <span
               className={cn(
                 "text-base sm:text-lg font-extrabold truncate leading-tight tabular-nums",
@@ -809,7 +841,7 @@ export function DashboardDailyBriefing({
         </Link>
       </div>
 
-      {isRecoveryAvailable && streakRecovery && (
+      {isRecoveryModalOpen && isRecoveryAvailable && streakRecovery && (
         <StreakRecoveryModal
           isOpen={isRecoveryModalOpen}
           onClose={() => setIsRecoveryModalOpen(false)}

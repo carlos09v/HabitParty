@@ -2,18 +2,22 @@ import {
   Calendar,
   ChevronDown,
   History,
+  ListTodo,
   Loader2,
   MessageSquare,
   Pencil,
   Plus,
+  Search,
   Timer,
   Trash2,
+  X,
 } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useLocale, useTranslations } from "next-intl";
 import { memo, useCallback, useId, useMemo, useRef, useState } from "react";
 import { CoinIcon } from "@/components/ui/CoinIcon";
 import { PartialReversalWarningBox } from "@/components/ui/PartialReversalWarningBox";
+import { Select } from "@/components/ui/Select";
 import { useDateFormat } from "@/hooks/useDateFormat";
 import { useExperienceMode } from "@/hooks/useExperienceMode";
 import { useTimeFormat } from "@/hooks/useTimeFormat";
@@ -23,7 +27,11 @@ import type { FocusRecord, FocusRecordsScope } from "@/types/focus";
 import type { PartialReversalConfirmationData } from "@/types/task";
 import type { TimeFormat } from "@/types/ui";
 import { cn, formatCoins } from "@/utils";
-import { groupItemsByDay, type RelativeDayLabels } from "@/utils/dateGrouping";
+import {
+  groupItemsByDay,
+  type RelativeDayLabels,
+  resolveDayKeyFromDateString,
+} from "@/utils/dateGrouping";
 import {
   formatFocusMinutes,
   formatFocusRecordDuration,
@@ -267,6 +275,7 @@ const SCOPE_ORDER: readonly FocusRecordsScope[] = [
 
 interface FocusRecentRecordsProps {
   records: FocusRecord[];
+  searchableRecords?: FocusRecord[];
   totalRecordsCount?: number;
   recordsScope?: FocusRecordsScope;
   onRecordsScopeChange?: (scope: FocusRecordsScope) => void;
@@ -287,10 +296,13 @@ interface FocusRecentRecordsProps {
   onRecordUpdated?: (updatedRecord: FocusRecord) => void;
   selectedActivityName?: string | null;
   onClearSelectedActivity?: () => void;
+  selectedDateKey?: string | null;
+  onClearSelectedDateKey?: () => void;
 }
 
 export function FocusRecentRecords({
   records,
+  searchableRecords,
   totalRecordsCount,
   recordsScope = "ALL",
   onRecordsScopeChange,
@@ -306,6 +318,8 @@ export function FocusRecentRecords({
   onRecordUpdated,
   selectedActivityName,
   onClearSelectedActivity,
+  selectedDateKey = null,
+  onClearSelectedDateKey,
 }: FocusRecentRecordsProps) {
   // 6 assinaturas lidas uma única vez no container (em vez de 6N por linha)
   const t = useTranslations("focus.records");
@@ -318,6 +332,92 @@ export function FocusRecentRecords({
   const scopeTabRefs = useRef<
     Partial<Record<FocusRecordsScope, HTMLButtonElement | null>>
   >({});
+
+  // Filtros rápidos locais (busca textual + filtro por tarefa vinculada + filtro de dia do gráfico)
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedTaskId, setSelectedTaskId] = useState("");
+
+  const sourcePool = searchableRecords ?? records;
+  const availableTasksInRecords = useMemo(() => {
+    const taskMap = new Map<string, string>();
+    for (const rec of sourcePool) {
+      if (rec.taskId && !taskMap.has(rec.taskId)) {
+        taskMap.set(rec.taskId, rec.taskNameSnapshot || t("unnamedTask"));
+      }
+    }
+    return Array.from(taskMap.entries()).map(([id, title]) => ({ id, title }));
+  }, [sourcePool, t]);
+
+  const taskFilterOptions = useMemo(
+    () => [
+      { value: "", label: t("allTasksOption") },
+      ...availableTasksInRecords.map((task) => ({
+        value: task.id,
+        label: task.title,
+      })),
+    ],
+    [availableTasksInRecords, t],
+  );
+
+  const effectiveSelectedTaskId = availableTasksInRecords.some(
+    (task) => task.id === selectedTaskId,
+  )
+    ? selectedTaskId
+    : "";
+
+  const normalizedSearch = searchQuery.trim().toLowerCase();
+  const hasLocalFilters = Boolean(
+    normalizedSearch || effectiveSelectedTaskId || selectedDateKey,
+  );
+
+  const displayedRecords = useMemo(() => {
+    if (!hasLocalFilters) {
+      return records;
+    }
+    return sourcePool.filter((rec) => {
+      if (effectiveSelectedTaskId && rec.taskId !== effectiveSelectedTaskId) {
+        return false;
+      }
+      if (selectedDateKey) {
+        const recDayKey = resolveDayKeyFromDateString(
+          rec.endTime || rec.startTime,
+          { isLocal: true, timeZone: userTimeZone },
+        );
+        if (recDayKey !== selectedDateKey) {
+          return false;
+        }
+      }
+      if (normalizedSearch) {
+        const haystack = [
+          rec.activityName,
+          rec.taskNameSnapshot,
+          rec.itemName,
+          rec.notes,
+        ]
+          .filter(Boolean)
+          .join(" ")
+          .toLowerCase();
+        if (!haystack.includes(normalizedSearch)) {
+          return false;
+        }
+      }
+      return true;
+    });
+  }, [
+    hasLocalFilters,
+    records,
+    sourcePool,
+    effectiveSelectedTaskId,
+    selectedDateKey,
+    userTimeZone,
+    normalizedSearch,
+  ]);
+
+  const handleClearLocalFilters = useCallback(() => {
+    setSearchQuery("");
+    setSelectedTaskId("");
+    onClearSelectedDateKey?.();
+  }, [onClearSelectedDateKey]);
 
   const defaultItemName = isGamified
     ? t("defaultItemNameGamified")
@@ -365,7 +465,9 @@ export function FocusRecentRecords({
     scopeTabRefs.current[nextScope]?.focus();
   };
 
-  const effectiveCount = totalRecordsCount ?? records.length;
+  const effectiveCount = hasLocalFilters
+    ? displayedRecords.length
+    : (totalRecordsCount ?? records.length);
   const countBadgeText = selectedActivityName
     ? t("sessionsCount", { count: effectiveCount })
     : recordsScope === "PRODUCTIVE"
@@ -509,15 +611,17 @@ export function FocusRecentRecords({
       : "deleteConfirmDescriptionProductivity";
   };
 
-  const emptyStateMessage = selectedActivityName
-    ? t("emptyFilteredState", { name: selectedActivityName })
-    : recordsScope === "PRODUCTIVE"
-      ? t("emptyProductiveState")
-      : recordsScope === "INVENTORY"
-        ? isGamified
-          ? t("emptyInventoryStateGamified")
-          : t("emptyInventoryStateProductivity")
-        : t("emptyState");
+  const emptyStateMessage = hasLocalFilters
+    ? t("emptySearchState")
+    : selectedActivityName
+      ? t("emptyFilteredState", { name: selectedActivityName })
+      : recordsScope === "PRODUCTIVE"
+        ? t("emptyProductiveState")
+        : recordsScope === "INVENTORY"
+          ? isGamified
+            ? t("emptyInventoryStateGamified")
+            : t("emptyInventoryStateProductivity")
+          : t("emptyState");
 
   const dayLabels = useMemo<RelativeDayLabels>(
     () => ({
@@ -530,7 +634,7 @@ export function FocusRecentRecords({
 
   const groupedRecords = useMemo(() => {
     const groups = groupItemsByDay(
-      records,
+      displayedRecords,
       (rec) => rec.endTime || rec.startTime,
       {
         isLocal: true,
@@ -554,13 +658,13 @@ export function FocusRecentRecords({
         totalMinutes,
       };
     });
-  }, [records, locale, dateFormat, userTimeZone, dayLabels]);
+  }, [displayedRecords, locale, dateFormat, userTimeZone, dayLabels]);
 
   const listClassName =
     "flex flex-col gap-2.5 [@media(min-width:1280px)_and_(min-height:740px)]:flex-1 [@media(min-width:1280px)_and_(min-height:740px)]:min-h-0 [@media(min-width:1280px)_and_(min-height:740px)]:overflow-y-auto [@media(min-width:1280px)_and_(min-height:740px)]:scroll-pt-8 [@media(min-width:1280px)_and_(min-height:740px)]:overscroll-contain [@media(min-width:1280px)_and_(min-height:740px)]:[scrollbar-gutter:stable] custom-scrollbar [@media(min-width:1280px)_and_(min-height:740px)]:pr-1";
 
   const listContent =
-    records.length === 0 && isLoadingScope ? (
+    displayedRecords.length === 0 && isLoadingScope ? (
       <div className="flex flex-col items-center justify-center p-6 text-center rounded-xl border border-dashed border-primary/30 bg-surface/30 gap-2">
         <Loader2
           size={20}
@@ -569,21 +673,33 @@ export function FocusRecentRecords({
         />
         <span className="text-xs text-neutral-400">{t("loadingMore")}</span>
       </div>
-    ) : records.length === 0 ? (
+    ) : displayedRecords.length === 0 ? (
       <div className="flex flex-col items-center justify-center p-6 text-center rounded-xl border border-dashed border-primary/30 bg-surface/30 gap-2">
         <Timer size={24} aria-hidden="true" className="text-neutral-500" />
         <p className="text-xs text-neutral-400">{emptyStateMessage}</p>
         <div className="flex flex-wrap items-center justify-center gap-2 mt-0.5">
-          {selectedActivityName && onClearSelectedActivity && (
+          {hasLocalFilters && (
             <button
               type="button"
-              onClick={onClearSelectedActivity}
+              onClick={handleClearLocalFilters}
               className="min-h-7 px-2.5 py-1 rounded-lg border border-amber-500/40 dark:border-gold/40 bg-amber-500/10 dark:bg-gold/10 text-xs font-bold text-amber-800 dark:text-gold hover:bg-amber-500/20 dark:hover:bg-gold/20 transition-colors cursor-pointer"
             >
               {t("clearFilterButton")}
             </button>
           )}
-          {onAddRecord &&
+          {!hasLocalFilters &&
+            selectedActivityName &&
+            onClearSelectedActivity && (
+              <button
+                type="button"
+                onClick={onClearSelectedActivity}
+                className="min-h-7 px-2.5 py-1 rounded-lg border border-amber-500/40 dark:border-gold/40 bg-amber-500/10 dark:bg-gold/10 text-xs font-bold text-amber-800 dark:text-gold hover:bg-amber-500/20 dark:hover:bg-gold/20 transition-colors cursor-pointer"
+              >
+                {t("clearFilterButton")}
+              </button>
+            )}
+          {!hasLocalFilters &&
+            onAddRecord &&
             (effectiveHistoryScope !== "INVENTORY" ||
               hasAvailableBackpackItems) && (
               <button
@@ -600,7 +716,9 @@ export function FocusRecentRecords({
       <>
         {groupedRecords.map((group, groupIndex) => {
           const isPartialLastGroup =
-            hasMoreRecords && groupIndex === groupedRecords.length - 1;
+            !hasLocalFilters &&
+            hasMoreRecords &&
+            groupIndex === groupedRecords.length - 1;
           return (
             <div
               key={group.dateKey}
@@ -649,7 +767,7 @@ export function FocusRecentRecords({
             </div>
           );
         })}
-        {hasMoreRecords && onShowMore && (
+        {!hasLocalFilters && hasMoreRecords && onShowMore && (
           <button
             type="button"
             onClick={onShowMore}
@@ -764,6 +882,72 @@ export function FocusRecentRecords({
               </button>
             );
           })}
+        </div>
+      )}
+
+      {/* Busca compacta, filtro por tarefa e chip de dia selecionado */}
+      {(sourcePool.length > 0 || hasLocalFilters) && (
+        <div className="flex flex-col gap-1.5 shrink-0">
+          <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1.5 flex-1 min-w-0 rounded-lg border border-neutral-700 dark:border-primary/25 bg-card dark:bg-surface/60 px-2 py-1 focus-within:border-gold/60 transition-colors">
+              <Search
+                size={12}
+                className="text-neutral-400 shrink-0"
+                aria-hidden="true"
+              />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder={t("searchPlaceholder")}
+                aria-label={t("searchPlaceholder")}
+                className="w-full bg-transparent text-xs text-neutral-100 placeholder:text-neutral-400 focus:outline-none min-w-0"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery("")}
+                  aria-label={t("clearSearchAria")}
+                  className="text-neutral-400 hover:text-neutral-100 cursor-pointer shrink-0"
+                >
+                  <X size={12} aria-hidden="true" />
+                </button>
+              )}
+            </div>
+
+            {availableTasksInRecords.length > 0 && (
+              <Select
+                variant="filter"
+                compact
+                align="right"
+                aria-label={t("taskFilterAria")}
+                placeholder={t("allTasksOption")}
+                icon={<ListTodo size={12} aria-hidden="true" />}
+                value={effectiveSelectedTaskId}
+                onChange={setSelectedTaskId}
+                options={taskFilterOptions}
+                className="shrink-0 max-w-[132px]"
+                triggerClassName="w-full justify-between gap-1.5 border-neutral-700 dark:border-primary/25 bg-card dark:bg-surface/60"
+              />
+            )}
+          </div>
+
+          {selectedDateKey && onClearSelectedDateKey && (
+            <div className="flex items-center justify-between gap-2 px-2 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-[11px] text-emerald-800 dark:text-emerald-300">
+              <span className="inline-flex items-center gap-1 font-semibold truncate tabular-nums">
+                <Calendar size={11} className="shrink-0" aria-hidden="true" />
+                <span>{t("dayFilterActive", { date: selectedDateKey })}</span>
+              </span>
+              <button
+                type="button"
+                onClick={onClearSelectedDateKey}
+                className="inline-flex items-center gap-0.5 font-bold hover:underline shrink-0 cursor-pointer"
+              >
+                <X size={11} aria-hidden="true" />
+                <span>{t("clearFilterButton")}</span>
+              </button>
+            </div>
+          )}
         </div>
       )}
 

@@ -482,23 +482,32 @@ export async function listFocusActivities(): Promise<
 export type FocusRecordsPageData = FocusRecordsPageResult;
 
 /**
- * Busca registros de foco do usuário de forma paginada para "Ver mais" na sidebar.
+ * Busca registros de foco do usuário de forma paginada para "Ver mais" na sidebar
+ * ou para inspeção sob demanda de um dia específico (`options.date` no formato `YYYY-MM-DD`).
  */
 export async function getFocusRecordsPage(
   page = 0,
   size = 100,
   scope?: FocusRecordsScope,
+  options?: {
+    date?: string;
+    activityId?: string;
+  },
 ): Promise<ActionState<FocusRecordsPageData>> {
   const t = await getTranslations("focus.actions");
   try {
     const safePage = Math.max(page, 0);
     const safeSize = Math.min(Math.max(size, 1), 100);
+    const normalizedDate = options?.date?.trim() || undefined;
+    const normalizedActivityId = options?.activityId?.trim() || undefined;
     const { data, error } = await actionApi.GET("/focus-records/me", {
       params: {
         query: {
           page: safePage,
           size: safeSize,
           ...(scope && scope !== "ALL" ? { scope } : {}),
+          ...(normalizedDate ? { date: normalizedDate } : {}),
+          ...(normalizedActivityId ? { activityId: normalizedActivityId } : {}),
         },
       },
     });

@@ -7,6 +7,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
@@ -304,5 +306,46 @@ class GetUserRetrospectiveUseCaseTest {
     assertEquals(6, result.bestMonth());
     assertEquals(12, result.bestMonthTasksCount());
     assertEquals(RetrospectiveArchetype.CHALLENGE_SEEKER, result.archetype());
+  }
+
+  @Test
+  void shouldResolveSeasonalBannerAndEligibleArchetypesInSingleDatabasePass() {
+    UUID userId = UUID.randomUUID();
+    User user = buildUser(userId, "seasonaluser", LocalDateTime.of(2025, 2, 1, 10, 0));
+
+    UserRepository userRepo = mock(UserRepository.class);
+    FriendshipRepository friendshipRepo = mock(FriendshipRepository.class);
+    TransactionHistoryRepository txRepo = mock(TransactionHistoryRepository.class);
+    FocusRecordRepository focusRepo = mock(FocusRecordRepository.class);
+    UserAchievementRepository uaRepo = mock(UserAchievementRepository.class);
+    AchievementRepository achRepo = mock(AchievementRepository.class);
+
+    when(txRepo.findEarliestCreatedAtByUserId(userId))
+        .thenReturn(Optional.of(LocalDateTime.of(2025, 2, 1, 10, 0)));
+    when(focusRepo.findEarliestEndTimeByUserId(userId)).thenReturn(Optional.empty());
+
+    List<TransactionHistory> txs = new ArrayList<>();
+    for (int i = 0; i < 12; i++) {
+      txs.add(new TransactionHistory(
+          UUID.randomUUID(), userId, UUID.randomUUID(),
+          BigDecimal.TEN, 20, null,
+          TransactionType.DAILY_COMPLETED, "Task " + i, null, null,
+          TaskDifficulty.MEDIUM, null,
+          LocalDateTime.of(2025, 5, 1 + (i % 6), 12, 0)));
+    }
+    when(txRepo.findAllByUserIdAndPeriod(eq(userId), any(), any())).thenReturn(txs);
+    when(focusRepo.findAllByUserIdAndPeriod(eq(userId), any(), any())).thenReturn(List.of());
+
+    // Dentro da janela sazonal (10 de janeiro de 2026 -> defaultYear = 2025)
+    Clock janClock = Clock.fixed(Instant.parse("2026-01-10T15:00:00Z"), ZoneId.of("UTC"));
+    GetUserRetrospectiveUseCase useCase = buildUseCase(
+        janClock, userRepo, friendshipRepo, txRepo, focusRepo, uaRepo, achRepo);
+
+    var summary = useCase.resolveShowcaseRetrospectiveSummary(user);
+
+    assertEquals(Optional.of(2025), summary.seasonalBannerYear());
+    assertTrue(summary.eligibleArchetypes().contains(RetrospectiveArchetype.RISING_SPARK));
+    verify(txRepo, times(1)).aggregateForRetrospective(eq(userId), any(), any());
+    verify(focusRepo, times(1)).aggregateForRetrospective(eq(userId), any(), any(), eq(10));
   }
 }

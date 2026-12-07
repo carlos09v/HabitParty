@@ -137,6 +137,14 @@ public interface TaskApi {
         @PathVariable UUID taskId,
         @Parameter(hidden = true) @AuthenticationPrincipal AuthenticatedUser userIdLogado);
 
+    @Operation(
+        summary = "Reabrir Afazer mantendo recompensa já paga",
+        description = "Reabre um Afazer (To-Do) concluído sem estornar XP, moedas ou extrato já recebidos. Ao concluir novamente com novas etapas recompensadas ou dificuldade maior, credita apenas o delta positivo.")
+    @PostMapping("/{taskId}/reopen")
+    ResponseEntity<TaskResponseDTO> reopenTodo(
+        @PathVariable UUID taskId,
+        @Parameter(hidden = true) @AuthenticationPrincipal AuthenticatedUser userIdLogado);
+
     @Operation(summary = "Registrar Pontuação de Hábito", description = "Registra a repetição positiva (+1) ou negativa (-1) de um hábito, calculando recompensas ou penalidades.")
     @PostMapping("/{taskId}/score")
     ResponseEntity<TaskResponseDTO> recordHabitScore(

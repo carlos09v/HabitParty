@@ -1,11 +1,10 @@
-import { AlertTriangle } from "lucide-react";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { PageWrapper } from "@/components/layout/PageWrapper";
 import { ShowcaseContainer } from "@/components/showcase/ShowcaseContainer";
+import { ShowcaseErrorCard } from "@/components/showcase/ShowcaseErrorCard";
 import { ShowcaseStatsGrid } from "@/components/showcase/ShowcaseStatsGrid";
-import { RetryRefreshButton } from "@/components/ui/RetryRefreshButton";
 import { ExperienceModeFallbackProvider } from "@/hooks/useExperienceMode";
 import { ScopedIntlProvider } from "@/i18n/ScopedIntlProvider";
 import {
@@ -63,26 +62,11 @@ export default async function ProfileShowcasePage({
     return (
       <ExperienceModeFallbackProvider mode={resolvedMode}>
         <PageWrapper>
-          <div
-            role="alert"
-            className="flex flex-col items-center justify-center max-w-lg mx-auto my-12 rounded-2xl border border-red-500/35 bg-card dark:bg-surface/60 p-8 text-center gap-4"
-          >
-            <div className="w-14 h-14 rounded-2xl bg-red-500/15 border border-red-500/35 flex items-center justify-center text-red-700 dark:text-red-400">
-              <AlertTriangle size={26} aria-hidden="true" />
-            </div>
-            <div>
-              <h1 className="text-xl font-extrabold text-neutral-100">
-                {tError("title")}
-              </h1>
-              <p className="text-xs text-neutral-400 mt-1 leading-relaxed">
-                {tError("description")}
-              </p>
-            </div>
-            <RetryRefreshButton
-              label={tError("retry")}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-extrabold bg-gold text-on-gold hover:bg-amber-300 shadow-glow-gold-xs transition-colors cursor-pointer disabled:opacity-60"
-            />
-          </div>
+          <ShowcaseErrorCard
+            title={tError("title")}
+            description={tError("description")}
+            retryLabel={tError("retry")}
+          />
         </PageWrapper>
       </ExperienceModeFallbackProvider>
     );

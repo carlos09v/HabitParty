@@ -235,4 +235,49 @@ class UpdateUserProfileUseCaseTest {
     assertThrows(DomainValidationException.class, () -> useCase.execute(userId, invalidGoal));
     verify(userRepository, never()).save(any());
   }
+
+  @Test
+  @DisplayName("Deve limpar meta diária de foco quando clearDailyFocusGoal=true")
+  void shouldClearDailyFocusGoalWhenRequested() {
+    UUID userId = UUID.randomUUID();
+    User user = createUser(userId, false);
+    user.setDailyFocusGoalMinutes(120);
+    when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+    when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
+
+    UpdateUserProfileCommand clearCmd = new UpdateUserProfileCommand(
+        null, null, null, null, null, null, null, null, null, null, true, null, null);
+
+    User updated = useCase.execute(userId, clearCmd);
+    assertNull(updated.getDailyFocusGoalMinutes());
+    assertNull(UserResponseDTO.fromDomain(updated).dailyFocusGoalMinutes());
+  }
+
+  @Test
+  @DisplayName("Deve atualizar, sanear e fazer roundtrip de UserFocusPreferences")
+  void shouldUpdateAndRoundtripFocusPreferences() {
+    UUID userId = UUID.randomUUID();
+    User user = createUser(userId, true);
+    when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+    when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
+
+    var patch = new com.habitparty.core.domain.entities.user.UserFocusPreferences(
+        10, 20, 3, true, true, false, false, true, 0.65, "harp", true, "rain", 0.4);
+    var wrapped = useCase.updateFocusPreferencesWithEffectiveStreak(userId, patch);
+
+    User saved = wrapped.user();
+    assertNotNull(saved.getFocusPreferences());
+    assertEquals(10, saved.getFocusPreferences().shortBreakMinutes());
+    assertEquals("harp", saved.getFocusPreferences().timerSoundType());
+    assertEquals("rain", saved.getFocusPreferences().ambientSoundType());
+
+    UserMapper mapper = new UserMapper();
+    User restored = mapper.toDomain(mapper.toEntity(saved));
+    assertEquals(saved.getFocusPreferences(), restored.getFocusPreferences());
+
+    UserResponseDTO dto = UserResponseDTO.fromDomain(wrapped);
+    assertNotNull(dto.focusPreferences());
+    assertEquals(10, dto.focusPreferences().shortBreakMinutes());
+    assertEquals("harp", dto.focusPreferences().timerSoundType());
+  }
 }

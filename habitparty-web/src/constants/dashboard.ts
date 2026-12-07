@@ -17,8 +17,8 @@ export function getDefaultEconomyBars(
       periodLabel: t("minus3WeeksPeriod"),
       gold: 0,
       spent: 0,
-      heightPercent: 10,
-      spentHeightPercent: 10,
+      heightPercent: 0,
+      spentHeightPercent: 0,
       isHighlight: false,
     },
     {
@@ -26,8 +26,8 @@ export function getDefaultEconomyBars(
       periodLabel: t("minus2WeeksPeriod"),
       gold: 0,
       spent: 0,
-      heightPercent: 10,
-      spentHeightPercent: 10,
+      heightPercent: 0,
+      spentHeightPercent: 0,
       isHighlight: false,
     },
     {
@@ -35,8 +35,8 @@ export function getDefaultEconomyBars(
       periodLabel: t("lastWeekPeriod"),
       gold: 0,
       spent: 0,
-      heightPercent: 10,
-      spentHeightPercent: 10,
+      heightPercent: 0,
+      spentHeightPercent: 0,
       isHighlight: false,
     },
     {
@@ -44,8 +44,8 @@ export function getDefaultEconomyBars(
       periodLabel: t("currentWeekPeriod"),
       gold: 0,
       spent: 0,
-      heightPercent: 10,
-      spentHeightPercent: 10,
+      heightPercent: 0,
+      spentHeightPercent: 0,
       isHighlight: true,
     },
   ];

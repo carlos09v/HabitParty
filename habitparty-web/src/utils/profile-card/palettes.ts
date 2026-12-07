@@ -1,20 +1,20 @@
 import type { ThemePalette } from "./types";
 
 export const DARK_PALETTE: ThemePalette = {
-  bgStart: "#0B0816",
-  bgEnd: "#1A1236",
-  panelBg: "rgba(255, 255, 255, 0.055)",
-  panelBorder: "rgba(167, 139, 250, 0.25)",
+  bgStart: "#190544",
+  bgEnd: "#2D1166",
+  panelBg: "rgba(255, 255, 255, 0.065)",
+  panelBorder: "rgba(167, 139, 250, 0.3)",
   textPrimary: "#F8FAFC",
   textSecondary: "#CBD5E1",
-  textMuted: "#94A3B8",
+  textMuted: "#A59CC0",
   gold: "#EDE539",
   goldSoftBg: "rgba(237, 229, 57, 0.14)",
   goldBorder: "rgba(237, 229, 57, 0.48)",
   accentPurple: "#8B5CF6",
   accentCyan: "#38BDF8",
-  barTrack: "rgba(15, 23, 42, 0.75)",
-  avatarFallbackBg: "#2E1F5E",
+  barTrack: "rgba(37, 18, 75, 0.78)",
+  avatarFallbackBg: "#371D6A",
 };
 
 export const LIGHT_PALETTE: ThemePalette = {

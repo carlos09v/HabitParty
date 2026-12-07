@@ -2,11 +2,13 @@
 
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEscapeStack } from "@/hooks/useClickOutside";
 import { useContextMenu } from "@/hooks/useContextMenu";
 import { useLatestRef } from "@/hooks/useLatestRef";
 import { useTaskInteractionModals } from "@/hooks/useTaskInteractionModals";
 import type { BoardColumn } from "@/types/task";
 import type { ColumnInsertTarget } from "@/types/task-ui";
+import { escapeCssAttributeValue } from "@/utils/dom";
 import { hasOpenModalDialog, isInsideAnyDialog } from "@/utils/portal";
 import { replaceUrlSearchParams } from "@/utils/urlParams";
 
@@ -14,13 +16,6 @@ interface UseBoardModalsOptions {
   initialOpenCreateColumn?: boolean;
   ensureColumnVisible?: (columnId: string) => void;
   onCreateColumnParamRequest?: () => void;
-}
-
-function escapeCssAttributeValue(value: string): string {
-  if (typeof CSS !== "undefined" && typeof CSS.escape === "function") {
-    return CSS.escape(value);
-  }
-  return value.replace(/["\\]/g, "\\$&");
 }
 
 /**
@@ -151,7 +146,20 @@ export function useBoardModals({
     });
   }, []);
 
-  // Desseleciona a coluna ativa ao clicar fora dela ou pressionar Escape
+  const selectedColumnEscapeRef = useRef<HTMLElement | null>(null);
+  const handleClearSelectedColumnOnEscape = useCallback(() => {
+    if (hasOpenModalDialog()) return;
+    setSelectedColumnId(null);
+    clearColumnQueryParam();
+  }, [clearColumnQueryParam]);
+
+  useEscapeStack(
+    selectedColumnEscapeRef,
+    handleClearSelectedColumnOnEscape,
+    Boolean(selectedColumnId),
+  );
+
+  // Desseleciona a coluna ativa ao clicar fora dela (tecla Escape coordenada via pilha LIFO useEscapeStack)
   useEffect(() => {
     if (!selectedColumnId) return;
 
@@ -179,7 +187,7 @@ export function useBoardModals({
       // Se clicou em um modal, drawer, popover ou menu aberto, não desseleciona
       if (
         isInsideAnyDialog(targetNode) ||
-        targetNode?.closest('[role="menu"]')
+        targetNode?.closest('[role="menu"], [role="listbox"]')
       ) {
         return;
       }
@@ -189,21 +197,11 @@ export function useBoardModals({
       clearColumnQueryParam();
     };
 
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        if (e.defaultPrevented || hasOpenModalDialog()) return;
-        setSelectedColumnId(null);
-        clearColumnQueryParam();
-      }
-    };
-
     window.addEventListener("pointerdown", handlePointerDown, true);
-    window.addEventListener("keydown", handleKeyDown);
 
     return () => {
       clearTimeout(timer);
       window.removeEventListener("pointerdown", handlePointerDown, true);
-      window.removeEventListener("keydown", handleKeyDown);
     };
   }, [selectedColumnId, clearColumnQueryParam]);
 

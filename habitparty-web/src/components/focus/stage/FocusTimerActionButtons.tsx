@@ -24,9 +24,11 @@ export interface FocusTimerActionButtonsProps {
   isSavingSession?: boolean;
   isTargetLocked?: boolean;
   hasTarget?: boolean;
+  canStartManualBreak?: boolean;
   nextBreakMinutes: number;
   onToggleTimer: () => void;
   onStartBreak?: () => void;
+  onStartManualBreak?: () => void;
   onComplete: () => void;
   onSkipBreak: () => void;
   onResetTimer?: () => void;
@@ -47,6 +49,8 @@ export interface FocusTimerActionButtonsLabels {
   skipBreakLabel: string;
   startBreakTitle?: string;
   startBreakLabel: string;
+  manualBreakTitle?: string;
+  manualBreakLabel?: string;
   completeTitle?: string;
   completeAriaLabel?: string;
   completeLabel?: string;
@@ -146,8 +150,10 @@ export function FocusTimerActionButtonsView({
   isSavingSession = false,
   isTargetLocked = false,
   hasTarget = true,
+  canStartManualBreak = false,
   onToggleTimer,
   onStartBreak,
+  onStartManualBreak,
   onComplete,
   onSkipBreak,
   onResetTimer,
@@ -283,6 +289,29 @@ export function FocusTimerActionButtonsView({
       </button>
     ) : null;
 
+  const manualBreakButton =
+    variant === "stage" &&
+    !isOvertime &&
+    !isBreak &&
+    canStartManualBreak &&
+    onStartManualBreak &&
+    labels.manualBreakLabel ? (
+      <button
+        type="button"
+        disabled={isSavingSession}
+        onClick={onStartManualBreak}
+        title={labels.manualBreakTitle}
+        className="shrink-0 py-2.5 px-3 rounded-xl border border-cyan-500/35 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-800 dark:text-cyan-200 font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+      >
+        <Coffee
+          size={styles.iconSecondary}
+          className="shrink-0"
+          aria-hidden="true"
+        />
+        <span>{labels.manualBreakLabel}</span>
+      </button>
+    ) : null;
+
   const completeButton =
     canComplete && !isBreak ? (
       <button
@@ -318,6 +347,7 @@ export function FocusTimerActionButtonsView({
       >
         {primaryButton}
         {startBreakButton}
+        {manualBreakButton}
         {completeButton}
         {skipBreakButton}
         {resetButton}
@@ -424,6 +454,12 @@ function StageTimerActionButtons(props: FocusTimerActionButtonsProps) {
         startBreakLabel: isSavingSession
           ? tHero("savingSessionButton")
           : tHero("startBreakButton", { minutes: nextBreakMinutes }),
+        manualBreakTitle: tHero("manualBreakTitle", {
+          minutes: nextBreakMinutes,
+        }),
+        manualBreakLabel: tHero("manualBreakButton", {
+          minutes: nextBreakMinutes,
+        }),
         completeTitle: isPartialPomo
           ? tHero("savePartialTitle")
           : tHero("completeSessionTitle"),

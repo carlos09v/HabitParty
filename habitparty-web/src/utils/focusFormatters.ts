@@ -10,6 +10,7 @@ import {
 } from "@/constants/focusRules";
 import type { AppLocale } from "@/i18n/config";
 import { getUtilityTranslator } from "@/i18n/utilityTranslator";
+import type { FocusPhase } from "@/types/focus";
 import type { TimeFormat } from "@/types/ui";
 import {
   formatTimeDisplay,
@@ -40,18 +41,24 @@ export function formatFocusTime(seconds: number): string {
 }
 
 /**
+ * Indica se a fase atual do timer corresponde a um intervalo (pausa curta ou longa).
+ */
+export function isBreakPhase(phase?: FocusPhase | null): boolean {
+  return phase === "SHORT_BREAK" || phase === "LONG_BREAK";
+}
+
+/**
  * Indica se um ciclo Pomodoro de trabalho atingiu 00:00 e está contando tempo excedente.
  */
 export function isFocusOvertime(timerState: {
   mode: "POMO" | "STOPWATCH";
-  phase?: "WORK" | "SHORT_BREAK" | "LONG_BREAK";
+  phase?: FocusPhase;
   secondsRemaining: number;
   elapsedSeconds: number;
   totalDurationSeconds?: number;
   target?: { type?: "activity" | "inventory" | "task" } | null;
 }): boolean {
-  const isBreak =
-    timerState.phase === "SHORT_BREAK" || timerState.phase === "LONG_BREAK";
+  const isBreak = isBreakPhase(timerState.phase);
   const totalDuration = timerState.totalDurationSeconds ?? 0;
   return (
     !isBreak &&
@@ -84,7 +91,7 @@ export function getFocusOvertimeSeconds(timerState: {
  */
 export function getFocusDisplaySeconds(timerState: {
   mode: "POMO" | "STOPWATCH";
-  phase?: "WORK" | "SHORT_BREAK" | "LONG_BREAK";
+  phase?: FocusPhase;
   secondsRemaining: number;
   elapsedSeconds: number;
   totalDurationSeconds?: number;
@@ -93,8 +100,7 @@ export function getFocusDisplaySeconds(timerState: {
   if (isFocusOvertime(timerState)) {
     return getFocusOvertimeSeconds(timerState);
   }
-  const isBreak =
-    timerState.phase === "SHORT_BREAK" || timerState.phase === "LONG_BREAK";
+  const isBreak = isBreakPhase(timerState.phase);
   const isCountdown =
     timerState.mode === "POMO" ||
     timerState.target?.type === "inventory" ||
@@ -107,7 +113,7 @@ export function getFocusDisplaySeconds(timerState: {
  */
 export function formatFocusDisplayTime(timerState: {
   mode: "POMO" | "STOPWATCH";
-  phase?: "WORK" | "SHORT_BREAK" | "LONG_BREAK";
+  phase?: FocusPhase;
   secondsRemaining: number;
   elapsedSeconds: number;
   totalDurationSeconds?: number;
@@ -133,14 +139,13 @@ export interface FocusTimerDerivedMeta {
  */
 export function getFocusProgressPercent(timerState: {
   mode: "POMO" | "STOPWATCH";
-  phase?: "WORK" | "SHORT_BREAK" | "LONG_BREAK";
+  phase?: FocusPhase;
   secondsRemaining: number;
   elapsedSeconds: number;
   totalDurationSeconds?: number;
   target?: { type?: "activity" | "inventory" | "task" } | null;
 }): number {
-  const isBreak =
-    timerState.phase === "SHORT_BREAK" || timerState.phase === "LONG_BREAK";
+  const isBreak = isBreakPhase(timerState.phase);
   const isInventory = timerState.target?.type === "inventory";
   const isCountdown = timerState.mode === "POMO" || isInventory || isBreak;
 

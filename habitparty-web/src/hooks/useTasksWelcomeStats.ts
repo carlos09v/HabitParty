@@ -1,5 +1,4 @@
 import { type Dispatch, type SetStateAction, useMemo } from "react";
-import { DEFAULT_BOARD_FILTERS } from "@/constants/task";
 import type { AppLocale } from "@/i18n/config";
 import type { BoardColumn, BoardFilterState } from "@/types/task";
 import { calculateTasksWelcomeStats } from "@/utils/catalogMetrics";
@@ -9,8 +8,8 @@ interface UseTasksWelcomeStatsParams {
   filteredColumns: BoardColumn[];
   filters: BoardFilterState;
   setFilters: Dispatch<SetStateAction<BoardFilterState>>;
-  searchQuery: string;
-  setSearchQuery: Dispatch<SetStateAction<string>>;
+  hasActiveFilters: boolean;
+  clearAllFilters: () => void;
   locale: AppLocale;
 }
 
@@ -22,8 +21,8 @@ export function useTasksWelcomeStats({
   filteredColumns,
   filters,
   setFilters,
-  searchQuery,
-  setSearchQuery,
+  hasActiveFilters,
+  clearAllFilters,
   locale,
 }: UseTasksWelcomeStatsParams) {
   const localMatchCount = useMemo(
@@ -31,26 +30,13 @@ export function useTasksWelcomeStats({
     [filteredColumns],
   );
 
-  const hasActiveBoardFilters =
-    filters.taskType !== "all" ||
-    filters.difficulty !== "all" ||
-    filters.priority !== "all" ||
-    filters.status !== "all" ||
-    filters.tag !== null ||
-    Boolean(searchQuery);
-
   const tasksStats = useMemo(() => {
     const { stats } = calculateTasksWelcomeStats(columns, undefined, locale);
     return stats.map((stat, index) => {
       if (index === 0) {
         return {
           ...stat,
-          onClick: hasActiveBoardFilters
-            ? () => {
-                setFilters(DEFAULT_BOARD_FILTERS);
-                setSearchQuery("");
-              }
-            : undefined,
+          onClick: hasActiveFilters ? clearAllFilters : undefined,
         };
       }
       if (index === 1) {
@@ -80,11 +66,11 @@ export function useTasksWelcomeStats({
   }, [
     columns,
     locale,
-    hasActiveBoardFilters,
+    hasActiveFilters,
+    clearAllFilters,
     filters.status,
     filters.taskType,
     setFilters,
-    setSearchQuery,
   ]);
 
   return {

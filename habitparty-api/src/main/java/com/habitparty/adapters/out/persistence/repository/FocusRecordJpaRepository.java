@@ -57,6 +57,69 @@ public interface FocusRecordJpaRepository extends JpaRepository<FocusRecordJpaEn
   Page<FocusRecordJpaEntity> findAllByUserIdAndInventoryItemIdIsNotNullOrderByStartTimeDesc(
       UUID userId, Pageable pageable);
 
+  Page<FocusRecordJpaEntity> findAllByUserIdAndFocusActivityIdOrderByStartTimeDesc(
+      UUID userId, UUID focusActivityId, Pageable pageable);
+
+  @Query("""
+      SELECT f
+      FROM FocusRecordJpaEntity f
+      WHERE f.userId = :userId
+        AND f.endTime >= :startOfDay
+        AND f.endTime < :nextDayStart
+      ORDER BY f.endTime DESC, f.startTime DESC
+      """)
+  Page<FocusRecordJpaEntity> findAllByUserIdInEndTimeRange(
+      @Param("userId") UUID userId,
+      @Param("startOfDay") LocalDateTime startOfDay,
+      @Param("nextDayStart") LocalDateTime nextDayStart,
+      Pageable pageable);
+
+  @Query("""
+      SELECT f
+      FROM FocusRecordJpaEntity f
+      WHERE f.userId = :userId
+        AND f.inventoryItemId IS NULL
+        AND f.endTime >= :startOfDay
+        AND f.endTime < :nextDayStart
+      ORDER BY f.endTime DESC, f.startTime DESC
+      """)
+  Page<FocusRecordJpaEntity> findAllProductiveByUserIdInEndTimeRange(
+      @Param("userId") UUID userId,
+      @Param("startOfDay") LocalDateTime startOfDay,
+      @Param("nextDayStart") LocalDateTime nextDayStart,
+      Pageable pageable);
+
+  @Query("""
+      SELECT f
+      FROM FocusRecordJpaEntity f
+      WHERE f.userId = :userId
+        AND f.inventoryItemId IS NOT NULL
+        AND f.endTime >= :startOfDay
+        AND f.endTime < :nextDayStart
+      ORDER BY f.endTime DESC, f.startTime DESC
+      """)
+  Page<FocusRecordJpaEntity> findAllInventoryByUserIdInEndTimeRange(
+      @Param("userId") UUID userId,
+      @Param("startOfDay") LocalDateTime startOfDay,
+      @Param("nextDayStart") LocalDateTime nextDayStart,
+      Pageable pageable);
+
+  @Query("""
+      SELECT f
+      FROM FocusRecordJpaEntity f
+      WHERE f.userId = :userId
+        AND f.focusActivityId = :focusActivityId
+        AND f.endTime >= :startOfDay
+        AND f.endTime < :nextDayStart
+      ORDER BY f.endTime DESC, f.startTime DESC
+      """)
+  Page<FocusRecordJpaEntity> findAllByUserIdAndFocusActivityIdInEndTimeRange(
+      @Param("userId") UUID userId,
+      @Param("focusActivityId") UUID focusActivityId,
+      @Param("startOfDay") LocalDateTime startOfDay,
+      @Param("nextDayStart") LocalDateTime nextDayStart,
+      Pageable pageable);
+
   // Soma apenas minutos elegíveis à recompensa no dia (>= 10 min e teto de 120 min por sessão)
   // usando intervalo semi-aberto [startOfDay, nextDayStart) para evitar arredondamento de microssegundos no Postgres.
   @Query("""

@@ -1,5 +1,6 @@
 package com.habitparty.adapters.in.web;
 
+import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.UUID;
 
@@ -52,10 +53,13 @@ public class FocusRecordController implements FocusRecordApi {
       int page,
       int size,
       String scope,
+      LocalDate date,
+      UUID activityId,
       AuthenticatedUser usuarioLogado) {
 
     ZoneId userZone = userTimeResolver.resolveZone(usuarioLogado.id());
-    Page<FocusRecordResponseDTO> response = getUserRecordsUseCase.execute(usuarioLogado.id(), page, size, scope)
+    Page<FocusRecordResponseDTO> response = getUserRecordsUseCase
+        .execute(usuarioLogado.id(), page, size, scope, date, activityId, userZone)
         .map(record -> FocusRecordResponseDTO.fromDomain(record, userZone));
     return ResponseEntity.ok(response);
   }
@@ -100,7 +104,8 @@ public class FocusRecordController implements FocusRecordApi {
         request.recordType(),
         request.completedPomos(),
         request.pomoTargetMinutes(),
-        Boolean.TRUE.equals(request.autoConsumeOnDepletion())
+        Boolean.TRUE.equals(request.autoConsumeOnDepletion()),
+        Boolean.TRUE.equals(request.anchorToServerTime())
     );
     var record = createUseCase.execute(usuarioLogado.id(), command);
     ZoneId userZone = userTimeResolver.resolveZone(usuarioLogado.id());

@@ -155,12 +155,16 @@ public class CreateFocusRecordUseCase {
       item.validateOwnership(userIdLogado);
 
       ZoneId itemUserZone = FocusRecordSupport.resolveUserZone(loadedUser);
-      LocalDateTime serverStartTime = FocusRecordSupport.toServerTime(record.getStartTime(), itemUserZone);
-      LocalDateTime serverEndTime = FocusRecordSupport.toServerTime(record.getEndTime(), itemUserZone);
+      FocusRecordSupport.ResolvedFocusTimeWindow resolvedItemWindow = FocusRecordSupport.resolveTimeWindow(
+          record.getStartTime(),
+          record.getEndTime(),
+          itemUserZone,
+          clock,
+          command.anchorToServerTime());
+      LocalDateTime serverStartTime = resolvedItemWindow.serverStartTime();
+      LocalDateTime serverEndTime = resolvedItemWindow.serverEndTime();
 
-      long secondsSpent = java.time.Duration.between(
-          record.getStartTime().atZone(itemUserZone),
-          record.getEndTime().atZone(itemUserZone)).toSeconds();
+      long secondsSpent = resolvedItemWindow.durationSeconds();
       int secondsBefore = item.getRemainingSeconds().orElse(0);
       if (secondsSpent > 0) {
         item.deductSeconds((int) secondsSpent);
@@ -232,19 +236,40 @@ public class CreateFocusRecordUseCase {
       loadedUser = userPort.findById(userIdLogado).orElse(null);
     }
     ZoneId userZone = FocusRecordSupport.resolveUserZone(loadedUser);
-    LocalDateTime userStartTime = record.getStartTime();
-    LocalDateTime userEndTime = record.getEndTime();
+    FocusRecordSupport.ResolvedFocusTimeWindow resolvedWindow = FocusRecordSupport.resolveTimeWindow(
+        record.getStartTime(),
+        record.getEndTime(),
+        userZone,
+        clock,
+        command.anchorToServerTime());
+    LocalDateTime userStartTime = resolvedWindow.userStartTime();
+    LocalDateTime userEndTime = resolvedWindow.userEndTime();
+    LocalDateTime serverStartTime = resolvedWindow.serverStartTime();
+    LocalDateTime serverEndTime = resolvedWindow.serverEndTime();
     LocalDate targetDate = userEndTime.toLocalDate();
     int priorMinutesOnTargetDate = port.sumFocusMinutesOnDate(userIdLogado, targetDate, userZone);
-    FocusReward reward = FocusRewardCalculator.calculate(record, priorMinutesOnTargetDate);
+    FocusRecord rewardInputRecord = new FocusRecord(
+        record.getId(),
+        record.getUserId(),
+        command.focusActivityId(),
+        null,
+        command.taskId(),
+        taskNameSnapshot,
+        record.getNotes().orElse(null),
+        serverStartTime,
+        serverEndTime,
+        record.getRecordType().orElse(null),
+        record.getCompletedPomos().orElse(null),
+        record.getPomoTargetMinutes().orElse(null),
+        0,
+        BigDecimal.ZERO);
+    FocusReward reward = FocusRewardCalculator.calculate(rewardInputRecord, priorMinutesOnTargetDate);
 
     LocalDate userToday = LocalDate.now(clock.withZone(userZone));
     boolean isTodayFocus = targetDate.equals(userToday);
     int priorProductiveMinutesToday = isTodayFocus
         ? port.sumProductiveFocusMinutesOnDate(userIdLogado, userToday, userZone)
         : 0;
-    LocalDateTime serverStartTime = FocusRecordSupport.toServerTime(userStartTime, userZone);
-    LocalDateTime serverEndTime = FocusRecordSupport.toServerTime(userEndTime, userZone);
 
     // Cria o registro definitivo com os ganhos de XP e moedas persistidos em referência canônica do servidor
     FocusRecord recordWithRewards = new FocusRecord(
@@ -275,9 +300,7 @@ public class CreateFocusRecordUseCase {
 
     // 4. Credita XP, moedas, estatísticas de foco e ofensiva global (reutilizando loadedUser se já carregado).
     // Sessões >= MIN_FOCUS_MINUTES_FOR_STATS mantêm estatísticas e conquistas mesmo após o soft cap diário de XP/moedas.
-    long focusDurationMinutes = Math.max(
-        0,
-        java.time.Duration.between(userStartTime.atZone(userZone), userEndTime.atZone(userZone)).toMinutes());
+    long focusDurationMinutes = Math.max(0L, resolvedWindow.durationSeconds() / 60L);
     boolean hasCurrencyRewards = reward.xp() > 0 || reward.coins().compareTo(BigDecimal.ZERO) > 0;
     boolean qualifiesForFocusStats = focusDurationMinutes >= UserStats.MIN_FOCUS_MINUTES_FOR_STATS;
     boolean alreadyEarnedStreakToday = loadedUser != null && userToday.equals(loadedUser.getLastStreakDate());

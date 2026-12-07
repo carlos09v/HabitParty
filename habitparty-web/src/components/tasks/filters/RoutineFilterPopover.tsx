@@ -1,6 +1,12 @@
 "use client";
 
-import { SlidersHorizontal, Tag } from "lucide-react";
+import {
+  ArrowDownUp,
+  CalendarClock,
+  ShieldAlert,
+  SlidersHorizontal,
+  Tag,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useId } from "react";
 import {
@@ -21,6 +27,8 @@ import { useExperienceMode } from "@/hooks/useExperienceMode";
 import { useFloatingPopover } from "@/hooks/useFloatingPopover";
 import type {
   BoardFilterState,
+  BoardScheduleFilter,
+  BoardSortOption,
   TaskDifficultyOption,
   TaskPriorityOption,
   TaskTypeOption,
@@ -33,6 +41,21 @@ const UNSELECTED_PILL_CLASSES =
 const SELECTED_PILL_CLASSES = "bg-gold text-on-gold font-bold";
 const PILL_FOCUS_CLASSES =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/60";
+
+const SCHEDULE_FILTER_OPTIONS: readonly BoardScheduleFilter[] = [
+  "all",
+  "today",
+  "overdue",
+];
+
+const SORT_OPTIONS: readonly BoardSortOption[] = [
+  "manual",
+  "overdue",
+  "dueDate",
+  "priority",
+  "difficulty",
+  "reward",
+];
 
 export function RoutineFilterPopover({
   filters = DEFAULT_BOARD_FILTERS,
@@ -56,9 +79,9 @@ export function RoutineFilterPopover({
     floatingStyle,
   } = useFloatingPopover<HTMLDivElement, HTMLButtonElement, HTMLDivElement>({
     align: "left",
-    estimatedHeight: 400,
+    estimatedHeight: 460,
     estimatedWidth: 320,
-    maxAllowedHeight: 420,
+    maxAllowedHeight: 500,
     offset: 8,
     margin: 12,
     zIndex: 130,
@@ -70,6 +93,9 @@ export function RoutineFilterPopover({
     (filters.difficulty !== "all" ? 1 : 0) +
     (filters.priority !== "all" ? 1 : 0) +
     (filters.status !== "all" ? 1 : 0) +
+    (filters.schedule !== "all" ? 1 : 0) +
+    (filters.hardcoreOnly ? 1 : 0) +
+    (filters.sortBy !== "manual" ? 1 : 0) +
     (filters.tag !== null ? 1 : 0);
 
   const handleResetFilters = () => {
@@ -113,7 +139,7 @@ export function RoutineFilterPopover({
         />
         <span>{t("triggerLabel")}</span>
         {activeFiltersCount > 0 && (
-          <span className="ml-0.5 px-1.5 py-0.5 rounded-full text-tiny font-bold bg-gold text-on-gold">
+          <span className="ml-0.5 px-1.5 py-0.5 rounded-full text-tiny font-bold bg-gold text-on-gold tabular-nums">
             {activeFiltersCount}
           </span>
         )}
@@ -132,9 +158,93 @@ export function RoutineFilterPopover({
           onReset={handleResetFilters}
           className="w-72 sm:w-80 max-w-[calc(100vw-1.5rem)] dark:border-white/20 shadow-lg dark:shadow-popover-dark"
         >
-          <div className="flex flex-col gap-3 max-h-80 overflow-y-auto custom-scrollbar pr-1">
-            {/* 1. Tipo de Tarefa */}
+          <div className="flex flex-col gap-3 flex-1 min-h-0 overflow-y-auto custom-scrollbar pr-1">
+            {/* 1. Agenda / Prazo + Modo Hardcore */}
             <fieldset className="flex flex-col gap-1.5 border-0 p-0 m-0">
+              <legend className="text-label-g font-semibold text-neutral-400 mb-1.5 flex items-center gap-1">
+                <CalendarClock size={11} aria-hidden="true" />
+                <span>{t("scheduleLabel")}</span>
+              </legend>
+              <div className="grid grid-cols-3 gap-1">
+                {SCHEDULE_FILTER_OPTIONS.map((scheduleId) => (
+                  <button
+                    key={scheduleId}
+                    type="button"
+                    aria-pressed={filters.schedule === scheduleId}
+                    onClick={() => updateFilter("schedule", scheduleId)}
+                    className={cn(
+                      "px-2 py-1 rounded-md text-xs font-medium transition-colors text-center cursor-pointer",
+                      PILL_FOCUS_CLASSES,
+                      filters.schedule === scheduleId
+                        ? `${SELECTED_PILL_CLASSES} shadow-xs`
+                        : UNSELECTED_PILL_CLASSES,
+                    )}
+                  >
+                    {t(`schedules.${scheduleId}`)}
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                aria-pressed={filters.hardcoreOnly}
+                onClick={() =>
+                  updateFilter("hardcoreOnly", !filters.hardcoreOnly)
+                }
+                className={cn(
+                  "mt-0.5 flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-semibold border transition-colors cursor-pointer",
+                  PILL_FOCUS_CLASSES,
+                  filters.hardcoreOnly
+                    ? "bg-danger-500/15 border-danger-500/50 text-danger-600 dark:bg-danger-500/20 dark:border-danger-400/50 dark:text-danger-300"
+                    : UNSELECTED_PILL_CLASSES,
+                )}
+              >
+                <ShieldAlert
+                  size={13}
+                  aria-hidden="true"
+                  className="shrink-0"
+                />
+                <span>
+                  {isGamified
+                    ? t("hardcoreOnlyLabel")
+                    : t("hardcoreOnlyLabelProductivity")}
+                </span>
+              </button>
+            </fieldset>
+
+            {/* 2. Ordenação dentro das colunas */}
+            <fieldset className="flex flex-col gap-1.5 pt-2 border-0 border-t border-neutral-700/70 dark:border-white/8 p-0 m-0">
+              <legend className="text-label-g font-semibold text-neutral-400 mb-1.5 flex items-center gap-1">
+                <ArrowDownUp size={11} aria-hidden="true" />
+                <span>{t("sortLabel")}</span>
+              </legend>
+              <div className="grid grid-cols-2 gap-1">
+                {SORT_OPTIONS.map((sortId) => (
+                  <button
+                    key={sortId}
+                    type="button"
+                    aria-pressed={filters.sortBy === sortId}
+                    onClick={() => updateFilter("sortBy", sortId)}
+                    className={cn(
+                      "px-2 py-1 rounded-md text-xs font-medium transition-colors text-center cursor-pointer truncate",
+                      PILL_FOCUS_CLASSES,
+                      filters.sortBy === sortId
+                        ? `${SELECTED_PILL_CLASSES} shadow-xs`
+                        : UNSELECTED_PILL_CLASSES,
+                    )}
+                  >
+                    {t(`sorts.${sortId}`)}
+                  </button>
+                ))}
+              </div>
+              {filters.sortBy !== "manual" && (
+                <p className="text-tiny text-neutral-400 leading-snug">
+                  {t("sortManualDragPausedHint")}
+                </p>
+              )}
+            </fieldset>
+
+            {/* 3. Tipo de Tarefa */}
+            <fieldset className="flex flex-col gap-1.5 pt-2 border-0 border-t border-neutral-700/70 dark:border-white/8 p-0 m-0">
               <legend className="text-label-g font-semibold text-neutral-400 mb-1.5">
                 {t("typeLabel")}
               </legend>
@@ -161,7 +271,7 @@ export function RoutineFilterPopover({
               </div>
             </fieldset>
 
-            {/* 2. Dificuldade / Esforço */}
+            {/* 4. Dificuldade / Esforço */}
             <fieldset className="flex flex-col gap-1.5 border-0 p-0 m-0">
               <legend className="text-label-g font-semibold text-neutral-400 mb-1.5">
                 {isGamified ? t("difficultyLabel") : t("effortLabel")}
@@ -206,7 +316,7 @@ export function RoutineFilterPopover({
               </div>
             </fieldset>
 
-            {/* 3. Prioridade */}
+            {/* 5. Prioridade */}
             <fieldset className="flex flex-col gap-1.5 border-0 p-0 m-0">
               <legend className="text-label-g font-semibold text-neutral-400 mb-1.5">
                 {t("priorityLabel")}
@@ -248,7 +358,7 @@ export function RoutineFilterPopover({
               </div>
             </fieldset>
 
-            {/* 4. Status */}
+            {/* 6. Status */}
             <fieldset className="flex flex-col gap-1.5 border-0 p-0 m-0">
               <legend className="text-label-g font-semibold text-neutral-400 mb-1.5">
                 {t("statusLabel")}
@@ -279,7 +389,7 @@ export function RoutineFilterPopover({
               </div>
             </fieldset>
 
-            {/* 5. Tags (se houver disponíveis no quadro) */}
+            {/* 7. Tags (se houver disponíveis no quadro) */}
             {availableTags.length > 0 && (
               <fieldset className="flex flex-col gap-1.5 pt-1 border-0 border-t border-neutral-700 dark:border-white/5 p-0 m-0">
                 <legend className="sr-only">{t("tagsLabel")}</legend>

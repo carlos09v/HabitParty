@@ -426,4 +426,83 @@ class UpgradeTaskCompletionEffortUseCaseTest {
         .thenReturn(List.of(oldTx));
     assertThrows(DomainValidationException.class, () -> useCase.execute(taskId, userId));
   }
+
+  @Test
+  @DisplayName("To-Do com conclusão incremental (HARD 4x = tx1 3x + tx2 1x) e foco 5h20m eleva para 5x somando só o delta na tx2")
+  void upgradesFocusEffortOnIncrementallyCompletedTodoPreservingTotalAcrossTransactions() {
+    Todo todo = new Todo(
+        taskId, UUID.randomUUID(), userId, "Feature Complexa", null, 0,
+        TaskPriority.HIGH, List.of("dev"), TaskDifficulty.HARD, TaskStatus.COMPLETED,
+        TaskType.TODO, false, TODAY, TODAY.minusDays(2).atStartOfDay(), List.of(),
+        TodoReminderType.NONE, null, TODAY.atTime(17, 0), false);
+    todo.restoreFocusMetrics(320, 6);
+    todo.recordClaimedReward(120, new BigDecimal("20.00"), 4, TaskDifficulty.HARD);
+
+    // tx2 representa apenas o delta +1x (+30 XP / +5.00 moedas) pago hoje após reabertura
+    TransactionHistory tx2 = new TransactionHistory(
+        txId, userId, taskId, new BigDecimal("5.00"), 30, null,
+        TransactionType.TODO_COMPLETED, "Feature Complexa", null, null, TaskDifficulty.HARD, List.of("dev"),
+        "Backlog", null, true, 1, TODAY.atTime(17, 0));
+
+    when(userPort.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
+    when(taskPort.findById(taskId)).thenReturn(Optional.of(todo));
+    when(transactionPort.findTop2ByUserIdAndReferenceIdAndType(userId, taskId, TransactionType.TODO_COMPLETED))
+        .thenReturn(List.of(tx2));
+    when(focusRecordPort.sumProductiveFocusMinutesByTaskIdOnDate(userId, taskId, TODAY, ZONE))
+        .thenReturn(60);
+    when(taskPort.save(any())).thenAnswer(inv -> inv.getArgument(0));
+    when(transactionPort.updateTaskCompletionEffortSnapshot(
+        txId, userId, 60, new BigDecimal("10.00"), TaskDifficulty.HARD, 2))
+        .thenReturn(1);
+
+    var result = useCase.execute(taskId, userId);
+
+    // 320m -> HARD 5x (150 XP / 25.00 coins) menos piso 4x (120 XP / 20.00 coins) = delta +30 XP / +5.00 coins
+    assertEquals(30, result.earnedXp());
+    assertEquals(0, new BigDecimal("5.00").compareTo(result.earnedCoins()));
+    assertEquals(5, result.upgradedEffortUnits());
+    assertEquals(150, todo.getClaimedXp());
+    assertEquals(0, new BigDecimal("25.00").compareTo(todo.getClaimedCoins()));
+    assertEquals(5, todo.getClaimedEffortUnits());
+    verify(transactionPort).updateTaskCompletionEffortSnapshot(
+        txId, userId, 60, new BigDecimal("10.00"), TaskDifficulty.HARD, 2);
+  }
+
+  @Test
+  @DisplayName("To-Do reaberto com tx antiga (>1 dia) e reconcluído hoje sem delta permite elevar esforço por foco criando nova tx de delta")
+  void upgradesFocusEffortOnReopenedOldTodoCompletedTodayCreatingTodayDeltaTx() {
+    Todo todo = new Todo(
+        taskId, UUID.randomUUID(), userId, "Pesquisa Longa", null, 0,
+        TaskPriority.HIGH, List.of("dev"), TaskDifficulty.HARD, TaskStatus.COMPLETED,
+        TaskType.TODO, false, TODAY.minusDays(5), TODAY.minusDays(7).atStartOfDay(), List.of(),
+        TodoReminderType.NONE, null, TODAY.atTime(16, 0), false);
+    todo.restoreFocusMetrics(160, 4); // HARD 2x (60 XP / 10.00 coins)
+    todo.recordClaimedReward(30, new BigDecimal("5.00"), 1, TaskDifficulty.HARD);
+    todo.markLastCompletionGrantedReward(false);
+
+    TransactionHistory oldTx = new TransactionHistory(
+        txId, userId, taskId, new BigDecimal("5.00"), 30, null,
+        TransactionType.TODO_COMPLETED, "Pesquisa Longa", null, null, TaskDifficulty.HARD, List.of("dev"),
+        "Backlog", null, false, 1, TODAY.minusDays(5).atTime(18, 0));
+
+    when(userPort.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
+    when(taskPort.findById(taskId)).thenReturn(Optional.of(todo));
+    when(transactionPort.findTop2ByUserIdAndReferenceIdAndType(userId, taskId, TransactionType.TODO_COMPLETED))
+        .thenReturn(List.of(oldTx));
+    when(focusRecordPort.sumProductiveFocusMinutesByTaskIdOnDate(userId, taskId, TODAY, ZONE))
+        .thenReturn(120);
+    when(transactionPort.countCompletedTasksToday(eq(userId), eq(ZONE))).thenReturn(1);
+    when(taskPort.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+    var result = useCase.execute(taskId, userId);
+
+    assertEquals(30, result.earnedXp());
+    assertEquals(0, new BigDecimal("5.00").compareTo(result.earnedCoins()));
+    assertEquals(2, result.upgradedEffortUnits());
+    assertEquals(60, todo.getClaimedXp());
+    assertEquals(2, todo.getClaimedEffortUnits());
+    assertTrue(todo.isLastCompletionGrantedReward());
+    verify(transactionPort).save(any(TransactionHistory.class));
+    verify(transactionPort, never()).updateTaskCompletionEffortSnapshot(any(), any(), anyInt(), any(), any(), anyInt());
+  }
 }

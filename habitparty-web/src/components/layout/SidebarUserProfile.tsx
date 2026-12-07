@@ -1,6 +1,6 @@
 "use client";
 
-import { Swords, Target, Trophy } from "lucide-react";
+import { ChevronRight, Swords, Target, Trophy } from "lucide-react";
 import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
@@ -127,10 +127,18 @@ export function SidebarUserProfile({
                     points: achievementPoints,
                   })}
                 >
-                  <Trophy size={9} className="shrink-0" />
+                  <Trophy size={9} className="shrink-0" aria-hidden="true" />
                   <span>{achievementPoints}</span>
                 </span>
               )}
+              <ChevronRight
+                size={14}
+                aria-hidden="true"
+                className={cn(
+                  "shrink-0 text-neutral-400 transition-transform group-hover:translate-x-0.5 group-hover:text-primary dark:group-hover:text-gold",
+                  achievementPoints === 0 && "ml-auto",
+                )}
+              />
             </div>
             <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 min-w-0 mt-0.5">
               <div className="flex items-center gap-1.5 min-w-0 max-w-full shrink-0">

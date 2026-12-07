@@ -15,8 +15,34 @@ public record CreateFocusRecordCommand(
     FocusRecordType recordType,
     Integer completedPomos,
     Integer pomoTargetMinutes,
-    boolean autoConsumeOnDepletion
+    boolean autoConsumeOnDepletion,
+    boolean anchorToServerTime
 ) {
+  public CreateFocusRecordCommand(
+      UUID focusActivityId,
+      UUID inventoryItemId,
+      UUID taskId,
+      String notes,
+      LocalDateTime startTime,
+      LocalDateTime endTime,
+      FocusRecordType recordType,
+      Integer completedPomos,
+      Integer pomoTargetMinutes,
+      boolean autoConsumeOnDepletion) {
+    this(
+        focusActivityId,
+        inventoryItemId,
+        taskId,
+        notes,
+        startTime,
+        endTime,
+        recordType,
+        completedPomos,
+        pomoTargetMinutes,
+        autoConsumeOnDepletion,
+        false);
+  }
+
   public CreateFocusRecordCommand(
       UUID focusActivityId,
       UUID inventoryItemId,
@@ -37,6 +63,7 @@ public record CreateFocusRecordCommand(
         recordType,
         completedPomos,
         pomoTargetMinutes,
+        false,
         false);
   }
 
@@ -49,7 +76,7 @@ public record CreateFocusRecordCommand(
       LocalDateTime endTime,
       FocusRecordType recordType,
       Integer completedPomos) {
-    this(focusActivityId, inventoryItemId, taskId, notes, startTime, endTime, recordType, completedPomos, null, false);
+    this(focusActivityId, inventoryItemId, taskId, notes, startTime, endTime, recordType, completedPomos, null, false, false);
   }
 
   public CreateFocusRecordCommand(
@@ -60,6 +87,6 @@ public record CreateFocusRecordCommand(
       LocalDateTime endTime,
       FocusRecordType recordType,
       Integer completedPomos) {
-    this(focusActivityId, inventoryItemId, null, notes, startTime, endTime, recordType, completedPomos, null, false);
+    this(focusActivityId, inventoryItemId, null, notes, startTime, endTime, recordType, completedPomos, null, false, false);
   }
 }

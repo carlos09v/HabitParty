@@ -6,25 +6,8 @@
   "loading": {
     "label": "Loading tasks and routines..."
   },
-  "welcomeStats": {
-    "tasksOnBoardLabel": "Tasks on Board",
-    "taskSingular": "task",
-    "taskPlural": "tasks",
-    "columnSingular": "column",
-    "columnPlural": "columns",
-    "completedLabel": "Completed",
-    "completedSingular": "done",
-    "completedPlural": "done",
-    "completionPercent": "{percent}% completed",
-    "noTasksHint": "no tasks",
-    "activeHabitsLabel": "Active Habits",
-    "habitSingular": "habit",
-    "habitPlural": "habits",
-    "dailyConsistencyHint": "daily consistency"
-  },
   "container": {
     "boardAria": "Routines board",
-    "currentSessionFallback": "Current Session",
     "defaultColumnTitle": "Column",
     "defaultWorkspaceName": "Workspace",
     "readOnlyCreateColumnToast": "This workspace is in read-only mode (Locked). Reactivate Premium to create new lists!",
@@ -82,7 +65,6 @@
     },
     "popover": {
       "triggerLabel": "Filter",
-      "closeAria": "Close filters popover",
       "title": "Filter Activities",
       "clear": "Clear",
       "typeLabel": "Task Type",
@@ -91,6 +73,27 @@
       "effortLabel": "Effort",
       "priorityLabel": "Priority",
       "tagsLabel": "Tags",
+      "scheduleLabel": "Schedule / Due",
+      "schedules": {
+        "all": "All",
+        "today": "Today",
+        "overdue": "Overdue"
+      },
+      "hardcoreOnlyLabel": "Hardcore Only",
+      "hardcoreOnlyLabelProductivity": "Strict Deadline Only",
+      "hardcoreChipLabel": "Mode",
+      "hardcoreChipLabelProductivity": "Commitment",
+      "hardcoreChipValue": "Hardcore",
+      "sortLabel": "Sort columns",
+      "sorts": {
+        "manual": "Manual",
+        "overdue": "Overdue",
+        "dueDate": "Due date",
+        "priority": "Priority",
+        "difficulty": "Difficulty",
+        "reward": "Reward"
+      },
+      "sortManualDragPausedHint": "Manual task drag-and-drop is paused while automatic sorting is active.",
       "allOptions": "All",
       "types": {
         "all": "All",
@@ -119,6 +122,11 @@
       }
     }
   },
+  "hiddenColumnsHint": {
+    "summary": "{count, plural, one {# matching task found} other {# matching tasks found}} in {columns, plural, one {# hidden column} other {# hidden columns}}:",
+    "revealColumnTitle": "Show column \"{column}\" on board",
+    "manageColumnsButton": "Manage columns"
+  },
   "workspaceSearchHint": {
     "notFoundSwitchPrompt": "Didn't find your task? Switch Workspace to see if it's there:",
     "foundInOtherWorkspacesEmptyLocal": "No results in this Workspace, but we found matches in:",
@@ -128,7 +136,6 @@
   },
   "columnsDrawer": {
     "dialogAria": "Board Columns Manager",
-    "backdropAria": "Close columns drawer",
     "title": "Manage Columns",
     "activeCount": "{visible}/{max} active",
     "createdCount": "{total} created",
@@ -148,6 +155,10 @@
     "hiddenFromBoard": "Hidden from board",
     "editColumnTitle": "Edit name or icon",
     "deleteColumnTitle": "Delete column",
+    "moveColumnUpAria": "Move column {title} up",
+    "moveColumnUpTitle": "Move up",
+    "moveColumnDownAria": "Move column {title} down",
+    "moveColumnDownTitle": "Move down",
     "onlyVisibleTitle": "At least one column must remain visible",
     "toggleHideTitle": "Hide from board",
     "toggleShowTitle": "Show on board",
@@ -170,7 +181,11 @@
     "createFirstColumnButton": "Create First Column",
     "allHiddenTitle": "All columns are hidden",
     "allHiddenDescription": "Open the column manager in the filter bar to show them on the board again.",
-    "mobileColumnsNavAria": "Jump between lists"
+    "noFilterMatchesTitle": "No matching tasks found",
+    "noFilterMatchesDescription": "No tasks match your current search or active filters. Try adjusting the criteria or clearing filters.",
+    "mobileColumnsNavAria": "Jump between lists",
+    "scrollLeftAria": "Scroll columns left",
+    "scrollRightAria": "Scroll columns right"
   },
   "dnd": {
     "instructions": "To pick up a draggable item, press Space. Use the arrow keys to move it, Space to drop, or Escape to cancel.",
@@ -235,7 +250,6 @@
     "frequencyLabel": "Frequency:",
     "everyDay": "Every day",
     "weekdays": "Mon-Fri",
-    "creating": "Creating...",
     "createButton": "Create",
     "cancelButton": "Cancel",
     "moreOptionsTitle": "Open detailed form with more options",
@@ -254,10 +268,6 @@
     "headerPriority": "Priority",
     "headerFrequencyDue": "Frequency / Due Date",
     "headerActions": "Actions",
-    "noVisibleColumnsTitle": "No visible columns",
-    "noVisibleColumnsDesc": "Select or create a column to view your tasks.",
-    "allClearTitle": "All clear here! 🎉",
-    "allClearDesc": "No tasks registered in the visible columns.",
     "overlayTasksCount": "{count} tasks"
   },
   "columnModal": {
@@ -356,7 +366,6 @@
       "hardSplitHintProductivity": "⚡ Extended task (2h+)? Add checklist subtasks below and mark up to {max} as Effort Steps to accrue +{xp} pts and +{gold} Credits per step in a single card!",
       "tagsLabel": "Tags",
       "tagsHint": "Use > to nest",
-      "tagsPlaceholder": "E.g., health, Study > Math (max {max})",
       "priorityLabel": "Priority",
       "creditsUnit": "Credits"
     },
@@ -431,14 +440,7 @@
       "dueDateHardcorePlaceholder": "Select required due date...",
       "dueDatePlaceholder": "Set due date...",
       "dueDateFrozenHint": "🔒 Date frozen: deadline expired in Hardcore Mode.",
-      "dueTimeLabel": "Time / Deadline (Optional)",
-      "dueStartTimeLabel": "Event Start",
       "dueTimePlaceholder": "Set time...",
-      "dueEndTimeLabel": "End Time (Optional)",
-      "dueEndTimePlaceholder": "Set end time...",
-      "dueEndTimeRequiresStartPlaceholder": "Set start time first",
-      "singleDueTimeHint": "A single time acts as a deadline. For an event with duration, also set the End Time.",
-      "eventTimeRangeHint": "Event from {start} to {end} — stays \"In progress\" during that window and only becomes overdue after {end}.",
       "reminderLabel": "Reminder",
       "reminderRequiresDueDate": "Set a due date first to enable reminders",
       "inAppReminderAlertInfo": "You will receive an alert in your in-app notifications ({when}). If you also want an email reminder, toggle the option below.",
@@ -453,9 +455,7 @@
       "emailReminderTitle": "Receive email reminder?",
       "emailReminderQuotaFree": "Up to 5 emails",
       "emailReminderQuotaVip": "Up to 30 emails (VIP)",
-      "emailReminderQuotaBadge": "Free: up to 5 active (20/mo) • VIP: up to 30 active (100/mo)",
       "emailUnverifiedDesc": "Verify your account email to enable email alerts.",
-      "emailVerifiedDesc": "We'll send an email alert when the reminder time arrives.",
       "emailSwitchAria": "Receive email reminder",
       "dueDateStrictLabel": "Strict Deadline",
       "dueDateStrictPlaceholder": "Set strict deadline...",
@@ -470,7 +470,9 @@
       "markPendingAria": "Mark subtask as pending",
       "markCompletedAria": "Mark subtask as completed",
       "editItemAria": "Edit subtask {name}",
-      "removeItemAria": "Remove item {name}"
+      "removeItemAria": "Remove item {name}",
+      "reopenedFloorHint": "Already paid floor: {units}x effort — add rewarded steps above this floor to earn extra.",
+      "reopenedFloorHintProductivity": "Already logged floor: {units}x effort — add effort steps above this floor to count the difference."
     },
     "hardcore": {
       "title": "Hardcore Mode (Anti-Procrastination)",
@@ -529,8 +531,6 @@
     "titleInputAria": "Task title",
     "descriptionLabel": "Description",
     "descriptionPlaceholder": "Add a description or notes...",
-    "doneEditing": "Done",
-    "clickToEditDescription": "Click to edit description",
     "yesterdayCheckIn": {
       "title": "Forgot yesterday?",
       "description": "Mark yesterday's daily to restore your streak without changing today.",
@@ -551,6 +551,15 @@
       "successToast": "Effort upgraded to {tier}! (+{deltaXp} {xpUnit} • +{deltaCoins} {coinsUnit})",
       "errorToast": "Could not upgrade this completion's effort."
     },
+    "reopenTodo": {
+      "title": "Need to keep working on this?",
+      "description": "Reopen keeping what was already paid — new steps or extra effort only pay the difference.",
+      "descriptionProductivity": "Reopen keeping what was already logged — new steps or extra effort only count the difference.",
+      "actionButton": "Reopen",
+      "submitting": "Reopening...",
+      "reopenedBanner": "Reopened task (+{xp} {xpUnit} • +{coins} {coinsUnit} already paid). On re-completion, only positive additions will be credited.",
+      "reopenedBannerProductivity": "Reopened task (+{xp} {xpUnit} • +{coins} {coinsUnit} already logged). On re-completion, only positive additions will be counted."
+    },
     "descriptionSave": {
       "saving": "Saving...",
       "saved": "Saved",
@@ -566,7 +575,6 @@
       "maxLengthTruncatedToast": "Character limit of {max} reached. Extra content was trimmed."
     },
     "header": {
-      "habitBadge": "Habit",
       "resetWeekly": "Weekly reset",
       "resetMonthly": "Monthly reset",
       "resetDaily": "Daily reset",
@@ -574,7 +582,6 @@
       "repetitionsCount": "{score} repetitions",
       "markPendingAria": "Mark as pending",
       "markCompletedAria": "Mark as completed",
-      "dailyBadge": "Daily",
       "streakTitle": "{streak}-day streak",
       "streakCyclesTitle": "{streak} scheduled completion(s) streak",
       "streakWithRecordTitle": "Current {streak}-day streak • Personal best: {highestStreak}",
@@ -587,14 +594,13 @@
       "dateFrozenTitle": "Date frozen: deadline expired in Hardcore Mode",
       "dateReadOnlyTitle": "Workspace in read-only mode",
       "noDueDate": "No due date",
-      "dueTimeBadge": "Time",
-      "clearDueTime": "No time",
       "priorityButtonTitle": "Priority: {label} (click to change)",
-      "priorityHeader": "Priority"
+      "priorityHeader": "Priority",
+      "moveColumnAria": "Move task to another list",
+      "repeatEvery": "Every {count} {unit}"
     },
     "tags": {
       "removeTagTitle": "Remove tag {tag}",
-      "tagPlaceholder": "Tag...",
       "maxTagsTitle": "Maximum limit of {max} tags reached",
       "maxTagsLabel": "Max {max} tags",
       "addTagTitle": "Add Tag ({current}/{max})",
@@ -607,7 +613,9 @@
       "newItemPlaceholder": "Subtask name...",
       "okButton": "OK",
       "cancelButtonAria": "Cancel adding item",
-      "addItemButton": "Add item"
+      "addItemButton": "Add item",
+      "reopenedFloorHint": "Already paid floor: {units}x effort — add rewarded steps above this floor to earn extra.",
+      "reopenedFloorHintProductivity": "Already logged floor: {units}x effort — add effort steps above this floor to count the difference."
     },
     "focusSection": {
       "title": "Focus & Effort",
@@ -625,9 +633,6 @@
       "openStageTooltip": "Open Focus Stage",
       "openHistoryButton": "History",
       "openHistoryTooltip": "Open focus session history for this task",
-      "toggleHistoryTooltip": "View focus session history for this task",
-      "loadingHistory": "Loading sessions...",
-      "emptyHistory": "No sessions found.",
       "directTaskFocus": "Task focus session",
       "accumulatedSummaryNoCycles": "{time} accumulated",
       "conflictDescription": "There is already a session in progress on <strong>{name}</strong>. What do you want to do with the current time?",
@@ -676,11 +681,7 @@
     },
     "footer": {
       "rewardsLabel": "Rewards",
-      "formatButtonTitle": "Text formatting (Bold, Highlight, List, etc.)",
-      "formatButtonAria": "Open text formatting options",
       "formatMenuAria": "Text formatting options",
-      "formatHeader": "Formatting",
-      "markdownLabel": "Markdown",
       "formats": {
         "bold": "Bold",
         "italic": "Italic",
@@ -693,7 +694,6 @@
         "code": "Code"
       },
       "moreOptionsTitle": "More options",
-      "editFull": "Full edit",
       "duplicate": "Duplicate",
       "deleteTask": "Delete task",
       "openLinkButton": "Open link",
@@ -747,10 +747,6 @@
     "columnRequired": "Select a list/column for the task.",
     "maxTagsError": "A task can have at most {max} tags.",
     "tagAlreadyAdded": "This tag has already been added.",
-    "hardcoreDueDateRequired": "In Hardcore Mode, To-Dos require a due date.",
-    "hardcorePastDateError": "A Hardcore To-Do due date cannot be in the past.",
-    "hardcoreDisableOverdueError": "Cannot disable Hardcore Mode on an overdue task.",
-    "hardcoreChangeOverdueDateError": "Cannot change the due date of an overdue hardcore task.",
     "updateTaskError": "Error updating task.",
     "moveTaskColumnError": "Error moving task to the new column on the server.",
     "updateTaskSuccess": "Task updated successfully!",
@@ -777,8 +773,8 @@
     "rewardedStepsHardOnlyProductivity": "Effort steps are only available on Daily and To-Do tasks at Hard difficulty.",
     "maxRewardedStepsReached": "Maximum limit of {max} rewarded steps per task reached.",
     "maxRewardedStepsReachedProductivity": "Maximum limit of {max} effort steps per task reached.",
-    "rewardLockedWhileCompleted": "Uncheck the task before modifying rewarded steps.",
-    "rewardLockedWhileCompletedProductivity": "Uncheck the task before modifying effort steps.",
+    "rewardLockedWhileCompleted": "Uncheck or reopen the task before modifying rewarded steps.",
+    "rewardLockedWhileCompletedProductivity": "Uncheck or reopen the task before modifying effort steps.",
     "dueEndTimeAfterStartError": "End time must be after the start time.",
     "typeLabels": {
       "HABIT": "Habit",
@@ -797,6 +793,7 @@
     "changeTaskStatusFailed": "Failed to change task status.",
     "completeDailyYesterdayFailed": "Failed to complete yesterday's daily.",
     "upgradeCompletionEffortFailed": "Could not upgrade this completion's effort.",
+    "reopenTodoFailed": "Failed to reopen task.",
     "moveTasksFailed": "Failed to reorder tasks.",
     "createColumnFailed": "Failed to create column.",
     "updateColumnFailed": "Failed to update column.",
@@ -834,8 +831,8 @@
     "toggleAddTitleProductivity": "Make effort step (+{xp} pts • +{gold} Credits on completion)",
     "toggleRemoveTitleProductivity": "Remove effort step status (revert to standard subtask)",
     "limitReachedTitle": "Limit of {max} steps reached for this task",
-    "rewardLockedWhileCompletedTitle": "Uncheck task to modify rewarded steps",
-    "rewardLockedWhileCompletedTitleProductivity": "Uncheck task to modify effort steps",
+    "rewardLockedWhileCompletedTitle": "Uncheck or reopen task to modify rewarded steps",
+    "rewardLockedWhileCompletedTitleProductivity": "Uncheck or reopen task to modify effort steps",
     "addRewardedStepAria": "Add new subtask as a rewarded step",
     "addRewardedStepAriaProductivity": "Add new subtask as an effort step",
     "addRewardedStepTitle": "Create new subtask as a rewarded step (+{xp} XP • +{gold} 🪙)",

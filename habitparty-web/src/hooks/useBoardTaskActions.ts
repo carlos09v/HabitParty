@@ -44,47 +44,114 @@ interface UseBoardTaskActionsOptions {
   workspaceId?: string | null;
   workspaces?: WorkspaceResponseDTO[];
   hasPendingTaskMovesRef?: RefObject<boolean>;
+  onPendingMovesSettled?: () => void;
   onTaskUpdatedInDetails?: (task: Task) => void;
   onTempTaskReconciled?: (tempId: string, realTask: Task) => void;
   onTaskDeleted?: (taskId: string) => void;
+  onTaskDeleteRolledBack?: (taskId: string) => void;
 }
 
 const MOVE_COALESCE_DELAY_MS = 250;
+const MAX_MOVE_CHUNK_SIZE = 500;
 
 let quickCreateTempSeq = 0;
+
+/**
+ * Reverte cirurgicamente apenas a coluna e ordem das tarefas das colunas afetadas por um batch falho,
+ * preservando mutações concorrentes (toggles, edições, criação/exclusão de outras tarefas).
+ */
+function applySurgicalMoveRollback(
+  currentColumns: BoardColumn[],
+  rollbackSnapshot: BoardColumn[],
+  touchedColumnIds: ReadonlySet<string>,
+): BoardColumn[] {
+  const liveTaskById = new Map<string, Task>();
+  for (const col of currentColumns) {
+    for (const task of col.tasks) {
+      liveTaskById.set(task.id, task);
+    }
+  }
+
+  const snapshotTaskIdsInTouched = new Set<string>();
+  const snapshotByColId = new Map<string, BoardColumn>();
+  for (const col of rollbackSnapshot) {
+    if (touchedColumnIds.has(col.id)) {
+      snapshotByColId.set(col.id, col);
+      for (const task of col.tasks) {
+        snapshotTaskIdsInTouched.add(task.id);
+      }
+    }
+  }
+
+  return currentColumns.map((col) => {
+    if (!touchedColumnIds.has(col.id)) return col;
+    const snapCol = snapshotByColId.get(col.id);
+    if (!snapCol) return col;
+
+    // Restaura tarefas do snapshot na ordem original (usando objetos vivos se ainda existirem)
+    const restoredTasks: Task[] = [];
+    for (const snapTask of snapCol.tasks) {
+      const liveTask = liveTaskById.get(snapTask.id);
+      if (liveTask) {
+        restoredTasks.push({ ...liveTask, columnId: col.id });
+      }
+    }
+
+    // Preserva tarefas criadas/inseridas nesta coluna após o snapshot
+    for (const liveTask of col.tasks) {
+      if (!snapshotTaskIdsInTouched.has(liveTask.id)) {
+        restoredTasks.push(liveTask);
+      }
+    }
+
+    return {
+      ...col,
+      tasks: reindexTasksOrder(restoredTasks),
+    };
+  });
+}
 
 async function persistTaskMoveUpdates(
   updates: UpdateTaskOrderDTO[],
   options?: { keepalive?: boolean },
 ): Promise<{ success: boolean; error?: string; sessionExpired?: boolean }> {
   try {
-    const response = await fetch("/api/tasks/move", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(updates),
-      keepalive: Boolean(options?.keepalive),
-    });
+    for (
+      let offset = 0;
+      offset < updates.length;
+      offset += MAX_MOVE_CHUNK_SIZE
+    ) {
+      const chunk = updates.slice(offset, offset + MAX_MOVE_CHUNK_SIZE);
+      const response = await fetch("/api/tasks/move", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(chunk),
+        keepalive: Boolean(options?.keepalive),
+      });
 
-    if (response.ok) {
-      return { success: true };
-    }
-
-    if (response.status === 401) {
-      redirectToSessionExpiredSignIn();
-      return { success: false, sessionExpired: true };
-    }
-
-    let errorMessage: string | undefined;
-    try {
-      const body = (await response.json()) as { error?: unknown };
-      if (typeof body?.error === "string" && body.error.trim().length > 0) {
-        errorMessage = body.error;
+      if (response.ok) {
+        continue;
       }
-    } catch {
-      // Resposta de erro sem JSON válido
+
+      if (response.status === 401) {
+        redirectToSessionExpiredSignIn();
+        return { success: false, sessionExpired: true };
+      }
+
+      let errorMessage: string | undefined;
+      try {
+        const body = (await response.json()) as { error?: unknown };
+        if (typeof body?.error === "string" && body.error.trim().length > 0) {
+          errorMessage = body.error;
+        }
+      } catch {
+        // Resposta de erro sem JSON válido
+      }
+
+      return { success: false, error: errorMessage };
     }
 
-    return { success: false, error: errorMessage };
+    return { success: true };
   } catch {
     return { success: false };
   }
@@ -100,27 +167,40 @@ export function useBoardTaskActions({
   workspaceId,
   workspaces,
   hasPendingTaskMovesRef,
+  onPendingMovesSettled,
   onTaskUpdatedInDetails,
   onTempTaskReconciled,
   onTaskDeleted,
+  onTaskDeleteRolledBack,
 }: UseBoardTaskActionsOptions) {
   const t = useTranslations("tasks.hooks");
   const columnsRef = useRef(columns);
+  const onPendingMovesSettledRef = useRef(onPendingMovesSettled);
   const deletedTempTaskIdsRef = useRef<Set<string>>(new Set());
   const moveChainRef = useRef<Promise<void>>(Promise.resolve());
   const moveSeqRef = useRef(0);
+  const latestSeqByColumnIdRef = useRef<Map<string, number>>(new Map());
   const pendingMoveColumnIdsRef = useRef<Set<string>>(new Set());
   const pendingMoveTasksByColumnRef = useRef<Map<string, Task[]>>(new Map());
   const pendingMoveSnapshotRef = useRef<BoardColumn[] | null>(null);
+  const pendingMoveSuccessCallbacksRef = useRef<Array<() => void>>([]);
   const moveFlushTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const inFlightMovesCountRef = useRef(0);
   const isUnmountedRef = useRef(false);
 
+  useIsomorphicLayoutEffect(() => {
+    onPendingMovesSettledRef.current = onPendingMovesSettled;
+  }, [onPendingMovesSettled]);
+
   const syncPendingMoveFlag = useCallback(() => {
+    const isPending =
+      pendingMoveColumnIdsRef.current.size > 0 ||
+      inFlightMovesCountRef.current > 0;
     if (hasPendingTaskMovesRef) {
-      hasPendingTaskMovesRef.current =
-        pendingMoveColumnIdsRef.current.size > 0 ||
-        inFlightMovesCountRef.current > 0;
+      hasPendingTaskMovesRef.current = isPending;
+    }
+    if (!isPending && !isUnmountedRef.current) {
+      onPendingMovesSettledRef.current?.();
     }
   }, [hasPendingTaskMovesRef]);
 
@@ -128,8 +208,9 @@ export function useBoardTaskActions({
     (
       updates: UpdateTaskOrderDTO[],
       rollbackSnapshot: BoardColumn[] | null,
+      touchedColumnIds: string[],
       flushSeq: number,
-      options?: { keepalive?: boolean },
+      options?: { keepalive?: boolean; onSuccessCallbacks?: Array<() => void> },
     ) => {
       if (updates.length === 0) return;
 
@@ -143,13 +224,37 @@ export function useBoardTaskActions({
       const nextMovePromise = moveChainRef.current
         .then(async () => {
           const res = await persistTaskMoveUpdates(updates, options);
-          if (!res.success && !res.sessionExpired && !isUnmountedRef.current) {
-            // Só reverte o snapshot anterior se nenhum arrasto mais recente o substituiu
-            if (rollbackSnapshot && flushSeq === moveSeqRef.current) {
-              startTransition(() => {
-                columnsRef.current = rollbackSnapshot;
-                setColumns(rollbackSnapshot);
-              });
+          if (res.success) {
+            if (!isUnmountedRef.current && options?.onSuccessCallbacks) {
+              for (const cb of options.onSuccessCallbacks) {
+                cb();
+              }
+            }
+            return;
+          }
+          if (!res.sessionExpired && !isUnmountedRef.current) {
+            // Reverte cirurgicamente apenas as colunas deste batch que não foram sobrescritas por um arrasto mais recente
+            if (rollbackSnapshot) {
+              const colsToRevert = new Set(
+                touchedColumnIds.filter(
+                  (colId) =>
+                    (latestSeqByColumnIdRef.current.get(colId) ?? 0) <=
+                    flushSeq,
+                ),
+              );
+              if (colsToRevert.size > 0) {
+                startTransition(() => {
+                  setColumns((prev) => {
+                    const reverted = applySurgicalMoveRollback(
+                      prev,
+                      rollbackSnapshot,
+                      colsToRevert,
+                    );
+                    columnsRef.current = reverted;
+                    return reverted;
+                  });
+                });
+              }
             }
             toast.error(res.error || t("movePositionError"));
           }
@@ -188,11 +293,30 @@ export function useBoardTaskActions({
       const touchedColumnIds = Array.from(pendingMoveColumnIdsRef.current);
       const bufferedTasksByCol = new Map(pendingMoveTasksByColumnRef.current);
       const rollbackSnapshot = pendingMoveSnapshotRef.current;
+      const successCallbacks = pendingMoveSuccessCallbacksRef.current;
       const flushSeq = moveSeqRef.current;
 
       pendingMoveColumnIdsRef.current.clear();
       pendingMoveTasksByColumnRef.current.clear();
       pendingMoveSnapshotRef.current = null;
+      pendingMoveSuccessCallbacksRef.current = [];
+
+      // Calcula linha de base anterior para enviar apenas o diff (evita estourar limite de 500 itens e reduz payload)
+      const baselineByTaskId = new Map<
+        string,
+        { boardColumnId: string; orderIndex: number }
+      >();
+      if (rollbackSnapshot) {
+        for (const col of rollbackSnapshot) {
+          col.tasks.forEach((taskItem, idx) => {
+            if (!taskItem.id || taskItem.id.startsWith("temp-")) return;
+            baselineByTaskId.set(taskItem.id, {
+              boardColumnId: col.id,
+              orderIndex: idx,
+            });
+          });
+        }
+      }
 
       const dedupedUpdates = new Map<string, UpdateTaskOrderDTO>();
       for (const colId of touchedColumnIds) {
@@ -200,6 +324,14 @@ export function useBoardTaskActions({
         const colTasks = liveCol?.tasks ?? bufferedTasksByCol.get(colId) ?? [];
         colTasks.forEach((taskItem, idx) => {
           if (!taskItem.id || taskItem.id.startsWith("temp-")) return;
+          const prevPos = baselineByTaskId.get(taskItem.id);
+          if (
+            prevPos &&
+            prevPos.boardColumnId === colId &&
+            prevPos.orderIndex === idx
+          ) {
+            return;
+          }
           dedupedUpdates.set(taskItem.id, {
             taskId: taskItem.id,
             boardColumnId: colId,
@@ -214,7 +346,10 @@ export function useBoardTaskActions({
         return;
       }
 
-      enqueueMoveBatch(updates, rollbackSnapshot, flushSeq, options);
+      enqueueMoveBatch(updates, rollbackSnapshot, touchedColumnIds, flushSeq, {
+        keepalive: options?.keepalive,
+        onSuccessCallbacks: successCallbacks,
+      });
     },
     [enqueueMoveBatch, syncPendingMoveFlag],
   );
@@ -348,8 +483,21 @@ export function useBoardTaskActions({
           workspaceMeta,
         );
 
+        const tempIndexInCol = currentColumnWithTemp
+          ? currentColumnWithTemp.tasks.findIndex((t) => t.id === tempId)
+          : -1;
+        const wasMovedAcrossColumns = Boolean(
+          currentColumnWithTemp && currentColumnWithTemp.id !== targetColumnId,
+        );
+        const wasReorderedIntraColumn = Boolean(
+          currentColumnWithTemp &&
+            currentColumnWithTemp.id === targetColumnId &&
+            tempIndexInCol >= 0 &&
+            tempIndexInCol !== currentColumnWithTemp.tasks.length - 1,
+        );
         const movedColumnUpdates: UpdateTaskOrderDTO[] | null =
-          currentColumnWithTemp && currentColumnWithTemp.id !== targetColumnId
+          currentColumnWithTemp &&
+          (wasMovedAcrossColumns || wasReorderedIntraColumn)
             ? currentColumnWithTemp.tasks
                 .map((t) => (t.id === tempId ? realTask : t))
                 .filter((item) => item.id && !item.id.startsWith("temp-"))
@@ -377,9 +525,20 @@ export function useBoardTaskActions({
 
         onTempTaskReconciled?.(tempId, realTask);
 
-        // Se o card foi arrastado para outra coluna durante o POST, persiste a movimentação agora com o UUID real
-        if (movedColumnUpdates && movedColumnUpdates.length > 0) {
-          enqueueMoveBatch(movedColumnUpdates, null, ++moveSeqRef.current);
+        // Se o card foi movido para outra coluna ou reordenado na mesma coluna durante o POST, persiste com o UUID real
+        if (
+          movedColumnUpdates &&
+          movedColumnUpdates.length > 0 &&
+          currentColumnWithTemp
+        ) {
+          const nextSeq = ++moveSeqRef.current;
+          latestSeqByColumnIdRef.current.set(currentColumnWithTemp.id, nextSeq);
+          enqueueMoveBatch(
+            movedColumnUpdates,
+            null,
+            [currentColumnWithTemp.id],
+            nextSeq,
+          );
         }
 
         if (typeof window !== "undefined") {
@@ -412,10 +571,15 @@ export function useBoardTaskActions({
       _newIndex: number,
       allTargetTasks?: Task[],
       previousColumns?: BoardColumn[],
+      onSuccess?: () => void,
     ) => {
       if (pendingMoveSnapshotRef.current === null && previousColumns) {
         pendingMoveSnapshotRef.current = previousColumns;
       }
+
+      const sourceColId = previousColumns?.find((c) =>
+        c.tasks.some((item) => item.id === taskId),
+      )?.id;
 
       if (allTargetTasks) {
         for (const [colId, buffered] of pendingMoveTasksByColumnRef.current) {
@@ -429,8 +593,16 @@ export function useBoardTaskActions({
         pendingMoveTasksByColumnRef.current.set(targetColumnId, allTargetTasks);
       }
 
+      const nextSeq = ++moveSeqRef.current;
       pendingMoveColumnIdsRef.current.add(targetColumnId);
-      moveSeqRef.current += 1;
+      latestSeqByColumnIdRef.current.set(targetColumnId, nextSeq);
+      if (sourceColId && sourceColId !== targetColumnId) {
+        pendingMoveColumnIdsRef.current.add(sourceColId);
+        latestSeqByColumnIdRef.current.set(sourceColId, nextSeq);
+      }
+      if (onSuccess) {
+        pendingMoveSuccessCallbacksRef.current.push(onSuccess);
+      }
       syncPendingMoveFlag();
 
       const effectiveWorkspaceId =
@@ -535,13 +707,14 @@ export function useBoardTaskActions({
     (task: Task, targetColumnId?: string) => {
       const colId = targetColumnId || task.columnId;
       if (!colId) return;
+      onTaskDeleteRolledBack?.(task.id);
       setColumns((prev) =>
         prev.map((col) =>
           col.id === colId ? { ...col, tasks: [...col.tasks, task] } : col,
         ),
       );
     },
-    [setColumns],
+    [setColumns, onTaskDeleteRolledBack],
   );
 
   const onTaskDuplicated = useCallback(
@@ -583,6 +756,9 @@ export function useBoardTaskActions({
     isConfirmingUncheck,
     confirmPendingUncheck,
     cancelPendingUncheck,
+    handleReopenTodo,
+    reopenPendingUncheck,
+    isReopeningTodo,
     handleHabitChange,
     handleDeleteTask,
     scheduleUndoDeleteTask,
@@ -615,6 +791,9 @@ export function useBoardTaskActions({
     isConfirmingUncheck,
     confirmPendingUncheck,
     cancelPendingUncheck,
+    handleReopenTodo,
+    reopenPendingUncheck,
+    isReopeningTodo,
     handleHabitChange,
   };
 }

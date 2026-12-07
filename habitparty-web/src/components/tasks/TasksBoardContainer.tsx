@@ -1,7 +1,7 @@
 "use client";
 
 import { arrayMove } from "@dnd-kit/sortable";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -14,10 +14,14 @@ import { WelcomeCard } from "@/components/ui/WelcomeCard";
 import { WELCOME_CARD_DETAILS } from "@/constants/welcomeCards";
 import { useBoardFilters } from "@/hooks/useBoardFilters";
 import { useBoardModals } from "@/hooks/useBoardModals";
+import { useBoardStaleRefresh } from "@/hooks/useBoardStaleRefresh";
 import { useBoardTaskActions } from "@/hooks/useBoardTaskActions";
+import { useInFlightSet } from "@/hooks/useInFlightSet";
 import { useIsomorphicLayoutEffect } from "@/hooks/useIsomorphicLayoutEffect";
+import { useLatestRef } from "@/hooks/useLatestRef";
 import { useMidnightRollover } from "@/hooks/useMidnightRollover";
 import { useQuickFocusTask } from "@/hooks/useQuickFocusTask";
+import { useResolvedSelectedTask } from "@/hooks/useResolvedSelectedTask";
 import { useRoutineBoardDnd } from "@/hooks/useRoutineBoardDnd";
 import { useRoutineBoardLayout } from "@/hooks/useRoutineBoardLayout";
 import { useRoutineColumns } from "@/hooks/useRoutineColumns";
@@ -28,10 +32,7 @@ import { useViewMode } from "@/hooks/useViewMode";
 import { useWorkspaceWriteGuard } from "@/hooks/useWorkspaceWriteGuard";
 import type { AppLocale } from "@/i18n/config";
 import { useUserStore } from "@/store/userStore";
-import {
-  useWorkspaceStore,
-  waitForPendingBoardMoves,
-} from "@/store/workspaceStore";
+import { useWorkspaceStore } from "@/store/workspaceStore";
 import type {
   BoardColumn,
   CreateTaskDTO,
@@ -42,11 +43,15 @@ import type {
   InitialTaskFormData,
   TasksBoardContainerProps,
 } from "@/types/task-ui";
-import { reindexTasksOrder } from "@/utils/boardDnd";
+import {
+  isCompletedTodoSectionTask,
+  reindexTasksOrder,
+} from "@/utils/boardDnd";
 import {
   buildUnlockedFocusActivityMap,
   resolveColumnLinkedFocusActivity,
 } from "@/utils/focusMapper";
+import { shouldIgnoreGlobalShortcut } from "@/utils/keyboardShortcuts";
 import {
   mapTaskResponseToTask,
   resetTaskOnMidnightRollover,
@@ -61,6 +66,8 @@ import { setActiveWorkspaceCookie } from "@/utils/urlParams";
 export function TasksBoardContainer({
   initialColumns,
   initialVisibleColumnIds,
+  initialViewMode,
+  initialBoardLayout,
   initialOpenCreateColumn = false,
   targetColumnId: targetColumnIdProp,
   isPremium: isPremiumProp,
@@ -73,31 +80,38 @@ export function TasksBoardContainer({
   const tFilters = useTranslations("tasks.filters");
   const tMutations = useTranslations("dashboard.taskShared.mutations");
   const locale = useLocale() as AppLocale;
-  const router = useRouter();
   const searchParams = useSearchParams();
   const urlWorkspaceId = searchParams.get("workspaceId") || undefined;
   const effectiveTargetColumnId =
     targetColumnIdProp || searchParams.get("columnId") || undefined;
 
+  const hasStoreUser = useUserStore((state) => Boolean(state.user));
   const userStorePremium = useUserStore((state) => state.is_Premium);
   const activeWorkspaceIdFromStore = useWorkspaceStore(
     (state) => state.activeWorkspaceId,
   );
-  const isSwitchingWorkspace = useSyncWorkspaceSwitchReset(workspaceIdProp);
   const storeWorkspaces = useWorkspaceStore((state) => state.workspaces);
   const workspaces = useMemo(
     () =>
       storeWorkspaces.length > 0 ? storeWorkspaces : (initialWorkspaces ?? []),
     [storeWorkspaces, initialWorkspaces],
   );
-  const is_Premium = isPremiumProp ?? userStorePremium;
+  const isSwitchingWorkspace = useSyncWorkspaceSwitchReset(
+    workspaceIdProp,
+    workspaces,
+  );
+  const is_Premium = hasStoreUser
+    ? userStorePremium
+    : (isPremiumProp ?? userStorePremium);
   const activeWorkspaceId = workspaceIdProp ?? activeWorkspaceIdFromStore;
 
   // Mantém useWorkspaceStore e cookie sincronizados quando /tasks é aberto via ?workspaceId=...
   useEffect(() => {
     if (!workspaceIdProp) return;
-    if (useWorkspaceStore.getState().activeWorkspaceId !== workspaceIdProp) {
-      useWorkspaceStore.getState().setActiveWorkspaceId(workspaceIdProp);
+    const wsState = useWorkspaceStore.getState();
+    if (wsState.isSwitchingWorkspace) return;
+    if (wsState.activeWorkspaceId !== workspaceIdProp) {
+      wsState.setActiveWorkspaceId(workspaceIdProp);
     }
     if (urlWorkspaceId && urlWorkspaceId === workspaceIdProp) {
       setActiveWorkspaceCookie(workspaceIdProp);
@@ -106,25 +120,9 @@ export function TasksBoardContainer({
 
   // Se houve reordenação via `/api/tasks/move` neste workspace antes de sair e retornar
   // dentro da janela de 3 min do Router Cache, aguarda o PUT em voo e solicita 1 refresh único.
-  useEffect(() => {
-    if (!workspaceIdProp) return;
-    if (
-      !useWorkspaceStore.getState().consumeWorkspaceBoardStale(workspaceIdProp)
-    ) {
-      return;
-    }
-    let cancelled = false;
-    void waitForPendingBoardMoves().then(() => {
-      if (!cancelled) {
-        router.refresh();
-      }
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [workspaceIdProp, router]);
+  useBoardStaleRefresh({ scope: "workspace", workspaceId: workspaceIdProp });
 
-  const [viewMode, setViewMode] = useViewMode("tasks", "card");
+  const [viewMode, setViewMode] = useViewMode("tasks", "card", initialViewMode);
   const [isColumnsDrawerOpen, setIsColumnsDrawerOpen] = useState(false);
 
   const hasPendingTaskMovesRef = useRef(false);
@@ -136,8 +134,10 @@ export function TasksBoardContainer({
   const {
     columns,
     setColumns,
+    flushDeferredInitialColumns,
     registerLoadedArchivedTasks,
     unregisterLoadedArchivedTask,
+    restoreLoadedArchivedTask,
     visibleColumnIds,
     toggleColumnVisibility,
     showAllColumns,
@@ -182,7 +182,10 @@ export function TasksBoardContainer({
     columnWidths,
     setColumnWidth,
     getColumnWidthClass,
-  } = useRoutineBoardLayout({ workspaceId: activeWorkspaceId });
+  } = useRoutineBoardLayout({
+    workspaceId: activeWorkspaceId,
+    initialLayout: initialBoardLayout,
+  });
 
   const handleCreateColumnParamRequest = useCallback(() => {
     createColumnParamHandlerRef.current?.();
@@ -221,19 +224,24 @@ export function TasksBoardContainer({
     filters,
     setFilters,
     hasActiveFilters,
+    hasActiveFilterCriteria,
     clearAllFilters,
     availableTags,
     tagCounts,
     filteredColumns,
-  } = useBoardFilters(columns, initialSearchFromUrl);
+    hiddenColumnMatches,
+  } = useBoardFilters(columns, initialSearchFromUrl, {
+    visibleColumnIds,
+    timeZone: userTimezone,
+  });
 
   const { localMatchCount, tasksStats } = useTasksWelcomeStats({
     columns,
     filteredColumns,
     filters,
     setFilters,
-    searchQuery,
-    setSearchQuery,
+    hasActiveFilters,
+    clearAllFilters,
     locale,
   });
 
@@ -314,34 +322,30 @@ export function TasksBoardContainer({
   );
 
   // Deriva selectedTaskDetails ao vivo a partir de columns (reflete rollover, reconciliação e exclusões)
-  const resolvedSelectedTaskDetails = useMemo(() => {
-    if (!selectedTaskDetails) return null;
-    for (const col of columns) {
-      const liveTask = col.tasks.find(
-        (item) => item.id === selectedTaskDetails.task.id,
-      );
-      if (liveTask) {
-        return {
-          ...selectedTaskDetails,
-          task: liveTask,
-          columnId: col.id,
-        };
+  const findLiveTaskInColumns = useCallback(
+    (taskId: string) => {
+      for (const col of columns) {
+        const liveTask = col.tasks.find((item) => item.id === taskId);
+        if (liveTask) {
+          return { task: liveTask, columnId: col.id };
+        }
       }
-    }
-    return null;
-  }, [selectedTaskDetails, columns]);
+      return null;
+    },
+    [columns],
+  );
 
-  useEffect(() => {
-    if (selectedTaskDetails && !resolvedSelectedTaskDetails) {
-      setSelectedTaskDetails(null);
-    }
-  }, [
+  const resolvedSelectedTaskDetails = useResolvedSelectedTask(
     selectedTaskDetails,
-    resolvedSelectedTaskDetails,
     setSelectedTaskDetails,
-  ]);
+    findLiveTaskInColumns,
+  );
 
-  const loadingArchivedColumnsRef = useRef<Set<string>>(new Set());
+  const {
+    activeIds: loadingArchivedColumnIds,
+    has: isLoadingArchivedColumn,
+    setPending: setLoadingArchivedColumn,
+  } = useInFlightSet();
 
   // 4. Hook de Ações e Mutações de Tarefas
   const {
@@ -358,6 +362,9 @@ export function TasksBoardContainer({
     isConfirmingUncheck,
     confirmPendingUncheck,
     cancelPendingUncheck,
+    handleReopenTodo,
+    reopenPendingUncheck,
+    isReopeningTodo,
     handleHabitChange,
   } = useBoardTaskActions({
     columns,
@@ -365,9 +372,11 @@ export function TasksBoardContainer({
     workspaceId: activeWorkspaceId,
     workspaces,
     hasPendingTaskMovesRef,
+    onPendingMovesSettled: flushDeferredInitialColumns,
     onTaskUpdatedInDetails: handleTaskUpdatedInDetails,
     onTempTaskReconciled: handleTempTaskReconciled,
     onTaskDeleted: unregisterLoadedArchivedTask,
+    onTaskDeleteRolledBack: restoreLoadedArchivedTask,
   });
 
   const {
@@ -392,8 +401,8 @@ export function TasksBoardContainer({
 
   const handleLoadArchivedCompleted = useCallback(
     async (columnId: string) => {
-      if (loadingArchivedColumnsRef.current.has(columnId)) return;
-      loadingArchivedColumnsRef.current.add(columnId);
+      if (isLoadingArchivedColumn(columnId)) return;
+      setLoadingArchivedColumn(columnId, true);
       try {
         const res = await getArchivedCompletedColumnTasks(columnId);
         if (!res.success || !res.data) {
@@ -435,13 +444,15 @@ export function TasksBoardContainer({
           }),
         );
       } finally {
-        loadingArchivedColumnsRef.current.delete(columnId);
+        setLoadingArchivedColumn(columnId, false);
       }
     },
     [
       activeWorkspaceId,
+      isLoadingArchivedColumn,
       registerLoadedArchivedTasks,
       setColumns,
+      setLoadingArchivedColumn,
       tColumn,
       userTimezone,
       workspaces,
@@ -476,6 +487,8 @@ export function TasksBoardContainer({
     ),
   });
 
+  const isTaskDragDisabled = filters.sortBy !== "manual";
+
   // Instância única de Drag-and-Drop compartilhada entre modo Card e modo Lista
   // Opera sobre `allColumns: columns` para jamais descartar tarefas ocultadas por filtro (B1)
   const boardDnd = useRoutineBoardDnd({
@@ -483,18 +496,28 @@ export function TasksBoardContainer({
     allColumns: columns,
     setColumns,
     disabled: isWorkspaceReadOnly,
-    onDisabledInteraction: useCallback(() => {
-      ensureWriteAccess(t("readOnlyReorderToast"));
-    }, [ensureWriteAccess, t]),
+    disableTaskDrag: isTaskDragDisabled,
     onTaskMove: handleTaskMove,
     onColumnReorder: handleColumnReorder,
     onHideColumn: handleHideColumn,
   });
 
-  const formColumns = useMemo(
-    () => columns.map((c) => ({ id: c.id, title: c.title })),
-    [columns],
-  );
+  const formColumnsRef = useRef<{ id: string; title: string }[]>([]);
+  const formColumns = useMemo(() => {
+    const next = columns.map((c) => ({ id: c.id, title: c.title }));
+    const prev = formColumnsRef.current;
+    if (
+      prev.length === next.length &&
+      prev.every(
+        (item, idx) =>
+          item.id === next[idx]?.id && item.title === next[idx]?.title,
+      )
+    ) {
+      return prev;
+    }
+    formColumnsRef.current = next;
+    return next;
+  }, [columns]);
 
   const handleOpenCreateColumn = useCallback(() => {
     if (!ensureWriteAccess(t("readOnlyCreateColumnToast"))) {
@@ -542,6 +565,29 @@ export function TasksBoardContainer({
       taskToEdit: null,
     });
   }, [ensureWriteAccess, setTaskModalState, t, tFilters]);
+
+  const handleOpenCreateTaskRef = useLatestRef(handleOpenCreateTask);
+  const viewModeRef = useLatestRef(viewMode);
+
+  // Atalhos de teclado globais em /tasks: "N" cria tarefa, "V" alterna Cards ↔ Lista ("/" já existe no FilterBar)
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (shouldIgnoreGlobalShortcut(e)) return;
+      const lower = e.key.toLowerCase();
+      if (lower === "n") {
+        e.preventDefault();
+        handleOpenCreateTaskRef.current();
+        return;
+      }
+      if (lower === "v") {
+        e.preventDefault();
+        setViewMode(viewModeRef.current === "card" ? "list" : "card");
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [handleOpenCreateTaskRef, setViewMode, viewModeRef]);
 
   const handleEditTask = useCallback(
     (task: Task, columnId?: string) => {
@@ -603,6 +649,16 @@ export function TasksBoardContainer({
       return handleToggleComplete(taskId, completed);
     },
     [ensureWriteAccess, handleToggleComplete, t],
+  );
+
+  const guardedReopenTodo = useCallback(
+    async (taskId: string) => {
+      if (!ensureWriteAccess(t("readOnlyModifyTaskToast"))) {
+        return false;
+      }
+      return handleReopenTodo(taskId);
+    },
+    [ensureWriteAccess, handleReopenTodo, t],
   );
 
   const guardedHabitChange = useCallback(
@@ -700,10 +756,20 @@ export function TasksBoardContainer({
       if (!targetCol || sourceCol?.id === targetColumnId) return;
 
       const movedTask: Task = { ...task, columnId: targetColumnId };
-      const nextTargetTasks = reindexTasksOrder([
-        movedTask,
-        ...targetCol.tasks.filter((item) => item.id !== task.id),
-      ]);
+      const targetWithoutTask = targetCol.tasks.filter(
+        (item) => item.id !== task.id,
+      );
+      let insertIndex = 0;
+      if (isCompletedTodoSectionTask(movedTask)) {
+        const firstCompletedIdx = targetWithoutTask.findIndex((item) =>
+          isCompletedTodoSectionTask(item),
+        );
+        insertIndex =
+          firstCompletedIdx >= 0 ? firstCompletedIdx : targetWithoutTask.length;
+      }
+      const nextTargetList = [...targetWithoutTask];
+      nextTargetList.splice(insertIndex, 0, movedTask);
+      const nextTargetTasks = reindexTasksOrder(nextTargetList);
 
       const nextColumns = previousColumns.map((col) => {
         if (col.id === targetColumnId) {
@@ -723,17 +789,20 @@ export function TasksBoardContainer({
       columnsRef.current = nextColumns;
       setColumns(nextColumns);
       ensureColumnVisible(targetColumnId);
+      const targetTitle = targetCol.title || t("defaultColumnTitle");
       handleTaskMove(
         task.id,
         targetColumnId,
-        0,
+        insertIndex,
         nextTargetTasks,
         previousColumns,
-      );
-      toast.success(
-        tMutations("moveTaskSuccess", {
-          column: targetCol.title || t("defaultColumnTitle"),
-        }),
+        () => {
+          toast.success(
+            tMutations("moveTaskSuccess", {
+              column: targetTitle,
+            }),
+          );
+        },
       );
     },
     [
@@ -746,37 +815,24 @@ export function TasksBoardContainer({
     ],
   );
 
-  // Alternativa acessível sem drag-and-drop: reordenar coluna visível à esquerda ou direita via menu de contexto
-  const handleMoveColumnDirection = useCallback(
-    (column: BoardColumn, direction: "left" | "right") => {
+  // Alternativa acessível sem drag-and-drop (WCAG 2.5.7): reordenar colunas no drawer de gerenciamento
+  const handleReorderColumnInDrawer = useCallback(
+    (columnId: string, direction: "up" | "down") => {
       if (!ensureWriteAccess(t("readOnlyReorderToast"))) return;
       const previousColumns = columnsRef.current;
-      const visibleOrdered = previousColumns.filter((c) =>
-        visibleColumnIds.includes(c.id),
-      );
-      const visibleIdx = visibleOrdered.findIndex((c) => c.id === column.id);
-      if (visibleIdx < 0) return;
-      const targetVisibleIdx =
-        direction === "left" ? visibleIdx - 1 : visibleIdx + 1;
-      if (targetVisibleIdx < 0 || targetVisibleIdx >= visibleOrdered.length) {
-        return;
-      }
+      const currentIdx = previousColumns.findIndex((c) => c.id === columnId);
+      if (currentIdx < 0) return;
+      const targetIdx = direction === "up" ? currentIdx - 1 : currentIdx + 1;
+      if (targetIdx < 0 || targetIdx >= previousColumns.length) return;
 
-      const currentIdx = previousColumns.findIndex((c) => c.id === column.id);
-      const targetColumn = visibleOrdered[targetVisibleIdx];
-      const nextIdx = previousColumns.findIndex(
-        (c) => c.id === targetColumn.id,
-      );
-      if (currentIdx < 0 || nextIdx < 0 || currentIdx === nextIdx) return;
-
-      const reordered = arrayMove(previousColumns, currentIdx, nextIdx).map(
+      const reordered = arrayMove(previousColumns, currentIdx, targetIdx).map(
         (col, idx) => ({ ...col, order: idx }),
       );
       columnsRef.current = reordered;
       setColumns(reordered);
       handleColumnReorder(reordered, previousColumns);
     },
-    [ensureWriteAccess, handleColumnReorder, setColumns, t, visibleColumnIds],
+    [ensureWriteAccess, handleColumnReorder, setColumns, t],
   );
 
   const sharedFilterProps = useMemo(
@@ -853,9 +909,12 @@ export function TasksBoardContainer({
       <TasksBoardViewport
         viewMode={viewMode}
         isReadOnly={isWorkspaceReadOnly}
+        isTaskDragDisabled={isTaskDragDisabled}
         sharedFilterProps={sharedFilterProps}
         searchQuery={searchQuery}
         localMatchCount={localMatchCount}
+        hiddenColumnMatches={hiddenColumnMatches}
+        onRevealColumn={ensureColumnVisible}
         filteredColumns={filteredColumns}
         visibleColumnIds={visibleColumnIds}
         focusActivitiesById={focusActivitiesById}
@@ -866,21 +925,21 @@ export function TasksBoardContainer({
         columnWidths={columnWidths}
         getColumnWidthClass={getColumnWidthClass}
         forceExpandCompleted={filters.status === "completed"}
-        hasActiveFilters={hasActiveFilters}
+        hasActiveFilters={hasActiveFilterCriteria}
         onClearFilters={clearAllFilters}
-        onManageColumns={() => setIsColumnsDrawerOpen(true)}
+        onManageColumns={handleOpenColumnsDrawer}
         boardDnd={boardDnd}
         onOpenCreateColumn={handleOpenCreateColumn}
         onAddTaskToColumn={handleAddTaskToColumnSafe}
         onQuickCreateTask={handleQuickCreateTaskSafe}
         onOpenDetails={handleOpenDetails}
-        onEditTask={handleEditTask}
         onContextMenu={handleOpenTaskContextMenu}
         onOpenColumnMenu={handleOpenColumnContextMenu}
         onToggleComplete={guardedToggleComplete}
         onHabitChange={guardedHabitChange}
         onStartFocusTask={guardedStartFocusTask}
         onLoadArchivedCompleted={handleLoadArchivedCompleted}
+        loadingArchivedColumnIds={loadingArchivedColumnIds}
       />
 
       {/* Modais, Popovers e Menus de Contexto desacoplados */}
@@ -921,6 +980,10 @@ export function TasksBoardContainer({
         isConfirmingUncheck={isConfirmingUncheck}
         onConfirmUncheck={confirmPendingUncheck}
         onCancelUncheck={cancelPendingUncheck}
+        onReopenTodo={guardedReopenTodo}
+        onReopenPendingUncheck={reopenPendingUncheck}
+        isReopeningTodo={isReopeningTodo}
+        onReorderColumn={handleReorderColumnInDrawer}
         handleTaskDetailsUpdate={guardedTaskDetailsUpdate}
         handleToggleComplete={guardedToggleComplete}
         handleHabitChange={guardedHabitChange}
@@ -935,7 +998,6 @@ export function TasksBoardContainer({
         onMoveColumnToWorkspace={handleMoveColumnToWorkspaceSafe}
         onMoveLockedWorkspace={handleMoveLockedWorkspace}
         onMoveTaskToColumn={handleMoveTaskToColumn}
-        onMoveColumnDirection={handleMoveColumnDirection}
         focusActivities={initialFocusActivities}
         onToggleColumnFocusVisibility={guardedToggleColumnFocusVisibility}
         resolveLinkedFocusActivity={resolveLinkedFocusActivity}
@@ -943,6 +1005,7 @@ export function TasksBoardContainer({
         quickFocus={quickFocus}
         onOpenEditTask={handleEditTask}
         onOpenCreateColumn={handleOpenCreateColumn}
+        openUpgradeModal={openUpgradeModal}
         ensureWriteAccess={ensureWriteAccess}
       />
     </>

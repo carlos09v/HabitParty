@@ -3,6 +3,7 @@
 import type { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import {
+  type ButtonHTMLAttributes,
   type CSSProperties,
   type HTMLAttributes,
   type MouseEvent,
@@ -17,10 +18,15 @@ export interface CatalogSortableBindings {
   attributes?: SortableHookResult["attributes"];
   listeners?: SortableHookResult["listeners"];
   setNodeRef: SortableHookResult["setNodeRef"];
+  setActivatorNodeRef?: SortableHookResult["setActivatorNodeRef"];
   transform: SortableHookResult["transform"];
   transition: SortableHookResult["transition"];
   isDragging: boolean;
 }
+
+export type CatalogDragHandleProps = ButtonHTMLAttributes<HTMLButtonElement> & {
+  ref?: SortableHookResult["setActivatorNodeRef"];
+};
 
 const NOOP_SET_NODE_REF = () => {};
 
@@ -29,6 +35,7 @@ export const IDLE_SORTABLE_BINDINGS: CatalogSortableBindings = {
   attributes: undefined,
   listeners: undefined,
   setNodeRef: NOOP_SET_NODE_REF,
+  setActivatorNodeRef: undefined,
   transform: null,
   transition: undefined,
   isDragging: false,
@@ -43,7 +50,8 @@ interface UseCatalogItemInteractionOptions {
 }
 
 /**
- * Unifica mesclagem de refs, estilos de transformação @dnd-kit, interação de duplo clique/menu
+ * Unifica mesclagem de refs, estilos de transformação @dnd-kit, alça de arrasto acessível
+ * (evitando `nested-interactive` no root `<article>`/`<li>`), interação de duplo clique/menu
  * e gatilhos de abertura/fechamento de popover entre `GamifiedItemCard` e `ItemRow`.
  */
 export function useCatalogItemInteraction<T extends HTMLElement>({
@@ -57,6 +65,7 @@ export function useCatalogItemInteraction<T extends HTMLElement>({
     attributes,
     listeners,
     setNodeRef,
+    setActivatorNodeRef,
     transform,
     transition,
     isDragging,
@@ -81,17 +90,19 @@ export function useCatalogItemInteraction<T extends HTMLElement>({
     [transform, transition, isDragging],
   );
 
-  const rootInteractionProps = useMemo<HTMLAttributes<T>>(() => {
-    const activeAttributes = !isDragDisabled ? attributes : undefined;
-    const activeListeners = !isDragDisabled ? listeners : undefined;
-
+  const dragHandleProps = useMemo<CatalogDragHandleProps | undefined>(() => {
+    if (isDragDisabled || !attributes || !listeners) {
+      return undefined;
+    }
     return {
-      ...activeAttributes,
-      ...activeListeners,
-      onKeyDown: (e) => {
-        if (isDragDisabled || e.target !== e.currentTarget) return;
-        activeListeners?.onKeyDown?.(e);
-      },
+      ref: setActivatorNodeRef,
+      ...attributes,
+      ...listeners,
+    };
+  }, [isDragDisabled, attributes, listeners, setActivatorNodeRef]);
+
+  const rootInteractionProps = useMemo<HTMLAttributes<T>>(() => {
+    return {
       onDoubleClick: (e) => {
         if (isDragging || !onDoubleClick) return;
         e.stopPropagation();
@@ -112,36 +123,19 @@ export function useCatalogItemInteraction<T extends HTMLElement>({
             }
           }
         : undefined,
-      onFocus: mysteryPopover
-        ? (e) => {
-            if (
-              e.target === e.currentTarget &&
-              e.currentTarget.matches(":focus-visible")
-            ) {
-              mysteryPopover.openFromFocus();
-            }
-          }
-        : undefined,
       onBlur: mysteryPopover
         ? (e) => {
             mysteryPopover.closeFromBlur(e.relatedTarget);
           }
         : undefined,
     };
-  }, [
-    attributes,
-    listeners,
-    isDragDisabled,
-    isDragging,
-    onDoubleClick,
-    onContextMenu,
-    mysteryPopover,
-  ]);
+  }, [isDragging, onDoubleClick, onContextMenu, mysteryPopover]);
 
   return {
     setRootRef,
     dragStyle,
     isDragging,
+    dragHandleProps,
     rootInteractionProps,
   };
 }

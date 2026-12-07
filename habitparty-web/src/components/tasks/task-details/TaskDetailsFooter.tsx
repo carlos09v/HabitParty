@@ -1,10 +1,9 @@
 "use client";
 
-import { Copy, Loader2, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
+import { Copy, Loader2, MoreHorizontal, Trash2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useId, useMemo } from "react";
 import { createPortal } from "react-dom";
-import { TaskHardcoreBadge, TaskRewardBadges } from "@/components/tasks/shared";
 import { RewardPreview } from "@/components/ui/reward/RewardPreview";
 import { useExperienceMode } from "@/hooks/useExperienceMode";
 import { useFloatingPopover } from "@/hooks/useFloatingPopover";
@@ -12,8 +11,7 @@ import type { AppLocale } from "@/i18n/config";
 import { useUserStore } from "@/store/userStore";
 import type { TaskDetailsFooterProps } from "@/types/task-ui";
 import { cn } from "@/utils";
-import { isTaskHardcoreOverdue } from "@/utils/date";
-import { getTaskRewardBreakdown, toTaskRewardEstimate } from "@/utils/economy";
+import { computeTaskRewardEstimate } from "@/utils/taskEffortPolicy";
 
 export function TaskDetailsFooter({
   task,
@@ -21,7 +19,6 @@ export function TaskDetailsFooter({
   onDeleteTask,
   onDuplicateTask,
   isDuplicating = false,
-  onOpenEdit,
 }: TaskDetailsFooterProps) {
   const t = useTranslations("tasks.detailsPopover.footer");
   const locale = useLocale() as AppLocale;
@@ -89,7 +86,7 @@ export function TaskDetailsFooter({
 
   const rewardEstimate = useMemo(() => {
     if (!task) return null;
-    const breakdown = getTaskRewardBreakdown({
+    return computeTaskRewardEstimate({
       taskType: task.type,
       difficulty: task.difficulty,
       importanceType: task.importanceType,
@@ -100,26 +97,20 @@ export function TaskDetailsFooter({
       isHardcoreModeEnabled: task.isHardcoreModeEnabled,
       dueDate: task.dueDate,
       isPenaltyApplied: task.isPenaltyApplied,
+      claimedXp: task.claimedXp,
+      claimedCoins: task.claimedCoins,
+      claimedEffortUnits: task.claimedEffortUnits,
+      claimedDifficulty: task.claimedDifficulty,
       checklist: task.checklist,
+      baselineTask: task,
       locale,
       timeZone: userTimeZone,
       isGamified,
     });
-    return toTaskRewardEstimate(breakdown, {
-      isHardcore: task.isHardcoreModeEnabled,
-      taskType: task.type,
-      locale,
-      isGamified,
-    });
   }, [task, locale, userTimeZone, isGamified]);
 
-  const isHardcoreOverdue = useMemo(
-    () => isTaskHardcoreOverdue(task, userTimeZone),
-    [task, userTimeZone],
-  );
-
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-neutral-700/60 dark:border-white/8 mt-0.5 min-w-0">
+    <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-neutral-700/60 dark:border-white/8 min-w-0">
       <div className="flex items-center gap-2 min-w-0 flex-wrap">
         {rewardEstimate && (
           <RewardPreview
@@ -129,19 +120,6 @@ export function TaskDetailsFooter({
               isGamified ? t("rewardsLabel") : t("rewardsLabelProductivity")
             }
           />
-        )}
-
-        {task && (
-          <div className="flex items-center gap-1.5 pl-1 border-l border-neutral-700 dark:border-white/10">
-            <TaskRewardBadges
-              task={task}
-              showStreak={false}
-              showRewards={false}
-            />
-            {task.isHardcoreModeEnabled && (
-              <TaskHardcoreBadge isHardcoreOverdue={isHardcoreOverdue} />
-            )}
-          </div>
         )}
       </div>
 
@@ -184,20 +162,6 @@ export function TaskDetailsFooter({
                       : "origin-top",
                   )}
                 >
-                  {onOpenEdit && (
-                    <button
-                      type="button"
-                      role="menuitem"
-                      onClick={() => {
-                        closeMenu();
-                        onOpenEdit();
-                      }}
-                      className="w-full flex items-center gap-2 px-3 py-1.5 text-xs text-neutral-200 hover:text-gold hover:bg-white/10 transition-colors cursor-pointer focus-visible:outline-none focus-visible:bg-white/10 focus-visible:text-gold"
-                    >
-                      <Pencil size={12} aria-hidden="true" />
-                      <span>{t("editFull")}</span>
-                    </button>
-                  )}
                   {onDuplicateTask && (
                     <button
                       type="button"

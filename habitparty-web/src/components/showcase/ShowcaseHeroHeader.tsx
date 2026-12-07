@@ -3,6 +3,8 @@
 import {
   Calendar,
   Camera,
+  Check,
+  Copy,
   Eye,
   Globe,
   Loader2,
@@ -23,17 +25,14 @@ import { ShowcaseLevelProgressPanel } from "@/components/showcase/ShowcaseLevelP
 import { FounderBadge } from "@/components/ui/FounderBadge";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import { UserPlanBadge } from "@/components/ui/UserStatusBadges";
-import { resolveAvatarFrameId } from "@/constants/avatarFrames";
 import { resolveProfileTitleLabel } from "@/constants/cosmetics";
+import { useCopyFeedback } from "@/hooks/useCopyFeedback";
 import { useExperienceMode } from "@/hooks/useExperienceMode";
 import { useProfilePhotoUpload } from "@/hooks/useProfilePhotoUpload";
+import { useResolvedAvatarFrame } from "@/hooks/useResolvedAvatarFrame";
 import { useResolvedUser } from "@/hooks/useResolvedUser";
 import type { AppLocale } from "@/i18n/config";
-import {
-  resolveUserAvatarFrame,
-  useActiveAvatarFrame,
-  useUserStore,
-} from "@/store/userStore";
+import { useUserStore } from "@/store/userStore";
 import type {
   AchievementItemResponseDTO,
   ShowcaseStatsResponseDTO,
@@ -100,16 +99,12 @@ export function ShowcaseHeroHeader({
   const tTitles = useTranslations("showcase.titles");
   const { isGamified } = useExperienceMode();
 
-  const storeUser = useUserStore((s) => s.user);
-  const storeFrameId = useActiveAvatarFrame();
   const resolvedOwnUser = useResolvedUser(initialUser);
   const user = isOtherUser ? initialUser : resolvedOwnUser;
-  const activeFrameId = isOtherUser
-    ? resolveAvatarFrameId(initialUser.avatarFrame)
-    : storeUser && storeUser.id === initialUser.id
-      ? storeFrameId
-      : resolveUserAvatarFrame(user?.avatarFrame, Boolean(user?.isPremium));
+  const activeFrameId = useResolvedAvatarFrame(user, { isOtherUser });
   const [isFramePickerOpen, setIsFramePickerOpen] = useState(false);
+  const { copied: publicLinkCopied, copy: copyPublicProfileLink } =
+    useCopyFeedback();
 
   const {
     fileInputRef,
@@ -168,9 +163,17 @@ export function ShowcaseHeroHeader({
         <div className="relative z-10 flex flex-wrap items-center justify-between gap-3 pb-4 mb-5 border-b border-neutral-700 dark:border-primary/15">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/15 dark:bg-gold/10 border border-primary/30 dark:border-gold/30">
             {isGamified ? (
-              <Swords size={14} className="text-amber-700 dark:text-gold" />
+              <Swords
+                size={14}
+                className="text-amber-700 dark:text-gold"
+                aria-hidden="true"
+              />
             ) : (
-              <Target size={14} className="text-sky-700 dark:text-cyan-400" />
+              <Target
+                size={14}
+                className="text-sky-700 dark:text-cyan-400"
+                aria-hidden="true"
+              />
             )}
             <span className="text-xs font-extrabold uppercase tracking-wider text-neutral-100">
               {isGamified ? t("badgeGamified") : t("badgeEssential")}
@@ -178,6 +181,33 @@ export function ShowcaseHeroHeader({
           </div>
 
           <div className="flex items-center gap-2 flex-wrap">
+            {isOtherUser && user?.username && (
+              <button
+                type="button"
+                onClick={() => {
+                  const targetUsername = user?.username;
+                  if (typeof window === "undefined" || !targetUsername) return;
+                  const profileUrl = `${window.location.origin}/profile/${encodeURIComponent(targetUsername)}`;
+                  void copyPublicProfileLink(profileUrl, {
+                    success: t("publicLinkCopied"),
+                    error: t("publicLinkCopyError"),
+                  });
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border bg-surface/70 hover:bg-surface border-neutral-700 text-neutral-200 hover:border-primary/45 hover:text-neutral-50 dark:border-primary/25 transition-colors cursor-pointer"
+              >
+                {publicLinkCopied ? (
+                  <Check
+                    size={13}
+                    className="text-emerald-700 dark:text-emerald-400"
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <Copy size={13} aria-hidden="true" />
+                )}
+                <span>{t("copyPublicLink")}</span>
+              </button>
+            )}
+
             {extraHeaderActions}
 
             {!isOtherUser && !isVisitorMode && onOpenPreviewCard && (
@@ -256,39 +286,51 @@ export function ShowcaseHeroHeader({
               <span>{t("visitorBanner")}</span>
             </div>
 
-            {onVisitorAudienceChange && (
-              <fieldset className="m-0 inline-flex items-center gap-1 p-0.5 rounded-lg bg-surface/80 border border-amber-500/35 shrink-0 self-start sm:self-auto">
-                <legend className="sr-only">{t("visitorAudienceAria")}</legend>
-                <button
-                  type="button"
-                  aria-pressed={visitorAudience === "public"}
-                  onClick={() => onVisitorAudienceChange("public")}
-                  className={cn(
-                    "inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-bold transition-colors cursor-pointer",
-                    visitorAudience === "public"
-                      ? "bg-gold text-on-gold shadow-xs"
-                      : "text-neutral-300 hover:text-neutral-100",
-                  )}
-                >
-                  <Globe size={11} aria-hidden="true" />
-                  <span>{t("visitorAudiencePublic")}</span>
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={visitorAudience === "friend"}
-                  onClick={() => onVisitorAudienceChange("friend")}
-                  className={cn(
-                    "inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-bold transition-colors cursor-pointer",
-                    visitorAudience === "friend"
-                      ? "bg-gold text-on-gold shadow-xs"
-                      : "text-neutral-300 hover:text-neutral-100",
-                  )}
-                >
-                  <Users size={11} aria-hidden="true" />
-                  <span>{t("visitorAudienceFriend")}</span>
-                </button>
-              </fieldset>
-            )}
+            <div className="flex flex-wrap items-center gap-2 shrink-0 self-start sm:self-auto">
+              {onVisitorAudienceChange && (
+                <fieldset className="m-0 inline-flex items-center gap-1 p-0.5 rounded-lg bg-surface/80 border border-amber-500/35">
+                  <legend className="sr-only">
+                    {t("visitorAudienceAria")}
+                  </legend>
+                  <button
+                    type="button"
+                    aria-pressed={visitorAudience === "public"}
+                    onClick={() => onVisitorAudienceChange("public")}
+                    className={cn(
+                      "inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-bold transition-colors cursor-pointer",
+                      visitorAudience === "public"
+                        ? "bg-gold text-on-gold shadow-xs"
+                        : "text-neutral-300 hover:text-neutral-100",
+                    )}
+                  >
+                    <Globe size={11} aria-hidden="true" />
+                    <span>{t("visitorAudiencePublic")}</span>
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={visitorAudience === "friend"}
+                    onClick={() => onVisitorAudienceChange("friend")}
+                    className={cn(
+                      "inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-bold transition-colors cursor-pointer",
+                      visitorAudience === "friend"
+                        ? "bg-gold text-on-gold shadow-xs"
+                        : "text-neutral-300 hover:text-neutral-100",
+                    )}
+                  >
+                    <Users size={11} aria-hidden="true" />
+                    <span>{t("visitorAudienceFriend")}</span>
+                  </button>
+                </fieldset>
+              )}
+
+              <Link
+                href="/settings?tab=privacy"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-bold border border-amber-500/40 bg-surface/80 hover:bg-surface text-amber-800 dark:text-gold transition-colors"
+              >
+                <Settings size={11} aria-hidden="true" />
+                <span>{t("visitorPrivacyShortcut")}</span>
+              </Link>
+            </div>
           </div>
         )}
 
@@ -305,8 +347,16 @@ export function ShowcaseHeroHeader({
                     {...dropzoneHandlers}
                     disabled={isPhotoPending}
                     className="relative rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-gold cursor-pointer transition-transform group-hover:scale-[1.02] block disabled:cursor-not-allowed"
-                    title={t("changePhoto")}
-                    aria-label={t("changePhoto")}
+                    title={
+                      activePresetId
+                        ? t("changePhotoReplacesPreset")
+                        : t("changePhoto")
+                    }
+                    aria-label={
+                      activePresetId
+                        ? t("changePhotoReplacesPreset")
+                        : t("changePhoto")
+                    }
                   >
                     <UserAvatar
                       src={previewUrl || user?.profilePhotoUrl}
@@ -317,13 +367,13 @@ export function ShowcaseHeroHeader({
                       presetId={activePresetId}
                     />
 
-                    {/* Overlay sutil de câmera no hover */}
+                    {/* Overlay sutil de câmera no hover e foco de teclado */}
                     <div
                       className={cn(
                         "absolute inset-0 rounded-full bg-black/65 flex flex-col items-center justify-center text-white transition-opacity z-20",
                         isDraggingOver || isPhotoPending
                           ? "opacity-100"
-                          : "opacity-0 group-hover:opacity-100",
+                          : "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100",
                       )}
                     >
                       {isPhotoPending ? (
@@ -401,12 +451,16 @@ export function ShowcaseHeroHeader({
 
                 {user?.emailVerified && (
                   <span
-                    role="img"
-                    aria-label={t("verifiedEmailBadge")}
                     title={t("verifiedEmailBadge")}
                     className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-tiny font-semibold bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/30"
                   >
                     <ShieldCheck size={11} aria-hidden="true" />
+                    <span className="hidden md:inline">
+                      {t("verifiedEmailBadge")}
+                    </span>
+                    <span className="md:hidden sr-only">
+                      {t("verifiedEmailBadge")}
+                    </span>
                   </span>
                 )}
               </div>
@@ -425,7 +479,7 @@ export function ShowcaseHeroHeader({
 
               {formattedMemberSince && (
                 <div className="flex items-center gap-1.5 text-tiny text-neutral-400">
-                  <Calendar size={12} />
+                  <Calendar size={12} aria-hidden="true" />
                   <span>
                     {t("memberSince", { date: formattedMemberSince })}
                   </span>

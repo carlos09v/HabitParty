@@ -11,6 +11,7 @@ interface ColumnCompletedSectionProps {
   onToggleExpanded: () => void;
   totalCompletedCount: number;
   archivedCompletedCount: number;
+  isLoadingArchived?: boolean;
   onLoadArchivedCompleted?: (columnId: string) => Promise<void>;
   children: ReactNode;
 }
@@ -26,6 +27,7 @@ export function ColumnCompletedSection({
   onToggleExpanded,
   totalCompletedCount,
   archivedCompletedCount,
+  isLoadingArchived = false,
   onLoadArchivedCompleted,
   children,
 }: ColumnCompletedSectionProps) {
@@ -79,6 +81,7 @@ export function ColumnCompletedSection({
             <LoadArchivedTasksButton
               columnId={columnId}
               archivedCompletedCount={archivedCompletedCount}
+              isLoading={isLoadingArchived}
               onLoadArchivedCompleted={onLoadArchivedCompleted}
             />
           )}

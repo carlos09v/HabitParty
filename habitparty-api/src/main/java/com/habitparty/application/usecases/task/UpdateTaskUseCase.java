@@ -23,6 +23,7 @@ import com.habitparty.core.domain.entities.task.Task;
 import com.habitparty.core.domain.entities.task.Todo;
 import com.habitparty.core.domain.enums.EmailDispatchStatus;
 import com.habitparty.core.domain.enums.EmailType;
+import com.habitparty.core.domain.enums.task.TodoReminderType;
 import com.habitparty.core.exceptions.DomainValidationException;
 import com.habitparty.core.exceptions.LimitExceededException;
 import com.habitparty.core.exceptions.ResourceNotFoundException;
@@ -105,14 +106,6 @@ public class UpdateTaskUseCase {
             command.daysOfWeek(), command.monthlyOption(), today);
       }
       case Todo t -> {
-        if (Boolean.TRUE.equals(command.sendEmailReminder())) {
-          boolean wasAlreadyActive = t.isSendEmailReminder() && !t.isEmailReminderSent();
-          if (!wasAlreadyActive) {
-            TodoSchedulePolicy.validateEmailReminderQuotas(
-                loadedUser, userIdLogado, today, userZone, port, emailLogPort);
-          }
-        }
-
         boolean isEventSchedule = TodoSchedulePolicy.isEventSchedule(
             command.isAllDay(), command.startTime(), command.dueEndTime());
         TodoSchedulePolicy.assertEventScheduleAllowed(loadedUser, isEventSchedule);
@@ -120,10 +113,27 @@ public class UpdateTaskUseCase {
         LocalDate effectiveDueDate = TodoSchedulePolicy.resolveEffectiveDueDate(
             command.dueDate(), command.dueTime(), isEventSchedule, today);
 
+        TodoReminderType effectiveReminderType =
+            effectiveDueDate != null ? command.reminderType() : TodoReminderType.NONE;
+        boolean hasEffectiveReminder = effectiveDueDate != null
+            && effectiveReminderType != null
+            && effectiveReminderType != TodoReminderType.NONE;
+        Boolean effectiveSendEmailReminder = hasEffectiveReminder
+            ? command.sendEmailReminder()
+            : Boolean.FALSE;
+
+        if (Boolean.TRUE.equals(effectiveSendEmailReminder)) {
+          boolean wasAlreadyActive = t.isSendEmailReminder() && !t.isEmailReminderSent();
+          if (!wasAlreadyActive) {
+            TodoSchedulePolicy.validateEmailReminderQuotas(
+                loadedUser, userIdLogado, today, userZone, port, emailLogPort);
+          }
+        }
+
         LocalDateTime newReminderAt = Todo.calculateReminderTime(
-            effectiveDueDate, command.reminderType(), command.customReminderAt());
+            effectiveDueDate, effectiveReminderType, command.customReminderAt());
         t.updateTodoDetails(
-            effectiveDueDate, command.dueTime(), command.reminderType(), newReminderAt, command.sendEmailReminder(), today);
+            effectiveDueDate, command.dueTime(), effectiveReminderType, newReminderAt, effectiveSendEmailReminder, today);
         TodoSchedulePolicy.applyEventSchedule(
             t, command.startTime(), command.dueEndTime(), command.isAllDay(), today, true);
       }

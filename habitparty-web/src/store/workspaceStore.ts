@@ -32,6 +32,7 @@ interface WorkspaceState {
   workspaces: Workspace[];
   activeWorkspaceId: string | null;
   isSwitchingWorkspace: boolean;
+  switchFromWorkspaceId: string | null;
   staleBoardWorkspaces: Record<string, number>;
   dashboardBoardStaleAt: number | null;
   focusBoardStaleAt: number | null;
@@ -39,6 +40,9 @@ interface WorkspaceState {
   setActiveWorkspaceId: (id: string) => void;
   setIsSwitchingWorkspace: (switching: boolean) => void;
   markBoardOrderDirty: (workspaceId?: string | null) => void;
+  hasWorkspaceBoardStale: (workspaceId?: string | null) => boolean;
+  hasDashboardBoardStale: () => boolean;
+  hasFocusBoardStale: () => boolean;
   consumeWorkspaceBoardStale: (workspaceId?: string | null) => boolean;
   consumeDashboardBoardStale: () => boolean;
   consumeFocusBoardStale: () => boolean;
@@ -49,6 +53,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   workspaces: [],
   activeWorkspaceId: null,
   isSwitchingWorkspace: false,
+  switchFromWorkspaceId: null,
   staleBoardWorkspaces: {},
   dashboardBoardStaleAt: null,
   focusBoardStaleAt: null,
@@ -56,7 +61,10 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     set({ workspaces, activeWorkspaceId }),
   setActiveWorkspaceId: (id) => set({ activeWorkspaceId: id }),
   setIsSwitchingWorkspace: (isSwitchingWorkspace) =>
-    set({ isSwitchingWorkspace }),
+    set({
+      isSwitchingWorkspace,
+      ...(isSwitchingWorkspace ? {} : { switchFromWorkspaceId: null }),
+    }),
   markBoardOrderDirty: (workspaceId) => {
     const now = Date.now();
     set((state) => ({
@@ -66,6 +74,25 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
         ? { ...state.staleBoardWorkspaces, [workspaceId]: now }
         : state.staleBoardWorkspaces,
     }));
+  },
+  hasWorkspaceBoardStale: (workspaceId) => {
+    if (!workspaceId) return false;
+    const markedAt = get().staleBoardWorkspaces[workspaceId];
+    return Boolean(
+      markedAt && Date.now() - markedAt < BOARD_CACHE_STALE_WINDOW_MS,
+    );
+  },
+  hasDashboardBoardStale: () => {
+    const markedAt = get().dashboardBoardStaleAt;
+    return Boolean(
+      markedAt && Date.now() - markedAt < BOARD_CACHE_STALE_WINDOW_MS,
+    );
+  },
+  hasFocusBoardStale: () => {
+    const markedAt = get().focusBoardStaleAt;
+    return Boolean(
+      markedAt && Date.now() - markedAt < BOARD_CACHE_STALE_WINDOW_MS,
+    );
   },
   consumeWorkspaceBoardStale: (workspaceId) => {
     if (!workspaceId) return false;
@@ -98,6 +125,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       workspaces: [],
       activeWorkspaceId: null,
       isSwitchingWorkspace: false,
+      switchFromWorkspaceId: null,
       staleBoardWorkspaces: {},
       dashboardBoardStaleAt: null,
       focusBoardStaleAt: null,

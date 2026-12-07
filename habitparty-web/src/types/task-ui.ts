@@ -1,5 +1,6 @@
 import type { Dispatch, SetStateAction } from "react";
 import type { ColumnMoveWorkspaceOption } from "@/components/tasks/shared";
+import type { PersistedBoardLayout } from "@/utils/boardPreferences";
 import type { FocusActivity } from "./focus";
 import type {
   BoardColumn,
@@ -16,7 +17,21 @@ import type {
   TaskPriorityOption,
   TaskTypeOption,
 } from "./task";
+import type { ViewMode } from "./ui";
 import type { WorkspaceResponseDTO } from "./workspace";
+
+export interface BoardDndState {
+  sensors: ReturnType<typeof import("@dnd-kit/core").useSensors>;
+  activeColumn: BoardColumn | null;
+  activeTask: Task | null;
+  collisionDetection: import("@dnd-kit/core").CollisionDetection;
+  handlers: {
+    onDragStart: (event: import("@dnd-kit/core").DragStartEvent) => void;
+    onDragOver: (event: import("@dnd-kit/core").DragOverEvent) => void;
+    onDragEnd: (event: import("@dnd-kit/core").DragEndEvent) => void;
+    onDragCancel: () => void;
+  };
+}
 
 export type BoardAlignment = "left" | "center" | "right";
 export type ColumnWidthPreset = "compact" | "normal" | "wide";
@@ -53,11 +68,13 @@ export interface InitialTaskFormData {
 
 export interface TaskRowProps {
   task: Task;
+  as?: "li" | "div";
   className?: string;
   isSelected?: boolean;
   isReadOnly?: boolean;
+  /** Desabilita o controle de conclusão/hábito sem marcar a tarefa como ambiente bloqueado (ex.: visualização de data passada). */
+  isActionDisabled?: boolean;
   activeFilter?: string;
-  selectedDate?: string | null;
   columnId?: string;
   columnTitle?: string;
   workspaceName?: string;
@@ -69,7 +86,6 @@ export interface TaskRowProps {
   onHabitChange?: (id: string, delta: number) => boolean | undefined;
   onContextMenu?: (e: React.MouseEvent, task: Task, columnId?: string) => void;
   onOpenDetails?: (task: Task, anchorRect?: DOMRect, columnId?: string) => void;
-  onEditTask?: (task: Task, columnId?: string) => void;
   onStartFocus?: (task: Task) => void;
 }
 
@@ -79,6 +95,8 @@ export interface TaskDetailsPopoverProps {
   task: Task | null;
   columnTitle?: string;
   workspaceName?: string;
+  columns?: { id: string; title: string }[];
+  onMoveToColumn?: (task: Task, targetColumnId: string) => void;
   availableTags?: string[];
   anchorRect?: DOMRect | null;
   onTaskUpdate?: (updatedTask: Task) => void;
@@ -87,6 +105,8 @@ export interface TaskDetailsPopoverProps {
     taskId: string,
     completed: boolean,
   ) => boolean | undefined;
+  onReopenTodo?: (taskId: string) => Promise<boolean> | boolean;
+  isReopeningTodo?: boolean;
   onHabitChange?: (taskId: string, delta: number) => boolean | undefined;
   onEdit?: (task: Task) => void;
   onDuplicate?: (task: Task) => void;
@@ -98,12 +118,10 @@ export interface TaskDetailsPopoverProps {
 
 export interface TaskDetailsFooterProps {
   task?: Task;
-  columnTitle?: string;
   isReadOnly?: boolean;
   onDeleteTask: () => void;
   onDuplicateTask?: () => void;
   isDuplicating?: boolean;
-  onOpenEdit?: () => void;
 }
 
 export interface RoutineFilterPopoverProps {
@@ -122,6 +140,8 @@ export interface BoardAlignmentSelectorProps {
 export interface TasksBoardContainerProps {
   initialColumns: BoardColumn[];
   initialVisibleColumnIds?: string[];
+  initialViewMode?: ViewMode;
+  initialBoardLayout?: PersistedBoardLayout;
   initialOpenCreateColumn?: boolean;
   targetColumnId?: string;
   isPremium?: boolean;
@@ -223,6 +243,10 @@ export interface TasksBoardModalsProps {
   isConfirmingUncheck?: boolean;
   onConfirmUncheck?: () => void | Promise<void>;
   onCancelUncheck?: () => void;
+  onReopenTodo?: (taskId: string) => Promise<boolean> | boolean;
+  onReopenPendingUncheck?: () => void | Promise<void>;
+  isReopeningTodo?: boolean;
+  onReorderColumn?: (columnId: string, direction: "up" | "down") => void;
   handleTaskDetailsUpdate: (task: Task) => void;
   handleToggleComplete: (
     taskId: string,
@@ -233,8 +257,9 @@ export interface TasksBoardModalsProps {
   quickFocus?: ReturnType<
     typeof import("@/hooks/useQuickFocusTask").useQuickFocusTask
   >;
-  onOpenEditTask?: (task: Task, columnId?: string) => void;
-  onOpenCreateColumn?: () => void;
+  onOpenEditTask: (task: Task, columnId?: string) => void;
+  onOpenCreateColumn: () => void;
+  openUpgradeModal?: () => void;
   ensureWriteAccess?: (errorMessage: string) => boolean;
   isColumnsDrawerOpen: boolean;
   setIsColumnsDrawerOpen: (open: boolean) => void;
@@ -251,10 +276,6 @@ export interface TasksBoardModalsProps {
   ) => Promise<boolean>;
   onMoveLockedWorkspace?: (reason: "source" | "target", name?: string) => void;
   onMoveTaskToColumn?: (task: Task, targetColumnId: string) => void;
-  onMoveColumnDirection?: (
-    column: BoardColumn,
-    direction: "left" | "right",
-  ) => void;
   focusActivities?: FocusActivity[];
   onToggleColumnFocusVisibility?: (column: BoardColumn) => void;
   resolveLinkedFocusActivity?: (task: Task) => FocusActivity | undefined;
@@ -281,7 +302,6 @@ export interface RoutineBoardProps {
     initialValues?: InitialTaskFormData,
   ) => void;
   onOpenDetails?: (task: Task, columnId: string, anchorRect?: DOMRect) => void;
-  onEditTask?: (task: Task, columnId: string) => void;
   onContextMenu?: (e: React.MouseEvent, task: Task, columnId: string) => void;
   onOpenColumnMenu?: (e: React.MouseEvent, column: BoardColumn) => void;
   onToggleComplete?: (
@@ -290,10 +310,12 @@ export interface RoutineBoardProps {
   ) => boolean | undefined;
   onHabitChange?: (taskId: string, delta: number) => boolean | undefined;
   onStartFocus?: (task: Task) => void;
+  loadingArchivedColumnIds?: ReadonlySet<string>;
   onLoadArchivedCompleted?: (columnId: string) => Promise<void>;
   forceExpandCompleted?: boolean;
   activeDraggedTaskId?: string | null;
   isReadOnly?: boolean;
+  isTaskDragDisabled?: boolean;
   onQuickCreateTask?: (
     title: string,
     columnId: string,
@@ -307,6 +329,7 @@ export interface RoutineColumnProps {
   linkedFocusActivity?: FocusActivity;
   isSelected?: boolean;
   isReadOnly?: boolean;
+  isTaskDragDisabled?: boolean;
   selectedTaskId?: string;
   deletingTaskIds?: ReadonlySet<string>;
   widthPreset?: ColumnWidthPreset;
@@ -323,7 +346,6 @@ export interface RoutineColumnProps {
     extraPayload?: Partial<CreateTaskDTO>,
   ) => Promise<boolean | undefined> | Promise<void>;
   onOpenDetails?: (task: Task, columnId: string, anchorRect?: DOMRect) => void;
-  onEditTask?: (task: Task, columnId: string) => void;
   onContextMenu?: (e: React.MouseEvent, task: Task, columnId: string) => void;
   onOpenColumnMenu?: (e: React.MouseEvent, column: BoardColumn) => void;
   onToggleComplete?: (
@@ -332,6 +354,7 @@ export interface RoutineColumnProps {
   ) => boolean | undefined;
   onHabitChange?: (taskId: string, delta: number) => boolean | undefined;
   onStartFocus?: (task: Task) => void;
+  isLoadingArchived?: boolean;
   onLoadArchivedCompleted?: (columnId: string) => Promise<void>;
   forceExpandCompleted?: boolean;
   activeDraggedTaskId?: string | null;
@@ -346,6 +369,7 @@ export interface RoutineTaskListProps {
   selectedTaskId?: string;
   deletingTaskIds?: ReadonlySet<string>;
   isReadOnly?: boolean;
+  isTaskDragDisabled?: boolean;
   forceExpandCompleted?: boolean;
   hasActiveFilters?: boolean;
   onClearFilters?: () => void;
@@ -364,26 +388,14 @@ export interface RoutineTaskListProps {
     extraPayload?: Partial<CreateTaskDTO>,
   ) => Promise<boolean | undefined> | Promise<void>;
   onOpenDetails: (task: Task, columnId: string, anchorRect?: DOMRect) => void;
-  onEditTask?: (task: Task, columnId: string) => void;
   onContextMenu: (e: React.MouseEvent, task: Task, columnId: string) => void;
   onOpenColumnMenu?: (e: React.MouseEvent, column: BoardColumn) => void;
   onToggleComplete: (taskId: string, completed: boolean) => boolean | undefined;
   onHabitChange: (taskId: string, delta: number) => boolean | undefined;
   onStartFocus?: (task: Task) => void;
+  loadingArchivedColumnIds?: ReadonlySet<string>;
   onLoadArchivedCompleted?: (columnId: string) => Promise<void>;
   activeDraggedTaskId?: string | null;
-  dndState?: {
-    sensors: ReturnType<typeof import("@dnd-kit/core").useSensors>;
-    activeColumn: BoardColumn | null;
-    activeTask: Task | null;
-    collisionDetection: import("@dnd-kit/core").CollisionDetection;
-    handlers: {
-      onDragStart: (event: import("@dnd-kit/core").DragStartEvent) => void;
-      onDragOver: (event: import("@dnd-kit/core").DragOverEvent) => void;
-      onDragEnd: (event: import("@dnd-kit/core").DragEndEvent) => void;
-      onDragCancel: () => void;
-    };
-  };
 }
 
 export interface RoutineTaskListSectionProps {
@@ -393,6 +405,7 @@ export interface RoutineTaskListSectionProps {
   selectedTaskId?: string;
   deletingTaskIds?: ReadonlySet<string>;
   isReadOnly?: boolean;
+  isTaskDragDisabled?: boolean;
   forceExpandCompleted?: boolean;
   onAddTaskToColumn: (
     columnId: string,
@@ -407,12 +420,12 @@ export interface RoutineTaskListSectionProps {
     extraPayload?: Partial<CreateTaskDTO>,
   ) => Promise<boolean | undefined> | Promise<void>;
   onOpenDetails: (task: Task, columnId: string, anchorRect?: DOMRect) => void;
-  onEditTask?: (task: Task, columnId: string) => void;
   onContextMenu: (e: React.MouseEvent, task: Task, columnId: string) => void;
   onOpenColumnMenu?: (e: React.MouseEvent, column: BoardColumn) => void;
   onToggleComplete: (taskId: string, completed: boolean) => boolean | undefined;
   onHabitChange: (taskId: string, delta: number) => boolean | undefined;
   onStartFocus?: (task: Task) => void;
+  isLoadingArchived?: boolean;
   onLoadArchivedCompleted?: (columnId: string) => Promise<void>;
 }
 
@@ -447,6 +460,7 @@ export interface RoutineColumnsDrawerProps {
   onOpenCreateColumn: () => void;
   onEditColumn: (column: BoardColumn) => void;
   onDeleteColumn: (column: BoardColumn) => void;
+  onReorderColumn?: (columnId: string, direction: "up" | "down") => void;
 }
 
 export interface CreateBoardColumnModalProps {
@@ -477,7 +491,6 @@ export interface CreateTaskModalProps {
 }
 
 export interface UseCreateTaskFormOptions {
-  isOpen: boolean;
   columns: { id: string; title: string }[];
   defaultColumnId?: string;
   defaultTaskType?: TaskTypeOption;
@@ -492,8 +505,8 @@ export interface RoutineFiltersProps {
   search?: string;
   onSearch?: (query: string) => void;
   viewMode?: {
-    value: "card" | "list" | "grid";
-    onChange: (mode: "card" | "list" | "grid") => void;
+    value: ViewMode;
+    onChange: (mode: ViewMode) => void;
   };
   filters?: BoardFilterState;
   onFilterChange?: (filters: BoardFilterState) => void;
@@ -520,10 +533,10 @@ export interface RoutineTaskCardProps {
   columnId: string;
   isSelected?: boolean;
   isReadOnly?: boolean;
+  isDragDisabled?: boolean;
   isDeleteChecking?: boolean;
   isCompact?: boolean;
   onOpenDetails?: (task: Task, columnId: string, anchorRect?: DOMRect) => void;
-  onEditTask?: (task: Task, columnId: string) => void;
   onToggleCompleted?: (
     taskId: string,
     completed: boolean,
@@ -532,6 +545,8 @@ export interface RoutineTaskCardProps {
   onContextMenu?: (e: React.MouseEvent, task: Task, columnId: string) => void;
   onStartFocus?: (task: Task) => void;
   isOverlay?: boolean;
+  /** Adia layout/paint via `content-visibility: auto` em cards estritamente abaixo da dobra. */
+  deferRendering?: boolean;
 }
 
 export interface UseTaskProgressOptions {

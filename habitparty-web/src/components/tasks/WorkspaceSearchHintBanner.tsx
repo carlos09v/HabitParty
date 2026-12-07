@@ -3,13 +3,40 @@
 import { ArrowRightLeft, Sparkles } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState } from "react";
-import {
-  searchTasksAcrossWorkspacesAction,
-  type TaskSearchWorkspaceCountDTO,
-} from "@/actions/taskActions";
+import type { TaskSearchWorkspaceCountDTO } from "@/actions/taskActions";
 import { useSwitchWorkspace } from "@/hooks/useSwitchWorkspace";
 import { useWorkspaceStore } from "@/store/workspaceStore";
-import { replaceUrlSearchParams } from "@/utils/urlParams";
+import { redirectToSessionExpiredSignIn } from "@/utils/authRedirect";
+
+const MAX_SEARCH_CACHE_ENTRIES = 30;
+const MAX_REMOTE_SEARCH_QUERY_LENGTH = 100;
+
+function readLruCache(
+  cache: Map<string, TaskSearchWorkspaceCountDTO[]>,
+  key: string,
+): TaskSearchWorkspaceCountDTO[] | undefined {
+  const hit = cache.get(key);
+  if (hit === undefined) return undefined;
+  cache.delete(key);
+  cache.set(key, hit);
+  return hit;
+}
+
+function writeLruCache(
+  cache: Map<string, TaskSearchWorkspaceCountDTO[]>,
+  key: string,
+  value: TaskSearchWorkspaceCountDTO[],
+): void {
+  if (cache.has(key)) {
+    cache.delete(key);
+  } else if (cache.size >= MAX_SEARCH_CACHE_ENTRIES) {
+    const oldestKey = cache.keys().next().value;
+    if (oldestKey !== undefined) {
+      cache.delete(oldestKey);
+    }
+  }
+  cache.set(key, value);
+}
 
 interface WorkspaceSearchHintBannerProps {
   searchQuery: string;
@@ -38,11 +65,13 @@ export function WorkspaceSearchHintBanner({
     TaskSearchWorkspaceCountDTO[]
   >([]);
   const [isSearching, setIsSearching] = useState(false);
+  const [cacheEpoch, setCacheEpoch] = useState(0);
 
   // Invalida cache de busca entre workspaces sempre que tarefas são mutadas
   useEffect(() => {
     const handleTasksChanged = () => {
       searchCacheRef.current.clear();
+      setCacheEpoch((prev) => prev + 1);
     };
     window.addEventListener("habitparty:tasks-changed", handleTasksChanged);
     return () => {
@@ -53,22 +82,19 @@ export function WorkspaceSearchHintBanner({
     };
   }, []);
 
-  // Limpa ?q= da URL quando o usuário esvazia o campo de busca
   useEffect(() => {
-    if (trimmedQuery !== "") return;
-    replaceUrlSearchParams((params) => {
-      params.delete("q");
-    });
-  }, [trimmedQuery]);
-
-  useEffect(() => {
-    if (trimmedQuery.length < 2 || workspaces.length <= 1) {
+    void cacheEpoch;
+    if (
+      trimmedQuery.length < 2 ||
+      trimmedQuery.length > MAX_REMOTE_SEARCH_QUERY_LENGTH ||
+      workspaces.length <= 1
+    ) {
       setRemoteMatches([]);
       setIsSearching(false);
       return;
     }
 
-    const cached = searchCacheRef.current.get(normalizedQueryKey);
+    const cached = readLruCache(searchCacheRef.current, normalizedQueryKey);
     if (cached) {
       setRemoteMatches(cached);
       setIsSearching(false);
@@ -76,17 +102,43 @@ export function WorkspaceSearchHintBanner({
     }
 
     let cancelled = false;
+    const abortController = new AbortController();
     setIsSearching(true);
+
     const timer = setTimeout(async () => {
       try {
-        const results = await searchTasksAcrossWorkspacesAction(trimmedQuery);
+        const response = await fetch(
+          `/api/tasks/search?q=${encodeURIComponent(trimmedQuery)}`,
+          {
+            method: "GET",
+            cache: "no-store",
+            signal: abortController.signal,
+          },
+        );
+        if (response.status === 401) {
+          redirectToSessionExpiredSignIn();
+          return;
+        }
+        if (!response.ok) {
+          if (!cancelled) setRemoteMatches([]);
+          return;
+        }
+        const results =
+          (await response.json()) as TaskSearchWorkspaceCountDTO[];
         if (!cancelled) {
-          if (results !== null) {
-            searchCacheRef.current.set(normalizedQueryKey, results);
+          if (Array.isArray(results)) {
+            writeLruCache(searchCacheRef.current, normalizedQueryKey, results);
             setRemoteMatches(results);
           } else {
             setRemoteMatches([]);
           }
+        }
+      } catch (err) {
+        if (err instanceof DOMException && err.name === "AbortError") {
+          return;
+        }
+        if (!cancelled) {
+          setRemoteMatches([]);
         }
       } finally {
         if (!cancelled) {
@@ -98,8 +150,9 @@ export function WorkspaceSearchHintBanner({
     return () => {
       cancelled = true;
       clearTimeout(timer);
+      abortController.abort();
     };
-  }, [trimmedQuery, normalizedQueryKey, workspaces.length]);
+  }, [trimmedQuery, normalizedQueryKey, workspaces.length, cacheEpoch]);
 
   const otherWorkspaces = useMemo(
     () =>

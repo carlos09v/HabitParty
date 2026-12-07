@@ -11,8 +11,6 @@ export interface SlideOverDrawerProps {
   onClose: () => void;
   ariaLabel?: string;
   ariaLabelledBy?: string;
-  /** Mantido por compatibilidade com chamadores existentes; o backdrop nativo de `<dialog>` dispensa botão extra. */
-  backdropAriaLabel?: string;
   /** Quando `true`, exibe como Bottom Sheet no mobile (`< md`) e Slide-over à direita no desktop (`md+`). */
   responsiveBottomSheet?: boolean;
   /** Suspende fechamento via Escape/backdrop (ex.: modal de confirmação aberto por cima). */

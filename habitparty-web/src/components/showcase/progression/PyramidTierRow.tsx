@@ -21,6 +21,7 @@ interface PyramidTierRowProps {
   isSelected: boolean;
   isGamified?: boolean;
   isVisitorMode: boolean;
+  isViewerTier?: boolean;
   onSelect: (tier: UserLevelTier) => void;
   friends: FriendConnectionItem[];
   progress: LevelProgress;
@@ -39,6 +40,7 @@ export function PyramidTierRow({
   isSelected,
   isGamified = false,
   isVisitorMode,
+  isViewerTier = false,
   onSelect,
   friends,
   progress,
@@ -114,6 +116,12 @@ export function PyramidTierRow({
               {isCurrent && (
                 <span className="px-1.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-gold text-on-gold shrink-0">
                   {isVisitorMode ? t("playerBadge") : t("youBadge")}
+                </span>
+              )}
+
+              {isVisitorMode && isViewerTier && (
+                <span className="px-1.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-primary/15 text-primary dark:bg-primary/25 dark:text-primary-light border border-primary/35 shrink-0">
+                  {t("viewerBadge")}
                 </span>
               )}
             </div>

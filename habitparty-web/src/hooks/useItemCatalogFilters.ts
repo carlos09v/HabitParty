@@ -3,7 +3,7 @@
 import { useCallback, useMemo, useState } from "react";
 import { useViewMode } from "@/hooks/useViewMode";
 
-import type { ItemCatalogFilterState } from "@/types/ui";
+import type { ItemCatalogFilterState, ViewMode } from "@/types/ui";
 
 export type { ItemCatalogFilterState };
 
@@ -16,8 +16,15 @@ const DEFAULT_FILTERS: ItemCatalogFilterState = {
   sortBy: "",
 };
 
-export function useItemCatalogFilters(storageKey: "rewards" | "inventory") {
-  const [viewMode, setViewMode] = useViewMode(storageKey, "card");
+export function useItemCatalogFilters(
+  storageKey: "rewards" | "inventory",
+  initialViewMode?: ViewMode,
+) {
+  const [viewMode, setViewMode] = useViewMode(
+    storageKey,
+    "card",
+    initialViewMode,
+  );
   const [filters, setFilters] =
     useState<ItemCatalogFilterState>(DEFAULT_FILTERS);
 

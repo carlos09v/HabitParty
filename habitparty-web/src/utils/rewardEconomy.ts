@@ -14,12 +14,59 @@ import {
 } from "@/utils/rewardMapper";
 
 /**
- * Converte uma string numérica de preço aceitando vírgula ou ponto decimal,
+ * Converte uma string numérica de preço aceitando vírgula ou ponto decimal
+ * e separadores de milhar (ex.: "1.000,50", "1,000.50", "1.000", "12,50", "12.5"),
  * rejeitando sufixos inválidos (ex.: "12abc") ou valores negativos.
  */
 export function parseLocalizedPrice(value: string): number {
-  const normalized = value.trim().replace(/\s+/g, "").replace(",", ".");
-  if (!normalized || !/^\d*\.?\d*$/.test(normalized)) {
+  const cleaned = value.trim().replace(/\s+/g, "");
+  if (!cleaned || !/^[\d.,]+$/.test(cleaned)) {
+    return Number.NaN;
+  }
+
+  const hasDot = cleaned.includes(".");
+  const hasComma = cleaned.includes(",");
+  let normalized: string;
+
+  if (hasDot && hasComma) {
+    const lastDot = cleaned.lastIndexOf(".");
+    const lastComma = cleaned.lastIndexOf(",");
+    if (lastComma > lastDot) {
+      // Formato pt-BR/EU: milhar com ponto, decimal com vírgula (ex.: 1.000,50)
+      if (!/^\d{1,3}(\.\d{3})*,\d*$/.test(cleaned)) {
+        return Number.NaN;
+      }
+      normalized = cleaned.replaceAll(".", "").replace(",", ".");
+    } else {
+      // Formato en-US: milhar com vírgula, decimal com ponto (ex.: 1,000.50)
+      if (!/^\d{1,3}(,\d{3})*\.\d*$/.test(cleaned)) {
+        return Number.NaN;
+      }
+      normalized = cleaned.replaceAll(",", "");
+    }
+  } else if (hasDot || hasComma) {
+    const sep = hasDot ? "." : ",";
+    const parts = cleaned.split(sep);
+    if (parts.length > 2) {
+      // Múltiplos separadores iguais só são válidos como separador de milhar (ex.: 1.000.000)
+      const isThousands =
+        /^\d{1,3}$/.test(parts[0]) &&
+        parts.slice(1).every((part) => /^\d{3}$/.test(part));
+      if (!isThousands) {
+        return Number.NaN;
+      }
+      normalized = parts.join("");
+    } else if (/^[1-9]\d{0,2}[.,]\d{3}$/.test(cleaned)) {
+      // Ex.: "1.000" ou "1,500" (inteiro não-zero com exatamente 3 dígitos após separador)
+      normalized = parts.join("");
+    } else {
+      normalized = cleaned.replace(",", ".");
+    }
+  } else {
+    normalized = cleaned;
+  }
+
+  if (!/^\d*\.?\d*$/.test(normalized) || normalized === ".") {
     return Number.NaN;
   }
   const parsed = Number.parseFloat(normalized);

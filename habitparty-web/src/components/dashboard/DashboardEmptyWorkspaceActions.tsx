@@ -9,6 +9,7 @@ import { createWorkspaceAction } from "@/actions/workspaceActions";
 import { CreateWorkspaceModal } from "@/components/layout/CreateWorkspaceModal";
 import { useUserStore } from "@/store/userStore";
 import { useWorkspaceStore } from "@/store/workspaceStore";
+import { isNextRedirectError } from "@/utils/authRedirect";
 import { setActiveWorkspaceCookie } from "@/utils/urlParams";
 
 export function DashboardEmptyWorkspaceActions() {
@@ -44,6 +45,9 @@ export function DashboardEmptyWorkspaceActions() {
             !response.success ? response.error : t("createErrorToast"),
           );
         }
+      } catch (err) {
+        if (isNextRedirectError(err)) return;
+        toast.error(t("createErrorToast"));
       } finally {
         isSubmittingRef.current = false;
       }

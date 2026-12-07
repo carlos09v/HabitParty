@@ -10,6 +10,7 @@ import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
+import com.habitparty.core.domain.entities.user.UserFocusPreferences;
 import com.habitparty.core.domain.enums.FriendRequestPolicy;
 import com.habitparty.core.domain.enums.PrivacyLevel;
 import com.habitparty.core.domain.enums.UserExperienceMode;
@@ -165,6 +166,10 @@ public class UserJpaEntity extends BaseUuidJpaEntity {
 
   @Column(name = "discipline_style", length = 20)
   private String disciplineStyle;
+
+  @JdbcTypeCode(SqlTypes.JSON)
+  @Column(name = "focus_preferences")
+  private UserFocusPreferences focusPreferences;
 
   @OneToOne(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
   private UserStatsJpaEntity stats;

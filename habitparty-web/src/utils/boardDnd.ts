@@ -64,7 +64,13 @@ export function moveTaskAcrossColumns(
       insertIndex = overIndex;
     }
   } else {
-    insertIndex = overIndex >= 0 ? overIndex : targetTasks.length;
+    const firstCompletedIdx = targetTasks.findIndex(isCompletedTodoSectionTask);
+    const maxActiveInsertIdx =
+      firstCompletedIdx >= 0 ? firstCompletedIdx : targetTasks.length;
+    insertIndex =
+      overIndex >= 0
+        ? Math.min(overIndex, maxActiveInsertIdx)
+        : maxActiveInsertIdx;
   }
 
   targetTasks.splice(insertIndex, 0, moving);

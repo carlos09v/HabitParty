@@ -2,8 +2,10 @@ package com.habitparty.application.usecases.focus;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.time.temporal.TemporalAdjusters;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -47,6 +49,8 @@ public class GetFocusSummaryUseCase {
       int globalTodayProductiveMinutes,
       int globalTodayRewardableMinutes,
       Map<UUID, Integer> todayDurationByActivityId,
+      Map<UUID, Integer> weekDurationByActivityId,
+      Map<UUID, Integer> totalDurationByActivityId,
       Map<String, Integer> dailyMinutes) {}
 
   private final FocusRecordRepository focusRecordPort;
@@ -64,6 +68,8 @@ public class GetFocusSummaryUseCase {
     ZoneId serverZone = userTimeResolver.clock().getZone();
     LocalDate today = LocalDate.now(userTimeResolver.clock().withZone(userZone));
     LocalDate yesterday = today.minusDays(1);
+    LocalDate startOfWeek = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+    LocalDate endOfWeek = startOfWeek.plusDays(6);
 
     List<FocusAnalyticsEntry> entries =
         focusRecordPort.findProductiveAnalyticsEntriesByUserId(userIdLogado);
@@ -82,6 +88,8 @@ public class GetFocusSummaryUseCase {
     int globalTodayProductiveMinutes = 0;
     int globalTodayRewardableMinutes = 0;
     Map<UUID, Integer> todayDurationByActivityId = new HashMap<>();
+    Map<UUID, Integer> weekDurationByActivityId = new HashMap<>();
+    Map<UUID, Integer> totalDurationByActivityId = new HashMap<>();
     Map<String, Integer> dailyMinutes = new TreeMap<>();
     Set<LocalDate> activeDates = new HashSet<>();
 
@@ -94,6 +102,14 @@ public class GetFocusSummaryUseCase {
           entry.endTime(), userZone, serverZone).toLocalDate();
       int mins = entry.durationMinutes();
       boolean isToday = recordDate.equals(today);
+      boolean isCurrentWeek = !recordDate.isBefore(startOfWeek) && !recordDate.isAfter(endOfWeek);
+
+      if (entry.focusActivityId() != null) {
+        totalDurationByActivityId.merge(entry.focusActivityId(), mins, Integer::sum);
+        if (isCurrentWeek) {
+          weekDurationByActivityId.merge(entry.focusActivityId(), mins, Integer::sum);
+        }
+      }
 
       if (isToday) {
         globalTodayProductiveMinutes += mins;
@@ -150,6 +166,8 @@ public class GetFocusSummaryUseCase {
         globalTodayProductiveMinutes,
         globalTodayRewardableMinutes,
         Map.copyOf(todayDurationByActivityId),
+        Map.copyOf(weekDurationByActivityId),
+        Map.copyOf(totalDurationByActivityId),
         Map.copyOf(dailyMinutes));
   }
 

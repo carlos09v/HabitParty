@@ -269,7 +269,6 @@ export const SERVER_ONLY_PATHS: readonly string[] = [
   "settings.userActions",
   "settings.paymentActions",
   "tasks.metadata",
-  "tasks.welcomeStats",
   "tasks.actions",
   "focus.metadata",
   "focus.actions",

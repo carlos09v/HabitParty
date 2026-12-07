@@ -154,9 +154,13 @@
           "pageName": "Quadro de Tarefas",
           "description": "Orientações sobre organização de tarefas, colunas e criação de hábitos no quadro.",
           "subtitle": "Organize diárias, hábitos e afazeres por colunas de contexto e filtre seus indicadores ao lado.",
-          "bullet0": "Organize seu quadro criando e arrastando colunas para cada contexto de tarefa.",
-          "bullet1": "Classifique suas atividades entre Diária, Hábito e Afazer (ToDo).",
-          "bullet2": "Clique 1x em um card para ver os detalhes ou dê duplo clique (DoubleClick) para abrir o modal de editar tarefa."
+          "bullet0": "Organize seu quadro criando e arrastando colunas, ajustando a largura de cada lista e vinculando colunas a atividades de Foco.",
+          "bullet1": "Classifique suas atividades entre Diária (com check-in de ontem se esquecer), Hábito e Afazer (com prazos, lembretes ou eventos).",
+          "bullet2": "Clique 1x em qualquer card para abrir os detalhes rápidos (descrição, subtarefas e foco) ou use o botão direito / menu (⋯) para editar, duplicar, mover ou reabrir.",
+          "bullet3Gamified": "Inicie sessões de Foco direto do card — se focar além da dificuldade, um ícone de elevação (⇈) aparece para atualizar XP e Moedas.",
+          "bullet3Productivity": "Inicie sessões de Foco direto do card — se focar além do previsto, um ícone de elevação (⇈) aparece para ajustar o esforço registrado.",
+          "bullet4Gamified": "Em tarefas Difíceis, marque subtarefas como etapas recompensadas e ative o Modo Hardcore para desafios com risco real.",
+          "bullet4Productivity": "Em tarefas Difíceis, marque subtarefas como etapas de esforço e ative o Prazo Rígido para compromissos inegociáveis."
         },
         "inventory": {
           "title": "Sua Mochila!",
@@ -351,8 +355,8 @@
     "itemCatalog": {
       "inFocus": "Em Foco",
       "doubleClickEditHint": "Duplo clique no card para editar",
-      "quickEditButtonTitle": "Editar (ou dê duplo clique no card)",
       "moreActionsAria": "Mais ações",
+      "reorderItemAria": "Reordenar {title}",
       "pinnedDebtTitle": "Dívida fixada no topo (não reordenável)",
       "checkingDeleteAria": "Verificando histórico...",
       "tierDetailsAria": "Ver probabilidades da caixa misteriosa",

@@ -42,10 +42,10 @@
     },
     "singleUseTiers": {
       "NONE": "None",
-      "BASIC": "Basic • Treat (4)",
-      "PREMIUM": "Premium • Daily (15)",
-      "EPIC": "Epic • Weekly (50)",
-      "LEGENDARY": "Legendary • Milestone (150)"
+      "BASIC": "Basic • Treat",
+      "PREMIUM": "Premium • Daily",
+      "EPIC": "Epic • Weekly",
+      "LEGENDARY": "Legendary • Milestone"
     },
     "sort": {
       "default": "Default Order",
@@ -67,6 +67,7 @@
     "limitReachedShort": "Limit reached",
     "addDebtButton": "Debt",
     "addDebtTitle": "Log a disposable debt (does not count toward card quota)",
+    "debtLimitReachedTitle": "Maximum limit of {max} active debts reached. Pay off a debt to log another.",
     "buy": "Buy",
     "buyProductivity": "Redeem",
     "payDebt": "Pay Debt",
@@ -91,7 +92,7 @@
       "templatesHint": "Or start in 1 click:",
       "templates": {
         "coffeeTitle": "Specialty Coffee / Treat",
-        "coffeeMeta": "Single-Use • 4",
+        "coffeeMeta": "Single-Use • 3",
         "gamingTitle": "Leisure Session (30m)",
         "gamingMeta": "30m Voucher • 10",
         "boxTitleGamified": "Basic Mystery Box",
@@ -106,8 +107,37 @@
       "debtsTotalSummary": "Total owed: {total} coins",
       "debtsTotalSummaryProductivity": "Total pending: {total} credits",
       "debtsTomorrowIncrease": "+{amount} tomorrow",
+      "payCheapestDebtButton": "Pay {title} ({amount})",
       "showcaseTitle": "Showcase rewards",
       "showcaseListAria": "Rewards list"
+    },
+    "tabs": {
+      "ariaLabel": "Filter rewards by type",
+      "all": "All",
+      "SingleUse": "Single-Use",
+      "TimeBased": "Vouchers",
+      "MysteryBox": "Boxes",
+      "MysteryBoxProductivity": "Draws",
+      "debt": "Debts ({count})"
+    },
+    "quickLinks": {
+      "history": "History",
+      "backpackGamified": "Backpack ({current}/{max})",
+      "backpackProductivity": "Inventory ({current}/{max})",
+      "templatesButton": "Templates",
+      "templatesModalTitle": "Starter templates",
+      "templatesModalDescription": "Pick a ready-made template to prefill the form and customize before saving."
+    },
+    "backpackFull": {
+      "bannerGamified": "Your Backpack is full ({current}/{max}). Use or discard an item before buying new rewards.",
+      "bannerProductivity": "Your Inventory reached full capacity ({current}/{max}). Use or discard an item before redeeming new rewards.",
+      "freeSpaceLinkGamified": "Open Backpack",
+      "freeSpaceLinkProductivity": "Open Inventory",
+      "upgradeCta": "Go Premium (100 slots)",
+      "buttonTooltipGamified": "Backpack full: free up space before buying",
+      "buttonTooltipProductivity": "Inventory full: free up space before redeeming",
+      "blockedToastGamified": "Your Backpack is full! Use or discard an item before buying.",
+      "blockedToastProductivity": "Your Inventory is full! Use or discard an item before redeeming."
     },
     "hardcoreLock": {
       "banner": "Hardcore Mode active: showcase purchases are locked until you settle {count, plural, one {your priority debt} other {your # priority debts}}.",
@@ -127,6 +157,7 @@
       "tomorrowIncreaseAlertProductivity": "Heads up: your pending debts will increase by +{amount} credits tomorrow if left unsettled today.",
       "canPayNowHint": "Your current balance is already enough to pay off <bold>\"{debtTitle}\"</bold> right now.",
       "canPayNowHintProductivity": "Your current balance is already enough to settle <bold>\"{debtTitle}\"</bold> right now.",
+      "payCheapestNowButton": "Pay \"{title}\" now ({amount})",
       "confirmText": "Buy anyway",
       "confirmTextProductivity": "Redeem anyway",
       "cancelText": "Focus on debts"
@@ -182,10 +213,13 @@
     "contextMenu": {
       "payPartial": "Make partial payment",
       "addPackage": "Add package",
+      "duplicate": "Duplicate",
+      "duplicateCopySuffix": " (Copy)",
       "edit": "Edit",
       "editGroup": "Edit card & packages",
       "delete": "Delete",
       "hardcoreDeleteLockedTitle": "Hardcore commitment active: settle this debt before removing it",
+      "hardcoreDeleteLockedTitleProductivity": "Strict Commitment active: settle this balance before removing it",
       "deleteSinglePackage": "Delete package ({variant})",
       "deleteWholeGroup": "Delete entire card ({count} packages)"
     },
@@ -194,8 +228,10 @@
       "description": "Are you sure you want to delete <bold>\"{title}\"</bold> from your Rewards Store?",
       "confirmText": "Yes, delete",
       "cancelText": "Cancel",
+      "checkingHistory": "Checking redemption history...",
       "deleteHistoryLabel": "Also delete purchase records from History",
-      "deleteHistoryHint": "Removes purchase transactions of this reward from your history. Coins and XP already spent are not changed."
+      "deleteHistoryHint": "Removes purchase transactions of this reward from your history. Coins and XP already spent are not changed.",
+      "deleteHistoryHintProductivity": "Removes redemption transactions of this reward from your history. Credits already spent are not changed."
     },
     "deleteGroupModal": {
       "title": "Delete entire card?",
@@ -207,7 +243,6 @@
       "insufficientCoins": "Insufficient coins to redeem this item!",
       "insufficientCredits": "Insufficient credits to redeem this item!",
       "redeemError": "Error redeeming reward.",
-      "buySuccess": "You bought \"{title}\"! The item was sent to your Backpack.",
       "buySuccessGamified": "You bought \"{title}\"! The item was sent to your Backpack.",
       "buySuccessProductivity": "You redeemed \"{title}\"! The item was added to your Inventory.",
       "openBackpackAction": "Open Backpack",
@@ -238,7 +273,6 @@
     "titlePlaceholderSingleUse": "E.g., Specialty coffee, Order takeout, Buy a book...",
     "titlePlaceholderTimeBased": "E.g., 1h of video games, Series episode, Free break...",
     "titlePlaceholderMysteryBox": "E.g., Friday Gaming Chest, Self-Care Box...",
-    "iconHelperText": "Click the icon to customize or type the name for an automatic suggestion.",
     "descriptionLabel": "Description (optional)",
     "descriptionPlaceholder": "Details or rules for enjoying your reward...",
     "typeLabel": "Reward Type",
@@ -283,6 +317,7 @@
     "debtToggleSubtitleProductivity": "Direct settlement: deducts credits right away without sending to Inventory.",
     "debtCategoryAutoHint": "Category automatically set to Debt.",
     "debtLockedEditingHint": "Active debts cannot be converted back to regular rewards until paid off.",
+    "debtLimitReachedHint": "Maximum limit of active debts reached. Settle a pending debt to log another.",
     "debtTooltipTitle": "What is Debt for?",
     "debtTooltipAria": "Learn what Debt mode is for",
     "debtTooltipBody": "Use this when you go over a leisure time limit or indulge in an urgent distraction before earning enough coins.",
@@ -291,7 +326,6 @@
     "debtTooltipPointExample": "Does not count as a reward redemption for achievements and does not consume your showcase card limit.",
     "debtTooltipPointExampleProductivity": "Remains easy to filter until settled and does not consume your showcase card limit.",
     "durationLabel": "Duration (minutes)",
-    "durationHint": "(time that will be consumed in Focus)",
     "durationPlaceholder": "E.g., 30, 60, 120",
     "packageLevelLabel": "Quick time & package presets",
     "packageLevelHint": "(optional • fills duration & cost)",
@@ -317,11 +351,12 @@
       "durationLabel": "Duration (min)",
       "priceCoinsLabel": "Coins",
       "priceCreditsLabel": "Credits",
-      "applySuggestedTitle": "Apply calibrated suggested price ({price})",
-      "removedNotice": "{count, plural, one {1 package will be removed when saving} other {# packages will be removed when saving}} (past purchases remain preserved in History)."
+      "removedNotice": "{count, plural, one {1 package will be removed when saving} other {# packages will be removed when saving}} (past purchases remain preserved in History).",
+      "deleteRemovedHistoryLabel": "Also delete purchase records for removed packages",
+      "deleteRemovedHistoryHint": "Removes past purchase entries for packages removed from this card. Coins already spent are not changed.",
+      "deleteRemovedHistoryHintProductivity": "Removes past redemption entries for packages removed from this card. Credits already spent are not changed."
     },
     "debtUnitPricingLabel": "Quick price presets",
-    "debtUnitPricingHint": "(12 coins / 30 min • +20%)",
     "debtReferenceProfileLegend": "Reference type for debt pricing",
     "debtReferenceProfiles": {
       "ENTERTAINMENT": "Entertainment",
@@ -358,7 +393,8 @@
       "existingAccruedNoticeProductivity": "Accrued surcharge today: +{accrued} credits • Current total to settle: {effectiveTotal} credits.",
       "hardcoreMinPrincipalError": "In Hardcore Mode, the base amount cannot be lowered below {min} coins.",
       "hardcoreMinPrincipalErrorProductivity": "In Strict Commitment, the base amount cannot be lowered below {min} credits.",
-      "hardcoreRateLockedTitle": "In Hardcore Mode, lowering the daily interest rate of this debt is not allowed."
+      "hardcoreRateLockedTitle": "In Hardcore Mode, lowering the daily interest rate of this debt is not allowed.",
+      "hardcoreRateLockedTitleProductivity": "In Strict Commitment, lowering the daily surcharge rate on this balance is not allowed."
     },
     "debtHardcore": {
       "title": "Hardcore Mode (Store Lock)",
@@ -399,13 +435,13 @@
     "priceLabelProductivity": "Cost in Credits",
     "suggestedPriceByRarity": "(Suggested price by rarity)",
     "pricePlaceholder": "E.g., 4, 15, 35, or 80",
-    "mysteryBoxPriceHelper": "You can keep the calibrated price for the package or customize it freely.",
     "mysteryLootPreviewLabel": "Prizes configured in this box",
     "mysteryCustomizeLootCta": "Customize in tab 2",
     "singleUseTiersLabel": "Tier & suggested price",
     "singleUseTiersHint": "(optional • horizon scale)",
     "singleUseTiersTooltipTitle": "What does each tier mean?",
     "singleUseTiersTooltipBody": "Calibrated horizon (~15 coins = 1 productive day): Treat (4) = quick break; Daily (15) = 1 consistent day; Weekly (50) = weekly reward; Milestone (150) = ~10-day goal. Choose None for custom pricing.",
+    "singleUseTiersTooltipBodyProductivity": "Calibrated horizon (~15 credits = 1 productive day): Treat (4) = quick break; Daily (15) = 1 consistent day; Weekly (50) = weekly reward; Milestone (150) = ~10-day goal. Choose None for custom pricing.",
     "mysteryTabsAria": "Mystery Box sections",
     "mysteryTabIdentity": "Details & Rarity",
     "mysteryTabPrizes": "Customize Prizes",
@@ -443,7 +479,6 @@
       "categoryPremiumBadge": "Pure leisure (+{percent}%)",
       "categoryPremiumHint": "Passive Entertainment time vouchers suggest a higher price to balance high-dopamine consumption."
     },
-    "mysteryBoxAdventureHint": "The Mystery Box is available in Adventure Mode. Enable it in Settings > Preferences to unlock it!",
     "cancel": "Cancel",
     "saving": "Saving...",
     "saveChanges": "Save Changes",
@@ -653,8 +688,8 @@
       },
       "LEGENDARY": {
         "name": "Executive Tier",
-        "subtitle": "The Holy Grail of Productivity",
-        "concept": "The pinnacle of weeks of discipline and unbroken streaks. A memorable milestone.",
+        "subtitle": "Peak Productivity Milestone",
+        "concept": "The peak of weeks of discipline and unbroken consistency. A memorable milestone.",
         "colorName": "Noble Gold",
         "drops": {
           "0": {
@@ -666,7 +701,7 @@
             "description": "6 hours off for rest, leisure, or a personal project."
           },
           "2": {
-            "label": "Ultimate Celebration (Supreme Jackpot)",
+            "label": "Ultimate Celebration (Top Reward)",
             "description": "Free weekend + permission for a major real-life treat."
           }
         }
@@ -685,7 +720,9 @@
     "rngHeaderProductivity": "Draw Probabilities",
     "dropPercentHeaderProductivity": "% Odds",
     "priceInCredits": "Credit Cost:",
-    "creditsUnit": "credits"
+    "creditsUnit": "credits",
+    "bonusArtifactLabel": "Bonus Artifact Chance",
+    "bonusArtifactLabelProductivity": "Bonus Milestone Chance"
   },
   "hook": {
     "titleRequired": "Reward title is required.",

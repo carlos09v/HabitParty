@@ -3,20 +3,60 @@
 import {
   Bell,
   CheckSquare,
+  ChevronsUp,
   Flag,
+  History,
   Mail,
   MessageSquare,
+  RotateCcw,
   Swords,
   Zap,
 } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { memo, useMemo } from "react";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { TASK_PRIORITY_META, toPriorityMessageKey } from "@/constants/task";
 import { useExperienceMode } from "@/hooks/useExperienceMode";
-import type { Task } from "@/types/task";
-import { cn } from "@/utils";
+import type { AppLocale } from "@/i18n/config";
+import type { Task, TaskEffortSuggestion } from "@/types/task";
+import { cn, formatCoins } from "@/utils";
+import { formatFocusMinutes } from "@/utils/focusFormatters";
 import { markdownToPlainTextSnippet } from "@/utils/markdown";
+import type { PendingEffortHint } from "@/utils/taskEffortPolicy";
+import { formatSuggestedTierLabel } from "@/utils/taskEffortToast";
+
+export function TaskHardcoreBadge({
+  isHardcoreOverdue,
+  isCompact = false,
+}: {
+  isHardcoreOverdue: boolean;
+  isCompact?: boolean;
+}) {
+  const t = useTranslations("dashboard.taskShared.badges");
+  const { isGamified } = useExperienceMode();
+
+  const title = isGamified
+    ? isHardcoreOverdue
+      ? t("hardcoreOverdueTitle")
+      : t("hardcoreActiveTitle")
+    : isHardcoreOverdue
+      ? t("hardcoreOverdueTitleProductivity")
+      : t("hardcoreActiveTitleProductivity");
+
+  return (
+    <span
+      title={title}
+      className={cn(
+        "shrink-0 transition-colors",
+        isHardcoreOverdue
+          ? "text-danger-500 animate-pulse"
+          : "text-warning-500 hover:text-warning-hover",
+      )}
+    >
+      <Zap size={isCompact ? 10 : 12} aria-hidden="true" />
+    </span>
+  );
+}
 
 export function TaskChecklistBadge({
   checklistCompleted,
@@ -183,8 +223,8 @@ export function TaskHabitScoreBadge({
     return (
       <span
         className={cn(
-          "font-bold px-1.5 py-0.5 rounded flex items-center gap-1",
-          isCompact ? "text-label-s" : "text-tiny",
+          "inline-flex items-center gap-1 font-bold px-1.5 rounded-md leading-none shrink-0",
+          isCompact ? "h-[17px] text-label-s" : "h-[19px] text-tiny",
           habitScore >= 0
             ? "text-success-500 bg-success-500/10"
             : "text-danger-500 bg-danger-500/10",
@@ -223,11 +263,13 @@ export function TaskReminderBadge({
   sendEmailReminder = false,
   emailReminderSent = false,
   isCompact = false,
+  variant = "row",
 }: {
   reminderType?: Task["reminderType"];
   sendEmailReminder?: boolean;
   emailReminderSent?: boolean;
   isCompact?: boolean;
+  variant?: "card" | "row";
 }) {
   const t = useTranslations("dashboard.taskShared.badges");
   if (!reminderType || reminderType === "NONE") {
@@ -247,15 +289,231 @@ export function TaskReminderBadge({
     <span
       title={title}
       className={cn(
-        "inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 shrink-0 transition-colors",
+        "inline-flex items-center gap-1 rounded-md border shrink-0 transition-colors leading-none",
+        variant === "card"
+          ? isCompact
+            ? "h-[17px] px-1"
+            : "h-[19px] px-1.5"
+          : "px-1.5 py-0.5",
         sendEmailReminder
           ? "text-amber-700 bg-amber-500/10 border-amber-500/30 dark:text-gold dark:bg-gold/10 dark:border-gold/30"
           : "text-sky-700 bg-sky-500/10 border-sky-500/30 dark:text-info dark:bg-info/10 dark:border-info/30",
         emailReminderSent && "opacity-65",
       )}
     >
-      <Bell size={iconSize} className="shrink-0" />
-      {sendEmailReminder && <Mail size={iconSize} className="shrink-0" />}
+      <Bell size={iconSize} className="shrink-0" aria-hidden="true" />
+      {sendEmailReminder && (
+        <Mail size={iconSize} className="shrink-0" aria-hidden="true" />
+      )}
     </span>
   );
 }
+
+function getResponsivePillSizeClass(
+  variant: "card" | "row",
+  isCompact: boolean,
+): string {
+  if (variant === "card") {
+    return isCompact
+      ? "h-[17px] min-w-[17px] px-0.5 @[300px]/card:px-1.5 text-label-s"
+      : "h-[19px] min-w-[19px] px-0.5 @[300px]/card:px-1.5 text-tiny";
+  }
+  return "h-5 min-w-5 px-1 @md:px-1.5 text-label-s";
+}
+
+function getResponsivePillLabelClass(variant: "card" | "row"): string {
+  return cn(
+    "hidden whitespace-nowrap",
+    variant === "row" ? "@md:inline" : "@[300px]/card:inline",
+  );
+}
+
+function resolveRewardUnitLabels(
+  isGamified: boolean,
+  tMutations: (
+    key:
+      | "xpLabel"
+      | "xpLabelProductivity"
+      | "goldLabel"
+      | "goldLabelProductivity",
+  ) => string,
+) {
+  return {
+    xpUnit: isGamified
+      ? tMutations("xpLabel")
+      : tMutations("xpLabelProductivity"),
+    coinsUnit: isGamified
+      ? tMutations("goldLabel")
+      : tMutations("goldLabelProductivity"),
+  };
+}
+
+export const TaskEffortUpgradeBadge = memo(function TaskEffortUpgradeBadge({
+  activeSuggestion,
+  pendingHint,
+  isCompact = false,
+  variant = "row",
+}: {
+  activeSuggestion?: TaskEffortSuggestion | null;
+  pendingHint?: PendingEffortHint | null;
+  isCompact?: boolean;
+  variant?: "card" | "row";
+}) {
+  const tBadges = useTranslations("dashboard.taskShared.badges");
+  const tMutations = useTranslations("dashboard.taskShared.mutations");
+  const locale = useLocale() as AppLocale;
+  const { isGamified } = useExperienceMode();
+
+  const isReady = Boolean(activeSuggestion);
+  if (!activeSuggestion && !pendingHint) {
+    return null;
+  }
+
+  const { xpUnit, coinsUnit } = resolveRewardUnitLabels(isGamified, tMutations);
+
+  const label = activeSuggestion
+    ? tBadges("effortUpgradeReadyTitle", {
+        time: formatFocusMinutes(activeSuggestion.focusedMinutes),
+        tier: formatSuggestedTierLabel(
+          activeSuggestion.suggestedDifficulty,
+          activeSuggestion.suggestedEffortUnits,
+          (diff) => tMutations(`effortDifficulties.${diff}`),
+        ),
+        xp: activeSuggestion.deltaXp,
+        coins: formatCoins(activeSuggestion.deltaCoins, { locale }),
+        xpUnit,
+        coinsUnit,
+      })
+    : tBadges("effortUpgradePendingTitle", {
+        time: formatFocusMinutes(
+          (pendingHint as PendingEffortHint).focusedMinutes,
+        ),
+        tier: formatSuggestedTierLabel(
+          (pendingHint as PendingEffortHint).suggestedDifficulty,
+          (pendingHint as PendingEffortHint).suggestedEffortUnits,
+          (diff) => tMutations(`effortDifficulties.${diff}`),
+        ),
+        xp: (pendingHint as PendingEffortHint).estimatedDeltaXp,
+        coins: formatCoins(
+          (pendingHint as PendingEffortHint).estimatedDeltaCoins,
+          { locale },
+        ),
+        xpUnit,
+        coinsUnit,
+      });
+
+  const iconSize = variant === "card" ? (isCompact ? 10 : 11) : 11;
+  const deltaXp = activeSuggestion
+    ? activeSuggestion.deltaXp
+    : (pendingHint as PendingEffortHint).estimatedDeltaXp;
+  const showInlineLabel = deltaXp > 0;
+
+  return (
+    <span
+      role="img"
+      aria-label={label}
+      title={label}
+      className={cn(
+        "inline-flex items-center justify-center gap-0.5 rounded-md border shrink-0 select-none transition-colors leading-none font-bold tabular-nums",
+        getResponsivePillSizeClass(variant, isCompact),
+        isReady
+          ? "text-amber-800 bg-amber-500/18 border-amber-500/55 dark:text-gold dark:bg-gold/20 dark:border-gold/60 shadow-2xs"
+          : "text-amber-800 bg-amber-500/10 border-dashed border-amber-600/50 dark:text-gold/95 dark:bg-gold/10 dark:border-gold/50",
+      )}
+    >
+      <ChevronsUp size={iconSize} strokeWidth={2.5} aria-hidden="true" />
+      {showInlineLabel && (
+        <span
+          aria-hidden="true"
+          className={getResponsivePillLabelClass(variant)}
+        >
+          +{deltaXp}
+        </span>
+      )}
+    </span>
+  );
+});
+
+export const TaskYesterdayMissedBadge = memo(function TaskYesterdayMissedBadge({
+  isCompact = false,
+  variant = "row",
+}: {
+  isCompact?: boolean;
+  variant?: "card" | "row";
+}) {
+  const tBadges = useTranslations("dashboard.taskShared.badges");
+  const { isGamified } = useExperienceMode();
+
+  const label = isGamified
+    ? tBadges("yesterdayMissedTitle")
+    : tBadges("yesterdayMissedTitleProductivity");
+  const shortLabel = tBadges("yesterdayMissedShort");
+
+  const iconSize = variant === "card" ? (isCompact ? 10 : 11) : 11;
+
+  return (
+    <span
+      role="img"
+      aria-label={label}
+      title={label}
+      className={cn(
+        "inline-flex items-center justify-center gap-0.5 rounded-md border shrink-0 select-none transition-colors leading-none font-semibold",
+        getResponsivePillSizeClass(variant, isCompact),
+        "text-orange-800 bg-orange-500/15 border-orange-500/55 dark:text-warning-400 dark:bg-warning-500/15 dark:border-warning-400/55",
+      )}
+    >
+      <History size={iconSize} strokeWidth={2.3} aria-hidden="true" />
+      <span aria-hidden="true" className={getResponsivePillLabelClass(variant)}>
+        {shortLabel}
+      </span>
+    </span>
+  );
+});
+
+export const TaskReopenedBadge = memo(function TaskReopenedBadge({
+  claimedXp = 0,
+  claimedCoins = 0,
+  isCompact = false,
+  variant = "row",
+}: {
+  claimedXp?: number;
+  claimedCoins?: number;
+  isCompact?: boolean;
+  variant?: "card" | "row";
+}) {
+  const tBadges = useTranslations("dashboard.taskShared.badges");
+  const tMutations = useTranslations("dashboard.taskShared.mutations");
+  const locale = useLocale() as AppLocale;
+  const { isGamified } = useExperienceMode();
+
+  const { xpUnit, coinsUnit } = resolveRewardUnitLabels(isGamified, tMutations);
+  const label = tBadges(
+    isGamified ? "reopenedTodoTitle" : "reopenedTodoTitleProductivity",
+    {
+      xp: Math.max(0, Math.round(claimedXp)),
+      coins: formatCoins(Math.max(0, claimedCoins), { locale }),
+      xpUnit,
+      coinsUnit,
+    },
+  );
+  const shortLabel = tBadges("reopenedTodoShort");
+  const iconSize = variant === "card" ? (isCompact ? 9 : 10) : 10;
+
+  return (
+    <span
+      role="img"
+      aria-label={label}
+      title={label}
+      className={cn(
+        "inline-flex items-center justify-center gap-0.5 rounded-md border shrink-0 select-none transition-colors leading-none font-semibold",
+        getResponsivePillSizeClass(variant, isCompact),
+        "text-primary bg-primary/10 border-primary/30 dark:text-gold/95 dark:bg-gold/10 dark:border-gold/35",
+      )}
+    >
+      <RotateCcw size={iconSize} strokeWidth={2.2} aria-hidden="true" />
+      <span aria-hidden="true" className={getResponsivePillLabelClass(variant)}>
+        {shortLabel}
+      </span>
+    </span>
+  );
+});

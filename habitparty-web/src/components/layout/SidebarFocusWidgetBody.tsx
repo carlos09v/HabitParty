@@ -46,6 +46,7 @@ import {
   canCompleteFocusSession,
   formatDurationMinSec,
   formatFocusDisplayTime,
+  isBreakPhase,
   isFocusOvertime,
   isPartialPomoSession,
 } from "@/utils/focusFormatters";
@@ -295,8 +296,7 @@ export function SidebarFocusWidgetBody({
   const handleRequestStopFromWidget = (e: MouseEvent) => {
     e.stopPropagation();
     const state = useFocusTimerStore.getState();
-    const isCurrentBreak =
-      state.phase === "SHORT_BREAK" || state.phase === "LONG_BREAK";
+    const isCurrentBreak = isBreakPhase(state.phase);
     if (!isCurrentBreak && state.elapsedSeconds >= 60) {
       setResetConfirmSeconds(state.elapsedSeconds);
       return;
@@ -383,7 +383,7 @@ export function SidebarFocusWidgetBody({
 
   // CASO 2: Timer Ativo (suporta Trabalho, Excedente e Pausa)
   const isRunning = isActive && !isPaused;
-  const isBreak = phase === "SHORT_BREAK" || phase === "LONG_BREAK";
+  const isBreak = isBreakPhase(phase);
   const isInventory = target?.type === "inventory";
   const TargetIcon = resolveFocusTargetIcon(target);
 

@@ -1,3 +1,4 @@
+import { toast } from "sonner";
 import { DEFAULT_POMO_MINUTES } from "@/constants/focusRules";
 import type {
   FocusActivity,
@@ -8,6 +9,46 @@ import type {
 import type { InventoryItemResponseDTO } from "@/types/inventory";
 
 const sessionSavedCallbacks = new Set<() => void>();
+const linkedTaskPromptToasts = new Map<string, Set<string | number>>();
+
+/**
+ * Registra o toast de sugestão "Concluir tarefa" associado a uma tarefa vinculada
+ * para que ele seja fechado automaticamente se a tarefa for concluída pelo Hero, Zen, PiP ou Board.
+ */
+export function registerLinkedTaskPromptToast(
+  taskId: string,
+  toastId: string | number,
+): void {
+  if (!taskId) return;
+  let ids = linkedTaskPromptToasts.get(taskId);
+  if (!ids) {
+    ids = new Set();
+    linkedTaskPromptToasts.set(taskId, ids);
+  }
+  ids.add(toastId);
+}
+
+export function unregisterLinkedTaskPromptToast(
+  taskId: string,
+  toastId: string | number,
+): void {
+  const ids = linkedTaskPromptToasts.get(taskId);
+  if (!ids) return;
+  ids.delete(toastId);
+  if (ids.size === 0) {
+    linkedTaskPromptToasts.delete(taskId);
+  }
+}
+
+export function dismissLinkedTaskPromptToasts(taskId?: string | null): void {
+  if (!taskId) return;
+  const ids = linkedTaskPromptToasts.get(taskId);
+  if (!ids) return;
+  linkedTaskPromptToasts.delete(taskId);
+  for (const toastId of ids) {
+    toast.dismiss(toastId);
+  }
+}
 
 /**
  * Registra callback fora do estado reativo da store (evita re-renders na árvore ao montar/desmontar `/focus`).
@@ -50,6 +91,7 @@ export interface FocusTimerStoreState extends FocusTimerState {
   stopFromWidget: () => void;
   skipBreak: () => void;
   startBreak: () => Promise<boolean>;
+  startManualBreak: () => Promise<boolean>;
   completeSession: (
     notes?: string,
     options?: {

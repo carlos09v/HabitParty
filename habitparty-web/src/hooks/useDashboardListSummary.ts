@@ -2,20 +2,15 @@
 
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { toast } from "sonner";
-import {
-  deleteBoardColumn,
-  moveBoardColumnToWorkspace,
-} from "@/actions/boardColumnActions";
-import type { ColumnMoveWorkspaceOption } from "@/components/tasks/shared";
 import { resolveDashboardVisibleColumnIds } from "@/constants/routine";
+import { useBoardColumnMutations } from "@/hooks/useBoardColumnMutations";
 import {
   type ColumnFocusVisibilityPatch,
   useColumnFocusVisibilityToggle,
 } from "@/hooks/useColumnFocusVisibilityToggle";
 import { useContextMenu } from "@/hooks/useContextMenu";
 import { useLatestRef } from "@/hooks/useLatestRef";
-import { useUIStore } from "@/store/uiStore";
+import { useWorkspaceWriteGuard } from "@/hooks/useWorkspaceWriteGuard";
 import { useWorkspaceStore } from "@/store/workspaceStore";
 import type {
   DashboardColumnOption,
@@ -115,24 +110,107 @@ export function useDashboardListSummary({
     closeContextMenu,
   } = useContextMenu<BoardColumn>();
 
-  const openUpgradeModal = useUIStore((s) => s.openUpgradeModal);
   const [columnToEdit, setColumnToEdit] = useState<BoardColumn | null>(null);
   const [isColumnModalOpen, setIsColumnModalOpen] = useState(false);
   const [columnToDelete, setColumnToDelete] = useState<BoardColumn | null>(
     null,
   );
-  const [isDeleting, setIsDeleting] = useState(false);
-  const isDeletingRef = useRef(false);
-  const movingColumnIdsRef = useRef<Set<string>>(new Set());
 
-  const ensureWritable = useCallback(() => {
-    if (isReadOnly) {
-      openUpgradeModal();
-      toast.error(t("readOnlyActionError"));
-      return false;
-    }
-    return true;
-  }, [isReadOnly, openUpgradeModal, t]);
+  const columnsRef = useLatestRef(columns);
+  const savedVisibleIdsRef = useLatestRef(savedVisibleIds);
+  const tasksRef = useLatestRef(tasks);
+
+  const {
+    isDeletingColumn: isDeleting,
+    deleteColumn,
+    moveColumnToWorkspace,
+  } = useBoardColumnMutations({
+    maxColumns,
+    messages: {
+      deleteServerError: t("deleteColumnError"),
+      deleteUnexpectedError: t("deleteColumnUnexpectedError"),
+      deleteSuccess: (title) => t("deleteColumnSuccess", { title }),
+      moveError: t("moveColumnError"),
+      moveUnexpectedError: t("moveColumnUnexpectedError"),
+      moveSuccess: (title, workspace) =>
+        t("moveColumnSuccess", { title, workspace }),
+      defaultWorkspaceName: t("defaultWorkspaceName"),
+      untitledColumn: t("untitled"),
+    },
+  });
+
+  const performMoveColumnToWorkspace = useCallback(
+    async (
+      col: BoardColumn,
+      targetWorkspaceId: string,
+      targetWorkspaceName: string,
+    ): Promise<boolean> => {
+      closeContextMenu();
+      const targetWs = workspaces.find((ws) => ws.id === targetWorkspaceId);
+      const resolvedName =
+        targetWorkspaceName || targetWs?.name || t("defaultWorkspaceName");
+
+      return moveColumnToWorkspace(col, targetWorkspaceId, resolvedName, {
+        onMoved: (movedColumnId, destWorkspaceId, destWorkspaceName) => {
+          const nextColumns = columnsRef.current.filter(
+            (c) => c.id !== movedColumnId,
+          );
+          const remainingIds = nextColumns
+            .map((c) => c.id)
+            .filter((id): id is string => Boolean(id));
+
+          const nextVisibleIds = removeVisibleColumnIfPresent(
+            activeWorkspaceId,
+            movedColumnId,
+            remainingIds,
+            savedVisibleIdsRef.current,
+            maxColumns,
+          );
+          if (nextVisibleIds) {
+            setSavedVisibleIds(nextVisibleIds);
+          }
+
+          if (onColumnMoved) {
+            onColumnMoved(movedColumnId, destWorkspaceId, destWorkspaceName);
+          } else {
+            setColumns(nextColumns);
+          }
+        },
+      });
+    },
+    [
+      activeWorkspaceId,
+      closeContextMenu,
+      columnsRef,
+      maxColumns,
+      moveColumnToWorkspace,
+      onColumnMoved,
+      savedVisibleIdsRef,
+      setColumns,
+      t,
+      workspaces,
+    ],
+  );
+
+  const {
+    openUpgradeModal,
+    ensureWriteAccess,
+    availableTargetWorkspaces,
+    handleMoveLockedWorkspace,
+    handleMoveColumnToWorkspaceSafe: handleMoveColumnToWorkspace,
+  } = useWorkspaceWriteGuard({
+    workspaces,
+    activeWorkspaceId,
+    isPremium,
+    isReadOnlyOverride: isReadOnly,
+    translationNamespace: "dashboard.listSummary",
+    onMoveColumnToWorkspace: performMoveColumnToWorkspace,
+  });
+
+  const ensureWritable = useCallback(
+    () => ensureWriteAccess(t("readOnlyActionError")),
+    [ensureWriteAccess, t],
+  );
 
   const handleOpenCreateModal = useCallback(() => {
     if (!ensureWritable()) return;
@@ -174,92 +252,100 @@ export function useDashboardListSummary({
     [buildBoardColumn, toggleFromButton],
   );
 
-  const handleDeleteConfirm = async () => {
-    if (!columnToDelete?.id || isDeletingRef.current) return;
+  const handleDeleteConfirm = useCallback(async () => {
+    if (!columnToDelete?.id) return;
     if (!ensureWritable()) {
       setColumnToDelete(null);
       return;
     }
-    isDeletingRef.current = true;
-    setIsDeleting(true);
-    try {
-      const res = await deleteBoardColumn(columnToDelete.id);
-      if (!res.success) {
-        toast.error(res.error || t("deleteColumnError"));
-        return;
-      }
-      toast.success(t("deleteColumnSuccess", { title: columnToDelete.title }));
-      const deletedId = columnToDelete.id;
-      const remainingIds = columns
-        .filter((c) => c.id && c.id !== deletedId)
-        .map((c) => c.id as string);
-      const nextVisibleIds = removeVisibleColumnIfPresent(
-        activeWorkspaceId,
-        deletedId,
-        remainingIds,
-        savedVisibleIds,
-        maxColumns,
-      );
-      if (nextVisibleIds) {
-        setSavedVisibleIds(nextVisibleIds);
-      }
-      setColumns((prev) => prev.filter((c) => c.id !== deletedId));
-      onColumnDeleted?.(deletedId);
-      setColumnToDelete(null);
-    } catch {
-      toast.error(t("deleteColumnUnexpectedError"));
-    } finally {
-      isDeletingRef.current = false;
-      setIsDeleting(false);
-    }
-  };
+    const taskIdsInColumn =
+      tasksRef.current
+        ?.filter((task) => task.columnId === columnToDelete.id)
+        .map((task) => task.id) ?? [];
 
-  const handleColumnSaved = (savedCol: BoardColumn, isEditing?: boolean) => {
-    if (isEditing) {
-      setColumns((prev) =>
-        prev.map((c) =>
-          c.id === savedCol.id
-            ? {
-                ...c,
-                name: savedCol.title,
-                icon: savedCol.icon,
-                includeInFocus: savedCol.includeInFocus,
-                linkedFocusActivityId: savedCol.linkedFocusActivityId,
-              }
-            : c,
-        ),
-      );
-    } else {
-      const nextVisibleIds = appendVisibleColumnIfSpaceAllows(
-        activeWorkspaceId,
-        savedCol.id,
-        maxColumns,
-        savedVisibleIds,
-      );
-      if (nextVisibleIds) {
-        setSavedVisibleIds(nextVisibleIds);
+    await deleteColumn(columnToDelete, {
+      taskIdsInColumn,
+      onDeleted: (deletedId) => {
+        const remainingIds = columnsRef.current
+          .filter((c) => c.id && c.id !== deletedId)
+          .map((c) => c.id as string);
+        const nextVisibleIds = removeVisibleColumnIfPresent(
+          activeWorkspaceId,
+          deletedId,
+          remainingIds,
+          savedVisibleIdsRef.current,
+          maxColumns,
+        );
+        if (nextVisibleIds) {
+          setSavedVisibleIds(nextVisibleIds);
+        }
+        setColumns((prev) => prev.filter((c) => c.id !== deletedId));
+        onColumnDeleted?.(deletedId);
+        setColumnToDelete(null);
+      },
+    });
+  }, [
+    activeWorkspaceId,
+    columnToDelete,
+    columnsRef,
+    deleteColumn,
+    ensureWritable,
+    maxColumns,
+    onColumnDeleted,
+    savedVisibleIdsRef,
+    setColumns,
+    tasksRef,
+  ]);
+
+  const handleColumnSaved = useCallback(
+    (savedCol: BoardColumn, isEditing?: boolean) => {
+      if (isEditing) {
+        setColumns((prev) =>
+          prev.map((c) =>
+            c.id === savedCol.id
+              ? {
+                  ...c,
+                  name: savedCol.title,
+                  icon: savedCol.icon,
+                  includeInFocus: savedCol.includeInFocus,
+                  linkedFocusActivityId: savedCol.linkedFocusActivityId,
+                }
+              : c,
+          ),
+        );
+      } else {
+        const nextVisibleIds = appendVisibleColumnIfSpaceAllows(
+          activeWorkspaceId,
+          savedCol.id,
+          maxColumns,
+          savedVisibleIdsRef.current,
+        );
+        if (nextVisibleIds) {
+          setSavedVisibleIds(nextVisibleIds);
+        }
+        setColumns((prev) => [
+          ...prev,
+          {
+            id: savedCol.id,
+            name: savedCol.title,
+            icon: savedCol.icon,
+            orderIndex: savedCol.order,
+            isVisible: true,
+            includeInFocus: savedCol.includeInFocus ?? true,
+            linkedFocusActivityId: savedCol.linkedFocusActivityId ?? null,
+            isReadOnly,
+            archivedCompletedCount: 0,
+            archivedTotalCount: 0,
+            completedTasks: 0,
+            totalTasks: 0,
+          },
+        ]);
       }
-      setColumns((prev) => [
-        ...prev,
-        {
-          id: savedCol.id,
-          name: savedCol.title,
-          icon: savedCol.icon,
-          orderIndex: savedCol.order,
-          isVisible: true,
-          includeInFocus: savedCol.includeInFocus ?? true,
-          linkedFocusActivityId: savedCol.linkedFocusActivityId ?? null,
-          isReadOnly,
-          archivedCompletedCount: 0,
-          archivedTotalCount: 0,
-          completedTasks: 0,
-          totalTasks: 0,
-        },
-      ]);
-    }
-    setIsColumnModalOpen(false);
-    setColumnToEdit(null);
-  };
+      setIsColumnModalOpen(false);
+      setColumnToEdit(null);
+    },
+    [activeWorkspaceId, isReadOnly, maxColumns, savedVisibleIdsRef, setColumns],
+  );
 
   const beforeToggleFocusVisibility = useCallback(() => {
     if (!ensureWritable()) return false;
@@ -289,16 +375,22 @@ export function useDashboardListSummary({
     applyPatch: applyFocusVisibilityPatch,
   });
 
-  const handleRequestEditColumn = (col: BoardColumn) => {
-    if (!ensureWritable()) return;
-    setColumnToEdit(col);
-    setIsColumnModalOpen(true);
-  };
+  const handleRequestEditColumn = useCallback(
+    (col: BoardColumn) => {
+      if (!ensureWritable()) return;
+      setColumnToEdit(col);
+      setIsColumnModalOpen(true);
+    },
+    [ensureWritable],
+  );
 
-  const handleRequestDeleteColumn = (col: BoardColumn) => {
-    if (!ensureWritable()) return;
-    setColumnToDelete(col);
-  };
+  const handleRequestDeleteColumn = useCallback(
+    (col: BoardColumn) => {
+      if (!ensureWritable()) return;
+      setColumnToDelete(col);
+    },
+    [ensureWritable],
+  );
 
   const prevCreateTriggerRef = useRef(createColumnTrigger);
   const handleOpenCreateModalRef = useLatestRef(handleOpenCreateModal);
@@ -308,101 +400,6 @@ export function useDashboardListSummary({
       handleOpenCreateModalRef.current();
     }
   }, [createColumnTrigger, handleOpenCreateModalRef]);
-
-  const availableTargetWorkspaces = useMemo<ColumnMoveWorkspaceOption[]>(
-    () =>
-      workspaces
-        .filter((ws) => ws.id !== activeWorkspaceId)
-        .map((ws) => ({
-          id: ws.id,
-          name: ws.name,
-          isLocked: Boolean(ws.isReadOnly),
-        })),
-    [workspaces, activeWorkspaceId],
-  );
-
-  const handleMoveLockedWorkspace = (
-    reason: "source" | "target",
-    name?: string,
-  ) => {
-    toast.warning(
-      reason === "source"
-        ? t("readOnlyMoveSourceToast")
-        : t("readOnlyMoveTargetToast", {
-            workspace: name || t("defaultWorkspaceName"),
-          }),
-    );
-    openUpgradeModal();
-  };
-
-  const handleMoveColumnToWorkspace = async (
-    col: BoardColumn,
-    targetWorkspaceId: string,
-    targetWorkspaceName: string,
-  ) => {
-    if (movingColumnIdsRef.current.has(col.id)) return;
-    if (isReadOnly) {
-      handleMoveLockedWorkspace("source");
-      return;
-    }
-
-    const targetWs = workspaces.find((ws) => ws.id === targetWorkspaceId);
-    if (targetWs?.isReadOnly) {
-      handleMoveLockedWorkspace("target", targetWorkspaceName || targetWs.name);
-      return;
-    }
-
-    closeContextMenu();
-    movingColumnIdsRef.current.add(col.id);
-
-    try {
-      const response = await moveBoardColumnToWorkspace(col.id, {
-        targetWorkspaceId,
-      });
-
-      if (!response.success) {
-        toast.error(response.error || t("moveColumnError"));
-        return;
-      }
-
-      const nextColumns = columns.filter((c) => c.id !== col.id);
-      const remainingIds = nextColumns
-        .map((c) => c.id)
-        .filter((id): id is string => Boolean(id));
-
-      const nextVisibleIds = removeVisibleColumnIfPresent(
-        activeWorkspaceId,
-        col.id,
-        remainingIds,
-        savedVisibleIds,
-        maxColumns,
-      );
-      if (nextVisibleIds) {
-        setSavedVisibleIds(nextVisibleIds);
-      }
-
-      appendVisibleColumnIfSpaceAllows(targetWorkspaceId, col.id, maxColumns);
-
-      const resolvedWorkspaceName =
-        targetWorkspaceName || targetWs?.name || t("defaultWorkspaceName");
-      if (onColumnMoved) {
-        onColumnMoved(col.id, targetWorkspaceId, resolvedWorkspaceName);
-      } else {
-        setColumns(nextColumns);
-      }
-
-      toast.success(
-        t("moveColumnSuccess", {
-          title: col.title || t("untitled"),
-          workspace: resolvedWorkspaceName,
-        }),
-      );
-    } catch {
-      toast.error(t("moveColumnUnexpectedError"));
-    } finally {
-      movingColumnIdsRef.current.delete(col.id);
-    }
-  };
 
   return {
     columns,

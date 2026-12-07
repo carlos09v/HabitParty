@@ -5,13 +5,13 @@ import { cn } from "@/utils";
 export interface CatalogEmptyStateProps {
   icon: LucideIcon;
   title: string;
-  description: string;
+  description?: string;
   action?: ReactNode;
   className?: string;
 }
 
 /**
- * Estado vazio reutilizável para catálogos (Loja de Recompensas, Mochila, etc.).
+ * Estado vazio reutilizável para catálogos (Loja de Recompensas, Mochila, Atividades de Foco, etc.).
  * Suporta tanto catálogo totalmente vazio quanto busca/filtros sem resultados.
  */
 export function CatalogEmptyState({
@@ -32,8 +32,10 @@ export function CatalogEmptyState({
         <Icon size={24} aria-hidden="true" />
       </div>
       <div className="flex flex-col gap-1 items-center">
-        <h4 className="text-body-m font-bold text-neutral-100">{title}</h4>
-        <p className="text-body-s text-neutral-400 max-w-sm">{description}</p>
+        <h3 className="text-body-m font-bold text-neutral-100">{title}</h3>
+        {description && (
+          <p className="text-body-s text-neutral-400 max-w-sm">{description}</p>
+        )}
         {action && <div className="mt-2">{action}</div>}
       </div>
     </div>

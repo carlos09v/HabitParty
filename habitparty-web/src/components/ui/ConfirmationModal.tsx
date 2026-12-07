@@ -15,6 +15,8 @@ interface ConfirmationModalProps {
   cancelText?: string;
   variant?: "danger" | "warning" | "default";
   isLoading?: boolean;
+  /** Desabilita botões e bloqueia fechamento sem exibir spinner no botão de confirmação (ex.: outra ação alternativa em andamento). */
+  disableActions?: boolean;
   confirmDisabled?: boolean;
   /** Checkbox opcional exibido abaixo da descrição (ex.: "Excluir também do Histórico"). */
   checkboxLabel?: ReactNode;
@@ -40,6 +42,7 @@ export function ConfirmationModal({
   cancelText,
   variant = "danger",
   isLoading = false,
+  disableActions = false,
   confirmDisabled = false,
   checkboxLabel,
   checkboxHint,
@@ -108,7 +111,7 @@ export function ConfirmationModal({
       maxWidth="max-w-sm"
       borderColor={borderColor}
       containerClassName={containerClassName}
-      preventClose={isLoading}
+      preventClose={isLoading || disableActions}
       headerExtra={headerExtra}
       title={
         <span
@@ -185,7 +188,7 @@ export function ConfirmationModal({
             // biome-ignore lint/a11y/noAutofocus: Dialog destrutivo ou de alerta deve focar a ação segura (Cancelar) por padrão
             autoFocus={isDanger || isWarning}
             onClick={onClose}
-            disabled={isLoading}
+            disabled={isLoading || disableActions}
             className="w-full sm:w-auto px-4 py-2 rounded-lg text-xs font-semibold text-neutral-300 hover:bg-surface-hover dark:hover:bg-white/10 transition-colors cursor-pointer disabled:opacity-50 text-center focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
           >
             {resolvedCancelText}
@@ -193,7 +196,12 @@ export function ConfirmationModal({
           <button
             type="button"
             onClick={onConfirm}
-            disabled={isLoading || confirmDisabled || !isTypedConfirmationValid}
+            disabled={
+              isLoading ||
+              disableActions ||
+              confirmDisabled ||
+              !isTypedConfirmationValid
+            }
             className={`w-full sm:w-auto flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring ${confirmBtnClasses}`}
           >
             {isLoading ? (

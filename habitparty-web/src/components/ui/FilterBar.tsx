@@ -3,11 +3,12 @@
 import { Search, SlidersHorizontal, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
+import { BaseModal } from "@/components/ui/BaseModal";
 import { Select } from "@/components/ui/Select";
 import { ViewModeSelector } from "@/components/ui/ViewModeSelector";
 import type { FilterBarProps } from "@/types/ui";
 import { cn } from "@/utils/cn";
-import { hasOpenModalDialog, isInsideAnyDialog } from "@/utils/portal";
+import { shouldIgnoreGlobalShortcut } from "@/utils/keyboardShortcuts";
 
 export function FilterBar({
   search,
@@ -30,19 +31,8 @@ export function FilterBar({
   useEffect(() => {
     if (!hasSearch) return;
     const handleSlashShortcut = (e: KeyboardEvent) => {
-      if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey) return;
-      const target = e.target as HTMLElement | null;
-      if (
-        target &&
-        (target.tagName === "INPUT" ||
-          target.tagName === "TEXTAREA" ||
-          target.tagName === "SELECT" ||
-          target.isContentEditable ||
-          isInsideAnyDialog(target))
-      ) {
-        return;
-      }
-      if (hasOpenModalDialog()) return;
+      if (e.key !== "/") return;
+      if (shouldIgnoreGlobalShortcut(e, { allowShift: true })) return;
       e.preventDefault();
       searchInputRef.current?.focus();
     };
@@ -50,19 +40,6 @@ export function FilterBar({
     window.addEventListener("keydown", handleSlashShortcut);
     return () => window.removeEventListener("keydown", handleSlashShortcut);
   }, [hasSearch]);
-
-  useEffect(() => {
-    if (!isMobileFiltersOpen) return;
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !e.defaultPrevented) {
-        setIsMobileFiltersOpen(false);
-      }
-    };
-
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isMobileFiltersOpen]);
 
   const hasDropdownFilters = Boolean(
     dropdownFilters && dropdownFilters.length > 0,
@@ -161,6 +138,8 @@ export function FilterBar({
             <button
               type="button"
               onClick={() => setIsMobileFiltersOpen(true)}
+              aria-expanded={isMobileFiltersOpen}
+              aria-haspopup="dialog"
               className={cn(
                 "flex items-center gap-1.5 rounded-lg border font-semibold transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring px-3 py-2 text-sm",
                 activeFiltersCount > 0
@@ -204,89 +183,69 @@ export function FilterBar({
         </div>
       )}
 
-      {/* DRAWER / BOTTOM SHEET DE FILTROS MOBILE (< md) */}
-      {isMobileFiltersOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={t("mobileDialogAria")}
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4"
-        >
+      {/* DRAWER / MODAL NATIVO DE FILTROS MOBILE (< md) */}
+      <BaseModal
+        isOpen={isMobileFiltersOpen}
+        onClose={() => setIsMobileFiltersOpen(false)}
+        title={t("filters")}
+        headerExtra={
+          <SlidersHorizontal
+            size={18}
+            className="text-gold-ink dark:text-gold shrink-0"
+            aria-hidden="true"
+          />
+        }
+        headerBadge={
+          activeFiltersCount > 0 ? (
+            <span className="text-xs normal-case tracking-normal bg-amber-500/15 dark:bg-gold/20 text-gold-ink dark:text-gold font-bold px-2 py-0.5 rounded-full border border-amber-500/35 dark:border-gold/30">
+              {activeFiltersCount === 1
+                ? t("activeCountSingular")
+                : t("activeCountPlural", { count: activeFiltersCount })}
+            </span>
+          ) : undefined
+        }
+        ariaLabel={t("mobileDialogAria")}
+        containerClassName="items-end sm:items-center p-0 sm:p-4"
+        maxWidth="sm:max-w-md"
+        className="rounded-t-2xl sm:rounded-2xl rounded-b-none sm:rounded-b-2xl border-t sm:border border-neutral-700 dark:border-white/15 bg-card dark:bg-surface p-5 max-h-[85dvh]"
+      >
+        <div className="flex flex-col gap-3.5 py-1">
+          {dropdownFilters?.map((filter) => (
+            <Select
+              key={filter.id}
+              id={`mobile-filter-${filter.id}`}
+              label={filter.label}
+              value={filter.value || ""}
+              options={filter.options}
+              compact
+              onChange={(val) => onDropdownChange?.(filter.id, val)}
+            />
+          ))}
+          {mobileExtraFilters}
+        </div>
+
+        <div className="flex items-center gap-3 pt-3 border-t border-neutral-700 dark:border-white/10 mt-3">
+          {hasActiveDropdowns && onClearDropdowns && (
+            <button
+              type="button"
+              onClick={() => {
+                onClearDropdowns();
+                setIsMobileFiltersOpen(false);
+              }}
+              className="flex-1 py-2.5 rounded-xl border border-neutral-700 dark:border-white/15 text-neutral-300 hover:text-neutral-100 text-sm font-semibold hover:bg-surface dark:hover:bg-white/5 transition-colors text-center cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+            >
+              {t("clear")}
+            </button>
+          )}
           <button
             type="button"
-            aria-label={t("closeFiltersAria")}
             onClick={() => setIsMobileFiltersOpen(false)}
-            className="fixed inset-0 bg-neutral-950/80 transition-opacity animate-in fade-in duration-200 cursor-default border-none p-0 m-0 w-full h-full"
-          />
-
-          <div className="relative w-full sm:max-w-md bg-card dark:bg-surface border-t sm:border border-neutral-700 dark:border-white/15 rounded-t-2xl sm:rounded-2xl p-5 shadow-2xl flex flex-col gap-4 z-10 animate-in slide-in-from-bottom duration-300 max-h-[85dvh] overflow-y-auto overscroll-contain custom-scrollbar">
-            <div className="flex items-center justify-between border-b border-neutral-700 dark:border-white/10 pb-3">
-              <div className="flex items-center gap-2">
-                <SlidersHorizontal
-                  size={18}
-                  className="text-gold-ink dark:text-gold"
-                  aria-hidden="true"
-                />
-                <h3 className="font-bold text-neutral-50 text-base">
-                  {t("filters")}
-                </h3>
-                {activeFiltersCount > 0 && (
-                  <span className="text-xs bg-amber-500/15 dark:bg-gold/20 text-gold-ink dark:text-gold font-bold px-2 py-0.5 rounded-full border border-amber-500/35 dark:border-gold/30">
-                    {activeFiltersCount === 1
-                      ? t("activeCountSingular")
-                      : t("activeCountPlural", { count: activeFiltersCount })}
-                  </span>
-                )}
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsMobileFiltersOpen(false)}
-                className="text-neutral-400 hover:text-neutral-100 p-1.5 rounded-lg hover:bg-surface-hover dark:hover:bg-white/10 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
-                aria-label={t("closeFiltersAria")}
-              >
-                <X size={18} aria-hidden="true" />
-              </button>
-            </div>
-
-            <div className="flex flex-col gap-3.5 py-1">
-              {dropdownFilters?.map((filter) => (
-                <Select
-                  key={filter.id}
-                  id={`mobile-filter-${filter.id}`}
-                  label={filter.label}
-                  value={filter.value || ""}
-                  options={filter.options}
-                  compact
-                  onChange={(val) => onDropdownChange?.(filter.id, val)}
-                />
-              ))}
-              {mobileExtraFilters}
-            </div>
-
-            <div className="flex items-center gap-3 pt-3 border-t border-neutral-700 dark:border-white/10 mt-1">
-              {hasActiveDropdowns && onClearDropdowns && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    onClearDropdowns();
-                    setIsMobileFiltersOpen(false);
-                  }}
-                  className="flex-1 py-2.5 rounded-xl border border-neutral-700 dark:border-white/15 text-neutral-300 hover:text-neutral-100 text-sm font-semibold hover:bg-surface dark:hover:bg-white/5 transition-colors text-center cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
-                >
-                  {t("clear")}
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => setIsMobileFiltersOpen(false)}
-                className="flex-1 py-2.5 rounded-xl bg-gold text-on-gold font-bold text-sm hover:bg-gold-hover shadow-glow-gold-xs transition-colors text-center cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
-              >
-                {t("apply")}
-              </button>
-            </div>
-          </div>
+            className="flex-1 py-2.5 rounded-xl bg-gold text-on-gold font-bold text-sm hover:bg-gold-hover shadow-glow-gold-xs transition-colors text-center cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+          >
+            {t("apply")}
+          </button>
         </div>
-      )}
+      </BaseModal>
     </search>
   );
 }

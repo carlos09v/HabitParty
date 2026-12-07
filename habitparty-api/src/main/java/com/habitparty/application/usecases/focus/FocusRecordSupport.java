@@ -1,8 +1,12 @@
 package com.habitparty.application.usecases.focus;
 
 import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -40,6 +44,14 @@ public final class FocusRecordSupport {
 
   public static final int FREE_ACTIVE_ACTIVITY_LIMIT = 4;
   public static final int MAX_HISTORY_DESCRIPTION_LENGTH = 500;
+  public static final Duration MAX_FUTURE_END_TIME_TOLERANCE = Duration.ofMinutes(5);
+
+  record ResolvedFocusTimeWindow(
+      LocalDateTime userStartTime,
+      LocalDateTime userEndTime,
+      LocalDateTime serverStartTime,
+      LocalDateTime serverEndTime,
+      long durationSeconds) {}
 
   private FocusRecordSupport() {}
 
@@ -295,5 +307,62 @@ public final class FocusRecordSupport {
 
   static LocalDateTime toServerTime(LocalDateTime userTime, ZoneId userZone) {
     return UtcDateTimeMapper.toServerLocalDateTime(userTime, userZone);
+  }
+
+  static void validateNotInFuture(
+      @Nullable LocalDateTime userEndTime,
+      @Nullable ZoneId userZone,
+      @Nullable Clock clock) {
+    if (userEndTime == null || userZone == null) {
+      return;
+    }
+    Clock effectiveClock = clock != null ? clock : Clock.systemUTC();
+    Instant endInstant = userEndTime.atZone(userZone).toInstant();
+    Instant maxAllowed = effectiveClock.instant().plus(MAX_FUTURE_END_TIME_TOLERANCE);
+    if (endInstant.isAfter(maxAllowed)) {
+      throw new DomainValidationException(
+          "Não é possível registrar uma sessão de foco com horário no futuro.");
+    }
+  }
+
+  /**
+   * Resolve a janela temporal canônica da sessão:
+   * - Sessões de timer ao vivo ({@code anchorToServerTime = true}) ancoram o término no relógio do servidor
+   *   preservando a duração decorrida, evitando distorções quando o relógio local do PC está desregulado.
+   * - Registros manuais/retroativos mantêm o horário escolhido no fuso do usuário, rejeitando horários no futuro.
+   */
+  static ResolvedFocusTimeWindow resolveTimeWindow(
+      LocalDateTime rawStartTime,
+      LocalDateTime rawEndTime,
+      ZoneId userZone,
+      @Nullable Clock clock,
+      boolean anchorToServerTime) {
+    Clock effectiveClock = clock != null ? clock : Clock.systemUTC();
+    long rawDurationSeconds = Math.max(
+        0L,
+        Duration.between(rawStartTime.atZone(userZone), rawEndTime.atZone(userZone)).toSeconds());
+    if (rawDurationSeconds == 0L && rawEndTime.isAfter(rawStartTime)) {
+      rawDurationSeconds = Math.max(0L, Duration.between(rawStartTime, rawEndTime).toSeconds());
+    }
+
+    if (anchorToServerTime) {
+      Instant serverEndInstant = effectiveClock.instant().truncatedTo(ChronoUnit.SECONDS);
+      Instant serverStartInstant = serverEndInstant.minusSeconds(rawDurationSeconds);
+      ZoneId storageZone = ZoneId.systemDefault();
+      return new ResolvedFocusTimeWindow(
+          LocalDateTime.ofInstant(serverStartInstant, userZone),
+          LocalDateTime.ofInstant(serverEndInstant, userZone),
+          LocalDateTime.ofInstant(serverStartInstant, storageZone),
+          LocalDateTime.ofInstant(serverEndInstant, storageZone),
+          rawDurationSeconds);
+    }
+
+    validateNotInFuture(rawEndTime, userZone, effectiveClock);
+    return new ResolvedFocusTimeWindow(
+        rawStartTime,
+        rawEndTime,
+        toServerTime(rawStartTime, userZone),
+        toServerTime(rawEndTime, userZone),
+        rawDurationSeconds);
   }
 }

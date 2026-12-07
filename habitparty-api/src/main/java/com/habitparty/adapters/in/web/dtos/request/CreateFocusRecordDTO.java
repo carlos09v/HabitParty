@@ -28,8 +28,34 @@ public record CreateFocusRecordDTO(
     @Min(value = 1, message = "A duração alvo do Pomodoro deve ser de pelo menos 1 minuto.")
     @Max(value = 180, message = "A duração alvo do Pomodoro não pode exceder 180 minutos.")
     Integer pomoTargetMinutes,
-    Boolean autoConsumeOnDepletion
+    Boolean autoConsumeOnDepletion,
+    Boolean anchorToServerTime
 ) {
+  public CreateFocusRecordDTO(
+      UUID focusActivityId,
+      UUID inventoryItemId,
+      UUID taskId,
+      String notes,
+      LocalDateTime startTime,
+      LocalDateTime endTime,
+      FocusRecordType recordType,
+      Integer completedPomos,
+      Integer pomoTargetMinutes,
+      Boolean autoConsumeOnDepletion) {
+    this(
+        focusActivityId,
+        inventoryItemId,
+        taskId,
+        notes,
+        startTime,
+        endTime,
+        recordType,
+        completedPomos,
+        pomoTargetMinutes,
+        autoConsumeOnDepletion,
+        null);
+  }
+
   public CreateFocusRecordDTO(
       UUID focusActivityId,
       UUID inventoryItemId,
@@ -50,6 +76,7 @@ public record CreateFocusRecordDTO(
         recordType,
         completedPomos,
         pomoTargetMinutes,
+        null,
         null);
   }
 }

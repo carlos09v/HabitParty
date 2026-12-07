@@ -1,60 +1,41 @@
 import { Award, Flame, ListChecks, Timer } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useId, useRef, useState } from "react";
+import { type ReactNode, useId, useRef, useState } from "react";
 import { CoinIcon } from "@/components/ui/CoinIcon";
 import { useExperienceMode } from "@/hooks/useExperienceMode";
 import type { AppLocale } from "@/i18n/config";
-import type {
-  FocusMetrics,
-  FocusPeriodTab,
-  WeeklyFocusDayData,
-} from "@/types/focus";
+import type { FocusMetrics, FocusPeriodTab } from "@/types/focus";
 import { cn, formatCoins } from "@/utils";
 import { getDailyFocusYieldInfo } from "@/utils/focusDailyYield";
 import { formatFocusMinutes } from "@/utils/focusFormatters";
 import { FocusDailyGoalEditor } from "./FocusDailyGoalEditor";
 import { FocusDailyYieldMeter } from "./FocusDailyYieldMeter";
 import { FocusStatCard } from "./FocusStatCard";
-import { FocusWeeklyChart } from "./FocusWeeklyChart";
 
 interface FocusMetricsGridProps {
   metrics: FocusMetrics;
   todayProductiveMinutes?: number;
   todayRewardableMinutes?: number;
   dailyFocusGoalMinutes?: number | null;
-  weeklyDays?: WeeklyFocusDayData[];
-  totalWeekMinutes?: number;
-  weekOffset?: number;
-  weekLabel?: string;
-  weekDateRange?: string;
-  onPrevWeek?: () => void;
-  onNextWeek?: () => void;
-  onResetWeek?: () => void;
   isPartialTotalWindow?: boolean;
   isFilteredByActivity?: boolean;
   period?: FocusPeriodTab;
   onPeriodChange?: (p: FocusPeriodTab) => void;
+  analysisPanel?: ReactNode;
 }
 
-const PERIOD_TABS: readonly FocusPeriodTab[] = ["HOJE", "TOTAL", "SEMANA"];
+const PERIOD_TABS: readonly FocusPeriodTab[] = ["HOJE", "TOTAL", "ANALISE"];
 
 export function FocusMetricsGrid({
   metrics,
   todayProductiveMinutes,
   todayRewardableMinutes,
   dailyFocusGoalMinutes,
-  weeklyDays = [],
-  totalWeekMinutes = 0,
-  weekOffset = 0,
-  weekLabel,
-  weekDateRange,
-  onPrevWeek,
-  onNextWeek,
-  onResetWeek,
   isPartialTotalWindow = false,
   isFilteredByActivity = false,
   period: controlledPeriod,
   onPeriodChange,
+  analysisPanel,
 }: FocusMetricsGridProps) {
   const t = useTranslations("focus.metrics");
   const { isGamified } = useExperienceMode();
@@ -71,7 +52,7 @@ export function FocusMetricsGrid({
     onPeriodChange?.(next);
   };
   const isToday = period === "HOJE";
-  const isWeek = period === "SEMANA";
+  const isAnalysis = period === "ANALISE";
 
   const handleTabKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
     const currentIdx = PERIOD_TABS.indexOf(period);
@@ -95,7 +76,7 @@ export function FocusMetricsGrid({
   const recordsCount = isToday
     ? metrics.todayRecordsCount
     : metrics.totalRecordsCount;
-  const showPartialPlus = !isToday && !isWeek && isPartialTotalWindow;
+  const showPartialPlus = !isToday && !isAnalysis && isPartialTotalWindow;
   const partialSuffix = showPartialPlus ? "+" : "";
   const partialHint = showPartialPlus ? t("partialTotalWindowHint") : undefined;
 
@@ -119,13 +100,20 @@ export function FocusMetricsGrid({
   const tabLabels: Record<FocusPeriodTab, string> = {
     HOJE: t("todayTab"),
     TOTAL: t("totalTab"),
-    SEMANA: t("weekTab"),
+    ANALISE: t("analysisTab"),
   };
 
   return (
-    <div className="flex flex-col gap-3 w-full shrink-0">
-      {/* Header com Título (<h2>) e Abas Hoje / Total / Semana acessíveis */}
-      <div className="flex items-center justify-between gap-2 w-full">
+    <div
+      className={cn(
+        "flex flex-col gap-3 w-full",
+        isAnalysis
+          ? "[@media(min-width:1280px)_and_(min-height:740px)]:flex-1 [@media(min-width:1280px)_and_(min-height:740px)]:min-h-0"
+          : "shrink-0",
+      )}
+    >
+      {/* Header com Título (<h2>) e Abas Hoje / Total / Análise acessíveis */}
+      <div className="flex items-center justify-between gap-2 w-full shrink-0">
         <h2 className="font-bold text-neutral-100 text-subtitle-s truncate">
           {t("title")}
         </h2>
@@ -164,23 +152,14 @@ export function FocusMetricsGrid({
         </div>
       </div>
 
-      {isWeek ? (
+      {isAnalysis ? (
         <div
-          id={`${tabsIdPrefix}-panel-SEMANA`}
+          id={`${tabsIdPrefix}-panel-ANALISE`}
           role="tabpanel"
-          aria-labelledby={`${tabsIdPrefix}-tab-SEMANA`}
-          className="w-full"
+          aria-labelledby={`${tabsIdPrefix}-tab-ANALISE`}
+          className="w-full [@media(min-width:1280px)_and_(min-height:740px)]:flex-1 [@media(min-width:1280px)_and_(min-height:740px)]:min-h-0 [@media(min-width:1280px)_and_(min-height:740px)]:overflow-y-auto [@media(min-width:1280px)_and_(min-height:740px)]:overscroll-contain [@media(min-width:1280px)_and_(min-height:740px)]:[scrollbar-gutter:stable] custom-scrollbar [@media(min-width:1280px)_and_(min-height:740px)]:pr-1"
         >
-          <FocusWeeklyChart
-            days={weeklyDays}
-            totalWeekMinutes={totalWeekMinutes}
-            weekOffset={weekOffset}
-            weekLabel={weekLabel}
-            weekDateRange={weekDateRange}
-            onPrevWeek={onPrevWeek}
-            onNextWeek={onNextWeek}
-            onResetWeek={onResetWeek}
-          />
+          {analysisPanel}
         </div>
       ) : (
         <div

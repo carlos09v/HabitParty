@@ -219,4 +219,31 @@ class ToggleChecklistItemRewardUseCaseTest {
     assertTrue(created.isRewarded());
     assertFalse(created.isAutoCompleted());
   }
+
+  @Test
+  @DisplayName("Rejeita modificação de etapas recompensadas em tarefa concluída e nomes acima de 40 caracteres")
+  void rejectsRewardChangesOnCompletedTaskAndNamesOver40Chars() {
+    TaskRepository port = mock(TaskRepository.class);
+    AddChecklistItemUseCase addUseCase = new AddChecklistItemUseCase(port);
+    ToggleChecklistItemRewardUseCase toggleUseCase = new ToggleChecklistItemRewardUseCase(port);
+
+    UUID userId = UUID.randomUUID();
+    UUID taskId = UUID.randomUUID();
+    ChecklistItem existing = buildItem(UUID.randomUUID(), taskId, userId, "Etapa 1", true);
+    Todo completedHardTodo = new Todo(
+        taskId, UUID.randomUUID(), userId, "Concluído", null, 0,
+        TaskPriority.HIGH, List.of(), TaskDifficulty.HARD, TaskStatus.COMPLETED,
+        TaskType.TODO, false, null, LocalDateTime.now(), List.of(existing),
+        TodoReminderType.NONE, null, LocalDateTime.now());
+
+    when(port.findById(taskId)).thenReturn(Optional.of(completedHardTodo));
+    when(port.findChecklistItemByIdAndUserId(existing.getId(), userId)).thenReturn(Optional.of(existing));
+
+    assertThrows(DomainValidationException.class,
+        () -> addUseCase.execute(taskId, userId, "Nova etapa", true));
+    assertThrows(DomainValidationException.class,
+        () -> toggleUseCase.execute(existing.getId(), userId));
+    assertThrows(DomainValidationException.class,
+        () -> addUseCase.execute(taskId, userId, "A".repeat(ChecklistItem.MAX_NAME_LENGTH + 1), false));
+  }
 }

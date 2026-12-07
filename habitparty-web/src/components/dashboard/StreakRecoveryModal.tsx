@@ -17,6 +17,7 @@ import { BaseModal } from "@/components/ui/BaseModal";
 import { CoinIcon } from "@/components/ui/CoinIcon";
 import { useExperienceMode } from "@/hooks/useExperienceMode";
 import type { AppLocale } from "@/i18n/config";
+import { useOptimisticDashboardStore } from "@/store/optimisticDashboardStore";
 import { useUserStore } from "@/store/userStore";
 import type { StreakRecoveryResponseDTO, UserResponseDTO } from "@/types/user";
 import { cn, formatCoins } from "@/utils";
@@ -90,6 +91,12 @@ export function StreakRecoveryModal({
       const store = useUserStore.getState();
       store.setUser(updatedUser);
       store.triggerAchievementCheck();
+      if (cost > 0) {
+        useOptimisticDashboardStore.getState().addTransaction({
+          goldAmount: -cost,
+          transactionType: "STREAK_RECOVERED",
+        });
+      }
       soundEffects.playBuySound();
 
       toast.success(

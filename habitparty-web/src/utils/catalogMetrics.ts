@@ -25,6 +25,7 @@ import { formatCoins } from "@/utils/economy";
 import { formatFocusMinutes } from "@/utils/focusFormatters";
 import { formatCreditsLeisureEquivalence } from "@/utils/rewardEconomy";
 import { groupRewardsForShowcase, isDebtReward } from "@/utils/rewardGrouping";
+import { toRewardTypeMessageKey } from "@/utils/rewardMapper";
 import { isTaskConsideredDone } from "@/utils/taskMapper";
 
 /**
@@ -68,12 +69,12 @@ export function calculateRewardWelcomeStats(
     if (entry.variants.length > 1) {
       groupedPackagesCount += entry.variants.length;
     }
-    const r = entry.primaryReward;
-    if (r.type === "TIME_BASED" || r.type === "TimeBased") {
+    const typeKey = toRewardTypeMessageKey(entry.primaryReward.type);
+    if (typeKey === "TimeBased") {
       timeBasedCount++;
-    } else if (r.type === "SINGLE_USE" || r.type === "SingleUse") {
+    } else if (typeKey === "SingleUse") {
       singleUseCount++;
-    } else if (r.type === "MISTERY_BOX" || r.type === "MysteryBox") {
+    } else if (typeKey === "MysteryBox") {
       mysteryCount++;
     }
   }
@@ -107,6 +108,7 @@ export function calculateRewardWelcomeStats(
 
   const stats: WelcomeCardStat[] = [
     {
+      id: "balance",
       label: t("balanceLabel"),
       value: `${formatCoins(currentCoins, { locale })} ${currencyLabel}`,
       icon: Coins,
@@ -119,6 +121,7 @@ export function calculateRewardWelcomeStats(
           : t("availableToRedeem"),
     },
     {
+      id: "redeemable",
       label: t("redeemableLabel"),
       value: isStoreLockedByHardcore
         ? t("storeLockedValue")
@@ -140,6 +143,7 @@ export function calculateRewardWelcomeStats(
             : t("earnMoreCredits"),
     },
     {
+      id: "showcase",
       label: t("showcaseLabel"),
       value: t("cardsCount", { count: regularShowcaseCount }),
       icon: Store,
@@ -162,6 +166,7 @@ export function calculateInventoryWelcomeStats(
   stats: WelcomeCardStat[];
   totalQuantity: number;
   inFocusCount: number;
+  primaryTypeFilter: "SingleUse" | "TimeBased" | "MysteryBox";
 } {
   const t = getUtilityTranslator(locale, "catalog.inventory");
   let totalQuantity = 0;
@@ -176,27 +181,51 @@ export function calculateInventoryWelcomeStats(
     if (item.status === "IN_FOCUS") {
       inFocusCount += qty;
     }
-    const rewardType = item.reward?.type;
-    if (rewardType === "SINGLE_USE" || rewardType === "SingleUse") {
-      singleUseCount += qty;
-    } else if (rewardType === "TIME_BASED" || rewardType === "TimeBased") {
-      couponCount += qty;
-    } else if (rewardType === "MISTERY_BOX" || rewardType === "MysteryBox") {
-      mysteryCount += qty;
+    if (item.reward?.type) {
+      const rewardTypeKey = toRewardTypeMessageKey(item.reward.type);
+      if (rewardTypeKey === "SingleUse") {
+        singleUseCount += qty;
+      } else if (rewardTypeKey === "TimeBased") {
+        couponCount += qty;
+      } else if (rewardTypeKey === "MysteryBox") {
+        mysteryCount += qty;
+      }
     }
   }
 
-  const typeHintParts = [t("voucherCount", { count: couponCount })];
-  if (mysteryCount > 0) {
-    typeHintParts.push(
-      isGamified
-        ? t("boxCount", { count: mysteryCount })
-        : t("breakDrawCount", { count: mysteryCount }),
-    );
+  const mysteryLabel = isGamified
+    ? t("boxCount", { count: mysteryCount })
+    : t("breakDrawCount", { count: mysteryCount });
+
+  // Evita exibir "0 uso único" no KPI principal quando há cupons ou caixas disponíveis
+  let primaryTypeFilter: "SingleUse" | "TimeBased" | "MysteryBox" = "SingleUse";
+  let primaryTypeValue = t("singleUseCount", { count: singleUseCount });
+  const typeHintParts: string[] = [];
+
+  if (singleUseCount === 0 && (couponCount > 0 || mysteryCount > 0)) {
+    if (couponCount >= mysteryCount) {
+      primaryTypeFilter = "TimeBased";
+      primaryTypeValue = t("voucherCount", { count: couponCount });
+      if (mysteryCount > 0) typeHintParts.push(mysteryLabel);
+      typeHintParts.push(t("singleUseCount", { count: singleUseCount }));
+    } else {
+      primaryTypeFilter = "MysteryBox";
+      primaryTypeValue = mysteryLabel;
+      if (couponCount > 0) {
+        typeHintParts.push(t("voucherCount", { count: couponCount }));
+      }
+      typeHintParts.push(t("singleUseCount", { count: singleUseCount }));
+    }
+  } else {
+    typeHintParts.push(t("voucherCount", { count: couponCount }));
+    if (mysteryCount > 0) {
+      typeHintParts.push(mysteryLabel);
+    }
   }
 
   const stats: WelcomeCardStat[] = [
     {
+      id: "total",
       label: isGamified ? t("totalBackpack") : t("totalInventory"),
       value: t("itemCount", { count: totalQuantity }),
       icon: Backpack,
@@ -204,6 +233,7 @@ export function calculateInventoryWelcomeStats(
       hint: t("storedTypes", { count: items.length }),
     },
     {
+      id: "in_focus",
       label: t("activeInFocus"),
       value: t("itemCount", { count: inFocusCount }),
       icon: Flame,
@@ -211,15 +241,16 @@ export function calculateInventoryWelcomeStats(
       hint: inFocusCount > 0 ? t("onFocusStage") : t("noItemsInFocus"),
     },
     {
+      id: "types",
       label: t("itemTypes"),
-      value: t("singleUseCount", { count: singleUseCount }),
+      value: primaryTypeValue,
       icon: Sparkles,
       variant: "success",
       hint: typeHintParts.join(" • "),
     },
   ];
 
-  return { stats, totalQuantity, inFocusCount };
+  return { stats, totalQuantity, inFocusCount, primaryTypeFilter };
 }
 
 /**

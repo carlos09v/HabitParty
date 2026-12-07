@@ -142,14 +142,19 @@ function ItemRowContent({
     isFocusNavigate,
   } = visuals;
 
-  const { setRootRef, dragStyle, isDragging, rootInteractionProps } =
-    useCatalogItemInteraction<HTMLLIElement>({
-      sortable,
-      mysteryPopover,
-      isDragDisabled,
-      onDoubleClick,
-      onContextMenu,
-    });
+  const {
+    setRootRef,
+    dragStyle,
+    isDragging,
+    dragHandleProps,
+    rootInteractionProps,
+  } = useCatalogItemInteraction<HTMLLIElement>({
+    sortable,
+    mysteryPopover,
+    isDragDisabled,
+    onDoubleClick,
+    onContextMenu,
+  });
 
   const canAfford = canAffordProp ?? !disabled;
   const isDebtCategory = visuals.isDebt;
@@ -174,7 +179,7 @@ function ItemRowContent({
       style={dragStyle}
       {...rootInteractionProps}
       className={cn(
-        "relative rounded-xl bg-card dark:bg-linear-to-r dark:from-surface dark:via-surface dark:to-popover/95 border transition-[border-color,background-color,transform] duration-150 select-none group overflow-hidden shadow-2xs dark:shadow-none",
+        "relative rounded-xl bg-card dark:bg-linear-to-r dark:from-surface dark:via-surface dark:to-popover/95 border transition-[border-color,background-color,transform] duration-150 group overflow-hidden shadow-2xs dark:shadow-none",
         inUse
           ? "border-y-amber-500/45 border-r-amber-500/45 bg-card dark:border-y-amber-500/40 dark:border-r-amber-500/40 dark:bg-amber-500/5 border-l-4 border-l-amber-500"
           : isDebtCategory
@@ -194,17 +199,22 @@ function ItemRowContent({
       {/* Coluna 1: Grip (ou Pin fixo apenas para Dívida) + Ícone + [Qtd] + Título/Descrição */}
       <div className="flex items-center justify-between gap-2 min-w-0">
         <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
-          <div className="w-4 flex items-center justify-center shrink-0">
+          <div className="w-6 flex items-center justify-center shrink-0">
             {isDebtCategory ? (
               <CatalogPinnedBadge variant="row" />
-            ) : isDragDisabled ? (
+            ) : !dragHandleProps ? (
               <span className="w-4 h-4 shrink-0" aria-hidden="true" />
             ) : (
-              <GripVertical
-                size={14}
-                className="text-neutral-500 group-hover:text-neutral-300 transition-colors cursor-grab active:cursor-grabbing"
-                aria-hidden="true"
-              />
+              <button
+                type="button"
+                {...dragHandleProps}
+                onDoubleClick={(e) => e.stopPropagation()}
+                aria-label={t("reorderItemAria", { title })}
+                title={t("reorderItemAria", { title })}
+                className="inline-flex items-center justify-center w-6 h-6 pointer-coarse:min-w-9 pointer-coarse:min-h-9 rounded-md text-neutral-500 group-hover:text-neutral-300 hover:bg-white/10 transition-colors cursor-grab active:cursor-grabbing touch-none focus:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+              >
+                <GripVertical size={14} aria-hidden="true" />
+              </button>
             )}
           </div>
 
@@ -231,7 +241,7 @@ function ItemRowContent({
 
           <div className="flex flex-col min-w-0 flex-1">
             <div className="flex items-center gap-1.5 min-w-0">
-              <h4
+              <h3
                 className={cn(
                   "font-bold text-neutral-100 truncate transition-colors leading-tight text-body-s",
                   isDebtCategory
@@ -240,7 +250,7 @@ function ItemRowContent({
                 )}
               >
                 {title}
-              </h4>
+              </h3>
               {typeof ownedQuantity === "number" && ownedQuantity > 0 && (
                 <span
                   className="inline-flex items-center gap-1 font-semibold rounded-md border border-sky-500/35 bg-sky-500/12 text-sky-700 dark:border-info/35 dark:bg-info/15 dark:text-info text-[10px] px-1.5 py-0.5 leading-none shrink-0 whitespace-nowrap tabular-nums"

@@ -1,7 +1,5 @@
 import {
-  ArrowLeft,
   ArrowLeftToLine,
-  ArrowRight,
   ArrowRightToLine,
   Check,
   Columns3,
@@ -15,6 +13,7 @@ import {
   Maximize2,
   Minimize2,
   Pencil,
+  RotateCcw,
   Timer,
   TimerOff,
   Trash2,
@@ -30,9 +29,12 @@ import type { ColumnWidthPreset } from "@/types/task-ui";
  */
 export function buildTaskContextMenuItems(options: {
   task: Task | null;
+  isReadOnly?: boolean;
   onEdit: (task: Task) => void;
   onDuplicate: (task: Task) => void;
   onDelete: (task: Task) => void;
+  onReopenTodo?: (task: Task) => void;
+  isReopeningTodo?: boolean;
   onStartFocus?: (task: Task) => void;
   onOpenFocusHistory?: (task: Task) => void;
   moveColumns?: ReadonlyArray<{
@@ -43,6 +45,7 @@ export function buildTaskContextMenuItems(options: {
   onMoveToColumn?: (task: Task, targetColumnId: string) => void;
   isDuplicating?: boolean;
   labels?: {
+    reopenTodo?: string;
     startFocus?: string;
     focusHistory?: string;
     edit?: string;
@@ -53,9 +56,12 @@ export function buildTaskContextMenuItems(options: {
 }): ContextMenuItem[] {
   const {
     task,
+    isReadOnly = false,
     onEdit,
     onDuplicate,
     onDelete,
+    onReopenTodo,
+    isReopeningTodo = false,
     onStartFocus,
     onOpenFocusHistory,
     moveColumns,
@@ -63,9 +69,12 @@ export function buildTaskContextMenuItems(options: {
     isDuplicating = false,
     labels,
   } = options;
-  const isFocusableType =
-    Boolean(task) && normalizeTaskType(task as Task) !== "habit";
+  const resolvedType = task ? normalizeTaskType(task) : null;
+  const isFocusableType = Boolean(task) && resolvedType !== "habit";
   const canFocus = isFocusableType && !task?.completed;
+  const canReopenTodo = Boolean(
+    task && resolvedType === "todo" && task.completed && onReopenTodo,
+  );
 
   const targetMoveColumns =
     task && onMoveToColumn && moveColumns
@@ -73,11 +82,29 @@ export function buildTaskContextMenuItems(options: {
       : [];
 
   return [
+    ...(canReopenTodo && task && onReopenTodo
+      ? [
+          {
+            label: labels?.reopenTodo || "Reabrir e continuar",
+            icon: isReopeningTodo ? (
+              <Loader2 size={14} className="animate-spin text-gold" />
+            ) : (
+              <RotateCcw size={14} className="text-primary dark:text-gold" />
+            ),
+            disabled: isReopeningTodo,
+            onClick: () => onReopenTodo(task),
+          },
+        ]
+      : []),
     ...(canFocus && task
       ? [
           {
             label: labels?.startFocus || "Focar nesta tarefa",
-            icon: <Timer size={14} className="text-gold" />,
+            icon: isReadOnly ? (
+              <Lock size={14} className="text-gold" />
+            ) : (
+              <Timer size={14} className="text-gold" />
+            ),
             onClick: () => {
               if (onStartFocus) {
                 onStartFocus(task);
@@ -104,7 +131,11 @@ export function buildTaskContextMenuItems(options: {
       : []),
     {
       label: labels?.edit || "Editar",
-      icon: <Pencil size={14} />,
+      icon: isReadOnly ? (
+        <Lock size={14} className="text-gold" />
+      ) : (
+        <Pencil size={14} />
+      ),
       onClick: () => {
         if (task) onEdit(task);
       },
@@ -113,6 +144,8 @@ export function buildTaskContextMenuItems(options: {
       label: labels?.duplicate || "Duplicar",
       icon: isDuplicating ? (
         <Loader2 size={14} className="animate-spin" />
+      ) : isReadOnly ? (
+        <Lock size={14} className="text-gold" />
       ) : (
         <Copy size={14} />
       ),
@@ -138,8 +171,12 @@ export function buildTaskContextMenuItems(options: {
       : []),
     {
       label: labels?.delete || "Excluir",
-      icon: <Trash2 size={14} />,
-      variant: "destructive",
+      icon: isReadOnly ? (
+        <Lock size={14} className="text-gold" />
+      ) : (
+        <Trash2 size={14} />
+      ),
+      variant: isReadOnly ? undefined : "destructive",
       onClick: () => {
         if (task) onDelete(task);
       },
@@ -151,6 +188,70 @@ export interface ColumnMoveWorkspaceOption {
   id: string;
   name: string;
   isLocked?: boolean;
+}
+
+export interface ColumnContextMenuLabels {
+  edit?: string;
+  delete?: string;
+  insertLeft?: string;
+  insertRight?: string;
+  layout?: string;
+  compact?: string;
+  normal?: string;
+  wide?: string;
+  moveTo?: string;
+  noTargetWorkspaces?: string;
+  vipBadge?: string;
+  readOnlyHint?: string;
+  showInFocus?: string;
+  hideFromFocus?: string;
+}
+
+type ColumnContextMenuTranslator = (
+  key:
+    | "edit"
+    | "delete"
+    | "insertLeft"
+    | "insertRight"
+    | "layout"
+    | "compact"
+    | "normal"
+    | "wide"
+    | "moveTo"
+    | "noTargetWorkspaces"
+    | "vipBadge"
+    | "readOnlyWorkspaceHint"
+    | "showInFocus"
+    | "hideFromFocus",
+) => string;
+
+/**
+ * Monta o mapa padrão de labels do menu de contexto de coluna a partir de `dashboard.taskShared.contextMenu`.
+ */
+export function buildColumnContextMenuLabels(
+  tMenus: ColumnContextMenuTranslator,
+  options?: { includeInsert?: boolean },
+): ColumnContextMenuLabels {
+  return {
+    edit: tMenus("edit"),
+    delete: tMenus("delete"),
+    ...(options?.includeInsert
+      ? {
+          insertLeft: tMenus("insertLeft"),
+          insertRight: tMenus("insertRight"),
+        }
+      : {}),
+    layout: tMenus("layout"),
+    compact: tMenus("compact"),
+    normal: tMenus("normal"),
+    wide: tMenus("wide"),
+    moveTo: tMenus("moveTo"),
+    noTargetWorkspaces: tMenus("noTargetWorkspaces"),
+    vipBadge: tMenus("vipBadge"),
+    readOnlyHint: tMenus("readOnlyWorkspaceHint"),
+    showInFocus: tMenus("showInFocus"),
+    hideFromFocus: tMenus("hideFromFocus"),
+  };
 }
 
 /**
@@ -166,10 +267,6 @@ export function buildColumnContextMenuItems(options: {
   onDelete: (column: BoardColumn) => void;
   onInsertLeft?: (column: BoardColumn) => void;
   onInsertRight?: (column: BoardColumn) => void;
-  canMoveLeft?: boolean;
-  canMoveRight?: boolean;
-  onMoveLeft?: (column: BoardColumn) => void;
-  onMoveRight?: (column: BoardColumn) => void;
   onColumnWidthChange?: (columnId: string, width: ColumnWidthPreset) => void;
   onMoveToWorkspace?: (
     column: BoardColumn,
@@ -178,24 +275,7 @@ export function buildColumnContextMenuItems(options: {
   ) => void;
   onMoveLockedWorkspace?: (reason: "source" | "target", name?: string) => void;
   onToggleFocusVisibility?: (column: BoardColumn) => void;
-  labels?: {
-    edit?: string;
-    delete?: string;
-    moveLeft?: string;
-    moveRight?: string;
-    insertLeft?: string;
-    insertRight?: string;
-    layout?: string;
-    compact?: string;
-    normal?: string;
-    wide?: string;
-    moveTo?: string;
-    noTargetWorkspaces?: string;
-    vipBadge?: string;
-    readOnlyHint?: string;
-    showInFocus?: string;
-    hideFromFocus?: string;
-  };
+  labels?: ColumnContextMenuLabels;
 }): ContextMenuItem[] {
   const {
     column,
@@ -206,10 +286,6 @@ export function buildColumnContextMenuItems(options: {
     onDelete,
     onInsertLeft,
     onInsertRight,
-    canMoveLeft = false,
-    canMoveRight = false,
-    onMoveLeft,
-    onMoveRight,
     onColumnWidthChange,
     onMoveToWorkspace,
     onMoveLockedWorkspace,
@@ -274,24 +350,6 @@ export function buildColumnContextMenuItems(options: {
               <Timer size={14} className="text-gold" />
             ),
             onClick: () => onToggleFocusVisibility(column),
-          },
-        ]
-      : []),
-    ...(onMoveLeft && canMoveLeft && column
-      ? [
-          {
-            label: labels?.moveLeft || "Mover coluna à esquerda",
-            icon: <ArrowLeft size={14} />,
-            onClick: () => onMoveLeft(column),
-          },
-        ]
-      : []),
-    ...(onMoveRight && canMoveRight && column
-      ? [
-          {
-            label: labels?.moveRight || "Mover coluna à direita",
-            icon: <ArrowRight size={14} />,
-            onClick: () => onMoveRight(column),
           },
         ]
       : []),

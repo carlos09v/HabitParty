@@ -32,13 +32,12 @@ public class ToggleChecklistItemRewardUseCase {
         .orElseThrow(() -> new ResourceNotFoundException("Item não encontrado."));
 
     boolean nextRewarded = !item.isRewarded();
+    Task task = ChecklistItemValidationHelper.loadOwnedWritableTask(
+        port, workspaceWriteGuard, item.getTaskId(), userIdLogado);
     if (nextRewarded) {
-      Task task = ChecklistItemValidationHelper.loadOwnedWritableTask(
-          port, workspaceWriteGuard, item.getTaskId(), userIdLogado);
       task.validateCanRewardChecklistItem(item.getId());
     } else {
-      ChecklistItemValidationHelper.assertTaskWritable(
-          port, workspaceWriteGuard, item.getTaskId(), userIdLogado);
+      task.validateCanModifyRewardedChecklistSteps();
     }
 
     item.toggleRewarded();

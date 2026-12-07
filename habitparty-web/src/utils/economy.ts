@@ -113,8 +113,8 @@ function formatPeriodRange(
 }
 
 function computeEconomyBarPercent(value: number, maxVal: number): number {
-  if (maxVal <= 0) return 6;
-  return value <= 0 ? 6 : Math.max(12, Math.round((value / maxVal) * 100));
+  if (maxVal <= 0 || value <= 0) return 0;
+  return Math.max(12, Math.round((value / maxVal) * 100));
 }
 
 /**
@@ -350,6 +350,10 @@ export interface TaskRewardCalculationInput {
   isHardcoreModeEnabled?: boolean;
   dueDate?: string;
   isPenaltyApplied?: boolean;
+  claimedXp?: number | null;
+  claimedCoins?: number | null;
+  claimedEffortUnits?: number | null;
+  claimedDifficulty?: string | null;
   checklist?: Array<{ isCompleted?: boolean; isRewarded?: boolean }>;
   rewardedStepsCount?: number;
   locale?: AppLocale;
@@ -388,9 +392,9 @@ export interface TaskRewardBreakdown {
 
 /**
  * Arredonda para cima na metade (RoundingMode.HALF_UP do BigDecimal no backend),
- * usado para o bônus de consistência em Daily.
+ * usado para bônus de consistência, dívidas e valores monetários.
  */
-function roundHalfUpTwoDecimals(value: number): number {
+export function roundHalfUpTwoDecimals(value: number): number {
   const scaled = Number((value * 100).toPrecision(12));
   const floor = Math.floor(scaled);
   const fraction = scaled - floor;
@@ -776,6 +780,14 @@ export function toTaskRewardEstimate(
     taskType?: string;
     locale?: AppLocale;
     isGamified?: boolean;
+    incrementalBaseline?: {
+      claimedXp: number;
+      claimedCoins: number;
+      claimedEffortUnits?: number;
+      claimedDifficulty?: string;
+      currentDifficulty?: string;
+      isBelowClaimedDifficulty?: boolean;
+    } | null;
   },
 ): import("@/types/reward").RewardEstimate {
   const locale = options?.locale ?? "pt-BR";
@@ -785,6 +797,10 @@ export function toTaskRewardEstimate(
     ? normalizeTaskType({ type: options.taskType })
     : undefined;
   const notices: import("@/types/reward").RewardEstimateNotice[] = [];
+  const baseline =
+    normalizedType === "todo" && options?.incrementalBaseline
+      ? options.incrementalBaseline
+      : null;
 
   if (breakdown.hasBonus) {
     notices.push({
@@ -815,7 +831,7 @@ export function toTaskRewardEstimate(
     });
   }
 
-  if (options?.isHardcore) {
+  if (options?.isHardcore && !baseline) {
     notices.push({
       tone: "warning",
       title: isGamified
@@ -824,6 +840,16 @@ export function toTaskRewardEstimate(
           ? t("notices.strictDeadlineTitle")
           : t("notices.dailyCommitmentTitle"),
       message: t("notices.hardcorePenaltyMessage"),
+    });
+  }
+
+  if (baseline?.isBelowClaimedDifficulty) {
+    notices.push({
+      tone: "warning",
+      title: t("notices.reopenedDowngradeTitle"),
+      message: isGamified
+        ? t("notices.reopenedDowngradeMessage")
+        : t("notices.reopenedDowngradeMessageProductivity"),
     });
   }
 
@@ -842,32 +868,45 @@ export function toTaskRewardEstimate(
         max: MAX_REWARDED_SUBTASKS,
       });
 
+  const formatBreakdownMoneyXp = (gold: number, xp: number) =>
+    isGamified
+      ? `+${formatCoins(gold, { locale })} 🪙 / +${xp} XP`
+      : t("breakdown.baseValueProductivity", {
+          formattedGold: formatCoins(gold, { locale }),
+          xp,
+        });
+
+  const claimedXp = baseline ? Math.max(0, Math.round(baseline.claimedXp)) : 0;
+  const claimedCoins = baseline
+    ? Math.max(0, Math.round(baseline.claimedCoins * 100) / 100)
+    : 0;
+  const effectiveXp = baseline
+    ? Math.max(0, breakdown.finalReward.xp - claimedXp)
+    : breakdown.finalReward.xp;
+  const effectiveGold = baseline
+    ? Math.max(
+        0,
+        Math.round((breakdown.finalReward.gold - claimedCoins) * 100) / 100,
+      )
+    : breakdown.finalReward.gold;
+
   const breakdownItems: import("@/types/reward").RewardEstimateBreakdownItem[] =
     [
       {
         label: t("breakdown.baseReward"),
-        value: isGamified
-          ? `+${formatCoins(displayedBaseReward.gold, { locale })} 🪙 / +${displayedBaseReward.xp} XP`
-          : t("breakdown.baseValueProductivity", {
-              formattedGold: formatCoins(displayedBaseReward.gold, { locale }),
-              xp: displayedBaseReward.xp,
-            }),
+        value: formatBreakdownMoneyXp(
+          displayedBaseReward.gold,
+          displayedBaseReward.xp,
+        ),
       },
       ...(rewardedCount > 0 && breakdown.stepsBonusReward
         ? [
             {
               label: rewardedStepsLabel,
-              value: isGamified
-                ? `+${formatCoins(breakdown.stepsBonusReward.gold, { locale })} 🪙 / +${breakdown.stepsBonusReward.xp} XP`
-                : t("breakdown.baseValueProductivity", {
-                    formattedGold: formatCoins(
-                      breakdown.stepsBonusReward.gold,
-                      {
-                        locale,
-                      },
-                    ),
-                    xp: breakdown.stepsBonusReward.xp,
-                  }),
+              value: formatBreakdownMoneyXp(
+                breakdown.stepsBonusReward.gold,
+                breakdown.stepsBonusReward.xp,
+              ),
             },
           ]
         : []),
@@ -891,24 +930,57 @@ export function toTaskRewardEstimate(
               },
             ]
           : []),
+      ...(baseline
+        ? [
+            {
+              label: isGamified
+                ? t("breakdown.alreadyClaimed")
+                : t("breakdown.alreadyClaimedProductivity"),
+              value: isGamified
+                ? `-${formatCoins(claimedCoins, { locale })} 🪙 / -${claimedXp} XP`
+                : t("breakdown.alreadyClaimedValueProductivity", {
+                    formattedGold: formatCoins(claimedCoins, { locale }),
+                    xp: claimedXp,
+                  }),
+            },
+          ]
+        : []),
     ];
 
+  const isZeroDelta = Boolean(
+    baseline && effectiveXp === 0 && effectiveGold === 0,
+  );
+
   return {
-    gold: breakdown.finalReward.gold,
-    xp: breakdown.finalReward.xp,
-    status:
-      breakdown.hasBonus || (!breakdown.hasDecay && rewardedCount > 0)
+    gold: effectiveGold,
+    xp: effectiveXp,
+    status: baseline
+      ? isZeroDelta
+        ? "none"
+        : "boosted"
+      : breakdown.hasBonus || (!breakdown.hasDecay && rewardedCount > 0)
         ? "boosted"
         : breakdown.hasDecay
           ? "reduced"
           : "full",
-    stageLabel: breakdown.hasBonus
-      ? `${breakdown.stageLabel} (+${breakdown.bonusPercentage}%)`
-      : breakdown.hasDecay
-        ? `${breakdown.stageLabel} (-${breakdown.decayPercentage}%)`
-        : rewardedCount > 0
-          ? rewardedStepsLabel
-          : undefined,
+    stageLabel: baseline
+      ? isZeroDelta
+        ? isGamified
+          ? t("todoStages.reopenedAlreadyPaidBadge")
+          : t("todoStages.reopenedAlreadyPaidBadgeProductivity")
+        : t("todoStages.reopenedDeltaBadge")
+      : breakdown.hasBonus
+        ? `${breakdown.stageLabel} (+${breakdown.bonusPercentage}%)`
+        : breakdown.hasDecay
+          ? `${breakdown.stageLabel} (-${breakdown.decayPercentage}%)`
+          : rewardedCount > 0
+            ? rewardedStepsLabel
+            : undefined,
+    zeroReason: isZeroDelta
+      ? isGamified
+        ? t("todoStages.reopenedZeroDeltaReason")
+        : t("todoStages.reopenedZeroDeltaReasonProductivity")
+      : undefined,
     notices,
     breakdown: breakdownItems,
   };

@@ -224,6 +224,12 @@ class RecordHabitScoreUseCaseTest {
 
     Habit updated = (Habit) result.task();
     assertTrue(result.rewardGranted());
+    assertNotNull(result.earnedXp());
+    assertTrue(result.earnedXp() > 0);
+    assertNotNull(result.earnedCoins());
+    assertTrue(result.earnedCoins().compareTo(BigDecimal.ZERO) > 0);
+    assertNull(result.penaltyAppliedXp());
+    assertNull(result.penaltyAppliedCoins());
     assertEquals(8, updated.getPositiveCount());
     verify(userPort).save(user);
     verify(transactionPort).save(any(TransactionHistory.class));
@@ -250,10 +256,30 @@ class RecordHabitScoreUseCaseTest {
 
     Habit updated = (Habit) result.task();
     assertFalse(result.rewardGranted());
+    assertNull(result.earnedXp());
+    assertNull(result.earnedCoins());
     assertEquals(9, updated.getPositiveCount());
     assertEquals(100, user.getTotalXp());
     assertEquals(new BigDecimal("10.00"), user.getCurrentCoins());
     verify(userPort, never()).save(any());
     verify(transactionPort, never()).save(any());
+  }
+
+  @Test
+  @DisplayName("Deve retornar penaltyAppliedXp e penaltyAppliedCoins exatos em pontuação negativa")
+  void testNegativeDeltaReturnsExactPenaltyAmounts() {
+    when(taskPort.findById(taskId)).thenReturn(Optional.of(habit));
+    when(userPort.findById(userId)).thenReturn(Optional.of(user));
+    when(taskPort.save(any(Task.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+    var result = recordHabitScoreUseCase.executeWithResult(taskId, userId, -1);
+
+    assertFalse(result.rewardGranted());
+    assertNull(result.earnedXp());
+    assertNull(result.earnedCoins());
+    assertNotNull(result.penaltyAppliedXp());
+    assertTrue(result.penaltyAppliedXp() > 0);
+    assertNotNull(result.penaltyAppliedCoins());
+    assertTrue(result.penaltyAppliedCoins().compareTo(BigDecimal.ZERO) > 0);
   }
 }

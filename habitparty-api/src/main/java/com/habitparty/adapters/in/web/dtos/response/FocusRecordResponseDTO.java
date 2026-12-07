@@ -31,6 +31,8 @@ public record FocusRecordResponseDTO(
     int durationMinutes,
     Integer xpEarned,
     BigDecimal coinsEarned,
+    boolean rewardLocked,
+    boolean taskLinkLocked,
     Boolean inventoryItemConsumed,
     Boolean inventoryItemReactivated) {
   public static FocusRecordResponseDTO fromDomain(FocusRecord record) {
@@ -58,6 +60,8 @@ public record FocusRecordResponseDTO(
         record.getDurationMinutes(),
         record.getXpEarned().orElse(0),
         record.getCoinsEarned().orElse(BigDecimal.ZERO),
+        record.isRewardLocked(),
+        record.isTaskLinkLocked(),
         record.isInventoryItemConsumed() ? Boolean.TRUE : null,
         record.isInventoryItemReactivated() ? Boolean.TRUE : null);
   }

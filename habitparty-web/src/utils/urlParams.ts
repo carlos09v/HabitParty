@@ -16,10 +16,11 @@ export function replaceUrlSearchParams(
   const params = new URLSearchParams(window.location.search);
   mutate(params);
   const query = params.toString();
+  const hash = window.location.hash;
   const nextUrl = query
-    ? `${window.location.pathname}?${query}`
-    : window.location.pathname;
-  const currentUrl = `${window.location.pathname}${window.location.search}`;
+    ? `${window.location.pathname}?${query}${hash}`
+    : `${window.location.pathname}${hash}`;
+  const currentUrl = `${window.location.pathname}${window.location.search}${hash}`;
   if (nextUrl === currentUrl) return;
   window.history.replaceState(window.history.state, "", nextUrl);
 }

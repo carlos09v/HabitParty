@@ -135,19 +135,15 @@ export function FocusPipRuntime() {
     };
   }, [isOpen, mode, pipWindow, isRunning]);
 
-  // Garante fechamento limpo se a aba principal for recarregada/fechada ou o layout desmontar (ex: logout)
+  // Garante fechamento limpo se a aba principal for recarregada/fechada.
+  // O fechamento ao desmontar o shell `(main)` (ex.: logout) vive em `FocusPipHost`
+  // para evitar que o double-invoke do React Strict Mode ao montar `FocusPipRuntime` feche o PiP recém-aberto.
   useEffect(() => {
     if (!isOpen) return;
     const handlePageHide = () => closeFocusPip();
     window.addEventListener("pagehide", handlePageHide);
     return () => window.removeEventListener("pagehide", handlePageHide);
   }, [isOpen]);
-
-  useEffect(() => {
-    return () => {
-      closeFocusPip();
-    };
-  }, []);
 
   // Atualiza frame Canvas no modo fallback (<video>.requestPictureInPicture) ignorando mutações não visuais (ex: sessionNotes)
   useEffect(() => {

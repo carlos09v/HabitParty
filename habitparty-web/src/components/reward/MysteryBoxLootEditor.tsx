@@ -27,6 +27,7 @@ import { isDebtReward } from "@/utils/rewardGrouping";
 import {
   getMysteryBoxTier,
   suggestRewardIconFromTitle,
+  toRewardTypeMessageKey,
   UI_TO_BACKEND_CATEGORY,
 } from "@/utils/rewardMapper";
 
@@ -76,10 +77,12 @@ export function MysteryBoxLootEditor({
   >([null, null, null]);
 
   const { storeCandidates, hasAnyStoreRewards } = useMemo(() => {
-    const eligibleRegular = existingRewards.filter(
-      (r) =>
-        !isDebtReward(r) && (r.type === "SingleUse" || r.type === "TimeBased"),
-    );
+    const eligibleRegular = existingRewards.filter((r) => {
+      const typeKey = toRewardTypeMessageKey(r.type);
+      return (
+        !isDebtReward(r) && (typeKey === "SingleUse" || typeKey === "TimeBased")
+      );
+    });
     const candidates = eligibleRegular.filter(
       (r) => r.price > 0 && r.price <= tier.recommendedPrice * 2,
     );
@@ -160,7 +163,7 @@ export function MysteryBoxLootEditor({
         }
         const maxCap = slotMaxMinutes[slotIdx];
         const rawMinutes =
-          candidate.type === "TimeBased"
+          toRewardTypeMessageKey(candidate.type) === "TimeBased"
             ? candidate.baseDurationMinutes || 30
             : null;
         const clampedMinutes =

@@ -40,32 +40,45 @@ type PoolItemId =
   | "l3";
 
 const ROULETTE_TRACK_LEFT_PADDING = 16; // pl-4 em MysteryBoxRouletteModal
+export const MAX_BATCH_OPEN_BOXES = 10;
 
 interface UseMysteryBoxRouletteProps {
   isOpen: boolean;
   item: InventoryItem | null;
+  remainingBoxIds?: string[];
   onSuccess?: (result: MysteryBoxOpenResult) => void;
 }
 
 export function useMysteryBoxRoulette({
   isOpen,
   item,
+  remainingBoxIds = [],
   onSuccess,
 }: UseMysteryBoxRouletteProps) {
   const t = useTranslations("inventory.rouletteHook");
   const { isGamified } = useExperienceMode();
 
-  const [phase, setPhase] = useState<"idle" | "spinning" | "won">("idle");
+  const [phase, setPhase] = useState<
+    "idle" | "spinning" | "won" | "batch-opening" | "batch-won"
+  >("idle");
   const [wonResult, setWonResult] = useState<MysteryBoxOpenResult | null>(null);
+  const [batchResults, setBatchResults] = useState<MysteryBoxOpenResult[]>([]);
+  const [batchProgress, setBatchProgress] = useState<{
+    current: number;
+    total: number;
+  } | null>(null);
   const [translateX, setTranslateX] = useState(0);
   const [trackItems, setTrackItems] = useState<RouletteItem[]>([]);
   const [isOpeningServer, setIsOpeningServer] = useState(false);
+  const [isInstantReveal, setIsInstantReveal] = useState(false);
 
   const containerRef = useRef<HTMLDivElement>(null);
   const soundIntervalRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const winTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const raf1Ref = useRef<number | null>(null);
   const raf2Ref = useRef<number | null>(null);
+  const finalTranslateRef = useRef<number>(0);
+  const finishRevealRef = useRef<(() => void) | null>(null);
   const isMountedRef = useRef(true);
   const initializedItemKeyRef = useRef<string | null>(null);
   const pendingRevalidationRef = useRef(false);
@@ -142,7 +155,11 @@ export function useMysteryBoxRoulette({
 
     setPhase("idle");
     setWonResult(null);
+    setBatchResults([]);
+    setBatchProgress(null);
     setTranslateX(0);
+    setIsInstantReveal(false);
+    finishRevealRef.current = null;
 
     const generated: RouletteItem[] = [];
     for (let i = 0; i < ROULETTE_TRACK_LENGTH; i++) {
@@ -183,14 +200,6 @@ export function useMysteryBoxRoulette({
       }
     };
   }, []);
-
-  // Dispara checagem de conquistas somente após fechar a modal
-  useEffect(() => {
-    if (!isOpen && pendingAchievementCheckRef.current) {
-      pendingAchievementCheckRef.current = false;
-      useUserStore.getState().triggerAchievementCheck();
-    }
-  }, [isOpen]);
 
   const handleSpin = async () => {
     if (phase !== "idle" || !item || isOpeningServer) return;
@@ -279,8 +288,23 @@ export function useMysteryBoxRoulette({
 
       const finishReveal = () => {
         if (!isMountedRef.current) return;
+        if (!finishRevealRef.current) return;
+        finishRevealRef.current = null;
         if (soundIntervalRef.current) {
           clearTimeout(soundIntervalRef.current);
+          soundIntervalRef.current = null;
+        }
+        if (winTimeoutRef.current) {
+          clearTimeout(winTimeoutRef.current);
+          winTimeoutRef.current = null;
+        }
+        if (raf1Ref.current !== null) {
+          cancelAnimationFrame(raf1Ref.current);
+          raf1Ref.current = null;
+        }
+        if (raf2Ref.current !== null) {
+          cancelAnimationFrame(raf2Ref.current);
+          raf2Ref.current = null;
         }
         setPhase("won");
         soundEffects.playRouletteWinSound();
@@ -292,13 +316,18 @@ export function useMysteryBoxRoulette({
         }
       };
 
+      finalTranslateRef.current = finalTranslate;
+      finishRevealRef.current = finishReveal;
+
       if (prefersReducedMotion) {
+        setIsInstantReveal(true);
         setPhase("spinning");
         setTranslateX(finalTranslate);
         winTimeoutRef.current = setTimeout(finishReveal, 120);
         return;
       }
 
+      setIsInstantReveal(false);
       setTranslateX(0);
       setPhase("spinning");
 
@@ -317,7 +346,7 @@ export function useMysteryBoxRoulette({
       const totalDuration = 4500;
 
       const runTicks = () => {
-        if (!isMountedRef.current) return;
+        if (!isMountedRef.current || !finishRevealRef.current) return;
         soundEffects.playRouletteTickSound();
         elapsed += tickDelay;
         tickDelay = Math.min(420, tickDelay * 1.07);
@@ -339,14 +368,127 @@ export function useMysteryBoxRoulette({
     }
   };
 
+  const handleSkipSpin = () => {
+    if (phase !== "spinning" || !finishRevealRef.current) return;
+    if (raf1Ref.current !== null) {
+      cancelAnimationFrame(raf1Ref.current);
+      raf1Ref.current = null;
+    }
+    if (raf2Ref.current !== null) {
+      cancelAnimationFrame(raf2Ref.current);
+      raf2Ref.current = null;
+    }
+    if (soundIntervalRef.current) {
+      clearTimeout(soundIntervalRef.current);
+      soundIntervalRef.current = null;
+    }
+    if (winTimeoutRef.current) {
+      clearTimeout(winTimeoutRef.current);
+      winTimeoutRef.current = null;
+    }
+    setIsInstantReveal(true);
+    setTranslateX(finalTranslateRef.current);
+    finishRevealRef.current();
+  };
+
+  const handleBatchOpen = async () => {
+    if (!item || isOpeningServer) return;
+    if (phase !== "idle" && phase !== "won" && phase !== "batch-won") return;
+
+    const sourceIds =
+      phase === "idle"
+        ? item.itemIds?.length
+          ? item.itemIds
+          : [item.inventoryItemId || item.id]
+        : remainingBoxIds;
+    const idsToOpen = sourceIds.slice(0, MAX_BATCH_OPEN_BOXES);
+    if (idsToOpen.length === 0) return;
+
+    soundEffects.unlockAudio();
+    setIsOpeningServer(true);
+    setPhase("batch-opening");
+    setBatchResults([]);
+    setBatchProgress({ current: 0, total: idsToOpen.length });
+
+    const openedResults: MysteryBoxOpenResult[] = [];
+    let openedAny = false;
+
+    try {
+      for (let idx = 0; idx < idsToOpen.length; idx++) {
+        const boxId = idsToOpen[idx];
+        const res = await openMysteryBox(boxId, true);
+        if (!isMountedRef.current) {
+          if (res.success || openedAny) {
+            void revalidateInventoryAfterRoulette();
+            useUserStore.getState().triggerAchievementCheck();
+          }
+          return;
+        }
+
+        if (!res.success || !res.data) {
+          const errorMsg = !res.success
+            ? res.error
+            : isGamified
+              ? t("openErrorGamified")
+              : t("openErrorProductivity");
+          toast.error(errorMsg);
+          break;
+        }
+
+        openedAny = true;
+        pendingRevalidationRef.current = true;
+        pendingAchievementCheckRef.current = true;
+        openedResults.push(res.data);
+        setBatchResults([...openedResults]);
+        setBatchProgress({ current: idx + 1, total: idsToOpen.length });
+        onSuccess?.(res.data);
+      }
+
+      if (!isMountedRef.current) return;
+
+      if (openedResults.length > 0) {
+        setPhase("batch-won");
+        soundEffects.playRouletteWinSound();
+        triggerCelebrationConfetti();
+        if (pendingRevalidationRef.current) {
+          pendingRevalidationRef.current = false;
+          void revalidateInventoryAfterRoulette();
+        }
+        if (pendingAchievementCheckRef.current) {
+          pendingAchievementCheckRef.current = false;
+          useUserStore.getState().triggerAchievementCheck();
+        }
+      } else {
+        setPhase("idle");
+      }
+    } catch (err) {
+      if (isNextRedirectError(err)) return;
+      if (!isMountedRef.current) return;
+      toast.error(
+        t(isGamified ? "openErrorGamified" : "openErrorProductivity"),
+      );
+      setPhase(openedResults.length > 0 ? "batch-won" : "idle");
+    } finally {
+      if (isMountedRef.current) {
+        setIsOpeningServer(false);
+        setBatchProgress(null);
+      }
+    }
+  };
+
   return {
     phase,
     wonResult,
+    batchResults,
+    batchProgress,
     translateX,
     trackItems,
     isOpeningServer,
+    isInstantReveal,
     containerRef,
     handleSpin,
+    handleSkipSpin,
+    handleBatchOpen,
     poolItems,
     tierConfig,
     winningIndex: ROULETTE_WINNING_INDEX,

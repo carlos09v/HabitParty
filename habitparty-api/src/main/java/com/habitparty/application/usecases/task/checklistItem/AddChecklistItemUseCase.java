@@ -36,6 +36,8 @@ public class AddChecklistItemUseCase {
     Task task = ChecklistItemValidationHelper.loadOwnedWritableTask(
         taskPort, workspaceWriteGuard, taskId, userIdLogado);
 
+    String sanitizedName = ChecklistItem.validateAndSanitizeName(itemName);
+
     if (isRewarded) {
       task.validateCanRewardChecklistItem(null);
     }
@@ -44,7 +46,7 @@ public class AddChecklistItemUseCase {
         UUID.randomUUID(),
         taskId,
         userIdLogado,
-        itemName,
+        sanitizedName,
         false,
         isRewarded,
         task.nextChecklistOrderIndex(),

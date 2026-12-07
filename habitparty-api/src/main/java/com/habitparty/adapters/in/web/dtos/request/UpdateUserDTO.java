@@ -41,6 +41,8 @@ public record UpdateUserDTO(
   @Max(value = 720, message = "A meta diária de foco não pode exceder 720 minutos")
   Integer dailyFocusGoalMinutes,
 
+  Boolean clearDailyFocusGoal,
+
   @Size(max = 20, message = "O período de pico deve ter no máximo 20 caracteres")
   String peakPeriod,
 
@@ -48,7 +50,7 @@ public record UpdateUserDTO(
   String disciplineStyle
 ) {
   public UpdateUserDTO(String fullName, LocalDate birthDate, UserGender gender) {
-    this(fullName, birthDate, gender, null, null, null, null, null, null, null, null, null);
+    this(fullName, birthDate, gender, null, null, null, null, null, null, null, null, null, null);
   }
 
   public UpdateUserDTO(
@@ -56,7 +58,7 @@ public record UpdateUserDTO(
       LocalDate birthDate,
       UserGender gender,
       UserExperienceMode experienceMode) {
-    this(fullName, birthDate, gender, experienceMode, null, null, null, null, null, null, null, null);
+    this(fullName, birthDate, gender, experienceMode, null, null, null, null, null, null, null, null, null);
   }
 
   public UpdateUserDTO(
@@ -65,7 +67,7 @@ public record UpdateUserDTO(
       UserGender gender,
       UserExperienceMode experienceMode,
       String timezone) {
-    this(fullName, birthDate, gender, experienceMode, timezone, null, null, null, null, null, null, null);
+    this(fullName, birthDate, gender, experienceMode, timezone, null, null, null, null, null, null, null, null);
   }
 
   public UpdateUserDTO(
@@ -75,6 +77,6 @@ public record UpdateUserDTO(
       UserExperienceMode experienceMode,
       String timezone,
       String theme) {
-    this(fullName, birthDate, gender, experienceMode, timezone, theme, null, null, null, null, null, null);
+    this(fullName, birthDate, gender, experienceMode, timezone, theme, null, null, null, null, null, null, null);
   }
 }

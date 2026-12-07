@@ -14,6 +14,10 @@ import { ScopedIntlProvider } from "@/i18n/ScopedIntlProvider";
 import { getRawFocusActivities } from "@/services/focusService";
 import { getTasksBoardData } from "@/services/taskService";
 import { getCurrentUser } from "@/services/userService";
+import {
+  readBoardLayoutFromCookieStore,
+  readViewModeFromCookieStore,
+} from "@/utils/boardPreferences";
 import { readVisibleColumnsFromCookieStore } from "@/utils/columnVisibility";
 import { mapFocusActivities } from "@/utils/focusMapper";
 
@@ -63,6 +67,11 @@ export default async function TasksPage({ searchParams }: TasksPageProps) {
     cookieStore,
     workspaceId,
   );
+  const initialViewMode = readViewModeFromCookieStore(cookieStore, "tasks");
+  const initialBoardLayout = readBoardLayoutFromCookieStore(
+    cookieStore,
+    workspaceId,
+  );
 
   const initialVisibleColumnIds = resolveVisibleColumnIds(
     initialColumns.map((c) => c.id),
@@ -79,6 +88,8 @@ export default async function TasksPage({ searchParams }: TasksPageProps) {
             key={workspaceId || "empty"}
             initialColumns={initialColumns}
             initialVisibleColumnIds={initialVisibleColumnIds}
+            initialViewMode={initialViewMode}
+            initialBoardLayout={initialBoardLayout}
             initialOpenCreateColumn={shouldOpenCreateColumn}
             targetColumnId={targetColumnId}
             isPremium={isPremium}

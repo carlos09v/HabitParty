@@ -4,12 +4,17 @@ import {
   horizontalListSortingStrategy,
   SortableContext,
 } from "@dnd-kit/sortable";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useCallback, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BoardEmptyState } from "@/components/tasks/shared";
 import { COLUMN_WIDTH_CLASSES, getColumnIcon } from "@/constants/routine";
 import type { RoutineBoardProps } from "@/types/task-ui";
 import { cn } from "@/utils";
+import {
+  escapeCssAttributeValue,
+  scrollColumnIntoKanbanView,
+} from "@/utils/dom";
 import { RoutineColumn } from "./RoutineColumn";
 
 export function RoutineBoard({
@@ -20,6 +25,7 @@ export function RoutineBoard({
   selectedTaskId,
   deletingTaskIds,
   isReadOnly = false,
+  isTaskDragDisabled = false,
   alignment = "left",
   columnWidths = {},
   getColumnWidthClass: customGetColumnWidthClass,
@@ -29,12 +35,12 @@ export function RoutineBoard({
   onAddColumn,
   onAddTaskToColumn,
   onOpenDetails,
-  onEditTask,
   onContextMenu,
   onOpenColumnMenu,
   onToggleComplete,
   onHabitChange,
   onStartFocus,
+  loadingArchivedColumnIds,
   onLoadArchivedCompleted,
   forceExpandCompleted = false,
   activeDraggedTaskId = null,
@@ -42,6 +48,16 @@ export function RoutineBoard({
 }: RoutineBoardProps) {
   const t = useTranslations("tasks.board");
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
+  const mobilePillRefs = useRef<Map<string, HTMLButtonElement | null>>(
+    new Map(),
+  );
+  const [activeVisibleColumnId, setActiveVisibleColumnId] = useState<
+    string | null
+  >(null);
+  const [scrollOverflow, setScrollOverflow] = useState({
+    canLeft: false,
+    canRight: false,
+  });
 
   const resolveColumnWidthClass = useCallback(
     (colId: string) => {
@@ -76,21 +92,128 @@ export function RoutineBoard({
   );
 
   const handleJumpToColumn = useCallback((columnId: string) => {
+    setActiveVisibleColumnId(columnId);
     const scroller = scrollContainerRef.current;
     if (!scroller) return;
-    const escapedId =
-      typeof CSS !== "undefined" && typeof CSS.escape === "function"
-        ? CSS.escape(columnId)
-        : columnId.replace(/["\\]/g, "\\$&");
+    const escapedId = escapeCssAttributeValue(columnId);
     const target = scroller.querySelector<HTMLElement>(
       `[data-column-id="${escapedId}"]`,
     );
-    target?.scrollIntoView({
-      behavior: "smooth",
-      inline: "center",
-      block: "nearest",
+    if (target) {
+      scrollColumnIntoKanbanView(target);
+    }
+  }, []);
+
+  const handleScrollHorizontal = useCallback((direction: "left" | "right") => {
+    const scroller = scrollContainerRef.current;
+    if (!scroller) return;
+    const prefersReducedMotion =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const step = Math.max(320, Math.round(scroller.clientWidth * 0.72));
+    scroller.scrollBy({
+      left: direction === "left" ? -step : step,
+      behavior: prefersReducedMotion ? "auto" : "smooth",
     });
   }, []);
+
+  const visibleColumnsKey = visibleColumnIdsOrdered.join(",");
+  const hasMultipleVisibleColumns = visibleColumns.length > 1;
+
+  // Observa overflow horizontal (setas/fades no desktop) e qual coluna está em foco no scroll mobile
+  useEffect(() => {
+    void visibleColumnsKey;
+    const scroller = scrollContainerRef.current;
+    if (!scroller || !hasMultipleVisibleColumns) {
+      setScrollOverflow({ canLeft: false, canRight: false });
+      return;
+    }
+
+    const updateOverflow = () => {
+      const maxScrollLeft = scroller.scrollWidth - scroller.clientWidth;
+      const canLeft = scroller.scrollLeft > 8;
+      const canRight = maxScrollLeft - scroller.scrollLeft > 8;
+      setScrollOverflow((prev) =>
+        prev.canLeft === canLeft && prev.canRight === canRight
+          ? prev
+          : { canLeft, canRight },
+      );
+    };
+
+    updateOverflow();
+    scroller.addEventListener("scroll", updateOverflow, { passive: true });
+
+    let resizeObserver: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== "undefined") {
+      resizeObserver = new ResizeObserver(updateOverflow);
+      resizeObserver.observe(scroller);
+      if (scroller.firstElementChild) {
+        resizeObserver.observe(scroller.firstElementChild);
+      }
+    }
+
+    let intersectionObserver: IntersectionObserver | null = null;
+    if (typeof IntersectionObserver !== "undefined") {
+      const ratios = new Map<string, number>();
+      intersectionObserver = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            const colId = (entry.target as HTMLElement).dataset.columnId;
+            if (colId) {
+              ratios.set(colId, entry.intersectionRatio);
+            }
+          }
+          let bestId: string | null = null;
+          let bestRatio = 0;
+          for (const [colId, ratio] of ratios) {
+            if (ratio > bestRatio) {
+              bestRatio = ratio;
+              bestId = colId;
+            }
+          }
+          if (bestId && bestRatio >= 0.4) {
+            setActiveVisibleColumnId(bestId);
+          }
+        },
+        { root: scroller, threshold: [0.4, 0.65, 0.9] },
+      );
+
+      const columnNodes =
+        scroller.querySelectorAll<HTMLElement>("[data-column-id]");
+      for (const node of columnNodes) {
+        intersectionObserver.observe(node);
+      }
+    }
+
+    return () => {
+      scroller.removeEventListener("scroll", updateOverflow);
+      resizeObserver?.disconnect();
+      intersectionObserver?.disconnect();
+    };
+  }, [visibleColumnsKey, hasMultipleVisibleColumns]);
+
+  const highlightedMobileColumnId =
+    (activeVisibleColumnId &&
+    visibleColumnIdsOrdered.includes(activeVisibleColumnId)
+      ? activeVisibleColumnId
+      : null) ??
+    (selectedColumnId && visibleColumnIdsOrdered.includes(selectedColumnId)
+      ? selectedColumnId
+      : null) ??
+    visibleColumns[0]?.id ??
+    null;
+
+  // Mantém a pílula ativa visível no strip mobile quando o usuário desliza as colunas
+  useEffect(() => {
+    if (!highlightedMobileColumnId) return;
+    const pillEl = mobilePillRefs.current.get(highlightedMobileColumnId);
+    if (!pillEl) return;
+    pillEl.scrollIntoView({
+      block: "nearest",
+      inline: "nearest",
+      behavior: "auto",
+    });
+  }, [highlightedMobileColumnId]);
 
   // 1. ESTADO VAZIO: WORKSPACE SEM COLUNAS
   if (columns.length === 0) {
@@ -122,26 +245,34 @@ export function RoutineBoard({
 
   return (
     <div className="w-full h-full min-h-0 flex-1 flex flex-col min-w-0">
-      {/* Navegação rápida por colunas em telas mobile (< sm) */}
+      {/* Navegação rápida por colunas em telas mobile (< sm) com highlight dinâmico da coluna visível */}
       {visibleColumns.length > 1 && (
         <nav
           aria-label={t("mobileColumnsNavAria")}
-          className="sm:hidden flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-2 px-1 shrink-0"
+          className="sm:hidden flex items-center gap-1.5 overflow-x-auto no-scrollbar horizontal-scroll-fade pb-2 px-1 shrink-0"
         >
           {visibleColumns.map((column) => {
             const ColumnIcon = getColumnIcon(column.icon);
             const count =
               column.tasks.length + (column.archivedTotalCount ?? 0);
-            const isActiveCol = selectedColumnId === column.id;
+            const isActiveCol = highlightedMobileColumnId === column.id;
             return (
               <button
                 key={column.id}
+                ref={(el) => {
+                  if (el) {
+                    mobilePillRefs.current.set(column.id, el);
+                  } else {
+                    mobilePillRefs.current.delete(column.id);
+                  }
+                }}
                 type="button"
+                aria-current={isActiveCol ? "true" : undefined}
                 onClick={() => handleJumpToColumn(column.id)}
                 className={cn(
-                  "inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-semibold shrink-0 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/70",
+                  "inline-flex items-center gap-1.5 px-2.5 py-1.5 pointer-coarse:min-h-10 rounded-lg border text-xs font-semibold shrink-0 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/70",
                   isActiveCol
-                    ? "bg-amber-500/15 border-amber-500/45 text-amber-800 dark:bg-gold/15 dark:border-gold/50 dark:text-gold"
+                    ? "bg-amber-500/15 border-amber-500/45 text-amber-800 dark:bg-gold/15 dark:border-gold/50 dark:text-gold shadow-2xs"
                     : "bg-surface/80 border-neutral-700/70 text-neutral-300 hover:text-neutral-100 dark:border-white/10",
                 )}
               >
@@ -156,72 +287,127 @@ export function RoutineBoard({
         </nav>
       )}
 
-      {/* Quadro Kanban: Colunas fluidas com rolagem horizontal suave quando necessário */}
-      <div
-        ref={scrollContainerRef}
-        className="w-full h-full min-h-0 flex-1 overflow-x-auto custom-scrollbar min-w-0 snap-x snap-proximity sm:snap-none pb-4 pt-2 px-1.5"
-      >
-        <div
-          className={cn(
-            "min-w-full w-max h-full flex items-stretch gap-4",
-            alignment === "center" && "justify-center",
-            alignment === "right" && "justify-end",
-            alignment === "left" && "justify-start",
-          )}
-        >
-          <SortableContext
-            items={visibleColumnIdsOrdered}
-            strategy={horizontalListSortingStrategy}
-          >
-            {visibleColumns.map((column) => {
-              const colHasSelected = Boolean(
-                selectedTaskId &&
-                  column.tasks.some((task) => task.id === selectedTaskId),
-              );
-              const colHasDragged = Boolean(
-                activeDraggedTaskId &&
-                  column.tasks.some((task) => task.id === activeDraggedTaskId),
-              );
+      {/* Wrapper relativo para fades e setas de rolagem horizontal no desktop (5-6 colunas Premium) */}
+      <div className="relative w-full h-full min-h-0 flex-1 flex flex-col min-w-0">
+        {scrollOverflow.canLeft && (
+          <>
+            <div
+              aria-hidden="true"
+              className="hidden sm:block pointer-events-none absolute inset-y-0 left-0 w-10 z-20 bg-linear-to-r from-background/90 via-background/40 to-transparent"
+            />
+            <button
+              type="button"
+              onClick={() => handleScrollHorizontal("left")}
+              aria-label={t("scrollLeftAria")}
+              title={t("scrollLeftAria")}
+              className="hidden sm:flex items-center justify-center absolute left-2 top-1/2 -translate-y-1/2 z-30 w-9 h-9 rounded-full border border-neutral-700 dark:border-gold/40 bg-card/95 dark:bg-surface/95 text-neutral-200 hover:text-primary dark:hover:text-gold hover:border-primary/50 dark:hover:border-gold shadow-md transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+            >
+              <ChevronLeft size={18} aria-hidden="true" />
+            </button>
+          </>
+        )}
 
-              return (
-                <div
-                  key={column.id}
-                  className={cn(
-                    "h-full shrink-0 flex flex-col snap-center sm:snap-align-none",
-                    resolveColumnWidthClass(column.id),
-                  )}
-                >
-                  <RoutineColumn
-                    column={column}
-                    linkedFocusActivity={
-                      column.linkedFocusActivityId
-                        ? focusActivitiesById?.get(column.linkedFocusActivityId)
-                        : undefined
-                    }
-                    isSelected={selectedColumnId === column.id}
-                    isReadOnly={isReadOnly}
-                    selectedTaskId={colHasSelected ? selectedTaskId : undefined}
-                    deletingTaskIds={deletingTaskIds}
-                    widthPreset={columnWidths[column.id] || "normal"}
-                    onAddTaskToColumn={onAddTaskToColumn}
-                    onQuickCreateTask={onQuickCreateTask}
-                    onOpenDetails={onOpenDetails}
-                    onEditTask={onEditTask}
-                    onContextMenu={onContextMenu}
-                    onOpenColumnMenu={onOpenColumnMenu}
-                    onToggleComplete={onToggleComplete}
-                    onHabitChange={onHabitChange}
-                    onStartFocus={onStartFocus}
-                    onLoadArchivedCompleted={onLoadArchivedCompleted}
-                    forceExpandCompleted={forceExpandCompleted}
-                    activeDraggedTaskId={
-                      colHasDragged ? activeDraggedTaskId : null
-                    }
-                  />
-                </div>
-              );
-            })}
-          </SortableContext>
+        {scrollOverflow.canRight && (
+          <>
+            <div
+              aria-hidden="true"
+              className="hidden sm:block pointer-events-none absolute inset-y-0 right-0 w-10 z-20 bg-linear-to-l from-background/90 via-background/40 to-transparent"
+            />
+            <button
+              type="button"
+              onClick={() => handleScrollHorizontal("right")}
+              aria-label={t("scrollRightAria")}
+              title={t("scrollRightAria")}
+              className="hidden sm:flex items-center justify-center absolute right-2 top-1/2 -translate-y-1/2 z-30 w-9 h-9 rounded-full border border-neutral-700 dark:border-gold/40 bg-card/95 dark:bg-surface/95 text-neutral-200 hover:text-primary dark:hover:text-gold hover:border-primary/50 dark:hover:border-gold shadow-md transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+            >
+              <ChevronRight size={18} aria-hidden="true" />
+            </button>
+          </>
+        )}
+
+        {/* Quadro Kanban: Colunas fluidas com rolagem horizontal suave quando necessário */}
+        <div
+          ref={scrollContainerRef}
+          className="w-full h-full min-h-0 flex-1 overflow-x-auto custom-scrollbar min-w-0 snap-x snap-proximity sm:snap-none pb-4 pt-2 px-1.5"
+        >
+          <div
+            className={cn(
+              "min-w-full w-max h-full flex items-stretch gap-4",
+              alignment === "center" && "justify-center",
+              alignment === "right" && "justify-end",
+              alignment === "left" && "justify-start",
+            )}
+          >
+            <SortableContext
+              items={visibleColumnIdsOrdered}
+              strategy={horizontalListSortingStrategy}
+            >
+              {visibleColumns.map((column) => {
+                const colHasSelected = Boolean(
+                  selectedTaskId &&
+                    column.tasks.some((task) => task.id === selectedTaskId),
+                );
+                const colHasDragged = Boolean(
+                  activeDraggedTaskId &&
+                    column.tasks.some(
+                      (task) => task.id === activeDraggedTaskId,
+                    ),
+                );
+                const colHasDeleting = Boolean(
+                  deletingTaskIds &&
+                    deletingTaskIds.size > 0 &&
+                    column.tasks.some((task) => deletingTaskIds.has(task.id)),
+                );
+
+                return (
+                  <div
+                    key={column.id}
+                    className={cn(
+                      "h-full shrink-0 flex flex-col snap-center sm:snap-align-none",
+                      resolveColumnWidthClass(column.id),
+                    )}
+                  >
+                    <RoutineColumn
+                      column={column}
+                      linkedFocusActivity={
+                        column.linkedFocusActivityId
+                          ? focusActivitiesById?.get(
+                              column.linkedFocusActivityId,
+                            )
+                          : undefined
+                      }
+                      isSelected={selectedColumnId === column.id}
+                      isReadOnly={isReadOnly}
+                      isTaskDragDisabled={isTaskDragDisabled}
+                      selectedTaskId={
+                        colHasSelected ? selectedTaskId : undefined
+                      }
+                      deletingTaskIds={
+                        colHasDeleting ? deletingTaskIds : undefined
+                      }
+                      widthPreset={columnWidths[column.id] || "normal"}
+                      onAddTaskToColumn={onAddTaskToColumn}
+                      onQuickCreateTask={onQuickCreateTask}
+                      onOpenDetails={onOpenDetails}
+                      onContextMenu={onContextMenu}
+                      onOpenColumnMenu={onOpenColumnMenu}
+                      onToggleComplete={onToggleComplete}
+                      onHabitChange={onHabitChange}
+                      onStartFocus={onStartFocus}
+                      isLoadingArchived={Boolean(
+                        loadingArchivedColumnIds?.has(column.id),
+                      )}
+                      onLoadArchivedCompleted={onLoadArchivedCompleted}
+                      forceExpandCompleted={forceExpandCompleted}
+                      activeDraggedTaskId={
+                        colHasDragged ? activeDraggedTaskId : null
+                      }
+                    />
+                  </div>
+                );
+              })}
+            </SortableContext>
+          </div>
         </div>
       </div>
     </div>

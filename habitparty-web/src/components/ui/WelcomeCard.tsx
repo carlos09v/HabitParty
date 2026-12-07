@@ -174,7 +174,7 @@ export function WelcomeCard({
   >({
     align: "right",
     estimatedWidth: 360,
-    estimatedHeight: 280,
+    estimatedHeight: 340,
     offset: 8,
     margin: 12,
   });
@@ -218,22 +218,24 @@ export function WelcomeCard({
     (t.has(`cards.${storageKey}.bullet0` as Parameters<typeof t.has>[0]) ||
       t.has(
         `cards.${storageKey}.bullet0Gamified` as Parameters<typeof t.has>[0],
+      ) ||
+      t.has(
+        `cards.${storageKey}.bullet0Productivity` as Parameters<
+          typeof t.has
+        >[0],
       ));
-  const resolvedBullets = (
-    hasLocalizedBullets
-      ? [
-          getCardText("bullet0", fallbackBullets[0]) ||
-            fallbackBullets[0] ||
-            "",
-          getCardText("bullet1", fallbackBullets[1]) ||
-            fallbackBullets[1] ||
-            "",
-          getCardText("bullet2", fallbackBullets[2]) ||
-            fallbackBullets[2] ||
-            "",
-        ]
-      : fallbackBullets
-  ).filter(Boolean);
+  const resolvedBullets = (() => {
+    if (!hasLocalizedBullets) {
+      return fallbackBullets.filter(Boolean);
+    }
+    const collected: string[] = [];
+    for (let i = 0; i < 10; i++) {
+      const value = getCardText(`bullet${i}`, fallbackBullets[i]);
+      if (!value) break;
+      collected.push(value);
+    }
+    return collected;
+  })();
 
   const HeaderIcon =
     icon ??
@@ -443,7 +445,7 @@ export function WelcomeCard({
             id={guidePopoverId}
             aria-label={t("quickGuideTitle")}
             style={guidePopover.floatingStyle}
-            className="w-[min(calc(100vw-24px),24rem)] rounded-2xl border border-neutral-700 dark:border-primary/40 bg-card dark:bg-surface p-4 shadow-2xl animate-in fade-in zoom-in-95 duration-150"
+            className="w-[min(calc(100vw-24px),24rem)] max-h-[calc(100dvh-24px)] overflow-y-auto custom-scrollbar rounded-2xl border border-neutral-700 dark:border-primary/40 bg-card dark:bg-surface p-4 shadow-2xl animate-in fade-in zoom-in-95 duration-150"
           >
             <div className="flex items-start justify-between gap-3 mb-2.5">
               <div className="flex items-center gap-2 min-w-0">

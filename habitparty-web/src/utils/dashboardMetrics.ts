@@ -24,6 +24,24 @@ import { toLocalDateKey } from "./focusMetrics";
 
 export { getTodayDateString };
 
+const HOUR_FORMATTER_CACHE = new Map<string, Intl.DateTimeFormat>();
+
+function getHourFormatterForZone(timeZone: string): Intl.DateTimeFormat {
+  let formatter = HOUR_FORMATTER_CACHE.get(timeZone);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat("en-US", {
+      hour: "numeric",
+      hourCycle: "h23",
+      timeZone,
+    });
+    if (HOUR_FORMATTER_CACHE.size >= 32) {
+      HOUR_FORMATTER_CACHE.clear();
+    }
+    HOUR_FORMATTER_CACHE.set(timeZone, formatter);
+  }
+  return formatter;
+}
+
 export function getCurrentHourInTimeZone(
   now: Date = new Date(),
   timeZone?: string | null,
@@ -36,11 +54,7 @@ export function getCurrentHourInTimeZone(
 
   if (effectiveZone) {
     try {
-      const parts = new Intl.DateTimeFormat("en-US", {
-        hour: "numeric",
-        hourCycle: "h23",
-        timeZone: effectiveZone,
-      }).formatToParts(now);
+      const parts = getHourFormatterForZone(effectiveZone).formatToParts(now);
       const hourPart = parts.find((p) => p.type === "hour")?.value;
       if (hourPart !== undefined) {
         const parsed = Number.parseInt(hourPart, 10);

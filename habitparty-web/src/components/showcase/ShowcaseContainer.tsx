@@ -1,6 +1,13 @@
 "use client";
 
-import { Download, Mountain, Sparkles, Trophy, Users } from "lucide-react";
+import {
+  Download,
+  Loader2,
+  Mountain,
+  Sparkles,
+  Trophy,
+  Users,
+} from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import {
@@ -58,15 +65,10 @@ import {
   type LazyLoadStatus,
   useLazyRetrospective,
 } from "@/hooks/useLazyRetrospective";
+import { useResolvedAvatarFrame } from "@/hooks/useResolvedAvatarFrame";
 import { useResolvedUser } from "@/hooks/useResolvedUser";
-import {
-  resolveUserAvatarFrame,
-  useActiveAvatarFrame,
-  useUserStore,
-} from "@/store/userStore";
+import { useUserStore } from "@/store/userStore";
 import type {
-  AchievementItemResponseDTO,
-  ArtifactItemResponseDTO,
   HighlightSlotInputDTO,
   ProfileHighlightResponseDTO,
   UserShowcaseResponseDTO,
@@ -78,6 +80,7 @@ import type {
 import {
   canAudienceViewVisibility,
   createEmptyShowcaseData,
+  replaceWindowQueryParams,
   resolveShowcaseCollectionTab,
   resolveShowcaseTab,
   type ShowcaseCollectionTabId,
@@ -109,6 +112,9 @@ export function ShowcaseContainer({
   const tabsBaseId = useId();
 
   const [activeTab, setActiveTab] = useState<ShowcaseTabId>(initialTab);
+  const [visitedTabs, setVisitedTabs] = useState<Set<ShowcaseTabId>>(
+    () => new Set([initialTab, "overview"]),
+  );
   const [activeCollectionTab, setActiveCollectionTab] =
     useState<ShowcaseCollectionTabId>(() =>
       resolveShowcaseCollectionTab(urlCollectionParam, urlTabParam),
@@ -116,6 +122,7 @@ export function ShowcaseContainer({
   const [achievementsSeenDismissed, setAchievementsSeenDismissed] =
     useState(false);
   const [artifactsSeenDismissed, setArtifactsSeenDismissed] = useState(false);
+  const [isLoadingRetroBanner, setIsLoadingRetroBanner] = useState(false);
   const [highlights, setHighlights] = useState<ProfileHighlightResponseDTO[]>(
     initialShowcase.highlights || [],
   );
@@ -174,7 +181,14 @@ export function ShowcaseContainer({
 
   // Sync URL params (incluindo reset de ?collection=artifacts ao voltar para /profile limpo)
   useEffect(() => {
-    setActiveTab(resolveShowcaseTab(urlTabParam));
+    const nextTab = resolveShowcaseTab(urlTabParam);
+    setActiveTab(nextTab);
+    setVisitedTabs((prev) => {
+      if (prev.has(nextTab)) return prev;
+      const next = new Set(prev);
+      next.add(nextTab);
+      return next;
+    });
     setActiveCollectionTab(
       resolveShowcaseCollectionTab(urlCollectionParam, urlTabParam),
     );
@@ -249,62 +263,46 @@ export function ShowcaseContainer({
     let cancelled = false;
     let dismissTimer: ReturnType<typeof setTimeout> | null = null;
 
-    if (activeCollectionTab === "achievements") {
-      const unseenIds = (initialShowcase.achievements ?? [])
-        .filter(
-          (a) =>
-            a.unlocked && !a.seen && !markedAchievementIdsRef.current.has(a.id),
-        )
-        .map((a) => a.id);
+    const isAchievementsTab = activeCollectionTab === "achievements";
+    const collectionItems = isAchievementsTab
+      ? (initialShowcase.achievements ?? [])
+      : (initialShowcase.artifacts ?? []);
+    const markedRef = isAchievementsTab
+      ? markedAchievementIdsRef
+      : markedArtifactIdsRef;
 
-      if (unseenIds.length > 0) {
-        for (const id of unseenIds) {
-          markedAchievementIdsRef.current.add(id);
-        }
-        void markAchievementsSeenAction().then((res) => {
-          if (cancelled) return;
-          if (!res.success) {
-            for (const id of unseenIds) {
-              markedAchievementIdsRef.current.delete(id);
-            }
-            return;
-          }
-          dismissTimer = globalThis.setTimeout(() => {
-            if (!cancelled) {
-              setAchievementsSeenDismissed(true);
-            }
-          }, 1500);
-        });
+    const unseenIds = collectionItems
+      .filter(
+        (item) =>
+          item.unlocked && !item.seen && !markedRef.current.has(item.id),
+      )
+      .map((item) => item.id);
+
+    if (unseenIds.length > 0) {
+      for (const id of unseenIds) {
+        markedRef.current.add(id);
       }
-    }
-
-    if (activeCollectionTab === "artifacts") {
-      const unseenIds = (initialShowcase.artifacts ?? [])
-        .filter(
-          (a) =>
-            a.unlocked && !a.seen && !markedArtifactIdsRef.current.has(a.id),
-        )
-        .map((a) => a.id);
-
-      if (unseenIds.length > 0) {
-        for (const id of unseenIds) {
-          markedArtifactIdsRef.current.add(id);
-        }
-        void markArtifactsSeenAction().then((res) => {
-          if (cancelled) return;
-          if (!res.success) {
-            for (const id of unseenIds) {
-              markedArtifactIdsRef.current.delete(id);
-            }
-            return;
+      const markAction = isAchievementsTab
+        ? markAchievementsSeenAction
+        : markArtifactsSeenAction;
+      void markAction().then((res) => {
+        if (cancelled) return;
+        if (!res.success) {
+          for (const id of unseenIds) {
+            markedRef.current.delete(id);
           }
-          dismissTimer = globalThis.setTimeout(() => {
-            if (!cancelled) {
+          return;
+        }
+        dismissTimer = globalThis.setTimeout(() => {
+          if (!cancelled) {
+            if (isAchievementsTab) {
+              setAchievementsSeenDismissed(true);
+            } else {
               setArtifactsSeenDismissed(true);
             }
-          }, 1500);
-        });
-      }
+          }
+        }, 1500);
+      });
     }
 
     return () => {
@@ -321,16 +319,8 @@ export function ShowcaseContainer({
     initialShowcase.artifacts,
   ]);
 
-  const storeUser = useUserStore((s) => s.user);
-  const storeFrameId = useActiveAvatarFrame();
   const resolvedUser = useResolvedUser(initialShowcase.user);
-  const activeFrameId =
-    storeUser && storeUser.id === initialShowcase.user.id
-      ? storeFrameId
-      : resolveUserAvatarFrame(
-          resolvedUser?.avatarFrame,
-          Boolean(resolvedUser?.isPremium),
-        );
+  const activeFrameId = useResolvedAvatarFrame(resolvedUser);
 
   // Simulação fiel de Visão de Visitante baseada na privacidade real do usuário
   const simulatedCanViewProfile =
@@ -358,17 +348,9 @@ export function ShowcaseContainer({
         !simulatedCanViewStats)
     ) {
       setActiveTab("overview");
-      if (typeof window !== "undefined") {
-        const params = new URLSearchParams(window.location.search);
-        if (params.has("tab")) {
-          params.delete("tab");
-          const query = params.toString();
-          const nextUrl = query
-            ? `${window.location.pathname}?${query}`
-            : window.location.pathname;
-          window.history.replaceState(window.history.state, "", nextUrl);
-        }
-      }
+      replaceWindowQueryParams((params) => {
+        params.delete("tab");
+      });
     }
   }, [
     isVisitorMode,
@@ -379,20 +361,20 @@ export function ShowcaseContainer({
 
   const handleSelectTab = (tab: ShowcaseTabId) => {
     setActiveTab(tab);
-    if (typeof window !== "undefined") {
-      const params = new URLSearchParams(window.location.search);
+    setVisitedTabs((prev) => {
+      if (prev.has(tab)) return prev;
+      const next = new Set(prev);
+      next.add(tab);
+      return next;
+    });
+    replaceWindowQueryParams((params) => {
       if (tab === "overview") {
         params.delete("tab");
       } else {
         params.set("tab", tab);
         params.delete("collection");
       }
-      const query = params.toString();
-      const nextUrl = query
-        ? `${window.location.pathname}?${query}`
-        : window.location.pathname;
-      window.history.replaceState(window.history.state, "", nextUrl);
-    }
+    });
   };
 
   const handleSelectCollectionTab = (tab: ShowcaseCollectionTabId) => {
@@ -403,20 +385,14 @@ export function ShowcaseContainer({
       setArtifactsSeenDismissed(true);
     }
     setActiveCollectionTab(tab);
-    if (typeof window !== "undefined") {
-      const params = new URLSearchParams(window.location.search);
+    replaceWindowQueryParams((params) => {
       params.delete("tab");
       if (tab === "artifacts") {
         params.set("collection", "artifacts");
       } else {
         params.delete("collection");
       }
-      const query = params.toString();
-      const nextUrl = query
-        ? `${window.location.pathname}?${query}`
-        : window.location.pathname;
-      window.history.replaceState(window.history.state, "", nextUrl);
-    }
+    });
   };
 
   const handleOpenPicker = (slotIndex: number) => {
@@ -438,45 +414,25 @@ export function ShowcaseContainer({
     return 0;
   };
 
-  const handlePinAchievementFromGallery = (
-    achievement: AchievementItemResponseDTO,
+  const handlePinFromGallery = (
+    type: "ACHIEVEMENT" | "ARTIFACT",
+    item: { id: string; code: string },
   ) => {
     const existingSlot = highlights.find(
       (h) =>
-        h.highlightType === "ACHIEVEMENT" &&
-        (h.referenceId === achievement.id ||
-          h.highlightKey === achievement.code),
+        h.highlightType === type &&
+        (h.referenceId === item.id || h.highlightKey === item.code),
     );
     setPickerState({
       isOpen: true,
       slotIndex: existingSlot
         ? existingSlot.displayOrder
         : resolveFirstAvailableSlot(),
-      initialTab: "achievements",
+      initialTab: type === "ACHIEVEMENT" ? "achievements" : "artifacts",
       pendingItem: {
-        highlightType: "ACHIEVEMENT",
-        referenceId: achievement.id,
-        highlightKey: achievement.code,
-      },
-    });
-  };
-
-  const handlePinArtifactFromGallery = (artifact: ArtifactItemResponseDTO) => {
-    const existingSlot = highlights.find(
-      (h) =>
-        h.highlightType === "ARTIFACT" &&
-        (h.referenceId === artifact.id || h.highlightKey === artifact.code),
-    );
-    setPickerState({
-      isOpen: true,
-      slotIndex: existingSlot
-        ? existingSlot.displayOrder
-        : resolveFirstAvailableSlot(),
-      initialTab: "artifacts",
-      pendingItem: {
-        highlightType: "ARTIFACT",
-        referenceId: artifact.id,
-        highlightKey: artifact.code,
+        highlightType: type,
+        referenceId: item.id,
+        highlightKey: item.code,
       },
     });
   };
@@ -526,6 +482,9 @@ export function ShowcaseContainer({
         setHighlights(res.data);
       }
       toast.success(t("pickerModal.unpinnedToast"));
+    } catch {
+      setHighlights(previous);
+      toast.error(t("actions.networkError"));
     } finally {
       isUnpinningRef.current = false;
     }
@@ -533,19 +492,29 @@ export function ShowcaseContainer({
 
   const handleOpenPreviewCard = (mode: "profile" | "retrospective") => {
     if (mode === "retrospective") {
+      if (isLoadingRetroBanner) return;
       const targetYear = initialShowcase.seasonalRetroYear ?? undefined;
       const hasMatchingRetro =
         Boolean(activeRetrospective?.eligible) &&
         (!targetYear || activeRetrospective?.year === targetYear);
 
       if (!hasMatchingRetro) {
-        void ensureRetrospectiveLoaded(true, targetYear).then((loaded) => {
-          setPreviewModalState({
-            isOpen: true,
-            mode: loaded?.eligible ? "retrospective" : "profile",
-            retro: loaded,
+        setIsLoadingRetroBanner(true);
+        void ensureRetrospectiveLoaded(true, targetYear)
+          .then((loaded) => {
+            if (!loaded?.eligible) {
+              toast.error(t("retrospective.loadError"));
+              return;
+            }
+            setPreviewModalState({
+              isOpen: true,
+              mode: "retrospective",
+              retro: loaded,
+            });
+          })
+          .finally(() => {
+            setIsLoadingRetroBanner(false);
           });
-        });
         return;
       }
     }
@@ -669,8 +638,16 @@ export function ShowcaseContainer({
   ]);
 
   const displayedStats = useMemo(() => {
-    if (!isVisitorMode || simulatedCanViewStats) {
+    if (!isVisitorMode) {
       return initialShowcase.stats;
+    }
+    if (simulatedCanViewStats) {
+      // Espelha PublicUserShowcaseResponseDTO: visitantes não veem título privado de rotina não fixada
+      return {
+        ...initialShowcase.stats,
+        highestTaskStreakTitle: null,
+        highestTaskStreakType: null,
+      };
     }
     return {
       ...createEmptyShowcaseData(resolvedUser).stats,
@@ -679,6 +656,7 @@ export function ShowcaseContainer({
       totalXp: 0,
       highestTaskStreak: 0,
       highestTaskStreakTitle: null,
+      highestTaskStreakType: null,
       achievementPoints: simulatedCanViewAchievements
         ? initialShowcase.stats.achievementPoints
         : 0,
@@ -758,174 +736,213 @@ export function ShowcaseContainer({
             onSelectTab={handleSelectTab}
           />
 
-          {/* ABA 1: VITRINE & CONQUISTAS */}
-          {activeTab === "overview" && (
-            <ShowcaseOverviewLayout
-              panelId={overviewIds.panelId}
-              labelledById={overviewIds.tabId}
-              bannerSlot={
-                showSeasonalRetroBanner && seasonalRetroYear ? (
-                  <section className="rounded-2xl border border-amber-500/45 dark:border-gold/45 bg-gradient-to-r from-amber-500/15 via-primary/15 to-surface/60 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <div className="flex items-start gap-3">
-                      <div className="w-10 h-10 rounded-xl bg-gold/20 border border-gold/45 flex items-center justify-center text-amber-700 dark:text-gold shrink-0">
-                        <Sparkles size={20} aria-hidden="true" />
+          {/* PAINÉIS DAS ABAS COM PRESERVAÇÃO DE ESTADO (content-visibility + inert) */}
+          <div className="relative">
+            {/* ABA 1: VITRINE & CONQUISTAS */}
+            {visitedTabs.has("overview") && (
+              <ShowcaseOverviewLayout
+                panelId={overviewIds.panelId}
+                labelledById={overviewIds.tabId}
+                isPanelActive={activeTab === "overview"}
+                bannerSlot={
+                  showSeasonalRetroBanner && seasonalRetroYear ? (
+                    <section className="rounded-2xl border border-amber-500/45 dark:border-gold/45 bg-gradient-to-r from-amber-500/15 via-primary/15 to-surface/60 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                      <div className="flex items-start gap-3">
+                        <div className="w-10 h-10 rounded-xl bg-gold/20 border border-gold/45 flex items-center justify-center text-amber-700 dark:text-gold shrink-0">
+                          <Sparkles size={20} aria-hidden="true" />
+                        </div>
+                        <div>
+                          <h2 className="text-body-m font-extrabold text-neutral-50">
+                            {t("header.retrospectiveBannerTitle", {
+                              year: seasonalRetroYear,
+                            })}
+                          </h2>
+                          <p className="text-xs text-neutral-300 mt-0.5">
+                            {matchingSeasonalRetro
+                              ? t("header.retrospectiveBannerDesc", {
+                                  days: matchingSeasonalRetro.activeDays,
+                                  tasks: matchingSeasonalRetro.tasksCompleted,
+                                  archetype: seasonalArchetypeTitle,
+                                })
+                              : t("header.retrospectiveBannerCompactDesc", {
+                                  year: seasonalRetroYear,
+                                })}
+                          </p>
+                        </div>
                       </div>
-                      <div>
-                        <h2 className="text-body-m font-extrabold text-neutral-50">
-                          {t("header.retrospectiveBannerTitle", {
-                            year: seasonalRetroYear,
-                          })}
-                        </h2>
-                        <p className="text-xs text-neutral-300 mt-0.5">
-                          {matchingSeasonalRetro
-                            ? t("header.retrospectiveBannerDesc", {
-                                days: matchingSeasonalRetro.activeDays,
-                                tasks: matchingSeasonalRetro.tasksCompleted,
-                                archetype: seasonalArchetypeTitle,
-                              })
-                            : t("header.retrospectiveBannerCompactDesc", {
-                                year: seasonalRetroYear,
-                              })}
-                        </p>
+
+                      <div className="flex flex-wrap items-center gap-2 shrink-0">
+                        <button
+                          type="button"
+                          disabled={isLoadingRetroBanner}
+                          onMouseEnter={preloadPreviewCardModal}
+                          onFocus={preloadPreviewCardModal}
+                          onClick={() => handleOpenPreviewCard("retrospective")}
+                          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-extrabold bg-gold text-on-gold hover:bg-amber-300 shadow-glow-gold-xs transition-colors cursor-pointer disabled:opacity-60"
+                        >
+                          {isLoadingRetroBanner ? (
+                            <Loader2
+                              size={14}
+                              className="animate-spin"
+                              aria-hidden="true"
+                            />
+                          ) : (
+                            <Download size={14} aria-hidden="true" />
+                          )}
+                          <span>
+                            {isLoadingRetroBanner
+                              ? t("header.loadingRetrospectiveBanner")
+                              : t("header.retrospectiveBannerBtn")}
+                          </span>
+                        </button>
                       </div>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-2 shrink-0">
-                      <button
-                        type="button"
-                        onMouseEnter={preloadPreviewCardModal}
-                        onFocus={preloadPreviewCardModal}
-                        onClick={() => handleOpenPreviewCard("retrospective")}
-                        className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-extrabold bg-gold text-on-gold hover:bg-amber-300 shadow-glow-gold-xs transition-colors cursor-pointer"
-                      >
-                        <Download size={14} aria-hidden="true" />
-                        <span>{t("header.retrospectiveBannerBtn")}</span>
-                      </button>
-                    </div>
-                  </section>
-                ) : undefined
-              }
-              user={resolvedUser}
-              stats={displayedStats}
-              highlights={displayedHighlights}
-              achievements={initialShowcase.achievements}
-              artifacts={artifactsList}
-              taskStreaks={taskStreaksList}
-              isVisitorMode={isVisitorMode}
-              canViewStats={simulatedCanViewStats}
-              canViewAchievements={simulatedCanViewAchievements}
-              statsSlot={
-                statsSlot ? (
-                  <ShowcaseStatsVisibilityProvider
-                    canViewAchievements={simulatedCanViewAchievements}
-                  >
-                    {statsSlot}
-                  </ShowcaseStatsVisibilityProvider>
-                ) : undefined
-              }
-              onOpenPicker={handleOpenPicker}
-              onPreloadPicker={preloadHighlightPickerModal}
-              activeCollection={activeCollectionTab}
-              onSelectCollection={handleSelectCollectionTab}
-              onPinAchievement={handlePinAchievementFromGallery}
-              onUnpinAchievement={(ach) =>
-                void handleQuickUnpinHighlight("ACHIEVEMENT", ach.id, ach.code)
-              }
-              onPinArtifact={handlePinArtifactFromGallery}
-              onUnpinArtifact={(art) =>
-                void handleQuickUnpinHighlight("ARTIFACT", art.id, art.code)
-              }
-              totalAchievementsCount={
-                initialShowcase.stats.totalAchievementsCount
-              }
-              totalArtifactsCount={initialShowcase.stats.totalArtifactsCount}
-              achievementsSeenDismissed={achievementsSeenDismissed}
-              artifactsSeenDismissed={artifactsSeenDismissed}
-            />
-          )}
-
-          {/* ABA 2: PIRÂMIDE DE PROGRESSÃO & PATENTES */}
-          {activeTab === "progression" && simulatedCanViewStats && (
-            <div
-              id={progressionIds.panelId}
-              role="tabpanel"
-              aria-labelledby={progressionIds.tabId}
-            >
-              <ProgressionPyramidPanel
+                    </section>
+                  ) : undefined
+                }
                 user={resolvedUser}
-                stats={initialShowcase.stats}
-                achievements={
-                  simulatedCanViewAchievements
-                    ? initialShowcase.achievements
-                    : []
-                }
-                friends={friendsOverview?.friends ?? EMPTY_FRIENDS}
-                activeFrameId={activeFrameId}
+                stats={displayedStats}
+                highlights={displayedHighlights}
+                achievements={initialShowcase.achievements}
+                artifacts={artifactsList}
+                taskStreaks={taskStreaksList}
                 isVisitorMode={isVisitorMode}
-              />
-            </div>
-          )}
-
-          {/* ABA 3: REDE SOCIAL & AMIGOS */}
-          {activeTab === "friends" && !isVisitorMode && (
-            <div
-              id={friendsIds.panelId}
-              role="tabpanel"
-              aria-labelledby={friendsIds.tabId}
-            >
-              {!friendsOverview &&
-              (friendsStatus === "idle" || friendsStatus === "loading") ? (
-                <ShowcaseTabPanelFallback />
-              ) : friendsStatus === "error" && !friendsOverview ? (
-                <section
-                  role="alert"
-                  className="rounded-2xl border border-red-500/35 bg-card dark:bg-surface/50 p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-                >
-                  <p className="text-body-s text-neutral-200">
-                    {t("friends.loadError")}
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => void ensureFriendsLoaded(true)}
-                    className="px-4 py-2 rounded-xl text-xs font-extrabold bg-gold text-on-gold hover:bg-amber-300 transition-colors cursor-pointer self-start sm:self-auto"
-                  >
-                    {t("errorState.retry")}
-                  </button>
-                </section>
-              ) : (
-                <FriendsNetworkPanel
-                  initialOverview={friendsOverview}
-                  onOverviewUpdated={setFriendsOverview}
-                />
-              )}
-            </div>
-          )}
-
-          {/* ABA 4: RETROSPECTIVA ANUAL */}
-          {activeTab === "retrospective" && simulatedCanViewStats && (
-            <div
-              id={retrospectiveIds.panelId}
-              role="tabpanel"
-              aria-labelledby={retrospectiveIds.tabId}
-            >
-              <RetrospectivePanel
-                initialRetrospective={activeRetrospective}
-                isLoading={isRetroLoading}
-                loadError={isRetroLoadError}
-                onRetry={() => void ensureRetrospectiveLoaded(true)}
-                isGamified={isGamified}
-                isOwnProfile={!isVisitorMode}
-                onRetrospectiveChange={setActiveRetrospectiveData}
-                onOpenExportModal={(retroData) =>
-                  setPreviewModalState({
-                    isOpen: true,
-                    mode: "retrospective",
-                    retro: retroData,
-                  })
+                canViewStats={simulatedCanViewStats}
+                canViewAchievements={simulatedCanViewAchievements}
+                statsSlot={
+                  statsSlot ? (
+                    <ShowcaseStatsVisibilityProvider
+                      canViewAchievements={simulatedCanViewAchievements}
+                      isVisitorMode={isVisitorMode}
+                    >
+                      {statsSlot}
+                    </ShowcaseStatsVisibilityProvider>
+                  ) : undefined
                 }
+                onOpenPicker={handleOpenPicker}
+                onPreloadPicker={preloadHighlightPickerModal}
+                activeCollection={activeCollectionTab}
+                onSelectCollection={handleSelectCollectionTab}
+                onPinAchievement={(ach) =>
+                  handlePinFromGallery("ACHIEVEMENT", ach)
+                }
+                onUnpinAchievement={(ach) =>
+                  void handleQuickUnpinHighlight(
+                    "ACHIEVEMENT",
+                    ach.id,
+                    ach.code,
+                  )
+                }
+                onPinArtifact={(art) => handlePinFromGallery("ARTIFACT", art)}
+                onUnpinArtifact={(art) =>
+                  void handleQuickUnpinHighlight("ARTIFACT", art.id, art.code)
+                }
+                totalAchievementsCount={
+                  initialShowcase.stats.totalAchievementsCount
+                }
+                totalArtifactsCount={initialShowcase.stats.totalArtifactsCount}
+                achievementsSeenDismissed={achievementsSeenDismissed}
+                artifactsSeenDismissed={artifactsSeenDismissed}
               />
-            </div>
-          )}
+            )}
+
+            {/* ABA 2: PIRÂMIDE DE PROGRESSÃO & PATENTES */}
+            {visitedTabs.has("progression") && simulatedCanViewStats && (
+              <div
+                id={progressionIds.panelId}
+                role="tabpanel"
+                aria-labelledby={progressionIds.tabId}
+                aria-hidden={activeTab !== "progression"}
+                inert={activeTab !== "progression" ? true : undefined}
+                data-inactive={activeTab !== "progression" ? "true" : undefined}
+                className="showcase-tab-panel"
+              >
+                <ProgressionPyramidPanel
+                  user={resolvedUser}
+                  stats={initialShowcase.stats}
+                  achievements={
+                    simulatedCanViewAchievements
+                      ? initialShowcase.achievements
+                      : []
+                  }
+                  friends={friendsOverview?.friends ?? EMPTY_FRIENDS}
+                  activeFrameId={activeFrameId}
+                  isVisitorMode={isVisitorMode}
+                />
+              </div>
+            )}
+
+            {/* ABA 3: REDE SOCIAL & AMIGOS */}
+            {visitedTabs.has("friends") && !isVisitorMode && (
+              <div
+                id={friendsIds.panelId}
+                role="tabpanel"
+                aria-labelledby={friendsIds.tabId}
+                aria-hidden={activeTab !== "friends"}
+                inert={activeTab !== "friends" ? true : undefined}
+                data-inactive={activeTab !== "friends" ? "true" : undefined}
+                className="showcase-tab-panel"
+              >
+                {!friendsOverview &&
+                (friendsStatus === "idle" || friendsStatus === "loading") ? (
+                  <ShowcaseTabPanelFallback />
+                ) : friendsStatus === "error" && !friendsOverview ? (
+                  <section
+                    role="alert"
+                    className="rounded-2xl border border-red-500/35 bg-card dark:bg-surface/50 p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                  >
+                    <p className="text-body-s text-neutral-200">
+                      {t("friends.loadError")}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => void ensureFriendsLoaded(true)}
+                      className="px-4 py-2 rounded-xl text-xs font-extrabold bg-gold text-on-gold hover:bg-amber-300 transition-colors cursor-pointer self-start sm:self-auto"
+                    >
+                      {t("errorState.retry")}
+                    </button>
+                  </section>
+                ) : (
+                  <FriendsNetworkPanel
+                    initialOverview={friendsOverview}
+                    onOverviewUpdated={setFriendsOverview}
+                  />
+                )}
+              </div>
+            )}
+
+            {/* ABA 4: RETROSPECTIVA ANUAL */}
+            {visitedTabs.has("retrospective") && simulatedCanViewStats && (
+              <div
+                id={retrospectiveIds.panelId}
+                role="tabpanel"
+                aria-labelledby={retrospectiveIds.tabId}
+                aria-hidden={activeTab !== "retrospective"}
+                inert={activeTab !== "retrospective" ? true : undefined}
+                data-inactive={
+                  activeTab !== "retrospective" ? "true" : undefined
+                }
+                className="showcase-tab-panel"
+              >
+                <RetrospectivePanel
+                  initialRetrospective={activeRetrospective}
+                  isLoading={isRetroLoading}
+                  loadError={isRetroLoadError}
+                  onRetry={() => void ensureRetrospectiveLoaded(true)}
+                  isGamified={isGamified}
+                  isOwnProfile={!isVisitorMode}
+                  useOwnEndpoint
+                  onRetrospectiveChange={setActiveRetrospectiveData}
+                  onOpenExportModal={(retroData) =>
+                    setPreviewModalState({
+                      isOpen: true,
+                      mode: "retrospective",
+                      retro: retroData,
+                    })
+                  }
+                />
+              </div>
+            )}
+          </div>
         </>
       )}
 

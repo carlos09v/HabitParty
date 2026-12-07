@@ -48,6 +48,8 @@ interface RewardGroupPackagesEditorProps {
   isPending: boolean;
   variants: EditableGroupVariant[];
   removedCount: number;
+  deleteRemovedHistory: boolean;
+  onDeleteRemovedHistoryChange: (checked: boolean) => void;
   onAddVariant: () => void;
   onUpdateVariant: (
     localKey: string,
@@ -63,6 +65,8 @@ export function RewardGroupPackagesEditor({
   isPending,
   variants,
   removedCount,
+  deleteRemovedHistory,
+  onDeleteRemovedHistoryChange,
   onAddVariant,
   onUpdateVariant,
   onRemoveVariant,
@@ -320,10 +324,8 @@ export function RewardGroupPackagesEditor({
                   <Input
                     id={priceId}
                     name={`price-${index}`}
-                    type="number"
-                    step="any"
-                    min="0.01"
-                    max={99999}
+                    type="text"
+                    inputMode="decimal"
                     value={variant.price}
                     onChange={(e) =>
                       onUpdateVariant(variant.localKey, {
@@ -367,9 +369,34 @@ export function RewardGroupPackagesEditor({
       </div>
 
       {removedCount > 0 && (
-        <p className="text-tiny text-amber-700 dark:text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-lg px-2.5 py-1.5">
-          {t("groupEditor.removedNotice", { count: removedCount })}
-        </p>
+        <div className="flex flex-col gap-2 text-tiny text-amber-700 dark:text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-lg px-2.5 py-2">
+          <p>{t("groupEditor.removedNotice", { count: removedCount })}</p>
+          <label
+            htmlFor={`${baseId}-delete-removed-history`}
+            className="flex items-start gap-2 cursor-pointer text-neutral-200 select-none"
+          >
+            <input
+              id={`${baseId}-delete-removed-history`}
+              type="checkbox"
+              checked={deleteRemovedHistory}
+              onChange={(e) => onDeleteRemovedHistoryChange(e.target.checked)}
+              disabled={isPending}
+              className="checkbox-custom checkbox-custom-danger mt-0.5 shrink-0"
+            />
+            <span className="flex flex-col gap-0.5">
+              <span className="font-semibold text-neutral-100">
+                {t("groupEditor.deleteRemovedHistoryLabel")}
+              </span>
+              <span className="text-[11px] text-neutral-400 leading-snug">
+                {t(
+                  isGamified
+                    ? "groupEditor.deleteRemovedHistoryHint"
+                    : "groupEditor.deleteRemovedHistoryHintProductivity",
+                )}
+              </span>
+            </span>
+          </label>
+        </div>
       )}
     </fieldset>
   );

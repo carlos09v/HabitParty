@@ -1,27 +1,45 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { triggerMidnightRolloverAction } from "@/actions/taskActions";
+import { useCurrentDayKey } from "@/hooks/useCurrentDayKey";
+import { useLatestRef } from "@/hooks/useLatestRef";
 import { subscribeMinuteTicker } from "@/hooks/useMinuteTicker";
-import { getTodayDateString } from "@/utils/date";
+
+const MAX_ROLLOVER_RETRY_ATTEMPTS = 5;
+const RETRY_BACKOFF_MS = [60_000, 120_000, 240_000, 480_000, 900_000] as const;
 
 let lastCompletedRolloverKey: string | null = null;
 let pendingRetryRolloverKey: string | null = null;
 let inFlightRolloverKey: string | null = null;
+let retryAttemptsForKey = 0;
+let nextRetryAllowedAtMs = 0;
 
 export function resetMidnightRolloverCache(): void {
   lastCompletedRolloverKey = null;
   pendingRetryRolloverKey = null;
   inFlightRolloverKey = null;
+  retryAttemptsForKey = 0;
+  nextRetryAllowedAtMs = 0;
 }
 
-function triggerSharedMidnightRollover(rolloverKey: string) {
+function triggerSharedMidnightRollover(
+  rolloverKey: string,
+  options?: { forceBypassBackoff?: boolean },
+): void {
   if (
     lastCompletedRolloverKey === rolloverKey ||
     inFlightRolloverKey === rolloverKey
   ) {
     return;
   }
+
+  const nowMs = Date.now();
+  if (!options?.forceBypassBackoff) {
+    if (retryAttemptsForKey >= MAX_ROLLOVER_RETRY_ATTEMPTS) return;
+    if (nowMs < nextRetryAllowedAtMs) return;
+  }
+
   inFlightRolloverKey = rolloverKey;
 
   void triggerMidnightRolloverAction()
@@ -31,13 +49,15 @@ function triggerSharedMidnightRollover(rolloverKey: string) {
         if (pendingRetryRolloverKey === rolloverKey) {
           pendingRetryRolloverKey = null;
         }
+        retryAttemptsForKey = 0;
+        nextRetryAllowedAtMs = 0;
       } else {
-        pendingRetryRolloverKey = rolloverKey;
+        scheduleRetry(rolloverKey);
       }
     })
     .catch(() => {
-      // Mantém elegível para nova tentativa no próximo tick caso offline
-      pendingRetryRolloverKey = rolloverKey;
+      // Mantém elegível para nova tentativa com backoff exponencial caso offline
+      scheduleRetry(rolloverKey);
     })
     .finally(() => {
       if (inFlightRolloverKey === rolloverKey) {
@@ -46,58 +66,87 @@ function triggerSharedMidnightRollover(rolloverKey: string) {
     });
 }
 
+function scheduleRetry(rolloverKey: string): void {
+  if (pendingRetryRolloverKey !== rolloverKey) {
+    pendingRetryRolloverKey = rolloverKey;
+    retryAttemptsForKey = 1;
+  } else {
+    retryAttemptsForKey += 1;
+  }
+  const delayIdx = Math.min(
+    Math.max(0, retryAttemptsForKey - 1),
+    RETRY_BACKOFF_MS.length - 1,
+  );
+  nextRetryAllowedAtMs = Date.now() + RETRY_BACKOFF_MS[delayIdx];
+}
+
 /**
- * Monitora a virada da meia-noite no fuso horário do usuário assinando imperativamente o
- * ticker compartilhado (`subscribeMinuteTicker`) — sem disparar re-renders a cada minuto.
- * Só atualiza o estado React quando o dia local (`YYYY-MM-DD`) realmente vira, acionando
- * `onRollover` em cada consumidor e `triggerMidnightRolloverAction()` (que invalida via `updateTag`) uma única vez.
+ * Monitora a virada da meia-noite no fuso horário do usuário apoiado pelo clock global
+ * `useCurrentDayKey` (1 cálculo/minuto por fuso ativo) e dispara:
+ * - `onRollover` em cada consumidor local quando o dia vira sob o mesmo fuso;
+ * - `triggerMidnightRolloverAction()` uma única vez globalmente, com backoff limitado
+ *   e retomada automática ao voltar online/visível.
  */
 export function useMidnightRollover(
   timeZone?: string | null,
   onRollover?: (newDateIso: string) => void,
 ): string {
-  const [todayIso, setTodayIso] = useState<string>(() =>
-    getTodayDateString(new Date(), timeZone),
-  );
+  const todayIso = useCurrentDayKey(timeZone);
   const prevDateRef = useRef<string>(todayIso);
   const prevTimeZoneRef = useRef<string | null | undefined>(timeZone);
-  const onRolloverRef = useRef(onRollover);
-
-  useEffect(() => {
-    onRolloverRef.current = onRollover;
-  }, [onRollover]);
+  const onRolloverRef = useLatestRef(onRollover);
 
   useEffect(() => {
     if (prevTimeZoneRef.current !== timeZone) {
       prevTimeZoneRef.current = timeZone;
-      const alignedDate = getTodayDateString(new Date(), timeZone);
-      prevDateRef.current = alignedDate;
-      setTodayIso(alignedDate);
+      prevDateRef.current = todayIso;
+      return;
     }
-  }, [timeZone]);
+
+    if (todayIso !== prevDateRef.current) {
+      prevDateRef.current = todayIso;
+      onRolloverRef.current?.(todayIso);
+      const rolloverKey = `${timeZone ?? "local"}|${todayIso}`;
+      pendingRetryRolloverKey = rolloverKey;
+      retryAttemptsForKey = 0;
+      nextRetryAllowedAtMs = 0;
+      triggerSharedMidnightRollover(rolloverKey, { forceBypassBackoff: true });
+    }
+  }, [todayIso, timeZone, onRolloverRef]);
 
   useEffect(() => {
-    const checkDateChange = () => {
-      const nextIso = getTodayDateString(new Date(), timeZone);
-      const rolloverKey = `${timeZone ?? "local"}|${nextIso}`;
-      if (nextIso !== prevDateRef.current) {
-        prevDateRef.current = nextIso;
-        setTodayIso(nextIso);
-        onRolloverRef.current?.(nextIso);
-        pendingRetryRolloverKey = rolloverKey;
-        triggerSharedMidnightRollover(rolloverKey);
-      } else if (
+    const rolloverKey = `${timeZone ?? "local"}|${todayIso}`;
+
+    const tryPendingRetry = (forceBypassBackoff = false) => {
+      if (
         pendingRetryRolloverKey === rolloverKey &&
         lastCompletedRolloverKey !== rolloverKey
       ) {
-        // Retry se o rollover anterior falhou (ex: dispositivo offline à meia-noite)
-        triggerSharedMidnightRollover(rolloverKey);
+        if (forceBypassBackoff) {
+          retryAttemptsForKey = 0;
+          nextRetryAllowedAtMs = 0;
+        }
+        triggerSharedMidnightRollover(rolloverKey, { forceBypassBackoff });
       }
     };
 
-    checkDateChange();
-    return subscribeMinuteTicker(checkDateChange);
-  }, [timeZone]);
+    const handleOnline = () => tryPendingRetry(true);
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        tryPendingRetry(true);
+      }
+    };
+
+    const unsubscribe = subscribeMinuteTicker(() => tryPendingRetry(false));
+    window.addEventListener("online", handleOnline);
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+
+    return () => {
+      unsubscribe();
+      window.removeEventListener("online", handleOnline);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+    };
+  }, [timeZone, todayIso]);
 
   return todayIso;
 }

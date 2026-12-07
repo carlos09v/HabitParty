@@ -1,7 +1,14 @@
-import { BarChart2, ChevronLeft, ChevronRight } from "lucide-react";
+import {
+  ArrowRight,
+  BarChart2,
+  ChevronLeft,
+  ChevronRight,
+  X,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { useClickOutside } from "@/hooks/useClickOutside";
+import { useUserStore } from "@/store/userStore";
 import type { WeeklyFocusDayData } from "@/types/focus";
 import { cn } from "@/utils";
 import { formatFocusMinutes } from "@/utils/focusFormatters";
@@ -9,34 +16,70 @@ import { formatFocusMinutes } from "@/utils/focusFormatters";
 interface FocusWeeklyChartProps {
   days: WeeklyFocusDayData[];
   totalWeekMinutes: number;
+  dailyFocusGoalMinutes?: number | null;
   weekOffset?: number;
   weekLabel?: string;
   weekDateRange?: string;
   onPrevWeek?: () => void;
   onNextWeek?: () => void;
   onResetWeek?: () => void;
+  onInspectDayRecords?: (dateKey: string, isToday: boolean) => void;
 }
 
 export function FocusWeeklyChart({
   days,
   totalWeekMinutes,
+  dailyFocusGoalMinutes,
   weekOffset = 0,
   weekLabel,
   weekDateRange,
   onPrevWeek,
   onNextWeek,
   onResetWeek,
+  onInspectDayRecords,
 }: FocusWeeklyChartProps) {
   const t = useTranslations("focus.weeklyChart");
+  const hasHydratedUser = useUserStore((s) => s.user !== null);
+  const storeDailyGoalMinutes = useUserStore(
+    (s) => s.user?.dailyFocusGoalMinutes,
+  );
+  const resolvedDailyGoalMinutes = hasHydratedUser
+    ? (storeDailyGoalMinutes ?? null)
+    : (dailyFocusGoalMinutes ?? null);
+  const hasGoalLine =
+    typeof resolvedDailyGoalMinutes === "number" &&
+    resolvedDailyGoalMinutes > 0;
+
   const resolvedWeekLabel = weekLabel ?? t("thisWeek");
   const chartContainerRef = useRef<HTMLDivElement>(null);
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
+  const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const [weekAnnouncement, setWeekAnnouncement] = useState("");
   const prevWeekOffsetRef = useRef(weekOffset);
 
-  // Reseta tooltip travado ao trocar de semana e anuncia a mudança via região polite
+  const maxDayMinutes = days.reduce(
+    (max, d) => (d.minutes > max ? d.minutes : max),
+    0,
+  );
+  const scaleMaxMinutes = Math.max(
+    1,
+    maxDayMinutes,
+    hasGoalLine ? resolvedDailyGoalMinutes : 0,
+  );
+  const goalLinePercent = hasGoalLine
+    ? Math.min(
+        96,
+        Math.max(
+          8,
+          Math.round((resolvedDailyGoalMinutes / scaleMaxMinutes) * 100),
+        ),
+      )
+    : null;
+
+  // Reseta seleção/tooltip ao trocar de semana e anuncia a mudança via região polite
   useEffect(() => {
     setHoveredIndex(null);
+    setSelectedIndex(null);
     if (prevWeekOffsetRef.current !== weekOffset) {
       prevWeekOffsetRef.current = weekOffset;
       setWeekAnnouncement(
@@ -45,12 +88,26 @@ export function FocusWeeklyChart({
     }
   }, [weekOffset, resolvedWeekLabel, totalWeekMinutes]);
 
-  // Clique-fora fecha tooltip fixado no toque (mobile/tablet)
-  useClickOutside(chartContainerRef, () => setHoveredIndex(null), {
-    enabled: hoveredIndex !== null,
-  });
+  // Clique-fora fecha tooltip/seleção fixada no toque (mobile/tablet)
+  useClickOutside(
+    chartContainerRef,
+    () => {
+      setHoveredIndex(null);
+      setSelectedIndex(null);
+    },
+    {
+      enabled: hoveredIndex !== null || selectedIndex !== null,
+    },
+  );
 
-  const activeHovered = hoveredIndex !== null ? days[hoveredIndex] : null;
+  const activeHovered =
+    hoveredIndex !== null
+      ? days[hoveredIndex]
+      : selectedIndex !== null
+        ? days[selectedIndex]
+        : null;
+  const selectedDay =
+    selectedIndex !== null ? (days[selectedIndex] ?? null) : null;
 
   return (
     <div
@@ -145,9 +202,34 @@ export function FocusWeeklyChart({
       <figure className="m-0 w-full">
         <figcaption className="sr-only">{t("chartAriaLabel")}</figcaption>
         <div className="w-full flex items-end justify-between gap-2 pt-4 px-1 border-b border-neutral-700 dark:border-white/10 relative">
+          {/* Linha de referência da Meta Diária */}
+          {goalLinePercent !== null && resolvedDailyGoalMinutes && (
+            <div
+              aria-hidden="true"
+              className="absolute inset-x-1 pointer-events-none z-10 border-t border-dashed border-emerald-500/65 dark:border-emerald-400/55"
+              style={{
+                bottom: `calc(22px + ${(goalLinePercent / 100) * 128}px)`,
+              }}
+            >
+              <span className="absolute right-0 -top-4 px-1 py-px rounded bg-card/95 dark:bg-surface/95 border border-emerald-500/35 text-[9px] font-bold text-emerald-700 dark:text-emerald-300 tabular-nums">
+                {t("goalLineLabel", {
+                  goal: formatFocusMinutes(resolvedDailyGoalMinutes),
+                })}
+              </span>
+            </div>
+          )}
+
           {days.map((item, index) => {
             const isHovered = hoveredIndex === index;
-            const heightClamped = Math.max(item.heightPercent, 6);
+            const isSelected = selectedIndex === index;
+            const scaledHeight =
+              item.minutes > 0
+                ? Math.min(
+                    100,
+                    Math.round((item.minutes / scaleMaxMinutes) * 100),
+                  )
+                : 0;
+            const heightClamped = Math.max(scaledHeight, 6);
             const isFirst = index === 0;
             const isLast = index === days.length - 1;
             const barLabel = `${item.dayLabel} (${item.fullDate}): ${formatFocusMinutes(item.minutes)}`;
@@ -157,9 +239,9 @@ export function FocusWeeklyChart({
                 type="button"
                 key={item.fullDate}
                 aria-label={barLabel}
-                aria-pressed={isHovered}
+                aria-pressed={isSelected}
                 onClick={() =>
-                  setHoveredIndex((prev) => (prev === index ? null : index))
+                  setSelectedIndex((prev) => (prev === index ? null : index))
                 }
                 onMouseEnter={() => setHoveredIndex(index)}
                 onMouseLeave={() => setHoveredIndex(null)}
@@ -169,7 +251,7 @@ export function FocusWeeklyChart({
                 title={barLabel}
               >
                 {/* Tooltip ancorado com clamping nas bordas (Domingo à esquerda, Sábado à direita) */}
-                {isHovered && (
+                {(isHovered || isSelected) && (
                   <div
                     className={cn(
                       "tooltip-dark absolute -top-7 px-1.5 py-0.5 rounded-md border border-gold/70 text-gold text-tiny font-bold shadow-glow-gold-xs pointer-events-none whitespace-nowrap z-30 -translate-y-1 tabular-nums",
@@ -194,6 +276,8 @@ export function FocusWeeklyChart({
                           ? "bg-primary/65 dark:bg-primary-light/60 group-hover/bar:bg-primary dark:group-hover/bar:bg-primary-light"
                           : "bg-neutral-700/80 dark:bg-white/10",
                       isHovered && "scale-y-[1.05] bg-gold-hover dark:bg-gold",
+                      isSelected &&
+                        "ring-2 ring-emerald-500 dark:ring-emerald-400 ring-offset-1 ring-offset-card",
                     )}
                     style={{ height: `${heightClamped}%` }}
                   />
@@ -202,11 +286,13 @@ export function FocusWeeklyChart({
                 <span
                   className={cn(
                     "text-tiny leading-tight transition-colors",
-                    item.isToday
-                      ? "text-amber-700 dark:text-gold font-bold"
-                      : isHovered
-                        ? "text-neutral-100 font-semibold"
-                        : "text-neutral-400 font-medium",
+                    isSelected
+                      ? "text-emerald-700 dark:text-emerald-300 font-extrabold"
+                      : item.isToday
+                        ? "text-amber-700 dark:text-gold font-bold"
+                        : isHovered
+                          ? "text-neutral-100 font-semibold"
+                          : "text-neutral-400 font-medium",
                   )}
                 >
                   {item.dayLabel}
@@ -215,6 +301,42 @@ export function FocusWeeklyChart({
             );
           })}
         </div>
+
+        {selectedDay && (
+          <div className="mt-2.5 flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-surface/80 dark:bg-white/5 border border-neutral-700/80 dark:border-white/10 text-[11px]">
+            <span className="font-semibold text-neutral-200 truncate tabular-nums">
+              {t("selectedDaySummary", {
+                day: selectedDay.dayLabel,
+                duration: formatFocusMinutes(selectedDay.minutes),
+              })}
+            </span>
+            <div className="flex items-center gap-1.5 shrink-0">
+              {selectedDay.minutes > 0 && onInspectDayRecords && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    onInspectDayRecords(
+                      selectedDay.fullDate,
+                      selectedDay.isToday,
+                    )
+                  }
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-gold/45 bg-gold/15 text-amber-900 dark:text-gold hover:bg-gold/25 font-bold transition-colors cursor-pointer"
+                >
+                  <span>{t("viewDaySessionsButton")}</span>
+                  <ArrowRight size={11} aria-hidden="true" />
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setSelectedIndex(null)}
+                aria-label={t("clearDayFilter")}
+                className="p-0.5 rounded text-neutral-400 hover:text-neutral-100 hover:bg-white/10 transition-colors cursor-pointer"
+              >
+                <X size={12} aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+        )}
 
         {totalWeekMinutes === 0 && (
           <p className="mt-2 text-center text-[11px] text-neutral-400">

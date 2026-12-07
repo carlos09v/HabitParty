@@ -197,4 +197,43 @@ class UpdateTaskUseCaseTest {
     assertTrue(updated.getChecklist().size() == 2);
     verify(taskPort).saveChecklistItems(List.of(rewardedStep));
   }
+
+  @Test
+  @DisplayName("Remover dueDate de um To-Do com lembrete por e-mail limpa reminderAt e sendEmailReminder sem acionar erro de cota")
+  void clearingDueDateClearsStaleReminderAndSkipsEmailQuotaCheck() {
+    Clock fixedClock = Clock.fixed(Instant.parse("2026-11-14T12:00:00Z"), ZoneId.of("UTC"));
+    TaskRepository taskPort = mock(TaskRepository.class);
+    UserRepository userPort = mock(UserRepository.class);
+    EmailDispatchLogRepository emailLogPort = mock(EmailDispatchLogRepository.class);
+    UpdateTaskUseCase useCase = new UpdateTaskUseCase(taskPort, userPort, emailLogPort, fixedClock);
+
+    UUID userId = UUID.randomUUID();
+    UUID taskId = UUID.randomUUID();
+    LocalDate dueDate = LocalDate.of(2026, 11, 20);
+    LocalDateTime reminderAt = LocalDateTime.of(2026, 11, 19, 9, 0);
+
+    Todo todoWithReminder = new Todo(
+        taskId, UUID.randomUUID(), userId, "Pagar boleto", null, 0,
+        TaskPriority.MEDIUM, List.of(), TaskDifficulty.EASY, TaskStatus.PENDING,
+        TaskType.TODO, false, dueDate, LocalDateTime.of(2026, 11, 13, 10, 0),
+        List.of(), TodoReminderType.ONE_DAY_EARLY, reminderAt, null, false, true, false);
+
+    User user = buildUser(userId, "America/Sao_Paulo");
+    when(taskPort.findById(taskId)).thenReturn(Optional.of(todoWithReminder));
+    when(userPort.findById(userId)).thenReturn(Optional.of(user));
+    when(taskPort.save(any(Task.class))).thenAnswer(inv -> inv.getArgument(0));
+
+    // Mesmo se o cliente ainda enviar reminderType antigo e sendEmailReminder=true ao limpar dueDate
+    UpdateTaskCommand clearDueDateCommand = new UpdateTaskCommand(
+        "Pagar boleto", null, TaskPriority.MEDIUM, List.of(),
+        TaskDifficulty.EASY, false, null,
+        null, null, null, null, null, null, null, null,
+        TodoReminderType.ONE_DAY_EARLY, null, true, null, null);
+
+    Todo updated = (Todo) useCase.execute(taskId, userId, clearDueDateCommand);
+    assertTrue(updated.getDueDate().isEmpty());
+    assertTrue(updated.getReminderAt().isEmpty());
+    assertFalse(updated.isSendEmailReminder());
+    assertTrue(updated.getReminderType() == TodoReminderType.NONE);
+  }
 }

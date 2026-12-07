@@ -41,8 +41,32 @@ public record CreateTaskCommand(
     LocalTime startTime,
     LocalTime dueEndTime,
     Boolean isAllDay,
-    UUID afterTaskId
+    // --- Posicionamento opcional (ex: duplicar abaixo da tarefa referente) ---
+    UUID afterTaskId,
+    // --- Checklist inicial opcional (criação em lote em 1 requisição) ---
+    List<ChecklistItemInput> checklistItems
 ) {
+  public record ChecklistItemInput(String name, Boolean isRewarded) {
+    public ChecklistItemInput(String name) {
+      this(name, null);
+    }
+  }
+
+  public CreateTaskCommand(
+      String name, String description, TaskPriority priority, List<String> tags,
+      TaskDifficulty difficulty, TaskType taskType, boolean isHardcoreModeEnabled,
+      LocalDate dueDate, HabitType habitType, HabitResetCounter resetCounter,
+      HabitImportanceType importanceType, LocalDate startDate, DailyRepeatType repeatType,
+      Integer repeatEvery, List<DailyDaysOfWeek> daysOfWeek, DailyRepeatMonthlyOption monthlyOption,
+      TodoReminderType reminderType, LocalDateTime customReminderAt, Boolean sendEmailReminder,
+      LocalTime dueTime, LocalTime startTime, LocalTime dueEndTime, Boolean isAllDay,
+      UUID afterTaskId) {
+    this(name, description, priority, tags, difficulty, taskType, isHardcoreModeEnabled,
+        dueDate, habitType, resetCounter, importanceType, startDate, repeatType,
+        repeatEvery, daysOfWeek, monthlyOption, reminderType, customReminderAt, sendEmailReminder,
+        dueTime, startTime, dueEndTime, isAllDay, afterTaskId, null);
+  }
+
   public CreateTaskCommand(
       String name, String description, TaskPriority priority, List<String> tags,
       TaskDifficulty difficulty, TaskType taskType, boolean isHardcoreModeEnabled,

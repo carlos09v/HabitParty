@@ -23,7 +23,7 @@ import { useNativeModalDialog } from "@/hooks/useNativeModalDialog";
 import { useThemeMode } from "@/hooks/useThemeMode";
 import { useFocusTimerStore } from "@/store/focusTimerStore";
 import { cn } from "@/utils";
-import { resolveLinkedTask } from "@/utils/focusFormatters";
+import { isBreakPhase, resolveLinkedTask } from "@/utils/focusFormatters";
 import { resolveFocusTargetIcon } from "@/utils/focusIcons";
 import { FocusDailyYieldBadge } from "../stage/FocusDailyYieldBadge";
 import { FocusSessionCapBadge } from "../stage/FocusSessionCapBadge";
@@ -95,7 +95,7 @@ export function FocusZenModeModal({
     completeLinkedTask,
   } = controls;
 
-  const isBreak = phase === "SHORT_BREAK" || phase === "LONG_BREAK";
+  const isBreak = isBreakPhase(phase);
   const isInventoryTarget = target?.type === "inventory";
   const TargetIcon = resolveFocusTargetIcon(target);
   const { taskId: linkedTaskId, taskName: linkedTaskTitle } =

@@ -1,10 +1,12 @@
 package com.habitparty.application.usecases.social;
 
 import java.time.OffsetDateTime;
+import java.util.Locale;
 import java.util.UUID;
 
 import com.habitparty.application.usecases.common.UtcDateTimeMapper;
 import com.habitparty.core.domain.entities.User;
+import com.habitparty.core.domain.entities.achievement.CosmeticCatalog;
 import com.habitparty.core.domain.enums.FriendRequestPolicy;
 import com.habitparty.core.domain.enums.PrivacyLevel;
 
@@ -56,7 +58,7 @@ public record SocialUserSummary(
         user.getUsername(),
         user.getProfilePhotoUrl().orElse(null),
         canViewProfile ? user.getBio().orElse(null) : null,
-        user.getAvatarFrame(),
+        sanitizeAvatarFrame(user.getAvatarFrame(), user.isPremium()),
         canViewProfile ? user.getEquippedTitle().orElse(null) : null,
         user.getAvatarPreset().orElse(null),
         user.isPremium(),
@@ -73,6 +75,17 @@ public record SocialUserSummary(
         user.getAchievementsVisibility(),
         user.getFriendRequestPolicy(),
         includeFriendCode ? user.getFriendCode() : null);
+  }
+
+  public static String sanitizeAvatarFrame(String rawFrame, boolean isPremium) {
+    if (rawFrame == null || rawFrame.isBlank()) {
+      return "none";
+    }
+    String normalized = rawFrame.trim().toLowerCase(Locale.ROOT);
+    if (!isPremium && CosmeticCatalog.PREMIUM_AVATAR_FRAMES.contains(normalized)) {
+      return "none";
+    }
+    return rawFrame;
   }
 
   public static boolean isAllowed(

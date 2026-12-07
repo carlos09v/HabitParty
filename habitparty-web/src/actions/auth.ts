@@ -10,6 +10,10 @@ import { clearAuthCookies, setAuthCookies } from "@/api/authCookies";
 import { actionApi, getMutableServerAuthToken, serverApi } from "@/api/server";
 import { getThemePolarity, isValidThemeId } from "@/constants/themes";
 import type { CreateUserDTO, UserResponseDTO } from "@/types/user";
+import {
+  BOARD_LAYOUT_MAP_COOKIE_NAME,
+  VIEW_MODE_MAP_COOKIE_NAME,
+} from "@/utils/boardPreferences";
 import { VISIBLE_COLUMNS_MAP_COOKIE_NAME } from "@/utils/columnVisibility";
 import { isValidIanaTimeZone, TIMEZONE_COOKIE } from "@/utils/date";
 import {
@@ -286,6 +290,8 @@ export async function signOut() {
   cookieStore.delete(TIMEZONE_COOKIE);
   cookieStore.delete("activeWorkspaceId");
   cookieStore.delete(VISIBLE_COLUMNS_MAP_COOKIE_NAME);
+  cookieStore.delete(VIEW_MODE_MAP_COOKIE_NAME);
+  cookieStore.delete(BOARD_LAYOUT_MAP_COOKIE_NAME);
   invalidateSessionCacheTags();
   redirect("/signIn");
 }

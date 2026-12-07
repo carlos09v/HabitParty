@@ -1,3 +1,8 @@
+import {
+  readBrowserCookieValue,
+  serializeBoundedCookieMap,
+} from "@/utils/boardPreferences";
+
 /**
  * Utilitários compartilhados para persistência e leitura da visibilidade
  * de colunas do quadro Kanban por workspace (Cookie SSR consolidado + localStorage).
@@ -66,19 +71,6 @@ export function readVisibleColumnsFromCookieStore(
   return parseVisibleColumnsCookie(legacyVal);
 }
 
-function readBrowserCookieValue(name: string): string | undefined {
-  if (typeof document === "undefined") return undefined;
-  const prefix = `${name}=`;
-  const cookies = document.cookie.split(";");
-  for (const part of cookies) {
-    const trimmed = part.trim();
-    if (trimmed.startsWith(prefix)) {
-      return trimmed.slice(prefix.length);
-    }
-  }
-  return undefined;
-}
-
 export function readVisibleColumnsStorage(
   workspaceId: string | null | undefined,
 ): string[] | null {
@@ -111,19 +103,16 @@ export function persistVisibleColumnsClient(
     const currentMap = parseVisibleColumnsMapCookie(
       readBrowserCookieValue(VISIBLE_COLUMNS_MAP_COOKIE_NAME),
     );
-    // Reinsere a chave no fim para política LRU e limita a MAX_STORED_WORKSPACE_ENTRIES
+    // Reinsere a chave no fim para política LRU e limita a MAX_STORED_WORKSPACE_ENTRIES e teto de bytes
     delete currentMap[workspaceId];
     currentMap[workspaceId] = ids;
-    const entries = Object.entries(currentMap);
-    const trimmedMap =
-      entries.length > MAX_STORED_WORKSPACE_ENTRIES
-        ? Object.fromEntries(entries.slice(-MAX_STORED_WORKSPACE_ENTRIES))
-        : currentMap;
+    const encoded = serializeBoundedCookieMap(
+      Object.entries(currentMap),
+      MAX_STORED_WORKSPACE_ENTRIES,
+    );
 
     // biome-ignore lint/suspicious/noDocumentCookie: Consolida colunas visíveis em um único cookie compacto
-    document.cookie = `${VISIBLE_COLUMNS_MAP_COOKIE_NAME}=${encodeURIComponent(
-      JSON.stringify(trimmedMap),
-    )}; path=/; max-age=31536000; SameSite=Lax`;
+    document.cookie = `${VISIBLE_COLUMNS_MAP_COOKIE_NAME}=${encoded}; path=/; max-age=31536000; SameSite=Lax`;
 
     // Expira eventual cookie legado por workspace para enxugar headers HTTP
     // biome-ignore lint/suspicious/noDocumentCookie: Limpeza progressiva do cookie legado por workspace
@@ -150,21 +139,19 @@ export function appendVisibleColumnIfSpaceAllows(
   return next;
 }
 
-export function removeVisibleColumnIfPresent(
-  workspaceId: string | null | undefined,
-  columnId: string,
+/**
+ * Calcula a nova lista de colunas visíveis após remover uma coluna,
+ * removendo IDs órfãos e promovendo colunas ocultas (backfill) até `maxAllowed`.
+ */
+export function computeNextVisibleColumnIds(
+  currentIds: string[],
+  removedColumnId: string,
   remainingColumnIds?: string[],
-  fallbackIds?: string[] | null,
   maxAllowed?: number,
-): string[] | null {
-  if (!workspaceId) return null;
-  const current = readVisibleColumnsStorage(workspaceId) ?? fallbackIds ?? null;
-  if (!current || !current.includes(columnId)) {
-    return current;
-  }
+): string[] {
   const remainingSet = remainingColumnIds ? new Set(remainingColumnIds) : null;
-  const next = current.filter(
-    (id) => id !== columnId && (!remainingSet || remainingSet.has(id)),
+  const next = currentIds.filter(
+    (id) => id !== removedColumnId && (!remainingSet || remainingSet.has(id)),
   );
   if (remainingColumnIds && remainingColumnIds.length > 0) {
     const targetCount =
@@ -180,6 +167,27 @@ export function removeVisibleColumnIfPresent(
       }
     }
   }
+  return next;
+}
+
+export function removeVisibleColumnIfPresent(
+  workspaceId: string | null | undefined,
+  columnId: string,
+  remainingColumnIds?: string[],
+  fallbackIds?: string[] | null,
+  maxAllowed?: number,
+): string[] | null {
+  if (!workspaceId) return null;
+  const current = readVisibleColumnsStorage(workspaceId) ?? fallbackIds ?? null;
+  if (!current || !current.includes(columnId)) {
+    return current;
+  }
+  const next = computeNextVisibleColumnIds(
+    current,
+    columnId,
+    remainingColumnIds,
+    maxAllowed,
+  );
   persistVisibleColumnsClient(workspaceId, next);
   return next;
 }

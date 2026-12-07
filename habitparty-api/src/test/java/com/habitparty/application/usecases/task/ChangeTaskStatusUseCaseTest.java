@@ -174,16 +174,18 @@ class ChangeTaskStatusUseCaseTest {
   }
 
   @Test
-  @DisplayName("Não deve conceder recompensas duplicadas se a tarefa já estava COMPLETED")
+  @DisplayName("Não deve conceder recompensas duplicadas se a tarefa já estava COMPLETED e deve sinalizar statusChanged=false")
   void testCompleteAlreadyCompletedTaskIsIdempotent() {
     todoTask.changeStatus(TaskStatus.COMPLETED);
     when(taskPort.findById(taskId)).thenReturn(Optional.of(todoTask));
     when(taskPort.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
-    var updated = changeTaskStatusUseCase.execute(taskId, userId, TaskStatus.COMPLETED);
+    var result = changeTaskStatusUseCase.executeWithResult(taskId, userId, TaskStatus.COMPLETED);
 
-    assertEquals(TaskStatus.COMPLETED, updated.getStatus());
-    verifyNoInteractions(userPort);
+    assertEquals(TaskStatus.COMPLETED, result.task().getStatus());
+    assertFalse(result.statusChanged());
+    assertFalse(result.rewardGranted());
+    verify(userPort, never()).save(any());
     verifyNoInteractions(transactionPort);
   }
 
@@ -197,7 +199,7 @@ class ChangeTaskStatusUseCaseTest {
         changeTaskStatusUseCase.execute(taskId, otherUserId, TaskStatus.COMPLETED)
     );
 
-    verifyNoInteractions(userPort);
+    verify(userPort, never()).save(any());
     verifyNoInteractions(transactionPort);
   }
 
@@ -852,5 +854,206 @@ class ChangeTaskStatusUseCaseTest {
     assertTrue(pending1.isCompleted());
     assertTrue(pending2.isCompleted());
     verify(taskPort).saveChecklistItems(List.of(pending1, pending2));
+  }
+
+  @Test
+  @DisplayName("To-Do reaberto com 3ª etapa recompensada paga apenas o delta (+30 XP / +5 moedas) e estorno desfaz só o delta")
+  void reopenedTodoWithAddedRewardedStepPaysOnlyDeltaAndUncheckRevertsOnlyDelta() {
+    List<TransactionHistory> txStore = new ArrayList<>();
+    doAnswer(inv -> {
+      TransactionHistory raw = inv.getArgument(0);
+      TransactionHistory persisted = new TransactionHistory(
+          UUID.randomUUID(), raw.getUserId(), raw.getReferenceId().orElse(null),
+          raw.getGoldAmount().orElse(BigDecimal.ZERO), raw.getXpAmount(),
+          null, raw.getTransactionType(), raw.getNameSnapshot(),
+          null, null, raw.getDifficultySnapshot().orElse(null), raw.getTagsSnapshot().orElse(List.of()),
+          raw.getColumnNameSnapshot().orElse(null), null,
+          raw.getChecklistCompletedSnapshot().orElse(null),
+          raw.getEffortUnitsSnapshot().orElse(null),
+          LocalDateTime.now());
+      txStore.add(0, persisted);
+      return null;
+    }).when(transactionPort).save(any());
+    when(transactionPort.findTop2ByUserIdAndReferenceIdAndType(eq(userId), eq(taskId), eq(TransactionType.TODO_COMPLETED)))
+        .thenAnswer(inv -> txStore.stream().limit(2).toList());
+    doAnswer(inv -> {
+      UUID idToDelete = inv.getArgument(0);
+      txStore.removeIf(tx -> idToDelete.equals(tx.getId()));
+      return null;
+    }).when(transactionPort).deleteById(any());
+
+    ChecklistItem s1 = new ChecklistItem(UUID.randomUUID(), taskId, userId, "Sub 1", true, true, 0, false);
+    ChecklistItem s2 = new ChecklistItem(UUID.randomUUID(), taskId, userId, "Sub 2", true, true, 1, false);
+    ChecklistItem s3 = new ChecklistItem(UUID.randomUUID(), taskId, userId, "Sub 3 nova", false, true, 2, false);
+
+    // Simula To-Do HARD 3x (90 XP / 15 moedas) já concluído antes e reaberto sem estorno (usuário gastou as 15 moedas -> saldo 0)
+    TransactionHistory initialTx = new TransactionHistory(
+        UUID.randomUUID(), userId, taskId, new BigDecimal("15.00"), 90,
+        null, TransactionType.TODO_COMPLETED, "Entrega Grande",
+        null, null, TaskDifficulty.HARD, List.of(), "Projeto", null, true, 3,
+        LocalDateTime.now().minusDays(1));
+    txStore.add(initialTx);
+    user.addXp(150);
+    user.getStats().recordTaskCompleted(true, false, 3);
+
+    Todo reopenedTodo = new Todo(
+        taskId, UUID.randomUUID(), userId, "Entrega Grande", null, 0,
+        TaskPriority.HIGH, List.of(), TaskDifficulty.HARD, TaskStatus.PENDING,
+        TaskType.TODO, false, LocalDate.now(), LocalDateTime.now().minusDays(2),
+        List.of(s1, s2, s3), TodoReminderType.NONE, null, LocalDateTime.now().minusDays(1));
+    reopenedTodo.recordClaimedReward(90, new BigDecimal("15.00"), 3, TaskDifficulty.HARD);
+
+    when(taskPort.findById(taskId)).thenReturn(Optional.of(reopenedTodo));
+    when(userPort.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
+    when(transactionPort.countCompletedTasksToday(eq(userId), any())).thenReturn(0);
+    when(focusRecordPort.sumProductiveFocusMinutesOnDate(eq(userId), any(), any())).thenReturn(0);
+    when(focusRecordPort.sumProductiveFocusMinutesByTaskIdOnDate(eq(userId), eq(taskId), any(), any())).thenReturn(0);
+    when(taskPort.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+    // 1. Reconclui com 3ª subtarefa recompensada (HARD 4x = 120 XP / 20 moedas) -> ganha só +30 XP / +5.00 moedas
+    var completeResult = changeTaskStatusUseCase.executeWithResult(taskId, userId, TaskStatus.COMPLETED);
+    assertTrue(completeResult.rewardGranted());
+    assertEquals(30, completeResult.earnedXp());
+    assertEquals(0, new BigDecimal("5.00").compareTo(completeResult.earnedCoins()));
+    assertEquals(180, user.getTotalXp());
+    assertEquals(0, new BigDecimal("5.00").compareTo(user.getCurrentCoins()));
+    assertEquals(4, user.getStats().getTotalTasksCompleted());
+    assertEquals(4, user.getStats().getTotalHardTasksCompleted());
+    assertEquals(120, reopenedTodo.getClaimedXp());
+    assertEquals(0, new BigDecimal("20.00").compareTo(reopenedTodo.getClaimedCoins()));
+    assertEquals(4, reopenedTodo.getClaimedEffortUnits());
+    assertEquals(2, txStore.size());
+    assertEquals(1, txStore.get(0).getEffortUnitsSnapshot().orElse(0));
+
+    // 2. Desmarca imediatamente -> estorna APENAS o delta (+30 XP / +5.00 moedas), sem exigir as 15 moedas anteriores!
+    var uncheckResult = changeTaskStatusUseCase.executeWithResult(taskId, userId, TaskStatus.PENDING);
+    assertTrue(uncheckResult.rewardReverted());
+    assertFalse(uncheckResult.partialReversal());
+    assertEquals(30, uncheckResult.revertedXp());
+    assertEquals(0, new BigDecimal("5.00").compareTo(uncheckResult.revertedCoins()));
+    assertEquals(150, user.getTotalXp());
+    assertEquals(0, BigDecimal.ZERO.compareTo(user.getCurrentCoins()));
+    assertEquals(3, user.getStats().getTotalTasksCompleted());
+    assertEquals(3, user.getStats().getTotalHardTasksCompleted());
+    assertEquals(90, reopenedTodo.getClaimedXp());
+    assertEquals(0, new BigDecimal("15.00").compareTo(reopenedTodo.getClaimedCoins()));
+    assertEquals(3, reopenedTodo.getClaimedEffortUnits());
+    assertFalse(reopenedTodo.isLastCompletionGrantedReward());
+    assertEquals(1, txStore.size());
+    verify(focusRecordPort).updateTaskLinkLockedForTaskOnDate(eq(userId), eq(taskId), any(), any(), eq(false));
+  }
+
+  @Test
+  @DisplayName("To-Do reaberto sem novas etapas recompensadas não paga novamente e desmarcar não estorna transação antiga")
+  void reopenedTodoWithoutNewScopeDoesNotDoublePay() {
+    Todo reopenedTodo = new Todo(
+        taskId, UUID.randomUUID(), userId, "Entrega sem escopo extra", null, 0,
+        TaskPriority.MEDIUM, List.of(), TaskDifficulty.HARD, TaskStatus.PENDING,
+        TaskType.TODO, false, LocalDate.now(), LocalDateTime.now().minusDays(2),
+        List.of(new ChecklistItem(UUID.randomUUID(), taskId, userId, "Ajuste simples", false, false, 0, false)),
+        TodoReminderType.NONE, null, LocalDateTime.now().minusDays(1));
+    reopenedTodo.recordClaimedReward(90, new BigDecimal("15.00"), 3, TaskDifficulty.HARD);
+
+    when(taskPort.findById(taskId)).thenReturn(Optional.of(reopenedTodo));
+    when(userPort.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
+    when(focusRecordPort.sumProductiveFocusMinutesByTaskIdOnDate(eq(userId), eq(taskId), any(), any())).thenReturn(0);
+    when(taskPort.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+    var result = changeTaskStatusUseCase.executeWithResult(taskId, userId, TaskStatus.COMPLETED);
+
+    assertFalse(result.rewardGranted());
+    assertNull(result.earnedXp());
+    assertNull(result.earnedCoins());
+    assertFalse(reopenedTodo.isLastCompletionGrantedReward());
+    assertEquals(0, user.getTotalXp());
+    assertEquals(0, BigDecimal.ZERO.compareTo(user.getCurrentCoins()));
+    verify(transactionPort, never()).save(any());
+
+    // Desmarcar após reconclusão sem delta NÃO pode estornar a transação original!
+    var uncheckResult = changeTaskStatusUseCase.executeWithResult(taskId, userId, TaskStatus.PENDING);
+    assertFalse(uncheckResult.rewardReverted());
+    assertEquals(90, reopenedTodo.getClaimedXp());
+    assertEquals(0, new BigDecimal("15.00").compareTo(reopenedTodo.getClaimedCoins()));
+    verify(transactionPort, never()).deleteById(any());
+  }
+
+  @Test
+  @DisplayName("To-Do reaberto com elevação de dificuldade (MEDIUM -> HARD 1x) cria tx de delta hoje (0 unidades) e estorno mantém simetria de stats")
+  void reopenedTodoDifficultyUpgradeCreatesTodayDeltaTxAndRevertsSymmetrically() {
+    List<TransactionHistory> txStore = new ArrayList<>();
+    doAnswer(inv -> {
+      TransactionHistory raw = inv.getArgument(0);
+      TransactionHistory persisted = new TransactionHistory(
+          UUID.randomUUID(), raw.getUserId(), raw.getReferenceId().orElse(null),
+          raw.getGoldAmount().orElse(BigDecimal.ZERO), raw.getXpAmount(),
+          null, raw.getTransactionType(), raw.getNameSnapshot(),
+          null, null, raw.getDifficultySnapshot().orElse(null), raw.getTagsSnapshot().orElse(List.of()),
+          raw.getColumnNameSnapshot().orElse(null), null,
+          raw.getChecklistCompletedSnapshot().orElse(null),
+          raw.getEffortUnitsSnapshot().orElse(null),
+          LocalDateTime.now());
+      txStore.add(0, persisted);
+      return null;
+    }).when(transactionPort).save(any());
+    when(transactionPort.findTop2ByUserIdAndReferenceIdAndType(eq(userId), eq(taskId), eq(TransactionType.TODO_COMPLETED)))
+        .thenAnswer(inv -> txStore.stream().limit(2).toList());
+    doAnswer(inv -> {
+      UUID idToDelete = inv.getArgument(0);
+      txStore.removeIf(tx -> idToDelete.equals(tx.getId()));
+      return null;
+    }).when(transactionPort).deleteById(any());
+
+    TransactionHistory oldTx = new TransactionHistory(
+        UUID.randomUUID(), userId, taskId, new BigDecimal("2.50"), 15,
+        null, TransactionType.TODO_COMPLETED, "Refatoração",
+        null, null, TaskDifficulty.MEDIUM, List.of(), "Dev", null, true, 1,
+        LocalDateTime.now().minusDays(5));
+    txStore.add(oldTx);
+    user.addXp(50);
+    user.getStats().recordTaskCompleted(false, false, 1);
+    user.getStats().recordChecklistTaskCompleted();
+    user.getStats().recordOnTimeTodoCompleted();
+
+    Todo reopenedTodo = new Todo(
+        taskId, UUID.randomUUID(), userId, "Refatoração", null, 0,
+        TaskPriority.HIGH, List.of(), TaskDifficulty.HARD, TaskStatus.PENDING,
+        TaskType.TODO, true, LocalDate.now().minusDays(2), LocalDateTime.now().minusDays(6),
+        List.of(new ChecklistItem(UUID.randomUUID(), taskId, userId, "Sub 1", true, false, 0, false)),
+        TodoReminderType.NONE, null, LocalDateTime.now().minusDays(5));
+    reopenedTodo.recordClaimedReward(15, new BigDecimal("2.50"), 1, TaskDifficulty.MEDIUM);
+
+    when(taskPort.findById(taskId)).thenReturn(Optional.of(reopenedTodo));
+    when(userPort.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
+    when(transactionPort.countCompletedTasksToday(eq(userId), any())).thenReturn(0);
+    when(focusRecordPort.sumProductiveFocusMinutesOnDate(eq(userId), any(), any())).thenReturn(0);
+    when(focusRecordPort.sumProductiveFocusMinutesByTaskIdOnDate(eq(userId), eq(taskId), any(), any())).thenReturn(0);
+    when(taskPort.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+    // Mesmo Hardcore e com dueDate no passado, entregou no prazo original -> ganha 100% do delta (+15 XP / +2.50 moedas)
+    var completeResult = changeTaskStatusUseCase.executeWithResult(taskId, userId, TaskStatus.COMPLETED);
+    assertTrue(completeResult.rewardGranted());
+    assertEquals(15, completeResult.earnedXp());
+    assertEquals(0, new BigDecimal("2.50").compareTo(completeResult.earnedCoins()));
+    assertEquals(2, txStore.size());
+    assertEquals(Optional.of(0), txStore.get(0).getEffortUnitsSnapshot());
+    assertEquals(1, user.getStats().getTotalTasksCompleted());
+    assertEquals(1, user.getStats().getTotalHardTasksCompleted());
+    assertEquals(1, user.getStats().getTotalChecklistTasksCompleted());
+    assertEquals(1, user.getStats().getTotalOnTimeTodosCompleted());
+
+    // Desmarcar estorna apenas a tx de hoje, preserva contadores de checklist/onTime da entrega original e zera Hard!
+    var uncheckResult = changeTaskStatusUseCase.executeWithResult(taskId, userId, TaskStatus.PENDING);
+    assertTrue(uncheckResult.rewardReverted());
+    assertFalse(uncheckResult.partialReversal());
+    assertEquals(15, uncheckResult.revertedXp());
+    assertEquals(0, new BigDecimal("2.50").compareTo(uncheckResult.revertedCoins()));
+    assertEquals(1, txStore.size());
+    assertEquals(oldTx.getId(), txStore.get(0).getId());
+    assertEquals(1, user.getStats().getTotalTasksCompleted());
+    assertEquals(0, user.getStats().getTotalHardTasksCompleted());
+    assertEquals(1, user.getStats().getTotalChecklistTasksCompleted());
+    assertEquals(1, user.getStats().getTotalOnTimeTodosCompleted());
+    assertEquals(15, reopenedTodo.getClaimedXp());
+    assertEquals(Optional.of(TaskDifficulty.MEDIUM), reopenedTodo.getClaimedDifficulty());
   }
 }

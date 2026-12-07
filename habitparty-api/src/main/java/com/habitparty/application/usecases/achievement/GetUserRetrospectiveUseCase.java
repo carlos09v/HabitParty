@@ -130,18 +130,28 @@ public class GetUserRetrospectiveUseCase {
     return snapshot.eligible() ? Optional.of(defaultYear) : Optional.empty();
   }
 
+  public record ShowcaseRetrospectiveSummary(
+      Optional<Integer> seasonalBannerYear,
+      Set<RetrospectiveArchetype> eligibleArchetypes) {
+    public static ShowcaseRetrospectiveSummary empty() {
+      return new ShowcaseRetrospectiveSummary(Optional.empty(), Set.of());
+    }
+  }
+
   /**
-   * Retorna os arquétipos de retrospectiva elegíveis já conquistados pelo usuário em anos concluídos
-   * ou na janela sazonal atual (usado para validar títulos equipáveis de retrospectiva).
+   * Resolve em uma única passagem (sem consultas duplicadas na janela sazonal 20/dez–31/jan)
+   * tanto o banner sazonal quanto os arquétipos elegíveis já conquistados pelo usuário.
    */
   @Transactional(readOnly = true)
-  public Set<RetrospectiveArchetype> findEligibleArchetypesForUser(User target) {
+  public ShowcaseRetrospectiveSummary resolveShowcaseRetrospectiveSummary(User target) {
     if (target == null || target.getId() == null) {
-      return Set.of();
+      return ShowcaseRetrospectiveSummary.empty();
     }
     ZoneId userZone = timeResolver.resolveZone(target);
     LocalDate userToday = timeResolver.resolveDate(target);
     int currentYear = userToday.getYear();
+    int defaultYear = UserRetrospective.resolveDefaultTargetYear(userToday);
+    boolean inSeasonalWindow = UserRetrospective.isInSeasonalWindow(userToday, defaultYear);
     int earliestYear = resolveEarliestActivityYear(target, userZone, currentYear);
 
     int maxEligibleYear = -1;
@@ -151,7 +161,7 @@ public class GetUserRetrospectiveUseCase {
       }
     }
     if (maxEligibleYear < earliestYear) {
-      return Set.of();
+      return ShowcaseRetrospectiveSummary.empty();
     }
 
     ZoneId storageZone = timeResolver.clock().getZone();
@@ -166,6 +176,7 @@ public class GetUserRetrospectiveUseCase {
         target.getId(), startStorage, endStorageExclusive, userZone);
 
     Set<RetrospectiveArchetype> archetypes = EnumSet.noneOf(RetrospectiveArchetype.class);
+    Optional<Integer> seasonalBannerYear = Optional.empty();
     for (int year = earliestYear; year <= maxEligibleYear; year++) {
       YearSnapshot snapshot = computeYearSnapshotFromBuckets(
           userZone,
@@ -179,9 +190,21 @@ public class GetUserRetrospectiveUseCase {
             snapshot.tasksCompleted(),
             snapshot.hardTasksCompleted(),
             snapshot.focusMinutes()));
+        if (inSeasonalWindow && year == defaultYear) {
+          seasonalBannerYear = Optional.of(defaultYear);
+        }
       }
     }
-    return archetypes;
+    return new ShowcaseRetrospectiveSummary(seasonalBannerYear, Set.copyOf(archetypes));
+  }
+
+  /**
+   * Retorna os arquétipos de retrospectiva elegíveis já conquistados pelo usuário em anos concluídos
+   * ou na janela sazonal atual (usado para validar títulos equipáveis de retrospectiva).
+   */
+  @Transactional(readOnly = true)
+  public Set<RetrospectiveArchetype> findEligibleArchetypesForUser(User target) {
+    return resolveShowcaseRetrospectiveSummary(target).eligibleArchetypes();
   }
 
   @Transactional(readOnly = true)

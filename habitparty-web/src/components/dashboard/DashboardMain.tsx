@@ -1,14 +1,17 @@
 "use client";
 
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { DashboardDailyBriefing } from "@/components/dashboard/DashboardDailyBriefing";
 import { DashboardListSummary } from "@/components/dashboard/DashboardListSummary";
+import { useDashboardSharedData } from "@/components/dashboard/DashboardSharedDataProvider";
 import { DashboardTasksPanel } from "@/components/dashboard/DashboardTasksPanel";
 import { MAX_COLUMNS_PREMIUM, MAX_VISIBLE_COLUMNS } from "@/constants/routine";
+import { useBoardStaleRefresh } from "@/hooks/useBoardStaleRefresh";
 import { useExperienceMode } from "@/hooks/useExperienceMode";
 import { useIsomorphicLayoutEffect } from "@/hooks/useIsomorphicLayoutEffect";
+import { useLatestRef } from "@/hooks/useLatestRef";
 import { useMergedOptimisticTransactions } from "@/hooks/useMergedOptimisticTransactions";
 import { useMidnightRollover } from "@/hooks/useMidnightRollover";
 import { useSyncWorkspaceSwitchReset } from "@/hooks/useSyncWorkspaceSwitchReset";
@@ -16,10 +19,7 @@ import { useDashboardFilterStore } from "@/store/dashboardFilterStore";
 import { useFocusTimerStore } from "@/store/focusTimerStore";
 import { useOptimisticDashboardStore } from "@/store/optimisticDashboardStore";
 import { useUserStore } from "@/store/userStore";
-import {
-  useWorkspaceStore,
-  waitForPendingBoardMoves,
-} from "@/store/workspaceStore";
+import { useWorkspaceStore } from "@/store/workspaceStore";
 import type {
   DashboardColumnOption,
   DashboardFocusRecordSummary,
@@ -57,40 +57,48 @@ const EMPTY_FOCUS_RECORDS: DashboardFocusRecordSummary[] = [];
  * - Computa `readOnlySets` uma única vez e compartilha com Briefing, TasksPanel e TaskTable.
  */
 export function DashboardMain({
-  initialTasks = EMPTY_TASKS,
+  initialTasks: initialTasksProp,
   workspaces = EMPTY_WORKSPACES,
   activeWorkspaceId,
   initialAllColumns = EMPTY_COLUMNS,
   initialVisibleColumnIds,
-  transactions = EMPTY_TRANSACTIONS,
-  focusActivities = EMPTY_FOCUS_ACTIVITIES,
-  focusRecords = EMPTY_FOCUS_RECORDS,
+  transactions: transactionsProp,
+  focusActivities: focusActivitiesProp,
+  focusRecords: focusRecordsProp,
   user = null,
+  timeZone,
 }: DashboardMainProps) {
+  const sharedData = useDashboardSharedData();
+  const initialTasks =
+    initialTasksProp ?? sharedData?.initialTasks ?? EMPTY_TASKS;
+  const transactions =
+    transactionsProp ?? sharedData?.transactions ?? EMPTY_TRANSACTIONS;
+  const focusActivities =
+    focusActivitiesProp ??
+    sharedData?.focusActivities ??
+    EMPTY_FOCUS_ACTIVITIES;
+  const focusRecords =
+    focusRecordsProp ?? sharedData?.focusRecords ?? EMPTY_FOCUS_RECORDS;
+
   const t = useTranslations("dashboard.dailyBriefing");
   const [tasks, setTasks] = useState<Task[]>(initialTasks);
+  const tasksRef = useLatestRef(tasks);
   const [allColumnsState, setAllColumnsState] =
     useState<DashboardColumnOption[]>(initialAllColumns);
 
-  const router = useRouter();
   const searchParams = useSearchParams();
 
   // Caso tenha ocorrido reordenação via `/api/tasks/move` na tela de Tasks dentro da janela
   // de cache do cliente, aguarda o PUT em voo e sincroniza o Dashboard uma única vez.
+  useBoardStaleRefresh({ scope: "dashboard" });
+
+  // Hidrata preferências persistidas do Dashboard pós-montagem (evita divergência SSR/CSR)
+  const hydrateDashboardPreferences = useDashboardFilterStore(
+    (s) => s.hydratePreferences,
+  );
   useEffect(() => {
-    if (!useWorkspaceStore.getState().consumeDashboardBoardStale()) {
-      return;
-    }
-    let cancelled = false;
-    void waitForPendingBoardMoves().then(() => {
-      if (!cancelled) {
-        router.refresh();
-      }
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [router]);
+    hydrateDashboardPreferences();
+  }, [hydrateDashboardPreferences]);
   const urlWorkspaceId = searchParams.get("workspaceId") || undefined;
   const storeActiveWorkspaceId = useWorkspaceStore((s) => s.activeWorkspaceId);
   const [syncedUrlWorkspaceId, setSyncedUrlWorkspaceId] = useState<
@@ -139,7 +147,7 @@ export function DashboardMain({
   ]);
 
   // Mantém limpeza de isSwitchingWorkspace usando o workspace efetivo (evita spinner travado ao trocar no Dashboard)
-  useSyncWorkspaceSwitchReset(effectiveWorkspaceId);
+  useSyncWorkspaceSwitchReset(effectiveWorkspaceId, workspaces);
 
   useEffect(() => {
     // Somente `?workspaceId=` explícito na URL pode sobrescrever um ambiente já válido na store;
@@ -177,8 +185,8 @@ export function DashboardMain({
   const syncTodayStreakMetrics = useUserStore((s) => s.syncTodayStreakMetrics);
   const userTimezone =
     storeUserId && user?.id && storeUserId === user.id
-      ? (storeUserTimezone ?? user?.timezone)
-      : (user?.timezone ?? storeUserTimezone);
+      ? (storeUserTimezone ?? user?.timezone ?? timeZone)
+      : (user?.timezone ?? timeZone ?? storeUserTimezone);
 
   useMidnightRollover(userTimezone, () => {
     setTasks((prev) =>
@@ -189,16 +197,17 @@ export function DashboardMain({
   useEffect(() => {
     setTasks((prev) => {
       const optState = useOptimisticDashboardStore.getState();
-      if (optState.inFlightTaskIds.length === 0) {
+      if (
+        optState.inFlightTaskIds.length === 0 &&
+        optState.deletedTaskIds.length === 0
+      ) {
         return initialTasks;
       }
       const inFlightSet = new Set(optState.inFlightTaskIds);
       const deletedSet = new Set(optState.deletedTaskIds);
       const prevById = new Map(prev.map((item) => [item.id, item]));
       return initialTasks
-        .filter(
-          (item) => !(inFlightSet.has(item.id) && deletedSet.has(item.id)),
-        )
+        .filter((item) => !deletedSet.has(item.id))
         .map((item) =>
           inFlightSet.has(item.id) ? (prevById.get(item.id) ?? item) : item,
         );
@@ -213,23 +222,24 @@ export function DashboardMain({
     (s) => s.streakRevertedDate,
   );
   const clearOptimisticDashboard = useOptimisticDashboardStore((s) => s.clear);
+  const prevTransactionsRef = useRef(transactions);
+  const userTimezoneRef = useLatestRef(userTimezone);
 
-  // Limpa transações/deltas otimistas já sincronizados sem apagar mutações ainda em voo ou estorno recente
+  // Limpa transações/deltas otimistas somente quando chegam novas transações do servidor (não na hidratação do fuso)
   useIsomorphicLayoutEffect(() => {
+    if (prevTransactionsRef.current === transactions) return;
+    prevTransactionsRef.current = transactions;
     const optState = useOptimisticDashboardStore.getState();
-    const todayIso = getTodayDateString(new Date(), userTimezone);
+    const tz = userTimezoneRef.current;
+    const todayIso = getTodayDateString(new Date(), tz);
     const serverStillShowsTodayCompletion =
       optState.streakRevertedDate === todayIso &&
-      hasCompletedTaskInTransactionsToday(
-        transactions,
-        new Date(),
-        userTimezone,
-      );
+      hasCompletedTaskInTransactionsToday(transactions, new Date(), tz);
     clearOptimisticDashboard({
       preserveInFlight: true,
       preserveStreakReverted: serverStillShowsTodayCompletion,
     });
-  }, [transactions, userTimezone, clearOptimisticDashboard]);
+  }, [transactions, clearOptimisticDashboard, userTimezoneRef]);
 
   useEffect(() => {
     return () => {
@@ -292,10 +302,19 @@ export function DashboardMain({
           workspaceName: col.workspaceName ?? activeWorkspaceName,
           isReadOnly: col.isReadOnly ?? isActiveWorkspaceReadOnly,
         }));
-        const others = prevAll.filter(
-          (col) => col.workspaceId !== effectiveWorkspaceId,
+        const firstActiveIdx = prevAll.findIndex(
+          (col) => col.workspaceId === effectiveWorkspaceId,
         );
-        return [...normalizedActive, ...others];
+        if (firstActiveIdx === -1) {
+          return [...prevAll, ...normalizedActive];
+        }
+        const before = prevAll
+          .slice(0, firstActiveIdx)
+          .filter((col) => col.workspaceId !== effectiveWorkspaceId);
+        const after = prevAll
+          .slice(firstActiveIdx)
+          .filter((col) => col.workspaceId !== effectiveWorkspaceId);
+        return [...before, ...normalizedActive, ...after];
       });
     },
     [effectiveWorkspaceId, activeWorkspaceName, isActiveWorkspaceReadOnly],
@@ -310,24 +329,25 @@ export function DashboardMain({
 
   const handleColumnDeleted = useCallback(
     (deletedColumnId: string) => {
-      setTasks((prev) => {
-        const focusStore = useFocusTimerStore.getState();
-        for (const task of prev) {
-          if (task.columnId === deletedColumnId) {
-            focusStore.handleExternalTaskRemovedOrCompleted(task.id);
-          }
+      const focusStore = useFocusTimerStore.getState();
+      const optimisticStore = useOptimisticDashboardStore.getState();
+      for (const task of tasksRef.current) {
+        if (task.columnId === deletedColumnId) {
+          focusStore.handleExternalTaskRemovedOrCompleted(task.id);
+          optimisticStore.markTaskDeleted(task.id);
         }
-        return prev.filter((task) => task.columnId !== deletedColumnId);
-      });
+      }
+      setTasks((prev) =>
+        prev.filter((task) => task.columnId !== deletedColumnId),
+      );
       setAdvancedFilters((prev) =>
         prev.columnId === deletedColumnId ? { ...prev, columnId: "all" } : prev,
       );
     },
-    [setAdvancedFilters],
+    [setAdvancedFilters, tasksRef],
   );
 
   const [createColumnTrigger, setCreateColumnTrigger] = useState(0);
-  const [createTaskTrigger, setCreateTaskTrigger] = useState(0);
 
   const handleColumnMoved = useCallback(
     (
@@ -454,7 +474,7 @@ export function DashboardMain({
 
   return (
     <div className="@container flex-1 min-w-0 flex flex-col overflow-y-auto custom-scrollbar transition-[padding,gap] duration-200 p-3.5 sm:p-4 md:px-5 md:py-3.5 pb-24 xl:pb-3.5 gap-3 sm:gap-3.5">
-      {/* Resumo Diário do Jogador (HUD com Metas, Foco Hoje e Ações Rápidas) */}
+      {/* Resumo Diário do Jogador (HUD com Metas e Foco Hoje) */}
       <DashboardDailyBriefing
         userId={user?.id}
         firstName={firstName}
@@ -467,8 +487,6 @@ export function DashboardMain({
         dailyFocusGoalMinutes={user?.dailyFocusGoalMinutes ?? null}
         userXp={user?.totalXp ?? 0}
         userCoins={user?.currentCoins ?? 0}
-        onQuickCreateTask={() => setCreateTaskTrigger((n) => n + 1)}
-        canQuickCreateTask={hasWritableColumns}
       />
 
       {/* Seção: Resumo de Listas (atualiza instantaneamente ao trocar workspace) */}
@@ -505,10 +523,9 @@ export function DashboardMain({
         onTasksChange={setTasks}
         columns={allColumnsState}
         workspaces={workspaces}
-        activeWorkspaceId={effectiveWorkspaceId}
         hasColumns={allColumnsState.length > 0}
+        hasWritableColumns={hasWritableColumns}
         onCreateFirstColumn={() => setCreateColumnTrigger((n) => n + 1)}
-        createTaskTrigger={createTaskTrigger}
         defaultColumnId={defaultWritableColumnId}
         isReadOnly={isActiveWorkspaceReadOnly}
         isPremium={isPremium}

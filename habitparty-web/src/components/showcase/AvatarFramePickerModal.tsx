@@ -69,7 +69,7 @@ function CosmeticSelectionIndicator({
 }) {
   if (isSelected) {
     return (
-      <div className="w-6 h-6 rounded-full bg-gold text-neutral-950 flex items-center justify-center shrink-0">
+      <div className="w-6 h-6 rounded-full bg-gold text-on-gold flex items-center justify-center shrink-0">
         <Check size={14} className="stroke-[3]" aria-hidden="true" />
       </div>
     );
@@ -498,6 +498,7 @@ export function AvatarFramePickerModal({
                           size="md"
                           frameId={frame.id}
                           presetId={activeAvatarPreset}
+                          animateFrame={isSelected}
                         />
                       </div>
 
@@ -675,6 +676,7 @@ export function AvatarFramePickerModal({
                   size="md"
                   frameId={resolvedCurrentFrame}
                   presetId={null}
+                  animateFrame={!activeAvatarPreset}
                 />
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-1.5 flex-wrap">
@@ -729,6 +731,7 @@ export function AvatarFramePickerModal({
                           size="md"
                           frameId={resolvedCurrentFrame}
                           presetId={preset.id}
+                          animateFrame={isSelected}
                         />
                       </div>
 

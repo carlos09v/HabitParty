@@ -3,7 +3,7 @@
 import { Gem, Lock, Sparkles } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
-import { AchievementIcon } from "@/components/showcase/AchievementIcon";
+import { AchievementMedallion } from "@/components/showcase/AchievementMedallion";
 import { GalleryPinButton } from "@/components/showcase/GalleryPinButton";
 import { FilterBar } from "@/components/ui/FilterBar";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
@@ -29,6 +29,8 @@ interface ArtifactsGalleryProps {
   artifacts: ArtifactItemResponseDTO[];
   highlights: ProfileHighlightResponseDTO[];
   isVisitorMode: boolean;
+  isPanelActive?: boolean;
+  artifactsSeenDismissed?: boolean;
   onPinArtifact: (artifact: ArtifactItemResponseDTO) => void;
   onUnpinArtifact?: (artifact: ArtifactItemResponseDTO) => void;
 }
@@ -43,6 +45,8 @@ export function ArtifactsGallery({
   artifacts,
   highlights,
   isVisitorMode,
+  isPanelActive = true,
+  artifactsSeenDismissed = false,
   onPinArtifact,
   onUnpinArtifact,
 }: ArtifactsGalleryProps) {
@@ -95,24 +99,34 @@ export function ArtifactsGallery({
     });
   }, [artifacts, isGamified, tArtifacts, tSource]);
 
+  const totalUnlockedArtifacts = useMemo(
+    () => artifacts.filter((item) => item.unlocked).length,
+    [artifacts],
+  );
+
   const counts = useMemo(() => {
+    let total = 0;
     let unlocked = 0;
     let merit = 0;
     let exploration = 0;
     for (const item of artifacts) {
+      if (rarityFilter !== "ALL" && item.rarity !== rarityFilter) {
+        continue;
+      }
       if (item.unlocked) unlocked++;
       if (!isVisitorMode || item.unlocked) {
+        total++;
         if (item.sourceType === "ACHIEVEMENT") merit++;
         if (item.sourceType === "MYSTERY_BOX") exploration++;
       }
     }
     return {
-      total: isVisitorMode ? unlocked : artifacts.length,
+      total,
       unlocked,
       merit,
       exploration,
     };
-  }, [artifacts, isVisitorMode]);
+  }, [artifacts, isVisitorMode, rarityFilter]);
 
   const filteredArtifacts = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
@@ -140,7 +154,6 @@ export function ArtifactsGallery({
         }
         return true;
       })
-      .slice()
       .sort((a, b) => {
         if (a.artifact.unlocked !== b.artifact.unlocked) {
           return a.artifact.unlocked ? -1 : 1;
@@ -194,7 +207,14 @@ export function ArtifactsGallery({
             <span>{isGamified ? t("titleGamified") : t("titleEssential")}</span>
           </h2>
           <p className="text-body-s text-neutral-300 mt-0.5">
-            {isGamified ? t("subtitleGamified") : t("subtitleEssential")}
+            {isVisitorMode
+              ? t("subtitleVisitor", {
+                  unlocked: totalUnlockedArtifacts,
+                  total: artifacts.length,
+                })
+              : isGamified
+                ? t("subtitleGamified")
+                : t("subtitleEssential")}
           </p>
         </div>
       </div>
@@ -238,6 +258,12 @@ export function ArtifactsGallery({
         }
       />
 
+      {isPanelActive && (
+        <p className="sr-only" aria-live="polite" aria-atomic="true">
+          {t("resultsStatus", { count: filteredArtifacts.length })}
+        </p>
+      )}
+
       {filteredArtifacts.length === 0 ? (
         <div className="rounded-2xl border border-neutral-700 dark:border-primary/20 bg-card dark:bg-surface/40 p-8 text-center">
           <p className="text-body-s text-neutral-300">
@@ -251,7 +277,10 @@ export function ArtifactsGallery({
               const theme = getRarityTheme(artifact.rarity);
               const isItemPinned = isPinned(artifact.id, artifact.code);
               const isNewRelic =
-                artifact.unlocked && !artifact.seen && !isVisitorMode;
+                artifact.unlocked &&
+                !artifact.seen &&
+                !isVisitorMode &&
+                !artifactsSeenDismissed;
               const formattedDate = artifact.unlockedAt
                 ? formatShortDate(artifact.unlockedAt, {
                     includeYear: true,
@@ -287,25 +316,13 @@ export function ArtifactsGallery({
                   )}
 
                   <div className="relative z-10 flex items-start justify-between gap-2.5">
-                    <div
-                      className={cn(
-                        "w-12 h-12 rounded-xl border flex items-center justify-center shrink-0",
-                        artifact.unlocked
-                          ? cn(theme.iconBg, theme.iconText)
-                          : "bg-neutral-300/75 border-neutral-400/50 dark:bg-neutral-800/90 dark:border-neutral-700/80",
-                      )}
-                    >
-                      <AchievementIcon
-                        iconKey={artifact.iconName}
-                        size={24}
-                        fallback="sparkles"
-                        className={
-                          artifact.unlocked
-                            ? undefined
-                            : "text-neutral-500 dark:text-neutral-400 opacity-55"
-                        }
-                      />
-                    </div>
+                    <AchievementMedallion
+                      iconKey={artifact.iconName}
+                      rarity={artifact.rarity}
+                      unlocked={artifact.unlocked}
+                      fallback="sparkles"
+                      size="lg"
+                    />
 
                     <div className="flex flex-col items-end gap-1 min-w-0">
                       <div className="flex flex-wrap items-center justify-end gap-1">
@@ -370,6 +387,7 @@ export function ArtifactsGallery({
                             pinnedLabel={t("pinnedInShowcase")}
                             pinLabel={t("pinToShowcase")}
                             unpinLabel={t("unpinFromShowcase")}
+                            itemTitle={name}
                             onPin={() => onPinArtifact(artifact)}
                             onUnpin={
                               onUnpinArtifact

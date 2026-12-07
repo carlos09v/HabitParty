@@ -626,7 +626,7 @@ class CreateFocusRecordUseCaseTest {
   @DisplayName("Deve incrementar ofensiva global ao atingir 30m de foco no dia mesmo sem tarefas concluídas")
   void shouldIncrementGlobalStreakWhenReaching30FocusMinutesEvenWithoutTasks() {
     java.time.Clock fixedClock = java.time.Clock.fixed(
-        java.time.Instant.parse("2026-10-16T15:00:00Z"),
+        java.time.Instant.parse("2026-10-16T18:00:00Z"),
         ZoneOffset.UTC);
     useCase.setClock(fixedClock);
     LocalDate today = LocalDate.of(2026, 10, 16);
@@ -656,7 +656,7 @@ class CreateFocusRecordUseCaseTest {
   @DisplayName("Não deve duplicar ofensiva no foco quando tarefa já garantiu hoje, foco já passava de 30m ou registro é retroativo")
   void shouldNotIncrementStreakTwiceWhenTaskAlreadyCompletedOrAlreadyQualifiedOrRetroactive() {
     java.time.Clock fixedClock = java.time.Clock.fixed(
-        java.time.Instant.parse("2026-10-16T15:00:00Z"),
+        java.time.Instant.parse("2026-10-16T18:00:00Z"),
         ZoneOffset.UTC);
     useCase.setClock(fixedClock);
     LocalDate today = LocalDate.of(2026, 10, 16);
@@ -784,5 +784,146 @@ class CreateFocusRecordUseCaseTest {
     assertEquals(Optional.of("Sessão 1: Fase inicial\nSessão 2: Chefe final"), tx.getDescriptionSnapshot());
     assertEquals(Optional.of(RewardType.TIME_BASED), tx.getRewardTypeSnapshot());
     assertEquals(Optional.of(30), tx.getDurationMinutesSnapshot());
+  }
+
+  @Test
+  @DisplayName("Sessão ao vivo (anchorToServerTime=true) deve ignorar relógio desregulado do PC e ancorar no relógio do servidor no fuso do usuário")
+  void shouldAnchorLiveSessionToServerClockIgnoringSkewedClientTime() {
+    ZoneId spZone = ZoneId.of("America/Sao_Paulo");
+    user.setTimezone("America/Sao_Paulo");
+    // Relógio real do servidor: 21:40 UTC = 18:40 em America/Sao_Paulo
+    java.time.Clock fixedClock = java.time.Clock.fixed(
+        java.time.Instant.parse("2026-10-16T21:40:00Z"),
+        ZoneOffset.UTC);
+    useCase.setClock(fixedClock);
+
+    // Simula PC do usuário com relógio adiantado em +3h (envia 21:15..21:40 em vez de 18:15..18:40)
+    LocalDateTime skewedStart = LocalDateTime.of(2026, 10, 16, 21, 15);
+    LocalDateTime skewedEnd = LocalDateTime.of(2026, 10, 16, 21, 40);
+
+    CreateFocusRecordCommand command = new CreateFocusRecordCommand(
+        activityId,
+        null,
+        null,
+        "Sessão com relógio do PC errado",
+        skewedStart,
+        skewedEnd,
+        FocusRecordType.POMO,
+        1,
+        25,
+        false,
+        true);
+
+    FocusActivity activity = new FocusActivity(
+        activityId,
+        userId,
+        "Estudos",
+        "book",
+        0,
+        FocusRecordType.POMO,
+        25,
+        LocalDateTime.now());
+
+    when(focusActivityPort.findById(activityId)).thenReturn(Optional.of(activity));
+    when(focusActivityPort.findAllByUserIdOrderByOrderIndex(userId)).thenReturn(List.of(activity));
+    when(userPort.findById(userId)).thenReturn(Optional.of(user));
+    when(port.sumFocusMinutesOnDate(userId, LocalDate.of(2026, 10, 16), spZone)).thenReturn(0);
+    when(port.sumProductiveFocusMinutesOnDate(userId, LocalDate.of(2026, 10, 16), spZone)).thenReturn(0);
+    when(port.save(any(FocusRecord.class))).thenAnswer(inv -> inv.getArgument(0));
+
+    FocusRecord saved = useCase.execute(userId, command);
+
+    FocusRecordResponseDTO dto = FocusRecordResponseDTO.fromDomain(saved, spZone);
+    assertEquals(OffsetDateTime.of(LocalDateTime.of(2026, 10, 16, 18, 15), ZoneOffset.ofHours(-3)), dto.startTime());
+    assertEquals(OffsetDateTime.of(LocalDateTime.of(2026, 10, 16, 18, 40), ZoneOffset.ofHours(-3)), dto.endTime());
+    assertEquals(25, saved.getDurationMinutes());
+
+    ArgumentCaptor<TransactionHistory> txCaptor = ArgumentCaptor.forClass(TransactionHistory.class);
+    verify(transactionHistoryPort).save(txCaptor.capture());
+    assertEquals(saved.getEndTime(), txCaptor.getValue().getCreatedAt());
+  }
+
+  @Test
+  @DisplayName("Sessão ao vivo de cupom da mochila (anchorToServerTime=true) deve ancorar registro e ITEM_CONSUMED no relógio do servidor")
+  void shouldAnchorLiveInventorySessionToServerClock() {
+    ZoneId spZone = ZoneId.of("America/Sao_Paulo");
+    user.setTimezone("America/Sao_Paulo");
+    java.time.Clock fixedClock = java.time.Clock.fixed(
+        java.time.Instant.parse("2026-10-16T21:40:00Z"),
+        ZoneOffset.UTC);
+    useCase.setClock(fixedClock);
+
+    // PC adiantado em +3h envia 21:10..21:40 para sessão de 30 min que esgota o cupom
+    CreateFocusRecordCommand command = new CreateFocusRecordCommand(
+        null,
+        inventoryItemId,
+        null,
+        "Lazer com relógio errado",
+        LocalDateTime.of(2026, 10, 16, 21, 10),
+        LocalDateTime.of(2026, 10, 16, 21, 40),
+        FocusRecordType.STOPWATCH,
+        null,
+        null,
+        true,
+        true);
+
+    InventoryItem item = new InventoryItem(
+        inventoryItemId,
+        userId,
+        UUID.randomUUID(),
+        "Jogar Videogame",
+        new BigDecimal("10.00"),
+        RewardType.TIME_BASED,
+        InventoryItemStatus.IN_FOCUS,
+        0,
+        "gamepad",
+        null,
+        1800,
+        LocalDateTime.now());
+
+    when(inventoryItemPort.findByIdForUpdate(inventoryItemId)).thenReturn(Optional.of(item));
+    when(userPort.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
+    when(port.save(any(FocusRecord.class))).thenAnswer(inv -> inv.getArgument(0));
+
+    FocusRecord saved = useCase.execute(userId, command);
+
+    assertTrue(saved.isInventoryItemConsumed());
+    FocusRecordResponseDTO dto = FocusRecordResponseDTO.fromDomain(saved, spZone);
+    assertEquals(OffsetDateTime.of(LocalDateTime.of(2026, 10, 16, 18, 10), ZoneOffset.ofHours(-3)), dto.startTime());
+    assertEquals(OffsetDateTime.of(LocalDateTime.of(2026, 10, 16, 18, 40), ZoneOffset.ofHours(-3)), dto.endTime());
+
+    ArgumentCaptor<TransactionHistory> txCaptor = ArgumentCaptor.forClass(TransactionHistory.class);
+    verify(transactionHistoryPort).save(txCaptor.capture());
+    assertEquals(saved.getEndTime(), txCaptor.getValue().getCreatedAt());
+  }
+
+  @Test
+  @DisplayName("Registro manual no futuro além da tolerância deve ser rejeitado pelo backend")
+  void shouldRejectManualSessionInTheFuture() {
+    user.setTimezone("America/Sao_Paulo");
+    // 21:40 UTC = 18:40 BRT
+    java.time.Clock fixedClock = java.time.Clock.fixed(
+        java.time.Instant.parse("2026-10-16T21:40:00Z"),
+        ZoneOffset.UTC);
+    useCase.setClock(fixedClock);
+
+    FocusActivity activity = new FocusActivity(
+        activityId, userId, "Estudos", "book", 0, FocusRecordType.POMO, 25, LocalDateTime.now());
+    when(focusActivityPort.findById(activityId)).thenReturn(Optional.of(activity));
+    when(focusActivityPort.findAllByUserIdOrderByOrderIndex(userId)).thenReturn(List.of(activity));
+    when(userPort.findById(userId)).thenReturn(Optional.of(user));
+
+    CreateFocusRecordCommand futureCommand = new CreateFocusRecordCommand(
+        activityId,
+        null,
+        null,
+        "Manual no futuro",
+        LocalDateTime.of(2026, 10, 16, 21, 15),
+        LocalDateTime.of(2026, 10, 16, 21, 40),
+        FocusRecordType.POMO,
+        1);
+
+    assertThrows(DomainValidationException.class, () -> useCase.execute(userId, futureCommand));
+    verify(port, never()).save(any());
   }
 }

@@ -9,13 +9,9 @@ import { UserAvatar } from "@/components/ui/UserAvatar";
 import { UserPlanBadge, UserRoleBadge } from "@/components/ui/UserStatusBadges";
 import { useExperienceMode } from "@/hooks/useExperienceMode";
 import { useProfilePhotoUpload } from "@/hooks/useProfilePhotoUpload";
+import { useResolvedAvatarFrame } from "@/hooks/useResolvedAvatarFrame";
 import { useResolvedUser } from "@/hooks/useResolvedUser";
 import type { AppLocale } from "@/i18n/config";
-import {
-  resolveUserAvatarFrame,
-  useActiveAvatarFrame,
-  useUserStore,
-} from "@/store/userStore";
 import type { ProfileHeaderCardProps } from "@/types/settings";
 import { cn } from "@/utils/cn";
 import { formatCoins } from "@/utils/economy";
@@ -29,15 +25,8 @@ export function ProfileHeaderCard({ initialUser }: ProfileHeaderCardProps) {
   const locale = useLocale() as AppLocale;
   const { guardLinkClick } = useSettingsDirtyState();
 
-  const storeUser = useUserStore((s) => s.user);
-  const storeFrameId = useActiveAvatarFrame();
   const user = useResolvedUser(initialUser);
-  const isSameStoreUser = Boolean(
-    storeUser && (!initialUser || storeUser.id === initialUser.id),
-  );
-  const activeFrameId = isSameStoreUser
-    ? storeFrameId
-    : resolveUserAvatarFrame(user?.avatarFrame, Boolean(user?.isPremium));
+  const activeFrameId = useResolvedAvatarFrame(initialUser ?? user);
 
   const {
     fileInputRef,

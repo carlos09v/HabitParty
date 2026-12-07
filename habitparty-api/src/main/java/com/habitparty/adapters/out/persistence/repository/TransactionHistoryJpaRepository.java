@@ -110,7 +110,7 @@ public interface TransactionHistoryJpaRepository
              END,
              COALESCE(SUM(CASE
                WHEN t.transactionType IN :completedTypes THEN
-                 CASE WHEN t.effortUnitsSnapshot IS NOT NULL AND t.effortUnitsSnapshot > 1
+                 CASE WHEN t.effortUnitsSnapshot IS NOT NULL AND t.effortUnitsSnapshot >= 0
                       THEN t.effortUnitsSnapshot ELSE 1 END
                ELSE 0 END), 0),
              COALESCE(SUM(CASE

@@ -404,4 +404,36 @@ class TodoDomainTest {
     assertEquals(0, new BigDecimal("25.00").compareTo(hardMaxReward.coins()));
     assertThrows(DomainValidationException.class, () -> hardTodoCapped.validateCanRewardChecklistItem(null));
   }
+
+  @Test
+  @DisplayName("Limpar a data de vencimento ou definir reminderType como NONE deve limpar reminderAt e sendEmailReminder")
+  void shouldClearReminderFieldsWhenClearingDueDateOrDisablingReminderType() {
+    LocalDateTime initialReminder = LocalDateTime.now().plusHours(4);
+    Todo todo = new Todo(
+        UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(),
+        "Tarefa com Lembrete", "Descrição", 0, TaskPriority.HIGH,
+        List.of(), TaskDifficulty.EASY, TaskStatus.PENDING, TaskType.TODO,
+        false, LocalDate.now().plusDays(2), LocalDateTime.now(), List.of(),
+        TodoReminderType.ONE_DAY_EARLY, initialReminder, null, false, true, false);
+    todo.markEmailReminderSent();
+
+    // 1. Mudar reminderType para NONE mantendo dueDate limpa reminderAt e desativa email
+    todo.updateTodoDetails(LocalDate.now().plusDays(2), TodoReminderType.NONE, null, true);
+    assertEquals(TodoReminderType.NONE, todo.getReminderType());
+    assertTrue(todo.getReminderAt().isEmpty());
+    assertFalse(todo.isSendEmailReminder());
+    assertFalse(todo.isEmailReminderSent());
+
+    // 2. Reativar lembrete e depois limpar a dueDate deve zerar tudo
+    todo.updateTodoDetails(LocalDate.now().plusDays(2), TodoReminderType.ONE_DAY_EARLY, initialReminder, true);
+    assertTrue(todo.getReminderAt().isPresent());
+    assertTrue(todo.isSendEmailReminder());
+
+    todo.updateTodoDetails(null, null, TodoReminderType.ONE_DAY_EARLY, initialReminder, true);
+    assertTrue(todo.getDueDate().isEmpty());
+    assertEquals(TodoReminderType.NONE, todo.getReminderType());
+    assertTrue(todo.getReminderAt().isEmpty());
+    assertFalse(todo.isSendEmailReminder());
+    assertFalse(todo.isEmailReminderSent());
+  }
 }

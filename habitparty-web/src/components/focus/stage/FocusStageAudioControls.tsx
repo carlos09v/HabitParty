@@ -9,13 +9,19 @@ import {
   X,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useCallback, useEffect, useId } from "react";
+import {
+  type KeyboardEvent,
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+} from "react";
 import { createPortal } from "react-dom";
 import { Switch } from "@/components/ui/Switch";
 import { AMBIENT_ICONS, AMBIENT_SOUND_OPTIONS } from "@/constants/settings";
 import { useFloatingPopover } from "@/hooks/useFloatingPopover";
 import { useFocusAudioControls } from "@/hooks/useFocusAudioControls";
-import type { TimerSoundType } from "@/types/settings";
+import { ALARM_TONE_IDS, type TimerSoundType } from "@/types/settings";
 import { cn } from "@/utils";
 import { soundEffects } from "@/utils/soundEffects";
 
@@ -41,7 +47,9 @@ export function FocusStageAudioControls({
   const headingId = `${baseId}-heading`;
   const soundSwitchId = `${baseId}-sound-switch`;
   const notifSwitchId = `${baseId}-notif-switch`;
+  const timerVolumeSliderId = `${baseId}-timer-volume`;
   const volumeSliderId = `${baseId}-ambient-volume`;
+  const alarmToneRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   const audioPopover = useFloatingPopover<
     HTMLDivElement,
@@ -82,6 +90,7 @@ export function FocusStageAudioControls({
     ambientVolume,
     isAmbientPlaying: rawIsAmbientPlaying,
     toggleTimerSounds,
+    setTimerVolume,
     setTimerSoundType,
     toggleBrowserNotifications,
     selectAmbientSound,
@@ -115,6 +124,30 @@ export function FocusStageAudioControls({
     setTimerSoundType(type);
     soundEffects.playTimerStartSound(type, timerVolume ?? 0.8);
   };
+
+  const handleAlarmToneKeyDown = (
+    e: KeyboardEvent<HTMLButtonElement>,
+    index: number,
+  ) => {
+    let nextIdx = -1;
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") {
+      nextIdx = (index + 1) % ALARM_TONE_IDS.length;
+    } else if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
+      nextIdx = (index - 1 + ALARM_TONE_IDS.length) % ALARM_TONE_IDS.length;
+    } else if (e.key === "Home") {
+      nextIdx = 0;
+    } else if (e.key === "End") {
+      nextIdx = ALARM_TONE_IDS.length - 1;
+    }
+    if (nextIdx === -1) return;
+    e.preventDefault();
+    const nextTone = ALARM_TONE_IDS[nextIdx];
+    handleSelectSoundType(nextTone);
+    alarmToneRefs.current[nextIdx]?.focus();
+  };
+
+  const resolvedTimerVolume = mounted ? (timerVolume ?? 0.8) : 0.8;
+  const timerVolumePercent = Math.round(resolvedTimerVolume * 100);
 
   const AmbientCurrentIcon = AMBIENT_ICONS[ambientSoundType] || Volume2;
   const TriggerIcon = isAmbientActive
@@ -258,47 +291,80 @@ export function FocusStageAudioControls({
                 </div>
 
                 {isSoundEnabled && (
-                  <div className="flex items-center justify-between gap-2 rounded-xl border border-neutral-700/80 dark:border-primary/20 bg-background/60 dark:bg-primary-dark/20 px-2.5 py-1.5 min-w-0">
-                    <span className="text-xs font-medium text-neutral-300 min-w-0 truncate">
+                  <div className="flex flex-col gap-2 rounded-xl border border-neutral-700/80 dark:border-primary/20 bg-background/60 dark:bg-primary-dark/20 px-2.5 py-2 min-w-0">
+                    <span className="text-xs font-medium text-neutral-300 truncate">
                       {t("alarmStyleLabel")}
                     </span>
                     <div
                       role="radiogroup"
                       aria-label={t("alarmStyleAria")}
-                      className="flex items-center shrink-0 rounded-lg bg-card dark:bg-primary-dark/40 p-0.5 border border-neutral-700 dark:border-primary/30"
+                      className="grid grid-cols-4 gap-1 rounded-lg bg-card dark:bg-primary-dark/40 p-0.5 border border-neutral-700 dark:border-primary/30"
                     >
-                      {/* biome-ignore lint/a11y/useSemanticElements: Segmented buttons in radiogroup toolbar pattern */}
-                      <button
-                        type="button"
-                        role="radio"
-                        aria-checked={timerSoundType === "zen"}
-                        onClick={() => handleSelectSoundType("zen")}
-                        title={t("zenSoundTitle")}
-                        className={cn(
-                          "min-h-7 pointer-coarse:min-h-9 px-2.5 py-0.5 text-xs font-semibold rounded-md transition-colors cursor-pointer",
-                          timerSoundType === "zen"
-                            ? "bg-gold text-on-gold shadow-glow-gold-xs font-bold"
-                            : "text-neutral-400 hover:text-neutral-200",
-                        )}
-                      >
-                        {t("zenSoundLabel")}
-                      </button>
-                      {/* biome-ignore lint/a11y/useSemanticElements: Segmented buttons in radiogroup toolbar pattern */}
-                      <button
-                        type="button"
-                        role="radio"
-                        aria-checked={timerSoundType === "arcade"}
-                        onClick={() => handleSelectSoundType("arcade")}
-                        title={t("arcadeSoundTitle")}
-                        className={cn(
-                          "min-h-7 pointer-coarse:min-h-9 px-2.5 py-0.5 text-xs font-semibold rounded-md transition-colors cursor-pointer",
-                          timerSoundType === "arcade"
-                            ? "bg-gold text-on-gold shadow-glow-gold-xs font-bold"
-                            : "text-neutral-400 hover:text-neutral-200",
-                        )}
-                      >
-                        {t("arcadeSoundLabel")}
-                      </button>
+                      {ALARM_TONE_IDS.map((tone, index) => {
+                        const isSelected = timerSoundType === tone;
+                        return (
+                          // biome-ignore lint/a11y/useSemanticElements: Segmented buttons in radiogroup toolbar pattern
+                          <button
+                            key={tone}
+                            ref={(el) => {
+                              alarmToneRefs.current[index] = el;
+                            }}
+                            type="button"
+                            role="radio"
+                            aria-checked={isSelected}
+                            tabIndex={isSelected ? 0 : -1}
+                            onClick={() => handleSelectSoundType(tone)}
+                            onKeyDown={(e) => handleAlarmToneKeyDown(e, index)}
+                            title={t(`${tone}SoundTitle`)}
+                            className={cn(
+                              "min-h-7 pointer-coarse:min-h-9 px-1.5 py-0.5 text-[11px] font-semibold rounded-md transition-colors cursor-pointer truncate focus-visible:outline-2 focus-visible:outline-gold",
+                              isSelected
+                                ? "bg-gold text-on-gold shadow-glow-gold-xs font-bold"
+                                : "text-neutral-400 hover:text-neutral-200",
+                            )}
+                          >
+                            {t(`${tone}SoundLabel`)}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <div className="pt-1.5 border-t border-neutral-700/60 dark:border-white/10 flex flex-col gap-1">
+                      <div className="flex items-center justify-between text-xs text-neutral-300">
+                        <label
+                          htmlFor={timerVolumeSliderId}
+                          className="flex items-center gap-1.5 font-medium cursor-pointer"
+                        >
+                          <Sliders
+                            size={11}
+                            aria-hidden="true"
+                            className="text-amber-800 dark:text-gold"
+                          />
+                          <span>{t("timerVolumeLabel")}</span>
+                        </label>
+                        <span className="font-mono text-xs font-bold tabular-nums text-amber-800 dark:text-gold">
+                          {timerVolumePercent}%
+                        </span>
+                      </div>
+                      <input
+                        id={timerVolumeSliderId}
+                        type="range"
+                        min="0"
+                        max="1"
+                        step="0.05"
+                        value={resolvedTimerVolume}
+                        aria-valuetext={`${timerVolumePercent}%`}
+                        onChange={(e) =>
+                          setTimerVolume(Number.parseFloat(e.target.value))
+                        }
+                        onPointerUp={() =>
+                          soundEffects.playTimerStartSound(
+                            timerSoundType,
+                            resolvedTimerVolume,
+                          )
+                        }
+                        className="w-full h-1.5 bg-primary/40 rounded-lg appearance-none cursor-pointer accent-gold"
+                      />
                     </div>
                   </div>
                 )}

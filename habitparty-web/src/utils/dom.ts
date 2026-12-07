@@ -1,4 +1,5 @@
 import type React from "react";
+import { replaceUrlSearchParams } from "@/utils/urlParams";
 
 /**
  * Handlers de ponteiro para impedir que botões internos iniciem arraste (@dnd-kit)
@@ -68,16 +69,22 @@ export function getClickAnchorRect(e: React.MouseEvent<HTMLElement>): DOMRect {
 
 /**
  * Remove um parâmetro específico da URL atual do navegador usando `history.replaceState`
- * sem acionar recarregamento de rota no Next.js.
+ * preservando `window.history.state` e hash sem acionar recarregamento de rota no Next.js.
  */
 export function removeBrowserQueryParam(paramName: string): void {
-  if (typeof window === "undefined") return;
-  const url = new URL(window.location.href);
-  if (!url.searchParams.has(paramName)) return;
-  url.searchParams.delete(paramName);
-  const nextSearch = url.searchParams.toString();
-  const nextUrl = `${url.pathname}${nextSearch ? `?${nextSearch}` : ""}${url.hash}`;
-  window.history.replaceState(null, "", nextUrl);
+  replaceUrlSearchParams((params) => {
+    params.delete(paramName);
+  });
+}
+
+/**
+ * Escapa com segurança um valor arbitrário para uso em seletores de atributo CSS (`[data-x="..."]`).
+ */
+export function escapeCssAttributeValue(value: string): string {
+  if (typeof CSS !== "undefined" && typeof CSS.escape === "function") {
+    return CSS.escape(value);
+  }
+  return value.replace(/["\\]/g, "\\$&");
 }
 
 /**
@@ -94,10 +101,14 @@ export function scrollColumnIntoKanbanView(column: HTMLElement): void {
     const relativeLeft = columnRect.left - containerRect.left + currentScroll;
     const targetScroll =
       relativeLeft - scrollContainer.clientWidth / 2 + column.clientWidth / 2;
+    const prefersReducedMotion =
+      typeof window !== "undefined" &&
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     scrollContainer.scrollTo({
       left: Math.max(0, targetScroll),
-      behavior: "smooth",
+      behavior: prefersReducedMotion ? "auto" : "smooth",
     });
   }
 

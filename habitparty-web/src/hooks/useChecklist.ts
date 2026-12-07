@@ -67,8 +67,10 @@ export function useChecklist({
     new Map(),
   );
   const resetGenerationRef = useRef(0);
+  const taskContextGenerationRef = useRef(0);
   const inFlightToggleIdsRef = useRef<Set<string>>(new Set());
   const inFlightRewardToggleIdsRef = useRef<Set<string>>(new Set());
+  const renameSeqByItemIdRef = useRef<Map<string, number>>(new Map());
   const [isPending, startTransition] = useTransition();
 
   // Mantém a ref sincronizada
@@ -81,14 +83,34 @@ export function useChecklist({
     [onChecklistChanged],
   );
 
-  const resetChecklist = useCallback((items: ChecklistItem[]) => {
-    resetGenerationRef.current += 1;
-    pendingTempOpsRef.current.clear();
-    inFlightToggleIdsRef.current.clear();
-    inFlightRewardToggleIdsRef.current.clear();
-    checklistRef.current = items;
-    setChecklist(items);
-  }, []);
+  const resetChecklist = useCallback(
+    (
+      items: ChecklistItem[],
+      options?: { preservePendingTempOps?: boolean },
+    ) => {
+      resetGenerationRef.current += 1;
+      inFlightToggleIdsRef.current.clear();
+      inFlightRewardToggleIdsRef.current.clear();
+      renameSeqByItemIdRef.current.clear();
+      if (options?.preservePendingTempOps) {
+        const pendingTempItems = checklistRef.current.filter(
+          (item) =>
+            item.id?.startsWith("temp-") &&
+            !items.some((i) => i.id === item.id),
+        );
+        const merged =
+          pendingTempItems.length > 0 ? [...items, ...pendingTempItems] : items;
+        checklistRef.current = merged;
+        setChecklist(merged);
+        return;
+      }
+      taskContextGenerationRef.current += 1;
+      pendingTempOpsRef.current.clear();
+      checklistRef.current = items;
+      setChecklist(items);
+    },
+    [],
+  );
 
   const addItem = useCallback(
     async (text: string, isRewarded = false) => {
@@ -147,7 +169,7 @@ export function useChecklist({
       updateList(next);
 
       if (taskId && !taskId.startsWith("temp-")) {
-        const gen = resetGenerationRef.current;
+        const taskContextGen = taskContextGenerationRef.current;
         startTransition(async () => {
           const res = await addChecklistItem(taskId, {
             name: trimmed,
@@ -156,7 +178,33 @@ export function useChecklist({
           const pendingOp = pendingTempOpsRef.current.get(tempId);
           pendingTempOpsRef.current.delete(tempId);
 
-          if (resetGenerationRef.current !== gen) {
+          // Se o usuário excluiu o item temporário enquanto o POST estava em voo, sempre remove no servidor
+          // mesmo que o checklist tenha sofrido reset neste meio tempo (evita item órfão no banco)
+          if (res.success && res.data && pendingOp?.deleted) {
+            const createdItem = res.data as ChecklistItem;
+            const realId = createdItem.id;
+            if (realId) {
+              const delRes = await deleteChecklistItem(realId);
+              if (!delRes.success) {
+                toast.error(delRes.error || t("checklistDeleteError"));
+              }
+            }
+            if (taskContextGenerationRef.current !== taskContextGen) return;
+            if (
+              checklistRef.current.some(
+                (i) => i.id === tempId || (realId && i.id === realId),
+              )
+            ) {
+              updateList(
+                checklistRef.current.filter(
+                  (i) => i.id !== tempId && (!realId || i.id !== realId),
+                ),
+              );
+            }
+            return;
+          }
+
+          if (taskContextGenerationRef.current !== taskContextGen) {
             return;
           }
 
@@ -173,29 +221,6 @@ export function useChecklist({
             const createdItem = res.data as ChecklistItem;
             const realId = createdItem.id;
 
-            // Se o usuário removeu o item enquanto o POST ainda estava em voo, deleta no servidor agora
-            if (pendingOp?.deleted) {
-              if (realId) {
-                const delRes = await deleteChecklistItem(realId);
-                if (!delRes.success) {
-                  toast.error(delRes.error || t("checklistDeleteError"));
-                }
-              }
-              if (resetGenerationRef.current !== gen) return;
-              if (
-                checklistRef.current.some(
-                  (i) => i.id === tempId || (realId && i.id === realId),
-                )
-              ) {
-                updateList(
-                  checklistRef.current.filter(
-                    (i) => i.id !== tempId && (!realId || i.id !== realId),
-                  ),
-                );
-              }
-              return;
-            }
-
             const reconciledItem: ChecklistItem = {
               ...createdItem,
               name: pendingOp?.name ?? createdItem.name,
@@ -207,9 +232,19 @@ export function useChecklist({
                 : createdItem.isRewarded,
             };
 
-            const confirmed = checklistRef.current.map((item) =>
-              item.id === tempId ? reconciledItem : item,
+            const hasTempInList = checklistRef.current.some(
+              (item) => item.id === tempId,
             );
+            const hasRealInList = Boolean(
+              realId && checklistRef.current.some((item) => item.id === realId),
+            );
+            const confirmed = hasTempInList
+              ? checklistRef.current.map((item) =>
+                  item.id === tempId ? reconciledItem : item,
+                )
+              : hasRealInList
+                ? checklistRef.current
+                : [...checklistRef.current, reconciledItem];
             updateList(confirmed);
 
             // Reproduz no servidor eventuais mutações aplicadas sobre o item temporário em voo
@@ -221,7 +256,7 @@ export function useChecklist({
                 });
                 if (!updRes.success) {
                   toast.error(updRes.error || t("checklistUpdateError"));
-                  if (resetGenerationRef.current === gen) {
+                  if (taskContextGenerationRef.current === taskContextGen) {
                     updateList(
                       checklistRef.current.map((i) =>
                         i.id === realId ? { ...i, name: createdItem.name } : i,
@@ -231,33 +266,43 @@ export function useChecklist({
                 }
               }
               if (pendingOp.toggled) {
-                const togRes = await toggleChecklistItem(realId);
-                if (!togRes.success) {
-                  toast.error(togRes.error || t("checklistUpdateError"));
-                  if (resetGenerationRef.current === gen) {
-                    updateList(
-                      checklistRef.current.map((i) =>
-                        i.id === realId
-                          ? { ...i, isCompleted: createdItem.isCompleted }
-                          : i,
-                      ),
-                    );
+                inFlightToggleIdsRef.current.add(realId);
+                try {
+                  const togRes = await toggleChecklistItem(realId);
+                  if (!togRes.success) {
+                    toast.error(togRes.error || t("checklistUpdateError"));
+                    if (taskContextGenerationRef.current === taskContextGen) {
+                      updateList(
+                        checklistRef.current.map((i) =>
+                          i.id === realId
+                            ? { ...i, isCompleted: createdItem.isCompleted }
+                            : i,
+                        ),
+                      );
+                    }
                   }
+                } finally {
+                  inFlightToggleIdsRef.current.delete(realId);
                 }
               }
               if (pendingOp.rewardToggled) {
-                const rewRes = await toggleChecklistItemReward(realId);
-                if (!rewRes.success) {
-                  toast.error(rewRes.error || t("checklistUpdateError"));
-                  if (resetGenerationRef.current === gen) {
-                    updateList(
-                      checklistRef.current.map((i) =>
-                        i.id === realId
-                          ? { ...i, isRewarded: createdItem.isRewarded }
-                          : i,
-                      ),
-                    );
+                inFlightRewardToggleIdsRef.current.add(realId);
+                try {
+                  const rewRes = await toggleChecklistItemReward(realId);
+                  if (!rewRes.success) {
+                    toast.error(rewRes.error || t("checklistUpdateError"));
+                    if (taskContextGenerationRef.current === taskContextGen) {
+                      updateList(
+                        checklistRef.current.map((i) =>
+                          i.id === realId
+                            ? { ...i, isRewarded: createdItem.isRewarded }
+                            : i,
+                        ),
+                      );
+                    }
                   }
+                } finally {
+                  inFlightRewardToggleIdsRef.current.delete(realId);
                 }
               }
             }
@@ -359,12 +404,20 @@ export function useChecklist({
 
       if (taskId && !itemId.startsWith("temp-")) {
         const gen = resetGenerationRef.current;
+        const nextRenameSeq =
+          (renameSeqByItemIdRef.current.get(itemId) ?? 0) + 1;
+        renameSeqByItemIdRef.current.set(itemId, nextRenameSeq);
         startTransition(async () => {
           const res = await updateChecklistItem(itemId, {
             name: trimmed,
             isRewarded: Boolean(currentItem.isRewarded),
           });
-          if (resetGenerationRef.current !== gen) return;
+          if (
+            resetGenerationRef.current !== gen ||
+            renameSeqByItemIdRef.current.get(itemId) !== nextRenameSeq
+          ) {
+            return;
+          }
           if (!res.success) {
             toast.error(res.error || t("checklistUpdateError"));
             updateList(

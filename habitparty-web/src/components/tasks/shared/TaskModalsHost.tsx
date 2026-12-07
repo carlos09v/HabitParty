@@ -1,5 +1,6 @@
 "use client";
 
+import { Loader2, RotateCcw } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useLocale, useTranslations } from "next-intl";
 import {
@@ -11,12 +12,12 @@ import {
 } from "react";
 import { buildTaskContextMenuItems } from "@/components/tasks/shared/taskMenuBuilders";
 import { ContextMenu } from "@/components/ui/ContextMenu";
+import { normalizeTaskType } from "@/constants/task";
 import { useExperienceMode } from "@/hooks/useExperienceMode";
 import {
   applyFocusRecordedToTask,
   useFocusTaskSync,
 } from "@/hooks/useFocusTaskSync";
-import { useIdlePreload } from "@/hooks/useIdlePreload";
 import type { useQuickFocusTask } from "@/hooks/useQuickFocusTask";
 import type { AppLocale } from "@/i18n/config";
 import { useUIStore } from "@/store/uiStore";
@@ -70,15 +71,6 @@ const SwitchFocusTargetModal = dynamic(
   { ssr: false },
 );
 
-function preloadTaskReadChunks() {
-  void import("@/components/tasks/TaskDetailsPopover");
-  void import("@/components/tasks/shared/RichTextDescriptionEditor");
-}
-
-function preloadTaskEditChunks() {
-  void import("@/components/tasks/CreateTaskModal");
-}
-
 export interface TaskModalsHostProps {
   columns: ReadonlyArray<{
     id?: string;
@@ -124,6 +116,7 @@ export interface TaskModalsHostProps {
   onHabitChange?: (taskId: string, delta: number) => boolean | undefined;
   onStartFocus?: (task: Task) => void;
   quickFocus?: ReturnType<typeof useQuickFocusTask>;
+  focusActivities?: FocusActivity[];
   resolveLinkedFocusActivity?: (task: Task) => FocusActivity | undefined;
   isReadOnly?: boolean;
   isTaskReadOnly?: (task: Task) => boolean;
@@ -144,6 +137,9 @@ export interface TaskModalsHostProps {
   isConfirmingUncheck?: boolean;
   onConfirmUncheck?: () => void | Promise<void>;
   onCancelUncheck?: () => void;
+  onReopenTodo?: (taskId: string) => Promise<boolean> | boolean;
+  onReopenPendingUncheck?: () => void | Promise<void>;
+  isReopeningTodo?: boolean;
 }
 
 /**
@@ -174,6 +170,7 @@ export function TaskModalsHost({
   onHabitChange,
   onStartFocus,
   quickFocus,
+  focusActivities,
   resolveLinkedFocusActivity,
   isReadOnly = false,
   isTaskReadOnly,
@@ -187,17 +184,14 @@ export function TaskModalsHost({
   isConfirmingUncheck = false,
   onConfirmUncheck,
   onCancelUncheck,
+  onReopenTodo,
+  onReopenPendingUncheck,
+  isReopeningTodo = false,
 }: TaskModalsHostProps) {
   const tMenus = useTranslations("dashboard.taskShared.contextMenu");
   const tMutations = useTranslations("dashboard.taskShared.mutations");
   const locale = useLocale() as AppLocale;
   const { isGamified } = useExperienceMode();
-  useIdlePreload(preloadTaskReadChunks, 1200, columns.length > 0);
-  useIdlePreload(
-    preloadTaskEditChunks,
-    1500,
-    columns.length > 0 && !isReadOnly,
-  );
 
   const [focusHistoryTask, setFocusHistoryTask] = useState<Task | null>(null);
 
@@ -271,12 +265,12 @@ export function TaskModalsHost({
 
   const handleGuardedStartFocus = useCallback(
     (task: Task) => {
-      if (onStartFocus) {
-        onStartFocus(task);
-        return;
-      }
       if (isReadOnly || isTaskReadOnly?.(task)) {
         useUIStore.getState().openUpgradeModal();
+        return;
+      }
+      if (onStartFocus) {
+        onStartFocus(task);
         return;
       }
       quickFocus?.handleStartFocusTask(task);
@@ -285,10 +279,14 @@ export function TaskModalsHost({
   );
 
   const taskContextMenuItems = useMemo(() => {
+    if (!contextMenu.isOpen || !contextMenu.task) return [];
     const activeTaskColumnId =
-      contextMenu.columnId || contextMenu.task?.columnId || defaultColumnId;
+      contextMenu.columnId || contextMenu.task.columnId || defaultColumnId;
+    const isContextTaskReadOnly = Boolean(
+      isReadOnly || isTaskReadOnly?.(contextMenu.task),
+    );
     const moveColumns =
-      onMoveTaskToColumn && !isReadOnly
+      onMoveTaskToColumn && !isContextTaskReadOnly
         ? formColumns.map((col) => ({
             id: col.id,
             title: col.title,
@@ -298,6 +296,14 @@ export function TaskModalsHost({
 
     return buildTaskContextMenuItems({
       task: contextMenu.task,
+      isReadOnly: isContextTaskReadOnly,
+      onReopenTodo:
+        onReopenTodo && !isContextTaskReadOnly
+          ? (task) => {
+              void onReopenTodo(task.id);
+            }
+          : undefined,
+      isReopeningTodo,
       onEdit: (task) => {
         const colId = contextMenu.columnId || task.columnId || defaultColumnId;
         onOpenEditTask(task, colId);
@@ -314,10 +320,9 @@ export function TaskModalsHost({
       onOpenFocusHistory: (task) => setFocusHistoryTask(task),
       moveColumns,
       onMoveToColumn: onMoveTaskToColumn,
-      isDuplicating: Boolean(
-        contextMenu.task && duplicatingTaskIds?.has(contextMenu.task.id),
-      ),
+      isDuplicating: Boolean(duplicatingTaskIds?.has(contextMenu.task.id)),
       labels: {
+        reopenTodo: tMenus("reopenTodo"),
         startFocus: tMenus("startFocus"),
         focusHistory: tMenus("focusHistory"),
         edit: tMenus("edit"),
@@ -327,12 +332,16 @@ export function TaskModalsHost({
       },
     });
   }, [
+    contextMenu.isOpen,
     contextMenu.task,
     contextMenu.columnId,
     defaultColumnId,
     duplicatingTaskIds,
     formColumns,
     isReadOnly,
+    isTaskReadOnly,
+    isReopeningTodo,
+    onReopenTodo,
     onOpenEditTask,
     onDuplicateTask,
     onRequestDeleteTask,
@@ -384,6 +393,8 @@ export function TaskModalsHost({
       locale,
     });
     const formattedMissingCoins = formatCoins(details.missingCoins, { locale });
+
+    const isPendingTodo = normalizeTaskType(task) === "todo";
 
     return {
       title,
@@ -457,6 +468,63 @@ export function TaskModalsHost({
             )}
           </div>
 
+          {isPendingTodo && onReopenPendingUncheck && (
+            <div className="flex flex-col gap-2 rounded-xl border border-emerald-500/40 dark:border-emerald-400/35 bg-emerald-500/10 p-3 text-xs">
+              <div className="flex items-start gap-2">
+                <RotateCcw
+                  size={14}
+                  aria-hidden="true"
+                  className="text-emerald-700 dark:text-emerald-300 shrink-0 mt-0.5"
+                />
+                <div className="flex flex-col gap-0.5 min-w-0">
+                  <span className="font-bold text-emerald-800 dark:text-emerald-300 leading-tight">
+                    {tMutations("uncheckInsufficientModal.reopenOptionTitle")}
+                  </span>
+                  <span className="text-neutral-300 leading-snug">
+                    {isGamified
+                      ? tMutations(
+                          "uncheckInsufficientModal.reopenOptionDescription",
+                        )
+                      : tMutations(
+                          "uncheckInsufficientModal.reopenOptionDescriptionProductivity",
+                        )}
+                  </span>
+                </div>
+              </div>
+              <button
+                type="button"
+                disabled={isReopeningTodo || isConfirmingUncheck}
+                aria-busy={isReopeningTodo}
+                onClick={() => void onReopenPendingUncheck()}
+                className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+              >
+                {isReopeningTodo ? (
+                  <>
+                    <Loader2
+                      size={13}
+                      aria-hidden="true"
+                      className="animate-spin"
+                    />
+                    <span>
+                      {tMutations(
+                        "uncheckInsufficientModal.reopenOptionSubmitting",
+                      )}
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <RotateCcw size={13} aria-hidden="true" />
+                    <span>
+                      {tMutations(
+                        "uncheckInsufficientModal.reopenOptionButton",
+                      )}
+                    </span>
+                  </>
+                )}
+              </button>
+            </div>
+          )}
+
           <p className="text-xs text-neutral-400 leading-relaxed">
             {tMutations("uncheckInsufficientModal.consequence")}
           </p>
@@ -467,7 +535,15 @@ export function TaskModalsHost({
         </div>
       ),
     };
-  }, [pendingUncheckConfirmation, isGamified, locale, tMutations]);
+  }, [
+    pendingUncheckConfirmation,
+    isGamified,
+    locale,
+    tMutations,
+    onReopenPendingUncheck,
+    isReopeningTodo,
+    isConfirmingUncheck,
+  ]);
 
   return (
     <>
@@ -504,6 +580,7 @@ export function TaskModalsHost({
           cancelText={uncheckModalContent.cancelText}
           variant="warning"
           isLoading={isConfirmingUncheck}
+          disableActions={isReopeningTodo}
           onClose={onCancelUncheck}
           onConfirm={onConfirmUncheck}
         />
@@ -535,6 +612,8 @@ export function TaskModalsHost({
           onClose={onCloseTaskDetails}
           task={selectedTaskDetails.task}
           availableTags={availableTags}
+          columns={formColumns}
+          onMoveToColumn={onMoveTaskToColumn}
           columnTitle={resolveTaskColumnTitle(
             selectedTaskDetails.task,
             columns,
@@ -579,6 +658,8 @@ export function TaskModalsHost({
             );
           }}
           onToggleComplete={onToggleComplete}
+          onReopenTodo={onReopenTodo}
+          isReopeningTodo={isReopeningTodo}
           onHabitChange={onHabitChange}
           linkedFocusActivity={resolveLinkedFocusActivity?.(
             selectedTaskDetails.task,
@@ -594,13 +675,10 @@ export function TaskModalsHost({
           onClose={() => setFocusHistoryTask(null)}
           task={resolvedFocusHistoryTask}
           isReadOnly={isFocusHistoryTaskReadOnly}
+          initialFocusActivities={focusActivities}
           linkedFocusActivity={resolveLinkedFocusActivity?.(
             resolvedFocusHistoryTask,
           )}
-          onTaskUpdate={(updated) => {
-            onTaskDetailsUpdate(updated);
-            setFocusHistoryTask(updated);
-          }}
         />
       )}
 

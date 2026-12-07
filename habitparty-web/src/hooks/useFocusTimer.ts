@@ -15,6 +15,7 @@ import {
   getFocusProgressPercent,
   getFocusTimerDerivedState,
   getNextFocusBreakMinutes,
+  isBreakPhase,
   isFocusOvertime,
   isFocusSessionRewardCapped,
   isPartialPomoSession,
@@ -32,6 +33,7 @@ const STATIC_FOCUS_TIMER_ACTIONS = {
   stopFromWidget: () => useFocusTimerStore.getState().stopFromWidget(),
   skipBreak: () => useFocusTimerStore.getState().skipBreak(),
   startBreak: () => useFocusTimerStore.getState().startBreak(),
+  startManualBreak: () => useFocusTimerStore.getState().startManualBreak(),
   completeSession: (
     notes?: string,
     options?: Parameters<
@@ -276,6 +278,69 @@ export function useFocusTimerControls({
     isSessionRewardCapped,
     nextBreakMinutes,
     ...STATIC_FOCUS_TIMER_ACTIONS,
+  };
+}
+
+/**
+ * Fatia ultra-enxuta a 1Hz para componentes visuais puros de relógio/anel (sem preferências de pausa ou ciclos).
+ */
+export function useFocusTimerLiveTick() {
+  const isClient = useIsClient();
+  const rawSecondsRemaining = useFocusTimerStore((s) => s.secondsRemaining);
+  const rawElapsedSeconds = useFocusTimerStore((s) => s.elapsedSeconds);
+  const rawTotalDurationSeconds = useFocusTimerStore(
+    (s) => s.totalDurationSeconds,
+  );
+  const rawMode = useFocusTimerStore((s) => s.mode);
+  const rawPhase = useFocusTimerStore((s) => s.phase);
+  const rawTargetType = useFocusTimerStore((s) => s.target?.type ?? null);
+  const rawIsRunning = useFocusTimerStore((s) => s.isActive && !s.isPaused);
+
+  const secondsRemaining = isClient
+    ? rawSecondsRemaining
+    : DEFAULT_POMO_MINUTES * 60;
+  const elapsedSeconds = isClient ? rawElapsedSeconds : 0;
+  const totalDurationSeconds = isClient
+    ? rawTotalDurationSeconds
+    : DEFAULT_POMO_MINUTES * 60;
+  const mode = isClient ? rawMode : "POMO";
+  const phase = isClient ? rawPhase : "WORK";
+  const isRunning = isClient ? rawIsRunning : false;
+  const isBreak = isBreakPhase(phase);
+  const targetStub = isClient && rawTargetType ? { type: rawTargetType } : null;
+
+  const isOvertime = isFocusOvertime({
+    mode,
+    phase,
+    secondsRemaining,
+    elapsedSeconds,
+    target: targetStub,
+  });
+
+  const formattedTime = formatFocusDisplayTime({
+    mode,
+    phase,
+    secondsRemaining,
+    elapsedSeconds,
+    totalDurationSeconds,
+    target: targetStub,
+  });
+
+  const progressPercent = getFocusProgressPercent({
+    mode,
+    phase,
+    secondsRemaining,
+    elapsedSeconds,
+    totalDurationSeconds,
+    target: targetStub,
+  });
+
+  return {
+    formattedTime,
+    progressPercent,
+    isBreak,
+    isOvertime,
+    isRunning,
   };
 }
 

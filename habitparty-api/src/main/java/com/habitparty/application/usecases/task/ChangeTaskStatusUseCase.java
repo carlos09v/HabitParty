@@ -97,7 +97,10 @@ public class ChangeTaskStatusUseCase {
   public record ExecutionResult(
       Task task,
       boolean rewardGranted,
+      Integer earnedXp,
+      BigDecimal earnedCoins,
       boolean rewardReverted,
+      boolean partialReversal,
       int revertedXp,
       BigDecimal revertedCoins,
       boolean streakReverted,
@@ -106,9 +109,31 @@ public class ChangeTaskStatusUseCase {
       Integer todayFocusMinutes,
       EffortUpgradeEvaluation effortSuggestion,
       ZoneId userZone,
-      LocalDate userToday) {
+      LocalDate userToday,
+      boolean statusChanged) {
+    public ExecutionResult(
+        Task task,
+        boolean rewardGranted,
+        Integer earnedXp,
+        BigDecimal earnedCoins,
+        boolean rewardReverted,
+        boolean partialReversal,
+        int revertedXp,
+        BigDecimal revertedCoins,
+        boolean streakReverted,
+        Integer penaltyAppliedXp,
+        BigDecimal penaltyAppliedCoins,
+        Integer todayFocusMinutes,
+        EffortUpgradeEvaluation effortSuggestion,
+        ZoneId userZone,
+        LocalDate userToday) {
+      this(task, rewardGranted, earnedXp, earnedCoins, rewardReverted, partialReversal, revertedXp, revertedCoins,
+          streakReverted, penaltyAppliedXp, penaltyAppliedCoins, todayFocusMinutes, effortSuggestion, userZone,
+          userToday, true);
+    }
+
     public ExecutionResult(Task task, boolean rewardGranted) {
-      this(task, rewardGranted, false, 0, BigDecimal.ZERO, false, null, null, null, null, null, null);
+      this(task, rewardGranted, null, null, false, false, 0, BigDecimal.ZERO, false, null, null, null, null, null, null, true);
     }
 
     public ExecutionResult(
@@ -118,8 +143,8 @@ public class ChangeTaskStatusUseCase {
         int revertedXp,
         BigDecimal revertedCoins,
         boolean streakReverted) {
-      this(task, rewardGranted, rewardReverted, revertedXp, revertedCoins, streakReverted,
-          null, null, null, null, null, null);
+      this(task, rewardGranted, null, null, rewardReverted, false, revertedXp, revertedCoins, streakReverted,
+          null, null, null, null, null, null, true);
     }
 
     public ExecutionResult(
@@ -131,26 +156,60 @@ public class ChangeTaskStatusUseCase {
         boolean streakReverted,
         Integer penaltyAppliedXp,
         BigDecimal penaltyAppliedCoins) {
-      this(task, rewardGranted, rewardReverted, revertedXp, revertedCoins, streakReverted,
-          penaltyAppliedXp, penaltyAppliedCoins, null, null, null, null);
+      this(task, rewardGranted, null, null, rewardReverted, false, revertedXp, revertedCoins, streakReverted,
+          penaltyAppliedXp, penaltyAppliedCoins, null, null, null, null, true);
     }
+
+    public ExecutionResult(
+        Task task,
+        boolean rewardGranted,
+        boolean rewardReverted,
+        int revertedXp,
+        BigDecimal revertedCoins,
+        boolean streakReverted,
+        Integer penaltyAppliedXp,
+        BigDecimal penaltyAppliedCoins,
+        Integer todayFocusMinutes,
+        EffortUpgradeEvaluation effortSuggestion,
+        ZoneId userZone,
+        LocalDate userToday) {
+      this(task, rewardGranted, null, null, rewardReverted, false, revertedXp, revertedCoins, streakReverted,
+          penaltyAppliedXp, penaltyAppliedCoins, todayFocusMinutes, effortSuggestion, userZone, userToday, true);
+    }
+  }
+
+  private enum FocusUnlockScope {
+    NONE,
+    ON_REVERSED_DATE,
+    ALL_FOR_TASK
+  }
+
+  private record IncrementalCompletionOutcome(
+      User rewardedUser,
+      UserLevel reachedLevel,
+      Integer earnedXp,
+      BigDecimal earnedCoins,
+      Integer todayFocusMinutes,
+      EffortUpgradeEvaluation effortSuggestion,
+      List<ChecklistItem> checklistItemsToSave) {
   }
 
   private record ReversalResult(
       boolean rewardReverted,
+      boolean partialReversal,
       int revertedXp,
       BigDecimal revertedCoins,
       boolean streakReverted,
-      boolean shouldUnlockTaskLinks,
+      FocusUnlockScope unlockScope,
       LocalDate reversedTxDate,
       ZoneId userZone,
       LocalDate userToday) {
     static ReversalResult none() {
-      return new ReversalResult(false, 0, BigDecimal.ZERO, false, false, null, null, null);
+      return new ReversalResult(false, false, 0, BigDecimal.ZERO, false, FocusUnlockScope.NONE, null, null, null);
     }
 
     static ReversalResult none(ZoneId userZone, LocalDate userToday) {
-      return new ReversalResult(false, 0, BigDecimal.ZERO, false, false, null, userZone, userToday);
+      return new ReversalResult(false, false, 0, BigDecimal.ZERO, false, FocusUnlockScope.NONE, null, userZone, userToday);
     }
   }
 
@@ -178,6 +237,9 @@ public class ChangeTaskStatusUseCase {
     if (dailyResetUseCase != null) {
       dailyResetUseCase.resetUserIfDue(userIdLogado);
     }
+    // Lock pessimista no usuário ANTES de carregar a Task serializa conclusão/desmarcação/reabertura/elevação concorrentes
+    java.util.Optional<User> lockedUserOpt = userPort.findByIdForUpdate(userIdLogado);
+
     Task task = taskPort.findById(taskId)
         .orElseThrow(() -> new ResourceNotFoundException("Tarefa não encontrada."));
     task.validateOwnership(userIdLogado);
@@ -196,6 +258,8 @@ public class ChangeTaskStatusUseCase {
     // 2. Só gera extrato e recompensa se o status mudou para COMPLETED e a recompensa ainda não foi resgatada
     User rewardedUser = null;
     UserLevel reachedLevel = null;
+    Integer earnedXp = null;
+    BigDecimal earnedCoins = null;
     ReversalResult reversal = ReversalResult.none();
     Integer penaltyAppliedXp = null;
     BigDecimal penaltyAppliedCoins = null;
@@ -204,9 +268,9 @@ public class ChangeTaskStatusUseCase {
     ZoneId resolvedUserZone = null;
     LocalDate resolvedUserToday = null;
     List<ChecklistItem> checklistItemsToSave = List.of();
-    if (newStatus == TaskStatus.COMPLETED && task.getStatus() != TaskStatus.COMPLETED) {
-      // Lock pessimista no usuário serializa conclusão/desmarcação concorrente com elevação de esforço
-      User user = userPort.findByIdForUpdate(userIdLogado)
+    boolean statusChanged = task.getStatus() != newStatus;
+    if (newStatus == TaskStatus.COMPLETED && statusChanged) {
+      User user = lockedUserOpt
           .orElseThrow(() -> new ResourceNotFoundException("Usuário não encontrado."));
       ZoneId userZone = user.resolveZoneId(clock.getZone());
       LocalDate today = user.resolveLocalDate(clock);
@@ -220,7 +284,7 @@ public class ChangeTaskStatusUseCase {
         // Se for um Todo Hardcore atrasado e a penalidade ainda não foi aplicada (ex: cron da meia-noite não rodou),
         // aplica a dedução do atraso e registra no histórico antes de creditar a recompensa tardia
         // e antes de concluir automaticamente as etapas do checklist (preservando etapas já concluídas no prazo)
-        if (task instanceof Todo todo && todo.isHardcoreModeEnabled() && todo.isOverdue(today)) {
+        if (task instanceof Todo todo && todo.isHardcoreOverdueLocked(today)) {
           if (!todo.isPenaltyApplied()) {
             todo.markPenaltyApplied();
             TaskReward penalty = todo.calculatePenalty(today);
@@ -261,6 +325,16 @@ public class ChangeTaskStatusUseCase {
           reachedLevel = levelAfter;
         }
         task.registerCompletion(now);
+        if (task instanceof Todo todo) {
+          todo.recordClaimedReward(
+              awardResult.reward().xp(),
+              awardResult.reward().coins(),
+              awardResult.effortUnits(),
+              task.getDifficulty());
+          todo.markLastCompletionGrantedReward(true);
+        }
+        earnedXp = awardResult.reward().xp();
+        earnedCoins = awardResult.reward().coins();
         rewardedUser = user;
 
         if (task instanceof Daily || task instanceof Todo) {
@@ -279,13 +353,25 @@ public class ChangeTaskStatusUseCase {
               hadDailyConsistencyBonus,
               today).orElse(null);
         }
+      } else if (task instanceof Todo todo && todo.hasIncrementalClaimBaseline()) {
+        IncrementalCompletionOutcome incremental = processIncrementalTodoCompletion(
+            todo, user, userIdLogado, userZone, today, now);
+        checklistItemsToSave = incremental.checklistItemsToSave();
+        rewardedUser = incremental.rewardedUser();
+        reachedLevel = incremental.reachedLevel();
+        earnedXp = incremental.earnedXp();
+        earnedCoins = incremental.earnedCoins();
+        todayFocusMinutes = incremental.todayFocusMinutes();
+        effortSuggestion = incremental.effortSuggestion();
       } else if (task instanceof Daily || task instanceof Todo) {
         checklistItemsToSave = task.markAllChecklistItemsCompleted();
       }
     } else if (newStatus == TaskStatus.PENDING
         && task.getStatus() == TaskStatus.COMPLETED
         && (task instanceof Daily || task instanceof Todo)) {
-      reversal = revertTaskCompletionIfClaimed(task, userIdLogado, confirmPartialReversal);
+      User user = lockedUserOpt
+          .orElseThrow(() -> new ResourceNotFoundException("Usuário não encontrado."));
+      reversal = revertTaskCompletionIfClaimed(task, user, userIdLogado, confirmPartialReversal);
       resolvedUserZone = reversal.userZone();
       resolvedUserToday = reversal.userToday();
       checklistItemsToSave = task.revertAutoCompletedChecklistItems();
@@ -301,11 +387,11 @@ public class ChangeTaskStatusUseCase {
     }
 
     // Libera a trava de reatribuição das sessões de foco após salvar a Task (evita clearAutomatically antes do save)
-    if (reversal.shouldUnlockTaskLinks() && focusRecordPort != null) {
-      if (task instanceof Daily && reversal.reversedTxDate() != null) {
+    if (reversal.unlockScope() != FocusUnlockScope.NONE && focusRecordPort != null) {
+      if (reversal.unlockScope() == FocusUnlockScope.ON_REVERSED_DATE && reversal.reversedTxDate() != null) {
         focusRecordPort.updateTaskLinkLockedForTaskOnDate(
             userIdLogado, task.getId(), reversal.reversedTxDate(), reversal.userZone(), false);
-      } else if (task instanceof Todo) {
+      } else if (reversal.unlockScope() == FocusUnlockScope.ALL_FOR_TASK) {
         focusRecordPort.updateTaskLinkLockedForTask(userIdLogado, task.getId(), false);
       }
     }
@@ -324,7 +410,10 @@ public class ChangeTaskStatusUseCase {
     return new ExecutionResult(
         savedTask,
         rewardedUser != null,
+        earnedXp,
+        earnedCoins,
         reversal.rewardReverted(),
+        reversal.partialReversal(),
         reversal.revertedXp(),
         reversal.revertedCoins(),
         reversal.streakReverted(),
@@ -333,19 +422,131 @@ public class ChangeTaskStatusUseCase {
         todayFocusMinutes,
         effortSuggestion,
         resolvedUserZone,
-        resolvedUserToday);
+        resolvedUserToday,
+        statusChanged);
+  }
+
+  private IncrementalCompletionOutcome processIncrementalTodoCompletion(
+      Todo todo,
+      User user,
+      UUID userIdLogado,
+      ZoneId userZone,
+      LocalDate today,
+      LocalDateTime now) {
+    List<ChecklistItem> checklistItemsToSave = todo.markAllChecklistItemsCompleted();
+    // Todo.calculateReward(today) já respeita todo.hasMetOriginalDeadline() para não penalizar entregas no prazo
+    TaskReward targetReward = todo.calculateReward(today);
+    int targetUnits = Math.max(1, todo.getRewardMultiplierUnits());
+    int prevXp = Math.max(0, todo.getClaimedXp());
+    BigDecimal prevCoins = todo.getClaimedCoins();
+    int prevUnits = Math.max(1, todo.getClaimedEffortUnits());
+    TaskDifficulty prevDifficulty = todo.getClaimedDifficulty().orElse(todo.getDifficulty());
+
+    int deltaXp = Math.max(0, targetReward.xp() - prevXp);
+    BigDecimal deltaCoins = targetReward.coins()
+        .subtract(prevCoins)
+        .max(BigDecimal.ZERO)
+        .setScale(2, java.math.RoundingMode.HALF_UP);
+    int nextUnits = Math.max(prevUnits, targetUnits);
+    int deltaUnits = nextUnits - prevUnits;
+
+    User rewardedUser = null;
+    UserLevel reachedLevel = null;
+    Integer earnedXp = null;
+    BigDecimal earnedCoins = null;
+
+    if (deltaXp > 0 || deltaCoins.compareTo(BigDecimal.ZERO) > 0) {
+      UserLevel levelBefore = user.getCurrentLevel();
+      if (deltaXp > 0) {
+        user.addXp(deltaXp);
+      }
+      if (deltaCoins.compareTo(BigDecimal.ZERO) > 0) {
+        user.addCoins(deltaCoins);
+      }
+
+      boolean wasHard = prevDifficulty == TaskDifficulty.HARD;
+      boolean isNowHard = todo.getDifficulty() == TaskDifficulty.HARD;
+      if (user.getStats() != null) {
+        user.getStats().recordTaskEffortUpgrade(
+            wasHard,
+            isNowHard,
+            todo.isHardcoreModeEnabled(),
+            prevUnits,
+            nextUnits);
+      }
+
+      TaskGamificationHelper.incrementTodayStreakIfEligible(
+          user, userZone, today, transactionPort, focusRecordPort);
+
+      UserLevel levelAfter = user.getCurrentLevel();
+      if (levelAfter.ordinal() > levelBefore.ordinal()) {
+        reachedLevel = levelAfter;
+      }
+      userPort.save(user);
+
+      String columnName = TaskGamificationHelper.resolveColumnName(boardColumnPort, todo);
+      // Sempre registra nova transação na data de hoje (effortUnitsSnapshot = 0 quando apenas elevação de dificuldade)
+      // mantendo histórico diário, ofensiva, estorno do delta e janela de upgrade 100% íntegros.
+      TransactionHistory deltaTx = TaskGamificationHelper.buildTodoDeltaTransaction(
+          userIdLogado,
+          todo,
+          deltaXp,
+          deltaCoins,
+          todo.getDifficulty(),
+          deltaUnits,
+          columnName,
+          clock);
+      transactionPort.save(deltaTx);
+
+      todo.recordClaimedReward(
+          prevXp + deltaXp,
+          prevCoins.add(deltaCoins),
+          nextUnits,
+          todo.getDifficulty());
+      todo.registerCompletion(now);
+      todo.markLastCompletionGrantedReward(true);
+      earnedXp = deltaXp;
+      earnedCoins = deltaCoins;
+      rewardedUser = user;
+    } else {
+      // Atualiza completedAt para permitir eventual elevação por foco hoje, mas marca que este ciclo não gerou delta
+      // (evitando que desmarcar em seguida estorne uma transação de ciclo anterior)
+      todo.registerCompletion(now);
+      todo.markLastCompletionGrantedReward(false);
+    }
+
+    int focusedToday = focusRecordPort != null
+        ? focusRecordPort.sumProductiveFocusMinutesByTaskIdOnDate(userIdLogado, todo.getId(), today, userZone)
+        : 0;
+    int relevantMinutes = TaskFocusSnapshotResolver.resolveRelevantFocusMinutes(todo, focusedToday);
+    EffortUpgradeEvaluation effortSuggestion = TaskEffortUpgradeSupport.evaluateFromTodoBaseline(
+        todo, relevantMinutes, today).orElse(null);
+
+    return new IncrementalCompletionOutcome(
+        rewardedUser,
+        reachedLevel,
+        earnedXp,
+        earnedCoins,
+        focusedToday,
+        effortSuggestion,
+        checklistItemsToSave);
   }
 
   private ReversalResult revertTaskCompletionIfClaimed(
       Task task,
+      User user,
       UUID userIdLogado,
       boolean confirmPartialReversal) {
-    User user = userPort.findByIdForUpdate(userIdLogado)
-        .orElseThrow(() -> new ResourceNotFoundException("Usuário não encontrado."));
     ZoneId userZone = user.resolveZoneId(clock.getZone());
     LocalDate today = LocalDate.now(clock.withZone(userZone));
 
     if (!task.isRewardAlreadyClaimed(today)) {
+      return ReversalResult.none(userZone, today);
+    }
+
+    // Se o Afazer foi reaberto e reconcluído sem pagar novo delta (ou já sofreu estorno parcial),
+    // desmarcar novamente não deve estornar transações de ciclos anteriores.
+    if (task instanceof Todo todo && todo.hasIncrementalClaimBaseline() && !todo.isLastCompletionGrantedReward()) {
       return ReversalResult.none(userZone, today);
     }
 
@@ -388,31 +589,52 @@ public class ChangeTaskStatusUseCase {
     }
 
     // Usa o snapshot imutável de dificuldade da conclusão para evitar dessincronização se a tarefa foi editada depois
-    boolean isHard = latestTx.getDifficultySnapshot().orElse(task.getDifficulty()) == TaskDifficulty.HARD;
+    TaskDifficulty latestTxDifficulty = latestTx.getDifficultySnapshot().orElse(task.getDifficulty());
+    boolean isHard = latestTxDifficulty == TaskDifficulty.HARD;
     boolean isHardcore = task.isHardcoreModeEnabled();
-    boolean hasCompletedChecklist = latestTx.getChecklistCompletedSnapshot()
-        .orElseGet(() -> task.getChecklist() != null
-            && !task.getChecklist().isEmpty()
-            && task.getChecklist().stream().allMatch(ChecklistItem::isCompleted));
-    int effortUnits = latestTx.getEffortUnitsSnapshot().orElse(1);
-    boolean wasOnTimeTodo = false;
-    if (task instanceof Todo todo && todo.getDueDate().isPresent() && !todo.isPenaltyApplied()) {
-      LocalDate completionDate = todo.getCompletedAt() != null
-          ? todo.getCompletedAt().toLocalDate()
-          : (txUserDate != null ? txUserDate : today);
-      wasOnTimeTodo = !todo.isOverdue(completionDate);
-    }
+    boolean isIncrementalTodoReversal = task instanceof Todo && latestTxs.size() > 1;
 
-    TaskReversalOutcome outcome = stats != null
-        ? stats.revertTaskCompletion(
-            xpToRevert,
-            coinsToRevert,
-            isHard,
-            isHardcore,
-            hasCompletedChecklist,
-            wasOnTimeTodo,
-            effortUnits)
-        : new TaskReversalOutcome(0, BigDecimal.ZERO, false);
+    TaskReversalOutcome outcome;
+    int incrementalUnitsToRevert = Math.max(0, latestTx.getEffortUnitsSnapshot().orElse(1));
+    if (isIncrementalTodoReversal && task instanceof Todo todo) {
+      TransactionHistory priorTx = latestTxs.get(1);
+      TaskDifficulty priorDifficulty = priorTx.getDifficultySnapshot()
+          .orElse(todo.getClaimedDifficulty().orElse(todo.getDifficulty()));
+      boolean wasPriorHard = priorDifficulty == TaskDifficulty.HARD;
+      int hardUnitsToRevert = isHard
+          ? (wasPriorHard ? incrementalUnitsToRevert : Math.max(1, todo.getClaimedEffortUnits()))
+          : 0;
+      int hardcoreUnitsToRevert = isHardcore ? incrementalUnitsToRevert : 0;
+      outcome = stats != null
+          ? stats.revertIncrementalTaskCompletion(
+              xpToRevert,
+              coinsToRevert,
+              incrementalUnitsToRevert,
+              hardUnitsToRevert,
+              hardcoreUnitsToRevert)
+          : new TaskReversalOutcome(0, BigDecimal.ZERO, false);
+    } else {
+      boolean hasCompletedChecklist = latestTx.getChecklistCompletedSnapshot()
+          .orElseGet(() -> TaskGamificationHelper.isChecklistFullyCompleted(task));
+      int effortUnits = Math.max(1, latestTx.getEffortUnitsSnapshot().orElse(1));
+      boolean wasOnTimeTodo = false;
+      if (task instanceof Todo todo && todo.getDueDate().isPresent() && !todo.isPenaltyApplied()) {
+        LocalDate completionDate = todo.getCompletedAt() != null
+            ? todo.getCompletedAt().toLocalDate()
+            : (txUserDate != null ? txUserDate : today);
+        wasOnTimeTodo = !todo.isOverdue(completionDate);
+      }
+      outcome = stats != null
+          ? stats.revertTaskCompletion(
+              xpToRevert,
+              coinsToRevert,
+              isHard,
+              isHardcore,
+              hasCompletedChecklist,
+              wasOnTimeTodo,
+              effortUnits)
+          : new TaskReversalOutcome(0, BigDecimal.ZERO, false);
+    }
 
     if (latestTx.getId() != null) {
       transactionPort.deleteById(latestTx.getId());
@@ -433,9 +655,29 @@ public class ChangeTaskStatusUseCase {
 
     userPort.save(user);
 
+    FocusUnlockScope unlockScope = FocusUnlockScope.NONE;
     if (task instanceof Todo todo) {
       if (outcome.fullyReverted()) {
-        todo.clearCompletion();
+        if (isIncrementalTodoReversal) {
+          TransactionHistory priorTx = latestTxs.get(1);
+          LocalDateTime priorCompletedAt = priorTx.getCreatedAt() != null
+              ? priorTx.getCreatedAt().atZone(storageZone).withZoneSameInstant(userZone).toLocalDateTime()
+              : null;
+          TaskDifficulty priorDifficulty = priorTx.getDifficultySnapshot()
+              .orElse(todo.getClaimedDifficulty().orElse(todo.getDifficulty()));
+          todo.revertIncrementalClaim(
+              xpToRevert,
+              coinsToRevert,
+              incrementalUnitsToRevert,
+              priorDifficulty,
+              priorCompletedAt);
+          unlockScope = FocusUnlockScope.ON_REVERSED_DATE;
+        } else {
+          todo.clearCompletion();
+          unlockScope = FocusUnlockScope.ALL_FOR_TASK;
+        }
+      } else {
+        todo.markLastCompletionGrantedReward(false);
       }
     } else if (task instanceof Daily daily) {
       LocalDateTime previousCompletedAt = null;
@@ -446,14 +688,18 @@ public class ChangeTaskStatusUseCase {
             .toLocalDateTime();
       }
       daily.revertCompletion(previousCompletedAt, outcome.fullyReverted());
+      if (outcome.fullyReverted()) {
+        unlockScope = FocusUnlockScope.ON_REVERSED_DATE;
+      }
     }
 
     return new ReversalResult(
         true,
+        !outcome.fullyReverted(),
         outcome.xpReverted(),
         outcome.coinsReverted(),
         streakReverted,
-        outcome.fullyReverted(),
+        unlockScope,
         txUserDate,
         userZone,
         today);

@@ -10,8 +10,10 @@ import {
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useMemo } from "react";
+import { useDashboardSharedData } from "@/components/dashboard/DashboardSharedDataProvider";
 import { useMergedOptimisticTransactions } from "@/hooks/useMergedOptimisticTransactions";
 import { useMidnightRollover } from "@/hooks/useMidnightRollover";
+import { useTodayFocusMinutes } from "@/hooks/useTodayFocusMinutes";
 import type { AppLocale } from "@/i18n/config";
 import {
   syncDashboardFilterUrl,
@@ -30,20 +32,28 @@ import { buildWeeklyCalendarData } from "@/utils/dashboardMetrics";
  * - Indicador de ofensiva/atividade concluída nos dias passados/hoje
  * - Indicador de prazos reais (To-Dos com dueDate) sem poluir todos os dias com Diárias repetitivas
  */
+const EMPTY_TRANSACTIONS: NonNullable<WeeklyCalendarProps["transactions"]> = [];
+const EMPTY_TASKS: NonNullable<WeeklyCalendarProps["tasks"]> = [];
+const EMPTY_RECORDS: NonNullable<WeeklyCalendarProps["records"]> = [];
+
 export function WeeklyCalendar({
-  transactions = [],
-  tasks = [],
-  records = [],
+  transactions: transactionsProp,
+  tasks: tasksProp,
+  records: recordsProp,
   timeZone,
 }: WeeklyCalendarProps) {
+  const sharedData = useDashboardSharedData();
+  const transactions =
+    transactionsProp ?? sharedData?.transactions ?? EMPTY_TRANSACTIONS;
+  const tasks = tasksProp ?? sharedData?.calendarTasks ?? EMPTY_TASKS;
+  const records = recordsProp ?? sharedData?.focusRecords ?? EMPTY_RECORDS;
+
   const t = useTranslations("dashboard.sidebarRight.weeklyCalendar");
   const locale = useLocale() as AppLocale;
   const userTimeZone = useUserStore((s) => s.user?.timezone) ?? timeZone;
   const lastRecoveredMissedDate = useUserStore(
     (s) => s.user?.streakRecovery?.lastRecoveredMissedDate,
   );
-  const storeTodayFocusMinutes = useUserStore((s) => s.todayFocusMinutes);
-  const storeTodayMetricsDate = useUserStore((s) => s.todayMetricsDate);
 
   const activeFilter = useDashboardFilterStore((s) => s.activeFilter);
   const urlDate = useDashboardFilterStore((s) => s.selectedDate);
@@ -63,6 +73,11 @@ export function WeeklyCalendar({
   );
 
   const todayIso = useMidnightRollover(userTimeZone);
+  const { storeMinutesToday: todayFocusMinutesOverride } = useTodayFocusMinutes(
+    records,
+    todayIso,
+    userTimeZone,
+  );
   // biome-ignore lint/correctness/useExhaustiveDependencies: atualiza a data-base do calendário ao virar o dia
   const baseDate = useMemo(() => new Date(), [todayIso]);
 
@@ -91,9 +106,6 @@ export function WeeklyCalendar({
 
     return nextTasks;
   }, [tasks, upsertedTasks, deletedTaskIds]);
-
-  const todayFocusMinutesOverride =
-    storeTodayMetricsDate === todayIso ? storeTodayFocusMinutes : 0;
 
   const { weekRangeLabel, weekDays } = useMemo(
     () =>
@@ -168,6 +180,7 @@ export function WeeklyCalendar({
             <CalendarIcon
               size={11}
               className="text-primary dark:text-gold shrink-0"
+              aria-hidden="true"
             />
             <span>{weekRangeLabel}</span>
           </span>
@@ -177,10 +190,10 @@ export function WeeklyCalendar({
           <button
             type="button"
             onClick={handleResetToToday}
-            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 text-amber-800 dark:bg-gold/15 dark:hover:bg-gold/25 dark:border-gold/30 dark:text-gold text-tiny font-bold transition-colors cursor-pointer shrink-0"
+            className="inline-flex items-center gap-1 px-2 py-0.5 pointer-coarse:min-h-11 pointer-coarse:px-3 rounded-md bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 text-amber-800 dark:bg-gold/15 dark:hover:bg-gold/25 dark:border-gold/30 dark:text-gold text-tiny font-bold transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
             title={t("todayButtonTitle")}
           >
-            <RotateCcw size={10} />
+            <RotateCcw size={10} aria-hidden="true" />
             <span>{t("todayButton")}</span>
           </button>
         )}
@@ -191,11 +204,11 @@ export function WeeklyCalendar({
         <button
           type="button"
           onClick={() => setWeekOffset((prev) => prev - 1)}
-          className="w-8 h-10 sm:w-7 sm:h-8 flex items-center justify-center rounded hover:bg-surface dark:hover:bg-white/10 text-neutral-400 hover:text-neutral-100 transition-colors cursor-pointer shrink-0"
+          className="w-8 h-10 sm:w-7 sm:h-8 pointer-coarse:min-w-11 pointer-coarse:min-h-11 flex items-center justify-center rounded hover:bg-surface dark:hover:bg-white/10 text-neutral-400 hover:text-neutral-100 transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
           title={t("prevWeek")}
           aria-label={t("prevWeek")}
         >
-          <ChevronLeft size={16} />
+          <ChevronLeft size={16} aria-hidden="true" />
         </button>
 
         <div className="flex items-center gap-0.5 sm:gap-1.5 flex-1 min-w-0 justify-between">
@@ -209,7 +222,7 @@ export function WeeklyCalendar({
                 aria-pressed={isSelected}
                 title={day.tooltipText}
                 className={cn(
-                  "flex flex-col items-center justify-between rounded-lg transition-colors flex-1 min-w-0 cursor-pointer relative group/day h-14 py-1.5 px-1",
+                  "flex flex-col items-center justify-between rounded-lg transition-colors flex-1 min-w-0 cursor-pointer relative group/day h-14 py-1.5 px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold",
                   isSelected
                     ? "bg-gold text-on-gold font-bold shadow-glow-gold-xs"
                     : day.isToday
@@ -293,11 +306,11 @@ export function WeeklyCalendar({
         <button
           type="button"
           onClick={() => setWeekOffset((prev) => prev + 1)}
-          className="w-8 h-10 sm:w-7 sm:h-8 flex items-center justify-center rounded hover:bg-surface dark:hover:bg-white/10 text-neutral-400 hover:text-neutral-100 transition-colors cursor-pointer shrink-0"
+          className="w-8 h-10 sm:w-7 sm:h-8 pointer-coarse:min-w-11 pointer-coarse:min-h-11 flex items-center justify-center rounded hover:bg-surface dark:hover:bg-white/10 text-neutral-400 hover:text-neutral-100 transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
           title={t("nextWeek")}
           aria-label={t("nextWeek")}
         >
-          <ChevronRight size={16} />
+          <ChevronRight size={16} aria-hidden="true" />
         </button>
       </div>
 

@@ -14,7 +14,7 @@ import type {
 } from "@/types/focus";
 import type { InventoryItemResponseDTO } from "@/types/inventory";
 import { cn, removeBrowserQueryParam } from "@/utils";
-import { formatDurationMinSec } from "@/utils/focusFormatters";
+import { formatDurationMinSec, isBreakPhase } from "@/utils/focusFormatters";
 import { resolveFocusTargetIcon } from "@/utils/focusIcons";
 import { FocusDailyYieldBadge } from "./stage/FocusDailyYieldBadge";
 import { FocusDurationPresets } from "./stage/FocusDurationPresets";
@@ -122,12 +122,13 @@ export function FocusHeroStage({
     resetTimer,
     skipBreak,
     startBreak,
+    startManualBreak,
     completeSession,
     changeDuration,
   } = controls;
 
   const handleChangeMode = propOnChangeMode ?? controls.changeMode;
-  const isBreak = phase === "SHORT_BREAK" || phase === "LONG_BREAK";
+  const isBreak = isBreakPhase(phase);
   const isInventoryItem = target?.type === "inventory";
   const TargetIcon = resolveFocusTargetIcon(target);
 
@@ -282,6 +283,10 @@ export function FocusHeroStage({
     await startBreak();
   }, [target, startBreak]);
 
+  const handleStartManualBreak = useCallback(async () => {
+    await startManualBreak();
+  }, [startManualBreak]);
+
   // Atalhos globais do palco (desligados enquanto Modo Zen gerencia os seus próprios)
   useFocusKeyboardShortcuts({
     enabled: !isZenModeOpen,
@@ -371,9 +376,13 @@ export function FocusHeroStage({
               isPartialPomo={isPartialPomo}
               isSavingSession={isSavingSession}
               isTargetLocked={isTargetLocked}
+              canStartManualBreak={
+                !isBreak && !isInventoryItem && !isRunning && !isTargetLocked
+              }
               nextBreakMinutes={nextBreakMinutes}
               onToggleTimer={handleToggleTimer}
               onStartBreak={handleStartBreak}
+              onStartManualBreak={handleStartManualBreak}
               onComplete={handleComplete}
               onSkipBreak={skipBreak}
               onResetTimer={handleRequestResetTimer}

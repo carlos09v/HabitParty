@@ -77,7 +77,12 @@
       "lateHardcoreExplanation": "To-Do completed past due in Hardcore Mode. Reward reduced by 50% ({baseCoinsFormatted} -> {finalCoinsFormatted}).",
       "lateStrictExplanation": "To-Do completed past its Strict Deadline. Reward reduced by 50% ({baseCoinsFormatted} -> {finalCoinsFormatted}).",
       "standardLabel": "Standard",
-      "standardExplanation": "To-Do tasks always award 100% of their difficulty reward upon completion."
+      "standardExplanation": "To-Do tasks always award 100% of their difficulty reward upon completion.",
+      "reopenedAlreadyPaidBadge": "Already paid",
+      "reopenedAlreadyPaidBadgeProductivity": "Already logged",
+      "reopenedDeltaBadge": "Extra delta",
+      "reopenedZeroDeltaReason": "Already paid on the previous completion. Add new rewarded steps or raise the difficulty to earn the difference.",
+      "reopenedZeroDeltaReasonProductivity": "Already logged on the previous completion. Add new effort steps or raise the complexity to count the difference."
     },
     "units": {
       "repetitions": "repetitions",
@@ -88,11 +93,17 @@
       "hardcoreTitle": "Hardcore Mode Active",
       "strictDeadlineTitle": "Strict Deadline Active",
       "dailyCommitmentTitle": "Daily Commitment Active",
-      "hardcorePenaltyMessage": "Failures or delays apply a -50% penalty on rewards."
+      "hardcorePenaltyMessage": "Failures or delays apply a -50% penalty on rewards.",
+      "reopenedDowngradeTitle": "Difficulty below previously paid floor",
+      "reopenedDowngradeMessage": "The selected difficulty is lower than what was already rewarded before reopening — completing it this way won't grant extra rewards.",
+      "reopenedDowngradeMessageProductivity": "The selected complexity is lower than what was already logged before reopening — completing it this way won't add extra progress."
     },
     "breakdown": {
       "baseReward": "Base Reward",
       "baseValueProductivity": "+{formattedGold} credits / +{xp} pts",
+      "alreadyClaimed": "Previously paid",
+      "alreadyClaimedProductivity": "Previously logged",
+      "alreadyClaimedValueProductivity": "-{formattedGold} credits / -{xp} pts",
       "rewardedSteps": "Rewarded Steps ({count}/{max})",
       "rewardedStepsProductivity": "Effort Steps ({count}/{max})",
       "routineBonus": "Routine Bonus",

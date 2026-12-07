@@ -22,6 +22,8 @@ import com.habitparty.application.ports.BoardColumnRepository;
 import com.habitparty.application.ports.TaskRepository;
 import com.habitparty.application.ports.UserRepository;
 import com.habitparty.application.ports.WorkspaceRepository;
+import com.habitparty.application.usecases.task.CreateTaskCommand;
+import com.habitparty.application.usecases.task.CreateTaskUseCase;
 import com.habitparty.application.usecases.task.checklistItem.DeleteChecklistItemUseCase;
 import com.habitparty.application.usecases.task.checklistItem.ToggleChecklistItemRewardUseCase;
 import com.habitparty.application.usecases.task.checklistItem.ToggleChecklistItemUseCase;
@@ -69,6 +71,9 @@ class ChecklistItemPersistenceIntegrationTest {
 
   @Autowired
   private DeleteChecklistItemUseCase deleteChecklistItemUseCase;
+
+  @Autowired
+  private CreateTaskUseCase createTaskUseCase;
 
   @Autowired
   private TransactionTemplate transactionTemplate;
@@ -321,6 +326,94 @@ class ChecklistItemPersistenceIntegrationTest {
       deleteChecklistItemUseCase.execute(itemId, savedUser.getId());
     } finally {
       taskRepository.deleteById(dailyId);
+      boardColumnRepository.deleteById(savedColumn.getId());
+      workspaceRepository.deleteById(savedWorkspace.getId());
+      userRepository.deleteById(savedUser.getId());
+    }
+  }
+
+  @Test
+  @DisplayName("CreateTaskUseCase persiste checklist inline em lote na mesma transação")
+  void createTaskPersistsInlineChecklistInBatch() {
+    String suffix = UUID.randomUUID().toString().substring(0, 8);
+    User user = new User(
+        UUID.randomUUID(),
+        UserRole.USER,
+        true,
+        false,
+        null,
+        null,
+        SubscriptionStatus.ACTIVE,
+        null,
+        "Inline Test",
+        "inl_" + suffix,
+        "inl_" + suffix + "@habitparty.com",
+        "hashed_password",
+        true,
+        LocalDateTime.now(),
+        BigDecimal.ZERO,
+        BigDecimal.ZERO,
+        LocalDate.of(1995, 5, 10),
+        null,
+        UserGender.PREFER_NOT_TO_SAY,
+        0,
+        0,
+        0,
+        LocalDateTime.now());
+    user.initializeTimezone(User.DEFAULT_TIMEZONE, Clock.systemUTC());
+    User savedUser = userRepository.save(user);
+
+    Workspace savedWorkspace = workspaceRepository.save(
+        new Workspace(UUID.randomUUID(), savedUser.getId(), "Ambiente Inline"));
+    BoardColumn savedColumn = boardColumnRepository.save(
+        new BoardColumn(UUID.randomUUID(), savedUser.getId(), savedWorkspace.getId(), "Afazeres", 0, null, true));
+
+    UUID createdTaskId = null;
+    try {
+      CreateTaskCommand command = new CreateTaskCommand(
+          "Entrega Sprint",
+          "Checklist em lote",
+          TaskPriority.HIGH,
+          List.of("backend"),
+          TaskDifficulty.HARD,
+          TaskType.TODO,
+          false,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          TodoReminderType.NONE,
+          null,
+          false,
+          null,
+          null,
+          null,
+          false,
+          null,
+          List.of(
+              new CreateTaskCommand.ChecklistItemInput("Planejar", true),
+              new CreateTaskCommand.ChecklistItemInput("Testar", false)));
+
+      Task created = createTaskUseCase.execute(savedUser.getId(), savedColumn.getId(), command);
+      createdTaskId = created.getId();
+
+      Task reloaded = taskRepository.findById(createdTaskId).orElseThrow();
+      org.junit.jupiter.api.Assertions.assertEquals(2, reloaded.getChecklist().size());
+      org.junit.jupiter.api.Assertions.assertEquals("Planejar", reloaded.getChecklist().get(0).getName());
+      assertTrue(reloaded.getChecklist().get(0).isRewarded());
+      org.junit.jupiter.api.Assertions.assertEquals(0, reloaded.getChecklist().get(0).getOrderIndex());
+      org.junit.jupiter.api.Assertions.assertEquals("Testar", reloaded.getChecklist().get(1).getName());
+      assertFalse(reloaded.getChecklist().get(1).isRewarded());
+      org.junit.jupiter.api.Assertions.assertEquals(1, reloaded.getChecklist().get(1).getOrderIndex());
+    } finally {
+      if (createdTaskId != null) {
+        taskRepository.deleteById(createdTaskId);
+      }
       boardColumnRepository.deleteById(savedColumn.getId());
       workspaceRepository.deleteById(savedWorkspace.getId());
       userRepository.deleteById(savedUser.getId());

@@ -15,6 +15,7 @@ import {
   type RewardPriceAnalysis,
   type RewardPriceWarningDescriptor,
 } from "@/utils/rewardEconomy";
+import { toRewardTypeMessageKey } from "@/utils/rewardMapper";
 
 function formatDays(days: number, locale: AppLocale): string {
   const intlLocale = toIntlLocale(locale);
@@ -147,7 +148,9 @@ export function RewardPriceGuidance({
     analysis.suggestedPrice !== null &&
     Math.abs(numericPrice - analysis.suggestedPrice) >= 0.01;
   const leisureEquivalence =
-    !isGamified && type !== "TimeBased" && numericPrice > 0
+    !isGamified &&
+    toRewardTypeMessageKey(type) !== "TimeBased" &&
+    numericPrice > 0
       ? formatCreditsLeisureEquivalence(numericPrice)
       : null;
 

@@ -103,6 +103,24 @@ export interface InventoryActionDispatchers {
   onOpenMysteryBox?: (item: InventoryItem) => void;
   onSendToFocus?: (item: InventoryItem) => void;
   onUse?: (item: InventoryItem) => void;
+  activeTimerInventoryId?: string | null;
+}
+
+/**
+ * Para pilhas `IN_FOCUS` com múltiplas unidades físicas, prioriza abrir no Foco
+ * a unidade que já está carregada/ativa no timer (em vez de sempre cair em `itemIds[0]`).
+ */
+export function resolvePreferredInFocusItemId(
+  item: InventoryItem,
+  activeTimerInventoryId?: string | null,
+): string {
+  const candidateIds = item.itemIds?.length
+    ? item.itemIds
+    : [item.inventoryItemId || item.id];
+  if (activeTimerInventoryId && candidateIds.includes(activeTimerInventoryId)) {
+    return activeTimerInventoryId;
+  }
+  return candidateIds[0];
 }
 
 /**
@@ -118,8 +136,10 @@ export function executeInventoryItemAction(
   if (isDepletedCoupon) {
     dispatchers.onUse?.(item);
   } else if (isInFocus) {
-    const primaryPhysicalId =
-      item.itemIds?.[0] || item.inventoryItemId || item.id;
+    const primaryPhysicalId = resolvePreferredInFocusItemId(
+      item,
+      dispatchers.activeTimerInventoryId,
+    );
     dispatchers.onOpenFocus(primaryPhysicalId);
   } else if (isMystery && dispatchers.onOpenMysteryBox) {
     dispatchers.onOpenMysteryBox(item);

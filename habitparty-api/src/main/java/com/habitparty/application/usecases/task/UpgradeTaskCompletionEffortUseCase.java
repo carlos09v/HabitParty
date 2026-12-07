@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.habitparty.application.events.TaskCompletedEvent;
+import com.habitparty.application.ports.BoardColumnRepository;
 import com.habitparty.application.ports.FocusRecordRepository;
 import com.habitparty.application.ports.TaskRepository;
 import com.habitparty.application.ports.TransactionHistoryRepository;
@@ -53,6 +54,7 @@ public class UpgradeTaskCompletionEffortUseCase {
   private final ApplicationEventPublisher eventPublisher;
   private DailyResetUseCase dailyResetUseCase;
   private WorkspaceWriteGuard workspaceWriteGuard;
+  private BoardColumnRepository boardColumnPort;
 
   @Autowired
   public UpgradeTaskCompletionEffortUseCase(
@@ -89,6 +91,11 @@ public class UpgradeTaskCompletionEffortUseCase {
   @Autowired(required = false)
   public void setWorkspaceWriteGuard(WorkspaceWriteGuard workspaceWriteGuard) {
     this.workspaceWriteGuard = workspaceWriteGuard;
+  }
+
+  @Autowired(required = false)
+  public void setBoardColumnPort(BoardColumnRepository boardColumnPort) {
+    this.boardColumnPort = boardColumnPort;
   }
 
   public record UpgradeResult(
@@ -140,16 +147,29 @@ public class UpgradeTaskCompletionEffortUseCase {
     TransactionType txType = TaskEffortUpgradeSupport.completionTransactionType(task);
     List<TransactionHistory> latestTxs = transactionPort.findTop2ByUserIdAndReferenceIdAndType(
         userIdLogado, task.getId(), txType);
-    if (latestTxs == null || latestTxs.isEmpty()) {
-      throw new DomainValidationException("Nenhuma transação de conclusão elegível foi encontrada para ajuste.");
-    }
+    TransactionHistory latestTx = (latestTxs != null && !latestTxs.isEmpty()) ? latestTxs.get(0) : null;
+    LocalDate txDate = latestTx != null
+        ? TaskEffortUpgradeSupport.resolveTransactionDate(latestTx, storageZone, userZone)
+        : null;
+    boolean hasEligibleRecentTx = latestTx != null
+        && txDate != null
+        && TaskEffortUpgradeSupport.isWithinUpgradeWindow(task, txDate, today);
 
-    TransactionHistory latestTx = latestTxs.get(0);
-    LocalDate txDate = TaskEffortUpgradeSupport.resolveTransactionDate(latestTx, storageZone, userZone);
-    if (txDate == null) {
-      throw new DomainValidationException("Transação de conclusão sem data válida para ajuste.");
-    }
-    if (!TaskEffortUpgradeSupport.isWithinUpgradeWindow(task, txDate, today)) {
+    // Afazer reaberto e reconcluído na janela atual sem gerar nova tx (delta 0) ainda pode elevar por foco hoje
+    boolean isEligibleReopenedTodoWithoutRecentTx = !hasEligibleRecentTx
+        && task instanceof Todo reopenedTodo
+        && reopenedTodo.hasIncrementalClaimBaseline()
+        && reopenedTodo.getCompletedAt() != null
+        && TaskEffortUpgradeSupport.isWithinUpgradeWindow(
+            reopenedTodo, reopenedTodo.getCompletedAt().toLocalDate(), today);
+
+    if (!hasEligibleRecentTx && !isEligibleReopenedTodoWithoutRecentTx) {
+      if (latestTx == null) {
+        throw new DomainValidationException("Nenhuma transação de conclusão elegível foi encontrada para ajuste.");
+      }
+      if (txDate == null) {
+        throw new DomainValidationException("Transação de conclusão sem data válida para ajuste.");
+      }
       throw new DomainValidationException(
           task instanceof Daily
               ? "Só é possível elevar o esforço da conclusão de hoje da Diária."
@@ -161,13 +181,14 @@ public class UpgradeTaskCompletionEffortUseCase {
         : 0;
     int relevantMinutes = TaskFocusSnapshotResolver.resolveRelevantFocusMinutes(task, todayFocusMinutes);
 
-    TaskDifficulty recordedDifficulty = latestTx.getDifficultySnapshot().orElse(task.getDifficulty());
-    int recordedUnits = Math.max(1, latestTx.getEffortUnitsSnapshot().orElse(1));
-
-    EffortUpgradeEvaluation evaluation = TaskEffortUpgradeSupport.evaluateFromTransaction(
-        task, latestTx, relevantMinutes, txDate)
+    EffortUpgradeEvaluation evaluation = (hasEligibleRecentTx
+        ? TaskEffortUpgradeSupport.evaluateFromTransaction(task, latestTx, relevantMinutes, txDate)
+        : TaskEffortUpgradeSupport.evaluateFromTodoBaseline((Todo) task, relevantMinutes, today))
         .orElseThrow(() -> new DomainValidationException(
             "O esforço desta conclusão já está compatível com o tempo focado."));
+
+    TaskDifficulty recordedDifficulty = evaluation.currentDifficulty();
+    int recordedUnits = Math.max(1, evaluation.currentEffortUnits());
 
     UserLevel levelBefore = user.getCurrentLevel();
     if (evaluation.deltaXp() > 0) {
@@ -184,31 +205,66 @@ public class UpgradeTaskCompletionEffortUseCase {
           recordedUnits,
           evaluation.suggestedEffortUnits());
     }
+    if (isEligibleReopenedTodoWithoutRecentTx) {
+      TaskGamificationHelper.incrementTodayStreakIfEligible(
+          user, userZone, today, transactionPort, focusRecordPort);
+    }
     UserLevel levelAfter = user.getCurrentLevel();
     UserLevel reachedLevel = levelAfter.ordinal() > levelBefore.ordinal() ? levelAfter : null;
 
     userPort.save(user);
 
+    int deltaUnits = Math.max(0, evaluation.suggestedEffortUnits() - recordedUnits);
     Task savedTask = task;
     // Persiste a Task ANTES dos @Modifying(clearAutomatically = true) para evitar SELECT extra de re-fetch.
-    // Em Afazeres (tarefa única), atualiza também a dificuldade do card concluído.
+    // Em Afazeres (tarefa única), atualiza também a dificuldade e o piso cumulativo pago do card concluído.
     // Em Diárias, preserva a dificuldade configurada para não alterar a rotina de amanhã.
-    if (task instanceof Todo
-        && (task.getDifficulty() == null
-            || evaluation.suggestedDifficulty().ordinal() > task.getDifficulty().ordinal())) {
-      task.upgradeDifficulty(evaluation.suggestedDifficulty());
-      savedTask = taskPort.save(task);
+    if (task instanceof Todo todo) {
+      if (todo.getDifficulty() == null
+          || evaluation.suggestedDifficulty().ordinal() > todo.getDifficulty().ordinal()) {
+        todo.upgradeDifficulty(evaluation.suggestedDifficulty());
+      }
+      todo.recordClaimedReward(
+          evaluation.targetXp(),
+          evaluation.targetCoins(),
+          evaluation.suggestedEffortUnits(),
+          evaluation.suggestedDifficulty());
+      todo.markLastCompletionGrantedReward(true);
+      savedTask = taskPort.save(todo);
     }
 
-    int updatedRows = transactionPort.updateTaskCompletionEffortSnapshot(
-        latestTx.getId(),
-        userIdLogado,
-        evaluation.targetXp(),
-        evaluation.targetCoins(),
-        evaluation.suggestedDifficulty(),
-        evaluation.suggestedEffortUnits());
-    if (updatedRows == 0) {
-      throw new DomainValidationException("A transação de conclusão não está mais disponível para ajuste.");
+    if (isEligibleReopenedTodoWithoutRecentTx && task instanceof Todo todo) {
+      String columnName = TaskGamificationHelper.resolveColumnName(boardColumnPort, todo);
+      TransactionHistory deltaTx = TaskGamificationHelper.buildTodoDeltaTransaction(
+          userIdLogado,
+          todo,
+          evaluation.deltaXp(),
+          evaluation.deltaCoins(),
+          evaluation.suggestedDifficulty(),
+          deltaUnits,
+          columnName,
+          clock);
+      transactionPort.save(deltaTx);
+    } else {
+      int txCurrentXp = Math.max(0, latestTx.getXpAmount());
+      BigDecimal txCurrentCoins = latestTx.getGoldAmount().orElse(BigDecimal.ZERO).max(BigDecimal.ZERO);
+      int txCurrentUnits = Math.max(0, latestTx.getEffortUnitsSnapshot().orElse(1));
+      int nextTxXp = task instanceof Todo ? txCurrentXp + evaluation.deltaXp() : evaluation.targetXp();
+      BigDecimal nextTxCoins = task instanceof Todo
+          ? txCurrentCoins.add(evaluation.deltaCoins())
+          : evaluation.targetCoins();
+      int nextTxUnits = task instanceof Todo ? txCurrentUnits + deltaUnits : evaluation.suggestedEffortUnits();
+
+      int updatedRows = transactionPort.updateTaskCompletionEffortSnapshot(
+          latestTx.getId(),
+          userIdLogado,
+          nextTxXp,
+          nextTxCoins,
+          evaluation.suggestedDifficulty(),
+          nextTxUnits);
+      if (updatedRows == 0) {
+        throw new DomainValidationException("A transação de conclusão não está mais disponível para ajuste.");
+      }
     }
 
     // Antifraude: trava o vínculo taskId nas sessões contabilizadas para impedir reuso em outras tarefas

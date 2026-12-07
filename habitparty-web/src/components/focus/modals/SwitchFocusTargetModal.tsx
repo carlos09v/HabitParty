@@ -14,7 +14,10 @@ import { BaseModal } from "@/components/ui/BaseModal";
 import { useExperienceMode } from "@/hooks/useExperienceMode";
 import { useFocusTimerStore } from "@/store/focusTimerStore";
 import { cn } from "@/utils";
-import { formatDurationMinSec } from "@/utils/focusFormatters";
+import {
+  canCompleteFocusSession,
+  formatDurationMinSec,
+} from "@/utils/focusFormatters";
 
 /**
  * Folha isolada para o tempo decorrido na comparação de sessão (evita 1Hz no modal inteiro).
@@ -75,7 +78,7 @@ function SwitchTargetSaveOption({
   onSave: () => void;
 }) {
   const t = useTranslations("focus.switchTargetModal");
-  const canSaveCurrent = useFocusTimerStore((s) => s.elapsedSeconds >= 60);
+  const canSaveCurrent = useFocusTimerStore(canCompleteFocusSession);
 
   return (
     <button
@@ -216,7 +219,7 @@ export function SwitchFocusTargetModal({
   const canTransfer = !isCurrentInventory && !isNewInventory;
 
   const handleSave = async () => {
-    const canSave = useFocusTimerStore.getState().elapsedSeconds >= 60;
+    const canSave = canCompleteFocusSession(useFocusTimerStore.getState());
     if (!canSave || isSaving) return;
     setIsSaving(true);
     try {

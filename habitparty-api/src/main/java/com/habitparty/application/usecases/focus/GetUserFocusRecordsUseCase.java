@@ -1,5 +1,7 @@
 package com.habitparty.application.usecases.focus;
 
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -10,6 +12,7 @@ import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -40,25 +43,65 @@ public class GetUserFocusRecordsUseCase {
   }
 
   public Page<FocusRecord> execute(UUID userIdLogado, int page, int size) {
-    return execute(userIdLogado, page, size, null);
+    return execute(userIdLogado, page, size, null, null, null, null);
   }
 
   public Page<FocusRecord> execute(UUID userIdLogado, int page, int size, @Nullable String scope) {
+    return execute(userIdLogado, page, size, scope, null, null, null);
+  }
+
+  public Page<FocusRecord> execute(
+      UUID userIdLogado,
+      int page,
+      int size,
+      @Nullable String scope,
+      @Nullable LocalDate date,
+      @Nullable UUID activityId,
+      @Nullable ZoneId userZone) {
     int safePage = Math.max(page, 0);
     int safeSize = Math.min(Math.max(size, 1), 100);
-    Page<FocusRecord> recordsPage = fetchPageByScope(userIdLogado, safePage, safeSize, scope);
+    String normalizedScope = normalizeScope(scope);
+    Page<FocusRecord> recordsPage = fetchPage(
+        userIdLogado, safePage, safeSize, normalizedScope, date, activityId, userZone);
     return enrichInventoryMetadata(recordsPage);
   }
 
-  private Page<FocusRecord> fetchPageByScope(UUID userId, int page, int size, @Nullable String scope) {
+  private static String normalizeScope(@Nullable String scope) {
     if (scope == null || scope.isBlank() || "ALL".equalsIgnoreCase(scope.trim())) {
-      return port.findAllByUserId(userId, page, size);
+      return "ALL";
     }
     return switch (scope.trim().toUpperCase(Locale.ROOT)) {
-      case "PRODUCTIVE" -> port.findAllProductiveByUserId(userId, page, size);
-      case "INVENTORY" -> port.findAllInventoryByUserId(userId, page, size);
+      case "PRODUCTIVE" -> "PRODUCTIVE";
+      case "INVENTORY" -> "INVENTORY";
       default -> throw new DomainValidationException(
           "Escopo de registros de foco inválido: " + scope + ". Use ALL, PRODUCTIVE ou INVENTORY.");
+    };
+  }
+
+  private Page<FocusRecord> fetchPage(
+      UUID userId,
+      int page,
+      int size,
+      String normalizedScope,
+      @Nullable LocalDate date,
+      @Nullable UUID activityId,
+      @Nullable ZoneId userZone) {
+    if (date != null) {
+      if (activityId != null && "INVENTORY".equals(normalizedScope)) {
+        return Page.empty(PageRequest.of(page, size));
+      }
+      return port.findAllByUserIdOnDate(userId, date, userZone, normalizedScope, activityId, page, size);
+    }
+    if (activityId != null) {
+      if ("INVENTORY".equals(normalizedScope)) {
+        return Page.empty(PageRequest.of(page, size));
+      }
+      return port.findAllByUserIdAndActivityId(userId, activityId, page, size);
+    }
+    return switch (normalizedScope) {
+      case "PRODUCTIVE" -> port.findAllProductiveByUserId(userId, page, size);
+      case "INVENTORY" -> port.findAllInventoryByUserId(userId, page, size);
+      default -> port.findAllByUserId(userId, page, size);
     };
   }
 

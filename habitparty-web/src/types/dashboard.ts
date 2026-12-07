@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { components } from "@/api/schema";
+import type { AppLocale } from "@/i18n/config";
 import type { FocusActivity, FocusRecord } from "@/types/focus";
 import type { FriendsOverviewData } from "@/types/social";
 import type { Task, TaskFilterType, TaskPriorityOption } from "@/types/task";
@@ -50,7 +51,6 @@ export interface DashboardRewardsBridgeSummary {
   redeemableCount: number;
   totalRewardsCount: number;
   inventoryAvailableCount: number;
-  activeDebtsCount?: number;
   hardcoreDebtsCount?: number;
 }
 
@@ -101,6 +101,7 @@ export interface EconomyBarData {
 }
 
 export interface EconomyWidgetProps {
+  userId?: string | null;
   balance?: number;
   weeklyEarnings?: number;
   weeklySpent?: number;
@@ -130,6 +131,7 @@ export interface DashboardMainProps {
   focusActivities?: FocusActivity[];
   focusRecords?: DashboardFocusRecordSummary[];
   user?: DashboardUserSummary | null;
+  timeZone?: string | null;
 }
 
 export interface DashboardDailyBriefingProps {
@@ -144,8 +146,6 @@ export interface DashboardDailyBriefingProps {
   dailyFocusGoalMinutes?: number | null;
   userXp?: number;
   userCoins?: number;
-  onQuickCreateTask?: () => void;
-  canQuickCreateTask?: boolean;
 }
 
 export interface DashboardListSummaryProps {
@@ -176,7 +176,6 @@ export interface DashboardListSummaryProps {
 export interface DashboardTasksPanelProps {
   columns: DashboardColumnOption[];
   workspaces?: DashboardWorkspaceOption[];
-  activeWorkspaceId?: string;
   defaultColumnId?: string;
   isReadOnly?: boolean;
   isPremium?: boolean;
@@ -185,17 +184,20 @@ export interface DashboardTasksPanelProps {
   tasks: Task[];
   onTasksChange: React.Dispatch<React.SetStateAction<Task[]>>;
   hasColumns?: boolean;
-  createTaskTrigger?: number;
+  hasWritableColumns?: boolean;
   onCreateFirstColumn?: () => void;
   focusActivities?: FocusActivity[];
   timeZone?: string | null;
 }
 
 export interface DashboardWidgetsDataProps {
+  userId?: string | null;
   experienceMode?: ExperienceMode;
   isPremium?: boolean;
   timeZone?: string | null;
   balance?: number;
+  locale?: AppLocale;
+  rawTransactions?: TransactionHistoryDTO[];
   weeklyEarnings?: number;
   weeklySpent?: number;
   bars?: EconomyBarData[];
@@ -212,6 +214,7 @@ export type DashboardSidebarRightProps = DashboardWidgetsDataProps;
 export type DashboardWidgetsListProps = DashboardWidgetsDataProps;
 
 export interface DashboardRightRailProps {
+  userId?: string | null;
   balance?: number;
   asideAriaLabel?: string;
   children: ReactNode;
@@ -244,6 +247,7 @@ export interface TaskTableProps {
   readOnlyColumnIds?: ReadonlySet<string>;
   emptyVariant?: "default" | "no_columns" | "no_columns_readonly";
   onEmptyAction?: () => void;
+  onCreateTask?: () => void;
   hasActiveFilters?: boolean;
   onClearFilters?: () => void;
   itemsPerPage?: number;
@@ -254,7 +258,6 @@ export interface TaskTableProps {
   onHabitChange?: (id: string, delta: number) => boolean | undefined;
   onContextMenu?: (e: React.MouseEvent, task: Task) => void;
   onOpenDetails?: (task: Task, anchorRect?: DOMRect) => void;
-  onEditTask?: (task: Task) => void;
   selectedDate?: string | null;
   onPageChange?: (page: number) => void;
   deletingTaskIds?: ReadonlySet<string>;
@@ -269,7 +272,6 @@ export interface TaskFiltersProps {
   onClearDate?: () => void;
   searchQuery?: string;
   onSearchQueryChange?: (query: string) => void;
-  activeWorkspaceId?: string;
   columns?: DashboardColumnOption[];
   workspaces?: DashboardWorkspaceOption[];
   availableTags?: string[];
@@ -282,4 +284,5 @@ export interface TaskFiltersProps {
   createTaskDisabledReason?: string;
   overdueCount?: number;
   timeZone?: string | null;
+  searchInputRef?: React.RefObject<HTMLInputElement | null>;
 }

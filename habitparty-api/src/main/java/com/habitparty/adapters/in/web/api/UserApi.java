@@ -17,6 +17,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import com.habitparty.adapters.in.web.dtos.request.CreateUserDTO;
 import com.habitparty.adapters.in.web.dtos.request.UpdateUserDTO;
+import com.habitparty.adapters.in.web.dtos.request.UpdateUserFocusPreferencesDTO;
 import com.habitparty.adapters.in.web.dtos.request.UpdateUserPasswordDTO;
 import com.habitparty.adapters.in.web.dtos.request.UpdateUserThemeDTO;
 import com.habitparty.adapters.in.web.dtos.request.user.ResetAccountDTO;
@@ -92,6 +93,13 @@ public interface UserApi {
     @PatchMapping("/theme")
     ResponseEntity<UserResponseDTO> updateTheme(
         @RequestBody @Valid UpdateUserThemeDTO dto,
+        @Parameter(hidden = true) @AuthenticationPrincipal AuthenticatedUser usuarioLogado
+    );
+
+    @Operation(summary = "Atualizar Preferências de Foco e Áudio", description = "Sincroniza preferências de Pomodoro (pausas, auto-start) e áudio/alertas no perfil do usuário.")
+    @PatchMapping("/me/focus-preferences")
+    ResponseEntity<UserResponseDTO> updateFocusPreferences(
+        @RequestBody @Valid UpdateUserFocusPreferencesDTO dto,
         @Parameter(hidden = true) @AuthenticationPrincipal AuthenticatedUser usuarioLogado
     );
 

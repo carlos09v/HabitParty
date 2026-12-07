@@ -31,18 +31,19 @@ export const RoutineColumn = memo(function RoutineColumn({
   linkedFocusActivity,
   isSelected = false,
   isReadOnly = false,
+  isTaskDragDisabled = false,
   selectedTaskId,
   deletingTaskIds,
   widthPreset = "normal",
   onAddTaskToColumn,
   onQuickCreateTask,
   onOpenDetails,
-  onEditTask,
   onContextMenu,
   onOpenColumnMenu,
   onToggleComplete,
   onHabitChange,
   onStartFocus,
+  isLoadingArchived = false,
   onLoadArchivedCompleted,
   forceExpandCompleted = false,
   activeDraggedTaskId = null,
@@ -272,6 +273,17 @@ export const RoutineColumn = memo(function RoutineColumn({
 
       {/* ÁREA DE TAREFAS (Sortable vertical separado entre Ativas e Concluídas) */}
       <div className="flex flex-col flex-1 min-h-0 overflow-y-auto overflow-x-hidden custom-scrollbar gap-2.5 p-3 pb-3.5">
+        {/* Campo de Criação Rápida Inline no topo da coluna (sempre visível ao clicar no '+' do cabeçalho) */}
+        {isQuickAdding && !isReadOnly && (
+          <RoutineQuickAddForm
+            columnId={column.id}
+            isColumnCompact={widthPreset === "compact"}
+            onClose={() => setIsQuickAdding(false)}
+            onQuickCreateTask={onQuickCreateTask}
+            onOpenDetailedForm={onAddTaskToColumn}
+          />
+        )}
+
         <SortableContext
           items={activeTaskIds}
           strategy={verticalListSortingStrategy}
@@ -325,17 +337,18 @@ export const RoutineColumn = memo(function RoutineColumn({
               )}
             </div>
           ) : (
-            activeTasks.map((task) => (
+            activeTasks.map((task, idx) => (
               <RoutineTaskCard
                 key={task.id}
                 task={task}
                 columnId={column.id}
                 isSelected={selectedTaskId === task.id}
                 isReadOnly={isReadOnly}
+                isDragDisabled={isTaskDragDisabled}
                 isDeleteChecking={Boolean(deletingTaskIds?.has(task.id))}
                 isCompact={widthPreset === "compact"}
+                deferRendering={idx >= 8}
                 onOpenDetails={onOpenDetails}
-                onEditTask={onEditTask}
                 onContextMenu={onContextMenu}
                 onToggleCompleted={onToggleComplete}
                 onHabitChange={onHabitChange}
@@ -360,19 +373,21 @@ export const RoutineColumn = memo(function RoutineColumn({
                 completedTodoTasks.length + archivedCompletedCount
               }
               archivedCompletedCount={archivedCompletedCount}
+              isLoadingArchived={isLoadingArchived}
               onLoadArchivedCompleted={onLoadArchivedCompleted}
             >
-              {completedTodoTasks.map((task) => (
+              {completedTodoTasks.map((task, idx) => (
                 <RoutineTaskCard
                   key={task.id}
                   task={task}
                   columnId={column.id}
                   isSelected={selectedTaskId === task.id}
                   isReadOnly={isReadOnly}
+                  isDragDisabled={isTaskDragDisabled}
                   isDeleteChecking={Boolean(deletingTaskIds?.has(task.id))}
                   isCompact={widthPreset === "compact"}
+                  deferRendering={idx >= 6}
                   onOpenDetails={onOpenDetails}
-                  onEditTask={onEditTask}
                   onContextMenu={onContextMenu}
                   onToggleCompleted={onToggleComplete}
                   onHabitChange={onHabitChange}
@@ -397,17 +412,6 @@ export const RoutineColumn = memo(function RoutineColumn({
             </div>
           )}
         </SortableContext>
-
-        {/* Campo de Criação Rápida Inline */}
-        {isQuickAdding && !isReadOnly && (
-          <RoutineQuickAddForm
-            columnId={column.id}
-            isColumnCompact={widthPreset === "compact"}
-            onClose={() => setIsQuickAdding(false)}
-            onQuickCreateTask={onQuickCreateTask}
-            onOpenDetailedForm={onAddTaskToColumn}
-          />
-        )}
       </div>
 
       {/* BOTÃO INFERIOR DE ADICIONAR TAREFA RÁPIDA */}
@@ -417,13 +421,13 @@ export const RoutineColumn = memo(function RoutineColumn({
             type="button"
             onClick={handleTriggerAdd}
             className={cn(
-              "w-full flex items-center justify-center border border-dashed transition-[transform,background-color,border-color,color] duration-150 cursor-pointer",
+              "w-full flex items-center justify-center border border-dashed transition-[transform,background-color,border-color,color] duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold",
               "border-neutral-600 dark:border-primary/40 bg-card/80 dark:bg-card/50 font-semibold text-neutral-200",
               "hover:border-primary dark:hover:border-gold hover:text-primary dark:hover:text-gold hover:bg-card hover:shadow-glow-gold-sm active:scale-98",
               "gap-2 py-2 rounded-xl text-body-s",
             )}
           >
-            <Plus size={15} />
+            <Plus size={15} aria-hidden="true" />
             <span>{t("addTaskFooterButton")}</span>
           </button>
         </div>

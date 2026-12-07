@@ -3,6 +3,10 @@ import type { FriendRequestPolicy, PrivacyLevel } from "@/types/social";
 
 export type StreakRecoveryResponseDTO =
   components["schemas"]["StreakRecoveryResponseDTO"];
+export type UserFocusPreferences =
+  components["schemas"]["UserFocusPreferencesResponseDTO"];
+export type UpdateUserFocusPreferencesDTO =
+  components["schemas"]["UpdateUserFocusPreferencesDTO"];
 
 export type UserResponseDTO = components["schemas"]["UserResponseDTO"] & {
   hasPassword?: boolean;
@@ -15,10 +19,12 @@ export type UserResponseDTO = components["schemas"]["UserResponseDTO"] & {
   achievementsVisibility?: PrivacyLevel;
   friendRequestPolicy?: FriendRequestPolicy;
   streakRecovery?: StreakRecoveryResponseDTO | null;
+  focusPreferences?: UserFocusPreferences | null;
 };
 export type CreateUserDTO = components["schemas"]["CreateUserDTO"];
 export type UpdateUserDTO = components["schemas"]["UpdateUserDTO"] & {
   theme?: string;
+  clearDailyFocusGoal?: boolean;
 };
 export type UpdateUserPasswordDTO =
   components["schemas"]["UpdateUserPasswordDTO"];

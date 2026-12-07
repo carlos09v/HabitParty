@@ -13,6 +13,7 @@ import {
 
 export interface InventoryPageData {
   items: InventoryItem[];
+  error?: boolean;
 }
 
 async function fetchRawInventoryItemsCached(): Promise<
@@ -31,6 +32,24 @@ async function fetchRawInventoryItemsCached(): Promise<
   return data;
 }
 
+async function fetchRawInventoryItemsWithStatus(): Promise<{
+  items: InventoryItemResponseDTO[];
+  error: boolean;
+}> {
+  const token = await getServerAuthToken();
+  if (!token) {
+    return { items: [], error: false };
+  }
+
+  try {
+    const items = await fetchRawInventoryItemsCached();
+    return { items, error: false };
+  } catch (err) {
+    console.error("[InventoryService:getRawInventoryItems]", err);
+    return { items: [], error: true };
+  }
+}
+
 /**
  * Busca a lista bruta de itens do inventário do usuário.
  * Cacheada no Client Router Cache por 3 min (`privateShort`) e deduplicada por requisição
@@ -40,17 +59,8 @@ async function fetchRawInventoryItemsCached(): Promise<
 export async function getRawInventoryItems(): Promise<
   InventoryItemResponseDTO[]
 > {
-  const token = await getServerAuthToken();
-  if (!token) {
-    return [];
-  }
-
-  try {
-    return await fetchRawInventoryItemsCached();
-  } catch (err) {
-    console.error("[InventoryService:getRawInventoryItems]", err);
-    return [];
-  }
+  const { items } = await fetchRawInventoryItemsWithStatus();
+  return items;
 }
 
 /**
@@ -58,15 +68,18 @@ export async function getRawInventoryItems(): Promise<
  * enriquecendo metadados visuais (categoria e descrição) a partir do catálogo cacheado de recompensas.
  */
 export async function getInventoryData(): Promise<InventoryPageData> {
-  const [inventoryData, { rewards }, tTiers] = await Promise.all([
-    getRawInventoryItems(),
+  const [inventoryResult, { rewards }, tTiers] = await Promise.all([
+    fetchRawInventoryItemsWithStatus(),
     getRewardsData(),
     getTranslations("rewards.mysteryBox.tiers"),
   ]);
+  if (inventoryResult.error) {
+    return { items: [], error: true };
+  }
   const items = mapAndGroupInventory(
-    inventoryData,
+    inventoryResult.items,
     rewards,
     createBuiltInDropDescriptionResolver(tTiers),
   );
-  return { items };
+  return { items, error: false };
 }

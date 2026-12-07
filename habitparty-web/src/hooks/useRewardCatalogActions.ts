@@ -7,6 +7,7 @@ import {
   type MouseEvent,
   type SetStateAction,
   useCallback,
+  useEffect,
   useRef,
   useState,
   useTransition,
@@ -28,12 +29,15 @@ import { useInFlightSet } from "@/hooks/useInFlightSet";
 import type { AppLocale } from "@/i18n/config";
 import { useUserStore } from "@/store/userStore";
 import type {
+  MysteryBoxLootItem,
+  PackageLevel,
   Reward,
   RewardCategory,
   RewardGroupContext,
 } from "@/types/reward";
 import { formatCoins } from "@/utils";
 import { isNextRedirectError } from "@/utils/authRedirect";
+import { MAX_REWARD_TITLE_LENGTH } from "@/utils/rewardFormHelpers";
 import {
   extractRewardGroupBaseTitle,
   isDebtReward,
@@ -56,7 +60,8 @@ export interface RewardPrefillDraft {
   icon: string;
   price?: number;
   baseDurationMinutes?: number;
-  suggestedPackageLevel?: "Básico" | "Premium" | "Épico" | "Lendário";
+  suggestedPackageLevel?: PackageLevel;
+  lootItems?: MysteryBoxLootItem[];
 }
 
 export interface RewardEditingGroup extends RewardGroupContext {
@@ -66,23 +71,39 @@ export interface RewardEditingGroup extends RewardGroupContext {
 export interface RewardToDelete {
   reward: Reward;
   hasHistory: boolean;
+  isCheckingHistory?: boolean;
 }
 
 export interface RewardGroupToDelete extends RewardGroupContext {
   hasHistory: boolean;
+  isCheckingHistory?: boolean;
+}
+
+function isStaleDebtBalanceError(message?: string | null): boolean {
+  if (!message) return false;
+  return /saldo desta d[íi]vida foi atualizado|juros do novo dia|atualize a tela/i.test(
+    message,
+  );
 }
 
 interface UseRewardCatalogActionsParams {
   rewards: Reward[];
   setRewards: Dispatch<SetStateAction<Reward[]>>;
   fallbackCoins?: number;
-  onRewardBought?: (reward: Reward) => void;
+  isBackpackFull?: boolean;
+  getOwnedCountsSnapshot?: () => Readonly<Record<string, number>>;
+  onRewardBought?: (
+    reward: Reward,
+    snapshotBeforeBuy?: Readonly<Record<string, number>>,
+  ) => void;
 }
 
 export function useRewardCatalogActions({
   rewards,
   setRewards,
   fallbackCoins,
+  isBackpackFull = false,
+  getOwnedCountsSnapshot,
   onRewardBought,
 }: UseRewardCatalogActionsParams) {
   const t = useTranslations("rewards.container");
@@ -90,8 +111,7 @@ export function useRewardCatalogActions({
   const router = useRouter();
   const { isGamified } = useExperienceMode();
 
-  const storeUser = useUserStore((s) => s.user);
-  const currentCoins = storeUser ? storeUser.currentCoins : undefined;
+  const currentCoins = useUserStore((s) => s.user?.currentCoins);
   const updateUserPartial = useUserStore((s) => s.updateUserPartial);
 
   const {
@@ -148,6 +168,10 @@ export function useRewardCatalogActions({
         return false;
       }
 
+      const ownedSnapshotBeforeBuy = isDebt
+        ? undefined
+        : getOwnedCountsSnapshot?.();
+
       isRedeemingAnyRef.current = true;
       setRewardRedeeming(reward.id, true);
       try {
@@ -158,13 +182,14 @@ export function useRewardCatalogActions({
             expectedMaxAmount: totalCost,
           });
           if (!res.success || !res.data) {
-            toast.error(
-              (!res.success ? res.error : null) || t("toasts.redeemError"),
-            );
-            // Força atualização do cache de recompensas caso o saldo da dívida tenha mudado após a meia-noite
-            void revalidateRewardsCacheAction().then(() => {
-              router.refresh();
-            });
+            const errorMessage = !res.success ? res.error : null;
+            toast.error(errorMessage || t("toasts.redeemError"));
+            // Revalida o cache de recompensas apenas quando o erro indicar saldo desatualizado pós-meia-noite
+            if (isStaleDebtBalanceError(errorMessage)) {
+              void revalidateRewardsCacheAction().then(() => {
+                router.refresh();
+              });
+            }
             return false;
           }
 
@@ -211,7 +236,7 @@ export function useRewardCatalogActions({
           });
         }
 
-        onRewardBought?.(reward);
+        onRewardBought?.(reward, ownedSnapshotBeforeBuy);
         useUserStore.getState().triggerAchievementCheck();
 
         soundEffects.playBuySound();
@@ -241,6 +266,7 @@ export function useRewardCatalogActions({
     },
     [
       fallbackCoins,
+      getOwnedCountsSnapshot,
       isGamified,
       isRewardRedeeming,
       onRewardBought,
@@ -270,6 +296,23 @@ export function useRewardCatalogActions({
           return false;
         }
 
+        if (isBackpackFull) {
+          toast.error(
+            isGamified
+              ? t("backpackFull.blockedToastGamified")
+              : t("backpackFull.blockedToastProductivity"),
+            {
+              action: {
+                label: isGamified
+                  ? t("toasts.openBackpackAction")
+                  : t("toasts.openInventoryAction"),
+                onClick: () => router.push("/inventory"),
+              },
+            },
+          );
+          return false;
+        }
+
         const preCheckCoins =
           useUserStore.getState().user?.currentCoins ?? fallbackCoins;
         if (typeof preCheckCoins === "number" && preCheckCoins < reward.price) {
@@ -289,7 +332,15 @@ export function useRewardCatalogActions({
 
       return executeBuy(reward);
     },
-    [executeBuy, fallbackCoins, isGamified, isRewardRedeeming, t],
+    [
+      executeBuy,
+      fallbackCoins,
+      isBackpackFull,
+      isGamified,
+      isRewardRedeeming,
+      router,
+      t,
+    ],
   );
 
   const dismissDebtPurchaseWarning = useCallback(() => {
@@ -302,6 +353,14 @@ export function useRewardCatalogActions({
     setPendingPurchaseWithDebtWarning(null);
     return executeBuy(target);
   }, [executeBuy, pendingPurchaseWithDebtWarning]);
+
+  const confirmPayCheapestDebt = useCallback(
+    async (debt: Reward) => {
+      setPendingPurchaseWithDebtWarning(null);
+      return executeBuy(debt);
+    },
+    [executeBuy],
+  );
 
   const handleOpenPartialPayment = useCallback(
     (reward: Reward) => {
@@ -333,7 +392,10 @@ export function useRewardCatalogActions({
   }, [contextMenu.reward, handleOpenPartialPayment]);
 
   const handleConfirmPartialPayment = useCallback(
-    async (amount: number): Promise<boolean> => {
+    async (
+      amount: number,
+      options?: { payFull?: boolean; expectedMaxAmount?: number },
+    ): Promise<boolean> => {
       const target = debtToPayPartial;
       if (
         !target ||
@@ -347,9 +409,23 @@ export function useRewardCatalogActions({
       setIsPayingPartial(true);
       setRewardRedeeming(target.id, true);
       try {
-        const res = await payDebtPartial(target.id, amount);
+        const res = await payDebtPartial(
+          target.id,
+          options?.payFull
+            ? {
+                payFull: true,
+                expectedMaxAmount: options.expectedMaxAmount,
+              }
+            : amount,
+        );
         if (!res.success) {
           toast.error(res.error || t("toasts.payPartialError"));
+          if (options?.payFull && isStaleDebtBalanceError(res.error)) {
+            setDebtToPayPartial(null);
+            void revalidateRewardsCacheAction().then(() => {
+              router.refresh();
+            });
+          }
           return false;
         }
         if (!res.data) {
@@ -422,6 +498,7 @@ export function useRewardCatalogActions({
       isGamified,
       isRewardRedeeming,
       locale,
+      router,
       setRewardRedeeming,
       setRewards,
       t,
@@ -499,8 +576,12 @@ export function useRewardCatalogActions({
     has: isRewardChecking,
     setPending: setRewardCheckingState,
   } = useInFlightSet();
+  const deleteCheckSeqRef = useRef(0);
+  const deleteGroupCheckSeqRef = useRef(0);
   const rewardsRef = useRef(rewards);
-  rewardsRef.current = rewards;
+  useEffect(() => {
+    rewardsRef.current = rewards;
+  }, [rewards]);
 
   const executeDeleteReward = useCallback(
     async (target: Reward, shouldDeleteHistory: boolean) => {
@@ -553,14 +634,25 @@ export function useRewardCatalogActions({
       return;
     }
 
+    // Abre o modal de confirmação imediatamente (0ms) e resolve a existência de histórico em segundo plano
+    const reqSeq = ++deleteCheckSeqRef.current;
+    setDeleteRewardHistory(false);
+    setRewardToDelete({
+      reward: target,
+      hasHistory: false,
+      isCheckingHistory: true,
+    });
+
     setRewardCheckingState(target.id, true);
     try {
       const res = await checkRewardHasHistory(target.id);
+      if (reqSeq !== deleteCheckSeqRef.current) return;
       const hasHistory = !res.success || Boolean(res.data);
-
-      // Sempre exibe confirmação explícita antes de excluir, mostrando a opção de apagar histórico apenas se houver registros
-      setDeleteRewardHistory(false);
-      setRewardToDelete({ reward: target, hasHistory });
+      setRewardToDelete((prev) =>
+        prev && prev.reward.id === target.id
+          ? { ...prev, hasHistory, isCheckingHistory: false }
+          : prev,
+      );
     } finally {
       setRewardCheckingState(target.id, false);
     }
@@ -578,17 +670,26 @@ export function useRewardCatalogActions({
     const ids = group.variants.map((v) => v.id);
     if (ids.some((id) => isRewardChecking(id))) return;
 
+    const reqSeq = ++deleteGroupCheckSeqRef.current;
+    setDeleteGroupHistory(false);
+    setGroupToDelete({
+      ...group,
+      hasHistory: false,
+      isCheckingHistory: true,
+    });
+
     for (const id of ids) {
       setRewardCheckingState(id, true);
     }
     try {
       const res = await checkRewardGroupHasHistory(ids);
+      if (reqSeq !== deleteGroupCheckSeqRef.current) return;
       const hasHistory = !res.success || Boolean(res.data);
-      setDeleteGroupHistory(false);
-      setGroupToDelete({
-        ...group,
-        hasHistory,
-      });
+      setGroupToDelete((prev) =>
+        prev && prev.groupId === group.groupId
+          ? { ...prev, hasHistory, isCheckingHistory: false }
+          : prev,
+      );
     } finally {
       for (const id of ids) {
         setRewardCheckingState(id, false);
@@ -598,7 +699,7 @@ export function useRewardCatalogActions({
 
   const handleConfirmDeleteReward = useCallback(() => {
     const target = rewardToDelete;
-    if (!target || isDeleting) return;
+    if (!target || target.isCheckingHistory || isDeleting) return;
 
     startDeleteTransition(async () => {
       await executeDeleteReward(
@@ -610,7 +711,7 @@ export function useRewardCatalogActions({
 
   const handleConfirmDeleteGroup = useCallback(() => {
     const targetGroup = groupToDelete;
-    if (!targetGroup || isDeleting) return;
+    if (!targetGroup || targetGroup.isCheckingHistory || isDeleting) return;
 
     startDeleteTransition(async () => {
       const ids = targetGroup.variants.map((v) => v.id);
@@ -702,6 +803,45 @@ export function useRewardCatalogActions({
     setIsFormModalOpen(true);
   }, [contextMenu.reward, contextMenu.groupContext]);
 
+  const handleDuplicateFromContextMenu = useCallback(() => {
+    const target = contextMenu.reward;
+    if (!target || isDebtReward(target)) return;
+    const typeKey = toRewardTypeMessageKey(target.type);
+    const copySuffix = t("contextMenu.duplicateCopySuffix");
+    const rawBase =
+      typeKey === "TimeBased"
+        ? extractRewardGroupBaseTitle(target.title)
+        : target.title.trim();
+    const durationReserve = typeKey === "TimeBased" ? 7 : 0;
+    const maxBaseLength = Math.max(
+      4,
+      MAX_REWARD_TITLE_LENGTH - copySuffix.length - durationReserve,
+    );
+    const safeBase = rawBase.slice(0, maxBaseLength).trim();
+    const duplicatedTitle = `${safeBase}${copySuffix}`;
+
+    setEditingReward(null);
+    setEditingGroup(null);
+    setPrefillDraft({
+      title: duplicatedTitle,
+      description: target.description || undefined,
+      category: target.category,
+      type: typeKey,
+      icon:
+        target.icon || (typeKey === "MysteryBox" ? "mystery_box" : "gamepad"),
+      price: target.price,
+      baseDurationMinutes:
+        typeKey === "TimeBased" ? target.baseDurationMinutes : undefined,
+      suggestedPackageLevel:
+        (target.packageLevel as PackageLevel | undefined) ?? "Nenhum",
+      lootItems:
+        typeKey === "MysteryBox" && target.lootItems?.length === 3
+          ? target.lootItems.map((slot) => ({ ...slot }))
+          : undefined,
+    });
+    setIsFormModalOpen(true);
+  }, [contextMenu.reward, t]);
+
   const handleRewardSuccess = useCallback(
     (saved: Reward | Reward[]) => {
       const savedList = Array.isArray(saved) ? saved : [saved];
@@ -747,6 +887,7 @@ export function useRewardCatalogActions({
     handleContextMenu,
     handleEditReward,
     handleEditFromContextMenu,
+    handleDuplicateFromContextMenu,
     handleAddPackageFromContextMenu,
     handleDeleteFromContextMenu,
     handleDeleteGroupFromContextMenu,
@@ -777,6 +918,7 @@ export function useRewardCatalogActions({
     pendingPurchaseWithDebtWarning,
     dismissDebtPurchaseWarning,
     confirmPurchaseDespiteDebts,
+    confirmPayCheapestDebt,
     debtToPayPartial,
     isPayingPartial,
     handleOpenPartialPayment,

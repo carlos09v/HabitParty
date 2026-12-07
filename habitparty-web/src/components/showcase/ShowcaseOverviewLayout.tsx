@@ -39,6 +39,7 @@ interface ShowcaseOverviewLayoutProps {
   totalArtifactsCount?: number;
   achievementsSeenDismissed?: boolean;
   artifactsSeenDismissed?: boolean;
+  isPanelActive?: boolean;
 }
 
 /**
@@ -71,6 +72,7 @@ export function ShowcaseOverviewLayout({
   totalArtifactsCount,
   achievementsSeenDismissed,
   artifactsSeenDismissed,
+  isPanelActive = true,
 }: ShowcaseOverviewLayoutProps) {
   const tPublic = useTranslations("showcase.publicProfile");
 
@@ -79,7 +81,10 @@ export function ShowcaseOverviewLayout({
       id={panelId}
       role="tabpanel"
       aria-labelledby={labelledById}
-      className="flex flex-col gap-7"
+      aria-hidden={!isPanelActive}
+      inert={!isPanelActive ? true : undefined}
+      data-inactive={!isPanelActive ? "true" : undefined}
+      className="showcase-tab-panel flex flex-col gap-7"
     >
       {bannerSlot}
 
@@ -110,6 +115,7 @@ export function ShowcaseOverviewLayout({
           artifacts={artifacts}
           highlights={highlights}
           isVisitorMode={isVisitorMode}
+          isPanelActive={isPanelActive}
           activeCollection={activeCollection}
           onSelectCollection={onSelectCollection}
           onPinAchievement={onPinAchievement}

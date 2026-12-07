@@ -6,8 +6,8 @@ import { useId } from "react";
 import { createPortal } from "react-dom";
 import { FriendIdentityCell } from "@/components/showcase/friends/FriendIdentityCell";
 import { UserAvatar } from "@/components/ui/UserAvatar";
-import { resolveAvatarFrameId } from "@/constants/avatarFrames";
 import { useFloatingPopover } from "@/hooks/useFloatingPopover";
+import { resolveUserAvatarFrame } from "@/store/userStore";
 import type { FriendConnectionItem } from "@/types/social";
 
 interface TierFriendsPopoverProps {
@@ -60,8 +60,12 @@ export function TierFriendsPopover({
                 name={conn.user.fullName || conn.user.username}
                 size="sm"
                 hasRing={conn.user.isPremium}
-                frameId={resolveAvatarFrameId(conn.user.avatarFrame)}
+                frameId={resolveUserAvatarFrame(
+                  conn.user.avatarFrame,
+                  conn.user.isPremium,
+                )}
                 presetId={conn.user.avatarPreset}
+                animateFrame={false}
                 className="w-6 h-6 text-[10px]"
               />
             </span>

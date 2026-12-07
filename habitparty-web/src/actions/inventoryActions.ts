@@ -5,6 +5,7 @@ import { getTranslations } from "next-intl/server";
 import { actionApi } from "@/api/server";
 import type { FocusRecordResponseDTO } from "@/types/focus";
 import type {
+  InventoryItemResponseDTO,
   MysteryBoxOpenResult,
   UpdateInventoryOrderDTO,
 } from "@/types/inventory";
@@ -57,7 +58,10 @@ export async function consumeInventoryItem(
       };
     }
 
-    invalidateInventoryDomainTags(true, true);
+    invalidateInventoryDomainTags({
+      includeFocusRecords: true,
+      includeTransactions: true,
+    });
     return { success: true };
   } catch (err) {
     unstable_rethrow(err);
@@ -88,7 +92,12 @@ export async function consumeInventoryCouponNow(
       };
     }
 
-    invalidateInventoryDomainTags(true, true);
+    invalidateInventoryDomainTags({
+      includeFocusRecords: true,
+      includeTransactions: true,
+      includeUserAndShowcase: true,
+      includeSocialAndRetrospective: true,
+    });
     return { success: true, data: data as FocusRecordResponseDTO };
   } catch (err) {
     unstable_rethrow(err);
@@ -116,7 +125,10 @@ export async function discardInventoryItem(
       };
     }
 
-    invalidateInventoryDomainTags(true, true);
+    invalidateInventoryDomainTags({
+      includeFocusRecords: true,
+      includeTransactions: true,
+    });
     return { success: true };
   } catch (err) {
     unstable_rethrow(err);
@@ -210,7 +222,11 @@ export async function openMysteryBox(
     }
 
     if (!skipImmediateRevalidate) {
-      invalidateInventoryDomainTags(false, true);
+      invalidateInventoryDomainTags({
+        includeTransactions: true,
+        includeUserAndShowcase: true,
+        includeSocialAndRetrospective: true,
+      });
     }
     return { success: true, data: data as MysteryBoxOpenResult };
   } catch (err) {
@@ -224,5 +240,45 @@ export async function openMysteryBox(
 }
 
 export async function revalidateInventoryAfterRoulette(): Promise<void> {
-  invalidateInventoryDomainTags(false, true);
+  invalidateInventoryDomainTags({
+    includeTransactions: true,
+    includeUserAndShowcase: true,
+    includeSocialAndRetrospective: true,
+  });
+}
+
+export async function listPastInventoryItems(): Promise<
+  ActionState<InventoryItemResponseDTO[]>
+> {
+  const t = await getTranslations("inventory.actions");
+  try {
+    const [consumedRes, discardedRes] = await Promise.all([
+      actionApi.GET("/inventory", {
+        params: { query: { status: "CONSUMED" } },
+      }),
+      actionApi.GET("/inventory", {
+        params: { query: { status: "DISCARDED" } },
+      }),
+    ]);
+
+    const { data: consumedData, error: consumedError } = consumedRes;
+    const { data: discardedData, error: discardedError } = discardedRes;
+
+    if (consumedError && discardedError) {
+      return {
+        success: false,
+        error: getErrorMessage(consumedError, t("loadPastFailed")),
+      };
+    }
+
+    const merged = [...(consumedData ?? []), ...(discardedData ?? [])];
+    return { success: true, data: merged };
+  } catch (err) {
+    unstable_rethrow(err);
+    console.error("[InventoryAction:ListPast]", err);
+    return {
+      success: false,
+      error: t("communicationError"),
+    };
+  }
 }

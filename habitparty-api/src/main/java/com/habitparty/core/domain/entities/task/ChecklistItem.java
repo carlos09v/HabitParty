@@ -7,6 +7,7 @@ import com.habitparty.core.exceptions.DomainValidationException;
 
 public class ChecklistItem implements OwnedByUser {
   public static final int MAX_REWARDED_ITEMS_PER_TASK = 4;
+  public static final int MAX_NAME_LENGTH = 40;
 
   private UUID id;
   private UUID taskId;
@@ -76,11 +77,19 @@ public class ChecklistItem implements OwnedByUser {
     this.isRewarded = rewarded;
   }
 
-  public void updateName(String newName) {
-    if (newName == null || newName.trim().isEmpty()) {
+  public static String validateAndSanitizeName(String rawName) {
+    if (rawName == null || rawName.trim().isEmpty()) {
       throw new DomainValidationException("O nome do item não pode ser vazio.");
     }
-    this.name = newName;
+    String trimmed = rawName.trim();
+    if (trimmed.length() > MAX_NAME_LENGTH) {
+      throw new DomainValidationException("O nome deve ter até " + MAX_NAME_LENGTH + " caracteres.");
+    }
+    return trimmed;
+  }
+
+  public void updateName(String newName) {
+    this.name = validateAndSanitizeName(newName);
   }
 
   public UUID getId() {

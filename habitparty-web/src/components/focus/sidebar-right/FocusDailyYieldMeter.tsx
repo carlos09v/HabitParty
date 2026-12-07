@@ -164,8 +164,23 @@ export function FocusDailyYieldMeter({
       </div>
 
       {/* Barras segmentadas 4h (100%) / 6h (50%) / 8h (25%) animadas via GPU scaleX */}
-      <div className="flex flex-col gap-1" aria-hidden="true">
-        <div className="flex items-center gap-1 h-2 w-full">
+      <div className="flex flex-col gap-1">
+        <div
+          role="progressbar"
+          aria-label={
+            isGamified
+              ? t("dailyYieldTooltipTitle")
+              : t("dailyYieldTooltipTitleProductivity")
+          }
+          aria-valuemin={0}
+          aria-valuemax={yieldInfo.hardCapMinutes}
+          aria-valuenow={Math.min(
+            yieldInfo.hardCapMinutes,
+            Math.max(0, Math.round(yieldInfo.loggedMinutesToday)),
+          )}
+          aria-valuetext={`${formatFocusMinutes(yieldInfo.loggedMinutesToday)} / ${formatFocusMinutes(yieldInfo.hardCapMinutes)} (${yieldInfo.tierPercent}%)`}
+          className="flex items-center gap-1 h-2 w-full"
+        >
           <div className="flex-[2] h-full rounded-l-full bg-neutral-800/80 dark:bg-white/10 overflow-hidden">
             <div
               className="w-full h-full bg-emerald-500/85 origin-left transition-transform duration-300"
@@ -185,7 +200,10 @@ export function FocusDailyYieldMeter({
             />
           </div>
         </div>
-        <div className="flex items-center gap-1 text-[10px] font-medium text-neutral-400 tabular-nums">
+        <div
+          aria-hidden="true"
+          className="flex items-center gap-1 text-[10px] font-medium text-neutral-400 tabular-nums"
+        >
           <span className="flex-[2] flex items-center justify-between pr-0.5">
             <span>0h</span>
             <span className="text-emerald-700 dark:text-emerald-400/90">

@@ -7,6 +7,7 @@ import type {
 } from "@/types/focus";
 import {
   formatFocusDisplayTime,
+  isBreakPhase,
   isFocusOvertime,
 } from "@/utils/focusFormatters";
 
@@ -179,7 +180,7 @@ export function updateDocumentTitle(state: {
     baseDocumentTitle = i18n.defaultDocumentTitle;
   }
 
-  const isBreak = state.phase === "SHORT_BREAK" || state.phase === "LONG_BREAK";
+  const isBreak = isBreakPhase(state.phase);
   const isOvertime = isFocusOvertime(state);
   const timeStr = formatFocusDisplayTime(state);
   const statusPrefix = state.isPaused

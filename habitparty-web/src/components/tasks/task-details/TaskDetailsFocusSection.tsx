@@ -3,23 +3,24 @@
 import {
   ArrowRightLeft,
   CheckCircle2,
+  ChevronsUp,
   ExternalLink,
   History,
   Loader2,
   Pause,
   Play,
   RotateCcw,
-  Sparkles,
   Target,
   Timer,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { normalizeTaskType } from "@/constants/task";
 import { useExperienceMode } from "@/hooks/useExperienceMode";
 import { useFocusTimerActions } from "@/hooks/useFocusTimer";
+import { useQuickFocusTask } from "@/hooks/useQuickFocusTask";
 import type { AppLocale } from "@/i18n/config";
 import { useFocusTimerStore } from "@/store/focusTimerStore";
 import { useUserStore } from "@/store/userStore";
@@ -57,14 +58,21 @@ export function TaskDetailsFocusSection({
   const focusHref =
     pathname === "/dashboard" ? "/focus?from=dashboard" : "/focus?from=tasks";
 
+  const { toggleTimer } = useFocusTimerActions();
+
+  const resolveLinkedActivity = useCallback(
+    () => linkedFocusActivity,
+    [linkedFocusActivity],
+  );
   const {
-    startFocusTask,
-    startFocusActivityWithTask,
-    toggleTimer,
-    resumeTimer,
-    selectTaskTarget,
-    completeSession,
-  } = useFocusTimerActions();
+    pendingFocusTask,
+    currentFocusTarget,
+    clearPendingFocusTask,
+    handleStartFocusTask,
+    handleTransferFocusTask,
+    handleSaveAndStartFocusTask,
+    handleDiscardAndStartFocusTask,
+  } = useQuickFocusTask({ resolveLinkedActivity });
 
   // Seletores booleanos/estáveis: evitam re-render a cada tick do timer
   const isTargetTask = useFocusTimerStore(
@@ -73,28 +81,17 @@ export function TaskDetailsFocusSection({
   const isTimerActive = useFocusTimerStore((s) => s.isActive);
   const isTimerPaused = useFocusTimerStore((s) => s.isPaused);
   const isWorkPhase = useFocusTimerStore((s) => s.phase === "WORK");
-  const currentTargetType = useFocusTimerStore((s) => s.target?.type);
-  const currentTargetName = useFocusTimerStore((s) => s.target?.name);
-  const hasOtherSessionInProgress = useFocusTimerStore(
-    (s) =>
-      Boolean(s.target) &&
-      resolveLinkedTask(s.target).taskId !== task.id &&
-      s.phase === "WORK" &&
-      s.elapsedSeconds > 0,
-  );
   const canSaveCurrentSession = useFocusTimerStore(
     (s) => s.elapsedSeconds >= 60,
   );
 
-  const [isConflictOpen, setIsConflictOpen] = useState(false);
   const [isSavingCurrent, setIsSavingCurrent] = useState(false);
 
-  // Limpa o painel de conflito inline caso a outra sessão encerre externamente
-  useEffect(() => {
-    if (isConflictOpen && (!hasOtherSessionInProgress || isTargetTask)) {
-      setIsConflictOpen(false);
-    }
-  }, [isConflictOpen, hasOtherSessionInProgress, isTargetTask]);
+  const isConflictOpen = Boolean(
+    pendingFocusTask && pendingFocusTask.id === task.id && !isTargetTask,
+  );
+  const currentTargetType = currentFocusTarget?.type;
+  const currentTargetName = currentFocusTarget?.name;
 
   // Lê diretamente do task vivo (DashboardTasksPanel e TasksBoardContainer já escutam useFocusTaskSync)
   const localMinutes = task.totalFocusMinutes ?? 0;
@@ -146,20 +143,8 @@ export function TaskDetailsFocusSection({
   const isTimerRunning = isTimerActive && !isTimerPaused;
   const isFocusingThisTask = isTargetTask && isTimerRunning && isWorkPhase;
 
-  const taskPayload = {
-    id: task.id,
-    title: currentTitle?.trim() || task.title,
-  };
   // Cupom da mochila não pode ter o tempo transferido para tarefas
   const canAttachToCurrent = currentTargetType !== "inventory";
-
-  const startTaskOrLinkedActivity = () => {
-    if (linkedFocusActivity) {
-      startFocusActivityWithTask(linkedFocusActivity, taskPayload);
-      return;
-    }
-    startFocusTask(taskPayload);
-  };
 
   const handleToggleTimer = () => {
     if (isReadOnly) return;
@@ -168,32 +153,22 @@ export function TaskDetailsFocusSection({
 
   const handleStartFocus = () => {
     if (isReadOnly) return;
-    if (hasOtherSessionInProgress) {
-      setIsConflictOpen(true);
-      return;
-    }
-    startTaskOrLinkedActivity();
+    handleStartFocusTask({
+      ...task,
+      title: currentTitle?.trim() || task.title,
+    });
   };
 
   const handleAttachToCurrent = () => {
     if (isReadOnly) return;
-    selectTaskTarget(taskPayload);
-    const nextStore = useFocusTimerStore.getState();
-    if (nextStore.isPaused || !nextStore.isActive) {
-      resumeTimer();
-    }
-    setIsConflictOpen(false);
+    handleTransferFocusTask();
   };
 
   const handleSaveAndStart = async () => {
     if (isReadOnly || !canSaveCurrentSession || isSavingCurrent) return;
     setIsSavingCurrent(true);
     try {
-      const saved = await completeSession();
-      if (saved) {
-        startTaskOrLinkedActivity();
-        setIsConflictOpen(false);
-      }
+      await handleSaveAndStartFocusTask();
     } finally {
       setIsSavingCurrent(false);
     }
@@ -201,12 +176,11 @@ export function TaskDetailsFocusSection({
 
   const handleDiscardAndStart = () => {
     if (isReadOnly) return;
-    startTaskOrLinkedActivity();
-    setIsConflictOpen(false);
+    handleDiscardAndStartFocusTask();
   };
 
   return (
-    <div className="flex flex-col gap-2 rounded-xl border border-neutral-700/80 dark:border-primary/25 bg-surface/60 dark:bg-surface/40 p-2.5">
+    <div className="shrink-0 flex flex-col gap-2 rounded-xl border border-neutral-700/80 dark:border-primary/25 bg-surface/60 dark:bg-surface/40 p-2.5">
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <div className="flex items-center gap-2 min-w-0">
           <div
@@ -301,7 +275,11 @@ export function TaskDetailsFocusSection({
       {/* Sinalização preventiva quando o foco já superou a dificuldade configurada da tarefa pendente */}
       {pendingEffortHint && (
         <div className="flex items-start gap-1.5 text-label-m text-amber-800 dark:text-gold/95 pt-1.5 border-t border-amber-500/25 dark:border-gold/20 leading-snug">
-          <Sparkles size={11} className="shrink-0 mt-0.5" aria-hidden="true" />
+          <ChevronsUp
+            size={12}
+            className="shrink-0 mt-0.5"
+            aria-hidden="true"
+          />
           <span>
             {t(
               isDailyTask ? "pendingEffortHintDaily" : "pendingEffortHintTodo",
@@ -342,72 +320,69 @@ export function TaskDetailsFocusSection({
         )}
 
       {/* Confirmação inline quando já existe outra sessão de foco com tempo decorrido */}
-      {!isReadOnly &&
-        isConflictOpen &&
-        hasOtherSessionInProgress &&
-        !isTargetTask && (
-          <div className="flex flex-col gap-2 pt-2 border-t border-neutral-700/60 dark:border-white/10">
-            <p className="text-tiny text-neutral-300 leading-relaxed">
-              {t.rich("conflictDescription", {
-                name: currentTargetName || t("conflictFallbackName"),
-                strong: (chunks) => (
-                  <strong className="text-neutral-100 font-semibold">
-                    {chunks}
-                  </strong>
-                ),
-              })}
-            </p>
-            <div className="flex flex-col gap-1.5">
-              {canAttachToCurrent && (
-                <button
-                  type="button"
-                  onClick={handleAttachToCurrent}
-                  className="w-full inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-gold/15 hover:bg-gold/25 text-gold border border-gold/40 text-xs font-bold transition-colors cursor-pointer"
-                >
-                  <ArrowRightLeft size={12} />
-                  <span>
-                    {currentTargetType === "activity"
-                      ? t("conflictAttachToActivity")
-                      : t("conflictTransferTime")}
-                  </span>
-                </button>
+      {!isReadOnly && isConflictOpen && (
+        <div className="flex flex-col gap-2 pt-2 border-t border-neutral-700/60 dark:border-white/10">
+          <p className="text-tiny text-neutral-300 leading-relaxed">
+            {t.rich("conflictDescription", {
+              name: currentTargetName || t("conflictFallbackName"),
+              strong: (chunks) => (
+                <strong className="text-neutral-100 font-semibold">
+                  {chunks}
+                </strong>
+              ),
+            })}
+          </p>
+          <div className="flex flex-col gap-1.5">
+            {canAttachToCurrent && (
+              <button
+                type="button"
+                onClick={handleAttachToCurrent}
+                className="w-full inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-gold/15 hover:bg-gold/25 text-gold border border-gold/40 text-xs font-bold transition-colors cursor-pointer"
+              >
+                <ArrowRightLeft size={12} />
+                <span>
+                  {currentTargetType === "activity"
+                    ? t("conflictAttachToActivity")
+                    : t("conflictTransferTime")}
+                </span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={handleSaveAndStart}
+              disabled={!canSaveCurrentSession || isSavingCurrent}
+              title={
+                canSaveCurrentSession ? undefined : t("conflictSaveMinHint")
+              }
+              className="w-full inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 border border-emerald-500/35 text-xs font-bold transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {isSavingCurrent ? (
+                <Loader2 size={12} className="animate-spin" />
+              ) : (
+                <CheckCircle2 size={12} />
               )}
-              <button
-                type="button"
-                onClick={handleSaveAndStart}
-                disabled={!canSaveCurrentSession || isSavingCurrent}
-                title={
-                  canSaveCurrentSession ? undefined : t("conflictSaveMinHint")
-                }
-                className="w-full inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 border border-emerald-500/35 text-xs font-bold transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                {isSavingCurrent ? (
-                  <Loader2 size={12} className="animate-spin" />
-                ) : (
-                  <CheckCircle2 size={12} />
-                )}
-                <span>{t("conflictSaveAndStart")}</span>
-              </button>
-              <button
-                type="button"
-                onClick={handleDiscardAndStart}
-                disabled={isSavingCurrent}
-                className="w-full inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-card/70 hover:bg-red-500/15 text-neutral-300 hover:text-red-400 border border-neutral-700 dark:border-primary/30 hover:border-red-500/40 text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50"
-              >
-                <RotateCcw size={12} />
-                <span>{t("conflictDiscardAndStart")}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setIsConflictOpen(false)}
-                disabled={isSavingCurrent}
-                className="self-end px-2 py-1 text-tiny font-semibold text-neutral-400 hover:text-neutral-100 transition-colors cursor-pointer"
-              >
-                {t("conflictKeepCurrent")}
-              </button>
-            </div>
+              <span>{t("conflictSaveAndStart")}</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleDiscardAndStart}
+              disabled={isSavingCurrent}
+              className="w-full inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-card/70 hover:bg-red-500/15 text-neutral-300 hover:text-red-400 border border-neutral-700 dark:border-primary/30 hover:border-red-500/40 text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50"
+            >
+              <RotateCcw size={12} />
+              <span>{t("conflictDiscardAndStart")}</span>
+            </button>
+            <button
+              type="button"
+              onClick={clearPendingFocusTask}
+              disabled={isSavingCurrent}
+              className="self-end px-2 py-1 text-tiny font-semibold text-neutral-400 hover:text-neutral-100 transition-colors cursor-pointer"
+            >
+              {t("conflictKeepCurrent")}
+            </button>
           </div>
-        )}
+        </div>
+      )}
     </div>
   );
 }

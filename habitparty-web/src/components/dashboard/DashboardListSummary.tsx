@@ -8,6 +8,7 @@ import { useMemo } from "react";
 import { DashboardColumnCard } from "@/components/dashboard/DashboardColumnCard";
 import {
   buildColumnContextMenuItems,
+  buildColumnContextMenuLabels,
   TaskWorkspaceBadge,
 } from "@/components/tasks/shared";
 import { ContextMenu } from "@/components/ui/ContextMenu";
@@ -106,52 +107,39 @@ export function DashboardListSummary({
     [focusActivities, isPremium],
   );
 
-  const columnMenuItems = useMemo(
-    () =>
-      buildColumnContextMenuItems({
-        column: contextMenu.column,
-        availableWorkspaces: availableTargetWorkspaces,
-        isSourceWorkspaceReadOnly: isReadOnly,
-        onMoveToWorkspace: (col, targetWorkspaceId, targetWorkspaceName) => {
-          void handleMoveColumnToWorkspace(
-            col,
-            targetWorkspaceId,
-            targetWorkspaceName,
-          );
-        },
-        onMoveLockedWorkspace: handleMoveLockedWorkspace,
-        onToggleFocusVisibility: (col) => {
-          void handleToggleColumnFocusVisibility(col);
-        },
-        onEdit: handleRequestEditColumn,
-        onDelete: handleRequestDeleteColumn,
-        labels: {
-          edit: tMenu("edit"),
-          delete: tMenu("delete"),
-          layout: tMenu("layout"),
-          compact: tMenu("compact"),
-          normal: tMenu("normal"),
-          wide: tMenu("wide"),
-          moveTo: tMenu("moveTo"),
-          noTargetWorkspaces: tMenu("noTargetWorkspaces"),
-          vipBadge: tMenu("vipBadge"),
-          readOnlyHint: tMenu("readOnlyWorkspaceHint"),
-          showInFocus: tMenu("showInFocus"),
-          hideFromFocus: tMenu("hideFromFocus"),
-        },
-      }),
-    [
-      contextMenu.column,
-      availableTargetWorkspaces,
-      isReadOnly,
-      handleMoveColumnToWorkspace,
-      handleMoveLockedWorkspace,
-      handleToggleColumnFocusVisibility,
-      handleRequestEditColumn,
-      handleRequestDeleteColumn,
-      tMenu,
-    ],
-  );
+  const columnMenuItems = useMemo(() => {
+    if (!contextMenu.isOpen || !contextMenu.column) return [];
+    return buildColumnContextMenuItems({
+      column: contextMenu.column,
+      availableWorkspaces: availableTargetWorkspaces,
+      isSourceWorkspaceReadOnly: isReadOnly,
+      onMoveToWorkspace: (col, targetWorkspaceId, targetWorkspaceName) => {
+        void handleMoveColumnToWorkspace(
+          col,
+          targetWorkspaceId,
+          targetWorkspaceName,
+        );
+      },
+      onMoveLockedWorkspace: handleMoveLockedWorkspace,
+      onToggleFocusVisibility: (col) => {
+        void handleToggleColumnFocusVisibility(col);
+      },
+      onEdit: handleRequestEditColumn,
+      onDelete: handleRequestDeleteColumn,
+      labels: buildColumnContextMenuLabels(tMenu),
+    });
+  }, [
+    contextMenu.isOpen,
+    contextMenu.column,
+    availableTargetWorkspaces,
+    isReadOnly,
+    handleMoveColumnToWorkspace,
+    handleMoveLockedWorkspace,
+    handleToggleColumnFocusVisibility,
+    handleRequestEditColumn,
+    handleRequestDeleteColumn,
+    tMenu,
+  ]);
 
   return (
     <section className="flex flex-col shrink-0 gap-2">
@@ -165,12 +153,13 @@ export function DashboardListSummary({
               isReadOnly={isReadOnly}
             />
           )}
-          <output
+          <span
             className="px-2 py-0.5 rounded-md bg-surface/80 dark:bg-surface/60 border border-neutral-700/70 dark:border-primary/30 text-xs text-neutral-300 font-bold tabular-nums"
-            aria-label={t("counterAriaLabel")}
+            title={t("counterAriaLabel")}
           >
+            <span className="sr-only">{t("counterAriaLabel")}: </span>
             {activeColumns.length}/{maxColumns}
-          </output>
+          </span>
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
@@ -181,7 +170,7 @@ export function DashboardListSummary({
                 : "/tasks"
             }
             title={t("viewBoardTitle")}
-            className="inline-flex items-center gap-1 rounded-lg font-semibold text-neutral-300 hover:text-primary dark:hover:text-gold hover:bg-surface-hover dark:hover:bg-white/5 transition-colors px-2.5 py-1 text-xs"
+            className="inline-flex items-center gap-1 rounded-lg font-semibold text-neutral-300 hover:text-primary dark:hover:text-gold hover:bg-surface-hover dark:hover:bg-white/5 transition-colors px-2.5 py-1 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
           >
             <span>{t("viewBoard")}</span>
             <ArrowUpRight size={13} aria-hidden="true" />
@@ -198,7 +187,11 @@ export function DashboardListSummary({
               }
               className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-tiny font-bold bg-amber-500/10 text-amber-800 border border-amber-500/30 dark:bg-gold/10 dark:text-gold dark:border-gold/30"
             >
-              <Crown size={11} className="fill-gold/20 shrink-0" />
+              <Crown
+                size={11}
+                className="fill-gold/20 shrink-0"
+                aria-hidden="true"
+              />
               <span>
                 {isGamified
                   ? t("storedInBackpackBadgeGamified", { count: surplusCount })
@@ -214,7 +207,7 @@ export function DashboardListSummary({
               type="button"
               onClick={openUpgradeModal}
               title={t("readOnlyHint")}
-              className="inline-flex items-center gap-1.5 rounded-lg font-bold transition-[color,background-color,border-color,box-shadow,transform] cursor-pointer border bg-amber-500/10 text-amber-800 border-amber-500/40 hover:bg-amber-500/20 hover:border-amber-600 dark:bg-gold/10 dark:text-gold dark:border-gold/40 dark:hover:bg-gold/20 dark:hover:border-gold hover:shadow-glow-gold-xs active:scale-95 px-3 py-1.5 text-xs"
+              className="inline-flex items-center gap-1.5 rounded-lg font-bold transition-[color,background-color,border-color,box-shadow,transform] cursor-pointer border bg-amber-500/10 text-amber-800 border-amber-500/40 hover:bg-amber-500/20 hover:border-amber-600 dark:bg-gold/10 dark:text-gold dark:border-gold/40 dark:hover:bg-gold/20 dark:hover:border-gold hover:shadow-glow-gold-xs active:scale-95 px-3 py-1.5 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
             >
               <Lock size={12} className="shrink-0" aria-hidden="true" />
               <span>{t("readOnlyBadge")}</span>
@@ -223,7 +216,7 @@ export function DashboardListSummary({
             <button
               type="button"
               onClick={handleOpenCreateModal}
-              className="inline-flex items-center gap-1.5 rounded-lg font-bold transition-[color,background-color,border-color,box-shadow,transform] cursor-pointer border bg-primary/15 dark:bg-primary/25 text-primary dark:text-neutral-100 border-primary/35 dark:border-primary-light/45 hover:bg-gold hover:text-on-gold hover:border-gold dark:hover:bg-gold dark:hover:text-on-gold dark:hover:border-gold hover:shadow-glow-gold-xs active:scale-95 px-3 py-1.5 text-xs"
+              className="inline-flex items-center gap-1.5 rounded-lg font-bold transition-[color,background-color,border-color,box-shadow,transform] cursor-pointer border bg-primary/15 dark:bg-primary/25 text-primary dark:text-neutral-100 border-primary/35 dark:border-primary-light/45 hover:bg-gold hover:text-on-gold hover:border-gold dark:hover:bg-gold dark:hover:text-on-gold dark:hover:border-gold hover:shadow-glow-gold-xs active:scale-95 px-3 py-1.5 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
             >
               <Plus size={14} strokeWidth={2.5} aria-hidden="true" />
               <span>{t("addCardSubtitle")}</span>
@@ -233,9 +226,13 @@ export function DashboardListSummary({
               type="button"
               onClick={openUpgradeModal}
               title={tUpgrade("upgradeSubtitle")}
-              className="inline-flex items-center gap-1.5 rounded-lg font-bold transition-[color,background-color,border-color,box-shadow,transform] cursor-pointer border bg-amber-500/10 text-amber-700 border-amber-500/40 hover:bg-amber-500/20 hover:border-amber-600 dark:bg-gold/10 dark:text-gold dark:border-gold/40 dark:hover:bg-gold/20 dark:hover:border-gold hover:shadow-glow-gold-xs active:scale-95 px-3 py-1.5 text-xs"
+              className="inline-flex items-center gap-1.5 rounded-lg font-bold transition-[color,background-color,border-color,box-shadow,transform] cursor-pointer border bg-amber-500/10 text-amber-700 border-amber-500/40 hover:bg-amber-500/20 hover:border-amber-600 dark:bg-gold/10 dark:text-gold dark:border-gold/40 dark:hover:bg-gold/20 dark:hover:border-gold hover:shadow-glow-gold-xs active:scale-95 px-3 py-1.5 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
             >
-              <Crown size={13} className="fill-gold/20 shrink-0" />
+              <Crown
+                size={13}
+                className="fill-gold/20 shrink-0"
+                aria-hidden="true"
+              />
               <span>{t("addCardSubtitle")}</span>
             </button>
           ) : (

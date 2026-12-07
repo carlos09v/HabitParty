@@ -1,7 +1,6 @@
 "use client";
 
 import { KeyRound, Settings } from "lucide-react";
-import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import {
@@ -16,6 +15,7 @@ import {
   getFriendsOverviewAction,
   searchSocialUsersAction,
 } from "@/actions/socialActions";
+import { FriendActionConfirmationModal } from "@/components/showcase/FriendActionConfirmationModal";
 import { FriendCodeCard } from "@/components/social/FriendCodeCard";
 import { useConfirmationDialog } from "@/hooks/useConfirmationDialog";
 import { useFriendshipMutations } from "@/hooks/useFriendshipMutations";
@@ -23,14 +23,6 @@ import type { FriendsOverviewData, SearchSocialUserItem } from "@/types/social";
 import { AcceptedFriendsGrid } from "./friends/AcceptedFriendsGrid";
 import { FriendRequestsSection } from "./friends/FriendRequestsSection";
 import { FriendSearchSection } from "./friends/FriendSearchSection";
-
-const ConfirmationModal = dynamic(
-  () =>
-    import("@/components/ui/ConfirmationModal").then(
-      (mod) => mod.ConfirmationModal,
-    ),
-  { ssr: false },
-);
 
 interface FriendsNetworkPanelProps {
   initialOverview: FriendsOverviewData | null;
@@ -263,38 +255,11 @@ export function FriendsNetworkPanel({
         }
       />
 
-      {confirmDialog.pending && (
-        <ConfirmationModal
-          isOpen
-          onClose={confirmDialog.close}
-          onConfirm={handleConfirmDestructiveAction}
-          variant="danger"
-          title={
-            confirmDialog.pending.type === "block"
-              ? t("confirmBlockTitle", {
-                  username: confirmDialog.pending.username,
-                })
-              : t("confirmRemoveTitle", {
-                  name: confirmDialog.pending.displayName,
-                })
-          }
-          description={
-            confirmDialog.pending.type === "block"
-              ? t("confirmBlockDesc", {
-                  username: confirmDialog.pending.username,
-                })
-              : t("confirmRemoveDesc", {
-                  username: confirmDialog.pending.username,
-                })
-          }
-          confirmText={
-            confirmDialog.pending.type === "block"
-              ? t("blockBtn")
-              : t("removeFriendBtn")
-          }
-          cancelText={t("confirmCancelBtn")}
-        />
-      )}
+      <FriendActionConfirmationModal
+        pending={confirmDialog.pending}
+        onClose={confirmDialog.close}
+        onConfirm={handleConfirmDestructiveAction}
+      />
     </div>
   );
 }

@@ -57,6 +57,37 @@ final class TaskEffortUpgradeSupport {
     return false;
   }
 
+  static LocalDate resolveTodoRewardReferenceDate(Todo todo, LocalDate fallbackDate) {
+    if (todo != null && todo.getCompletedAt() != null) {
+      return todo.getCompletedAt().toLocalDate();
+    }
+    return fallbackDate;
+  }
+
+  static Optional<EffortUpgradeEvaluation> evaluateFromTodoBaseline(
+      Todo todo,
+      int relevantMinutes,
+      LocalDate fallbackDate) {
+    if (todo == null || !todo.hasIncrementalClaimBaseline()) {
+      return Optional.empty();
+    }
+    TaskDifficulty recordedDifficulty = todo.getClaimedDifficulty().orElse(todo.getDifficulty());
+    int recordedUnits = Math.max(1, todo.getClaimedEffortUnits());
+    int recordedXp = Math.max(0, todo.getClaimedXp());
+    BigDecimal recordedCoins = todo.getClaimedCoins();
+    LocalDate rewardReferenceDate = resolveTodoRewardReferenceDate(todo, fallbackDate);
+
+    return TaskFocusEffortPolicy.evaluate(
+        todo,
+        relevantMinutes,
+        recordedDifficulty,
+        recordedUnits,
+        recordedXp,
+        recordedCoins,
+        false,
+        rewardReferenceDate);
+  }
+
   static Optional<EffortUpgradeEvaluation> evaluateFromTransaction(
       Task task,
       TransactionHistory latestTx,
@@ -71,6 +102,18 @@ final class TaskEffortUpgradeSupport {
     int recordedXp = Math.max(0, latestTx.getXpAmount());
     BigDecimal recordedCoins = latestTx.getGoldAmount().orElse(BigDecimal.ZERO);
 
+    // Em Afazeres com conclusões incrementais (reabertos sem estorno), considera o piso cumulativo total já pago
+    if (task instanceof Todo todo && todo.hasIncrementalClaimBaseline()) {
+      recordedXp = Math.max(recordedXp, todo.getClaimedXp());
+      recordedCoins = recordedCoins.max(todo.getClaimedCoins());
+      recordedUnits = Math.max(recordedUnits, todo.getClaimedEffortUnits());
+      TaskDifficulty claimedDiff = todo.getClaimedDifficulty().orElse(null);
+      if (claimedDiff != null
+          && (recordedDifficulty == null || claimedDiff.ordinal() > recordedDifficulty.ordinal())) {
+        recordedDifficulty = claimedDiff;
+      }
+    }
+
     // Deriva o bônus de consistência (+10%) diretamente do snapshot imutável da conclusão,
     // evitando falso positivo quando a streak é restaurada retroativamente após concluir hoje.
     TaskReward baseAtRecorded = Task.calculateDifficultyBaseReward(recordedDifficulty, recordedUnits);
@@ -79,8 +122,8 @@ final class TaskEffortUpgradeSupport {
 
     // Para To-Do concluído ontem e elevado hoje, avalia isOverdue na data real de conclusão
     // para não aplicar corte indevido de 50% a um Afazer Hardcore concluído no prazo.
-    LocalDate rewardReferenceDate = (task instanceof Todo todo && todo.getCompletedAt() != null)
-        ? todo.getCompletedAt().toLocalDate()
+    LocalDate rewardReferenceDate = (task instanceof Todo todo)
+        ? resolveTodoRewardReferenceDate(todo, txDate)
         : txDate;
 
     return TaskFocusEffortPolicy.evaluate(

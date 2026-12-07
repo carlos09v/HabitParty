@@ -76,6 +76,8 @@ export interface FocusRecord {
   durationMinutes: number;
   xpEarned?: number;
   coinsEarned?: number;
+  rewardLocked?: boolean;
+  taskLinkLocked?: boolean;
 }
 
 export interface FocusableTaskItem {
@@ -98,7 +100,7 @@ export interface FocusableTaskItem {
   recentFocusedAtByActivityId?: Record<string, string> | null;
 }
 
-export type FocusPeriodTab = "HOJE" | "TOTAL" | "SEMANA";
+export type FocusPeriodTab = "HOJE" | "TOTAL" | "ANALISE";
 
 export interface FocusMetrics {
   todayRecordsCount: number;
@@ -121,6 +123,8 @@ export interface FocusSummaryData extends FocusMetrics {
   globalTodayProductiveMinutes: number;
   globalTodayRewardableMinutes: number;
   todayDurationByActivityId: Record<string, number>;
+  weekDurationByActivityId: Record<string, number>;
+  totalDurationByActivityId: Record<string, number>;
   dailyMinutes: Record<string, number>;
 }
 

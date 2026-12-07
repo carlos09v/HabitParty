@@ -6,6 +6,7 @@ import { memo, useCallback, useMemo } from "react";
 import { toast } from "sonner";
 import {
   buildColumnContextMenuItems,
+  buildColumnContextMenuLabels,
   TaskModalsHost,
 } from "@/components/tasks/shared";
 import { ContextMenu } from "@/components/ui/ContextMenu";
@@ -76,6 +77,10 @@ export const TasksBoardModals = memo(function TasksBoardModals({
   isConfirmingUncheck,
   onConfirmUncheck,
   onCancelUncheck,
+  onReopenTodo,
+  onReopenPendingUncheck,
+  isReopeningTodo,
+  onReorderColumn,
   handleTaskDetailsUpdate,
   handleToggleComplete,
   handleHabitChange,
@@ -90,7 +95,6 @@ export const TasksBoardModals = memo(function TasksBoardModals({
   onMoveColumnToWorkspace,
   onMoveLockedWorkspace,
   onMoveTaskToColumn,
-  onMoveColumnDirection,
   focusActivities,
   onToggleColumnFocusVisibility,
   resolveLinkedFocusActivity,
@@ -98,6 +102,7 @@ export const TasksBoardModals = memo(function TasksBoardModals({
   quickFocus,
   onOpenEditTask,
   onOpenCreateColumn,
+  openUpgradeModal,
   ensureWriteAccess,
 }: TasksBoardModalsProps) {
   const t = useTranslations("tasks.container");
@@ -118,6 +123,9 @@ export const TasksBoardModals = memo(function TasksBoardModals({
             ? tFilters("newColumnMaxReachedTitle", { max: maxColumns })
             : tFilters("newColumnFreeLimitTitle", { max: maxColumns }),
         );
+        if (!isPremium) {
+          openUpgradeModal?.();
+        }
         return;
       }
       const refIdx = columns.findIndex((c) => c.id === refColumn.id);
@@ -138,6 +146,7 @@ export const TasksBoardModals = memo(function TasksBoardModals({
       ensureWriteAccess,
       isPremium,
       maxColumns,
+      openUpgradeModal,
       setColumnModalState,
       t,
       tFilters,
@@ -178,34 +187,8 @@ export const TasksBoardModals = memo(function TasksBoardModals({
     setIsColumnsDrawerOpen(false);
   }, [setIsColumnsDrawerOpen]);
 
-  const handleRequestCreateColumn = useCallback(() => {
-    if (onOpenCreateColumn) {
-      onOpenCreateColumn();
-      return;
-    }
-    if (
-      ensureWriteAccess &&
-      !ensureWriteAccess(t("readOnlyCreateColumnToast"))
-    ) {
-      return;
-    }
-    setColumnModalState({ isOpen: true, columnToEdit: null });
-  }, [ensureWriteAccess, onOpenCreateColumn, setColumnModalState, t]);
-
   const columnContextMenuItems = useMemo(() => {
-    const visibleColumnsOrdered = columns.filter((c) =>
-      visibleColumnIds.includes(c.id),
-    );
-    const activeVisibleIndex = columnContextMenu.column
-      ? visibleColumnsOrdered.findIndex(
-          (c) => c.id === columnContextMenu.column?.id,
-        )
-      : -1;
-    const canMoveLeft = activeVisibleIndex > 0;
-    const canMoveRight =
-      activeVisibleIndex >= 0 &&
-      activeVisibleIndex < visibleColumnsOrdered.length - 1;
-
+    if (!columnContextMenu.isOpen || !columnContextMenu.column) return [];
     return buildColumnContextMenuItems({
       column: columnContextMenu.column,
       columnWidths,
@@ -213,14 +196,6 @@ export const TasksBoardModals = memo(function TasksBoardModals({
       isSourceWorkspaceReadOnly: isWorkspaceReadOnly,
       onColumnWidthChange,
       onEdit: handleRequestEditColumn,
-      canMoveLeft: Boolean(onMoveColumnDirection && canMoveLeft),
-      canMoveRight: Boolean(onMoveColumnDirection && canMoveRight),
-      onMoveLeft: onMoveColumnDirection
-        ? (col) => onMoveColumnDirection(col, "left")
-        : undefined,
-      onMoveRight: onMoveColumnDirection
-        ? (col) => onMoveColumnDirection(col, "right")
-        : undefined,
       onInsertLeft: (col) => handleInsertColumnRelative(col, "left"),
       onInsertRight: (col) => handleInsertColumnRelative(col, "right"),
       onMoveToWorkspace: onMoveColumnToWorkspace
@@ -235,34 +210,15 @@ export const TasksBoardModals = memo(function TasksBoardModals({
       onMoveLockedWorkspace,
       onToggleFocusVisibility: onToggleColumnFocusVisibility,
       onDelete: handleRequestDeleteColumn,
-      labels: {
-        edit: tMenus("edit"),
-        delete: tMenus("delete"),
-        moveLeft: tMenus("moveLeft"),
-        moveRight: tMenus("moveRight"),
-        insertLeft: tMenus("insertLeft"),
-        insertRight: tMenus("insertRight"),
-        layout: tMenus("layout"),
-        compact: tMenus("compact"),
-        normal: tMenus("normal"),
-        wide: tMenus("wide"),
-        moveTo: tMenus("moveTo"),
-        noTargetWorkspaces: tMenus("noTargetWorkspaces"),
-        vipBadge: tMenus("vipBadge"),
-        readOnlyHint: tMenus("readOnlyWorkspaceHint"),
-        showInFocus: tMenus("showInFocus"),
-        hideFromFocus: tMenus("hideFromFocus"),
-      },
+      labels: buildColumnContextMenuLabels(tMenus, { includeInsert: true }),
     });
   }, [
-    columns,
-    visibleColumnIds,
+    columnContextMenu.isOpen,
     columnContextMenu.column,
     columnWidths,
     availableTargetWorkspaces,
     isWorkspaceReadOnly,
     onColumnWidthChange,
-    onMoveColumnDirection,
     handleRequestEditColumn,
     handleInsertColumnRelative,
     onMoveColumnToWorkspace,
@@ -289,32 +245,6 @@ export const TasksBoardModals = memo(function TasksBoardModals({
       initialValues: undefined,
     });
   }, [setTaskModalState]);
-
-  const handleOpenEditTaskSafe = useCallback(
-    (
-      task: TasksBoardModalsProps["columns"][number]["tasks"][number],
-      columnId?: string,
-    ) => {
-      if (onOpenEditTask) {
-        onOpenEditTask(task, columnId);
-        return;
-      }
-      if (
-        ensureWriteAccess &&
-        !ensureWriteAccess(t("readOnlyModifyTaskToast"))
-      ) {
-        return;
-      }
-      if (columnId) {
-        setTaskModalState({
-          isOpen: true,
-          columnId,
-          taskToEdit: task,
-        });
-      }
-    },
-    [ensureWriteAccess, onOpenEditTask, setTaskModalState, t],
-  );
 
   const handleDuplicateTaskSafe = useCallback(
     (
@@ -367,6 +297,7 @@ export const TasksBoardModals = memo(function TasksBoardModals({
         defaultColumnTitle={t("defaultColumnTitle")}
         isReadOnly={isWorkspaceReadOnly}
         quickFocus={quickFocus}
+        focusActivities={focusActivities}
         resolveLinkedFocusActivity={resolveLinkedFocusActivity}
         contextMenu={contextMenu}
         onCloseContextMenu={handleCloseTaskContextMenu}
@@ -374,7 +305,7 @@ export const TasksBoardModals = memo(function TasksBoardModals({
         onCloseTaskDetails={handleCloseTaskDetails}
         taskModalState={taskModalState}
         onCloseTaskModal={handleCloseTaskModal}
-        onOpenEditTask={handleOpenEditTaskSafe}
+        onOpenEditTask={onOpenEditTask}
         onTaskSaved={handleTaskSaved}
         onTaskDetailsUpdate={handleTaskDetailsUpdate}
         onDuplicateTask={handleDuplicateTaskSafe}
@@ -394,6 +325,9 @@ export const TasksBoardModals = memo(function TasksBoardModals({
         isConfirmingUncheck={isConfirmingUncheck}
         onConfirmUncheck={onConfirmUncheck}
         onCancelUncheck={onCancelUncheck}
+        onReopenTodo={onReopenTodo}
+        onReopenPendingUncheck={onReopenPendingUncheck}
+        isReopeningTodo={isReopeningTodo}
       />
 
       {/* Menu de Contexto da Coluna (3 pontos) */}
@@ -458,9 +392,10 @@ export const TasksBoardModals = memo(function TasksBoardModals({
           isReadOnly={isWorkspaceReadOnly}
           onToggleVisibility={toggleColumnVisibility}
           onShowAll={showAllColumns}
-          onOpenCreateColumn={handleRequestCreateColumn}
+          onOpenCreateColumn={onOpenCreateColumn}
           onEditColumn={handleRequestEditColumn}
           onDeleteColumn={handleRequestDeleteColumn}
+          onReorderColumn={onReorderColumn}
         />
       )}
     </>

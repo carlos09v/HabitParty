@@ -35,6 +35,7 @@ interface ShowcaseCollectionSectionProps {
   totalArtifactsCount?: number;
   achievementsSeenDismissed?: boolean;
   artifactsSeenDismissed?: boolean;
+  isPanelActive?: boolean;
 }
 
 const noop = () => {};
@@ -58,14 +59,23 @@ export function ShowcaseCollectionSection({
   totalArtifactsCount,
   achievementsSeenDismissed = false,
   artifactsSeenDismissed = false,
+  isPanelActive = true,
 }: ShowcaseCollectionSectionProps) {
   const t = useTranslations("showcase.collectionTabs");
   const baseId = useId();
   const [internalTab, setInternalTab] =
     useState<ShowcaseCollectionTabId>("achievements");
+  const [hasVisitedArtifacts, setHasVisitedArtifacts] = useState(
+    activeCollection === "artifacts",
+  );
 
   const currentTab = activeCollection ?? internalTab;
+  const shouldMountArtifacts =
+    hasVisitedArtifacts || currentTab === "artifacts";
   const handleSelect = (tab: ShowcaseCollectionTabId) => {
+    if (tab === "artifacts") {
+      setHasVisitedArtifacts(true);
+    }
     if (activeCollection === undefined) {
       setInternalTab(tab);
     }
@@ -172,7 +182,7 @@ export function ShowcaseCollectionSection({
                   "px-2 py-0.5 rounded-full text-[11px] font-bold tabular-nums",
                   isSelected
                     ? "bg-amber-500/20 text-amber-800 dark:bg-gold/20 dark:text-gold"
-                    : "bg-neutral-800/80 text-neutral-300 border border-neutral-700/70",
+                    : "bg-surface text-neutral-300 border border-neutral-700 dark:border-primary/20",
                 )}
               >
                 {tab.countText}
@@ -187,35 +197,48 @@ export function ShowcaseCollectionSection({
         })}
       </div>
 
-      {currentTab === "achievements" ? (
+      <div className="relative">
         <div
           id={achievementsPanelId}
           role="tabpanel"
           aria-labelledby={achievementsTabId}
+          aria-hidden={currentTab !== "achievements"}
+          inert={currentTab !== "achievements" ? true : undefined}
+          data-inactive={currentTab !== "achievements" ? "true" : undefined}
+          className="showcase-tab-panel"
         >
           <AchievementsGallery
             achievements={achievements}
             highlights={highlights}
             isVisitorMode={isVisitorMode}
+            isPanelActive={isPanelActive && currentTab === "achievements"}
             onPinAchievement={onPinAchievement}
             onUnpinAchievement={onUnpinAchievement}
           />
         </div>
-      ) : (
-        <div
-          id={artifactsPanelId}
-          role="tabpanel"
-          aria-labelledby={artifactsTabId}
-        >
-          <LazyArtifactsGallery
-            artifacts={artifacts}
-            highlights={highlights}
-            isVisitorMode={isVisitorMode}
-            onPinArtifact={onPinArtifact}
-            onUnpinArtifact={onUnpinArtifact}
-          />
-        </div>
-      )}
+
+        {shouldMountArtifacts && (
+          <div
+            id={artifactsPanelId}
+            role="tabpanel"
+            aria-labelledby={artifactsTabId}
+            aria-hidden={currentTab !== "artifacts"}
+            inert={currentTab !== "artifacts" ? true : undefined}
+            data-inactive={currentTab !== "artifacts" ? "true" : undefined}
+            className="showcase-tab-panel"
+          >
+            <LazyArtifactsGallery
+              artifacts={artifacts}
+              highlights={highlights}
+              isVisitorMode={isVisitorMode}
+              isPanelActive={isPanelActive && currentTab === "artifacts"}
+              artifactsSeenDismissed={artifactsSeenDismissed}
+              onPinArtifact={onPinArtifact}
+              onUnpinArtifact={onUnpinArtifact}
+            />
+          </div>
+        )}
+      </div>
     </div>
   );
 }

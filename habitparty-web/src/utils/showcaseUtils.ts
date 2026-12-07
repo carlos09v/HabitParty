@@ -641,3 +641,22 @@ export function resolveRetrospectiveViewMeta(
     rarestRarityLabel,
   };
 }
+
+/**
+ * Atualiza parâmetros de query da URL atual via `history.replaceState` sem disparar nova navegação.
+ */
+export function replaceWindowQueryParams(
+  mutator: (params: URLSearchParams) => void,
+): void {
+  if (typeof window === "undefined") return;
+  const params = new URLSearchParams(window.location.search);
+  mutator(params);
+  const query = params.toString();
+  const nextUrl = query
+    ? `${window.location.pathname}?${query}`
+    : window.location.pathname;
+  const currentUrl = `${window.location.pathname}${window.location.search}`;
+  if (nextUrl !== currentUrl) {
+    window.history.replaceState(window.history.state, "", nextUrl);
+  }
+}

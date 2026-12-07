@@ -8,13 +8,8 @@ import {
   useMemo,
   useRef,
 } from "react";
-import { DASHBOARD_TASK_FILTERS } from "@/constants/dashboard";
-import {
-  DIFFICULTY_SORT_WEIGHTS,
-  normalizeTaskDifficulty,
-  normalizeTaskType,
-  PRIORITY_SORT_WEIGHTS,
-} from "@/constants/task";
+import { isDashboardStandardFilterId } from "@/constants/dashboard";
+import { normalizeTaskType } from "@/constants/task";
 import { useMidnightRollover } from "@/hooks/useMidnightRollover";
 import { useMinuteTicker } from "@/hooks/useMinuteTicker";
 import {
@@ -22,10 +17,7 @@ import {
   useDashboardFilterStore,
 } from "@/store/dashboardFilterStore";
 import { useUserStore } from "@/store/userStore";
-import type {
-  DashboardAdvancedFilters,
-  DashboardColumnOption,
-} from "@/types/dashboard";
+import type { DashboardColumnOption } from "@/types/dashboard";
 import type { Task, TaskFilterType } from "@/types/task";
 import {
   getTodayDateString,
@@ -37,17 +29,18 @@ import {
   getOffsetDateString,
 } from "@/utils/date";
 import { doesTaskMatchTagFilter } from "@/utils/tags";
-import { isTaskInReadOnlyScope } from "@/utils/taskMapper";
 import {
-  isTodoTimeOverdueToday,
-  isTodoTimeOverdueTodayFast,
-} from "@/utils/taskSchedule";
+  buildSortableTaskEntry,
+  compareSortableTaskEntries,
+  isTodoTaskOverdue,
+  isTodoTaskOverdueFast,
+  matchesCommonTaskFilters,
+  matchesTaskSearchQuery,
+  type SortableTaskEntry,
+} from "@/utils/taskFilters";
+import { isTaskInReadOnlyScope } from "@/utils/taskMapper";
 
-export { syncDashboardFilterUrl, useDashboardFilterStore };
-
-function isValidTaskFilter(val: string | null): val is TaskFilterType {
-  return DASHBOARD_TASK_FILTERS.some((f) => f.id === val);
-}
+export { isTodoTaskOverdue, syncDashboardFilterUrl, useDashboardFilterStore };
 
 const ISO_DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
 
@@ -65,18 +58,6 @@ function isValidIsoCalendarDate(val: string | null): val is string {
     utc.getUTCMonth() === month - 1 &&
     utc.getUTCDate() === day
   );
-}
-
-function getTaskPrioritySortWeight(task: Task): number {
-  const priority = task.priority;
-  if (priority && priority.toUpperCase() !== "NONE") {
-    return PRIORITY_SORT_WEIGHTS[priority] || 0;
-  }
-  if (normalizeTaskType(task) === "habit") {
-    const habitImportance = task.importanceType || task.importance || "";
-    return PRIORITY_SORT_WEIGHTS[habitImportance] || 0;
-  }
-  return 0;
 }
 
 function isDailyScheduledBetween(
@@ -97,88 +78,6 @@ function isDailyScheduledBetween(
     cursor.setUTCDate(cursor.getUTCDate() + 1);
   }
   return false;
-}
-
-function isTodoTaskOverdueFast(
-  task: Task,
-  todayIso: string,
-  currentMinutes: number,
-): boolean {
-  if (normalizeTaskType(task) !== "todo" || task.completed || !task.dueDate) {
-    return false;
-  }
-  const datePart = task.dueDate.split("T")[0];
-  if (datePart < todayIso) {
-    return true;
-  }
-  return (
-    datePart === todayIso && isTodoTimeOverdueTodayFast(task, currentMinutes)
-  );
-}
-
-export function isTodoTaskOverdue(
-  task: Task,
-  todayIso: string,
-  now: Date,
-  timeZone?: string | null,
-): boolean {
-  if (normalizeTaskType(task) !== "todo" || task.completed || !task.dueDate) {
-    return false;
-  }
-  const datePart = task.dueDate.split("T")[0];
-  if (datePart < todayIso) {
-    return true;
-  }
-  return datePart === todayIso && isTodoTimeOverdueToday(task, now, timeZone);
-}
-
-function matchesStructuralAdvancedFilters(
-  task: Task,
-  advancedFilters: DashboardAdvancedFilters,
-): boolean {
-  if (
-    advancedFilters.workspaceId !== "all" &&
-    task.workspaceId !== advancedFilters.workspaceId
-  ) {
-    return false;
-  }
-  if (
-    advancedFilters.taskType !== "all" &&
-    normalizeTaskType(task).toUpperCase() !== advancedFilters.taskType
-  ) {
-    return false;
-  }
-  if (
-    advancedFilters.columnId !== "all" &&
-    task.columnId !== advancedFilters.columnId
-  ) {
-    return false;
-  }
-  if (
-    advancedFilters.difficulty !== "all" &&
-    normalizeTaskDifficulty(task.difficulty) !== advancedFilters.difficulty
-  ) {
-    return false;
-  }
-  if (advancedFilters.priority !== "all") {
-    const taskPriority = (task.priority || "NONE").toUpperCase();
-    if (taskPriority !== advancedFilters.priority.toUpperCase()) {
-      return false;
-    }
-  }
-  if (
-    advancedFilters.tag &&
-    !doesTaskMatchTagFilter(task, advancedFilters.tag)
-  ) {
-    return false;
-  }
-  return true;
-}
-
-function getTaskDueSortKey(task: Task): string {
-  const datePart = task.dueDate ? task.dueDate.split("T")[0] : "9999-99-99";
-  const timePart = task.dueTime || task.startTime || "99:99";
-  return `${datePart}T${timePart}`;
 }
 
 export function useDashboardTaskFilters(
@@ -253,18 +152,28 @@ export function useDashboardTaskFilters(
           Boolean(matchedColumn.workspaceId) &&
           matchedColumn.workspaceId !== advancedFilters.workspaceId));
 
-    if (invalidWorkspace || invalidColumn) {
+    const invalidTag =
+      Boolean(advancedFilters.tag) &&
+      tasks.length > 0 &&
+      !tasks.some((task) =>
+        doesTaskMatchTagFilter(task, advancedFilters.tag as string),
+      );
+
+    if (invalidWorkspace || invalidColumn || invalidTag) {
       setAdvancedFilters((prev) => ({
         ...prev,
         workspaceId: invalidWorkspace ? "all" : prev.workspaceId,
         columnId: invalidWorkspace || invalidColumn ? "all" : prev.columnId,
+        tag: invalidTag ? null : prev.tag,
       }));
     }
   }, [
     advancedFilters.workspaceId,
     advancedFilters.columnId,
+    advancedFilters.tag,
     validWorkspaceIds,
     validColumns,
+    tasks,
     setAdvancedFilters,
   ]);
 
@@ -287,17 +196,19 @@ export function useDashboardTaskFilters(
     lastSyncedUrlKeyRef.current = urlKey;
 
     const todayIso = getTodayDateString(new Date(), userTimeZoneRef.current);
-    const resolvedFilter: TaskFilterType = isValidTaskFilter(urlFilterParam)
-      ? urlFilterParam
-      : "today";
+    const resolvedFilter: TaskFilterType =
+      urlFilterParam && isDashboardStandardFilterId(urlFilterParam)
+        ? urlFilterParam
+        : "today";
 
     if (validUrlDate && validUrlDate !== todayIso) {
       hydrateFromUrl(resolvedFilter, validUrlDate);
     } else {
-      hydrateFromUrl(
-        validUrlDate === todayIso ? "today" : resolvedFilter,
-        null,
-      );
+      const nextFilter = validUrlDate === todayIso ? "today" : resolvedFilter;
+      hydrateFromUrl(nextFilter, null);
+      if (validUrlDate === todayIso) {
+        syncDashboardFilterUrl("today", null);
+      }
     }
   }, [urlFilterParam, urlDateParam, hydrateFromUrl]);
 
@@ -341,20 +252,12 @@ export function useDashboardTaskFilters(
       1,
       daysInCurrentMonth - nowParts.day + 1,
     );
-    const excludeReadOnlyOverdue =
+    // Alinha o escopo global ("all") com DashboardDailyBriefing e WeeklyCalendar:
+    // exclui workspaces somente-leitura quando o filtro está em "Todos", mantendo-os visíveis
+    // quando selecionados explicitamente no seletor de ambiente.
+    const excludeReadOnlyInAllScope =
       advancedFilters.workspaceId === "all" &&
       Boolean(readOnlyWorkspaceIds && readOnlyColumnIds);
-
-    interface SortableTaskEntry {
-      task: Task;
-      completedNum: number;
-      overdueNum: number;
-      hardcoreUrgentNum: number;
-      dueSortKey: string;
-      priorityWeight: number;
-      difficultyWeight: number;
-      rewardScore: number;
-    }
 
     const sortableEntries: SortableTaskEntry[] = [];
     let nextOverdueCount = 0;
@@ -362,31 +265,35 @@ export function useDashboardTaskFilters(
     // Passagem única O(N): aplica filtros estruturais, calcula overdueCount, filtra janela temporal/busca
     // e pré-computa todas as chaves de ordenação (Schwartzian transform, zero Intl dentro do .sort()).
     for (const task of tasks) {
-      if (!matchesStructuralAdvancedFilters(task, advancedFilters)) {
-        continue;
-      }
-
-      const isOverdue = isTodoTaskOverdueFast(task, todayIso, currentMinutes);
-      const isReadOnlyInAllScope =
-        excludeReadOnlyOverdue &&
+      if (
+        excludeReadOnlyInAllScope &&
         isTaskInReadOnlyScope(
           task,
           readOnlyWorkspaceIds as ReadonlySet<string>,
           readOnlyColumnIds as ReadonlySet<string>,
-        );
+        )
+      ) {
+        continue;
+      }
 
-      if (isOverdue && !isReadOnlyInAllScope) {
+      if (!matchesCommonTaskFilters(task, advancedFilters)) {
+        continue;
+      }
+
+      const isOverdue = isTodoTaskOverdueFast(task, todayIso, currentMinutes);
+      if (isOverdue) {
         nextOverdueCount += 1;
       }
 
-      if (advancedFilters.hideCompleted && task.completed) {
+      const type = normalizeTaskType(task);
+      const isDaily = type === "daily";
+      const isHabit = type === "habit";
+
+      if (advancedFilters.hideCompleted && task.completed && !isHabit) {
         continue;
       }
 
       // 1. Filtro Temporal
-      const type = normalizeTaskType(task);
-      const isDaily = type === "daily";
-      const isHabit = type === "habit";
       let matchesTemporal = false;
 
       if (selectedDate) {
@@ -428,7 +335,7 @@ export function useDashboardTaskFilters(
             break;
           }
           case "overdue":
-            matchesTemporal = isOverdue && !isReadOnlyInAllScope;
+            matchesTemporal = isOverdue;
             break;
           case "nodate":
             matchesTemporal = false;
@@ -444,70 +351,16 @@ export function useDashboardTaskFilters(
       }
 
       // 2. Busca Inline
-      if (normalizedQuery) {
-        const matchesTitle = task.title.toLowerCase().includes(normalizedQuery);
-        const matchesDesc = Boolean(
-          task.description?.toLowerCase().includes(normalizedQuery),
-        );
-        const matchesTag = Boolean(
-          task.tags?.some((tag) => tag.toLowerCase().includes(normalizedQuery)),
-        );
-        if (!matchesTitle && !matchesDesc && !matchesTag) {
-          continue;
-        }
+      if (!matchesTaskSearchQuery(task, normalizedQuery)) {
+        continue;
       }
 
-      sortableEntries.push({
-        task,
-        completedNum: task.completed ? 1 : 0,
-        overdueNum: isOverdue ? 1 : 0,
-        hardcoreUrgentNum:
-          task.isHardcoreModeEnabled && !task.completed ? 1 : 0,
-        dueSortKey: getTaskDueSortKey(task),
-        priorityWeight: getTaskPrioritySortWeight(task),
-        difficultyWeight: DIFFICULTY_SORT_WEIGHTS[task.difficulty || ""] || 0,
-        rewardScore: (task.rewardGold ?? 0) + (task.rewardXp ?? 0),
-      });
+      sortableEntries.push(buildSortableTaskEntry(task, isOverdue));
     }
 
-    // 3. Ordenação sobre chaves pré-computadas
+    // 3. Ordenação sobre chaves pré-computadas (comparador compartilhado com o quadro Kanban)
     const sortBy = advancedFilters.sortBy;
-    sortableEntries.sort((a, b) => {
-      if (sortBy === "default") {
-        const completedDiff = a.completedNum - b.completedNum;
-        if (completedDiff !== 0) return completedDiff;
-
-        const overdueDiff = b.overdueNum - a.overdueNum;
-        if (overdueDiff !== 0) return overdueDiff;
-
-        const hardcoreDiff = b.hardcoreUrgentNum - a.hardcoreUrgentNum;
-        if (hardcoreDiff !== 0) return hardcoreDiff;
-
-        if (a.dueSortKey !== b.dueSortKey) {
-          return a.dueSortKey < b.dueSortKey ? -1 : 1;
-        }
-
-        return b.priorityWeight - a.priorityWeight;
-      }
-
-      if (sortBy === "dueDate") {
-        return a.dueSortKey === b.dueSortKey
-          ? 0
-          : a.dueSortKey < b.dueSortKey
-            ? -1
-            : 1;
-      }
-      if (sortBy === "difficulty") {
-        return b.difficultyWeight - a.difficultyWeight;
-      }
-      if (sortBy === "priority") {
-        return b.priorityWeight - a.priorityWeight;
-      }
-      if (sortBy === "reward") {
-        return b.rewardScore - a.rewardScore;
-      }
-      return 0;
-    });
+    sortableEntries.sort((a, b) => compareSortableTaskEntries(a, b, sortBy));
 
     return {
       filteredTasks: sortableEntries.map((entry) => entry.task),

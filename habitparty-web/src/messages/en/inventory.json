@@ -1,14 +1,10 @@
 {
   "metadata": {
     "title": "Backpack & Inventory | HabitParty",
-    "titleGamified": "Backpack & Inventory | HabitParty",
-    "titleProductivity": "Inventory & Rewards | HabitParty",
     "description": "Manage your redeemed rewards, use consumables, open mystery boxes, and send vouchers to Focus."
   },
   "loading": {
-    "label": "Loading backpack...",
-    "labelGamified": "Loading backpack...",
-    "labelProductivity": "Loading inventory..."
+    "label": "Loading backpack..."
   },
   "card": {
     "openInFocus": "Open in Focus",
@@ -22,11 +18,16 @@
     "completeCoupon": "Complete",
     "runningNow": "Running now",
     "pausedInFocus": "Paused in Focus",
-    "stagedInFocus": "On stage"
+    "stagedInFocus": "On stage",
+    "pauseTimerAria": "Pause Focus timer",
+    "resumeTimerAria": "Resume Focus timer"
   },
   "container": {
     "listAriaLabel": "Inventory items",
     "capacityTitle": "Capacity used: {current} of {max} items",
+    "loadErrorTitle": "Could not load your inventory",
+    "loadErrorDescription": "An error occurred while fetching your items from the server. Try refreshing again.",
+    "retryButton": "Try again",
     "quickLinks": {
       "history": "History",
       "storeGamified": "Store",
@@ -47,25 +48,67 @@
       "sortLabel": "Sort",
       "sortDefault": "Default Order",
       "sortQuantityDesc": "Highest Quantity",
+      "sortRemainingAsc": "Least Time Remaining",
+      "sortRarityDesc": "Highest Rarity",
+      "sortPriceDesc": "Highest Value",
       "sortName": "Name (A-Z)",
       "typeMysteryBoxProductivity": "Break Draw"
     },
+    "tabs": {
+      "ariaLabel": "Filter inventory items",
+      "all": "All",
+      "inFocus": "In Focus",
+      "SingleUse": "Single-Use",
+      "TimeBased": "Vouchers",
+      "MysteryBox": "Boxes",
+      "MysteryBoxProductivity": "Draws"
+    },
+    "viewSwitch": {
+      "ariaLabel": "Switch between active and past items",
+      "activeGamified": "In Backpack",
+      "activeProductivity": "Active",
+      "past": "Used / Discarded"
+    },
+    "sections": {
+      "inFocusTitle": "Active in Focus",
+      "boxesTitleGamified": "Unopened Mystery Boxes",
+      "boxesTitleProductivity": "Unopened Break Draws",
+      "availableTitle": "Available"
+    },
+    "fullBanner": {
+      "messageGamified": "Your Backpack reached full capacity ({current}/{max}). Use or discard items to free up space before making new Store purchases.",
+      "messageProductivity": "Your Inventory reached full capacity ({current}/{max}). Use or discard items to free up space before new redemptions.",
+      "upgradeCta": "Expand to 100 slots (Premium)"
+    },
+    "pastView": {
+      "filterAll": "All ({count})",
+      "filterConsumed": "Consumed ({count})",
+      "filterDiscarded": "Discarded ({count})",
+      "refresh": "Refresh",
+      "fullHistoryLink": "Full ledger",
+      "loading": "Loading used and discarded items...",
+      "retry": "Try again",
+      "emptyTitle": "No used or discarded items found",
+      "emptyDescriptionGamified": "Items you consume or discard from your backpack will appear here for quick reference.",
+      "emptyDescriptionProductivity": "Items you consume or discard from your inventory will appear here for quick reference.",
+      "unnamedItem": "Reward Item",
+      "statusConsumed": "Consumed",
+      "statusDiscarded": "Discarded"
+    },
     "emptyState": {
-      "emptyTitle": "Your backpack is empty! 🎒",
       "emptyTitleGamified": "Your backpack is empty! 🎒",
       "emptyTitleProductivity": "Your inventory is empty! 📦",
       "noResultsTitle": "No items found",
-      "emptyDescription": "You don't have any items or vouchers in your inventory yet. Earn coins by completing your daily tasks and redeem epic rewards in the Store!",
       "emptyDescriptionGamified": "You don't have any items or vouchers in your backpack yet. Earn coins by completing your daily tasks and redeem epic rewards in the Store!",
       "emptyDescriptionProductivity": "You don't have any items or vouchers in your inventory yet. Earn credits by completing your tasks and redeem rewards in the Showcase!",
       "noResultsDescription": "We couldn't find any items matching the applied filters.",
       "exploreStore": "Explore Store",
+      "exploreStoreProductivity": "Explore Showcase",
       "clearFilters": "Clear Filters"
     },
     "contextMenu": {
       "openInFocus": "Open in Focus",
       "completeCoupon": "Complete depleted voucher",
-      "returnToBackpack": "Return to backpack",
       "returnToBackpackGamified": "Return to backpack",
       "returnToBackpackProductivity": "Return to inventory",
       "openMysteryBox": "Open Mystery Box",
@@ -76,8 +119,14 @@
       "discardItem": "Discard Item",
       "openMysteryBoxProductivity": "Start Break Draw"
     },
+    "useConfirmModal": {
+      "title": "Confirm using item?",
+      "description": "Mark 1x <strong>\"{title}\"</strong> as used? This permanently consumes the item and cannot be undone.",
+      "confirmText": "Yes, use item",
+      "cancelText": "Cancel",
+      "remainingUnitsHint": "{remaining} {remaining, plural, one {unit} other {units}} will remain in the stack after using."
+    },
     "discardModal": {
-      "title": "Discard item from backpack?",
       "titleGamified": "Discard item from backpack?",
       "titleProductivity": "Discard item from inventory?",
       "description": "Are you sure you want to discard 1x <strong>\"{title}\"</strong>? This action does not refund spent coins.",
@@ -106,10 +155,8 @@
       "sendToFocusError": "Error adding item to Focus.",
       "sendToFocusSuccess": "\"{title}\" successfully added to Focus!",
       "goToFocusAction": "Go to Focus",
-      "returnToBackpackError": "Error returning item to backpack.",
       "returnToBackpackErrorGamified": "Error returning item to backpack.",
       "returnToBackpackErrorProductivity": "Error returning item to inventory.",
-      "returnToBackpackSuccess": "\"{title}\" returned to backpack!",
       "returnToBackpackSuccessGamified": "\"{title}\" returned to backpack!",
       "returnToBackpackSuccessProductivity": "\"{title}\" returned to inventory!",
       "discardSuccess": "Item \"{title}\" discarded.",
@@ -132,14 +179,14 @@
       "b1": "Refreshing Break",
       "b2": "Medium Leisure Voucher",
       "b3": "Focused Hobby Session",
-      "p1": "Standard Leisure",
+      "p1": "Video Game Session",
       "p2": "Extended Leisure Voucher",
       "p3": "Gaming / Movie Night",
       "e1": "Extended Leisure Block",
       "e2": "Full Free Night",
       "e3": "Unplugged Afternoon",
       "l1": "Elite Partial Day-Off",
-      "l2": "Extended Day-Off",
+      "l2": "Full Day-Off",
       "l3": "Ultimate Celebration"
     },
     "wonBadgeLabelProductivity": "SELECTED!",
@@ -200,7 +247,15 @@
     "storeInBackpackButtonProductivity": "Save to Inventory",
     "sendWonToFocusButton": "Send to Focus",
     "useWonNowButton": "Use now",
-    "openNextBoxButton": "Open next ({count} left)"
+    "openNextBoxButton": "Open next ({count} left)",
+    "skipAnimationButton": "Skip animation",
+    "batchOpenButton": "Open {count}x now",
+    "batchOpenMoreButton": "Open {count}x more",
+    "batchOpeningProgress": "Opening {current} of {total}...",
+    "batchSummaryTitle": "Opened {count} {count, plural, one {item} other {items}} in batch!",
+    "batchFallbackName": "Reward",
+    "batchArtifactsUnlockedGamified": "{count, plural, one {1 bonus relic unlocked!} other {# bonus relics unlocked!}}",
+    "batchArtifactsUnlockedProductivity": "{count, plural, one {1 collectible milestone unlocked!} other {# collectible milestones unlocked!}}"
   },
   "actions": {
     "communicationError": "Internal server communication error.",
@@ -210,6 +265,7 @@
     "discardFailed": "Failed to discard item.",
     "sendToFocusFailed": "Failed to send item to Focus.",
     "returnToBackpackFailed": "Failed to return item to backpack.",
-    "openMysteryBoxFailed": "Failed to open mystery box."
+    "openMysteryBoxFailed": "Failed to open mystery box.",
+    "loadPastFailed": "Failed to load used and discarded items."
   }
 }

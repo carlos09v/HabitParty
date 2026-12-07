@@ -125,23 +125,17 @@ export function EconomyWeeklyChart({
                     ? "-right-4"
                     : "left-1/2 -translate-x-1/2";
 
+          const earnedHeight =
+            bar.gold > 0 ? Math.max(bar.heightPercent, 8) : 0;
+          const spentHeight =
+            (bar.spent ?? 0) > 0 ? Math.max(bar.spentHeightPercent ?? 0, 8) : 0;
+
           return (
-            <button
-              type="button"
+            <div
               key={bar.label}
-              onClick={() =>
-                setHoveredIndex((prev) => (prev === index ? null : index))
-              }
-              onMouseEnter={() => setHoveredIndex(index)}
-              onMouseLeave={() => setHoveredIndex(null)}
-              onFocus={() => setHoveredIndex(index)}
-              onBlur={() => setHoveredIndex(null)}
-              className="flex-1 flex flex-col items-center gap-1.5 h-full justify-end group/bar relative cursor-pointer bg-transparent border-0 p-0 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold touch-manipulation"
-              title={barSummary}
-              aria-label={barSummary}
-              aria-describedby={isHovered ? tooltipId : undefined}
+              className="flex-1 flex flex-col items-center h-full justify-end relative"
             >
-              {/* Balãozinho flutuante detalhado no hover/toque */}
+              {/* Balãozinho flutuante detalhado no hover/toque (irmão do <button> para HTML válido) */}
               {isHovered && (
                 <div
                   id={tooltipId}
@@ -184,45 +178,79 @@ export function EconomyWeeklyChart({
                 </div>
               )}
 
-              {/* Par de Barras Verticais Lado a Lado: Ganhos (Dourado) e Gastos (Rose) */}
-              <div className="w-full flex items-end justify-center gap-1 h-full">
-                {/* Barra de Ganhos */}
-                <div
-                  className={cn(
-                    "w-2 sm:w-2.5 rounded-t transition-[transform,scale,background-color,box-shadow] duration-300 ease-out origin-bottom",
-                    bar.isHighlight
-                      ? "bg-gold shadow-glow-gold-xs"
-                      : "bg-gold/80",
-                    isHovered &&
-                      "scale-y-[1.05] bg-gold-hover dark:bg-gold shadow-glow-gold-sm",
-                  )}
-                  style={{ height: `${bar.heightPercent}%` }}
-                />
-
-                {/* Barra de Gastos */}
-                <div
-                  className={cn(
-                    "w-2 sm:w-2.5 rounded-t transition-[transform,scale,background-color,box-shadow] duration-300 ease-out origin-bottom",
-                    bar.isHighlight
-                      ? "bg-rose-500 dark:bg-rose-400 shadow-[0_0_8px_rgba(251,113,133,0.3)]"
-                      : "bg-rose-500/75 dark:bg-rose-400/80",
-                    isHovered && "scale-y-[1.05] bg-rose-600 dark:bg-rose-400",
-                  )}
-                  style={{ height: `${bar.spentHeightPercent ?? 6}%` }}
-                />
-              </div>
-
-              <span
-                className={cn(
-                  "text-tiny leading-none transition-colors",
-                  bar.isHighlight || isHovered
-                    ? "text-amber-700 dark:text-gold font-bold"
-                    : "text-neutral-400 font-medium group-hover/bar:text-neutral-200",
-                )}
+              <button
+                type="button"
+                onClick={() =>
+                  setHoveredIndex((prev) => (prev === index ? null : index))
+                }
+                onPointerEnter={(e) => {
+                  if (e.pointerType === "mouse") setHoveredIndex(index);
+                }}
+                onPointerLeave={(e) => {
+                  if (e.pointerType === "mouse") setHoveredIndex(null);
+                }}
+                onFocus={() => setHoveredIndex(index)}
+                onBlur={() => setHoveredIndex(null)}
+                className="w-full flex flex-col items-center gap-1.5 h-full justify-end group/bar cursor-pointer bg-transparent border-0 p-0 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold touch-manipulation"
+                title={barSummary}
+                aria-label={barSummary}
+                aria-describedby={isHovered ? tooltipId : undefined}
               >
-                {bar.label}
-              </span>
-            </button>
+                {/* Par de Barras Verticais Lado a Lado: Ganhos (Dourado) e Gastos (Rose) */}
+                <div className="w-full flex items-end justify-center gap-1 h-full">
+                  {/* Barra de Ganhos */}
+                  <div
+                    className={cn(
+                      "w-2 sm:w-2.5 rounded-t transition-[transform,scale,background-color,box-shadow] duration-300 ease-out origin-bottom",
+                      earnedHeight === 0
+                        ? "h-[2px] bg-neutral-700/45 dark:bg-white/12"
+                        : bar.isHighlight
+                          ? "bg-gold shadow-glow-gold-xs"
+                          : "bg-gold/80",
+                      earnedHeight > 0 &&
+                        isHovered &&
+                        "scale-y-[1.05] bg-gold-hover dark:bg-gold shadow-glow-gold-sm",
+                    )}
+                    style={
+                      earnedHeight > 0
+                        ? { height: `${earnedHeight}%` }
+                        : undefined
+                    }
+                  />
+
+                  {/* Barra de Gastos */}
+                  <div
+                    className={cn(
+                      "w-2 sm:w-2.5 rounded-t transition-[transform,scale,background-color,box-shadow] duration-300 ease-out origin-bottom",
+                      spentHeight === 0
+                        ? "h-[2px] bg-neutral-700/45 dark:bg-white/12"
+                        : bar.isHighlight
+                          ? "bg-rose-500 dark:bg-rose-400 shadow-[0_0_8px_rgba(251,113,133,0.3)]"
+                          : "bg-rose-500/75 dark:bg-rose-400/80",
+                      spentHeight > 0 &&
+                        isHovered &&
+                        "scale-y-[1.05] bg-rose-600 dark:bg-rose-400",
+                    )}
+                    style={
+                      spentHeight > 0
+                        ? { height: `${spentHeight}%` }
+                        : undefined
+                    }
+                  />
+                </div>
+
+                <span
+                  className={cn(
+                    "text-tiny leading-none transition-colors",
+                    bar.isHighlight || isHovered
+                      ? "text-amber-700 dark:text-gold font-bold"
+                      : "text-neutral-400 font-medium group-hover/bar:text-neutral-200",
+                  )}
+                >
+                  {bar.label}
+                </span>
+              </button>
+            </div>
           );
         })}
       </figure>

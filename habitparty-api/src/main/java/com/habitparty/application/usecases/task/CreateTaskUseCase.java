@@ -4,6 +4,7 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -26,6 +27,7 @@ import com.habitparty.core.domain.entities.task.Task;
 import com.habitparty.core.domain.entities.task.Todo;
 import com.habitparty.core.domain.enums.task.TaskDifficulty;
 import com.habitparty.core.domain.enums.task.TaskStatus;
+import com.habitparty.core.domain.enums.task.TaskType;
 import com.habitparty.core.exceptions.DomainValidationException;
 import com.habitparty.core.exceptions.LimitExceededException;
 import com.habitparty.core.exceptions.ResourceNotFoundException;
@@ -167,6 +169,64 @@ public class CreateTaskUseCase {
       default -> throw new DomainValidationException("Tipo de tarefa inválido: " + command.taskType());
     }
 
-    return taskPort.save(newTask);
+    List<ChecklistItem> initialChecklist = buildInitialChecklist(
+        newTask, userIdLogado, command.checklistItems());
+
+    Task savedTask = taskPort.save(newTask);
+    if (!initialChecklist.isEmpty()) {
+      List<ChecklistItem> savedChecklist = taskPort.saveChecklistItems(initialChecklist);
+      savedTask.setChecklist(savedChecklist);
+    }
+    return savedTask;
+  }
+
+  private static final int MAX_INLINE_CHECKLIST_ITEMS = 50;
+
+  private List<ChecklistItem> buildInitialChecklist(
+      Task task,
+      UUID userId,
+      List<CreateTaskCommand.ChecklistItemInput> items) {
+    if (items == null || items.isEmpty()) {
+      return List.of();
+    }
+    if (task.getTaskType() == TaskType.HABIT) {
+      throw new DomainValidationException("Hábitos não suportam checklist.");
+    }
+    if (items.size() > MAX_INLINE_CHECKLIST_ITEMS) {
+      throw new DomainValidationException(
+          "Uma tarefa pode ter no máximo " + MAX_INLINE_CHECKLIST_ITEMS + " itens no checklist.");
+    }
+
+    List<ChecklistItem> result = new ArrayList<>(items.size());
+    int rewardedCount = 0;
+    for (int i = 0; i < items.size(); i++) {
+      CreateTaskCommand.ChecklistItemInput input = items.get(i);
+      if (input == null) {
+        throw new DomainValidationException("O nome do item não pode ser vazio.");
+      }
+      String sanitizedName = ChecklistItem.validateAndSanitizeName(input.name());
+      boolean isRewarded = Boolean.TRUE.equals(input.isRewarded());
+      if (isRewarded) {
+        if (!task.supportsRewardedChecklistSteps()) {
+          throw new DomainValidationException(
+              "Etapas recompensadas estão disponíveis apenas para tarefas diárias e to-dos na dificuldade difícil.");
+        }
+        rewardedCount++;
+        if (rewardedCount > ChecklistItem.MAX_REWARDED_ITEMS_PER_TASK) {
+          throw new DomainValidationException(
+              "Uma tarefa pode ter no máximo " + ChecklistItem.MAX_REWARDED_ITEMS_PER_TASK + " etapas recompensadas.");
+        }
+      }
+      result.add(new ChecklistItem(
+          UUID.randomUUID(),
+          task.getId(),
+          userId,
+          sanitizedName,
+          false,
+          isRewarded,
+          i,
+          false));
+    }
+    return result;
   }
 }

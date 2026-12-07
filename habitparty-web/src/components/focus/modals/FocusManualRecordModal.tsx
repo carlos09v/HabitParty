@@ -1,7 +1,7 @@
 "use client";
 
-import { History, Pencil } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { History, Lock, Pencil } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
 import { FocusManualScheduleFields } from "@/components/focus/modals/FocusManualScheduleFields";
 import { FocusManualTargetFields } from "@/components/focus/modals/FocusManualTargetFields";
 import { FocusModalFooter } from "@/components/focus/modals/FocusModalFooter";
@@ -11,12 +11,14 @@ import { PartialReversalWarningBox } from "@/components/ui/PartialReversalWarnin
 import { RewardPreview } from "@/components/ui/reward/RewardPreview";
 import { useExperienceMode } from "@/hooks/useExperienceMode";
 import { useFocusManualRecordForm } from "@/hooks/useFocusManualRecordForm";
+import type { AppLocale } from "@/i18n/config";
 import type {
   FocusActivity,
   FocusableTaskItem,
   FocusRecord,
 } from "@/types/focus";
 import type { InventoryItemResponseDTO } from "@/types/inventory";
+import { formatCoins } from "@/utils";
 
 interface FocusManualRecordModalProps {
   isOpen: boolean;
@@ -63,6 +65,7 @@ function FocusManualRecordModalContent({
   const tPartialReversal = useTranslations(
     "ui.confirmationModal.partialReversal",
   );
+  const locale = useLocale() as AppLocale;
   const { isGamified } = useExperienceMode();
 
   const effectiveFocusableTasks: FocusableTaskItem[] =
@@ -153,6 +156,7 @@ function FocusManualRecordModalContent({
             <FocusManualTargetFields
               isGamified={isGamified}
               isEditMode={form.isEditMode}
+              isTaskLinkLocked={form.isTaskLinkLocked}
               isPremium={form.isPremium}
               totalActivitiesCount={activities.length}
               targetType={form.targetType}
@@ -202,12 +206,41 @@ function FocusManualRecordModalContent({
             />
           </div>
 
-          {!isItemMode && (
-            <RewardPreview
-              estimate={form.rewardEstimate}
-              label={t("rewardEstimateLabel")}
-            />
-          )}
+          {!isItemMode &&
+            (form.isRewardLocked ? (
+              <output className="flex items-start gap-2.5 px-3.5 py-2.5 rounded-xl border border-amber-500/35 bg-amber-500/10 text-amber-800 dark:text-amber-200 text-xs">
+                <Lock
+                  size={15}
+                  className="shrink-0 mt-0.5 text-amber-700 dark:text-gold"
+                  aria-hidden="true"
+                />
+                <div className="flex flex-col gap-0.5 min-w-0">
+                  <span className="font-bold">
+                    {isGamified
+                      ? t("rewardLockedTitle")
+                      : t("rewardLockedTitleProductivity")}
+                  </span>
+                  <span className="text-[11px] opacity-90 leading-snug">
+                    {t(
+                      isGamified
+                        ? "rewardLockedDescription"
+                        : "rewardLockedDescriptionProductivity",
+                      {
+                        xp: editingRecord?.xpEarned ?? 0,
+                        coins: formatCoins(editingRecord?.coinsEarned ?? 0, {
+                          locale,
+                        }),
+                      },
+                    )}
+                  </span>
+                </div>
+              </output>
+            ) : (
+              <RewardPreview
+                estimate={form.rewardEstimate}
+                label={t("rewardEstimateLabel")}
+              />
+            ))}
 
           <FocusModalFooter
             cancelLabel={t("cancelButton")}

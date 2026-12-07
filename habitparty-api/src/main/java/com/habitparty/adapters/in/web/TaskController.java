@@ -38,6 +38,7 @@ import com.habitparty.application.usecases.task.MoveTaskCommand;
 import com.habitparty.application.usecases.task.MoveTaskUseCase;
 import com.habitparty.application.usecases.task.UpdateTaskCommand;
 import com.habitparty.application.usecases.task.RecordHabitScoreUseCase;
+import com.habitparty.application.usecases.task.ReopenTodoUseCase;
 import com.habitparty.application.usecases.task.SearchTasksAcrossWorkspacesUseCase;
 import com.habitparty.application.usecases.task.TaskFocusSnapshotResolver;
 import com.habitparty.application.usecases.task.UpdateTaskUseCase;
@@ -59,6 +60,7 @@ public class TaskController implements TaskApi {
   private final ChangeTaskStatusUseCase changeTaskStatusUseCase;
   private final CompleteDailyYesterdayUseCase completeDailyYesterdayUseCase;
   private final UpgradeTaskCompletionEffortUseCase upgradeTaskCompletionEffortUseCase;
+  private final ReopenTodoUseCase reopenTodoUseCase;
   private final RecordHabitScoreUseCase recordHabitScoreUseCase;
   private final ListTasksByColumnUseCase listTasksByColumnUseCase;
   private final ListDashboardTasksUseCase listDashboardTasksUseCase;
@@ -199,6 +201,12 @@ public class TaskController implements TaskApi {
       CreateTaskDTO dto,
       UUID boardColumnId) {
     UUID userId = userIdLogado.id();
+    List<CreateTaskCommand.ChecklistItemInput> checklistItems = dto.checklistItems() != null
+        ? dto.checklistItems().stream()
+            .filter(item -> item != null)
+            .map(item -> new CreateTaskCommand.ChecklistItemInput(item.name(), item.isRewarded()))
+            .toList()
+        : null;
     var command = new CreateTaskCommand(
         dto.name(), dto.description(), dto.priority(), dto.tags(),
         dto.difficulty(), dto.taskType(), dto.isHardcoreModeEnabled(),
@@ -206,7 +214,8 @@ public class TaskController implements TaskApi {
         dto.startDate(), dto.repeatType(), dto.repeatEvery(), dto.daysOfWeek(),
         dto.monthlyOption(), dto.reminderType(), dto.customReminderAt(),
         dto.sendEmailReminder(), dto.dueTime(), dto.startTime(), dto.dueEndTime(), dto.isAllDay(),
-        dto.afterTaskId()
+        dto.afterTaskId(),
+        checklistItems
     );
     Task createdTask = createTaskUseCase.execute(userId, boardColumnId, command);
     return ResponseEntity.status(HttpStatus.CREATED).body(toDto(createdTask, userId));
@@ -227,7 +236,23 @@ public class TaskController implements TaskApi {
         dto.sendEmailReminder(), dto.dueTime(), dto.startTime(), dto.dueEndTime(), dto.isAllDay()
     );
     Task updatedTask = updateTaskUseCase.execute(taskId, userId, command);
-    return ResponseEntity.ok(toDto(updatedTask, userId));
+    ZoneId userZone = userTimeResolver.resolveZone(userId);
+    LocalDate userToday = LocalDate.now(userTimeResolver.clock().withZone(userZone));
+    Map<UUID, List<LocalDate>> recentDates = dailyCompletionHistoryResolver != null
+        ? dailyCompletionHistoryResolver.resolveForTasks(userId, List.of(updatedTask), userToday, userZone)
+        : Map.of();
+    Map<UUID, TaskFocusSnapshot> focusSnapshots = taskFocusSnapshotResolver != null
+        ? taskFocusSnapshotResolver.resolveForTasks(userId, List.of(updatedTask), userToday, userZone)
+        : Map.of();
+    TaskFocusSnapshot snapshot = focusSnapshots.get(updatedTask.getId());
+    return ResponseEntity.ok(
+        TaskResponseDTO.fromDomain(
+            updatedTask,
+            userToday,
+            userZone,
+            recentDates.get(updatedTask.getId()),
+            snapshot != null ? snapshot.todayFocusMinutes() : null,
+            snapshot != null ? snapshot.effortSuggestion() : null));
   }
 
   @Override
@@ -272,6 +297,7 @@ public class TaskController implements TaskApi {
     var result = changeTaskStatusUseCase.executeWithResult(taskId, userId, newStatus, confirmPartialReversal);
     Boolean rewardGranted = newStatus == TaskStatus.COMPLETED ? result.rewardGranted() : null;
     Boolean rewardReverted = newStatus == TaskStatus.PENDING ? result.rewardReverted() : null;
+    Boolean partialReversal = result.rewardReverted() ? result.partialReversal() : null;
     Integer revertedXp = result.rewardReverted() ? result.revertedXp() : null;
     java.math.BigDecimal revertedCoins = result.rewardReverted() ? result.revertedCoins() : null;
     Boolean streakReverted = result.rewardReverted() ? result.streakReverted() : null;
@@ -279,21 +305,26 @@ public class TaskController implements TaskApi {
     LocalDate userToday = result.userToday() != null
         ? result.userToday()
         : LocalDate.now(userTimeResolver.clock().withZone(userZone));
+    Map<UUID, List<LocalDate>> recentDates = dailyCompletionHistoryResolver != null
+        ? dailyCompletionHistoryResolver.resolveForTasks(userId, List.of(result.task()), userToday, userZone)
+        : Map.of();
     return ResponseEntity.ok(
         TaskResponseDTO.fromDomain(
             result.task(),
             userToday,
             userZone,
+            result.statusChanged(),
             rewardGranted,
-            null,
-            null,
+            result.earnedXp(),
+            result.earnedCoins(),
             rewardReverted,
+            partialReversal,
             revertedXp,
             revertedCoins,
             streakReverted,
             result.penaltyAppliedXp(),
             result.penaltyAppliedCoins(),
-            null,
+            recentDates.get(result.task().getId()),
             result.todayFocusMinutes(),
             result.effortSuggestion()));
   }
@@ -357,12 +388,49 @@ public class TaskController implements TaskApi {
   }
 
   @Override
+  public ResponseEntity<TaskResponseDTO> reopenTodo(
+      UUID taskId,
+      AuthenticatedUser userIdLogado) {
+    UUID userId = userIdLogado.id();
+    var result = reopenTodoUseCase.execute(taskId, userId);
+    ZoneId userZone = result.userZone();
+    LocalDate userToday = result.userToday();
+    return ResponseEntity.ok(
+        TaskResponseDTO.fromDomain(
+            result.task(),
+            userToday,
+            userZone,
+            null,
+            result.todayFocusMinutes(),
+            null));
+  }
+
+  @Override
   public ResponseEntity<TaskResponseDTO> recordHabitScore(
       UUID taskId,
       AuthenticatedUser userIdLogado,
       int delta) {
     UUID userId = userIdLogado.id();
     var result = recordHabitScoreUseCase.executeWithResult(taskId, userId, delta);
-    return ResponseEntity.ok(toDto(result.task(), userId, delta > 0 ? result.rewardGranted() : null));
+    ZoneId userZone = userTimeResolver.resolveZone(userId);
+    LocalDate userToday = LocalDate.now(userTimeResolver.clock().withZone(userZone));
+    return ResponseEntity.ok(
+        TaskResponseDTO.fromDomain(
+            result.task(),
+            userToday,
+            userZone,
+            delta > 0 ? result.rewardGranted() : null,
+            result.earnedXp(),
+            result.earnedCoins(),
+            null,
+            null,
+            null,
+            null,
+            null,
+            result.penaltyAppliedXp(),
+            result.penaltyAppliedCoins(),
+            null,
+            null,
+            null));
   }
 }

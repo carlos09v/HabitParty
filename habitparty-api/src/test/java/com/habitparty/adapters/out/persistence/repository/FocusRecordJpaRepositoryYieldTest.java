@@ -12,6 +12,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.habitparty.adapters.out.persistence.entities.FocusRecordJpaEntity;
@@ -144,6 +145,20 @@ class FocusRecordJpaRepositoryYieldTest {
     assertEquals(5, analyticsRows.size());
     int totalProductiveMins = analyticsRows.stream().mapToInt(r -> r.getDurationMinutes()).sum();
     assertEquals(9 + 45 + 99 + 135 + 30, totalProductiveMins);
+
+    // Consultas por intervalo diário [dayStart, nextDayStart): exclui sessão encerrada às 00:00 de D+1
+    var allOnDay = focusRecordJpaRepository.findAllByUserIdInEndTimeRange(
+        userId, dayStart, nextDayStart, PageRequest.of(0, 100));
+    assertEquals(5, allOnDay.getTotalElements());
+    var productiveOnDay = focusRecordJpaRepository.findAllProductiveByUserIdInEndTimeRange(
+        userId, dayStart, nextDayStart, PageRequest.of(0, 100));
+    assertEquals(4, productiveOnDay.getTotalElements());
+    var inventoryOnDay = focusRecordJpaRepository.findAllInventoryByUserIdInEndTimeRange(
+        userId, dayStart, nextDayStart, PageRequest.of(0, 100));
+    assertEquals(1, inventoryOnDay.getTotalElements());
+    var byActivityOnDay = focusRecordJpaRepository.findAllByUserIdAndFocusActivityIdInEndTimeRange(
+        userId, activityId, dayStart, nextDayStart, PageRequest.of(0, 100));
+    assertEquals(4, byActivityOnDay.getTotalElements());
   }
 
   private User createAndSaveUser(String prefix) {

@@ -22,6 +22,7 @@ import com.habitparty.core.domain.entities.user.GlobalStreakRecoveryPolicy.Strea
 import com.habitparty.core.domain.entities.user.GlobalStreakRecoveryPolicy.StreakRecoveryOutcome;
 import com.habitparty.core.domain.entities.user.OnboardingPreferences;
 import com.habitparty.core.domain.entities.user.PrivacySettings;
+import com.habitparty.core.domain.entities.user.UserFocusPreferences;
 import com.habitparty.core.domain.entities.user.UserTimezonePolicy;
 import com.habitparty.core.domain.enums.FriendRequestPolicy;
 import com.habitparty.core.domain.enums.PrivacyLevel;
@@ -89,6 +90,9 @@ public class User {
 
   // Preferências coletadas no FirstStep (v1.6)
   private OnboardingPreferences onboardingPreferences = OnboardingPreferences.EMPTY;
+
+  // Preferências sincronizadas de Pomodoro e Áudio
+  private UserFocusPreferences focusPreferences;
 
   // Sub-entidades do Agregado (1:1 com PK compartilhada no banco)
   private UserStats stats;
@@ -613,13 +617,50 @@ public class User {
       Integer dailyFocusGoalMinutes,
       String peakPeriod,
       String disciplineStyle) {
+    updateOnboardingPreferences(
+        usageMode,
+        primaryGoals,
+        mainObstacle,
+        dailyFocusGoalMinutes,
+        false,
+        peakPeriod,
+        disciplineStyle);
+  }
+
+  public void updateOnboardingPreferences(
+      String usageMode,
+      List<String> primaryGoals,
+      String mainObstacle,
+      Integer dailyFocusGoalMinutes,
+      boolean clearDailyFocusGoal,
+      String peakPeriod,
+      String disciplineStyle) {
     this.onboardingPreferences = this.onboardingPreferences.update(
         usageMode,
         primaryGoals,
         mainObstacle,
         dailyFocusGoalMinutes,
+        clearDailyFocusGoal,
         peakPeriod,
         disciplineStyle);
+  }
+
+  public UserFocusPreferences getFocusPreferences() {
+    return focusPreferences;
+  }
+
+  public void setFocusPreferences(UserFocusPreferences focusPreferences) {
+    this.focusPreferences = focusPreferences;
+  }
+
+  public void updateFocusPreferences(UserFocusPreferences patch) {
+    if (patch == null) {
+      return;
+    }
+    UserFocusPreferences base = this.focusPreferences != null
+        ? this.focusPreferences
+        : UserFocusPreferences.DEFAULT;
+    this.focusPreferences = base.merge(patch);
   }
 
   public OnboardingPreferences getOnboardingPreferences() {

@@ -1,15 +1,15 @@
 import { cacheLife, cacheTag } from "next/cache";
 import { getServerAuthToken, serverApi } from "@/api/server";
 import { FREE_ACTIVE_WORKSPACE_LIMIT } from "@/constants/routine";
+import type { AppLocale } from "@/i18n/config";
 import { getRequestLocale } from "@/i18n/request";
 import {
-  fetchRawUserFocusRecords,
+  fetchUserFocusRecordsPage,
   getFocusInitialRecords,
   getRawFocusActivities,
 } from "@/services/focusService";
 import { getRawInventoryItems } from "@/services/inventoryService";
 import { getRewardsData } from "@/services/rewardService";
-import { getFriendsOverview } from "@/services/socialService";
 import { fetchAllWorkspacesBoards } from "@/services/taskService";
 import { getCurrentUser } from "@/services/userService";
 import { resolveActiveWorkspace } from "@/services/workspaceService";
@@ -21,34 +21,51 @@ import type {
   DashboardUserSummary,
   DashboardWorkspaceOption,
   TransactionHistoryDTO,
-  WeeklyCalendarTaskSummary,
 } from "@/types/dashboard";
-import type { FocusActivity } from "@/types/focus";
-import type { FriendsOverviewData } from "@/types/social";
+import type { FocusActivity, FocusRecordResponseDTO } from "@/types/focus";
 import type { Task } from "@/types/task";
 import { getUserTimezoneCookie } from "@/utils/cookies";
+import { formatDateParts, parseServerDate } from "@/utils/date";
 import { calculateWeeklyTaskEarnings } from "@/utils/economy";
 import { mapFocusActivities } from "@/utils/focusMapper";
 import { isDebtReward } from "@/utils/rewardGrouping";
-import { toWeeklyCalendarTaskSummary } from "@/utils/taskMapper";
 
-export interface DashboardData {
+export interface DashboardCoreData {
   workspaces: DashboardWorkspaceOption[];
   activeWorkspaceId: string;
   initialTasks: Task[];
-  calendarTasks: WeeklyCalendarTaskSummary[];
   initialColumns: DashboardColumnOption[];
   initialAllColumns: DashboardColumnOption[];
   transactions: DashboardTransactionSummary[];
+  /** Mantido apenas no servidor para cálculo streamado do EconomyWidget sem re-serializar no cliente. */
+  rawTransactions: TransactionHistoryDTO[];
   userBalance: number;
+  focusActivities: FocusActivity[];
+  focusRecords: DashboardFocusRecordSummary[];
+  user: DashboardUserSummary | null;
+  timeZone?: string | null;
+  locale: AppLocale;
+}
+
+export interface DashboardEconomyData {
   weeklyEarnings: number;
   weeklySpent: number;
   bars: ReturnType<typeof calculateWeeklyTaskEarnings>["bars"];
   rewardsBridge: DashboardRewardsBridgeSummary;
-  focusActivities: FocusActivity[];
-  focusRecords: DashboardFocusRecordSummary[];
-  friendsOverview: FriendsOverviewData | null;
-  user: DashboardUserSummary | null;
+}
+
+const DASHBOARD_HISTORY_WINDOW_DAYS = 36;
+const DASHBOARD_HISTORY_MAX_PAGES = 10;
+
+function getDashboardHistoryFromIso(): string {
+  const cutoff = new Date(
+    Date.now() - DASHBOARD_HISTORY_WINDOW_DAYS * 86_400_000,
+  );
+  return formatDateParts(
+    cutoff.getUTCFullYear(),
+    cutoff.getUTCMonth(),
+    cutoff.getUTCDate(),
+  );
 }
 
 async function fetchDashboardTransactionsCached(): Promise<
@@ -58,10 +75,13 @@ async function fetchDashboardTransactionsCached(): Promise<
   cacheLife("privateShort");
   cacheTag("transactions");
 
+  const fromDate = getDashboardHistoryFromIso();
   const { data, error } = await serverApi.GET("/transactions", {
     params: {
       query: {
         tab: "ALL",
+        from: fromDate,
+        page: 0,
         size: 100,
       },
     },
@@ -71,7 +91,86 @@ async function fetchDashboardTransactionsCached(): Promise<
     throw new Error("DASHBOARD_TRANSACTIONS_FETCH_FAILED");
   }
 
-  return data.content || [];
+  const firstPage = data.content || [];
+  const totalPages = Math.min(
+    data.totalPages ?? 1,
+    DASHBOARD_HISTORY_MAX_PAGES,
+  );
+  if (totalPages <= 1) {
+    return firstPage;
+  }
+
+  const extraPages = await Promise.all(
+    Array.from({ length: totalPages - 1 }, (_, idx) =>
+      serverApi
+        .GET("/transactions", {
+          params: {
+            query: {
+              tab: "ALL",
+              from: fromDate,
+              page: idx + 1,
+              size: 100,
+            },
+          },
+        })
+        .then((res) => res.data?.content || []),
+    ),
+  );
+
+  const combined = [...firstPage];
+  const seenIds = new Set(
+    firstPage.map((tx) => tx.id).filter((id): id is string => Boolean(id)),
+  );
+  for (const pageItems of extraPages) {
+    for (const tx of pageItems) {
+      if (tx.id && seenIds.has(tx.id)) continue;
+      if (tx.id) seenIds.add(tx.id);
+      combined.push(tx);
+    }
+  }
+  return combined;
+}
+
+async function getDashboardFocusRecords(): Promise<FocusRecordResponseDTO[]> {
+  const firstPage = await fetchUserFocusRecordsPage(0, 100, "PRODUCTIVE");
+  if (!firstPage) return [];
+
+  const records = [...firstPage.records];
+  if (!firstPage.hasMore) {
+    return records;
+  }
+
+  const cutoffMs = Date.now() - DASHBOARD_HISTORY_WINDOW_DAYS * 86_400_000;
+  const seenIds = new Set(
+    records.map((rec) => rec.id).filter((id): id is string => Boolean(id)),
+  );
+
+  const isOldestBeforeCutoff = (batch: FocusRecordResponseDTO[]): boolean => {
+    const oldest = batch[batch.length - 1];
+    const rawTs = oldest?.endTime || oldest?.startTime;
+    if (!rawTs) return true;
+    const parsed = parseServerDate(rawTs);
+    return !parsed || parsed.getTime() < cutoffMs;
+  };
+
+  if (isOldestBeforeCutoff(firstPage.records)) {
+    return records;
+  }
+
+  for (let page = 1; page < DASHBOARD_HISTORY_MAX_PAGES; page += 1) {
+    const nextPage = await fetchUserFocusRecordsPage(page, 100, "PRODUCTIVE");
+    if (!nextPage || nextPage.records.length === 0) break;
+    for (const rec of nextPage.records) {
+      if (rec.id && seenIds.has(rec.id)) continue;
+      if (rec.id) seenIds.add(rec.id);
+      records.push(rec);
+    }
+    if (!nextPage.hasMore || isOldestBeforeCutoff(nextPage.records)) {
+      break;
+    }
+  }
+
+  return records;
 }
 
 export async function getDashboardTransactions(): Promise<
@@ -91,33 +190,28 @@ export async function getDashboardTransactions(): Promise<
 }
 
 /**
- * Busca todos os dados necessários para renderizar a página do Dashboard e sua Sidebar.
- * Carrega tarefas e colunas de todos os workspaces do usuário em uma única consulta em lote,
- * mantendo o resumo superior de listas focado no workspace ativo.
+ * Busca os dados essenciais (Core) do painel principal do Dashboard sem bloquear
+ * o TTFB/LCP com consultas secundárias da barra direita (amigos, recompensas, inventário).
  */
-export async function getDashboardData(
+export async function getDashboardCoreData(
   requestedWorkspaceId?: string,
-): Promise<DashboardData | null> {
+): Promise<DashboardCoreData | null> {
   const [
     allBoards,
     user,
-    transactions,
+    rawTransactions,
     rawFocusActivities,
     rawFocusRecords,
     locale,
-    friendsOverview,
-    rewardsData,
-    inventoryItems,
+    cookieTimeZone,
   ] = await Promise.all([
     fetchAllWorkspacesBoards(),
     getCurrentUser(),
     getDashboardTransactions(),
     getRawFocusActivities(),
-    fetchRawUserFocusRecords(),
+    getDashboardFocusRecords(),
     getRequestLocale(),
-    getFriendsOverview(),
-    getRewardsData(),
-    getRawInventoryItems(),
+    getUserTimezoneCookie(),
   ]);
 
   const isPremium = user?.isPremium ?? false;
@@ -135,14 +229,18 @@ export async function getDashboardData(
     return null;
   }
 
+  const resolvedTimeZone = user?.timezone ?? cookieTimeZone;
   const focusActivities: FocusActivity[] = mapFocusActivities(
     rawFocusActivities,
     locale,
   );
 
+  // Dashboard carrega apenas registros PRODUCTIVE e envia campos enxutos (sem precisar de inventoryItems)
   const focusRecords = await getFocusInitialRecords(
     focusActivities,
     rawFocusRecords,
+    [],
+    resolvedTimeZone,
   );
 
   const readOnlyWorkspaceIds = new Set<string>();
@@ -177,68 +275,16 @@ export async function getDashboardData(
   const initialTasks: Task[] = allBoards.flatMap((b) =>
     b.columns.flatMap((c) => c.tasks),
   );
-  // Alinha WeeklyCalendar com DashboardDailyBriefing excluindo workspaces somente-leitura
-  const calendarTasks: WeeklyCalendarTaskSummary[] = allBoards
-    .filter((b) => !readOnlyWorkspaceIds.has(b.workspaceId))
-    .flatMap((b) =>
-      b.columns.flatMap((c) => c.tasks.map(toWeeklyCalendarTaskSummary)),
-    );
 
   const userBalance = user?.currentCoins ?? 0;
 
-  // Resumo compacto de Recompensas & Mochila (usando serviços já cacheados em paralelo)
-  const allRewards = rewardsData?.rewards ?? [];
-  let activeDebtsCount = 0;
-  let hardcoreDebtsCount = 0;
-  let totalRewardsCount = 0;
-  let redeemableCount = 0;
-  for (const reward of allRewards) {
-    if (isDebtReward(reward)) {
-      activeDebtsCount += 1;
-      if (reward.hardcoreModeEnabled) {
-        hardcoreDebtsCount += 1;
-      }
-      continue;
-    }
-    totalRewardsCount += 1;
-    if (reward.price <= userBalance) {
-      redeemableCount += 1;
-    }
-  }
-  if (hardcoreDebtsCount > 0) {
-    redeemableCount = 0;
-  }
-  let inventoryAvailableCount = 0;
-  for (const item of inventoryItems) {
-    if (item.status === "AVAILABLE" || item.status === "IN_FOCUS") {
-      inventoryAvailableCount += 1;
-    }
-  }
-  const rewardsBridge: DashboardRewardsBridgeSummary = {
-    redeemableCount,
-    totalRewardsCount,
-    inventoryAvailableCount,
-    activeDebtsCount,
-    hardcoreDebtsCount,
-  };
-
-  const resolvedTimeZone = user?.timezone ?? (await getUserTimezoneCookie());
-  const { bars, currentWeekEarnings, currentWeekSpent } =
-    calculateWeeklyTaskEarnings(
-      transactions,
-      new Date(),
-      locale,
-      resolvedTimeZone,
-    );
-
-  const transactionSummaries: DashboardTransactionSummary[] = transactions.map(
-    (tx) => ({
+  const transactionSummaries: DashboardTransactionSummary[] =
+    rawTransactions.map((tx) => ({
       id: tx.id,
       createdAt: tx.createdAt,
       transactionType: tx.transactionType,
       xpAmount: tx.xpAmount,
-    }),
-  );
+    }));
 
   const focusRecordSummaries: DashboardFocusRecordSummary[] = focusRecords.map(
     (rec) => ({
@@ -271,18 +317,80 @@ export async function getDashboardData(
     workspaces: workspaceOptions,
     activeWorkspaceId,
     initialTasks,
-    calendarTasks,
     initialColumns,
     initialAllColumns,
     transactions: transactionSummaries,
+    rawTransactions,
     userBalance,
+    focusActivities,
+    focusRecords: focusRecordSummaries,
+    user: userSummary,
+    timeZone: resolvedTimeZone,
+    locale,
+  };
+}
+
+/**
+ * Busca os dados do widget de Economia (Recompensas + Mochila + barras de 4 semanas)
+ * de forma isolada para streaming via `<Suspense>` no rail direito.
+ */
+export async function getDashboardEconomyData({
+  userBalance,
+  rawTransactions,
+  locale,
+  timeZone,
+}: {
+  userBalance: number;
+  rawTransactions: TransactionHistoryDTO[];
+  locale: AppLocale;
+  timeZone?: string | null;
+}): Promise<DashboardEconomyData> {
+  const [rewardsData, inventoryItems] = await Promise.all([
+    getRewardsData(),
+    getRawInventoryItems(),
+  ]);
+
+  const allRewards = rewardsData?.rewards ?? [];
+  let hardcoreDebtsCount = 0;
+  let totalRewardsCount = 0;
+  let redeemableCount = 0;
+  for (const reward of allRewards) {
+    if (isDebtReward(reward)) {
+      if (reward.hardcoreModeEnabled) {
+        hardcoreDebtsCount += 1;
+      }
+      continue;
+    }
+    totalRewardsCount += 1;
+    if (reward.price <= userBalance) {
+      redeemableCount += 1;
+    }
+  }
+  if (hardcoreDebtsCount > 0) {
+    redeemableCount = 0;
+  }
+
+  let inventoryAvailableCount = 0;
+  for (const item of inventoryItems) {
+    if (item.status === "AVAILABLE" || item.status === "IN_FOCUS") {
+      inventoryAvailableCount += 1;
+    }
+  }
+
+  const rewardsBridge: DashboardRewardsBridgeSummary = {
+    redeemableCount,
+    totalRewardsCount,
+    inventoryAvailableCount,
+    hardcoreDebtsCount,
+  };
+
+  const { bars, currentWeekEarnings, currentWeekSpent } =
+    calculateWeeklyTaskEarnings(rawTransactions, new Date(), locale, timeZone);
+
+  return {
     weeklyEarnings: currentWeekEarnings,
     weeklySpent: currentWeekSpent,
     bars,
     rewardsBridge,
-    focusActivities,
-    focusRecords: focusRecordSummaries,
-    friendsOverview,
-    user: userSummary,
   };
 }

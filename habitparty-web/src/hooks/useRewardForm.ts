@@ -9,52 +9,48 @@ import {
   saveRewardGroup,
   updateReward,
 } from "@/actions/rewardActions";
-import type { EditableGroupVariant } from "@/components/reward/form/RewardGroupPackagesEditor";
 import {
   COUPON_PACKAGE_OPTIONS,
-  calculateDebtPriceForMinutes,
   DEBT_DEFAULT_UNIT_PRICE,
-  DEBT_MAX_DURATION_MINUTES,
-  type DebtReferenceProfile,
-  getDebtDailyInterestRate,
-  inferDebtReferenceProfile,
   MAX_REWARD_PACKAGES_PER_CARD,
+  REWARD_MAX_PRICE,
   roundMoneyHalfUp,
-  SINGLE_USE_TIER_OPTIONS,
 } from "@/constants/reward";
 import { useExperienceMode } from "@/hooks/useExperienceMode";
 import type { RewardPrefillDraft } from "@/hooks/useRewardCatalogActions";
+import { useRewardDebtFormState } from "@/hooks/useRewardDebtFormState";
+import { useRewardGroupVariantsState } from "@/hooks/useRewardGroupVariantsState";
+import { useRewardMysteryBoxFormState } from "@/hooks/useRewardMysteryBoxFormState";
 import type { AppLocale } from "@/i18n/config";
 import { useUserStore } from "@/store/userStore";
 import type {
-  MysteryBoxLootItem,
   PackageLevel,
   Reward,
   RewardCategory,
   RewardGroupContext,
   RewardType,
 } from "@/types/reward";
-import { formatFocusMinutes } from "@/utils/focusFormatters";
 import {
-  adjustSuggestedPriceForCategory,
   calculateSuggestedCouponPrice,
   calculateSuggestedSingleUsePrice,
   parseLocalizedPrice,
-  resolveSuggestedPackagePrice,
 } from "@/utils/rewardEconomy";
 import {
   buildBatchCouponPayloads,
   buildGroupUpdateDto,
-  buildPrefillPackageTitle,
   buildSingleRewardFormInput,
   createDefaultLootTuple,
-  type LootTuple,
-  MAX_REWARD_TITLE_LENGTH,
 } from "@/utils/rewardFormHelpers";
 import {
-  extractRewardGroupBaseTitle,
-  extractRewardVariantSuffix,
-  findMatchingGroupTierUsage,
+  areRewardFormSnapshotsEqual,
+  buildInitialRewardFormState,
+  DEFAULT_BATCH_PACKAGES,
+  type RewardFormSnapshot,
+  resolvePrefillPackageTitle,
+} from "@/utils/rewardFormSnapshot";
+import {
+  buildRewardGroupIndex,
+  findMatchingGroupTierUsageFromIndex,
 } from "@/utils/rewardGrouping";
 import {
   getMysteryBoxTier,
@@ -68,28 +64,6 @@ import {
 } from "@/utils/rewardMapper";
 import { soundEffects } from "@/utils/soundEffects";
 
-const DEFAULT_BATCH_PACKAGES: readonly PackageLevel[] = [
-  "Básico",
-  "Premium",
-  "Épico",
-];
-
-function resolvePrefillPackageTitle(
-  baseTitle: string,
-  durationMinutes?: number | null,
-): string {
-  const cleanBase = baseTitle.trim().replace(/\s+/g, " ");
-  if (!cleanBase) return "";
-  if (!durationMinutes || durationMinutes <= 0) {
-    return buildPrefillPackageTitle(cleanBase, durationMinutes);
-  }
-  const suffix = ` (${formatFocusMinutes(durationMinutes)})`;
-  if (cleanBase.toLowerCase().endsWith(suffix.toLowerCase())) {
-    return cleanBase.slice(0, MAX_REWARD_TITLE_LENGTH).trim();
-  }
-  return buildPrefillPackageTitle(cleanBase, durationMinutes);
-}
-
 interface UseRewardFormProps {
   isOpen: boolean;
   rewardToEdit?: Reward | null;
@@ -100,95 +74,6 @@ interface UseRewardFormProps {
   onSuccess?: (reward: Reward | Reward[]) => void;
   onGroupSuccess?: (sourceIds: string[], savedRewards: Reward[]) => void;
   onClose: () => void;
-}
-
-interface RewardFormSnapshot {
-  title: string;
-  description: string;
-  price: string;
-  type: RewardType;
-  category: RewardCategory;
-  packageLevel: PackageLevel;
-  baseDurationMinutes: string;
-  debtDurationMinutes: string;
-  debtReferenceProfile: DebtReferenceProfile;
-  isDebtHardcore: boolean;
-  selectedIcon: string;
-  lootItems: LootTuple;
-  createMultiplePackages: boolean;
-  selectedBatchPackages: PackageLevel[];
-  groupVariants: EditableGroupVariant[];
-}
-
-function areLootTuplesEqual(a: LootTuple, b: LootTuple): boolean {
-  for (let i = 0; i < 3; i++) {
-    const slotA = a[i];
-    const slotB = b[i];
-    if (
-      slotA.name !== slotB.name ||
-      slotA.icon !== slotB.icon ||
-      slotA.minutes !== slotB.minutes ||
-      slotA.category !== slotB.category ||
-      slotA.description !== slotB.description
-    ) {
-      return false;
-    }
-  }
-  return true;
-}
-
-function areGroupVariantsEqual(
-  a: EditableGroupVariant[],
-  b: EditableGroupVariant[],
-): boolean {
-  if (a.length !== b.length) return false;
-  for (let i = 0; i < a.length; i++) {
-    const itemA = a[i];
-    const itemB = b[i];
-    if (
-      itemA.localKey !== itemB.localKey ||
-      itemA.id !== itemB.id ||
-      itemA.packageLevel !== itemB.packageLevel ||
-      itemA.durationMinutes !== itemB.durationMinutes ||
-      itemA.price !== itemB.price ||
-      itemA.originalSuffix !== itemB.originalSuffix
-    ) {
-      return false;
-    }
-  }
-  return true;
-}
-
-function areRewardFormSnapshotsEqual(
-  a: RewardFormSnapshot,
-  b: RewardFormSnapshot,
-): boolean {
-  if (
-    a.title !== b.title ||
-    a.description !== b.description ||
-    a.price !== b.price ||
-    a.type !== b.type ||
-    a.category !== b.category ||
-    a.packageLevel !== b.packageLevel ||
-    a.baseDurationMinutes !== b.baseDurationMinutes ||
-    a.debtDurationMinutes !== b.debtDurationMinutes ||
-    a.debtReferenceProfile !== b.debtReferenceProfile ||
-    a.isDebtHardcore !== b.isDebtHardcore ||
-    a.selectedIcon !== b.selectedIcon ||
-    a.createMultiplePackages !== b.createMultiplePackages ||
-    a.selectedBatchPackages.length !== b.selectedBatchPackages.length
-  ) {
-    return false;
-  }
-  for (let i = 0; i < a.selectedBatchPackages.length; i++) {
-    if (a.selectedBatchPackages[i] !== b.selectedBatchPackages[i]) {
-      return false;
-    }
-  }
-  return (
-    areLootTuplesEqual(a.lootItems, b.lootItems) &&
-    areGroupVariantsEqual(a.groupVariants, b.groupVariants)
-  );
 }
 
 export function useRewardForm({
@@ -208,6 +93,7 @@ export function useRewardForm({
   const locale = useLocale() as AppLocale;
   const isPremium = useUserStore((s) => s.is_Premium);
   const { isGamified } = useExperienceMode();
+
   const isEditingGroup = Boolean(
     groupToEdit && groupToEdit.variants.length > 1,
   );
@@ -220,27 +106,7 @@ export function useRewardForm({
   const isHardcoreLocked = Boolean(
     isEditingDebt && rewardToEdit?.hardcoreModeEnabled,
   );
-  const lockedMinPrincipal = useMemo(() => {
-    if (!isHardcoreLocked || !rewardToEdit) return null;
-    const rawPrincipal =
-      typeof rewardToEdit.debtInterest?.principalPrice === "number"
-        ? rewardToEdit.debtInterest.principalPrice
-        : rewardToEdit.price;
-    return roundMoneyHalfUp(Math.max(0, rawPrincipal ?? 0));
-  }, [isHardcoreLocked, rewardToEdit]);
-  const lockedMinDailyRate = useMemo(() => {
-    if (!isHardcoreLocked || !rewardToEdit) return null;
-    if (typeof rewardToEdit.debtInterest?.dailyRate === "number") {
-      return rewardToEdit.debtInterest.dailyRate;
-    }
-    const baseProfile =
-      rewardToEdit.debtReferenceProfile ??
-      inferDebtReferenceProfile(
-        rewardToEdit.debtInterest?.principalPrice ?? rewardToEdit.price ?? 0,
-        rewardToEdit.baseDurationMinutes,
-      );
-    return getDebtDailyInterestRate(baseProfile);
-  }, [isHardcoreLocked, rewardToEdit]);
+
   const [isPending, startTransition] = useTransition();
 
   const [title, setTitle] = useState("");
@@ -248,44 +114,143 @@ export function useRewardForm({
   const [price, setPrice] = useState("4");
   const [type, setType] = useState<RewardType>("SingleUse");
   const [category, setCategory] = useState<RewardCategory>("Nenhum");
-  const lastRegularCategoryRef = useRef<RewardCategory>("Nenhum");
-  const wasSingleUseDebtRef = useRef<boolean>(false);
-  const hasManuallyEditedTitleRef = useRef<boolean>(false);
   const [packageLevel, setPackageLevel] = useState<PackageLevel>("Nenhum");
   const [baseDurationMinutes, setBaseDurationMinutes] = useState("30");
-  const [debtDurationMinutes, setDebtDurationMinutes] = useState("");
-  const [debtReferenceProfile, setDebtReferenceProfile] =
-    useState<DebtReferenceProfile>("ENTERTAINMENT");
-  const [isDebtHardcore, setIsDebtHardcore] = useState(false);
   const [selectedIcon, setSelectedIcon] = useState("gamepad");
   const [hasManuallyChangedIcon, setHasManuallyChangedIcon] = useState(false);
   const [hasManuallyEditedPrice, setHasManuallyEditedPrice] = useState(false);
-  const [lootItems, setLootItems] = useState<LootTuple>(() =>
-    createDefaultLootTuple("Básico", locale),
-  );
-  const [hasCustomizedLoot, setHasCustomizedLoot] = useState(false);
   const [createMultiplePackages, setCreateMultiplePackages] = useState(false);
   const [selectedBatchPackages, setSelectedBatchPackages] = useState<
     PackageLevel[]
   >([...DEFAULT_BATCH_PACKAGES]);
-  const [groupVariants, setGroupVariants] = useState<EditableGroupVariant[]>(
-    [],
-  );
   const [initialSnapshot, setInitialSnapshot] =
     useState<RewardFormSnapshot | null>(null);
-  const [hydrationTick, setHydrationTick] = useState(0);
-  const needsSnapshotCaptureRef = useRef(false);
-  const targetHydrationTickRef = useRef(0);
+
+  const lastRegularCategoryRef = useRef<RewardCategory>("Nenhum");
+  const wasSingleUseDebtRef = useRef<boolean>(false);
+  const hasManuallyEditedTitleRef = useRef<boolean>(false);
+
+  const isDefaultBoxTitle = (val: string) => {
+    const trimmed = val.trim();
+    if (!trimmed) return true;
+    const defaultTitles = new Set([
+      t("defaultMysteryBoxTitle"),
+      t("defaultMysteryBoxTitleProductivity"),
+      tMystery("tiers.BASIC.name"),
+      tMystery("tiers.PREMIUM.name"),
+      tMystery("tiers.EPIC.name"),
+      tMystery("tiers.LEGENDARY.name"),
+      tMystery("tiersProductivity.BASIC.name"),
+      tMystery("tiersProductivity.PREMIUM.name"),
+      tMystery("tiersProductivity.EPIC.name"),
+      tMystery("tiersProductivity.LEGENDARY.name"),
+      "Caixa Misteriosa",
+      "Mystery Box",
+      "Sorteio de Pausa",
+      "Break Draw",
+      "Caixa Básica",
+      "Caixa Premium",
+      "Caixa Épica",
+      "Caixa Lendária",
+      "Basic Box",
+      "Premium Box",
+      "Epic Box",
+      "Legendary Box",
+    ]);
+    return defaultTitles.has(trimmed);
+  };
+
+  const {
+    groupVariants,
+    setGroupVariants,
+    removedGroupVariantsCount,
+    deleteRemovedHistory,
+    setDeleteRemovedHistory,
+    handleAddGroupVariant,
+    handleUpdateGroupVariant,
+    handleRemoveGroupVariant,
+  } = useRewardGroupVariantsState({
+    groupToEdit,
+    type,
+    category,
+  });
+
+  const {
+    debtDurationMinutes,
+    setDebtDurationMinutes,
+    debtReferenceProfile,
+    setDebtReferenceProfile,
+    isDebtHardcore,
+    setIsDebtHardcore,
+    lockedMinPrincipal,
+    lockedMinDailyRate,
+    handleDebtToggleChange,
+    handleDebtHardcoreChange,
+    handleDebtReferenceProfileChange,
+    handleDebtDurationChange,
+    handleSelectDebtTimePreset,
+  } = useRewardDebtFormState({
+    rewardToEdit,
+    isEditing,
+    isEditingDebt,
+    isHardcoreLocked,
+    restrictToDebtOnly,
+    type,
+    category,
+    price,
+    selectedIcon,
+    hasManuallyChangedIcon,
+    hasManuallyEditedPrice,
+    lastRegularCategoryRef,
+    wasSingleUseDebtRef,
+    setCategory,
+    setPackageLevel,
+    setSelectedIcon,
+    setPrice,
+    setHasManuallyEditedPrice,
+  });
+
+  const {
+    lootItems,
+    setLootItems,
+    hasCustomizedLoot,
+    setHasCustomizedLoot,
+    handleMysteryBoxTierSelect,
+    handleLootSlotChange,
+    handleApplyLootPreset,
+  } = useRewardMysteryBoxFormState({
+    locale,
+    isGamified,
+    title,
+    hasManuallyChangedIcon,
+    isDefaultBoxTitle,
+    tMystery,
+    setPackageLevel,
+    setPrice,
+    setHasManuallyEditedPrice,
+    setSelectedIcon,
+    setTitle,
+  });
+
+  // Índice O(N) construído uma vez por lista de recompensas → lookup O(1) a cada tecla no título
+  const rewardGroupIndex = useMemo(
+    () => buildRewardGroupIndex(existingRewards),
+    [existingRewards],
+  );
+  const rewardGroupIndexRef = useRef(rewardGroupIndex);
+  useEffect(() => {
+    rewardGroupIndexRef.current = rewardGroupIndex;
+  }, [rewardGroupIndex]);
 
   const groupTierUsage = useMemo(
     () =>
-      findMatchingGroupTierUsage(existingRewards, {
+      findMatchingGroupTierUsageFromIndex(rewardGroupIndex, {
         title,
         type,
         category,
         excludeRewardId: rewardToEdit?.id,
       }),
-    [existingRewards, title, type, category, rewardToEdit?.id],
+    [rewardGroupIndex, title, type, category, rewardToEdit?.id],
   );
 
   const availableBatchPackageLevels = useMemo(
@@ -334,311 +299,60 @@ export function useRewardForm({
     groupTierUsage.usedPackageKeys,
   ]);
 
+  // Hidratação única e síncrona ao abrir/trocar item, capturando o snapshot inicial exato sem hydrationTick
   useEffect(() => {
-    if (!isOpen || isEditingGroup || isEditing) return;
-    const currentPkgKey = toPackageMessageKey(packageLevel);
-    if (
-      currentPkgKey === "NONE" ||
-      !groupTierUsage.usedPackageKeys.has(currentPkgKey)
-    ) {
+    if (!isOpen) {
+      setInitialSnapshot(null);
       return;
     }
 
-    let didAdjustPackage = false;
-    if (toRewardTypeMessageKey(type) === "TimeBased") {
-      didAdjustPackage = true;
-      const nextAvailable = COUPON_PACKAGE_OPTIONS.find((opt) => {
-        const k = toPackageMessageKey(opt.id);
-        return k !== "NONE" && !groupTierUsage.usedPackageKeys.has(k);
-      });
-      if (nextAvailable) {
-        setPackageLevel(nextAvailable.id);
-        if (!hasManuallyEditedPrice) {
-          if (nextAvailable.suggestedMinutes) {
-            setBaseDurationMinutes(String(nextAvailable.suggestedMinutes));
-            if (prefillDraft && !hasManuallyEditedTitleRef.current) {
-              setTitle(
-                resolvePrefillPackageTitle(
-                  prefillDraft.title,
-                  nextAvailable.suggestedMinutes,
-                ),
-              );
-            }
-          }
-          if (
-            nextAvailable.suggestedMinutes ||
-            typeof nextAvailable.suggestedPrice === "number"
-          ) {
-            setPrice(
-              String(resolveSuggestedPackagePrice(nextAvailable, category)),
-            );
-          }
-        }
-      } else {
-        setPackageLevel("Nenhum");
-      }
-    } else if (toRewardTypeMessageKey(type) === "SingleUse") {
-      didAdjustPackage = true;
-      setPackageLevel("Nenhum");
-    }
+    const hydrated = buildInitialRewardFormState({
+      rewardToEdit,
+      groupToEdit,
+      prefillDraft,
+      groupIndex: rewardGroupIndexRef.current,
+      locale,
+    });
+    const { snapshot } = hydrated;
 
-    if (didAdjustPackage && needsSnapshotCaptureRef.current) {
-      targetHydrationTickRef.current += 1;
-      setHydrationTick(targetHydrationTickRef.current);
-    }
-  }, [
-    isOpen,
-    isEditingGroup,
-    isEditing,
-    type,
-    category,
-    packageLevel,
-    hasManuallyEditedPrice,
-    groupTierUsage.usedPackageKeys,
-    prefillDraft,
-  ]);
+    hasManuallyEditedTitleRef.current = hydrated.hasManuallyEditedTitle;
+    lastRegularCategoryRef.current = hydrated.lastRegularCategory;
+    wasSingleUseDebtRef.current = hydrated.wasSingleUseDebt;
 
-  useEffect(() => {
-    if (!isOpen) return;
-
-    needsSnapshotCaptureRef.current = true;
-    targetHydrationTickRef.current += 1;
-    setHydrationTick(targetHydrationTickRef.current);
-    setInitialSnapshot(null);
-
+    setTitle(snapshot.title);
+    setDescription(snapshot.description);
+    setPrice(snapshot.price);
+    setType(snapshot.type);
+    setCategory(snapshot.category);
+    setPackageLevel(snapshot.packageLevel);
+    setBaseDurationMinutes(snapshot.baseDurationMinutes);
+    setDebtDurationMinutes(snapshot.debtDurationMinutes);
+    setDebtReferenceProfile(snapshot.debtReferenceProfile);
+    setIsDebtHardcore(snapshot.isDebtHardcore);
+    setSelectedIcon(snapshot.selectedIcon);
+    setLootItems(snapshot.lootItems);
+    setHasCustomizedLoot(hydrated.hasCustomizedLoot);
+    setCreateMultiplePackages(snapshot.createMultiplePackages);
+    setSelectedBatchPackages(snapshot.selectedBatchPackages);
+    setGroupVariants(snapshot.groupVariants);
+    setDeleteRemovedHistory(false);
     setHasManuallyChangedIcon(false);
     setHasManuallyEditedPrice(false);
-    setCreateMultiplePackages(false);
-    setSelectedBatchPackages([...DEFAULT_BATCH_PACKAGES]);
-
-    if (groupToEdit && groupToEdit.variants.length > 1) {
-      hasManuallyEditedTitleRef.current = true;
-      const primary =
-        groupToEdit.variants.find(
-          (v) => v.id === groupToEdit.activeVariantId,
-        ) ?? groupToEdit.variants[0];
-      const firstNonEmptyDesc =
-        groupToEdit.variants.find((v) => v.description?.trim())?.description ??
-        "";
-      const resolvedType = (primary.type as RewardType) || "TimeBased";
-      const initialCat = (primary.category as RewardCategory) || "Nenhum";
-      const initialIsDebt = toCategoryMessageKey(initialCat) === "DEBT";
-      setTitle(
-        groupToEdit.displayTitle || extractRewardGroupBaseTitle(primary.title),
-      );
-      setDescription(firstNonEmptyDesc);
-      setType(resolvedType);
-      setCategory(initialIsDebt ? "Nenhum" : initialCat);
-      lastRegularCategoryRef.current = initialIsDebt ? "Nenhum" : initialCat;
-      wasSingleUseDebtRef.current = false;
-      setPackageLevel((primary.packageLevel as PackageLevel) || "Nenhum");
-      setBaseDurationMinutes(
-        primary.baseDurationMinutes !== undefined
-          ? String(primary.baseDurationMinutes)
-          : "30",
-      );
-      setPrice(primary.price !== undefined ? String(primary.price) : "8");
-      setSelectedIcon(primary.icon || "gamepad");
-      setGroupVariants(
-        groupToEdit.variants.map((variant) => {
-          const pkg = (variant.packageLevel as PackageLevel) || "Nenhum";
-          return {
-            localKey: variant.id,
-            id: variant.id,
-            packageLevel: pkg,
-            durationMinutes: String(variant.baseDurationMinutes ?? 30),
-            price: String(variant.price ?? 8),
-            originalSuffix: extractRewardVariantSuffix(variant.title),
-            originalPackageLevel: pkg,
-            isOriginallySelected: variant.id === groupToEdit.activeVariantId,
-          };
-        }),
-      );
-      setLootItems(createDefaultLootTuple("Básico", locale));
-      setHasCustomizedLoot(false);
-      return;
-    }
-
-    if (rewardToEdit) {
-      hasManuallyEditedTitleRef.current = true;
-      setGroupVariants([]);
-      setTitle(rewardToEdit.title || "");
-      setDescription(rewardToEdit.description || "");
-      const initialCat = (rewardToEdit.category as RewardCategory) || "Nenhum";
-      const initialIsDebt = toCategoryMessageKey(initialCat) === "DEBT";
-      const editablePrice =
-        initialIsDebt &&
-        typeof rewardToEdit.debtInterest?.principalPrice === "number"
-          ? rewardToEdit.debtInterest.principalPrice
-          : rewardToEdit.price;
-      setPrice(editablePrice !== undefined ? String(editablePrice) : "4");
-      const resolvedInitialType =
-        (rewardToEdit.type as RewardType) || "SingleUse";
-      setType(resolvedInitialType);
-      setCategory(initialCat);
-      lastRegularCategoryRef.current = initialIsDebt ? "Nenhum" : initialCat;
-      wasSingleUseDebtRef.current =
-        resolvedInitialType === "SingleUse" && initialIsDebt;
-      const initialPkg = initialIsDebt
-        ? "Nenhum"
-        : (rewardToEdit.packageLevel as PackageLevel) || "Nenhum";
-      setPackageLevel(initialPkg);
-      setBaseDurationMinutes(
-        rewardToEdit.baseDurationMinutes !== undefined
-          ? String(rewardToEdit.baseDurationMinutes)
-          : "30",
-      );
-      const initialDebtDuration =
-        initialIsDebt && rewardToEdit.baseDurationMinutes
-          ? String(rewardToEdit.baseDurationMinutes)
-          : "";
-      const initialDebtProfile: DebtReferenceProfile = initialIsDebt
-        ? (rewardToEdit.debtReferenceProfile ??
-          inferDebtReferenceProfile(
-            editablePrice ?? 0,
-            rewardToEdit.baseDurationMinutes,
-          ))
-        : "ENTERTAINMENT";
-      setDebtDurationMinutes(initialDebtDuration);
-      setDebtReferenceProfile(initialDebtProfile);
-      setIsDebtHardcore(
-        initialIsDebt ? Boolean(rewardToEdit.hardcoreModeEnabled) : false,
-      );
-      setSelectedIcon(
-        rewardToEdit.icon ||
-          (rewardToEdit.type === "MysteryBox" ? "mystery_box" : "gamepad"),
-      );
-      const tierObj = getMysteryBoxTier(initialPkg);
-      if (rewardToEdit.lootItems && rewardToEdit.lootItems.length === 3) {
-        setLootItems([
-          { ...rewardToEdit.lootItems[0] },
-          { ...rewardToEdit.lootItems[1] },
-          { ...rewardToEdit.lootItems[2] },
-        ]);
-        setHasCustomizedLoot(true);
-      } else {
-        setLootItems(createDefaultLootTuple(tierObj.id, locale));
-        setHasCustomizedLoot(false);
-      }
-      return;
-    }
-
-    if (prefillDraft) {
-      hasManuallyEditedTitleRef.current = false;
-      setGroupVariants([]);
-      const draftCat = prefillDraft.category || "Nenhum";
-      const draftIsDebt = toCategoryMessageKey(draftCat) === "DEBT";
-      if (draftIsDebt && prefillDraft.type === "SingleUse") {
-        setTitle(prefillDraft.title);
-        setDescription(prefillDraft.description || "");
-        setType("SingleUse");
-        setCategory("Dívida");
-        lastRegularCategoryRef.current = "Nenhum";
-        wasSingleUseDebtRef.current = true;
-        setPackageLevel("Nenhum");
-        setBaseDurationMinutes("30");
-        const draftDebtDuration = prefillDraft.baseDurationMinutes
-          ? String(prefillDraft.baseDurationMinutes)
-          : "30";
-        setDebtDurationMinutes(draftDebtDuration);
-        setDebtReferenceProfile("ENTERTAINMENT");
-        setIsDebtHardcore(false);
-        setPrice(String(prefillDraft.price ?? DEBT_DEFAULT_UNIT_PRICE));
-        setSelectedIcon(prefillDraft.icon || "receipt");
-        setLootItems(createDefaultLootTuple("Básico", locale));
-        setHasCustomizedLoot(false);
-        return;
-      }
-
-      if (prefillDraft.type === "MysteryBox") {
-        const draftTier = getMysteryBoxTier(
-          prefillDraft.suggestedPackageLevel || "Básico",
-        );
-        setTitle(prefillDraft.title);
-        setDescription(prefillDraft.description || "");
-        setType("MysteryBox");
-        setCategory(draftIsDebt ? "Sorte" : draftCat);
-        lastRegularCategoryRef.current = draftIsDebt ? "Sorte" : draftCat;
-        wasSingleUseDebtRef.current = false;
-        setPackageLevel(draftTier.id);
-        setBaseDurationMinutes("30");
-        setPrice(String(prefillDraft.price ?? draftTier.recommendedPrice));
-        setSelectedIcon(prefillDraft.icon || "mystery_box");
-        setLootItems(createDefaultLootTuple(draftTier.id, locale));
-        setHasCustomizedLoot(false);
-        return;
-      }
-
-      if (prefillDraft.type === "SingleUse") {
-        const safeCat = draftIsDebt ? "Nenhum" : draftCat;
-        const suggestedSinglePkg =
-          prefillDraft.suggestedPackageLevel || "Nenhum";
-        const suggestedSinglePrice =
-          prefillDraft.price ??
-          calculateSuggestedSingleUsePrice(suggestedSinglePkg, safeCat) ??
-          4;
-        setTitle(prefillDraft.title);
-        setDescription(prefillDraft.description || "");
-        setType("SingleUse");
-        setCategory(safeCat);
-        lastRegularCategoryRef.current = safeCat;
-        wasSingleUseDebtRef.current = false;
-        setPackageLevel(suggestedSinglePkg);
-        setBaseDurationMinutes("30");
-        setPrice(String(suggestedSinglePrice));
-        setSelectedIcon(prefillDraft.icon || "gamepad");
-        setLootItems(createDefaultLootTuple("Básico", locale));
-        setHasCustomizedLoot(false);
-        return;
-      }
-
-      const safeDraftCat = draftIsDebt ? "Nenhum" : draftCat;
-      const draftPkg =
-        COUPON_PACKAGE_OPTIONS.find(
-          (opt) => opt.id === (prefillDraft.suggestedPackageLevel || "Premium"),
-        ) ?? COUPON_PACKAGE_OPTIONS[2];
-      const resolvedDuration =
-        prefillDraft.baseDurationMinutes ?? draftPkg.suggestedMinutes ?? 60;
-      setTitle(
-        resolvePrefillPackageTitle(prefillDraft.title, resolvedDuration),
-      );
-      setDescription(prefillDraft.description || "");
-      setType("TimeBased");
-      setCategory(safeDraftCat);
-      lastRegularCategoryRef.current = safeDraftCat;
-      wasSingleUseDebtRef.current = false;
-      setPackageLevel(draftPkg.id);
-      setBaseDurationMinutes(String(resolvedDuration));
-      setPrice(
-        String(
-          prefillDraft.price ??
-            calculateSuggestedCouponPrice(resolvedDuration, safeDraftCat),
-        ),
-      );
-      setSelectedIcon(prefillDraft.icon || "gamepad");
-      setLootItems(createDefaultLootTuple("Básico", locale));
-      setHasCustomizedLoot(false);
-      return;
-    }
-
-    hasManuallyEditedTitleRef.current = false;
-    setGroupVariants([]);
-    setTitle("");
-    setDescription("");
-    setPrice("4");
-    setType("SingleUse");
-    setCategory("Nenhum");
-    lastRegularCategoryRef.current = "Nenhum";
-    wasSingleUseDebtRef.current = false;
-    setPackageLevel("Nenhum");
-    setBaseDurationMinutes("30");
-    setDebtDurationMinutes("");
-    setDebtReferenceProfile("ENTERTAINMENT");
-    setIsDebtHardcore(false);
-    setSelectedIcon("gamepad");
-    setLootItems(createDefaultLootTuple("Básico", locale));
-    setHasCustomizedLoot(false);
-  }, [isOpen, rewardToEdit, groupToEdit, prefillDraft, locale]);
+    setInitialSnapshot(snapshot);
+  }, [
+    isOpen,
+    rewardToEdit,
+    groupToEdit,
+    prefillDraft,
+    locale,
+    setDebtDurationMinutes,
+    setDebtReferenceProfile,
+    setIsDebtHardcore,
+    setLootItems,
+    setHasCustomizedLoot,
+    setGroupVariants,
+    setDeleteRemovedHistory,
+  ]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -657,6 +371,8 @@ export function useRewardForm({
         selectedIcon,
         type,
         category,
+        deleteRemovedHistory:
+          removedGroupVariantsCount > 0 ? deleteRemovedHistory : false,
         formatPackageLabel: (pkgKey) => tOptions(`packages.${pkgKey}`),
       });
       if (!built.ok) {
@@ -684,8 +400,9 @@ export function useRewardForm({
       return;
     }
 
+    const currentTypeKey = toRewardTypeMessageKey(type);
     const isBatchCouponCreation =
-      !isEditing && type === "TimeBased" && createMultiplePackages;
+      !isEditing && currentTypeKey === "TimeBased" && createMultiplePackages;
 
     if (isBatchCouponCreation) {
       const { baseName, payloads } = buildBatchCouponPayloads({
@@ -741,7 +458,11 @@ export function useRewardForm({
     }
 
     const numericPrice = parseLocalizedPrice(price);
-    if (Number.isNaN(numericPrice) || numericPrice <= 0) {
+    if (
+      Number.isNaN(numericPrice) ||
+      numericPrice <= 0 ||
+      numericPrice > REWARD_MAX_PRICE
+    ) {
       toast.error(t("invalidPrice"));
       return;
     }
@@ -758,18 +479,16 @@ export function useRewardForm({
     const submittedPkgKey = toPackageMessageKey(packageLevel);
     if (
       submittedPkgKey !== "NONE" &&
-      (type === "TimeBased" ||
-        (type === "SingleUse" && toCategoryMessageKey(category) !== "DEBT")) &&
+      (currentTypeKey === "TimeBased" ||
+        (currentTypeKey === "SingleUse" &&
+          toCategoryMessageKey(category) !== "DEBT")) &&
       groupTierUsage.usedPackageKeys.has(submittedPkgKey)
     ) {
       toast.error(t("duplicatePackageTierError"));
       return;
     }
 
-    if (
-      type === "MysteryBox" &&
-      (packageLevel === "Nenhum" || packageLevel === "NONE")
-    ) {
+    if (currentTypeKey === "MysteryBox" && submittedPkgKey === "NONE") {
       toast.error(
         t(
           isGamified
@@ -842,62 +561,34 @@ export function useRewardForm({
     });
   };
 
-  const isDefaultBoxTitle = (val: string) => {
-    const trimmed = val.trim();
-    if (!trimmed) return true;
-    const defaultTitles = new Set([
-      t("defaultMysteryBoxTitle"),
-      t("defaultMysteryBoxTitleProductivity"),
-      tMystery("tiers.BASIC.name"),
-      tMystery("tiers.PREMIUM.name"),
-      tMystery("tiers.EPIC.name"),
-      tMystery("tiers.LEGENDARY.name"),
-      tMystery("tiersProductivity.BASIC.name"),
-      tMystery("tiersProductivity.PREMIUM.name"),
-      tMystery("tiersProductivity.EPIC.name"),
-      tMystery("tiersProductivity.LEGENDARY.name"),
-      "Caixa Misteriosa",
-      "Mystery Box",
-      "Sorteio de Pausa",
-      "Break Draw",
-      "Caixa Básica",
-      "Caixa Premium",
-      "Caixa Épica",
-      "Caixa Lendária",
-      "Basic Box",
-      "Premium Box",
-      "Epic Box",
-      "Legendary Box",
-    ]);
-    return defaultTitles.has(trimmed);
-  };
-
   const handleTypeChange = (newType: RewardType) => {
-    if ((restrictToDebtOnly || isEditingDebt) && newType !== "SingleUse") {
+    const newTypeKey = toRewardTypeMessageKey(newType);
+    const prevTypeKey = toRewardTypeMessageKey(type);
+
+    if ((restrictToDebtOnly || isEditingDebt) && newTypeKey !== "SingleUse") {
       return;
     }
-    const previousType = type;
-    if (newType !== "SingleUse" && previousType === "SingleUse") {
+    if (newTypeKey !== "SingleUse" && prevTypeKey === "SingleUse") {
       wasSingleUseDebtRef.current = toCategoryMessageKey(category) === "DEBT";
     }
     setType(newType);
-    if (newType !== "SingleUse" && toCategoryMessageKey(category) === "DEBT") {
+    if (
+      newTypeKey !== "SingleUse" &&
+      toCategoryMessageKey(category) === "DEBT"
+    ) {
       setCategory(lastRegularCategoryRef.current || "Nenhum");
     }
-    if (newType !== "TimeBased") {
+    if (newTypeKey !== "TimeBased") {
       setCreateMultiplePackages(false);
     }
     setHasManuallyEditedPrice(false);
-    if (newType === "MysteryBox") {
+
+    if (newTypeKey === "MysteryBox") {
       const targetLevel =
-        packageLevel === "Nenhum" || packageLevel === "NONE"
-          ? "Básico"
-          : packageLevel;
+        toPackageMessageKey(packageLevel) === "NONE" ? "Básico" : packageLevel;
       const tierObj = getMysteryBoxTier(targetLevel);
       setPackageLevel(targetLevel);
-      if (!isEditing) {
-        setPrice(String(tierObj.recommendedPrice));
-      } else if (price === "" || price === "0") {
+      if (!isEditing || price === "" || price === "0") {
         setPrice(String(tierObj.recommendedPrice));
       }
       if (!hasCustomizedLoot) {
@@ -919,8 +610,8 @@ export function useRewardForm({
             : tMystery(`${tierNamespace}.${tierKey}.name`),
         );
       }
-    } else if (newType === "SingleUse") {
-      if (previousType === "MysteryBox" && isDefaultBoxTitle(title)) {
+    } else if (newTypeKey === "SingleUse") {
+      if (prevTypeKey === "MysteryBox" && isDefaultBoxTitle(title)) {
         setTitle("");
       }
       if (wasSingleUseDebtRef.current) {
@@ -938,15 +629,15 @@ export function useRewardForm({
       if (!hasManuallyChangedIcon && selectedIcon === "mystery_box") {
         setSelectedIcon("gamepad");
       }
-    } else if (newType === "TimeBased") {
-      if (previousType === "MysteryBox" && isDefaultBoxTitle(title)) {
+    } else if (newTypeKey === "TimeBased") {
+      if (prevTypeKey === "MysteryBox" && isDefaultBoxTitle(title)) {
         setTitle("");
       }
       if (!hasManuallyChangedIcon && selectedIcon === "mystery_box") {
         setSelectedIcon("gamepad");
       }
       if (!isEditing) {
-        if (packageLevel === "Nenhum" || packageLevel === "NONE") {
+        if (toPackageMessageKey(packageLevel) === "NONE") {
           setPackageLevel("Básico");
           setBaseDurationMinutes("30");
           setPrice(String(calculateSuggestedCouponPrice(30, category)));
@@ -1004,83 +695,13 @@ export function useRewardForm({
     });
   };
 
-  const handleMysteryBoxTierSelect = (
-    tierId: PackageLevel,
-    recommendedPrice: number,
-    tierName?: string,
-  ) => {
-    setPackageLevel(tierId);
-    setPrice(String(recommendedPrice));
-    setHasManuallyEditedPrice(false);
-    if (!hasManuallyChangedIcon) {
-      setSelectedIcon("mystery_box");
-    }
-    const tierObj = getMysteryBoxTier(tierId);
-    if (!hasCustomizedLoot) {
-      setLootItems(createDefaultLootTuple(tierObj.id, locale));
-    } else {
-      setLootItems((prev) => [
-        {
-          ...prev[0],
-          minutes:
-            prev[0].minutes && prev[0].minutes > 0
-              ? Math.min(prev[0].minutes, tierObj.slotMaxMinutes[0])
-              : null,
-        },
-        {
-          ...prev[1],
-          minutes:
-            prev[1].minutes && prev[1].minutes > 0
-              ? Math.min(prev[1].minutes, tierObj.slotMaxMinutes[1])
-              : null,
-        },
-        {
-          ...prev[2],
-          minutes:
-            prev[2].minutes && prev[2].minutes > 0
-              ? Math.min(prev[2].minutes, tierObj.slotMaxMinutes[2])
-              : null,
-        },
-      ]);
-    }
-    if (isDefaultBoxTitle(title)) {
-      const key = toPackageMessageKey(tierId);
-      const tierNamespace = isGamified ? "tiers" : "tiersProductivity";
-      const fallbackTierName =
-        key !== "NONE"
-          ? tMystery(`${tierNamespace}.${key}.name`)
-          : `Caixa ${tierId}`;
-      setTitle(tierName || fallbackTierName);
-    }
-  };
-
-  const handleLootSlotChange = (
-    index: 0 | 1 | 2,
-    updated: MysteryBoxLootItem,
-  ) => {
-    setHasCustomizedLoot(true);
-    setLootItems((prev) => {
-      const next: LootTuple = [{ ...prev[0] }, { ...prev[1] }, { ...prev[2] }];
-      next[index] = updated;
-      return next;
-    });
-  };
-
-  const handleApplyLootPreset = (
-    presetItems: readonly MysteryBoxLootItem[],
-  ) => {
-    setHasCustomizedLoot(true);
-    setLootItems([
-      { ...presetItems[0] },
-      { ...presetItems[1] },
-      { ...presetItems[2] },
-    ]);
-  };
-
   const handleTitleChange = (newTitle: string) => {
     hasManuallyEditedTitleRef.current = true;
     setTitle(newTitle);
-    if (!hasManuallyChangedIcon && type !== "MysteryBox") {
+    if (
+      !hasManuallyChangedIcon &&
+      toRewardTypeMessageKey(type) !== "MysteryBox"
+    ) {
       const suggested = suggestRewardIconFromTitle(newTitle, isPremium);
       if (suggested) {
         setSelectedIcon(suggested);
@@ -1104,7 +725,7 @@ export function useRewardForm({
       !isEditing &&
       prefillDraft &&
       !hasManuallyEditedTitleRef.current &&
-      type === "TimeBased"
+      toRewardTypeMessageKey(type) === "TimeBased"
     ) {
       const parsed = Number.parseInt(newDuration, 10);
       setTitle(
@@ -1118,7 +739,11 @@ export function useRewardForm({
 
   const handleBaseDurationChange = (newDuration: string) => {
     syncDurationAndPrefillTitle(newDuration);
-    if (type === "TimeBased" && !isEditing && !hasManuallyEditedPrice) {
+    if (
+      toRewardTypeMessageKey(type) === "TimeBased" &&
+      !isEditing &&
+      !hasManuallyEditedPrice
+    ) {
       const parsed = Number.parseInt(newDuration, 10);
       if (Number.isFinite(parsed) && parsed >= 5) {
         setPrice(String(calculateSuggestedCouponPrice(parsed, category)));
@@ -1133,12 +758,13 @@ export function useRewardForm({
     if (!isDebt) {
       lastRegularCategoryRef.current = nextCategory;
       if (!isEditing && !hasManuallyEditedPrice) {
-        if (type === "TimeBased") {
+        const typeKey = toRewardTypeMessageKey(type);
+        if (typeKey === "TimeBased") {
           const parsedDuration = Number.parseInt(baseDurationMinutes, 10) || 30;
           setPrice(
             String(calculateSuggestedCouponPrice(parsedDuration, nextCategory)),
           );
-        } else if (type === "SingleUse") {
+        } else if (typeKey === "SingleUse") {
           const suggestedSingle = calculateSuggestedSingleUsePrice(
             packageLevel,
             nextCategory,
@@ -1151,203 +777,10 @@ export function useRewardForm({
     }
   };
 
-  const handleDebtToggleChange = (isDebt: boolean) => {
-    if ((restrictToDebtOnly || isEditingDebt) && !isDebt) {
-      return;
-    }
-    wasSingleUseDebtRef.current = isDebt;
-    if (isDebt) {
-      if (toCategoryMessageKey(category) !== "DEBT") {
-        lastRegularCategoryRef.current = category;
-      }
-      setCategory("Dívida");
-      setPackageLevel("Nenhum");
-      if (!isEditing) {
-        if (!hasManuallyEditedPrice) {
-          setDebtReferenceProfile("ENTERTAINMENT");
-          setDebtDurationMinutes("30");
-          setPrice(String(DEBT_DEFAULT_UNIT_PRICE));
-        } else {
-          setDebtDurationMinutes("");
-          setDebtReferenceProfile(
-            inferDebtReferenceProfile(parseLocalizedPrice(price) || 0),
-          );
-        }
-      }
-    } else {
-      setCategory(lastRegularCategoryRef.current || "Nenhum");
-      setIsDebtHardcore(false);
-      if (!isEditing && !hasManuallyEditedPrice && type === "SingleUse") {
-        setPrice("4");
-      }
-    }
-  };
-
-  const handleDebtHardcoreChange = (checked: boolean) => {
-    if (isHardcoreLocked && !checked) {
-      return;
-    }
-    setIsDebtHardcore(checked);
-  };
-
-  const handleDebtReferenceProfileChange = (
-    nextProfile: DebtReferenceProfile,
-  ) => {
-    if (
-      isHardcoreLocked &&
-      lockedMinDailyRate !== null &&
-      getDebtDailyInterestRate(nextProfile) < lockedMinDailyRate
-    ) {
-      return;
-    }
-    const previousProfile = debtReferenceProfile;
-    setDebtReferenceProfile(nextProfile);
-    if (nextProfile === "SINGLE_USE") {
-      return;
-    }
-    const parsedMinutes = Number.parseInt(debtDurationMinutes, 10);
-    if (!Number.isFinite(parsedMinutes) || parsedMinutes <= 0) {
-      return;
-    }
-    const clampedMinutes = Math.min(DEBT_MAX_DURATION_MINUTES, parsedMinutes);
-    const currentNumericPrice = parseLocalizedPrice(price);
-    const matchesPreviousFormula =
-      previousProfile !== "SINGLE_USE" &&
-      currentNumericPrice ===
-        calculateDebtPriceForMinutes(clampedMinutes, previousProfile);
-    if (!hasManuallyEditedPrice || matchesPreviousFormula) {
-      const nextCalculated = calculateDebtPriceForMinutes(
-        clampedMinutes,
-        nextProfile,
-      );
-      const safePrice =
-        isHardcoreLocked && lockedMinPrincipal !== null
-          ? Math.max(lockedMinPrincipal, nextCalculated)
-          : nextCalculated;
-      setPrice(String(safePrice));
-      setHasManuallyEditedPrice(false);
-    }
-  };
-
-  const handleDebtDurationChange = (rawValue: string) => {
-    setDebtDurationMinutes(rawValue);
-    if (debtReferenceProfile === "SINGLE_USE") {
-      return;
-    }
-    const parsedMinutes = Number.parseInt(rawValue, 10);
-    if (Number.isFinite(parsedMinutes) && parsedMinutes > 0) {
-      const clampedMinutes = Math.min(DEBT_MAX_DURATION_MINUTES, parsedMinutes);
-      const calculated = calculateDebtPriceForMinutes(
-        clampedMinutes,
-        debtReferenceProfile,
-      );
-      const safePrice =
-        isHardcoreLocked && lockedMinPrincipal !== null
-          ? Math.max(lockedMinPrincipal, calculated)
-          : calculated;
-      setPrice(String(safePrice));
-      setHasManuallyEditedPrice(false);
-    }
-  };
-
-  const handleSelectDebtTimePreset = (minutes: number, presetPrice: number) => {
-    if (
-      isHardcoreLocked &&
-      lockedMinPrincipal !== null &&
-      presetPrice < lockedMinPrincipal
-    ) {
-      return;
-    }
-    setDebtDurationMinutes(String(minutes));
-    setPrice(String(presetPrice));
-    setHasManuallyEditedPrice(false);
-  };
-
   const handleIconSelect = (iconId: string) => {
     setSelectedIcon(iconId);
     setHasManuallyChangedIcon(true);
   };
-
-  const handleAddGroupVariant = () => {
-    if (groupVariants.length >= MAX_REWARD_PACKAGES_PER_CARD) return;
-    const isTimeBasedGroup = toRewardTypeMessageKey(type) === "TimeBased";
-    const usedPackages = new Set(
-      groupVariants.map((v) => toPackageMessageKey(v.packageLevel)),
-    );
-
-    if (isTimeBasedGroup) {
-      const candidate =
-        COUPON_PACKAGE_OPTIONS.find(
-          (opt) =>
-            opt.id !== "Nenhum" &&
-            !usedPackages.has(toPackageMessageKey(opt.id)),
-        ) ?? COUPON_PACKAGE_OPTIONS[2];
-      setGroupVariants((prev) => [
-        ...prev,
-        {
-          localKey: `new-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-          packageLevel: candidate.id,
-          durationMinutes: String(candidate.suggestedMinutes ?? 60),
-          price: String(
-            calculateSuggestedCouponPrice(
-              candidate.suggestedMinutes ?? 60,
-              category,
-            ),
-          ),
-          originalSuffix: "",
-          originalPackageLevel: candidate.id,
-          isOriginallySelected: false,
-        },
-      ]);
-      return;
-    }
-
-    const candidateSingle =
-      SINGLE_USE_TIER_OPTIONS.find((opt) => !usedPackages.has(opt.id)) ??
-      SINGLE_USE_TIER_OPTIONS[0];
-    setGroupVariants((prev) => [
-      ...prev,
-      {
-        localKey: `new-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-        packageLevel: candidateSingle.packageLevel,
-        durationMinutes: "30",
-        price: String(
-          adjustSuggestedPriceForCategory(
-            candidateSingle.suggestedPrice,
-            category,
-            "SingleUse",
-          ),
-        ),
-        originalSuffix: "",
-        originalPackageLevel: candidateSingle.packageLevel,
-        isOriginallySelected: false,
-      },
-    ]);
-  };
-
-  const handleUpdateGroupVariant = (
-    localKey: string,
-    patch: Partial<EditableGroupVariant>,
-  ) => {
-    setGroupVariants((prev) =>
-      prev.map((item) =>
-        item.localKey === localKey ? { ...item, ...patch } : item,
-      ),
-    );
-  };
-
-  const handleRemoveGroupVariant = (localKey: string) => {
-    setGroupVariants((prev) => {
-      if (prev.length <= 1) return prev;
-      return prev.filter((item) => item.localKey !== localKey);
-    });
-  };
-
-  const removedGroupVariantsCount = groupToEdit
-    ? groupToEdit.variants.filter(
-        (orig) => !groupVariants.some((current) => current.id === orig.id),
-      ).length
-    : 0;
 
   const currentSnapshot = useMemo<RewardFormSnapshot>(
     () => ({
@@ -1386,21 +819,6 @@ export function useRewardForm({
     ],
   );
 
-  useEffect(() => {
-    if (!isOpen) {
-      needsSnapshotCaptureRef.current = false;
-      setInitialSnapshot(null);
-      return;
-    }
-    if (
-      needsSnapshotCaptureRef.current &&
-      hydrationTick === targetHydrationTickRef.current
-    ) {
-      needsSnapshotCaptureRef.current = false;
-      setInitialSnapshot(currentSnapshot);
-    }
-  }, [isOpen, hydrationTick, currentSnapshot]);
-
   const isDirty =
     isOpen &&
     initialSnapshot !== null &&
@@ -1426,6 +844,8 @@ export function useRewardForm({
     canCreateMultiplePackages,
     groupVariants,
     removedGroupVariantsCount,
+    deleteRemovedHistory,
+    setDeleteRemovedHistory,
     handleAddGroupVariant,
     handleUpdateGroupVariant,
     handleRemoveGroupVariant,

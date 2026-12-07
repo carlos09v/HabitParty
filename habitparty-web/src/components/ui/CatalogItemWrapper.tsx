@@ -1,5 +1,5 @@
 import { useSortable } from "@dnd-kit/sortable";
-import type { ReactNode } from "react";
+import { type ReactNode, useMemo } from "react";
 import {
   type CatalogSortableBindings,
   IDLE_SORTABLE_BINDINGS,
@@ -102,11 +102,35 @@ function CatalogItemBranch(props: CatalogItemBranchProps) {
   );
 }
 
+interface SortableCatalogItemBranchProps
+  extends Omit<CatalogItemBranchProps, "sortable" | "isDragDisabled"> {
+  sortableId: string;
+  dragData: Record<string, unknown>;
+}
+
+function SortableCatalogItemBranch({
+  sortableId,
+  dragData,
+  ...branchProps
+}: SortableCatalogItemBranchProps) {
+  const sortable = useSortable({
+    id: sortableId,
+    data: dragData,
+  });
+
+  return (
+    <CatalogItemBranch
+      {...branchProps}
+      sortable={sortable}
+      isDragDisabled={false}
+    />
+  );
+}
+
 /**
- * Wrapper compartilhado de catálogo que resolve metadados visuais, controla `useSortable`
- * de forma estável via `disabled` (sem trocar o tipo do componente raiz nem desmontar o card)
+ * Wrapper compartilhado de catálogo que resolve metadados visuais memoizados,
+ * evita instanciar `useSortable` em itens fixados/filtrados (ex.: Dívidas fora de `<DndContext>`)
  * e isola o popover flutuante apenas em Caixas Misteriosas.
- * Elimina a duplicação de 4 camadas entre `GamifiedItemCard` e `ItemRow`.
  */
 export function CatalogItemWrapper({
   id,
@@ -124,28 +148,41 @@ export function CatalogItemWrapper({
   lootItems,
   render,
 }: CatalogItemWrapperProps) {
-  const visuals = resolveCatalogItemVisuals({
-    type,
-    iconName,
-    packageLevel,
-    category,
-    isActiveFocusSession,
-    includeMysteryTier: true,
-  });
+  const visuals = useMemo(
+    () =>
+      resolveCatalogItemVisuals({
+        type,
+        iconName,
+        packageLevel,
+        category,
+        isActiveFocusSession,
+        includeMysteryTier: true,
+      }),
+    [type, iconName, packageLevel, category, isActiveFocusSession],
+  );
 
   const effectiveDragDisabled = Boolean(isDragDisabled || visuals.isDebt);
 
-  const sortable = useSortable({
-    id: sortableId ?? id,
-    data: dragData || { id },
-    disabled: effectiveDragDisabled,
-  });
+  if (effectiveDragDisabled) {
+    return (
+      <CatalogItemBranch
+        visuals={visuals}
+        sortable={IDLE_SORTABLE_BINDINGS}
+        isDragDisabled={true}
+        price={price}
+        showMysteryPriceFooter={showMysteryPriceFooter}
+        isGamified={isGamified}
+        lootItems={lootItems}
+        render={render}
+      />
+    );
+  }
 
   return (
-    <CatalogItemBranch
+    <SortableCatalogItemBranch
+      sortableId={sortableId ?? id}
+      dragData={dragData || { id }}
       visuals={visuals}
-      sortable={effectiveDragDisabled ? IDLE_SORTABLE_BINDINGS : sortable}
-      isDragDisabled={effectiveDragDisabled}
       price={price}
       showMysteryPriceFooter={showMysteryPriceFooter}
       isGamified={isGamified}

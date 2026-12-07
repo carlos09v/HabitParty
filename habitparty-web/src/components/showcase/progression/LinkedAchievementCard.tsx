@@ -1,6 +1,6 @@
 import { Award } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { AchievementIcon } from "@/components/showcase/AchievementIcon";
+import { AchievementMedallion } from "@/components/showcase/AchievementMedallion";
 import type { RarityThemeTokens } from "@/constants/achievements";
 import type { AchievementItemResponseDTO } from "@/types/showcase";
 import { cn } from "@/utils/cn";
@@ -39,16 +39,12 @@ export function LinkedAchievementCard({
 
       {achievement && theme && copy ? (
         <div className="flex items-start gap-3">
-          <div
-            className={cn(
-              "w-11 h-11 rounded-xl flex items-center justify-center shrink-0 border",
-              achievement.unlocked
-                ? cn(theme.iconBg, theme.iconText, theme.cardBorder)
-                : "bg-surface/70 border-neutral-700 text-neutral-400",
-            )}
-          >
-            <AchievementIcon iconKey={achievement.iconName} size={22} />
-          </div>
+          <AchievementMedallion
+            iconKey={achievement.iconName}
+            rarity={achievement.rarity}
+            unlocked={achievement.unlocked}
+            size="md"
+          />
 
           <div className="min-w-0 flex-1">
             <div className="flex items-center justify-between gap-2 flex-wrap">

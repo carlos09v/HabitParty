@@ -1,24 +1,33 @@
 import { X } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { useCallback, useState } from "react";
 import type {
+  FocusActivity,
   FocusMetrics,
+  FocusPeriodTab,
   FocusRecord,
   FocusRecordsScope,
   WeeklyFocusDayData,
 } from "@/types/focus";
 import { cn } from "@/utils";
 import type { DeleteFocusRecordResult } from "@/utils/focusRecordMutations";
+import { FocusAnalyticsPanel } from "./FocusAnalyticsPanel";
 import { FocusMetricsGrid } from "./FocusMetricsGrid";
 import { FocusRecentRecords } from "./FocusRecentRecords";
 
 interface FocusSidebarRightProps {
+  activities?: FocusActivity[];
   metrics: FocusMetrics;
   todayProductiveMinutes?: number;
   todayRewardableMinutes?: number;
+  todayDurationByActivityId?: Record<string, number>;
+  weekDurationByActivityId?: Record<string, number>;
+  totalDurationByActivityId?: Record<string, number>;
   dailyFocusGoalMinutes?: number | null;
   weeklyDays: WeeklyFocusDayData[];
   totalWeekMinutes: number;
   recentRecords: FocusRecord[];
+  searchableRecords?: FocusRecord[];
   totalRecordsCount?: number;
   recordsScope?: FocusRecordsScope;
   onRecordsScopeChange?: (scope: FocusRecordsScope) => void;
@@ -43,19 +52,28 @@ interface FocusSidebarRightProps {
     confirmPartialReversal?: boolean,
   ) => Promise<DeleteFocusRecordResult> | DeleteFocusRecordResult | undefined;
   onRecordUpdated?: (updatedRecord: FocusRecord) => void;
+  selectedActivityId?: string | null;
   selectedActivityName?: string | null;
+  onSelectActivity?: (activityId: string | null) => void;
   onClearSelectedActivity?: () => void;
+  selectedDateKey?: string | null;
+  onSelectDateKey?: (dateKey: string | null) => void;
   className?: string;
 }
 
 export function FocusSidebarRight({
+  activities = [],
   metrics,
   todayProductiveMinutes,
   todayRewardableMinutes,
+  todayDurationByActivityId = {},
+  weekDurationByActivityId = {},
+  totalDurationByActivityId = {},
   dailyFocusGoalMinutes,
   weeklyDays,
   totalWeekMinutes,
   recentRecords,
+  searchableRecords,
   totalRecordsCount,
   recordsScope = "ALL",
   onRecordsScopeChange,
@@ -76,12 +94,53 @@ export function FocusSidebarRight({
   onEditRecord,
   onDeleteRecord,
   onRecordUpdated,
+  selectedActivityId = null,
   selectedActivityName,
+  onSelectActivity,
   onClearSelectedActivity,
+  selectedDateKey: controlledSelectedDateKey,
+  onSelectDateKey,
   className,
 }: FocusSidebarRightProps) {
   const t = useTranslations("focus.sidebar");
   const resolvedWeekLabel = weekLabel ?? t("thisWeek");
+  const [period, setPeriod] = useState<FocusPeriodTab>("HOJE");
+  const [internalSelectedDateKey, setInternalSelectedDateKey] = useState<
+    string | null
+  >(null);
+
+  const selectedDateKey =
+    controlledSelectedDateKey !== undefined
+      ? controlledSelectedDateKey
+      : internalSelectedDateKey;
+
+  const handleSelectDateKey = useCallback(
+    (nextDateKey: string | null) => {
+      setInternalSelectedDateKey(nextDateKey);
+      onSelectDateKey?.(nextDateKey);
+    },
+    [onSelectDateKey],
+  );
+
+  const handleInspectDayRecords = useCallback(
+    (dateKey: string, isToday: boolean) => {
+      // O gráfico semanal só conta sessões produtivas; se o usuário estava na aba Mochila,
+      // muda automaticamente para Foco para não cair em lista vazia.
+      if (!selectedActivityId && recordsScope === "INVENTORY") {
+        onRecordsScopeChange?.("PRODUCTIVE");
+      }
+      handleSelectDateKey(dateKey);
+      setPeriod(isToday ? "HOJE" : "TOTAL");
+    },
+    [
+      selectedActivityId,
+      recordsScope,
+      onRecordsScopeChange,
+      handleSelectDateKey,
+    ],
+  );
+
+  const isAnalysisTab = period === "ANALISE";
 
   return (
     <aside
@@ -115,45 +174,67 @@ export function FocusSidebarRight({
         </div>
       )}
 
-      {/* 1. Visão Geral Unificada (Hoje | Total | Semana) — bloco fixo no topo */}
+      {/* 1. Visão Geral Unificada (Hoje | Total | Análise) */}
       <FocusMetricsGrid
         metrics={metrics}
         todayProductiveMinutes={todayProductiveMinutes}
         todayRewardableMinutes={todayRewardableMinutes}
         dailyFocusGoalMinutes={dailyFocusGoalMinutes}
-        weeklyDays={weeklyDays}
-        totalWeekMinutes={totalWeekMinutes}
-        weekOffset={weekOffset}
-        weekLabel={resolvedWeekLabel}
-        weekDateRange={weekDateRange}
-        onPrevWeek={onPrevWeek}
-        onNextWeek={onNextWeek}
-        onResetWeek={onResetWeek}
         isPartialTotalWindow={isPartialTotalWindow}
         isFilteredByActivity={Boolean(selectedActivityName)}
+        period={period}
+        onPeriodChange={setPeriod}
+        analysisPanel={
+          <FocusAnalyticsPanel
+            activities={activities}
+            metrics={metrics}
+            dailyFocusGoalMinutes={dailyFocusGoalMinutes}
+            weeklyDays={weeklyDays}
+            totalWeekMinutes={totalWeekMinutes}
+            weekOffset={weekOffset}
+            weekLabel={resolvedWeekLabel}
+            weekDateRange={weekDateRange}
+            onPrevWeek={onPrevWeek}
+            onNextWeek={onNextWeek}
+            onResetWeek={onResetWeek}
+            onInspectDayRecords={handleInspectDayRecords}
+            todayDurationByActivityId={todayDurationByActivityId}
+            weekDurationByActivityId={weekDurationByActivityId}
+            totalDurationByActivityId={totalDurationByActivityId}
+            selectedActivityId={selectedActivityId}
+            onSelectActivity={onSelectActivity}
+          />
+        }
       />
 
-      <div className="h-px w-full bg-neutral-700 dark:bg-white/10 shrink-0" />
+      {/* 2. Foco em Registro (exibido apenas nas abas operacionais Hoje e Total) */}
+      {!isAnalysisTab && (
+        <>
+          <div className="h-px w-full bg-neutral-700 dark:bg-white/10 shrink-0" />
 
-      {/* 2. Foco em Registro (área única com scroll vertical no desktop) */}
-      <FocusRecentRecords
-        records={recentRecords}
-        totalRecordsCount={totalRecordsCount}
-        recordsScope={recordsScope}
-        onRecordsScopeChange={onRecordsScopeChange}
-        isLoadingScope={isLoadingRecordsScope}
-        hasMoreRecords={hasMoreRecords}
-        isLoadingMore={isLoadingMoreRecords}
-        onShowMore={onShowMoreRecords}
-        hasAvailableBackpackItems={hasAvailableBackpackItems}
-        onAddRecord={onAddRecord}
-        onOptionsClick={onOptionsClick}
-        onEditRecord={onEditRecord}
-        onDeleteRecord={onDeleteRecord}
-        onRecordUpdated={onRecordUpdated}
-        selectedActivityName={selectedActivityName}
-        onClearSelectedActivity={onClearSelectedActivity}
-      />
+          <FocusRecentRecords
+            records={recentRecords}
+            searchableRecords={searchableRecords}
+            totalRecordsCount={totalRecordsCount}
+            recordsScope={recordsScope}
+            onRecordsScopeChange={onRecordsScopeChange}
+            isLoadingScope={isLoadingRecordsScope}
+            hasMoreRecords={hasMoreRecords}
+            isLoadingMore={isLoadingMoreRecords}
+            onShowMore={onShowMoreRecords}
+            hasAvailableBackpackItems={hasAvailableBackpackItems}
+            onAddRecord={onAddRecord}
+            onOptionsClick={onOptionsClick}
+            onEditRecord={onEditRecord}
+            onDeleteRecord={onDeleteRecord}
+            onRecordUpdated={onRecordUpdated}
+            selectedActivityName={selectedActivityName}
+            onClearSelectedActivity={onClearSelectedActivity}
+            selectedDateKey={selectedDateKey}
+            onClearSelectedDateKey={() => handleSelectDateKey(null)}
+          />
+        </>
+      )}
     </aside>
   );
 }

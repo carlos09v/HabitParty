@@ -17,6 +17,7 @@ interface OptimisticDashboardState {
   streakRevertedTaskId: string | null;
   addTransaction: (tx: {
     referenceId?: string;
+    createdAt?: string;
     xpAmount?: number;
     goldAmount?: number;
     transactionType: TransactionHistoryDTO["transactionType"];
@@ -44,6 +45,13 @@ interface OptimisticDashboardState {
   }) => void;
 }
 
+let optimisticTxSeq = 0;
+
+function nextOptimisticTxId(prefix: string): string {
+  optimisticTxSeq += 1;
+  return `${prefix}-${Date.now()}-${optimisticTxSeq}`;
+}
+
 export const useOptimisticDashboardStore = create<OptimisticDashboardState>(
   (set) => ({
     transactions: [],
@@ -63,9 +71,9 @@ export const useOptimisticDashboardStore = create<OptimisticDashboardState>(
           transactions: [
             ...state.transactions,
             {
-              id: `opt-${Date.now()}-${state.transactions.length}`,
+              id: nextOptimisticTxId("opt"),
               referenceId: tx.referenceId,
-              createdAt: new Date().toISOString(),
+              createdAt: tx.createdAt ?? new Date().toISOString(),
               xpAmount: tx.xpAmount ?? 0,
               goldAmount: tx.goldAmount ?? 0,
               transactionType: tx.transactionType,
@@ -110,7 +118,7 @@ export const useOptimisticDashboardStore = create<OptimisticDashboardState>(
           transactions: [
             ...state.transactions,
             {
-              id: `opt-upg-${Date.now()}-${state.transactions.length}`,
+              id: nextOptimisticTxId("opt-upg"),
               referenceId: taskId,
               createdAt: new Date().toISOString(),
               xpAmount: safeXp,
@@ -166,7 +174,7 @@ export const useOptimisticDashboardStore = create<OptimisticDashboardState>(
                       ),
                   ),
                   {
-                    id: `opt-rev-${Date.now()}-${state.transactions.length}`,
+                    id: nextOptimisticTxId("opt-rev"),
                     referenceId: taskId,
                     createdAt: new Date().toISOString(),
                     xpAmount: -Math.abs(revertedXp),

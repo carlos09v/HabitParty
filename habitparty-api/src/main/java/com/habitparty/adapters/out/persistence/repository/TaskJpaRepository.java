@@ -83,6 +83,8 @@ public interface TaskJpaRepository extends JpaRepository<TaskJpaEntity, UUID> {
         AND t.status = 'PENDING'
         AND t.dueDate < :today
         AND t.isPenaltyApplied = false
+        AND t.claimedEffortUnits = 0
+        AND t.claimedXp = 0
       """)
   List<TodoJpaEntity> findOverdueHardcoreTodos(@Param("today") LocalDate today);
 
@@ -93,6 +95,8 @@ public interface TaskJpaRepository extends JpaRepository<TaskJpaEntity, UUID> {
         AND t.status = 'PENDING'
         AND t.dueDate < :maxDueDate
         AND t.isPenaltyApplied = false
+        AND t.claimedEffortUnits = 0
+        AND t.claimedXp = 0
       """)
   List<TodoJpaEntity> findOverdueHardcoreTodosByUserIds(
       @Param("userIds") Collection<UUID> userIds,

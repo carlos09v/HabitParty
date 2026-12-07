@@ -20,7 +20,6 @@ import { type ActionState, getErrorMessage } from "./types";
 
 type CreateTaskDTO = components["schemas"]["CreateTaskDTO"];
 type UpdateTaskDTO = components["schemas"]["UpdateTaskDTO"];
-type UpdateTaskOrderDTO = components["schemas"]["UpdateTaskOrderDTO"];
 type TaskResponseDTO = components["schemas"]["TaskResponseDTO"];
 type ChecklistItemResponseDTO =
   components["schemas"]["ChecklistItemResponseDTO"];
@@ -44,11 +43,33 @@ export async function createTask(
 ): Promise<ActionState<TaskResponseDTO>> {
   const t = await getTranslations("tasks.actions");
   try {
+    const validChecklistItems =
+      payload.taskType !== "HABIT" && checklistItems
+        ? checklistItems
+            .map((item) => ({
+              name: item.name?.trim() ?? "",
+              isRewarded: Boolean(item.isRewarded),
+              isCompleted: Boolean(item.isCompleted),
+            }))
+            .filter((item) => item.name.length > 0)
+        : [];
+
+    const requestBody: CreateTaskDTO =
+      validChecklistItems.length > 0 && !payload.checklistItems?.length
+        ? {
+            ...payload,
+            checklistItems: validChecklistItems.map((item) => ({
+              name: item.name,
+              ...(item.isRewarded ? { isRewarded: true } : {}),
+            })),
+          }
+        : payload;
+
     const { data, error } = await actionApi.POST(
       "/tasks/column/{boardColumnId}",
       {
         params: { path: { boardColumnId } },
-        body: payload,
+        body: requestBody,
       },
     );
 
@@ -60,14 +81,41 @@ export async function createTask(
     }
 
     let createdTask = data as TaskResponseDTO;
-    if (createdTask?.id && checklistItems && checklistItems.length > 0) {
-      const clonedChecklist = await cloneTaskChecklistItems(
-        createdTask.id,
-        checklistItems,
-        { skipInvalidation: true },
-      );
-      if (clonedChecklist.length > 0) {
-        createdTask = { ...createdTask, checklist: clonedChecklist };
+    if (createdTask?.id && validChecklistItems.length > 0) {
+      const inlineChecklist = createdTask.checklist ?? [];
+      if (inlineChecklist.length > 0) {
+        // Se algum item foi pré-marcado como concluído no modal antes de salvar, aplica toggle em paralelo
+        const toggleIndexes = validChecklistItems
+          .map((item, idx) => (item.isCompleted ? idx : -1))
+          .filter((idx) => idx >= 0 && inlineChecklist[idx]?.id);
+
+        if (toggleIndexes.length > 0) {
+          const toggledChecklist = [...inlineChecklist];
+          await Promise.all(
+            toggleIndexes.map(async (idx) => {
+              const itemId = inlineChecklist[idx]?.id;
+              if (!itemId) return;
+              const { data: toggled } = await actionApi.PATCH(
+                "/tasks/checklists/{itemId}/toggle",
+                { params: { path: { itemId } } },
+              );
+              if (toggled) {
+                toggledChecklist[idx] = toggled as ChecklistItemResponseDTO;
+              }
+            }),
+          );
+          createdTask = { ...createdTask, checklist: toggledChecklist };
+        }
+      } else {
+        // Fallback gracioso caso a API ainda não suporte checklistItems inline
+        const clonedChecklist = await cloneTaskChecklistItems(
+          createdTask.id,
+          validChecklistItems,
+          { skipInvalidation: true },
+        );
+        if (clonedChecklist.length > 0) {
+          createdTask = { ...createdTask, checklist: clonedChecklist };
+        }
       }
     }
 
@@ -361,6 +409,40 @@ export async function upgradeTaskCompletionEffort(
 }
 
 /**
+ * Reabre um Afazer (To-Do) concluído mantendo o que já foi pago em XP/moedas.
+ * Novas etapas recompensadas ou elevação de esforço pagarão apenas a diferença positiva ao concluir novamente.
+ */
+export async function reopenTodo(
+  taskId: string,
+): Promise<ActionState<TaskResponseDTO>> {
+  const t = await getTranslations("tasks.actions");
+  try {
+    const { data, error } = await actionApi.POST("/tasks/{taskId}/reopen", {
+      params: { path: { taskId } },
+    });
+
+    if (error || !data) {
+      return {
+        success: false,
+        error: getErrorMessage(error, t("reopenTodoFailed")),
+      };
+    }
+
+    invalidateTaskDomainTags({
+      includeColumnSummaries: true,
+    });
+    return { success: true, data };
+  } catch (err) {
+    unstable_rethrow(err);
+    console.error("[TaskAction:ReopenTodo]", err);
+    return {
+      success: false,
+      error: t("communicationError"),
+    };
+  }
+}
+
+/**
  * Registra a pontuação de um hábito (positivo ou negativo).
  * Chama o endpoint dedicado POST /tasks/{taskId}/score?delta={delta},
  * computando recompensas para delta > 0 ou penalidades para delta < 0
@@ -469,55 +551,6 @@ export async function triggerMidnightRolloverAction(): Promise<
   updateTag("rewards");
   updateTag("focus-records");
   return { success: true, data: undefined };
-}
-
-export async function moveTasks(
-  updates: UpdateTaskOrderDTO[],
-): Promise<ActionState> {
-  const t = await getTranslations("tasks.actions");
-  try {
-    const { data, error } = await actionApi.PUT("/tasks/move", {
-      body: updates,
-    });
-
-    if (error) {
-      return {
-        success: false,
-        error: getErrorMessage(error, t("moveTasksFailed")),
-      };
-    }
-
-    invalidateTaskDomainTags({ includeColumnSummaries: true });
-    return { success: true, data };
-  } catch (err) {
-    unstable_rethrow(err);
-    console.error("[TaskAction:MoveTasks]", err);
-    return {
-      success: false,
-      error: t("communicationError"),
-    };
-  }
-}
-
-/**
- * Busca em todos os workspaces do usuário quantas tarefas correspondem ao termo informado (2..100 caracteres).
- * Retorna `null` em caso de falha transitória para evitar cache negativo no cliente.
- */
-export async function searchTasksAcrossWorkspacesAction(
-  query: string,
-): Promise<TaskSearchWorkspaceCountDTO[] | null> {
-  const trimmed = query.trim();
-  if (trimmed.length < 2 || trimmed.length > 100) return [];
-  try {
-    const { data, error } = await actionApi.GET("/tasks/search", {
-      params: { query: { q: trimmed } },
-    });
-    if (error || !data) return null;
-    return data;
-  } catch (err) {
-    unstable_rethrow(err);
-    return null;
-  }
 }
 
 export async function getArchivedCompletedColumnTasks(

@@ -1008,6 +1008,28 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/tasks/{taskId}/reopen": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        taskId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Reabrir Afazer (To-Do) mantendo o já pago
+     * @description Volta um Afazer concluído para PENDING sem estornar moedas/XP já recebidos; novas etapas recompensadas ou elevação de esforço pagarão apenas a diferença positiva ao concluir novamente.
+     */
+    post: operations["reopenTodo"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/tasks/checklists/{itemId}/toggle": {
     parameters: {
       query?: never;
@@ -1185,6 +1207,22 @@ export interface paths {
     options?: never;
     head?: never;
     patch?: never;
+    trace?: never;
+  };
+  "/users/me/focus-preferences": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch: operations["updateFocusPreferences"];
     trace?: never;
   };
   "/users/me/streak/recover": {
@@ -1659,11 +1697,20 @@ export interface components {
       sendEmailReminder?: boolean;
       emailReminderSent?: boolean;
       isRewardClaimed?: boolean;
+      /** Format: int32 */
+      claimedXp?: number;
+      claimedCoins?: number;
+      /** Format: int32 */
+      claimedEffortUnits?: number;
+      /** @enum {string} */
+      claimedDifficulty?: "TRIVIAL" | "EASY" | "MEDIUM" | "HARD";
+      statusChanged?: boolean;
       rewardGranted?: boolean;
       /** Format: int32 */
       earnedXp?: number;
       earnedCoins?: number;
       rewardReverted?: boolean;
+      partialReversal?: boolean;
       /** Format: int32 */
       revertedXp?: number;
       revertedCoins?: number;
@@ -1726,8 +1773,45 @@ export interface components {
       mainObstacle?: string;
       /** Format: int32 */
       dailyFocusGoalMinutes?: number;
+      clearDailyFocusGoal?: boolean;
       peakPeriod?: string;
       disciplineStyle?: string;
+    };
+    UserFocusPreferencesResponseDTO: {
+      /** Format: int32 */
+      shortBreakMinutes?: number;
+      /** Format: int32 */
+      longBreakMinutes?: number;
+      /** Format: int32 */
+      cyclesUntilLongBreak?: number;
+      autoStartBreak?: boolean;
+      autoStartNextCycle?: boolean;
+      pauseAmbientWithTimer?: boolean;
+      uiSoundsEnabled?: boolean;
+      timerSoundsEnabled?: boolean;
+      timerVolume?: number;
+      timerSoundType?: string;
+      browserNotificationsEnabled?: boolean;
+      ambientSoundType?: string;
+      ambientVolume?: number;
+    };
+    UpdateUserFocusPreferencesDTO: {
+      /** Format: int32 */
+      shortBreakMinutes?: number;
+      /** Format: int32 */
+      longBreakMinutes?: number;
+      /** Format: int32 */
+      cyclesUntilLongBreak?: number;
+      autoStartBreak?: boolean;
+      autoStartNextCycle?: boolean;
+      pauseAmbientWithTimer?: boolean;
+      uiSoundsEnabled?: boolean;
+      timerSoundsEnabled?: boolean;
+      timerVolume?: number;
+      timerSoundType?: string;
+      browserNotificationsEnabled?: boolean;
+      ambientSoundType?: string;
+      ambientVolume?: number;
     };
     StreakRecoveryResponseDTO: {
       available?: boolean;
@@ -1811,6 +1895,7 @@ export interface components {
       /** Format: int32 */
       highestStreak?: number;
       streakRecovery?: components["schemas"]["StreakRecoveryResponseDTO"];
+      focusPreferences?: components["schemas"]["UserFocusPreferencesResponseDTO"];
       /** Format: int32 */
       achievementPoints?: number;
       usageMode?: string | null;
@@ -2070,6 +2155,12 @@ export interface components {
       todayDurationByActivityId?: {
         [key: string]: number;
       };
+      weekDurationByActivityId?: {
+        [key: string]: number;
+      };
+      totalDurationByActivityId?: {
+        [key: string]: number;
+      };
       dailyMinutes?: {
         [key: string]: number;
       };
@@ -2108,6 +2199,8 @@ export interface components {
       coinsEarned?: number;
       inventoryItemConsumed?: boolean;
       inventoryItemReactivated?: boolean;
+      rewardLocked?: boolean;
+      taskLinkLocked?: boolean;
     };
     UpdateFocusActivityDTO: {
       name?: string;
@@ -2241,6 +2334,7 @@ export interface components {
       isAllDay?: boolean;
       /** Format: uuid */
       afterTaskId?: string;
+      checklistItems?: components["schemas"]["CreateChecklistItemDTO"][];
     };
     TaskSearchWorkspaceCountDTO: {
       /** Format: uuid */
@@ -2329,6 +2423,7 @@ export interface components {
       /** Format: int32 */
       pomoTargetMinutes?: number;
       autoConsumeOnDepletion?: boolean;
+      anchorToServerTime?: boolean;
     };
     CreateFocusActivityDTO: {
       name: string;
@@ -3903,6 +3998,28 @@ export interface operations {
       };
     };
   };
+  reopenTodo: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        taskId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "*/*": components["schemas"]["TaskResponseDTO"];
+        };
+      };
+    };
+  };
   toggleItem: {
     parameters: {
       query?: never;
@@ -4060,6 +4177,30 @@ export interface operations {
     requestBody: {
       content: {
         "application/json": components["schemas"]["ResetAccountDTO"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "*/*": components["schemas"]["UserResponseDTO"];
+        };
+      };
+    };
+  };
+  updateFocusPreferences: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["UpdateUserFocusPreferencesDTO"];
       };
     };
     responses: {
@@ -4282,6 +4423,8 @@ export interface operations {
         page?: number;
         size?: number;
         scope?: string;
+        date?: string;
+        activityId?: string;
       };
       header?: never;
       path?: never;

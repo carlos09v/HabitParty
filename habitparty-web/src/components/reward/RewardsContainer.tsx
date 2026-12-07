@@ -2,45 +2,47 @@
 
 import { arrayMove } from "@dnd-kit/sortable";
 import {
+  Backpack,
+  CheckCircle2,
   Crown,
-  Lock,
-  Pencil,
-  Plus,
+  History,
   Receipt,
-  Trash2,
-  TrendingDown,
-  X,
+  Sparkles,
+  Wallet,
 } from "lucide-react";
 import dynamic from "next/dynamic";
-import { useLocale, useTranslations } from "next-intl";
+import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { reorderRewards } from "@/actions/rewardActions";
-import {
-  CatalogCapacityPill,
-  useResolvedIsPremium,
-} from "@/components/ui/CatalogItemShared";
-import { ConfirmationModal } from "@/components/ui/ConfirmationModal";
+import { buildRewardContextMenuItems } from "@/components/reward/rewardContextMenu";
+import { BaseModal } from "@/components/ui/BaseModal";
+import { CatalogCapacityPill } from "@/components/ui/CatalogItemShared";
 import { ContextMenu, type ContextMenuItem } from "@/components/ui/ContextMenu";
 import { FilterBar } from "@/components/ui/FilterBar";
+import {
+  type FilterTabOption,
+  FilterTabStrip,
+} from "@/components/ui/FilterTabStrip";
 import { PrimaryActionButton } from "@/components/ui/PrimaryActionButton";
 import { Switch } from "@/components/ui/Switch";
 import { WelcomeCard } from "@/components/ui/WelcomeCard";
 import {
+  FREE_INVENTORY_CAPACITY,
+  PREMIUM_INVENTORY_CAPACITY,
+} from "@/constants/inventory";
+import {
   FREE_MAX_REWARD_CARDS,
   MAX_ACTIVE_DEBT_CARDS,
-  MAX_REWARD_PACKAGES_PER_CARD,
   PREMIUM_MAX_REWARD_CARDS,
   REWARD_SORT_VALUES,
 } from "@/constants/reward";
-import {
-  ExperienceModeFallbackProvider,
-  useExperienceMode,
-} from "@/hooks/useExperienceMode";
-import { useItemCatalogFilters } from "@/hooks/useItemCatalogFilters";
+import { useCatalogPageControls } from "@/hooks/useCatalogPageControls";
+import { ExperienceModeFallbackProvider } from "@/hooks/useExperienceMode";
+import { useIdlePreload } from "@/hooks/useIdlePreload";
 import { useMidnightRollover } from "@/hooks/useMidnightRollover";
 import { useReorderableList } from "@/hooks/useReorderableList";
 import { useRewardCatalogActions } from "@/hooks/useRewardCatalogActions";
-import type { AppLocale } from "@/i18n/config";
 import { useUIStore } from "@/store/uiStore";
 import { useUserStore } from "@/store/userStore";
 import type {
@@ -48,23 +50,21 @@ import type {
   RewardDisplayEntry,
   RewardGroupContext,
 } from "@/types/reward";
-import type { ExperienceMode } from "@/types/ui";
+import type { ExperienceMode, ViewMode } from "@/types/ui";
 import { cn, formatCoins } from "@/utils";
-import {
-  buildCatalogCategoryOptions,
-  buildCatalogPackageOptions,
-  buildCatalogTypeOptions,
-  matchesCatalogSearchAndMeta,
-} from "@/utils/catalogFiltering";
+import { matchesCatalogSearchAndMeta } from "@/utils/catalogFiltering";
 import { calculateRewardWelcomeStats } from "@/utils/catalogMetrics";
 import {
-  formatRewardVariantBadge,
   groupRewardsForShowcase,
   isDebtReward,
   summarizeDebtEntries,
 } from "@/utils/rewardGrouping";
-import { toRewardTypeMessageKey } from "@/utils/rewardMapper";
-import { RewardsCatalogView } from "./RewardsCatalogView";
+import {
+  buildRewardStarterTemplates,
+  RewardsCatalogView,
+} from "./RewardsCatalogView";
+
+type RewardQuickTab = "ALL" | "SingleUse" | "TimeBased" | "MysteryBox" | "DEBT";
 
 const RewardFormModal = dynamic(
   () =>
@@ -82,29 +82,47 @@ const DebtPartialPaymentModal = dynamic(
   { ssr: false },
 );
 
+const ConfirmationModal = dynamic(
+  () =>
+    import("@/components/ui/ConfirmationModal").then((mod) => ({
+      default: mod.ConfirmationModal,
+    })),
+  { ssr: false },
+);
+
+function preloadRewardModalChunks() {
+  void import("./RewardFormModal");
+}
+
 interface RewardsContainerProps {
   initialRewards: Reward[];
   initialOwnedCounts?: Record<string, number>;
+  initialBackpackCount?: number;
   initialCoins?: number;
   initialIsPremium?: boolean;
   initialExperienceMode?: ExperienceMode;
+  initialViewMode?: ViewMode;
 }
 
 export function RewardsContainer({
   initialRewards,
   initialOwnedCounts = {},
+  initialBackpackCount = 0,
   initialCoins = 0,
   initialIsPremium = false,
   initialExperienceMode = "PRODUCTIVITY",
+  initialViewMode,
 }: RewardsContainerProps) {
   return (
     <ExperienceModeFallbackProvider mode={initialExperienceMode}>
       <RewardsContainerContent
         initialRewards={initialRewards}
         initialOwnedCounts={initialOwnedCounts}
+        initialBackpackCount={initialBackpackCount}
         initialCoins={initialCoins}
         initialIsPremium={initialIsPremium}
         initialExperienceMode={initialExperienceMode}
+        initialViewMode={initialViewMode}
       />
     </ExperienceModeFallbackProvider>
   );
@@ -112,48 +130,90 @@ export function RewardsContainer({
 
 function RewardsContainerContent({
   initialRewards,
-  initialOwnedCounts,
-  initialCoins,
-  initialIsPremium,
-  initialExperienceMode,
-}: Required<RewardsContainerProps>) {
+  initialOwnedCounts = {},
+  initialBackpackCount = 0,
+  initialCoins = 0,
+  initialIsPremium = false,
+  initialExperienceMode = "PRODUCTIVITY",
+  initialViewMode,
+}: RewardsContainerProps) {
   const t = useTranslations("rewards.container");
   const tOptions = useTranslations("rewards.options");
-  const { isGamified } = useExperienceMode(initialExperienceMode);
-  const locale = useLocale() as AppLocale;
-  const isPremium = useResolvedIsPremium(initialIsPremium);
+  const {
+    locale,
+    isGamified,
+    isPremium,
+    viewMode,
+    setViewMode,
+    filters,
+    effectiveFilters,
+    isFiltering,
+    isEffectiveFiltering,
+    handleFilterChange,
+    handleClearFilters,
+    categoryOptions,
+    typeOptions,
+    packageOptions,
+  } = useCatalogPageControls({
+    storageKey: "rewards",
+    initialViewMode,
+    initialIsPremium,
+    initialExperienceMode,
+  });
   const userTimeZone = useUserStore((s) => s.user?.timezone);
   const openUpgradeModal = useUIStore((s) => s.openUpgradeModal);
   // Invalida a tag "rewards" (além de tarefas/usuário) automaticamente ao cruzar a meia-noite no fuso do usuário
   useMidnightRollover(userTimeZone);
+  useIdlePreload(preloadRewardModalChunks);
 
   const [onlyAffordable, setOnlyAffordable] = useState(false);
+  const [isTemplatesModalOpen, setIsTemplatesModalOpen] = useState(false);
+  const [backpackCount, setBackpackCount] = useState(initialBackpackCount);
   const [ownedCountByRewardId, setOwnedCountByRewardId] =
     useState<Record<string, number>>(initialOwnedCounts);
+  const initialOwnedCountsRef = useRef(initialOwnedCounts);
   const [selectedVariantByGroup, setSelectedVariantByGroup] = useState<
     Record<string, string>
   >({});
-  const displayedEntriesRef = useRef<RewardDisplayEntry[]>([]);
 
   useEffect(() => {
+    setBackpackCount(initialBackpackCount);
+  }, [initialBackpackCount]);
+
+  useEffect(() => {
+    initialOwnedCountsRef.current = initialOwnedCounts;
     setOwnedCountByRewardId(initialOwnedCounts);
   }, [initialOwnedCounts]);
 
-  const handleRewardBought = useCallback((reward: Reward) => {
-    setOwnedCountByRewardId((prev) => ({
-      ...prev,
-      [reward.id]: (prev[reward.id] ?? 0) + 1,
-    }));
-  }, []);
+  const maxBackpackCapacity = isPremium
+    ? PREMIUM_INVENTORY_CAPACITY
+    : FREE_INVENTORY_CAPACITY;
+  const isBackpackFull = backpackCount >= maxBackpackCapacity;
+  const isBackpackNearFull =
+    !isBackpackFull && backpackCount >= Math.ceil(maxBackpackCapacity * 0.85);
 
-  const {
-    viewMode,
-    setViewMode,
-    filters,
-    isFiltering,
-    handleFilterChange,
-    handleClearFilters,
-  } = useItemCatalogFilters("rewards");
+  const getOwnedCountsSnapshot = useCallback(
+    () => initialOwnedCountsRef.current,
+    [],
+  );
+
+  const handleRewardBought = useCallback(
+    (reward: Reward, snapshotBeforeBuy?: Readonly<Record<string, number>>) => {
+      // Só incrementa otimisticamente se o RSC ainda não tiver reidratado `initialOwnedCounts`
+      if (
+        snapshotBeforeBuy !== undefined &&
+        initialOwnedCountsRef.current !== snapshotBeforeBuy
+      ) {
+        return;
+      }
+      setOwnedCountByRewardId((prev) => ({
+        ...prev,
+        [reward.id]: (prev[reward.id] ?? 0) + 1,
+      }));
+      setBackpackCount((prev) => prev + 1);
+    },
+    [],
+  );
 
   const handleClearAllFilters = useCallback(() => {
     handleClearFilters();
@@ -161,8 +221,8 @@ function RewardsContainerContent({
   }, [handleClearFilters]);
 
   const resolveGroupedRewardOrder = useCallback(
-    (activeId: string, overId: string) => {
-      const currentEntries = displayedEntriesRef.current;
+    (activeId: string, overId: string, currentItems: Reward[]) => {
+      const currentEntries = groupRewardsForShowcase(currentItems);
       const debtEntries = currentEntries.filter((entry) =>
         isDebtReward(entry.primaryReward),
       );
@@ -203,6 +263,7 @@ function RewardsContainerContent({
     handleContextMenu,
     handleEditReward,
     handleEditFromContextMenu,
+    handleDuplicateFromContextMenu,
     handleAddPackageFromContextMenu,
     handleDeleteFromContextMenu,
     handleDeleteGroupFromContextMenu,
@@ -233,6 +294,7 @@ function RewardsContainerContent({
     pendingPurchaseWithDebtWarning,
     dismissDebtPurchaseWarning,
     confirmPurchaseDespiteDebts,
+    confirmPayCheapestDebt,
     debtToPayPartial,
     isPayingPartial,
     handleOpenPartialPayment,
@@ -243,6 +305,8 @@ function RewardsContainerContent({
     rewards,
     setRewards,
     fallbackCoins: initialCoins,
+    isBackpackFull,
+    getOwnedCountsSnapshot,
     onRewardBought: handleRewardBought,
   });
 
@@ -254,34 +318,6 @@ function RewardsContainerContent({
       }));
     },
     [],
-  );
-
-  const categoryOptions = useMemo(
-    () =>
-      buildCatalogCategoryOptions({
-        allLabel: tOptions("categories.all"),
-        getCategoryLabel: (key) => tOptions(`categories.${key}`),
-      }),
-    [tOptions],
-  );
-
-  const typeOptions = useMemo(
-    () =>
-      buildCatalogTypeOptions({
-        allLabel: tOptions("types.all"),
-        isGamified,
-        getTypeLabel: (typeKey) => tOptions(`types.${typeKey}`),
-      }),
-    [isGamified, tOptions],
-  );
-
-  const packageOptions = useMemo(
-    () =>
-      buildCatalogPackageOptions({
-        allLabel: tOptions("packages.all"),
-        getPackageLabel: (key) => tOptions(`packages.${key}`),
-      }),
-    [tOptions],
   );
 
   const sortOptions = useMemo(
@@ -315,6 +351,10 @@ function RewardsContainerContent({
   }, [allGroupedEntries]);
 
   // Dívidas descartáveis possuem cota implícita independente e não consomem o limite regular de cards
+  const allDebtSummary = useMemo(
+    () => summarizeDebtEntries(allGroupedEntries, resolvedCoins),
+    [allGroupedEntries, resolvedCoins],
+  );
   const {
     activeDebtsCount,
     hardcoreDebtsCount,
@@ -322,30 +362,36 @@ function RewardsContainerContent({
     debtTomorrowIncrease: activeDebtsTomorrowIncrease,
     cheapestAffordableDebt,
     totalShowcaseCards,
-  } = useMemo(
-    () => summarizeDebtEntries(allGroupedEntries, resolvedCoins),
-    [allGroupedEntries, resolvedCoins],
-  );
+  } = allDebtSummary;
   const affordableDebtTitle = cheapestAffordableDebt?.title ?? null;
   const hasHardcoreDebt = hardcoreDebtsCount > 0;
+  const isDebtLimitReached = activeDebtsCount >= MAX_ACTIVE_DEBT_CARDS;
   const maxRewardCards = isPremium
     ? PREMIUM_MAX_REWARD_CARDS
     : FREE_MAX_REWARD_CARDS;
   const isCardLimitReached = totalShowcaseCards >= maxRewardCards;
   const planName = isPremium ? t("planPremium") : t("planFree");
 
-  const coinFilterLimit = onlyAffordable ? resolvedCoins : null;
+  // Quando há dívida Hardcore ativa, compras comuns estão travadas — desativa filtro "Com saldo suficiente"
+  useEffect(() => {
+    if (hasHardcoreDebt && onlyAffordable) {
+      setOnlyAffordable(false);
+    }
+  }, [hasHardcoreDebt, onlyAffordable]);
+
+  const effectiveOnlyAffordable = onlyAffordable && !hasHardcoreDebt;
+  const coinFilterLimit = effectiveOnlyAffordable ? resolvedCoins : null;
 
   // Filtra entradas já agrupadas preservando a identidade do grupo e ordena grupos completos após filtragem
   const displayedEntries = useMemo(() => {
-    if (!isFiltering && coinFilterLimit === null) {
+    if (!isEffectiveFiltering && coinFilterLimit === null) {
       return allGroupedEntries;
     }
 
     const filteredEntries: RewardDisplayEntry[] = [];
     for (const entry of allGroupedEntries) {
       const matchingVariants = entry.variants.filter((variant) => {
-        if (!matchesCatalogSearchAndMeta(variant, filters)) {
+        if (!matchesCatalogSearchAndMeta(variant, effectiveFilters)) {
           return false;
         }
         if (coinFilterLimit !== null && variant.price > coinFilterLimit) {
@@ -364,7 +410,7 @@ function RewardsContainerContent({
       });
     }
 
-    if (!filters.sortBy) {
+    if (!effectiveFilters.sortBy) {
       return filteredEntries;
     }
 
@@ -374,28 +420,30 @@ function RewardsContainerContent({
     );
 
     const compareEntries = (a: RewardDisplayEntry, b: RewardDisplayEntry) => {
-      if (filters.sortBy === "price-asc") {
+      if (effectiveFilters.sortBy === "price-asc") {
         const minA = Math.min(...a.variants.map((v) => v.price));
         const minB = Math.min(...b.variants.map((v) => v.price));
         return minA - minB;
       }
-      if (filters.sortBy === "price-desc") {
+      if (effectiveFilters.sortBy === "price-desc") {
         const maxA = Math.max(...a.variants.map((v) => v.price));
         const maxB = Math.max(...b.variants.map((v) => v.price));
         return maxB - maxA;
       }
-      if (filters.sortBy === "name") {
+      if (effectiveFilters.sortBy === "name") {
         return a.displayTitle.localeCompare(b.displayTitle, locale);
       }
       return 0;
     };
 
     return [...debts.sort(compareEntries), ...regulars.sort(compareEntries)];
-  }, [allGroupedEntries, isFiltering, filters, coinFilterLimit, locale]);
-
-  useEffect(() => {
-    displayedEntriesRef.current = displayedEntries;
-  }, [displayedEntries]);
+  }, [
+    allGroupedEntries,
+    isEffectiveFiltering,
+    effectiveFilters,
+    coinFilterLimit,
+    locale,
+  ]);
 
   const welcomeStats = useMemo(() => {
     const { stats, redeemableCount } = calculateRewardWelcomeStats(
@@ -404,22 +452,24 @@ function RewardsContainerContent({
       locale,
       isGamified,
     );
-    return stats.map((stat, index) => {
-      if (index === 1) {
+    return stats.map((stat) => {
+      if (stat.id === "redeemable") {
         return {
           ...stat,
-          active: onlyAffordable,
+          active: effectiveOnlyAffordable,
           onClick:
-            redeemableCount > 0 || onlyAffordable
+            !hasHardcoreDebt && (redeemableCount > 0 || effectiveOnlyAffordable)
               ? () => setOnlyAffordable((prev) => !prev)
               : undefined,
         };
       }
-      if (index === 2) {
+      if (stat.id === "showcase") {
         return {
           ...stat,
           onClick:
-            isFiltering || onlyAffordable ? handleClearAllFilters : undefined,
+            isFiltering || effectiveOnlyAffordable
+              ? handleClearAllFilters
+              : undefined,
         };
       }
       return stat;
@@ -429,121 +479,99 @@ function RewardsContainerContent({
     resolvedCoins,
     locale,
     isGamified,
-    onlyAffordable,
+    hasHardcoreDebt,
+    effectiveOnlyAffordable,
     isFiltering,
     handleClearAllFilters,
   ]);
 
-  const contextGroup = contextMenu.groupContext;
-  const isContextGrouped = Boolean(
-    contextGroup && contextGroup.variants.length > 1,
+  const starterTemplates = useMemo(
+    () => buildRewardStarterTemplates(t, isGamified),
+    [isGamified, t],
   );
-  const contextTypeKey = contextMenu.reward
-    ? toRewardTypeMessageKey(contextMenu.reward.type)
-    : null;
-  const canAddPackageToContext = Boolean(
-    contextMenu.reward &&
-      !isDebtReward(contextMenu.reward) &&
-      (contextTypeKey === "TimeBased" || contextTypeKey === "SingleUse") &&
-      (!contextGroup ||
-        contextGroup.variants.length < MAX_REWARD_PACKAGES_PER_CARD),
-  );
-  const canPayPartialFromContext = Boolean(
-    contextMenu.reward &&
-      isDebtReward(contextMenu.reward) &&
-      resolvedCoins >= 0.01,
-  );
-  const isContextHardcoreDebt = Boolean(
-    contextMenu.reward &&
-      isDebtReward(contextMenu.reward) &&
-      contextMenu.reward.hardcoreModeEnabled,
+
+  const activeRewardTab: RewardQuickTab =
+    filters.category === "Dívida"
+      ? "DEBT"
+      : filters.type === "SingleUse" ||
+          filters.type === "TimeBased" ||
+          filters.type === "MysteryBox"
+        ? filters.type
+        : "ALL";
+
+  const rewardTabOptions = useMemo<FilterTabOption<RewardQuickTab>[]>(() => {
+    const base: FilterTabOption<RewardQuickTab>[] = [
+      { id: "ALL", label: t("tabs.all") },
+      { id: "SingleUse", label: t("tabs.SingleUse") },
+      { id: "TimeBased", label: t("tabs.TimeBased") },
+      {
+        id: "MysteryBox",
+        label: isGamified
+          ? t("tabs.MysteryBox")
+          : t("tabs.MysteryBoxProductivity"),
+      },
+    ];
+    if (activeDebtsCount > 0 || activeRewardTab === "DEBT") {
+      base.push({
+        id: "DEBT",
+        label: t("tabs.debt", { count: activeDebtsCount }),
+      });
+    }
+    return base;
+  }, [activeDebtsCount, activeRewardTab, isGamified, t]);
+
+  const handleRewardTabChange = useCallback(
+    (tab: RewardQuickTab) => {
+      if (tab === "ALL") {
+        handleFilterChange({
+          type: "",
+          category: filters.category === "Dívida" ? "" : filters.category,
+        });
+        return;
+      }
+      if (tab === "DEBT") {
+        handleFilterChange({
+          type: "",
+          category: "Dívida",
+        });
+        return;
+      }
+      handleFilterChange({
+        type: tab,
+        category: filters.category === "Dívida" ? "" : filters.category,
+      });
+    },
+    [filters.category, handleFilterChange],
   );
 
   const contextMenuItems = useMemo<ContextMenuItem[]>(() => {
-    if (isContextGrouped && contextMenu.reward && contextGroup) {
-      return [
-        {
-          label: t("contextMenu.editGroup"),
-          icon: <Pencil size={14} />,
-          onClick: handleEditFromContextMenu,
-        },
-        ...(canAddPackageToContext
-          ? [
-              {
-                label: t("contextMenu.addPackage"),
-                icon: <Plus size={14} />,
-                onClick: handleAddPackageFromContextMenu,
-              },
-            ]
-          : []),
-        {
-          label: t("contextMenu.deleteSinglePackage", {
-            variant: formatRewardVariantBadge(contextMenu.reward, (pkgKey) =>
-              tOptions(`packages.${pkgKey}`),
-            ),
-          }),
-          icon: <Trash2 size={14} />,
-          variant: "warning",
-          onClick: handleDeleteFromContextMenu,
-        },
-        {
-          label: t("contextMenu.deleteWholeGroup", {
-            count: contextGroup.variants.length,
-          }),
-          icon: <Trash2 size={14} />,
-          variant: "destructive",
-          onClick: handleDeleteGroupFromContextMenu,
-        },
-      ];
-    }
-
-    return [
-      ...(canPayPartialFromContext
-        ? [
-            {
-              label: t("contextMenu.payPartial"),
-              icon: <TrendingDown size={14} />,
-              onClick: handlePayPartialFromContextMenu,
-            },
-          ]
-        : []),
-      ...(canAddPackageToContext
-        ? [
-            {
-              label: t("contextMenu.addPackage"),
-              icon: <Plus size={14} />,
-              onClick: handleAddPackageFromContextMenu,
-            },
-          ]
-        : []),
-      {
-        label: t("contextMenu.edit"),
-        icon: <Pencil size={14} />,
-        onClick: handleEditFromContextMenu,
-      },
-      {
-        label: t("contextMenu.delete"),
-        icon: isContextHardcoreDebt ? <Lock size={14} /> : <Trash2 size={14} />,
-        variant: "destructive",
-        disabled: isContextHardcoreDebt,
-        title: isContextHardcoreDebt
-          ? t("contextMenu.hardcoreDeleteLockedTitle")
-          : undefined,
-        onClick: isContextHardcoreDebt
-          ? undefined
-          : handleDeleteFromContextMenu,
-      },
-    ];
+    if (!contextMenu.isOpen || !contextMenu.reward) return [];
+    return buildRewardContextMenuItems({
+      reward: contextMenu.reward,
+      groupContext: contextMenu.groupContext,
+      resolvedCoins,
+      isGamified,
+      isCardLimitReached,
+      t,
+      formatPackageLabel: (pkgKey) => tOptions(`packages.${pkgKey}`),
+      onEdit: handleEditFromContextMenu,
+      onDuplicate: handleDuplicateFromContextMenu,
+      onAddPackage: handleAddPackageFromContextMenu,
+      onPayPartial: handlePayPartialFromContextMenu,
+      onDelete: handleDeleteFromContextMenu,
+      onDeleteGroup: handleDeleteGroupFromContextMenu,
+    });
   }, [
-    isContextGrouped,
+    contextMenu.isOpen,
     contextMenu.reward,
-    contextGroup,
-    canAddPackageToContext,
-    canPayPartialFromContext,
-    isContextHardcoreDebt,
+    contextMenu.groupContext,
+    resolvedCoins,
+    isGamified,
+    isCardLimitReached,
     t,
     tOptions,
     handleEditFromContextMenu,
+    handleDuplicateFromContextMenu,
     handleAddPackageFromContextMenu,
     handlePayPartialFromContextMenu,
     handleDeleteFromContextMenu,
@@ -592,32 +620,40 @@ function RewardsContainerContent({
           ]}
           onDropdownChange={(id, value) => handleFilterChange({ [id]: value })}
           onClearDropdowns={handleClearAllFilters}
-          extraActiveFiltersCount={onlyAffordable ? 1 : 0}
+          extraActiveFiltersCount={effectiveOnlyAffordable ? 1 : 0}
           mobileExtraFilters={
-            <div className="flex items-center justify-between gap-3 rounded-xl border border-neutral-700/80 dark:border-white/10 bg-surface/60 px-3 py-2.5">
-              <label
-                htmlFor="mobile-filter-affordable"
-                className="text-xs font-semibold text-neutral-100 cursor-pointer"
-              >
-                {t("filters.affordableActive")}
-              </label>
-              <Switch
-                id="mobile-filter-affordable"
-                checked={onlyAffordable}
-                onCheckedChange={setOnlyAffordable}
-                aria-label={t("filters.affordableActive")}
-              />
-            </div>
+            !hasHardcoreDebt ? (
+              <div className="flex items-center justify-between gap-3 rounded-xl border border-neutral-700/80 dark:border-white/10 bg-surface/60 px-3 py-2.5">
+                <label
+                  htmlFor="mobile-filter-affordable"
+                  className="text-xs font-semibold text-neutral-100 cursor-pointer"
+                >
+                  {t("filters.affordableActive")}
+                </label>
+                <Switch
+                  id="mobile-filter-affordable"
+                  checked={effectiveOnlyAffordable}
+                  onCheckedChange={setOnlyAffordable}
+                  aria-label={t("filters.affordableActive")}
+                />
+              </div>
+            ) : undefined
           }
           middleActions={
-            onlyAffordable ? (
+            !hasHardcoreDebt ? (
               <button
                 type="button"
-                onClick={() => setOnlyAffordable(false)}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/45 bg-emerald-500/15 px-2.5 py-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/25 transition-colors cursor-pointer"
+                aria-pressed={effectiveOnlyAffordable}
+                onClick={() => setOnlyAffordable((prev) => !prev)}
+                className={cn(
+                  "hidden md:inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-2 text-xs font-semibold transition-colors cursor-pointer shrink-0 select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
+                  effectiveOnlyAffordable
+                    ? "border-emerald-500/45 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/25 font-bold"
+                    : "border-neutral-700 dark:border-white/15 bg-card dark:bg-surface/60 text-neutral-300 hover:border-emerald-500/40 hover:text-emerald-700 dark:hover:text-emerald-300",
+                )}
               >
+                <Wallet size={13} aria-hidden="true" />
                 <span>{t("filters.affordableActive")}</span>
-                <X size={13} aria-hidden="true" />
               </button>
             ) : undefined
           }
@@ -642,17 +678,27 @@ function RewardsContainerContent({
                 }
               />
 
-              {activeDebtsCount < MAX_ACTIVE_DEBT_CARDS && (
-                <button
-                  type="button"
-                  onClick={handleAddDebt}
-                  title={t("addDebtTitle")}
-                  className="flex items-center gap-1.5 rounded-lg border border-rose-500/40 bg-rose-500/10 px-2.5 py-2.5 text-body-s font-semibold text-rose-700 hover:bg-rose-500/20 dark:border-rose-400/35 dark:bg-rose-500/15 dark:text-rose-200 dark:hover:bg-rose-500/25 transition-colors shrink-0 cursor-pointer select-none"
-                >
-                  <Receipt size={14} aria-hidden="true" />
-                  <span>{t("addDebtButton")}</span>
-                </button>
-              )}
+              <button
+                type="button"
+                onClick={isDebtLimitReached ? undefined : handleAddDebt}
+                disabled={isDebtLimitReached}
+                title={
+                  isDebtLimitReached
+                    ? t("debtLimitReachedTitle", {
+                        max: MAX_ACTIVE_DEBT_CARDS,
+                      })
+                    : t("addDebtTitle")
+                }
+                className={cn(
+                  "flex items-center gap-1.5 rounded-lg border px-2.5 py-2.5 text-body-s font-semibold transition-colors shrink-0 select-none",
+                  isDebtLimitReached
+                    ? "border-neutral-700 bg-surface dark:bg-neutral-800/40 text-neutral-400 dark:text-neutral-500 cursor-not-allowed"
+                    : "border-rose-500/40 bg-rose-500/10 text-rose-700 hover:bg-rose-500/20 dark:border-rose-400/35 dark:bg-rose-500/15 dark:text-rose-200 dark:hover:bg-rose-500/25 cursor-pointer",
+                )}
+              >
+                <Receipt size={14} aria-hidden="true" />
+                <span>{t("addDebtButton")}</span>
+              </button>
 
               {isCardLimitReached ? (
                 <button
@@ -693,13 +739,75 @@ function RewardsContainerContent({
           }
         />
 
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <FilterTabStrip
+            options={rewardTabOptions}
+            value={activeRewardTab}
+            onChange={handleRewardTabChange}
+            ariaLabel={t("tabs.ariaLabel")}
+          />
+
+          <div className="flex items-center gap-1.5 flex-wrap">
+            {rewards.length > 0 && !isCardLimitReached && (
+              <button
+                type="button"
+                onClick={() => setIsTemplatesModalOpen(true)}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-700 dark:border-white/15 bg-card dark:bg-surface/60 px-2.5 py-1.5 text-xs font-semibold text-neutral-300 hover:border-gold/50 hover:text-gold transition-colors cursor-pointer"
+              >
+                <Sparkles
+                  size={13}
+                  className="text-gold shrink-0"
+                  aria-hidden="true"
+                />
+                <span>{t("quickLinks.templatesButton")}</span>
+              </button>
+            )}
+
+            <Link
+              href="/inventory"
+              className={cn(
+                "inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors tabular-nums",
+                isBackpackFull
+                  ? "border-amber-500/45 bg-amber-500/15 text-amber-800 dark:text-amber-300 hover:bg-amber-500/25 font-bold"
+                  : isBackpackNearFull
+                    ? "border-amber-500/35 bg-amber-500/10 text-amber-700 dark:text-amber-300 hover:bg-amber-500/20"
+                    : "border-neutral-700 dark:border-white/15 bg-card dark:bg-surface/60 text-neutral-300 hover:border-primary/40 hover:text-neutral-100",
+              )}
+            >
+              <Backpack size={13} className="shrink-0" aria-hidden="true" />
+              <span>
+                {isGamified
+                  ? t("quickLinks.backpackGamified", {
+                      current: backpackCount,
+                      max: maxBackpackCapacity,
+                    })
+                  : t("quickLinks.backpackProductivity", {
+                      current: backpackCount,
+                      max: maxBackpackCapacity,
+                    })}
+              </span>
+            </Link>
+
+            <Link
+              href="/history?tab=SHOPPING"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-700 dark:border-white/15 bg-card dark:bg-surface/60 px-2.5 py-1.5 text-xs font-semibold text-neutral-300 hover:border-primary/40 hover:text-neutral-100 transition-colors"
+            >
+              <History size={13} className="shrink-0" aria-hidden="true" />
+              <span>{t("quickLinks.history")}</span>
+            </Link>
+          </div>
+        </div>
+
         <RewardsCatalogView
           entries={displayedEntries}
+          precomputedSummary={
+            displayedEntries === allGroupedEntries ? allDebtSummary : undefined
+          }
           fullGroupById={fullGroupById}
           totalVisibleRewardsCount={rewards.length}
           viewMode={viewMode}
           isGamified={isGamified}
-          isReorderDisabled={isFiltering || onlyAffordable}
+          isReorderDisabled={isFiltering || effectiveOnlyAffordable}
           sortBy={filters.sortBy}
           currentCoins={resolvedCoins}
           ownedCountByRewardId={ownedCountByRewardId}
@@ -718,6 +826,12 @@ function RewardsContainerContent({
           onClearFilters={handleClearAllFilters}
           hasHardcoreDebt={hasHardcoreDebt}
           hardcoreDebtsCount={hardcoreDebtsCount}
+          isBackpackFull={isBackpackFull}
+          backpackCount={backpackCount}
+          maxBackpackCapacity={maxBackpackCapacity}
+          isPremium={isPremium}
+          onOpenUpgradeModal={openUpgradeModal}
+          cheapestAffordableDebt={cheapestAffordableDebt}
         />
       </section>
 
@@ -743,6 +857,7 @@ function RewardsContainerContent({
             !editingGroup &&
             prefillDraft?.category === "Dívida"
           }
+          isDebtLimitReached={isDebtLimitReached}
           onSuccess={handleRewardSuccess}
           onGroupSuccess={handleRewardGroupSuccess}
           onClose={handleCloseFormModal}
@@ -754,16 +869,28 @@ function RewardsContainerContent({
         <ConfirmationModal
           isOpen={Boolean(rewardToDelete)}
           title={t("deleteModal.title")}
-          description={t.rich("deleteModal.description", {
-            title: rewardToDelete.reward.title,
-            bold: (chunks) => (
-              <strong className="text-neutral-100">{chunks}</strong>
-            ),
-          })}
+          description={
+            <div className="flex flex-col gap-1.5">
+              <span>
+                {t.rich("deleteModal.description", {
+                  title: rewardToDelete.reward.title,
+                  bold: (chunks) => (
+                    <strong className="text-neutral-100">{chunks}</strong>
+                  ),
+                })}
+              </span>
+              {rewardToDelete.isCheckingHistory && (
+                <span className="text-tiny text-neutral-400">
+                  {t("deleteModal.checkingHistory")}
+                </span>
+              )}
+            </div>
+          }
           confirmText={t("deleteModal.confirmText")}
           cancelText={t("deleteModal.cancelText")}
           variant="danger"
           isLoading={isDeleting}
+          confirmDisabled={Boolean(rewardToDelete.isCheckingHistory)}
           checkboxLabel={
             rewardToDelete.hasHistory
               ? t("deleteModal.deleteHistoryLabel")
@@ -771,7 +898,11 @@ function RewardsContainerContent({
           }
           checkboxHint={
             rewardToDelete.hasHistory
-              ? t("deleteModal.deleteHistoryHint")
+              ? t(
+                  isGamified
+                    ? "deleteModal.deleteHistoryHint"
+                    : "deleteModal.deleteHistoryHintProductivity",
+                )
               : undefined
           }
           checkboxChecked={deleteRewardHistory}
@@ -786,17 +917,29 @@ function RewardsContainerContent({
         <ConfirmationModal
           isOpen={Boolean(groupToDelete)}
           title={t("deleteGroupModal.title")}
-          description={t.rich("deleteGroupModal.description", {
-            title: groupToDelete.displayTitle,
-            count: groupToDelete.variants.length,
-            bold: (chunks) => (
-              <strong className="text-neutral-100">{chunks}</strong>
-            ),
-          })}
+          description={
+            <div className="flex flex-col gap-1.5">
+              <span>
+                {t.rich("deleteGroupModal.description", {
+                  title: groupToDelete.displayTitle,
+                  count: groupToDelete.variants.length,
+                  bold: (chunks) => (
+                    <strong className="text-neutral-100">{chunks}</strong>
+                  ),
+                })}
+              </span>
+              {groupToDelete.isCheckingHistory && (
+                <span className="text-tiny text-neutral-400">
+                  {t("deleteModal.checkingHistory")}
+                </span>
+              )}
+            </div>
+          }
           confirmText={t("deleteGroupModal.confirmText")}
           cancelText={t("deleteGroupModal.cancelText")}
           variant="danger"
           isLoading={isDeleting}
+          confirmDisabled={Boolean(groupToDelete.isCheckingHistory)}
           checkboxLabel={
             groupToDelete.hasHistory
               ? t("deleteModal.deleteHistoryLabel")
@@ -804,7 +947,11 @@ function RewardsContainerContent({
           }
           checkboxHint={
             groupToDelete.hasHistory
-              ? t("deleteModal.deleteHistoryHint")
+              ? t(
+                  isGamified
+                    ? "deleteModal.deleteHistoryHint"
+                    : "deleteModal.deleteHistoryHintProductivity",
+                )
               : undefined
           }
           checkboxChecked={deleteGroupHistory}
@@ -850,20 +997,43 @@ function RewardsContainerContent({
                   )}
                 </p>
               )}
-              {affordableDebtTitle && (
-                <p className="text-xs text-amber-700 dark:text-amber-300">
-                  {t.rich(
-                    isGamified
-                      ? "debtPriorityModal.canPayNowHint"
-                      : "debtPriorityModal.canPayNowHintProductivity",
-                    {
-                      debtTitle: affordableDebtTitle,
-                      bold: (chunks) => (
-                        <strong className="text-neutral-100">{chunks}</strong>
-                      ),
-                    },
-                  )}
-                </p>
+              {affordableDebtTitle && cheapestAffordableDebt && (
+                <div className="flex flex-col gap-2 rounded-lg border border-amber-500/25 bg-amber-500/10 px-2.5 py-2">
+                  <p className="text-xs text-amber-800 dark:text-amber-300">
+                    {t.rich(
+                      isGamified
+                        ? "debtPriorityModal.canPayNowHint"
+                        : "debtPriorityModal.canPayNowHintProductivity",
+                      {
+                        debtTitle: affordableDebtTitle,
+                        bold: (chunks) => (
+                          <strong className="text-neutral-100">{chunks}</strong>
+                        ),
+                      },
+                    )}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void confirmPayCheapestDebt(cheapestAffordableDebt);
+                    }}
+                    className="inline-flex items-center justify-center gap-1.5 self-start px-3 py-1.5 rounded-lg border border-emerald-500/45 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/25 text-xs font-bold transition-colors cursor-pointer"
+                  >
+                    <CheckCircle2
+                      size={13}
+                      className="shrink-0"
+                      aria-hidden="true"
+                    />
+                    <span>
+                      {t("debtPriorityModal.payCheapestNowButton", {
+                        title: cheapestAffordableDebt.title,
+                        amount: formatCoins(cheapestAffordableDebt.price, {
+                          locale,
+                        }),
+                      })}
+                    </span>
+                  </button>
+                </div>
               )}
             </div>
           }
@@ -879,6 +1049,52 @@ function RewardsContainerContent({
             void confirmPurchaseDespiteDebts();
           }}
         />
+      )}
+
+      {/* Modal rápido de Modelos Sugeridos (acessível mesmo com catálogo preenchido) */}
+      {isTemplatesModalOpen && (
+        <BaseModal
+          isOpen={isTemplatesModalOpen}
+          onClose={() => setIsTemplatesModalOpen(false)}
+          title={t("quickLinks.templatesModalTitle")}
+          description={t("quickLinks.templatesModalDescription")}
+          headerIcon={<Sparkles size={18} className="text-gold" />}
+          maxWidth="max-w-md"
+        >
+          <div className="flex flex-col gap-2 pt-1">
+            {starterTemplates.map((tpl) => {
+              const TplIcon = tpl.icon;
+              return (
+                <button
+                  key={tpl.id}
+                  type="button"
+                  onClick={() => {
+                    setIsTemplatesModalOpen(false);
+                    handleOpenTemplateDraft(tpl.draft);
+                  }}
+                  className="flex items-center justify-between gap-3 w-full px-3.5 py-3 rounded-xl border border-neutral-700 dark:border-white/15 bg-card dark:bg-surface/80 hover:border-gold/55 hover:bg-gold/5 text-left transition-colors cursor-pointer"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span
+                      className="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-gold/10 border border-gold/25 text-gold shrink-0"
+                      aria-hidden="true"
+                    >
+                      <TplIcon size={17} />
+                    </span>
+                    <div className="flex flex-col min-w-0">
+                      <span className="text-sm font-bold text-neutral-100 truncate">
+                        {tpl.label}
+                      </span>
+                      <span className="text-xs text-neutral-400">
+                        {tpl.meta}
+                      </span>
+                    </div>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </BaseModal>
       )}
 
       {/* Modal de Abatimento Parcial de Dívida */}

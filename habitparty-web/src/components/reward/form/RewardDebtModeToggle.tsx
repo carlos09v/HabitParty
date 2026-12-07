@@ -10,6 +10,7 @@ interface RewardDebtModeToggleProps {
   isDebtCategory: boolean;
   isEditingDebt?: boolean;
   isDisabled?: boolean;
+  isDebtLimitReached?: boolean;
   isGamified: boolean;
   isPending: boolean;
   onChange: (checked: boolean) => void;
@@ -23,12 +24,15 @@ export function RewardDebtModeToggle({
   isDebtCategory,
   isEditingDebt = false,
   isDisabled = false,
+  isDebtLimitReached = false,
   isGamified,
   isPending,
   onChange,
 }: RewardDebtModeToggleProps) {
   const t = useTranslations("rewards.formModal");
-  const isSwitchLocked = isPending || isDisabled || isEditingDebt;
+  const isBlockedByLimit = !isDebtCategory && isDebtLimitReached;
+  const isSwitchLocked =
+    isPending || isDisabled || isEditingDebt || isBlockedByLimit;
 
   return (
     <div
@@ -87,13 +91,17 @@ export function RewardDebtModeToggle({
             ? t("debtToggleSubtitle")
             : t("debtToggleSubtitleProductivity")}
         </span>
-        {isDebtCategory && (
+        {isDebtCategory ? (
           <span className="text-[10px] font-semibold text-rose-700 dark:text-rose-300 mt-0.5 leading-snug">
             {isEditingDebt
               ? t("debtLockedEditingHint")
               : t("debtCategoryAutoHint")}
           </span>
-        )}
+        ) : isBlockedByLimit ? (
+          <span className="text-[10px] font-semibold text-amber-700 dark:text-amber-300 mt-0.5 leading-snug">
+            {t("debtLimitReachedHint")}
+          </span>
+        ) : null}
       </div>
 
       <Switch

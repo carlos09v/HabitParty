@@ -1,6 +1,8 @@
 "use client";
 
 import {
+  ChevronDown,
+  ChevronUp,
   Columns3,
   Crown,
   Eye,
@@ -34,6 +36,7 @@ export function RoutineColumnsDrawer({
   onOpenCreateColumn,
   onEditColumn,
   onDeleteColumn,
+  onReorderColumn,
 }: RoutineColumnsDrawerProps) {
   const t = useTranslations("tasks.columnsDrawer");
   const { isGamified } = useExperienceMode();
@@ -57,7 +60,6 @@ export function RoutineColumnsDrawer({
       onClose={onClose}
       responsiveBottomSheet={true}
       ariaLabel={t("dialogAria")}
-      backdropAriaLabel={t("backdropAria")}
       panelClassName="w-full sm:w-[420px]"
     >
       {/* Header */}
@@ -97,9 +99,9 @@ export function RoutineColumnsDrawer({
           type="button"
           onClick={onClose}
           aria-label={t("closeAria")}
-          className="p-1.5 rounded-lg text-neutral-400 hover:text-neutral-100 hover:bg-white/10 transition-colors cursor-pointer"
+          className="p-1.5 pointer-coarse:min-w-11 pointer-coarse:min-h-11 inline-flex items-center justify-center rounded-lg text-neutral-400 hover:text-neutral-100 hover:bg-surface-hover dark:hover:bg-white/10 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
         >
-          <X size={18} />
+          <X size={18} aria-hidden="true" />
         </button>
       </header>
 
@@ -187,9 +189,11 @@ export function RoutineColumnsDrawer({
             )}
           </div>
         ) : (
-          columns.map((col) => {
+          columns.map((col, index) => {
             const isVisible = visibleColumnIds.includes(col.id);
             const isOnlyVisible = isVisible && visibleColumnIds.length === 1;
+            const canMoveUp = index > 0;
+            const canMoveDown = index < columns.length - 1;
             const ColumnIconComponent = getColumnIcon(col.icon);
             const taskCount = col.tasks.length + (col.archivedTotalCount ?? 0);
 
@@ -252,7 +256,40 @@ export function RoutineColumnsDrawer({
                 </div>
 
                 {/* Switch e Ações */}
-                <div className="flex items-center gap-2 shrink-0">
+                <div className="flex items-center gap-1 shrink-0">
+                  {!isReadOnly && onReorderColumn && columns.length > 1 && (
+                    <div className="flex items-center gap-0.5 mr-0.5">
+                      <button
+                        type="button"
+                        disabled={!canMoveUp}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onReorderColumn(col.id, "up");
+                        }}
+                        aria-label={t("moveColumnUpAria", { title: col.title })}
+                        title={t("moveColumnUpTitle")}
+                        className="p-1 rounded-md text-neutral-400 hover:text-neutral-100 hover:bg-white/10 disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/70"
+                      >
+                        <ChevronUp size={14} aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        disabled={!canMoveDown}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onReorderColumn(col.id, "down");
+                        }}
+                        aria-label={t("moveColumnDownAria", {
+                          title: col.title,
+                        })}
+                        title={t("moveColumnDownTitle")}
+                        className="p-1 rounded-md text-neutral-400 hover:text-neutral-100 hover:bg-white/10 disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/70"
+                      >
+                        <ChevronDown size={14} aria-hidden="true" />
+                      </button>
+                    </div>
+                  )}
+
                   {!isReadOnly && (
                     <>
                       <button
@@ -260,13 +297,12 @@ export function RoutineColumnsDrawer({
                         onClick={(e) => {
                           e.stopPropagation();
                           onEditColumn(col);
-                          onClose();
                         }}
                         aria-label={t("editColumnTitle")}
                         title={t("editColumnTitle")}
-                        className="p-1.5 rounded-lg text-neutral-400 hover:text-neutral-100 hover:bg-white/10 transition-colors cursor-pointer"
+                        className="p-1.5 pointer-coarse:min-w-10 pointer-coarse:min-h-10 inline-flex items-center justify-center rounded-lg text-neutral-400 hover:text-neutral-100 hover:bg-surface-hover dark:hover:bg-white/10 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
                       >
-                        <Pencil size={14} />
+                        <Pencil size={14} aria-hidden="true" />
                       </button>
 
                       <button
@@ -274,13 +310,12 @@ export function RoutineColumnsDrawer({
                         onClick={(e) => {
                           e.stopPropagation();
                           onDeleteColumn(col);
-                          onClose();
                         }}
                         aria-label={t("deleteColumnTitle")}
                         title={t("deleteColumnTitle")}
-                        className="p-1.5 rounded-lg text-neutral-400 hover:text-danger-500 hover:bg-danger-500/10 transition-colors cursor-pointer"
+                        className="p-1.5 pointer-coarse:min-w-10 pointer-coarse:min-h-10 inline-flex items-center justify-center rounded-lg text-neutral-400 hover:text-danger-500 hover:bg-danger-500/10 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger-500"
                       >
-                        <Trash2 size={14} />
+                        <Trash2 size={14} aria-hidden="true" />
                       </button>
                     </>
                   )}

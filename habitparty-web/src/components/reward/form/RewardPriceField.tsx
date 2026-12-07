@@ -70,10 +70,8 @@ export function RewardPriceField({
       <Input
         ref={inputRef}
         id="rewardPrice"
-        type="number"
-        step="any"
-        min="0.01"
-        max={99999}
+        type="text"
+        inputMode="decimal"
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}

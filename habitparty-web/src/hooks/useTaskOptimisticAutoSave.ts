@@ -7,10 +7,9 @@ import { updateTask } from "@/actions/taskActions";
 import { useUserStore } from "@/store/userStore";
 import type { ChecklistItem, Task } from "@/types/task";
 import { calculateTaskReward } from "@/utils/economy";
-import { normalizeTaskEffortSuggestion } from "@/utils/taskEffortPolicy";
 import {
   buildUpdateTaskPayload,
-  mapTaskResponseToTask,
+  reconcileTaskWithServerDTO,
 } from "@/utils/taskMapper";
 
 interface UseTaskOptimisticAutoSaveOptions {
@@ -27,11 +26,20 @@ interface UseTaskOptimisticAutoSaveOptions {
 }
 
 const SYNCED_EXTERNAL_STRING_FIELDS = [
+  "title",
+  "description",
   "dueDate",
   "dueTime",
   "startTime",
   "dueEndTime",
 ] as const;
+
+function areStringArraysEqual(a?: string[], b?: string[]): boolean {
+  const listA = a ?? [];
+  const listB = b ?? [];
+  if (listA.length !== listB.length) return false;
+  return listA.every((item, index) => item === listB[index]);
+}
 
 function areChecklistsEqual(a?: ChecklistItem[], b?: ChecklistItem[]): boolean {
   const listA = a ?? [];
@@ -70,7 +78,9 @@ export function useTaskOptimisticAutoSave({
   const confirmedByTaskIdRef = useRef<Map<string, Task>>(new Map());
   const latestSeqByTaskIdRef = useRef<Map<string, number>>(new Map());
   const latestDescSeqByTaskIdRef = useRef<Map<string, number>>(new Map());
-  const inFlightCountByTaskIdRef = useRef<Map<string, number>>(new Map());
+  const inFlightBatchesByTaskIdRef = useRef<
+    Map<string, Map<number, Partial<Task>>>
+  >(new Map());
   const pendingBatchRef = useRef<{
     task: Task;
     fields: Partial<Task>;
@@ -131,9 +141,12 @@ export function useTaskOptimisticAutoSave({
       requestTimeZone,
     );
 
-    const prevInFlight =
-      inFlightCountByTaskIdRef.current.get(snapshotTask.id) ?? 0;
-    inFlightCountByTaskIdRef.current.set(snapshotTask.id, prevInFlight + 1);
+    let taskInFlight = inFlightBatchesByTaskIdRef.current.get(snapshotTask.id);
+    if (!taskInFlight) {
+      taskInFlight = new Map();
+      inFlightBatchesByTaskIdRef.current.set(snapshotTask.id, taskInFlight);
+    }
+    taskInFlight.set(batchSeq, patchedFields);
 
     saveChainRef.current = saveChainRef.current
       .then(async () => {
@@ -163,10 +176,13 @@ export function useTaskOptimisticAutoSave({
           if (isStillViewingTask) {
             latestTaskRef.current = previousConfirmed;
             if (isMountedRef.current) {
-              applyFieldsToLocalStateRef.current(
-                previousConfirmed,
-                patchedFields,
-              );
+              applyFieldsToLocalStateRef.current(previousConfirmed);
+              if ("checklist" in patchedFields && previousConfirmed.checklist) {
+                checklistRef.current = previousConfirmed.checklist;
+                applyFieldsToLocalStateRef.current(previousConfirmed, {
+                  checklist: previousConfirmed.checklist,
+                });
+              }
             }
           }
         };
@@ -183,47 +199,79 @@ export function useTaskOptimisticAutoSave({
             rollbackToConfirmed(res.error);
           } else if (res.data) {
             const responseTimeZone = useUserStore.getState().user?.timezone;
-            const workspaceMeta =
-              snapshotTask.workspaceId || snapshotTask.workspaceName
-                ? {
-                    id: snapshotTask.workspaceId,
-                    name: snapshotTask.workspaceName,
-                  }
-                : undefined;
-            const mappedServer = mapTaskResponseToTask(
-              res.data,
-              snapshotTask.columnId || "",
-              responseTimeZone,
-              workspaceMeta,
-            );
-            const finalChecklist =
+            const serverChecklist = res.data.checklist;
+            let finalChecklist =
               syncedTaskIdRef.current === snapshotTask.id
                 ? checklistRef.current
-                : (res.data.checklist ?? snapshotTask.checklist);
-            const finalReward = calculateTaskReward({
-              ...mappedServer,
-              checklist: finalChecklist,
-              timeZone: responseTimeZone,
-            });
-            const syncedTask: Task = {
-              ...mappedServer,
-              title: res.data.name || snapshotTask.title,
-              checklist: finalChecklist,
-              rewardXp: finalReward.xp,
-              rewardGold: finalReward.gold,
-              totalFocusMinutes:
-                res.data.totalFocusMinutes ?? snapshotTask.totalFocusMinutes,
-              todayFocusMinutes:
-                res.data.todayFocusMinutes ?? snapshotTask.todayFocusMinutes,
-              focusCyclesCount:
-                res.data.focusCyclesCount ?? snapshotTask.focusCyclesCount,
-              effortSuggestion:
-                res.data.effortSuggestion !== undefined
-                  ? normalizeTaskEffortSuggestion(res.data.effortSuggestion)
-                  : snapshotTask.completed
-                    ? (snapshotTask.effortSuggestion ?? null)
-                    : null,
+                : (serverChecklist ?? snapshotTask.checklist);
+            const difficultyDowngraded = Boolean(
+              patchedFields.difficulty && patchedFields.difficulty !== "HARD",
+            );
+            if (
+              difficultyDowngraded &&
+              finalChecklist &&
+              finalChecklist.some((item) => Boolean(item.isRewarded))
+            ) {
+              const serverRewardById = new Map(
+                (serverChecklist ?? []).map((item) => [
+                  item.id,
+                  Boolean(item.isRewarded),
+                ]),
+              );
+              finalChecklist = finalChecklist.map((item) => ({
+                ...item,
+                isRewarded:
+                  item.id && serverRewardById.has(item.id)
+                    ? Boolean(serverRewardById.get(item.id))
+                    : false,
+              }));
+            }
+            const currentConfirmed = confirmedByTaskIdRef.current.get(
+              snapshotTask.id,
+            );
+            const liveTaskForLocation =
+              syncedTaskIdRef.current === snapshotTask.id
+                ? latestTaskRef.current
+                : currentConfirmed;
+            const resolvedColumnId =
+              liveTaskForLocation?.columnId || snapshotTask.columnId || "";
+            const resolvedWorkspaceId =
+              liveTaskForLocation?.workspaceId ?? snapshotTask.workspaceId;
+            const resolvedWorkspaceName =
+              liveTaskForLocation?.workspaceName ?? snapshotTask.workspaceName;
+            const completionChangedExternally = Boolean(
+              currentConfirmed &&
+                Boolean(currentConfirmed.completed) !==
+                  Boolean(snapshotTask.completed),
+            );
+            const baseForReconcile: Task = {
+              ...(completionChangedExternally && currentConfirmed
+                ? {
+                    ...snapshotTask,
+                    completed: currentConfirmed.completed,
+                    hasClaimedReward: currentConfirmed.hasClaimedReward,
+                    claimedXp: currentConfirmed.claimedXp,
+                    claimedCoins: currentConfirmed.claimedCoins,
+                    claimedEffortUnits: currentConfirmed.claimedEffortUnits,
+                    claimedDifficulty: currentConfirmed.claimedDifficulty,
+                    lastCompletedAt: currentConfirmed.lastCompletedAt,
+                    recentCompletedDates: currentConfirmed.recentCompletedDates,
+                  }
+                : snapshotTask),
+              columnId: resolvedColumnId,
+              workspaceId: resolvedWorkspaceId,
+              workspaceName: resolvedWorkspaceName,
             };
+            const syncedTask = reconcileTaskWithServerDTO(
+              baseForReconcile,
+              res.data,
+              {
+                columnId: resolvedColumnId,
+                checklist: finalChecklist,
+                timeZone: responseTimeZone,
+                preserveCompletionState: completionChangedExternally,
+              },
+            );
             confirmedByTaskIdRef.current.set(snapshotTask.id, syncedTask);
             if (syncedTaskIdRef.current === snapshotTask.id) {
               confirmedTaskRef.current = syncedTask;
@@ -247,6 +295,13 @@ export function useTaskOptimisticAutoSave({
                   startTime: syncedTask.startTime,
                   dueEndTime: syncedTask.dueEndTime,
                   isAllDay: syncedTask.isAllDay,
+                  difficulty: syncedTask.difficulty,
+                  importanceType: syncedTask.importanceType,
+                  isHardcoreModeEnabled: syncedTask.isHardcoreModeEnabled,
+                  reminderType: syncedTask.reminderType,
+                  ...(difficultyDowngraded && finalChecklist
+                    ? { checklist: finalChecklist }
+                    : {}),
                 });
               }
             }
@@ -257,12 +312,14 @@ export function useTaskOptimisticAutoSave({
         } catch {
           rollbackToConfirmed();
         } finally {
-          const remaining =
-            (inFlightCountByTaskIdRef.current.get(snapshotTask.id) ?? 1) - 1;
-          if (remaining <= 0) {
-            inFlightCountByTaskIdRef.current.delete(snapshotTask.id);
-          } else {
-            inFlightCountByTaskIdRef.current.set(snapshotTask.id, remaining);
+          const activeBatches = inFlightBatchesByTaskIdRef.current.get(
+            snapshotTask.id,
+          );
+          if (activeBatches) {
+            activeBatches.delete(batchSeq);
+            if (activeBatches.size === 0) {
+              inFlightBatchesByTaskIdRef.current.delete(snapshotTask.id);
+            }
           }
         }
       })
@@ -290,10 +347,21 @@ export function useTaskOptimisticAutoSave({
         pendingBatchRef.current?.task.id === task.id
           ? pendingBatchRef.current.fields
           : {};
+      const inFlightMap = inFlightBatchesByTaskIdRef.current.get(task.id);
+      const inFlightFields: Partial<Task> = {};
+      if (inFlightMap) {
+        for (const fields of inFlightMap.values()) {
+          Object.assign(inFlightFields, fields);
+        }
+      }
+      const activeLocalFields: Partial<Task> = {
+        ...inFlightFields,
+        ...pending,
+      };
       const externalFields: Partial<Task> = {};
 
       if (
-        !("completed" in pending) &&
+        !("completed" in activeLocalFields) &&
         Boolean(prevConfirmed?.completed) !== Boolean(task.completed)
       ) {
         externalFields.completed = Boolean(task.completed);
@@ -310,7 +378,7 @@ export function useTaskOptimisticAutoSave({
 
       for (const fieldKey of SYNCED_EXTERNAL_STRING_FIELDS) {
         if (
-          !(fieldKey in pending) &&
+          !(fieldKey in activeLocalFields) &&
           (prevConfirmed?.[fieldKey] || "") !== (task[fieldKey] || "")
         ) {
           externalFields[fieldKey] = task[fieldKey] || "";
@@ -318,40 +386,103 @@ export function useTaskOptimisticAutoSave({
       }
 
       if (
-        !("isAllDay" in pending) &&
+        !("tags" in activeLocalFields) &&
+        !areStringArraysEqual(prevConfirmed?.tags, task.tags)
+      ) {
+        externalFields.tags = task.tags ?? [];
+      }
+
+      if (
+        !("isAllDay" in activeLocalFields) &&
         Boolean(prevConfirmed?.isAllDay) !== Boolean(task.isAllDay)
       ) {
         externalFields.isAllDay = Boolean(task.isAllDay);
       }
 
       if (
-        !("priority" in pending) &&
+        !("priority" in activeLocalFields) &&
         (prevConfirmed?.priority || "NONE") !== (task.priority || "NONE")
       ) {
         externalFields.priority = task.priority || "NONE";
       }
 
+      if (
+        !("difficulty" in activeLocalFields) &&
+        (prevConfirmed?.difficulty || "") !== (task.difficulty || "")
+      ) {
+        externalFields.difficulty = task.difficulty;
+      }
+
+      if (
+        !("importanceType" in activeLocalFields) &&
+        (prevConfirmed?.importanceType || "") !== (task.importanceType || "")
+      ) {
+        externalFields.importanceType = task.importanceType;
+      }
+
+      if (
+        !("isHardcoreModeEnabled" in activeLocalFields) &&
+        Boolean(prevConfirmed?.isHardcoreModeEnabled) !==
+          Boolean(task.isHardcoreModeEnabled)
+      ) {
+        externalFields.isHardcoreModeEnabled = Boolean(
+          task.isHardcoreModeEnabled,
+        );
+      }
+
+      if (
+        !("reminderType" in activeLocalFields) &&
+        (prevConfirmed?.reminderType || "NONE") !==
+          (task.reminderType || "NONE")
+      ) {
+        externalFields.reminderType = task.reminderType || "NONE";
+      }
+
       const hasPendingOrInFlight =
         pendingBatchRef.current?.task.id === task.id ||
-        (inFlightCountByTaskIdRef.current.get(task.id) ?? 0) > 0;
+        Boolean(inFlightMap && inFlightMap.size > 0);
 
       // Não sobrescreve o snapshot confirmado pelo servidor enquanto houver auto-save otimista pendente/em voo
+      const columnChangedExternally = Boolean(
+        prevConfirmed &&
+          task.columnId &&
+          task.columnId !== prevConfirmed.columnId,
+      );
       if (!hasPendingOrInFlight) {
         confirmedTaskRef.current = task;
         confirmedByTaskIdRef.current.set(task.id, task);
-      } else if (externalFields.completed !== undefined && prevConfirmed) {
+      } else if (
+        prevConfirmed &&
+        (externalFields.completed !== undefined || columnChangedExternally)
+      ) {
         const patchedConfirmed: Task = {
           ...prevConfirmed,
-          completed: Boolean(task.completed),
-          hasClaimedReward: task.hasClaimedReward,
-          lastCompletedAt: task.lastCompletedAt,
+          ...(externalFields.completed !== undefined
+            ? {
+                completed: Boolean(task.completed),
+                hasClaimedReward: task.hasClaimedReward,
+                claimedXp: task.claimedXp,
+                claimedCoins: task.claimedCoins,
+                claimedEffortUnits: task.claimedEffortUnits,
+                claimedDifficulty: task.claimedDifficulty,
+                lastCompletedAt: task.lastCompletedAt,
+                recentCompletedDates: task.recentCompletedDates,
+              }
+            : {}),
+          ...(columnChangedExternally
+            ? {
+                columnId: task.columnId,
+                workspaceId: task.workspaceId,
+                workspaceName: task.workspaceName,
+              }
+            : {}),
         };
         confirmedTaskRef.current = patchedConfirmed;
         confirmedByTaskIdRef.current.set(task.id, patchedConfirmed);
       }
       latestTaskRef.current = {
         ...task,
-        ...pending,
+        ...activeLocalFields,
         checklist: checklistRef.current,
       };
       if (Object.keys(externalFields).length > 0 && !hasPendingOrInFlight) {
@@ -528,8 +659,8 @@ export function useTaskOptimisticAutoSave({
 
   const hasPendingSaves = useCallback(() => {
     if (pendingBatchRef.current) return true;
-    for (const count of inFlightCountByTaskIdRef.current.values()) {
-      if (count > 0) return true;
+    for (const batches of inFlightBatchesByTaskIdRef.current.values()) {
+      if (batches.size > 0) return true;
     }
     return false;
   }, []);

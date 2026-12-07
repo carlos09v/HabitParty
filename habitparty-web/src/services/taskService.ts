@@ -45,7 +45,9 @@ function mapColumnToDashboardSummary(
   const loadedTasks = col.tasks || [];
   const loadedTotal = loadedTasks.length;
   const loadedCompleted = loadedTasks.filter(
-    (t) => t.status === "COMPLETED",
+    (t) =>
+      t.status === "COMPLETED" ||
+      (t.taskType === "HABIT" && (t.positiveCount ?? 0) > 0),
   ).length;
   const totalTasks = col.totalTasks ?? loadedTotal;
   const completedTasks = col.completedTasks ?? loadedCompleted;

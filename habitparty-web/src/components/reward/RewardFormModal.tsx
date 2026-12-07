@@ -25,6 +25,7 @@ import {
   REWARD_DESCRIPTION_MAX_LENGTH,
   REWARD_FORM_CATEGORY_VALUES,
   REWARD_ICONS,
+  REWARD_MAX_PRICE,
 } from "@/constants/reward";
 import { useExperienceMode } from "@/hooks/useExperienceMode";
 import type { RewardPrefillDraft } from "@/hooks/useRewardCatalogActions";
@@ -50,6 +51,7 @@ interface RewardFormModalProps {
   prefillDraft?: RewardPrefillDraft | null;
   existingRewards?: Reward[];
   restrictToDebtOnly?: boolean;
+  isDebtLimitReached?: boolean;
   onSuccess?: (reward: Reward | Reward[]) => void;
   onGroupSuccess?: (sourceIds: string[], savedRewards: Reward[]) => void;
 }
@@ -62,6 +64,7 @@ export function RewardFormModal({
   prefillDraft,
   existingRewards = [],
   restrictToDebtOnly = false,
+  isDebtLimitReached = false,
   onSuccess,
   onGroupSuccess,
 }: RewardFormModalProps) {
@@ -82,6 +85,8 @@ export function RewardFormModal({
     canCreateMultiplePackages,
     groupVariants,
     removedGroupVariantsCount,
+    deleteRemovedHistory,
+    setDeleteRemovedHistory,
     handleAddGroupVariant,
     handleUpdateGroupVariant,
     handleRemoveGroupVariant,
@@ -207,17 +212,9 @@ export function RewardFormModal({
     if (
       Number.isNaN(numericPrice) ||
       numericPrice <= 0 ||
-      numericPrice > 99999
+      numericPrice > REWARD_MAX_PRICE
     ) {
       setActiveMysteryTab("identity");
-      if (numericPrice > 99999) {
-        e.preventDefault();
-        window.requestAnimationFrame(() => {
-          priceInputRef.current?.focus();
-          priceInputRef.current?.reportValidity();
-        });
-        return;
-      }
       window.requestAnimationFrame(() => {
         priceInputRef.current?.focus();
       });
@@ -505,6 +502,7 @@ export function RewardFormModal({
                     isDebtCategory={isDebtCategory}
                     isEditingDebt={isEditingDebt}
                     isDisabled={restrictToDebtOnly}
+                    isDebtLimitReached={isDebtLimitReached}
                     isGamified={isGamified}
                     isPending={isPending}
                     onChange={handleDebtToggleChange}
@@ -536,6 +534,8 @@ export function RewardFormModal({
                     isPending={isPending}
                     variants={groupVariants}
                     removedCount={removedGroupVariantsCount}
+                    deleteRemovedHistory={deleteRemovedHistory}
+                    onDeleteRemovedHistoryChange={setDeleteRemovedHistory}
                     onAddVariant={handleAddGroupVariant}
                     onUpdateVariant={handleUpdateGroupVariant}
                     onRemoveVariant={handleRemoveGroupVariant}

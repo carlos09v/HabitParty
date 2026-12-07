@@ -39,12 +39,12 @@ import { formatCoins } from "@/utils";
 import { getTodayDateString, normalizeEventSchedulePatch } from "@/utils/date";
 import { calculateTaskReward } from "@/utils/economy";
 import { soundEffects } from "@/utils/soundEffects";
-import { normalizeTaskEffortSuggestion } from "@/utils/taskEffortPolicy";
 import {
   buildCreateTaskPayloadFromTask,
   buildUpdateTaskPayload,
   mapTaskResponseToTask,
   parseTaskTags,
+  reconcileTaskWithServerDTO,
 } from "@/utils/taskMapper";
 import { validateHardcoreTodo } from "@/utils/validators";
 
@@ -432,10 +432,6 @@ export function useCreateTaskForm({
           },
         ]
       : checklist;
-    if (pendingChecklistName) {
-      setNewChecklistText("");
-      setIsNewChecklistRewarded(false);
-    }
 
     startTransition(async () => {
       try {
@@ -558,57 +554,23 @@ export function useCreateTaskForm({
           const resolvedColumnId = moveError
             ? originalColumnId || columnId
             : columnId;
-          const workspaceMeta =
-            taskToEdit.workspaceId || taskToEdit.workspaceName
-              ? { id: taskToEdit.workspaceId, name: taskToEdit.workspaceName }
-              : undefined;
-          const mappedServerTask = serverTaskDto
-            ? mapTaskResponseToTask(
-                serverTaskDto,
-                resolvedColumnId,
-                userTimeZone,
-                workspaceMeta,
-              )
-            : draftTask;
-          const syncedRewards = calculateTaskReward({
-            ...mappedServerTask,
-            taskType,
-            difficulty,
-            importanceType,
-            resetCounter,
-            repeatType,
-            currentStreak:
-              mappedServerTask.currentStreak ??
-              mappedServerTask.streak ??
-              currentStreakForReward,
-            isHardcoreModeEnabled: isHardcore,
-            dueDate: mappedServerTask.dueDate ?? (dueDate || undefined),
-            isPenaltyApplied:
-              mappedServerTask.isPenaltyApplied ?? taskToEdit.isPenaltyApplied,
-            checklist: finalChecklist,
-            locale,
-            timeZone: userTimeZone,
-            isGamified,
-          });
-          const syncedTask: Task = {
-            ...mappedServerTask,
-            columnId: resolvedColumnId,
-            checklist: finalChecklist,
-            rewardXp: syncedRewards.xp,
-            rewardGold: syncedRewards.gold,
-            totalFocusMinutes:
-              serverTaskDto?.totalFocusMinutes ?? taskToEdit.totalFocusMinutes,
-            todayFocusMinutes:
-              serverTaskDto?.todayFocusMinutes ?? taskToEdit.todayFocusMinutes,
-            focusCyclesCount:
-              serverTaskDto?.focusCyclesCount ?? taskToEdit.focusCyclesCount,
-            effortSuggestion:
-              serverTaskDto?.effortSuggestion !== undefined
-                ? normalizeTaskEffortSuggestion(serverTaskDto.effortSuggestion)
-                : taskToEdit.completed
-                  ? (taskToEdit.effortSuggestion ?? null)
-                  : null,
-          };
+          const syncedTask: Task = serverTaskDto
+            ? reconcileTaskWithServerDTO(taskToEdit, serverTaskDto, {
+                columnId: resolvedColumnId,
+                checklist: finalChecklist,
+                timeZone: userTimeZone,
+                locale,
+                isGamified,
+              })
+            : {
+                ...draftTask,
+                columnId: resolvedColumnId,
+                checklist: finalChecklist,
+              };
+          if (pendingChecklistName) {
+            setNewChecklistText("");
+            setIsNewChecklistRewarded(false);
+          }
           if (checklistFailedCount > 0) {
             toast.error(t("checklistSyncError"));
           }
@@ -644,12 +606,19 @@ export function useCreateTaskForm({
 
         const createdTaskData = response.data;
         const createdTaskId = createdTaskData?.id;
-        const hasRequestedChecklist = effectiveChecklist.some((item) =>
+        const requestedChecklistCount = effectiveChecklist.filter((item) =>
           Boolean(item.name?.trim()),
-        );
+        ).length;
         const serverChecklist = createdTaskData?.checklist ?? [];
-        if (hasRequestedChecklist && serverChecklist.length === 0) {
+        if (
+          requestedChecklistCount > 0 &&
+          serverChecklist.length < requestedChecklistCount
+        ) {
           toast.error(t("checklistSyncError"));
+        }
+        if (pendingChecklistName) {
+          setNewChecklistText("");
+          setIsNewChecklistRewarded(false);
         }
         const finalChecklist = serverChecklist;
 

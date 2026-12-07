@@ -10,17 +10,13 @@ import {
   useState,
 } from "react";
 import { toast } from "sonner";
-import {
-  deleteBoardColumn,
-  moveBoardColumnToWorkspace,
-  updateBoardColumnOrder,
-} from "@/actions/boardColumnActions";
+import { updateBoardColumnOrder } from "@/actions/boardColumnActions";
 import {
   MAX_COLUMNS_PREMIUM,
   MAX_VISIBLE_COLUMNS,
   resolveVisibleColumnIds,
 } from "@/constants/routine";
-import { normalizeTaskType } from "@/constants/task";
+import { useBoardColumnMutations } from "@/hooks/useBoardColumnMutations";
 import {
   type ColumnFocusVisibilityPatch,
   useColumnFocusVisibilityToggle,
@@ -30,12 +26,13 @@ import {
   useFocusTaskSync,
 } from "@/hooks/useFocusTaskSync";
 import { useIsomorphicLayoutEffect } from "@/hooks/useIsomorphicLayoutEffect";
-import { useFocusTimerStore } from "@/store/focusTimerStore";
+import { useOptimisticDashboardStore } from "@/store/optimisticDashboardStore";
 import type { BoardColumn, Task } from "@/types/task";
 import type { ColumnInsertTarget } from "@/types/task-ui";
 import { isNextRedirectError } from "@/utils/authRedirect";
+import { isCompletedTodoSectionTask } from "@/utils/boardDnd";
 import {
-  appendVisibleColumnIfSpaceAllows,
+  computeNextVisibleColumnIds,
   persistVisibleColumnsClient,
   readVisibleColumnsStorage,
 } from "@/utils/columnVisibility";
@@ -57,12 +54,26 @@ export function useRoutineColumns(
 ) {
   const t = useTranslations("tasks.hooks");
   const [columns, setColumns] = useState<BoardColumn[]>(initialColumns);
-  const [isDeletingColumn, setIsDeletingColumn] = useState(false);
   const maxAllowed = isPremium ? MAX_COLUMNS_PREMIUM : MAX_VISIBLE_COLUMNS;
   const onFocusTaskSyncedRef = useRef(onFocusTaskSynced);
   const reorderChainRef = useRef<Promise<void>>(Promise.resolve());
   const reorderSeqRef = useRef(0);
   const inFlightColumnReordersRef = useRef(0);
+
+  const { isDeletingColumn, deleteColumn, moveColumnToWorkspace } =
+    useBoardColumnMutations({
+      maxColumns: maxAllowed,
+      messages: {
+        deleteServerError: t("deleteColumnServerError"),
+        deleteUnexpectedError: t("deleteColumnUnexpectedError"),
+        deleteSuccess: (title) => t("deleteColumnSuccess", { title }),
+        moveError: t("moveColumnError"),
+        moveUnexpectedError: t("moveColumnUnexpectedError"),
+        moveSuccess: (title, workspace) =>
+          t("moveColumnSuccess", { title, workspace }),
+        defaultWorkspaceName: t("defaultWorkspaceName"),
+      },
+    });
 
   // 1. Inicializa o estado com a preferência do Cookie (se vinda do SSR) ou com o padrão das primeiras colunas
   const [visibleColumnIds, setVisibleColumnIds] = useState<string[]>(() =>
@@ -84,23 +95,47 @@ export function useRoutineColumns(
   }, [onFocusTaskSynced, columns, visibleColumnIds]);
 
   const loadedArchivedTaskIdsRef = useRef<Set<string>>(new Set());
-  const consumedTargetColumnIdRef = useRef<string | undefined>(targetColumnId);
-  const isDeletingColumnRef = useRef(false);
-  const movingColumnIdsRef = useRef<Set<string>>(new Set());
+  const unregisteredArchivedTaskIdsRef = useRef<Set<string>>(new Set());
+  const consumedTargetColumnIdRef = useRef<string | undefined>(
+    targetColumnId && initialColumns.some((c) => c.id === targetColumnId)
+      ? targetColumnId
+      : undefined,
+  );
+  const initialVisibleColumnIdsRef = useRef(initialVisibleColumnIds);
+  const targetColumnIdRef = useRef(targetColumnId);
+  const lastSyncedWorkspaceIdRef = useRef<string | null | undefined>(
+    workspaceId,
+  );
+  const deferredInitialColumnsRef = useRef<BoardColumn[] | null>(null);
+
+  useIsomorphicLayoutEffect(() => {
+    initialVisibleColumnIdsRef.current = initialVisibleColumnIds;
+    targetColumnIdRef.current = targetColumnId;
+  }, [initialVisibleColumnIds, targetColumnId]);
 
   useEffect(() => {
     void workspaceId;
     loadedArchivedTaskIdsRef.current.clear();
+    unregisteredArchivedTaskIdsRef.current.clear();
   }, [workspaceId]);
 
   const registerLoadedArchivedTasks = useCallback((tasks: Task[]) => {
     for (const task of tasks) {
       loadedArchivedTaskIdsRef.current.add(task.id);
+      unregisteredArchivedTaskIdsRef.current.delete(task.id);
     }
   }, []);
 
   const unregisterLoadedArchivedTask = useCallback((taskId: string) => {
-    loadedArchivedTaskIdsRef.current.delete(taskId);
+    if (loadedArchivedTaskIdsRef.current.delete(taskId)) {
+      unregisteredArchivedTaskIdsRef.current.add(taskId);
+    }
+  }, []);
+
+  const restoreLoadedArchivedTask = useCallback((taskId: string) => {
+    if (unregisteredArchivedTaskIdsRef.current.delete(taskId)) {
+      loadedArchivedTaskIdsRef.current.add(taskId);
+    }
   }, []);
 
   const persistVisibleColumns = useCallback(
@@ -110,43 +145,57 @@ export function useRoutineColumns(
     [workspaceId],
   );
 
-  // 2. Carrega preferências do localStorage apenas ao montar/trocar workspace ou limite
-  // (sem reescrever localStorage + cookie a cada refresh de initialColumns).
+  // 2. Sincroniza preferências do localStorage e reconcilia colunas removidas/limite
+  // (sem depender de targetColumnId para nunca reverter a visibilidade quando ?columnId= é limpo da URL).
   const initialColumnIdsKey = initialColumns.map((c) => c.id).join(",");
 
   useEffect(() => {
-    const stored = readVisibleColumnsStorage(workspaceId);
-    if (!stored || stored.length === 0) return;
-
     const allIds = initialColumnIdsKey ? initialColumnIdsKey.split(",") : [];
+    const stored = readVisibleColumnsStorage(workspaceId);
+    const hasStored = Boolean(stored && stored.length > 0);
+    const isWorkspaceChange = lastSyncedWorkspaceIdRef.current !== workspaceId;
+    lastSyncedWorkspaceIdRef.current = workspaceId;
+
+    const preferredIds = hasStored
+      ? stored
+      : isWorkspaceChange
+        ? initialVisibleColumnIdsRef.current
+        : visibleColumnIdsRef.current;
+
     const activeTargetForSync =
-      targetColumnId && consumedTargetColumnIdRef.current !== targetColumnId
-        ? targetColumnId
+      targetColumnIdRef.current && allIds.includes(targetColumnIdRef.current)
+        ? targetColumnIdRef.current
         : undefined;
     const resolved = resolveVisibleColumnIds(
       allIds,
-      stored,
+      preferredIds ?? undefined,
       maxAllowed,
       activeTargetForSync,
     );
-    if (resolved.length === 0) return;
 
     const current = visibleColumnIdsRef.current;
-    const isSame =
+    const isSameAsCurrent =
       current.length === resolved.length &&
       current.every((id, index) => id === resolved[index]);
-    if (!isSame) {
+    const isSameAsStored =
+      hasStored &&
+      stored !== null &&
+      stored.length === resolved.length &&
+      stored.every((id, index) => id === resolved[index]);
+
+    if (!isSameAsCurrent) {
       setVisibleColumnIds(resolved);
       visibleColumnIdsRef.current = resolved;
+    }
+    if (
+      resolved.length > 0 &&
+      (!isSameAsCurrent ||
+        (hasStored && !isSameAsStored) ||
+        (Boolean(activeTargetForSync) && !isSameAsStored))
+    ) {
       persistVisibleColumns(resolved);
     }
-  }, [
-    workspaceId,
-    maxAllowed,
-    initialColumnIdsKey,
-    targetColumnId,
-    persistVisibleColumns,
-  ]);
+  }, [workspaceId, maxAllowed, initialColumnIdsKey, persistVisibleColumns]);
 
   // 3. Sempre que houver um NOVO targetColumnId (ex: navegação vinda do Dashboard),
   // garante que a coluna esteja visível imediatamente — sem re-exibir colunas já ocultadas pelo usuário
@@ -174,66 +223,85 @@ export function useRoutineColumns(
     });
   }, [targetColumnId, initialColumnIdsKey, maxAllowed, persistVisibleColumns]);
 
-  // Sincroniza colunas mantendo tarefas otimistas e arquivadas carregadas sob demanda.
-  // Ignora payloads RSC defasados enquanto houver reordenação de cards ou colunas pendente/em voo.
-  useEffect(() => {
-    if (
-      hasPendingTaskMovesRef?.current ||
-      inFlightColumnReordersRef.current > 0
-    ) {
-      return;
-    }
-
+  // Sincroniza colunas mantendo tarefas otimistas, mutações em voo, exclusões pendentes (Desfazer)
+  // e arquivadas carregadas sob demanda. Quando há reordenação em voo, adia o payload em ref
+  // para aplicá-lo assim que os movimentos terminarem (nunca descarta permanentemente).
+  const applyInitialColumns = useCallback((nextInitial: BoardColumn[]) => {
     const serverTaskIds = new Set(
-      initialColumns.flatMap((col) => col.tasks.map((t) => t.id)),
+      nextInitial.flatMap((col) => col.tasks.map((t) => t.id)),
     );
     for (const id of serverTaskIds) {
       loadedArchivedTaskIdsRef.current.delete(id);
     }
 
+    const optState = useOptimisticDashboardStore.getState();
+    const inFlightSet = new Set(optState.inFlightTaskIds);
+    const deletedSet = new Set(optState.deletedTaskIds);
+
     setColumns((current) => {
+      const currentTasksById = new Map<string, Task>();
       const preservedArchivedByCol = new Map<string, Task[]>();
-      if (loadedArchivedTaskIdsRef.current.size > 0) {
-        for (const currentCol of current) {
-          for (const task of currentCol.tasks) {
-            if (
-              loadedArchivedTaskIdsRef.current.has(task.id) &&
-              !serverTaskIds.has(task.id)
-            ) {
-              const list = preservedArchivedByCol.get(currentCol.id) ?? [];
-              list.push(
-                task.columnId === currentCol.id
-                  ? task
-                  : { ...task, columnId: currentCol.id },
-              );
-              preservedArchivedByCol.set(currentCol.id, list);
-            }
+      for (const currentCol of current) {
+        for (const task of currentCol.tasks) {
+          currentTasksById.set(task.id, task);
+          if (
+            loadedArchivedTaskIdsRef.current.has(task.id) &&
+            !serverTaskIds.has(task.id) &&
+            !deletedSet.has(task.id)
+          ) {
+            const list = preservedArchivedByCol.get(currentCol.id) ?? [];
+            list.push(
+              task.columnId === currentCol.id
+                ? task
+                : { ...task, columnId: currentCol.id },
+            );
+            preservedArchivedByCol.set(currentCol.id, list);
           }
         }
       }
 
-      return initialColumns.map((newCol) => {
+      return nextInitial.map((newCol) => {
         const currentCol = current.find((c) => c.id === newCol.id);
+        const mergedServerTasks = newCol.tasks
+          .filter((t) => !deletedSet.has(t.id))
+          .map((t) =>
+            inFlightSet.has(t.id) ? (currentTasksById.get(t.id) ?? t) : t,
+          );
         const optimisticTasks =
           currentCol?.tasks.filter(
-            (t) => t.id.startsWith("temp-") && !serverTaskIds.has(t.id),
+            (t) =>
+              t.id.startsWith("temp-") &&
+              !serverTaskIds.has(t.id) &&
+              !deletedSet.has(t.id),
           ) ?? [];
         const preservedArchived = preservedArchivedByCol.get(newCol.id) ?? [];
 
-        if (optimisticTasks.length === 0 && preservedArchived.length === 0) {
+        const hasTaskChanges =
+          mergedServerTasks.length !== newCol.tasks.length ||
+          mergedServerTasks.some((t, i) => t !== newCol.tasks[i]);
+
+        if (
+          !hasTaskChanges &&
+          optimisticTasks.length === 0 &&
+          preservedArchived.length === 0
+        ) {
           return newCol;
         }
 
         const completedArchivedPreserved = preservedArchived.filter(
-          (t) => normalizeTaskType(t) === "todo" && t.completed,
+          isCompletedTodoSectionTask,
         ).length;
 
         return {
           ...newCol,
-          tasks: [...newCol.tasks, ...optimisticTasks, ...preservedArchived],
+          tasks: [
+            ...mergedServerTasks,
+            ...optimisticTasks,
+            ...preservedArchived,
+          ],
           archivedTotalCount: Math.max(
             0,
-            (newCol.archivedTotalCount ?? 0) - completedArchivedPreserved,
+            (newCol.archivedTotalCount ?? 0) - preservedArchived.length,
           ),
           archivedCompletedCount: Math.max(
             0,
@@ -242,7 +310,32 @@ export function useRoutineColumns(
         };
       });
     });
-  }, [initialColumns, hasPendingTaskMovesRef]);
+  }, []);
+
+  const flushDeferredInitialColumns = useCallback(() => {
+    if (
+      !deferredInitialColumnsRef.current ||
+      hasPendingTaskMovesRef?.current ||
+      inFlightColumnReordersRef.current > 0
+    ) {
+      return;
+    }
+    const pending = deferredInitialColumnsRef.current;
+    deferredInitialColumnsRef.current = null;
+    applyInitialColumns(pending);
+  }, [applyInitialColumns, hasPendingTaskMovesRef]);
+
+  useEffect(() => {
+    if (
+      hasPendingTaskMovesRef?.current ||
+      inFlightColumnReordersRef.current > 0
+    ) {
+      deferredInitialColumnsRef.current = initialColumns;
+      return;
+    }
+    deferredInitialColumnsRef.current = null;
+    applyInitialColumns(initialColumns);
+  }, [initialColumns, hasPendingTaskMovesRef, applyInitialColumns]);
 
   // Atualiza métricas de foco e conclusão em tempo real quando sessões finalizam no SidebarFocusWidget
   useFocusTaskSync({
@@ -273,12 +366,14 @@ export function useRoutineColumns(
 
   const toggleColumnVisibility = useCallback(
     (columnId: string) => {
-      const prev = visibleColumnIdsRef.current;
+      const validIds = new Set(columnsRef.current.map((c) => c.id));
+      const prev = visibleColumnIdsRef.current.filter((id) => validIds.has(id));
       let next: string[];
       let reachedLimit = false;
 
       if (prev.includes(columnId)) {
-        next = prev.length > 1 ? prev.filter((id) => id !== columnId) : prev;
+        if (prev.length <= 1) return;
+        next = prev.filter((id) => id !== columnId);
       } else if (prev.length < maxAllowed) {
         next = [...prev, columnId];
       } else {
@@ -359,9 +454,12 @@ export function useRoutineColumns(
             0,
             inFlightColumnReordersRef.current - 1,
           );
+          if (inFlightColumnReordersRef.current === 0) {
+            flushDeferredInitialColumns();
+          }
         });
     },
-    [workspaceId, t],
+    [workspaceId, t, flushDeferredInitialColumns],
   );
 
   const handleColumnSaved = useCallback(
@@ -486,22 +584,12 @@ export function useRoutineColumns(
   const removeColumnFromVisible = useCallback(
     (columnId: string, remainingColumns: BoardColumn[]) => {
       const remainingIds = remainingColumns.map((c) => c.id);
-      const filtered = visibleColumnIdsRef.current.filter(
-        (id) => id !== columnId && remainingIds.includes(id),
+      const nextVisible = computeNextVisibleColumnIds(
+        visibleColumnIdsRef.current,
+        columnId,
+        remainingIds,
+        maxAllowed,
       );
-
-      // Backfill: se ainda existem colunas ocultas e sobrou vaga até maxAllowed (ex: Free rebaixado 6→5), promove a próxima
-      const nextVisible = [...filtered];
-      const targetVisibleCount = Math.min(remainingIds.length, maxAllowed);
-      if (nextVisible.length < targetVisibleCount) {
-        for (const candidateId of remainingIds) {
-          if (nextVisible.length >= targetVisibleCount) break;
-          if (!nextVisible.includes(candidateId)) {
-            nextVisible.push(candidateId);
-          }
-        }
-      }
-
       persistVisibleColumns(nextVisible);
       setVisibleColumnIds(nextVisible);
       visibleColumnIdsRef.current = nextVisible;
@@ -511,42 +599,21 @@ export function useRoutineColumns(
 
   const handleDeleteColumn = useCallback(
     async (column: BoardColumn) => {
-      if (isDeletingColumnRef.current) return false;
-      isDeletingColumnRef.current = true;
-      setIsDeletingColumn(true);
-      try {
-        const res = await deleteBoardColumn(column.id);
-        if (!res.success) {
-          toast.error(res.error || t("deleteColumnServerError"));
-          return false;
-        }
-
-        const focusStore = useFocusTimerStore.getState();
-        for (const task of column.tasks) {
-          loadedArchivedTaskIdsRef.current.delete(task.id);
-          focusStore.handleExternalTaskRemovedOrCompleted(task.id);
-        }
-
-        const remainingColumns = columnsRef.current.filter(
-          (c) => c.id !== column.id,
-        );
-        setColumns(remainingColumns);
-        columnsRef.current = remainingColumns;
-
-        removeColumnFromVisible(column.id, remainingColumns);
-
-        toast.success(t("deleteColumnSuccess", { title: column.title }));
-        return true;
-      } catch (error) {
-        if (isNextRedirectError(error)) return false;
-        toast.error(t("deleteColumnUnexpectedError"));
-        return false;
-      } finally {
-        isDeletingColumnRef.current = false;
-        setIsDeletingColumn(false);
-      }
+      return deleteColumn(column, {
+        onDeleted: (deletedId) => {
+          for (const task of column.tasks) {
+            loadedArchivedTaskIdsRef.current.delete(task.id);
+          }
+          const remainingColumns = columnsRef.current.filter(
+            (c) => c.id !== deletedId,
+          );
+          setColumns(remainingColumns);
+          columnsRef.current = remainingColumns;
+          removeColumnFromVisible(deletedId, remainingColumns);
+        },
+      });
     },
-    [removeColumnFromVisible, t],
+    [deleteColumn, removeColumnFromVisible],
   );
 
   const handleMoveColumnToWorkspace = useCallback(
@@ -555,47 +622,23 @@ export function useRoutineColumns(
       targetWorkspaceId: string,
       targetWorkspaceName?: string,
     ) => {
-      if (movingColumnIdsRef.current.has(column.id)) return false;
-      movingColumnIdsRef.current.add(column.id);
-      try {
-        const res = await moveBoardColumnToWorkspace(column.id, {
-          targetWorkspaceId,
-        });
-        if (!res.success) {
-          toast.error(res.error || t("moveColumnError"));
-          return false;
-        }
-
-        const remainingColumns = columnsRef.current.filter(
-          (c) => c.id !== column.id,
-        );
-        setColumns(remainingColumns);
-        columnsRef.current = remainingColumns;
-
-        removeColumnFromVisible(column.id, remainingColumns);
-
-        appendVisibleColumnIfSpaceAllows(
-          targetWorkspaceId,
-          column.id,
-          maxAllowed,
-        );
-
-        toast.success(
-          t("moveColumnSuccess", {
-            title: column.title,
-            workspace: targetWorkspaceName || t("defaultWorkspaceName"),
-          }),
-        );
-        return true;
-      } catch (error) {
-        if (isNextRedirectError(error)) return false;
-        toast.error(t("moveColumnUnexpectedError"));
-        return false;
-      } finally {
-        movingColumnIdsRef.current.delete(column.id);
-      }
+      return moveColumnToWorkspace(
+        column,
+        targetWorkspaceId,
+        targetWorkspaceName,
+        {
+          onMoved: (movedId) => {
+            const remainingColumns = columnsRef.current.filter(
+              (c) => c.id !== movedId,
+            );
+            setColumns(remainingColumns);
+            columnsRef.current = remainingColumns;
+            removeColumnFromVisible(movedId, remainingColumns);
+          },
+        },
+      );
     },
-    [maxAllowed, removeColumnFromVisible, t],
+    [moveColumnToWorkspace, removeColumnFromVisible],
   );
 
   const applyFocusVisibilityPatch = useCallback(
@@ -624,8 +667,10 @@ export function useRoutineColumns(
   return {
     columns,
     setColumns,
+    flushDeferredInitialColumns,
     registerLoadedArchivedTasks,
     unregisterLoadedArchivedTask,
+    restoreLoadedArchivedTask,
     visibleColumnIds,
     toggleColumnVisibility,
     showAllColumns,

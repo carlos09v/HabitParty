@@ -110,6 +110,7 @@ export interface FocusPreferencesStoreState extends FocusTimerPreferences {
   setAutoStartBreak: (enabled: boolean) => void;
   setAutoStartNextCycle: (enabled: boolean) => void;
   setPauseAmbientWithTimer: (enabled: boolean) => void;
+  hydrateFromServer: (partial: Partial<FocusTimerPreferences>) => void;
   resetDefaults: () => void;
 }
 
@@ -152,6 +153,12 @@ export const useFocusPreferencesStore = create<FocusPreferencesStoreState>()(
       setAutoStartNextCycle: (enabled) => set({ autoStartNextCycle: enabled }),
       setPauseAmbientWithTimer: (enabled) =>
         set({ pauseAmbientWithTimer: enabled }),
+
+      hydrateFromServer: (partial) =>
+        set((state) => ({
+          ...state,
+          ...sanitizePartialPreferences(partial, state),
+        })),
 
       resetDefaults: () => set({ ...DEFAULT_FOCUS_TIMER_PREFERENCES }),
     }),

@@ -1,4 +1,4 @@
-import { Check, Loader2, Pencil, Target, X } from "lucide-react";
+import { Check, Loader2, Pencil, Target, Trash2, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
@@ -102,6 +102,27 @@ export function FocusDailyGoalEditor({
     });
   };
 
+  const handleClearDailyGoal = () => {
+    startSavingGoal(async () => {
+      try {
+        const res = await updateUserProfileAction({
+          clearDailyFocusGoal: true,
+        });
+        if (res.success) {
+          useUserStore
+            .getState()
+            .updateUserPartial({ dailyFocusGoalMinutes: undefined });
+          toast.success(t("dailyGoalClearedToast"));
+          closeGoalEditor(true);
+        } else {
+          toast.error(res.error || t("dailyGoalSaveError"));
+        }
+      } catch {
+        toast.error(t("dailyGoalSaveError"));
+      }
+    });
+  };
+
   return (
     <div className="pt-2 border-t border-neutral-700/60 dark:border-white/10 flex flex-col gap-1.5">
       {isEditingGoal ? (
@@ -165,23 +186,37 @@ export function FocusDailyGoalEditor({
               </button>
             </div>
           </div>
-          <div className="flex items-center gap-1 flex-wrap">
-            {DAILY_GOAL_QUICK_PRESETS.map((mins) => (
+          <div className="flex items-center justify-between gap-1.5 flex-wrap">
+            <div className="flex items-center gap-1 flex-wrap">
+              {DAILY_GOAL_QUICK_PRESETS.map((mins) => (
+                <button
+                  key={mins}
+                  type="button"
+                  disabled={isSavingGoal}
+                  onClick={() => setGoalDraft(String(mins))}
+                  className={cn(
+                    "min-h-6 pointer-coarse:min-h-8 px-2 py-0.5 rounded text-[11px] font-semibold border transition-colors cursor-pointer",
+                    goalDraft === String(mins)
+                      ? "border-gold bg-gold/20 text-amber-800 dark:text-gold"
+                      : "border-neutral-700 bg-surface/60 text-neutral-400 hover:text-neutral-100",
+                  )}
+                >
+                  {formatFocusMinutes(mins)}
+                </button>
+              ))}
+            </div>
+            {hasDailyGoal && (
               <button
-                key={mins}
                 type="button"
                 disabled={isSavingGoal}
-                onClick={() => setGoalDraft(String(mins))}
-                className={cn(
-                  "min-h-6 pointer-coarse:min-h-8 px-2 py-0.5 rounded text-[11px] font-semibold border transition-colors cursor-pointer",
-                  goalDraft === String(mins)
-                    ? "border-gold bg-gold/20 text-amber-800 dark:text-gold"
-                    : "border-neutral-700 bg-surface/60 text-neutral-400 hover:text-neutral-100",
-                )}
+                onClick={handleClearDailyGoal}
+                title={t("dailyGoalClearAria")}
+                className="inline-flex items-center gap-1 min-h-6 pointer-coarse:min-h-8 px-2 py-0.5 rounded text-[11px] font-semibold border border-rose-500/35 bg-rose-500/10 text-rose-700 dark:text-rose-300 hover:bg-rose-500/20 transition-colors cursor-pointer disabled:opacity-50"
               >
-                {formatFocusMinutes(mins)}
+                <Trash2 size={11} aria-hidden="true" />
+                <span>{t("dailyGoalClearButton")}</span>
               </button>
-            ))}
+            )}
           </div>
         </div>
       ) : hasDailyGoal && resolvedDailyGoalMinutes ? (

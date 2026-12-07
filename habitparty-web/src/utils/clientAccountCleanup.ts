@@ -9,6 +9,10 @@ import { useUserStore } from "@/store/userStore";
 import { useWelcomeCardsStore } from "@/store/welcomeCardsStore";
 import { useWorkspaceStore } from "@/store/workspaceStore";
 import type { UserResponseDTO } from "@/types/user";
+import {
+  BOARD_LAYOUT_MAP_COOKIE_NAME,
+  VIEW_MODE_MAP_COOKIE_NAME,
+} from "@/utils/boardPreferences";
 import { VISIBLE_COLUMNS_MAP_COOKIE_NAME } from "@/utils/columnVisibility";
 import { discardPendingFocusStorage } from "@/utils/focusTimerBrowser";
 
@@ -73,8 +77,12 @@ function clearAccountStorageKeys(preserveCookieConsent: boolean): void {
   }
 
   try {
-    // biome-ignore lint/suspicious/noDocumentCookie: Expira cookie de colunas visíveis ao encerrar sessão/excluir conta
+    // biome-ignore lint/suspicious/noDocumentCookie: Expira cookies de layout/preferências visuais ao encerrar sessão/excluir conta
     document.cookie = `${VISIBLE_COLUMNS_MAP_COOKIE_NAME}=; path=/; max-age=0; SameSite=Lax`;
+    // biome-ignore lint/suspicious/noDocumentCookie: Expira cookie de modo de visualização ao encerrar sessão/excluir conta
+    document.cookie = `${VIEW_MODE_MAP_COOKIE_NAME}=; path=/; max-age=0; SameSite=Lax`;
+    // biome-ignore lint/suspicious/noDocumentCookie: Expira cookie de layout do quadro ao encerrar sessão/excluir conta
+    document.cookie = `${BOARD_LAYOUT_MAP_COOKIE_NAME}=; path=/; max-age=0; SameSite=Lax`;
     for (const part of document.cookie.split(";")) {
       const name = part.trim().split("=")[0];
       if (name?.startsWith(LEGACY_VISIBLE_COLS_COOKIE_PREFIX)) {

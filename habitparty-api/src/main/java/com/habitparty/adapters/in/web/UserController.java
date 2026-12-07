@@ -13,6 +13,7 @@ import org.springframework.web.multipart.MultipartFile;
 import com.habitparty.adapters.in.web.api.UserApi;
 import com.habitparty.adapters.in.web.dtos.request.CreateUserDTO;
 import com.habitparty.adapters.in.web.dtos.request.UpdateUserDTO;
+import com.habitparty.adapters.in.web.dtos.request.UpdateUserFocusPreferencesDTO;
 import com.habitparty.adapters.in.web.dtos.request.UpdateUserPasswordDTO;
 import com.habitparty.adapters.in.web.dtos.request.UpdateUserThemeDTO;
 import com.habitparty.adapters.in.web.dtos.request.user.ResetAccountDTO;
@@ -142,6 +143,7 @@ public class UserController implements UserApi {
         dto.primaryGoals(),
         dto.mainObstacle(),
         dto.dailyFocusGoalMinutes(),
+        Boolean.TRUE.equals(dto.clearDailyFocusGoal()),
         dto.peakPeriod(),
         dto.disciplineStyle());
     var updated = updateUserProfileUseCase.executeWithEffectiveStreak(userId, command);
@@ -154,6 +156,16 @@ public class UserController implements UserApi {
       AuthenticatedUser usuarioLogado) {
     UUID userId = usuarioLogado.id();
     var updated = updateUserProfileUseCase.updateThemeWithEffectiveStreak(userId, dto.theme());
+    return ResponseEntity.ok(UserResponseDTO.fromDomain(updated));
+  }
+
+  @Override
+  public ResponseEntity<UserResponseDTO> updateFocusPreferences(
+      UpdateUserFocusPreferencesDTO dto,
+      AuthenticatedUser usuarioLogado) {
+    UUID userId = usuarioLogado.id();
+    var updated = updateUserProfileUseCase.updateFocusPreferencesWithEffectiveStreak(
+        userId, dto.toDomainPatch());
     return ResponseEntity.ok(UserResponseDTO.fromDomain(updated));
   }
 

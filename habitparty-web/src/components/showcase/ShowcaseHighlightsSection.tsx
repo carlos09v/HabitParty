@@ -3,7 +3,7 @@
 import { Plus, SlidersHorizontal, Sparkles } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useMemo } from "react";
-import { AchievementIcon } from "@/components/showcase/AchievementIcon";
+import { AchievementMedallion } from "@/components/showcase/AchievementMedallion";
 import {
   getRarityTheme,
   MAX_SHOWCASE_HIGHLIGHTS,
@@ -109,11 +109,16 @@ export function ShowcaseHighlightsSection({
             <Sparkles
               size={18}
               className="text-amber-700 dark:text-gold shrink-0"
+              aria-hidden="true"
             />
             <span>{isGamified ? t("titleGamified") : t("titleEssential")}</span>
           </h2>
           <p className="text-body-s text-neutral-300 mt-0.5">
-            {isGamified ? t("subtitleGamified") : t("subtitleEssential")}
+            {isVisitorMode
+              ? t("subtitleVisitor")
+              : isGamified
+                ? t("subtitleGamified")
+                : t("subtitleEssential")}
           </p>
         </div>
 
@@ -125,7 +130,7 @@ export function ShowcaseHighlightsSection({
             onFocus={onPreloadPicker}
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-gold/15 text-amber-700 dark:text-gold border border-gold/40 hover:bg-gold/25 transition-colors cursor-pointer shrink-0 self-start sm:self-auto"
           >
-            <SlidersHorizontal size={14} />
+            <SlidersHorizontal size={14} aria-hidden="true" />
             <span>{t("customizeButton")}</span>
           </button>
         )}
@@ -162,7 +167,7 @@ export function ShowcaseHighlightsSection({
                   className="group relative rounded-2xl border-2 border-dashed border-neutral-600 hover:border-gold/60 bg-card/60 hover:bg-card dark:border-primary/25 dark:bg-surface/25 dark:hover:bg-gold/5 p-4 flex flex-col items-center justify-center text-center gap-2 min-h-[140px] transition-colors cursor-pointer"
                 >
                   <div className="w-10 h-10 rounded-xl bg-primary/15 group-hover:bg-gold/20 border border-primary/25 group-hover:border-gold/40 flex items-center justify-center text-neutral-400 group-hover:text-amber-700 dark:text-neutral-300 dark:group-hover:text-gold transition-colors">
-                    <Plus size={18} />
+                    <Plus size={18} aria-hidden="true" />
                   </div>
                   <div>
                     <p className="text-xs font-bold text-neutral-200 group-hover:text-neutral-50">
@@ -189,23 +194,16 @@ export function ShowcaseHighlightsSection({
                 />
 
                 <div className="relative z-10 flex items-start justify-between gap-2 w-full min-w-0">
-                  <div
-                    className={cn(
-                      "w-11 h-11 rounded-xl border flex items-center justify-center shrink-0",
-                      theme.iconBg,
-                      theme.iconText,
-                    )}
-                  >
-                    <AchievementIcon
-                      iconKey={resolved.iconKey}
-                      size={22}
-                      fallback={
-                        highlight.highlightType === "ARTIFACT"
-                          ? "sparkles"
-                          : "trophy"
-                      }
-                    />
-                  </div>
+                  <AchievementMedallion
+                    iconKey={resolved.iconKey}
+                    rarity={resolved.rarity}
+                    size="md"
+                    fallback={
+                      highlight.highlightType === "ARTIFACT"
+                        ? "sparkles"
+                        : "trophy"
+                    }
+                  />
 
                   <div className="flex flex-col items-end gap-1 min-w-0">
                     <span

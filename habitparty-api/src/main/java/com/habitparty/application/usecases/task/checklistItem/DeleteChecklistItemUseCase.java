@@ -31,8 +31,14 @@ public class DeleteChecklistItemUseCase {
         .orElseThrow(() -> new ResourceNotFoundException("Item não encontrada."));
     item.validateOwnership(userIdLogado);
 
-    ChecklistItemValidationHelper.assertTaskWritable(
-        taskRepository, workspaceWriteGuard, item.getTaskId(), userIdLogado);
+    if (item.isRewarded()) {
+      com.habitparty.core.domain.entities.task.Task task = ChecklistItemValidationHelper.loadOwnedWritableTask(
+          taskRepository, workspaceWriteGuard, item.getTaskId(), userIdLogado);
+      task.validateCanModifyRewardedChecklistSteps();
+    } else {
+      ChecklistItemValidationHelper.assertTaskWritable(
+          taskRepository, workspaceWriteGuard, item.getTaskId(), userIdLogado);
+    }
 
     taskRepository.deleteChecklistItemById(itemId);
   }

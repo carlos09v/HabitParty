@@ -17,7 +17,9 @@ import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { BaseModal } from "@/components/ui/BaseModal";
+import { getThemePolarity } from "@/constants/themes";
 import { useCopyFeedback } from "@/hooks/useCopyFeedback";
+import { useUIStore } from "@/store/uiStore";
 import { useUserStore } from "@/store/userStore";
 import type {
   AchievementItemResponseDTO,
@@ -86,7 +88,9 @@ export function ProfilePreviewCardModal({
       ? "retrospective"
       : "profile",
   );
-  const [cardTheme, setCardTheme] = useState<"dark" | "light">("dark");
+  const [cardTheme, setCardTheme] = useState<"dark" | "light">(() =>
+    getThemePolarity(useUIStore.getState().theme),
+  );
   const [includeFriendCode, setIncludeFriendCode] = useState(
     Boolean(user.friendCode),
   );
@@ -193,34 +197,50 @@ export function ProfilePreviewCardModal({
     }
   };
 
+  const cleanUsername = user.username?.trim() || "";
+
   const handleNativeShare = async () => {
     if (isUnauthorizedTarget || typeof navigator?.share !== "function") return;
     setIsSharing(true);
     try {
-      const profileUrl = `${window.location.origin}/profile/${encodeURIComponent(
-        user.username || "member",
-      )}`;
-      const supportsFileShare =
-        typeof navigator.canShare === "function" &&
-        typeof File !== "undefined" &&
-        navigator.canShare({
-          files: [new File([], "preview.png", { type: "image/png" })],
-        });
+      const profileUrl = cleanUsername
+        ? `${window.location.origin}/profile/${encodeURIComponent(cleanUsername)}`
+        : undefined;
+      const canCheckShare = typeof navigator.canShare === "function";
 
-      if (supportsFileShare) {
-        const { blob, filename } = await renderHighResPngBlob();
-        const file = new File([blob], filename, { type: "image/png" });
-        await navigator.share({
-          title: t("modalTitle"),
-          url: profileUrl,
-          files: [file],
-        });
-      } else {
-        await navigator.share({
-          title: t("modalTitle"),
-          url: profileUrl,
-        });
+      if (canCheckShare && typeof File !== "undefined") {
+        const probeFile = new File([], "preview.png", { type: "image/png" });
+        const canShareFilesWithUrl =
+          Boolean(profileUrl) &&
+          navigator.canShare({
+            title: t("modalTitle"),
+            url: profileUrl,
+            files: [probeFile],
+          });
+        const canShareFilesOnly =
+          !canShareFilesWithUrl &&
+          navigator.canShare({
+            title: t("modalTitle"),
+            files: [probeFile],
+          });
+
+        if (canShareFilesWithUrl || canShareFilesOnly) {
+          const { blob, filename } = await renderHighResPngBlob();
+          const file = new File([blob], filename, { type: "image/png" });
+          await navigator.share(
+            canShareFilesWithUrl && profileUrl
+              ? { title: t("modalTitle"), url: profileUrl, files: [file] }
+              : { title: t("modalTitle"), files: [file] },
+          );
+          return;
+        }
       }
+
+      await navigator.share(
+        profileUrl
+          ? { title: t("modalTitle"), url: profileUrl }
+          : { title: t("modalTitle") },
+      );
     } catch (err) {
       if (err instanceof Error && err.name === "AbortError") {
         return;
@@ -232,8 +252,9 @@ export function ProfilePreviewCardModal({
   };
 
   const handleCopyProfileLink = () => {
+    if (!cleanUsername) return;
     const profileUrl = `${window.location.origin}/profile/${encodeURIComponent(
-      user.username || "member",
+      cleanUsername,
     )}`;
     void copyProfileLink(profileUrl, {
       success: t("linkCopied"),
@@ -394,22 +415,24 @@ export function ProfilePreviewCardModal({
         )}
 
         <div className="flex flex-wrap items-center justify-end gap-2.5 pt-1">
-          <button
-            type="button"
-            onClick={handleCopyProfileLink}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold border border-neutral-700 dark:border-primary/30 bg-surface/70 hover:bg-surface text-neutral-100 transition-colors cursor-pointer"
-          >
-            {linkCopied ? (
-              <Check
-                size={15}
-                className="text-emerald-700 dark:text-emerald-400"
-                aria-hidden="true"
-              />
-            ) : (
-              <Copy size={15} aria-hidden="true" />
-            )}
-            <span>{t("copyProfileLink")}</span>
-          </button>
+          {cleanUsername && (
+            <button
+              type="button"
+              onClick={handleCopyProfileLink}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold border border-neutral-700 dark:border-primary/30 bg-surface/70 hover:bg-surface text-neutral-100 transition-colors cursor-pointer"
+            >
+              {linkCopied ? (
+                <Check
+                  size={15}
+                  className="text-emerald-700 dark:text-emerald-400"
+                  aria-hidden="true"
+                />
+              ) : (
+                <Copy size={15} aria-hidden="true" />
+              )}
+              <span>{t("copyProfileLink")}</span>
+            </button>
+          )}
 
           {canNativeShare && (
             <button

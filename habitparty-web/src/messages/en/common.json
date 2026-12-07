@@ -154,9 +154,13 @@
           "pageName": "Tasks Board",
           "description": "Guidance on organizing tasks, columns, and creating habits on the board.",
           "subtitle": "Organize dailies, habits, and to-dos into context columns and filter using the summary pills.",
-          "bullet0": "Organize your board by creating and dragging columns for each task context.",
-          "bullet1": "Classify activities into Daily, Habit, and To-Do.",
-          "bullet2": "Single-click a card to view details or double-click (DoubleClick) to open the edit task modal."
+          "bullet0": "Organize your board by creating and dragging columns, adjusting each list's width, and linking columns to Focus activities.",
+          "bullet1": "Classify activities into Daily (with yesterday check-in if missed), Habit, and To-Do (with due dates, reminders, or timed events).",
+          "bullet2": "Single-click any card to open quick details (description, subtasks, and focus) or use right-click / menu (⋯) to edit, duplicate, move, or reopen.",
+          "bullet3Gamified": "Start Focus sessions right from a card — if your focus exceeds the task's difficulty, an upgrade icon (⇈) lets you bump XP and Coins.",
+          "bullet3Productivity": "Start Focus sessions right from a card — if your focus exceeds the planned tier, an upgrade icon (⇈) lets you adjust the logged effort.",
+          "bullet4Gamified": "On Hard tasks, mark subtasks as rewarded steps and enable Hardcore Mode for high-stakes deadlines.",
+          "bullet4Productivity": "On Hard tasks, mark subtasks as effort steps and enable Strict Deadline for non-negotiable commitments."
         },
         "inventory": {
           "title": "Your Backpack!",
@@ -351,8 +355,8 @@
     "itemCatalog": {
       "inFocus": "In Focus",
       "doubleClickEditHint": "Double-click the card to edit",
-      "quickEditButtonTitle": "Edit (or double-click card)",
       "moreActionsAria": "More actions",
+      "reorderItemAria": "Reorder {title}",
       "pinnedDebtTitle": "Debt pinned at top (cannot be reordered)",
       "checkingDeleteAria": "Checking history...",
       "tierDetailsAria": "View mystery box odds",

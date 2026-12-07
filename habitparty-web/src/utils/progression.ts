@@ -49,10 +49,11 @@ export const RANK_TIER_METADATA: Record<UserLevelTier, RankTierMetadata> = {
     desktopWidthPercent: 100,
     mobileWidthPercent: 100,
     badgeClass:
-      "bg-neutral-500/15 text-neutral-700 dark:text-neutral-300 border-neutral-500/35",
-    accentTextClass: "text-neutral-700 dark:text-neutral-200",
-    activeBorderClass: "border-neutral-500/50 dark:border-neutral-400/50",
-    barGradientClass: "from-neutral-500 to-neutral-400",
+      "bg-primary/10 text-neutral-200 dark:bg-neutral-500/15 dark:text-neutral-200 border-neutral-600/60 dark:border-neutral-500/35",
+    accentTextClass: "text-neutral-200 dark:text-neutral-200",
+    activeBorderClass: "border-neutral-500/60 dark:border-neutral-400/50",
+    barGradientClass:
+      "from-primary/70 to-primary-light dark:from-neutral-400 dark:to-neutral-300",
   },
   APPRENTICE: {
     tier: "APPRENTICE",

@@ -290,6 +290,7 @@ export function ContextMenu({
             <button
               key={`${item.label}-${index}`}
               type="button"
+              title={item.title}
               disabled={item.disabled}
               onClick={() => {
                 onClose();

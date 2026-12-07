@@ -2,7 +2,9 @@
 
 import { Flame, FolderKanban, Pencil, X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { TaskWorkspaceBadge } from "@/components/tasks/shared";
+import { useMemo } from "react";
+import { TaskTypeBadge, TaskWorkspaceBadge } from "@/components/tasks/shared";
+import { Select } from "@/components/ui/Select";
 import { useUserStore } from "@/store/userStore";
 import type { Task, TaskPriorityOption } from "@/types/task";
 import type { DatePickerEventSchedulePatch } from "@/types/ui";
@@ -66,6 +68,7 @@ interface TaskDetailsHeaderProps {
   task: Task;
   columnTitle?: string;
   workspaceName?: string;
+  columns?: { id: string; title: string }[];
   completed: boolean;
   isHabit: boolean;
   isDaily: boolean;
@@ -80,6 +83,7 @@ interface TaskDetailsHeaderProps {
   onDateChange: (newDate: string) => void;
   onEventScheduleChange?: (patch: DatePickerEventSchedulePatch) => void;
   onPrioritySelect: (p: TaskPriorityOption) => void;
+  onMoveToColumn?: (targetColumnId: string) => void;
   onEdit?: () => void;
   onClose?: () => void;
 }
@@ -88,6 +92,7 @@ export function TaskDetailsHeader({
   task,
   columnTitle,
   workspaceName,
+  columns = [],
   completed,
   isHabit,
   isDaily,
@@ -102,6 +107,7 @@ export function TaskDetailsHeader({
   onDateChange,
   onEventScheduleChange,
   onPrioritySelect,
+  onMoveToColumn,
   onEdit,
   onClose,
 }: TaskDetailsHeaderProps) {
@@ -112,28 +118,67 @@ export function TaskDetailsHeader({
   const isCycleBasedStreak = isTaskCycleBasedStreak(task);
   const habitScore = (task.positiveCount ?? 0) - (task.negativeCount ?? 0);
   const isDateLocked = isTaskHardcoreLocked(task, new Date(), userTimeZone);
+  const canMoveColumn = Boolean(
+    !isReadOnly &&
+      onMoveToColumn &&
+      columns.length > 1 &&
+      task.columnId &&
+      columns.some((c) => c.id === task.columnId),
+  );
+  const columnOptions = useMemo(
+    () => columns.map((c) => ({ value: c.id, label: c.title })),
+    [columns],
+  );
 
   return (
-    <div className="flex items-center justify-between gap-2 border-b border-neutral-700/60 dark:border-white/8 pb-2.5">
+    <div className="shrink-0 flex items-center justify-between gap-2 border-b border-neutral-700/60 dark:border-white/8 pb-2.5">
       <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
-        {(workspaceName || columnTitle) && (
+        {(workspaceName || columnTitle || canMoveColumn) && (
           <>
             <TaskWorkspaceBadge
               workspaceName={workspaceName}
               isReadOnly={isReadOnly}
               size="header"
             />
-            {columnTitle && (
-              <span
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-surface border border-neutral-700/80 dark:bg-white/6 dark:border-white/10 text-neutral-300 text-tiny font-semibold truncate max-w-[115px]"
-                title={columnTitle}
-              >
-                <FolderKanban
-                  size={11}
-                  className="text-amber-700 dark:text-gold/80 shrink-0"
-                />
-                <span className="truncate">{columnTitle}</span>
-              </span>
+            {canMoveColumn ? (
+              <Select
+                variant="filter"
+                compact
+                usePortal
+                align="left"
+                icon={
+                  <FolderKanban
+                    size={11}
+                    className="text-amber-700 dark:text-gold/80 shrink-0"
+                    aria-hidden="true"
+                  />
+                }
+                aria-label={t("moveColumnAria")}
+                value={task.columnId || ""}
+                options={columnOptions}
+                onChange={(val) => {
+                  if (val && val !== task.columnId) {
+                    onMoveToColumn?.(val);
+                  }
+                }}
+                className="max-w-[138px]"
+                dropdownClassName="w-52"
+                triggerClassName="px-2! py-0.5! min-h-0! h-auto! rounded-md! text-tiny! font-semibold bg-surface! border-neutral-700/80! dark:bg-white/6! dark:border-white/10! text-neutral-300! hover:border-primary/45! dark:hover:border-gold/45!"
+              />
+            ) : (
+              columnTitle && (
+                <span
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-surface border border-neutral-700/80 dark:bg-white/6 dark:border-white/10 text-neutral-300 text-tiny font-semibold truncate max-w-[120px]"
+                  title={columnTitle}
+                >
+                  <FolderKanban
+                    size={11}
+                    className="text-amber-700 dark:text-gold/80 shrink-0"
+                    aria-hidden="true"
+                  />
+                  <span className="truncate">{columnTitle}</span>
+                </span>
+              )
             )}
             <div className="h-3.5 w-px bg-neutral-700/60 dark:bg-white/12 shrink-0" />
           </>
@@ -142,9 +187,11 @@ export function TaskDetailsHeader({
         {/* HÁBITO: Badge + Reset + Saldo */}
         {isHabit ? (
           <div className="flex items-center gap-1.5 min-w-0">
-            <span className="px-2 py-0.5 rounded text-tiny font-bold uppercase tracking-wider bg-info/15 border border-info/40 text-info shrink-0">
-              {t("habitBadge")}
-            </span>
+            <TaskTypeBadge
+              task={task}
+              showIcon={false}
+              className="h-auto px-2 py-0.5 text-tiny font-bold tracking-wider shadow-none"
+            />
             <span className="text-tiny font-medium text-neutral-400 truncate">
               {task.resetCounter === "WEEKLY"
                 ? t("resetWeekly")
@@ -183,6 +230,9 @@ export function TaskDetailsHeader({
             isCompleted={completed}
             onDateChange={onDateChange}
             onEventScheduleChange={onEventScheduleChange}
+            allowClear={
+              !isDateLocked && !isReadOnly && !task.isHardcoreModeEnabled
+            }
             disabled={isDateLocked || isReadOnly}
             disabledReason={
               isReadOnly ? "readonly" : isDateLocked ? "hardcore" : undefined
@@ -190,9 +240,11 @@ export function TaskDetailsHeader({
           />
         ) : isDaily ? (
           <div className="flex items-center gap-1.5">
-            <span className="text-tiny font-medium text-magenta dark:text-fuchsia-300 bg-magenta/15 border border-magenta/40 px-2 py-0.5 rounded uppercase tracking-wider">
-              {t("dailyBadge")}
-            </span>
+            <TaskTypeBadge
+              task={task}
+              showIcon={false}
+              className="h-auto px-2 py-0.5 text-tiny font-medium tracking-wider shadow-none"
+            />
             <TaskHeaderStreakBadge
               streak={streak}
               highestStreak={highestStreak}
@@ -213,22 +265,22 @@ export function TaskDetailsHeader({
           <button
             type="button"
             onClick={onEdit}
-            className="w-9 h-9 sm:w-7 sm:h-7 rounded-lg flex items-center justify-center text-neutral-400 hover:text-gold hover:bg-white/10 transition-colors cursor-pointer"
+            className="w-9 h-9 sm:w-7 sm:h-7 rounded-lg flex items-center justify-center text-neutral-400 hover:text-gold hover:bg-white/10 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
             aria-label={t("editFullAria")}
             title={t("editFullTitle")}
           >
-            <Pencil size={14} />
+            <Pencil size={14} aria-hidden="true" />
           </button>
         )}
         {onClose && (
           <button
             type="button"
             onClick={onClose}
-            className="w-9 h-9 sm:w-7 sm:h-7 rounded-lg flex items-center justify-center text-neutral-400 hover:text-neutral-100 hover:bg-white/10 transition-colors cursor-pointer"
+            className="w-9 h-9 sm:w-7 sm:h-7 rounded-lg flex items-center justify-center text-neutral-400 hover:text-neutral-100 hover:bg-white/10 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
             aria-label={t("closeAria")}
             title={t("closeTitle")}
           >
-            <X size={16} />
+            <X size={16} aria-hidden="true" />
           </button>
         )}
       </div>

@@ -217,6 +217,7 @@ public class UpdateFocusRecordUseCase {
     // Adquire lock exclusivo na ordem canônica User -> InventoryItem para evitar deadlocks e corridas
     User loadedUser = userPort != null ? userPort.findByIdForUpdate(userIdLogado).orElse(null) : null;
     ZoneId userZone = FocusRecordSupport.resolveUserZone(loadedUser);
+    FocusRecordSupport.validateNotInFuture(command.endTime(), userZone, clock);
 
     LocalDateTime serverStartTime = FocusRecordSupport.toServerTime(command.startTime(), userZone);
     LocalDateTime serverEndTime = FocusRecordSupport.toServerTime(command.endTime(), userZone);
@@ -472,6 +473,7 @@ public class UpdateFocusRecordUseCase {
     ZoneId userZone = FocusRecordSupport.resolveUserZone(loadedUser);
     LocalDateTime userStartTime = command.startTime();
     LocalDateTime userEndTime = command.endTime();
+    FocusRecordSupport.validateNotInFuture(userEndTime, userZone, clock);
 
     FocusRecord preliminaryUserRecord = new FocusRecord(
         existing.getId(),

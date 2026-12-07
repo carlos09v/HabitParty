@@ -58,6 +58,12 @@ public class TaskMapper {
       todo.restoreEventSchedule(t.getStartTime(), t.getDueEndTime(), t.isAllDay());
       todo.restoreFocusMetrics(t.getTotalFocusMinutes(), t.getFocusCyclesCount());
       todo.restoreReminderAttempts(t.getReminderAttempts());
+      todo.restoreClaimedReward(
+          t.getClaimedXp(),
+          t.getClaimedCoins(),
+          t.getClaimedEffortUnits(),
+          t.getClaimedDifficulty(),
+          t.isLastCompletionRewarded());
       return todo;
     }
 
@@ -107,6 +113,11 @@ public class TaskMapper {
           .sendEmailReminder(t.isSendEmailReminder())
           .emailReminderSent(t.isEmailReminderSent())
           .reminderAttempts(t.getReminderAttempts())
+          .claimedXp(t.getClaimedXp())
+          .claimedCoins(t.getClaimedCoins())
+          .claimedEffortUnits(t.getClaimedEffortUnits())
+          .claimedDifficulty(t.getClaimedDifficulty().orElse(null))
+          .lastCompletionRewarded(t.isLastCompletionGrantedReward())
           .build();
     } else {
       throw new IllegalArgumentException("Tipo de tarefa desconhecido no Domínio.");
@@ -152,6 +163,11 @@ public class TaskMapper {
       todoEntity.setSendEmailReminder(t.isSendEmailReminder());
       todoEntity.setEmailReminderSent(t.isEmailReminderSent());
       todoEntity.setReminderAttempts(t.getReminderAttempts());
+      todoEntity.setClaimedXp(t.getClaimedXp());
+      todoEntity.setClaimedCoins(t.getClaimedCoins());
+      todoEntity.setClaimedEffortUnits(t.getClaimedEffortUnits());
+      todoEntity.setClaimedDifficulty(t.getClaimedDifficulty().orElse(null));
+      todoEntity.setLastCompletionRewarded(t.isLastCompletionGrantedReward());
     } else {
       throw new IllegalArgumentException(
           "Incompatibilidade entre tipo de tarefa de domínio e entidade persistida.");

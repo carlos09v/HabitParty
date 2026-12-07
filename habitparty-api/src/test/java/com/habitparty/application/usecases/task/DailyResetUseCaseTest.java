@@ -694,4 +694,32 @@ class DailyResetUseCaseTest {
     assertNull(user.getStats().getRecoverableStreakMissedDate());
     assertNull(user.getStats().getRecoverableStreakExpiresOn());
   }
+
+  @Test
+  @DisplayName("Rollover não aplica penalidade Hardcore em Afazer concluído no prazo e reaberto após o vencimento")
+  void rolloverDoesNotPenalizeReopenedHardcoreTodoThatAlreadyClaimedBaseline() {
+    int initialXp = user.getTotalXp();
+    BigDecimal initialCoins = user.getCurrentCoins();
+    Todo reopenedHardcoreTodo = new Todo(
+        UUID.randomUUID(), UUID.randomUUID(), userId, "Entrega Reaberta", null,
+        0, TaskPriority.HIGH, List.of(), TaskDifficulty.HARD, TaskStatus.PENDING,
+        TaskType.TODO, true, todaySp.minusDays(1), LocalDateTime.of(2026, 11, 1, 9, 0),
+        List.of(), TodoReminderType.NONE, null, todaySp.minusDays(1).atTime(18, 0), false);
+    reopenedHardcoreTodo.recordClaimedReward(30, new BigDecimal("5.00"), 1, TaskDifficulty.HARD);
+
+    stubSingleDueUser(user);
+    stubUserWasActiveYesterday(user, SAO_PAULO);
+    when(port.findRecurringTasksByUserIds(anyCollection())).thenReturn(List.of());
+    when(port.findOverdueHardcoreTodosByUserIds(anyCollection(), any(LocalDate.class)))
+        .thenReturn(List.of(reopenedHardcoreTodo));
+
+    var summary = dailyResetUseCase.executeDailyRolloverSummary();
+
+    assertEquals(0, summary.overdueHardcoreTodos());
+    assertFalse(reopenedHardcoreTodo.isPenaltyApplied());
+    assertEquals(initialXp, user.getTotalXp());
+    assertEquals(0, initialCoins.compareTo(user.getCurrentCoins()));
+    verify(transactionPort, never()).save(any());
+    verify(transactionPort, never()).saveAll(any());
+  }
 }

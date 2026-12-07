@@ -6,12 +6,10 @@ import {
   getRarityTheme,
   type RarityThemeTokens,
 } from "@/constants/achievements";
-import {
-  type AvatarFrameId,
-  resolveAvatarFrameId,
-} from "@/constants/avatarFrames";
+import type { AvatarFrameId } from "@/constants/avatarFrames";
 import { useExperienceMode } from "@/hooks/useExperienceMode";
 import type { AppLocale } from "@/i18n/config";
+import { resolveUserAvatarFrame } from "@/store/userStore";
 import type {
   AchievementItemResponseDTO,
   ShowcaseStatsResponseDTO,
@@ -172,7 +170,8 @@ export function useProgressionPyramid({
   );
   const displayName = user.fullName || user.username || fallbackName;
   const activeAvatarFrame =
-    activeFrameId ?? resolveAvatarFrameId(user.avatarFrame);
+    activeFrameId ??
+    resolveUserAvatarFrame(user.avatarFrame, Boolean(user.isPremium));
 
   return {
     isGamified,

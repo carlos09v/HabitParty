@@ -1,8 +1,12 @@
 import { create } from "zustand";
-import { type AvatarFrameId, getAvatarFrame } from "@/constants/avatarFrames";
+import {
+  type AvatarFrameId,
+  resolveUserAvatarFrame,
+} from "@/constants/avatarFrames";
 import { FOCUS_REWARD_RULES } from "@/constants/focusRules";
 import type { UserResponseDTO } from "@/types/user";
 
+export { resolveUserAvatarFrame };
 export type { UserResponseDTO };
 
 const MIN_STREAK_FOCUS_MINUTES =
@@ -272,21 +276,6 @@ export const useUserStore = create<UserState>((set) => ({
       achievementSessionEpoch: state.achievementSessionEpoch + 1,
     })),
 }));
-
-/**
- * Resolve de forma pura e segura a moldura ativa do avatar considerando o status Premium.
- */
-export function resolveUserAvatarFrame(
-  avatarFrame?: string | null,
-  isPremium = false,
-): AvatarFrameId {
-  const candidate = avatarFrame ?? (isPremium ? "cosmic_gold" : "none");
-  const resolved = getAvatarFrame(candidate);
-  if (resolved.isPremium && !isPremium) {
-    return "none";
-  }
-  return resolved.id;
-}
 
 /**
  * Retorna a moldura ativa diretamente do `userStore` (fonte única de verdade, sem localStorage/re-render extra).

@@ -42,10 +42,10 @@
     },
     "singleUseTiers": {
       "NONE": "Nenhum",
-      "BASIC": "Básico • Mimo (4)",
-      "PREMIUM": "Premium • Diário (15)",
-      "EPIC": "Épico • Semanal (50)",
-      "LEGENDARY": "Lendário • Marco (150)"
+      "BASIC": "Básico • Mimo",
+      "PREMIUM": "Premium • Diário",
+      "EPIC": "Épico • Semanal",
+      "LEGENDARY": "Lendário • Marco"
     },
     "sort": {
       "default": "Ordem Padrão",
@@ -67,6 +67,7 @@
     "limitReachedShort": "Limite atingido",
     "addDebtButton": "Dívida",
     "addDebtTitle": "Registrar uma dívida descartável (não consome a cota de cards)",
+    "debtLimitReachedTitle": "Limite máximo de {max} dívidas ativas atingido. Quite uma dívida para registrar outra.",
     "buy": "Comprar",
     "buyProductivity": "Resgatar",
     "payDebt": "Pagar Dívida",
@@ -91,7 +92,7 @@
       "templatesHint": "Ou comece com 1 clique:",
       "templates": {
         "coffeeTitle": "Café Especial / Mimo",
-        "coffeeMeta": "Uso Único • 4",
+        "coffeeMeta": "Uso Único • 3",
         "gamingTitle": "Sessão de Lazer (30m)",
         "gamingMeta": "Cupom 30m • 10",
         "boxTitleGamified": "Caixa Misteriosa Básica",
@@ -106,8 +107,37 @@
       "debtsTotalSummary": "Total devido: {total} moedas",
       "debtsTotalSummaryProductivity": "Total pendente: {total} créditos",
       "debtsTomorrowIncrease": "+{amount} amanhã",
+      "payCheapestDebtButton": "Quitar {title} ({amount})",
       "showcaseTitle": "Recompensas da vitrine",
       "showcaseListAria": "Lista de recompensas"
+    },
+    "tabs": {
+      "ariaLabel": "Filtrar recompensas por tipo",
+      "all": "Todos",
+      "SingleUse": "Uso Único",
+      "TimeBased": "Cupons",
+      "MysteryBox": "Caixas",
+      "MysteryBoxProductivity": "Sorteios",
+      "debt": "Dívidas ({count})"
+    },
+    "quickLinks": {
+      "history": "Histórico",
+      "backpackGamified": "Mochila ({current}/{max})",
+      "backpackProductivity": "Inventário ({current}/{max})",
+      "templatesButton": "Modelos",
+      "templatesModalTitle": "Modelos rápidos",
+      "templatesModalDescription": "Escolha um modelo pronto para preencher o formulário e personalizar antes de salvar."
+    },
+    "backpackFull": {
+      "bannerGamified": "Sua Mochila está lotada ({current}/{max}). Use ou descarte um item antes de comprar novas recompensas.",
+      "bannerProductivity": "Seu Inventário atingiu a capacidade máxima ({current}/{max}). Use ou descarte um item antes de resgatar novas recompensas.",
+      "freeSpaceLinkGamified": "Abrir Mochila",
+      "freeSpaceLinkProductivity": "Abrir Inventário",
+      "upgradeCta": "Seja Premium (100 slots)",
+      "buttonTooltipGamified": "Mochila lotada: libere espaço antes de comprar",
+      "buttonTooltipProductivity": "Inventário lotado: libere espaço antes de resgatar",
+      "blockedToastGamified": "Sua Mochila está lotada! Use ou descarte um item antes de comprar.",
+      "blockedToastProductivity": "Seu Inventário está cheio! Use ou descarte um item antes de resgatar."
     },
     "hardcoreLock": {
       "banner": "Modo Hardcore ativo: compras na vitrine estão travadas até você quitar {count, plural, one {sua dívida prioritária} other {suas # dívidas prioritárias}}.",
@@ -127,6 +157,7 @@
       "tomorrowIncreaseAlertProductivity": "Atenção: suas pendências terão acréscimo de +{amount} créditos amanhã se não forem quitadas hoje.",
       "canPayNowHint": "Seu saldo atual já é suficiente para quitar <bold>\"{debtTitle}\"</bold> agora.",
       "canPayNowHintProductivity": "Seu saldo atual já é suficiente para quitar <bold>\"{debtTitle}\"</bold> agora.",
+      "payCheapestNowButton": "Quitar \"{title}\" agora ({amount})",
       "confirmText": "Comprar mesmo assim",
       "confirmTextProductivity": "Resgatar mesmo assim",
       "cancelText": "Focar nas dívidas"
@@ -182,10 +213,13 @@
     "contextMenu": {
       "payPartial": "Abater parcialmente",
       "addPackage": "Adicionar pacote",
+      "duplicate": "Duplicar",
+      "duplicateCopySuffix": " (Cópia)",
       "edit": "Editar",
       "editGroup": "Editar card e pacotes",
       "delete": "Excluir",
       "hardcoreDeleteLockedTitle": "Compromisso Hardcore ativo: quite esta dívida antes de removê-la",
+      "hardcoreDeleteLockedTitleProductivity": "Compromisso Estrito ativo: quite esta pendência antes de removê-la",
       "deleteSinglePackage": "Excluir pacote ({variant})",
       "deleteWholeGroup": "Excluir card inteiro ({count} pacotes)"
     },
@@ -194,8 +228,10 @@
       "description": "Tem certeza que deseja excluir <bold>\"{title}\"</bold> da sua Loja de Recompensas?",
       "confirmText": "Sim, excluir",
       "cancelText": "Cancelar",
+      "checkingHistory": "Verificando histórico de resgates...",
       "deleteHistoryLabel": "Excluir também os registros de compra no Histórico",
-      "deleteHistoryHint": "Remove as transações de compra desta recompensa do extrato. Moedas e XP já movimentados não são alterados."
+      "deleteHistoryHint": "Remove as transações de compra desta recompensa do extrato. Moedas e XP já movimentados não são alterados.",
+      "deleteHistoryHintProductivity": "Remove as transações de resgate desta recompensa do extrato. Créditos já movimentados não são alterados."
     },
     "deleteGroupModal": {
       "title": "Excluir card inteiro?",
@@ -207,7 +243,6 @@
       "insufficientCoins": "Moedas insuficientes para resgatar este item!",
       "insufficientCredits": "Créditos insuficientes para resgatar este item!",
       "redeemError": "Erro ao resgatar recompensa.",
-      "buySuccess": "Você comprou \"{title}\"! O item foi enviado para a sua Mochila.",
       "buySuccessGamified": "Você comprou \"{title}\"! O item foi enviado para a sua Mochila.",
       "buySuccessProductivity": "Você resgatou \"{title}\"! O item foi adicionado ao seu Inventário.",
       "openBackpackAction": "Abrir Mochila",
@@ -238,7 +273,6 @@
     "titlePlaceholderSingleUse": "Ex: Café especial, Pedir delivery, Comprar livro...",
     "titlePlaceholderTimeBased": "Ex: 1h de videogame, Episódio de série, Pausa livre...",
     "titlePlaceholderMysteryBox": "Ex: Baú Gamer de Sexta, Caixa de Autocuidado...",
-    "iconHelperText": "Clique no ícone para personalizar ou digite o nome para sugestão automática.",
     "descriptionLabel": "Descrição (opcional)",
     "descriptionPlaceholder": "Detalhes ou regras para desfrutar da sua recompensa...",
     "typeLabel": "Tipo de Recompensa",
@@ -283,6 +317,7 @@
     "debtToggleSubtitleProductivity": "Quitação direta: desconta créditos na hora, sem ir para o Inventário.",
     "debtCategoryAutoHint": "Categoria definida automaticamente como Dívida.",
     "debtLockedEditingHint": "Dívidas ativas não podem ser convertidas em recompensas comuns até serem quitadas.",
+    "debtLimitReachedHint": "Limite máximo de dívidas ativas atingido. Quite uma dívida pendente para registrar outra.",
     "debtTooltipTitle": "Para que serve a Dívida?",
     "debtTooltipAria": "Saiba para que serve o modo Dívida",
     "debtTooltipBody": "Use quando você ultrapassar o tempo permitido de um lazer ou assistir/consumir algo urgente sem ter saldo suficiente no momento.",
@@ -291,7 +326,6 @@
     "debtTooltipPointExample": "Não conta como resgate de recompensa nas conquistas e não consome sua cota de cards da vitrine.",
     "debtTooltipPointExampleProductivity": "Fica registrada como compromisso pendente para quitar assim que tiver créditos e não consome sua cota de cards.",
     "durationLabel": "Duração (minutos)",
-    "durationHint": "(tempo que será consumido no Foco)",
     "durationPlaceholder": "Ex: 30, 60, 120",
     "packageLevelLabel": "Atalhos rápidos de tempo e pacote",
     "packageLevelHint": "(opcional • preenche duração e custo)",
@@ -317,11 +351,12 @@
       "durationLabel": "Duração (min)",
       "priceCoinsLabel": "Moedas",
       "priceCreditsLabel": "Créditos",
-      "applySuggestedTitle": "Aplicar preço calibrado sugerido ({price})",
-      "removedNotice": "{count, plural, one {1 pacote será removido ao salvar} other {# pacotes serão removidos ao salvar}} (compras anteriores continuam preservadas no Histórico)."
+      "removedNotice": "{count, plural, one {1 pacote será removido ao salvar} other {# pacotes serão removidos ao salvar}} (compras anteriores continuam preservadas no Histórico).",
+      "deleteRemovedHistoryLabel": "Excluir também registros de compra dos pacotes removidos",
+      "deleteRemovedHistoryHint": "Remove do extrato as compras anteriores dos pacotes excluídos deste card. Moedas já movimentadas não são alteradas.",
+      "deleteRemovedHistoryHintProductivity": "Remove do extrato os resgates anteriores dos pacotes excluídos deste card. Créditos já movimentados não são alterados."
     },
     "debtUnitPricingLabel": "Atalhos rápidos de referência",
-    "debtUnitPricingHint": "(12 moedas / 30 min • +20%)",
     "debtReferenceProfileLegend": "Tipo de referência para calcular a dívida",
     "debtReferenceProfiles": {
       "ENTERTAINMENT": "Entretenimento",
@@ -358,7 +393,8 @@
       "existingAccruedNoticeProductivity": "Acréscimo acumulado hoje: +{accrued} créditos • Total atual para quitar: {effectiveTotal} créditos.",
       "hardcoreMinPrincipalError": "No Modo Hardcore, o valor base não pode ser reduzido abaixo de {min} moedas.",
       "hardcoreMinPrincipalErrorProductivity": "No Compromisso Estrito, o valor base não pode ser reduzido abaixo de {min} créditos.",
-      "hardcoreRateLockedTitle": "No Modo Hardcore não é permitido reduzir a taxa diária de juros desta dívida."
+      "hardcoreRateLockedTitle": "No Modo Hardcore não é permitido reduzir a taxa diária de juros desta dívida.",
+      "hardcoreRateLockedTitleProductivity": "No Compromisso Estrito não é permitido reduzir a taxa diária de acréscimo desta pendência."
     },
     "debtHardcore": {
       "title": "Modo Hardcore (Trava da Loja)",
@@ -399,13 +435,13 @@
     "priceLabelProductivity": "Custo em Créditos",
     "suggestedPriceByRarity": "(Preço sugerido por raridade)",
     "pricePlaceholder": "Ex: 4, 15, 35 ou 80",
-    "mysteryBoxPriceHelper": "Você pode manter o preço calibrado para o pacote ou personalizá-lo livremente.",
     "mysteryLootPreviewLabel": "Prêmios configurados nesta caixa",
     "mysteryCustomizeLootCta": "Personalizar na aba 2",
     "singleUseTiersLabel": "Nível e preço sugerido",
     "singleUseTiersHint": "(opcional • escala por horizonte)",
     "singleUseTiersTooltipTitle": "O que significa cada nível?",
     "singleUseTiersTooltipBody": "Referência calibrada (~15 moedas = 1 dia produtivo): Mimo (4) = pausa/café curto; Diário (15) = recompensa de 1 dia consistente; Semanal (50) = conquista da semana; Marco (150) = grande objetivo de ~10 dias. Se preferir livre, deixe em Nenhum.",
+    "singleUseTiersTooltipBodyProductivity": "Referência calibrada (~15 créditos = 1 dia produtivo): Mimo (4) = pausa/café curto; Diário (15) = recompensa de 1 dia consistente; Semanal (50) = conquista da semana; Marco (150) = grande objetivo de ~10 dias. Se preferir livre, deixe em Nenhum.",
     "mysteryTabsAria": "Etapas da Caixa Misteriosa",
     "mysteryTabIdentity": "Dados & Raridade",
     "mysteryTabPrizes": "Personalizar Prêmios",
@@ -443,7 +479,6 @@
       "categoryPremiumBadge": "Puro lazer (+{percent}%)",
       "categoryPremiumHint": "Entretenimento passivo em cupons de tempo sugere custo mais alto para equilibrar dopamina fácil."
     },
-    "mysteryBoxAdventureHint": "A Caixa Misteriosa está disponível no Modo Aventura. Ative o modo em Configurações > Preferências para desbloqueá-la!",
     "cancel": "Cancelar",
     "saving": "Salvando...",
     "saveChanges": "Salvar Alterações",
@@ -653,8 +688,8 @@
       },
       "LEGENDARY": {
         "name": "Pacote Executivo",
-        "subtitle": "O Santo Graal da Produtividade",
-        "concept": "O ápice de semanas de disciplina e ofensivas intactas. Um marco memorável.",
+        "subtitle": "Marco Máximo de Produtividade",
+        "concept": "O ápice de semanas de disciplina e consistência intactas. Um marco memorável.",
         "colorName": "Dourado Nobre",
         "drops": {
           "0": {
@@ -666,7 +701,7 @@
             "description": "6 horas de folga para descanso, lazer ou projeto pessoal."
           },
           "2": {
-            "label": "Celebração Absoluta (Jackpot Supremo)",
+            "label": "Celebração Absoluta (Prêmio Máximo)",
             "description": "Final de semana livre + autorização para grande mimo real."
           }
         }
@@ -685,7 +720,9 @@
     "rngHeaderProductivity": "Probabilidades (Roleta)",
     "dropPercentHeaderProductivity": "% Chance",
     "priceInCredits": "Custo em Créditos:",
-    "creditsUnit": "créditos"
+    "creditsUnit": "créditos",
+    "bonusArtifactLabel": "Chance bônus de Artefato",
+    "bonusArtifactLabelProductivity": "Chance bônus de Marco"
   },
   "hook": {
     "titleRequired": "O título da recompensa é obrigatório.",

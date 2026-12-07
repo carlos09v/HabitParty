@@ -67,11 +67,27 @@ type DraftHighlightSlot = HighlightSlotInputDTO & {
   taskStreak?: TaskStreakHighlightDTO | null;
 };
 
-function buildInitialDraftSlots(
+function isItemAlreadyPinnedInSlots(
+  slots: (DraftHighlightSlot | null)[],
+  item: PickerPendingItem,
+): boolean {
+  return slots.some(
+    (s) =>
+      s &&
+      s.highlightType === item.highlightType &&
+      ((Boolean(item.referenceId) && s.referenceId === item.referenceId) ||
+        (Boolean(item.highlightKey) && s.highlightKey === item.highlightKey)),
+  );
+}
+
+function buildInitialDraftState(
   highlights: ProfileHighlightResponseDTO[],
   initialSlotIndex: number,
   initialPendingItem?: PickerPendingItem | null,
-): (DraftHighlightSlot | null)[] {
+): {
+  slots: (DraftHighlightSlot | null)[];
+  pendingReplacement: PickerPendingItem | null;
+} {
   const nextSlots: (DraftHighlightSlot | null)[] = [null, null, null, null];
   for (const h of highlights) {
     if (h.displayOrder >= 0 && h.displayOrder < MAX_SHOWCASE_HIGHLIGHTS) {
@@ -85,31 +101,33 @@ function buildInitialDraftSlots(
     }
   }
 
+  let pendingReplacement: PickerPendingItem | null = null;
   if (
     initialPendingItem &&
-    initialSlotIndex >= 0 &&
-    initialSlotIndex < MAX_SHOWCASE_HIGHLIGHTS
+    !isItemAlreadyPinnedInSlots(nextSlots, initialPendingItem)
   ) {
-    const alreadyPinned = nextSlots.some(
-      (s) =>
-        s &&
-        s.highlightType === initialPendingItem.highlightType &&
-        ((Boolean(initialPendingItem.referenceId) &&
-          s.referenceId === initialPendingItem.referenceId) ||
-          (Boolean(initialPendingItem.highlightKey) &&
-            s.highlightKey === initialPendingItem.highlightKey)),
-    );
-    if (!alreadyPinned) {
-      nextSlots[initialSlotIndex] = {
-        displayOrder: initialSlotIndex,
+    const firstEmptyIdx = nextSlots.indexOf(null);
+    if (firstEmptyIdx !== -1) {
+      const targetIdx =
+        initialSlotIndex >= 0 &&
+        initialSlotIndex < MAX_SHOWCASE_HIGHLIGHTS &&
+        nextSlots[initialSlotIndex] === null
+          ? initialSlotIndex
+          : firstEmptyIdx;
+      nextSlots[targetIdx] = {
+        displayOrder: targetIdx,
         highlightType: initialPendingItem.highlightType,
         referenceId: initialPendingItem.referenceId,
         highlightKey: initialPendingItem.highlightKey,
       };
+    } else {
+      // Todos os 4 slots estão ocupados: não sobrescreve o Slot #1 automaticamente;
+      // mantém o item pendente para o usuário escolher conscientemente qual slot substituir.
+      pendingReplacement = initialPendingItem;
     }
   }
 
-  return nextSlots;
+  return { slots: nextSlots, pendingReplacement };
 }
 
 export function ShowcaseHighlightPickerModal({
@@ -137,14 +155,18 @@ export function ShowcaseHighlightPickerModal({
   const tArtifactSource = useTranslations("showcase.artifacts.sourceLabels");
   const { isGamified } = useExperienceMode();
 
+  const [initialDraft] = useState(() =>
+    buildInitialDraftState(highlights, initialSlotIndex, initialPendingItem),
+  );
   const [activeSlot, setActiveSlot] = useState(initialSlotIndex);
   const [activeTab, setActiveTab] = useState<PickerTab>(initialTab);
   const [searchQuery, setSearchQuery] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [draftSlots, setDraftSlots] = useState<(DraftHighlightSlot | null)[]>(
-    () =>
-      buildInitialDraftSlots(highlights, initialSlotIndex, initialPendingItem),
+    initialDraft.slots,
   );
+  const [pendingReplacement, setPendingReplacement] =
+    useState<PickerPendingItem | null>(initialDraft.pendingReplacement);
   const [isPending, startTransition] = useTransition();
 
   const mergedTaskStreaks = useMemo(() => {
@@ -359,10 +381,70 @@ export function ShowcaseHighlightPickerModal({
       (s, idx) => s === null && idx !== activeSlot,
     );
     setDraftSlots(updated);
+    setPendingReplacement(null);
     if (nextEmpty !== -1) {
       setActiveSlot(nextEmpty);
     }
   };
+
+  const handleSelectSlot = (slotIdx: number) => {
+    if (pendingReplacement) {
+      soundEffects.playCreateSound();
+      const updated = [...draftSlots];
+      updated[slotIdx] = {
+        displayOrder: slotIdx,
+        highlightType: pendingReplacement.highlightType,
+        referenceId: pendingReplacement.referenceId,
+        highlightKey: pendingReplacement.highlightKey,
+        taskStreak: null,
+      };
+      setDraftSlots(updated);
+      setActiveSlot(slotIdx);
+      setPendingReplacement(null);
+      return;
+    }
+    setActiveSlot(slotIdx);
+  };
+
+  const pendingReplacementTitle = useMemo(() => {
+    if (!pendingReplacement) return null;
+    const resolved = resolveHighlightSlotCard(
+      {
+        displayOrder: activeSlot,
+        highlightType: pendingReplacement.highlightType,
+        referenceId: pendingReplacement.referenceId,
+        highlightKey: pendingReplacement.highlightKey,
+      },
+      {
+        achievements,
+        artifacts,
+        taskStreaks: mergedTaskStreaks,
+        stats,
+        isGamified,
+        levelTitle,
+        currentXp,
+        tCatalog,
+        tBadges,
+        tArtifacts,
+        tHighlights,
+      },
+    );
+    return resolved?.title ?? pendingReplacement.highlightKey;
+  }, [
+    pendingReplacement,
+    activeSlot,
+    achievements,
+    artifacts,
+    mergedTaskStreaks,
+    stats,
+    isGamified,
+    levelTitle,
+    currentXp,
+    tCatalog,
+    tBadges,
+    tArtifacts,
+    tHighlights,
+  ]);
 
   const handleClearSlot = (slotIdx: number) => {
     setDraftSlots((prev) => {
@@ -489,7 +571,7 @@ export function ShowcaseHighlightPickerModal({
       preventClose={isPending}
       maxWidth="max-w-3xl"
       borderColor="border-gold/30"
-      headerIcon={<Sparkles size={18} />}
+      headerIcon={<Sparkles size={18} aria-hidden="true" />}
       headerIconClassName="bg-gold/15 border-gold/30 text-amber-700 dark:text-gold"
       title={t("title")}
       description={t("subtitle")}
@@ -499,15 +581,35 @@ export function ShowcaseHighlightPickerModal({
         <HighlightSlotSelectorBar
           draftSlots={draftSlots}
           activeSlot={activeSlot}
-          onSelectSlot={setActiveSlot}
+          onSelectSlot={handleSelectSlot}
           onClearSlot={handleClearSlot}
           getSlotTitle={getSlotTitle}
         />
 
-        {allSlotsOccupied && (
-          <p className="text-[11px] font-medium text-amber-800 dark:text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-xl px-3 py-2">
-            {t("replaceSlotNotice", { slot: activeSlot + 1 })}
-          </p>
+        {pendingReplacement && pendingReplacementTitle ? (
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-xl border border-amber-500/45 dark:border-gold/45 bg-amber-500/12 dark:bg-gold/12 px-3.5 py-2.5 text-xs">
+            <div className="min-w-0">
+              <p className="font-extrabold text-amber-900 dark:text-gold">
+                {t("pendingPinTitle", { title: pendingReplacementTitle })}
+              </p>
+              <p className="text-[11px] text-amber-800 dark:text-amber-200 mt-0.5">
+                {t("pendingPinHint")}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setPendingReplacement(null)}
+              className="px-2.5 py-1 rounded-lg text-[11px] font-bold border border-amber-500/40 text-amber-900 dark:text-gold hover:bg-amber-500/20 transition-colors cursor-pointer shrink-0 self-start sm:self-auto"
+            >
+              {t("pendingPinCancel")}
+            </button>
+          </div>
+        ) : (
+          allSlotsOccupied && (
+            <p className="text-[11px] font-medium text-amber-800 dark:text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-xl px-3 py-2">
+              {t("replaceSlotNotice", { slot: activeSlot + 1 })}
+            </p>
+          )
         )}
 
         {/* ABAS DE CATEGORIA + BUSCA */}

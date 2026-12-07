@@ -41,7 +41,8 @@ export interface UseRoutineBoardDndOptions {
   setColumns: SetColumns;
   /** Desabilita qualquer mutação via drag-and-drop (ex: workspace excedente em modo somente leitura). */
   disabled?: boolean;
-  onDisabledInteraction?: () => void;
+  /** Desabilita apenas o arrasto de tarefas (ex.: ordenação automática por prazo/prioridade ativa). */
+  disableTaskDrag?: boolean;
   onTaskMove?: (
     taskId: string,
     targetColumnId: string,
@@ -66,7 +67,7 @@ export function useRoutineBoardDnd({
   allColumns,
   setColumns,
   disabled = false,
-  onDisabledInteraction,
+  disableTaskDrag = false,
   onTaskMove,
   onColumnReorder,
   onHideColumn,
@@ -74,7 +75,6 @@ export function useRoutineBoardDnd({
   const displayColumnsRef = useRef<BoardColumn[]>(columns);
   const masterColumns = allColumns ?? columns;
   const masterColumnsRef = useRef<BoardColumn[]>(masterColumns);
-  const onDisabledInteractionRef = useLatestRef(onDisabledInteraction);
   const onTaskMoveRef = useLatestRef(onTaskMove);
   const onColumnReorderRef = useLatestRef(onColumnReorder);
   const onHideColumnRef = useLatestRef(onHideColumn);
@@ -157,14 +157,28 @@ export function useRoutineBoardDnd({
     );
     const originColumnId = initialTaskPositionRef.current?.columnId ?? null;
 
-    // Filtra o próprio container ativo para evitar auto-colisão (distância 0 para si mesmo)
-    // e filtra o botão de guardar colunas (pois tarefas não podem ser guardadas no botão de colunas)
-    const candidateContainers = args.droppableContainers.filter(
-      (container) =>
-        container.id !== args.active.id &&
-        container.id !== "store-column-button" &&
-        container.data.current?.type !== "ColumnStoreButton",
-    );
+    // Filtra o próprio container ativo (evita auto-colisão), o botão de guardar colunas
+    // e tarefas da seção oposta (Ativas vs Concluídas), preservando containers de Coluna.
+    const candidateContainers = args.droppableContainers.filter((container) => {
+      if (
+        container.id === args.active.id ||
+        container.id === "store-column-button" ||
+        container.data.current?.type === "ColumnStoreButton"
+      ) {
+        return false;
+      }
+      if (container.data.current?.type === "Task") {
+        const containerTask = container.data.current?.task as Task | undefined;
+        if (
+          containerTask &&
+          Boolean(isCompletedTodoSectionTask(containerTask)) !==
+            isDraggingCompletedTodo
+        ) {
+          return false;
+        }
+      }
+      return true;
+    });
 
     const pointerCollisions = pointerWithin({
       ...args,
@@ -199,9 +213,19 @@ export function useRoutineBoardDnd({
       if (targetColumn) {
         const colTasks = targetColumn.tasks || [];
 
-        // Se essa coluna possui outras tarefas, encontra a tarefa mais próxima dentro DELA
-        if (colTasks.length > 0) {
-          const taskIdsInCol = new Set(colTasks.map((t) => t.id));
+        // Coleta em passagem única os IDs da mesma seção (ativas vs concluídas) para evitar dead zone
+        const taskIdsInCol = new Set<string>();
+        for (const taskItem of colTasks) {
+          if (
+            Boolean(isCompletedTodoSectionTask(taskItem)) ===
+            isDraggingCompletedTodo
+          ) {
+            taskIdsInCol.add(taskItem.id);
+          }
+        }
+
+        // Se essa coluna possui outras tarefas compatíveis, encontra a tarefa mais próxima dentro DELA
+        if (taskIdsInCol.size > 0) {
           const taskContainersInCol = candidateContainers.filter(
             (container) =>
               container.id !== overId &&
@@ -264,7 +288,6 @@ export function useRoutineBoardDnd({
   const onDragStart = useCallback(
     ({ active }: DragStartEvent) => {
       if (disabled) {
-        onDisabledInteractionRef.current?.();
         resetDragState();
         return;
       }
@@ -276,6 +299,10 @@ export function useRoutineBoardDnd({
           : data?.type === "Task"
             ? "Task"
             : null;
+      if (dragType === "Task" && disableTaskDrag) {
+        resetDragState();
+        return;
+      }
       const draggedTaskData =
         dragType === "Task" ? ((data?.task as Task | undefined) ?? null) : null;
       activeDragTypeRef.current = dragType;
@@ -299,28 +326,31 @@ export function useRoutineBoardDnd({
         initialTaskPositionRef.current = null;
       }
     },
-    [disabled, onDisabledInteractionRef, resetDragState],
+    [disabled, disableTaskDrag, resetDragState],
   );
 
   const onDragOver = useCallback(
     ({ active, over }: DragOverEvent) => {
       if (disabled || !over || active.id === over.id) return;
       const dragType = active.data.current?.type ?? activeDragTypeRef.current;
-      if (dragType !== "Task") return;
+      if (dragType !== "Task" || disableTaskDrag) return;
 
       const currentCols = masterColumnsRef.current;
       const fromCol = findColumnByTask(currentCols, active.id);
-      const toCol =
-        currentCols.find((col) => col.id === over.id) ||
-        findColumnByTask(currentCols, over.id);
+      if (!fromCol) return;
+
+      const overColumn = currentCols.find((col) => col.id === over.id);
+      const overTaskCol = overColumn
+        ? undefined
+        : findColumnByTask(currentCols, over.id);
+      const toCol = overColumn ?? overTaskCol;
 
       // Se não encontrou as colunas de origem e destino, ou se já estão na mesma coluna,
       // não faz nada: o @dnd-kit cuida das animações visuais intra-coluna sem disparar re-renders de estado
-      if (!fromCol || !toCol || fromCol.id === toCol.id) return;
+      if (!toCol || fromCol.id === toCol.id) return;
 
       const isOverTask =
-        over.data.current?.type === "Task" ||
-        Boolean(findColumnByTask(currentCols, over.id));
+        over.data.current?.type === "Task" || Boolean(overTaskCol);
 
       recentlyMovedToNewContainer.current = true;
       requestAnimationFrame(() => {
@@ -332,19 +362,17 @@ export function useRoutineBoardDnd({
           initialTaskPositionRef.current.columnId !== toCol.id,
       );
 
-      setColumns((prev) => {
-        const next = moveTaskAcrossColumns(
-          prev,
-          active.id,
-          over.id,
-          isOverTask,
-          { pinCompletedTodoFirst },
-        );
-        masterColumnsRef.current = next;
-        return next;
-      });
+      const next = moveTaskAcrossColumns(
+        currentCols,
+        active.id,
+        over.id,
+        isOverTask,
+        { pinCompletedTodoFirst },
+      );
+      masterColumnsRef.current = next;
+      setColumns(next);
     },
-    [disabled, setColumns],
+    [disabled, disableTaskDrag, setColumns],
   );
 
   const onDragCancel = useCallback(() => {
@@ -406,6 +434,7 @@ export function useRoutineBoardDnd({
           onColumnReorderRef.current?.(next, previousColumns);
         }
       } else if (type === "Task") {
+        if (disableTaskDrag) return;
         const fromCol = findColumnByTask(currentCols, active.id);
         const toCol =
           currentCols.find((c) => c.id === over.id) ||
@@ -454,13 +483,13 @@ export function useRoutineBoardDnd({
 
         const newIndex = targetCol.tasks.findIndex((t) => t.id === active.id);
 
-        // Evita setColumns e Server Action moveTasks quando o card volta exatamente à posição original
+        // Evita persistência quando o card volta exatamente à posição original (incluindo A→B→A)
         if (
           initialTaskPos &&
           targetCol.id === initialTaskPos.columnId &&
           newIndex === initialTaskPos.index
         ) {
-          if (next !== masterColumnsRef.current) {
+          if (next !== previousColumns) {
             masterColumnsRef.current = previousColumns;
             setColumns(previousColumns);
           }
@@ -482,6 +511,7 @@ export function useRoutineBoardDnd({
     },
     [
       disabled,
+      disableTaskDrag,
       onColumnReorderRef,
       onHideColumnRef,
       onTaskMoveRef,

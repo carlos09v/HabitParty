@@ -1,16 +1,24 @@
 import {
   countRewardedChecklistItems,
+  hasTodoIncrementalBaseline,
   MAX_REWARDED_SUBTASKS,
   normalizeTaskDifficulty,
   normalizeTaskType,
   supportsRewardedChecklistSteps,
 } from "@/constants/task";
+import type { AppLocale } from "@/i18n/config";
+import type { RewardEstimate } from "@/types/reward";
 import type {
+  ChecklistItem,
   Task,
   TaskDifficultyOption,
   TaskEffortSuggestion,
 } from "@/types/task";
-import { calculateTaskReward } from "@/utils/economy";
+import {
+  calculateTaskReward,
+  getTaskRewardBreakdown,
+  toTaskRewardEstimate,
+} from "@/utils/economy";
 
 /**
  * Espelha a política do backend (`TaskFocusEffortPolicy`) para sinalização preventiva
@@ -154,6 +162,10 @@ export function evaluatePendingTaskEffortHint(
     | "difficulty"
     | "completed"
     | "hasClaimedReward"
+    | "claimedXp"
+    | "claimedCoins"
+    | "claimedEffortUnits"
+    | "claimedDifficulty"
     | "checklist"
     | "todayFocusMinutes"
     | "totalFocusMinutes"
@@ -165,9 +177,12 @@ export function evaluatePendingTaskEffortHint(
   >,
   timeZone?: string | null,
 ): PendingEffortHint | null {
-  if (task.completed || task.hasClaimedReward) return null;
+  if (task.completed) return null;
   const taskType = normalizeTaskType(task);
   if (taskType === "habit") return null;
+
+  const hasIncrementalBaseline = hasTodoIncrementalBaseline(task);
+  if (task.hasClaimedReward && !hasIncrementalBaseline) return null;
 
   const focusedMinutes =
     taskType === "daily"
@@ -185,7 +200,25 @@ export function evaluatePendingTaskEffortHint(
     ? 1 + countRewardedChecklistItems(task.checklist)
     : 1;
 
-  if (!isEffortTierAboveCurrent(currentDifficulty, currentUnits, candidate)) {
+  let baselineDifficulty: TaskDifficultyOption = currentDifficulty;
+  let baselineUnits = currentUnits;
+  if (hasIncrementalBaseline) {
+    const claimedDifficulty = task.claimedDifficulty
+      ? normalizeTaskDifficulty(task.claimedDifficulty)
+      : currentDifficulty;
+    const claimedUnits = Math.max(1, task.claimedEffortUnits ?? 1);
+    if (
+      isEffortTierAboveCurrent(currentDifficulty, currentUnits, {
+        difficulty: claimedDifficulty,
+        effortUnits: claimedUnits,
+      })
+    ) {
+      baselineDifficulty = claimedDifficulty;
+      baselineUnits = claimedUnits;
+    }
+  }
+
+  if (!isEffortTierAboveCurrent(baselineDifficulty, baselineUnits, candidate)) {
     return null;
   }
 
@@ -207,14 +240,21 @@ export function evaluatePendingTaskEffortHint(
     currentStreak: task.currentStreak ?? task.streak ?? 0,
     isHardcoreModeEnabled: task.isHardcoreModeEnabled,
     isPenaltyApplied: task.isPenaltyApplied,
+    claimedXp: task.claimedXp,
+    claimedCoins: task.claimedCoins,
+    claimedEffortUnits: task.claimedEffortUnits,
+    claimedDifficulty: task.claimedDifficulty,
     dueDate: task.dueDate,
     timeZone,
   };
 
   const currentReward = calculateTaskReward({
     ...sharedInput,
-    difficulty: currentDifficulty,
-    checklist: buildRewardedChecklistForUnits(currentDifficulty, currentUnits),
+    difficulty: baselineDifficulty,
+    checklist: buildRewardedChecklistForUnits(
+      baselineDifficulty,
+      baselineUnits,
+    ),
   });
   const targetReward = calculateTaskReward({
     ...sharedInput,
@@ -225,10 +265,12 @@ export function evaluatePendingTaskEffortHint(
     ),
   });
 
-  const estimatedDeltaXp = Math.max(0, targetReward.xp - currentReward.xp);
+  const baselineXp = Math.max(currentReward.xp, task.claimedXp ?? 0);
+  const baselineCoins = Math.max(currentReward.gold, task.claimedCoins ?? 0);
+  const estimatedDeltaXp = Math.max(0, targetReward.xp - baselineXp);
   const estimatedDeltaCoins = Math.max(
     0,
-    Math.round((targetReward.gold - currentReward.gold) * 100) / 100,
+    Math.round((targetReward.gold - baselineCoins) * 100) / 100,
   );
   if (estimatedDeltaXp <= 0 && estimatedDeltaCoins <= 0) {
     return null;
@@ -236,10 +278,187 @@ export function evaluatePendingTaskEffortHint(
 
   return {
     focusedMinutes,
-    currentDifficulty,
+    currentDifficulty: baselineDifficulty,
     suggestedDifficulty: candidate.difficulty,
     suggestedEffortUnits: candidate.effortUnits,
     estimatedDeltaXp,
     estimatedDeltaCoins,
   };
+}
+
+/**
+ * Resolve o ganho efetivo de XP e Moedas priorizando os valores autoritativos
+ * retornados pelo backend (`earnedXp`/`earnedCoins`), com fallback para o cálculo local.
+ */
+export function resolveEarnedTaskReward(
+  dto:
+    | { earnedXp?: number | null; earnedCoins?: number | string | null }
+    | null
+    | undefined,
+  fallback: { xp: number; gold: number },
+): { xp: number; gold: number } {
+  const xp =
+    typeof dto?.earnedXp === "number" && Number.isFinite(dto.earnedXp)
+      ? dto.earnedXp
+      : fallback.xp;
+  const parsedCoins =
+    dto?.earnedCoins !== undefined && dto?.earnedCoins !== null
+      ? Number(dto.earnedCoins)
+      : Number.NaN;
+  const gold = Number.isFinite(parsedCoins) ? parsedCoins : fallback.gold;
+  return { xp, gold };
+}
+
+export interface TodoIncrementalRewardDelta {
+  claimedXp: number;
+  claimedCoins: number;
+  claimedEffortUnits: number;
+  claimedDifficulty?: TaskDifficultyOption;
+  deltaXp: number;
+  deltaCoins: number;
+  isBelowClaimedDifficulty: boolean;
+}
+
+/**
+ * Calcula o acréscimo real (delta positivo) que um Afazer reaberto pagará ao ser reconcluído,
+ * subtraindo o piso cumulativo já recebido (`claimedXp` / `claimedCoins`).
+ */
+export function computeTodoIncrementalRewardDelta(
+  task: Pick<
+    Task,
+    | "type"
+    | "taskType"
+    | "difficulty"
+    | "claimedXp"
+    | "claimedCoins"
+    | "claimedEffortUnits"
+    | "claimedDifficulty"
+  >,
+  targetXp: number,
+  targetGold: number,
+  overrideDifficulty?: string | null,
+): TodoIncrementalRewardDelta | null {
+  if (!hasTodoIncrementalBaseline(task)) return null;
+  const claimedXp = Math.max(0, Math.round(task.claimedXp ?? 0));
+  const claimedCoins = Math.max(
+    0,
+    Math.round((task.claimedCoins ?? 0) * 100) / 100,
+  );
+  const claimedEffortUnits = Math.max(1, task.claimedEffortUnits ?? 1);
+  const claimedDifficulty = task.claimedDifficulty
+    ? normalizeTaskDifficulty(task.claimedDifficulty)
+    : undefined;
+  const currentDifficulty = normalizeTaskDifficulty(
+    overrideDifficulty ?? task.difficulty,
+  );
+  const isBelowClaimedDifficulty = Boolean(
+    claimedDifficulty &&
+      DIFFICULTY_RANK[currentDifficulty] < DIFFICULTY_RANK[claimedDifficulty],
+  );
+  const deltaXp = Math.max(0, Math.round(targetXp) - claimedXp);
+  const deltaCoins = Math.max(
+    0,
+    Math.round((targetGold - claimedCoins) * 100) / 100,
+  );
+  return {
+    claimedXp,
+    claimedCoins,
+    claimedEffortUnits,
+    claimedDifficulty,
+    deltaXp,
+    deltaCoins,
+    isBelowClaimedDifficulty,
+  };
+}
+
+export interface ComputeTaskRewardEstimateOptions {
+  taskType?: string;
+  difficulty?: string;
+  importanceType?: string;
+  resetCounter?: string;
+  repeatType?: string;
+  currentStreak?: number;
+  isHardcoreModeEnabled?: boolean;
+  dueDate?: string;
+  isPenaltyApplied?: boolean;
+  claimedXp?: number | null;
+  claimedCoins?: number | null;
+  claimedEffortUnits?: number | null;
+  claimedDifficulty?: string | null;
+  checklist?: ChecklistItem[];
+  /** Tarefa de origem para cálculo de delta incremental em To-Dos reabertos. */
+  baselineTask?: Task | null;
+  /** Quando `true`, calcula o delta incremental se o To-Do estiver pendente e já tiver piso pago. */
+  includeIncrementalBaseline?: boolean;
+  locale: AppLocale;
+  timeZone?: string | null;
+  isGamified: boolean;
+}
+
+/**
+ * Helper unificado de estimativa de recompensa (`RewardEstimate`) compartilhado entre
+ * `CreateTaskModal` (formulário de criação/edição) e `TaskDetailsFooter` (popover de detalhes).
+ */
+export function computeTaskRewardEstimate({
+  taskType,
+  difficulty,
+  importanceType,
+  resetCounter,
+  repeatType,
+  currentStreak = 0,
+  isHardcoreModeEnabled,
+  dueDate,
+  isPenaltyApplied,
+  claimedXp,
+  claimedCoins,
+  claimedEffortUnits,
+  claimedDifficulty,
+  checklist,
+  baselineTask,
+  includeIncrementalBaseline = true,
+  locale,
+  timeZone,
+  isGamified,
+}: ComputeTaskRewardEstimateOptions): RewardEstimate {
+  const breakdown = getTaskRewardBreakdown({
+    taskType,
+    difficulty,
+    importanceType,
+    resetCounter,
+    repeatType,
+    currentStreak,
+    isHardcoreModeEnabled,
+    dueDate,
+    isPenaltyApplied,
+    claimedXp,
+    claimedCoins,
+    claimedEffortUnits,
+    claimedDifficulty,
+    checklist,
+    locale,
+    timeZone,
+    isGamified,
+  });
+
+  const normalizedType = normalizeTaskType({ type: taskType });
+  const incrementalBaseline =
+    includeIncrementalBaseline &&
+    baselineTask &&
+    !baselineTask.completed &&
+    normalizedType === "todo"
+      ? computeTodoIncrementalRewardDelta(
+          baselineTask,
+          breakdown.finalReward.xp,
+          breakdown.finalReward.gold,
+          difficulty,
+        )
+      : null;
+
+  return toTaskRewardEstimate(breakdown, {
+    isHardcore: isHardcoreModeEnabled,
+    taskType,
+    locale,
+    isGamified,
+    incrementalBaseline,
+  });
 }

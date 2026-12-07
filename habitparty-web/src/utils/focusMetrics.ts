@@ -30,16 +30,14 @@ export interface WeeklyFocusChartResult {
   weekDateRange: string;
 }
 
-export interface FocusMetricsCalculationResult extends WeeklyFocusChartResult {
-  metrics: FocusMetrics;
-}
-
 export interface FocusSinglePassAggregation {
   metrics: FocusMetrics;
   dayMinutesMap: Record<string, number>;
   globalTodayProductiveMinutes: number;
   globalTodayRewardableMinutes: number;
   todayDurationByActivityId: Record<string, number>;
+  weekDurationByActivityId: Record<string, number>;
+  totalDurationByActivityId: Record<string, number>;
 }
 
 /**
@@ -135,9 +133,10 @@ export function calculateActivityDurationMap(
   );
 
   for (const rec of records) {
-    if (!rec.focusActivityId || !rec.endTime) continue;
+    const timestamp = rec.endTime || rec.startTime;
+    if (!rec.focusActivityId || !timestamp) continue;
 
-    const recDateStr = toLocalDateKey(rec.endTime, timeZone);
+    const recDateStr = toLocalDateKey(timestamp, timeZone);
     if (!recDateStr) continue;
 
     let matches = false;
@@ -238,8 +237,34 @@ export function aggregateFocusRecordsSinglePass(
   let globalTodayProductiveMinutes = 0;
   let globalTodayRewardableMinutes = 0;
   const todayDurationByActivityId: Record<string, number> = {};
+  const weekDurationByActivityId: Record<string, number> = {};
+  const totalDurationByActivityId: Record<string, number> = {};
   const dayMinutesMap: Record<string, number> = {};
   const uniqueDays = new Set<string>();
+
+  // Semana corrente (segunda a domingo) no fuso do usuário para espelhar `GetFocusSummaryUseCase`
+  const refParts = getDatePartsInTimeZone(referenceDate, timeZone);
+  const daysSinceMonday = (refParts.weekday + 6) % 7;
+  const weekStartUtc = new Date(
+    Date.UTC(refParts.year, refParts.month - 1, refParts.day - daysSinceMonday),
+  );
+  const weekEndUtc = new Date(
+    Date.UTC(
+      refParts.year,
+      refParts.month - 1,
+      refParts.day - daysSinceMonday + 6,
+    ),
+  );
+  const weekStartStr = formatDateParts(
+    weekStartUtc.getUTCFullYear(),
+    weekStartUtc.getUTCMonth(),
+    weekStartUtc.getUTCDate(),
+  );
+  const weekEndStr = formatDateParts(
+    weekEndUtc.getUTCFullYear(),
+    weekEndUtc.getUTCMonth(),
+    weekEndUtc.getUTCDate(),
+  );
 
   for (const rec of records) {
     // Regra: itens da mochila (lazer) não contam para foco produtivo, metas nem ofensiva de foco.
@@ -258,6 +283,14 @@ export function aggregateFocusRecordsSinglePass(
       if (rec.focusActivityId) {
         todayDurationByActivityId[rec.focusActivityId] =
           (todayDurationByActivityId[rec.focusActivityId] || 0) + mins;
+      }
+    }
+    if (rec.focusActivityId) {
+      totalDurationByActivityId[rec.focusActivityId] =
+        (totalDurationByActivityId[rec.focusActivityId] || 0) + mins;
+      if (recDate >= weekStartStr && recDate <= weekEndStr) {
+        weekDurationByActivityId[rec.focusActivityId] =
+          (weekDurationByActivityId[rec.focusActivityId] || 0) + mins;
       }
     }
 
@@ -320,6 +353,8 @@ export function aggregateFocusRecordsSinglePass(
     globalTodayProductiveMinutes,
     globalTodayRewardableMinutes,
     todayDurationByActivityId,
+    weekDurationByActivityId,
+    totalDurationByActivityId,
   };
 }
 
@@ -430,35 +465,5 @@ export function buildWeeklyFocusChartData(
     totalWeekMinutes: weekTotal,
     weekLabel,
     weekDateRange,
-  };
-}
-
-/**
- * Calcula métricas agregadas e dados do gráfico semanal de foco de forma pura e determinística.
- * Suporta weekOffset para navegar por semanas anteriores (< Esta Semana >).
- */
-export function calculateFocusMetrics(
-  records: FocusRecord[],
-  weekOffset = 0,
-  referenceDate: Date = new Date(),
-  locale: AppLocale = "pt-BR",
-  timeZone?: string | null,
-  dateFormat?: DateFormat,
-): FocusMetricsCalculationResult {
-  const { metrics, dayMinutesMap } = aggregateFocusRecordsSinglePass(records, {
-    referenceDate,
-    timeZone,
-  });
-  const weekly = buildWeeklyFocusChartData(
-    dayMinutesMap,
-    weekOffset,
-    referenceDate,
-    locale,
-    timeZone,
-    dateFormat,
-  );
-  return {
-    metrics,
-    ...weekly,
   };
 }

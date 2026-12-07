@@ -4,6 +4,7 @@ import { DEFAULT_POMO_MINUTES } from "@/constants/focusRules";
 import { pauseAmbientIfSynced } from "@/store/focus/focusAmbientSync";
 import {
   buildIdleTimerPatch,
+  dismissLinkedTaskPromptToasts,
   type FocusStoreGetter,
   type FocusStoreSetter,
   notifyFocusSessionSaved,
@@ -23,7 +24,10 @@ import {
 } from "@/utils/focusTimerBrowser";
 import { awardUserRewards, deductUserPenalty } from "@/utils/gamification";
 import { soundEffects } from "@/utils/soundEffects";
-import { normalizeTaskEffortSuggestion } from "@/utils/taskEffortPolicy";
+import {
+  normalizeTaskEffortSuggestion,
+  resolveEarnedTaskReward,
+} from "@/utils/taskEffortPolicy";
 import {
   buildEffortSuggestionLine,
   buildEffortUpgradeToastAction,
@@ -48,6 +52,7 @@ export async function executeCompleteLinkedTask(
   }
   isCompletingLinkedTaskGuard = true;
   set({ isCompletingLinkedTask: true });
+  dismissLinkedTaskPromptToasts(taskId);
 
   try {
     const stateBeforeComplete = get();
@@ -72,71 +77,16 @@ export async function executeCompleteLinkedTask(
 
     const res = await changeTaskStatus(taskId, "COMPLETED");
     if (res.success) {
+      dismissLinkedTaskPromptToasts(taskId);
       const taskData = res.data;
-      const locale = getBrowserDocumentLocale();
-      const userTimeZone = useUserStore.getState().user?.timezone;
-      const resolvedName = taskName || taskData?.name || "Tarefa";
-      const rewardGranted = taskData?.rewardGranted !== false;
-
-      if (!rewardGranted) {
-        soundEffects.playTaskCompleteSound();
-        triggerCelebrationConfetti();
-        toast.success(
-          tStoreMsg("linkedTaskCompletedNoRewardToast", {
-            name: resolvedName,
-          }),
-        );
-      } else {
-        const rewardStreak =
-          taskData?.taskType === "DAILY" &&
-          typeof taskData.currentStreak === "number"
-            ? Math.max(0, taskData.currentStreak - 1)
-            : taskData?.currentStreak;
+      const isAlreadyCompletedNoOp = taskData?.statusChanged === false;
+      if (!isAlreadyCompletedNoOp) {
+        const locale = getBrowserDocumentLocale();
+        const userTimeZone = useUserStore.getState().user?.timezone;
+        const resolvedName =
+          taskName || taskData?.name || tStoreMsg("defaultTaskName");
+        const rewardGranted = taskData?.rewardGranted !== false;
         const isGamified = useUIStore.getState().experienceMode === "GAMIFIED";
-        const optimisticStore = useOptimisticDashboardStore.getState();
-
-        if (
-          taskData?.penaltyAppliedXp !== undefined ||
-          taskData?.penaltyAppliedCoins !== undefined
-        ) {
-          const penaltyResult = deductUserPenalty(
-            taskData.penaltyAppliedXp ?? 0,
-            Number(taskData.penaltyAppliedCoins ?? 0),
-          );
-          optimisticStore.addTransaction({
-            xpAmount: -penaltyResult.xpDeducted,
-            goldAmount: -penaltyResult.coinsDeducted,
-            transactionType: "TASK_FAILED",
-          });
-        }
-
-        const breakdown = getTaskRewardBreakdown({
-          taskType: taskData?.taskType,
-          difficulty: taskData?.difficulty,
-          importanceType: taskData?.importanceType,
-          repeatType: taskData?.repeatType,
-          resetCounter: taskData?.resetCounter,
-          currentStreak: rewardStreak,
-          isHardcoreModeEnabled: taskData?.isHardcoreModeEnabled,
-          dueDate: taskData?.dueDate,
-          isPenaltyApplied: taskData?.isPenaltyApplied,
-          checklist: taskData?.checklist,
-          locale,
-          timeZone: userTimeZone,
-          isGamified,
-        });
-        const xp = breakdown.finalReward.xp;
-        const gold = breakdown.finalReward.gold;
-        const rewardResult = awardUserRewards(xp, gold, {
-          locale,
-          isTaskCompletion: true,
-        });
-        optimisticStore.addTransaction({
-          referenceId: taskId,
-          xpAmount: xp,
-          goldAmount: gold,
-          transactionType: "TASK_COMPLETED",
-        });
 
         const effortSuggestion = normalizeTaskEffortSuggestion(
           taskData?.effortSuggestion,
@@ -175,66 +125,139 @@ export async function executeCompleteLinkedTask(
           ? buildEffortSuggestionLine(effortSuggestion, locale, effortLabels)
           : null;
 
-        if (!rewardResult.didLevelUp) {
+        if (!rewardGranted) {
           soundEffects.playTaskCompleteSound();
           triggerCelebrationConfetti();
-          if (xp > 0 || gold > 0) {
-            const baseMessage = tStoreMsg(
-              isGamified
-                ? "linkedTaskCompletedRewardsToast"
-                : "linkedTaskCompletedRewardsToastProductivity",
-              {
-                name: resolvedName,
-                xp,
-                coins: formatCoins(gold, { locale }),
-              },
-            );
-            toast.success(
-              baseMessage,
-              effortToastAction || effortSuggestionLine
-                ? {
-                    description: effortSuggestionLine ?? undefined,
-                    action: effortToastAction,
-                    duration: 9500,
-                  }
-                : undefined,
-            );
-          } else {
-            const baseMessage = tStoreMsg("linkedTaskCompletedToast", {
+          toast.success(
+            tStoreMsg("linkedTaskCompletedNoRewardToast", {
               name: resolvedName,
-            });
-            toast.success(
-              baseMessage,
-              effortToastAction || effortSuggestionLine
-                ? {
-                    description: effortSuggestionLine ?? undefined,
-                    action: effortToastAction,
-                    duration: 9500,
-                  }
-                : undefined,
-            );
-          }
-        } else if (effortSuggestion) {
-          showStandaloneEffortUpgradeToast({
-            taskId,
-            suggestion: effortSuggestion,
-            locale,
-            labels: effortLabels,
-          });
-        }
-      }
+            }),
+            effortToastAction || effortSuggestionLine
+              ? {
+                  description: effortSuggestionLine ?? undefined,
+                  action: effortToastAction,
+                  duration: 9500,
+                }
+              : undefined,
+          );
+        } else {
+          const rewardStreak =
+            taskData?.taskType === "DAILY" &&
+            typeof taskData.currentStreak === "number"
+              ? Math.max(0, taskData.currentStreak - 1)
+              : taskData?.currentStreak;
+          const optimisticStore = useOptimisticDashboardStore.getState();
 
-      if (typeof window !== "undefined") {
-        window.dispatchEvent(
-          new CustomEvent("habitparty:task-completed-from-focus", {
-            detail: { taskId, updatedTask: res.data },
-          }),
-        );
-        window.dispatchEvent(
-          new CustomEvent("habitparty:tasks-changed", {
-            detail: { completedToday: true },
-          }),
-        );
+          if (
+            taskData?.penaltyAppliedXp !== undefined ||
+            taskData?.penaltyAppliedCoins !== undefined
+          ) {
+            const penaltyResult = deductUserPenalty(
+              taskData.penaltyAppliedXp ?? 0,
+              Number(taskData.penaltyAppliedCoins ?? 0),
+            );
+            optimisticStore.addTransaction({
+              xpAmount: -penaltyResult.xpDeducted,
+              goldAmount: -penaltyResult.coinsDeducted,
+              transactionType: "TASK_FAILED",
+            });
+          }
+
+          const breakdown = getTaskRewardBreakdown({
+            taskType: taskData?.taskType,
+            difficulty: taskData?.difficulty,
+            importanceType: taskData?.importanceType,
+            repeatType: taskData?.repeatType,
+            resetCounter: taskData?.resetCounter,
+            currentStreak: rewardStreak,
+            isHardcoreModeEnabled: taskData?.isHardcoreModeEnabled,
+            dueDate: taskData?.dueDate,
+            isPenaltyApplied: taskData?.isPenaltyApplied,
+            claimedXp: taskData?.claimedXp,
+            claimedCoins: taskData?.claimedCoins,
+            claimedEffortUnits: taskData?.claimedEffortUnits,
+            claimedDifficulty: taskData?.claimedDifficulty,
+            checklist: taskData?.checklist,
+            locale,
+            timeZone: userTimeZone,
+            isGamified,
+          });
+          const { xp, gold } = resolveEarnedTaskReward(
+            taskData,
+            breakdown.finalReward,
+          );
+          const rewardResult = awardUserRewards(xp, gold, {
+            locale,
+            isTaskCompletion: true,
+          });
+          optimisticStore.addTransaction({
+            referenceId: taskId,
+            xpAmount: xp,
+            goldAmount: gold,
+            transactionType: "TASK_COMPLETED",
+          });
+
+          if (!rewardResult.didLevelUp) {
+            soundEffects.playTaskCompleteSound();
+            triggerCelebrationConfetti();
+            if (xp > 0 || gold > 0) {
+              const baseMessage = tStoreMsg(
+                isGamified
+                  ? "linkedTaskCompletedRewardsToast"
+                  : "linkedTaskCompletedRewardsToastProductivity",
+                {
+                  name: resolvedName,
+                  xp,
+                  coins: formatCoins(gold, { locale }),
+                },
+              );
+              toast.success(
+                baseMessage,
+                effortToastAction || effortSuggestionLine
+                  ? {
+                      description: effortSuggestionLine ?? undefined,
+                      action: effortToastAction,
+                      duration: 9500,
+                    }
+                  : undefined,
+              );
+            } else {
+              const baseMessage = tStoreMsg("linkedTaskCompletedToast", {
+                name: resolvedName,
+              });
+              toast.success(
+                baseMessage,
+                effortToastAction || effortSuggestionLine
+                  ? {
+                      description: effortSuggestionLine ?? undefined,
+                      action: effortToastAction,
+                      duration: 9500,
+                    }
+                  : undefined,
+              );
+            }
+          } else if (effortSuggestion) {
+            showStandaloneEffortUpgradeToast({
+              taskId,
+              suggestion: effortSuggestion,
+              locale,
+              labels: effortLabels,
+            });
+          }
+        }
+
+        if (typeof window !== "undefined") {
+          window.dispatchEvent(
+            new CustomEvent("habitparty:task-completed-from-focus", {
+              detail: { taskId, updatedTask: res.data },
+            }),
+          );
+          window.dispatchEvent(
+            new CustomEvent("habitparty:tasks-changed", {
+              detail: { completedToday: true },
+            }),
+          );
+        }
       }
       let shouldFinalizeDirectTaskSession = false;
       set((prev) => {

@@ -4,9 +4,9 @@ import { Flame } from "lucide-react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { UserAvatar } from "@/components/ui/UserAvatar";
-import { resolveAvatarFrameId } from "@/constants/avatarFrames";
 import { useExperienceMode } from "@/hooks/useExperienceMode";
 import type { AppLocale } from "@/i18n/config";
+import { resolveUserAvatarFrame } from "@/store/userStore";
 import type { SocialUserSummary } from "@/types/social";
 import { cn } from "@/utils/cn";
 import { localizeLevelTitle } from "@/utils/levels";
@@ -51,8 +51,9 @@ export function FriendIdentityCell({
         name={displayName}
         size={isCompact ? "sm" : "md"}
         hasRing={user.isPremium}
-        frameId={resolveAvatarFrameId(user.avatarFrame)}
+        frameId={resolveUserAvatarFrame(user.avatarFrame, user.isPremium)}
         presetId={user.avatarPreset}
+        animateFrame={false}
       />
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2 min-w-0">

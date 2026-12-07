@@ -18,6 +18,7 @@ import com.habitparty.core.domain.enums.task.TaskType;
 import com.habitparty.core.domain.enums.task.TodoReminderType;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -74,7 +75,24 @@ public record CreateTaskDTO(
     Boolean isAllDay,
 
     // --- Posicionamento opcional (ex: duplicar abaixo da tarefa referente) ---
-    UUID afterTaskId
-) {
+    UUID afterTaskId,
 
+    // --- Checklist inicial opcional (criação em lote em 1 requisição) ---
+    @Size(max = 50, message = "Uma tarefa pode ter no máximo 50 itens no checklist.")
+    List<@Valid CreateChecklistItemDTO> checklistItems
+) {
+  public CreateTaskDTO(
+      String name, String description, TaskPriority priority, List<String> tags,
+      TaskDifficulty difficulty, TaskType taskType, boolean isHardcoreModeEnabled,
+      LocalDate dueDate, HabitType habitType, HabitResetCounter resetCounter,
+      HabitImportanceType importanceType, LocalDate startDate, DailyRepeatType repeatType,
+      Integer repeatEvery, List<DailyDaysOfWeek> daysOfWeek, DailyRepeatMonthlyOption monthlyOption,
+      LocalTime dueTime, TodoReminderType reminderType, LocalDateTime customReminderAt,
+      Boolean sendEmailReminder, LocalTime startTime, LocalTime dueEndTime, Boolean isAllDay,
+      UUID afterTaskId) {
+    this(name, description, priority, tags, difficulty, taskType, isHardcoreModeEnabled,
+        dueDate, habitType, resetCounter, importanceType, startDate, repeatType,
+        repeatEvery, daysOfWeek, monthlyOption, dueTime, reminderType, customReminderAt,
+        sendEmailReminder, startTime, dueEndTime, isAllDay, afterTaskId, null);
+  }
 }

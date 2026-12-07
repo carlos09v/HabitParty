@@ -982,4 +982,29 @@ class UpdateFocusRecordUseCaseTest {
     assertEquals(Optional.of(originalTaskId), updated.getTaskId());
     assertTrue(updated.isTaskLinkLocked());
   }
+
+  @Test
+  @DisplayName("Deve rejeitar edição de registro de foco que mova o horário de término para o futuro")
+  void shouldRejectUpdatingRecordEndTimeIntoTheFuture() {
+    User user = createUser(100, new BigDecimal("5.00"), new BigDecimal("5.00"));
+    FocusActivity activity = createActivity(activityId, "Estudos", FocusRecordType.POMO, 25);
+    LocalDate targetDate = LocalDate.of(2026, 10, 16);
+
+    FocusRecord existing = new FocusRecord(
+        recordId, userId, activityId, null, null, null, "Sessão",
+        targetDate.atTime(10, 0), targetDate.atTime(10, 25),
+        FocusRecordType.POMO, 1, 25, 8, new BigDecimal("0.50"));
+
+    when(port.findById(recordId)).thenReturn(Optional.of(existing));
+    when(userPort.findById(userId)).thenReturn(Optional.of(user));
+    when(focusActivityPort.findById(activityId)).thenReturn(Optional.of(activity));
+
+    // Clock fixo no setUp = 2026-10-16T15:00:00Z (usuário em UTC) -> 18:00 está 3h no futuro
+    assertThrows(DomainValidationException.class, () -> useCase.execute(userId, recordId,
+        new UpdateFocusRecordCommand(
+            activityId, null, null, "Sessão futura",
+            targetDate.atTime(17, 30), targetDate.atTime(18, 0),
+            FocusRecordType.POMO, 1, 25)));
+    verify(port, never()).save(any());
+  }
 }

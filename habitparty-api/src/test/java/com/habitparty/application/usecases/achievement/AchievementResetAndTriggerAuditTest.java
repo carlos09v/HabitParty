@@ -256,7 +256,7 @@ class AchievementResetAndTriggerAuditTest {
     useCase.setTaskPort(taskPort);
     useCase.setEvaluateUserAchievementsUseCase(evaluateUseCase);
 
-    LocalDateTime endTime = LocalDateTime.now(ZoneOffset.UTC).minusMinutes(2);
+    LocalDateTime endTime = LocalDateTime.now(java.time.ZoneId.of(User.DEFAULT_TIMEZONE)).minusMinutes(2);
     LocalDateTime startTime = endTime.minusMinutes(25);
     CreateFocusRecordCommand command = new CreateFocusRecordCommand(
         activityId,

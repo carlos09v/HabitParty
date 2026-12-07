@@ -60,7 +60,7 @@ export function ActivityWidgetRow({
           type: typeLabel,
         })}
         className={cn(
-          "group flex items-center justify-between rounded-lg border transition-colors p-2 pr-14",
+          "group flex items-center justify-between rounded-lg border transition-colors p-2 pr-14 pointer-coarse:pr-24 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold",
           isRunning
             ? "bg-amber-500/10 dark:bg-gold/12 border-amber-500/50 dark:border-gold/50 shadow-glow-gold-xs"
             : "bg-card dark:bg-primary-dark/20 border-neutral-700 dark:border-primary/30 shadow-2xs dark:shadow-none hover:bg-card-hover dark:hover:bg-primary-dark/40 hover:border-primary/35 dark:hover:border-primary-light/50",
@@ -75,7 +75,7 @@ export function ActivityWidgetRow({
                 : "bg-primary/10 dark:bg-primary-dark/40 text-primary dark:text-neutral-300 group-hover:text-primary-dark dark:group-hover:text-gold",
             )}
           >
-            <Icon size={15} />
+            <Icon size={15} aria-hidden="true" />
           </div>
           <span className="font-medium text-neutral-100 truncate group-hover:text-primary dark:group-hover:text-gold transition-colors text-body-s">
             {activity.name}
@@ -108,7 +108,7 @@ export function ActivityWidgetRow({
                 : t("startFocusAria", { name: activity.name })
             }
             className={cn(
-              "flex items-center justify-center w-6 h-6 rounded-md transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold",
+              "flex items-center justify-center w-6 h-6 pointer-coarse:min-w-11 pointer-coarse:min-h-11 rounded-md transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold",
               isRunning
                 ? "bg-gold text-on-gold shadow-glow-gold-xs"
                 : isTarget
@@ -132,9 +132,9 @@ export function ActivityWidgetRow({
           onMouseDown={(e) => e.stopPropagation()}
           onClick={(e) => onMenuButtonClick(e, activity)}
           className={cn(
-            "flex items-center justify-center w-6 h-6 rounded-md transition-[opacity,background-color,color] cursor-pointer",
-            "text-neutral-400 hover:text-neutral-50 hover:bg-neutral-800/70 dark:hover:bg-white/10",
-            "opacity-85 sm:opacity-65 group-hover/act:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold",
+            "flex items-center justify-center w-6 h-6 pointer-coarse:min-w-11 pointer-coarse:min-h-11 rounded-md transition-[opacity,background-color,color] cursor-pointer",
+            "text-neutral-400 hover:text-neutral-100 hover:bg-surface-hover dark:hover:bg-white/10",
+            "opacity-85 sm:opacity-65 group-hover/act:opacity-100 pointer-coarse:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold",
           )}
         >
           <MoreVertical size={13} aria-hidden="true" />

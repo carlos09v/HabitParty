@@ -4,7 +4,6 @@ import {
   Calendar,
   Crown,
   EyeOff,
-  FilterX,
   Layers,
   Lock,
   Plus,
@@ -15,11 +14,20 @@ import {
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useId, useMemo, useRef } from "react";
 import { TaskAdvancedFilterPopover } from "@/components/dashboard/filters/TaskAdvancedFilterPopover";
+import {
+  type ActiveFilterChip,
+  ActiveFilterChips,
+} from "@/components/tasks/shared";
 import { Select } from "@/components/ui/Select";
 import {
   DASHBOARD_TASK_FILTERS,
   DEFAULT_DASHBOARD_ADVANCED_FILTERS,
 } from "@/constants/dashboard";
+import {
+  TASK_DIFFICULTY_OPTIONS,
+  TASK_TYPE_FILTER_OPTIONS,
+  TODO_PRIORITY_OPTIONS,
+} from "@/constants/task";
 import { useDateFormat } from "@/hooks/useDateFormat";
 import { useExperienceMode } from "@/hooks/useExperienceMode";
 import { useFloatingPopover } from "@/hooks/useFloatingPopover";
@@ -29,6 +37,8 @@ import type { TaskFiltersProps } from "@/types/dashboard";
 import type { TaskFilterType } from "@/types/task";
 import { cn } from "@/utils";
 import { formatShortDate } from "@/utils/date";
+import { getTagLeafLabel } from "@/utils/tags";
+import { preloadCreateTaskModalChunk } from "@/utils/taskChunkPreload";
 
 export function TaskFilters({
   activeFilter = "today",
@@ -49,6 +59,7 @@ export function TaskFilters({
   createTaskDisabledReason,
   overdueCount = 0,
   timeZone,
+  searchInputRef,
 }: TaskFiltersProps) {
   const t = useTranslations("dashboard.taskFilters");
   const locale = useLocale() as AppLocale;
@@ -144,37 +155,59 @@ export function TaskFilters({
     return opts;
   }, [columns, advancedFilters.workspaceId, hasMultipleWorkspaces, t]);
 
-  const taskTypeOptions = useMemo(
-    () => [
-      { value: "all", label: t("allTypes") },
-      { value: "HABIT", label: t("habits") },
-      { value: "DAILY", label: t("dailies") },
-      { value: "TODO", label: t("todos") },
-    ],
-    [t],
-  );
+  const taskTypeOptions = useMemo(() => {
+    const labelKeys: Record<
+      string,
+      "allTypes" | "habits" | "dailies" | "todos"
+    > = {
+      all: "allTypes",
+      HABIT: "habits",
+      DAILY: "dailies",
+      TODO: "todos",
+    };
+    return TASK_TYPE_FILTER_OPTIONS.map((opt) => ({
+      value: opt.value,
+      label: t(labelKeys[opt.id] ?? "allTypes"),
+    }));
+  }, [t]);
 
-  const difficultyOptions = useMemo(
-    () => [
+  const difficultyOptions = useMemo(() => {
+    const labelKeys: Record<
+      (typeof TASK_DIFFICULTY_OPTIONS)[number]["id"],
+      "trivial" | "easy" | "medium" | "hard"
+    > = {
+      TRIVIAL: "trivial",
+      EASY: "easy",
+      MEDIUM: "medium",
+      HARD: "hard",
+    };
+    return [
       { value: "all", label: t("allDifficulties") },
-      { value: "TRIVIAL", label: t("trivial") },
-      { value: "EASY", label: t("easy") },
-      { value: "MEDIUM", label: t("medium") },
-      { value: "HARD", label: t("hard") },
-    ],
-    [t],
-  );
+      ...TASK_DIFFICULTY_OPTIONS.map((opt) => ({
+        value: opt.id,
+        label: t(labelKeys[opt.id]),
+      })),
+    ];
+  }, [t]);
 
-  const priorityOptions = useMemo(
-    () => [
+  const priorityOptions = useMemo(() => {
+    const labelKeys: Record<
+      (typeof TODO_PRIORITY_OPTIONS)[number]["id"],
+      "priorityHigh" | "priorityMedium" | "priorityLow" | "priorityNone"
+    > = {
+      HIGH: "priorityHigh",
+      MEDIUM: "priorityMedium",
+      Low: "priorityLow",
+      NONE: "priorityNone",
+    };
+    return [
       { value: "all", label: t("allPriorities") },
-      { value: "HIGH", label: t("priorityHigh") },
-      { value: "MEDIUM", label: t("priorityMedium") },
-      { value: "LOW", label: t("priorityLow") },
-      { value: "NONE", label: t("priorityNone") },
-    ],
-    [t],
-  );
+      ...[...TODO_PRIORITY_OPTIONS].reverse().map((opt) => ({
+        value: opt.id,
+        label: t(labelKeys[opt.id]),
+      })),
+    ];
+  }, [t]);
 
   const sortOptions = useMemo(
     () => [
@@ -187,8 +220,18 @@ export function TaskFilters({
     [t],
   );
 
-  const handleSelectStandardFilter = (id: TaskFilterType) => {
+  const handleSelectStandardFilter = (id: TaskFilterType, index?: number) => {
     onFilterChange?.(id);
+    if (index !== undefined) {
+      const prefersReducedMotion =
+        typeof window !== "undefined" &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      tabRefs.current[index]?.scrollIntoView({
+        block: "nearest",
+        inline: "nearest",
+        behavior: prefersReducedMotion ? "auto" : "smooth",
+      });
+    }
   };
 
   const handleClearDateWithFocus = () => {
@@ -220,7 +263,7 @@ export function TaskFilters({
     if (nextIndex === null) return;
     e.preventDefault();
     const targetFilter = DASHBOARD_TASK_FILTERS[nextIndex];
-    handleSelectStandardFilter(targetFilter.id);
+    handleSelectStandardFilter(targetFilter.id, nextIndex);
     tabRefs.current[nextIndex]?.focus();
   };
 
@@ -260,13 +303,8 @@ export function TaskFilters({
     });
   };
 
-  const activeChips = useMemo(() => {
-    const chips: Array<{
-      key: string;
-      label: string;
-      value: string;
-      onRemove: () => void;
-    }> = [];
+  const activeChips = useMemo<ActiveFilterChip[]>(() => {
+    const chips: ActiveFilterChip[] = [];
 
     if (hasMultipleWorkspaces && advancedFilters.workspaceId !== "all") {
       const wsName =
@@ -336,7 +374,7 @@ export function TaskFilters({
       chips.push({
         key: "tag",
         label: t("tagLabel"),
-        value: `#${advancedFilters.tag}`,
+        value: `#${getTagLeafLabel(advancedFilters.tag)}`,
         onRemove: () =>
           onAdvancedFiltersChange?.({ ...advancedFilters, tag: null }),
       });
@@ -387,13 +425,13 @@ export function TaskFilters({
   return (
     <div className="w-full relative flex flex-col gap-2">
       <div className="flex items-center justify-between gap-2.5 w-full flex-wrap">
-        <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto custom-scrollbar px-1 py-1 -mx-1 min-w-0">
+        <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar sm:custom-scrollbar horizontal-scroll-fade snap-x snap-proximity px-1 py-1 -mx-1 min-w-0 max-w-full">
           {selectedDate && (
             <button
               type="button"
               id="chip-date"
               onClick={handleClearDateWithFocus}
-              className="flex items-center gap-1.5 rounded-lg font-bold transition-colors whitespace-nowrap cursor-pointer shadow-xs bg-gold text-on-gold group shrink-0 px-3 py-1.5 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-1 focus-visible:ring-offset-background"
+              className="flex items-center gap-1.5 rounded-lg font-bold transition-colors whitespace-nowrap cursor-pointer shadow-xs bg-gold text-on-gold group shrink-0 snap-start px-3 py-1.5 pointer-coarse:min-h-11 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-1 focus-visible:ring-offset-background"
               title={t("clearDateTitle")}
             >
               <Calendar size={14} className="shrink-0" aria-hidden="true" />
@@ -428,16 +466,17 @@ export function TaskFilters({
                     isSelected || (selectedDate && index === 0) ? 0 : -1
                   }
                   aria-selected={isSelected}
+                  aria-controls={`panel-${f.id}`}
                   id={`tab-${f.id}`}
                   aria-label={
                     showOverdueBadge
                       ? `${t(`tabs.${f.id}`)} — ${t("overdueBadgeAria", { count: overdueCount })}`
                       : undefined
                   }
-                  onClick={() => handleSelectStandardFilter(f.id)}
+                  onClick={() => handleSelectStandardFilter(f.id, index)}
                   onKeyDown={(e) => handleTabKeyDown(e, index)}
                   className={cn(
-                    "inline-flex items-center rounded-lg font-medium transition-colors whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-1 focus-visible:ring-offset-background shrink-0 px-3 py-1.5 text-xs",
+                    "inline-flex items-center rounded-lg font-medium transition-colors whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-1 focus-visible:ring-offset-background shrink-0 snap-start px-3 py-1.5 pointer-coarse:min-h-11 text-xs",
                     isSelected
                       ? "bg-gold text-on-gold font-bold border border-transparent shadow-xs"
                       : cn(
@@ -476,22 +515,27 @@ export function TaskFilters({
                 aria-hidden="true"
               />
               <input
+                ref={searchInputRef}
                 type="search"
                 value={searchQuery}
                 onChange={(e) => onSearchQueryChange(e.target.value)}
                 placeholder={t("searchPlaceholder")}
                 aria-label={t("searchAriaLabel")}
-                className="w-40 sm:w-48 transition-colors duration-200 pl-7 pr-6 py-1.5 rounded-lg bg-surface dark:bg-primary-dark/20 border border-neutral-700 dark:border-primary/30 focus:border-gold focus-visible:ring-2 focus-visible:ring-gold/50 text-xs text-neutral-100 placeholder:text-neutral-400 outline-none [&::-webkit-search-cancel-button]:appearance-none"
+                className="w-40 sm:w-48 transition-colors duration-200 pl-7 pr-7 py-1.5 rounded-lg bg-surface dark:bg-primary-dark/20 border border-neutral-700 dark:border-primary/30 focus:border-gold focus-visible:ring-2 focus-visible:ring-gold/50 text-xs text-neutral-100 placeholder:text-neutral-400 outline-none [&::-webkit-search-cancel-button]:appearance-none"
               />
-              {searchQuery && (
+              {searchQuery ? (
                 <button
                   type="button"
                   onClick={() => onSearchQueryChange("")}
                   aria-label={t("clearSearchAria")}
-                  className="absolute right-1.5 p-0.5 text-neutral-400 hover:text-neutral-100 cursor-pointer rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+                  className="absolute right-1.5 pointer-coarse:right-0 p-0.5 pointer-coarse:min-w-11 pointer-coarse:min-h-11 inline-flex items-center justify-center text-neutral-400 hover:text-neutral-100 cursor-pointer rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
                 >
                   <X size={12} aria-hidden="true" />
                 </button>
+              ) : (
+                <kbd className="hidden sm:inline-flex items-center justify-center absolute right-2 px-1 py-0.5 text-[10px] leading-none font-mono font-bold text-neutral-400 bg-card/80 dark:bg-white/8 border border-neutral-700/80 dark:border-white/10 rounded pointer-events-none select-none">
+                  /
+                </kbd>
               )}
             </div>
           )}
@@ -605,6 +649,12 @@ export function TaskFilters({
               <button
                 type="button"
                 onClick={onCreateTask}
+                onPointerEnter={
+                  canCreateTask ? preloadCreateTaskModalChunk : undefined
+                }
+                onFocus={
+                  canCreateTask ? preloadCreateTaskModalChunk : undefined
+                }
                 aria-label={
                   !canCreateTask && createTaskDisabledReason
                     ? createTaskDisabledReason
@@ -642,41 +692,23 @@ export function TaskFilters({
       </div>
 
       {/* Chips de filtros ativos (visibilidade imediata + remoção em 1 clique) */}
-      {activeChips.length > 0 && (
-        <section
-          aria-label={t("activeFiltersAria")}
-          className="flex items-center gap-1.5 flex-wrap pt-0.5"
-        >
-          {activeChips.map((chip) => (
-            <button
-              key={chip.key}
-              type="button"
-              onClick={chip.onRemove}
-              aria-label={t("removeFilterAria", {
-                label: chip.label,
-                value: chip.value,
-              })}
-              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-tiny font-semibold bg-amber-500/12 dark:bg-gold/15 border border-amber-500/35 dark:border-gold/35 text-amber-800 dark:text-gold hover:bg-amber-500/20 dark:hover:bg-gold/25 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
-            >
-              <span className="opacity-75">{chip.label}:</span>
-              <span className="max-w-[160px] truncate">{chip.value}</span>
-              <X size={11} className="shrink-0 ml-0.5" aria-hidden="true" />
-            </button>
-          ))}
-
-          {(activeChips.length > 1 || searchQuery.trim() !== "") &&
-            onClearAllFilters && (
-              <button
-                type="button"
-                onClick={onClearAllFilters}
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-tiny font-semibold text-neutral-400 hover:text-danger-500 dark:hover:text-danger-400 hover:bg-danger-500/10 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
-              >
-                <FilterX size={11} aria-hidden="true" />
-                <span>{t("clearAllFilters")}</span>
-              </button>
-            )}
-        </section>
-      )}
+      <ActiveFilterChips
+        variant="dashboard"
+        chips={activeChips}
+        ariaLabel={t("activeFiltersAria")}
+        getRemoveAriaLabel={(chip) =>
+          t("removeFilterAria", {
+            label: chip.label,
+            value: chip.value,
+          })
+        }
+        clearAllLabel={t("clearAllFilters")}
+        showClearAll={
+          (activeChips.length > 1 || searchQuery.trim() !== "") &&
+          Boolean(onClearAllFilters)
+        }
+        onClearAll={onClearAllFilters}
+      />
     </div>
   );
 }

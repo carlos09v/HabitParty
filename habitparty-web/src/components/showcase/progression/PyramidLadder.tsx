@@ -14,6 +14,7 @@ interface PyramidLadderProps {
   selectedTier: UserLevelTier;
   isGamified?: boolean;
   isVisitorMode: boolean;
+  viewerTier?: UserLevelTier | null;
   onSelectTier: (tier: UserLevelTier) => void;
   friendsByTier: Map<UserLevelTier, FriendConnectionItem[]>;
   progress: LevelProgress;
@@ -33,6 +34,7 @@ export function PyramidLadder({
   selectedTier,
   isGamified = false,
   isVisitorMode,
+  viewerTier = null,
   onSelectTier,
   friendsByTier,
   progress,
@@ -73,6 +75,9 @@ export function PyramidLadder({
                 isSelected={tierView.entry.tier === selectedTier}
                 isGamified={isGamified}
                 isVisitorMode={isVisitorMode}
+                isViewerTier={
+                  viewerTier !== null && tierView.entry.tier === viewerTier
+                }
                 onSelect={onSelectTier}
                 friends={tierFriends}
                 progress={progress}

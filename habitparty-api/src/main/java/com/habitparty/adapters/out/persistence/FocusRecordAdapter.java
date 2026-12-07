@@ -169,6 +169,44 @@ public class FocusRecordAdapter implements FocusRecordRepository {
   }
 
   @Override
+  public Page<FocusRecord> findAllByUserIdAndActivityId(UUID userId, UUID focusActivityId, int page, int size) {
+    if (userId == null || focusActivityId == null) {
+      return Page.empty(PageRequest.of(Math.max(page, 0), Math.max(size, 1)));
+    }
+    PageRequest pageRequest = PageRequest.of(page, size);
+    return repository.findAllByUserIdAndFocusActivityIdOrderByStartTimeDesc(userId, focusActivityId, pageRequest)
+        .map(mapper::toDomain);
+  }
+
+  @Override
+  public Page<FocusRecord> findAllByUserIdOnDate(
+      UUID userId, LocalDate targetDate, ZoneId userZone, String scope, UUID activityId, int page, int size) {
+    PageRequest pageRequest = PageRequest.of(page, size);
+    if (userId == null || targetDate == null) {
+      return Page.empty(pageRequest);
+    }
+    LocalDateTime[] range = resolveServerDayRange(targetDate, userZone);
+    if (activityId != null) {
+      if ("INVENTORY".equalsIgnoreCase(scope)) {
+        return Page.empty(pageRequest);
+      }
+      return repository
+          .findAllByUserIdAndFocusActivityIdInEndTimeRange(userId, activityId, range[0], range[1], pageRequest)
+          .map(mapper::toDomain);
+    }
+    if ("PRODUCTIVE".equalsIgnoreCase(scope)) {
+      return repository.findAllProductiveByUserIdInEndTimeRange(userId, range[0], range[1], pageRequest)
+          .map(mapper::toDomain);
+    }
+    if ("INVENTORY".equalsIgnoreCase(scope)) {
+      return repository.findAllInventoryByUserIdInEndTimeRange(userId, range[0], range[1], pageRequest)
+          .map(mapper::toDomain);
+    }
+    return repository.findAllByUserIdInEndTimeRange(userId, range[0], range[1], pageRequest)
+        .map(mapper::toDomain);
+  }
+
+  @Override
   public int sumFocusMinutesToday(UUID userId) {
     return sumFocusMinutesToday(userId, clock.getZone());
   }

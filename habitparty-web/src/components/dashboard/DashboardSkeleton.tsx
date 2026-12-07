@@ -29,6 +29,15 @@ export function DashboardSkeleton() {
             </div>
           </div>
 
+          {/* Reserva altura do micro-strip de progressão mobile (< lg) para evitar CLS */}
+          <div className="flex lg:hidden items-center justify-between gap-3 h-[34px] px-2.5 py-1.5 rounded-xl bg-surface/60 dark:bg-white/5 border border-neutral-700/50 dark:border-white/10">
+            <div className="flex items-center gap-2 flex-1 min-w-0">
+              <div className="h-4 w-12 rounded bg-neutral-700/50 dark:bg-white/10 shrink-0" />
+              <div className="h-1.5 flex-1 rounded-full bg-neutral-700/40 dark:bg-white/8" />
+            </div>
+            <div className="h-4 w-14 rounded bg-neutral-700/50 dark:bg-white/10 shrink-0" />
+          </div>
+
           <div className="grid grid-cols-1 @md:grid-cols-2 @3xl:grid-cols-4 gap-2.5">
             {[0, 1, 2, 3].map((idx) => (
               <div

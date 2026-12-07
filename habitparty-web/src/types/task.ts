@@ -74,6 +74,14 @@ export interface Task
   emailReminderSent?: boolean;
   /** Indica se a recompensa de conclusão (XP/Ouro) já foi resgatada no ciclo/tarefa atual. */
   hasClaimedReward?: boolean;
+  /** XP acumulado já pago neste Afazer (To-Do) para cálculo incremental ao reabrir. */
+  claimedXp?: number;
+  /** Moedas acumuladas já pagas neste Afazer (To-Do) para cálculo incremental ao reabrir. */
+  claimedCoins?: number;
+  /** Unidades de esforço acumuladas já pagas neste Afazer (To-Do). */
+  claimedEffortUnits?: number;
+  /** Maior dificuldade já remunerada neste Afazer (To-Do). */
+  claimedDifficulty?: TaskDifficultyOption;
   /** Total acumulado de minutos dedicados em sessões de foco vinculadas a esta tarefa. */
   totalFocusMinutes?: number;
   /** Minutos produtivos de foco registrados hoje (no fuso do usuário) vinculados a esta tarefa. */
@@ -117,12 +125,25 @@ export type TaskFilterType =
   | "nodate"
   | "overdue";
 
+export type BoardScheduleFilter = "all" | "today" | "overdue";
+
+export type BoardSortOption =
+  | "manual"
+  | "overdue"
+  | "dueDate"
+  | "priority"
+  | "difficulty"
+  | "reward";
+
 // Estado dos filtros do Kanban
 export interface BoardFilterState {
   taskType: "all" | TaskTypeOption;
   difficulty: "all" | TaskDifficultyOption;
   priority: "all" | TaskPriorityOption;
   status: "all" | "pending" | "completed";
+  schedule: BoardScheduleFilter;
+  hardcoreOnly: boolean;
+  sortBy: BoardSortOption;
   tag: string | null;
 }
 

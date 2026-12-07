@@ -28,8 +28,7 @@ function handleGlobalEscapeKeyDown(event: KeyboardEvent) {
     openDialogs.length > 0 ? openDialogs[openDialogs.length - 1] : null;
   if (
     topDialog &&
-    topEntry.ref.current &&
-    !topDialog.contains(topEntry.ref.current)
+    (!topEntry.ref.current || !topDialog.contains(topEntry.ref.current))
   ) {
     return;
   }
