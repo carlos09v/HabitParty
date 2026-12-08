@@ -215,7 +215,7 @@ export function FocusMetricsGrid({
               />
             )}
 
-            {isToday && (
+            {isToday && (isGamified || yieldInfo.tierPercent < 100) && (
               <FocusDailyYieldMeter
                 yieldInfo={yieldInfo}
                 isGamified={isGamified}
@@ -298,7 +298,7 @@ export function FocusMetricsGrid({
               value={`+${xpCount}${partialSuffix} ${isGamified ? "XP" : "pts"}`}
               valueClassName="text-primary dark:text-neutral-100"
               subtitle={
-                isToday
+                isToday && (isGamified || yieldInfo.tierPercent < 100)
                   ? t(
                       isGamified
                         ? "activeYieldRateSub"
@@ -331,7 +331,7 @@ export function FocusMetricsGrid({
                   : "text-sky-700 dark:text-sky-400"
               }
               subtitle={
-                isToday
+                isToday && (isGamified || yieldInfo.tierPercent < 100)
                   ? t(
                       isGamified
                         ? "activeYieldRateSub"

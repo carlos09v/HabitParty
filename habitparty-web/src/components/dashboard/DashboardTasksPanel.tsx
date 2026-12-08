@@ -862,7 +862,7 @@ export function DashboardTasksPanel({
   return (
     <section
       id="dashboard-tasks-panel"
-      className="flex flex-col gap-2 scroll-mt-4"
+      className="flex flex-col shrink-0 gap-2 scroll-mt-4"
     >
       <header className="flex items-center justify-between gap-2 flex-wrap">
         <div className="flex items-center gap-2.5 min-w-0 flex-wrap">
@@ -906,8 +906,26 @@ export function DashboardTasksPanel({
         onAdvancedFiltersChange={setAdvancedFilters}
         onClearAllFilters={handleResetSearchAndFilters}
         onCreateTask={handleOpenCreateTaskModal}
-        canCreateTask={writableColumns.length > 0}
-        createTaskDisabledReason={t("newTaskNoWritableTitle")}
+        canCreateTask={
+          writableColumns.length > 0 && !isFilteredToReadOnlyWorkspace
+        }
+        createTaskBlockedByPlan={
+          isFilteredToReadOnlyWorkspace ||
+          (writableColumns.length === 0 && isReadOnly)
+        }
+        needsFirstColumn={
+          !isFilteredToReadOnlyWorkspace &&
+          !isReadOnly &&
+          writableColumns.length === 0
+        }
+        createTaskDisabledReason={
+          isFilteredToReadOnlyWorkspace ||
+          (writableColumns.length === 0 && isReadOnly)
+            ? t("newTaskNoWritableTitle")
+            : writableColumns.length === 0
+              ? t("newTaskCreateFirstListTitle")
+              : undefined
+        }
         overdueCount={overdueCount}
         timeZone={timeZone}
         searchInputRef={searchInputRef}

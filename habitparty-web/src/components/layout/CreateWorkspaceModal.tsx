@@ -86,7 +86,7 @@ export function CreateWorkspaceModal({
             }
             placeholder={t("placeholder")}
             disabled={isLoading}
-            className="w-full bg-card dark:bg-background/50 border border-neutral-600 dark:border-primary/40 rounded-lg px-3 py-2 text-neutral-50 placeholder:text-neutral-400 dark:placeholder:text-neutral-500 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 dark:focus:border-gold dark:focus:ring-1 dark:focus:ring-gold transition-colors text-base sm:text-body-s disabled:opacity-50"
+            className="w-full bg-card dark:bg-background/50 border border-neutral-600 dark:border-primary/40 rounded-lg px-3 py-2 text-neutral-50 placeholder:text-neutral-400 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 dark:focus:border-gold dark:focus:ring-1 dark:focus:ring-gold transition-colors text-base sm:text-body-s disabled:opacity-50"
             required
             maxLength={MAX_WORKSPACE_NAME_LENGTH}
           />

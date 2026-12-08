@@ -27,8 +27,8 @@ export const FocusSessionNotesField = memo(function FocusSessionNotesField({
       className={cn(
         "flex items-center gap-2 transition-colors",
         variant === "zen"
-          ? "w-full max-w-md rounded-xl border border-neutral-700 dark:border-primary/35 bg-card/85 dark:bg-surface/80 px-3 py-2 focus-within:border-gold/60"
-          : "min-h-[38px] rounded-lg border border-primary/25 bg-surface/40 px-2.5 py-1.5 focus-within:border-gold/50",
+          ? "w-full max-w-md rounded-xl border border-neutral-700 dark:border-primary/35 bg-card/85 dark:bg-surface/80 px-3 py-2 focus-within:border-focus-ring"
+          : "min-h-[38px] rounded-lg border border-primary/25 bg-surface/40 px-2.5 py-1.5 focus-within:border-focus-ring",
         className,
       )}
     >

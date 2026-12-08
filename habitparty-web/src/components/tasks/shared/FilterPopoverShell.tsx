@@ -68,7 +68,7 @@ export function FilterPopoverShell({
         <span className="text-xs font-bold text-neutral-100 flex items-center gap-1.5">
           <SlidersHorizontal
             size={13}
-            className="text-amber-700 dark:text-gold"
+            className="text-gold-ink dark:text-gold"
             aria-hidden="true"
           />
           {title}

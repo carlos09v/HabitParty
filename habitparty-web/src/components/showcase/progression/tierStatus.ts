@@ -50,7 +50,7 @@ export const TIER_TITLE_TEXT_CLASS: Record<TierStatus, string> = {
 export const INSPECTOR_STATUS_BADGE_CLASS: Record<TierStatus, string> = {
   current: "bg-amber-500/15 border-amber-500/45 text-amber-800 dark:text-gold",
   unlocked:
-    "bg-emerald-500/15 border-emerald-500/40 text-emerald-700 dark:text-emerald-300",
+    "bg-emerald-500/15 border-emerald-500/40 text-success-300 dark:text-emerald-300",
   locked: "bg-neutral-500/15 border-neutral-500/35 text-neutral-300",
 };
 

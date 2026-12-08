@@ -170,7 +170,7 @@ export function DashboardListSummary({
                 : "/tasks"
             }
             title={t("viewBoardTitle")}
-            className="inline-flex items-center gap-1 rounded-lg font-semibold text-neutral-300 hover:text-primary dark:hover:text-gold hover:bg-surface-hover dark:hover:bg-white/5 transition-colors px-2.5 py-1 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+            className="inline-flex items-center gap-1 rounded-lg font-semibold text-neutral-300 hover:text-primary dark:hover:text-gold hover:bg-surface-hover dark:hover:bg-white/5 transition-colors px-2.5 py-1 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
           >
             <span>{t("viewBoard")}</span>
             <ArrowUpRight size={13} aria-hidden="true" />
@@ -207,7 +207,7 @@ export function DashboardListSummary({
               type="button"
               onClick={openUpgradeModal}
               title={t("readOnlyHint")}
-              className="inline-flex items-center gap-1.5 rounded-lg font-bold transition-[color,background-color,border-color,box-shadow,transform] cursor-pointer border bg-amber-500/10 text-amber-800 border-amber-500/40 hover:bg-amber-500/20 hover:border-amber-600 dark:bg-gold/10 dark:text-gold dark:border-gold/40 dark:hover:bg-gold/20 dark:hover:border-gold hover:shadow-glow-gold-xs active:scale-95 px-3 py-1.5 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+              className="inline-flex items-center gap-1.5 rounded-lg font-bold transition-[color,background-color,border-color,box-shadow,transform] cursor-pointer border bg-amber-500/10 text-amber-800 border-amber-500/40 hover:bg-amber-500/20 hover:border-amber-600 dark:bg-gold/10 dark:text-gold dark:border-gold/40 dark:hover:bg-gold/20 dark:hover:border-gold hover:shadow-glow-gold-xs active:scale-95 px-3 py-1.5 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
             >
               <Lock size={12} className="shrink-0" aria-hidden="true" />
               <span>{t("readOnlyBadge")}</span>
@@ -216,7 +216,7 @@ export function DashboardListSummary({
             <button
               type="button"
               onClick={handleOpenCreateModal}
-              className="inline-flex items-center gap-1.5 rounded-lg font-bold transition-[color,background-color,border-color,box-shadow,transform] cursor-pointer border bg-primary/15 dark:bg-primary/25 text-primary dark:text-neutral-100 border-primary/35 dark:border-primary-light/45 hover:bg-gold hover:text-on-gold hover:border-gold dark:hover:bg-gold dark:hover:text-on-gold dark:hover:border-gold hover:shadow-glow-gold-xs active:scale-95 px-3 py-1.5 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+              className="inline-flex items-center gap-1.5 rounded-lg font-bold transition-[color,background-color,border-color,box-shadow,transform] cursor-pointer border bg-primary/10 dark:bg-primary/25 text-primary-dark dark:text-neutral-100 border-primary/35 dark:border-primary-light/45 hover:bg-gold hover:text-on-gold hover:border-gold dark:hover:bg-gold dark:hover:text-on-gold dark:hover:border-gold hover:shadow-glow-gold-xs active:scale-95 px-3 py-1.5 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
             >
               <Plus size={14} strokeWidth={2.5} aria-hidden="true" />
               <span>{t("addCardSubtitle")}</span>
@@ -226,7 +226,7 @@ export function DashboardListSummary({
               type="button"
               onClick={openUpgradeModal}
               title={tUpgrade("upgradeSubtitle")}
-              className="inline-flex items-center gap-1.5 rounded-lg font-bold transition-[color,background-color,border-color,box-shadow,transform] cursor-pointer border bg-amber-500/10 text-amber-700 border-amber-500/40 hover:bg-amber-500/20 hover:border-amber-600 dark:bg-gold/10 dark:text-gold dark:border-gold/40 dark:hover:bg-gold/20 dark:hover:border-gold hover:shadow-glow-gold-xs active:scale-95 px-3 py-1.5 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+              className="inline-flex items-center gap-1.5 rounded-lg font-bold transition-[color,background-color,border-color,box-shadow,transform] cursor-pointer border bg-amber-500/10 text-gold-ink border-amber-500/40 hover:bg-amber-500/20 hover:border-amber-600 dark:bg-gold/10 dark:text-gold dark:border-gold/40 dark:hover:bg-gold/20 dark:hover:border-gold hover:shadow-glow-gold-xs active:scale-95 px-3 py-1.5 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
             >
               <Crown
                 size={13}

@@ -207,10 +207,19 @@ class TaskFocusEffortPolicyTest {
   }
 
   @Test
-  @DisplayName("Unidades de esforço respeitam o teto máximo de 5 (base + 4 etapas)")
-  void effortUnitsCapAtFive() {
+  @DisplayName("Daily respeita curva de 90 min (2x=2h15, 3x=3h45, 4x=5h15, 5x=6h45) e teto máximo de 5x")
+  void dailyEffortUnitsFollowCalibratedCurveAndCapAtFive() {
     Daily daily = buildDaily(TaskDifficulty.MEDIUM, 0);
 
+    // 3h44 (224m) ainda é HARD 2x
+    assertEquals(2, TaskFocusEffortPolicy.resolveSuggestedTier(224, TaskType.DAILY).orElseThrow().effortUnits());
+    // 3h45 (225m) sobe para HARD 3x
+    assertEquals(3, TaskFocusEffortPolicy.resolveSuggestedTier(225, TaskType.DAILY).orElseThrow().effortUnits());
+    // 5h15 (315m) sobe para HARD 4x
+    assertEquals(4, TaskFocusEffortPolicy.resolveSuggestedTier(315, TaskType.DAILY).orElseThrow().effortUnits());
+    // 6h45 (405m) sobe para HARD 5x
+    assertEquals(5, TaskFocusEffortPolicy.resolveSuggestedTier(405, TaskType.DAILY).orElseThrow().effortUnits());
+    // 10h (600m) em Daily continua travada em 5x
     Optional<EffortUpgradeEvaluation> evalOpt = TaskFocusEffortPolicy.evaluate(
         daily,
         600,
@@ -225,5 +234,78 @@ class TaskFocusEffortPolicyTest {
     assertEquals(5, evalOpt.get().suggestedEffortUnits());
     assertEquals(150, evalOpt.get().targetXp());
     assertEquals(new BigDecimal("25.00"), evalOpt.get().targetCoins());
+  }
+
+  @Test
+  @DisplayName("To-Do escala até 6x pleno (8h15–11h14, incluindo 8h30) e entra em Soft Cap 50% (+3h) em 7x e 8x")
+  void todoScalesFullToSixAndSoftCapsAtSevenAndEight() {
+    Todo todo = buildTodo(TaskDifficulty.HARD, false, false, false);
+
+    // 8h14 (494m) -> 5x
+    assertEquals(5, TaskFocusEffortPolicy.resolveSuggestedTier(494, TaskType.TODO).orElseThrow().effortUnits());
+    // 8h15 (495m) e 8h30 (510m) -> 6x pleno (180 XP / 30.00 moedas)
+    assertEquals(6, TaskFocusEffortPolicy.resolveSuggestedTier(495, TaskType.TODO).orElseThrow().effortUnits());
+    Optional<EffortUpgradeEvaluation> evalAt8h30 = TaskFocusEffortPolicy.evaluate(
+        todo,
+        510,
+        TaskDifficulty.HARD,
+        1,
+        30,
+        new BigDecimal("5.00"),
+        false,
+        TODAY);
+    assertTrue(evalAt8h30.isPresent());
+    assertEquals(6, evalAt8h30.get().suggestedEffortUnits());
+    assertEquals(180, evalAt8h30.get().targetXp());
+    assertEquals(new BigDecimal("30.00"), evalAt8h30.get().targetCoins());
+    assertEquals(150, evalAt8h30.get().deltaXp());
+    assertEquals(new BigDecimal("25.00"), evalAt8h30.get().deltaCoins());
+
+    // 11h14 (674m) continua em 6x; 11h15 (675m) sobe para 7x (Soft Cap +3h)
+    assertEquals(6, TaskFocusEffortPolicy.resolveSuggestedTier(674, TaskType.TODO).orElseThrow().effortUnits());
+    assertEquals(7, TaskFocusEffortPolicy.resolveSuggestedTier(675, TaskType.TODO).orElseThrow().effortUnits());
+
+    // 14h14 (854m) continua em 7x; 14h15 (855m) e 20h (1200m) travam no teto absoluto 8x (240 XP / 40.00 moedas)
+    assertEquals(7, TaskFocusEffortPolicy.resolveSuggestedTier(854, TaskType.TODO).orElseThrow().effortUnits());
+    Optional<EffortUpgradeEvaluation> evalAt14h15 = TaskFocusEffortPolicy.evaluate(
+        todo,
+        855,
+        TaskDifficulty.HARD,
+        6,
+        180,
+        new BigDecimal("30.00"),
+        false,
+        TODAY);
+    assertTrue(evalAt14h15.isPresent());
+    assertEquals(8, evalAt14h15.get().suggestedEffortUnits());
+    assertEquals(240, evalAt14h15.get().targetXp());
+    assertEquals(new BigDecimal("40.00"), evalAt14h15.get().targetCoins());
+    assertEquals(60, evalAt14h15.get().deltaXp());
+    assertEquals(new BigDecimal("10.00"), evalAt14h15.get().deltaCoins());
+
+    assertEquals(8, TaskFocusEffortPolicy.resolveSuggestedTier(1200, TaskType.TODO).orElseThrow().effortUnits());
+  }
+
+  @Test
+  @DisplayName("To-Do Hardcore atrasado em 8h30 (6x) mantém corte de 50% sobre o novo teto")
+  void overdueHardcoreTodoAtSixUnitsKeepsHalfRate() {
+    Todo todo = buildTodo(TaskDifficulty.HARD, true, true, true);
+
+    Optional<EffortUpgradeEvaluation> evalOpt = TaskFocusEffortPolicy.evaluate(
+        todo,
+        510,
+        TaskDifficulty.HARD,
+        1,
+        15,
+        new BigDecimal("2.50"),
+        false,
+        TODAY);
+
+    assertTrue(evalOpt.isPresent());
+    assertEquals(6, evalOpt.get().suggestedEffortUnits());
+    assertEquals(90, evalOpt.get().targetXp());
+    assertEquals(new BigDecimal("15.00"), evalOpt.get().targetCoins());
+    assertEquals(75, evalOpt.get().deltaXp());
+    assertEquals(new BigDecimal("12.50"), evalOpt.get().deltaCoins());
   }
 }

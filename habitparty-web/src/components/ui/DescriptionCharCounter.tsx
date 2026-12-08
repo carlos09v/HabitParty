@@ -32,7 +32,7 @@ export function DescriptionCharCounter({
       aria-live={isAtLimit ? "polite" : "off"}
       className={cn(
         "text-tiny tabular-nums font-semibold transition-colors",
-        isAtLimit ? "text-danger-500" : "text-amber-700 dark:text-gold",
+        isAtLimit ? "text-danger-500" : "text-gold-ink dark:text-gold",
         className,
       )}
     >

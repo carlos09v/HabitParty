@@ -171,7 +171,8 @@ class UpdateUserProfileUseCaseTest {
     domain.updateTheme("dark-knight");
 
     UserJpaEntity entity = mapper.toEntity(domain);
-    assertEquals("dark-knight", entity.getTheme());
+    assertNotNull(entity.getPreferences());
+    assertEquals("dark-knight", entity.getPreferences().getTheme());
 
     User restored = mapper.toDomain(entity);
     assertEquals("dark-knight", restored.getTheme());
@@ -279,5 +280,100 @@ class UpdateUserProfileUseCaseTest {
     assertNotNull(dto.focusPreferences());
     assertEquals(10, dto.focusPreferences().shortBreakMinutes());
     assertEquals("harp", dto.focusPreferences().timerSoundType());
+  }
+
+  @Test
+  @DisplayName("Deve atualizar progresso do guia inicial, auto-concluir ao atingir 4/4, permitir reset e roundtrip em user_preferences")
+  void shouldUpdateAutoCompleteResetAndRoundtripOnboardingGuide() {
+    UUID userId = UUID.randomUUID();
+    User user = createUser(userId, false);
+    when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+    when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
+
+    useCase.updateOnboardingGuide(userId, "COMPLETE_FIRST_TASK", true, null, null);
+    useCase.updateOnboardingGuide(userId, "COMPLETE_FIRST_TASK", null, null, null); // idempotente
+    useCase.updateOnboardingGuide(userId, "COMPLETE_FIRST_FOCUS", false, null, null);
+    useCase.updateOnboardingGuide(userId, "CREATE_FIRST_REWARD", null, null, null);
+    assertNull(user.getOnboardingGuide().completedAt());
+    assertEquals(3, user.getOnboardingGuide().completedSteps().size());
+
+    User completed = useCase.updateOnboardingGuide(userId, "EXPLORE_KANBAN", null, null, null);
+    assertNotNull(completed.getOnboardingGuide().completedAt());
+    assertEquals(4, completed.getOnboardingGuide().completedSteps().size());
+    assertFalse(completed.getOnboardingGuide().collapsed());
+
+    UserMapper mapper = new UserMapper();
+    User restored = mapper.toDomain(mapper.toEntity(completed));
+    assertEquals(completed.getOnboardingGuide(), restored.getOnboardingGuide());
+
+    UserResponseDTO dto = UserResponseDTO.fromDomain(restored);
+    assertNotNull(dto.onboardingGuide());
+    assertNotNull(dto.onboardingGuide().completedAt());
+    assertEquals(4, dto.onboardingGuide().completedSteps().size());
+
+    User reset = useCase.updateOnboardingGuide(userId, null, null, null, true);
+    assertFalse(reset.getOnboardingGuide().dismissed());
+    assertFalse(reset.getOnboardingGuide().collapsed());
+    assertTrue(reset.getOnboardingGuide().completedSteps().isEmpty());
+    assertNull(reset.getOnboardingGuide().completedAt());
+    assertNotNull(reset.getOnboardingGuide().resetAt());
+    assertNotNull(UserResponseDTO.fromDomain(reset).onboardingGuide().resetAt());
+  }
+
+  @Test
+  @DisplayName("Deve evitar port.save em atualizações idempotentes (no-op) do guia e dos WelcomeCards")
+  void shouldSkipSaveOnNoOpOnboardingGuideAndWelcomeCardsUpdates() {
+    UUID userId = UUID.randomUUID();
+    User user = createUser(userId, false);
+    when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+    when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
+
+    useCase.updateOnboardingGuide(userId, "EXPLORE_KANBAN", null, null, null);
+    useCase.updateOnboardingGuide(userId, "EXPLORE_KANBAN", null, null, null);
+    useCase.updateHiddenWelcomeCards(userId, java.util.List.of("tasks"));
+    useCase.updateHiddenWelcomeCards(userId, java.util.List.of(" TASKS "));
+
+    // Apenas 1 save para o guia + 1 save para welcome cards (os no-ops não gravam)
+    org.mockito.Mockito.verify(userRepository, org.mockito.Mockito.times(2)).save(any(User.class));
+  }
+
+  @Test
+  @DisplayName("UserMapper não deve alterar updatedAt de user_preferences quando nenhuma preferência mudou")
+  void shouldNotDirtyUserPreferencesWhenUnchangedInMapper() {
+    UserMapper mapper = new UserMapper();
+    User domain = createUser(UUID.randomUUID(), false);
+    UserJpaEntity entity = mapper.toEntity(domain);
+    java.time.LocalDateTime fixedUpdatedAt = java.time.LocalDateTime.of(2026, 1, 1, 12, 0);
+    entity.getPreferences().setUpdatedAt(fixedUpdatedAt);
+
+    // Altera apenas campo fora de user_preferences (bio)
+    domain.setBio("Nova bio sem tocar em preferências");
+    mapper.updateEntityFromDomain(entity, domain);
+    assertEquals(fixedUpdatedAt, entity.getPreferences().getUpdatedAt());
+
+    // Altera preferência real -> deve atualizar updatedAt
+    domain.updateTheme("dark-knight");
+    mapper.updateEntityFromDomain(entity, domain);
+    assertEquals("dark-knight", entity.getPreferences().getTheme());
+    assertFalse(fixedUpdatedAt.equals(entity.getPreferences().getUpdatedAt()));
+  }
+
+  @Test
+  @DisplayName("Deve sanear e fazer roundtrip de hiddenWelcomeCards em user_preferences")
+  void shouldSanitizeAndRoundtripHiddenWelcomeCards() {
+    UUID userId = UUID.randomUUID();
+    User user = createUser(userId, false);
+    when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+    when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
+
+    User updated = useCase.updateHiddenWelcomeCards(
+        userId, java.util.List.of(" Tasks ", "rewards", "tasks", "invalid card!", ""));
+
+    assertEquals(java.util.List.of("tasks", "rewards"), updated.getHiddenWelcomeCards());
+
+    UserMapper mapper = new UserMapper();
+    User restored = mapper.toDomain(mapper.toEntity(updated));
+    assertEquals(java.util.List.of("tasks", "rewards"), restored.getHiddenWelcomeCards());
+    assertEquals(java.util.List.of("tasks", "rewards"), UserResponseDTO.fromDomain(restored).hiddenWelcomeCards());
   }
 }

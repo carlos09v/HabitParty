@@ -97,7 +97,7 @@ export async function ShowcaseStatsGrid({
     cards.push({
       id: "achievementsProgress",
       iconKey: "trophy",
-      iconClass: "bg-gold/15 border-gold/40 text-amber-700 dark:text-gold",
+      iconClass: "bg-gold/15 border-gold/40 text-gold-ink dark:text-gold",
       gamifiedLabel: t("achievementsProgress.label"),
       essentialLabel: t("achievementsProgress.essentialLabel"),
       value: `${stats.unlockedAchievementsCount}/${stats.totalAchievementsCount} (${masteryPercent}%)`,

@@ -206,7 +206,7 @@ export const FocusCard = memo(function FocusCard(props: FocusCardProps) {
             : isStagedTarget
               ? "border-primary/55 bg-primary/[0.06] dark:border-gold/45 dark:bg-gold/[0.06]"
               : isLocked
-                ? "border-white/5 bg-surface/30 opacity-80 hover:opacity-100 hover:border-gold/30"
+                ? "border-neutral-600/80 dark:border-white/10 bg-surface/60 dark:bg-surface/40 opacity-90 hover:opacity-100 hover:border-amber-500/45 dark:hover:border-gold/35"
                 : "border-neutral-700 dark:border-primary/30 hover:border-gold/40 hover:bg-card-hover dark:hover:bg-card-hover/90",
         isDragging &&
           "transition-none! opacity-60 ring-2 ring-gold shadow-glow-gold-md z-50 will-change-transform",
@@ -221,7 +221,7 @@ export const FocusCard = memo(function FocusCard(props: FocusCardProps) {
             {...sortableAttributes}
             {...sortableListeners}
             aria-label={t("reorderActivityAria", { title })}
-            className="relative z-10 min-w-6 min-h-8 pointer-coarse:min-w-9 pointer-coarse:min-h-9 -ml-1.5 flex items-center justify-center rounded-md text-neutral-500 hover:text-neutral-200 hover:bg-white/5 cursor-grab active:cursor-grabbing shrink-0 touch-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/60 transition-colors"
+            className="relative z-10 min-w-6 min-h-8 pointer-coarse:min-w-9 pointer-coarse:min-h-9 -ml-1.5 flex items-center justify-center rounded-md text-neutral-400 hover:text-neutral-200 hover:bg-surface-hover dark:hover:bg-white/5 cursor-grab active:cursor-grabbing shrink-0 touch-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring transition-colors"
           >
             <GripVertical size={14} aria-hidden="true" />
           </button>
@@ -237,15 +237,15 @@ export const FocusCard = memo(function FocusCard(props: FocusCardProps) {
                 ? t("selectActivityAria", { title })
                 : t("selectItemAria", { title })
           }
-          className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1 text-left cursor-pointer rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/60 before:content-[''] before:absolute before:inset-0 before:rounded-xl"
+          className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1 text-left cursor-pointer rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring before:content-[''] before:absolute before:inset-0 before:rounded-xl"
         >
           <div
             className={cn(
               "rounded-lg flex items-center justify-center shrink-0 border transition-colors w-10 h-10",
               isActiveTarget
-                ? "bg-amber-500/15 border-amber-500/50 text-amber-700 dark:bg-gold/20 dark:border-gold/60 dark:text-gold"
+                ? "bg-amber-500/15 border-amber-500/50 text-gold-ink dark:bg-gold/20 dark:border-gold/60 dark:text-gold"
                 : isLocked
-                  ? "bg-neutral-800 border-neutral-700 text-neutral-400 group-hover:text-primary dark:bg-white/5 dark:border-white/10 dark:text-neutral-500 dark:group-hover:text-gold"
+                  ? "bg-neutral-800 border-neutral-600 text-neutral-400 group-hover:text-primary dark:bg-white/5 dark:border-white/15 dark:text-neutral-400 dark:group-hover:text-gold"
                   : "bg-primary/10 border-primary/25 text-primary group-hover:text-primary-dark group-hover:border-primary/40 dark:bg-primary-dark/30 dark:border-primary/40 dark:text-primary-light dark:group-hover:text-gold dark:group-hover:border-gold/40",
             )}
           >
@@ -287,7 +287,7 @@ export const FocusCard = memo(function FocusCard(props: FocusCardProps) {
                 >
                   <span
                     aria-hidden="true"
-                    className="w-1.5 h-1.5 rounded-full bg-amber-600 dark:bg-gold"
+                    className="w-1.5 h-1.5 rounded-full bg-gold-graphic"
                   />
                   {t("inTimerBadge")}
                 </span>
@@ -296,12 +296,19 @@ export const FocusCard = memo(function FocusCard(props: FocusCardProps) {
 
             {/* Subtítulo / Detalhe de Tempo */}
             {isActivity ? (
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-tiny text-neutral-400 mt-0.5">
+              <div
+                className={cn(
+                  "flex flex-wrap items-center gap-x-2 gap-y-0.5 text-tiny mt-0.5",
+                  isSelected || isActiveTarget
+                    ? "text-neutral-300"
+                    : "text-neutral-400",
+                )}
+              >
                 <span className="flex items-center gap-1">
                   <Timer
                     size={12}
                     aria-hidden="true"
-                    className="text-neutral-500"
+                    className="text-neutral-400"
                   />
                   {activity?.recordType === "POMO"
                     ? t("pomodoroDuration", {
@@ -310,7 +317,7 @@ export const FocusCard = memo(function FocusCard(props: FocusCardProps) {
                     : t("freeStopwatch")}
                 </span>
                 {todayMinutes > 0 && (
-                  <span className="inline-flex items-center gap-1 px-1.5 py-px rounded bg-emerald-500/12 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 font-semibold tabular-nums">
+                  <span className="inline-flex items-center gap-1 px-1.5 py-px rounded bg-emerald-500/12 border border-emerald-500/30 text-success-300 dark:text-emerald-300 font-semibold tabular-nums">
                     {t("todayDurationBadge", {
                       duration: formatFocusMinutes(todayMinutes),
                     })}
@@ -353,8 +360,8 @@ export const FocusCard = memo(function FocusCard(props: FocusCardProps) {
                 className={cn(
                   "flex items-center gap-1 font-medium text-tiny leading-none mt-0.5",
                   isTimeDepleted
-                    ? "text-emerald-700 dark:text-emerald-400"
-                    : "text-amber-700 dark:text-gold",
+                    ? "text-success-300 dark:text-emerald-400"
+                    : "text-gold-ink dark:text-gold",
                 )}
               >
                 <Timer
@@ -362,8 +369,8 @@ export const FocusCard = memo(function FocusCard(props: FocusCardProps) {
                   aria-hidden="true"
                   className={
                     isTimeDepleted
-                      ? "text-emerald-700 dark:text-emerald-400"
-                      : "text-amber-700 dark:text-gold"
+                      ? "text-success-300 dark:text-emerald-400"
+                      : "text-gold-ink dark:text-gold"
                   }
                 />
                 {formatBackpackItemRemainingTime(item.remainingSeconds, locale)}
@@ -403,7 +410,7 @@ export const FocusCard = memo(function FocusCard(props: FocusCardProps) {
               "flex items-center justify-center rounded-lg border transition-colors cursor-pointer min-w-8 min-h-8 pointer-coarse:min-w-9 pointer-coarse:min-h-9",
               isSelected
                 ? "bg-gold/20 border-gold/60 text-amber-800 dark:text-gold"
-                : "border-transparent text-neutral-400 hover:text-amber-700 dark:hover:text-gold hover:bg-surface dark:hover:bg-white/10",
+                : "border-transparent text-neutral-400 hover:text-gold-ink dark:hover:text-gold hover:bg-surface dark:hover:bg-white/10",
             )}
           >
             <Filter size={14} aria-hidden="true" />
@@ -425,7 +432,7 @@ export const FocusCard = memo(function FocusCard(props: FocusCardProps) {
             aria-label={t("completeItemAria", { title })}
             title={t("completeItemTitle")}
             className={cn(
-              "flex items-center justify-center rounded-lg border transition-colors cursor-pointer bg-emerald-500 hover:bg-emerald-400 text-neutral-950 border-emerald-400 shadow-[0_0_12px_rgba(16,185,129,0.5)] disabled:opacity-65 disabled:cursor-not-allowed min-w-9 min-h-9 pointer-coarse:min-w-10 pointer-coarse:min-h-10",
+              "flex items-center justify-center rounded-lg border transition-colors cursor-pointer bg-emerald-500 hover:bg-emerald-400 text-neutral-950 border-emerald-400 dark:shadow-[0_0_12px_rgba(16,185,129,0.5)] disabled:opacity-65 disabled:cursor-not-allowed min-w-9 min-h-9 pointer-coarse:min-w-10 pointer-coarse:min-h-10",
               !isConsuming && "motion-safe:animate-pulse",
             )}
           >
@@ -495,7 +502,7 @@ export const FocusCard = memo(function FocusCard(props: FocusCardProps) {
           onClick={(e) => openContextMenuFromButton(e, handleContextMenu)}
           aria-label={t("moreActionsAria", { title })}
           title={t("moreActionsAria", { title })}
-          className="flex items-center justify-center rounded-lg border border-transparent text-neutral-400 hover:text-neutral-100 hover:bg-white/10 active:bg-white/15 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-gold min-w-9 min-h-9 pointer-coarse:min-w-10 pointer-coarse:min-h-10"
+          className="flex items-center justify-center rounded-lg border border-transparent text-neutral-400 hover:text-neutral-100 hover:bg-surface-hover active:bg-surface-hover dark:hover:bg-white/10 dark:active:bg-white/15 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring min-w-9 min-h-9 pointer-coarse:min-w-10 pointer-coarse:min-h-10"
         >
           <MoreVertical size={16} aria-hidden="true" />
         </button>

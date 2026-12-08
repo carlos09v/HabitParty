@@ -284,7 +284,7 @@ export function DebtPartialPaymentModal({
               <span>{formatCoins(safeCoins, { locale })}</span>
             </div>
             {totalPaidSoFar > 0 && (
-              <span className="text-[10.5px] font-semibold text-emerald-700 dark:text-emerald-400 tabular-nums">
+              <span className="text-[10.5px] font-semibold text-success-300 dark:text-emerald-400 tabular-nums">
                 {t("alreadyPaidHint", {
                   amount: formatCoins(totalPaidSoFar, { locale }),
                 })}
@@ -391,7 +391,7 @@ export function DebtPartialPaymentModal({
             )}
           >
             {simulation.fullyPaid ? (
-              <div className="flex items-start gap-2 text-emerald-700 dark:text-emerald-300">
+              <div className="flex items-start gap-2 text-success-300 dark:text-emerald-300">
                 <CheckCircle2
                   size={16}
                   className="shrink-0 mt-0.5"
@@ -431,7 +431,7 @@ export function DebtPartialPaymentModal({
                             : "simulation.interestCoveredProductivity",
                         )}
                       </dt>
-                      <dd className="font-bold text-amber-700 dark:text-amber-300 inline-flex items-center gap-1">
+                      <dd className="font-bold text-gold-ink dark:text-amber-300 inline-flex items-center gap-1">
                         <span>
                           {formatCoins(simulation.interestPaid, { locale })}
                         </span>
@@ -444,7 +444,7 @@ export function DebtPartialPaymentModal({
                     <dt className="text-neutral-400">
                       {t("simulation.principalReduced")}
                     </dt>
-                    <dd className="font-bold text-emerald-700 dark:text-emerald-300 inline-flex items-center gap-1">
+                    <dd className="font-bold text-success-300 dark:text-emerald-300 inline-flex items-center gap-1">
                       <span>
                         {formatCoins(simulation.principalPaid, { locale })}
                       </span>
@@ -466,7 +466,7 @@ export function DebtPartialPaymentModal({
                 </dl>
 
                 {simulation.dailySavings > 0 ? (
-                  <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-emerald-500/12 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 text-[11px] font-semibold tabular-nums">
+                  <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-emerald-500/12 border border-emerald-500/30 text-success-300 dark:text-emerald-300 text-[11px] font-semibold tabular-nums">
                     <TrendingDown
                       size={13}
                       className="shrink-0"
@@ -480,7 +480,7 @@ export function DebtPartialPaymentModal({
                             : "simulation.dailyInterestDropsPrefixProductivity",
                         )}
                       </span>
-                      <span className="line-through opacity-75">
+                      <span className="line-through">
                         +
                         {formatCoins(simulation.currentDailyIncrement, {
                           locale,
@@ -496,7 +496,7 @@ export function DebtPartialPaymentModal({
                     </span>
                   </div>
                 ) : simulation.willBeCappedAfter ? (
-                  <p className="text-[11px] font-medium text-emerald-700 dark:text-emerald-300 bg-emerald-500/10 border border-emerald-500/25 rounded-lg px-2.5 py-1.5">
+                  <p className="text-[11px] font-medium text-success-300 dark:text-emerald-300 bg-emerald-500/10 border border-emerald-500/25 rounded-lg px-2.5 py-1.5">
                     {t(
                       isGamified
                         ? "simulation.cappedAfterHint"
@@ -547,8 +547,8 @@ export function DebtPartialPaymentModal({
             className={cn(
               "inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold transition-colors cursor-pointer tabular-nums",
               simulation?.fullyPaid
-                ? "bg-emerald-600 hover:bg-emerald-500 text-white border border-emerald-500"
-                : "bg-rose-600 hover:bg-rose-500 text-white border border-rose-500 shadow-[0_0_10px_rgba(244,63,94,0.25)]",
+                ? "bg-emerald-700 hover:bg-emerald-800 text-white border border-emerald-600"
+                : "bg-rose-700 hover:bg-rose-800 text-white border border-rose-600 dark:shadow-[0_0_10px_rgba(244,63,94,0.25)]",
               "disabled:opacity-50 disabled:cursor-not-allowed",
             )}
           >

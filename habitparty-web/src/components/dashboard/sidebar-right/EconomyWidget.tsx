@@ -80,7 +80,7 @@ export function EconomyWidget({
 
         <Link
           href="/history"
-          className="flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-amber-500/10 border border-amber-500/30 hover:bg-amber-500/20 hover:border-amber-500/50 dark:bg-gold/15 dark:border-gold/30 dark:hover:bg-gold/25 dark:hover:border-gold/50 transition-colors cursor-pointer group shadow-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-gold/50"
+          className="flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-amber-500/10 border border-amber-500/30 hover:bg-amber-500/20 hover:border-amber-500/50 dark:bg-gold/15 dark:border-gold/30 dark:hover:bg-gold/25 dark:hover:border-gold/50 transition-colors cursor-pointer group shadow-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
           title={
             isGamified
               ? t("walletTitleGamified")
@@ -100,7 +100,7 @@ export function EconomyWidget({
               withGlow={isGamified}
               className="group-hover:scale-110 transition-transform"
             />
-            <span className="text-body-s font-bold text-amber-700 dark:text-gold tabular-nums">
+            <span className="text-body-s font-bold text-gold-ink dark:text-gold tabular-nums">
               {formatCoins(currentBalance, { locale })}
             </span>
           </div>
@@ -135,7 +135,7 @@ export function EconomyWidget({
               <Link
                 href="/rewards"
                 className={cn(
-                  "flex items-center justify-between gap-1.5 px-2.5 py-2 rounded-lg border transition-colors group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold",
+                  "flex items-center justify-between gap-1.5 px-2.5 py-2 rounded-lg border transition-colors group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
                   isStoreLocked
                     ? "bg-danger-500/10 border-danger-500/35 hover:bg-danger-500/15 hover:border-danger-500/55"
                     : rewardsBridge.redeemableCount > 0
@@ -171,7 +171,7 @@ export function EconomyWidget({
                         "shrink-0",
                         rewardsBridge.redeemableCount > 0
                           ? "text-emerald-600 dark:text-emerald-400"
-                          : "text-amber-700 dark:text-gold",
+                          : "text-gold-ink dark:text-gold",
                       )}
                       aria-hidden="true"
                     />
@@ -195,9 +195,9 @@ export function EconomyWidget({
                   className={cn(
                     "text-tiny font-bold tabular-nums px-1.5 py-0.5 rounded shrink-0",
                     isStoreLocked
-                      ? "bg-danger-500/20 text-danger-400"
+                      ? "bg-danger-500/15 dark:bg-danger-500/20 text-danger-300"
                       : rewardsBridge.redeemableCount > 0
-                        ? "bg-emerald-500/20 text-emerald-700 dark:text-emerald-300"
+                        ? "bg-emerald-500/15 dark:bg-emerald-500/20 text-success-300 dark:text-emerald-300"
                         : "bg-surface dark:bg-white/10 text-neutral-400",
                   )}
                 >
@@ -213,7 +213,7 @@ export function EconomyWidget({
 
           <Link
             href="/inventory"
-            className="flex items-center justify-between gap-1.5 px-2.5 py-2 rounded-lg border bg-card dark:bg-primary-dark/20 border-neutral-700 dark:border-primary/30 hover:border-amber-500/40 dark:hover:border-gold/40 transition-colors group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+            className="flex items-center justify-between gap-1.5 px-2.5 py-2 rounded-lg border bg-card dark:bg-primary-dark/20 border-neutral-700 dark:border-primary/30 hover:border-amber-500/40 dark:hover:border-gold/40 transition-colors group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
             title={t("rewardsBridgeBackpackTitle", {
               count: rewardsBridge.inventoryAvailableCount,
             })}

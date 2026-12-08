@@ -31,7 +31,7 @@ export function LinkedAchievementCard({
       <div className="flex items-center gap-2">
         <Award
           size={16}
-          className="text-amber-700 dark:text-gold shrink-0"
+          className="text-gold-ink dark:text-gold shrink-0"
           aria-hidden="true"
         />
         <h3 className="text-sm font-black text-neutral-100">{t("title")}</h3>
@@ -71,13 +71,13 @@ export function LinkedAchievementCard({
               <span
                 className={
                   achievement.unlocked
-                    ? "text-emerald-700 dark:text-emerald-300"
+                    ? "text-success-300 dark:text-emerald-300"
                     : "text-neutral-400"
                 }
               >
                 {achievement.unlocked ? t("unlockedStatus") : t("lockedStatus")}
               </span>
-              <span className="text-amber-700 dark:text-gold tabular-nums">
+              <span className="text-gold-ink dark:text-gold tabular-nums">
                 {t("pointsValue", {
                   points: achievement.points,
                 })}

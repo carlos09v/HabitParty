@@ -165,7 +165,7 @@ export function ShowcaseHeroHeader({
             {isGamified ? (
               <Swords
                 size={14}
-                className="text-amber-700 dark:text-gold"
+                className="text-gold-ink dark:text-gold"
                 aria-hidden="true"
               />
             ) : (
@@ -198,7 +198,7 @@ export function ShowcaseHeroHeader({
                 {publicLinkCopied ? (
                   <Check
                     size={13}
-                    className="text-emerald-700 dark:text-emerald-400"
+                    className="text-success-300 dark:text-emerald-400"
                     aria-hidden="true"
                   />
                 ) : (
@@ -233,7 +233,7 @@ export function ShowcaseHeroHeader({
               >
                 <Sparkles
                   size={13}
-                  className="text-amber-700 dark:text-gold"
+                  className="text-gold-ink dark:text-gold"
                   aria-hidden="true"
                 />
                 <span>{t("changeFrameButton")}</span>
@@ -346,7 +346,7 @@ export function ShowcaseHeroHeader({
                     onClick={() => fileInputRef.current?.click()}
                     {...dropzoneHandlers}
                     disabled={isPhotoPending}
-                    className="relative rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-gold cursor-pointer transition-transform group-hover:scale-[1.02] block disabled:cursor-not-allowed"
+                    className="relative rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring cursor-pointer transition-transform group-hover:scale-[1.02] block disabled:cursor-not-allowed"
                     title={
                       activePresetId
                         ? t("changePhotoReplacesPreset")

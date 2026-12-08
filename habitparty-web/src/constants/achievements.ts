@@ -41,14 +41,14 @@ export const RARITY_THEMES: Record<AchievementRarity, RarityThemeTokens> = {
     rarity: "UNCOMMON",
     points: 25,
     badgeBg: "bg-emerald-500/15",
-    badgeText: "text-emerald-700 dark:text-emerald-300",
+    badgeText: "text-success-300 dark:text-emerald-300",
     badgeBorder: "border-emerald-500/35",
     cardBorder: "border-emerald-500/35",
     cardGlow:
       "shadow-xs hover:border-emerald-500/60 dark:hover:border-emerald-400/60 dark:shadow-[0_0_20px_-8px_rgba(16,185,129,0.22)]",
     iconBg:
       "bg-gradient-to-br from-emerald-500/24 via-teal-500/14 to-surface/75 dark:from-emerald-500/30 dark:via-teal-600/25 dark:to-surface/80 border-emerald-500/40 dark:border-emerald-400/45",
-    iconText: "text-emerald-700 dark:text-emerald-300",
+    iconText: "text-success-300 dark:text-emerald-300",
     medallionGlow:
       "shadow-[0_4px_12px_-4px_rgba(16,185,129,0.25)] dark:shadow-[0_0_16px_-4px_rgba(52,211,153,0.34)]",
     progressFill: "bg-emerald-500",
@@ -92,16 +92,17 @@ export const RARITY_THEMES: Record<AchievementRarity, RarityThemeTokens> = {
     rarity: "LEGENDARY",
     points: 250,
     badgeBg: "bg-gold/20",
-    badgeText: "text-amber-700 dark:text-gold",
+    badgeText: "text-gold-ink dark:text-gold",
     badgeBorder: "border-gold/50",
     cardBorder: "border-gold/55",
     cardGlow:
-      "shadow-xs hover:border-amber-500 dark:hover:border-gold dark:shadow-[0_0_32px_-6px_rgba(245,158,11,0.42)]",
+      "shadow-xs hover:border-amber-500 dark:hover:border-gold dark:shadow-[0_0_32px_-6px_color-mix(in_srgb,var(--color-gold)_42%,transparent)]",
     iconBg:
       "bg-gradient-to-br from-gold/35 via-amber-500/20 to-surface/75 dark:from-gold/35 dark:via-amber-500/26 dark:to-surface/80 border-amber-500/60 dark:border-gold/65",
-    iconText: "text-amber-700 dark:text-gold",
+    iconText: "text-gold-ink dark:text-gold",
     medallionGlow: "shadow-glow-gold-sm",
-    progressFill: "bg-gradient-to-r from-amber-500 via-gold to-yellow-300",
+    progressFill:
+      "bg-linear-to-r from-gold-graphic via-amber-500 to-gold-graphic dark:from-amber-500 dark:via-gold dark:to-yellow-300",
     accentGradient: "from-gold/35 via-amber-500/12 to-transparent",
   },
 };

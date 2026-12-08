@@ -20,6 +20,7 @@ import type {
 import type { InventoryItemResponseDTO } from "@/types/inventory";
 import { calculateRewardableMinutesForDate } from "@/utils/focusDailyYield";
 import {
+  formatFocusMinutes,
   getItemRemainingMinutes,
   isBackpackItemTimeDepleted,
 } from "@/utils/focusFormatters";
@@ -39,6 +40,11 @@ import {
   toFocusRewardEstimate,
 } from "@/utils/focusRewards";
 import { evaluateClientPartialReversal } from "@/utils/partialReversal";
+import {
+  getTaskFocusEffortProgress,
+  resolveFocusableTaskBaselineTier,
+  resolveRelevantTaskFocusMinutes,
+} from "@/utils/taskEffortPolicy";
 
 interface UseFocusManualRecordFormParams {
   isOpen: boolean;
@@ -341,6 +347,116 @@ export function useFocusManualRecordForm({
     return selectedActivity?.targetTimeMinutes;
   })();
 
+  const linkedTaskEffortNotice = useMemo(() => {
+    if (
+      targetType !== "ACTIVITY" ||
+      !selectedTaskId ||
+      timeWindow.durationMinutes <= 0
+    ) {
+      return null;
+    }
+    const linkedTask = focusableTasks.find(
+      (task) => task.id === selectedTaskId && !task.completed,
+    );
+    if (!linkedTask) return null;
+
+    const isDailyTask = linkedTask.type === "daily";
+    const isSessionToday = timeWindow.sessionDate === timeWindow.maxDate;
+    if (isDailyTask && !isSessionToday) {
+      return null;
+    }
+
+    const baseMinutes = resolveRelevantTaskFocusMinutes(
+      linkedTask.type,
+      linkedTask.todayFocusMinutes,
+      linkedTask.totalFocusMinutes,
+    );
+    const isEditingSameTask = editingRecord?.taskId === linkedTask.id;
+    const oldContribution = (() => {
+      if (!isEditingSameTask || !editingRecord) return 0;
+      const oldDuration = Math.max(0, editingRecord.durationMinutes);
+      if (!isDailyTask) return oldDuration;
+      return editingEndParts?.dateKey === timeWindow.maxDate ? oldDuration : 0;
+    })();
+
+    const projectedMinutes = Math.max(
+      0,
+      baseMinutes - oldContribution + timeWindow.durationMinutes,
+    );
+    const projectedProgress = getTaskFocusEffortProgress(
+      projectedMinutes,
+      linkedTask.type,
+      resolveFocusableTaskBaselineTier(linkedTask),
+    );
+    if (!projectedProgress?.hasReachedLimitZone) {
+      return null;
+    }
+
+    const formattedTime = formatFocusMinutes(projectedProgress.focusedMinutes);
+    const title = isGamified
+      ? t("taskEffortCapTitle")
+      : t("taskEffortCapTitleProductivity");
+
+    if (projectedProgress.zone === "max_cap") {
+      const message = isDailyTask
+        ? t(
+            isGamified
+              ? "taskEffortMaxCapNoticeDaily"
+              : "taskEffortMaxCapNoticeDailyProductivity",
+            { task: linkedTask.title },
+          )
+        : t(
+            isGamified
+              ? "taskEffortMaxCapNoticeTodo"
+              : "taskEffortMaxCapNoticeTodoProductivity",
+            { task: linkedTask.title },
+          );
+      return {
+        tone: "info" as const,
+        zone: projectedProgress.zone,
+        title,
+        message,
+      };
+    }
+
+    if (projectedProgress.zone === "soft_cap") {
+      return {
+        tone: "warning" as const,
+        zone: projectedProgress.zone,
+        title,
+        message: t(
+          isGamified
+            ? "taskEffortSoftCapNotice"
+            : "taskEffortSoftCapNoticeProductivity",
+          { task: linkedTask.title, time: formattedTime },
+        ),
+      };
+    }
+
+    return {
+      tone: "info" as const,
+      zone: projectedProgress.zone,
+      title,
+      message: t(
+        isGamified
+          ? "taskEffortFullCapNotice"
+          : "taskEffortFullCapNoticeProductivity",
+        { task: linkedTask.title, time: formattedTime },
+      ),
+    };
+  }, [
+    editingEndParts?.dateKey,
+    editingRecord,
+    focusableTasks,
+    isGamified,
+    selectedTaskId,
+    t,
+    targetType,
+    timeWindow.durationMinutes,
+    timeWindow.maxDate,
+    timeWindow.sessionDate,
+  ]);
+
   const rewardEstimate = useMemo(() => {
     if (targetType === "ITEM") {
       return toFocusRewardEstimate(
@@ -387,7 +503,20 @@ export function useFocusManualRecordForm({
     );
 
     if (!editingRecord) {
-      return baseEstimate;
+      if (!linkedTaskEffortNotice) {
+        return baseEstimate;
+      }
+      return {
+        ...baseEstimate,
+        notices: [
+          ...(baseEstimate.notices ?? []),
+          {
+            tone: linkedTaskEffortNotice.tone,
+            title: linkedTaskEffortNotice.title,
+            message: linkedTaskEffortNotice.message,
+          },
+        ],
+      };
     }
 
     const oldXp = editingRecord.xpEarned ?? 0;
@@ -433,6 +562,14 @@ export function useFocusManualRecordForm({
       });
     }
 
+    if (linkedTaskEffortNotice) {
+      nextNotices.push({
+        tone: linkedTaskEffortNotice.tone,
+        title: linkedTaskEffortNotice.title,
+        message: linkedTaskEffortNotice.message,
+      });
+    }
+
     return {
       ...baseEstimate,
       breakdown: nextBreakdown,
@@ -442,6 +579,7 @@ export function useFocusManualRecordForm({
     editingRecord,
     effectivePomoTargetMinutes,
     isGamified,
+    linkedTaskEffortNotice,
     locale,
     priorFocusMinutesForDate,
     recordType,
@@ -614,6 +752,7 @@ export function useFocusManualRecordForm({
     willCompleteItem,
     resolveItemEffectiveMinutes,
     selectedActivity,
+    linkedTaskEffortNotice,
     rewardEstimate,
     handlePresetSelect: timeWindow.handlePresetSelect,
     handleCompletedPomosStep: timeWindow.handleCompletedPomosStep,

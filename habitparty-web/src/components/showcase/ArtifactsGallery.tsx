@@ -201,7 +201,7 @@ export function ArtifactsGallery({
           <h2 className="text-body-l font-extrabold text-neutral-50 flex items-center gap-2">
             <Gem
               size={18}
-              className="text-amber-700 dark:text-gold shrink-0"
+              className="text-gold-ink dark:text-gold shrink-0"
               aria-hidden="true"
             />
             <span>{isGamified ? t("titleGamified") : t("titleEssential")}</span>
@@ -327,7 +327,7 @@ export function ArtifactsGallery({
                     <div className="flex flex-col items-end gap-1 min-w-0">
                       <div className="flex flex-wrap items-center justify-end gap-1">
                         {isNewRelic && (
-                          <span className="px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/40">
+                          <span className="px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-emerald-500/20 text-success-300 dark:text-emerald-300 border border-emerald-500/40">
                             {t("newBadge")}
                           </span>
                         )}

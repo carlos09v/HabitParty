@@ -102,6 +102,7 @@ interface RewardsContainerProps {
   initialIsPremium?: boolean;
   initialExperienceMode?: ExperienceMode;
   initialViewMode?: ViewMode;
+  initialOpenCreate?: boolean;
 }
 
 export function RewardsContainer({
@@ -112,6 +113,7 @@ export function RewardsContainer({
   initialIsPremium = false,
   initialExperienceMode = "PRODUCTIVITY",
   initialViewMode,
+  initialOpenCreate = false,
 }: RewardsContainerProps) {
   return (
     <ExperienceModeFallbackProvider mode={initialExperienceMode}>
@@ -123,6 +125,7 @@ export function RewardsContainer({
         initialIsPremium={initialIsPremium}
         initialExperienceMode={initialExperienceMode}
         initialViewMode={initialViewMode}
+        initialOpenCreate={initialOpenCreate}
       />
     </ExperienceModeFallbackProvider>
   );
@@ -136,6 +139,7 @@ function RewardsContainerContent({
   initialIsPremium = false,
   initialExperienceMode = "PRODUCTIVITY",
   initialViewMode,
+  initialOpenCreate = false,
 }: RewardsContainerProps) {
   const t = useTranslations("rewards.container");
   const tOptions = useTranslations("rewards.options");
@@ -309,6 +313,24 @@ function RewardsContainerContent({
     getOwnedCountsSnapshot,
     onRewardBought: handleRewardBought,
   });
+
+  const handledInitialOpenCreateRef = useRef(false);
+  useEffect(() => {
+    if (!initialOpenCreate || handledInitialOpenCreateRef.current) return;
+    handledInitialOpenCreateRef.current = true;
+    handleAddProduct();
+    if (typeof window !== "undefined") {
+      const url = new URL(window.location.href);
+      if (url.searchParams.has("create")) {
+        url.searchParams.delete("create");
+        window.history.replaceState(
+          null,
+          "",
+          `${url.pathname}${url.search}${url.hash}`,
+        );
+      }
+    }
+  }, [initialOpenCreate, handleAddProduct]);
 
   const handleSelectVariant = useCallback(
     (groupId: string, variantId: string) => {
@@ -648,8 +670,8 @@ function RewardsContainerContent({
                 className={cn(
                   "hidden md:inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-2 text-xs font-semibold transition-colors cursor-pointer shrink-0 select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
                   effectiveOnlyAffordable
-                    ? "border-emerald-500/45 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/25 font-bold"
-                    : "border-neutral-700 dark:border-white/15 bg-card dark:bg-surface/60 text-neutral-300 hover:border-emerald-500/40 hover:text-emerald-700 dark:hover:text-emerald-300",
+                    ? "border-emerald-500/45 bg-emerald-500/15 text-success-300 dark:text-emerald-300 hover:bg-emerald-500/25 font-bold"
+                    : "border-neutral-700 dark:border-white/15 bg-card dark:bg-surface/60 text-neutral-300 hover:border-emerald-500/40 hover:text-success-300 dark:hover:text-emerald-300",
                 )}
               >
                 <Wallet size={13} aria-hidden="true" />
@@ -692,8 +714,8 @@ function RewardsContainerContent({
                 className={cn(
                   "flex items-center gap-1.5 rounded-lg border px-2.5 py-2.5 text-body-s font-semibold transition-colors shrink-0 select-none",
                   isDebtLimitReached
-                    ? "border-neutral-700 bg-surface dark:bg-neutral-800/40 text-neutral-400 dark:text-neutral-500 cursor-not-allowed"
-                    : "border-rose-500/40 bg-rose-500/10 text-rose-700 hover:bg-rose-500/20 dark:border-rose-400/35 dark:bg-rose-500/15 dark:text-rose-200 dark:hover:bg-rose-500/25 cursor-pointer",
+                    ? "border-neutral-700 bg-surface dark:bg-neutral-800/40 text-neutral-400 cursor-not-allowed"
+                    : "border-rose-500/40 bg-rose-500/10 text-rose-800 hover:bg-rose-500/20 dark:border-rose-400/35 dark:bg-rose-500/15 dark:text-rose-200 dark:hover:bg-rose-500/25 cursor-pointer",
                 )}
               >
                 <Receipt size={14} aria-hidden="true" />
@@ -713,7 +735,7 @@ function RewardsContainerContent({
                   className={cn(
                     "flex items-center gap-1.5 rounded-lg border px-3.5 py-2.5 text-body-s font-bold transition-colors shrink-0 select-none",
                     isPremium
-                      ? "border-neutral-700 bg-surface dark:bg-neutral-800/40 text-neutral-400 dark:text-neutral-500 cursor-not-allowed"
+                      ? "border-neutral-700 bg-surface dark:bg-neutral-800/40 text-neutral-400 cursor-not-allowed"
                       : "border-amber-500/40 bg-amber-500/15 text-amber-800 hover:bg-amber-500/25 hover:border-amber-600 dark:border-gold/40 dark:bg-gold/15 dark:text-gold dark:hover:bg-gold/25 dark:hover:border-gold shadow-glow-gold-xs cursor-pointer",
                   )}
                 >
@@ -770,7 +792,7 @@ function RewardsContainerContent({
                 isBackpackFull
                   ? "border-amber-500/45 bg-amber-500/15 text-amber-800 dark:text-amber-300 hover:bg-amber-500/25 font-bold"
                   : isBackpackNearFull
-                    ? "border-amber-500/35 bg-amber-500/10 text-amber-700 dark:text-amber-300 hover:bg-amber-500/20"
+                    ? "border-amber-500/35 bg-amber-500/10 text-gold-ink dark:text-amber-300 hover:bg-amber-500/20"
                     : "border-neutral-700 dark:border-white/15 bg-card dark:bg-surface/60 text-neutral-300 hover:border-primary/40 hover:text-neutral-100",
               )}
             >
@@ -1017,7 +1039,7 @@ function RewardsContainerContent({
                     onClick={() => {
                       void confirmPayCheapestDebt(cheapestAffordableDebt);
                     }}
-                    className="inline-flex items-center justify-center gap-1.5 self-start px-3 py-1.5 rounded-lg border border-emerald-500/45 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/25 text-xs font-bold transition-colors cursor-pointer"
+                    className="inline-flex items-center justify-center gap-1.5 self-start px-3 py-1.5 rounded-lg border border-emerald-500/45 bg-emerald-500/15 text-success-300 dark:text-emerald-300 hover:bg-emerald-500/25 text-xs font-bold transition-colors cursor-pointer"
                   >
                     <CheckCircle2
                       size={13}

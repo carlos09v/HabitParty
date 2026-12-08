@@ -38,12 +38,12 @@ export const MYSTERY_BADGE_VARIANT_CLASSES: Record<
   string
 > = {
   emerald:
-    "bg-emerald-500/15 text-emerald-700 border-emerald-500/35 dark:bg-success-500/20 dark:text-success-400 dark:border-success-500/30",
+    "bg-emerald-500/15 text-emerald-800 border-emerald-500/35 dark:bg-success-500/20 dark:text-success-300 dark:border-success-500/30",
   amber:
-    "bg-amber-500/15 text-amber-700 border-amber-500/35 dark:bg-warning-500/20 dark:text-warning-500 dark:border-warning-500/30",
-  gold: "bg-amber-500/20 text-amber-800 border-amber-500/45 dark:bg-gold/20 dark:text-gold dark:border-gold/40",
+    "bg-amber-500/15 text-amber-800 border-amber-500/35 dark:bg-warning-500/20 dark:text-warning-400 dark:border-warning-500/30",
+  gold: "bg-amber-500/20 text-amber-900 border-amber-500/45 dark:bg-gold/20 dark:text-gold dark:border-gold/40",
   purple:
-    "bg-purple-500/15 text-purple-700 border-purple-500/35 dark:bg-purple-500/20 dark:text-purple-300 dark:border-purple-500/30",
+    "bg-purple-500/15 text-purple-800 border-purple-500/35 dark:bg-purple-500/20 dark:text-purple-300 dark:border-purple-500/30",
 };
 
 /**
@@ -63,9 +63,9 @@ export const MYSTERY_BADGE_TEXT_CLASSES: Record<
   MysteryBoxDropRate["badgeVariant"],
   string
 > = {
-  emerald: "text-emerald-700 dark:text-success-400",
-  amber: "text-amber-700 dark:text-amber-400",
-  gold: "text-amber-700 dark:text-gold",
+  emerald: "text-success-300 dark:text-success-400",
+  amber: "text-gold-ink dark:text-amber-400",
+  gold: "text-gold-ink dark:text-gold",
   purple: "text-magenta dark:text-fuchsia-300",
 };
 
@@ -91,14 +91,15 @@ export const MYSTERY_BOX_TIERS: readonly MysteryBoxTier[] = [
     colorName: "Verde Esmeralda",
     icon: Package,
     badgeClass:
-      "text-emerald-700 bg-emerald-500/15 border-emerald-500/35 dark:text-success-400 dark:bg-success-500/15 dark:border-success-500/30",
+      "text-success-300 bg-emerald-500/15 border-emerald-500/35 dark:text-success-400 dark:bg-success-500/15 dark:border-success-500/30",
     borderClass: "border-success-500/30 hover:border-success-500/60",
     borderSelectedClass:
       "border-success-500 ring-2 ring-success-500/30 shadow-sm dark:ring-success-500/50 dark:shadow-[0_0_20px_rgba(0,201,80,0.3)]",
-    bgClass: "bg-success-500/5 hover:bg-success-500/10",
-    bgSelectedClass: "bg-success-500/15",
-    textClass: "text-emerald-700 dark:text-success-400",
-    glowClass: "shadow-[0_0_12px_rgba(0,201,80,0.2)]",
+    bgClass:
+      "bg-linear-to-b from-success-500/[0.06] to-transparent hover:from-success-500/12",
+    bgSelectedClass: "bg-linear-to-b from-success-500/15 to-success-500/[0.06]",
+    textClass: "text-success-300 dark:text-success-400",
+    glowClass: "dark:shadow-[0_0_12px_rgba(0,201,80,0.2)]",
     ringClass: "ring-success-500",
     accentGlow: "rgba(0, 201, 80, 0.4)",
     slotMaxMinutes: [15, 25, 45],
@@ -138,10 +139,11 @@ export const MYSTERY_BOX_TIERS: readonly MysteryBoxTier[] = [
     borderClass: "border-info/30 hover:border-info/60",
     borderSelectedClass:
       "border-info ring-2 ring-info/30 shadow-sm dark:ring-info/50 dark:shadow-[0_0_20px_rgba(0,194,255,0.3)]",
-    bgClass: "bg-info/5 hover:bg-info/10",
-    bgSelectedClass: "bg-info/15",
+    bgClass:
+      "bg-linear-to-b from-info/[0.06] to-transparent hover:from-info/12",
+    bgSelectedClass: "bg-linear-to-b from-info/15 to-info/[0.06]",
     textClass: "text-sky-700 dark:text-info",
-    glowClass: "shadow-[0_0_12px_rgba(0,194,255,0.2)]",
+    glowClass: "dark:shadow-[0_0_12px_rgba(0,194,255,0.2)]",
     ringClass: "ring-info",
     accentGlow: "rgba(0, 194, 255, 0.4)",
     slotMaxMinutes: [45, 75, 120],
@@ -181,10 +183,11 @@ export const MYSTERY_BOX_TIERS: readonly MysteryBoxTier[] = [
     borderClass: "border-magenta/30 hover:border-magenta/60",
     borderSelectedClass:
       "border-magenta ring-2 ring-magenta/30 shadow-sm dark:ring-magenta/50 dark:shadow-[0_0_20px_rgba(237,43,229,0.35)]",
-    bgClass: "bg-magenta/5 hover:bg-magenta/10",
-    bgSelectedClass: "bg-magenta/15",
+    bgClass:
+      "bg-linear-to-b from-magenta/[0.06] to-transparent hover:from-magenta/12",
+    bgSelectedClass: "bg-linear-to-b from-magenta/15 to-magenta/[0.06]",
     textClass: "text-magenta dark:text-fuchsia-300",
-    glowClass: "shadow-[0_0_15px_rgba(237,43,229,0.25)]",
+    glowClass: "dark:shadow-[0_0_15px_rgba(237,43,229,0.25)]",
     ringClass: "ring-magenta",
     accentGlow: "rgba(237, 43, 229, 0.45)",
     slotMaxMinutes: [105, 165, 240],
@@ -220,18 +223,19 @@ export const MYSTERY_BOX_TIERS: readonly MysteryBoxTier[] = [
     colorName: "Dourado Nobre",
     icon: Crown,
     badgeClass:
-      "text-amber-700 bg-amber-500/15 border-amber-500/35 dark:text-gold dark:bg-gold/15 dark:border-gold/30",
+      "text-gold-ink bg-amber-500/15 border-amber-500/35 dark:text-gold dark:bg-gold/15 dark:border-gold/30",
     borderClass:
       "border-amber-500/40 hover:border-amber-500/75 dark:border-gold/40 dark:hover:border-gold/80",
     borderSelectedClass:
       "border-amber-500 ring-2 ring-amber-500/30 shadow-sm dark:border-gold dark:ring-gold/50 dark:shadow-glow-gold-md",
     bgClass:
-      "bg-amber-500/5 hover:bg-amber-500/10 dark:bg-gold/5 dark:hover:bg-gold/10",
-    bgSelectedClass: "bg-amber-500/15 dark:bg-gold/15",
-    textClass: "text-amber-700 dark:text-gold",
+      "bg-linear-to-b from-amber-500/[0.06] to-transparent hover:from-amber-500/12 dark:from-gold/[0.06] dark:hover:from-gold/12",
+    bgSelectedClass:
+      "bg-linear-to-b from-amber-500/15 to-amber-500/[0.06] dark:from-gold/15 dark:to-gold/[0.06]",
+    textClass: "text-gold-ink dark:text-gold",
     glowClass: "shadow-glow-gold-xs",
     ringClass: "ring-gold",
-    accentGlow: "rgba(237, 229, 57, 0.5)",
+    accentGlow: "color-mix(in srgb, var(--color-gold) 50%, transparent)",
     slotMaxMinutes: [210, 360, 480],
     dropRates: [
       {

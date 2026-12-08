@@ -47,7 +47,7 @@ const RouletteTrackCard = memo(function RouletteTrackCard({
       className={cn(
         "w-[132px] h-[138px] rounded-xl border flex flex-col items-center justify-between p-2.5 transition-[transform,scale,border-color,background-color,box-shadow] duration-300 shrink-0 relative overflow-hidden",
         isSelectedWinningCard
-          ? "bg-amber-500/15 border-amber-500 ring-4 ring-amber-500/25 shadow-md dark:bg-gold/20 dark:border-gold dark:ring-gold/40 dark:shadow-[0_0_24px_rgba(255,184,0,0.6)] scale-105"
+          ? "bg-card bg-linear-to-b from-amber-500/12 to-amber-500/12 border-amber-500 ring-4 ring-amber-500/25 shadow-md dark:bg-surface dark:from-gold/12 dark:to-gold/12 dark:border-gold dark:ring-gold/40 dark:shadow-[0_0_24px_color-mix(in_srgb,var(--color-gold)_55%,transparent)] scale-105"
           : "bg-card dark:bg-surface/60 border-neutral-700 dark:border-white/10 shadow-2xs dark:shadow-none",
       )}
     >
@@ -64,7 +64,7 @@ const RouletteTrackCard = memo(function RouletteTrackCard({
         className={cn(
           "w-11 h-11 rounded-lg flex items-center justify-center border my-auto transition-transform",
           isSelectedWinningCard
-            ? "bg-amber-500/20 border-amber-500 text-amber-700 dark:bg-gold/25 dark:border-gold dark:text-gold scale-110"
+            ? "bg-amber-500/20 border-amber-500 text-gold-ink dark:bg-gold/25 dark:border-gold dark:text-gold scale-110"
             : "bg-surface dark:bg-white/5 border-neutral-700 dark:border-white/10 text-neutral-300 dark:text-neutral-200",
         )}
       >
@@ -75,7 +75,12 @@ const RouletteTrackCard = memo(function RouletteTrackCard({
         <span className="text-tiny font-bold text-neutral-100 truncate w-full">
           {trackItem.name}
         </span>
-        <span className="text-tiny text-neutral-400 truncate w-full">
+        <span
+          className={cn(
+            "text-tiny truncate w-full",
+            isSelectedWinningCard ? "text-neutral-300" : "text-neutral-400",
+          )}
+        >
           {durationLabel}
         </span>
       </div>
@@ -287,19 +292,19 @@ export function MysteryBoxRouletteModal({
           aria-hidden="true"
         >
           <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 z-30 pointer-events-none flex flex-col items-center">
-            <span className="text-amber-800 dark:text-gold text-xs leading-none dark:drop-shadow-[0_0_8px_rgba(255,184,0,0.8)] animate-pulse motion-reduce:animate-none">
+            <span className="text-amber-800 dark:text-gold text-xs leading-none dark:drop-shadow-[0_0_8px_color-mix(in_srgb,var(--color-gold)_75%,transparent)] animate-pulse motion-reduce:animate-none">
               ▼
             </span>
           </div>
 
-          <div className="absolute inset-y-0 left-1/2 -translate-x-1/2 w-0.5 bg-linear-to-b from-amber-500 via-amber-500/60 to-amber-500 dark:from-gold dark:via-gold/60 dark:to-gold z-20 pointer-events-none shadow-xs dark:shadow-[0_0_12px_rgba(255,184,0,0.8)]" />
+          <div className="absolute inset-y-0 left-1/2 -translate-x-1/2 w-0.5 bg-linear-to-b from-gold-graphic via-gold-graphic/60 to-gold-graphic z-20 pointer-events-none shadow-xs dark:shadow-[0_0_12px_color-mix(in_srgb,var(--color-gold)_75%,transparent)]" />
 
           <div
             ref={containerRef}
-            className="relative w-full h-[164px] bg-surface/80 dark:bg-neutral-950/80 border-2 border-neutral-700 dark:border-primary/40 rounded-2xl overflow-hidden shadow-inner flex items-center"
+            className="relative w-full h-[164px] bg-surface dark:bg-background/90 border-2 border-neutral-700 dark:border-primary/40 rounded-2xl overflow-hidden shadow-inner flex items-center"
           >
-            <div className="absolute left-0 inset-y-0 w-7 sm:w-16 bg-linear-to-r from-card via-card/70 dark:from-neutral-950 dark:via-neutral-950/70 to-transparent z-10 pointer-events-none" />
-            <div className="absolute right-0 inset-y-0 w-7 sm:w-16 bg-linear-to-l from-card via-card/70 dark:from-neutral-950 dark:via-neutral-950/70 to-transparent z-10 pointer-events-none" />
+            <div className="absolute left-0 inset-y-0 w-7 sm:w-16 bg-linear-to-r from-surface via-surface/75 dark:from-background dark:via-background/75 to-transparent z-10 pointer-events-none" />
+            <div className="absolute right-0 inset-y-0 w-7 sm:w-16 bg-linear-to-l from-surface via-surface/75 dark:from-background dark:via-background/75 to-transparent z-10 pointer-events-none" />
 
             <div
               className={cn(
@@ -332,7 +337,7 @@ export function MysteryBoxRouletteModal({
           </div>
 
           <div className="absolute -bottom-3.5 left-1/2 -translate-x-1/2 z-30 pointer-events-none flex flex-col items-center">
-            <span className="text-amber-800 dark:text-gold text-xs leading-none dark:drop-shadow-[0_0_8px_rgba(255,184,0,0.8)] animate-pulse motion-reduce:animate-none">
+            <span className="text-amber-800 dark:text-gold text-xs leading-none dark:drop-shadow-[0_0_8px_color-mix(in_srgb,var(--color-gold)_75%,transparent)] animate-pulse motion-reduce:animate-none">
               ▲
             </span>
           </div>
@@ -344,7 +349,7 @@ export function MysteryBoxRouletteModal({
         <div className="w-full flex flex-col items-center gap-3 py-6 px-4 rounded-2xl border border-gold/30 bg-gold/5">
           <Loader2
             size={28}
-            className="animate-spin text-amber-700 dark:text-gold"
+            className="animate-spin text-gold-ink dark:text-gold"
             aria-hidden="true"
           />
           <p className="text-sm font-bold text-neutral-100 tabular-nums">
@@ -486,7 +491,7 @@ export function MysteryBoxRouletteModal({
       {/* Revelação do Prêmio Conquistado */}
       {phase === "won" && wonResult && (
         <div className="w-full flex flex-col items-center gap-3 p-4 rounded-xl bg-amber-500/10 border border-amber-500/35 dark:bg-gold/10 dark:border-gold/40 shadow-glow-gold-xs animate-in zoom-in-95 duration-200 motion-reduce:animate-none">
-          <div className="flex flex-wrap items-center justify-center gap-2 text-amber-700 dark:text-gold font-bold text-body-m text-center">
+          <div className="flex flex-wrap items-center justify-center gap-2 text-gold-ink dark:text-gold font-bold text-body-m text-center">
             <Sparkles
               size={18}
               className="animate-spin motion-reduce:animate-none text-amber-800 dark:text-gold shrink-0"
@@ -499,7 +504,7 @@ export function MysteryBoxRouletteModal({
             </span>
           </div>
           <div className="flex items-center gap-3 w-full justify-center min-w-0">
-            <div className="w-12 h-12 shrink-0 rounded-xl bg-amber-500/20 border border-amber-500/40 text-amber-700 dark:bg-gold/20 dark:border-gold/40 flex items-center justify-center dark:text-gold shadow-sm dark:shadow-md">
+            <div className="w-12 h-12 shrink-0 rounded-xl bg-amber-500/20 border border-amber-500/40 text-gold-ink dark:bg-gold/20 dark:border-gold/40 flex items-center justify-center dark:text-gold shadow-sm dark:shadow-md">
               {(() => {
                 const WinIcon = getRewardIcon(wonResult.rewardIcon);
                 return <WinIcon size={24} aria-hidden="true" />;
@@ -547,13 +552,13 @@ export function MysteryBoxRouletteModal({
               aria-label={t("artifactDrop.headline")}
               className={cn(
                 "w-full flex flex-col gap-3 p-4 rounded-xl border transition-colors animate-in zoom-in-95 duration-300 motion-reduce:animate-none",
-                "bg-card dark:bg-neutral-900/90",
+                "bg-card dark:bg-surface",
                 theme.cardBorder,
                 theme.cardGlow,
               )}
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 text-label-g font-black uppercase tracking-wider text-amber-700 dark:text-gold">
+                <span className="inline-flex items-center gap-1.5 text-label-g font-black uppercase tracking-wider text-gold-ink dark:text-gold">
                   <Sparkles
                     size={15}
                     className="animate-pulse motion-reduce:animate-none shrink-0"
@@ -643,7 +648,7 @@ export function MysteryBoxRouletteModal({
                 type="button"
                 disabled={isOpeningServer}
                 onClick={handleBatchOpen}
-                className="w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-3 bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/45 dark:bg-gold/15 dark:border-gold/40 rounded-xl text-amber-800 dark:text-gold font-bold text-body-s active:scale-95 transition-colors cursor-pointer disabled:opacity-50"
+                className="w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-3 bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/45 dark:bg-gold/15 dark:hover:bg-gold/25 dark:border-gold/40 rounded-xl text-amber-800 dark:text-gold font-bold text-body-s active:scale-95 transition-colors cursor-pointer disabled:opacity-50"
               >
                 <Layers size={17} className="shrink-0" aria-hidden="true" />
                 <span>{t("batchOpenButton", { count: batchIdleCount })}</span>
@@ -654,7 +659,7 @@ export function MysteryBoxRouletteModal({
 
         {isSpinning && (
           <div className="flex flex-wrap items-center justify-center gap-3">
-            <div className="flex items-center justify-center gap-2 text-amber-700 dark:text-gold font-bold py-2 animate-pulse motion-reduce:animate-none">
+            <div className="flex items-center justify-center gap-2 text-gold-ink dark:text-gold font-bold py-2 animate-pulse motion-reduce:animate-none">
               <Sparkles size={18} aria-hidden="true" />
               <span>
                 {isGamified
@@ -694,7 +699,7 @@ export function MysteryBoxRouletteModal({
                 type="button"
                 disabled={isOpeningServer}
                 onClick={handleBatchOpen}
-                className="w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-2.5 bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/45 dark:bg-gold/15 dark:border-gold/40 rounded-xl text-amber-800 dark:text-gold font-bold text-body-s active:scale-95 transition-colors cursor-pointer"
+                className="w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-2.5 bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/45 dark:bg-gold/15 dark:hover:bg-gold/25 dark:border-gold/40 rounded-xl text-amber-800 dark:text-gold font-bold text-body-s active:scale-95 transition-colors cursor-pointer"
               >
                 <Layers size={16} className="shrink-0" aria-hidden="true" />
                 <span>
@@ -707,7 +712,7 @@ export function MysteryBoxRouletteModal({
               <button
                 type="button"
                 onClick={onOpenNextBox}
-                className="w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-2.5 bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/45 dark:bg-gold/15 dark:border-gold/40 rounded-xl text-amber-800 dark:text-gold font-bold text-body-s active:scale-95 transition-colors cursor-pointer"
+                className="w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-2.5 bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/45 dark:bg-gold/15 dark:hover:bg-gold/25 dark:border-gold/40 rounded-xl text-amber-800 dark:text-gold font-bold text-body-s active:scale-95 transition-colors cursor-pointer"
               >
                 <PackageOpen
                   size={16}
@@ -763,7 +768,7 @@ export function MysteryBoxRouletteModal({
                 onClick={() => {
                   void runWonActionAndClose(onSendWonToFocus);
                 }}
-                className="w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-2.5 bg-emerald-600/15 hover:bg-emerald-600/25 border border-emerald-500/40 rounded-xl text-emerald-700 dark:text-emerald-300 font-bold text-body-s active:scale-95 transition-colors cursor-pointer disabled:opacity-50"
+                className="w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-2.5 bg-emerald-600/12 hover:bg-emerald-600/20 border border-emerald-500/40 rounded-xl text-success-300 dark:text-emerald-300 font-bold text-body-s active:scale-95 transition-colors cursor-pointer disabled:opacity-50"
               >
                 {isPerformingWonAction ? (
                   <Loader2
@@ -807,7 +812,7 @@ export function MysteryBoxRouletteModal({
                 onClick={() => {
                   void runWonActionAndClose(onUseWonItem);
                 }}
-                className="w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-2.5 bg-primary/15 hover:bg-primary/25 border border-primary/40 rounded-xl text-primary dark:text-primary-light font-bold text-body-s active:scale-95 transition-colors cursor-pointer disabled:opacity-50"
+                className="w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-2.5 bg-primary/15 hover:bg-primary/25 border border-primary/40 rounded-xl text-primary-dark dark:text-primary-light font-bold text-body-s active:scale-95 transition-colors cursor-pointer disabled:opacity-50"
               >
                 <Zap size={16} className="shrink-0" aria-hidden="true" />
                 <span>{t("useWonNowButton")}</span>
@@ -819,7 +824,7 @@ export function MysteryBoxRouletteModal({
                 type="button"
                 disabled={isPerformingWonAction}
                 onClick={onOpenNextBox}
-                className="w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-2.5 bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/45 dark:bg-gold/15 dark:border-gold/40 rounded-xl text-amber-800 dark:text-gold font-bold text-body-s active:scale-95 transition-colors cursor-pointer disabled:opacity-50"
+                className="w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-2.5 bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/45 dark:bg-gold/15 dark:hover:bg-gold/25 dark:border-gold/40 rounded-xl text-amber-800 dark:text-gold font-bold text-body-s active:scale-95 transition-colors cursor-pointer disabled:opacity-50"
               >
                 <PackageOpen
                   size={16}

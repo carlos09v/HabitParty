@@ -275,7 +275,7 @@ export function DashboardQuickAddBar({
         <Plus
           size={15}
           strokeWidth={2.5}
-          className="text-amber-700 dark:text-gold shrink-0"
+          className="text-gold-ink dark:text-gold shrink-0"
           aria-hidden="true"
         />
         <input
@@ -324,7 +324,7 @@ export function DashboardQuickAddBar({
                   inputRef.current?.focus();
                 }}
                 className={cn(
-                  "inline-flex items-center gap-1 px-2 py-1 rounded-md text-tiny font-bold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold",
+                  "inline-flex items-center gap-1 px-2 py-1 rounded-md text-tiny font-bold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
                   isActive
                     ? "bg-gold text-on-gold shadow-2xs"
                     : "text-neutral-300 hover:text-neutral-100 hover:bg-card/80 dark:hover:bg-white/8",
@@ -351,7 +351,7 @@ export function DashboardQuickAddBar({
                 : t("dueDateInactiveTitle")
             }
             className={cn(
-              "inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-tiny font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold",
+              "inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-tiny font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
               scheduleForContext
                 ? "bg-primary/12 border-primary/40 text-primary dark:bg-gold/15 dark:border-gold/45 dark:text-gold"
                 : "bg-surface border-neutral-700/80 text-neutral-400 hover:text-neutral-200 dark:bg-white/5 dark:border-white/10",
@@ -390,7 +390,7 @@ export function DashboardQuickAddBar({
           onFocus={preloadCreateTaskModalChunk}
           title={t("moreOptionsTitle")}
           aria-label={t("moreOptionsTitle")}
-          className="inline-flex items-center justify-center p-1.5 rounded-lg border border-neutral-700/80 dark:border-white/10 bg-surface dark:bg-white/5 text-neutral-300 hover:text-primary dark:hover:text-gold hover:border-primary/40 dark:hover:border-gold/40 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+          className="inline-flex items-center justify-center p-1.5 rounded-lg border border-neutral-700/80 dark:border-white/10 bg-surface dark:bg-white/5 text-neutral-300 hover:text-primary dark:hover:text-gold hover:border-primary/40 dark:hover:border-gold/40 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
         >
           <SlidersHorizontal size={13} aria-hidden="true" />
         </button>
@@ -398,7 +398,7 @@ export function DashboardQuickAddBar({
         <button
           type="submit"
           disabled={!title.trim()}
-          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-gold hover:bg-gold-hover text-on-gold font-bold text-xs shadow-2xs transition-[background-color,transform] active:scale-95 cursor-pointer disabled:bg-neutral-700 disabled:text-neutral-400 disabled:opacity-100 dark:disabled:bg-gold/40 dark:disabled:text-on-gold dark:disabled:opacity-60 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-gold hover:bg-gold-hover text-on-gold font-bold text-xs shadow-2xs transition-[background-color,transform] active:scale-95 cursor-pointer disabled:bg-neutral-700 disabled:text-neutral-300 disabled:opacity-100 dark:disabled:bg-white/10 dark:disabled:text-neutral-400 dark:disabled:opacity-80 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
         >
           <span>{t("addButton")}</span>
         </button>

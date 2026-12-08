@@ -47,8 +47,29 @@ Rewards reflect real effort and estimated time required for each activity:
 | :---: | :--- | :--- | :--- |
 | 🟦 | **Trivial** | 2 XP <br> 0.25 🪙 | Almost automatic, short actions. <br>*Ex: Drinking water, taking vitamins, making the bed.* |
 | 🟩 | **Easy** | 5 XP <br> 0.75 🪙 | Quick tasks requiring basic intent or organization. <br>*Ex: Replying to emails, 10 min reading, washing dishes.* |
-| 🟨 | **Medium** (Standard) | 15 XP <br> 2.50 🪙 | The backbone of the economy. Moderate focus (30 to 60 minutes). <br>*Ex: Gym workout, focusing on a work deliverable, cleaning the house.* |
-| 🟪 | **Hard** | 30 XP <br> 5.00 🪙 | Intense cognitive or physical effort (1 to 2 hours of deep work). <br>*Ex: Focused study session, complex software engineering task.* |
+| 🟨 | **Medium** (Standard) | 15 XP <br> 2.50 🪙 | The backbone of the economy. Moderate focus (30 to 60 minutes, centered at 45m → 20 XP/h • 3.33 🪙/h). <br>*Ex: Gym workout, focusing on a work deliverable, cleaning the house.* |
+| 🟪 | **Hard** | 30 XP <br> 5.00 🪙 | Intense cognitive or physical effort (1 to 2 hours, centered at 1.5h → 20 XP/h • 3.33 🪙/h). Above 2h, supports up to **4 manual Rewarded Checklist Steps** (up to `5x`) or **Focus-Based Effort Upgrade** (up to `5x` for Dailies and up to `8x` for To-Dos). <br>*Ex: Focused study session, complex software engineering task.* |
+
+#### ⬆️ Rewarded Steps & Focus-Based Effort Upgrade (3:1–4:1 Sync)
+
+On **Hard** tasks (Dailies and To-Dos), you can manually mark up to **4 Rewarded Checklist Steps** (`+30 XP` and `+5.00 🪙` each, manual cap of `5x` = `150 XP` and `25.00 🪙`). In addition, when **logged focus time linked to a task** exceeds its configured difficulty, HabitParty offers a **Focus-Based Effort Upgrade for the difference (delta)** — while keeping a Daily's recurring base difficulty unchanged for future cycles:
+
+* **Calibrated Curve (`+1h30` per full unit):** keeps a constant **`20 XP/h`** and **`3.33 🪙/h`** task rate; paired with Focus earnings (`~1 🪙/h`), it preserves the **`~3.5:1`** duty-to-leisure balance whether you keep one large card or split across multiple cards.
+* **Dailies:** evaluated on today's focus only and capped at **`5x`** (`6h45+` → `150 XP` • `25.00 🪙`), preserving any active `+10%` consistency bonus.
+* **To-Dos:** evaluated on cumulative focus across days (including incremental reopens without reversal), scaling at **100%** up to **`6x`** (`8h15–11h14` → `180 XP` • `30.00 🪙`, covering a full `~8h–9h` workday) and entering a **50% Soft Cap (`+3h` per unit)** at **`7x`** (`11h15+` → `210 XP` • `35.00 🪙`) and **`8x`** (`14h15+` → `240 XP` • `40.00 🪙`, absolute card cap).
+
+| Focused Time | Suggested Tier | Total Task Reward | Zone / Rule |
+| :---: | :--- | :---: | :--- |
+| `15 – 34 min` | 🟩 **Easy (1x)** | `5 XP • 0.75 🪙` | +15m tolerance above Trivial |
+| `35 – 74 min` | 🟨 **Medium (1x)** | `15 XP • 2.50 🪙` | Standard tier (`~45m`) |
+| `1h15 – 2h14` | 🟪 **Hard (1x)** | `30 XP • 5.00 🪙` | Base Hard (`~1h30`) |
+| `2h15 – 3h44` | 🟪 **Hard (2x)** | `60 XP • 10.00 🪙` | Full 100% (`+1h30`) |
+| `3h45 – 5h14` | 🟪 **Hard (3x)** | `90 XP • 15.00 🪙` | Full 100% (`+1h30`) |
+| `5h15 – 6h44` | 🟪 **Hard (4x)** | `120 XP • 20.00 🪙` | Full 100% (`+1h30`) |
+| `6h45 – 8h14` | 🟪 **Hard (5x)** | `150 XP • 25.00 🪙` | Full 100% • **Dailies & manual checklist cap** |
+| `8h15 – 11h14` | 🟪 **Hard (6x)** | `180 XP • 30.00 🪙` | **To-Dos:** Full 100% Cap (`~8h–9h`) |
+| `11h15 – 14h14` | 🟪 **Hard (7x)** | `210 XP • 35.00 🪙` | **To-Dos:** 50% Soft Cap (`+3h`) |
+| `14h15+` | 🟪 **Hard (8x)** | `240 XP • 40.00 🪙` | **To-Dos:** 50% Soft Cap • **Absolute cap** |
 
 ---
 
@@ -125,17 +146,18 @@ While tasks reward the completion of outputs, focus tools reward time immersion 
 | Mode | Duration / Cycle | Base Reward | Rules & Equivalencies |
 | :--- | :---: | :---: | :--- |
 | **Short Pomodoro** | 15 to 24 min | **4 XP • 0.25 🪙** | Fast inertia breaker (1/3 of 1 Easy Task). Requires completed cycle. |
-| **Standard Pomodoro** | 25 to 40 min | **8 XP • 0.50 🪙** | The classic standard. Worth ~30%–40% of a task deliverable. |
-| **Deep Work Pomodoro** | > 40 min | **15 XP • 1.00 🪙** | Deep immersion block. Worth 40% of coins and 100% of XP of 1 Medium Task. |
+| **Standard Pomodoro** | 25 to 49 min | **8 XP • 0.50 🪙** | The classic standard. Worth ~30%–40% of a task deliverable. |
+| **Deep Work Pomodoro** | 50 min or more | **15 XP • 1.00 🪙** | Deep immersion block. Worth 40% of coins and 100% of XP of 1 Medium Task. |
 | **Free Stopwatch** | Per 30 min block | **~7 XP • 0.45 🪙** | Continuous proportional reward (capped at 120 min / 2h per session). |
 
 #### 🛡️ Anti-Abuse Safeguards
 1. **Minimum Session Duration:** Sessions under **10 minutes** grant 0 XP and 0 coins to prevent accidental triggers or artificial farm transactions.
 2. **Session Maximum Cap (Anti-AFK):** Any continuous session is capped at **120 minutes (2h)** of reward calculation (even if left running for hours).
-3. **Daily Diminishing Returns (*Daily Soft Cap*):**
+3. **Daily Diminishing Returns (*8h Daily Soft Cap*):**
    * **0h to 4h daily (up to 240 min):** 100% of rewards.
    * **4h to 6h daily (240 to 360 min):** 50% of rewards (natural cognitive fatigue zone).
-   * **Over 6h daily (> 360 min):** 0% additional XP/coins (minutes are still tracked in statistics, shielding the user from burnout and the economy from inflation).
+   * **6h to 8h daily (360 to 480 min):** 25% of rewards (extended anti-burnout zone).
+   * **Over 8h daily (> 480 min):** 0% additional XP/coins (minutes are still tracked in statistics and achievements, shielding the user from burnout and the economy from inflation).
 4. **Leisure Safeguard (Backpack Items):** Running a leisure item from your backpack (e.g. "Play Video Games 30m") yields **strictly ZERO coins and ZERO XP**.
 
 ---

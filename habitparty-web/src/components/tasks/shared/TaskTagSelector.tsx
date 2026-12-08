@@ -171,7 +171,7 @@ export function TaskTagSelector({
           {disabled ? null : isLimitReached ? (
             <span
               title={tPopover("maxTagsTitle", { max: maxTags })}
-              className="text-tiny text-neutral-500 italic px-1 select-none"
+              className="text-tiny text-neutral-400 italic px-1 select-none"
             >
               {tPopover("maxTagsLabel", { max: maxTags })}
             </span>
@@ -259,7 +259,7 @@ export function TaskTagSelector({
           }}
           onKeyDown={handleTriggerKeyDown}
           className={cn(
-            "flex-1 min-w-[24px] text-left text-body-s text-neutral-400 dark:text-neutral-500 truncate select-none bg-transparent border-0 p-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold rounded",
+            "flex-1 min-w-[24px] text-left text-body-s text-neutral-400 truncate select-none bg-transparent border-0 p-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring rounded",
             disabled ? "cursor-not-allowed" : "cursor-pointer",
           )}
         >

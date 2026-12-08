@@ -62,7 +62,7 @@ export function FocusBackpackSection({
 
           <Link
             href="/inventory"
-            className="inline-flex items-center gap-1 text-xs font-bold text-amber-700 dark:text-gold hover:underline shrink-0 group"
+            className="inline-flex items-center gap-1 text-xs font-bold text-gold-ink dark:text-gold hover:underline shrink-0 group"
             title={t("manageLinkTitle")}
           >
             <span>

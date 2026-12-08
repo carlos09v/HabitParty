@@ -24,8 +24,10 @@ import { useFocusTargetController } from "@/hooks/useFocusTargetController";
 import { useFocusTaskSync } from "@/hooks/useFocusTaskSync";
 import { useFocusContainerTimerSlice } from "@/hooks/useFocusTimer";
 import { useIdlePreload } from "@/hooks/useIdlePreload";
+import { useMidnightRollover } from "@/hooks/useMidnightRollover";
 import type { FocusInitialHistoryBundle } from "@/services/focusService";
 import { useFocusTimerStore } from "@/store/focusTimerStore";
+import { useUserStore } from "@/store/userStore";
 import type {
   FocusActivity,
   FocusableTaskItem,
@@ -291,6 +293,8 @@ function FocusContainerContent({
   const { isGamified } = useExperienceMode();
   const router = useRouter();
   const isPremium = useResolvedIsPremium(initialIsPremium);
+  const storeTimeZone = useUserStore((s) => s.user?.timezone);
+  const effectiveTimeZone = storeTimeZone ?? initialTimeZone;
   useIdlePreload(preloadFocusContainerModalChunks);
 
   const [focusableTasks, setFocusableTasks] = useState<FocusableTaskItem[]>(
@@ -301,6 +305,19 @@ function FocusContainerContent({
     setFocusableTasks(initialFocusableTasks);
   }, [initialFocusableTasks]);
 
+  // Na virada do dia, zera `todayFocusMinutes` das tarefas focáveis para não exibir foco de ontem em Diárias
+  useMidnightRollover(effectiveTimeZone, () => {
+    setFocusableTasks((prev) =>
+      prev.some((task) => (task.todayFocusMinutes ?? 0) > 0)
+        ? prev.map((task) =>
+            (task.todayFocusMinutes ?? 0) > 0
+              ? { ...task, todayFocusMinutes: 0 }
+              : task,
+          )
+        : prev,
+    );
+  });
+
   // Caso tenha ocorrido reordenação/movimentação via `/api/tasks/move`, aguarda o PUT em voo
   // e atualiza a lista de tarefas focáveis ao retornar para `/focus` dentro da janela de Router Cache.
   useBoardStaleRefresh({ scope: "focus" });
@@ -310,8 +327,23 @@ function FocusContainerContent({
   }, []);
 
   const handleTaskFocusRecordedFromFocus = useCallback(
-    (taskId: string, durationMinutes: number, cycles: number) => {
-      if (durationMinutes === 0 && cycles === 0) return;
+    (
+      taskId: string,
+      durationMinutes: number,
+      cycles: number,
+      todayDurationMinutes?: number,
+    ) => {
+      if (
+        durationMinutes === 0 &&
+        cycles === 0 &&
+        (todayDurationMinutes ?? 0) === 0
+      ) {
+        return;
+      }
+      const effectiveTodayDelta =
+        todayDurationMinutes !== undefined
+          ? todayDurationMinutes
+          : durationMinutes;
       setFocusableTasks((prev) =>
         prev.map((task) =>
           task.id === taskId
@@ -320,6 +352,10 @@ function FocusContainerContent({
                 totalFocusMinutes: Math.max(
                   0,
                   (task.totalFocusMinutes ?? 0) + durationMinutes,
+                ),
+                todayFocusMinutes: Math.max(
+                  0,
+                  (task.todayFocusMinutes ?? 0) + effectiveTodayDelta,
                 ),
                 focusCyclesCount: Math.max(
                   0,
@@ -555,7 +591,7 @@ function FocusContainerContent({
             {timer.isActive && (
               <span
                 aria-hidden="true"
-                className="w-2 h-2 rounded-full bg-emerald-400 motion-safe:animate-pulse ml-0.5"
+                className="w-2 h-2 rounded-full bg-gold motion-safe:animate-pulse ml-0.5"
               />
             )}
           </button>

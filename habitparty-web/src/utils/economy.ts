@@ -356,6 +356,8 @@ export interface TaskRewardCalculationInput {
   claimedDifficulty?: string | null;
   checklist?: Array<{ isCompleted?: boolean; isRewarded?: boolean }>;
   rewardedStepsCount?: number;
+  /** Sobrescreve explicitamente as unidades totais de esforço em tarefas Difíceis (ex.: elevação por foco até 8x em Afazeres). */
+  effortUnitsOverride?: number;
   locale?: AppLocale;
   timeZone?: string | null;
   isGamified?: boolean;
@@ -535,11 +537,13 @@ export function getTaskRewardBreakdown(
       ? rawDifficulty
       : "MEDIUM";
   const unitBase = DIFFICULTY_REWARDS[diffKey];
-  const rewardedStepsCount = resolveRewardedStepsCount(
-    task,
-    normalizedType,
-    diffKey,
-  );
+  const hasEffortUnitsOverride =
+    diffKey === "HARD" &&
+    typeof task.effortUnitsOverride === "number" &&
+    Number.isFinite(task.effortUnitsOverride);
+  const rewardedStepsCount = hasEffortUnitsOverride
+    ? Math.max(0, Math.floor(task.effortUnitsOverride as number) - 1)
+    : resolveRewardedStepsCount(task, normalizedType, diffKey);
   const effortUnits = 1 + rewardedStepsCount;
   const base = {
     xp: unitBase.xp * effortUnits,

@@ -7,6 +7,7 @@ import {
   supportsRewardedChecklistSteps,
 } from "@/constants/task";
 import type { AppLocale } from "@/i18n/config";
+import type { FocusableTaskItem } from "@/types/focus";
 import type { RewardEstimate } from "@/types/reward";
 import type {
   ChecklistItem,
@@ -23,13 +24,21 @@ import {
 /**
  * Espelha a política do backend (`TaskFocusEffortPolicy`) para sinalização preventiva
  * no popover antes da conclusão da tarefa (margem de tolerância de +15 min acima do guia oficial).
+ *
+ * Curva calibrada (+90 min por unidade plena = 20 XP/h e 3,33 🪙/h na tarefa, em sintonia 3:1–4:1 com o Focus):
+ * - Diárias: até 5x (6h45+, espelhando o limite manual de 4 etapas recompensadas)
+ * - Afazeres (To-Dos): até 6x pleno (8h15–11h14, 1 expediente ~8h–9h) + Soft Cap 50% (+3h) em 7x (11h15) e 8x (14h15+)
  */
 export const FOCUS_EFFORT_THRESHOLDS = {
   MIN_EASY_MINUTES: 15,
   MIN_MEDIUM_MINUTES: 35,
   MIN_HARD_MINUTES: 75,
-  EXTRA_HARD_UNIT_STEP_MINUTES: 60,
-  MAX_EFFORT_UNITS: 1 + MAX_REWARDED_SUBTASKS,
+  MIN_HARD_2X_MINUTES: 135,
+  EXTRA_HARD_UNIT_STEP_MINUTES: 90,
+  SOFT_CAP_HARD_UNIT_STEP_MINUTES: 180,
+  MAX_DAILY_EFFORT_UNITS: 1 + MAX_REWARDED_SUBTASKS,
+  TODO_FULL_EFFORT_UNITS: 6,
+  MAX_TODO_EFFORT_UNITS: 8,
 } as const;
 
 const DIFFICULTY_RANK: Record<TaskDifficultyOption, number> = {
@@ -44,30 +53,454 @@ export interface SuggestedEffortTier {
   effortUnits: number;
 }
 
+export type TaskEffortZone =
+  | "below_easy"
+  | "full"
+  | "full_cap"
+  | "soft_cap"
+  | "max_cap";
+
+export interface TaskFocusEffortProgress {
+  taskType: "daily" | "todo";
+  focusedMinutes: number;
+  currentTier: SuggestedEffortTier | null;
+  /** Piso configurado/já pago da tarefa (dificuldade + etapas recompensadas ou piso incremental). */
+  baselineTier: SuggestedEffortTier | null;
+  /** Maior nível entre o piso configurado e o equivalente pelo tempo focado. */
+  effectiveTier: SuggestedEffortTier | null;
+  /** Verdadeiro quando o tempo focado já superou estritamente o piso configurado da tarefa. */
+  isAboveBaseline: boolean;
+  /** Verdadeiro quando o próprio piso da tarefa já alcançou o teto máximo do card. */
+  isBaselineAtMaxCap: boolean;
+  /** Próximo degrau na escala pura de tempo focado (independente do piso). */
+  nextTier: SuggestedEffortTier | null;
+  nextTierMinutes: number | null;
+  minutesToNextTier: number;
+  /** Próximo degrau que realmente gera elevação acima do nível efetivo atual da tarefa. */
+  nextUpgradeTier: SuggestedEffortTier | null;
+  nextUpgradeTierMinutes: number | null;
+  minutesToNextUpgradeTier: number;
+  currentTierStartMinutes: number;
+  progressInCurrentTierPercent: number;
+  /** Progresso percentual rumo ao próximo degrau acima do piso efetivo da tarefa. */
+  progressToNextUpgradePercent: number;
+  fullCapUnits: number;
+  maxUnits: number;
+  fullCapMinutes: number;
+  hardCapMinutes: number;
+  zone: TaskEffortZone;
+  /** Verdadeiro quando atingiu a zona de limite (teto pleno 6x, Soft Cap 50% ou teto máximo). */
+  hasReachedLimitZone: boolean;
+  fullZoneFillPercent: number;
+  softCapZoneFillPercent: number;
+  isNearNextTier: boolean;
+}
+
+export const TASK_EFFORT_ZONE_BADGE_STYLES: Record<TaskEffortZone, string> = {
+  below_easy: "bg-sky-500/12 border-sky-500/35 text-sky-700 dark:text-sky-300",
+  full: "bg-purple-500/12 border-purple-500/35 text-purple-700 dark:text-purple-300",
+  full_cap:
+    "bg-purple-500/18 border-purple-500/45 text-purple-800 dark:text-purple-200",
+  soft_cap:
+    "bg-amber-500/15 border-amber-500/40 text-amber-800 dark:text-amber-300",
+  max_cap:
+    "bg-emerald-500/15 border-emerald-500/40 text-success-300 dark:text-emerald-300",
+};
+
+export const TASK_EFFORT_ZONE_BAR_STYLES: Record<TaskEffortZone, string> = {
+  below_easy: "bg-sky-500/85",
+  full: "bg-purple-500/90 dark:bg-purple-400/90",
+  full_cap: "bg-purple-500/90 dark:bg-purple-400/90",
+  soft_cap: "bg-amber-500/90",
+  max_cap: "bg-emerald-500/90",
+};
+
+interface EffortMilestone {
+  minutes: number;
+  tier: SuggestedEffortTier;
+}
+
+function buildEffortMilestones(taskType: "daily" | "todo"): EffortMilestone[] {
+  const milestones: EffortMilestone[] = [
+    {
+      minutes: FOCUS_EFFORT_THRESHOLDS.MIN_EASY_MINUTES,
+      tier: { difficulty: "EASY", effortUnits: 1 },
+    },
+    {
+      minutes: FOCUS_EFFORT_THRESHOLDS.MIN_MEDIUM_MINUTES,
+      tier: { difficulty: "MEDIUM", effortUnits: 1 },
+    },
+    {
+      minutes: FOCUS_EFFORT_THRESHOLDS.MIN_HARD_MINUTES,
+      tier: { difficulty: "HARD", effortUnits: 1 },
+    },
+  ];
+
+  const isTodo = taskType === "todo";
+  const fullCapUnits = isTodo
+    ? FOCUS_EFFORT_THRESHOLDS.TODO_FULL_EFFORT_UNITS
+    : FOCUS_EFFORT_THRESHOLDS.MAX_DAILY_EFFORT_UNITS;
+  const maxUnits = isTodo
+    ? FOCUS_EFFORT_THRESHOLDS.MAX_TODO_EFFORT_UNITS
+    : FOCUS_EFFORT_THRESHOLDS.MAX_DAILY_EFFORT_UNITS;
+
+  for (let u = 2; u <= fullCapUnits; u++) {
+    milestones.push({
+      minutes:
+        FOCUS_EFFORT_THRESHOLDS.MIN_HARD_2X_MINUTES +
+        (u - 2) * FOCUS_EFFORT_THRESHOLDS.EXTRA_HARD_UNIT_STEP_MINUTES,
+      tier: { difficulty: "HARD", effortUnits: u },
+    });
+  }
+
+  const fullCapStartMinutes =
+    FOCUS_EFFORT_THRESHOLDS.MIN_HARD_2X_MINUTES +
+    (fullCapUnits - 2) * FOCUS_EFFORT_THRESHOLDS.EXTRA_HARD_UNIT_STEP_MINUTES;
+
+  for (let u = fullCapUnits + 1; u <= maxUnits; u++) {
+    milestones.push({
+      minutes:
+        fullCapStartMinutes +
+        (u - fullCapUnits) *
+          FOCUS_EFFORT_THRESHOLDS.SOFT_CAP_HARD_UNIT_STEP_MINUTES,
+      tier: { difficulty: "HARD", effortUnits: u },
+    });
+  }
+
+  return milestones;
+}
+
+const DAILY_MILESTONES = buildEffortMilestones("daily");
+const TODO_MILESTONES = buildEffortMilestones("todo");
+
+function getMilestonesForType(taskType: "daily" | "todo"): EffortMilestone[] {
+  return taskType === "todo" ? TODO_MILESTONES : DAILY_MILESTONES;
+}
+
+/**
+ * Fonte única no frontend para os minutos focados relevantes na avaliação de esforço
+ * (espelhando `TaskFocusSnapshotResolver.resolveRelevantFocusMinutes` no backend):
+ * - Diárias: apenas o tempo focado hoje
+ * - Afazeres: maior valor entre o tempo de hoje e o total acumulado
+ */
+export function resolveRelevantTaskFocusMinutes(
+  taskType: "habit" | "daily" | "todo" | string | null | undefined,
+  todayFocusMinutes?: number | null,
+  totalFocusMinutes?: number | null,
+): number {
+  const normalizedType = taskType ? normalizeTaskType(taskType) : "daily";
+  if (normalizedType === "habit") return 0;
+  const safeToday = Math.max(0, todayFocusMinutes ?? 0);
+  if (normalizedType === "daily") {
+    return safeToday;
+  }
+  return Math.max(safeToday, Math.max(0, totalFocusMinutes ?? 0));
+}
+
+/**
+ * Resolve o piso de esforço configurado (ou já pago em Afazeres reabertos) de uma tarefa,
+ * ancorando o medidor para nunca aparentar rebaixamento em tarefas já configuradas como Difíceis/multi-etapas.
+ */
+export function resolveTaskBaselineEffortTier(
+  task: Pick<
+    Task,
+    | "type"
+    | "taskType"
+    | "difficulty"
+    | "checklist"
+    | "claimedXp"
+    | "claimedCoins"
+    | "claimedEffortUnits"
+    | "claimedDifficulty"
+  >,
+): SuggestedEffortTier | null {
+  const taskType = normalizeTaskType(task);
+  if (taskType === "habit") return null;
+
+  const currentDifficulty = normalizeTaskDifficulty(task.difficulty);
+  const currentUnits = supportsRewardedChecklistSteps(
+    taskType,
+    currentDifficulty,
+  )
+    ? 1 + countRewardedChecklistItems(task.checklist)
+    : 1;
+
+  let baselineDifficulty: TaskDifficultyOption = currentDifficulty;
+  let baselineUnits = currentUnits;
+  if (hasTodoIncrementalBaseline(task)) {
+    const claimedDifficulty = task.claimedDifficulty
+      ? normalizeTaskDifficulty(task.claimedDifficulty)
+      : currentDifficulty;
+    const claimedUnits = Math.max(
+      1,
+      Math.min(getMaxFocusEffortUnits(taskType), task.claimedEffortUnits ?? 1),
+    );
+    if (
+      isEffortTierAboveCurrent(currentDifficulty, currentUnits, {
+        difficulty: claimedDifficulty,
+        effortUnits: claimedUnits,
+      })
+    ) {
+      baselineDifficulty = claimedDifficulty;
+      baselineUnits = claimedUnits;
+    }
+  }
+
+  return { difficulty: baselineDifficulty, effortUnits: baselineUnits };
+}
+
+/**
+ * Resolve o piso de esforço a partir da projeção enxuta `FocusableTaskItem` do Palco de Foco.
+ */
+export function resolveFocusableTaskBaselineTier(
+  task:
+    | Pick<FocusableTaskItem, "type" | "difficulty" | "effortUnits">
+    | null
+    | undefined,
+): SuggestedEffortTier | null {
+  if (!task?.difficulty) return null;
+  const normalizedDiff = normalizeTaskDifficulty(task.difficulty);
+  const maxUnits = getMaxFocusEffortUnits(task.type);
+  const units =
+    normalizedDiff === "HARD"
+      ? Math.max(1, Math.min(maxUnits, Math.round(task.effortUnits ?? 1)))
+      : 1;
+  return { difficulty: normalizedDiff, effortUnits: units };
+}
+
+/**
+ * Calcula o progresso detalhado de esforço focado da tarefa rumo ao próximo nível,
+ * zona de Soft Cap (Afazeres acima de 6x) e teto absoluto do card (5x Diária / 8x Afazer),
+ * respeitando opcionalmente o piso configurado/já pago (`baselineTier`).
+ */
+export function getTaskFocusEffortProgress(
+  focusedMinutes: number,
+  taskType?: "habit" | "daily" | "todo" | string | null,
+  baselineTier?: SuggestedEffortTier | null,
+): TaskFocusEffortProgress | null {
+  const normalizedType = taskType ? normalizeTaskType(taskType) : "daily";
+  if (normalizedType === "habit") return null;
+
+  const safeMinutes = Number.isFinite(focusedMinutes)
+    ? Math.max(0, Math.round(focusedMinutes))
+    : 0;
+  const milestones = getMilestonesForType(normalizedType);
+  const fullCapUnits =
+    normalizedType === "todo"
+      ? FOCUS_EFFORT_THRESHOLDS.TODO_FULL_EFFORT_UNITS
+      : FOCUS_EFFORT_THRESHOLDS.MAX_DAILY_EFFORT_UNITS;
+  const maxUnits =
+    normalizedType === "todo"
+      ? FOCUS_EFFORT_THRESHOLDS.MAX_TODO_EFFORT_UNITS
+      : FOCUS_EFFORT_THRESHOLDS.MAX_DAILY_EFFORT_UNITS;
+
+  const fullCapMilestone =
+    milestones.find(
+      (m) =>
+        m.tier.difficulty === "HARD" && m.tier.effortUnits === fullCapUnits,
+    ) ?? milestones[milestones.length - 1];
+  const hardCapMilestone = milestones[milestones.length - 1];
+  const fullCapMinutes = fullCapMilestone.minutes;
+  const hardCapMinutes = hardCapMilestone.minutes;
+
+  let currentMilestone: EffortMilestone | null = null;
+  let nextMilestone: EffortMilestone | null = null;
+  for (const milestone of milestones) {
+    if (safeMinutes >= milestone.minutes) {
+      currentMilestone = milestone;
+    } else {
+      nextMilestone = milestone;
+      break;
+    }
+  }
+
+  const normalizedBaseline: SuggestedEffortTier | null = baselineTier
+    ? {
+        difficulty: baselineTier.difficulty,
+        effortUnits:
+          baselineTier.difficulty === "HARD"
+            ? Math.max(
+                1,
+                Math.min(maxUnits, Math.round(baselineTier.effortUnits)),
+              )
+            : 1,
+      }
+    : null;
+
+  const currentTier = currentMilestone?.tier ?? null;
+  const isAboveBaseline = normalizedBaseline
+    ? isEffortTierAboveCurrent(
+        normalizedBaseline.difficulty,
+        normalizedBaseline.effortUnits,
+        currentTier,
+      )
+    : currentTier !== null;
+  const effectiveTier = isAboveBaseline
+    ? currentTier
+    : (normalizedBaseline ?? currentTier);
+  const isBaselineAtMaxCap = Boolean(
+    normalizedBaseline &&
+      normalizedBaseline.difficulty === "HARD" &&
+      normalizedBaseline.effortUnits >= maxUnits,
+  );
+
+  const nextTier = nextMilestone?.tier ?? null;
+  const nextTierMinutes = nextMilestone?.minutes ?? null;
+  const minutesToNextTier =
+    nextTierMinutes !== null ? Math.max(0, nextTierMinutes - safeMinutes) : 0;
+  const currentTierStartMinutes = currentMilestone?.minutes ?? 0;
+
+  // Próximo marco que realmente supera o nível efetivo da tarefa (piso ou foco atual)
+  const nextUpgradeMilestone = effectiveTier
+    ? (milestones.find((m) =>
+        isEffortTierAboveCurrent(
+          effectiveTier.difficulty,
+          effectiveTier.effortUnits,
+          m.tier,
+        ),
+      ) ?? null)
+    : nextMilestone;
+  const nextUpgradeTier = nextUpgradeMilestone?.tier ?? null;
+  const nextUpgradeTierMinutes = nextUpgradeMilestone?.minutes ?? null;
+  const minutesToNextUpgradeTier =
+    nextUpgradeTierMinutes !== null
+      ? Math.max(0, nextUpgradeTierMinutes - safeMinutes)
+      : 0;
+
+  const progressInCurrentTierPercent =
+    nextTierMinutes === null
+      ? 100
+      : Math.min(
+          100,
+          Math.max(
+            0,
+            Math.round(
+              ((safeMinutes - currentTierStartMinutes) /
+                Math.max(1, nextTierMinutes - currentTierStartMinutes)) *
+                100,
+            ),
+          ),
+        );
+
+  const upgradeSegmentStartMinutes = isAboveBaseline
+    ? currentTierStartMinutes
+    : 0;
+  const progressToNextUpgradePercent =
+    nextUpgradeTierMinutes === null
+      ? 100
+      : Math.min(
+          100,
+          Math.max(
+            0,
+            Math.round(
+              ((safeMinutes - upgradeSegmentStartMinutes) /
+                Math.max(
+                  1,
+                  nextUpgradeTierMinutes - upgradeSegmentStartMinutes,
+                )) *
+                100,
+            ),
+          ),
+        );
+
+  const fullZoneFillPercent = Math.min(
+    100,
+    Math.max(0, Math.round((safeMinutes / Math.max(1, fullCapMinutes)) * 100)),
+  );
+  const softCapSpan = Math.max(0, hardCapMinutes - fullCapMinutes);
+  const softCapZoneFillPercent =
+    softCapSpan > 0
+      ? Math.min(
+          100,
+          Math.max(
+            0,
+            Math.round(((safeMinutes - fullCapMinutes) / softCapSpan) * 100),
+          ),
+        )
+      : 0;
+
+  let zone: TaskEffortZone = "full";
+  if (safeMinutes >= hardCapMinutes) {
+    zone = "max_cap";
+  } else if (
+    normalizedType === "todo" &&
+    currentTier?.difficulty === "HARD" &&
+    currentTier.effortUnits > fullCapUnits
+  ) {
+    zone = "soft_cap";
+  } else if (normalizedType === "todo" && safeMinutes >= fullCapMinutes) {
+    zone = "full_cap";
+  } else if (currentTier === null) {
+    zone = "below_easy";
+  }
+
+  const hasReachedLimitZone =
+    zone === "full_cap" || zone === "soft_cap" || zone === "max_cap";
+
+  return {
+    taskType: normalizedType,
+    focusedMinutes: safeMinutes,
+    currentTier,
+    baselineTier: normalizedBaseline,
+    effectiveTier,
+    isAboveBaseline,
+    isBaselineAtMaxCap,
+    nextTier,
+    nextTierMinutes,
+    minutesToNextTier,
+    nextUpgradeTier,
+    nextUpgradeTierMinutes,
+    minutesToNextUpgradeTier,
+    currentTierStartMinutes,
+    progressInCurrentTierPercent,
+    progressToNextUpgradePercent,
+    fullCapUnits,
+    maxUnits,
+    fullCapMinutes,
+    hardCapMinutes,
+    zone,
+    hasReachedLimitZone,
+    fullZoneFillPercent,
+    softCapZoneFillPercent,
+    isNearNextTier:
+      nextUpgradeTier !== null &&
+      minutesToNextUpgradeTier > 0 &&
+      minutesToNextUpgradeTier <= 30,
+  };
+}
+
+export function getMaxFocusEffortUnits(
+  taskType?: "habit" | "daily" | "todo" | string | null,
+): number {
+  const normalized = taskType ? normalizeTaskType(taskType) : "daily";
+  if (normalized === "habit") return 1;
+  return normalized === "todo"
+    ? FOCUS_EFFORT_THRESHOLDS.MAX_TODO_EFFORT_UNITS
+    : FOCUS_EFFORT_THRESHOLDS.MAX_DAILY_EFFORT_UNITS;
+}
+
 export function resolveSuggestedFocusEffortTier(
   focusedMinutes: number,
+  taskType?: "habit" | "daily" | "todo" | string | null,
 ): SuggestedEffortTier | null {
-  if (
-    !Number.isFinite(focusedMinutes) ||
-    focusedMinutes < FOCUS_EFFORT_THRESHOLDS.MIN_EASY_MINUTES
-  ) {
+  const normalizedType = taskType ? normalizeTaskType(taskType) : "daily";
+  if (normalizedType === "habit" || !Number.isFinite(focusedMinutes)) {
     return null;
   }
-  if (focusedMinutes < FOCUS_EFFORT_THRESHOLDS.MIN_MEDIUM_MINUTES) {
-    return { difficulty: "EASY", effortUnits: 1 };
+  const safeMinutes = Math.max(0, Math.round(focusedMinutes));
+  if (safeMinutes < FOCUS_EFFORT_THRESHOLDS.MIN_EASY_MINUTES) {
+    return null;
   }
-  if (focusedMinutes < FOCUS_EFFORT_THRESHOLDS.MIN_HARD_MINUTES) {
-    return { difficulty: "MEDIUM", effortUnits: 1 };
+  const milestones = getMilestonesForType(normalizedType);
+  let matched: SuggestedEffortTier | null = null;
+  for (const milestone of milestones) {
+    if (safeMinutes >= milestone.minutes) {
+      matched = milestone.tier;
+    } else {
+      break;
+    }
   }
-  const extraUnits = Math.floor(
-    (focusedMinutes - FOCUS_EFFORT_THRESHOLDS.MIN_HARD_MINUTES) /
-      FOCUS_EFFORT_THRESHOLDS.EXTRA_HARD_UNIT_STEP_MINUTES,
-  );
-  const totalUnits = Math.min(
-    FOCUS_EFFORT_THRESHOLDS.MAX_EFFORT_UNITS,
-    1 + Math.max(0, extraUnits),
-  );
-  return { difficulty: "HARD", effortUnits: totalUnits };
+  return matched;
 }
 
 export function isEffortTierAboveCurrent(
@@ -152,7 +585,7 @@ export interface PendingEffortHint {
 /**
  * Avalia preventivamente (para tarefas ainda pendentes) se o tempo já focado hoje (Diária)
  * ou acumulado (Afazer) ultrapassou claramente a faixa de dificuldade configurada,
- * respeitando bônus de consistência de Diária (+10%) e redução tardia Hardcore (-50%).
+ * delegando o cálculo exato de bônus (+10%) e penalidade (-50%) a `calculateTaskReward` (`economy.ts`).
  */
 export function evaluatePendingTaskEffortHint(
   task: Pick<
@@ -184,57 +617,29 @@ export function evaluatePendingTaskEffortHint(
   const hasIncrementalBaseline = hasTodoIncrementalBaseline(task);
   if (task.hasClaimedReward && !hasIncrementalBaseline) return null;
 
-  const focusedMinutes =
-    taskType === "daily"
-      ? Math.max(0, task.todayFocusMinutes ?? 0)
-      : Math.max(task.todayFocusMinutes ?? 0, task.totalFocusMinutes ?? 0);
+  const focusedMinutes = resolveRelevantTaskFocusMinutes(
+    taskType,
+    task.todayFocusMinutes,
+    task.totalFocusMinutes,
+  );
 
-  const candidate = resolveSuggestedFocusEffortTier(focusedMinutes);
+  const candidate = resolveSuggestedFocusEffortTier(focusedMinutes, taskType);
   if (!candidate) return null;
 
-  const currentDifficulty = normalizeTaskDifficulty(task.difficulty);
-  const currentUnits = supportsRewardedChecklistSteps(
-    taskType,
-    currentDifficulty,
-  )
-    ? 1 + countRewardedChecklistItems(task.checklist)
-    : 1;
+  const baseline = resolveTaskBaselineEffortTier(task);
+  if (!baseline) return null;
 
-  let baselineDifficulty: TaskDifficultyOption = currentDifficulty;
-  let baselineUnits = currentUnits;
-  if (hasIncrementalBaseline) {
-    const claimedDifficulty = task.claimedDifficulty
-      ? normalizeTaskDifficulty(task.claimedDifficulty)
-      : currentDifficulty;
-    const claimedUnits = Math.max(1, task.claimedEffortUnits ?? 1);
-    if (
-      isEffortTierAboveCurrent(currentDifficulty, currentUnits, {
-        difficulty: claimedDifficulty,
-        effortUnits: claimedUnits,
-      })
-    ) {
-      baselineDifficulty = claimedDifficulty;
-      baselineUnits = claimedUnits;
-    }
-  }
-
-  if (!isEffortTierAboveCurrent(baselineDifficulty, baselineUnits, candidate)) {
+  if (
+    !isEffortTierAboveCurrent(
+      baseline.difficulty,
+      baseline.effortUnits,
+      candidate,
+    )
+  ) {
     return null;
   }
 
-  const buildRewardedChecklistForUnits = (
-    difficulty: TaskDifficultyOption,
-    effortUnits: number,
-  ) => {
-    if (difficulty !== "HARD" || effortUnits <= 1) return [];
-    return Array.from({ length: effortUnits - 1 }, (_, i) => ({
-      id: `effort-${i}`,
-      name: "",
-      isCompleted: false,
-      isRewarded: true,
-    }));
-  };
-
+  const maxUnits = getMaxFocusEffortUnits(taskType);
   const sharedInput = {
     taskType: taskType.toUpperCase(),
     currentStreak: task.currentStreak ?? task.streak ?? 0,
@@ -250,19 +655,19 @@ export function evaluatePendingTaskEffortHint(
 
   const currentReward = calculateTaskReward({
     ...sharedInput,
-    difficulty: baselineDifficulty,
-    checklist: buildRewardedChecklistForUnits(
-      baselineDifficulty,
-      baselineUnits,
-    ),
+    difficulty: baseline.difficulty,
+    effortUnitsOverride:
+      baseline.difficulty === "HARD"
+        ? Math.max(1, Math.min(maxUnits, baseline.effortUnits))
+        : 1,
   });
   const targetReward = calculateTaskReward({
     ...sharedInput,
     difficulty: candidate.difficulty,
-    checklist: buildRewardedChecklistForUnits(
-      candidate.difficulty,
-      candidate.effortUnits,
-    ),
+    effortUnitsOverride:
+      candidate.difficulty === "HARD"
+        ? Math.max(1, Math.min(maxUnits, candidate.effortUnits))
+        : 1,
   });
 
   const baselineXp = Math.max(currentReward.xp, task.claimedXp ?? 0);
@@ -278,7 +683,7 @@ export function evaluatePendingTaskEffortHint(
 
   return {
     focusedMinutes,
-    currentDifficulty: baselineDifficulty,
+    currentDifficulty: baseline.difficulty,
     suggestedDifficulty: candidate.difficulty,
     suggestedEffortUnits: candidate.effortUnits,
     estimatedDeltaXp,

@@ -361,7 +361,7 @@ export function FocusStageTargetSelectorModal({
             : t("description")
       }
       headerExtra={
-        <div className="w-8 h-8 rounded-lg bg-amber-500/15 border border-amber-500/40 text-amber-700 dark:bg-gold/15 dark:border-gold/40 flex items-center justify-center dark:text-gold">
+        <div className="w-8 h-8 rounded-lg bg-amber-500/15 border border-amber-500/40 text-gold-ink dark:bg-gold/15 dark:border-gold/40 flex items-center justify-center dark:text-gold">
           {onlyActivities ? (
             <Layers size={16} />
           ) : onlyTasks ? (
@@ -518,7 +518,7 @@ export function FocusStageTargetSelectorModal({
                           className={cn(
                             "flex items-center justify-between p-2.5 rounded-xl border transition-colors",
                             isLocked
-                              ? "bg-surface/60 dark:bg-neutral-900/40 border-amber-500/35 dark:border-gold/30 opacity-80"
+                              ? "bg-surface/60 dark:bg-neutral-900/40 border-amber-500/35 dark:border-gold/30 opacity-90"
                               : isCurrent
                                 ? "bg-amber-500/10 border-amber-500/50 text-amber-800 dark:bg-gold/15 dark:border-gold/60 dark:text-gold"
                                 : "bg-card dark:bg-surface/60 border-neutral-700 dark:border-primary/20 hover:border-amber-500/40 dark:hover:border-gold/40 hover:bg-surface",
@@ -529,7 +529,7 @@ export function FocusStageTargetSelectorModal({
                               className={cn(
                                 "w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border",
                                 isLocked
-                                  ? "bg-amber-500/15 text-amber-700 border-amber-500/30 dark:bg-gold/15 dark:text-gold dark:border-gold/30"
+                                  ? "bg-amber-500/15 text-gold-ink border-amber-500/30 dark:bg-gold/15 dark:text-gold dark:border-gold/30"
                                   : "bg-primary/10 border-primary/25 text-primary dark:bg-primary-dark/40 dark:border-primary/30 dark:text-primary-light",
                               )}
                             >
@@ -715,7 +715,7 @@ export function FocusStageTargetSelectorModal({
                           autoCapitalize="none"
                           spellCheck={false}
                           aria-label={t("searchTasksPlaceholder")}
-                          className="w-full pl-8 pr-9 py-1.5 rounded-lg border border-neutral-700 dark:border-primary/30 bg-surface/70 text-xs text-neutral-100 placeholder:text-neutral-400 outline-none focus:border-gold/50 transition-colors"
+                          className="w-full pl-8 pr-9 py-1.5 rounded-lg border border-neutral-700 dark:border-primary/30 bg-surface/70 text-xs text-neutral-100 placeholder:text-neutral-400 outline-none focus:border-focus-ring transition-colors"
                         />
                         {taskSearch && (
                           <button
@@ -922,14 +922,44 @@ export function FocusStageTargetSelectorModal({
                                           <span>{t("linkedListBadge")}</span>
                                         </span>
                                       )}
-                                    {(task.totalFocusMinutes ?? 0) > 0 && (
-                                      <span className="inline-flex items-center gap-0.5 text-gold font-medium">
-                                        <Timer size={10} aria-hidden="true" />
-                                        {formatFocusMinutes(
-                                          task.totalFocusMinutes ?? 0,
-                                        )}
-                                      </span>
-                                    )}
+                                    {(() => {
+                                      const isDailyTask = task.type === "daily";
+                                      const todayMins = Math.max(
+                                        0,
+                                        task.todayFocusMinutes ?? 0,
+                                      );
+                                      const totalMins = Math.max(
+                                        0,
+                                        task.totalFocusMinutes ?? 0,
+                                      );
+                                      const displayMins = isDailyTask
+                                        ? todayMins
+                                        : Math.max(todayMins, totalMins);
+                                      if (displayMins <= 0) return null;
+                                      const formattedDisplay =
+                                        formatFocusMinutes(displayMins);
+                                      const badgeTitle =
+                                        isDailyTask && totalMins > todayMins
+                                          ? t("todayFocusWithTotalTitle", {
+                                              today: formattedDisplay,
+                                              total:
+                                                formatFocusMinutes(totalMins),
+                                            })
+                                          : undefined;
+                                      return (
+                                        <span
+                                          title={badgeTitle}
+                                          className="inline-flex items-center gap-0.5 text-gold font-medium"
+                                        >
+                                          <Timer size={10} aria-hidden="true" />
+                                          {isDailyTask
+                                            ? t("todayFocusBadge", {
+                                                time: formattedDisplay,
+                                              })
+                                            : formattedDisplay}
+                                        </span>
+                                      );
+                                    })()}
                                   </div>
                                 </div>
                               </div>
@@ -1020,8 +1050,10 @@ export function FocusStageTargetSelectorModal({
                             className={cn(
                               "text-tiny",
                               isDepleted
-                                ? "text-emerald-600 dark:text-emerald-400 font-semibold"
-                                : "text-neutral-400",
+                                ? "text-success-300 dark:text-emerald-400 font-semibold"
+                                : isCurrent
+                                  ? "text-neutral-300"
+                                  : "text-neutral-400",
                             )}
                           >
                             {!isDepleted && remainingMinutes > 0
@@ -1041,7 +1073,7 @@ export function FocusStageTargetSelectorModal({
                               onConsumeBackpackItem(item);
                               onClose();
                             }}
-                            className="px-3 py-1 rounded-lg text-xs font-bold transition-colors shrink-0 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-700 dark:text-emerald-300 border border-emerald-500/40 cursor-pointer"
+                            className="px-3 py-1 rounded-lg text-xs font-bold transition-colors shrink-0 bg-emerald-500/20 hover:bg-emerald-500/30 text-success-300 dark:text-emerald-300 border border-emerald-500/40 cursor-pointer"
                           >
                             {t("completeDepletedCoupon")}
                           </button>
@@ -1049,7 +1081,7 @@ export function FocusStageTargetSelectorModal({
                           <button
                             type="button"
                             disabled
-                            className="px-3 py-1 rounded-lg text-xs font-bold shrink-0 bg-surface text-neutral-500 border border-neutral-700 cursor-not-allowed"
+                            className="px-3 py-1 rounded-lg text-xs font-bold shrink-0 bg-surface text-neutral-400 border border-neutral-600 dark:border-neutral-700 cursor-not-allowed"
                           >
                             {t("completedCoupon")}
                           </button>

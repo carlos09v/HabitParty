@@ -261,7 +261,7 @@ export function RetrospectivePanel({
                   className={cn(
                     "flex items-center gap-2.5 rounded-xl border px-3.5 py-2.5 text-xs font-semibold",
                     gate.met
-                      ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                      ? "border-emerald-500/40 bg-emerald-500/10 text-success-300 dark:text-emerald-300"
                       : "border-neutral-700 bg-background/40 text-neutral-300",
                   )}
                 >
@@ -290,11 +290,11 @@ export function RetrospectivePanel({
             {/* Archetype Hero Strip */}
             <div className="rounded-xl border border-amber-500/35 dark:border-gold/35 bg-gradient-to-br from-amber-500/10 via-primary/10 to-transparent p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-start gap-3">
-                <div className="w-11 h-11 rounded-xl bg-gold/20 border border-gold/45 flex items-center justify-center text-amber-700 dark:text-gold shrink-0">
+                <div className="w-11 h-11 rounded-xl bg-gold/20 border border-gold/45 flex items-center justify-center text-gold-ink dark:text-gold shrink-0">
                   <Sparkles size={22} aria-hidden="true" />
                 </div>
                 <div>
-                  <span className="text-[11px] font-extrabold uppercase tracking-wider text-amber-700 dark:text-gold block">
+                  <span className="text-[11px] font-extrabold uppercase tracking-wider text-gold-ink dark:text-gold block">
                     {t("archetypeLabel")}
                   </span>
                   <h3 className="text-lg font-black text-neutral-50">
@@ -310,7 +310,7 @@ export function RetrospectivePanel({
             {/* 6 Metric Cards */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
               <div className="rounded-xl border border-neutral-700 dark:border-primary/20 bg-surface/50 p-4 flex items-start gap-3">
-                <div className="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-700 dark:text-emerald-300 shrink-0">
+                <div className="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-success-300 dark:text-emerald-300 shrink-0">
                   <CalendarDays size={18} aria-hidden="true" />
                 </div>
                 <div>

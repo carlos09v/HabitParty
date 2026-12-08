@@ -26,7 +26,7 @@ export function DurationHoursBadge({
       id={id}
       aria-live="polite"
       className={cn(
-        "inline-flex w-fit items-center gap-1 px-1.5 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/35 text-emerald-700 dark:text-emerald-300 text-label-m font-bold tabular-nums",
+        "inline-flex w-fit items-center gap-1 px-1.5 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/35 text-success-300 dark:text-emerald-300 text-label-m font-bold tabular-nums",
         className,
       )}
     >

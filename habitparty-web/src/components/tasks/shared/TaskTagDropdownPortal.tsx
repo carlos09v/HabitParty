@@ -69,7 +69,7 @@ export function SelectedTagChip({
           onBlur={onCommitEdit}
           placeholder={t("editTagPlaceholder")}
           aria-label={t("editTagTitle", { tag })}
-          className="w-28 sm:w-32 bg-transparent text-tiny font-medium text-neutral-50 placeholder:text-neutral-500 focus:outline-none min-w-0"
+          className="w-28 sm:w-32 bg-transparent text-tiny font-medium text-neutral-50 placeholder:text-neutral-400 focus:outline-none min-w-0"
         />
         <button
           type="button"
@@ -79,7 +79,7 @@ export function SelectedTagChip({
             onCommitEdit();
           }}
           aria-label={t("saveTagAria")}
-          className="text-gold hover:text-gold-hover cursor-pointer shrink-0"
+          className="text-gold-ink hover:text-amber-900 dark:text-gold dark:hover:text-gold-hover cursor-pointer shrink-0"
         >
           <Check size={10} />
         </button>
@@ -105,8 +105,8 @@ export function SelectedTagChip({
       className={cn(
         "inline-flex items-center gap-1 rounded text-tiny max-w-full group/tag",
         isPop
-          ? "px-2 py-0.5 font-semibold bg-success-500/15 border border-success-500/30 text-success-500"
-          : "px-1.5 py-0.5 font-medium bg-primary/15 border border-primary/30 text-neutral-100",
+          ? "px-2 py-0.5 font-semibold bg-primary/12 border border-primary/30 text-primary dark:bg-primary/20 dark:border-primary-light/35 dark:text-neutral-100"
+          : "px-1.5 py-0.5 font-medium bg-primary/12 border border-primary/30 text-primary dark:bg-primary/15 dark:text-neutral-100",
       )}
     >
       <span
@@ -241,7 +241,7 @@ export function TaskTagDropdownPortal({
     >
       {/* Barra fixa de busca / criação */}
       <div className="p-2 border-b border-neutral-700 dark:border-white/10 flex flex-col gap-1 shrink-0 bg-card/80 dark:bg-popover/90">
-        <div className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-background/60 border border-primary/35 focus-within:border-gold">
+        <div className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-background/60 border border-primary/35 focus-within:border-focus-ring">
           <Search
             size={12}
             className="text-neutral-400 shrink-0"
@@ -267,7 +267,7 @@ export function TaskTagDropdownPortal({
             placeholder={t("searchOrCreatePlaceholder")}
             aria-label={t("searchOrCreatePlaceholder")}
             aria-activedescendant={activeDescendantId}
-            className="w-full bg-transparent text-xs text-neutral-50 placeholder:text-neutral-500 focus:outline-none min-w-0"
+            className="w-full bg-transparent text-xs text-neutral-50 placeholder:text-neutral-400 focus:outline-none min-w-0"
           />
           {query && (
             <button
@@ -331,7 +331,7 @@ export function TaskTagDropdownPortal({
             className={cn(
               "w-full text-left px-2.5 py-1.5 rounded-lg text-xs flex items-center gap-1.5 transition-colors cursor-pointer",
               isLimitReached
-                ? "opacity-50 cursor-not-allowed text-neutral-500"
+                ? "opacity-50 cursor-not-allowed text-neutral-400"
                 : highlightedIndex === 0
                   ? "text-gold bg-gold/25 ring-1 ring-gold/50 font-medium"
                   : "text-gold bg-gold/10 hover:bg-gold/20 font-medium",
@@ -392,7 +392,7 @@ export function TaskTagDropdownPortal({
                   className={cn(
                     "w-full text-left pr-2.5 py-1.5 rounded-lg text-xs flex items-center justify-between gap-2 transition-colors",
                     optionDisabled
-                      ? "opacity-45 cursor-not-allowed text-neutral-500"
+                      ? "opacity-45 cursor-not-allowed text-neutral-400"
                       : "cursor-pointer",
                     isHighlighted
                       ? "bg-primary/25 text-primary dark:bg-gold/18 dark:text-gold ring-1 ring-primary/40 dark:ring-gold/40 font-semibold"
@@ -408,7 +408,7 @@ export function TaskTagDropdownPortal({
                         "shrink-0",
                         isSelected || isHighlighted
                           ? "text-gold"
-                          : "text-neutral-500",
+                          : "text-neutral-400",
                       )}
                     >
                       {!searchLower && depth > 0 ? "↳" : "#"}

@@ -125,7 +125,7 @@ export function StreakRecoveryModal({
       maxWidth="max-w-md"
       borderColor="border-amber-500/45 dark:border-gold/45"
       headerIcon={<ShieldCheck size={20} aria-hidden="true" />}
-      headerIconClassName="bg-amber-500/15 dark:bg-gold/15 border border-amber-500/35 dark:border-gold/35 text-amber-700 dark:text-gold"
+      headerIconClassName="bg-amber-500/15 dark:bg-gold/15 border border-amber-500/35 dark:border-gold/35 text-gold-ink dark:text-gold"
       title={t("modalTitle")}
       description={
         isHydrated
@@ -166,10 +166,10 @@ export function StreakRecoveryModal({
             />
 
             <div className="flex flex-col items-center px-3 py-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/35 min-w-[96px]">
-              <span className="text-tiny font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
+              <span className="text-tiny font-bold uppercase tracking-wider text-success-300 dark:text-emerald-300">
                 {t("restoredStreakLabel")}
               </span>
-              <span className="text-base font-extrabold text-emerald-700 dark:text-emerald-300 tabular-nums">
+              <span className="text-base font-extrabold text-success-300 dark:text-emerald-300 tabular-nums">
                 {t("daysCount", { count: restoredPreview })}
               </span>
             </div>
@@ -215,7 +215,7 @@ export function StreakRecoveryModal({
           {hasEnoughCoins && (
             <div className="flex items-center justify-between gap-2 pt-2 border-t border-neutral-700/70 dark:border-white/10">
               <span className="text-neutral-400">{t("balanceAfterLabel")}</span>
-              <span className="inline-flex items-center gap-1 font-bold text-emerald-700 dark:text-emerald-400 tabular-nums">
+              <span className="inline-flex items-center gap-1 font-bold text-success-300 dark:text-emerald-400 tabular-nums">
                 <CoinIcon size={13} withGlow={isGamified} />
                 <span>
                   {formattedRemaining} {currencyLabel}
@@ -229,7 +229,7 @@ export function StreakRecoveryModal({
         {!hasEnoughCoins && (
           <output
             id={insufficientBalanceId}
-            className="flex items-start gap-2.5 p-3 rounded-xl border border-danger-500/35 bg-danger-500/10 text-xs text-danger-600 dark:text-danger-300 leading-relaxed"
+            className="flex items-start gap-2.5 p-3 rounded-xl border border-danger-500/35 bg-danger-500/10 text-xs text-danger-300 leading-relaxed"
           >
             <AlertCircle
               size={16}
@@ -281,7 +281,7 @@ export function StreakRecoveryModal({
               "w-full sm:w-auto min-h-9 inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
               hasEnoughCoins && !isSubmitting
                 ? "bg-gold hover:bg-gold-hover text-on-gold shadow-glow-gold-xs cursor-pointer"
-                : "bg-gold/35 text-on-gold/70 cursor-not-allowed opacity-70",
+                : "bg-neutral-700 text-neutral-300 dark:bg-white/10 dark:text-neutral-300 cursor-not-allowed opacity-85",
             )}
           >
             {isSubmitting ? (

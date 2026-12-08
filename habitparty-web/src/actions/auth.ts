@@ -7,6 +7,10 @@ import { getTranslations } from "next-intl/server";
 import { invalidateSessionCacheTags } from "@/actions/cacheInvalidation";
 import { type ActionState, getErrorMessage } from "@/actions/types";
 import { clearAuthCookies, setAuthCookies } from "@/api/authCookies";
+import {
+  clearAuthCookiesFromStore,
+  ONBOARDING_PENDING_COOKIE_NAME,
+} from "@/api/jwtUtils";
 import { actionApi, getMutableServerAuthToken, serverApi } from "@/api/server";
 import { getThemePolarity, isValidThemeId } from "@/constants/themes";
 import type { CreateUserDTO, UserResponseDTO } from "@/types/user";
@@ -60,6 +64,7 @@ async function finalizeAuthenticatedSession(
     initialIsNewUser?: boolean;
     calledFromRouteHandler?: boolean;
     requireVerifiedUser?: boolean;
+    browserTimezone?: string;
   },
 ): Promise<{ verified: boolean; isNewUser: boolean }> {
   const authHeaders = {
@@ -69,6 +74,9 @@ async function finalizeAuthenticatedSession(
   let isNewUser = Boolean(options?.initialIsNewUser);
   let meData: UserResponseDTO | undefined;
   let userVerified = false;
+  const validBrowserTimezone = isValidIanaTimeZone(options?.browserTimezone)
+    ? options.browserTimezone.trim()
+    : undefined;
 
   try {
     const shouldFetchWorkspaces = options?.checkWorkspaces && !isNewUser;
@@ -103,16 +111,53 @@ async function finalizeAuthenticatedSession(
     return { verified: false, isNewUser: false };
   }
 
+  if (
+    meData &&
+    validBrowserTimezone &&
+    (isNewUser || !meData.timezone) &&
+    meData.timezone !== validBrowserTimezone
+  ) {
+    try {
+      const tzRes = await serverApi.PUT("/users", {
+        headers: authHeaders,
+        body: { timezone: validBrowserTimezone },
+        cache: "no-store",
+      });
+      if (!tzRes.error && tzRes.data) {
+        meData = tzRes.data as UserResponseDTO;
+      }
+    } catch {
+      // Fallback silencioso: mantém o cookie de fuso e o banner de ajuste caso falhe
+    }
+  }
+
   await setAuthCookies(accessToken, refreshToken);
+  const cookieStore = await cookies();
+  if (isNewUser) {
+    cookieStore.set(
+      ONBOARDING_PENDING_COOKIE_NAME,
+      "1",
+      PREFERENCE_COOKIE_OPTIONS,
+    );
+    cookieStore.delete("activeWorkspaceId");
+  } else {
+    cookieStore.delete(ONBOARDING_PENDING_COOKIE_NAME);
+  }
 
   if (meData) {
     try {
       await Promise.all([
-        setTimezoneCookieIfValid(meData.timezone),
+        setTimezoneCookieIfValid(meData.timezone || validBrowserTimezone),
         setThemeCookiesFromUser(meData),
       ]);
     } catch {
       // Fallback silencioso caso o fuso ou tema sejam sincronizados posteriormente no cliente
+    }
+  } else if (validBrowserTimezone) {
+    try {
+      await setTimezoneCookieIfValid(validBrowserTimezone);
+    } catch {
+      // Fallback silencioso
     }
   }
 
@@ -131,6 +176,7 @@ export async function signIn(
   const t = await getTranslations("auth.errors");
   const email = formData.get("email")?.toString().trim();
   const password = formData.get("password")?.toString();
+  const turnstileToken = formData.get("turnstileToken")?.toString().trim();
 
   if (!email || !password) {
     return {
@@ -140,8 +186,14 @@ export async function signIn(
   }
 
   try {
+    const customHeaders: Record<string, string> = {};
+    if (turnstileToken) {
+      customHeaders["X-Turnstile-Token"] = turnstileToken;
+    }
+
     const { data, error } = await serverApi.POST("/auth/login", {
       body: { email, password },
+      headers: customHeaders,
     });
 
     if (error || !data?.accessToken || !data?.refreshToken) {
@@ -168,7 +220,7 @@ export async function signIn(
 }
 
 /**
- * Cadastra um novo usuário e efetua login automático para preparar o onboarding.
+ * Cadastra um novo usuário e utiliza a sessão emitida na mesma requisição para iniciar o onboarding.
  */
 export async function signUpAction(
   payload: CreateUserDTO,
@@ -189,7 +241,7 @@ export async function signUpAction(
       customHeaders["X-Turnstile-Token"] = botProtection.turnstileToken;
     }
 
-    const { data: createdUser, error: createError } = await serverApi.POST(
+    const { data: createdPayload, error: createError } = await serverApi.POST(
       "/users",
       {
         body: payload,
@@ -197,26 +249,46 @@ export async function signUpAction(
       },
     );
 
-    if (createError || !createdUser) {
+    if (createError || !createdPayload) {
       return {
         success: false,
         error: getErrorMessage(createError, t("signUpFailed")),
       };
     }
 
-    // Login automático logo após o cadastro
-    const { data: authData } = await serverApi.POST("/auth/login", {
-      body: { email: payload.email, password: payload.password },
-    });
+    const rawResponse = createdPayload as {
+      user?: UserResponseDTO;
+      accessToken?: string;
+      refreshToken?: string;
+    } & Partial<UserResponseDTO>;
 
-    const newUser = createdUser as UserResponseDTO;
-    const autoSignedIn = Boolean(
-      authData?.accessToken && authData?.refreshToken,
-    );
-    if (authData?.accessToken && authData?.refreshToken) {
-      await setAuthCookies(authData.accessToken, authData.refreshToken);
+    const newUser = (rawResponse.user ?? rawResponse) as UserResponseDTO;
+    let accessToken = rawResponse.accessToken;
+    let refreshToken = rawResponse.refreshToken;
+
+    // Fallback para instâncias legadas da API que ainda não retornem tokens em POST /users
+    // (evita chamada extra fadada a 403 quando Turnstile já foi exigido e consumido no cadastro)
+    if ((!accessToken || !refreshToken) && !botProtection?.turnstileToken) {
+      const { data: authData } = await serverApi.POST("/auth/login", {
+        body: { email: payload.email, password: payload.password },
+      });
+      accessToken = authData?.accessToken;
+      refreshToken = authData?.refreshToken;
+    }
+
+    const autoSignedIn = Boolean(accessToken && refreshToken);
+    if (accessToken && refreshToken) {
+      await setAuthCookies(accessToken, refreshToken);
       const cookieStore = await cookies();
+      cookieStore.set(
+        ONBOARDING_PENDING_COOKIE_NAME,
+        "1",
+        PREFERENCE_COOKIE_OPTIONS,
+      );
       cookieStore.delete("activeWorkspaceId");
+      cookieStore.delete(VISIBLE_COLUMNS_MAP_COOKIE_NAME);
+      cookieStore.delete(VIEW_MODE_MAP_COOKIE_NAME);
+      cookieStore.delete(BOARD_LAYOUT_MAP_COOKIE_NAME);
       await setThemeCookiesFromUser(newUser);
     }
 
@@ -285,8 +357,7 @@ export async function signOut() {
 
   cookieStore.set("sitePolarity", polarityOnSignOut, PREFERENCE_COOKIE_OPTIONS);
   clearCustomThemeCookies(cookieStore);
-  cookieStore.delete("habitparty_token");
-  cookieStore.delete("habitparty_refresh_token");
+  clearAuthCookiesFromStore(cookieStore);
   cookieStore.delete(TIMEZONE_COOKIE);
   cookieStore.delete("activeWorkspaceId");
   cookieStore.delete(VISIBLE_COLUMNS_MAP_COOKIE_NAME);
@@ -301,6 +372,7 @@ export async function signOut() {
  */
 export async function requestPasswordReset(
   email: string,
+  turnstileToken?: string,
 ): Promise<ActionState<void>> {
   const t = await getTranslations("auth.errors");
   const cleanEmail = email.trim();
@@ -312,8 +384,14 @@ export async function requestPasswordReset(
   }
 
   try {
+    const customHeaders: Record<string, string> = {};
+    if (turnstileToken?.trim()) {
+      customHeaders["X-Turnstile-Token"] = turnstileToken.trim();
+    }
+
     const { error } = await serverApi.POST("/auth/forgot-password", {
       body: { email: cleanEmail },
+      headers: customHeaders,
     });
 
     if (error) {
@@ -362,8 +440,7 @@ export async function resetPassword(payload: {
     }
 
     const cookieStore = await cookies();
-    cookieStore.delete("habitparty_token");
-    cookieStore.delete("habitparty_refresh_token");
+    clearAuthCookiesFromStore(cookieStore);
     invalidateSessionCacheTags();
 
     return { success: true, data: undefined };
@@ -382,7 +459,7 @@ export async function resetPassword(payload: {
 export async function completeOAuthLogin(
   accessToken: string,
   refreshToken: string,
-  _browserTimezone?: string,
+  browserTimezone?: string,
   options?: { calledFromRouteHandler?: boolean },
 ): Promise<ActionState<{ isNewUser: boolean }>> {
   const t = await getTranslations("auth.errors");
@@ -401,6 +478,7 @@ export async function completeOAuthLogin(
       checkWorkspaces: true,
       calledFromRouteHandler: options?.calledFromRouteHandler,
       requireVerifiedUser: true,
+      browserTimezone,
     },
   );
 
@@ -456,6 +534,7 @@ export async function exchangeGoogleCode(
         checkWorkspaces: true,
         initialIsNewUser: Boolean(authResponse.isNewUser),
         calledFromRouteHandler: options?.calledFromRouteHandler,
+        browserTimezone: validTimezone,
       },
     );
 

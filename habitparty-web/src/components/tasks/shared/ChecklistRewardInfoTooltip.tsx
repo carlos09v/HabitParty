@@ -238,8 +238,8 @@ export function RewardedStepToggleButton({
               ? "border-transparent text-neutral-500 opacity-35 cursor-not-allowed"
               : "border-neutral-700/60 text-neutral-500 opacity-45 cursor-not-allowed"
             : isSmall
-              ? "border-dashed border-neutral-500/40 text-neutral-400 hover:text-amber-700 hover:border-amber-500/50 hover:bg-gold/10 dark:border-neutral-600 dark:text-neutral-400 dark:hover:text-gold dark:hover:border-gold/50 cursor-pointer"
-              : "border-dashed border-neutral-600 text-neutral-300 hover:text-amber-700 hover:border-amber-500/50 hover:bg-gold/10 dark:border-primary/35 dark:text-neutral-400 dark:hover:text-gold dark:hover:border-gold/50 cursor-pointer",
+              ? "border-dashed border-neutral-500/40 text-neutral-400 hover:text-gold-ink hover:border-amber-500/50 hover:bg-gold/10 dark:border-neutral-600 dark:text-neutral-400 dark:hover:text-gold dark:hover:border-gold/50 cursor-pointer"
+              : "border-dashed border-neutral-600 text-neutral-300 hover:text-gold-ink hover:border-amber-500/50 hover:bg-gold/10 dark:border-primary/35 dark:text-neutral-400 dark:hover:text-gold dark:hover:border-gold/50 cursor-pointer",
       )}
     >
       <RewardIcon

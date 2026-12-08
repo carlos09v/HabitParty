@@ -279,10 +279,10 @@ export const TASK_DIFFICULTY_META: Record<
 
 /** Cores de indicador em ponto (dot) por dificuldade (Modo Produtividade). */
 export const DIFFICULTY_DOT_COLORS: Record<TaskDifficultyOption, string> = {
-  TRIVIAL: "bg-info shadow-[0_0_6px_rgba(56,189,248,0.5)]",
-  EASY: "bg-success-500 shadow-[0_0_6px_rgba(34,197,94,0.5)]",
-  MEDIUM: "bg-warning-500 shadow-[0_0_6px_rgba(245,158,11,0.5)]",
-  HARD: "bg-purple-600 dark:bg-purple-400 shadow-[0_0_6px_rgba(147,51,234,0.4)] dark:shadow-[0_0_6px_rgba(192,132,252,0.5)]",
+  TRIVIAL: "bg-info dark:shadow-[0_0_6px_rgba(56,189,248,0.5)]",
+  EASY: "bg-success-500 dark:shadow-[0_0_6px_rgba(34,197,94,0.5)]",
+  MEDIUM: "bg-warning-500 dark:shadow-[0_0_6px_rgba(245,158,11,0.5)]",
+  HARD: "bg-purple-600 dark:bg-purple-400 dark:shadow-[0_0_6px_rgba(192,132,252,0.5)]",
 };
 
 /** Cores de ícone de espada por dificuldade (Modo Gamificado). */
@@ -296,24 +296,23 @@ export const DIFFICULTY_SWORD_COLORS: Record<TaskDifficultyOption, string> = {
 const TASK_PRIORITY_META_ENTRIES = {
   HIGH: {
     label: "Alta",
-    color:
-      "text-danger-400 dark:text-danger-300 fill-danger-400 dark:fill-danger-300",
+    color: "text-danger-icon fill-danger-icon",
     badgeColor:
-      "text-danger-300 bg-danger-500/15 dark:bg-danger-500/20 border-danger-500/35 dark:border-danger-400/40 fill-danger-300",
+      "text-danger-300 bg-danger-500/15 dark:bg-danger-500/20 border-danger-500/40 dark:border-danger-icon/45",
   },
   MEDIUM: {
     label: "Média",
     color:
       "text-warning-400 dark:text-warning-500 fill-warning-400 dark:fill-warning-500",
     badgeColor:
-      "text-orange-800 dark:text-warning-500 bg-warning-500/20 border-warning-500/40 fill-orange-800 dark:fill-warning-500",
+      "text-orange-800 dark:text-warning-500 bg-warning-500/20 border-warning-500/40",
   },
   LOW: {
     label: "Baixa",
     color:
       "text-success-300 dark:text-success-500 fill-success-300 dark:fill-success-500",
     badgeColor:
-      "text-emerald-800 dark:text-success-500 bg-success-500/20 border-success-500/40 fill-emerald-800 dark:fill-success-500",
+      "text-emerald-800 dark:text-success-500 bg-success-500/20 border-success-500/40",
   },
   NONE: {
     label: "Nenhuma",

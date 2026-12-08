@@ -24,27 +24,27 @@ import jakarta.persistence.LockModeType;
 public interface UserJpaRepository extends JpaRepository<UserJpaEntity, UUID> {
 
   @Override
-  @EntityGraph(attributePaths = {"stats", "subscription"})
+  @EntityGraph(attributePaths = {"stats", "subscription", "preferences"})
   Optional<UserJpaEntity> findById(UUID id);
 
   @Override
-  @EntityGraph(attributePaths = {"stats", "subscription"})
+  @EntityGraph(attributePaths = {"stats", "subscription", "preferences"})
   List<UserJpaEntity> findAllById(Iterable<UUID> ids);
 
   @Override
-  @EntityGraph(attributePaths = {"stats", "subscription"})
+  @EntityGraph(attributePaths = {"stats", "subscription", "preferences"})
   List<UserJpaEntity> findAll();
 
-  @EntityGraph(attributePaths = {"stats", "subscription"})
+  @EntityGraph(attributePaths = {"stats", "subscription", "preferences"})
   Optional<UserJpaEntity> findByEmail(String email);
 
-  @EntityGraph(attributePaths = {"stats", "subscription"})
+  @EntityGraph(attributePaths = {"stats", "subscription", "preferences"})
   Optional<UserJpaEntity> findByUsername(String username);
 
-  @EntityGraph(attributePaths = {"stats", "subscription"})
+  @EntityGraph(attributePaths = {"stats", "subscription", "preferences"})
   Optional<UserJpaEntity> findByUsernameIgnoreCase(String username);
 
-  @EntityGraph(attributePaths = {"stats", "subscription"})
+  @EntityGraph(attributePaths = {"stats", "subscription", "preferences"})
   @Query("SELECT u FROM UserJpaEntity u LEFT JOIN u.subscription s WHERE s.stripeCustomerId = :stripeCustomerId")
   Optional<UserJpaEntity> findByStripeCustomerId(@Param("stripeCustomerId") String stripeCustomerId);
 
@@ -124,7 +124,7 @@ public interface UserJpaRepository extends JpaRepository<UserJpaEntity, UUID> {
       """)
   AdminUserStatsProjection summarizeAdminUserStats();
 
-  @EntityGraph(attributePaths = {"stats", "subscription"})
+  @EntityGraph(attributePaths = {"stats", "subscription", "preferences"})
   @Query("""
       SELECT u FROM UserJpaEntity u
       LEFT JOIN u.subscription s
@@ -181,7 +181,7 @@ public interface UserJpaRepository extends JpaRepository<UserJpaEntity, UUID> {
       @Param("emailVerified") Boolean emailVerified,
       Pageable pageable);
 
-  @EntityGraph(attributePaths = {"stats", "subscription"})
+  @EntityGraph(attributePaths = {"stats", "subscription", "preferences"})
   @Query("""
       SELECT u FROM UserJpaEntity u
       JOIN u.stats st
@@ -220,12 +220,12 @@ public interface UserJpaRepository extends JpaRepository<UserJpaEntity, UUID> {
   @Query("SELECT u FROM UserJpaEntity u WHERE u.id IN :ids ORDER BY u.id ASC")
   List<UserJpaEntity> findAllByIdInForUpdate(@Param("ids") Collection<UUID> ids);
 
-  @EntityGraph(attributePaths = {"stats", "subscription"})
+  @EntityGraph(attributePaths = {"stats", "subscription", "preferences"})
   Optional<UserJpaEntity> findByFriendCode(String friendCode);
 
   boolean existsByFriendCode(String friendCode);
 
-  @EntityGraph(attributePaths = {"stats", "subscription"})
+  @EntityGraph(attributePaths = {"stats", "subscription", "preferences"})
   @Query("""
       SELECT u FROM UserJpaEntity u
       WHERE u.id <> :excludeUserId

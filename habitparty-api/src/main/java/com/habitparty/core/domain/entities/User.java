@@ -7,11 +7,13 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.Period;
 import java.time.ZoneId;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -20,6 +22,7 @@ import com.habitparty.core.domain.entities.achievement.CosmeticCatalog.CosmeticU
 import com.habitparty.core.domain.entities.user.FriendCode;
 import com.habitparty.core.domain.entities.user.GlobalStreakRecoveryPolicy.StreakRecoveryOffer;
 import com.habitparty.core.domain.entities.user.GlobalStreakRecoveryPolicy.StreakRecoveryOutcome;
+import com.habitparty.core.domain.entities.user.OnboardingGuideState;
 import com.habitparty.core.domain.entities.user.OnboardingPreferences;
 import com.habitparty.core.domain.entities.user.PrivacySettings;
 import com.habitparty.core.domain.entities.user.UserFocusPreferences;
@@ -93,6 +96,10 @@ public class User {
 
   // Preferências sincronizadas de Pomodoro e Áudio
   private UserFocusPreferences focusPreferences;
+
+  // Preferências sincronizadas de guia inicial e cards de boas-vindas (user_preferences)
+  private OnboardingGuideState onboardingGuide = OnboardingGuideState.INITIAL;
+  private List<String> hiddenWelcomeCards = List.of();
 
   // Sub-entidades do Agregado (1:1 com PK compartilhada no banco)
   private UserStats stats;
@@ -1134,5 +1141,62 @@ public class User {
 
   public void setDisciplineStyle(String disciplineStyle) {
     this.onboardingPreferences = this.onboardingPreferences.withDisciplineStyle(disciplineStyle);
+  }
+
+  private static final Pattern WELCOME_CARD_KEY_PATTERN =
+      Pattern.compile("^[a-z0-9_-]{1,40}$");
+
+  public OnboardingGuideState getOnboardingGuide() {
+    return OnboardingGuideState.safeOf(this.onboardingGuide);
+  }
+
+  public void setOnboardingGuide(OnboardingGuideState onboardingGuide) {
+    this.onboardingGuide = OnboardingGuideState.safeOf(onboardingGuide);
+  }
+
+  public void resetOnboardingGuide() {
+    this.onboardingGuide = OnboardingGuideState.INITIAL;
+  }
+
+  public void updateOnboardingGuide(
+      String completeStep,
+      Boolean collapsed,
+      Boolean dismissed,
+      Boolean reset,
+      Clock clock) {
+    Instant now = clock != null ? clock.instant() : Instant.now();
+    this.onboardingGuide = getOnboardingGuide().applyPatch(completeStep, collapsed, dismissed, reset, now);
+  }
+
+  public List<String> getHiddenWelcomeCards() {
+    return hiddenWelcomeCards != null ? hiddenWelcomeCards : List.of();
+  }
+
+  public void setHiddenWelcomeCards(List<String> hiddenWelcomeCards) {
+    this.hiddenWelcomeCards = sanitizeHiddenWelcomeCards(hiddenWelcomeCards);
+  }
+
+  public void updateHiddenWelcomeCards(List<String> hiddenWelcomeCards) {
+    setHiddenWelcomeCards(hiddenWelcomeCards);
+  }
+
+  private static List<String> sanitizeHiddenWelcomeCards(List<String> raw) {
+    if (raw == null || raw.isEmpty()) {
+      return List.of();
+    }
+    LinkedHashSet<String> clean = new LinkedHashSet<>();
+    for (String entry : raw) {
+      if (entry == null || entry.isBlank()) {
+        continue;
+      }
+      String normalized = entry.trim().toLowerCase(Locale.ROOT);
+      if (WELCOME_CARD_KEY_PATTERN.matcher(normalized).matches()) {
+        clean.add(normalized);
+        if (clean.size() >= 20) {
+          break;
+        }
+      }
+    }
+    return List.copyOf(clean);
   }
 }

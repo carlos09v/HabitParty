@@ -190,7 +190,7 @@ export function WeeklyCalendar({
           <button
             type="button"
             onClick={handleResetToToday}
-            className="inline-flex items-center gap-1 px-2 py-0.5 pointer-coarse:min-h-11 pointer-coarse:px-3 rounded-md bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 text-amber-800 dark:bg-gold/15 dark:hover:bg-gold/25 dark:border-gold/30 dark:text-gold text-tiny font-bold transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+            className="inline-flex items-center gap-1 px-2 py-0.5 pointer-coarse:min-h-11 pointer-coarse:px-3 rounded-md bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 text-amber-800 dark:bg-gold/15 dark:hover:bg-gold/25 dark:border-gold/30 dark:text-gold text-tiny font-bold transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
             title={t("todayButtonTitle")}
           >
             <RotateCcw size={10} aria-hidden="true" />
@@ -204,7 +204,7 @@ export function WeeklyCalendar({
         <button
           type="button"
           onClick={() => setWeekOffset((prev) => prev - 1)}
-          className="w-8 h-10 sm:w-7 sm:h-8 pointer-coarse:min-w-11 pointer-coarse:min-h-11 flex items-center justify-center rounded hover:bg-surface dark:hover:bg-white/10 text-neutral-400 hover:text-neutral-100 transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+          className="w-8 h-10 sm:w-7 sm:h-8 pointer-coarse:min-w-11 pointer-coarse:min-h-11 flex items-center justify-center rounded hover:bg-surface dark:hover:bg-white/10 text-neutral-400 hover:text-neutral-100 transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
           title={t("prevWeek")}
           aria-label={t("prevWeek")}
         >
@@ -222,7 +222,7 @@ export function WeeklyCalendar({
                 aria-pressed={isSelected}
                 title={day.tooltipText}
                 className={cn(
-                  "flex flex-col items-center justify-between rounded-lg transition-colors flex-1 min-w-0 cursor-pointer relative group/day h-14 py-1.5 px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold",
+                  "flex flex-col items-center justify-between rounded-lg transition-colors flex-1 min-w-0 cursor-pointer relative group/day h-14 py-1.5 px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
                   isSelected
                     ? "bg-gold text-on-gold font-bold shadow-glow-gold-xs"
                     : day.isToday
@@ -240,7 +240,7 @@ export function WeeklyCalendar({
                     isSelected
                       ? "text-on-gold font-semibold"
                       : day.isToday
-                        ? "text-amber-700 dark:text-gold font-semibold"
+                        ? "text-gold-ink dark:text-gold font-semibold"
                         : "text-neutral-400",
                   )}
                 >
@@ -253,7 +253,7 @@ export function WeeklyCalendar({
                     isSelected
                       ? "text-on-gold"
                       : day.isToday
-                        ? "text-amber-700 dark:text-gold"
+                        ? "text-gold-ink dark:text-gold"
                         : "text-neutral-100",
                   )}
                 >
@@ -269,7 +269,7 @@ export function WeeklyCalendar({
                         "shrink-0 transition-transform group-hover/day:scale-110",
                         isSelected
                           ? "text-on-gold fill-on-gold"
-                          : "text-emerald-400 fill-emerald-400",
+                          : "text-success-300 fill-success-300 dark:text-emerald-400 dark:fill-emerald-400",
                       )}
                       aria-hidden="true"
                     />
@@ -281,7 +281,7 @@ export function WeeklyCalendar({
                         "shrink-0 transition-transform group-hover/day:scale-110",
                         isSelected
                           ? "text-on-gold"
-                          : "text-amber-600 dark:text-gold",
+                          : "text-gold-ink dark:text-gold",
                       )}
                       aria-hidden="true"
                     />
@@ -292,7 +292,7 @@ export function WeeklyCalendar({
                         "w-1.5 h-1.5 rounded-full shrink-0 transition-transform group-hover/day:scale-125",
                         isSelected
                           ? "bg-on-gold"
-                          : "bg-magenta shadow-[0_0_6px_var(--color-magenta)]",
+                          : "bg-magenta dark:shadow-[0_0_6px_var(--color-magenta)]",
                       )}
                       aria-hidden="true"
                     />
@@ -306,7 +306,7 @@ export function WeeklyCalendar({
         <button
           type="button"
           onClick={() => setWeekOffset((prev) => prev + 1)}
-          className="w-8 h-10 sm:w-7 sm:h-8 pointer-coarse:min-w-11 pointer-coarse:min-h-11 flex items-center justify-center rounded hover:bg-surface dark:hover:bg-white/10 text-neutral-400 hover:text-neutral-100 transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+          className="w-8 h-10 sm:w-7 sm:h-8 pointer-coarse:min-w-11 pointer-coarse:min-h-11 flex items-center justify-center rounded hover:bg-surface dark:hover:bg-white/10 text-neutral-400 hover:text-neutral-100 transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
           title={t("nextWeek")}
           aria-label={t("nextWeek")}
         >
@@ -319,7 +319,7 @@ export function WeeklyCalendar({
         <span className="inline-flex items-center gap-1">
           <Flame
             size={11}
-            className="text-emerald-400 fill-emerald-400 shrink-0"
+            className="text-success-300 fill-success-300 dark:text-emerald-400 dark:fill-emerald-400 shrink-0"
             aria-hidden="true"
           />
           <span>{t("legendActiveDay")}</span>

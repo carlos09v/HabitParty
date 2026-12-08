@@ -37,6 +37,7 @@ import type {
 import type { ExperienceMode, ThemeId } from "@/types/ui";
 import type { UserResponseDTO } from "@/types/user";
 import { cn } from "@/utils";
+import { reconcileClientAccountUser } from "@/utils/clientAccountCleanup";
 import { detectBrowserTimeZone } from "@/utils/date";
 import { ExperienceModeSelector } from "./ExperienceModeSelector";
 import { OnboardingStepHeader } from "./OnboardingStepHeader";
@@ -120,11 +121,11 @@ export function FirstStepWizard({ initialUser = null }: FirstStepWizardProps) {
   const stepHeadingRef = useRef<HTMLHeadingElement | null>(null);
   const workspaceInputRef = useRef<HTMLInputElement | null>(null);
 
+  // Garante isolamento de estado local caso o usuário chegue ao onboarding via OAuth
+  // em um navegador que tinha outra conta anteriormente sem logout explícito.
   useEffect(() => {
-    if (currentStep === 3) {
-      router.prefetch("/dashboard");
-    }
-  }, [currentStep, router]);
+    reconcileClientAccountUser(initialUser?.id);
+  }, [initialUser?.id]);
 
   const transitionToStep = (nextStep: WizardStep) => {
     setCurrentStep(nextStep);
@@ -222,7 +223,8 @@ export function FirstStepWizard({ initialUser = null }: FirstStepWizardProps) {
     transitionToStep(nextStep);
   };
 
-  const handleNext = () => {
+  const handleNext = (e: React.MouseEvent<HTMLButtonElement>) => {
+    e.preventDefault();
     if (currentStep === 1) {
       if (primaryGoals.length === 0) {
         setStep1Submitted(true);
@@ -287,7 +289,10 @@ export function FirstStepWizard({ initialUser = null }: FirstStepWizardProps) {
       });
 
       const userStore = useUserStore.getState();
-      if (userStore.user) {
+      if (
+        userStore.user &&
+        (!initialUser?.id || userStore.user.id === initialUser.id)
+      ) {
         userStore.updateUserPartial({
           experienceMode,
           theme: latestTheme,
@@ -300,12 +305,10 @@ export function FirstStepWizard({ initialUser = null }: FirstStepWizardProps) {
         });
       }
 
-      useWorkspaceStore.setState((state) => ({
-        workspaces: state.workspaces.some((w) => w.id === createdWorkspace.id)
-          ? state.workspaces
-          : [...state.workspaces, createdWorkspace],
+      useWorkspaceStore.setState({
+        workspaces: [createdWorkspace],
         activeWorkspaceId: createdWorkspace.id ?? null,
-      }));
+      });
 
       toast.success(
         t("successToast", {
@@ -510,6 +513,7 @@ export function FirstStepWizard({ initialUser = null }: FirstStepWizardProps) {
 
               {currentStep < 3 ? (
                 <button
+                  key="wizard-next-btn"
                   type="button"
                   onClick={handleNext}
                   className="inline-flex items-center justify-center gap-2 px-5 min-h-[48px] rounded-xl bg-gold hover:bg-gold-hover text-on-gold text-sm font-bold shadow-glow-gold-sm transition-[background-color,transform] active:scale-[0.98] cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
@@ -519,6 +523,7 @@ export function FirstStepWizard({ initialUser = null }: FirstStepWizardProps) {
                 </button>
               ) : (
                 <button
+                  key="wizard-submit-btn"
                   type="submit"
                   disabled={isSubmitting}
                   aria-busy={isSubmitting}

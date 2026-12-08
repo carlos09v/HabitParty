@@ -188,7 +188,7 @@ export function MysteryBoxTierPopover({
                   : t("priceInCredits")
                 : t("balancedPrice")}
             </span>
-            <span className="font-bold text-amber-700 dark:text-gold flex items-center gap-1 tabular-nums">
+            <span className="font-bold text-gold-ink dark:text-gold flex items-center gap-1 tabular-nums">
               <CoinIcon size={12} withGlow={isGamified} />
               <span>
                 {formatCoins(displayPrice, { locale })}{" "}

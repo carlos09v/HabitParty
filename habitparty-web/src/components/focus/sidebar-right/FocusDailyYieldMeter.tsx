@@ -183,19 +183,19 @@ export function FocusDailyYieldMeter({
         >
           <div className="flex-[2] h-full rounded-l-full bg-neutral-800/80 dark:bg-white/10 overflow-hidden">
             <div
-              className="w-full h-full bg-emerald-500/85 origin-left transition-transform duration-300"
+              className="w-full h-full bg-emerald-500/85 origin-left motion-safe:transition-transform duration-300"
               style={{ transform: `scaleX(${seg1Fill / 100})` }}
             />
           </div>
           <div className="flex-1 h-full bg-neutral-800/80 dark:bg-white/10 overflow-hidden">
             <div
-              className="w-full h-full bg-amber-500/85 origin-left transition-transform duration-300"
+              className="w-full h-full bg-amber-500/85 origin-left motion-safe:transition-transform duration-300"
               style={{ transform: `scaleX(${seg2Fill / 100})` }}
             />
           </div>
           <div className="flex-1 h-full rounded-r-full bg-neutral-800/80 dark:bg-white/10 overflow-hidden">
             <div
-              className="w-full h-full bg-orange-500/85 origin-left transition-transform duration-300"
+              className="w-full h-full bg-orange-500/85 origin-left motion-safe:transition-transform duration-300"
               style={{ transform: `scaleX(${seg3Fill / 100})` }}
             />
           </div>
@@ -206,13 +206,13 @@ export function FocusDailyYieldMeter({
         >
           <span className="flex-[2] flex items-center justify-between pr-0.5">
             <span>0h</span>
-            <span className="text-emerald-700 dark:text-emerald-400/90">
+            <span className="text-success-300 dark:text-emerald-400/90">
               100%
             </span>
             <span>4h</span>
           </span>
           <span className="flex-1 flex items-center justify-between px-0.5">
-            <span className="text-amber-700 dark:text-amber-400/90">50%</span>
+            <span className="text-gold-ink dark:text-amber-400/90">50%</span>
             <span>6h</span>
           </span>
           <span className="flex-1 flex items-center justify-between pl-0.5">

@@ -59,7 +59,7 @@ export function ProfileHeaderCard({ initialUser }: ProfileHeaderCardProps) {
           <Link
             href="/profile?from=settings"
             onClick={(e) => guardLinkClick(e, "/profile?from=settings", "push")}
-            className="relative rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-gold cursor-pointer transition-transform group-hover:scale-[1.02] block"
+            className="relative rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring cursor-pointer transition-transform group-hover:scale-[1.02] block"
             title={t("viewProfileTitle")}
             aria-label={t("viewProfileTitle")}
           >
@@ -171,7 +171,7 @@ export function ProfileHeaderCard({ initialUser }: ProfileHeaderCardProps) {
           disabled={isPending}
           className={cn(
             "w-full md:w-56 rounded-xl border-2 border-dashed transition-colors cursor-pointer flex flex-col items-center justify-center text-center group/drop select-none p-4 gap-1.5",
-            "focus:outline-none focus-visible:ring-2 focus-visible:ring-gold",
+            "focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
             isDraggingOver
               ? "border-primary bg-primary/10 text-primary dark:border-gold dark:bg-gold/15 dark:text-gold shadow-glow-gold-xs"
               : "border-neutral-600 bg-surface/50 hover:bg-surface hover:border-primary/50 dark:border-primary/35 dark:bg-surface/40 dark:hover:bg-surface/70 dark:hover:border-gold/50 text-neutral-300 hover:text-neutral-100",

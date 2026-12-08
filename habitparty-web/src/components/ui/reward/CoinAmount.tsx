@@ -45,7 +45,7 @@ export function CoinAmount({
 
   if (isZero && showZeroAsDash) {
     return (
-      <span className={cn("text-neutral-500", TEXT_SIZE_MAP[size], className)}>
+      <span className={cn("text-neutral-400", TEXT_SIZE_MAP[size], className)}>
         −
       </span>
     );

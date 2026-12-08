@@ -98,10 +98,14 @@ function MysteryBoxTierCard({
         className={cn(
           "relative w-full flex flex-col items-center justify-between p-2 rounded-xl border transition-[transform,translate,scale,border-color,background-color,box-shadow] duration-200 cursor-pointer select-none text-left group overflow-hidden",
           layout === "2x2" ? "h-[116px]" : "h-[136px]",
-          "hover:-translate-y-0.5 hover:scale-[1.02] active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-gold",
+          "hover:-translate-y-0.5 hover:scale-[1.02] active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
           selected
-            ? cn(tier.borderSelectedClass, tier.bgSelectedClass)
-            : cn(tier.borderClass, tier.bgClass, "bg-card dark:bg-popover/40"),
+            ? cn(
+                "bg-card dark:bg-popover/60",
+                tier.borderSelectedClass,
+                tier.bgSelectedClass,
+              )
+            : cn("bg-card dark:bg-popover/40", tier.borderClass, tier.bgClass),
           disabled &&
             "opacity-50 cursor-not-allowed hover:translate-y-0 hover:scale-100",
         )}
@@ -179,7 +183,7 @@ function MysteryBoxTierCard({
             "flex items-center justify-center gap-1 mt-auto px-2 py-0.5 rounded-full border text-tiny font-bold w-full shrink-0",
             selected
               ? "bg-amber-500/15 border-amber-500/40 text-amber-800 dark:bg-gold/20 dark:border-gold/40 dark:text-gold shadow-glow-gold-xs"
-              : "bg-surface dark:bg-white/5 border-neutral-700 dark:border-white/10 text-neutral-300 group-hover:border-amber-500/40 group-hover:text-amber-700 dark:group-hover:border-gold/30 dark:group-hover:text-gold",
+              : "bg-surface dark:bg-white/5 border-neutral-700 dark:border-white/10 text-neutral-300 group-hover:border-amber-500/40 group-hover:text-gold-ink dark:group-hover:border-gold/30 dark:group-hover:text-gold",
           )}
         >
           <CoinIcon size={12} withGlow={selected} />
@@ -200,8 +204,9 @@ function MysteryBoxTierCard({
         aria-label={tTierPopover("detailsAria", { name: tierName })}
         title={tTierPopover("detailsAria", { name: tierName })}
         className={cn(
-          "absolute top-1 left-1 z-10 inline-flex items-center justify-center rounded-md text-neutral-400 hover:text-gold hover:bg-white/10 active:bg-white/15 transition-colors cursor-pointer min-w-7 min-h-7 pointer-coarse:min-w-8 pointer-coarse:min-h-8 focus:outline-none focus-visible:ring-2 focus-visible:ring-gold",
-          isPinned && "text-gold bg-white/10",
+          "absolute top-1 left-1 z-10 inline-flex items-center justify-center rounded-md text-neutral-400 hover:text-gold-ink dark:hover:text-gold hover:bg-surface-hover active:bg-surface-hover dark:hover:bg-white/10 dark:active:bg-white/15 transition-colors cursor-pointer min-w-7 min-h-7 pointer-coarse:min-w-8 pointer-coarse:min-h-8 focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
+          isPinned &&
+            "text-gold-ink bg-surface-hover dark:text-gold dark:bg-white/10",
           disabled && "opacity-50 cursor-not-allowed",
         )}
       >

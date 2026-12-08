@@ -21,12 +21,12 @@ interface FocusActivityDistributionProps {
 }
 
 const BAR_COLORS = [
-  "bg-gold",
-  "bg-primary-light",
-  "bg-emerald-500",
-  "bg-cyan-500",
-  "bg-fuchsia-500",
-  "bg-orange-500",
+  "bg-gold-graphic",
+  "bg-indigo-600 dark:bg-indigo-400",
+  "bg-emerald-600 dark:bg-emerald-400",
+  "bg-sky-600 dark:bg-sky-400",
+  "bg-fuchsia-600 dark:bg-fuchsia-400",
+  "bg-orange-600 dark:bg-orange-400",
 ] as const;
 
 export function FocusActivityDistribution({
@@ -116,7 +116,7 @@ export function FocusActivityDistribution({
           <div className="flex items-center gap-1.5 min-w-0">
             <PieChart
               size={13}
-              className="text-amber-700 dark:text-gold shrink-0"
+              className="text-gold-ink dark:text-gold shrink-0"
               aria-hidden="true"
             />
             <span className="text-xs font-bold text-neutral-100 truncate">
@@ -145,7 +145,7 @@ export function FocusActivityDistribution({
           <div className="flex items-center gap-1.5 min-w-0">
             <PieChart
               size={14}
-              className="text-amber-700 dark:text-gold shrink-0"
+              className="text-gold-ink dark:text-gold shrink-0"
               aria-hidden="true"
             />
             <h3 className="text-body-s font-bold text-neutral-100 truncate">

@@ -168,8 +168,8 @@ export function ShowcaseCollectionSection({
               onFocus={tab.onPreload}
               className={cn(
                 "relative inline-flex items-center gap-2 px-4 py-2.5 rounded-t-xl text-xs sm:text-sm font-bold whitespace-nowrap shrink-0 transition-colors cursor-pointer",
-                "focus-visible:outline-2 focus-visible:outline-gold focus-visible:-outline-offset-2",
-                "aria-selected:text-amber-700 dark:aria-selected:text-gold aria-selected:bg-amber-500/8 dark:aria-selected:bg-gold/10 aria-selected:forced-colors:outline-2 aria-selected:forced-colors:outline-solid aria-selected:forced-colors:outline-[Highlight]",
+                "focus-visible:outline-2 focus-visible:outline-focus-ring focus-visible:-outline-offset-2",
+                "aria-selected:text-gold-ink dark:aria-selected:text-gold aria-selected:bg-amber-500/8 dark:aria-selected:bg-gold/10 aria-selected:forced-colors:outline-2 aria-selected:forced-colors:outline-solid aria-selected:forced-colors:outline-[Highlight]",
                 "aria-selected:after:content-[''] aria-selected:after:absolute aria-selected:after:inset-x-2 aria-selected:after:bottom-0 aria-selected:after:border-b-2 aria-selected:after:border-amber-600 dark:aria-selected:after:border-gold",
                 !isSelected &&
                   "text-neutral-300 hover:text-neutral-50 hover:bg-white/5",
@@ -188,7 +188,7 @@ export function ShowcaseCollectionSection({
                 {tab.countText}
               </span>
               {tab.unseenCount > 0 && (
-                <span className="px-1.5 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/40">
+                <span className="px-1.5 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-500/20 text-success-300 dark:text-emerald-300 border border-emerald-500/40">
                   {t("newBadge", { count: tab.unseenCount })}
                 </span>
               )}

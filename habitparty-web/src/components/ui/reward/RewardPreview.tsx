@@ -72,13 +72,13 @@ export function RewardPreview({
     ? "bg-amber-500/15 border-amber-500/50 text-amber-800 dark:bg-gold/15 dark:border-gold/50 dark:text-gold shadow-glow-gold-xs font-bold"
     : "bg-sky-500/12 border-sky-500/45 text-sky-700 dark:bg-sky-500/15 dark:border-sky-400/45 dark:text-sky-300 font-bold";
   const idleButtonHoverClass = isGamified
-    ? "hover:text-amber-700 dark:hover:text-gold hover:border-amber-500/40 dark:hover:border-gold/40"
+    ? "hover:text-gold-ink dark:hover:text-gold hover:border-amber-500/40 dark:hover:border-gold/40"
     : "hover:text-sky-700 dark:hover:text-sky-300 hover:border-sky-500/40 dark:hover:border-sky-400/40";
   const expandedAccentText = isGamified
-    ? "text-amber-700 dark:text-gold"
+    ? "text-gold-ink dark:text-gold"
     : "text-sky-700 dark:text-sky-300";
   const triggerFocusRing = isGamified
-    ? "focus-visible:ring-gold"
+    ? "focus-visible:ring-focus-ring"
     : "focus-visible:ring-sky-500";
   const leisureEquivalence =
     isProductivity && estimate.gold > 0
@@ -104,7 +104,7 @@ export function RewardPreview({
                 ),
             hasWarning &&
               !isExpanded &&
-              "border-amber-500/50 text-amber-700 dark:border-amber-400/50 dark:text-amber-300",
+              "border-amber-500/50 text-gold-ink dark:border-amber-400/50 dark:text-amber-300",
           )}
         >
           <TriggerIcon
@@ -159,6 +159,11 @@ export function RewardPreview({
                     amount={estimate.gold}
                     size="xs"
                     withGlow={isGamified}
+                    className={
+                      isGamified && estimate.gold > 0
+                        ? "text-gold-ink dark:text-gold"
+                        : undefined
+                    }
                   />
                 </div>
                 <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-magenta/15 border border-magenta/40">
@@ -177,7 +182,7 @@ export function RewardPreview({
                     className={cn(
                       "text-[10px] font-bold px-1.5 py-0.5 rounded border",
                       estimate.status === "boosted"
-                        ? "text-emerald-700 dark:text-emerald-300 bg-emerald-500/10 dark:bg-emerald-500/15 border-emerald-500/30"
+                        ? "text-success-300 dark:text-emerald-300 bg-emerald-500/10 dark:bg-emerald-500/15 border-emerald-500/30"
                         : "text-primary dark:text-primary-light bg-primary/10 dark:bg-primary/15 border-primary/25 dark:border-primary/35",
                     )}
                   >

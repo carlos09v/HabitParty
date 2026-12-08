@@ -572,7 +572,7 @@ export function ShowcaseHighlightPickerModal({
       maxWidth="max-w-3xl"
       borderColor="border-gold/30"
       headerIcon={<Sparkles size={18} aria-hidden="true" />}
-      headerIconClassName="bg-gold/15 border-gold/30 text-amber-700 dark:text-gold"
+      headerIconClassName="bg-gold/15 border-gold/30 text-gold-ink dark:text-gold"
       title={t("title")}
       description={t("subtitle")}
     >

@@ -74,7 +74,7 @@ function DurationStepperRow({
             disabled={!canDecrease}
             onClick={() => onChange(value - step)}
             aria-label={decreaseAria}
-            className="min-w-7 min-h-7 pointer-coarse:min-w-10 pointer-coarse:min-h-10 rounded-lg border border-neutral-700 dark:border-primary/30 bg-surface dark:bg-surface/90 text-neutral-200 hover:text-amber-700 dark:hover:text-gold hover:border-amber-500/45 dark:hover:border-gold/50 disabled:opacity-35 disabled:cursor-not-allowed flex items-center justify-center transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+            className="min-w-7 min-h-7 pointer-coarse:min-w-10 pointer-coarse:min-h-10 rounded-lg border border-neutral-700 dark:border-primary/30 bg-surface dark:bg-surface/90 text-neutral-200 hover:text-gold-ink dark:hover:text-gold hover:border-amber-500/45 dark:hover:border-gold/50 disabled:opacity-35 disabled:cursor-not-allowed flex items-center justify-center transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
           >
             <Minus size={13} aria-hidden="true" />
           </button>
@@ -88,7 +88,7 @@ function DurationStepperRow({
             disabled={!canIncrease}
             onClick={() => onChange(value + step)}
             aria-label={increaseAria}
-            className="min-w-7 min-h-7 pointer-coarse:min-w-10 pointer-coarse:min-h-10 rounded-lg border border-neutral-700 dark:border-primary/30 bg-surface dark:bg-surface/90 text-neutral-200 hover:text-amber-700 dark:hover:text-gold hover:border-amber-500/45 dark:hover:border-gold/50 disabled:opacity-35 disabled:cursor-not-allowed flex items-center justify-center transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+            className="min-w-7 min-h-7 pointer-coarse:min-w-10 pointer-coarse:min-h-10 rounded-lg border border-neutral-700 dark:border-primary/30 bg-surface dark:bg-surface/90 text-neutral-200 hover:text-gold-ink dark:hover:text-gold hover:border-amber-500/45 dark:hover:border-gold/50 disabled:opacity-35 disabled:cursor-not-allowed flex items-center justify-center transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
           >
             <Plus size={13} aria-hidden="true" />
           </button>
@@ -106,7 +106,7 @@ function DurationStepperRow({
                 aria-pressed={isSelected}
                 onClick={() => onChange(preset)}
                 className={cn(
-                  "min-h-6 pointer-coarse:min-h-8 px-2 py-0.5 rounded-md text-tiny font-bold transition-colors cursor-pointer border focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold",
+                  "min-h-6 pointer-coarse:min-h-8 px-2 py-0.5 rounded-md text-tiny font-bold transition-colors cursor-pointer border focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring",
                   isSelected
                     ? "bg-amber-500/15 border-amber-500/45 text-amber-800 dark:bg-gold/20 dark:border-gold/50 dark:text-gold"
                     : "bg-surface/80 border-neutral-700/70 dark:border-primary/20 text-neutral-400 hover:text-neutral-200 hover:border-neutral-600",
@@ -299,10 +299,10 @@ export function FocusTimerSettingsPopover() {
         aria-label={t("buttonAria")}
         title={t("buttonTitle")}
         className={cn(
-          "relative flex items-center gap-1.5 min-h-8 pointer-coarse:min-h-10 px-2.5 py-1.5 rounded-xl border text-xs font-bold transition-colors cursor-pointer shadow-2xs dark:shadow-sm group focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold",
+          "relative flex items-center gap-1.5 min-h-8 pointer-coarse:min-h-10 px-2.5 py-1.5 rounded-xl border text-xs font-bold transition-colors cursor-pointer shadow-2xs dark:shadow-sm group focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring",
           isOpen || isCustomized
             ? "border-amber-500/45 dark:border-gold/50 bg-amber-500/10 dark:bg-gold/15 text-amber-800 dark:text-gold"
-            : "border-neutral-700 dark:border-primary/30 bg-surface dark:bg-surface/90 hover:bg-amber-500/15 dark:hover:bg-gold/15 hover:border-amber-500/45 dark:hover:border-gold/50 text-neutral-200 hover:text-amber-700 dark:hover:text-gold",
+            : "border-neutral-700 dark:border-primary/30 bg-surface dark:bg-surface/90 hover:bg-amber-500/15 dark:hover:bg-gold/15 hover:border-amber-500/45 dark:hover:border-gold/50 text-neutral-200 hover:text-gold-ink dark:hover:text-gold",
         )}
       >
         <SlidersHorizontal
@@ -357,7 +357,7 @@ export function FocusTimerSettingsPopover() {
                     type="button"
                     onClick={handleResetDefaults}
                     title={t("resetDefaultsTitle")}
-                    className="inline-flex items-center gap-1 px-2 py-1 min-h-7 pointer-coarse:min-h-9 rounded-lg text-tiny font-semibold text-neutral-300 hover:text-amber-800 dark:hover:text-gold hover:bg-surface dark:hover:bg-white/5 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+                    className="inline-flex items-center gap-1 px-2 py-1 min-h-7 pointer-coarse:min-h-9 rounded-lg text-tiny font-semibold text-neutral-300 hover:text-amber-800 dark:hover:text-gold hover:bg-surface dark:hover:bg-white/5 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
                   >
                     <RotateCcw size={11} aria-hidden="true" />
                     <span>{t("resetDefaults")}</span>
@@ -367,7 +367,7 @@ export function FocusTimerSettingsPopover() {
                 <button
                   type="button"
                   onClick={closeAndRestoreFocus}
-                  className="min-w-8 min-h-8 pointer-coarse:min-w-10 pointer-coarse:min-h-10 text-neutral-400 hover:text-neutral-200 p-1 rounded-md hover:bg-surface dark:hover:bg-white/5 transition-colors cursor-pointer flex items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+                  className="min-w-8 min-h-8 pointer-coarse:min-w-10 pointer-coarse:min-h-10 text-neutral-400 hover:text-neutral-200 p-1 rounded-md hover:bg-surface dark:hover:bg-white/5 transition-colors cursor-pointer flex items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
                   aria-label={t("closeAria")}
                 >
                   <X size={14} aria-hidden="true" />

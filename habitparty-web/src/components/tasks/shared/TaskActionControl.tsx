@@ -59,7 +59,7 @@ export function TaskActionControl({
             title={t("positiveHabitTitle")}
             aria-label={t("positiveHabitAria")}
             className={cn(
-              "rounded-md bg-success-500/20 border border-success-500/50 text-success-500 hover:bg-success-500 hover:border-success-500 hover:text-on-gold hover:shadow-[0_0_10px_rgba(0,201,80,0.35)] flex items-center justify-center font-bold transition-[transform,background-color,border-color,color] duration-150 cursor-pointer shadow-2xs active:scale-90 disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:bg-success-500/20 disabled:hover:text-success-500 disabled:hover:shadow-none",
+              "rounded-md bg-success-500/20 border border-success-500/50 text-success-500 hover:bg-success-500 hover:border-success-500 hover:text-white dark:hover:text-on-gold dark:hover:shadow-[0_0_10px_rgba(0,201,80,0.35)] flex items-center justify-center font-bold transition-[transform,background-color,border-color,color] duration-150 cursor-pointer shadow-2xs active:scale-90 disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:bg-success-500/20 disabled:hover:text-success-500 disabled:hover:shadow-none",
               isCompact
                 ? "w-5 h-5 text-label-m"
                 : "w-7 h-7 sm:w-6 sm:h-6 text-tiny",
@@ -80,7 +80,7 @@ export function TaskActionControl({
             title={t("negativeHabitTitle")}
             aria-label={t("negativeHabitAria")}
             className={cn(
-              "rounded-md bg-danger-500/20 border border-danger-500/50 text-danger-500 hover:bg-danger-500 hover:border-danger-500 hover:text-white hover:shadow-[0_0_10px_rgba(251,44,54,0.35)] flex items-center justify-center font-bold transition-[transform,background-color,border-color,color] duration-150 cursor-pointer shadow-2xs active:scale-90 disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:bg-danger-500/20 disabled:hover:text-danger-500 disabled:hover:shadow-none",
+              "rounded-md bg-danger-500/20 border border-danger-500/50 text-danger-500 hover:bg-danger-500 hover:border-danger-500 hover:text-white dark:hover:shadow-[0_0_10px_rgba(251,44,54,0.35)] flex items-center justify-center font-bold transition-[transform,background-color,border-color,color] duration-150 cursor-pointer shadow-2xs active:scale-90 disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:bg-danger-500/20 disabled:hover:text-danger-500 disabled:hover:shadow-none",
               isCompact
                 ? "w-5 h-5 text-label-m"
                 : "w-7 h-7 sm:w-6 sm:h-6 text-tiny",

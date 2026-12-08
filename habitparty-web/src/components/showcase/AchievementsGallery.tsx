@@ -280,7 +280,7 @@ export function AchievementsGallery({
           <h2 className="text-body-l font-extrabold text-neutral-50 flex items-center gap-2">
             <Trophy
               size={18}
-              className="text-amber-700 dark:text-gold shrink-0"
+              className="text-gold-ink dark:text-gold shrink-0"
               aria-hidden="true"
             />
             <span>{isGamified ? t("titleGamified") : t("titleEssential")}</span>
@@ -305,7 +305,7 @@ export function AchievementsGallery({
             <div className="flex items-center gap-2">
               <Flame
                 size={15}
-                className="text-amber-700 dark:text-gold shrink-0"
+                className="text-gold-ink dark:text-gold shrink-0"
                 aria-hidden="true"
               />
               <span className="text-xs font-extrabold uppercase tracking-wider text-amber-800 dark:text-gold">
@@ -347,7 +347,7 @@ export function AchievementsGallery({
                       <span className="text-xs font-bold text-neutral-100 truncate">
                         {title}
                       </span>
-                      <span className="text-[11px] font-extrabold text-amber-700 dark:text-gold tabular-nums shrink-0">
+                      <span className="text-[11px] font-extrabold text-gold-ink dark:text-gold tabular-nums shrink-0">
                         {ach.progressPercent}%
                       </span>
                     </div>
@@ -386,7 +386,7 @@ export function AchievementsGallery({
               className={cn(
                 "px-3.5 py-2 rounded-xl text-xs font-bold border transition-colors cursor-pointer shrink-0",
                 isActive
-                  ? "bg-gold/15 border-gold text-amber-700 dark:text-gold shadow-glow-gold-xs"
+                  ? "bg-gold/15 border-gold text-gold-ink dark:text-gold shadow-glow-gold-xs"
                   : "bg-card border-neutral-700 text-neutral-300 hover:border-primary/40 hover:text-neutral-100 shadow-2xs dark:bg-surface/50 dark:border-primary/20 dark:shadow-none",
               )}
             >

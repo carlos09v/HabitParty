@@ -121,10 +121,10 @@ export function FocusDurationPresets({
             }}
             onKeyDown={(e) => handleRadioKeyDown(e, index)}
             className={cn(
-              "min-h-7 pointer-coarse:min-h-9 px-2.5 py-1 text-xs font-semibold rounded-lg border transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-gold",
+              "min-h-7 pointer-coarse:min-h-9 px-2.5 py-1 text-xs font-semibold rounded-lg border transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-focus-ring",
               isSelected
                 ? "bg-gold text-on-gold border-gold font-bold shadow-glow-gold-xs"
-                : "bg-card dark:bg-surface/80 border-neutral-700 dark:border-primary/30 text-neutral-300 hover:text-amber-700 dark:hover:text-gold hover:border-amber-500/45 dark:hover:border-gold/40",
+                : "bg-card dark:bg-surface/80 border-neutral-700 dark:border-primary/30 text-neutral-300 hover:text-gold-ink dark:hover:text-gold hover:border-amber-500/45 dark:hover:border-gold/40",
             )}
           >
             {m}m
@@ -186,10 +186,10 @@ export function FocusDurationPresets({
           onKeyDown={(e) => handleRadioKeyDown(e, FOCUS_POMO_PRESETS.length)}
           title={t("customDurationTitle")}
           className={cn(
-            "inline-flex items-center gap-1 min-h-7 pointer-coarse:min-h-9 px-2.5 py-1 text-xs font-semibold rounded-lg border transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-gold",
+            "inline-flex items-center gap-1 min-h-7 pointer-coarse:min-h-9 px-2.5 py-1 text-xs font-semibold rounded-lg border transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-focus-ring",
             isCustomActive
               ? "bg-gold text-on-gold border-gold font-bold shadow-glow-gold-xs"
-              : "bg-card dark:bg-surface/80 border-dashed border-neutral-600 dark:border-primary/35 text-neutral-300 hover:text-amber-700 dark:hover:text-gold hover:border-amber-500/45 dark:hover:border-gold/40",
+              : "bg-card dark:bg-surface/80 border-dashed border-neutral-600 dark:border-primary/35 text-neutral-300 hover:text-gold-ink dark:hover:text-gold hover:border-amber-500/45 dark:hover:border-gold/40",
           )}
         >
           <SlidersHorizontal size={11} aria-hidden="true" />

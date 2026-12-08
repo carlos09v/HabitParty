@@ -76,7 +76,7 @@ export function PartialReversalWarningBox({
               <span className="font-semibold text-neutral-200">
                 {goldLabel}
               </span>
-              <span className="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300 font-semibold tabular-nums">
+              <span className="px-1.5 py-0.5 rounded bg-amber-500/15 text-gold-ink dark:text-amber-300 font-semibold tabular-nums">
                 {t("missingBadge", { amount: formattedMissingCoins })}
               </span>
             </div>
@@ -105,7 +105,7 @@ export function PartialReversalWarningBox({
           <div className="flex flex-col gap-1">
             <div className="flex items-center justify-between gap-2">
               <span className="font-semibold text-neutral-200">{xpLabel}</span>
-              <span className="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300 font-semibold tabular-nums">
+              <span className="px-1.5 py-0.5 rounded bg-amber-500/15 text-gold-ink dark:text-amber-300 font-semibold tabular-nums">
                 {t("missingBadge", { amount: String(details.missingXp) })}
               </span>
             </div>

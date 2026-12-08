@@ -438,7 +438,7 @@ export function HistoryFilters({ query }: HistoryFiltersProps) {
                   onClick={() => handleTabChange(tab.id)}
                   onKeyDown={(e) => handleTabKeyDown(e, idx)}
                   className={cn(
-                    "relative px-3 rounded-lg font-semibold transition-colors cursor-pointer select-none whitespace-nowrap py-1.5 text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-gold/60",
+                    "relative px-3 rounded-lg font-semibold transition-colors cursor-pointer select-none whitespace-nowrap py-1.5 text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
                     isActive
                       ? "bg-gold text-on-gold shadow-xs font-bold after:content-[''] after:absolute after:inset-x-2.5 after:bottom-0.5 after:h-0.5 after:rounded-full after:bg-on-gold/70 forced-colors:outline-2 forced-colors:outline-solid forced-colors:outline-[Highlight]"
                       : "text-neutral-300 hover:text-neutral-50 hover:bg-card dark:hover:bg-white/5",
@@ -479,7 +479,7 @@ export function HistoryFilters({ query }: HistoryFiltersProps) {
                     : t("includeOperationalTitleProductivity")
                 }
                 className={cn(
-                  "inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-gold/50",
+                  "inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
                   optimisticQuery.includeOperational
                     ? "border-cyan-500/45 bg-cyan-500/15 text-cyan-800 dark:border-cyan-400/45 dark:bg-cyan-400/15 dark:text-cyan-200"
                     : "border-neutral-600 dark:border-white/15 bg-card dark:bg-surface text-neutral-300 hover:text-neutral-100 hover:border-neutral-500 dark:hover:border-white/25",
@@ -517,7 +517,7 @@ export function HistoryFilters({ query }: HistoryFiltersProps) {
               onClick={() => setShowAdvanced((prev) => !prev)}
               aria-expanded={showAdvanced}
               className={cn(
-                "inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-gold/50",
+                "inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
                 showAdvanced || advancedCount > 0
                   ? "border-amber-500/45 bg-amber-500/15 text-amber-800 dark:border-gold/45 dark:bg-gold/15 dark:text-gold"
                   : "border-neutral-600 dark:border-white/15 bg-card dark:bg-surface text-neutral-200 hover:border-neutral-500 dark:hover:border-white/25",
@@ -545,7 +545,7 @@ export function HistoryFilters({ query }: HistoryFiltersProps) {
 
             <output
               aria-live="polite"
-              className="inline-flex items-center text-amber-700 dark:text-gold"
+              className="inline-flex items-center text-gold-ink dark:text-gold"
             >
               {isPending && (
                 <>

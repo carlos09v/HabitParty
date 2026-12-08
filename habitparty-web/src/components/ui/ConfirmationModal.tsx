@@ -177,7 +177,7 @@ export function ConfirmationModal({
               disabled={isLoading}
               autoComplete="off"
               spellCheck={false}
-              className="w-full rounded-lg border border-neutral-700 dark:border-white/15 bg-card dark:bg-surface px-3 py-2 text-sm text-neutral-50 placeholder:text-neutral-400 focus:outline-none focus:border-red-500/70 focus:ring-2 focus:ring-red-500/20 disabled:opacity-60"
+              className="w-full rounded-lg border border-neutral-500 dark:border-neutral-500 bg-card dark:bg-surface px-3 py-2 text-sm text-neutral-50 placeholder:text-neutral-400 focus:outline-none focus:border-danger-500 focus:ring-2 focus:ring-danger-500/20 disabled:opacity-60"
             />
           </div>
         )}

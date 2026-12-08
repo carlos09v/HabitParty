@@ -29,7 +29,7 @@ export function ProgressionHeader({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="min-w-0">
           <div className="flex items-center gap-2">
-            <div className="w-9 h-9 rounded-xl bg-amber-500/15 dark:bg-gold/15 border border-amber-500/35 dark:border-gold/40 flex items-center justify-center text-amber-700 dark:text-gold shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-amber-500/15 dark:bg-gold/15 border border-amber-500/35 dark:border-gold/40 flex items-center justify-center text-gold-ink dark:text-gold shrink-0">
               <Mountain size={18} aria-hidden="true" />
             </div>
             <h2 className="text-title-m font-black text-neutral-100">

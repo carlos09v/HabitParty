@@ -54,6 +54,7 @@ interface VideoPipPalette {
   textPrimary: string;
   textMuted: string;
   goldInk: string;
+  goldGraphic: string;
   successColor: string;
   infoColor: string;
 }
@@ -151,17 +152,20 @@ function publishPipSnapshot() {
 
 export function syncDocumentPipTheme(
   pipWindow: Window | null = activePipWindow,
+  forceZenDimmed?: boolean,
 ) {
   if (!pipWindow || pipWindow.closed || typeof document === "undefined") return;
   const srcRoot = document.documentElement;
   const dstRoot = pipWindow.document.documentElement;
 
+  const isZenDimmed =
+    forceZenDimmed ?? Boolean(document.querySelector(".zen-dimmed-dark"));
   dstRoot.className = srcRoot.className;
   dstRoot.lang = srcRoot.lang || "pt-BR";
   dstRoot.style.cssText = srcRoot.style.cssText;
-  dstRoot.style.colorScheme = srcRoot.classList.contains("light")
-    ? "light"
-    : "dark";
+  dstRoot.style.colorScheme =
+    srcRoot.classList.contains("light") && !isZenDimmed ? "light" : "dark";
+  pipWindow.document.body?.classList.toggle("zen-dimmed-dark", isZenDimmed);
 
   const themeAttr = srcRoot.getAttribute("data-theme");
   if (themeAttr) {
@@ -508,9 +512,13 @@ function getVideoPipPalette(): VideoPipPalette {
       isLight ? "#4e4e63" : "#d4cfdf",
     ),
     goldInk: readToken("--color-gold-ink", isLight ? "#9e4807" : "#ede539"),
+    goldGraphic: readToken(
+      "--color-gold-graphic",
+      isLight ? "#b46804" : "#ede539",
+    ),
     successColor: readToken(
       "--color-success-300",
-      isLight ? "#147a38" : "#6ee7b7",
+      isLight ? "#0c6636" : "#6ee7b7",
     ),
     infoColor: readToken("--color-info", isLight ? "#0369a1" : "#00c2ff"),
   };
@@ -573,9 +581,7 @@ export function renderVideoPipFrame(frame: VideoPipFrameData) {
       ? palette.isLight
         ? palette.infoColor
         : "#06b6d4"
-      : palette.isLight
-        ? palette.goldInk
-        : "#ede539";
+      : palette.goldGraphic;
 
   const phaseTextColor = frame.isBreak
     ? palette.successColor
@@ -628,7 +634,7 @@ export function renderVideoPipFrame(frame: VideoPipFrameData) {
         ? "Pausado • HabitParty"
         : "Paused • HabitParty");
   if (frame.capLabel || frame.taskName) {
-    ctx.fillStyle = palette.isLight ? palette.goldInk : "#fbbf24";
+    ctx.fillStyle = palette.goldInk;
     ctx.font = "600 15px system-ui, -apple-system, sans-serif";
     ctx.fillText(fitCanvasText(ctx, footerText, w - 48), w / 2, 208);
   } else {

@@ -14,8 +14,11 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.habitparty.application.ports.PasswordHasherPort;
+import com.habitparty.application.ports.RefreshTokenRepository;
+import com.habitparty.application.ports.TokenPort;
 import com.habitparty.application.ports.UserRepository;
 import com.habitparty.application.usecases.auth.SendEmailVerificationUseCase;
+import com.habitparty.core.domain.entities.RefreshToken;
 import com.habitparty.core.domain.entities.User;
 import com.habitparty.core.domain.enums.UserGender;
 import com.habitparty.core.exceptions.DomainValidationException;
@@ -194,5 +197,77 @@ class CreateUserUseCaseTest {
     assertNull(created.getTimezoneUpdatedAt());
     assertNotNull(created.getLastDailyResetDate());
     assertNotNull(created.getNextDailyResetAt());
+  }
+
+  @Test
+  @DisplayName("Deve emitir tokens de sessão imediatamente em executeWithSession sem exigir segundo login")
+  void shouldIssueSessionTokensImmediatelyOnSignup() {
+    TokenPort tokenPort = mock(TokenPort.class);
+    RefreshTokenRepository refreshTokenRepository = mock(RefreshTokenRepository.class);
+    CreateUserUseCase useCaseWithSession = new CreateUserUseCase(
+        userRepository,
+        passwordHasher,
+        sendEmailVerificationUseCase,
+        tokenPort,
+        refreshTokenRepository,
+        null
+    );
+
+    LocalDate validBirthDate = LocalDate.now().minusYears(22);
+    CreateUserCommand command = new CreateUserCommand(
+        "Novo Jogador",
+        "novo_jogador",
+        "novo@habitparty.com",
+        "SenhaForte@123",
+        UserGender.PREFER_NOT_TO_SAY,
+        validBirthDate
+    );
+
+    when(passwordHasher.encode("SenhaForte@123")).thenReturn("hashed_password");
+    when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
+    when(refreshTokenRepository.countActiveByUserId(any())).thenReturn(0);
+    when(tokenPort.generateToken(any(User.class))).thenReturn("jwt-access-token");
+
+    CreateUserUseCase.CreatedUserSession result = useCaseWithSession.executeWithSession(command);
+
+    assertNotNull(result.user());
+    assertNotNull(result.tokens());
+    assertEquals("jwt-access-token", result.tokens().accessToken());
+    assertNotNull(result.tokens().refreshToken());
+    assertFalse(result.tokens().refreshToken().isBlank());
+    verify(refreshTokenRepository).save(any(RefreshToken.class));
+  }
+
+  @Test
+  @DisplayName("Deve preservar o usuário criado e retornar tokens nulos se falhar ao emitir sessão inicial")
+  void shouldReturnCreatedUserWithoutTokensWhenSessionIssuanceFails() {
+    TokenPort tokenPort = mock(TokenPort.class);
+    RefreshTokenRepository refreshTokenRepository = mock(RefreshTokenRepository.class);
+    CreateUserUseCase useCaseWithSession = new CreateUserUseCase(
+        userRepository,
+        passwordHasher,
+        sendEmailVerificationUseCase,
+        tokenPort,
+        refreshTokenRepository,
+        null
+    );
+
+    CreateUserCommand command = new CreateUserCommand(
+        "Novo Jogador",
+        "novo_jogador_2",
+        "novo2@habitparty.com",
+        "SenhaForte@123",
+        UserGender.PREFER_NOT_TO_SAY,
+        LocalDate.now().minusYears(22)
+    );
+
+    when(passwordHasher.encode("SenhaForte@123")).thenReturn("hashed_password");
+    when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
+    when(tokenPort.generateToken(any(User.class))).thenThrow(new RuntimeException("transient token error"));
+
+    CreateUserUseCase.CreatedUserSession result = useCaseWithSession.executeWithSession(command);
+
+    assertNotNull(result.user());
+    assertEquals(null, result.tokens());
   }
 }

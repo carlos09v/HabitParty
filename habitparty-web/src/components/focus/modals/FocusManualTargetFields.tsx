@@ -262,7 +262,7 @@ export function FocusManualTargetFields({
             />
 
             {!isPremium && totalActivitiesCount > MAX_FOCUS_ACTIVITIES_FREE && (
-              <span className="text-label-g text-amber-700 dark:text-gold/90 font-medium px-1 flex items-center gap-1.5">
+              <span className="text-label-g text-gold-ink dark:text-gold/90 font-medium px-1 flex items-center gap-1.5">
                 <Crown size={12} className="shrink-0" aria-hidden="true" />
                 <span>
                   {t("pausedFreePlanNotice", {
@@ -296,7 +296,7 @@ export function FocusManualTargetFields({
                   options={taskSelectOptions}
                 />
                 {isTaskLinkLocked && (
-                  <span className="inline-flex items-center gap-1 text-tiny text-amber-700 dark:text-amber-300 px-0.5">
+                  <span className="inline-flex items-center gap-1 text-tiny text-gold-ink dark:text-amber-300 px-0.5">
                     <Lock size={11} className="shrink-0" aria-hidden="true" />
                     <span>{t("taskLinkLockedHint")}</span>
                   </span>

@@ -37,6 +37,7 @@ import type {
 } from "@/types/reward";
 import { formatCoins } from "@/utils";
 import { isNextRedirectError } from "@/utils/authRedirect";
+import { markOnboardingGuideStepIfPending } from "@/utils/onboardingGuideClient";
 import { MAX_REWARD_TITLE_LENGTH } from "@/utils/rewardFormHelpers";
 import {
   extractRewardGroupBaseTitle,
@@ -845,6 +846,10 @@ export function useRewardCatalogActions({
   const handleRewardSuccess = useCallback(
     (saved: Reward | Reward[]) => {
       const savedList = Array.isArray(saved) ? saved : [saved];
+      const previousIds = new Set(rewardsRef.current.map((r) => r.id));
+      const createdPersonalReward = savedList.some(
+        (reward) => !previousIds.has(reward.id) && !isDebtReward(reward),
+      );
       setRewards((prev) => {
         const savedById = new Map(
           savedList.map((reward) => [reward.id, reward]),
@@ -858,6 +863,9 @@ export function useRewardCatalogActions({
           .sort((a, b) => (a.orderIndex ?? 0) - (b.orderIndex ?? 0));
         return sortRewardsWithDebtsFirst([...next, ...newRewards]);
       });
+      if (createdPersonalReward) {
+        markOnboardingGuideStepIfPending("CREATE_FIRST_REWARD");
+      }
     },
     [setRewards],
   );

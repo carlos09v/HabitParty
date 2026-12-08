@@ -3,17 +3,12 @@ package com.habitparty.adapters.out.persistence.entities;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.List;
 import java.util.UUID;
 
 import org.hibernate.annotations.CreationTimestamp;
-import org.hibernate.annotations.JdbcTypeCode;
-import org.hibernate.type.SqlTypes;
 
-import com.habitparty.core.domain.entities.user.UserFocusPreferences;
 import com.habitparty.core.domain.enums.FriendRequestPolicy;
 import com.habitparty.core.domain.enums.PrivacyLevel;
-import com.habitparty.core.domain.enums.UserExperienceMode;
 import com.habitparty.core.domain.enums.UserGender;
 import com.habitparty.core.domain.enums.UserRole;
 
@@ -92,21 +87,12 @@ public class UserJpaEntity extends BaseUuidJpaEntity {
   @Column(name = "avatar_preset", length = 40)
   private String avatarPreset;
 
-  @Builder.Default
-  @Column(name = "theme", nullable = false, length = 40, columnDefinition = "varchar(40) default 'dark'")
-  private String theme = "dark";
-
   @Column(name = "birth_date", nullable = true)
   private LocalDate birthDate;
 
   @Enumerated(EnumType.STRING)
   @Column(nullable = false)
   private UserGender gender;
-
-  @Builder.Default
-  @Enumerated(EnumType.STRING)
-  @Column(name = "experience_mode", nullable = false, length = 30, columnDefinition = "varchar(30) default 'PRODUCTIVITY'")
-  private UserExperienceMode experienceMode = UserExperienceMode.PRODUCTIVITY;
 
   @Builder.Default
   @Column(name = "timezone", nullable = false, length = 64, columnDefinition = "varchar(64) default 'America/Sao_Paulo'")
@@ -148,28 +134,8 @@ public class UserJpaEntity extends BaseUuidJpaEntity {
   @Column(name = "friend_request_policy", nullable = false, length = 25)
   private FriendRequestPolicy friendRequestPolicy = FriendRequestPolicy.EVERYONE;
 
-  @Column(name = "usage_mode", length = 20)
-  private String usageMode;
-
-  @JdbcTypeCode(SqlTypes.JSON)
-  @Column(name = "primary_goals")
-  private List<String> primaryGoals;
-
-  @Column(name = "main_obstacle", length = 30)
-  private String mainObstacle;
-
-  @Column(name = "daily_focus_goal_minutes")
-  private Integer dailyFocusGoalMinutes;
-
-  @Column(name = "peak_period", length = 20)
-  private String peakPeriod;
-
-  @Column(name = "discipline_style", length = 20)
-  private String disciplineStyle;
-
-  @JdbcTypeCode(SqlTypes.JSON)
-  @Column(name = "focus_preferences")
-  private UserFocusPreferences focusPreferences;
+  @OneToOne(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
+  private UserPreferencesJpaEntity preferences;
 
   @OneToOne(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
   private UserStatsJpaEntity stats;

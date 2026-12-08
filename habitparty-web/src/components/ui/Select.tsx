@@ -398,7 +398,7 @@ export function Select({
               autoCapitalize="none"
               spellCheck={false}
               aria-label={resolvedSearchPlaceholder}
-              className="w-full pl-8 pr-7 py-1.5 rounded-lg bg-surface border border-neutral-700 dark:bg-white/5 dark:border-white/10 text-xs text-neutral-100 placeholder:text-neutral-500 focus:outline-none focus:border-gold/60"
+              className="w-full pl-8 pr-7 py-1.5 rounded-lg bg-surface border border-neutral-500 dark:bg-white/5 dark:border-neutral-500 text-xs text-neutral-100 placeholder:text-neutral-400 focus:outline-none focus:border-focus-ring"
             />
             {searchQuery && (
               <button
@@ -601,18 +601,18 @@ export function Select({
               )
             : isFilter
               ? cn(
-                  "gap-2 rounded-lg bg-surface border font-medium focus:outline-none focus:ring-2 focus:ring-gold/50",
+                  "gap-2 rounded-lg bg-surface border font-medium focus:outline-none focus:ring-2 focus:ring-focus-ring",
                   hasExplicitWidth && "w-full justify-between",
                   compact ? "px-2 py-1 text-xs" : "px-3 py-2 text-sm",
                   currentValue
-                    ? "border-gold text-gold font-bold"
-                    : "border-white/20 text-neutral-200 hover:border-white/30",
+                    ? "border-gold-graphic text-gold-ink dark:border-gold dark:text-gold font-bold"
+                    : "border-neutral-500 dark:border-white/25 text-neutral-200 hover:border-neutral-400 dark:hover:border-white/40",
                 )
               : cn(
                   "w-full rounded-lg text-left justify-between",
                   compact ? "py-2 px-3 text-body-s" : "py-3 px-4 text-body-m",
-                  "bg-card border border-neutral-500/80 text-neutral-50 shadow-xs",
-                  "dark:bg-primary-dark/20 dark:border-primary-light/40 dark:shadow-none",
+                  "bg-card border border-neutral-500 text-neutral-50 shadow-xs",
+                  "dark:bg-primary-dark/20 dark:border-primary-light/55 dark:shadow-none",
                   "outline-none focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background dark:focus-visible:ring-offset-2",
                   isOpen
                     ? "border-primary ring-2 ring-primary/15 dark:ring-0 dark:border-primary-light bg-card dark:bg-primary-dark/30 dark:shadow-[0_0_8px_color-mix(in_srgb,var(--color-primary-light)_30%,transparent)]"

@@ -114,6 +114,7 @@ export const SCOPE_CLIENT_PATHS: Record<MessageScope, readonly string[]> = {
   dashboard: [
     ...MAIN_PAGE_SHARED_PATHS,
     "dashboard",
+    "emailVerificationBanner",
     "focus.activityModal",
     "focus.main.deleteModal",
     "focus.manualRecord",

@@ -17,7 +17,7 @@ export function WorkspaceReadOnlyBanner({
   return (
     <div className="shrink-0 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-3.5 sm:px-4 sm:py-3 rounded-xl bg-amber-500/10 border border-amber-500/35 shadow-xs dark:bg-gold/10 dark:border-gold/40 dark:shadow-glow-gold-xs">
       <div className="flex items-center gap-3">
-        <div className="w-8 h-8 rounded-lg bg-amber-500/15 border border-amber-500/35 flex items-center justify-center text-amber-700 dark:bg-gold/20 dark:border-gold/40 dark:text-gold shrink-0">
+        <div className="w-8 h-8 rounded-lg bg-amber-500/15 border border-amber-500/35 flex items-center justify-center text-gold-ink dark:bg-gold/20 dark:border-gold/40 dark:text-gold shrink-0">
           <Lock size={16} />
         </div>
         <div className="flex flex-col">

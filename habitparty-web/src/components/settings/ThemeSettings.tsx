@@ -87,7 +87,7 @@ function ThemePreviewCard({
       aria-pressed={isSelected}
       className={cn(
         "group relative flex flex-col gap-3 rounded-xl border p-3.5 text-left transition-[border-color,background-color,box-shadow,opacity] cursor-pointer",
-        "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold",
+        "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring",
         isSelected
           ? "border-gold bg-gold/10 shadow-glow-gold-xs"
           : isLocked
@@ -161,7 +161,7 @@ function ThemePreviewCard({
           <span
             className={cn(
               "text-sm font-bold truncate",
-              isSelected ? "text-amber-700 dark:text-gold" : "text-neutral-50",
+              isSelected ? "text-gold-ink dark:text-gold" : "text-neutral-50",
             )}
           >
             {title}
@@ -183,7 +183,7 @@ function ThemePreviewCard({
                   "inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md border shrink-0",
                   definition.isPremium
                     ? isLocked
-                      ? "bg-gold/10 text-amber-700 dark:text-gold border-gold/30"
+                      ? "bg-gold/10 text-gold-ink dark:text-gold border-gold/30"
                       : "bg-gold/20 text-amber-800 dark:text-gold border-gold/45"
                     : definition.isDefault
                       ? "bg-primary/15 text-primary dark:text-primary-light border-primary/30"
@@ -281,7 +281,7 @@ export function ThemeSettings({
       <div className="flex flex-col gap-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-start gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gold/15 border border-gold/30 flex items-center justify-center text-amber-700 dark:text-gold shrink-0 mt-0.5">
+            <div className="w-10 h-10 rounded-xl bg-gold/15 border border-gold/30 flex items-center justify-center text-gold-ink dark:text-gold shrink-0 mt-0.5">
               <Crown size={18} aria-hidden="true" />
             </div>
             <div className="min-w-0">

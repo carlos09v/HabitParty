@@ -87,8 +87,8 @@ function TaskRowScheduleLabel({
           : "text-body-s font-medium",
         isActiveOverdue
           ? variant === "mobile"
-            ? "text-danger-400 dark:text-danger-300 font-semibold"
-            : "text-danger-400 dark:text-danger-300 font-medium"
+            ? "text-danger-300 font-semibold"
+            : "text-danger-300 font-medium"
           : isActiveInProgress
             ? "text-emerald-800 dark:text-emerald-400 font-semibold"
             : isToday
@@ -273,21 +273,21 @@ const TaskRowContent = memo(function TaskRowContent({
           : "cursor-pointer touch-manipulation",
         "gap-2.5 @lg:gap-3 px-3 @lg:px-4 py-2 text-body-s",
         isTodo && dueDateInfo.isOverdue && !isDone
-          ? "bg-danger-500/[0.03] border-y-danger-500/40 border-r-danger-500/40 hover:border-y-danger-500/60 hover:border-r-danger-500/60 hover:bg-danger-500/[0.06] hover:shadow-card-deep focus:outline-none focus-visible:ring-1 focus-visible:ring-danger-500/60"
+          ? "bg-card bg-linear-to-r from-danger-500/[0.04] to-transparent dark:bg-danger-500/10 dark:bg-none border-y-danger-500/40 border-r-danger-500/40 hover:border-y-danger-500/60 hover:border-r-danger-500/60 hover:from-danger-500/[0.07] dark:hover:bg-danger-500/15 hover:shadow-card-deep focus:outline-none focus-visible:ring-1 focus-visible:ring-danger-500/60"
           : isSelected
             ? "bg-primary/[0.07] dark:bg-surface-hover ring-1 ring-primary/50 dark:ring-gold/65 border-y-primary/65 border-r-primary/65 dark:border-y-gold/70 dark:border-r-gold/70 shadow-sm dark:shadow-glow-gold-sm"
             : "bg-card dark:bg-primary-dark/20 border-y-neutral-700 border-r-neutral-700 dark:border-y-primary/30 dark:border-r-primary/30 hover:border-y-primary/40 hover:border-r-primary/40 dark:hover:border-y-gold/50 dark:hover:border-r-gold/50 hover:bg-card-hover dark:hover:bg-primary-dark/35 shadow-2xs dark:shadow-none hover:shadow-card-deep focus:outline-none focus-visible:ring-1 focus-visible:ring-primary/40 dark:focus-visible:ring-gold/60",
         borderClass,
         "border-l-4",
         isHardcoreOverdue &&
-          "border-y-danger-500/70 border-r-danger-500/70 hover:border-y-danger-500/80 hover:border-r-danger-500/80 shadow-[0_0_10px_rgba(239,68,68,0.25)]",
+          "border-y-danger-500/70 border-r-danger-500/70 hover:border-y-danger-500/80 hover:border-r-danger-500/80 dark:shadow-[0_0_10px_rgba(239,68,68,0.25)]",
         isDailyRestDay &&
           !isSelected &&
           "border-dashed border-y-neutral-700/70 border-r-neutral-700/70 dark:border-y-primary/20 dark:border-r-primary/20 bg-surface/55 dark:bg-primary-dark/12",
         isDone &&
           (hasAlertHighlight
             ? "dark:opacity-85 bg-card/88 dark:bg-primary-dark/20"
-            : "dark:opacity-60 bg-card/80 dark:bg-primary-dark/15"),
+            : "dark:opacity-80 bg-card/80 dark:bg-primary-dark/15"),
         isDeleteChecking && "opacity-75 pointer-events-none cursor-wait",
         isDragging &&
           "transition-none! opacity-30 border-dashed border-y-primary-light border-r-primary-light scale-95",
@@ -314,7 +314,7 @@ const TaskRowContent = memo(function TaskRowContent({
                 if (!isDeleteChecking) listeners?.onKeyDown?.(e);
               }}
               aria-label={task.title}
-              className="w-5 h-5 flex items-center justify-center shrink-0 text-neutral-400 group-hover:text-primary dark:group-hover:text-gold transition-colors p-0.5 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/60 cursor-grab active:cursor-grabbing"
+              className="w-5 h-5 flex items-center justify-center shrink-0 text-neutral-400 group-hover:text-primary dark:group-hover:text-gold transition-colors p-0.5 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring cursor-grab active:cursor-grabbing"
             >
               <GripVertical size={15} aria-hidden="true" />
             </button>
@@ -402,6 +402,11 @@ const TaskRowContent = memo(function TaskRowContent({
                 todayFocusMinutes={task.todayFocusMinutes}
                 focusCyclesCount={task.focusCyclesCount}
                 isDaily={isDaily}
+                completed={isDone}
+                difficulty={task.difficulty}
+                rewardedStepsCount={checklistRewarded}
+                claimedEffortUnits={task.claimedEffortUnits}
+                claimedDifficulty={task.claimedDifficulty}
                 onClick={handleOpenFocusHistory}
               />
             )}
@@ -643,7 +648,7 @@ const TaskRowContent = memo(function TaskRowContent({
                 }}
                 aria-label={t("actions.taskOptionsAria", { title: task.title })}
                 title={t("actions.taskOptionsTitle")}
-                className="p-1.5 sm:p-1 pointer-coarse:min-w-9 pointer-coarse:min-h-9 inline-flex items-center justify-center rounded text-neutral-400 group-hover:text-neutral-200 hover:text-gold-ink! dark:hover:text-gold! hover:bg-surface-hover! dark:hover:bg-white/10! focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/60 transition-colors cursor-pointer"
+                className="p-1.5 sm:p-1 pointer-coarse:min-w-9 pointer-coarse:min-h-9 inline-flex items-center justify-center rounded text-neutral-400 group-hover:text-neutral-200 hover:text-gold-ink! dark:hover:text-gold! hover:bg-surface-hover! dark:hover:bg-white/10! focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring transition-colors cursor-pointer"
               >
                 <MoreHorizontal size={16} aria-hidden="true" />
               </button>

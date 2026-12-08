@@ -266,7 +266,7 @@ export function WorkspaceSwitcher({
           aria-haspopup="listbox"
           aria-expanded={isOpen}
           onClick={() => setIsOpen(!isOpen)}
-          className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg border-gradient-switcher transition-colors focus:outline-none focus:ring-2 focus:ring-gold/50 cursor-pointer"
+          className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg border-gradient-switcher transition-colors focus:outline-none focus:ring-2 focus:ring-focus-ring cursor-pointer"
         >
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="w-7 h-7 rounded-lg bg-primary/15 dark:bg-gold/20 border border-primary/25 dark:border-gold/40 flex items-center justify-center text-primary dark:text-gold font-bold text-xs shrink-0 shadow-xs">
@@ -296,7 +296,7 @@ export function WorkspaceSwitcher({
             {/* Cabeçalho com indicador de contagem */}
             <div className="flex items-center justify-between px-3 py-1.5 border-b border-neutral-700 dark:border-primary/20 bg-surface/60 dark:bg-background/40 text-tiny text-neutral-400 font-semibold select-none">
               <span>{t("yourWorkspaces")}</span>
-              <span className="text-amber-700 dark:text-gold font-bold font-mono">
+              <span className="text-gold-ink dark:text-gold font-bold font-mono">
                 {t("counter", {
                   current: workspaces.length,
                   max: maxWorkspaces,
@@ -351,7 +351,7 @@ export function WorkspaceSwitcher({
                         type="button"
                         onClick={(e) => handleOpenEditModal(e, ws)}
                         disabled={isPending}
-                        className="text-neutral-400 hover:text-gold p-1 rounded-md transition-colors focus:outline-none focus:ring-1 focus:ring-gold/50 disabled:opacity-50 cursor-pointer"
+                        className="text-neutral-400 hover:text-gold p-1 rounded-md transition-colors focus:outline-none focus:ring-1 focus:ring-focus-ring disabled:opacity-50 cursor-pointer"
                         aria-label={t("editAria", {
                           name: ws.name || t("unnamed"),
                         })}
@@ -388,13 +388,13 @@ export function WorkspaceSwitcher({
                     title={t("lockedPreservedTitle", {
                       count: blockedWorkspaces.length,
                     })}
-                    className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-semibold text-amber-700 dark:text-gold/90 hover:text-amber-800 dark:hover:text-gold bg-amber-500/10 hover:bg-amber-500/15 dark:bg-gold/5 dark:hover:bg-gold/15 border border-amber-500/30 dark:border-gold/20 hover:border-amber-500/50 dark:hover:border-gold/40 transition-colors cursor-pointer group text-left"
+                    className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-semibold text-gold-ink dark:text-gold/90 hover:text-amber-800 dark:hover:text-gold bg-amber-500/10 hover:bg-amber-500/15 dark:bg-gold/5 dark:hover:bg-gold/15 border border-amber-500/30 dark:border-gold/20 hover:border-amber-500/50 dark:hover:border-gold/40 transition-colors cursor-pointer group text-left"
                     aria-expanded={isBlockedExpanded}
                   >
                     <div className="flex items-center gap-2 min-w-0">
                       <Lock
                         size={13}
-                        className="text-amber-700 dark:text-gold/70 group-hover:text-amber-800 dark:group-hover:text-gold shrink-0"
+                        className="text-gold-ink dark:text-gold/70 group-hover:text-amber-800 dark:group-hover:text-gold shrink-0"
                       />
                       <span className="truncate">
                         {t("lockedCount", {
@@ -409,7 +409,7 @@ export function WorkspaceSwitcher({
                       <ChevronDown
                         size={13}
                         className={cn(
-                          "text-amber-700 dark:text-gold/70 transition-transform duration-200",
+                          "text-gold-ink dark:text-gold/70 transition-transform duration-200",
                           isBlockedExpanded && "rotate-180",
                         )}
                       />
@@ -474,7 +474,7 @@ export function WorkspaceSwitcher({
                                 type="button"
                                 onClick={(e) => handleOpenEditModal(e, ws)}
                                 disabled={isPending}
-                                className="text-neutral-400 hover:text-gold p-1 rounded-md transition-colors focus:outline-none focus:ring-1 focus:ring-gold/50 disabled:opacity-50 cursor-pointer"
+                                className="text-neutral-400 hover:text-gold p-1 rounded-md transition-colors focus:outline-none focus:ring-1 focus:ring-focus-ring disabled:opacity-50 cursor-pointer"
                                 aria-label={t("editAria", {
                                   name: ws.name || t("unnamed"),
                                 })}
@@ -524,7 +524,7 @@ export function WorkspaceSwitcher({
                 }}
                 disabled={(!canAddMore && is_Premium) || isPending}
                 className={cn(
-                  "w-full flex items-center justify-center gap-2 px-3 py-2 rounded-md text-body-s font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-gold/50",
+                  "w-full flex items-center justify-center gap-2 px-3 py-2 rounded-md text-body-s font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-focus-ring",
                   canAddMore
                     ? "hover:bg-primary/20 text-neutral-300 hover:text-neutral-50 cursor-pointer"
                     : !is_Premium

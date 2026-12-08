@@ -3,6 +3,7 @@
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useId, useRef, useState } from "react";
 import { CoinIcon } from "@/components/ui/CoinIcon";
+import { useExperienceMode } from "@/hooks/useExperienceMode";
 import type { AppLocale } from "@/i18n/config";
 import type { EconomyBarData } from "@/types/dashboard";
 import { cn, formatCoins } from "@/utils";
@@ -20,6 +21,7 @@ export function EconomyWeeklyChart({
 }: EconomyWeeklyChartProps) {
   const t = useTranslations("dashboard.sidebarRight.economyWidget");
   const locale = useLocale() as AppLocale;
+  const { isGamified } = useExperienceMode();
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
   const chartContainerRef = useRef<HTMLElement>(null);
   const tooltipBaseId = useId();
@@ -60,7 +62,7 @@ export function EconomyWeeklyChart({
           {t("emptyTitle")}
         </span>
         <span className="text-tiny text-neutral-400 leading-relaxed">
-          {t("emptyHint")}
+          {isGamified ? t("emptyHintGamified") : t("emptyHintProductivity")}
         </span>
       </div>
     );
@@ -74,7 +76,7 @@ export function EconomyWeeklyChart({
         <span className="font-semibold text-xs transition-colors">
           {activeHoveredBar ? (
             <span className="flex items-center gap-1.5">
-              <span className="text-emerald-700 dark:text-gold">
+              <span className="text-gold-ink dark:text-gold">
                 +{formatCoins(activeHoveredBar.gold, { locale })}
               </span>
               <span className="text-neutral-400">/</span>
@@ -84,7 +86,7 @@ export function EconomyWeeklyChart({
             </span>
           ) : (
             <span className="flex items-center gap-1.5">
-              <span className="text-emerald-700 dark:text-gold">
+              <span className="text-gold-ink dark:text-gold">
                 +{formatCoins(weeklyEarnings, { locale })}
               </span>
               <span className="text-neutral-400">/</span>
@@ -100,7 +102,11 @@ export function EconomyWeeklyChart({
       <figure
         ref={chartContainerRef}
         className="w-full m-0 flex items-end justify-between gap-2 sm:gap-3 px-2 border-b border-neutral-700 dark:border-white/10 relative h-16"
-        aria-label={t("chartAriaLabel")}
+        aria-label={
+          isGamified
+            ? t("chartAriaLabelGamified")
+            : t("chartAriaLabelProductivity")
+        }
       >
         {displayBars.map((bar, index) => {
           const isHovered = hoveredIndex === index;
@@ -191,7 +197,7 @@ export function EconomyWeeklyChart({
                 }}
                 onFocus={() => setHoveredIndex(index)}
                 onBlur={() => setHoveredIndex(null)}
-                className="w-full flex flex-col items-center gap-1.5 h-full justify-end group/bar cursor-pointer bg-transparent border-0 p-0 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold touch-manipulation"
+                className="w-full flex flex-col items-center gap-1.5 h-full justify-end group/bar cursor-pointer bg-transparent border-0 p-0 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring touch-manipulation"
                 title={barSummary}
                 aria-label={barSummary}
                 aria-describedby={isHovered ? tooltipId : undefined}
@@ -205,11 +211,11 @@ export function EconomyWeeklyChart({
                       earnedHeight === 0
                         ? "h-[2px] bg-neutral-700/45 dark:bg-white/12"
                         : bar.isHighlight
-                          ? "bg-gold shadow-glow-gold-xs"
-                          : "bg-gold/80",
+                          ? "bg-gold-graphic shadow-glow-gold-xs"
+                          : "bg-gold-graphic/85",
                       earnedHeight > 0 &&
                         isHovered &&
-                        "scale-y-[1.05] bg-gold-hover dark:bg-gold shadow-glow-gold-sm",
+                        "scale-y-[1.05] bg-gold-ink dark:bg-gold shadow-glow-gold-sm",
                     )}
                     style={
                       earnedHeight > 0
@@ -225,11 +231,11 @@ export function EconomyWeeklyChart({
                       spentHeight === 0
                         ? "h-[2px] bg-neutral-700/45 dark:bg-white/12"
                         : bar.isHighlight
-                          ? "bg-rose-500 dark:bg-rose-400 shadow-[0_0_8px_rgba(251,113,133,0.3)]"
-                          : "bg-rose-500/75 dark:bg-rose-400/80",
+                          ? "bg-rose-600 dark:bg-rose-400 dark:shadow-[0_0_8px_rgba(251,113,133,0.3)]"
+                          : "bg-rose-600/85 dark:bg-rose-400/80",
                       spentHeight > 0 &&
                         isHovered &&
-                        "scale-y-[1.05] bg-rose-600 dark:bg-rose-400",
+                        "scale-y-[1.05] bg-rose-700 dark:bg-rose-400",
                     )}
                     style={
                       spentHeight > 0
@@ -243,7 +249,7 @@ export function EconomyWeeklyChart({
                   className={cn(
                     "text-tiny leading-none transition-colors",
                     bar.isHighlight || isHovered
-                      ? "text-amber-700 dark:text-gold font-bold"
+                      ? "text-gold-ink dark:text-gold font-bold"
                       : "text-neutral-400 font-medium group-hover/bar:text-neutral-200",
                   )}
                 >
@@ -258,11 +264,17 @@ export function EconomyWeeklyChart({
       {/* Legenda Informativa */}
       <div className="flex items-center justify-center gap-4 pt-0.5 text-label-g text-neutral-400">
         <div className="flex items-center gap-1.5">
-          <div className="w-2 h-2 rounded-xs bg-gold" aria-hidden="true" />
+          <div
+            className="w-2 h-2 rounded-xs bg-gold-graphic"
+            aria-hidden="true"
+          />
           <span>{t("legendEarnings")}</span>
         </div>
         <div className="flex items-center gap-1.5">
-          <div className="w-2 h-2 rounded-xs bg-rose-400" aria-hidden="true" />
+          <div
+            className="w-2 h-2 rounded-xs bg-rose-600 dark:bg-rose-400"
+            aria-hidden="true"
+          />
           <span>{t("legendSpent")}</span>
         </div>
       </div>

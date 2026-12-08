@@ -55,11 +55,11 @@ export function Textarea({
             compact
               ? "py-2 px-3 text-base sm:text-body-s"
               : "py-2.5 px-3.5 text-base sm:text-body-s",
-            "bg-card border border-neutral-600 hover:border-neutral-500 text-neutral-50 focus:border-primary focus:ring-2 focus:ring-primary/15 focus:bg-card shadow-xs",
-            "dark:bg-primary-dark/20 dark:border-primary/30 dark:hover:border-primary/50 dark:text-neutral-50 dark:focus:border-primary-light dark:focus:ring-0 dark:focus:bg-primary-dark/30 dark:shadow-none",
+            "bg-card border border-neutral-500 hover:border-neutral-400 text-neutral-50 focus:border-primary focus:ring-2 focus:ring-primary/15 focus:bg-card shadow-xs",
+            "dark:bg-primary-dark/20 dark:border-primary-light/55 dark:hover:border-primary-light/75 dark:text-neutral-50 dark:focus:border-primary-light dark:focus:ring-0 dark:focus:bg-primary-dark/30 dark:shadow-none",
             "outline-none focus:outline-none",
-            "focus-visible:ring-2 focus-visible:ring-primary/20 dark:focus-visible:ring-gold dark:focus-visible:ring-offset-2 dark:focus-visible:ring-offset-background dark:focus-visible:border-transparent",
-            "placeholder:text-neutral-500",
+            "focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background dark:focus-visible:ring-offset-2 dark:focus-visible:border-transparent",
+            "placeholder:text-neutral-400",
             error &&
               "border-danger-500/80 focus-visible:ring-danger-500 focus:border-danger-500",
             className,

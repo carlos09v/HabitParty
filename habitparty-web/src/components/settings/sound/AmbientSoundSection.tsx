@@ -99,7 +99,7 @@ export function AmbientSoundSection({
                 className={cn(
                   "p-3 rounded-xl border text-left flex items-center justify-between gap-2.5 transition-colors cursor-pointer",
                   isSelected
-                    ? "bg-gold/15 border-gold shadow-glow-gold-xs text-amber-700 dark:text-gold font-bold"
+                    ? "bg-gold/15 border-gold shadow-glow-gold-xs text-gold-ink dark:text-gold font-bold"
                     : isLocked
                       ? "bg-card border-neutral-700 opacity-80 hover:opacity-100 dark:bg-surface/30 dark:border-white/5 text-neutral-400"
                       : "bg-card border-neutral-700 hover:border-neutral-600 dark:bg-surface/50 dark:border-white/10 dark:hover:border-white/20 text-neutral-200",
@@ -129,7 +129,7 @@ export function AmbientSoundSection({
                 {isLocked ? (
                   <Lock
                     size={13}
-                    className="text-amber-700 dark:text-gold shrink-0"
+                    className="text-gold-ink dark:text-gold shrink-0"
                     aria-hidden="true"
                   />
                 ) : isPlaying ? (

@@ -258,9 +258,9 @@ export function ContextMenu({
                             isChildActive &&
                               "bg-primary-light/15 text-gold font-semibold",
                             isChildDestructive
-                              ? "text-red-400 hover:text-red-300 hover:bg-red-500/15"
+                              ? "text-danger-400 hover:text-danger-hover dark:hover:text-danger-300 hover:bg-danger-500/15"
                               : isChildWarning
-                                ? "text-amber-400 hover:text-amber-300 hover:bg-amber-500/15"
+                                ? "text-gold-ink dark:text-amber-400 hover:text-amber-900 dark:hover:text-amber-300 hover:bg-amber-500/15"
                                 : isChildActive
                                   ? "text-gold"
                                   : "text-neutral-300 hover:text-gold hover:bg-white/10",
@@ -300,9 +300,9 @@ export function ContextMenu({
               className={cn(
                 "w-full flex items-center gap-2.5 px-3 py-2 pointer-coarse:py-2.5 text-xs font-semibold rounded-md transition-colors text-left cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed",
                 isDestructive
-                  ? "text-red-400 hover:text-red-300 hover:bg-red-500/15"
+                  ? "text-danger-400 hover:text-danger-hover dark:hover:text-danger-300 hover:bg-danger-500/15"
                   : isWarning
-                    ? "text-amber-400 hover:text-amber-300 hover:bg-amber-500/15"
+                    ? "text-gold-ink dark:text-amber-400 hover:text-amber-900 dark:hover:text-amber-300 hover:bg-amber-500/15"
                     : "text-neutral-200 hover:text-gold hover:bg-white/10",
               )}
             >

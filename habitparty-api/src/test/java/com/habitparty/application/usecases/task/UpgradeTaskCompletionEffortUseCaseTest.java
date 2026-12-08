@@ -428,14 +428,14 @@ class UpgradeTaskCompletionEffortUseCaseTest {
   }
 
   @Test
-  @DisplayName("To-Do com conclusão incremental (HARD 4x = tx1 3x + tx2 1x) e foco 5h20m eleva para 5x somando só o delta na tx2")
+  @DisplayName("To-Do com conclusão incremental (HARD 4x = tx1 3x + tx2 1x) e foco 7h00m eleva para 5x somando só o delta na tx2")
   void upgradesFocusEffortOnIncrementallyCompletedTodoPreservingTotalAcrossTransactions() {
     Todo todo = new Todo(
         taskId, UUID.randomUUID(), userId, "Feature Complexa", null, 0,
         TaskPriority.HIGH, List.of("dev"), TaskDifficulty.HARD, TaskStatus.COMPLETED,
         TaskType.TODO, false, TODAY, TODAY.minusDays(2).atStartOfDay(), List.of(),
         TodoReminderType.NONE, null, TODAY.atTime(17, 0), false);
-    todo.restoreFocusMetrics(320, 6);
+    todo.restoreFocusMetrics(420, 8);
     todo.recordClaimedReward(120, new BigDecimal("20.00"), 4, TaskDifficulty.HARD);
 
     // tx2 representa apenas o delta +1x (+30 XP / +5.00 moedas) pago hoje após reabertura
@@ -457,7 +457,7 @@ class UpgradeTaskCompletionEffortUseCaseTest {
 
     var result = useCase.execute(taskId, userId);
 
-    // 320m -> HARD 5x (150 XP / 25.00 coins) menos piso 4x (120 XP / 20.00 coins) = delta +30 XP / +5.00 coins
+    // 420m (7h) -> HARD 5x (150 XP / 25.00 coins) menos piso 4x (120 XP / 20.00 coins) = delta +30 XP / +5.00 coins
     assertEquals(30, result.earnedXp());
     assertEquals(0, new BigDecimal("5.00").compareTo(result.earnedCoins()));
     assertEquals(5, result.upgradedEffortUnits());
@@ -466,6 +466,45 @@ class UpgradeTaskCompletionEffortUseCaseTest {
     assertEquals(5, todo.getClaimedEffortUnits());
     verify(transactionPort).updateTaskCompletionEffortSnapshot(
         txId, userId, 60, new BigDecimal("10.00"), TaskDifficulty.HARD, 2);
+  }
+
+  @Test
+  @DisplayName("To-Do com 8h30m (510 min) de foco eleva para HARD 6x (180 XP / 30,00 moedas) acima do teto manual 5x")
+  void upgradesLongTodoWith8h30mFocusToHard6x() {
+    Todo todo = new Todo(
+        taskId, UUID.randomUUID(), userId, "Nota de Estudo Longa", null, 0,
+        TaskPriority.HIGH, List.of("estudos"), TaskDifficulty.HARD, TaskStatus.COMPLETED,
+        TaskType.TODO, false, TODAY, TODAY.minusDays(3).atStartOfDay(), List.of(),
+        TodoReminderType.NONE, null, TODAY.atTime(17, 0), false);
+    todo.restoreFocusMetrics(510, 10);
+    todo.recordClaimedReward(150, new BigDecimal("25.00"), 5, TaskDifficulty.HARD);
+
+    TransactionHistory latestTx = new TransactionHistory(
+        txId, userId, taskId, new BigDecimal("25.00"), 150, null,
+        TransactionType.TODO_COMPLETED, "Nota de Estudo Longa", null, null, TaskDifficulty.HARD, List.of("estudos"),
+        "Estudos", null, true, 5, TODAY.atTime(17, 0));
+
+    when(userPort.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
+    when(taskPort.findById(taskId)).thenReturn(Optional.of(todo));
+    when(transactionPort.findTop2ByUserIdAndReferenceIdAndType(userId, taskId, TransactionType.TODO_COMPLETED))
+        .thenReturn(List.of(latestTx));
+    when(focusRecordPort.sumProductiveFocusMinutesByTaskIdOnDate(userId, taskId, TODAY, ZONE))
+        .thenReturn(120);
+    when(taskPort.save(any())).thenAnswer(inv -> inv.getArgument(0));
+    when(transactionPort.updateTaskCompletionEffortSnapshot(
+        txId, userId, 180, new BigDecimal("30.00"), TaskDifficulty.HARD, 6))
+        .thenReturn(1);
+
+    var result = useCase.execute(taskId, userId);
+
+    assertEquals(30, result.earnedXp());
+    assertEquals(0, new BigDecimal("5.00").compareTo(result.earnedCoins()));
+    assertEquals(6, result.upgradedEffortUnits());
+    assertEquals(180, todo.getClaimedXp());
+    assertEquals(0, new BigDecimal("30.00").compareTo(todo.getClaimedCoins()));
+    assertEquals(6, todo.getClaimedEffortUnits());
+    verify(transactionPort).updateTaskCompletionEffortSnapshot(
+        txId, userId, 180, new BigDecimal("30.00"), TaskDifficulty.HARD, 6);
   }
 
   @Test

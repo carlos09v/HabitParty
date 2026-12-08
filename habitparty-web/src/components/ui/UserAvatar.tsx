@@ -192,7 +192,7 @@ function UserAvatarCore({
       <div
         className={cn(
           "rounded-full shrink-0 flex items-center justify-center font-bold tracking-wider select-none",
-          "bg-gradient-to-br from-violet-600 via-purple-600 to-fuchsia-600 text-white shadow-inner border border-white/20",
+          "bg-linear-to-br from-primary-dark via-primary to-magenta text-white shadow-inner border border-white/20",
           sizeClass,
           ringClass,
           hasActiveFrame && "ring-2 ring-background shadow-xs",

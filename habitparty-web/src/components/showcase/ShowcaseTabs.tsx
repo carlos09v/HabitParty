@@ -73,7 +73,7 @@ export function ShowcaseTabs<T extends string = string>({
             onMouseEnter={tab.onPreload}
             onFocus={tab.onPreload}
             className={cn(
-              "relative inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-gold",
+              "relative inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
               isSelected
                 ? "bg-gold text-on-gold shadow-glow-gold-xs after:content-[''] after:absolute after:inset-x-3 after:bottom-1 after:h-0.5 after:rounded-full after:bg-on-gold/70 forced-colors:outline-2 forced-colors:outline-solid forced-colors:outline-[Highlight]"
                 : "text-neutral-300 hover:text-neutral-50 hover:bg-white/5",

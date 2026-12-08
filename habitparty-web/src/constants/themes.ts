@@ -43,7 +43,7 @@ export const APP_THEMES: readonly ThemeDefinition[] = [
       card: "#FFFFFF",
       primary: "#6D28D9",
       gold: "#F5B815",
-      accent: "#9324D6",
+      accent: "#8A1ECC",
     },
   },
   {
@@ -103,7 +103,7 @@ export const APP_THEMES: readonly ThemeDefinition[] = [
       card: "#FFFEFA",
       primary: "#723E00",
       gold: "#EAB308",
-      accent: "#881337",
+      accent: "#7E22CE",
     },
   },
 ] as const;

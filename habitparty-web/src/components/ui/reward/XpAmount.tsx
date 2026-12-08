@@ -48,7 +48,7 @@ export function XpAmount({
 
   if (isZero && (showZeroAsDash || !showSign)) {
     return (
-      <span className={cn("text-neutral-500", TEXT_SIZE_MAP[size], className)}>
+      <span className={cn("text-neutral-400", TEXT_SIZE_MAP[size], className)}>
         −
       </span>
     );
@@ -63,7 +63,7 @@ export function XpAmount({
         TEXT_SIZE_MAP[size],
         isPositive && "text-magenta dark:text-fuchsia-300",
         isNegative && "text-danger-500",
-        isZero && "text-neutral-500 font-normal",
+        isZero && "text-neutral-400 font-normal",
         className,
       )}
     >

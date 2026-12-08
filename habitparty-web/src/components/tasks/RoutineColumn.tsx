@@ -139,7 +139,7 @@ export const RoutineColumn = memo(function RoutineColumn({
         isDragging &&
           "transition-none! opacity-30 border-dashed border-primary-light scale-98",
         isOverlay &&
-          "transition-none! shadow-card-deep border-gold/70 bg-primary-dark/60 scale-102 rotate-1 z-50",
+          "transition-none! shadow-card-deep border-primary/60 dark:border-gold/70 bg-card/95 dark:bg-primary-dark/60 scale-102 rotate-1 z-50",
       )}
     >
       {/* HEADER DA COLUNA (alça de arrasto isolada dos botões de ação para semântica acessível) */}
@@ -167,7 +167,7 @@ export const RoutineColumn = memo(function RoutineColumn({
                 aria-label={tDnd("dragColumnHandleAria", {
                   title: column.title,
                 })}
-                className="flex items-center justify-center p-0.5 rounded text-neutral-500/70 group-hover/header:text-primary dark:group-hover/header:text-gold hover:bg-white/10 transition-colors shrink-0 -mr-0.5 cursor-grab active:cursor-grabbing focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/70"
+                className="flex items-center justify-center p-0.5 rounded text-neutral-400 group-hover/header:text-primary dark:group-hover/header:text-gold hover:bg-surface-hover dark:hover:bg-white/10 transition-colors shrink-0 -mr-0.5 cursor-grab active:cursor-grabbing focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
               >
                 <GripVertical size={15} aria-hidden="true" />
               </button>
@@ -222,7 +222,7 @@ export const RoutineColumn = memo(function RoutineColumn({
                   e.stopPropagation();
                   handleTriggerAdd();
                 }}
-                className="text-neutral-400 hover:text-gold p-1.5 sm:p-1 rounded-md hover:bg-white/10 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/60"
+                className="text-neutral-400 hover:text-gold p-1.5 sm:p-1 rounded-md hover:bg-white/10 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
               >
                 <Plus size={16} aria-hidden="true" />
               </button>
@@ -236,7 +236,7 @@ export const RoutineColumn = memo(function RoutineColumn({
                 e.stopPropagation();
                 onOpenColumnMenu?.(e, column);
               }}
-              className="text-neutral-400 hover:text-gold p-1.5 sm:p-1 rounded-md hover:bg-white/10 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/60"
+              className="text-neutral-400 hover:text-gold p-1.5 sm:p-1 rounded-md hover:bg-white/10 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
               title={t("optionsTitle")}
             >
               <MoreVertical size={16} aria-hidden="true" />
@@ -421,7 +421,7 @@ export const RoutineColumn = memo(function RoutineColumn({
             type="button"
             onClick={handleTriggerAdd}
             className={cn(
-              "w-full flex items-center justify-center border border-dashed transition-[transform,background-color,border-color,color] duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold",
+              "w-full flex items-center justify-center border border-dashed transition-[transform,background-color,border-color,color] duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
               "border-neutral-600 dark:border-primary/40 bg-card/80 dark:bg-card/50 font-semibold text-neutral-200",
               "hover:border-primary dark:hover:border-gold hover:text-primary dark:hover:text-gold hover:bg-card hover:shadow-glow-gold-sm active:scale-98",
               "gap-2 py-2 rounded-xl text-body-s",

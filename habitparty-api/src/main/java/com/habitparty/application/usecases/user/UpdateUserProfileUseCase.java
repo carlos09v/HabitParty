@@ -125,4 +125,44 @@ public class UpdateUserProfileUseCase {
       UUID userIdLogado, UserFocusPreferences patch) {
     return effectiveStreakResolver.wrap(updateFocusPreferences(userIdLogado, patch));
   }
+
+  public User updateOnboardingGuide(
+      UUID userIdLogado,
+      String completeStep,
+      Boolean collapsed,
+      Boolean dismissed,
+      Boolean reset) {
+    User user = findUserOrThrow(userIdLogado);
+    var previous = user.getOnboardingGuide();
+    user.updateOnboardingGuide(completeStep, collapsed, dismissed, reset, clock);
+    if (previous.equals(user.getOnboardingGuide())) {
+      return user;
+    }
+    return port.save(user);
+  }
+
+  public UserWithEffectiveStreak updateOnboardingGuideWithEffectiveStreak(
+      UUID userIdLogado,
+      String completeStep,
+      Boolean collapsed,
+      Boolean dismissed,
+      Boolean reset) {
+    return effectiveStreakResolver.wrap(
+        updateOnboardingGuide(userIdLogado, completeStep, collapsed, dismissed, reset));
+  }
+
+  public User updateHiddenWelcomeCards(UUID userIdLogado, java.util.List<String> hiddenWelcomeCards) {
+    User user = findUserOrThrow(userIdLogado);
+    var previous = user.getHiddenWelcomeCards();
+    user.updateHiddenWelcomeCards(hiddenWelcomeCards);
+    if (previous.equals(user.getHiddenWelcomeCards())) {
+      return user;
+    }
+    return port.save(user);
+  }
+
+  public UserWithEffectiveStreak updateHiddenWelcomeCardsWithEffectiveStreak(
+      UUID userIdLogado, java.util.List<String> hiddenWelcomeCards) {
+    return effectiveStreakResolver.wrap(updateHiddenWelcomeCards(userIdLogado, hiddenWelcomeCards));
+  }
 }

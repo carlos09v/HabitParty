@@ -140,7 +140,7 @@ export function DebtHardcoreModeToggle({
                     ? t("whenToActivateDesc")
                     : t("whenToActivateDescProductivity")}
                 </div>
-                <div className="pt-1 border-t border-white/10 text-emerald-300/95">
+                <div className="pt-1 border-t border-white/10 text-success-300 dark:text-emerald-300">
                   <strong>{t("streakRecoveryExemptTitle")}</strong>{" "}
                   {t("streakRecoveryExemptDesc")}
                 </div>
@@ -155,6 +155,7 @@ export function DebtHardcoreModeToggle({
         <Switch
           id={switchId}
           checked={isHardcore}
+          variant="danger"
           onCheckedChange={(next) => {
             if (isLocked && !next) return;
             onChange(next);
@@ -163,10 +164,6 @@ export function DebtHardcoreModeToggle({
           aria-label={
             isGamified ? t("switchAria") : t("switchAriaProductivity")
           }
-          className={cn(
-            isHardcore &&
-              "bg-danger-500 border-danger-500 shadow-[0_0_10px_rgba(251,44,54,0.5)]",
-          )}
         />
       </div>
 

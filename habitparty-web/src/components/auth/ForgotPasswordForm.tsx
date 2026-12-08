@@ -7,6 +7,10 @@ import { useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { requestPasswordReset } from "@/actions/auth";
 import { AuthFormAlert } from "@/components/auth/AuthFormAlert";
+import {
+  TurnstileWidget,
+  useTurnstileField,
+} from "@/components/auth/TurnstileWidget";
 import { Input } from "@/components/ui/Input";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import { validateEmail } from "@/utils/validators";
@@ -21,6 +25,7 @@ export function ForgotPasswordForm() {
   const [touched, setTouched] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [isSubmitted, setIsSubmitted] = useState(false);
+  const turnstile = useTurnstileField();
 
   const emailValidation = validateEmail(email);
   const emailError =
@@ -38,13 +43,21 @@ export function ForgotPasswordForm() {
       return;
     }
 
+    if (!turnstile.validate()) {
+      return;
+    }
+
     startTransition(async () => {
       try {
-        const result = await requestPasswordReset(email);
+        const result = await requestPasswordReset(
+          email,
+          turnstile.token || undefined,
+        );
 
         if (!result.success) {
           setFormError(result.error);
           toast.error(result.error);
+          turnstile.reset();
           return;
         }
 
@@ -54,6 +67,7 @@ export function ForgotPasswordForm() {
         const fallbackError = t("connectionError");
         setFormError(fallbackError);
         toast.error(fallbackError);
+        turnstile.reset();
       }
     });
   };
@@ -80,7 +94,10 @@ export function ForgotPasswordForm() {
         <div className="flex flex-col gap-3">
           <button
             type="button"
-            onClick={() => setIsSubmitted(false)}
+            onClick={() => {
+              turnstile.reset();
+              setIsSubmitted(false);
+            }}
             className="w-full py-3 px-4 rounded-lg border border-neutral-700 hover:border-neutral-500 text-sm font-semibold text-neutral-300 hover:text-neutral-100 bg-surface hover:bg-surface-hover dark:bg-transparent dark:hover:bg-white/5 transition-colors flex items-center justify-center gap-2 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
           >
             <RotateCw size={16} aria-hidden="true" />
@@ -129,6 +146,8 @@ export function ForgotPasswordForm() {
         required
         disabled={isPending}
       />
+
+      <TurnstileWidget {...turnstile.widgetProps} />
 
       <SubmitButton
         isPending={isPending}

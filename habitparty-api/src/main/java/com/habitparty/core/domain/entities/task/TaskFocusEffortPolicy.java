@@ -14,16 +14,22 @@ import com.habitparty.core.domain.enums.task.TaskType;
  * com a dificuldade/esforço registrados, sugerindo elevação proporcional de recompensa apenas
  * quando o esforço supera claramente a faixa do guia oficial (margem de tolerância de +15 min).
  *
- * <p>Faixas de sugestão (baseadas no guia oficial: Trivial &lt;5m, Fácil 5-20m, Médio 30-60m,
- * Difícil 1h+, etapas recompensadas a cada +1h acima de 2h, teto de 5 unidades):</p>
+ * <p>A escala de unidades Difíceis usa passos plenos de 90 min (1h30) — mantendo taxa constante
+ * de 20 XP/h e 3,33 🪙/h na tarefa, em sintonia exata com EASY/MEDIUM e com a proporção 3:1–4:1
+ * somada ao ganho do Focus (~1 🪙/h).</p>
+ *
+ * <p>Faixas de sugestão:</p>
  * <ul>
  *   <li>15–34 min → EASY (1x)</li>
  *   <li>35–74 min → MEDIUM (1x)</li>
  *   <li>75–134 min (1h15–2h14) → HARD (1x)</li>
- *   <li>135–194 min (2h15–3h14) → HARD (2x)</li>
- *   <li>195–254 min (3h15–4h14) → HARD (3x)</li>
- *   <li>255–314 min (4h15–5h14) → HARD (4x)</li>
- *   <li>315+ min (5h15+) → HARD (5x)</li>
+ *   <li>135–224 min (2h15–3h44) → HARD (2x)</li>
+ *   <li>225–314 min (3h45–5h14) → HARD (3x)</li>
+ *   <li>315–404 min (5h15–6h44) → HARD (4x)</li>
+ *   <li>405–494 min (6h45–8h14) → HARD (5x) — teto de Diárias (e de etapas manuais no checklist)</li>
+ *   <li>495–674 min (8h15–11h14) → HARD (6x) — teto pleno 100% de Afazeres (1 expediente de ~8h–9h)</li>
+ *   <li>675–854 min (11h15–14h14) → HARD (7x) — Soft Cap 50% (+3h) em Afazeres</li>
+ *   <li>855+ min (14h15+) → HARD (8x) — Soft Cap 50% / teto absoluto em Afazeres</li>
  * </ul>
  */
 public final class TaskFocusEffortPolicy {
@@ -31,8 +37,12 @@ public final class TaskFocusEffortPolicy {
   public static final int MIN_EASY_MINUTES = 15;
   public static final int MIN_MEDIUM_MINUTES = 35;
   public static final int MIN_HARD_MINUTES = 75;
-  public static final int EXTRA_HARD_UNIT_STEP_MINUTES = 60;
-  public static final int MAX_EFFORT_UNITS = 1 + ChecklistItem.MAX_REWARDED_ITEMS_PER_TASK;
+  public static final int MIN_HARD_2X_MINUTES = 135;
+  public static final int EXTRA_HARD_UNIT_STEP_MINUTES = 90;
+  public static final int SOFT_CAP_HARD_UNIT_STEP_MINUTES = 180;
+  public static final int MAX_DAILY_EFFORT_UNITS = 1 + ChecklistItem.MAX_REWARDED_ITEMS_PER_TASK;
+  public static final int TODO_FULL_EFFORT_UNITS = 6;
+  public static final int MAX_TODO_EFFORT_UNITS = 8;
 
   private TaskFocusEffortPolicy() {
   }
@@ -52,8 +62,35 @@ public final class TaskFocusEffortPolicy {
       BigDecimal deltaCoins) {
   }
 
+  public static int maxEffortUnitsFor(TaskType taskType) {
+    if (taskType == TaskType.HABIT) {
+      return 1;
+    }
+    if (taskType == TaskType.TODO) {
+      return MAX_TODO_EFFORT_UNITS;
+    }
+    return MAX_DAILY_EFFORT_UNITS;
+  }
+
+  public static int maxEffortUnitsFor(Task task) {
+    if (task == null) {
+      return MAX_DAILY_EFFORT_UNITS;
+    }
+    if (task instanceof Todo) {
+      return MAX_TODO_EFFORT_UNITS;
+    }
+    if (task instanceof Daily) {
+      return MAX_DAILY_EFFORT_UNITS;
+    }
+    return maxEffortUnitsFor(task.getTaskType());
+  }
+
   public static Optional<SuggestedTier> resolveSuggestedTier(int focusedMinutes) {
-    if (focusedMinutes < MIN_EASY_MINUTES) {
+    return resolveSuggestedTier(focusedMinutes, TaskType.DAILY);
+  }
+
+  public static Optional<SuggestedTier> resolveSuggestedTier(int focusedMinutes, TaskType taskType) {
+    if (taskType == TaskType.HABIT || focusedMinutes < MIN_EASY_MINUTES) {
       return Optional.empty();
     }
     if (focusedMinutes < MIN_MEDIUM_MINUTES) {
@@ -62,8 +99,27 @@ public final class TaskFocusEffortPolicy {
     if (focusedMinutes < MIN_HARD_MINUTES) {
       return Optional.of(new SuggestedTier(TaskDifficulty.MEDIUM, 1));
     }
-    int extraUnits = (focusedMinutes - MIN_HARD_MINUTES) / EXTRA_HARD_UNIT_STEP_MINUTES;
-    int totalUnits = Math.min(MAX_EFFORT_UNITS, 1 + Math.max(0, extraUnits));
+    if (focusedMinutes < MIN_HARD_2X_MINUTES) {
+      return Optional.of(new SuggestedTier(TaskDifficulty.HARD, 1));
+    }
+
+    boolean isTodo = taskType == TaskType.TODO;
+    int maxUnits = isTodo ? MAX_TODO_EFFORT_UNITS : MAX_DAILY_EFFORT_UNITS;
+    int fullCapUnits = isTodo ? TODO_FULL_EFFORT_UNITS : MAX_DAILY_EFFORT_UNITS;
+    int fullCapStartMinutes = MIN_HARD_2X_MINUTES + (fullCapUnits - 2) * EXTRA_HARD_UNIT_STEP_MINUTES;
+
+    if (focusedMinutes < fullCapStartMinutes) {
+      int extraFullUnits = (focusedMinutes - MIN_HARD_2X_MINUTES) / EXTRA_HARD_UNIT_STEP_MINUTES;
+      int totalUnits = Math.min(fullCapUnits, 2 + Math.max(0, extraFullUnits));
+      return Optional.of(new SuggestedTier(TaskDifficulty.HARD, totalUnits));
+    }
+
+    if (maxUnits <= fullCapUnits) {
+      return Optional.of(new SuggestedTier(TaskDifficulty.HARD, maxUnits));
+    }
+
+    int extraSoftCapUnits = (focusedMinutes - fullCapStartMinutes) / SOFT_CAP_HARD_UNIT_STEP_MINUTES;
+    int totalUnits = Math.min(maxUnits, fullCapUnits + Math.max(0, extraSoftCapUnits));
     return Optional.of(new SuggestedTier(TaskDifficulty.HARD, totalUnits));
   }
 
@@ -91,11 +147,21 @@ public final class TaskFocusEffortPolicy {
     if (task == null || task.getTaskType() == TaskType.HABIT) {
       return false;
     }
-    Optional<SuggestedTier> tierOpt = resolveSuggestedTier(focusedMinutes);
+    Optional<SuggestedTier> tierOpt = resolveSuggestedTier(focusedMinutes, resolveEffectiveTaskType(task));
     if (tierOpt.isEmpty()) {
       return false;
     }
     return isUpgradeAbove(task.getDifficulty(), task.getRewardMultiplierUnits(), tierOpt.get());
+  }
+
+  private static TaskType resolveEffectiveTaskType(Task task) {
+    if (task instanceof Todo) {
+      return TaskType.TODO;
+    }
+    if (task instanceof Daily) {
+      return TaskType.DAILY;
+    }
+    return task != null ? task.getTaskType() : TaskType.DAILY;
   }
 
   public static TaskReward calculateRewardForTier(
@@ -104,8 +170,9 @@ public final class TaskFocusEffortPolicy {
       int effortUnits,
       boolean applyDailyConsistencyBonus,
       LocalDate referenceDate) {
+    int maxUnits = maxEffortUnitsFor(task);
     int safeUnits = difficulty == TaskDifficulty.HARD
-        ? Math.max(1, Math.min(MAX_EFFORT_UNITS, effortUnits))
+        ? Math.max(1, Math.min(maxUnits, effortUnits))
         : 1;
     TaskReward base = Task.calculateDifficultyBaseReward(difficulty, safeUnits);
 
@@ -156,7 +223,7 @@ public final class TaskFocusEffortPolicy {
       return Optional.empty();
     }
 
-    Optional<SuggestedTier> tierOpt = resolveSuggestedTier(focusedMinutes);
+    Optional<SuggestedTier> tierOpt = resolveSuggestedTier(focusedMinutes, resolveEffectiveTaskType(task));
     if (tierOpt.isEmpty()) {
       return Optional.empty();
     }

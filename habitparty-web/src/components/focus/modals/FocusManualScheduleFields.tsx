@@ -117,10 +117,10 @@ export function FocusManualScheduleFields({
                 aria-pressed={durationMinutes === mins}
                 onClick={() => onPresetSelect(mins)}
                 className={cn(
-                  "min-h-6 px-2 py-0.5 rounded-md text-tiny font-semibold border transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/70",
+                  "min-h-6 px-2 py-0.5 rounded-md text-tiny font-semibold border transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
                   durationMinutes === mins
                     ? "bg-amber-500/20 border-amber-500 text-amber-800 dark:bg-gold/25 dark:border-gold dark:text-gold font-bold shadow-glow-gold-xs"
-                    : "bg-card dark:bg-surface/60 border-neutral-600 dark:border-primary/25 text-neutral-400 hover:text-amber-700 dark:hover:text-gold hover:border-amber-500/40 dark:hover:border-gold/40",
+                    : "bg-card dark:bg-surface/60 border-neutral-600 dark:border-primary/25 text-neutral-400 hover:text-gold-ink dark:hover:text-gold hover:border-amber-500/40 dark:hover:border-gold/40",
                 )}
               >
                 {mins}m
@@ -137,7 +137,7 @@ export function FocusManualScheduleFields({
                     ? willCompleteItem
                       ? "bg-emerald-500/20 border-emerald-500 text-emerald-800 dark:bg-emerald-500/25 dark:border-emerald-400 dark:text-emerald-200 font-bold"
                       : "bg-amber-500/20 border-amber-500 text-amber-800 dark:bg-gold/25 dark:border-gold dark:text-gold font-bold shadow-glow-gold-xs"
-                    : "bg-card dark:bg-surface/60 border-emerald-500/35 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/10 hover:border-emerald-500/60",
+                    : "bg-card dark:bg-surface/60 border-emerald-500/35 text-success-300 dark:text-emerald-300 hover:bg-emerald-500/10 hover:border-emerald-500/60",
                 )}
               >
                 {t("fullBalancePreset", { minutes: selectedItemMinutes })}
@@ -267,7 +267,7 @@ export function FocusManualScheduleFields({
               </span>
             </span>
             {!willCompleteItem && (
-              <strong className="font-semibold tabular-nums shrink-0 text-amber-700 dark:text-gold">
+              <strong className="font-semibold tabular-nums shrink-0 text-gold-ink dark:text-gold">
                 {remainingAfterLog}m
               </strong>
             )}
@@ -317,7 +317,7 @@ export function FocusManualScheduleFields({
         <div className="flex flex-col gap-1.5 px-2.5 py-1.5 rounded-lg bg-card dark:bg-white/5 border border-neutral-700 dark:border-white/10 text-tiny text-neutral-300">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span>{t("syncedWindowLabel")}</span>
-            <strong className="text-amber-700 dark:text-gold font-semibold tabular-nums">
+            <strong className="text-gold-ink dark:text-gold font-semibold tabular-nums">
               {t("syncedWindowSummary", {
                 start: formattedStartTime,
                 end: formattedEndTime,

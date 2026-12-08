@@ -62,7 +62,7 @@ export const HELP_FAQS: HelpFaqItem[] = [
       "Hábitos: Ações contínuas que podem ser positivas (+), negativas (-) ou mistas. Não possuem data fixa, usam Importância (Baixa, Normal, Alta) e contam com botão de Foco Rápido na própria linha.",
       "Diárias (Dailies): Rotinas recorrentes programadas para dias específicos da semana (ex: segundas e quartas). Renovam automaticamente na virada do dia no seu fuso horário (incluindo seus checklists), mantêm 100% do valor base sem decaimento e desbloqueiam +10% de bônus de consistência após 14 execuções seguidas nos dias agendados.",
       "Afazeres (To-Dos): Tarefas pontuais com prazo de entrega (data e horário limite gratuitos), lembretes programados, checklists de subtarefas e descrições em Rich-Text (listas, negrito e links) de até 2.000 caracteres. Assinantes Premium também podem agendar Afazeres como Eventos (com horário de início e término ou dia inteiro) e acompanhar o selo pulsante 'Em andamento' no quadro.",
-      "Etapas Recompensadas (Diárias e Afazeres Difíceis): Em blocos extensos (+2h), em vez de dividir em 'Parte 1' e 'Parte 2', você pode marcar até 4 subtarefas como Etapas Recompensadas (ou Etapas de Esforço no Essencial). Cada etapa adiciona +100% da recompensa base (+30 XP/pts e +5 🪙/Créditos) e soma +1 unidade de entrega nas estatísticas e conquistas — tudo entregue de uma só vez ao concluir o card.",
+      "Etapas Recompensadas (Diárias e Afazeres Difíceis): Em blocos extensos (+2h), em vez de dividir em 'Parte 1' e 'Parte 2', você pode marcar manualmente até 4 subtarefas como Etapas Recompensadas (ou Etapas de Esforço no Essencial). Cada etapa adiciona +100% da recompensa base (+30 XP/pts e +5 🪙/Créditos, até 5x no manual) e soma +1 unidade de entrega nas estatísticas e conquistas — tudo entregue de uma só vez ao concluir o card.",
     ],
     tags: [
       "tarefas",
@@ -77,6 +77,35 @@ export const HELP_FAQS: HelpFaqItem[] = [
       "checklist",
     ],
     highlightBadge: "Estrutura",
+    actionLink: { label: "Ver Minhas Tarefas", href: "/tasks" },
+  },
+  {
+    id: "focus-effort-upgrade",
+    category: "TASKS",
+    question:
+      "Como funciona a Elevação de Esforço por Foco e o Soft Cap em tarefas longas?",
+    answer:
+      "Quando o tempo real cronometrado no Modo Foco vinculado a uma Diária (foco de hoje) ou Afazer (foco total acumulado) supera a dificuldade configurada no card, o HabitParty detecta automaticamente e permite elevar a recompensa recebendo apenas a diferença (delta) — em total sintonia com a proporção 3:1–4:1:",
+    bullets: [
+      "Curva Calibrada de +1h30 (20 XP/h e 3,33 🪙/h): A partir de 1h15 (Difícil 1x) e 2h15 (Difícil 2x), cada nova unidade plena exige +1h30 (90 min) — mantendo exatamente a mesma taxa horária das tarefas Médias e Difíceis base. Somada ao rendimento do Focus (~1 🪙/h), a proporção permanece constante em ~3,5:1, sem vantagem nem prejuízo entre manter 1 card grande ou dividir em vários cards.",
+      "Diárias (teto 5x sem alterar a rotina): Avaliam somente o foco do dia atual e sobem até Difícil 5x (6h45+), respeitando o bônus de consistência (+10%) quando ativo e preservando intacta a dificuldade original da rotina para os próximos dias.",
+      "Afazeres / To-Dos (teto pleno 6x + Soft Cap 7x–8x): Avaliam o foco total acumulado (inclusive ao longo de vários dias ou após reabertura incremental sem estorno). Escalam a 100% até Difícil 6x (8h15–11h14, cobrindo um expediente completo de ~8h–9h). Acima disso, entra o Soft Cap de 50% (+3h por unidade): 7x em 11h15 e 8x em 14h15+ (teto absoluto do card: 240 XP e 40 🪙).",
+      "Integridade Anti-Abuso: As sessões contabilizadas na elevação ficam travadas naquela tarefa (impedindo transferir o mesmo tempo para outro card), e o checklist manual continua limitado a 4 etapas recompensadas (5x) por ser autodeclarado.",
+    ],
+    tags: [
+      "elevação",
+      "esforço",
+      "foco",
+      "soft cap",
+      "teto",
+      "6x",
+      "8x",
+      "reabrir",
+      "delta",
+      "economia",
+      "etapas recompensadas",
+    ],
+    highlightBadge: "Sincronia 3:1–4:1",
     actionLink: { label: "Ver Minhas Tarefas", href: "/tasks" },
   },
   {

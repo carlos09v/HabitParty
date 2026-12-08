@@ -748,7 +748,7 @@ export function ShowcaseContainer({
                   showSeasonalRetroBanner && seasonalRetroYear ? (
                     <section className="rounded-2xl border border-amber-500/45 dark:border-gold/45 bg-gradient-to-r from-amber-500/15 via-primary/15 to-surface/60 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                       <div className="flex items-start gap-3">
-                        <div className="w-10 h-10 rounded-xl bg-gold/20 border border-gold/45 flex items-center justify-center text-amber-700 dark:text-gold shrink-0">
+                        <div className="w-10 h-10 rounded-xl bg-gold/20 border border-gold/45 flex items-center justify-center text-gold-ink dark:text-gold shrink-0">
                           <Sparkles size={20} aria-hidden="true" />
                         </div>
                         <div>

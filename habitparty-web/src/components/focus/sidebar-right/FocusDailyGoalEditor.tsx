@@ -128,7 +128,7 @@ export function FocusDailyGoalEditor({
       {isEditingGoal ? (
         <div className="flex flex-col gap-1.5">
           <div className="flex items-center justify-between gap-1.5">
-            <span className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-700 dark:text-gold">
+            <span className="inline-flex items-center gap-1 text-[11px] font-bold text-gold-ink dark:text-gold">
               <Target size={11} aria-hidden="true" />
               {t("dailyGoalEditLabel")}
             </span>
@@ -227,8 +227,8 @@ export function FocusDailyGoalEditor({
                 className={cn(
                   "inline-flex items-center gap-1 text-[11px] font-bold leading-none",
                   isDailyGoalReached
-                    ? "text-emerald-700 dark:text-emerald-300"
-                    : "text-amber-700 dark:text-gold",
+                    ? "text-success-300 dark:text-emerald-300"
+                    : "text-gold-ink dark:text-gold",
                 )}
               >
                 <Target size={11} className="shrink-0" aria-hidden="true" />
@@ -252,7 +252,7 @@ export function FocusDailyGoalEditor({
                 onClick={openGoalEditor}
                 aria-label={t("dailyGoalEditButtonAria")}
                 title={t("dailyGoalEditButtonAria")}
-                className="min-w-6 min-h-6 pointer-coarse:min-w-9 pointer-coarse:min-h-9 rounded flex items-center justify-center text-neutral-400 hover:text-amber-700 dark:hover:text-gold hover:bg-amber-500/10 dark:hover:bg-gold/10 transition-colors cursor-pointer shrink-0"
+                className="min-w-6 min-h-6 pointer-coarse:min-w-9 pointer-coarse:min-h-9 rounded flex items-center justify-center text-neutral-400 hover:text-gold-ink dark:hover:text-gold hover:bg-amber-500/10 dark:hover:bg-gold/10 transition-colors cursor-pointer shrink-0"
               >
                 <Pencil size={11} aria-hidden="true" />
               </button>
@@ -266,7 +266,9 @@ export function FocusDailyGoalEditor({
             className="h-2 bg-neutral-800/80 dark:bg-white/10"
             fillClassName={cn(
               "transition-transform duration-300",
-              isDailyGoalReached ? "bg-emerald-500" : "bg-gold",
+              isDailyGoalReached
+                ? "bg-emerald-600 dark:bg-emerald-500"
+                : "bg-gold-graphic",
             )}
             ariaValueNow={todayMinutesForGoal}
             ariaValueMin={0}
@@ -281,13 +283,13 @@ export function FocusDailyGoalEditor({
           ref={editTriggerRef}
           type="button"
           onClick={openGoalEditor}
-          className="flex items-center justify-between gap-2 min-h-7 text-xs font-semibold text-neutral-400 hover:text-amber-700 dark:hover:text-gold transition-colors cursor-pointer group"
+          className="flex items-center justify-between gap-2 min-h-7 text-xs font-semibold text-neutral-400 hover:text-gold-ink dark:hover:text-gold transition-colors cursor-pointer group"
         >
           <span className="inline-flex items-center gap-1.5">
             <Target
               size={12}
               aria-hidden="true"
-              className="text-amber-700 dark:text-gold"
+              className="text-gold-ink dark:text-gold"
             />
             <span>{t("dailyGoalSetCta")}</span>
           </span>

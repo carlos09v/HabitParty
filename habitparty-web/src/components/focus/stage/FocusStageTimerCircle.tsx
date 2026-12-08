@@ -70,7 +70,7 @@ function FocusTimerLiveRingAndClock({
               ? "stroke-emerald-500/20 dark:stroke-emerald-950/40"
               : isOvertime
                 ? "stroke-cyan-500/25 dark:stroke-cyan-950/45"
-                : "stroke-neutral-700 dark:stroke-white/10",
+                : "stroke-neutral-500/45 dark:stroke-white/12",
           )}
         />
         {hasVisibleProgress && (
@@ -90,7 +90,7 @@ function FocusTimerLiveRingAndClock({
                   ? "stroke-emerald-600/25 dark:stroke-emerald-400/20"
                   : isOvertime
                     ? "stroke-cyan-600/25 dark:stroke-cyan-400/25"
-                    : "stroke-gold/25 dark:stroke-gold/18",
+                    : "stroke-gold-graphic/25 dark:stroke-gold/18",
               )}
             />
             <circle
@@ -108,7 +108,7 @@ function FocusTimerLiveRingAndClock({
                   ? "stroke-emerald-600 dark:stroke-emerald-400"
                   : isOvertime
                     ? "stroke-cyan-600 dark:stroke-cyan-400"
-                    : "stroke-gold",
+                    : "stroke-gold-graphic",
               )}
             />
           </>
@@ -128,7 +128,7 @@ function FocusTimerLiveRingAndClock({
             "font-mono font-black tracking-tight tabular-nums timer-display-shadow transition-colors duration-500",
             fontClasses,
             isBreak
-              ? "text-emerald-700 dark:text-emerald-300"
+              ? "text-success-300 dark:text-emerald-300"
               : isOvertime
                 ? "text-cyan-700 dark:text-cyan-200"
                 : "text-neutral-50",
@@ -231,10 +231,10 @@ function FocusTimerStatusAndCycles({
             ? "text-[11px] px-2.5 py-0.5 tracking-wider"
             : "text-xs px-3 py-0.5 tracking-wider",
           isBreak
-            ? "bg-emerald-500/15 dark:bg-emerald-950/70 border-emerald-500/40 text-emerald-700 dark:text-emerald-300 shadow-2xs dark:shadow-[0_0_12px_rgba(16,185,129,0.25)]"
+            ? "bg-emerald-500/15 dark:bg-emerald-950/70 border-emerald-500/40 text-success-300 dark:text-emerald-300 shadow-2xs dark:shadow-[0_0_12px_rgba(16,185,129,0.25)]"
             : isOvertime
               ? "bg-cyan-500/15 dark:bg-cyan-500/20 border-cyan-600/45 dark:border-cyan-400/45 text-cyan-800 dark:text-cyan-200 shadow-2xs dark:shadow-[0_0_12px_rgba(34,211,238,0.25)]"
-              : "bg-surface border-neutral-700 dark:bg-white/10 dark:border-white/15 text-neutral-300",
+              : "bg-card border-neutral-600 dark:bg-white/10 dark:border-white/15 text-neutral-300",
         )}
       >
         {statusLabel}
@@ -260,11 +260,11 @@ function FocusTimerStatusAndCycles({
                     : "w-2.5 h-2.5",
                   cycle <= dotsFilledInBlock
                     ? isBreak
-                      ? "bg-emerald-400 border-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.6)]"
-                      : "bg-gold border-gold shadow-glow-gold-xs"
+                      ? "bg-emerald-600 border-emerald-600 dark:bg-emerald-400 dark:border-emerald-400 dark:shadow-[0_0_8px_rgba(52,211,153,0.6)]"
+                      : "bg-gold-graphic border-gold-graphic shadow-glow-gold-xs"
                     : isBreak
-                      ? "bg-transparent border-emerald-500/30"
-                      : "bg-transparent border-neutral-600 dark:border-white/20",
+                      ? "bg-transparent border-emerald-600/45 dark:border-emerald-500/30"
+                      : "bg-transparent border-neutral-500/70 dark:border-white/25",
                 )}
                 title={
                   cycle <= dotsFilledInBlock
@@ -323,7 +323,7 @@ export function FocusStageTimerCircle({
         title={isRunning ? t("clickToPause") : t("clickToStart")}
         aria-label={isRunning ? t("clickToPause") : t("clickToStart")}
         className={cn(
-          "group relative flex items-center justify-center select-none transition-transform duration-200 cursor-pointer hover:scale-[1.02] focus:outline-none focus-visible:ring-2 focus-visible:ring-gold/60 focus-visible:rounded-full bg-transparent border-none p-0",
+          "group relative flex items-center justify-center select-none transition-transform duration-200 cursor-pointer hover:scale-[1.02] focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:rounded-full bg-transparent border-none p-0",
           sizeClasses,
         )}
       >

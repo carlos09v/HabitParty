@@ -94,9 +94,9 @@ function MobileProgressionMicroStrip({
     <div className="flex lg:hidden items-center justify-between gap-3 px-2.5 py-1.5 rounded-xl bg-surface/70 dark:bg-white/5 border border-neutral-700/70 dark:border-white/10">
       <Link
         href="/profile"
-        className="flex items-center gap-2 min-w-0 flex-1 group rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+        className="flex items-center gap-2 min-w-0 flex-1 group rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
       >
-        <span className="px-1.5 py-0.5 rounded-md bg-primary/15 dark:bg-gold/15 border border-primary/30 dark:border-gold/30 text-tiny font-extrabold text-primary dark:text-gold shrink-0 tabular-nums">
+        <span className="px-1.5 py-0.5 rounded-md bg-primary/10 dark:bg-gold/15 border border-primary/25 dark:border-gold/30 text-tiny font-extrabold text-primary-dark dark:text-gold shrink-0 tabular-nums">
           {isGamified
             ? t("levelShort", { level: levelProgress.currentLevel.tier })
             : `${userXp} pts`}
@@ -106,7 +106,7 @@ function MobileProgressionMicroStrip({
             decorative
             percent={levelProgress.percent}
             className="h-1.5 flex-1 bg-neutral-700 dark:bg-white/10"
-            fillClassName="bg-linear-to-r from-primary to-gold"
+            fillClassName="bg-linear-to-r from-primary to-gold-graphic"
           />
           <span className="text-tiny font-bold text-neutral-400 tabular-nums shrink-0">
             {levelProgress.percent}%
@@ -116,7 +116,7 @@ function MobileProgressionMicroStrip({
 
       <Link
         href="/history"
-        className="flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-500/12 dark:bg-gold/15 border border-amber-500/30 dark:border-gold/30 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+        className="flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-500/12 dark:bg-gold/15 border border-amber-500/30 dark:border-gold/30 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
       >
         <CoinIcon size={12} withGlow={isGamified} />
         <span className="text-tiny font-bold text-amber-800 dark:text-gold tabular-nums">
@@ -234,6 +234,19 @@ export function DashboardDailyBriefing({
   );
   const totalTodayTasks = localTodayTasks.length;
 
+  const todayHabits = useMemo(
+    () => tasks.filter((task) => normalizeTaskType(task) === "habit"),
+    [tasks],
+  );
+  const totalTodayHabits = todayHabits.length;
+  const completedTodayHabits = useMemo(
+    () =>
+      todayHabits.filter((habit) =>
+        isTaskCompletedOnDate(habit, todayDateStr, resolvedTimeZone),
+      ).length,
+    [todayHabits, todayDateStr, resolvedTimeZone],
+  );
+
   const overdueCount = useMemo(
     () =>
       tasks.filter((task) =>
@@ -324,7 +337,7 @@ export function DashboardDailyBriefing({
   } else if (isHydrated && isAfterNoon) {
     streakBadgeText = t("streakRemainingHours", { hours: hoursLeft });
     streakBadgeClass =
-      "text-xs font-semibold text-amber-700 dark:text-amber-400 truncate";
+      "text-xs font-semibold text-gold-ink dark:text-amber-400 truncate";
   } else {
     streakBadgeText =
       streak > 0 ? t("streakActiveBadge") : t("streakStartBadge");
@@ -339,7 +352,7 @@ export function DashboardDailyBriefing({
         : t("streakStartTitle");
 
   const motivationalMessage = (() => {
-    if (totalTodayTasks === 0) {
+    if (totalTodayTasks === 0 && totalTodayHabits === 0) {
       return t("motivationalEmpty");
     }
     if (isAllCompleted) {
@@ -384,9 +397,34 @@ export function DashboardDailyBriefing({
     window.dispatchEvent(new CustomEvent("habitparty:open-dashboard-rail"));
   };
 
+  const dailyTasksCardTitle = (() => {
+    const baseTitle =
+      totalTodayTasks === 0
+        ? totalTodayHabits > 0
+          ? t("habitsOnlyTodayTitle", {
+              completed: completedTodayHabits,
+              total: totalTodayHabits,
+            })
+          : t("noTasksTodayTitle")
+        : isAllCompleted
+          ? t("allCompletedTitle")
+          : t("pendingCountTitle", {
+              count: totalTodayTasks - completedTodayTasks,
+            });
+    if (totalTodayTasks > 0 && totalTodayHabits > 0) {
+      return `${baseTitle} • ${t("habitsSummaryTitle", {
+        completed: completedTodayHabits,
+        total: totalTodayHabits,
+      })}`;
+    }
+    return baseTitle;
+  })();
+
   return (
     <section
-      aria-label={t("ariaLabel")}
+      aria-label={
+        isGamified ? t("ariaLabelGamified") : t("ariaLabelProductivity")
+      }
       className="w-full shrink-0 min-h-fit rounded-2xl border border-neutral-700 dark:border-primary/35 bg-linear-to-br from-primary/[0.05] via-card to-amber-500/[0.03] dark:from-primary-dark/50 dark:via-surface/80 dark:to-primary-dark/35 shadow-xs dark:shadow-[0_0_20px_color-mix(in_srgb,var(--color-primary)_14%,transparent)] relative overflow-hidden flex flex-col p-3 @lg:px-4 @lg:py-3 gap-2.5"
     >
       {/* Bloco Superior: Saudação e Alerta Crítico */}
@@ -411,7 +449,7 @@ export function DashboardDailyBriefing({
             <button
               type="button"
               onClick={handleJumpToOverdue}
-              className="inline-flex items-center gap-1 px-2 py-0.5 pointer-coarse:min-h-9 rounded-full bg-danger-500/15 hover:bg-danger-500/25 border border-danger-500/35 text-danger-600 dark:text-danger-300 text-tiny font-bold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger-500"
+              className="inline-flex items-center gap-1 px-2 py-0.5 pointer-coarse:min-h-9 rounded-full bg-danger-500/15 hover:bg-danger-500/25 border border-danger-500/35 text-danger-300 text-tiny font-bold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger-500"
               title={t("overdueAlertTitle", { count: overdueCount })}
             >
               <AlertTriangle size={11} aria-hidden="true" />
@@ -466,14 +504,14 @@ export function DashboardDailyBriefing({
             <button
               type="button"
               onClick={() => setIsRecoveryModalOpen(true)}
-              className="flex items-center gap-3 min-w-0 flex-1 text-left cursor-pointer rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+              className="flex items-center gap-3 min-w-0 flex-1 text-left cursor-pointer rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
               title={tRecovery("cardActionTitle", {
                 count: recoverableStreak,
                 cost: formatCoins(recoveryCost, { locale }),
                 currency: currencyLabel,
               })}
             >
-              <div className="w-10 h-10 rounded-lg bg-amber-500/15 dark:bg-gold/15 border border-amber-500/35 dark:border-gold/35 flex items-center justify-center text-amber-700 dark:text-gold shrink-0">
+              <div className="w-10 h-10 rounded-lg bg-amber-500/15 dark:bg-gold/15 border border-amber-500/35 dark:border-gold/35 flex items-center justify-center text-gold-ink dark:text-gold shrink-0">
                 <ShieldAlert size={20} aria-hidden="true" />
               </div>
               <div className="flex flex-col min-w-0 flex-1 gap-0.5">
@@ -483,7 +521,7 @@ export function DashboardDailyBriefing({
                   </span>
                   {isHydrated && (
                     <span
-                      className="text-tiny font-bold text-amber-700 dark:text-amber-300 tabular-nums shrink-0"
+                      className="text-tiny font-bold text-gold-ink dark:text-amber-300 tabular-nums shrink-0"
                       suppressHydrationWarning
                     >
                       · {tRecovery("hoursLeftShort", { hours: hoursLeft })}
@@ -497,7 +535,7 @@ export function DashboardDailyBriefing({
                       ? t("streakCount", { count: streak })
                       : t("streakCount", { count: recoverableStreak })}
                   </span>
-                  <span className="text-tiny font-bold text-amber-700 dark:text-amber-300 truncate">
+                  <span className="text-tiny font-bold text-gold-ink dark:text-amber-300 truncate">
                     {streak > 0
                       ? tRecovery("pausedInline", { count: recoverableStreak })
                       : tRecovery("atRiskTag")}
@@ -538,7 +576,7 @@ export function DashboardDailyBriefing({
             <button
               type="button"
               onClick={handleJumpToWeeklyCalendar}
-              className="flex items-center gap-3 min-w-0 flex-1 text-left cursor-pointer rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+              className="flex items-center gap-3 min-w-0 flex-1 text-left cursor-pointer rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
               title={`${streakBadgeTitle} • ${t("streakCardJumpTitle")}`}
             >
               <div className="w-10 h-10 rounded-lg bg-orange-500/10 dark:bg-orange-500/15 border border-orange-500/20 dark:border-orange-500/30 flex items-center justify-center text-orange-700 dark:text-orange-400 shrink-0">
@@ -597,10 +635,10 @@ export function DashboardDailyBriefing({
               triggerClassName={cn(
                 "min-w-6 min-h-6 justify-center rounded-md",
                 isRecoveryAvailable
-                  ? "text-amber-700 dark:text-gold hover:bg-amber-500/15 dark:hover:bg-gold/15"
+                  ? "text-gold-ink dark:text-gold hover:bg-amber-500/15 dark:hover:bg-gold/15"
                   : nextEligibleRecoveryDate
-                    ? "text-neutral-400 hover:text-amber-500 hover:bg-white/5"
-                    : "text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/10",
+                    ? "text-neutral-400 hover:text-gold-ink dark:hover:text-amber-400 hover:bg-white/5"
+                    : "text-success-300 dark:text-emerald-400 hover:bg-emerald-500/10",
               )}
             >
               <p className="leading-relaxed text-neutral-300">
@@ -620,7 +658,7 @@ export function DashboardDailyBriefing({
                     ? "bg-amber-500/10 border-amber-500/30 text-amber-800 dark:text-gold"
                     : nextEligibleRecoveryDate
                       ? "bg-white/5 border-white/10 text-neutral-300"
-                      : "bg-emerald-500/10 border-emerald-500/30 text-emerald-700 dark:text-emerald-300",
+                      : "bg-emerald-500/10 border-emerald-500/30 text-success-300 dark:text-emerald-300",
                 )}
               >
                 {isRecoveryAvailable
@@ -642,35 +680,52 @@ export function DashboardDailyBriefing({
         <button
           type="button"
           onClick={handleJumpToToday}
-          className="flex items-center gap-3 p-2.5 rounded-xl bg-card dark:bg-white/5 border border-neutral-700 dark:border-white/10 shadow-xs dark:shadow-none hover:border-indigo-500/40 dark:hover:border-emerald-500/40 transition-colors min-w-0 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
-          title={
-            totalTodayTasks === 0
-              ? t("noTasksTodayTitle")
-              : isAllCompleted
-                ? t("allCompletedTitle")
-                : t("pendingCountTitle", {
-                    count: totalTodayTasks - completedTodayTasks,
-                  })
-          }
+          className={cn(
+            "flex items-center gap-3 p-2.5 rounded-xl bg-card dark:bg-white/5 border border-neutral-700 dark:border-white/10 shadow-xs dark:shadow-none transition-colors min-w-0 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
+            isAllCompleted
+              ? "hover:border-emerald-500/45"
+              : "hover:border-primary/45 dark:hover:border-blue-400/45",
+          )}
+          title={dailyTasksCardTitle}
         >
           <div
             className={cn(
               "w-10 h-10 rounded-lg flex items-center justify-center shrink-0 border",
               isAllCompleted
-                ? "bg-emerald-500/10 dark:bg-emerald-500/15 border-emerald-500/20 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-400"
-                : "bg-indigo-500/10 dark:bg-blue-500/15 border-indigo-500/20 dark:border-blue-500/30 text-indigo-700 dark:text-blue-400",
+                ? "bg-emerald-500/10 dark:bg-emerald-500/15 border-emerald-500/20 dark:border-emerald-500/30 text-success-300 dark:text-emerald-400"
+                : "bg-primary/10 dark:bg-blue-500/15 border-primary/25 dark:border-blue-500/30 text-primary dark:text-blue-400",
             )}
           >
             <Target size={20} aria-hidden="true" />
           </div>
           <div className="flex flex-col min-w-0 flex-1">
-            <span className="text-tiny font-bold text-neutral-400 uppercase tracking-wider">
-              {t("dailyTasksLabel")}
-            </span>
+            <div className="flex items-center justify-between gap-1.5 min-w-0">
+              <span className="text-tiny font-bold text-neutral-400 uppercase tracking-wider truncate">
+                {t("dailyTasksLabel")}
+              </span>
+              {totalTodayTasks > 0 && totalTodayHabits > 0 && (
+                <span
+                  className={cn(
+                    "text-tiny font-bold tabular-nums shrink-0",
+                    completedTodayHabits > 0
+                      ? "text-success-300 dark:text-emerald-400"
+                      : "text-neutral-400",
+                  )}
+                  suppressHydrationWarning
+                >
+                  {t("habitsInlineCount", {
+                    completed: completedTodayHabits,
+                    total: totalTodayHabits,
+                  })}
+                </span>
+              )}
+            </div>
             <span
               className={cn(
                 "text-base sm:text-lg font-extrabold truncate leading-tight",
-                totalTodayTasks > 0 ? "text-neutral-100" : "text-neutral-400",
+                totalTodayTasks > 0 || totalTodayHabits > 0
+                  ? "text-neutral-100"
+                  : "text-neutral-400",
               )}
               suppressHydrationWarning
             >
@@ -679,7 +734,12 @@ export function DashboardDailyBriefing({
                     completed: completedTodayTasks,
                     total: totalTodayTasks,
                   })
-                : "—"}
+                : totalTodayHabits > 0
+                  ? t("habitsOnlyCount", {
+                      completed: completedTodayHabits,
+                      total: totalTodayHabits,
+                    })
+                  : "—"}
             </span>
             {totalTodayTasks > 0 ? (
               <div className="flex items-center gap-2 mt-1 min-w-0">
@@ -689,8 +749,8 @@ export function DashboardDailyBriefing({
                   fillClassName={cn(
                     "transition-transform duration-500 ease-out",
                     isAllCompleted
-                      ? "bg-linear-to-r from-emerald-500 to-emerald-400 shadow-[0_0_10px_rgba(16,185,129,0.5)]"
-                      : "bg-linear-to-r from-gold to-amber-400 shadow-glow-gold-xs",
+                      ? "bg-linear-to-r from-emerald-600 to-emerald-500 dark:from-emerald-500 dark:to-emerald-400 dark:shadow-[0_0_10px_rgba(16,185,129,0.5)]"
+                      : "bg-linear-to-r from-gold-graphic to-amber-600 dark:from-gold dark:to-amber-400 shadow-glow-gold-xs",
                   )}
                   ariaValueNow={completedTodayTasks}
                   ariaValueMin={0}
@@ -704,8 +764,8 @@ export function DashboardDailyBriefing({
                   className={cn(
                     "text-tiny font-bold tabular-nums shrink-0",
                     isAllCompleted
-                      ? "text-emerald-700 dark:text-emerald-400"
-                      : "text-amber-700 dark:text-gold",
+                      ? "text-success-300 dark:text-emerald-400"
+                      : "text-gold-ink dark:text-gold",
                   )}
                   suppressHydrationWarning
                 >
@@ -714,7 +774,9 @@ export function DashboardDailyBriefing({
               </div>
             ) : (
               <span className="text-xs font-semibold truncate text-neutral-400">
-                {t("noTasksTodayBadge")}
+                {totalTodayHabits > 0
+                  ? t("habitsOnlyBadge")
+                  : t("noTasksTodayBadge")}
               </span>
             )}
           </div>
@@ -723,7 +785,7 @@ export function DashboardDailyBriefing({
         {/* Card 3: Foco Hoje vs Meta Diária (clicável → /focus) */}
         <Link
           href="/focus?from=dashboard"
-          className="flex items-center gap-3 p-2.5 rounded-xl bg-card dark:bg-white/5 border border-neutral-700 dark:border-white/10 shadow-xs dark:shadow-none hover:border-sky-500/40 dark:hover:border-sky-400/40 transition-colors min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+          className="flex items-center gap-3 p-2.5 rounded-xl bg-card dark:bg-white/5 border border-neutral-700 dark:border-white/10 shadow-xs dark:shadow-none hover:border-sky-500/40 dark:hover:border-sky-400/40 transition-colors min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
           title={
             effectiveFocusGoal
               ? t("focusGoalProgressTitle", {
@@ -737,7 +799,7 @@ export function DashboardDailyBriefing({
             className={cn(
               "w-10 h-10 rounded-lg flex items-center justify-center shrink-0 border",
               isFocusGoalMet
-                ? "bg-emerald-500/10 dark:bg-emerald-500/15 border-emerald-500/20 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-400"
+                ? "bg-emerald-500/10 dark:bg-emerald-500/15 border-emerald-500/20 dark:border-emerald-500/30 text-success-300 dark:text-emerald-400"
                 : "bg-sky-500/10 dark:bg-sky-500/15 border-sky-500/20 dark:border-sky-400/30 text-sky-700 dark:text-sky-300",
             )}
           >
@@ -775,8 +837,8 @@ export function DashboardDailyBriefing({
                   fillClassName={cn(
                     "transition-transform duration-500 ease-out",
                     isFocusGoalMet
-                      ? "bg-linear-to-r from-emerald-500 to-emerald-400"
-                      : "bg-linear-to-r from-sky-500 to-cyan-400",
+                      ? "bg-linear-to-r from-emerald-600 to-emerald-500 dark:from-emerald-500 dark:to-emerald-400"
+                      : "bg-linear-to-r from-info to-sky-600 dark:from-sky-500 dark:to-cyan-400",
                   )}
                   ariaValueNow={focusMinutesToday}
                   ariaValueMin={0}
@@ -789,7 +851,7 @@ export function DashboardDailyBriefing({
                   className={cn(
                     "text-tiny font-bold tabular-nums shrink-0",
                     isFocusGoalMet
-                      ? "text-emerald-700 dark:text-emerald-400"
+                      ? "text-success-300 dark:text-emerald-400"
                       : "text-sky-700 dark:text-sky-300",
                   )}
                 >
@@ -809,10 +871,14 @@ export function DashboardDailyBriefing({
         {/* Card 4: XP / Pontos Acumulados Hoje (clicável → /history) */}
         <Link
           href="/history"
-          className="flex items-center gap-3 p-2.5 rounded-xl bg-card dark:bg-white/5 border border-neutral-700 dark:border-white/10 shadow-xs dark:shadow-none hover:border-amber-500/40 dark:hover:border-gold/40 transition-colors min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
-          title={t("todayGainsTitle")}
+          className="flex items-center gap-3 p-2.5 rounded-xl bg-card dark:bg-white/5 border border-neutral-700 dark:border-white/10 shadow-xs dark:shadow-none hover:border-amber-500/40 dark:hover:border-gold/40 transition-colors min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+          title={
+            isGamified
+              ? t("todayGainsTitleGamified")
+              : t("todayGainsTitleProductivity")
+          }
         >
-          <div className="w-10 h-10 rounded-lg bg-amber-500/10 dark:bg-gold/15 border border-amber-500/20 dark:border-gold/30 flex items-center justify-center text-amber-700 dark:text-gold shrink-0">
+          <div className="w-10 h-10 rounded-lg bg-amber-500/10 dark:bg-gold/15 border border-amber-500/20 dark:border-gold/30 flex items-center justify-center text-gold-ink dark:text-gold shrink-0">
             <Sparkles size={20} aria-hidden="true" />
           </div>
           <div className="flex flex-col min-w-0 flex-1">
@@ -825,7 +891,7 @@ export function DashboardDailyBriefing({
               className={cn(
                 "text-base sm:text-lg font-extrabold truncate leading-tight tabular-nums",
                 todayXp > 0
-                  ? "text-amber-700 dark:text-gold"
+                  ? "text-gold-ink dark:text-gold"
                   : "text-neutral-400",
               )}
               suppressHydrationWarning

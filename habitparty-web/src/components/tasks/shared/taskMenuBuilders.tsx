@@ -123,7 +123,7 @@ export function buildTaskContextMenuItems(options: {
           {
             label: labels?.focusHistory || "Histórico de foco",
             icon: (
-              <History size={14} className="text-amber-700 dark:text-gold" />
+              <History size={14} className="text-gold-ink dark:text-gold" />
             ),
             onClick: () => onOpenFocusHistory(task),
           },

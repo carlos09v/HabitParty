@@ -262,7 +262,7 @@ export function RewardPriceGuidance({
           {isWarning && warningMessage ? (
             renderWarningTooltip("left")
           ) : !hasSuggestedDiff ? (
-            <span className="inline-flex items-center gap-1 text-tiny text-emerald-700 dark:text-success-400 font-medium">
+            <span className="inline-flex items-center gap-1 text-tiny text-success-300 dark:text-success-400 font-medium">
               <Check size={11} className="shrink-0" />
               <span>{t("calibratedLabel")}</span>
             </span>

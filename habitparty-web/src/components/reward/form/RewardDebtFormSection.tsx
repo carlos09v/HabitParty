@@ -165,7 +165,7 @@ export function RewardDebtFormSection({
                     ? "opacity-45 cursor-not-allowed"
                     : "cursor-pointer",
                   isSelected
-                    ? "bg-rose-500/15 border-rose-500/60 text-rose-700 dark:text-rose-200 font-bold shadow-2xs"
+                    ? "bg-rose-500/15 border-rose-500/60 text-rose-800 dark:text-rose-200 font-bold shadow-2xs"
                     : "border-transparent text-neutral-400 font-medium hover:text-neutral-200 hover:bg-white/5",
                 )}
               >
@@ -206,7 +206,7 @@ export function RewardDebtFormSection({
                     className={cn(
                       "inline-flex items-center gap-1.5 min-h-[32px] pointer-coarse:min-h-[42px] px-2.5 py-1 rounded-lg border text-label-g font-semibold transition-[color,background-color,border-color,box-shadow,transform] select-none tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-500",
                       isSelected
-                        ? "bg-rose-500/15 border-rose-500 text-rose-700 dark:text-rose-200 ring-2 ring-rose-500/25"
+                        ? "bg-rose-500/15 border-rose-500 text-rose-800 dark:text-rose-200 ring-2 ring-rose-500/25"
                         : "bg-surface/70 border-neutral-600 text-neutral-300 hover:text-neutral-100 hover:border-rose-500/40 dark:bg-white/5 dark:border-white/10",
                       isPresetDisabled
                         ? "opacity-40 cursor-not-allowed"
@@ -242,7 +242,7 @@ export function RewardDebtFormSection({
                     className={cn(
                       "inline-flex items-center gap-1.5 min-h-[32px] pointer-coarse:min-h-[42px] px-2.5 py-1 rounded-lg border text-label-g font-semibold transition-[color,background-color,border-color,box-shadow,transform] select-none tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-500",
                       isSelected
-                        ? "bg-rose-500/15 border-rose-500 text-rose-700 dark:text-rose-200 ring-2 ring-rose-500/25"
+                        ? "bg-rose-500/15 border-rose-500 text-rose-800 dark:text-rose-200 ring-2 ring-rose-500/25"
                         : "bg-surface/70 border-neutral-600 text-neutral-300 hover:text-neutral-100 hover:border-rose-500/40 dark:bg-white/5 dark:border-white/10",
                       isPresetDisabled
                         ? "opacity-40 cursor-not-allowed"
@@ -373,7 +373,7 @@ export function RewardDebtFormSection({
         {parsedPrice > 0 && (
           <div className="mt-2.5 flex flex-col gap-1.5 rounded-lg border border-rose-500/25 bg-rose-500/[0.06] dark:bg-rose-950/25 px-2.5 py-2 text-tiny">
             <div className="flex items-center justify-between gap-2 flex-wrap">
-              <span className="inline-flex items-center gap-1 font-semibold text-rose-700 dark:text-rose-300">
+              <span className="inline-flex items-center gap-1 font-semibold text-rose-800 dark:text-rose-300">
                 <TrendingUp size={12} className="shrink-0" aria-hidden="true" />
                 {isGamified
                   ? t("debtInterestPreview.title")
@@ -383,8 +383,8 @@ export function RewardDebtFormSection({
                 className={cn(
                   "px-1.5 py-0.5 rounded font-bold tabular-nums border",
                   debtInterestPreview.isReducedRate
-                    ? "bg-emerald-500/12 border-emerald-500/30 text-emerald-700 dark:text-emerald-300"
-                    : "bg-rose-500/12 border-rose-500/30 text-rose-700 dark:text-rose-300",
+                    ? "bg-emerald-500/12 border-emerald-500/30 text-success-300 dark:text-emerald-300"
+                    : "bg-rose-500/12 border-rose-500/30 text-rose-800 dark:text-rose-300",
                 )}
               >
                 {debtInterestPreview.isReducedRate
@@ -445,7 +445,7 @@ export function RewardDebtFormSection({
             </p>
 
             {existingAccruedInterest > 0 && existingDebtInterest && (
-              <p className="text-amber-700 dark:text-amber-300 font-medium leading-snug tabular-nums pt-1 border-t border-rose-500/15">
+              <p className="text-gold-ink dark:text-amber-300 font-medium leading-snug tabular-nums pt-1 border-t border-rose-500/15">
                 {t(
                   isGamified
                     ? "debtInterestPreview.existingAccruedNotice"

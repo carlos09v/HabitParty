@@ -118,7 +118,7 @@ export function InventoryPastItemsView({
 
           <Link
             href="/history?tab=BACKPACK"
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-primary/40 bg-primary/10 text-xs font-semibold text-primary dark:text-primary-light hover:bg-primary/20 transition-colors"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-primary/40 bg-primary/10 text-xs font-semibold text-primary-dark dark:text-primary-light hover:bg-primary/20 transition-colors"
           >
             <History size={12} aria-hidden="true" />
             <span>{t("fullHistoryLink")}</span>
@@ -130,7 +130,7 @@ export function InventoryPastItemsView({
         <div className="flex items-center justify-center gap-2.5 py-14 text-xs text-neutral-400">
           <Loader2
             size={16}
-            className="animate-spin text-gold"
+            className="animate-spin text-gold-graphic"
             aria-hidden="true"
           />
           <span>{t("loading")}</span>
@@ -138,7 +138,7 @@ export function InventoryPastItemsView({
       ) : error ? (
         <div
           role="alert"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-500/35 bg-rose-500/10 p-4 text-xs text-rose-700 dark:text-rose-300"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-danger-500/35 bg-danger-500/10 p-4 text-xs text-danger-300"
         >
           <span className="inline-flex items-center gap-2 font-medium">
             <AlertTriangle size={15} aria-hidden="true" />
@@ -147,7 +147,7 @@ export function InventoryPastItemsView({
           <button
             type="button"
             onClick={onRefresh}
-            className="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold cursor-pointer transition-colors"
+            className="px-3 py-1.5 rounded-lg bg-danger-500 hover:bg-danger-hover text-white font-bold cursor-pointer transition-colors"
           >
             {t("retry")}
           </button>
@@ -191,7 +191,7 @@ export function InventoryPastItemsView({
                     "w-10 h-10 rounded-xl border flex items-center justify-center shrink-0",
                     isDiscarded
                       ? "bg-rose-500/10 border-rose-500/25 text-rose-600 dark:text-rose-400"
-                      : "bg-emerald-500/10 border-emerald-500/25 text-emerald-700 dark:text-emerald-400",
+                      : "bg-emerald-500/10 border-emerald-500/25 text-success-300 dark:text-emerald-400",
                   )}
                 >
                   <ItemIcon size={18} aria-hidden="true" />
@@ -207,7 +207,7 @@ export function InventoryPastItemsView({
                         "inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border text-[10px] font-bold shrink-0",
                         isDiscarded
                           ? "border-rose-500/35 bg-rose-500/12 text-rose-700 dark:text-rose-300"
-                          : "border-emerald-500/35 bg-emerald-500/12 text-emerald-700 dark:text-emerald-300",
+                          : "border-emerald-500/35 bg-emerald-500/12 text-success-300 dark:text-emerald-300",
                       )}
                     >
                       {isDiscarded ? (
@@ -248,7 +248,7 @@ export function InventoryPastItemsView({
                     )}
                     {typeof item.rewardPrice === "number" &&
                       item.rewardPrice > 0 && (
-                        <span className="inline-flex items-center gap-1 font-semibold text-amber-700 dark:text-gold tabular-nums ml-auto">
+                        <span className="inline-flex items-center gap-1 font-semibold text-gold-ink dark:text-gold tabular-nums ml-auto">
                           <CoinIcon size={11} withGlow={false} />
                           <span>
                             {formatCoins(item.rewardPrice, { locale })}

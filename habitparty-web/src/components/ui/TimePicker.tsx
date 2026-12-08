@@ -430,7 +430,7 @@ export function TimePicker({
                 currentValue
                   ? isOverdue
                     ? "text-danger-500 hover:text-danger-400"
-                    : "text-gold hover:text-gold-hover"
+                    : "text-gold-ink hover:text-amber-900 dark:text-gold dark:hover:text-gold-hover"
                   : "text-neutral-400 hover:text-neutral-200",
                 disabled && "opacity-50 cursor-not-allowed",
                 className,

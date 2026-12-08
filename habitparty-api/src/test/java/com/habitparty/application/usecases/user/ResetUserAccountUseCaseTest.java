@@ -146,6 +146,12 @@ class ResetUserAccountUseCaseTest {
     user.setBio("Rumo ao topo");
     user.setAvatarFrame("cosmic_gold");
     user.setTheme("royal-gold");
+    user.setOnboardingGuide(new com.habitparty.core.domain.entities.user.OnboardingGuideState(
+        true,
+        false,
+        java.util.List.of("COMPLETE_FIRST_TASK", "EXPLORE_KANBAN"),
+        null,
+        null));
     return user;
   }
 
@@ -249,6 +255,9 @@ class ResetUserAccountUseCaseTest {
     assertTrue(result.isPremium());
     assertTrue(result.isFounder());
     assertEquals("royal-gold", result.getTheme());
+    assertEquals(
+        com.habitparty.core.domain.entities.user.OnboardingGuideState.INITIAL,
+        result.getOnboardingGuide());
 
     InOrder order = inOrder(
         transactionHistoryPort,

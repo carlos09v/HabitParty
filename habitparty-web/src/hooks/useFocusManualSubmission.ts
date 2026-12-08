@@ -27,6 +27,7 @@ import {
   buildManualRecordTimestamps,
   type ParsedRecordDateParts,
 } from "@/utils/focusRecordTimeWindow";
+import { markOnboardingGuideStepIfPending } from "@/utils/onboardingGuideClient";
 
 export interface ManualRecordFieldErrors {
   target?: string;
@@ -420,6 +421,9 @@ export function useFocusManualSubmission({
         });
 
         if (res.success) {
+          if (targetType === "ACTIVITY") {
+            markOnboardingGuideStepIfPending("COMPLETE_FIRST_FOCUS");
+          }
           applyCreatedFocusRecordSideEffects({
             resData: res.data,
             targetType,

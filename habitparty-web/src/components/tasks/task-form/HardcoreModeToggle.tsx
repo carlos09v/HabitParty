@@ -16,7 +16,6 @@ import { useExperienceMode } from "@/hooks/useExperienceMode";
 import type { AppLocale } from "@/i18n/config";
 import { useUIStore } from "@/store/uiStore";
 import { useUserStore } from "@/store/userStore";
-import { cn } from "@/utils";
 import { formatTimeDisplay, getTaskDueDateInfo } from "@/utils/date";
 
 interface HardcoreModeToggleProps {
@@ -227,15 +226,12 @@ export function HardcoreModeToggle({
 
         <Switch
           checked={isHardcore}
+          variant="danger"
           onCheckedChange={onChange}
           disabled={disabled}
           aria-label={
             isGamified ? t("switchAria") : t("switchAriaProductivity")
           }
-          className={cn(
-            isHardcore &&
-              "bg-danger-500 border-danger-500 shadow-[0_0_10px_rgba(251,44,54,0.5)]",
-          )}
         />
       </div>
 

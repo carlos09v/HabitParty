@@ -1,6 +1,6 @@
 import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useResolvedIsPremium } from "@/components/ui/CatalogItemShared";
 import { MAX_FOCUS_ACTIVITIES_FREE } from "@/constants/focusRules";
 import { useFocusKeyboardShortcuts } from "@/hooks/useFocusKeyboardShortcuts";
@@ -14,7 +14,11 @@ import type {
 } from "@/types/focus";
 import type { InventoryItemResponseDTO } from "@/types/inventory";
 import { cn, removeBrowserQueryParam } from "@/utils";
-import { formatDurationMinSec, isBreakPhase } from "@/utils/focusFormatters";
+import {
+  formatDurationMinSec,
+  isBreakPhase,
+  resolveLinkedTask,
+} from "@/utils/focusFormatters";
 import { resolveFocusTargetIcon } from "@/utils/focusIcons";
 import { FocusDailyYieldBadge } from "./stage/FocusDailyYieldBadge";
 import { FocusDurationPresets } from "./stage/FocusDurationPresets";
@@ -131,6 +135,14 @@ export function FocusHeroStage({
   const isBreak = isBreakPhase(phase);
   const isInventoryItem = target?.type === "inventory";
   const TargetIcon = resolveFocusTargetIcon(target);
+  const linkedTaskId = resolveLinkedTask(target).taskId;
+  const linkedFocusableTask = useMemo(
+    () =>
+      linkedTaskId
+        ? focusableTasks.find((item) => item.id === linkedTaskId)
+        : undefined,
+    [focusableTasks, linkedTaskId],
+  );
 
   const targetActivityIndex =
     target?.type === "activity"
@@ -304,7 +316,7 @@ export function FocusHeroStage({
             ? "border-emerald-500/40 bg-linear-to-b from-emerald-500/10 dark:from-emerald-950/30 via-card/90 dark:via-card/85 to-card/80 dark:to-card/65 shadow-sm dark:shadow-[0_4px_24px_rgba(16,185,129,0.12)] hover:border-emerald-500/60 dark:hover:shadow-[0_8px_32px_rgba(16,185,129,0.2)]"
             : isRunning
               ? "border-gold/60 bg-linear-to-b from-gold/10 via-card/85 to-card/65 shadow-glow-gold-xs hover:border-gold/80 hover:shadow-glow-gold-md"
-              : "border-neutral-700 dark:border-primary/30 bg-linear-to-br from-primary/[0.06] via-card to-amber-500/[0.03] dark:bg-none dark:bg-card/85 shadow-xs dark:shadow-none hover:border-gold/50 hover:shadow-[0_8px_32px_rgba(234,179,8,0.12)]",
+              : "border-neutral-700 dark:border-primary/30 bg-linear-to-br from-primary/[0.06] via-card to-amber-500/[0.03] dark:bg-none dark:bg-card/85 shadow-xs dark:shadow-none hover:border-primary/45 dark:hover:border-gold/50 dark:hover:shadow-[0_8px_32px_color-mix(in_srgb,var(--color-gold)_16%,transparent)]",
         )}
       >
         <div
@@ -317,7 +329,7 @@ export function FocusHeroStage({
               isBreak
                 ? "bg-[radial-gradient(ellipse_at_center,rgba(16,185,129,0.28)_0%,transparent_70%)]"
                 : isRunning
-                  ? "bg-[radial-gradient(ellipse_at_center,rgba(237,229,57,0.26)_0%,transparent_70%)]"
+                  ? "bg-[radial-gradient(ellipse_at_center,color-mix(in_srgb,var(--color-gold)_26%,transparent)_0%,transparent_70%)]"
                   : "bg-[radial-gradient(ellipse_at_center,color-mix(in_srgb,var(--color-primary)_32%,transparent)_0%,transparent_70%)]",
             )}
           />
@@ -393,6 +405,7 @@ export function FocusHeroStage({
               {Boolean(target) && !isInventoryItem && (
                 <FocusStageTaskSlot
                   target={target}
+                  linkedTask={linkedFocusableTask}
                   isSessionIdle={!isActive && !controls.hasElapsedSeconds}
                   isCompletingLinkedTask={isCompletingLinkedTask}
                   onOpenLinkTask={handleOpenLinkTaskModal}

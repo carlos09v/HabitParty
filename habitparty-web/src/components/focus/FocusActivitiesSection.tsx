@@ -286,7 +286,7 @@ export function FocusActivitiesSection({
               <button
                 type="button"
                 onClick={onOpenCreateModal}
-                className="text-xs font-bold text-amber-700 dark:text-gold hover:underline cursor-pointer"
+                className="text-xs font-bold text-gold-ink dark:text-gold hover:underline cursor-pointer"
               >
                 {t("createFirstButton")}
               </button>

@@ -242,7 +242,7 @@ export function ChecklistItemRow({
             className={cn(
               "text-xs text-neutral-200 truncate transition-colors group-hover/toggle:text-neutral-50",
               item.isCompleted &&
-                "line-through text-neutral-400 dark:text-neutral-500 group-hover/toggle:text-neutral-300 dark:group-hover/toggle:text-neutral-400",
+                "line-through text-neutral-400 group-hover/toggle:text-neutral-300",
             )}
           >
             {item.name}
@@ -276,10 +276,10 @@ export function ChecklistItemRow({
                         : "hover:bg-amber-500/25 dark:hover:bg-gold/25 cursor-pointer",
                     )
                   : cn(
-                      "text-neutral-400 dark:text-neutral-500",
+                      "text-neutral-400",
                       isRewardDisabled
-                        ? "border-transparent opacity-35 cursor-not-allowed"
-                        : "opacity-65 hover:opacity-100 border-dashed border-neutral-500/35 hover:border-amber-500/50 dark:border-neutral-600/60 dark:hover:border-gold/50 hover:text-amber-700 dark:hover:text-gold hover:bg-gold/10 cursor-pointer",
+                        ? "border-transparent opacity-45 cursor-not-allowed"
+                        : "opacity-85 hover:opacity-100 border-dashed border-neutral-500/50 hover:border-amber-500/50 dark:border-neutral-500/60 dark:hover:border-gold/50 hover:text-gold-ink dark:hover:text-gold hover:bg-gold/10 cursor-pointer",
                     ),
               )}
             >
@@ -310,7 +310,7 @@ export function ChecklistItemRow({
               }}
               disabled={disabled}
               className={cn(
-                "inline-flex items-center justify-center min-h-6 min-w-6 rounded text-neutral-400 dark:text-neutral-500 hover:text-primary dark:hover:text-gold transition-colors cursor-pointer disabled:opacity-50 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:focus-visible:ring-gold",
+                "inline-flex items-center justify-center min-h-6 min-w-6 rounded text-neutral-400 hover:text-primary dark:hover:text-gold transition-colors cursor-pointer disabled:opacity-50 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
                 isModal ? "p-1" : "p-0.5",
               )}
               aria-label={labels.editAria}
@@ -326,7 +326,7 @@ export function ChecklistItemRow({
               }}
               disabled={disabled}
               className={cn(
-                "inline-flex items-center justify-center min-h-6 min-w-6 rounded text-neutral-400 dark:text-neutral-500 hover:text-danger-500 transition-colors cursor-pointer disabled:opacity-50 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:focus-visible:ring-gold",
+                "inline-flex items-center justify-center min-h-6 min-w-6 rounded text-neutral-400 hover:text-danger-500 transition-colors cursor-pointer disabled:opacity-50 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
                 isModal ? "p-1" : "p-0.5",
               )}
               aria-label={labels.deleteAria}

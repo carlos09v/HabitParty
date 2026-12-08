@@ -6,6 +6,7 @@ export interface SwitchProps {
   onCheckedChange: (checked: boolean) => void;
   disabled?: boolean;
   size?: "sm" | "md";
+  variant?: "default" | "danger";
   className?: string;
   thumbContent?: React.ReactNode;
   "aria-label"?: string;
@@ -19,6 +20,7 @@ export function Switch({
   onCheckedChange,
   disabled = false,
   size = "md",
+  variant = "default",
   className,
   thumbContent,
   "aria-label": ariaLabel,
@@ -26,6 +28,7 @@ export function Switch({
   "aria-describedby": ariaDescribedBy,
 }: SwitchProps) {
   const isSm = size === "sm";
+  const isDanger = variant === "danger";
 
   return (
     <button
@@ -42,11 +45,13 @@ export function Switch({
       aria-labelledby={ariaLabelledBy}
       aria-describedby={ariaDescribedBy}
       className={cn(
-        "relative inline-flex shrink-0 items-center rounded-full transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold disabled:opacity-50 select-none",
+        "relative inline-flex shrink-0 items-center rounded-full transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring disabled:opacity-50 select-none",
         isSm ? "h-5 w-9" : "h-6 w-11",
         checked
-          ? "bg-amber-400 dark:bg-amber-500 shadow-glow-gold-xs border border-amber-300 dark:border-amber-400"
-          : "bg-neutral-600 border border-neutral-500/70 dark:bg-neutral-800 dark:border-white/10",
+          ? isDanger
+            ? "bg-danger-500 border border-danger-500 dark:shadow-[0_0_10px_rgba(251,44,54,0.45)]"
+            : "bg-primary dark:bg-amber-500 border border-primary-dark dark:border-amber-400 shadow-xs dark:shadow-glow-gold-xs"
+          : "bg-neutral-500 border border-neutral-400 dark:bg-neutral-700 dark:border-neutral-400/70",
         className,
       )}
     >
@@ -55,10 +60,13 @@ export function Switch({
           "inline-flex items-center justify-center transform rounded-full shadow-sm transition-transform duration-200",
           isSm ? "h-3.5 w-3.5" : "h-4.5 w-4.5",
           checked
-            ? isSm
-              ? "translate-x-4.5 bg-on-gold text-white"
-              : "translate-x-5.5 bg-on-gold text-white"
-            : "translate-x-1 bg-white text-neutral-400 dark:text-neutral-600",
+            ? cn(
+                isSm ? "translate-x-4.5" : "translate-x-5.5",
+                isDanger
+                  ? "bg-white text-danger-500"
+                  : "bg-white text-primary dark:bg-on-gold dark:text-white",
+              )
+            : "translate-x-1 bg-white text-neutral-400 dark:text-neutral-700",
         )}
       >
         {thumbContent}

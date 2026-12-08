@@ -74,13 +74,13 @@ export function RoutineColumnsDrawer({
                 {t("title")}
               </h2>
               <div className="flex items-center gap-2 mt-0.5">
-                <span className="text-tiny font-bold text-amber-700 dark:text-gold">
+                <span className="text-tiny font-bold text-gold-ink dark:text-gold">
                   {t("activeCount", {
                     visible: visibleColumnIds.length,
                     max: maxColumns,
                   })}
                 </span>
-                <span className="text-neutral-500">•</span>
+                <span className="text-neutral-400">•</span>
                 <span className="text-tiny text-neutral-400">
                   {t("createdCount", { total: columns.length })}
                 </span>
@@ -99,7 +99,7 @@ export function RoutineColumnsDrawer({
           type="button"
           onClick={onClose}
           aria-label={t("closeAria")}
-          className="p-1.5 pointer-coarse:min-w-11 pointer-coarse:min-h-11 inline-flex items-center justify-center rounded-lg text-neutral-400 hover:text-neutral-100 hover:bg-surface-hover dark:hover:bg-white/10 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+          className="p-1.5 pointer-coarse:min-w-11 pointer-coarse:min-h-11 inline-flex items-center justify-center rounded-lg text-neutral-400 hover:text-neutral-100 hover:bg-surface-hover dark:hover:bg-white/10 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
         >
           <X size={18} aria-hidden="true" />
         </button>
@@ -159,7 +159,7 @@ export function RoutineColumnsDrawer({
                 "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-[transform,background-color,color,border-color] cursor-pointer",
                 canCreateMore
                   ? "bg-gold hover:bg-gold-hover text-on-gold shadow-xs dark:shadow-glow-gold-xs active:scale-98"
-                  : "bg-neutral-700 text-neutral-400 cursor-not-allowed border border-neutral-600 dark:bg-white/5 dark:text-neutral-500 dark:border-white/10",
+                  : "bg-neutral-700 text-neutral-400 cursor-not-allowed border border-neutral-600 dark:bg-white/5 dark:border-white/10",
               )}
             >
               <Plus size={14} className="stroke-3" />
@@ -173,7 +173,7 @@ export function RoutineColumnsDrawer({
       <div className="flex-1 overflow-y-auto custom-scrollbar p-5 flex flex-col gap-2.5">
         {columns.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-12 text-center text-neutral-400 gap-2">
-            <Columns3 size={32} className="opacity-40 text-neutral-500" />
+            <Columns3 size={32} className="opacity-40 text-neutral-400" />
             <p className="text-body-s font-medium">{t("emptyState")}</p>
             {!isReadOnly && (
               <button
@@ -224,7 +224,7 @@ export function RoutineColumnsDrawer({
                       "w-9 h-9 rounded-lg flex items-center justify-center shrink-0 border transition-colors",
                       isVisible
                         ? "bg-primary/10 border-primary/25 text-primary dark:bg-primary-light/15 dark:border-primary-light/30 dark:text-gold"
-                        : "bg-surface border-neutral-700/60 text-neutral-400 dark:bg-white/5 dark:border-white/10 dark:text-neutral-500",
+                        : "bg-surface border-neutral-700/60 text-neutral-400 dark:bg-white/5 dark:border-white/10",
                     )}
                   >
                     <ColumnIconComponent size={18} />
@@ -268,7 +268,7 @@ export function RoutineColumnsDrawer({
                         }}
                         aria-label={t("moveColumnUpAria", { title: col.title })}
                         title={t("moveColumnUpTitle")}
-                        className="p-1 rounded-md text-neutral-400 hover:text-neutral-100 hover:bg-white/10 disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/70"
+                        className="p-1 rounded-md text-neutral-400 hover:text-neutral-100 hover:bg-white/10 disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
                       >
                         <ChevronUp size={14} aria-hidden="true" />
                       </button>
@@ -283,7 +283,7 @@ export function RoutineColumnsDrawer({
                           title: col.title,
                         })}
                         title={t("moveColumnDownTitle")}
-                        className="p-1 rounded-md text-neutral-400 hover:text-neutral-100 hover:bg-white/10 disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/70"
+                        className="p-1 rounded-md text-neutral-400 hover:text-neutral-100 hover:bg-white/10 disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
                       >
                         <ChevronDown size={14} aria-hidden="true" />
                       </button>
@@ -300,7 +300,7 @@ export function RoutineColumnsDrawer({
                         }}
                         aria-label={t("editColumnTitle")}
                         title={t("editColumnTitle")}
-                        className="p-1.5 pointer-coarse:min-w-10 pointer-coarse:min-h-10 inline-flex items-center justify-center rounded-lg text-neutral-400 hover:text-neutral-100 hover:bg-surface-hover dark:hover:bg-white/10 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+                        className="p-1.5 pointer-coarse:min-w-10 pointer-coarse:min-h-10 inline-flex items-center justify-center rounded-lg text-neutral-400 hover:text-neutral-100 hover:bg-surface-hover dark:hover:bg-white/10 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
                       >
                         <Pencil size={14} aria-hidden="true" />
                       </button>
@@ -335,11 +335,7 @@ export function RoutineColumnsDrawer({
                       disabled={isOnlyVisible}
                       onCheckedChange={() => onToggleVisibility(col.id)}
                       thumbContent={
-                        isVisible ? (
-                          <Eye size={10} className="text-white" />
-                        ) : (
-                          <EyeOff size={10} className="text-neutral-500" />
-                        )
+                        isVisible ? <Eye size={10} /> : <EyeOff size={10} />
                       }
                       aria-label={t("toggleSwitchAria", { title: col.title })}
                     />
@@ -358,7 +354,7 @@ export function RoutineColumnsDrawer({
             <div className="flex items-start gap-2">
               <Crown
                 size={16}
-                className="text-amber-700 dark:text-gold shrink-0 mt-0.5"
+                className="text-gold-ink dark:text-gold shrink-0 mt-0.5"
               />
               <div className="flex flex-col gap-0.5">
                 <span className="text-xs font-bold text-amber-800 dark:text-gold">

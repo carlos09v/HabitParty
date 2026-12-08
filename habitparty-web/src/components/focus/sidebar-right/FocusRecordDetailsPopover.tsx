@@ -232,7 +232,7 @@ export function FocusRecordDetailsPopover({
             className={
               isInventory
                 ? "w-9 h-9 rounded-xl bg-cyan-500/15 border border-cyan-500/40 text-cyan-700 dark:bg-cyan-500/15 dark:border-cyan-400/40 flex items-center justify-center shrink-0 dark:text-cyan-300"
-                : "w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-700 dark:bg-gold/15 dark:border-gold/40 flex items-center justify-center shrink-0 dark:text-gold shadow-glow-gold-xs"
+                : "w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/40 text-gold-ink dark:bg-gold/15 dark:border-gold/40 flex items-center justify-center shrink-0 dark:text-gold shadow-glow-gold-xs"
             }
           >
             <IconComp size={18} aria-hidden="true" />
@@ -246,7 +246,7 @@ export function FocusRecordDetailsPopover({
               {displayTitle}
             </h2>
             {displaySubtitle && (
-              <span className="text-tiny text-amber-700 dark:text-gold font-medium truncate inline-flex items-center gap-1">
+              <span className="text-tiny text-gold-ink dark:text-gold font-medium truncate inline-flex items-center gap-1">
                 <ListTodo size={11} className="shrink-0" aria-hidden="true" />
                 <span className="truncate">{displaySubtitle}</span>
               </span>
@@ -276,7 +276,7 @@ export function FocusRecordDetailsPopover({
                 onRequestEdit(record);
                 onClose();
               }}
-              className="min-w-8 min-h-8 pointer-coarse:min-w-10 pointer-coarse:min-h-10 p-1.5 rounded-lg flex items-center justify-center text-neutral-400 hover:text-amber-700 dark:hover:text-gold hover:bg-surface dark:hover:bg-white/10 transition-colors cursor-pointer shrink-0"
+              className="min-w-8 min-h-8 pointer-coarse:min-w-10 pointer-coarse:min-h-10 p-1.5 rounded-lg flex items-center justify-center text-neutral-400 hover:text-gold-ink dark:hover:text-gold hover:bg-surface dark:hover:bg-white/10 transition-colors cursor-pointer shrink-0"
               aria-label={t("editFullAria")}
               title={t("editFullTitle")}
             >
@@ -306,7 +306,7 @@ export function FocusRecordDetailsPopover({
             />
             {t("durationLabel")}
           </span>
-          <span className="text-body-s font-bold text-amber-700 dark:text-gold font-mono tabular-nums">
+          <span className="text-body-s font-bold text-gold-ink dark:text-gold font-mono tabular-nums">
             {durationLabel}
           </span>
         </div>
@@ -342,7 +342,7 @@ export function FocusRecordDetailsPopover({
               {isGamified ? "XP" : "pts"}
             </span>
             <span className="text-neutral-500">•</span>
-            <span className="text-amber-700 dark:text-gold flex items-center gap-1">
+            <span className="text-gold-ink dark:text-gold flex items-center gap-1">
               <CoinIcon size={13} />+
               {formatCoins(record.coinsEarned ?? 0, { locale })}
             </span>
@@ -406,7 +406,7 @@ export function FocusRecordDetailsPopover({
             placeholder={
               isInventory ? t("notesPlaceholderItem") : t("notesPlaceholder")
             }
-            className="w-full bg-transparent text-xs text-neutral-100 placeholder:text-neutral-500 outline-none resize-none custom-scrollbar leading-relaxed"
+            className="w-full bg-transparent text-xs text-neutral-100 placeholder:text-neutral-400 outline-none resize-none custom-scrollbar leading-relaxed"
           />
         </div>
       </div>

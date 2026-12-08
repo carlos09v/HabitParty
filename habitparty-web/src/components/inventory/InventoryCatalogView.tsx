@@ -103,7 +103,7 @@ export function InventoryCatalogView({
         title: t("sections.inFocusTitle"),
         icon: Flame,
         accentClass:
-          "bg-amber-500/12 border-amber-500/25 text-amber-700 dark:text-gold",
+          "bg-amber-500/12 border-amber-500/25 text-gold-ink dark:text-gold",
         badgeClass:
           "bg-amber-500/12 text-amber-800 dark:text-gold border-amber-500/25",
         items: inFocus,

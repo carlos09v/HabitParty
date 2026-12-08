@@ -19,7 +19,7 @@ export function XpSourcesGuideTooltip({
         icon={
           <Sparkles
             size={14}
-            className="text-amber-700 dark:text-gold shrink-0"
+            className="text-gold-ink dark:text-gold shrink-0"
           />
         }
         ariaLabel={t(isGamified ? "tooltipAria" : "tooltipAriaEssential")}
@@ -46,13 +46,13 @@ export function XpSourcesGuideTooltip({
             {t(isGamified ? "habitsDesc" : "habitsDescEssential")}
           </li>
           <li>
-            <strong className="text-emerald-700 dark:text-emerald-300">
+            <strong className="text-success-300 dark:text-emerald-300">
               {t("focusLabel")}
             </strong>{" "}
             {t(isGamified ? "focusDesc" : "focusDescEssential")}
           </li>
         </ul>
-        <p className="text-amber-700 dark:text-gold text-xs font-medium pt-2 mt-2 border-t border-neutral-700 dark:border-white/10">
+        <p className="text-gold-ink dark:text-gold text-xs font-medium pt-2 mt-2 border-t border-neutral-700 dark:border-white/10">
           {t(isGamified ? "noSpendNote" : "noSpendNoteEssential")}
         </p>
       </InfoTooltip>

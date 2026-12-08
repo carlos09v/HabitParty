@@ -213,7 +213,7 @@ export function TaskDetailsPopover({
         aria-label={t("dialogAria")}
       >
         {/* Pílula visual de puxar para mobile */}
-        <div className="sm:hidden w-12 h-1.5 rounded-full bg-white/25 mx-auto -mt-1 mb-1 shrink-0" />
+        <div className="sm:hidden w-12 h-1.5 rounded-full bg-neutral-500/50 dark:bg-white/25 mx-auto -mt-1 mb-1 shrink-0" />
 
         {/* 1. TOPO: Coluna (com troca rápida) + Tipo / Prazo + Hora + Prioridade + Editar + Fechar */}
         <TaskDetailsHeader
@@ -290,9 +290,10 @@ export function TaskDetailsPopover({
                 placeholder={t("titlePlaceholder")}
                 className={cn(
                   "flex-1 min-w-0 select-text bg-transparent border-b border-transparent px-1 py-0.5 outline-none transition-colors",
-                  !isReadOnly && "hover:border-white/15 focus:border-gold/70",
+                  !isReadOnly &&
+                    "hover:border-white/15 focus:border-focus-ring",
                   isReadOnly && "opacity-85 cursor-default",
-                  "text-base font-bold text-neutral-50 placeholder:text-neutral-500",
+                  "text-base font-bold text-neutral-50 placeholder:text-neutral-400",
                   completed && !isHabit && "line-through text-neutral-400",
                 )}
               />
@@ -351,7 +352,7 @@ export function TaskDetailsPopover({
                 <ChevronsUp
                   size={15}
                   aria-hidden="true"
-                  className="text-amber-700 dark:text-gold shrink-0 mt-0.5"
+                  className="text-gold-ink dark:text-gold shrink-0 mt-0.5"
                 />
                 <div className="flex flex-col min-w-0">
                   <span className="text-xs font-bold text-amber-800 dark:text-gold leading-tight">
@@ -402,7 +403,7 @@ export function TaskDetailsPopover({
                 disabled={isUpgradingEffort}
                 aria-busy={isUpgradingEffort}
                 onClick={() => void handleUpgradeEffort()}
-                className="self-end min-h-7 px-2.5 py-1 rounded-lg bg-gold text-on-gold hover:bg-gold-hover disabled:opacity-60 text-tiny font-bold transition-colors cursor-pointer shrink-0 inline-flex items-center gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/70"
+                className="self-end min-h-7 px-2.5 py-1 rounded-lg bg-gold text-on-gold hover:bg-gold-hover disabled:opacity-60 text-tiny font-bold transition-colors cursor-pointer shrink-0 inline-flex items-center gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
               >
                 {isUpgradingEffort && (
                   <Loader2
@@ -450,7 +451,7 @@ export function TaskDetailsPopover({
                 disabled={isReopeningTodo}
                 aria-busy={isReopeningTodo}
                 onClick={() => void handleReopenTodo()}
-                className="min-h-7 px-2.5 py-1 rounded-lg bg-primary/15 hover:bg-primary/25 dark:bg-gold/15 dark:hover:bg-gold/25 border border-primary/35 dark:border-gold/40 text-primary dark:text-gold disabled:opacity-60 text-tiny font-bold transition-colors cursor-pointer shrink-0 inline-flex items-center gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/70"
+                className="min-h-7 px-2.5 py-1 rounded-lg bg-primary/15 hover:bg-primary/25 dark:bg-gold/15 dark:hover:bg-gold/25 border border-primary/35 dark:border-gold/40 text-primary dark:text-gold disabled:opacity-60 text-tiny font-bold transition-colors cursor-pointer shrink-0 inline-flex items-center gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
               >
                 {isReopeningTodo && (
                   <Loader2
@@ -503,7 +504,7 @@ export function TaskDetailsPopover({
                 <History
                   size={14}
                   aria-hidden="true"
-                  className="text-amber-700 dark:text-gold shrink-0 mt-0.5"
+                  className="text-gold-ink dark:text-gold shrink-0 mt-0.5"
                 />
                 <div className="flex flex-col min-w-0">
                   <span className="text-xs font-bold text-amber-800 dark:text-gold leading-tight">
@@ -583,7 +584,7 @@ export function TaskDetailsPopover({
           {/* SESSÃO DE FOCO & HISTÓRICO DE ESFORÇO DA TAREFA */}
           {!isHabit && (
             <TaskDetailsFocusSection
-              task={task}
+              task={liveTaskForFooter ?? task}
               currentTitle={title}
               completed={completed}
               isReadOnly={isReadOnly}

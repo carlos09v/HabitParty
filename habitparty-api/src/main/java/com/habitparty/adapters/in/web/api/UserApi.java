@@ -16,13 +16,16 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.habitparty.adapters.in.web.dtos.request.CreateUserDTO;
+import com.habitparty.adapters.in.web.dtos.request.UpdateOnboardingGuideDTO;
 import com.habitparty.adapters.in.web.dtos.request.UpdateUserDTO;
 import com.habitparty.adapters.in.web.dtos.request.UpdateUserFocusPreferencesDTO;
 import com.habitparty.adapters.in.web.dtos.request.UpdateUserPasswordDTO;
 import com.habitparty.adapters.in.web.dtos.request.UpdateUserThemeDTO;
+import com.habitparty.adapters.in.web.dtos.request.UpdateWelcomeCardsDTO;
 import com.habitparty.adapters.in.web.dtos.request.user.ResetAccountDTO;
 import com.habitparty.adapters.in.web.dtos.request.user.UpdatePrivacySettingsDTO;
 import com.habitparty.adapters.in.web.dtos.response.SignInResponseDTO;
+import com.habitparty.adapters.in.web.dtos.response.SignUpResponseDTO;
 import com.habitparty.adapters.in.web.dtos.response.UserLayoutSummaryResponseDTO;
 import com.habitparty.adapters.in.web.dtos.response.UserResponseDTO;
 import com.habitparty.infrastructure.security.AuthenticatedUser;
@@ -36,9 +39,9 @@ import jakarta.validation.Valid;
 @Tag(name = "Users", description = "Endpoints para gerenciamento do perfil e conta de usuário")
 public interface UserApi {
 
-    @Operation(summary = "Criar Usuário", description = "Cadastra um novo usuário na plataforma.")
+    @Operation(summary = "Criar Usuário", description = "Cadastra um novo usuário na plataforma e emite a sessão inicial autenticada.")
     @PostMapping
-    ResponseEntity<UserResponseDTO> createUser(@Valid @RequestBody CreateUserDTO requestDto);
+    ResponseEntity<SignUpResponseDTO> createUser(@Valid @RequestBody CreateUserDTO requestDto);
 
     @Operation(summary = "Obter Perfil do Usuário Logado", description = "Retorna os dados do perfil do usuário autenticado.")
     @GetMapping("/me")
@@ -100,6 +103,20 @@ public interface UserApi {
     @PatchMapping("/me/focus-preferences")
     ResponseEntity<UserResponseDTO> updateFocusPreferences(
         @RequestBody @Valid UpdateUserFocusPreferencesDTO dto,
+        @Parameter(hidden = true) @AuthenticationPrincipal AuthenticatedUser usuarioLogado
+    );
+
+    @Operation(summary = "Atualizar Estado do Guia Inicial", description = "Sincroniza progresso, recolhimento, dispensa ou reinício do guia Primeiros Passos entre dispositivos.")
+    @PatchMapping("/me/onboarding-guide")
+    ResponseEntity<UserResponseDTO> updateOnboardingGuide(
+        @RequestBody @Valid UpdateOnboardingGuideDTO dto,
+        @Parameter(hidden = true) @AuthenticationPrincipal AuthenticatedUser usuarioLogado
+    );
+
+    @Operation(summary = "Atualizar Cards de Boas-Vindas Ocultos", description = "Sincroniza entre dispositivos quais WelcomeCards foram ocultados pelo usuário.")
+    @PatchMapping("/me/welcome-cards")
+    ResponseEntity<UserResponseDTO> updateHiddenWelcomeCards(
+        @RequestBody @Valid UpdateWelcomeCardsDTO dto,
         @Parameter(hidden = true) @AuthenticationPrincipal AuthenticatedUser usuarioLogado
     );
 

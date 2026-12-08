@@ -43,8 +43,8 @@ export function FocusModalFooter({
         className={cn(
           "w-full sm:w-auto px-5 py-2.5 rounded-lg text-xs font-bold transition-colors cursor-pointer disabled:bg-neutral-700 disabled:text-neutral-400 disabled:border disabled:border-neutral-600 disabled:shadow-none disabled:opacity-100 disabled:cursor-not-allowed flex items-center justify-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-offset-card",
           isSuccess
-            ? "bg-emerald-600 text-white hover:bg-emerald-500 active:bg-emerald-700 shadow-[0_0_12px_rgba(16,185,129,0.28)] focus-visible:ring-emerald-400 dark:disabled:bg-emerald-600 dark:disabled:text-white dark:disabled:border-transparent dark:disabled:opacity-50"
-            : "bg-gold text-on-gold hover:bg-gold-hover shadow-glow-gold-xs focus-visible:ring-gold dark:disabled:bg-gold dark:disabled:text-on-gold dark:disabled:border-transparent dark:disabled:opacity-50",
+            ? "bg-emerald-700 text-white hover:bg-emerald-800 active:bg-emerald-900 dark:shadow-[0_0_12px_rgba(16,185,129,0.28)] focus-visible:ring-focus-ring dark:disabled:bg-emerald-700 dark:disabled:text-white dark:disabled:border-transparent dark:disabled:opacity-50"
+            : "bg-gold text-on-gold hover:bg-gold-hover shadow-glow-gold-xs focus-visible:ring-focus-ring dark:disabled:bg-gold dark:disabled:text-on-gold dark:disabled:border-transparent dark:disabled:opacity-50",
         )}
       >
         {isSubmitting ? (

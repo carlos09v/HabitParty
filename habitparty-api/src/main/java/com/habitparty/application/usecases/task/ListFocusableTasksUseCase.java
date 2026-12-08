@@ -80,7 +80,12 @@ public class ListFocusableTasksUseCase {
 
     Map<UUID, TaskRecentFocusMeta> latestByTaskId = new HashMap<>();
     Map<UUID, Map<UUID, java.time.LocalDateTime>> recentByTaskAndActivity = new HashMap<>();
+    Map<UUID, Integer> todayMinutesByTaskId = Map.of();
     if (focusRecordRepository != null) {
+      todayMinutesByTaskId = focusRecordRepository.sumProductiveFocusMinutesByTaskOnDate(userId, userToday, userZone);
+      if (todayMinutesByTaskId == null) {
+        todayMinutesByTaskId = Map.of();
+      }
       List<UUID> taskIds = rawTasks.stream()
           .map(FocusableTaskDTO::id)
           .filter(id -> id != null)
@@ -102,6 +107,7 @@ public class ListFocusableTasksUseCase {
       }
     }
 
+    final Map<UUID, Integer> resolvedTodayMinutesByTaskId = todayMinutesByTaskId;
     return rawTasks.stream()
         .map(task -> {
           LocalDate dueDate = task.dueDate();
@@ -109,8 +115,10 @@ public class ListFocusableTasksUseCase {
           boolean overdue = dueDate != null && dueDate.isBefore(userToday);
           TaskRecentFocusMeta recent = latestByTaskId.get(task.id());
           Map<UUID, java.time.LocalDateTime> perActivityRecent = recentByTaskAndActivity.get(task.id());
+          int todayMinutes = Math.max(0, resolvedTodayMinutesByTaskId.getOrDefault(task.id(), 0));
           if (dueToday == task.dueToday()
               && overdue == task.overdue()
+              && todayMinutes == task.todayFocusMinutes()
               && recent == null
               && perActivityRecent == null) {
             return task;
@@ -132,7 +140,10 @@ public class ListFocusableTasksUseCase {
               overdue,
               recent != null ? recent.lastEndTime() : task.lastFocusedAt(),
               recent != null ? recent.focusActivityId() : task.lastFocusActivityId(),
-              perActivityRecent != null ? Map.copyOf(perActivityRecent) : task.recentFocusedAtByActivityId());
+              perActivityRecent != null ? Map.copyOf(perActivityRecent) : task.recentFocusedAtByActivityId(),
+              todayMinutes,
+              task.difficulty(),
+              Math.max(1, task.effortUnits()));
         })
         .toList();
   }

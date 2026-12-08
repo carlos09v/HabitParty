@@ -176,12 +176,12 @@ export function FocusStageAudioControls({
         aria-label={`${triggerVisibleLabel} — ${t("menuButtonAria")}`}
         title={t("menuButtonTitle")}
         className={cn(
-          "relative flex items-center gap-1.5 min-h-8 pointer-coarse:min-h-9 px-2.5 py-1.5 rounded-xl border text-xs font-bold transition-colors cursor-pointer shadow-2xs dark:shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold",
+          "relative flex items-center gap-1.5 min-h-8 pointer-coarse:min-h-9 px-2.5 py-1.5 rounded-xl border text-xs font-bold transition-colors cursor-pointer shadow-2xs dark:shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring",
           audioPopover.isOpen || isAmbientActive
             ? "border-amber-500/45 dark:border-gold/50 bg-amber-500/10 dark:bg-gold/15 text-amber-800 dark:text-gold"
             : isAllMuted
               ? "border-neutral-700 dark:border-primary/30 bg-surface dark:bg-surface/90 text-neutral-400 hover:text-neutral-200 hover:border-neutral-500"
-              : "border-neutral-700 dark:border-primary/30 bg-surface dark:bg-surface/90 hover:bg-amber-500/15 dark:hover:bg-gold/15 hover:border-amber-500/45 dark:hover:border-gold/50 text-neutral-200 hover:text-amber-700 dark:hover:text-gold",
+              : "border-neutral-700 dark:border-primary/30 bg-surface dark:bg-surface/90 hover:bg-amber-500/15 dark:hover:bg-gold/15 hover:border-amber-500/45 dark:hover:border-gold/50 text-neutral-200 hover:text-gold-ink dark:hover:text-gold",
         )}
       >
         <TriggerIcon
@@ -190,7 +190,7 @@ export function FocusStageAudioControls({
           className={cn(
             "shrink-0",
             isAmbientActive
-              ? "motion-safe:animate-pulse text-amber-700 dark:text-gold"
+              ? "motion-safe:animate-pulse text-gold-ink dark:text-gold"
               : isAllMuted
                 ? "text-neutral-400"
                 : "text-amber-800 dark:text-gold",
@@ -241,7 +241,7 @@ export function FocusStageAudioControls({
               <button
                 type="button"
                 onClick={closeAndRestoreFocus}
-                className="min-w-8 min-h-8 pointer-coarse:min-w-10 pointer-coarse:min-h-10 shrink-0 text-neutral-400 hover:text-neutral-200 p-1 rounded-md hover:bg-surface dark:hover:bg-white/5 transition-colors cursor-pointer flex items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+                className="min-w-8 min-h-8 pointer-coarse:min-w-10 pointer-coarse:min-h-10 shrink-0 text-neutral-400 hover:text-neutral-200 p-1 rounded-md hover:bg-surface dark:hover:bg-white/5 transition-colors cursor-pointer flex items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
                 aria-label={t("closeAria")}
               >
                 <X size={14} aria-hidden="true" />
@@ -264,7 +264,7 @@ export function FocusStageAudioControls({
                       <Volume2
                         size={14}
                         aria-hidden="true"
-                        className="text-amber-700 dark:text-gold shrink-0"
+                        className="text-gold-ink dark:text-gold shrink-0"
                       />
                     ) : (
                       <VolumeX
@@ -317,7 +317,7 @@ export function FocusStageAudioControls({
                             onKeyDown={(e) => handleAlarmToneKeyDown(e, index)}
                             title={t(`${tone}SoundTitle`)}
                             className={cn(
-                              "min-h-7 pointer-coarse:min-h-9 px-1.5 py-0.5 text-[11px] font-semibold rounded-md transition-colors cursor-pointer truncate focus-visible:outline-2 focus-visible:outline-gold",
+                              "min-h-7 pointer-coarse:min-h-9 px-1.5 py-0.5 text-[11px] font-semibold rounded-md transition-colors cursor-pointer truncate focus-visible:outline-2 focus-visible:outline-focus-ring",
                               isSelected
                                 ? "bg-gold text-on-gold shadow-glow-gold-xs font-bold"
                                 : "text-neutral-400 hover:text-neutral-200",
@@ -363,7 +363,7 @@ export function FocusStageAudioControls({
                             resolvedTimerVolume,
                           )
                         }
-                        className="w-full h-1.5 bg-primary/40 rounded-lg appearance-none cursor-pointer accent-gold"
+                        className="w-full h-1.5 bg-primary/40 rounded-lg appearance-none cursor-pointer accent-gold-graphic dark:accent-gold"
                       />
                     </div>
                   </div>
@@ -378,7 +378,7 @@ export function FocusStageAudioControls({
                       <Bell
                         size={14}
                         aria-hidden="true"
-                        className="text-amber-700 dark:text-gold shrink-0"
+                        className="text-gold-ink dark:text-gold shrink-0"
                       />
                     ) : (
                       <BellOff
@@ -452,7 +452,14 @@ export function FocusStageAudioControls({
                             <span className="text-xs truncate font-medium">
                               {tWidget(`ambientSounds.${sound.id}`)}
                             </span>
-                            <span className="text-[11px] text-neutral-400 truncate">
+                            <span
+                              className={cn(
+                                "text-[11px] truncate",
+                                isSelected
+                                  ? "text-neutral-200"
+                                  : "text-neutral-400",
+                              )}
+                            >
                               {t(`ambientDescriptions.${sound.id}`)}
                             </span>
                           </div>
@@ -467,7 +474,7 @@ export function FocusStageAudioControls({
                         ) : isSelected ? (
                           <div
                             aria-hidden="true"
-                            className="w-2 h-2 rounded-full bg-amber-600 dark:bg-gold shrink-0"
+                            className="w-2 h-2 rounded-full bg-gold-graphic shrink-0"
                           />
                         ) : null}
                       </button>
@@ -505,7 +512,7 @@ export function FocusStageAudioControls({
                       onChange={(e) =>
                         changeAmbientVolume(Number.parseFloat(e.target.value))
                       }
-                      className="w-full h-2 bg-primary/40 rounded-lg appearance-none cursor-pointer accent-gold"
+                      className="w-full h-2 bg-primary/40 rounded-lg appearance-none cursor-pointer accent-gold-graphic dark:accent-gold"
                     />
                   </div>
                 )}

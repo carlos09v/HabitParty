@@ -6,6 +6,7 @@ import {
   clearAuthCookiesFromStore,
   extractForwardIpHeaders,
   isJwtExpiredOrExpiringSoon,
+  ONBOARDING_PENDING_COOKIE_NAME,
   PROXY_REFRESH_BUFFER_SECONDS,
   REFRESH_COOKIE_NAME,
   type RefreshedTokenPair,
@@ -235,8 +236,11 @@ export async function proxy(request: NextRequest) {
       !isSessionExpiredSignIn) ||
       isRootRoute)
   ) {
+    const isOnboardingPending =
+      request.cookies.get(ONBOARDING_PENDING_COOKIE_NAME)?.value === "1" &&
+      !request.cookies.get("activeWorkspaceId")?.value;
     const redirectResponse = NextResponse.redirect(
-      new URL("/dashboard", request.url),
+      new URL(isOnboardingPending ? "/firstStep" : "/dashboard", request.url),
     );
 
     if (refreshedTokens) {

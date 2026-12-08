@@ -220,9 +220,9 @@ function GamifiedItemCardContent({
       className={cn(
         "catalog-subgrid-card relative rounded-xl bg-card dark:bg-linear-to-b dark:from-surface dark:via-surface dark:to-popover/95 border transition-[border-color,background-color,transform] duration-150 group shadow-xs dark:shadow-sm hover:shadow-card-deep hover:-translate-y-0.5 overflow-hidden p-3",
         inUse
-          ? "border-amber-500/45 bg-card dark:border-amber-500/40 dark:bg-amber-500/5"
+          ? "border-amber-500/45 bg-linear-to-b from-amber-500/[0.04] via-card to-card dark:border-amber-500/40 dark:from-amber-500/12 dark:via-surface dark:to-popover/95"
           : isDebtCategory
-            ? "border-rose-500/45 hover:border-rose-500/75 bg-rose-500/[0.045] dark:border-rose-500/45 dark:hover:border-rose-400/75 dark:bg-linear-to-b dark:from-rose-950/35 dark:via-surface dark:to-popover/95 dark:shadow-[0_0_14px_rgba(244,63,94,0.12)]"
+            ? "border-rose-500/45 hover:border-rose-500/75 bg-linear-to-b from-rose-500/[0.045] to-rose-500/[0.045] dark:border-rose-500/45 dark:hover:border-rose-400/75 dark:bg-linear-to-b dark:from-rose-950/35 dark:via-surface dark:to-popover/95 dark:shadow-[0_0_14px_rgba(244,63,94,0.12)]"
             : packageGlow ||
               "border-neutral-700 hover:border-amber-500/50 dark:border-white/15 dark:hover:border-gold/50",
         onDoubleClick && "cursor-pointer",
@@ -255,7 +255,9 @@ function GamifiedItemCardContent({
             <RewardIcon
               size={18}
               className={
-                isMystery ? "text-amber-700 dark:text-amber-400" : undefined
+                isMystery && !packageIconTheme
+                  ? "text-gold-ink dark:text-amber-400"
+                  : undefined
               }
               aria-hidden="true"
             />
@@ -360,7 +362,7 @@ function GamifiedItemCardContent({
             )}
 
             {isDebtCategory && (
-              <span className="inline-flex items-center gap-1 font-bold rounded-md border text-tiny px-1.5 py-0.5 leading-none shrink-0 whitespace-nowrap bg-rose-500/15 border-rose-500/40 text-rose-700 dark:text-rose-300 tabular-nums">
+              <span className="inline-flex items-center gap-1 font-bold rounded-md border text-tiny px-1.5 py-0.5 leading-none shrink-0 whitespace-nowrap bg-rose-500/15 border-rose-500/40 text-rose-800 dark:text-rose-300 tabular-nums">
                 <Receipt size={10} className="shrink-0" aria-hidden="true" />
                 <span>
                   {t("categories.DEBT")}
@@ -463,7 +465,7 @@ function GamifiedItemCardContent({
               className={cn(
                 "flex items-center justify-between gap-2 text-[10px]",
                 isProgressComplete
-                  ? "font-semibold text-emerald-700 dark:text-emerald-400"
+                  ? "font-semibold text-success-300 dark:text-emerald-400"
                   : "font-medium text-neutral-400",
               )}
             >

@@ -61,7 +61,7 @@ export function FriendIdentityCell({
             className={cn(
               "truncate transition-colors",
               isCompact
-                ? "text-xs font-bold text-neutral-100 group-hover:text-amber-700 dark:group-hover:text-gold"
+                ? "text-xs font-bold text-neutral-100 group-hover:text-gold-ink dark:group-hover:text-gold"
                 : "text-sm font-extrabold text-neutral-100 group-hover:text-amber-800 dark:group-hover:text-gold",
             )}
           >

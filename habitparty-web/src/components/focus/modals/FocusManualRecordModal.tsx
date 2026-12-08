@@ -1,6 +1,6 @@
 "use client";
 
-import { History, Lock, Pencil } from "lucide-react";
+import { CheckCircle2, History, Info, Lock, Pencil } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { FocusManualScheduleFields } from "@/components/focus/modals/FocusManualScheduleFields";
 import { FocusManualTargetFields } from "@/components/focus/modals/FocusManualTargetFields";
@@ -211,7 +211,7 @@ function FocusManualRecordModalContent({
               <output className="flex items-start gap-2.5 px-3.5 py-2.5 rounded-xl border border-amber-500/35 bg-amber-500/10 text-amber-800 dark:text-amber-200 text-xs">
                 <Lock
                   size={15}
-                  className="shrink-0 mt-0.5 text-amber-700 dark:text-gold"
+                  className="shrink-0 mt-0.5 text-gold-ink dark:text-gold"
                   aria-hidden="true"
                 />
                 <div className="flex flex-col gap-0.5 min-w-0">
@@ -241,6 +241,41 @@ function FocusManualRecordModalContent({
                 label={t("rewardEstimateLabel")}
               />
             ))}
+
+          {!isItemMode &&
+            form.linkedTaskEffortNotice &&
+            (form.linkedTaskEffortNotice.zone === "soft_cap" ||
+              form.linkedTaskEffortNotice.zone === "max_cap") && (
+              <output
+                className={
+                  form.linkedTaskEffortNotice.zone === "max_cap"
+                    ? "flex items-start gap-2.5 px-3.5 py-2.5 rounded-xl border border-emerald-500/35 bg-emerald-500/10 text-emerald-800 dark:text-emerald-200 text-xs"
+                    : "flex items-start gap-2.5 px-3.5 py-2.5 rounded-xl border border-amber-500/35 bg-amber-500/10 text-amber-800 dark:text-amber-200 text-xs"
+                }
+              >
+                {form.linkedTaskEffortNotice.zone === "max_cap" ? (
+                  <CheckCircle2
+                    size={15}
+                    className="shrink-0 mt-0.5 text-success-300 dark:text-emerald-400"
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <Info
+                    size={15}
+                    className="shrink-0 mt-0.5 text-gold-ink dark:text-amber-400"
+                    aria-hidden="true"
+                  />
+                )}
+                <div className="flex flex-col gap-0.5 min-w-0">
+                  <span className="font-bold">
+                    {form.linkedTaskEffortNotice.title}
+                  </span>
+                  <span className="text-[11px] opacity-90 leading-snug">
+                    {form.linkedTaskEffortNotice.message}
+                  </span>
+                </div>
+              </output>
+            )}
 
           <FocusModalFooter
             cancelLabel={t("cancelButton")}

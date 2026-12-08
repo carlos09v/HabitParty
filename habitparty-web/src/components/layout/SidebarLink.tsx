@@ -117,7 +117,7 @@ export function SidebarLink({
         href={href}
         onClick={onClick}
         aria-current={isActive ? "page" : undefined}
-        className="block rounded-lg outline-none focus:outline-none focus-visible:ring-2 focus-visible:ring-gold/50 group select-none"
+        className="block rounded-lg outline-none focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring group select-none"
       >
         <SidebarLinkContent
           href={href}

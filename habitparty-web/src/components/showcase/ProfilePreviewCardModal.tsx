@@ -424,7 +424,7 @@ export function ProfilePreviewCardModal({
               {linkCopied ? (
                 <Check
                   size={15}
-                  className="text-emerald-700 dark:text-emerald-400"
+                  className="text-success-300 dark:text-emerald-400"
                   aria-hidden="true"
                 />
               ) : (

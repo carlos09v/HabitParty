@@ -12,13 +12,16 @@ import org.springframework.web.multipart.MultipartFile;
 
 import com.habitparty.adapters.in.web.api.UserApi;
 import com.habitparty.adapters.in.web.dtos.request.CreateUserDTO;
+import com.habitparty.adapters.in.web.dtos.request.UpdateOnboardingGuideDTO;
 import com.habitparty.adapters.in.web.dtos.request.UpdateUserDTO;
 import com.habitparty.adapters.in.web.dtos.request.UpdateUserFocusPreferencesDTO;
 import com.habitparty.adapters.in.web.dtos.request.UpdateUserPasswordDTO;
 import com.habitparty.adapters.in.web.dtos.request.UpdateUserThemeDTO;
+import com.habitparty.adapters.in.web.dtos.request.UpdateWelcomeCardsDTO;
 import com.habitparty.adapters.in.web.dtos.request.user.ResetAccountDTO;
 import com.habitparty.adapters.in.web.dtos.request.user.UpdatePrivacySettingsDTO;
 import com.habitparty.adapters.in.web.dtos.response.SignInResponseDTO;
+import com.habitparty.adapters.in.web.dtos.response.SignUpResponseDTO;
 import com.habitparty.adapters.in.web.dtos.response.UserLayoutSummaryResponseDTO;
 import com.habitparty.adapters.in.web.dtos.response.UserResponseDTO;
 import com.habitparty.application.usecases.social.RegenerateFriendCodeUseCase;
@@ -60,7 +63,7 @@ public class UserController implements UserApi {
   private final RecoverGlobalStreakUseCase recoverGlobalStreakUseCase;
 
   @Override
-  public ResponseEntity<UserResponseDTO> createUser(CreateUserDTO requestDto) {
+  public ResponseEntity<SignUpResponseDTO> createUser(CreateUserDTO requestDto) {
     var command = new CreateUserCommand(
         requestDto.fullName(),
         requestDto.username(),
@@ -70,8 +73,8 @@ public class UserController implements UserApi {
         requestDto.birthDate(),
         requestDto.timezone()
     );
-    User createdUser = createUserUseCase.execute(command);
-    UserResponseDTO response = UserResponseDTO.fromDomain(createdUser);
+    var result = createUserUseCase.executeWithSession(command);
+    SignUpResponseDTO response = SignUpResponseDTO.fromDomain(result.user(), result.tokens());
     return ResponseEntity.status(HttpStatus.CREATED).body(response);
   }
 
@@ -166,6 +169,26 @@ public class UserController implements UserApi {
     UUID userId = usuarioLogado.id();
     var updated = updateUserProfileUseCase.updateFocusPreferencesWithEffectiveStreak(
         userId, dto.toDomainPatch());
+    return ResponseEntity.ok(UserResponseDTO.fromDomain(updated));
+  }
+
+  @Override
+  public ResponseEntity<UserResponseDTO> updateOnboardingGuide(
+      UpdateOnboardingGuideDTO dto,
+      AuthenticatedUser usuarioLogado) {
+    UUID userId = usuarioLogado.id();
+    var updated = updateUserProfileUseCase.updateOnboardingGuideWithEffectiveStreak(
+        userId, dto.completeStep(), dto.collapsed(), dto.dismissed(), dto.reset());
+    return ResponseEntity.ok(UserResponseDTO.fromDomain(updated));
+  }
+
+  @Override
+  public ResponseEntity<UserResponseDTO> updateHiddenWelcomeCards(
+      UpdateWelcomeCardsDTO dto,
+      AuthenticatedUser usuarioLogado) {
+    UUID userId = usuarioLogado.id();
+    var updated = updateUserProfileUseCase.updateHiddenWelcomeCardsWithEffectiveStreak(
+        userId, dto.hiddenWelcomeCards());
     return ResponseEntity.ok(UserResponseDTO.fromDomain(updated));
   }
 

@@ -147,7 +147,7 @@ export function FocusWeeklyChart({
             <button
               type="button"
               onClick={onResetWeek}
-              className="min-h-7 pointer-coarse:min-h-9 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-primary/10 dark:bg-primary-dark/40 text-primary dark:text-primary-light hover:text-amber-700 dark:hover:text-gold hover:border-amber-500/50 dark:hover:border-gold/50 hover:bg-amber-500/10 dark:hover:bg-gold/10 border border-primary/25 dark:border-primary/30 truncate max-w-[96px] text-center transition-[color,background-color,border-color,transform] cursor-pointer shadow-xs active:scale-95"
+              className="min-h-7 pointer-coarse:min-h-9 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-primary/10 dark:bg-primary-dark/40 text-primary dark:text-primary-light hover:text-gold-ink dark:hover:text-gold hover:border-amber-500/50 dark:hover:border-gold/50 hover:bg-amber-500/10 dark:hover:bg-gold/10 border border-primary/25 dark:border-primary/30 truncate max-w-[96px] text-center transition-[color,background-color,border-color,transform] cursor-pointer shadow-xs active:scale-95"
               title={t("resetWeekTitle")}
               aria-label={`${resolvedWeekLabel} — ${t("resetWeekAria")}`}
             >
@@ -187,7 +187,7 @@ export function FocusWeeklyChart({
         </div>
 
         {activeHovered ? (
-          <span className="text-tiny text-amber-700 dark:text-gold font-semibold animate-in fade-in tabular-nums">
+          <span className="text-tiny text-gold-ink dark:text-gold font-semibold animate-in fade-in tabular-nums">
             {activeHovered.dayLabel}:{" "}
             {formatFocusMinutes(activeHovered.minutes)}
           </span>
@@ -211,7 +211,7 @@ export function FocusWeeklyChart({
                 bottom: `calc(22px + ${(goalLinePercent / 100) * 128}px)`,
               }}
             >
-              <span className="absolute right-0 -top-4 px-1 py-px rounded bg-card/95 dark:bg-surface/95 border border-emerald-500/35 text-[9px] font-bold text-emerald-700 dark:text-emerald-300 tabular-nums">
+              <span className="absolute right-0 -top-4 px-1 py-px rounded bg-card/95 dark:bg-surface/95 border border-emerald-500/35 text-[9px] font-bold text-success-300 dark:text-emerald-300 tabular-nums">
                 {t("goalLineLabel", {
                   goal: formatFocusMinutes(resolvedDailyGoalMinutes),
                 })}
@@ -247,7 +247,7 @@ export function FocusWeeklyChart({
                 onMouseLeave={() => setHoveredIndex(null)}
                 onFocus={() => setHoveredIndex(index)}
                 onBlur={() => setHoveredIndex(null)}
-                className="flex-1 flex flex-col items-center gap-1 justify-end group/bar relative cursor-pointer bg-transparent border-0 p-0 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+                className="flex-1 flex flex-col items-center gap-1 justify-end group/bar relative cursor-pointer bg-transparent border-0 p-0 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
                 title={barLabel}
               >
                 {/* Tooltip ancorado com clamping nas bordas (Domingo à esquerda, Sábado à direita) */}
@@ -271,13 +271,13 @@ export function FocusWeeklyChart({
                     className={cn(
                       "w-full rounded-t-md transition-[transform,scale,background-color] duration-300 ease-out origin-bottom",
                       item.isToday
-                        ? "bg-gold shadow-glow-gold-xs"
+                        ? "bg-gold-graphic shadow-glow-gold-xs"
                         : item.minutes > 0
                           ? "bg-primary/65 dark:bg-primary-light/60 group-hover/bar:bg-primary dark:group-hover/bar:bg-primary-light"
                           : "bg-neutral-700/80 dark:bg-white/10",
-                      isHovered && "scale-y-[1.05] bg-gold-hover dark:bg-gold",
+                      isHovered && "scale-y-[1.05] bg-gold-ink dark:bg-gold",
                       isSelected &&
-                        "ring-2 ring-emerald-500 dark:ring-emerald-400 ring-offset-1 ring-offset-card",
+                        "ring-2 ring-emerald-600 dark:ring-emerald-400 ring-offset-1 ring-offset-card dark:ring-offset-surface",
                     )}
                     style={{ height: `${heightClamped}%` }}
                   />
@@ -287,9 +287,9 @@ export function FocusWeeklyChart({
                   className={cn(
                     "text-tiny leading-tight transition-colors",
                     isSelected
-                      ? "text-emerald-700 dark:text-emerald-300 font-extrabold"
+                      ? "text-success-300 dark:text-emerald-300 font-extrabold"
                       : item.isToday
-                        ? "text-amber-700 dark:text-gold font-bold"
+                        ? "text-gold-ink dark:text-gold font-bold"
                         : isHovered
                           ? "text-neutral-100 font-semibold"
                           : "text-neutral-400 font-medium",

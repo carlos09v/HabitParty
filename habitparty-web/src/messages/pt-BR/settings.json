@@ -139,7 +139,7 @@
     "gamified": "Modo Aventura (Imersão RPG)",
     "gamifiedDesc": "Aventura completa com moedas de ouro, XP, títulos de aventureiro, ícones de espadas para dificuldade e Caixas Misteriosas na Loja.",
     "productivity": "Modo Essencial (Produtividade)",
-    "productivityDesc": "Produtividade gamificada com estética executiva. Utiliza Créditos e Pontos (pts), títulos profissionais, indicadores discretos de esforço e recompensas diretas sem sorteios.",
+    "productivityDesc": "Produtividade gamificada com estética executiva. Utiliza Créditos e Pontos (pts), títulos profissionais, indicadores discretos de esforço, recompensas diretas e Sorteios de Pausa.",
     "defaultBadge": "Padrão",
     "statusGamified": "Modo Aventura (Imersão RPG) — Recompensas em destaque, Caixas Misteriosas, ícones de espadas e economia em XP e Moedas de Ouro.",
     "statusProductivity": "Modo Essencial (Produtividade) — Interface executiva limpa com economia de Créditos e Pontos (pts) e foco direto nas entregas.",
@@ -350,7 +350,21 @@
     "restoreAllBtn": "Reativar Todos",
     "hiddenBadge": "Oculto",
     "visibleBadge": "Visível",
-    "cardAria": "Alternar visibilidade do card de boas-vindas da página {pageName}"
+    "cardAria": "Alternar visibilidade do card de boas-vindas da página {pageName}",
+    "onboardingGuide": {
+      "title": "Guia Primeiros Passos (Painel)",
+      "description": "Checklist interativo de 4 etapas exibido no Painel para novos usuários. Fica sincronizado na sua conta em todos os dispositivos.",
+      "statusInProgress": "Em andamento ({completed}/{total})",
+      "statusCompleted": "Concluído",
+      "statusHidden": "Oculto ({completed}/{total})",
+      "hideBtn": "Ocultar guia",
+      "reactivateBtn": "Reativar guia",
+      "resetBtn": "Reiniciar guia",
+      "hideSuccess": "Guia Primeiros Passos ocultado no Painel.",
+      "showSuccess": "Guia Primeiros Passos reativado no Painel!",
+      "resetSuccess": "Guia Primeiros Passos reiniciado e visível no Painel!",
+      "updateError": "Não foi possível atualizar o estado do guia."
+    }
   },
   "soundNotifications": {
     "tones": {
@@ -571,6 +585,8 @@
   "userActions": {
     "updateProfileError": "Falha ao atualizar o perfil. Verifique os dados.",
     "updateProfileNetworkError": "Erro de comunicação ao atualizar perfil.",
+    "updateOnboardingGuideError": "Não foi possível salvar o progresso do guia Primeiros Passos.",
+    "updateWelcomeCardsError": "Não foi possível sincronizar os cards introdutórios.",
     "unauthorizedSession": "Sessão não autenticada. Faça login novamente.",
     "uploadPhotoError": "Não foi possível enviar a foto. Tente novamente.",
     "uploadPhotoNetworkError": "Erro de rede ao enviar foto de perfil.",

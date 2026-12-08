@@ -86,11 +86,11 @@ const SidebarFocusTimerClock = memo(function SidebarFocusTimerClock({
       className={cn(
         "font-mono font-black text-xs tracking-tight tabular-nums transition-colors",
         isBreak
-          ? "text-emerald-700 dark:text-emerald-300"
+          ? "text-success-300 dark:text-emerald-300"
           : isOvertime
-            ? "text-cyan-600 dark:text-cyan-300"
+            ? "text-info dark:text-cyan-300"
             : isRunning
-              ? "text-amber-700 dark:text-gold"
+              ? "text-gold-ink dark:text-gold"
               : "text-neutral-200",
       )}
     >
@@ -336,13 +336,13 @@ export function SidebarFocusWidgetBody({
               onClick={handleCardClick}
               title={t("activeAmbientTitle")}
               aria-label={t("activeAmbientAria")}
-              className="flex items-center gap-1.5 min-w-0 flex-1 text-left rounded-md cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/60 before:content-[''] before:absolute before:inset-0 before:rounded-lg"
+              className="flex items-center gap-1.5 min-w-0 flex-1 text-left rounded-md cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring before:content-[''] before:absolute before:inset-0 before:rounded-lg"
             >
               <div className="w-6 h-6 rounded-md flex items-center justify-center shrink-0 border border-gold/50 bg-gold/20 text-amber-800 dark:text-gold motion-safe:animate-pulse">
                 <AmbientIcon size={12} aria-hidden="true" />
               </div>
               <div className="flex flex-col min-w-0">
-                <span className="text-xs font-bold text-neutral-100 group-hover:text-amber-700 dark:group-hover:text-gold transition-colors truncate">
+                <span className="text-xs font-bold text-neutral-100 group-hover:text-gold-ink dark:group-hover:text-gold transition-colors truncate">
                   {ambientLabel}
                 </span>
                 <span className="text-[11px] text-amber-800 dark:text-gold/90 font-medium leading-tight">
@@ -405,16 +405,16 @@ export function SidebarFocusWidgetBody({
           onClick={handleCardClick}
           title={t("activeSessionTitle")}
           aria-label={t("activeSessionAria")}
-          className="flex items-center justify-between gap-1.5 min-w-0 w-full text-left rounded-md cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/60 before:content-[''] before:absolute before:inset-0 before:rounded-lg"
+          className="flex items-center justify-between gap-1.5 min-w-0 w-full text-left rounded-md cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring before:content-[''] before:absolute before:inset-0 before:rounded-lg"
         >
           <div className="flex items-center gap-1.5 min-w-0 flex-1">
             <div
               className={cn(
                 "w-6 h-6 rounded-md flex items-center justify-center shrink-0 border transition-colors",
                 isBreak
-                  ? "bg-emerald-500/15 border-emerald-500/45 text-emerald-700 dark:text-emerald-300"
+                  ? "bg-emerald-500/15 border-emerald-500/45 text-success-300 dark:text-emerald-300"
                   : isRunning
-                    ? "bg-amber-500/15 border-amber-500/40 text-amber-700 dark:bg-gold/20 dark:border-gold/50 dark:text-gold motion-safe:animate-pulse"
+                    ? "bg-amber-500/15 border-amber-500/40 text-gold-ink dark:bg-gold/20 dark:border-gold/50 dark:text-gold motion-safe:animate-pulse"
                     : "bg-primary-dark/40 border-primary/30 text-neutral-300",
               )}
             >
@@ -539,7 +539,7 @@ export function SidebarFocusWidgetBody({
                 aria-label={t("pip.skipBreak")}
                 className={cn(
                   ACTION_BTN_SIZE,
-                  "border-emerald-500/40 bg-emerald-500/15 text-emerald-700 hover:bg-emerald-500/25 dark:text-emerald-300 disabled:opacity-50 disabled:cursor-not-allowed",
+                  "border-emerald-500/40 bg-emerald-500/15 text-success-300 hover:bg-emerald-500/25 dark:text-emerald-300 disabled:opacity-50 disabled:cursor-not-allowed",
                 )}
               >
                 <FastForward size={12} aria-hidden="true" />
@@ -609,7 +609,7 @@ export function SidebarFocusWidgetBody({
                 }
                 className={cn(
                   ACTION_BTN_SIZE,
-                  "border-emerald-500/35 bg-emerald-500/15 text-emerald-700 hover:bg-emerald-500/25 hover:border-emerald-600 dark:border-emerald-500/40 dark:bg-emerald-500/20 dark:text-emerald-300 dark:hover:bg-emerald-500/30 dark:hover:border-emerald-400 disabled:opacity-60 disabled:cursor-not-allowed",
+                  "border-emerald-500/35 bg-emerald-500/15 text-success-300 hover:bg-emerald-500/25 hover:border-emerald-600 dark:border-emerald-500/40 dark:bg-emerald-500/20 dark:text-emerald-300 dark:hover:bg-emerald-500/30 dark:hover:border-emerald-400 disabled:opacity-60 disabled:cursor-not-allowed",
                 )}
               >
                 {isSavingSession ? (
@@ -643,7 +643,7 @@ export function SidebarFocusWidgetBody({
                   ACTION_BTN_SIZE,
                   isPipOpen
                     ? "bg-gold/20 text-amber-800 dark:text-gold border-gold/60"
-                    : "bg-surface/80 text-neutral-300 border-primary/30 hover:text-amber-700 dark:hover:text-gold hover:border-gold/50",
+                    : "bg-surface/80 text-neutral-300 border-primary/30 hover:text-gold-ink dark:hover:text-gold hover:border-gold/50",
                 )}
               >
                 <PictureInPicture2 size={12} aria-hidden="true" />
@@ -674,7 +674,7 @@ export function SidebarFocusWidgetBody({
               <AmbientIcon
                 size={11}
                 aria-hidden="true"
-                className="text-amber-700 dark:text-gold shrink-0 motion-safe:animate-pulse"
+                className="text-gold-ink dark:text-gold shrink-0 motion-safe:animate-pulse"
               />
               <span className="truncate text-amber-800 dark:text-gold/90">
                 {ambientLabel}

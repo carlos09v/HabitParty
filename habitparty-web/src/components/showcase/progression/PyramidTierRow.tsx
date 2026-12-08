@@ -70,7 +70,7 @@ export function PyramidTierRow({
         type="button"
         onClick={() => onSelect(tierView.entry.tier)}
         aria-pressed={isSelected}
-        className="flex-1 min-w-0 flex items-center justify-between gap-2.5 text-left cursor-pointer rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+        className="flex-1 min-w-0 flex items-center justify-between gap-2.5 text-left cursor-pointer rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
       >
         <div className="flex items-center gap-2.5 min-w-0 flex-1">
           {isCurrent ? (
@@ -138,7 +138,7 @@ export function PyramidTierRow({
                     tierView.meta.barGradientClass,
                   )}
                 />
-                <span className="text-[10px] font-extrabold text-amber-700 dark:text-gold tabular-nums shrink-0">
+                <span className="text-[10px] font-extrabold text-gold-ink dark:text-gold tabular-nums shrink-0">
                   {progress.percent}%
                 </span>
               </div>

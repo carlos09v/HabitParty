@@ -83,7 +83,7 @@ export function FocusAnalyticsPanel({
         <div className="flex items-center gap-1.5">
           <Activity
             size={14}
-            className="text-amber-700 dark:text-gold shrink-0"
+            className="text-gold-ink dark:text-gold shrink-0"
             aria-hidden="true"
           />
           <h3 className="text-body-s font-bold text-neutral-100 truncate">

@@ -76,16 +76,17 @@ html.light {
   --color-gold-hover: rgb(224 163 11);
   --color-gold-pressed: rgb(200 138 4);
   --color-gold-ink: rgb(158 72 7);
+  --color-gold-graphic: rgb(180 104 4);
   --color-on-gold: rgb(30 30 42);
   --color-focus-ring: var(--color-primary);
-  --color-magenta: rgb(147 36 214);
+  --color-magenta: rgb(138 30 204);
   --color-blue: rgb(67 56 202);
 
   /* Funcionais WCAG AA (>= 4.6:1 inclusive em surface) */
   --color-info: rgb(3 105 161);
   --color-info-hover: rgb(7 89 133);
-  --color-success-300: rgb(20 122 56);
-  --color-success-400: rgb(20 122 56);
+  --color-success-300: rgb(12 102 54);
+  --color-success-400: rgb(12 102 54);
   --color-success-500: rgb(22 163 74);
   --color-success-hover: rgb(21 128 61);
   --color-warning-400: rgb(176 56 8);
@@ -95,6 +96,7 @@ html.light {
   --color-danger-400: rgb(185 28 28);
   --color-danger-500: rgb(196 30 30);
   --color-danger-hover: rgb(165 24 24);
+  --color-danger-icon: rgb(210 28 34);
 
   /* Escala Neutra Invertida */
   --color-neutral-50: rgb(30 30 42);
@@ -125,6 +127,15 @@ html.light {
     0 12px 32px -4px rgba(15, 15, 30, 0.12),
     0 2px 6px -1px rgba(15, 15, 30, 0.06);
 
+  --ambient-glow-1: rgba(234, 179, 8, 0.09);
+  --ambient-glow-2: rgba(109, 40, 217, 0.07);
+  --ambient-glow-3: rgba(109, 40, 217, 0.09);
+  --ambient-onboarding-1: rgba(234, 179, 8, 0.12);
+  --ambient-onboarding-2: rgba(109, 40, 217, 0.09);
+  --ambient-onboarding-3: rgba(245, 184, 21, 0.1);
+  --ambient-auth-1: rgba(109, 40, 217, 0.12);
+  --ambient-auth-2: rgba(234, 179, 8, 0.12);
+
   --hero-glow-top: rgba(234, 179, 8, 0.14);
   --hero-glow-bottom: rgba(109, 40, 217, 0.12);
 
@@ -153,6 +164,7 @@ html[data-theme="dark-knight"],
 html[data-theme="cyberpunk-neon"],
 html[data-theme="forest-ranger"] {
   --color-gold-ink: var(--color-gold);
+  --color-gold-graphic: var(--color-gold);
   --color-focus-ring: var(--color-gold);
 }
 
@@ -244,6 +256,7 @@ html[data-theme="solar-parchment"] {
   --color-gold-hover: rgb(224 163 11);
   --color-gold-pressed: rgb(200 138 4);
   --color-gold-ink: rgb(146 64 14);
+  --color-gold-graphic: rgb(180 104 4);
   --color-on-gold: rgb(30 25 18);
   --color-focus-ring: var(--color-primary);
   --color-magenta: rgb(126 34 206);
@@ -252,8 +265,8 @@ html[data-theme="solar-parchment"] {
   /* Funcionais calibrados para pergaminho quente (>= 4.5:1 em surface) */
   --color-info: rgb(3 105 161);
   --color-info-hover: rgb(7 89 133);
-  --color-success-300: rgb(20 108 52);
-  --color-success-400: rgb(20 108 52);
+  --color-success-300: rgb(12 96 50);
+  --color-success-400: rgb(12 96 50);
   --color-success-500: rgb(21 128 61);
   --color-success-hover: rgb(22 101 52);
   --color-warning-400: rgb(154 52 18);
@@ -263,6 +276,7 @@ html[data-theme="solar-parchment"] {
   --color-danger-400: rgb(175 24 24);
   --color-danger-500: rgb(175 24 24);
   --color-danger-hover: rgb(153 27 27);
+  --color-danger-icon: rgb(185 28 28);
 
   /* Escala neutra quente (sépia/nogueira, >= 4.9:1 até neutral-400 em surface) */
   --color-neutral-50: rgb(36 30 24);
@@ -469,6 +483,7 @@ html[data-theme="royal-gold"] {
   --color-gold-hover: rgb(212 156 4);
   --color-gold-pressed: rgb(186 132 0);
   --color-gold-ink: rgb(156 66 10);
+  --color-gold-graphic: rgb(180 104 4);
   --color-on-gold: rgb(28 20 8);
   --color-focus-ring: var(--color-primary);
   --color-magenta: rgb(126 34 206);
@@ -477,8 +492,8 @@ html[data-theme="royal-gold"] {
   /* Funcionais calibrados para marfim dourado (>= 4.6:1 em surface) */
   --color-info: rgb(3 105 161);
   --color-info-hover: rgb(7 89 133);
-  --color-success-300: rgb(20 108 52);
-  --color-success-400: rgb(20 108 52);
+  --color-success-300: rgb(12 96 50);
+  --color-success-400: rgb(12 96 50);
   --color-success-500: rgb(21 128 61);
   --color-success-hover: rgb(22 101 52);
   --color-warning-400: rgb(154 52 18);
@@ -488,6 +503,7 @@ html[data-theme="royal-gold"] {
   --color-danger-400: rgb(175 24 24);
   --color-danger-500: rgb(175 24 24);
   --color-danger-hover: rgb(153 27 27);
+  --color-danger-icon: rgb(185 28 28);
 
   /* Escala neutra bronze/espresso (>= 5.8:1 até neutral-400 em surface) */
   --color-neutral-50: rgb(34 25 14);
@@ -538,4 +554,23 @@ html[data-theme="royal-gold"] {
 
   --scrollbar-thumb: rgba(138, 84, 0, 0.22);
   --scrollbar-thumb-hover: rgba(138, 84, 0, 0.48);
+}
+
+/* Sombras Zen "Apagar Luzes" adaptadas aos temas claros alternativos */
+html.light[data-theme="solar-parchment"] .zen-dimmed-dark {
+  --theme-shadow-glow-gold: 0 0 12px rgb(251 191 36 / 0.28);
+  --theme-shadow-glow-gold-md: 0 0 11px rgb(251 191 36 / 0.24);
+  --theme-shadow-glow-gold-sm: 0 0 10px rgb(251 191 36 / 0.22);
+  --theme-shadow-glow-gold-xs: 0 0 12px rgb(251 191 36 / 0.18);
+  --scrollbar-thumb: rgba(45, 212, 191, 0.3);
+  --scrollbar-thumb-hover: rgba(251, 191, 36, 0.56);
+}
+
+html.light[data-theme="royal-gold"] .zen-dimmed-dark {
+  --theme-shadow-glow-gold: 0 0 12px rgb(245 197 24 / 0.28);
+  --theme-shadow-glow-gold-md: 0 0 11px rgb(245 197 24 / 0.24);
+  --theme-shadow-glow-gold-sm: 0 0 10px rgb(245 197 24 / 0.22);
+  --theme-shadow-glow-gold-xs: 0 0 12px rgb(245 197 24 / 0.18);
+  --scrollbar-thumb: rgba(245, 197, 24, 0.28);
+  --scrollbar-thumb-hover: rgba(245, 197, 24, 0.54);
 }

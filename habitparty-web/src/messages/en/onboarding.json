@@ -181,8 +181,8 @@
       },
       "strict": {
         "label": "High commitment",
-        "descriptionGamified": "Priority To-Dos start in Hardcore Mode",
-        "descriptionProductivity": "Priority To-Dos start with Strict Deadline"
+        "descriptionGamified": "Priority To-Do starts in Hardcore Mode (due tomorrow)",
+        "descriptionProductivity": "Priority To-Do starts with Strict Deadline (due tomorrow)"
       }
     },
     "personalizationHeading": "Quick personalization",
@@ -216,9 +216,9 @@
     "modeRecommended": "Recommended Starter Pack",
     "modeBlank": "Start with a blank board",
     "blankStateTitle": "Clean blank workspace",
-    "blankStateNote": "We'll create an empty workspace so you can build your own columns, tasks, focus activities, and rewards from scratch.",
+    "blankStateNote": "We'll create an empty workspace so you can build your own lists, tasks, focus activities, and rewards from scratch.",
     "allUncheckedNotice": "No items selected — your workspace will be created blank.",
-    "tasksRequireColumnsHint": "Requires initial columns enabled",
+    "tasksRequireColumnsHint": "Requires initial lists enabled",
     "ratioHint": "Prices calibrated to balance productive focus with earned leisure",
     "currencyGamified": "Coins",
     "currencyProductivity": "Credits",
@@ -228,7 +228,7 @@
     "badgeLowFriction": "Low friction",
     "badgePriority": "Priority",
     "toggles": {
-      "columnsTitle": "3 Initial Kanban Columns",
+      "columnsTitle": "3 Initial Kanban Lists",
       "tasksTitle": "{count} Tasks tailored to your profile",
       "focusTitle": "1 Calibrated Focus Activity",
       "rewardsTitle": "{count} Balanced Rewards (guilt-free leisure)"
@@ -260,7 +260,7 @@
         "workDeliverableTodo": "Ship main priority deliverable",
         "allResetHabit": "5-min desk & focus reset",
         "allTop3Daily": "Check daily top 3 priorities",
-        "allPriorityTodo": "Complete today's core action",
+        "allPriorityTodo": "Complete main priority action",
         "obstacleProcrastinationHabit": "2-minute rule: take the first step",
         "obstacleDistractionsHabit": "Distraction-free block & phone muted",
         "obstacleBurnoutHabit": "Mindful rest, water & breathing (3m)"
@@ -293,6 +293,7 @@
   },
   "workspaceActions": {
     "createError": "Error creating workspace.",
+    "profileSaveError": "Could not save your initial preferences. Please try again.",
     "updateError": "Error updating workspace.",
     "deleteError": "Error deleting workspace.",
     "serverError": "Internal server error."

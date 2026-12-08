@@ -21,7 +21,7 @@ function FocusPipProgressStrip() {
   const { progressPercent, isBreak, isOvertime } = useFocusTimerLiveTick();
 
   return (
-    <div className="w-full h-1.5 rounded-full bg-neutral-700 dark:bg-surface overflow-hidden shrink-0">
+    <div className="w-full h-1.5 rounded-full bg-neutral-700/60 dark:bg-surface overflow-hidden shrink-0">
       <div
         className={cn(
           "h-full origin-left transition-transform duration-500",
@@ -29,7 +29,7 @@ function FocusPipProgressStrip() {
             ? "bg-emerald-600 dark:bg-emerald-500"
             : isOvertime
               ? "bg-cyan-600 dark:bg-cyan-400"
-              : "bg-amber-600 dark:bg-gold",
+              : "bg-gold-graphic",
         )}
         style={{
           transform: `scaleX(${Math.min(1, Math.max(0, progressPercent / 100))})`,
@@ -63,11 +63,11 @@ function FocusPipClockDisplay() {
         "font-mono font-black tracking-tight tabular-nums leading-none",
         timerFontClass,
         isBreak
-          ? "text-emerald-700 dark:text-emerald-300"
+          ? "text-success-300 dark:text-emerald-300"
           : isOvertime
             ? "text-cyan-700 dark:text-cyan-300"
             : isRunning
-              ? "text-amber-700 dark:text-gold"
+              ? "text-gold-ink dark:text-gold"
               : "text-neutral-50",
       )}
     >
@@ -205,7 +205,7 @@ export function FocusPipWidget() {
               className={cn(
                 "text-[11px] font-semibold",
                 isBreak
-                  ? "text-emerald-700 dark:text-emerald-300"
+                  ? "text-success-300 dark:text-emerald-300"
                   : isOvertime
                     ? "text-cyan-700 dark:text-cyan-300"
                     : isRunning
@@ -231,7 +231,7 @@ export function FocusPipWidget() {
             onClick={handleReturnToFocus}
             title={t("returnToApp")}
             aria-label={t("returnToApp")}
-            className="w-7 h-7 rounded-lg border border-neutral-700 dark:border-primary/25 bg-card dark:bg-surface/80 hover:border-amber-500/50 dark:hover:border-gold/50 hover:text-amber-700 dark:hover:text-gold text-neutral-200 flex items-center justify-center transition-colors cursor-pointer shadow-2xs dark:shadow-none"
+            className="w-7 h-7 rounded-lg border border-neutral-700 dark:border-primary/25 bg-card dark:bg-surface/80 hover:border-amber-500/50 dark:hover:border-gold/50 hover:text-gold-ink dark:hover:text-gold text-neutral-200 flex items-center justify-center transition-colors cursor-pointer shadow-2xs dark:shadow-none"
           >
             <ExternalLink size={13} />
           </button>
@@ -264,7 +264,7 @@ export function FocusPipWidget() {
           <div className="mt-1.5 flex items-center gap-1.5 max-w-[min(100%,19rem)] px-2 py-0.5 rounded-lg bg-card dark:bg-surface/80 border border-neutral-700 dark:border-primary/25 shadow-2xs dark:shadow-none">
             <ListTodo
               size={11}
-              className="text-amber-700 dark:text-gold shrink-0"
+              className="text-gold-ink dark:text-gold shrink-0"
               aria-hidden="true"
             />
             <span className="text-[11px] font-medium text-neutral-100 truncate min-w-0 flex-1">
@@ -276,7 +276,7 @@ export function FocusPipWidget() {
               aria-busy={isCompletingLinkedTask}
               onClick={() => void handleCompleteLinkedTask()}
               title={t("completeTask")}
-              className="min-h-6 px-1 text-[10px] font-bold text-emerald-700 dark:text-emerald-300 hover:underline inline-flex items-center gap-0.5 shrink-0 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+              className="min-h-6 px-1 text-[10px] font-bold text-success-300 dark:text-emerald-300 hover:underline inline-flex items-center gap-0.5 shrink-0 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
             >
               {isCompletingLinkedTask ? (
                 <Loader2 size={10} className="animate-spin" />

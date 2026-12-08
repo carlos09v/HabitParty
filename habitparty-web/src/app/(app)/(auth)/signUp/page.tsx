@@ -61,7 +61,7 @@ export default async function SignUpPage({ searchParams }: SignUpPageProps) {
           </span>
         </div>
       )}
-      <SignUpForm />
+      <SignUpForm selectedPlan={selectedPlan} />
     </AuthPageShell>
   );
 }

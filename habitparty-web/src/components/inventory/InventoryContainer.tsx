@@ -488,7 +488,7 @@ function InventoryContainerContent({
         <section className="flex-1 min-h-0 flex flex-col gap-4 w-full pb-10">
           <div
             role="alert"
-            className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-red-500/35 bg-red-500/10 p-4 text-xs text-red-700 dark:text-red-300"
+            className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-danger-500/35 bg-danger-500/10 p-4 text-xs text-danger-300"
           >
             <div className="flex items-start gap-2.5">
               <AlertTriangle
@@ -504,7 +504,7 @@ function InventoryContainerContent({
             <RetryRefreshButton
               label={t("retryButton")}
               iconSize={14}
-              className="px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white font-bold shrink-0 transition-colors"
+              className="px-3 py-1.5 rounded-lg bg-danger-500 hover:bg-danger-hover text-white font-bold shrink-0 transition-colors"
             />
           </div>
         </section>
@@ -649,7 +649,7 @@ function InventoryContainerContent({
                   "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer",
                   viewModeSection === "active"
                     ? "bg-gold text-on-gold font-bold shadow-sm"
-                    : "text-neutral-300 hover:text-neutral-50 hover:bg-card/70 dark:text-neutral-400 dark:hover:text-neutral-100",
+                    : "text-neutral-300 hover:text-neutral-50 hover:bg-card/70 dark:text-neutral-400 dark:hover:text-neutral-100 dark:hover:bg-white/8",
                 )}
               >
                 <Backpack size={13} aria-hidden="true" />
@@ -667,7 +667,7 @@ function InventoryContainerContent({
                   "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer",
                   viewModeSection === "past"
                     ? "bg-gold text-on-gold font-bold shadow-sm"
-                    : "text-neutral-300 hover:text-neutral-50 hover:bg-card/70 dark:text-neutral-400 dark:hover:text-neutral-100",
+                    : "text-neutral-300 hover:text-neutral-50 hover:bg-card/70 dark:text-neutral-400 dark:hover:text-neutral-100 dark:hover:bg-white/8",
                 )}
               >
                 <Archive size={13} aria-hidden="true" />

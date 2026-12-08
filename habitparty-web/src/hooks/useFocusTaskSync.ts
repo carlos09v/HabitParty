@@ -6,7 +6,10 @@ import { useLatestRef } from "@/hooks/useLatestRef";
 import { useUserStore } from "@/store/userStore";
 import type { Task, TaskResponseDTO } from "@/types/task";
 import { calculateTaskReward } from "@/utils/economy";
-import { resolveSuggestedFocusEffortTier } from "@/utils/taskEffortPolicy";
+import {
+  resolveRelevantTaskFocusMinutes,
+  resolveSuggestedFocusEffortTier,
+} from "@/utils/taskEffortPolicy";
 import {
   computeOptimisticHabitDelta,
   mergeTaskWithResponseDTO,
@@ -83,11 +86,12 @@ export function applyFocusRecordedToTask(
     (durationMinutes < 0 || effectiveTodayDelta < 0)
   ) {
     const taskType = normalizeTaskType(task);
-    const relevantMinutes =
-      taskType === "daily"
-        ? nextTodayFocusMinutes
-        : Math.max(nextTodayFocusMinutes, nextTotalFocusMinutes);
-    const nextTier = resolveSuggestedFocusEffortTier(relevantMinutes);
+    const relevantMinutes = resolveRelevantTaskFocusMinutes(
+      taskType,
+      nextTodayFocusMinutes,
+      nextTotalFocusMinutes,
+    );
+    const nextTier = resolveSuggestedFocusEffortTier(relevantMinutes, taskType);
     const stillMatchesSuggestion =
       nextTier !== null &&
       nextTier.difficulty === nextEffortSuggestion.suggestedDifficulty &&

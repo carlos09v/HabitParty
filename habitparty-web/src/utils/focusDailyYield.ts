@@ -77,10 +77,10 @@ export const DAILY_YIELD_TIER_STYLES: Record<
   DailyFocusYieldTierPercent,
   string
 > = {
-  100: "bg-emerald-500/12 border-emerald-500/35 text-emerald-700 dark:text-emerald-300",
+  100: "bg-emerald-500/12 border-emerald-500/35 text-success-300 dark:text-emerald-300",
   50: "bg-amber-500/15 border-amber-500/40 text-amber-800 dark:text-amber-300",
-  25: "bg-orange-500/15 border-orange-500/40 text-orange-700 dark:text-orange-300",
-  0: "bg-rose-500/15 border-rose-500/40 text-rose-700 dark:text-rose-300",
+  25: "bg-orange-500/15 border-orange-500/40 text-orange-800 dark:text-orange-300",
+  0: "bg-danger-500/15 border-danger-500/40 text-danger-300 dark:text-rose-300",
 };
 
 export interface DailyFocusYieldInfo {

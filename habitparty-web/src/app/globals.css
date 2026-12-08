@@ -34,6 +34,9 @@
   --color-gold-hover: rgb(213 206 51);
   --color-gold-pressed: rgb(190 183 46);
   --color-gold-ink: rgb(237 229 57); /* Tinta dourada para textos/gradientes */
+  --color-gold-graphic: rgb(
+    237 229 57
+  ); /* Dourado gráfico para barras, anéis SVG e indicadores (>= 3:1 em todos os temas) */
   --color-gold-warm: rgb(
     245 197 24
   ); /* Dourado nobre aquecido para botões CTA (#F5C518) */
@@ -52,10 +55,11 @@
   --color-warning-400: rgb(251 191 36);
   --color-warning-500: rgb(254 154 0);
   --color-warning-hover: rgb(255 175 46);
-  --color-danger-300: rgb(252 165 165);
-  --color-danger-400: rgb(248 113 113);
+  --color-danger-300: rgb(255 117 107);
+  --color-danger-400: rgb(255 100 92);
   --color-danger-500: rgb(225 32 42);
   --color-danger-hover: rgb(255 77 85);
+  --color-danger-icon: rgb(255 69 58);
   --color-success-300: rgb(110 231 183);
   --color-success-400: rgb(52 211 153);
   --color-success-500: rgb(0 201 80);
@@ -169,12 +173,14 @@ html.light .timer-display-shadow {
 
 /* Tooltips escuros em ambos os temas (FocusWeeklyChart, EconomyWeeklyChart) */
 .tooltip-dark {
-  background-color: rgba(27, 24, 36, 0.96);
+  background-color: color-mix(in srgb, var(--color-popover) 96%, black);
   color: rgb(249 248 252);
 }
 html.light .tooltip-dark {
-  --color-gold: rgb(237 229 57);
-  --color-gold-ink: rgb(237 229 57);
+  background-color: rgba(20, 22, 32, 0.96);
+  --color-gold: rgb(245 197 24);
+  --color-gold-ink: rgb(245 197 24);
+  --color-gold-graphic: rgb(245 197 24);
   --color-neutral-50: rgb(249 248 252);
   --color-neutral-100: rgb(244 242 248);
   --color-neutral-200: rgb(228 224 237);
@@ -199,6 +205,7 @@ html.light .zen-dimmed-dark {
   --color-gold-hover: rgb(213 206 51);
   --color-gold-pressed: rgb(190 183 46);
   --color-gold-ink: rgb(237 229 57);
+  --color-gold-graphic: rgb(237 229 57);
   --color-gold-warm: rgb(245 197 24);
   --color-gold-warm-hover: rgb(227 180 14);
   --color-gold-warm-pressed: rgb(204 160 8);
@@ -209,10 +216,11 @@ html.light .zen-dimmed-dark {
   --color-warning-400: rgb(251 191 36);
   --color-warning-500: rgb(254 154 0);
   --color-warning-hover: rgb(255 175 46);
-  --color-danger-300: rgb(252 165 165);
-  --color-danger-400: rgb(248 113 113);
+  --color-danger-300: rgb(255 117 107);
+  --color-danger-400: rgb(255 100 92);
   --color-danger-500: rgb(225 32 42);
   --color-danger-hover: rgb(255 77 85);
+  --color-danger-icon: rgb(255 69 58);
   --color-success-300: rgb(110 231 183);
   --color-success-400: rgb(52 211 153);
   --color-success-500: rgb(0 201 80);
@@ -229,6 +237,64 @@ html.light .zen-dimmed-dark {
   --color-neutral-700: rgb(60 55 74);
   --color-neutral-800: rgb(44 39 55);
   --color-neutral-900: rgb(27 24 36);
+}
+html.light[data-theme="solar-parchment"] .zen-dimmed-dark {
+  --color-background: rgb(8 20 18);
+  --color-surface: rgb(15 36 33);
+  --color-surface-hover: rgb(22 48 44);
+  --color-card: rgb(19 43 40);
+  --color-card-hover: rgb(26 56 52);
+  --color-popover: rgb(12 28 26);
+  --color-primary: rgb(13 148 136);
+  --color-primary-dark: rgb(17 94 89);
+  --color-primary-light: rgb(45 212 191);
+  --color-gold: rgb(251 191 36);
+  --color-gold-hover: rgb(234 172 22);
+  --color-gold-pressed: rgb(210 148 12);
+  --color-gold-ink: rgb(251 191 36);
+  --color-gold-graphic: rgb(251 191 36);
+  --color-gold-warm: rgb(251 191 36);
+  --color-on-gold: rgb(10 25 22);
+  --color-focus-ring: rgb(251 191 36);
+  --color-neutral-50: rgb(242 251 249);
+  --color-neutral-100: rgb(229 246 242);
+  --color-neutral-200: rgb(210 236 230);
+  --color-neutral-300: rgb(188 218 212);
+  --color-neutral-400: rgb(138 175 168);
+  --color-neutral-500: rgb(94 132 125);
+  --color-neutral-600: rgb(63 97 91);
+  --color-neutral-700: rgb(40 68 63);
+  --color-neutral-800: rgb(24 45 41);
+  --color-neutral-900: rgb(10 22 20);
+}
+html.light[data-theme="royal-gold"] .zen-dimmed-dark {
+  --color-background: rgb(17 13 9);
+  --color-surface: rgb(31 24 17);
+  --color-surface-hover: rgb(43 34 24);
+  --color-card: rgb(36 28 20);
+  --color-card-hover: rgb(49 38 27);
+  --color-popover: rgb(24 19 13);
+  --color-primary: rgb(180 83 9);
+  --color-primary-dark: rgb(120 53 15);
+  --color-primary-light: rgb(251 191 36);
+  --color-gold: rgb(245 197 24);
+  --color-gold-hover: rgb(221 169 11);
+  --color-gold-pressed: rgb(184 134 11);
+  --color-gold-ink: rgb(245 197 24);
+  --color-gold-graphic: rgb(245 197 24);
+  --color-gold-warm: rgb(245 197 24);
+  --color-on-gold: rgb(24 17 8);
+  --color-focus-ring: rgb(245 197 24);
+  --color-neutral-50: rgb(252 248 240);
+  --color-neutral-100: rgb(245 239 228);
+  --color-neutral-200: rgb(232 222 205);
+  --color-neutral-300: rgb(214 201 180);
+  --color-neutral-400: rgb(174 156 132);
+  --color-neutral-500: rgb(134 115 92);
+  --color-neutral-600: rgb(97 81 62);
+  --color-neutral-700: rgb(66 54 41);
+  --color-neutral-800: rgb(44 35 26);
+  --color-neutral-900: rgb(22 17 12);
 }
 html.light .zen-dimmed-dark .timer-display-shadow {
   text-shadow: 0 4px 16px rgba(0, 0, 0, 0.6);
@@ -721,6 +787,33 @@ html.light select option {
         )
     ):hover,
   :where(html.light)
+    .hover\:text-gold-hover:not(
+      :where(
+          .tooltip-dark,
+          .tooltip-dark *,
+          .zen-dimmed-dark,
+          .zen-dimmed-dark *
+        )
+    ):hover,
+  :where(html.light)
+    .focus\:text-gold:not(
+      :where(
+          .tooltip-dark,
+          .tooltip-dark *,
+          .zen-dimmed-dark,
+          .zen-dimmed-dark *
+        )
+    ):focus,
+  :where(html.light)
+    .focus-visible\:text-gold:not(
+      :where(
+          .tooltip-dark,
+          .tooltip-dark *,
+          .zen-dimmed-dark,
+          .zen-dimmed-dark *
+        )
+    ):focus-visible,
+  :where(html.light)
     .group:hover
     .group-hover\:text-gold:not(
       :where(
@@ -1007,7 +1100,16 @@ html.light select option {
           .zen-dimmed-dark,
           .zen-dimmed-dark *
         )
-    ):hover {
+    ):hover,
+  :where(html.light)
+    .active\:bg-white\/15:not(
+      :where(
+          .tooltip-dark,
+          .tooltip-dark *,
+          .zen-dimmed-dark,
+          .zen-dimmed-dark *
+        )
+    ):active {
     background-color: color-mix(
       in srgb,
       var(--color-neutral-50) 6%,
@@ -1876,14 +1978,7 @@ html.light select option {
   float: left;
   height: 0;
   pointer-events: none;
-  color: rgb(148 163 184);
-}
-
-html:not(.light)
-  .habitparty-tiptap
-  .tiptap
-  p.is-editor-empty:first-child::before {
-  color: rgb(107 114 128);
+  color: var(--color-neutral-400);
 }
 
 .habitparty-tiptap .tiptap ul {
@@ -2177,5 +2272,19 @@ html:not(.light)
     > tr
     > td[data-stack-actions="true"] {
     border-top-color: var(--color-neutral-700);
+  }
+}
+
+/* Evita colisão entre CookieConsentBanner (z-50) e MobileRailFabButton (z-40) em telas < xl */
+@media (max-width: 639px) {
+  body:has([data-cookie-banner-visible="true"]) .dashboard-mobile-rail-fab {
+    bottom: 11.5rem;
+  }
+}
+
+@media (min-width: 1024px) and (max-width: 1279px) {
+  body:has(#app-shell) .cookie-consent-banner {
+    left: 17.5rem;
+    right: auto;
   }
 }

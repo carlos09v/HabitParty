@@ -16,11 +16,13 @@ import {
 import { DescriptionCharCounter } from "@/components/ui/DescriptionCharCounter";
 import {
   CHECKLIST_ITEM_MAX_LENGTH,
+  MAX_REWARDED_SUBTASKS,
   TASK_DESCRIPTION_COUNTER_THRESHOLD,
 } from "@/constants/task";
 import type { CreateTaskFormReturn } from "@/hooks/useCreateTaskForm";
 import { useExperienceMode } from "@/hooks/useExperienceMode";
 import { cn } from "@/utils";
+import { FOCUS_EFFORT_THRESHOLDS } from "@/utils/taskEffortPolicy";
 
 interface TaskChecklistSectionProps {
   form: CreateTaskFormReturn;
@@ -106,9 +108,18 @@ export function TaskChecklistSection({
         claimedEffortUnits > 0 && (
           <p className="text-label-s text-neutral-400 leading-snug">
             {t(
-              isGamified
-                ? "reopenedFloorHint"
-                : "reopenedFloorHintProductivity",
+              claimedEffortUnits >=
+                FOCUS_EFFORT_THRESHOLDS.MAX_TODO_EFFORT_UNITS
+                ? isGamified
+                  ? "reopenedFloorMaxCapReached"
+                  : "reopenedFloorMaxCapReachedProductivity"
+                : claimedEffortUnits >= 1 + MAX_REWARDED_SUBTASKS
+                  ? isGamified
+                    ? "reopenedFloorManualCapReached"
+                    : "reopenedFloorManualCapReachedProductivity"
+                  : isGamified
+                    ? "reopenedFloorHint"
+                    : "reopenedFloorHintProductivity",
               { units: claimedEffortUnits },
             )}
           </p>
@@ -135,7 +146,7 @@ export function TaskChecklistSection({
             placeholder={t("inputPlaceholder")}
             aria-label={t("inputPlaceholder")}
             className={cn(
-              "w-full min-w-0 bg-card border border-neutral-600 hover:border-neutral-500 rounded-lg px-3 py-1.5 text-neutral-50 placeholder:text-neutral-400 dark:placeholder:text-neutral-500 shadow-xs focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 dark:bg-primary-dark/20 dark:border-primary/30 dark:hover:border-primary/50 dark:shadow-none dark:focus:border-gold dark:focus:ring-1 dark:focus:ring-gold transition-colors text-body-s",
+              "w-full min-w-0 bg-card border border-neutral-600 hover:border-neutral-500 rounded-lg px-3 py-1.5 text-neutral-50 placeholder:text-neutral-400 shadow-xs focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 dark:bg-primary-dark/20 dark:border-primary/30 dark:hover:border-primary/50 dark:shadow-none dark:focus:border-gold dark:focus:ring-1 dark:focus:ring-gold transition-colors text-body-s",
               newChecklistText.length >=
                 CHECKLIST_ITEM_MAX_LENGTH *
                   TASK_DESCRIPTION_COUNTER_THRESHOLD && "pr-12",

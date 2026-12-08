@@ -33,6 +33,8 @@ import com.habitparty.application.ports.projections.FocusableTaskDTO;
 import com.habitparty.application.ports.projections.TaskSearchWorkspaceCountDTO;
 import com.habitparty.core.domain.entities.task.ChecklistItem;
 import com.habitparty.core.domain.entities.task.Task;
+import com.habitparty.core.domain.entities.task.TaskFocusEffortPolicy;
+import com.habitparty.core.domain.enums.task.TaskDifficulty;
 import com.habitparty.core.domain.enums.task.TaskType;
 
 @Component
@@ -222,24 +224,73 @@ public class TaskAdapter implements TaskRepository {
       return List.of();
     }
     return port.findFocusableTaskProjections(userId, workspaceIds).stream()
-        .map(row -> new FocusableTaskDTO(
-            (UUID) row[0],
-            row[1] != null ? row[1].toString() : "",
-            row[2] != null ? row[2].toString().toLowerCase(Locale.ROOT) : "daily",
-            row[3] != null ? row[3].toString() : "",
-            row[4] != null ? row[4].toString() : "",
-            row[5] instanceof Number n ? n.intValue() : 0,
-            row[6] instanceof Number n ? n.intValue() : 0,
-            false,
-            row.length > 7 && row[7] instanceof UUID colId ? colId : null,
-            row.length > 8 && row[8] instanceof UUID wsId ? wsId : null,
-            row.length > 9 && row[9] instanceof UUID actId ? actId : null,
-            row.length > 10 && row[10] instanceof LocalDate due ? due : null,
-            false,
-            false,
-            null,
-            null))
+        .map(row -> {
+          String taskType = row[2] != null ? row[2].toString().toLowerCase(Locale.ROOT) : "daily";
+          TaskDifficulty configuredDifficulty = parseDifficulty(row.length > 11 ? row[11] : null);
+          int rewardedStepsCount = row.length > 12 && row[12] instanceof Number n
+              ? Math.max(0, Math.min(ChecklistItem.MAX_REWARDED_ITEMS_PER_TASK, n.intValue()))
+              : 0;
+          int configuredUnits = configuredDifficulty == TaskDifficulty.HARD
+              ? 1 + rewardedStepsCount
+              : 1;
+
+          TaskDifficulty effectiveDifficulty = configuredDifficulty;
+          int effectiveUnits = configuredUnits;
+          if ("todo".equals(taskType)) {
+            int claimedUnits = row.length > 13 && row[13] instanceof Number n ? Math.max(0, n.intValue()) : 0;
+            TaskDifficulty claimedDifficulty = parseDifficulty(row.length > 14 ? row[14] : null);
+            if (claimedUnits > 0) {
+              TaskDifficulty resolvedClaimedDiff = claimedDifficulty != null
+                  ? claimedDifficulty
+                  : (effectiveDifficulty != null ? effectiveDifficulty : TaskDifficulty.MEDIUM);
+              int safeClaimedUnits = Math.max(1, Math.min(TaskFocusEffortPolicy.MAX_TODO_EFFORT_UNITS, claimedUnits));
+              if (TaskFocusEffortPolicy.isUpgradeAbove(
+                  effectiveDifficulty,
+                  effectiveUnits,
+                  new TaskFocusEffortPolicy.SuggestedTier(resolvedClaimedDiff, safeClaimedUnits))) {
+                effectiveDifficulty = resolvedClaimedDiff;
+                effectiveUnits = safeClaimedUnits;
+              }
+            }
+          }
+
+          return new FocusableTaskDTO(
+              (UUID) row[0],
+              row[1] != null ? row[1].toString() : "",
+              taskType,
+              row[3] != null ? row[3].toString() : "",
+              row[4] != null ? row[4].toString() : "",
+              row[5] instanceof Number n ? n.intValue() : 0,
+              row[6] instanceof Number n ? n.intValue() : 0,
+              false,
+              row.length > 7 && row[7] instanceof UUID colId ? colId : null,
+              row.length > 8 && row[8] instanceof UUID wsId ? wsId : null,
+              row.length > 9 && row[9] instanceof UUID actId ? actId : null,
+              row.length > 10 && row[10] instanceof LocalDate due ? due : null,
+              false,
+              false,
+              null,
+              null,
+              null,
+              0,
+              effectiveDifficulty != null ? effectiveDifficulty.name() : null,
+              effectiveUnits);
+        })
         .toList();
+  }
+
+  private static TaskDifficulty parseDifficulty(Object raw) {
+    if (raw instanceof TaskDifficulty diff) {
+      return diff;
+    }
+    if (raw == null) {
+      return null;
+    }
+    try {
+      return TaskDifficulty.valueOf(raw.toString().toUpperCase(Locale.ROOT));
+    } catch (IllegalArgumentException ex) {
+      return null;
+    }
   }
 
   private List<DayOfWeek> toDaysOfWeek(Object raw) {

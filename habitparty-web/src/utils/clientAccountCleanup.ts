@@ -1,3 +1,4 @@
+import { resetResendVerificationCooldown } from "@/components/auth/ResendVerificationButton";
 import { clearAlertedNotificationsCache } from "@/components/layout/SidebarNotificationsPopover";
 import { resetMidnightRolloverCache } from "@/hooks/useMidnightRollover";
 import { useDashboardFilterStore } from "@/store/dashboardFilterStore";
@@ -15,9 +16,14 @@ import {
 } from "@/utils/boardPreferences";
 import { VISIBLE_COLUMNS_MAP_COOKIE_NAME } from "@/utils/columnVisibility";
 import { discardPendingFocusStorage } from "@/utils/focusTimerBrowser";
+import {
+  clearPendingPlanIntent,
+  PENDING_PLAN_INTENT_KEY,
+} from "@/utils/pendingPlanIntent";
 
 const STREAK_TRACKER_STORAGE_PREFIX = "habitparty_streak_tracker_";
 const COOKIE_CONSENT_STORAGE_KEY = "habitparty_cookie_consent";
+export const LAST_USER_ID_STORAGE_KEY = "habitparty_last_user_id";
 const TZ_MISMATCH_STORAGE_PREFIX = "hp_tz_mismatch_dismissed:";
 const NAV_TRAIL_SESSION_KEY = "hp_nav_trail";
 const LEGACY_VISIBLE_COLS_COOKIE_PREFIX = "hp_visible_cols_";
@@ -30,12 +36,26 @@ export type ClientAccountCleanupMode =
       kind: "delete";
     }
   | {
+      kind: "account-switch";
+      /** Preserva `useUserStore` e `useWorkspaceStore` quando chamado dentro do `StoreInitializer` durante a própria hidratação. */
+      preserveActiveSessionStores?: boolean;
+    }
+  | {
       kind: "reset";
       resetUser: UserResponseDTO;
       resetWorkspacesAndFocus: boolean;
     };
 
-function clearAccountStorageKeys(preserveCookieConsent: boolean): void {
+function clearAccountStorageKeys(options: {
+  preserveCookieConsent: boolean;
+  preservePendingPlanIntent?: boolean;
+  preserveLastUserId?: boolean;
+}): void {
+  const {
+    preserveCookieConsent,
+    preservePendingPlanIntent = false,
+    preserveLastUserId = false,
+  } = options;
   if (typeof window === "undefined") return;
 
   try {
@@ -44,6 +64,9 @@ function clearAccountStorageKeys(preserveCookieConsent: boolean): void {
       const key = window.localStorage.key(i);
       if (!key) continue;
       if (preserveCookieConsent && key === COOKIE_CONSENT_STORAGE_KEY) {
+        continue;
+      }
+      if (preserveLastUserId && key === LAST_USER_ID_STORAGE_KEY) {
         continue;
       }
       if (
@@ -65,6 +88,9 @@ function clearAccountStorageKeys(preserveCookieConsent: boolean): void {
     for (let i = 0; i < window.sessionStorage.length; i++) {
       const key = window.sessionStorage.key(i);
       if (!key) continue;
+      if (preservePendingPlanIntent && key === PENDING_PLAN_INTENT_KEY) {
+        continue;
+      }
       if (key.startsWith("habitparty") || key === NAV_TRAIL_SESSION_KEY) {
         sessionKeysToRemove.push(key);
       }
@@ -74,6 +100,10 @@ function clearAccountStorageKeys(preserveCookieConsent: boolean): void {
     }
   } catch {
     // Ignora ambientes sem acesso ao sessionStorage
+  }
+
+  if (!preservePendingPlanIntent) {
+    clearPendingPlanIntent();
   }
 
   try {
@@ -103,13 +133,20 @@ export function clearClientAccountState(mode: ClientAccountCleanupMode): void {
   useOptimisticDashboardStore.getState().clear();
   useDashboardFilterStore.getState().resetAll();
 
-  if (mode.kind === "signout" || mode.kind === "delete") {
+  if (
+    mode.kind === "signout" ||
+    mode.kind === "delete" ||
+    mode.kind === "account-switch"
+  ) {
     discardPendingFocusStorage();
     clearAlertedNotificationsCache();
     resetMidnightRolloverCache();
+    resetResendVerificationCooldown();
 
-    useUserStore.getState().clearUserSession();
-    useWorkspaceStore.getState().resetSessionState();
+    if (mode.kind !== "account-switch" || !mode.preserveActiveSessionStores) {
+      useUserStore.getState().clearUserSession();
+      useWorkspaceStore.getState().resetSessionState();
+    }
     useFocusTimerStore.getState().resetTarget();
     useFocusTimerStore.setState({ sessionNotes: "" });
     useFocusPreferencesStore.getState().resetDefaults();
@@ -134,7 +171,11 @@ export function clearClientAccountState(mode: ClientAccountCleanupMode): void {
       // Ignora caso persistência não esteja disponível
     }
 
-    clearAccountStorageKeys(mode.kind === "signout");
+    clearAccountStorageKeys({
+      preserveCookieConsent: mode.kind !== "delete",
+      preservePendingPlanIntent: mode.kind === "account-switch",
+      preserveLastUserId: mode.kind === "account-switch",
+    });
     return;
   }
 
@@ -161,5 +202,42 @@ export function clearClientAccountState(mode: ClientAccountCleanupMode): void {
     useWorkspaceStore.getState().resetSessionState();
     useFocusTimerStore.getState().resetTarget();
     useFocusTimerStore.setState({ sessionNotes: "" });
+  }
+}
+
+/**
+ * Reconcilia o identificador da última conta autenticada no navegador e limpa resíduos
+ * cliente caso detecte troca de conta sem logout explícito (ou quando `forceReset` é true).
+ */
+export function reconcileClientAccountUser(
+  userId: string | null | undefined,
+  options?: {
+    preserveActiveSessionStores?: boolean;
+    forceReset?: boolean;
+  },
+): void {
+  if (typeof window === "undefined") return;
+  try {
+    const previousUserId = window.localStorage.getItem(
+      LAST_USER_ID_STORAGE_KEY,
+    );
+    const switchedUser =
+      Boolean(previousUserId) && Boolean(userId) && previousUserId !== userId;
+    if (options?.forceReset || switchedUser) {
+      clearClientAccountState({
+        kind: "account-switch",
+        preserveActiveSessionStores: options?.preserveActiveSessionStores,
+      });
+    }
+    if (userId) {
+      window.localStorage.setItem(LAST_USER_ID_STORAGE_KEY, userId);
+    }
+  } catch {
+    if (options?.forceReset) {
+      clearClientAccountState({
+        kind: "account-switch",
+        preserveActiveSessionStores: options?.preserveActiveSessionStores,
+      });
+    }
   }
 }

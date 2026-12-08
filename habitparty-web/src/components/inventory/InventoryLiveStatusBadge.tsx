@@ -56,7 +56,7 @@ export const InventoryLiveStatusBadge = memo(function InventoryLiveStatusBadge({
               ? "text-label-m px-2 py-0.5"
               : "text-tiny px-1.5 py-0.5",
             isRunning
-              ? "border-emerald-500/45 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+              ? "border-emerald-500/45 bg-emerald-500/15 text-success-300 dark:text-emerald-300"
               : "border-amber-500/45 bg-amber-500/15 text-amber-800 dark:text-amber-300",
           )}
         >
@@ -84,7 +84,7 @@ export const InventoryLiveStatusBadge = memo(function InventoryLiveStatusBadge({
             "inline-flex items-center justify-center rounded-md border transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
             variant === "row" ? "w-5 h-5" : "w-4.5 h-4.5",
             isRunning
-              ? "border-emerald-500/45 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/25"
+              ? "border-emerald-500/45 bg-emerald-500/15 text-success-300 dark:text-emerald-300 hover:bg-emerald-500/25"
               : "border-amber-500/45 bg-amber-500/15 text-amber-800 dark:text-amber-300 hover:bg-amber-500/25",
           )}
         >
@@ -107,7 +107,7 @@ export const InventoryLiveStatusBadge = memo(function InventoryLiveStatusBadge({
           : "text-tiny px-1.5 py-0.5",
       )}
     >
-      <span className="w-1.5 h-1.5 rounded-full bg-amber-500 dark:bg-amber-400" />
+      <span className="w-1.5 h-1.5 rounded-full bg-gold-ink dark:bg-amber-400" />
       <span>{t("stagedInFocus")}</span>
     </span>
   );

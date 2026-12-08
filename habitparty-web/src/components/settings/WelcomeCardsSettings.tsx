@@ -1,18 +1,35 @@
 "use client";
 
-import { Eye, EyeOff, RotateCcw, Sparkles } from "lucide-react";
+import {
+  CheckCircle2,
+  Compass,
+  Eye,
+  EyeOff,
+  RotateCcw,
+  Sparkles,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
+import { useTransition } from "react";
 import { toast } from "sonner";
 import { Switch } from "@/components/ui/Switch";
 import { CONFIGURABLE_WELCOME_CARDS } from "@/constants/welcomeCards";
 import { useExperienceMode } from "@/hooks/useExperienceMode";
+import { useUserStore } from "@/store/userStore";
 import { useWelcomeCards } from "@/store/welcomeCardsStore";
 import type { WelcomeCardStorageKey } from "@/types/settings";
 import { cn } from "@/utils/cn";
+import {
+  countCompletedOnboardingGuideSteps,
+  isOnboardingGuideComplete,
+  patchOnboardingGuide,
+  REQUIRED_ONBOARDING_GUIDE_STEPS,
+} from "@/utils/onboardingGuideClient";
 
 export function WelcomeCardsSettings() {
   const t = useTranslations("settings.welcomeCards");
   const { isGamified } = useExperienceMode();
+  const [isUpdatingGuide, startGuideTransition] = useTransition();
+  const onboardingGuide = useUserStore((s) => s.user?.onboardingGuide ?? null);
   const {
     hiddenCards,
     isCardHidden,
@@ -21,6 +38,39 @@ export function WelcomeCardsSettings() {
     showAllCards,
     mounted,
   } = useWelcomeCards();
+
+  const totalGuideSteps = REQUIRED_ONBOARDING_GUIDE_STEPS.length;
+  const completedGuideSteps =
+    countCompletedOnboardingGuideSteps(onboardingGuide);
+  const isGuideCompleted = isOnboardingGuideComplete(onboardingGuide);
+  const isGuideDismissed = Boolean(onboardingGuide?.dismissed);
+  const isGuideVisibleOnDashboard = Boolean(
+    onboardingGuide && !isGuideDismissed,
+  );
+
+  const handleGuideAction = (mode: "show" | "reset" | "hide") => {
+    const payload =
+      mode === "reset"
+        ? { reset: true }
+        : mode === "show"
+          ? { dismissed: false, collapsed: false }
+          : { dismissed: true };
+
+    startGuideTransition(async () => {
+      const res = await patchOnboardingGuide(payload, { optimistic: false });
+      if (res.success) {
+        toast.success(
+          mode === "hide"
+            ? t("onboardingGuide.hideSuccess")
+            : mode === "reset"
+              ? t("onboardingGuide.resetSuccess")
+              : t("onboardingGuide.showSuccess"),
+        );
+      } else {
+        toast.error(res.error || t("onboardingGuide.updateError"));
+      }
+    });
+  };
 
   const getItemText = (
     key: WelcomeCardStorageKey,
@@ -62,6 +112,94 @@ export function WelcomeCardsSettings() {
 
   return (
     <div className="@container flex flex-col gap-5">
+      {/* Controle dedicado do Guia "Primeiros Passos" no Painel */}
+      <div className="rounded-xl border border-primary/30 dark:border-gold/25 bg-card dark:bg-surface/50 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-2xs dark:shadow-none">
+        <div className="flex items-start gap-3 min-w-0">
+          <div className="w-10 h-10 rounded-lg bg-primary/10 dark:bg-gold/15 border border-primary/25 dark:border-gold/30 text-primary dark:text-gold flex items-center justify-center shrink-0">
+            <Compass size={20} aria-hidden="true" />
+          </div>
+          <div className="min-w-0 flex flex-col gap-1">
+            <div className="flex items-center gap-2 flex-wrap">
+              <h3 className="text-body-m font-bold text-neutral-100">
+                {t("onboardingGuide.title")}
+              </h3>
+              {mounted && onboardingGuide && (
+                <span
+                  className={cn(
+                    "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-tiny font-bold border",
+                    isGuideCompleted
+                      ? "bg-emerald-500/15 border-emerald-500/35 text-success-300 dark:text-emerald-300"
+                      : isGuideVisibleOnDashboard
+                        ? "bg-primary/10 dark:bg-gold/15 border-primary/25 dark:border-gold/30 text-primary-dark dark:text-gold"
+                        : "bg-amber-500/10 border-amber-500/30 text-gold-ink dark:text-amber-300",
+                  )}
+                >
+                  {isGuideCompleted ? (
+                    <>
+                      <CheckCircle2 size={11} aria-hidden="true" />
+                      <span>{t("onboardingGuide.statusCompleted")}</span>
+                    </>
+                  ) : isGuideVisibleOnDashboard ? (
+                    <span>
+                      {t("onboardingGuide.statusInProgress", {
+                        completed: completedGuideSteps,
+                        total: totalGuideSteps,
+                      })}
+                    </span>
+                  ) : (
+                    <span>
+                      {t("onboardingGuide.statusHidden", {
+                        completed: completedGuideSteps,
+                        total: totalGuideSteps,
+                      })}
+                    </span>
+                  )}
+                </span>
+              )}
+            </div>
+            <p className="text-xs text-neutral-300 leading-relaxed">
+              {t("onboardingGuide.description")}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2 shrink-0 min-h-8">
+          {mounted &&
+            onboardingGuide &&
+            (isGuideVisibleOnDashboard && !isGuideCompleted ? (
+              <button
+                type="button"
+                disabled={isUpdatingGuide}
+                onClick={() => handleGuideAction("hide")}
+                className="w-full sm:w-auto justify-center px-3 py-1.5 rounded-lg text-xs font-bold bg-surface hover:bg-neutral-800/80 dark:bg-white/5 dark:hover:bg-white/10 text-neutral-200 border border-neutral-700 dark:border-white/15 transition-colors cursor-pointer disabled:opacity-60 flex items-center gap-1.5"
+              >
+                <EyeOff size={13} aria-hidden="true" />
+                <span>{t("onboardingGuide.hideBtn")}</span>
+              </button>
+            ) : isGuideCompleted ? (
+              <button
+                type="button"
+                disabled={isUpdatingGuide}
+                onClick={() => handleGuideAction("reset")}
+                className="w-full sm:w-auto justify-center px-3 py-1.5 rounded-lg text-xs font-bold bg-primary/15 hover:bg-primary/25 text-primary-dark border border-primary/30 dark:bg-gold/20 dark:hover:bg-gold/30 dark:text-gold dark:border-gold/35 transition-colors cursor-pointer disabled:opacity-60 flex items-center gap-1.5"
+              >
+                <RotateCcw size={13} aria-hidden="true" />
+                <span>{t("onboardingGuide.resetBtn")}</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                disabled={isUpdatingGuide}
+                onClick={() => handleGuideAction("show")}
+                className="w-full sm:w-auto justify-center px-3 py-1.5 rounded-lg text-xs font-bold bg-primary/15 hover:bg-primary/25 text-primary-dark border border-primary/30 dark:bg-gold/20 dark:hover:bg-gold/30 dark:text-gold dark:border-gold/35 transition-colors cursor-pointer disabled:opacity-60 flex items-center gap-1.5"
+              >
+                <RotateCcw size={13} aria-hidden="true" />
+                <span>{t("onboardingGuide.reactivateBtn")}</span>
+              </button>
+            ))}
+        </div>
+      </div>
+
       {/* Barra de Status e Ação Rápida (reserva altura estável antes da hidratação para evitar CLS) */}
       <div
         className={cn(
@@ -69,7 +207,7 @@ export function WelcomeCardsSettings() {
           !mounted
             ? "bg-surface/40 border-neutral-700/60 dark:border-white/10 text-neutral-400"
             : hiddenCount > 0
-              ? "bg-amber-500/10 border-amber-500/30 text-amber-700 dark:text-amber-300"
+              ? "bg-amber-500/10 border-amber-500/30 text-gold-ink dark:text-amber-300"
               : "bg-gold/10 border-gold/30 text-gold",
         )}
       >
@@ -79,7 +217,7 @@ export function WelcomeCardsSettings() {
           ) : hiddenCount > 0 ? (
             <EyeOff
               size={20}
-              className="shrink-0 text-amber-700 dark:text-amber-400"
+              className="shrink-0 text-gold-ink dark:text-amber-400"
             />
           ) : (
             <Sparkles size={20} className="shrink-0 text-gold" />
@@ -101,7 +239,7 @@ export function WelcomeCardsSettings() {
           <button
             type="button"
             onClick={handleRestoreAll}
-            className="w-full sm:w-auto justify-center px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-500/15 hover:bg-amber-500/25 text-amber-700 border-amber-500/35 dark:bg-amber-400/20 dark:hover:bg-amber-400/30 dark:text-amber-200 border dark:border-amber-400/30 transition-colors cursor-pointer flex items-center gap-1.5 shrink-0"
+            className="w-full sm:w-auto justify-center px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-500/15 hover:bg-amber-500/25 text-gold-ink border-amber-500/35 dark:bg-amber-400/20 dark:hover:bg-amber-400/30 dark:text-amber-200 border dark:border-amber-400/30 transition-colors cursor-pointer flex items-center gap-1.5 shrink-0"
           >
             <RotateCcw size={13} />
             <span>{t("restoreAllBtn")}</span>
@@ -132,7 +270,7 @@ export function WelcomeCardsSettings() {
                     className={cn(
                       "w-9 h-9 rounded-lg flex items-center justify-center border shrink-0 transition-colors",
                       isHidden
-                        ? "bg-amber-500/10 border-amber-500/30 text-amber-700 dark:text-amber-400"
+                        ? "bg-amber-500/10 border-amber-500/30 text-gold-ink dark:text-amber-400"
                         : "bg-surface border-neutral-700 dark:border-white/10 text-amber-800 dark:text-gold",
                     )}
                   >
@@ -155,8 +293,8 @@ export function WelcomeCardsSettings() {
                     className={cn(
                       "text-tiny font-semibold flex items-center gap-1",
                       isHidden
-                        ? "text-amber-700 dark:text-amber-400"
-                        : "text-emerald-700 dark:text-emerald-400",
+                        ? "text-gold-ink dark:text-amber-400"
+                        : "text-success-300 dark:text-emerald-400",
                     )}
                   >
                     {isHidden ? (
@@ -188,7 +326,7 @@ export function WelcomeCardsSettings() {
 
               {/* Informações do Banner */}
               <div className="flex flex-col gap-1">
-                <p className="text-xs font-semibold text-amber-700 dark:text-gold/90 truncate">
+                <p className="text-xs font-semibold text-gold-ink dark:text-gold/90 truncate">
                   &ldquo;{getItemText(card.key, "title")}&rdquo;
                 </p>
                 <p className="text-xs text-neutral-300 leading-relaxed">

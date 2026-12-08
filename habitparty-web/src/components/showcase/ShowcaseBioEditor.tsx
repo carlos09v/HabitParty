@@ -174,7 +174,7 @@ export function ShowcaseBioEditor({
             setDraftBio(resolvedBio);
             setIsEditingBio(true);
           }}
-          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-tiny font-semibold text-neutral-400 hover:text-amber-700 dark:hover:text-gold hover:bg-primary/10 transition-colors cursor-pointer shrink-0"
+          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-tiny font-semibold text-neutral-400 hover:text-gold-ink dark:hover:text-gold hover:bg-primary/10 transition-colors cursor-pointer shrink-0"
           title={t("editBio")}
         >
           <Pencil size={12} aria-hidden="true" />

@@ -10,6 +10,12 @@ import { getCurrentUser } from "@/services/userService";
 import { readViewModeFromCookieStore } from "@/utils/boardPreferences";
 import { toRewardTypeMessageKey } from "@/utils/rewardMapper";
 
+interface RewardsPageProps {
+  searchParams?: Promise<{
+    create?: string;
+  }>;
+}
+
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("rewards.metadata");
   return {
@@ -18,7 +24,10 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default async function RewardsPage() {
+export default async function RewardsPage({ searchParams }: RewardsPageProps) {
+  const resolvedSearchParams = searchParams ? await searchParams : {};
+  const shouldOpenCreate = resolvedSearchParams.create === "true";
+
   const [{ rewards: initialRewards }, rawInventory, user, cookieStore] =
     await Promise.all([
       getRewardsData(),
@@ -68,6 +77,7 @@ export default async function RewardsPage() {
           initialIsPremium={Boolean(user?.isPremium)}
           initialExperienceMode={user?.experienceMode ?? "PRODUCTIVITY"}
           initialViewMode={initialViewMode}
+          initialOpenCreate={shouldOpenCreate}
         />
       </PageWrapper>
     </ScopedIntlProvider>

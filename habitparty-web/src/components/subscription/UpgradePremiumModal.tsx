@@ -32,6 +32,7 @@ import { isNextRedirectError } from "@/utils/authRedirect";
 interface UpgradePremiumModalProps {
   isOpen: boolean;
   onClose: () => void;
+  initialPlan?: PlanType | null;
 }
 
 /** Preços exibidos por idioma (BRL no Brasil, USD no exterior). */
@@ -51,6 +52,7 @@ const PLAN_PRICES: Record<"pt-BR" | "en", Record<PlanType, string>> = {
 export function UpgradePremiumModal({
   isOpen,
   onClose,
+  initialPlan,
 }: UpgradePremiumModalProps) {
   const t = useTranslations("settings.upgradeModal");
   const locale = useLocale();
@@ -66,7 +68,9 @@ export function UpgradePremiumModal({
   const userEmail = useUserStore((s) => s.user?.email ?? "");
 
   const [quota, setQuota] = useState<FoundersQuotaDTO | null>(null);
-  const [selectedPlan, setSelectedPlan] = useState<PlanType>("FOUNDER_ANNUAL");
+  const [selectedPlan, setSelectedPlan] = useState<PlanType>(
+    initialPlan ?? "FOUNDER_ANNUAL",
+  );
   const [selectedMethod, setSelectedMethod] =
     useState<PaymentMethodType>("CREDIT_CARD");
   const [isPending, startTransition] = useTransition();
@@ -83,12 +87,20 @@ export function UpgradePremiumModal({
     : selectedMethod;
 
   useEffect(() => {
+    if (isOpen && initialPlan) {
+      setSelectedPlan(initialPlan);
+    }
+  }, [isOpen, initialPlan]);
+
+  useEffect(() => {
     if (isOpen) {
       getFoundersQuotaAction().then((res) => {
         if (res.success && res.data) {
           setQuota(res.data);
           if (!res.data.isAvailable && !isFounder) {
-            setSelectedPlan("ANNUAL");
+            setSelectedPlan((current) =>
+              current === "FOUNDER_ANNUAL" ? "ANNUAL" : current,
+            );
           }
         }
       });
@@ -122,15 +134,27 @@ export function UpgradePremiumModal({
   const remainingSlots = quota ? quota.remainingSlots : 30;
   const perksList: string[] = t.raw("perks") as string[];
 
+  const [isZenDimmed, setIsZenDimmed] = useState(false);
+
+  useEffect(() => {
+    if (!isOpen || typeof document === "undefined") {
+      setIsZenDimmed(false);
+      return;
+    }
+    setIsZenDimmed(Boolean(document.querySelector(".zen-dimmed-dark")));
+  }, [isOpen]);
+
   return (
     <BaseModal
       isOpen={isOpen}
       onClose={onClose}
-      containerClassName="z-[200]"
+      containerClassName={cn("z-[200]", isZenDimmed && "zen-dimmed-dark")}
       maxWidth="max-w-xl"
       borderColor="border-gold/50"
       preventClose={isActionPending}
-      headerExtra={<Crown className="w-6 h-6 text-gold fill-gold" />}
+      headerExtra={
+        <Crown className="w-6 h-6 text-gold-ink fill-gold-ink dark:text-gold dark:fill-gold" />
+      }
       title={t("modalTitle")}
       description={t("modalSubtitle")}
     >

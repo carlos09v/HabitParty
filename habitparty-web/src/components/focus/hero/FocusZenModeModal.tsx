@@ -25,6 +25,7 @@ import { useFocusTimerStore } from "@/store/focusTimerStore";
 import { cn } from "@/utils";
 import { isBreakPhase, resolveLinkedTask } from "@/utils/focusFormatters";
 import { resolveFocusTargetIcon } from "@/utils/focusIcons";
+import { syncDocumentPipTheme } from "@/utils/focusPip";
 import { FocusDailyYieldBadge } from "../stage/FocusDailyYieldBadge";
 import { FocusSessionCapBadge } from "../stage/FocusSessionCapBadge";
 import { FocusSessionNotesField } from "../stage/FocusSessionNotesField";
@@ -104,9 +105,12 @@ export function FocusZenModeModal({
   const isDimmed = isLight && isLightsOff;
 
   useEffect(() => {
-    onDimmedChange?.(isOpen && isDimmed);
+    const activeDimmed = isOpen && isDimmed;
+    onDimmedChange?.(activeDimmed);
+    syncDocumentPipTheme(undefined, activeDimmed);
     return () => {
       onDimmedChange?.(false);
+      syncDocumentPipTheme(undefined, false);
     };
   }, [isOpen, isDimmed, onDimmedChange]);
 
@@ -148,14 +152,14 @@ export function FocusZenModeModal({
         )}
       />
 
-      {/* Top Bar Zen (opacidade 100% em touch/tablet, sutil somente em ponteiro fino) */}
-      <div className="relative z-10 flex flex-wrap items-center justify-between gap-2.5 w-full max-w-4xl mx-auto opacity-100 pointer-fine:opacity-70 hover:opacity-100 focus-within:opacity-100 transition-opacity duration-300">
+      {/* Top Bar Zen (opacidade 100% em touch/tablet, discreta mantendo contraste WCAG AA em ponteiro fino) */}
+      <div className="relative z-10 flex flex-wrap items-center justify-between gap-2.5 w-full max-w-4xl mx-auto opacity-100 pointer-fine:opacity-90 hover:opacity-100 focus-within:opacity-100 transition-opacity duration-300">
         <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
           <div
             className={cn(
               "w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center border shrink-0",
               isBreak
-                ? "bg-emerald-500/15 dark:bg-emerald-500/20 border-emerald-500/45 dark:border-emerald-500/50 text-emerald-700 dark:text-emerald-400"
+                ? "bg-emerald-500/15 dark:bg-emerald-500/20 border-emerald-500/45 dark:border-emerald-500/50 text-success-300 dark:text-emerald-400"
                 : "bg-amber-500/15 dark:bg-gold/20 border-amber-500/45 dark:border-gold/50 text-gold-ink dark:text-gold",
             )}
           >
@@ -261,7 +265,7 @@ export function FocusZenModeModal({
             <ListTodo
               size={13}
               aria-hidden="true"
-              className="text-amber-700 dark:text-gold shrink-0"
+              className="text-gold-ink dark:text-gold shrink-0"
             />
             <span className="text-xs font-semibold text-neutral-100 truncate">
               {linkedTaskTitle}
@@ -273,7 +277,7 @@ export function FocusZenModeModal({
               onClick={() =>
                 void completeLinkedTask(linkedTaskId, linkedTaskTitle)
               }
-              className="inline-flex items-center gap-1 min-h-7 px-1.5 rounded-md text-xs font-bold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/10 hover:underline shrink-0 cursor-pointer disabled:opacity-60"
+              className="inline-flex items-center gap-1 min-h-7 px-1.5 rounded-md text-xs font-bold text-success-300 dark:text-emerald-300 hover:bg-emerald-500/10 hover:underline shrink-0 cursor-pointer disabled:opacity-60"
             >
               {isCompletingLinkedTask ? (
                 <Loader2
@@ -295,13 +299,15 @@ export function FocusZenModeModal({
           className="mt-4"
         />
 
-        {typeof todayRewardableMinutes === "number" && !isInventoryTarget && (
-          <FocusDailyYieldBadge
-            todayRewardableMinutes={todayRewardableMinutes}
-            size="md"
-            className="mt-2"
-          />
-        )}
+        {isGamified &&
+          typeof todayRewardableMinutes === "number" &&
+          !isInventoryTarget && (
+            <FocusDailyYieldBadge
+              todayRewardableMinutes={todayRewardableMinutes}
+              size="md"
+              className="mt-2"
+            />
+          )}
 
         <FocusTimerActionButtons
           variant="zen"
@@ -325,7 +331,7 @@ export function FocusZenModeModal({
       </div>
 
       {/* Rodapé Zen: Notas Retráteis (expandir + recolher + indicador) + Áudio Unificado */}
-      <div className="relative z-10 flex flex-col items-center justify-center gap-3 w-full max-w-md mx-auto pt-4 opacity-100 pointer-fine:opacity-70 hover:opacity-100 focus-within:opacity-100 transition-opacity duration-300">
+      <div className="relative z-10 flex flex-col items-center justify-center gap-3 w-full max-w-md mx-auto pt-4 opacity-100 pointer-fine:opacity-90 hover:opacity-100 focus-within:opacity-100 transition-opacity duration-300">
         {showNotes ? (
           <div className="w-full flex items-center gap-1.5">
             <FocusSessionNotesField variant="zen" className="flex-1 min-w-0" />
@@ -344,11 +350,11 @@ export function FocusZenModeModal({
             type="button"
             onClick={() => setShowNotes(true)}
             aria-expanded={false}
-            className="inline-flex items-center gap-1.5 min-h-8 pointer-coarse:min-h-9 px-3 py-1 rounded-full border border-neutral-700 dark:border-primary/30 bg-card/70 dark:bg-surface/60 text-xs font-semibold text-neutral-300 hover:text-amber-700 dark:hover:text-gold hover:border-amber-500/45 dark:hover:border-gold/40 transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 min-h-8 pointer-coarse:min-h-9 px-3 py-1 rounded-full border border-neutral-700 dark:border-primary/30 bg-card/70 dark:bg-surface/60 text-xs font-semibold text-neutral-300 hover:text-gold-ink dark:hover:text-gold hover:border-amber-500/45 dark:hover:border-gold/40 transition-colors cursor-pointer"
           >
             <Sparkles
               size={12}
-              className="text-amber-700 dark:text-gold"
+              className="text-gold-ink dark:text-gold"
               aria-hidden="true"
             />
             <span>{t("toggleNotesButton")}</span>
@@ -356,7 +362,7 @@ export function FocusZenModeModal({
               <>
                 <span
                   aria-hidden="true"
-                  className="w-2 h-2 rounded-full bg-amber-600 dark:bg-gold shrink-0"
+                  className="w-2 h-2 rounded-full bg-gold-graphic shrink-0"
                   title={t("hasNotesIndicatorAria")}
                 />
                 <span className="sr-only"> ({t("hasNotesIndicatorAria")})</span>

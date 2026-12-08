@@ -26,8 +26,10 @@ import com.habitparty.adapters.out.persistence.mappers.ChecklistItemMapper;
 import com.habitparty.adapters.out.persistence.mappers.TaskMapper;
 import com.habitparty.adapters.out.persistence.repository.ChecklistItemJpaRepository;
 import com.habitparty.adapters.out.persistence.repository.TaskJpaRepository;
+import com.habitparty.application.ports.projections.FocusableTaskDTO;
 import com.habitparty.core.domain.entities.task.Habit;
 import com.habitparty.core.domain.entities.task.Task;
+import com.habitparty.core.domain.enums.task.TaskDifficulty;
 import com.habitparty.core.domain.enums.task.TaskType;
 
 @ExtendWith(MockitoExtension.class)
@@ -89,5 +91,35 @@ class TaskAdapterResetMetricsTest {
     assertEquals(1, recurring.size());
     assertEquals(mappedHabit, single.orElseThrow());
     verify(checklistJpaRepository, never()).findAllByTaskIds(anyCollection());
+  }
+
+  @Test
+  @DisplayName("findFocusableTasksByWorkspaceIds deve resolver piso efetivo (HARD + etapas e piso pago de Afazer reaberto)")
+  void shouldResolveEffectiveBaselineEffortInFocusableTasks() {
+    UUID userId = UUID.randomUUID();
+    UUID wsId = UUID.randomUUID();
+    UUID colId = UUID.randomUUID();
+    UUID dailyId = UUID.randomUUID();
+    UUID reopenedTodoId = UUID.randomUUID();
+
+    Object[] dailyRow = new Object[] {
+        dailyId, "Estudar", TaskType.DAILY, "Hoje", "W1", 40, 2,
+        colId, wsId, null, null, TaskDifficulty.HARD, 3L, null, null
+    };
+    Object[] reopenedTodoRow = new Object[] {
+        reopenedTodoId, "Projeto Longo", TaskType.TODO, "Sprint", "W1", 510, 10,
+        colId, wsId, null, null, TaskDifficulty.HARD, 1L, 6, TaskDifficulty.HARD
+    };
+
+    when(taskJpaRepository.findFocusableTaskProjections(userId, List.of(wsId)))
+        .thenReturn(List.of(dailyRow, reopenedTodoRow));
+
+    List<FocusableTaskDTO> result = taskAdapter.findFocusableTasksByWorkspaceIds(userId, List.of(wsId));
+
+    assertEquals(2, result.size());
+    assertEquals("HARD", result.get(0).difficulty());
+    assertEquals(4, result.get(0).effortUnits());
+    assertEquals("HARD", result.get(1).difficulty());
+    assertEquals(6, result.get(1).effortUnits());
   }
 }

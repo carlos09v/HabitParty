@@ -108,7 +108,7 @@ export function ShowcaseHighlightsSection({
           <h2 className="text-body-l font-extrabold text-neutral-50 flex items-center gap-2">
             <Sparkles
               size={18}
-              className="text-amber-700 dark:text-gold shrink-0"
+              className="text-gold-ink dark:text-gold shrink-0"
               aria-hidden="true"
             />
             <span>{isGamified ? t("titleGamified") : t("titleEssential")}</span>
@@ -128,7 +128,7 @@ export function ShowcaseHighlightsSection({
             onClick={() => onOpenPicker(0)}
             onMouseEnter={onPreloadPicker}
             onFocus={onPreloadPicker}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-gold/15 text-amber-700 dark:text-gold border border-gold/40 hover:bg-gold/25 transition-colors cursor-pointer shrink-0 self-start sm:self-auto"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-gold/15 text-gold-ink dark:text-gold border border-gold/40 hover:bg-gold/25 transition-colors cursor-pointer shrink-0 self-start sm:self-auto"
           >
             <SlidersHorizontal size={14} aria-hidden="true" />
             <span>{t("customizeButton")}</span>
@@ -166,7 +166,7 @@ export function ShowcaseHighlightsSection({
                   onFocus={onPreloadPicker}
                   className="group relative rounded-2xl border-2 border-dashed border-neutral-600 hover:border-gold/60 bg-card/60 hover:bg-card dark:border-primary/25 dark:bg-surface/25 dark:hover:bg-gold/5 p-4 flex flex-col items-center justify-center text-center gap-2 min-h-[140px] transition-colors cursor-pointer"
                 >
-                  <div className="w-10 h-10 rounded-xl bg-primary/15 group-hover:bg-gold/20 border border-primary/25 group-hover:border-gold/40 flex items-center justify-center text-neutral-400 group-hover:text-amber-700 dark:text-neutral-300 dark:group-hover:text-gold transition-colors">
+                  <div className="w-10 h-10 rounded-xl bg-primary/15 group-hover:bg-gold/20 border border-primary/25 group-hover:border-gold/40 flex items-center justify-center text-neutral-400 group-hover:text-gold-ink dark:text-neutral-300 dark:group-hover:text-gold transition-colors">
                     <Plus size={18} aria-hidden="true" />
                   </div>
                   <div>
@@ -219,7 +219,7 @@ export function ShowcaseHighlightsSection({
                     </span>
 
                     {resolved.extraBadge && (
-                      <span className="text-[11px] font-bold text-amber-700 dark:text-gold">
+                      <span className="text-[11px] font-bold text-gold-ink dark:text-gold">
                         {resolved.extraBadge}
                       </span>
                     )}

@@ -95,7 +95,7 @@ export function TierInspectorCard({
 
       {status === "current" ? (
         progress.isMaxLevel ? (
-          <p className="text-xs text-amber-700 dark:text-gold font-semibold leading-relaxed">
+          <p className="text-xs text-gold-ink dark:text-gold font-semibold leading-relaxed">
             {t("inspector.topReachedDesc")}
           </p>
         ) : (
@@ -107,7 +107,7 @@ export function TierInspectorCard({
               >
                 {t("inspector.tierProgressLabel")}
               </span>
-              <span className="font-black text-amber-700 dark:text-gold tabular-nums">
+              <span className="font-black text-gold-ink dark:text-gold tabular-nums">
                 {progress.percent}%
               </span>
             </div>
@@ -134,7 +134,7 @@ export function TierInspectorCard({
           </div>
         )
       ) : status === "unlocked" ? (
-        <p className="text-xs text-emerald-700 dark:text-emerald-300 font-medium leading-relaxed">
+        <p className="text-xs text-success-300 dark:text-emerald-300 font-medium leading-relaxed">
           {t("inspector.alreadyReachedDesc")}
         </p>
       ) : (

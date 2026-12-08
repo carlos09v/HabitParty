@@ -150,7 +150,7 @@ export function ActivitiesWidget({
               onClick={handleOpenCreateModal}
               aria-label={t("addButton")}
               title={t("addButton")}
-              className="flex items-center justify-center w-6 h-6 pointer-coarse:min-w-11 pointer-coarse:min-h-11 rounded-md border bg-primary/15 dark:bg-primary/25 text-primary dark:text-neutral-100 border-primary/35 dark:border-primary-light/45 hover:bg-gold hover:text-on-gold hover:border-gold dark:hover:bg-gold dark:hover:text-on-gold dark:hover:border-gold hover:shadow-glow-gold-xs active:scale-95 transition-[color,background-color,border-color,box-shadow,transform] cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+              className="flex items-center justify-center w-6 h-6 pointer-coarse:min-w-11 pointer-coarse:min-h-11 rounded-md border bg-primary/15 dark:bg-primary/25 text-primary dark:text-neutral-100 border-primary/35 dark:border-primary-light/45 hover:bg-gold hover:text-on-gold hover:border-gold dark:hover:bg-gold dark:hover:text-on-gold dark:hover:border-gold hover:shadow-glow-gold-xs active:scale-95 transition-[color,background-color,border-color,box-shadow,transform] cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
             >
               <Plus size={13} strokeWidth={2.5} aria-hidden="true" />
             </button>
@@ -168,7 +168,7 @@ export function ActivitiesWidget({
                 onClick={() => setPeriod(opt.id)}
                 aria-pressed={isActive}
                 className={cn(
-                  "px-1.5 py-0.5 pointer-coarse:min-h-11 pointer-coarse:px-2.5 rounded-md text-label-g font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold",
+                  "px-1.5 py-0.5 pointer-coarse:min-h-11 pointer-coarse:px-2.5 rounded-md text-label-g font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
                   isActive
                     ? "bg-gold text-on-gold font-bold shadow-xs"
                     : "text-neutral-400 hover:text-neutral-200",
@@ -189,7 +189,7 @@ export function ActivitiesWidget({
               <button
                 type="button"
                 onClick={handleOpenCreateModal}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold border bg-primary/15 dark:bg-primary/25 text-primary dark:text-neutral-100 border-primary/35 dark:border-primary-light/45 hover:bg-gold hover:text-on-gold hover:border-gold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold border bg-primary/15 dark:bg-primary/25 text-primary dark:text-neutral-100 border-primary/35 dark:border-primary-light/45 hover:bg-gold hover:text-on-gold hover:border-gold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
               >
                 <Plus size={13} strokeWidth={2.5} aria-hidden="true" />
                 <span>{t("createFirstCta")}</span>
@@ -217,10 +217,10 @@ export function ActivitiesWidget({
             type="button"
             onClick={openUpgradeModal}
             title={t("lockedPreservedTitle", { count: blockedActivitiesCount })}
-            className="group flex items-center justify-between rounded-lg border transition-colors text-left w-full cursor-pointer p-2 bg-amber-500/10 border-amber-500/30 hover:bg-amber-500/15 hover:border-amber-500/50 dark:bg-gold/5 dark:border-gold/25 dark:hover:bg-gold/15 dark:hover:border-gold/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+            className="group flex items-center justify-between rounded-lg border transition-colors text-left w-full cursor-pointer p-2 bg-amber-500/10 border-amber-500/30 hover:bg-amber-500/15 hover:border-amber-500/50 dark:bg-gold/5 dark:border-gold/25 dark:hover:bg-gold/15 dark:hover:border-gold/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
           >
             <div className="flex items-center min-w-0 gap-2">
-              <div className="p-1 rounded bg-amber-500/15 text-amber-700 dark:bg-gold/15 dark:text-gold shrink-0">
+              <div className="p-1 rounded bg-amber-500/15 text-gold-ink dark:bg-gold/15 dark:text-gold shrink-0">
                 <Lock size={14} aria-hidden="true" />
               </div>
               <span className="font-medium text-neutral-300 group-hover:text-neutral-100 truncate text-body-s">
@@ -243,7 +243,7 @@ export function ActivitiesWidget({
               type="button"
               onClick={openUpgradeModal}
               title={t("upgradeTitle")}
-              className="flex items-center justify-center gap-1.5 rounded-lg border transition-[color,background-color,border-color,box-shadow,transform] cursor-pointer font-bold w-full py-2 text-xs border-amber-500/40 bg-amber-500/10 text-amber-700 hover:bg-amber-500/20 hover:border-amber-600 dark:border-gold/40 dark:bg-gold/10 dark:text-gold dark:hover:bg-gold/20 dark:hover:border-gold hover:shadow-glow-gold-xs active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+              className="flex items-center justify-center gap-1.5 rounded-lg border transition-[color,background-color,border-color,box-shadow,transform] cursor-pointer font-bold w-full py-2 text-xs border-amber-500/40 bg-amber-500/10 text-gold-ink hover:bg-amber-500/20 hover:border-amber-600 dark:border-gold/40 dark:bg-gold/10 dark:text-gold dark:hover:bg-gold/20 dark:hover:border-gold hover:shadow-glow-gold-xs active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
             >
               <Crown
                 size={14}
@@ -257,7 +257,7 @@ export function ActivitiesWidget({
               type="button"
               disabled
               title={t("limitReachedTitle", { max: maxActivities })}
-              className="flex items-center justify-center gap-1.5 rounded-lg border transition-colors cursor-not-allowed opacity-60 font-semibold w-full py-2 text-xs border-neutral-700 dark:border-neutral-700/60 bg-surface/60 dark:bg-surface/40 text-neutral-400 dark:text-neutral-500"
+              className="flex items-center justify-center gap-1.5 rounded-lg border transition-colors cursor-not-allowed font-semibold w-full py-2 text-xs border-neutral-600 dark:border-white/15 bg-surface/80 dark:bg-surface/60 text-neutral-400"
             >
               <Lock size={13} className="shrink-0" aria-hidden="true" />
               <span>{t("limitReachedLabel", { max: maxActivities })}</span>

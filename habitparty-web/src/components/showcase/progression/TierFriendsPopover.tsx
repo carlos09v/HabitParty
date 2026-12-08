@@ -47,7 +47,7 @@ export function TierFriendsPopover({
         aria-expanded={popover.isOpen}
         aria-controls={popover.isOpen ? popoverId : undefined}
         aria-label={t("friendsHereAria", { count: friends.length })}
-        className="inline-flex items-center gap-1 px-2 py-1 rounded-full border border-neutral-600/80 dark:border-primary/35 bg-surface/90 hover:border-amber-500/60 dark:hover:border-gold/60 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+        className="inline-flex items-center gap-1 px-2 py-1 rounded-full border border-neutral-600/80 dark:border-primary/35 bg-surface/90 hover:border-amber-500/60 dark:hover:border-gold/60 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
       >
         <span className="flex -space-x-2">
           {previewFriends.map((conn) => (
@@ -101,7 +101,7 @@ export function TierFriendsPopover({
               </span>
               <Users
                 size={13}
-                className="text-amber-700 dark:text-gold shrink-0"
+                className="text-gold-ink dark:text-gold shrink-0"
                 aria-hidden="true"
               />
             </div>

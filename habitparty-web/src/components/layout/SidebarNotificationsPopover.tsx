@@ -136,9 +136,11 @@ export function SidebarNotificationsPopover({
         typeof window !== "undefined" ? window.localStorage : undefined,
         getDismissedStorageKey(localDateStr),
       );
+      // Alertas passivos da lista do dia ("alert-today") não devem disparar som sozinhos ao abrir o app/pós-onboarding
       const activeUnseenIds = res.notifications
         .filter(
           (n) =>
+            n.type !== "today" &&
             !storedDismissed.has(n.id) &&
             !(n.socialNotificationId && n.persistedSeen),
         )
@@ -404,7 +406,7 @@ export function SidebarNotificationsPopover({
         aria-expanded={isOpen}
         aria-label={t("triggerAria", { count: unreadCount })}
         className={cn(
-          "flex w-full h-9 items-center justify-between px-3 py-2 rounded-lg transition-colors text-body-s font-medium outline-none focus:outline-none focus-visible:ring-2 focus-visible:ring-gold/50 border-r-2 border-transparent text-left cursor-pointer group select-none",
+          "flex w-full h-9 items-center justify-between px-3 py-2 rounded-lg transition-colors text-body-s font-medium outline-none focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring border-r-2 border-transparent text-left cursor-pointer group select-none",
           isOpen
             ? "bg-primary-dark/50 text-neutral-50 border-gold font-bold"
             : "text-neutral-300 hover:bg-neutral-500/10 hover:text-neutral-50",
@@ -433,7 +435,7 @@ export function SidebarNotificationsPopover({
             className={cn(
               "min-w-[18px] h-[18px] px-1.5 rounded-full text-[10px] font-bold flex items-center justify-center shadow-sm shrink-0",
               hasCritical
-                ? "bg-red-500 text-white animate-pulse"
+                ? "bg-danger-500 text-white animate-pulse"
                 : "bg-gold text-on-gold",
             )}
           >
@@ -522,7 +524,7 @@ export function SidebarNotificationsPopover({
               className={cn(
                 "flex-1 py-1 px-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer",
                 activeTab === "CRITICAL"
-                  ? "bg-red-500 text-white font-bold shadow-xs"
+                  ? "bg-danger-500 text-white font-bold shadow-xs"
                   : "text-neutral-400 hover:text-neutral-200 hover:bg-surface dark:hover:bg-white/5",
               )}
             >
@@ -538,7 +540,7 @@ export function SidebarNotificationsPopover({
               </div>
             ) : displayedNotifications.length === 0 ? (
               <div className="p-6 text-center flex flex-col items-center justify-center gap-2">
-                <div className="w-9 h-9 rounded-full bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-700 dark:text-emerald-400">
+                <div className="w-9 h-9 rounded-full bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-success-300 dark:text-emerald-400">
                   <CheckCheck size={18} />
                 </div>
                 <p className="text-body-s font-semibold text-neutral-200">

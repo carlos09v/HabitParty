@@ -160,7 +160,7 @@ export function TaskAdvancedFilterPopover({
                   })
                 }
                 className={cn(
-                  "w-full text-left px-2 py-1 rounded-md text-tiny font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/60",
+                  "w-full text-left px-2 py-1 rounded-md text-tiny font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
                   advancedFilters.tag === null
                     ? "bg-gold text-on-gold font-bold"
                     : "bg-surface border border-neutral-700/70 text-neutral-200 hover:bg-surface-hover dark:border-transparent dark:bg-white/5 dark:text-neutral-300 dark:hover:bg-white/10",

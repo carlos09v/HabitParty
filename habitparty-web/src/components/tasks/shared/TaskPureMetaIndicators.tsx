@@ -124,7 +124,7 @@ export function TaskChecklistBadge({
         {checklistCompleted}/{checklistTotal}
       </span>
       {checklistRewarded > 0 && (
-        <span className="inline-flex items-center gap-0.5 text-amber-700 dark:text-gold">
+        <span className="inline-flex items-center gap-0.5 text-gold-ink dark:text-gold">
           <RewardIcon size={isCompact ? 9 : 10} aria-hidden="true" />
           <span>{checklistRewarded}</span>
         </span>
@@ -200,7 +200,11 @@ export function TaskPriorityBadge({
           "text-neutral-400 bg-surface border-neutral-700 dark:bg-white/5 dark:border-white/10",
       )}
     >
-      <Flag size={isCompact ? 9 : 11} />
+      <Flag
+        size={isCompact ? 9 : 11}
+        className={meta?.color}
+        aria-hidden="true"
+      />
     </span>
   );
 }
@@ -232,7 +236,7 @@ export function TaskHabitScoreBadge({
         title={t("badges.habitScoreCardTitle", { score: formattedScore })}
       >
         <span>{formattedScore}</span>
-        <span className="font-normal opacity-70">
+        <span className="font-normal">
           {resetCounter === "WEEKLY"
             ? t("habitCycles.WEEKLY")
             : resetCounter === "MONTHLY"
@@ -296,7 +300,7 @@ export function TaskReminderBadge({
             : "h-[19px] px-1.5"
           : "px-1.5 py-0.5",
         sendEmailReminder
-          ? "text-amber-700 bg-amber-500/10 border-amber-500/30 dark:text-gold dark:bg-gold/10 dark:border-gold/30"
+          ? "text-gold-ink bg-amber-500/10 border-amber-500/30 dark:text-gold dark:bg-gold/10 dark:border-gold/30"
           : "text-sky-700 bg-sky-500/10 border-sky-500/30 dark:text-info dark:bg-info/10 dark:border-info/30",
         emailReminderSent && "opacity-65",
       )}

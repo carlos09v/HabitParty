@@ -14,6 +14,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -129,11 +130,11 @@ class ListFocusableTasksUseCaseTest {
     FocusableTaskDTO overdueRaw = new FocusableTaskDTO(
         overdueTaskId, "Entregar relatório", "todo", "Trabalho", "W1",
         30, 1, false, colId, wsId, activityId,
-        LocalDate.of(2026, 12, 1), false, false, null, null);
+        LocalDate.of(2026, 12, 1), false, false, null, null, null, 0, "HARD", 4);
     FocusableTaskDTO todayRaw = new FocusableTaskDTO(
         todayTaskId, "Praticar inglês", "daily", "Estudos", "W1",
         15, 1, false, colId, wsId, null,
-        LocalDate.of(2026, 12, 2), false, false, null, null);
+        LocalDate.of(2026, 12, 2), false, false, null, null, null, 0, "MEDIUM", 1);
 
     LocalDateTime recentEnd = LocalDateTime.of(2026, 12, 2, 11, 30);
     LocalDateTime earlierEnd = LocalDateTime.of(2026, 12, 1, 18, 0);
@@ -142,6 +143,9 @@ class ListFocusableTasksUseCaseTest {
     when(workspaceRepository.findAllByUserId(userId)).thenReturn(List.of(new Workspace(wsId, userId, "W1")));
     when(taskRepository.findFocusableTasksByWorkspaceIds(userId, List.of(wsId)))
         .thenReturn(List.of(overdueRaw, todayRaw));
+    when(focusRecordRepository.sumProductiveFocusMinutesByTaskOnDate(
+        userId, LocalDate.of(2026, 12, 2), ZoneId.of("America/Sao_Paulo")))
+        .thenReturn(Map.of(todayTaskId, 45, overdueTaskId, 30));
     when(focusRecordRepository.findRecentFocusMetaByUserIdAndTaskIds(userId, List.of(overdueTaskId, todayTaskId)))
         .thenReturn(List.of(
             new TaskRecentFocusMeta(overdueTaskId, secondActivityId, earlierEnd),
@@ -157,14 +161,20 @@ class ListFocusableTasksUseCaseTest {
     FocusableTaskDTO first = result.get(0);
     assertTrue(first.overdue());
     assertFalse(first.dueToday());
+    assertEquals(30, first.todayFocusMinutes());
     assertEquals(recentEnd, first.lastFocusedAt());
     assertEquals(activityId, first.lastFocusActivityId());
     assertEquals(activityId, first.linkedFocusActivityId());
     assertEquals(recentEnd, first.recentFocusedAtByActivityId().get(activityId));
     assertEquals(earlierEnd, first.recentFocusedAtByActivityId().get(secondActivityId));
+    assertEquals("HARD", first.difficulty());
+    assertEquals(4, first.effortUnits());
 
     FocusableTaskDTO second = result.get(1);
     assertFalse(second.overdue());
     assertTrue(second.dueToday());
+    assertEquals(45, second.todayFocusMinutes());
+    assertEquals("MEDIUM", second.difficulty());
+    assertEquals(1, second.effortUnits());
   }
 }

@@ -168,7 +168,7 @@ export function RewardMysteryBoxSection({
               onKeyDown={(e) => handleMysteryTabKeyDown(e, index)}
               className={cn(
                 "flex items-center justify-center gap-2 px-3 py-2 text-xs font-semibold transition-colors cursor-pointer select-none rounded-t-lg -mb-px border-b-2",
-                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-1 focus-visible:ring-offset-background",
+                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background",
                 isSelected
                   ? "border-primary text-primary bg-primary/10 dark:border-gold dark:text-gold dark:bg-gold/10 font-bold"
                   : "border-transparent text-neutral-400 hover:text-neutral-100 hover:bg-surface/60 dark:hover:text-neutral-200 dark:hover:bg-white/5",

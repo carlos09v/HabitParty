@@ -43,7 +43,7 @@ export function FriendSearchSection({
       <h2 className="text-body-m font-extrabold text-neutral-100 flex items-center gap-2">
         <UserPlus
           size={18}
-          className="text-amber-700 dark:text-gold"
+          className="text-gold-ink dark:text-gold"
           aria-hidden="true"
         />
         <span>{t("searchTitle")}</span>
@@ -66,7 +66,7 @@ export function FriendSearchSection({
               autoCorrect="off"
               autoCapitalize="none"
               spellCheck={false}
-              className="w-full h-10 pl-10 pr-9 rounded-xl bg-surface/70 border border-neutral-700 dark:border-primary/25 text-base sm:text-sm text-neutral-100 placeholder:text-neutral-500 focus:outline-none focus:border-gold"
+              className="w-full h-10 pl-10 pr-9 rounded-xl bg-surface/70 border border-neutral-700 dark:border-primary/25 text-base sm:text-sm text-neutral-100 placeholder:text-neutral-400 focus:outline-none focus:border-focus-ring"
             />
             {searchQuery && (
               <button
@@ -127,7 +127,7 @@ export function FriendSearchSection({
                       </Link>
 
                       {item.relationshipStatus === "FRIENDS" ? (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/35 text-xs font-bold text-emerald-700 dark:text-emerald-300">
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/35 text-xs font-bold text-success-300 dark:text-emerald-300">
                           <UserCheck size={13} aria-hidden="true" />
                           <span>{t("statusFriends")}</span>
                         </span>

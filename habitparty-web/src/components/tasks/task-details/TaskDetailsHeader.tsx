@@ -149,7 +149,7 @@ export function TaskDetailsHeader({
                 icon={
                   <FolderKanban
                     size={11}
-                    className="text-amber-700 dark:text-gold/80 shrink-0"
+                    className="text-gold-ink dark:text-gold/80 shrink-0"
                     aria-hidden="true"
                   />
                 }
@@ -173,7 +173,7 @@ export function TaskDetailsHeader({
                 >
                   <FolderKanban
                     size={11}
-                    className="text-amber-700 dark:text-gold/80 shrink-0"
+                    className="text-gold-ink dark:text-gold/80 shrink-0"
                     aria-hidden="true"
                   />
                   <span className="truncate">{columnTitle}</span>
@@ -265,7 +265,7 @@ export function TaskDetailsHeader({
           <button
             type="button"
             onClick={onEdit}
-            className="w-9 h-9 sm:w-7 sm:h-7 rounded-lg flex items-center justify-center text-neutral-400 hover:text-gold hover:bg-white/10 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+            className="w-9 h-9 sm:w-7 sm:h-7 rounded-lg flex items-center justify-center text-neutral-400 hover:text-gold hover:bg-white/10 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
             aria-label={t("editFullAria")}
             title={t("editFullTitle")}
           >
@@ -276,7 +276,7 @@ export function TaskDetailsHeader({
           <button
             type="button"
             onClick={onClose}
-            className="w-9 h-9 sm:w-7 sm:h-7 rounded-lg flex items-center justify-center text-neutral-400 hover:text-neutral-100 hover:bg-white/10 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+            className="w-9 h-9 sm:w-7 sm:h-7 rounded-lg flex items-center justify-center text-neutral-400 hover:text-neutral-100 hover:bg-white/10 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
             aria-label={t("closeAria")}
             title={t("closeTitle")}
           >

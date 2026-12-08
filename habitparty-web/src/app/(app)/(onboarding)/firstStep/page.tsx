@@ -6,6 +6,8 @@ import { FirstStepWizard } from "@/components/onboarding/FirstStepWizard";
 import { getCurrentUser } from "@/services/userService";
 import { getWorkspaces } from "@/services/workspaceService";
 
+export const instant = false;
+
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("onboarding.metadata");
 

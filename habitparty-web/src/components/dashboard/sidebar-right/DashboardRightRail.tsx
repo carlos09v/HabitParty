@@ -43,11 +43,11 @@ function MobileRailFabButton({
   const currentBalance = isSameStoreUser ? (storeCoins ?? balance) : balance;
 
   return (
-    <div className="xl:hidden fixed bottom-6 right-6 z-40">
+    <div className="dashboard-mobile-rail-fab xl:hidden fixed bottom-6 right-6 z-40 transition-[bottom] duration-200">
       <button
         type="button"
         onClick={onOpen}
-        className="flex items-center gap-2 rounded-full border border-neutral-700 bg-card hover:bg-surface dark:border-gold/40 dark:bg-neutral-900 dark:hover:bg-neutral-800 text-amber-700 dark:text-gold shadow-sm dark:shadow-glow-gold-xs hover:shadow-md dark:hover:shadow-glow-gold hover:scale-105 active:scale-95 transition-[transform,scale,box-shadow,background-color,border-color] cursor-pointer group px-4 py-2.5 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+        className="flex items-center gap-2 rounded-full border border-neutral-700 bg-card hover:bg-surface dark:border-gold/40 dark:bg-popover dark:hover:bg-surface-hover text-gold-ink dark:text-gold shadow-sm dark:shadow-glow-gold-xs hover:shadow-md dark:hover:shadow-glow-gold hover:scale-105 active:scale-95 transition-[transform,scale,box-shadow,background-color,border-color] cursor-pointer group px-4 py-2.5 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
         title={t("fabTitle")}
         aria-label={t("fabTitle")}
       >
@@ -184,7 +184,7 @@ export function DashboardRightRail({
       >
         <header className="p-4 border-b border-neutral-700 dark:border-white/10 flex items-center justify-between bg-surface/60 dark:bg-surface-hover/30 shrink-0">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-700 dark:bg-gold/15 dark:border-gold/30 flex items-center justify-center dark:text-gold">
+            <div className="w-8 h-8 rounded-lg bg-amber-500/15 border border-amber-500/30 text-gold-ink dark:bg-gold/15 dark:border-gold/30 flex items-center justify-center dark:text-gold">
               <Calendar size={17} aria-hidden="true" />
             </div>
             <div>
@@ -200,7 +200,7 @@ export function DashboardRightRail({
           <button
             type="button"
             onClick={handleCloseDrawer}
-            className="text-neutral-400 hover:text-neutral-100 p-1.5 pointer-coarse:min-w-11 pointer-coarse:min-h-11 inline-flex items-center justify-center rounded-lg hover:bg-surface-hover dark:hover:bg-white/10 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+            className="text-neutral-400 hover:text-neutral-100 p-1.5 pointer-coarse:min-w-11 pointer-coarse:min-h-11 inline-flex items-center justify-center rounded-lg hover:bg-surface-hover dark:hover:bg-white/10 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
             aria-label={t("closeAriaLabel")}
           >
             <X size={18} aria-hidden="true" />

@@ -41,11 +41,11 @@ export function HighlightSlotSelectorBar({
               aria-pressed={isSelectedSlot}
               onClick={() => onSelectSlot(slotIdx)}
               className={cn(
-                "w-full p-2.5 flex flex-col justify-between gap-1 text-left rounded-xl cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-gold",
+                "w-full p-2.5 flex flex-col justify-between gap-1 text-left rounded-xl cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
                 slotItem && "pr-8",
               )}
             >
-              <span className="text-label-m font-extrabold uppercase tracking-wider text-amber-700 dark:text-gold block">
+              <span className="text-label-m font-extrabold uppercase tracking-wider text-gold-ink dark:text-gold block">
                 {tHighlights("slotLabel", { index: slotIdx + 1 })}
               </span>
               <span

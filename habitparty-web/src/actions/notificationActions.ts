@@ -297,20 +297,22 @@ export async function getSidebarNotificationsAction(
       });
     }
 
+    const isGamified = user?.experienceMode === "GAMIFIED";
+
     // 2. Tarefas e Rotinas de Hoje
     if (todayTasksCount > 0) {
       notifications.push({
         id: "alert-today",
         type: "today",
         title: t("todayTitle", { count: todayTasksCount }),
-        description: t("todayDesc"),
+        description: isGamified
+          ? t("todayDescGamified")
+          : t("todayDescProductivity"),
         timestamp: t("todayTimestamp"),
         severity: "info",
         href: "/dashboard?filter=today",
       });
     }
-
-    const isGamified = user?.experienceMode === "GAMIFIED";
 
     // 3. Recuperação de Ofensiva disponível hoje OU Ofensiva ativa em risco
     const streakRecovery = user?.streakRecovery;

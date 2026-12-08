@@ -112,10 +112,14 @@ export function useFocusPreferencesSync(user: UserResponseDTO | null): void {
         lastSyncedJsonRef.current = serialized;
         void updateUserFocusPreferencesAction(payload)
           .then((res) => {
-            if (res.success && res.data?.focusPreferences) {
-              useUserStore.getState().updateUserPartial({
-                focusPreferences: res.data.focusPreferences,
-              });
+            if (res.success) {
+              if (res.data?.focusPreferences) {
+                useUserStore.getState().updateUserPartial({
+                  focusPreferences: res.data.focusPreferences,
+                });
+              }
+            } else {
+              lastSyncedJsonRef.current = null;
             }
           })
           .catch(() => {

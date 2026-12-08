@@ -134,7 +134,7 @@ export function PublicFriendActionButtons({
     case "FRIENDS":
       return (
         <>
-          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border border-emerald-500/35 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border border-emerald-500/35 bg-emerald-500/15 text-success-300 dark:text-emerald-300">
             <UserCheck size={13} aria-hidden="true" />
             <span>{tFriends("statusFriends")}</span>
           </span>

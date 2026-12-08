@@ -114,7 +114,7 @@ export function SegmentedControl<T extends string = string>({
                 : "text-neutral-400 hover:text-neutral-200 hover:bg-white/5 border border-transparent",
               isDisabled &&
                 "opacity-40 cursor-not-allowed hover:bg-transparent",
-              "focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-1 focus-visible:ring-offset-background",
+              "focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background",
             )}
           >
             {Icon && (

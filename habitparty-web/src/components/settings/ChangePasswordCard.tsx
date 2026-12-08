@@ -163,7 +163,7 @@ export function ChangePasswordCard({
     <div className="flex flex-col gap-5">
       {isEmailUnverified && (
         <aside className="p-3.5 sm:p-4 rounded-xl bg-amber-500/10 dark:bg-gold/10 border border-amber-500/35 dark:border-gold/30 text-xs sm:text-body-s text-neutral-200 leading-relaxed">
-          <strong className="text-amber-700 dark:text-gold font-bold">
+          <strong className="text-gold-ink dark:text-gold font-bold">
             {t("unverifiedEmailWarning")}
           </strong>{" "}
           {t("unverifiedEmailDesc", { email: user?.email ?? "" })}
@@ -186,7 +186,7 @@ export function ChangePasswordCard({
             ) : (
               <Mail
                 size={16}
-                className="text-amber-700 dark:text-gold"
+                className="text-gold-ink dark:text-gold"
                 aria-hidden="true"
               />
             )}
@@ -210,10 +210,10 @@ export function ChangePasswordCard({
           className={cn(
             "w-full sm:w-auto justify-center shrink-0 rounded-xl border font-semibold transition-colors flex items-center gap-1.5 cursor-pointer",
             isCooldownActive
-              ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 cursor-default"
+              ? "border-emerald-500/40 bg-emerald-500/15 text-success-300 dark:text-emerald-300 cursor-default"
               : !hasPassword
                 ? "border-gold bg-gold text-on-gold hover:bg-gold-hover shadow-glow-gold-xs"
-                : "border-gold/45 bg-gold/10 text-amber-700 dark:text-gold hover:bg-gold hover:text-on-gold dark:hover:text-neutral-950",
+                : "border-gold/45 bg-gold/10 text-gold-ink dark:text-gold hover:bg-gold hover:text-on-gold dark:hover:text-neutral-950",
             "disabled:opacity-55 disabled:cursor-not-allowed px-3.5 py-2 text-xs tabular-nums",
           )}
         >

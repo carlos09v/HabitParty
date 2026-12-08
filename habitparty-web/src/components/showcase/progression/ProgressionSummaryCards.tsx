@@ -79,13 +79,13 @@ export function ProgressionSummaryCards({
       <SummaryStatCard
         icon={Crown}
         tone="gold"
-        iconBoxClassName="bg-amber-500/20 dark:bg-gold/20 border-amber-500/40 dark:border-gold/45 text-amber-700 dark:text-gold"
+        iconBoxClassName="bg-amber-500/20 dark:bg-gold/20 border-amber-500/40 dark:border-gold/45 text-gold-ink dark:text-gold"
         label={t("currentRankLabel")}
       >
         <p className="text-sm font-black text-neutral-100 truncate">
           {currentRankTitle}
         </p>
-        <span className="text-[11px] font-semibold text-amber-700 dark:text-gold">
+        <span className="text-[11px] font-semibold text-gold-ink dark:text-gold">
           {t("unlockedTiersLabel", {
             unlocked: currentRankOrder,
             total: USER_LEVELS.length,

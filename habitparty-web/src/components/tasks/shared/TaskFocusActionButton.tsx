@@ -77,7 +77,7 @@ export function TaskFocusActionButton({
                 : "bg-primary/10 text-primary hover:bg-primary hover:text-white border-primary/20 hover:border-primary dark:bg-surface/80 dark:hover:bg-gold/20 dark:text-neutral-200 dark:hover:text-gold dark:border-primary/30 dark:hover:border-gold/50",
             )
           : cn(
-              "flex items-center justify-center rounded-md border transition-[background-color,color,border-color] cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold pointer-coarse:w-8 pointer-coarse:h-8",
+              "flex items-center justify-center rounded-md border transition-[background-color,color,border-color] cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring pointer-coarse:w-8 pointer-coarse:h-8",
               isCompact ? "w-5 h-5" : "w-6 h-6",
               isActiveTarget
                 ? "bg-gold text-on-gold border-gold shadow-glow-gold-xs hover:bg-gold-hover"

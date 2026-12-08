@@ -3,15 +3,19 @@ package com.habitparty.adapters.out.persistence.mappers;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
 
 import org.springframework.stereotype.Component;
 
 import com.habitparty.adapters.out.persistence.entities.UserJpaEntity;
+import com.habitparty.adapters.out.persistence.entities.UserPreferencesJpaEntity;
 import com.habitparty.adapters.out.persistence.entities.UserStatsJpaEntity;
 import com.habitparty.adapters.out.persistence.entities.UserSubscriptionJpaEntity;
 import com.habitparty.core.domain.entities.User;
 import com.habitparty.core.domain.entities.UserStats;
 import com.habitparty.core.domain.entities.UserSubscription;
+import com.habitparty.core.domain.entities.user.OnboardingGuideState;
 import com.habitparty.core.domain.enums.SubscriptionStatus;
 import com.habitparty.core.domain.enums.UserExperienceMode;
 
@@ -35,9 +39,6 @@ public class UserMapper {
     entity.setEmailVerified(domain.isEmailVerified());
     entity.setEmailVerifiedAt(domain.getEmailVerifiedAt());
     entity.setGender(domain.getGender());
-    entity.setExperienceMode(domain.getExperienceMode() != null
-        ? domain.getExperienceMode()
-        : UserExperienceMode.PRODUCTIVITY);
     entity.setTimezone(domain.getTimezone());
     entity.setTimezoneUpdatedAt(domain.getTimezoneUpdatedAt());
     entity.setLastDailyResetDate(domain.getLastDailyResetDate());
@@ -47,24 +48,73 @@ public class UserMapper {
     entity.setStatsVisibility(domain.getStatsVisibility());
     entity.setAchievementsVisibility(domain.getAchievementsVisibility());
     entity.setFriendRequestPolicy(domain.getFriendRequestPolicy());
-    entity.setUsageMode(domain.getUsageMode());
-    entity.setPrimaryGoals(domain.getPrimaryGoals() != null
-        ? new ArrayList<>(domain.getPrimaryGoals())
-        : null);
-    entity.setMainObstacle(domain.getMainObstacle());
-    entity.setDailyFocusGoalMinutes(domain.getDailyFocusGoalMinutes());
-    entity.setPeakPeriod(domain.getPeakPeriod());
-    entity.setDisciplineStyle(domain.getDisciplineStyle());
-    entity.setFocusPreferences(domain.getFocusPreferences());
     entity.setBirthDate(domain.getBirthDate());
     entity.setProfilePhotoUrl(domain.getProfilePhotoUrl().orElse(null));
     entity.setBio(domain.getBio().orElse(null));
     entity.setAvatarFrame(domain.getAvatarFrame());
     entity.setEquippedTitle(domain.getEquippedTitle().orElse(null));
     entity.setAvatarPreset(domain.getAvatarPreset().orElse(null));
-    entity.setTheme(domain.getTheme());
     if (entity.getCreatedAt() == null) {
       entity.setCreatedAt(domain.getCreatedAt() != null ? domain.getCreatedAt() : LocalDateTime.now());
+    }
+
+    // Mapeia UserPreferencesJpaEntity (1:1 PK compartilhada via @MapsId)
+    // Só marca como dirty/atualiza updatedAt quando a linha é nova ou alguma preferência realmente mudou,
+    // evitando UPDATE + incremento de @Version em user_preferences a cada save de stats/tarefas.
+    UserPreferencesJpaEntity prefsEntity = entity.getPreferences();
+    boolean isNewPrefs = prefsEntity == null;
+    if (isNewPrefs) {
+      prefsEntity = UserPreferencesJpaEntity.builder()
+          .id(entity.getId())
+          .user(entity)
+          .build();
+      entity.setPreferences(prefsEntity);
+    } else if (prefsEntity.getUser() == null) {
+      prefsEntity.setUser(entity);
+    }
+
+    String nextTheme = domain.getTheme();
+    UserExperienceMode nextExperienceMode = domain.getExperienceMode() != null
+        ? domain.getExperienceMode()
+        : UserExperienceMode.PRODUCTIVITY;
+    String nextUsageMode = domain.getUsageMode();
+    List<String> nextPrimaryGoals = domain.getPrimaryGoals() != null
+        ? new ArrayList<>(domain.getPrimaryGoals())
+        : null;
+    String nextMainObstacle = domain.getMainObstacle();
+    Integer nextDailyFocusGoal = domain.getDailyFocusGoalMinutes();
+    String nextPeakPeriod = domain.getPeakPeriod();
+    String nextDisciplineStyle = domain.getDisciplineStyle();
+    var nextFocusPreferences = domain.getFocusPreferences();
+    OnboardingGuideState nextOnboardingGuide = OnboardingGuideState.safeOf(domain.getOnboardingGuide());
+    List<String> nextHiddenWelcomeCards = new ArrayList<>(domain.getHiddenWelcomeCards());
+
+    boolean prefsChanged = isNewPrefs
+        || !Objects.equals(prefsEntity.getTheme(), nextTheme)
+        || !Objects.equals(prefsEntity.getExperienceMode(), nextExperienceMode)
+        || !Objects.equals(prefsEntity.getUsageMode(), nextUsageMode)
+        || !Objects.equals(prefsEntity.getPrimaryGoals(), nextPrimaryGoals)
+        || !Objects.equals(prefsEntity.getMainObstacle(), nextMainObstacle)
+        || !Objects.equals(prefsEntity.getDailyFocusGoalMinutes(), nextDailyFocusGoal)
+        || !Objects.equals(prefsEntity.getPeakPeriod(), nextPeakPeriod)
+        || !Objects.equals(prefsEntity.getDisciplineStyle(), nextDisciplineStyle)
+        || !Objects.equals(prefsEntity.getFocusPreferences(), nextFocusPreferences)
+        || !Objects.equals(prefsEntity.getOnboardingGuide(), nextOnboardingGuide)
+        || !Objects.equals(prefsEntity.getHiddenWelcomeCards(), nextHiddenWelcomeCards);
+
+    if (prefsChanged) {
+      prefsEntity.setTheme(nextTheme);
+      prefsEntity.setExperienceMode(nextExperienceMode);
+      prefsEntity.setUsageMode(nextUsageMode);
+      prefsEntity.setPrimaryGoals(nextPrimaryGoals);
+      prefsEntity.setMainObstacle(nextMainObstacle);
+      prefsEntity.setDailyFocusGoalMinutes(nextDailyFocusGoal);
+      prefsEntity.setPeakPeriod(nextPeakPeriod);
+      prefsEntity.setDisciplineStyle(nextDisciplineStyle);
+      prefsEntity.setFocusPreferences(nextFocusPreferences);
+      prefsEntity.setOnboardingGuide(nextOnboardingGuide);
+      prefsEntity.setHiddenWelcomeCards(nextHiddenWelcomeCards);
+      prefsEntity.setUpdatedAt(LocalDateTime.now());
     }
 
     // Mapeia UserStatsJpaEntity (1:1 PK compartilhada via @MapsId)
@@ -198,6 +248,11 @@ public class UserMapper {
             sub.getUpdatedAt())
         : UserSubscription.createInitial(entity.getId());
 
+    UserPreferencesJpaEntity prefs = entity.getPreferences();
+    UserExperienceMode resolvedExperienceMode = (prefs != null && prefs.getExperienceMode() != null)
+        ? prefs.getExperienceMode()
+        : UserExperienceMode.PRODUCTIVITY;
+
     User user = new User(
         entity.getId(),
         entity.getRole(),
@@ -210,7 +265,7 @@ public class UserMapper {
         entity.getBirthDate(),
         entity.getProfilePhotoUrl(),
         entity.getGender(),
-        entity.getExperienceMode() != null ? entity.getExperienceMode() : UserExperienceMode.PRODUCTIVITY,
+        resolvedExperienceMode,
         entity.getCreatedAt(),
         domainStats,
         domainSub);
@@ -219,7 +274,6 @@ public class UserMapper {
     user.setAvatarFrame(entity.getAvatarFrame());
     user.setEquippedTitle(entity.getEquippedTitle());
     user.setAvatarPreset(entity.getAvatarPreset());
-    user.setTheme(entity.getTheme());
     user.setTimezone(entity.getTimezone());
     user.setTimezoneUpdatedAt(entity.getTimezoneUpdatedAt());
     user.setLastDailyResetDate(entity.getLastDailyResetDate());
@@ -229,13 +283,18 @@ public class UserMapper {
     user.setStatsVisibility(entity.getStatsVisibility());
     user.setAchievementsVisibility(entity.getAchievementsVisibility());
     user.setFriendRequestPolicy(entity.getFriendRequestPolicy());
-    user.setUsageMode(entity.getUsageMode());
-    user.setPrimaryGoals(entity.getPrimaryGoals());
-    user.setMainObstacle(entity.getMainObstacle());
-    user.setDailyFocusGoalMinutes(entity.getDailyFocusGoalMinutes());
-    user.setPeakPeriod(entity.getPeakPeriod());
-    user.setDisciplineStyle(entity.getDisciplineStyle());
-    user.setFocusPreferences(entity.getFocusPreferences());
+    if (prefs != null) {
+      user.setTheme(prefs.getTheme());
+      user.setUsageMode(prefs.getUsageMode());
+      user.setPrimaryGoals(prefs.getPrimaryGoals());
+      user.setMainObstacle(prefs.getMainObstacle());
+      user.setDailyFocusGoalMinutes(prefs.getDailyFocusGoalMinutes());
+      user.setPeakPeriod(prefs.getPeakPeriod());
+      user.setDisciplineStyle(prefs.getDisciplineStyle());
+      user.setFocusPreferences(prefs.getFocusPreferences());
+      user.setOnboardingGuide(prefs.getOnboardingGuide());
+      user.setHiddenWelcomeCards(prefs.getHiddenWelcomeCards());
+    }
     return user;
   }
 }

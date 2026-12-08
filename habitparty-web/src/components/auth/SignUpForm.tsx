@@ -3,20 +3,30 @@
 import { User } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { signUpAction } from "@/actions/auth";
 import { AuthDivider } from "@/components/auth/AuthDivider";
 import { AuthFormAlert } from "@/components/auth/AuthFormAlert";
 import { GoogleSignInButton } from "@/components/auth/GoogleSignInButton";
 import { PasswordStrengthIndicator } from "@/components/auth/PasswordStrengthIndicator";
+import {
+  TurnstileWidget,
+  useTurnstileField,
+} from "@/components/auth/TurnstileWidget";
 import { BirthDateInput } from "@/components/ui/BirthDateInput";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import { GENDER_OPTIONS } from "@/constants/settings";
 import type { CreateUserDTO, GenderType } from "@/types/user";
+import { reconcileClientAccountUser } from "@/utils/clientAccountCleanup";
 import { detectBrowserTimeZone } from "@/utils/date";
+import {
+  clearPendingPlanIntent,
+  type SignUpPlanIntent,
+  setPendingPlanIntent,
+} from "@/utils/pendingPlanIntent";
 import {
   FULL_NAME_MAX_LENGTH,
   MIN_USER_AGE,
@@ -37,7 +47,11 @@ interface TouchedFields {
   birthDate: boolean;
 }
 
-export function SignUpForm() {
+interface SignUpFormProps {
+  selectedPlan?: SignUpPlanIntent;
+}
+
+export function SignUpForm({ selectedPlan }: SignUpFormProps = {}) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const t = useTranslations("auth.signUp");
@@ -65,6 +79,7 @@ export function SignUpForm() {
   const [hasManuallyEditedUsername, setHasManuallyEditedUsername] =
     useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const turnstile = useTurnstileField();
   const [touched, setTouched] = useState<TouchedFields>({
     fullName: false,
     email: false,
@@ -73,11 +88,19 @@ export function SignUpForm() {
     birthDate: false,
   });
 
+  useEffect(() => {
+    if (selectedPlan) {
+      setPendingPlanIntent(selectedPlan);
+    } else {
+      clearPendingPlanIntent();
+    }
+  }, [selectedPlan]);
+
   const markTouched = (field: keyof TouchedFields) => {
     setTouched((prev) => (prev[field] ? prev : { ...prev, [field]: true }));
   };
 
-  // Sugere um username baseado no email quando o usuário ainda não digitou manualmente
+  // Sugere um username baseado no email quando possui ao menos 3 caracteres válidos
   const handleEmailChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const email = e.target.value;
     setEmailValue(email);
@@ -89,7 +112,7 @@ export function SignUpForm() {
         .toLowerCase()
         .replace(/[^a-z0-9_]/g, "")
         .slice(0, USERNAME_MAX_LENGTH);
-      setUsernameValue(derived);
+      setUsernameValue(derived.length >= 3 ? derived : "");
     }
   };
 
@@ -180,6 +203,10 @@ export function SignUpForm() {
       return;
     }
 
+    if (!turnstile.validate()) {
+      return;
+    }
+
     const honeypot = honeypotRef.current?.value.trim() || "";
 
     const payload: CreateUserDTO = {
@@ -194,15 +221,22 @@ export function SignUpForm() {
 
     startTransition(async () => {
       try {
-        const result = await signUpAction(payload, { honeypot });
+        const result = await signUpAction(payload, {
+          honeypot,
+          turnstileToken: turnstile.token || undefined,
+        });
 
         if (!result.success) {
           setFormError(result.error);
           toast.error(result.error);
+          turnstile.reset();
         } else if (!result.data.autoSignedIn) {
           toast.info(t("autoSignInFallbackToast"));
           router.push("/signIn?error=signup_login_required");
         } else {
+          reconcileClientAccountUser(result.data.user?.id, {
+            forceReset: true,
+          });
           toast.success(t("successToast"));
           router.push("/firstStep");
         }
@@ -210,6 +244,7 @@ export function SignUpForm() {
         const fallbackError = t("connectionError");
         setFormError(fallbackError);
         toast.error(fallbackError);
+        turnstile.reset();
       }
     });
   };
@@ -363,6 +398,8 @@ export function SignUpForm() {
           />
         </div>
       </div>
+
+      <TurnstileWidget {...turnstile.widgetProps} />
 
       <div className="flex flex-col gap-3 mt-2">
         <SubmitButton isPending={isPending} loadingText={t("submitting")}>

@@ -69,11 +69,14 @@ export function Sidebar({
     >
       {/* Fundo de Confetes */}
       <div
-        className="sidebar-confetti absolute inset-0 pointer-events-none z-0"
+        className="sidebar-confetti absolute inset-0 pointer-events-none z-0 bg-gold-graphic"
         style={{
-          backgroundImage: "url('/assets/Confetti.svg')",
-          backgroundSize: "contain",
-          backgroundRepeat: "no-repeat",
+          WebkitMaskImage: "url('/assets/Confetti.svg')",
+          maskImage: "url('/assets/Confetti.svg')",
+          WebkitMaskSize: "contain",
+          maskSize: "contain",
+          WebkitMaskRepeat: "no-repeat",
+          maskRepeat: "no-repeat",
         }}
         aria-hidden="true"
       />
@@ -92,7 +95,7 @@ export function Sidebar({
               <button
                 type="button"
                 onClick={onClose}
-                className="p-1.5 text-neutral-300 dark:text-neutral-400 hover:text-neutral-50 dark:hover:text-white rounded-lg hover:bg-surface dark:hover:bg-white/10 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-gold/50 cursor-pointer"
+                className="p-1.5 text-neutral-300 dark:text-neutral-400 hover:text-neutral-50 dark:hover:text-white rounded-lg hover:bg-surface dark:hover:bg-white/10 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring cursor-pointer"
                 aria-label={t("closeMenu")}
               >
                 <X size={20} />
@@ -215,7 +218,7 @@ export function Sidebar({
                 onClick={handleSignOut}
                 disabled={isSigningOut}
                 aria-busy={isSigningOut}
-                className="flex w-full items-center gap-3 px-3 py-2 rounded-lg transition-colors text-body-s font-medium outline-none focus:outline-none focus-visible:ring-2 focus-visible:ring-gold/50 text-neutral-400 hover:text-red-400 hover:bg-red-500/10 disabled:opacity-60 disabled:pointer-events-none border-r-2 border-transparent text-left cursor-pointer group"
+                className="flex w-full items-center gap-3 px-3 py-2 rounded-lg transition-colors text-body-s font-medium outline-none focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring text-neutral-400 hover:text-red-400 hover:bg-red-500/10 disabled:opacity-60 disabled:pointer-events-none border-r-2 border-transparent text-left cursor-pointer group"
               >
                 {isSigningOut ? (
                   <Loader2

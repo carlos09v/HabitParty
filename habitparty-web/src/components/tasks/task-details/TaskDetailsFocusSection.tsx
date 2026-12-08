@@ -27,9 +27,15 @@ import { useUserStore } from "@/store/userStore";
 import type { FocusActivity } from "@/types/focus";
 import type { Task } from "@/types/task";
 import { cn, formatCoins } from "@/utils";
-import { formatFocusMinutes, resolveLinkedTask } from "@/utils/focusFormatters";
-import { evaluatePendingTaskEffortHint } from "@/utils/taskEffortPolicy";
+import { formatFocusMinutes } from "@/utils/focusFormatters";
+import {
+  evaluatePendingTaskEffortHint,
+  getTaskFocusEffortProgress,
+  resolveRelevantTaskFocusMinutes,
+  resolveTaskBaselineEffortTier,
+} from "@/utils/taskEffortPolicy";
 import { formatSuggestedTierLabel } from "@/utils/taskEffortToast";
+import { TaskFocusEffortMeter } from "./TaskFocusEffortMeter";
 
 interface TaskDetailsFocusSectionProps {
   task: Task;
@@ -74,15 +80,23 @@ export function TaskDetailsFocusSection({
     handleDiscardAndStartFocusTask,
   } = useQuickFocusTask({ resolveLinkedActivity });
 
-  // Seletores booleanos/estáveis: evitam re-render a cada tick do timer
+  // Seletores booleanos/estáveis sem alocação: evitam re-render a cada tick 1Hz do timer
   const isTargetTask = useFocusTimerStore(
-    (s) => resolveLinkedTask(s.target).taskId === task.id,
+    (s) =>
+      (s.target?.type === "task" ? s.target.id : s.target?.taskId) === task.id,
   );
   const isTimerActive = useFocusTimerStore((s) => s.isActive);
   const isTimerPaused = useFocusTimerStore((s) => s.isPaused);
   const isWorkPhase = useFocusTimerStore((s) => s.phase === "WORK");
   const canSaveCurrentSession = useFocusTimerStore(
     (s) => s.elapsedSeconds >= 60,
+  );
+  // Seletor granulado por minuto inteiro: atualiza o medidor no máximo 1x/min sem re-render 1Hz
+  const liveElapsedMinutes = useFocusTimerStore((s) =>
+    (s.target?.type === "task" ? s.target.id : s.target?.taskId) === task.id &&
+    s.phase === "WORK"
+      ? Math.floor(s.elapsedSeconds / 60)
+      : 0,
   );
 
   const [isSavingCurrent, setIsSavingCurrent] = useState(false);
@@ -97,7 +111,43 @@ export function TaskDetailsFocusSection({
   const localMinutes = task.totalFocusMinutes ?? 0;
   const localTodayMinutes = task.todayFocusMinutes ?? 0;
   const localCycles = task.focusCyclesCount ?? 0;
-  const isDailyTask = normalizeTaskType(task) === "daily";
+  const normalizedTaskType = normalizeTaskType(task);
+  const isDailyTask = normalizedTaskType === "daily";
+
+  const savedRelevantMinutes = resolveRelevantTaskFocusMinutes(
+    normalizedTaskType,
+    localTodayMinutes,
+    localMinutes,
+  );
+  const relevantEffortMinutes = savedRelevantMinutes + liveElapsedMinutes;
+
+  const baselineTier = useMemo(
+    () => resolveTaskBaselineEffortTier(task),
+    [task],
+  );
+
+  const effortProgress = useMemo(
+    () =>
+      !completed && !isReadOnly && relevantEffortMinutes > 0
+        ? getTaskFocusEffortProgress(
+            relevantEffortMinutes,
+            normalizedTaskType,
+            baselineTier,
+          )
+        : null,
+    [
+      completed,
+      isReadOnly,
+      relevantEffortMinutes,
+      normalizedTaskType,
+      baselineTier,
+    ],
+  );
+
+  // No Modo Produtividade, oculta a barra de cap até atingir o limite (teto pleno / taxa reduzida / teto máximo)
+  const showEffortMeter = Boolean(
+    effortProgress && (isGamified || effortProgress.hasReachedLimitZone),
+  );
 
   const pendingEffortHint = useMemo(
     () =>
@@ -113,32 +163,66 @@ export function TaskDetailsFocusSection({
     [task, completed, isReadOnly, userTimeZone],
   );
 
+  const pendingUpgradeInlineNotice = useMemo(() => {
+    if (!pendingEffortHint) return null;
+    const xpUnit = isGamified
+      ? tMutations("xpLabel")
+      : tMutations("xpLabelProductivity");
+    const coinsUnit = isGamified
+      ? tMutations("goldLabel")
+      : tMutations("goldLabelProductivity");
+    return t("effortMeter.noticePendingUpgradeInline", {
+      xp: pendingEffortHint.estimatedDeltaXp,
+      coins: formatCoins(pendingEffortHint.estimatedDeltaCoins, { locale }),
+      xpUnit,
+      coinsUnit,
+    });
+  }, [pendingEffortHint, isGamified, tMutations, t, locale]);
+
   const summaryText = useMemo(() => {
     const cyclesSuffix =
       localCycles > 0 ? ` • ${t("cyclesShort", { cycles: localCycles })}` : "";
+    const liveSuffix =
+      liveElapsedMinutes > 0
+        ? ` • ${t("liveSuffix", { live: formatFocusMinutes(liveElapsedMinutes) })}`
+        : "";
     if (isDailyTask && localTodayMinutes > 0) {
       if (localMinutes > localTodayMinutes) {
         return `${t("todayAndTotalSummary", {
           today: formatFocusMinutes(localTodayMinutes),
           total: formatFocusMinutes(localMinutes),
-        })}${cyclesSuffix}`;
+        })}${liveSuffix}${cyclesSuffix}`;
       }
       return `${t("todayOnlySummary", {
         today: formatFocusMinutes(localTodayMinutes),
-      })}${cyclesSuffix}`;
+      })}${liveSuffix}${cyclesSuffix}`;
     }
     if (localMinutes > 0) {
-      return localCycles > 0
-        ? t("accumulatedSummary", {
-            time: formatFocusMinutes(localMinutes),
-            cycles: localCycles,
-          })
-        : t("accumulatedSummaryNoCycles", {
-            time: formatFocusMinutes(localMinutes),
-          });
+      const baseSummary =
+        localCycles > 0
+          ? t("accumulatedSummary", {
+              time: formatFocusMinutes(localMinutes),
+              cycles: localCycles,
+            })
+          : t("accumulatedSummaryNoCycles", {
+              time: formatFocusMinutes(localMinutes),
+            });
+      return liveSuffix ? `${baseSummary}${liveSuffix}` : baseSummary;
+    }
+    if (liveElapsedMinutes > 0) {
+      return t("liveOnlySummary", {
+        live: formatFocusMinutes(liveElapsedMinutes),
+      });
     }
     return t("noFocusYet");
-  }, [isDailyTask, localTodayMinutes, localMinutes, localCycles, t]);
+  }, [
+    isDailyTask,
+    localTodayMinutes,
+    localMinutes,
+    localCycles,
+    liveElapsedMinutes,
+    t,
+  ]);
 
   const isTimerRunning = isTimerActive && !isTimerPaused;
   const isFocusingThisTask = isTargetTask && isTimerRunning && isWorkPhase;
@@ -242,7 +326,7 @@ export function TaskDetailsFocusSection({
                 href={focusHref}
                 title={t("openStageTooltip")}
                 aria-label={t("openStageTooltip")}
-                className="w-7 h-7 rounded-lg border border-neutral-700 dark:border-primary/30 bg-card hover:border-gold/40 text-neutral-300 hover:text-gold flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/70"
+                className="w-7 h-7 rounded-lg border border-neutral-700 dark:border-primary/30 bg-card hover:border-gold/40 text-neutral-300 hover:text-gold flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
               >
                 <ExternalLink size={12} aria-hidden="true" />
               </Link>
@@ -251,7 +335,7 @@ export function TaskDetailsFocusSection({
             <button
               type="button"
               onClick={handleStartFocus}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-gold/15 hover:bg-gold text-gold hover:text-on-gold border border-gold/40 text-xs font-bold transition-colors cursor-pointer shadow-glow-gold-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/70"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-gold/15 hover:bg-gold text-gold hover:text-on-gold border border-gold/40 text-xs font-bold transition-colors cursor-pointer shadow-glow-gold-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
             >
               <Play size={11} className="fill-current" aria-hidden="true" />
               <span>{t("startFocusButton")}</span>
@@ -263,7 +347,7 @@ export function TaskDetailsFocusSection({
               type="button"
               onClick={onOpenFocusHistory}
               title={t("openHistoryTooltip")}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-neutral-700 dark:border-primary/30 bg-card/70 hover:bg-surface text-neutral-300 hover:text-neutral-100 text-tiny font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/70"
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-neutral-700 dark:border-primary/30 bg-card/70 hover:bg-surface text-neutral-300 hover:text-neutral-100 text-tiny font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
             >
               <History size={12} className="text-gold" aria-hidden="true" />
               <span>{t("openHistoryButton")}</span>
@@ -272,8 +356,17 @@ export function TaskDetailsFocusSection({
         </div>
       </div>
 
-      {/* Sinalização preventiva quando o foco já superou a dificuldade configurada da tarefa pendente */}
-      {pendingEffortHint && (
+      {/* Medidor de progresso de esforço focado (no Modo Produtividade, exibido apenas ao atingir limite) */}
+      {showEffortMeter && effortProgress && (
+        <TaskFocusEffortMeter
+          progress={effortProgress}
+          isGamified={isGamified}
+          pendingUpgradeNotice={pendingUpgradeInlineNotice}
+        />
+      )}
+
+      {/* Sinalização preventiva quando o medidor não está exibido (ex.: Modo Produtividade abaixo do limite) */}
+      {!showEffortMeter && pendingEffortHint && (
         <div className="flex items-start gap-1.5 text-label-m text-amber-800 dark:text-gold/95 pt-1.5 border-t border-amber-500/25 dark:border-gold/20 leading-snug">
           <ChevronsUp
             size={12}
@@ -282,7 +375,13 @@ export function TaskDetailsFocusSection({
           />
           <span>
             {t(
-              isDailyTask ? "pendingEffortHintDaily" : "pendingEffortHintTodo",
+              isDailyTask
+                ? isGamified
+                  ? "pendingEffortHintDaily"
+                  : "pendingEffortHintDailyProductivity"
+                : isGamified
+                  ? "pendingEffortHintTodo"
+                  : "pendingEffortHintTodoProductivity",
               {
                 time: formatFocusMinutes(pendingEffortHint.focusedMinutes),
                 tier: formatSuggestedTierLabel(
@@ -354,7 +453,7 @@ export function TaskDetailsFocusSection({
               title={
                 canSaveCurrentSession ? undefined : t("conflictSaveMinHint")
               }
-              className="w-full inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 border border-emerald-500/35 text-xs font-bold transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-full inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-success-300 dark:text-emerald-300 border border-emerald-500/35 text-xs font-bold transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {isSavingCurrent ? (
                 <Loader2 size={12} className="animate-spin" />

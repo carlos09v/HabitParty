@@ -50,8 +50,8 @@ export function CatalogItemDurationBadge({
           className={cn(
             "inline-flex items-center gap-1 truncate font-semibold text-label-g",
             isDepleted
-              ? "text-emerald-700 dark:text-emerald-400"
-              : "text-amber-700 dark:text-gold",
+              ? "text-success-300 dark:text-emerald-400"
+              : "text-gold-ink dark:text-gold",
             className,
           )}
         >
@@ -100,7 +100,7 @@ export function CatalogItemDurationBadge({
             "shrink-0",
             isDebtTone
               ? "text-rose-700 dark:text-rose-300"
-              : "text-emerald-700 dark:text-emerald-400",
+              : "text-success-300 dark:text-emerald-400",
           )}
           aria-hidden="true"
         />
@@ -159,7 +159,7 @@ export function CatalogItemPricePill({
     >
       <CoinIcon size={size === "sm" ? 14 : 15} withGlow={canAfford} />
       {showOriginalStruck && (
-        <span className="text-[10px] font-semibold line-through opacity-65 tabular-nums">
+        <span className="text-[10px] font-semibold line-through opacity-85 tabular-nums">
           {formatCoins(originalPrice, { locale })}
         </span>
       )}
@@ -184,7 +184,7 @@ export function CatalogDebtHardcoreBadge({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 font-bold rounded-md border text-tiny px-1.5 py-0.5 leading-none shrink-0 whitespace-nowrap bg-danger-500/15 border-danger-500/45 text-danger-400",
+        "inline-flex items-center gap-1 font-bold rounded-md border text-tiny px-1.5 py-0.5 leading-none shrink-0 whitespace-nowrap bg-danger-500/15 border-danger-500/45 text-danger-300",
         className,
       )}
       title={
@@ -260,7 +260,7 @@ export function CatalogDebtPaidSoFarBadge({
     <span
       title={t("paidSoFarTooltip", { amount: formattedPaidSoFar })}
       className={cn(
-        "inline-flex items-center font-bold border text-tiny px-1.5 py-0.5 leading-none shrink-0 whitespace-nowrap tabular-nums bg-emerald-500/12 border-emerald-500/35 text-emerald-700 dark:text-emerald-300",
+        "inline-flex items-center font-bold border text-tiny px-1.5 py-0.5 leading-none shrink-0 whitespace-nowrap tabular-nums bg-emerald-500/12 border-emerald-500/35 text-success-300 dark:text-emerald-300",
         variant === "row" ? "rounded" : "rounded-md",
         className,
       )}
@@ -385,7 +385,7 @@ export function CatalogDebtInterestStrip({
       className={cn(
         "flex items-center justify-between gap-2 px-2 py-1 rounded-lg border text-[10.5px] leading-tight tabular-nums",
         tone === "capped" || tone === "accruing"
-          ? "bg-rose-500/10 border-rose-500/30 text-rose-700 dark:text-rose-200"
+          ? "bg-rose-500/10 border-rose-500/30 text-rose-800 dark:text-rose-200"
           : tone === "lastGraceDay"
             ? "bg-amber-500/10 border-amber-500/30 text-amber-800 dark:text-amber-200"
             : "bg-surface/70 border-neutral-700/70 dark:bg-white/[0.04] dark:border-white/10 text-neutral-300",
@@ -396,19 +396,19 @@ export function CatalogDebtInterestStrip({
         {tone === "grace" ? (
           <ShieldCheck
             size={11}
-            className="shrink-0 text-emerald-600 dark:text-emerald-400"
+            className="shrink-0 text-success-300 dark:text-emerald-400"
             aria-hidden="true"
           />
         ) : tone === "lastGraceDay" ? (
           <AlertTriangle
             size={11}
-            className="shrink-0 text-amber-600 dark:text-amber-400"
+            className="shrink-0 text-gold-ink dark:text-amber-400"
             aria-hidden="true"
           />
         ) : (
           <TrendingUp
             size={11}
-            className="shrink-0 text-rose-600 dark:text-rose-400"
+            className="shrink-0 text-rose-700 dark:text-rose-400"
             aria-hidden="true"
           />
         )}
@@ -435,7 +435,7 @@ export function CatalogDebtInterestStrip({
         </span>
       </span>
 
-      <span className="shrink-0 text-[10px] font-medium opacity-85">
+      <span className="shrink-0 text-[10px] font-medium">
         {accrued > 0
           ? t("baseShort", { principal: formattedPrincipal })
           : `${formattedRate}%/d`}
@@ -520,7 +520,7 @@ export function CatalogItemVariantChips({
             }}
             onDoubleClick={(e) => e.stopPropagation()}
             className={cn(
-              "inline-flex items-center gap-1 border font-semibold leading-tight transition-[color,background-color,border-color,box-shadow] cursor-pointer select-none pointer-coarse:min-h-10 focus-visible:outline-2 focus-visible:outline-gold focus-visible:outline-offset-1",
+              "inline-flex items-center gap-1 border font-semibold leading-tight transition-[color,background-color,border-color,box-shadow] cursor-pointer select-none pointer-coarse:min-h-10 focus-visible:outline-2 focus-visible:outline-focus-ring focus-visible:outline-offset-1",
               isRow
                 ? "px-1.5 py-0.5 rounded-md text-[11px] tabular-nums"
                 : "justify-center min-h-6 px-1.5 py-1 rounded-lg text-[10.5px] min-w-0",

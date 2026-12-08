@@ -85,10 +85,10 @@ export function HabitFields({ form }: HabitFieldsProps) {
             disabled={isPending}
             onClick={() => setHabitType("POSITIVE")}
             className={cn(
-              "flex items-center justify-center gap-1 sm:gap-1.5 py-2 px-1.5 sm:px-2 rounded-lg border text-xs sm:text-body-s font-bold min-w-0 transition-colors cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold",
+              "flex items-center justify-center gap-1 sm:gap-1.5 py-2 px-1.5 sm:px-2 rounded-lg border text-xs sm:text-body-s font-bold min-w-0 transition-colors cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
               habitType === "POSITIVE"
-                ? "bg-emerald-500/10 border-emerald-500/40 text-emerald-700 dark:border-gold dark:bg-gold/20 dark:text-gold dark:shadow-glow-gold-xs"
-                : "border-neutral-600 bg-card text-neutral-200 hover:border-neutral-500 hover:bg-surface dark:border-primary/30 dark:bg-primary-dark/20 dark:text-neutral-300 dark:hover:text-gold dark:hover:border-gold/40",
+                ? "bg-emerald-500/12 border-emerald-500/45 text-success-300 dark:bg-emerald-500/15 dark:border-emerald-400/50 dark:text-emerald-300"
+                : "border-neutral-500 bg-card text-neutral-200 hover:border-neutral-400 hover:bg-surface dark:border-primary/35 dark:bg-primary-dark/20 dark:text-neutral-300 dark:hover:text-emerald-300 dark:hover:border-emerald-400/45",
             )}
           >
             <Plus size={15} className="shrink-0" aria-hidden="true" />
@@ -101,10 +101,10 @@ export function HabitFields({ form }: HabitFieldsProps) {
             disabled={isPending}
             onClick={() => setHabitType("NEGATIVE")}
             className={cn(
-              "flex items-center justify-center gap-1 sm:gap-1.5 py-2 px-1.5 sm:px-2 rounded-lg border text-xs sm:text-body-s font-bold min-w-0 transition-colors cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold",
+              "flex items-center justify-center gap-1 sm:gap-1.5 py-2 px-1.5 sm:px-2 rounded-lg border text-xs sm:text-body-s font-bold min-w-0 transition-colors cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
               habitType === "NEGATIVE"
-                ? "bg-rose-500/10 border-rose-500/40 text-rose-700 dark:border-gold dark:bg-gold/20 dark:text-gold dark:shadow-glow-gold-xs"
-                : "border-neutral-600 bg-card text-neutral-200 hover:border-neutral-500 hover:bg-surface dark:border-primary/30 dark:bg-primary-dark/20 dark:text-neutral-300 dark:hover:text-gold dark:hover:border-gold/40",
+                ? "bg-danger-500/12 border-danger-500/45 text-danger-300 dark:bg-danger-500/15 dark:border-danger-400/50 dark:text-danger-300"
+                : "border-neutral-500 bg-card text-neutral-200 hover:border-neutral-400 hover:bg-surface dark:border-primary/35 dark:bg-primary-dark/20 dark:text-neutral-300 dark:hover:text-danger-300 dark:hover:border-danger-400/45",
             )}
           >
             <Minus size={15} className="shrink-0" aria-hidden="true" />
@@ -117,10 +117,10 @@ export function HabitFields({ form }: HabitFieldsProps) {
             disabled={isPending}
             onClick={() => setHabitType("BOTH")}
             className={cn(
-              "flex items-center justify-center gap-1 py-2 px-1.5 sm:px-2 rounded-lg border text-xs sm:text-body-s font-bold min-w-0 transition-colors cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold",
+              "flex items-center justify-center gap-1 py-2 px-1.5 sm:px-2 rounded-lg border text-xs sm:text-body-s font-bold min-w-0 transition-colors cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
               habitType === "BOTH"
-                ? "bg-purple-500/10 border-purple-500/40 text-purple-700 dark:border-gold dark:bg-gold/20 dark:text-gold dark:shadow-glow-gold-xs"
-                : "border-neutral-600 bg-card text-neutral-200 hover:border-neutral-500 hover:bg-surface dark:border-primary/30 dark:bg-primary-dark/20 dark:text-neutral-300 dark:hover:text-gold dark:hover:border-gold/40",
+                ? "bg-purple-500/12 border-purple-500/45 text-purple-800 dark:bg-purple-500/15 dark:border-purple-400/50 dark:text-purple-300"
+                : "border-neutral-500 bg-card text-neutral-200 hover:border-neutral-400 hover:bg-surface dark:border-primary/35 dark:bg-primary-dark/20 dark:text-neutral-300 dark:hover:text-purple-300 dark:hover:border-purple-400/45",
             )}
           >
             <span className="truncate">{t("bothOption")}</span>

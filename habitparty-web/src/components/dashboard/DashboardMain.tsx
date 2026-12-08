@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { DashboardDailyBriefing } from "@/components/dashboard/DashboardDailyBriefing";
 import { DashboardListSummary } from "@/components/dashboard/DashboardListSummary";
+import { DashboardOnboardingGuide } from "@/components/dashboard/DashboardOnboardingGuide";
 import { useDashboardSharedData } from "@/components/dashboard/DashboardSharedDataProvider";
 import { DashboardTasksPanel } from "@/components/dashboard/DashboardTasksPanel";
 import { MAX_COLUMNS_PREMIUM, MAX_VISIBLE_COLUMNS } from "@/constants/routine";
@@ -472,6 +473,10 @@ export function DashboardMain({
     : t("defaultNameProductivity");
   const firstName = getFirstName(user?.fullName, user?.username, defaultName);
 
+  const handleCreateFirstColumn = useCallback(() => {
+    setCreateColumnTrigger((n) => n + 1);
+  }, []);
+
   return (
     <div className="@container flex-1 min-w-0 flex flex-col overflow-y-auto custom-scrollbar transition-[padding,gap] duration-200 p-3.5 sm:p-4 md:px-5 md:py-3.5 pb-24 xl:pb-3.5 gap-3 sm:gap-3.5">
       {/* Resumo Diário do Jogador (HUD com Metas e Foco Hoje) */}
@@ -487,6 +492,16 @@ export function DashboardMain({
         dailyFocusGoalMinutes={user?.dailyFocusGoalMinutes ?? null}
         userXp={user?.totalXp ?? 0}
         userCoins={user?.currentCoins ?? 0}
+      />
+
+      {/* Guia leve "Primeiros Passos" para novos usuários (hidratado no SSR, 0 CLS) */}
+      <DashboardOnboardingGuide
+        user={user}
+        tasks={briefingTasks}
+        transactions={mergedTransactions}
+        focusRecords={focusRecords}
+        hasColumns={allColumnsState.length > 0}
+        onCreateFirstColumn={handleCreateFirstColumn}
       />
 
       {/* Seção: Resumo de Listas (atualiza instantaneamente ao trocar workspace) */}
@@ -525,7 +540,7 @@ export function DashboardMain({
         workspaces={workspaces}
         hasColumns={allColumnsState.length > 0}
         hasWritableColumns={hasWritableColumns}
-        onCreateFirstColumn={() => setCreateColumnTrigger((n) => n + 1)}
+        onCreateFirstColumn={handleCreateFirstColumn}
         defaultColumnId={defaultWritableColumnId}
         isReadOnly={isActiveWorkspaceReadOnly}
         isPremium={isPremium}

@@ -60,7 +60,7 @@ export function ActivityWidgetRow({
           type: typeLabel,
         })}
         className={cn(
-          "group flex items-center justify-between rounded-lg border transition-colors p-2 pr-14 pointer-coarse:pr-24 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold",
+          "group flex items-center justify-between rounded-lg border transition-colors p-2 pr-14 pointer-coarse:pr-24 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
           isRunning
             ? "bg-amber-500/10 dark:bg-gold/12 border-amber-500/50 dark:border-gold/50 shadow-glow-gold-xs"
             : "bg-card dark:bg-primary-dark/20 border-neutral-700 dark:border-primary/30 shadow-2xs dark:shadow-none hover:bg-card-hover dark:hover:bg-primary-dark/40 hover:border-primary/35 dark:hover:border-primary-light/50",
@@ -108,12 +108,12 @@ export function ActivityWidgetRow({
                 : t("startFocusAria", { name: activity.name })
             }
             className={cn(
-              "flex items-center justify-center w-6 h-6 pointer-coarse:min-w-11 pointer-coarse:min-h-11 rounded-md transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold",
+              "flex items-center justify-center w-6 h-6 pointer-coarse:min-w-11 pointer-coarse:min-h-11 rounded-md transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
               isRunning
                 ? "bg-gold text-on-gold shadow-glow-gold-xs"
                 : isTarget
                   ? "bg-gold/20 text-amber-800 dark:text-gold hover:bg-gold hover:text-on-gold"
-                  : "text-neutral-400 hover:text-amber-700 dark:hover:text-gold hover:bg-amber-500/15 dark:hover:bg-gold/15",
+                  : "text-neutral-400 hover:text-gold-ink dark:hover:text-gold hover:bg-amber-500/15 dark:hover:bg-gold/15",
             )}
           >
             {isRunning ? (
@@ -134,7 +134,7 @@ export function ActivityWidgetRow({
           className={cn(
             "flex items-center justify-center w-6 h-6 pointer-coarse:min-w-11 pointer-coarse:min-h-11 rounded-md transition-[opacity,background-color,color] cursor-pointer",
             "text-neutral-400 hover:text-neutral-100 hover:bg-surface-hover dark:hover:bg-white/10",
-            "opacity-85 sm:opacity-65 group-hover/act:opacity-100 pointer-coarse:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold",
+            "opacity-85 sm:opacity-65 group-hover/act:opacity-100 pointer-coarse:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
           )}
         >
           <MoreVertical size={13} aria-hidden="true" />

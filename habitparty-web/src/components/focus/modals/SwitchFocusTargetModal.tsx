@@ -26,7 +26,7 @@ function SwitchTargetElapsedBadge() {
   const t = useTranslations("focus.switchTargetModal");
   const elapsedSeconds = useFocusTimerStore((s) => s.elapsedSeconds);
   return (
-    <span className="flex items-center gap-1 text-label-g font-semibold text-amber-700 dark:text-gold mt-0.5">
+    <span className="flex items-center gap-1 text-label-g font-semibold text-gold-ink dark:text-gold mt-0.5">
       <Timer size={12} />
       {t("elapsed", { time: formatDurationMinSec(elapsedSeconds) })}
     </span>
@@ -49,7 +49,7 @@ function SwitchTargetTransferDescription({
         time: formatDurationMinSec(elapsedSeconds),
         target: newTargetName,
         gold: (chunks) => (
-          <strong className="text-amber-700 dark:text-gold font-semibold">
+          <strong className="text-gold-ink dark:text-gold font-semibold">
             {chunks}
           </strong>
         ),
@@ -96,7 +96,7 @@ function SwitchTargetSaveOption({
         className={cn(
           "w-9 h-9 rounded-lg flex items-center justify-center shrink-0 mt-0.5 transition-transform",
           canSaveCurrent
-            ? "bg-emerald-500/15 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-400 group-hover:scale-105"
+            ? "bg-emerald-500/15 text-success-300 dark:bg-emerald-500/20 dark:text-emerald-400 group-hover:scale-105"
             : "bg-surface-hover dark:bg-neutral-800 text-neutral-400",
         )}
       >
@@ -167,7 +167,7 @@ function SaveCurrentDurationDescription({
         current: currentName,
         target: newTargetName,
         emerald: (chunks) => (
-          <strong className="text-emerald-700 dark:text-emerald-400 font-semibold">
+          <strong className="text-success-300 dark:text-emerald-400 font-semibold">
             {chunks}
           </strong>
         ),
@@ -281,11 +281,11 @@ export function SwitchFocusTargetModal({
           </div>
 
           <div className="flex flex-col min-w-0 flex-1 text-right">
-            <span className="text-label-g text-amber-700/90 dark:text-gold/90 font-medium">
+            <span className="text-label-g text-gold-ink dark:text-gold/90 font-medium">
               {t("newTargetLabel")}
             </span>
             <span
-              className="text-body-s font-bold text-amber-700 dark:text-gold truncate"
+              className="text-body-s font-bold text-gold-ink dark:text-gold truncate"
               title={newTargetName}
             >
               {newTargetName}
@@ -312,7 +312,7 @@ export function SwitchFocusTargetModal({
               disabled={isSaving}
               className="w-full text-left p-3.5 rounded-xl border border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 hover:border-amber-500 dark:border-gold/40 dark:bg-gold/10 dark:hover:bg-gold/20 dark:hover:border-gold transition-colors flex items-start gap-3 group cursor-pointer shadow-glow-gold-xs disabled:opacity-50"
             >
-              <div className="w-9 h-9 rounded-lg bg-amber-500/20 text-amber-700 dark:bg-gold/20 dark:text-gold flex items-center justify-center shrink-0 mt-0.5 group-hover:scale-105 transition-transform">
+              <div className="w-9 h-9 rounded-lg bg-amber-500/20 text-gold-ink dark:bg-gold/20 dark:text-gold flex items-center justify-center shrink-0 mt-0.5 group-hover:scale-105 transition-transform">
                 <ArrowRightLeft size={18} />
               </div>
               <div className="flex-1 min-w-0">

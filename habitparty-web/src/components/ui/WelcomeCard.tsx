@@ -44,7 +44,7 @@ function getStatCardVariantClasses(
               : "bg-card dark:bg-white/5 border-neutral-700 dark:border-white/10";
 
   const interactiveClasses = isInteractive
-    ? "cursor-pointer hover:border-amber-500/50 dark:hover:border-gold/55 hover:bg-surface/70 dark:hover:bg-white/[0.08] focus:outline-none focus-visible:ring-2 focus-visible:ring-gold/60 active:scale-[0.99]"
+    ? "cursor-pointer hover:border-amber-500/50 dark:hover:border-gold/55 hover:bg-surface/70 dark:hover:bg-white/[0.08] focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring active:scale-[0.99]"
     : "";
 
   const activeClasses = isActive
@@ -56,29 +56,29 @@ function getStatCardVariantClasses(
 
 function getStatIconClasses(variant: WelcomeCardStat["variant"]): string {
   if (variant === "gold") {
-    return "bg-amber-500/10 dark:bg-gold/20 border-amber-500/25 dark:border-gold/30 text-amber-700 dark:text-gold";
+    return "bg-amber-500/10 dark:bg-gold/20 border-amber-500/25 dark:border-gold/30 text-gold-ink dark:text-gold";
   }
   if (variant === "success") {
-    return "bg-emerald-500/10 dark:bg-emerald-500/20 border-emerald-500/25 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-400";
+    return "bg-emerald-500/10 dark:bg-emerald-500/20 border-emerald-500/25 dark:border-emerald-500/30 text-success-300 dark:text-emerald-400";
   }
   if (variant === "info") {
     return "bg-info/10 dark:bg-sky-500/25 border-info/25 dark:border-sky-400/30 text-info dark:text-sky-300";
   }
   if (variant === "primary") {
-    return "bg-indigo-500/10 dark:bg-primary/30 border-indigo-500/25 dark:border-primary-light/30 text-indigo-700 dark:text-white";
+    return "bg-primary/10 dark:bg-primary/30 border-primary/25 dark:border-primary-light/30 text-primary dark:text-white";
   }
   if (variant === "warning") {
-    return "bg-orange-500/10 dark:bg-amber-500/20 border-orange-500/25 dark:border-amber-500/30 text-orange-700 dark:text-amber-400";
+    return "bg-orange-500/10 dark:bg-amber-500/20 border-orange-500/25 dark:border-amber-500/30 text-orange-800 dark:text-amber-400";
   }
   return "bg-surface dark:bg-white/10 border-neutral-700 dark:border-white/15 text-neutral-200";
 }
 
 function getStatValueClasses(variant: WelcomeCardStat["variant"]): string {
-  if (variant === "gold") return "text-amber-700 dark:text-gold";
-  if (variant === "success") return "text-emerald-700 dark:text-emerald-400";
+  if (variant === "gold") return "text-gold-ink dark:text-gold";
+  if (variant === "success") return "text-success-300 dark:text-emerald-400";
   if (variant === "info") return "text-info dark:text-sky-300";
-  if (variant === "primary") return "text-indigo-700 dark:text-neutral-50";
-  if (variant === "warning") return "text-orange-700 dark:text-amber-400";
+  if (variant === "primary") return "text-primary dark:text-neutral-50";
+  if (variant === "warning") return "text-orange-800 dark:text-amber-400";
   return "text-neutral-50";
 }
 
@@ -122,7 +122,7 @@ function WelcomeCardQuickActions({
           title={quickGuideTitle}
           aria-label={quickGuideAria}
           className={cn(
-            "w-8 h-8 rounded-lg border flex items-center justify-center transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-gold/50",
+            "w-8 h-8 rounded-lg border flex items-center justify-center transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
             isGuideOpen
               ? "bg-primary/15 dark:bg-gold/20 border-primary/40 dark:border-gold/50 text-primary dark:text-gold"
               : "bg-surface/80 dark:bg-white/5 border-neutral-700 dark:border-white/10 text-neutral-300 hover:text-primary dark:hover:text-gold hover:border-primary/35 dark:hover:border-gold/35",

@@ -91,13 +91,13 @@ export const HISTORY_REWARD_CATEGORY_BADGE_CLASS: Record<string, string> = {
   ENTERTAINMENT:
     "bg-rose-500/12 text-rose-700 dark:text-rose-300 border-rose-500/30",
   CONSTRUCTIVE:
-    "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-500/30",
+    "bg-emerald-500/12 text-success-300 dark:text-emerald-300 border-emerald-500/30",
   HOBBIES:
-    "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-500/30",
+    "bg-emerald-500/12 text-success-300 dark:text-emerald-300 border-emerald-500/30",
   DEVELOPMENT:
-    "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-500/30",
+    "bg-emerald-500/12 text-success-300 dark:text-emerald-300 border-emerald-500/30",
   WELLNESS:
-    "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-500/30",
+    "bg-emerald-500/12 text-success-300 dark:text-emerald-300 border-emerald-500/30",
   SHOPPING:
     "bg-indigo-500/12 text-indigo-700 dark:text-indigo-300 border-indigo-500/30",
   LUCK: "bg-amber-500/15 dark:bg-gold/15 text-amber-800 dark:text-gold border-amber-500/35 dark:border-gold/30",
@@ -151,13 +151,13 @@ export const TRANSACTION_TYPE_CONFIG: Record<string, TransactionTypeStyle> = {
   TODO_COMPLETED: {
     borderClass: "border-l-emerald-500",
     badgeClass:
-      "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/35",
+      "bg-emerald-500/15 text-success-300 dark:text-emerald-300 border-emerald-500/35",
     icon: CheckCircle2,
   },
   TASK_COMPLETED: {
     borderClass: "border-l-emerald-500",
     badgeClass:
-      "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/35",
+      "bg-emerald-500/15 text-success-300 dark:text-emerald-300 border-emerald-500/35",
     icon: CheckCircle2,
   },
   TASK_FAILED: {

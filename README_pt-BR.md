@@ -47,8 +47,29 @@ A quantidade de XP e Moedas recebidas reflete a carga de esforço e o tempo inve
 | :---: | :--- | :--- | :--- |
 | 🟦 | **Trivial** | 2 XP <br> 0,25 🪙 | Tarefas automáticas e de curtíssima duração. <br>*Ex: Beber água, tomar um remédio, arrumar a cama.* |
 | 🟩 | **Fácil** | 5 XP <br> 0,75 🪙 | Tarefas rápidas que exigem intenção ou organização básica. <br>*Ex: Responder e-mails, leitura de 10 minutos, lavar a louça.* |
-| 🟨 | **Médio** (Padrão) | 15 XP <br> 2,50 🪙 | A base da economia. Exige foco moderado (30 a 60 minutos). <br>*Ex: Treino na academia, focar em uma tarefa do trabalho, limpar a casa.* |
-| 🟪 | **Difícil** | 30 XP <br> 5,00 🪙 | Esforço físico ou cognitivo intenso (1 a 2 horas de trabalho profundo). <br>*Ex: Sessão de estudo focada, desenvolvimento de módulo complexo.* |
+| 🟨 | **Médio** (Padrão) | 15 XP <br> 2,50 🪙 | A base da economia. Exige foco moderado (30 a 60 minutos, centro 45m → 20 XP/h • 3,33 🪙/h). <br>*Ex: Treino na academia, focar em uma tarefa do trabalho, limpar a casa.* |
+| 🟪 | **Difícil** | 30 XP <br> 5,00 🪙 | Esforço físico ou cognitivo intenso (1 a 2 horas, centro 1h30 → 20 XP/h • 3,33 🪙/h). Acima de 2h, suporta até **4 Etapas Recompensadas** manuais no checklist (até `5x`) ou **Elevação de Esforço por Foco** (até `5x` em Diárias e até `8x` em Afazeres). <br>*Ex: Sessão de estudo focada, desenvolvimento de módulo complexo.* |
+
+#### ⬆️ Etapas Recompensadas & Elevação de Esforço por Foco (Sincronia 3:1–4:1)
+
+Em tarefas **Difíceis** (Diárias e Afazeres), você pode marcar manualmente até **4 Etapas Recompensadas** no checklist (`+30 XP` e `+5,00 🪙` cada, teto manual de `5x` = `150 XP` e `25,00 🪙`). Além disso, quando o **tempo focado conectado à tarefa** ultrapassa a dificuldade configurada, o sistema oferece a **Elevação de Esforço pela diferença (delta)** — preservando a dificuldade fixa das Diárias para os próximos dias:
+
+* **Curva Calibrada (`+1h30` por unidade plena):** mantém taxa constante de **`20 XP/h`** e **`3,33 🪙/h`** na tarefa; somada ao rendimento do Focus (`~1 🪙/h`), preserva a proporção **`~3,5:1`** independente de manter 1 card grande ou dividir em vários cards.
+* **Diárias (*Dailies*):** avaliam apenas o foco do dia atual e escalam até o teto de **`5x`** (`6h45+` → `150 XP` • `25,00 🪙`), mantendo eventual bônus de consistência (`+10%`).
+* **Afazeres (*To-Dos*):** avaliam o foco acumulado (incluindo reaberturas incrementais sem estorno), escalam a **100%** até **`6x`** (`8h15–11h14` → `180 XP` • `30,00 🪙`, cobrindo um expediente de `~8h–9h`) e entram em **Soft Cap de 50% (`+3h` por unidade)** em **`7x`** (`11h15+` → `210 XP` • `35,00 🪙`) e **`8x`** (`14h15+` → `240 XP` • `40,00 🪙`, teto absoluto do card).
+
+| Tempo Focado | Nível Sugerido | Recompensa Total da Tarefa | Zona / Regra |
+| :---: | :--- | :---: | :--- |
+| `15 – 34 min` | 🟩 **Fácil (1x)** | `5 XP • 0,75 🪙` | Margem de +15m acima de Trivial |
+| `35 – 74 min` | 🟨 **Médio (1x)** | `15 XP • 2,50 🪙` | Faixa padrão (`~45m`) |
+| `1h15 – 2h14` | 🟪 **Difícil (1x)** | `30 XP • 5,00 🪙` | Base Difícil (`~1h30`) |
+| `2h15 – 3h44` | 🟪 **Difícil (2x)** | `60 XP • 10,00 🪙` | Pleno 100% (`+1h30`) |
+| `3h45 – 5h14` | 🟪 **Difícil (3x)** | `90 XP • 15,00 🪙` | Pleno 100% (`+1h30`) |
+| `5h15 – 6h44` | 🟪 **Difícil (4x)** | `120 XP • 20,00 🪙` | Pleno 100% (`+1h30`) |
+| `6h45 – 8h14` | 🟪 **Difícil (5x)** | `150 XP • 25,00 🪙` | Pleno 100% • **Teto de Diárias & Checklist manual** |
+| `8h15 – 11h14` | 🟪 **Difícil (6x)** | `180 XP • 30,00 🪙` | **Afazeres:** Teto Pleno 100% (`~8h–9h`) |
+| `11h15 – 14h14` | 🟪 **Difícil (7x)** | `210 XP • 35,00 🪙` | **Afazeres:** Soft Cap 50% (`+3h`) |
+| `14h15+` | 🟪 **Difícil (8x)** | `240 XP • 40,00 🪙` | **Afazeres:** Soft Cap 50% • **Teto absoluto** |
 
 ---
 
@@ -125,17 +146,18 @@ Enquanto as tarefas recompensam a entrega de resultados (*output*), a tela de fo
 | Modalidade | Duração / Ciclo | Recompensa Base | Equivalência e Regras |
 | :--- | :---: | :---: | :--- |
 | **Pomodoro Curto** | 15 a 24 min | **4 XP • 0,25 🪙** | Quebra rápida de inércia (1/3 de 1 Tarefa Fácil). Requer ciclo completado. |
-| **Pomodoro Padrão** | 25 a 40 min | **8 XP • 0,50 🪙** | O padrão clássico. Equivale a ~30%–40% de uma entrega de tarefa. |
-| **Pomodoro Deep Work** | Mais de 40 min | **15 XP • 1,00 🪙** | Sessão de imersão profunda. Equivale a 40% das moedas e 100% do XP de 1 Tarefa Média. |
+| **Pomodoro Padrão** | 25 a 49 min | **8 XP • 0,50 🪙** | O padrão clássico. Equivale a ~30%–40% de uma entrega de tarefa. |
+| **Pomodoro Deep Work** | 50 min ou mais | **15 XP • 1,00 🪙** | Sessão de imersão profunda. Equivale a 40% das moedas e 100% do XP de 1 Tarefa Média. |
 | **Cronômetro Livre** | Por bloco de 30 min | **~7 XP • 0,45 🪙** | Bonificação contínua proporcional (teto de 120 min / 2h por sessão). |
 
 #### 🛡️ Travas de Segurança & Regras Anti-Abuso
 1. **Tempo Mínimo para Pontuar:** Sessões com menos de **10 minutos** geram 0 XP e 0 moedas, prevenindo cliques acidentais ou farm artificial.
 2. **Teto Máximo por Sessão (Anti-AFK):** Qualquer sessão contínua tem sua recompensa limitada a **no máximo 120 minutos (2h)** de cálculo (mesmo se o cronômetro for esquecido ligado).
-3. **Teto Diário & Rendimentos Decrescentes (*Daily Soft Cap*):**
+3. **Teto Diário & Rendimentos Decrescentes (*Daily Soft Cap* de 8h):**
    * **0h a 4h diárias (até 240 min):** 100% da recompensa.
    * **4h a 6h diárias (240 a 360 min):** 50% da recompensa (zona de fadiga natural).
-   * **Acima de 6h diárias (> 360 min):** 0% de XP e moedas adicionais (os minutos continuam computados nos relatórios, protegendo o usuário de burnout e a economia de hiperinflação).
+   * **6h a 8h diárias (360 a 480 min):** 25% da recompensa (zona estendida anti-burnout).
+   * **Acima de 8h diárias (> 480 min):** 0% de XP e moedas adicionais (os minutos continuam computados nos relatórios e conquistas, protegendo o usuário de burnout e a economia de hiperinflação).
 4. **Trava de Lazer (Itens de Mochila):** Quando uma recompensa da mochila é executada no cronômetro (ex: "Jogar 30min"), o rendimento é **obrigatoriamente ZERO** (lazer consome tempo, não gera dinheiro).
 
 ---

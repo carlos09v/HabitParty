@@ -241,7 +241,7 @@ export function TaskTable({
             <button
               type="button"
               onClick={emptyMeta.onAction}
-              className="mt-1 inline-flex items-center gap-1.5 rounded-lg bg-primary hover:bg-primary-dark text-white font-semibold px-4 py-2 text-xs shadow-sm transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+              className="mt-1 inline-flex items-center gap-1.5 rounded-lg bg-primary hover:bg-primary-dark text-white font-semibold px-4 py-2 text-xs shadow-sm transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
             >
               <EmptyActionIcon size={15} aria-hidden="true" />
               <span>{emptyMeta.actionLabel}</span>
@@ -330,7 +330,7 @@ export function TaskTable({
                       onClick={() => onItemsPerPageChange(size)}
                       aria-pressed={isActive}
                       className={cn(
-                        "px-2 py-0.5 pointer-coarse:min-w-11 pointer-coarse:min-h-11 inline-flex items-center justify-center rounded-md font-bold tabular-nums transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold",
+                        "px-2 py-0.5 pointer-coarse:min-w-11 pointer-coarse:min-h-11 inline-flex items-center justify-center rounded-md font-bold tabular-nums transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
                         isActive
                           ? "bg-gold text-on-gold shadow-xs"
                           : "text-neutral-400 hover:text-neutral-100",

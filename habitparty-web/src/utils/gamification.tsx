@@ -116,13 +116,13 @@ export function awardUserRewards(
 
     toast.success(
       <div className="flex flex-col gap-1 py-0.5">
-        <div className="flex items-center gap-1.5 font-bold text-amber-700 dark:text-gold">
+        <div className="flex items-center gap-1.5 font-bold text-gold-ink dark:text-gold">
           <span className="text-base leading-none">👑</span>
           <span className="tracking-wide uppercase text-xs">{titleText}</span>
         </div>
         <p className="text-body-s text-neutral-100">
           {prefixText}{" "}
-          <strong className="text-amber-700 dark:text-gold font-bold">
+          <strong className="text-gold-ink dark:text-gold font-bold">
             {localizedNewTitle}
           </strong>
           {suffixText}
@@ -131,7 +131,7 @@ export function awardUserRewards(
       {
         duration: 6000,
         className:
-          "border-amber-500/45 dark:border-gold/50 !bg-card dark:!bg-surface shadow-card-active dark:shadow-xl",
+          "!border-amber-500/45 dark:!border-gold/50 !bg-card dark:!bg-none dark:!bg-surface shadow-card-active dark:shadow-xl",
       },
     );
   }

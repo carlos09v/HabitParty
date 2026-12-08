@@ -1,6 +1,11 @@
 import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import { type ReactNode, Suspense } from "react";
-import { ACCESS_COOKIE_NAME, readJwtExpirationMs } from "@/api/jwtUtils";
+import {
+  ACCESS_COOKIE_NAME,
+  ONBOARDING_PENDING_COOKIE_NAME,
+  readJwtExpirationMs,
+} from "@/api/jwtUtils";
 import { EmailVerificationBanner } from "@/components/auth/EmailVerificationBanner";
 import { SessionKeepAlive } from "@/components/auth/SessionKeepAlive";
 import { FocusPipHost } from "@/components/focus/FocusPipHost";
@@ -32,9 +37,21 @@ export const instant = false;
 export default async function AppLayout({ children }: { children: ReactNode }) {
   const cookieStore = await cookies();
   const cookieWorkspaceId = cookieStore.get("activeWorkspaceId")?.value;
+  const hasOnboardingPendingCookie =
+    cookieStore.get(ONBOARDING_PENDING_COOKIE_NAME)?.value === "1";
   const sessionExpiresAt = readJwtExpirationMs(
     cookieStore.get(ACCESS_COOKIE_NAME)?.value,
   );
+
+  // Evita disparar buscas de inventário/usuário/resumo quando o cookie já indica onboarding pendente
+  const prefetchedWorkspaces =
+    hasOnboardingPendingCookie && !cookieWorkspaceId
+      ? await getWorkspaces()
+      : null;
+
+  if (prefetchedWorkspaces && prefetchedWorkspaces.length === 0) {
+    redirect("/firstStep");
+  }
 
   const [
     theme,
@@ -49,7 +66,9 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
     getOptionalThemeCookie(),
     getDateFormat(),
     getTimeFormat(),
-    getWorkspaces(),
+    prefetchedWorkspaces
+      ? Promise.resolve(prefetchedWorkspaces)
+      : getWorkspaces(),
     getCurrentUser(),
     getRawInventoryItems(),
     getUserLayoutSummary(),
@@ -60,6 +79,11 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
 
   const lastTaskCompletionAt = layoutSummary?.lastTaskCompletionAt ?? null;
   const todayFocusMinutes = layoutSummary?.todayFocusMinutes ?? 0;
+
+  if (workspaces.length === 0 && hasOnboardingPendingCookie) {
+    redirect("/firstStep");
+  }
+
   const { activeWorkspaceId } = resolveActiveWorkspace(
     workspaces,
     cookieWorkspaceId,

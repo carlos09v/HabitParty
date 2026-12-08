@@ -181,9 +181,9 @@ function ItemRowContent({
       className={cn(
         "relative rounded-xl bg-card dark:bg-linear-to-r dark:from-surface dark:via-surface dark:to-popover/95 border transition-[border-color,background-color,transform] duration-150 group overflow-hidden shadow-2xs dark:shadow-none",
         inUse
-          ? "border-y-amber-500/45 border-r-amber-500/45 bg-card dark:border-y-amber-500/40 dark:border-r-amber-500/40 dark:bg-amber-500/5 border-l-4 border-l-amber-500"
+          ? "border-y-amber-500/45 border-r-amber-500/45 bg-linear-to-r from-amber-500/[0.04] via-card to-card dark:border-y-amber-500/40 dark:border-r-amber-500/40 dark:from-amber-500/12 dark:via-surface dark:to-popover/95 border-l-4 border-l-amber-500"
           : isDebtCategory
-            ? "border-y-rose-500/40 border-r-rose-500/40 bg-rose-500/[0.04] dark:bg-linear-to-r dark:from-rose-950/30 dark:via-surface dark:to-popover/95 dark:border-y-rose-500/35 dark:border-r-rose-500/35 hover:border-y-rose-500/65 hover:border-r-rose-500/65 hover:shadow-card-deep hover:-translate-y-0.5 border-l-4 border-l-rose-500"
+            ? "border-y-rose-500/40 border-r-rose-500/40 bg-linear-to-r from-rose-500/[0.04] to-rose-500/[0.04] dark:bg-linear-to-r dark:from-rose-950/30 dark:via-surface dark:to-popover/95 dark:border-y-rose-500/35 dark:border-r-rose-500/35 hover:border-y-rose-500/65 hover:border-r-rose-500/65 hover:shadow-card-deep hover:-translate-y-0.5 border-l-4 border-l-rose-500"
             : cn(
                 "border-neutral-700 dark:border-white/10 hover:border-y-gold/50 hover:border-r-gold/50 hover:shadow-card-deep hover:-translate-y-0.5",
                 !leftAccentClass && "hover:border-l-gold/50",
@@ -211,7 +211,7 @@ function ItemRowContent({
                 onDoubleClick={(e) => e.stopPropagation()}
                 aria-label={t("reorderItemAria", { title })}
                 title={t("reorderItemAria", { title })}
-                className="inline-flex items-center justify-center w-6 h-6 pointer-coarse:min-w-9 pointer-coarse:min-h-9 rounded-md text-neutral-500 group-hover:text-neutral-300 hover:bg-white/10 transition-colors cursor-grab active:cursor-grabbing touch-none focus:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+                className="inline-flex items-center justify-center w-6 h-6 pointer-coarse:min-w-9 pointer-coarse:min-h-9 rounded-md text-neutral-400 group-hover:text-neutral-200 hover:bg-surface-hover dark:hover:bg-white/10 transition-colors cursor-grab active:cursor-grabbing touch-none focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
               >
                 <GripVertical size={14} aria-hidden="true" />
               </button>
@@ -227,7 +227,9 @@ function ItemRowContent({
             <RewardIcon
               size={19}
               className={
-                isMystery ? "text-amber-700 dark:text-amber-400" : undefined
+                isMystery && !packageIconTheme
+                  ? "text-gold-ink dark:text-amber-400"
+                  : undefined
               }
               aria-hidden="true"
             />
@@ -311,7 +313,7 @@ function ItemRowContent({
           />
           {isDebtCategory ? (
             <>
-              <span className="text-label-m font-bold border truncate inline-flex items-center gap-1 leading-none shrink-0 px-2 py-0.5 rounded-md bg-rose-500/15 border-rose-500/40 text-rose-700 dark:text-rose-300">
+              <span className="text-label-m font-bold border truncate inline-flex items-center gap-1 leading-none shrink-0 px-2 py-0.5 rounded-md bg-rose-500/15 border-rose-500/40 text-rose-800 dark:text-rose-300">
                 <Receipt size={11} className="shrink-0" aria-hidden="true" />
                 <span>{t("categories.DEBT")}</span>
               </span>

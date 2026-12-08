@@ -29,7 +29,7 @@ export function HierarchicalTagRow({
       title={tag}
       style={{ paddingLeft: `${8 + depth * 14}px` }}
       className={cn(
-        "w-full text-left pr-2 py-1 rounded-md text-tiny font-medium transition-colors cursor-pointer flex items-center justify-between gap-2 min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/60",
+        "w-full text-left pr-2 py-1 rounded-md text-tiny font-medium transition-colors cursor-pointer flex items-center justify-between gap-2 min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
         isSelected
           ? "bg-gold text-on-gold font-bold"
           : "bg-surface border border-neutral-700/70 text-neutral-200 hover:bg-surface-hover dark:border-transparent dark:bg-white/5 dark:text-neutral-300 dark:hover:bg-white/10",
@@ -40,9 +40,7 @@ export function HierarchicalTagRow({
           aria-hidden="true"
           className={cn(
             "shrink-0",
-            isSelected
-              ? "text-on-gold/80"
-              : "text-neutral-400 dark:text-neutral-500",
+            isSelected ? "text-on-gold/80" : "text-neutral-400",
           )}
         >
           {depth > 0 ? "↳" : "#"}

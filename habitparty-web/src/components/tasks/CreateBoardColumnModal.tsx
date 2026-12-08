@@ -286,7 +286,7 @@ export function CreateBoardColumnModal({
               value={name}
               onChange={handleNameChange}
               placeholder={t("namePlaceholder")}
-              className="w-full bg-card border border-neutral-600 hover:border-neutral-500 rounded-lg px-3 py-2 text-neutral-50 placeholder:text-neutral-400 dark:placeholder:text-neutral-500 shadow-xs focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 dark:bg-background/50 dark:border-primary/40 dark:hover:border-primary/60 dark:shadow-none dark:focus:border-gold dark:focus:ring-1 dark:focus:ring-gold transition-colors text-body-s h-[42px]"
+              className="w-full bg-card border border-neutral-600 hover:border-neutral-500 rounded-lg px-3 py-2 text-neutral-50 placeholder:text-neutral-400 shadow-xs focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 dark:bg-background/50 dark:border-primary/40 dark:hover:border-primary/60 dark:shadow-none dark:focus:border-gold dark:focus:ring-1 dark:focus:ring-gold transition-colors text-body-s h-[42px]"
               required
               maxLength={MAX_COLUMN_NAME_LENGTH}
               disabled={isPending}

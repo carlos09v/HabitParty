@@ -270,7 +270,7 @@ export function RoutineBoard({
                 aria-current={isActiveCol ? "true" : undefined}
                 onClick={() => handleJumpToColumn(column.id)}
                 className={cn(
-                  "inline-flex items-center gap-1.5 px-2.5 py-1.5 pointer-coarse:min-h-10 rounded-lg border text-xs font-semibold shrink-0 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/70",
+                  "inline-flex items-center gap-1.5 px-2.5 py-1.5 pointer-coarse:min-h-10 rounded-lg border text-xs font-semibold shrink-0 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
                   isActiveCol
                     ? "bg-amber-500/15 border-amber-500/45 text-amber-800 dark:bg-gold/15 dark:border-gold/50 dark:text-gold shadow-2xs"
                     : "bg-surface/80 border-neutral-700/70 text-neutral-300 hover:text-neutral-100 dark:border-white/10",
@@ -300,7 +300,7 @@ export function RoutineBoard({
               onClick={() => handleScrollHorizontal("left")}
               aria-label={t("scrollLeftAria")}
               title={t("scrollLeftAria")}
-              className="hidden sm:flex items-center justify-center absolute left-2 top-1/2 -translate-y-1/2 z-30 w-9 h-9 rounded-full border border-neutral-700 dark:border-gold/40 bg-card/95 dark:bg-surface/95 text-neutral-200 hover:text-primary dark:hover:text-gold hover:border-primary/50 dark:hover:border-gold shadow-md transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+              className="hidden sm:flex items-center justify-center absolute left-2 top-1/2 -translate-y-1/2 z-30 w-9 h-9 rounded-full border border-neutral-700 dark:border-gold/40 bg-card/95 dark:bg-surface/95 text-neutral-200 hover:text-primary dark:hover:text-gold hover:border-primary/50 dark:hover:border-gold shadow-md transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
             >
               <ChevronLeft size={18} aria-hidden="true" />
             </button>
@@ -318,7 +318,7 @@ export function RoutineBoard({
               onClick={() => handleScrollHorizontal("right")}
               aria-label={t("scrollRightAria")}
               title={t("scrollRightAria")}
-              className="hidden sm:flex items-center justify-center absolute right-2 top-1/2 -translate-y-1/2 z-30 w-9 h-9 rounded-full border border-neutral-700 dark:border-gold/40 bg-card/95 dark:bg-surface/95 text-neutral-200 hover:text-primary dark:hover:text-gold hover:border-primary/50 dark:hover:border-gold shadow-md transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+              className="hidden sm:flex items-center justify-center absolute right-2 top-1/2 -translate-y-1/2 z-30 w-9 h-9 rounded-full border border-neutral-700 dark:border-gold/40 bg-card/95 dark:bg-surface/95 text-neutral-200 hover:text-primary dark:hover:text-gold hover:border-primary/50 dark:hover:border-gold shadow-md transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
             >
               <ChevronRight size={18} aria-hidden="true" />
             </button>

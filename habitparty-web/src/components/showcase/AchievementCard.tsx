@@ -119,14 +119,14 @@ export const AchievementCard = memo(function AchievementCard({
               {tRarities(achievement.rarity)}
             </span>
 
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-gold/15 text-amber-700 dark:text-gold border border-gold/35">
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-gold/15 text-gold-ink dark:text-gold border border-gold/35">
               <Trophy size={10} aria-hidden="true" />
               {t("pointsBadge", { points: achievement.points })}
             </span>
           </div>
 
           {achievement.unlocked ? (
-            <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 dark:text-emerald-400">
+            <span className="inline-flex items-center gap-1 text-[11px] font-bold text-success-300 dark:text-emerald-400">
               <CheckCircle2 size={12} aria-hidden="true" />
               <span>{t("unlockedBadge")}</span>
             </span>
@@ -190,7 +190,7 @@ export const AchievementCard = memo(function AchievementCard({
                 className={cn(
                   "font-bold tabular-nums",
                   achievement.unlocked
-                    ? "text-amber-700 dark:text-gold"
+                    ? "text-gold-ink dark:text-gold"
                     : "text-neutral-400",
                 )}
               >

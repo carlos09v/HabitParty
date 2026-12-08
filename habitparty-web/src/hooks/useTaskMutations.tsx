@@ -43,6 +43,7 @@ import {
 } from "@/utils/economy";
 import { awardUserRewards, deductUserPenalty } from "@/utils/gamification";
 import { getCurrentLevel } from "@/utils/levels";
+import { markOnboardingGuideStepIfPending } from "@/utils/onboardingGuideClient";
 import { soundEffects } from "@/utils/soundEffects";
 import {
   normalizeTaskEffortSuggestion,
@@ -547,6 +548,7 @@ export function useTaskMutations({
             onTaskUpdatedInDetails?.(reconciledTask);
           }
           notifyTasksChanged({ completedToday: true });
+          markOnboardingGuideStepIfPending("COMPLETE_FIRST_TASK");
 
           if (targetTask.type?.toLowerCase() !== "habit") {
             useFocusTimerStore
@@ -636,7 +638,7 @@ export function useTaskMutations({
                   )
                 </span>
                 {effortSuggestionLine && (
-                  <span className="block text-label-g text-amber-700 dark:text-gold mt-1 font-medium">
+                  <span className="block text-label-g text-gold-ink dark:text-gold mt-1 font-medium">
                     {effortSuggestionLine}
                   </span>
                 )}
@@ -775,7 +777,7 @@ export function useTaskMutations({
                     </span>
                   )}
                   {effortSuggestionLine && (
-                    <span className="block text-label-g text-amber-700 dark:text-gold mt-1 font-medium">
+                    <span className="block text-label-g text-gold-ink dark:text-gold mt-1 font-medium">
                       {effortSuggestionLine}
                     </span>
                   )}
@@ -789,7 +791,7 @@ export function useTaskMutations({
                 effortSuggestionLine ? (
                   <span>
                     {completionLabel}
-                    <span className="block text-label-g text-amber-700 dark:text-gold mt-1 font-medium">
+                    <span className="block text-label-g text-gold-ink dark:text-gold mt-1 font-medium">
                       {effortSuggestionLine}
                     </span>
                   </span>
@@ -1028,6 +1030,7 @@ export function useTaskMutations({
           notifyTasksChanged({ completedToday: delta > 0 });
 
           if (delta > 0) {
+            markOnboardingGuideStepIfPending("COMPLETE_FIRST_TASK");
             if (res.data?.rewardGranted === false) {
               toast.info(
                 t("habitRewardCapReached", {

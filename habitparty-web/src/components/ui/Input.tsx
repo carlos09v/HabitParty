@@ -52,9 +52,9 @@ export function Input({
             "peer w-full rounded-lg transition-colors",
             compact ? "py-2 text-base sm:text-body-s" : "py-3 text-body-m",
             // Tema Claro: Fundo de card limpo, borda nítida (>= 3:1) e texto escuro de alta legibilidade
-            "bg-card border border-neutral-500/80 hover:border-neutral-400 text-neutral-50 focus:border-primary focus:ring-2 focus:ring-primary/15 focus:bg-card shadow-xs",
+            "bg-card border border-neutral-500 hover:border-neutral-400 text-neutral-50 focus:border-primary focus:ring-2 focus:ring-primary/15 focus:bg-card shadow-xs",
             // Tema Escuro: Borda legível (>= 3:1) com identidade cósmica
-            "dark:bg-primary-dark/20 dark:border-primary-light/40 dark:hover:border-primary-light/60 dark:text-neutral-50 dark:focus:border-primary-light dark:focus:ring-0 dark:focus:bg-primary-dark/30 dark:shadow-none",
+            "dark:bg-primary-dark/20 dark:border-primary-light/55 dark:hover:border-primary-light/75 dark:text-neutral-50 dark:focus:border-primary-light dark:focus:ring-0 dark:focus:bg-primary-dark/30 dark:shadow-none",
             // Foco acessível com anel de alto contraste WCAG AA em todos os temas
             "outline-none focus:outline-none",
             "focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background dark:focus-visible:ring-offset-2 dark:focus-visible:border-transparent",

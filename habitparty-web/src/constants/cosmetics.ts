@@ -121,7 +121,7 @@ export const PROFILE_TITLES: readonly ProfileTitleDefinition[] = [
     code: "TASK_1000",
     category: "ACHIEVEMENT",
     icon: Crown,
-    accentClass: "text-amber-700 dark:text-gold",
+    accentClass: "text-gold-ink dark:text-gold",
   },
   {
     code: "TROPHY_HUNTER_1000",
@@ -133,13 +133,13 @@ export const PROFILE_TITLES: readonly ProfileTitleDefinition[] = [
     code: "FOUNDER",
     category: "ACCOUNT",
     icon: Crown,
-    accentClass: "text-amber-700 dark:text-gold",
+    accentClass: "text-gold-ink dark:text-gold",
   },
   {
     code: "VIP_GUARDIAN",
     category: "ACCOUNT",
     icon: Sparkles,
-    accentClass: "text-amber-700 dark:text-gold",
+    accentClass: "text-gold-ink dark:text-gold",
   },
   {
     code: "ARTIFACT_COLLECTOR",

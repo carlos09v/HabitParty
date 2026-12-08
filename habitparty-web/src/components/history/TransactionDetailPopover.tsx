@@ -205,7 +205,7 @@ export function TransactionDetailPopover({
                     <Check
                       size={10}
                       aria-hidden="true"
-                      className="text-emerald-700 dark:text-emerald-400"
+                      className="text-success-300 dark:text-emerald-400"
                     />
                   ) : (
                     <Copy size={10} aria-hidden="true" />
@@ -228,7 +228,7 @@ export function TransactionDetailPopover({
           type="button"
           onClick={onClose}
           aria-label={t("closeAria")}
-          className="p-1.5 rounded-lg text-neutral-400 hover:text-neutral-100 hover:bg-surface dark:hover:bg-white/10 transition-colors cursor-pointer shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-gold/50"
+          className="p-1.5 rounded-lg text-neutral-400 hover:text-neutral-100 hover:bg-surface dark:hover:bg-white/10 transition-colors cursor-pointer shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
         >
           <X size={18} aria-hidden="true" />
         </button>
@@ -320,7 +320,7 @@ export function TransactionDetailPopover({
                       "inline-flex items-center gap-1 tabular-nums",
                       debtInterest > 0
                         ? "font-bold text-rose-700 dark:text-rose-300"
-                        : "font-semibold text-emerald-700 dark:text-emerald-400",
+                        : "font-semibold text-success-300 dark:text-emerald-400",
                     )}
                   >
                     {debtInterest > 0 ? (
@@ -343,7 +343,7 @@ export function TransactionDetailPopover({
                   <dt className="text-neutral-400">
                     {t("debtRemainingAfterLabel")}
                   </dt>
-                  <dd className="font-bold text-amber-700 dark:text-amber-300 inline-flex items-center gap-1 tabular-nums">
+                  <dd className="font-bold text-gold-ink dark:text-amber-300 inline-flex items-center gap-1 tabular-nums">
                     {formatCoins(debtRemaining, { locale })}{" "}
                     <CoinIcon size={12} />
                   </dd>

@@ -90,14 +90,14 @@ function TransactionSubtext({
             {debtInterestLabel} +{formatCoins(debtInterestSnapshot, { locale })}
           </span>
         ) : (
-          <span className="text-emerald-700 dark:text-emerald-400">
+          <span className="text-success-300 dark:text-emerald-400">
             {debtNoInterestLabel}
           </span>
         )}
         {hasRemaining && (
           <>
             <span aria-hidden="true">•</span>
-            <span className="text-amber-700 dark:text-amber-300 font-medium">
+            <span className="text-gold-ink dark:text-amber-300 font-medium">
               {debtRemainingLabel}{" "}
               {formatCoins(debtRemainingSnapshot, { locale })}
             </span>
@@ -342,7 +342,7 @@ export const HistoryRow = memo(function HistoryRow({
           type="button"
           onClick={openDetails}
           aria-label={t("rowTitle", { name: rowName })}
-          className="flex items-center gap-2 min-w-0 text-left cursor-pointer rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-gold/60 after:content-[''] after:absolute after:inset-0 after:z-10"
+          className="flex items-center gap-2 min-w-0 text-left cursor-pointer rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring after:content-[''] after:absolute after:inset-0 after:z-10"
         >
           <div className="w-7 h-7 md:w-6 md:h-6 rounded-lg md:rounded-md bg-surface border border-neutral-700/60 dark:border-white/10 flex items-center justify-center shrink-0 text-neutral-300 shadow-xs md:group-hover:border-primary/40 dark:md:group-hover:border-white/20 transition-colors">
             <IconComponent size={13} aria-hidden="true" />

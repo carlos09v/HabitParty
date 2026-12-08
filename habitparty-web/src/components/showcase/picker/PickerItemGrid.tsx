@@ -84,7 +84,7 @@ export function PickerItemGrid({
                 if (!isLocked) item.onSelect();
               }}
               className={cn(
-                "flex items-center gap-3 rounded-xl border text-left transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-gold/60",
+                "flex items-center gap-3 rounded-xl border text-left transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
                 cardPaddingClassName,
                 isLocked
                   ? "border-neutral-700 bg-surface/50 dark:border-primary/15 dark:bg-surface/20 opacity-55 cursor-not-allowed"

@@ -39,7 +39,7 @@ export function AcceptedFriendsGrid({
         <h2 className="text-body-m font-extrabold text-neutral-100 flex items-center gap-2">
           <Users
             size={18}
-            className="text-amber-700 dark:text-gold"
+            className="text-gold-ink dark:text-gold"
             aria-hidden="true"
           />
           <span>{t("acceptedTitle", { count: friends.length })}</span>
@@ -61,7 +61,7 @@ export function AcceptedFriendsGrid({
               autoCorrect="off"
               autoCapitalize="none"
               spellCheck={false}
-              className="w-full h-9 pl-9 pr-8 rounded-xl bg-surface/70 border border-neutral-700 dark:border-primary/25 text-base sm:text-xs text-neutral-100 placeholder:text-neutral-500 focus:outline-none focus:border-gold"
+              className="w-full h-9 pl-9 pr-8 rounded-xl bg-surface/70 border border-neutral-700 dark:border-primary/25 text-base sm:text-xs text-neutral-100 placeholder:text-neutral-400 focus:outline-none focus:border-focus-ring"
             />
             {filterQuery && (
               <button

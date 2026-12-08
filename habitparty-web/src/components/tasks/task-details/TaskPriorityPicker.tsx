@@ -112,7 +112,7 @@ export function TaskPriorityPicker({
         aria-expanded={isOpen}
         aria-controls={listboxId}
         className={cn(
-          "p-1.5 rounded-md border flex items-center justify-center transition-[transform,color,background-color,border-color] shadow-2xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold",
+          "p-1.5 rounded-md border flex items-center justify-center transition-[transform,color,background-color,border-color] shadow-2xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
           disabled
             ? "opacity-60 cursor-not-allowed"
             : "cursor-pointer hover:scale-105",
@@ -129,7 +129,7 @@ export function TaskPriorityPicker({
           ),
         })}
       >
-        <Flag size={13} aria-hidden="true" />
+        <Flag size={13} className={priorityMeta.color} aria-hidden="true" />
       </button>
 
       {isOpen &&
@@ -164,14 +164,24 @@ export function TaskPriorityPicker({
                 onClick={() => handleSelect(opt.id)}
                 onKeyDown={(e) => handleOptionKeyDown(e, index)}
                 className={cn(
-                  "flex items-center justify-between px-2 py-1 rounded text-xs transition-colors cursor-pointer text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold",
+                  "flex items-center justify-between px-2 py-1 rounded text-xs transition-colors cursor-pointer text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
                   priority === opt.id
                     ? "bg-primary/10 font-bold text-primary dark:bg-white/15 dark:text-neutral-50"
                     : "text-neutral-200 dark:text-neutral-300 hover:bg-surface dark:hover:bg-white/8 hover:text-neutral-50 dark:hover:text-neutral-100",
                 )}
               >
-                <span>
-                  {tOptions(`priorities.${toPriorityMessageKey(opt.id)}`)}
+                <span className="inline-flex items-center gap-1.5 min-w-0">
+                  <Flag
+                    size={12}
+                    className={cn(
+                      "shrink-0",
+                      TASK_PRIORITY_META[opt.id]?.color || "text-neutral-400",
+                    )}
+                    aria-hidden="true"
+                  />
+                  <span className="truncate">
+                    {tOptions(`priorities.${toPriorityMessageKey(opt.id)}`)}
+                  </span>
                 </span>
                 {priority === opt.id && (
                   <Check

@@ -52,6 +52,7 @@ import {
   resolveColumnLinkedFocusActivity,
 } from "@/utils/focusMapper";
 import { shouldIgnoreGlobalShortcut } from "@/utils/keyboardShortcuts";
+import { markOnboardingGuideStepIfPending } from "@/utils/onboardingGuideClient";
 import {
   mapTaskResponseToTask,
   resetTaskOnMidnightRollover,
@@ -85,8 +86,15 @@ export function TasksBoardContainer({
   const effectiveTargetColumnId =
     targetColumnIdProp || searchParams.get("columnId") || undefined;
 
-  const hasStoreUser = useUserStore((state) => Boolean(state.user));
+  const storeUserId = useUserStore((state) => state.user?.id ?? null);
+  const hasStoreUser = Boolean(storeUserId);
   const userStorePremium = useUserStore((state) => state.is_Premium);
+
+  useEffect(() => {
+    if (storeUserId) {
+      markOnboardingGuideStepIfPending("EXPLORE_KANBAN");
+    }
+  }, [storeUserId]);
   const activeWorkspaceIdFromStore = useWorkspaceStore(
     (state) => state.activeWorkspaceId,
   );

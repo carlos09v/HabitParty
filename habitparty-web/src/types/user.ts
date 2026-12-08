@@ -8,6 +8,19 @@ export type UserFocusPreferences =
 export type UpdateUserFocusPreferencesDTO =
   components["schemas"]["UpdateUserFocusPreferencesDTO"];
 
+export type OnboardingGuideStep =
+  | "COMPLETE_FIRST_TASK"
+  | "COMPLETE_FIRST_FOCUS"
+  | "CREATE_FIRST_REWARD"
+  | "EXPLORE_KANBAN";
+
+export type OnboardingGuideState =
+  components["schemas"]["OnboardingGuideResponseDTO"];
+export type UpdateOnboardingGuideDTO =
+  components["schemas"]["UpdateOnboardingGuideDTO"];
+export type UpdateWelcomeCardsDTO =
+  components["schemas"]["UpdateWelcomeCardsDTO"];
+
 export type UserResponseDTO = components["schemas"]["UserResponseDTO"] & {
   hasPassword?: boolean;
   theme?: string | null;
@@ -20,6 +33,8 @@ export type UserResponseDTO = components["schemas"]["UserResponseDTO"] & {
   friendRequestPolicy?: FriendRequestPolicy;
   streakRecovery?: StreakRecoveryResponseDTO | null;
   focusPreferences?: UserFocusPreferences | null;
+  onboardingGuide?: OnboardingGuideState | null;
+  hiddenWelcomeCards?: string[] | null;
 };
 export type CreateUserDTO = components["schemas"]["CreateUserDTO"];
 export type UpdateUserDTO = components["schemas"]["UpdateUserDTO"] & {

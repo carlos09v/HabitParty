@@ -355,7 +355,7 @@ export function RewardFormModal({
           <ul className="flex flex-col gap-1.5 text-label-g text-neutral-200 leading-relaxed">
             <li>
               •{" "}
-              <strong className="text-emerald-700 dark:text-emerald-300">
+              <strong className="text-success-300 dark:text-emerald-300">
                 {t("categoryTooltipConstructiveTitle")}
               </strong>{" "}
               {t("categoryTooltipConstructiveDesc")}
@@ -365,7 +365,7 @@ export function RewardFormModal({
             </li>
             <li>
               •{" "}
-              <strong className="text-amber-700 dark:text-amber-300">
+              <strong className="text-gold-ink dark:text-amber-300">
                 {t("categoryTooltipEntertainmentTitle")}
               </strong>{" "}
               {t("categoryTooltipEntertainmentDesc")}
@@ -612,7 +612,7 @@ export function RewardFormModal({
             <button
               type="submit"
               disabled={isPending || !title.trim()}
-              className="w-full sm:w-auto px-5 py-2.5 rounded-lg text-xs font-bold bg-gold text-on-gold hover:bg-gold-hover shadow-glow-gold-xs transition-colors cursor-pointer disabled:bg-neutral-700 disabled:text-neutral-400 disabled:border disabled:border-neutral-600 disabled:shadow-none disabled:opacity-100 dark:disabled:bg-gold dark:disabled:text-on-gold dark:disabled:border-transparent dark:disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-1.5"
+              className="w-full sm:w-auto px-5 py-2.5 rounded-lg text-xs font-bold bg-gold text-on-gold hover:bg-gold-hover shadow-glow-gold-xs transition-colors cursor-pointer disabled:bg-neutral-700 disabled:text-neutral-300 disabled:border disabled:border-neutral-600 disabled:shadow-none disabled:opacity-100 dark:disabled:bg-white/10 dark:disabled:text-neutral-300 dark:disabled:border-white/15 dark:disabled:opacity-85 disabled:cursor-not-allowed flex items-center justify-center gap-1.5"
             >
               {isPending ? (
                 <>

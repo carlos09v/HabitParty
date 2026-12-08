@@ -40,8 +40,9 @@ export function CookieConsentBanner() {
 
   return (
     <aside
+      data-cookie-banner-visible="true"
       aria-label={t("ariaLabel")}
-      className="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-6 sm:max-w-md z-50 pointer-events-auto animate-in fade-in slide-in-from-bottom-5 duration-300"
+      className="cookie-consent-banner fixed bottom-4 left-4 right-4 sm:left-6 sm:right-auto xl:left-auto xl:right-6 sm:max-w-md z-50 pointer-events-auto animate-in fade-in slide-in-from-bottom-5 duration-300"
     >
       <div className="relative p-4 sm:p-5 rounded-2xl bg-card dark:bg-surface border border-neutral-700 dark:border-primary/40 shadow-card-active dark:shadow-2xl flex flex-col gap-3.5 text-neutral-100">
         <button

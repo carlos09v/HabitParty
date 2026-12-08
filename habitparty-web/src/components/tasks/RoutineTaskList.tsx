@@ -190,7 +190,7 @@ const RoutineTaskListSection = memo(function RoutineTaskListSection({
                   : undefined
               }
               aria-label={t("dragListTitle", { title: column.title })}
-              className="flex items-center justify-center p-0.5 rounded text-neutral-500 group-hover/col-header:text-primary dark:group-hover/col-header:text-gold hover:bg-white/10 transition-colors shrink-0 cursor-grab active:cursor-grabbing focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/70"
+              className="flex items-center justify-center p-0.5 rounded text-neutral-400 group-hover/col-header:text-primary dark:group-hover/col-header:text-gold hover:bg-white/10 transition-colors shrink-0 cursor-grab active:cursor-grabbing focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
             >
               <GripVertical size={15} aria-hidden="true" />
             </button>
@@ -245,7 +245,7 @@ const RoutineTaskListSection = memo(function RoutineTaskListSection({
               {...STOP_DRAG_PROPAGATION_PROPS}
               onClick={handleTriggerAdd}
               title={t("addTaskInColumnTitle", { title: column.title })}
-              className="flex items-center gap-1 text-neutral-400 hover:text-primary dark:hover:text-gold hover:bg-white/5 rounded-md transition-colors cursor-pointer shrink-0 px-2.5 py-1 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/60"
+              className="flex items-center gap-1 text-neutral-400 hover:text-primary dark:hover:text-gold hover:bg-white/5 rounded-md transition-colors cursor-pointer shrink-0 px-2.5 py-1 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
             >
               <Plus size={14} aria-hidden="true" />
               <span className="hidden sm:inline">{t("addTaskButton")}</span>
@@ -262,7 +262,7 @@ const RoutineTaskListSection = memo(function RoutineTaskListSection({
               }}
               aria-label={tColumn("optionsAria", { title: column.title })}
               title={tColumn("optionsTitle")}
-              className="p-1.5 rounded-md text-neutral-400 hover:text-gold hover:bg-white/10 transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/60"
+              className="p-1.5 rounded-md text-neutral-400 hover:text-gold hover:bg-white/10 transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
             >
               <MoreVertical size={15} aria-hidden="true" />
             </button>
@@ -287,14 +287,14 @@ const RoutineTaskListSection = memo(function RoutineTaskListSection({
       >
         {isCompletelyEmpty && !isQuickAdding ? (
           isReadOnly ? (
-            <div className="py-6 px-4 text-center rounded-lg border border-dashed border-neutral-700/70 dark:border-white/10 text-neutral-500 text-tiny bg-primary-dark/5">
+            <div className="py-6 px-4 text-center rounded-lg border border-dashed border-neutral-700/70 dark:border-white/10 text-neutral-400 text-tiny bg-primary-dark/5">
               {t("emptyColumnState")}
             </div>
           ) : (
             <button
               type="button"
               onClick={handleTriggerAdd}
-              className="w-full py-5 px-4 text-center rounded-lg border border-dashed border-neutral-700/70 dark:border-white/10 hover:border-primary/45 dark:hover:border-gold/50 text-neutral-400 hover:text-primary dark:hover:text-gold text-xs font-medium bg-primary-dark/5 hover:bg-card/50 transition-colors cursor-pointer flex items-center justify-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/60"
+              className="w-full py-5 px-4 text-center rounded-lg border border-dashed border-neutral-700/70 dark:border-white/10 hover:border-primary/45 dark:hover:border-gold/50 text-neutral-400 hover:text-primary dark:hover:text-gold text-xs font-medium bg-primary-dark/5 hover:bg-card/50 transition-colors cursor-pointer flex items-center justify-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
             >
               <Plus size={14} aria-hidden="true" />
               <span>{t("emptyColumnState")}</span>

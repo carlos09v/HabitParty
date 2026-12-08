@@ -146,12 +146,12 @@ export const REWARD_TYPE_META: Record<string, RewardTypeMeta> = {
   },
   TimeBased: {
     color:
-      "text-emerald-700 dark:text-emerald-300 bg-emerald-500/12 dark:bg-emerald-500/15 border-emerald-500/30 dark:border-emerald-500/25",
+      "text-success-300 dark:text-emerald-300 bg-emerald-500/12 dark:bg-emerald-500/15 border-emerald-500/30 dark:border-emerald-500/25",
     icon: Ticket,
   },
   MysteryBox: {
     color:
-      "text-amber-700 dark:text-amber-300 bg-amber-500/12 dark:bg-amber-500/15 border-amber-500/30 dark:border-amber-500/25",
+      "text-gold-ink dark:text-amber-300 bg-amber-500/12 dark:bg-amber-500/15 border-amber-500/30 dark:border-amber-500/25",
     icon: Sparkles,
   },
 };
@@ -159,12 +159,12 @@ export const REWARD_TYPE_META: Record<string, RewardTypeMeta> = {
 export const PACKAGE_LEVEL_COLOR: Record<PackageMessageKey, string> = {
   NONE: "text-neutral-400 bg-white/5 border-white/10",
   BASIC:
-    "text-emerald-700 bg-emerald-500/10 border-emerald-500/25 dark:text-success-500 dark:bg-success-500/15 dark:border-success-500/30",
+    "text-success-300 bg-emerald-500/10 border-emerald-500/25 dark:text-success-500 dark:bg-success-500/15 dark:border-success-500/30",
   PREMIUM:
     "text-sky-700 bg-sky-500/10 border-sky-500/25 dark:text-info dark:bg-info/15 dark:border-info/30",
   EPIC: "text-magenta dark:text-fuchsia-300 bg-magenta/10 border-magenta/25 dark:bg-magenta/15 dark:border-magenta/30",
   LEGENDARY:
-    "text-amber-700 bg-amber-500/10 border-amber-500/30 dark:text-gold dark:bg-gold/15 dark:border-gold/30",
+    "text-gold-ink bg-amber-500/10 border-amber-500/30 dark:text-gold dark:bg-gold/15 dark:border-gold/30",
 };
 
 export const PACKAGE_LEVEL_GLOW: Partial<Record<PackageMessageKey, string>> = {
@@ -181,12 +181,12 @@ export const PACKAGE_LEVEL_ICON_THEME: Partial<
   Record<PackageMessageKey, string>
 > = {
   BASIC:
-    "bg-emerald-500/10 text-emerald-700 border-emerald-500/20 group-hover:border-emerald-500/40 dark:bg-success-500/15 dark:border-success-500/30 dark:text-success-400 dark:group-hover:border-success-500/50",
+    "bg-emerald-500/10 text-success-300 border-emerald-500/20 group-hover:border-emerald-500/40 dark:bg-success-500/15 dark:border-success-500/30 dark:text-success-400 dark:group-hover:border-success-500/50",
   PREMIUM:
     "bg-sky-500/10 text-sky-700 border-sky-500/20 group-hover:border-sky-500/40 dark:bg-info/15 dark:border-info/30 dark:text-info dark:group-hover:border-info/50",
   EPIC: "bg-magenta/10 text-magenta dark:text-fuchsia-300 border-magenta/20 group-hover:border-magenta/40 dark:bg-magenta/15 dark:border-magenta/30 dark:group-hover:border-magenta/50",
   LEGENDARY:
-    "bg-amber-500/10 text-amber-700 border-amber-500/25 group-hover:border-amber-500/50 dark:bg-gold/15 dark:border-gold/40 dark:text-gold dark:group-hover:border-gold/60 dark:shadow-glow-gold-xs",
+    "bg-amber-500/10 text-gold-ink border-amber-500/25 group-hover:border-amber-500/50 dark:bg-gold/15 dark:border-gold/40 dark:text-gold dark:group-hover:border-gold/60 dark:shadow-glow-gold-xs",
 };
 
 export const TIER_CHIP_STYLES: Record<
@@ -206,7 +206,7 @@ export const TIER_CHIP_STYLES: Record<
   BASIC: {
     dotColor: "bg-emerald-500 dark:bg-success-500",
     unselectedClass:
-      "bg-emerald-500/10 border-emerald-500/30 text-emerald-700 hover:bg-emerald-500/15 hover:border-emerald-500/50 dark:bg-success-500/5 dark:border-success-500/30 dark:text-success-400 dark:hover:bg-success-500/10 dark:hover:border-success-500/60",
+      "bg-emerald-500/10 border-emerald-500/30 text-success-300 hover:bg-emerald-500/15 hover:border-emerald-500/50 dark:bg-success-500/5 dark:border-success-500/30 dark:text-success-400 dark:hover:bg-success-500/10 dark:hover:border-success-500/60",
     selectedClass:
       "bg-emerald-500/15 border-emerald-600 text-emerald-800 ring-2 ring-emerald-500/20 dark:bg-success-500/20 dark:border-success-500 dark:text-success-300 dark:ring-success-500/40 dark:shadow-[0_0_10px_rgba(0,201,80,0.25)]",
   },
@@ -227,7 +227,7 @@ export const TIER_CHIP_STYLES: Record<
   LEGENDARY: {
     dotColor: "bg-amber-500 dark:bg-gold",
     unselectedClass:
-      "text-amber-700 border-amber-500/35 bg-amber-500/10 hover:bg-amber-500/15 hover:border-amber-500/60 dark:bg-gold/5 dark:border-gold/30 dark:text-gold dark:hover:bg-gold/10 dark:hover:border-gold/60",
+      "text-gold-ink border-amber-500/35 bg-amber-500/10 hover:bg-amber-500/15 hover:border-amber-500/60 dark:bg-gold/5 dark:border-gold/30 dark:text-gold dark:hover:bg-gold/10 dark:hover:border-gold/60",
     selectedClass:
       "bg-amber-500/15 border-amber-600 text-amber-800 ring-2 ring-amber-500/20 dark:bg-gold/20 dark:border-gold dark:text-gold dark:ring-gold/40 dark:shadow-glow-gold-xs",
   },

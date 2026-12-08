@@ -48,7 +48,7 @@ export function ColumnCompletedSection({
         onClick={onToggleExpanded}
         aria-expanded={isExpanded}
         className={cn(
-          "flex items-center gap-1.5 rounded-lg text-neutral-400 hover:text-neutral-200 hover:bg-white/5 transition-colors cursor-pointer select-none text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/60",
+          "flex items-center gap-1.5 rounded-lg text-neutral-400 hover:text-neutral-200 hover:bg-white/5 transition-colors cursor-pointer select-none text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
           isCard ? "w-full px-2.5 py-1.5" : "w-fit px-2.5 py-1",
         )}
       >

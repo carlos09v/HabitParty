@@ -5,6 +5,7 @@
 
 export const ACCESS_COOKIE_NAME = "habitparty_token";
 export const REFRESH_COOKIE_NAME = "habitparty_refresh_token";
+export const ONBOARDING_PENDING_COOKIE_NAME = "hp_onboarding_pending";
 
 /**
  * TTL do cookie do access token: 29min (60s menor que o TTL padrão de 30min do JWT no backend)
@@ -99,6 +100,7 @@ export function applyAuthCookiesToStore(
 export function clearAuthCookiesFromStore(cookieStore: MutableAuthCookieStore) {
   cookieStore.delete(ACCESS_COOKIE_NAME);
   cookieStore.delete(REFRESH_COOKIE_NAME);
+  cookieStore.delete(ONBOARDING_PENDING_COOKIE_NAME);
 }
 
 export type TokenRefreshResult =

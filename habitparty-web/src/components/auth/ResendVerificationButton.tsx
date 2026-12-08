@@ -9,6 +9,33 @@ import { cn } from "@/utils";
 
 const RESEND_COOLDOWN_SECONDS = 60;
 
+// Sincroniza o cooldown entre múltiplas instâncias montadas na mesma página
+// (ex.: EmailVerificationBanner no topo e 5º passo opcional em DashboardOnboardingGuide).
+let sharedCooldownUntilMs = 0;
+const cooldownListeners = new Set<() => void>();
+
+function readRemainingCooldownSeconds(): number {
+  if (sharedCooldownUntilMs <= 0) return 0;
+  const diffMs = sharedCooldownUntilMs - Date.now();
+  return diffMs > 0 ? Math.ceil(diffMs / 1000) : 0;
+}
+
+function broadcastCooldownChange(): void {
+  for (const listener of cooldownListeners) {
+    listener();
+  }
+}
+
+function startSharedResendCooldown(): void {
+  sharedCooldownUntilMs = Date.now() + RESEND_COOLDOWN_SECONDS * 1000;
+  broadcastCooldownChange();
+}
+
+export function resetResendVerificationCooldown(): void {
+  sharedCooldownUntilMs = 0;
+  broadcastCooldownChange();
+}
+
 interface ResendVerificationButtonProps {
   email?: string;
 }
@@ -21,21 +48,36 @@ export function ResendVerificationButton({
   const [cooldownSeconds, setCooldownSeconds] = useState(0);
 
   useEffect(() => {
-    if (cooldownSeconds <= 0) return;
-    const timer = window.setInterval(() => {
-      setCooldownSeconds((prev) => (prev <= 1 ? 0 : prev - 1));
-    }, 1000);
-    return () => window.clearInterval(timer);
-  }, [cooldownSeconds]);
+    const sync = () => {
+      setCooldownSeconds(readRemainingCooldownSeconds());
+    };
+    sync();
+    cooldownListeners.add(sync);
+    return () => {
+      cooldownListeners.delete(sync);
+    };
+  }, []);
 
   const isCoolingDown = cooldownSeconds > 0;
+
+  useEffect(() => {
+    if (!isCoolingDown) return;
+    const timer = window.setInterval(() => {
+      const remaining = readRemainingCooldownSeconds();
+      setCooldownSeconds(remaining);
+      if (remaining <= 0) {
+        sharedCooldownUntilMs = 0;
+      }
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [isCoolingDown]);
 
   const handleResend = () => {
     startTransition(async () => {
       try {
         const res = await resendVerificationEmailAction();
         if (res.success) {
-          setCooldownSeconds(RESEND_COOLDOWN_SECONDS);
+          startSharedResendCooldown();
           toast.success(
             t("resendSuccessToast", {
               target: email || t("resendDefaultTarget"),

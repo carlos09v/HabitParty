@@ -126,4 +126,27 @@ class BotProtectionFilterTest {
     assertEquals(429, secondBlockedRes.getStatus());
     assertEquals("30", secondBlockedRes.getHeader("Retry-After"));
   }
+
+  @Test
+  @DisplayName("Deve permitir /auth/resend-verification autenticado sem Turnstile mantendo rate limit, enquanto exige Turnstile em /users")
+  void shouldAllowAuthenticatedResendWithoutTurnstileWhileEnforcingOnSignup() throws Exception {
+    TurnstileVerifier verifier = mock(TurnstileVerifier.class);
+    when(verifier.isEnabled()).thenReturn(true);
+    when(verifier.verify(isNull(), anyString())).thenReturn(false);
+
+    BotProtectionFilter strictFilter = new BotProtectionFilter(verifier, true, false);
+
+    MockHttpServletRequest signupReq = new MockHttpServletRequest("POST", "/users");
+    signupReq.setRemoteAddr("10.0.2.10");
+    MockHttpServletResponse signupRes = new MockHttpServletResponse();
+    strictFilter.doFilter(signupReq, signupRes, filterChain);
+    assertEquals(403, signupRes.getStatus());
+
+    MockHttpServletRequest resendReq = new MockHttpServletRequest("POST", "/auth/resend-verification");
+    resendReq.setRemoteAddr("10.0.2.10");
+    MockHttpServletResponse resendRes = new MockHttpServletResponse();
+    strictFilter.doFilter(resendReq, resendRes, filterChain);
+    assertEquals(200, resendRes.getStatus());
+    verify(filterChain, times(1)).doFilter(resendReq, resendRes);
+  }
 }

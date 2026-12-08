@@ -35,7 +35,7 @@ export function BoardAlignmentSelector({
             aria-pressed={isActive}
             title={label}
             className={cn(
-              "rounded-md transition-colors cursor-pointer flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold p-1.5",
+              "rounded-md transition-colors cursor-pointer flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring p-1.5",
               isActive
                 ? "bg-primary/10 border border-primary/35 text-primary dark:bg-gold/20 dark:border-gold/50 dark:text-gold dark:shadow-glow-gold-xs"
                 : "border border-transparent text-neutral-400 hover:text-neutral-100 hover:bg-surface dark:hover:bg-white/5",

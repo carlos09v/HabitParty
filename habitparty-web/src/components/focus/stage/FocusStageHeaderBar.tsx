@@ -97,9 +97,9 @@ export function FocusStageHeaderBar({
           className={cn(
             "rounded-xl flex items-center justify-center shrink-0 border transition-colors duration-300 w-9 h-9 sm:w-10 sm:h-10",
             isBreak
-              ? "bg-emerald-500/15 dark:bg-emerald-500/20 border-emerald-500/45 dark:border-emerald-500/50 text-emerald-700 dark:text-emerald-400 dark:shadow-[0_0_12px_rgba(16,185,129,0.25)]"
+              ? "bg-emerald-500/15 dark:bg-emerald-500/20 border-emerald-500/45 dark:border-emerald-500/50 text-success-300 dark:text-emerald-400 dark:shadow-[0_0_12px_rgba(16,185,129,0.25)]"
               : isRunning
-                ? "bg-amber-500/15 dark:bg-gold/20 border-amber-500/60 dark:border-gold/70 text-amber-700 dark:text-gold shadow-glow-gold-xs motion-safe:animate-pulse"
+                ? "bg-amber-500/15 dark:bg-gold/20 border-amber-500/60 dark:border-gold/70 text-gold-ink dark:text-gold shadow-glow-gold-xs motion-safe:animate-pulse"
                 : "bg-surface dark:bg-surface/90 border-neutral-700 dark:border-primary/40 text-neutral-200",
           )}
         >
@@ -187,7 +187,7 @@ export function FocusStageHeaderBar({
             <button
               type="button"
               onClick={onOpenTargetModal}
-              className="inline-flex items-center gap-1 min-h-7 pointer-coarse:min-h-9 px-2 py-1 rounded-lg text-xs font-semibold text-amber-700 hover:text-amber-800 dark:text-gold dark:hover:text-gold-hover hover:bg-amber-500/10 dark:hover:bg-gold/10 transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+              className="inline-flex items-center gap-1 min-h-7 pointer-coarse:min-h-9 px-2 py-1 rounded-lg text-xs font-semibold text-gold-ink hover:text-amber-800 dark:text-gold dark:hover:text-gold-hover hover:bg-amber-500/10 dark:hover:bg-gold/10 transition-colors cursor-pointer shrink-0 whitespace-nowrap"
             >
               <ArrowRightLeft size={12} aria-hidden="true" />
               <span>{target ? t("switchTarget") : t("linkTarget")}</span>
@@ -217,7 +217,7 @@ export function FocusStageHeaderBar({
               onClick={() => onChangeMode("POMO")}
               onKeyDown={handleModeKeyDown}
               className={cn(
-                "min-h-7 pointer-coarse:min-h-9 px-2.5 py-1 text-xs font-bold rounded-lg transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-gold",
+                "min-h-7 pointer-coarse:min-h-9 px-2.5 py-1 text-xs font-bold rounded-lg transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-focus-ring",
                 mode === "POMO"
                   ? "bg-gold text-on-gold shadow-glow-gold-xs"
                   : "text-neutral-400 hover:text-neutral-200",
@@ -237,7 +237,7 @@ export function FocusStageHeaderBar({
               onClick={() => onChangeMode("STOPWATCH")}
               onKeyDown={handleModeKeyDown}
               className={cn(
-                "min-h-7 pointer-coarse:min-h-9 px-2.5 py-1 text-xs font-bold rounded-lg transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-gold",
+                "min-h-7 pointer-coarse:min-h-9 px-2.5 py-1 text-xs font-bold rounded-lg transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-focus-ring",
                 mode === "STOPWATCH"
                   ? "bg-gold text-on-gold shadow-glow-gold-xs"
                   : "text-neutral-400 hover:text-neutral-200",
@@ -271,7 +271,7 @@ export function FocusStageHeaderBar({
               "flex items-center gap-1.5 min-h-8 pointer-coarse:min-h-9 px-2.5 sm:px-3 py-1.5 rounded-xl border text-xs font-bold transition-colors cursor-pointer shadow-2xs dark:shadow-sm group",
               isPipOpen
                 ? "border-gold/60 bg-gold/15 text-amber-800 dark:text-gold"
-                : "border-neutral-700 dark:border-primary/30 bg-surface dark:bg-surface/90 hover:bg-amber-500/15 dark:hover:bg-gold/15 hover:border-amber-500/45 dark:hover:border-gold/50 text-neutral-200 hover:text-amber-700 dark:hover:text-gold",
+                : "border-neutral-700 dark:border-primary/30 bg-surface dark:bg-surface/90 hover:bg-amber-500/15 dark:hover:bg-gold/15 hover:border-amber-500/45 dark:hover:border-gold/50 text-neutral-200 hover:text-gold-ink dark:hover:text-gold",
             )}
           >
             <PictureInPicture2
@@ -289,7 +289,7 @@ export function FocusStageHeaderBar({
           onClick={onOpenZenMode}
           aria-label={t("zenModeTitle")}
           title={t("zenModeTitle")}
-          className="flex items-center gap-1.5 min-h-8 pointer-coarse:min-h-9 px-2.5 sm:px-3 py-1.5 rounded-xl border border-neutral-700 dark:border-primary/30 bg-surface dark:bg-surface/90 hover:bg-amber-500/15 dark:hover:bg-gold/15 hover:border-amber-500/45 dark:hover:border-gold/50 text-neutral-200 hover:text-amber-700 dark:hover:text-gold text-xs font-bold transition-colors cursor-pointer shadow-2xs dark:shadow-sm group"
+          className="flex items-center gap-1.5 min-h-8 pointer-coarse:min-h-9 px-2.5 sm:px-3 py-1.5 rounded-xl border border-neutral-700 dark:border-primary/30 bg-surface dark:bg-surface/90 hover:bg-amber-500/15 dark:hover:bg-gold/15 hover:border-amber-500/45 dark:hover:border-gold/50 text-neutral-200 hover:text-gold-ink dark:hover:text-gold text-xs font-bold transition-colors cursor-pointer shadow-2xs dark:shadow-sm group"
         >
           <Maximize2
             size={14}

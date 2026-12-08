@@ -641,7 +641,7 @@ export function RichTextDescriptionEditor({
       >
         {headerLabel && (
           <div className="flex items-center gap-1.5 text-tiny font-semibold text-neutral-400 uppercase tracking-wider min-w-0">
-            <FileText size={11} className="text-neutral-500 shrink-0" />
+            <FileText size={11} className="text-neutral-400 shrink-0" />
             <span className="truncate">{headerLabel}</span>
             <output
               aria-live="polite"
@@ -658,7 +658,7 @@ export function RichTextDescriptionEditor({
                 </span>
               )}
               {saveStatus === "saved" && (
-                <span className="inline-flex items-center gap-0.5 text-emerald-500 dark:text-emerald-400">
+                <span className="inline-flex items-center gap-0.5 text-success-300 dark:text-emerald-400">
                   <Check size={10} aria-hidden="true" />
                   <span>{tDesc("saved")}</span>
                 </span>
@@ -691,7 +691,7 @@ export function RichTextDescriptionEditor({
                 aria-label={label}
                 aria-pressed={isActive}
                 className={cn(
-                  "min-h-7 min-w-7 pointer-coarse:min-h-9 pointer-coarse:min-w-9 inline-flex items-center justify-center p-1 rounded-md transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold",
+                  "min-h-7 min-w-7 pointer-coarse:min-h-9 pointer-coarse:min-w-9 inline-flex items-center justify-center p-1 rounded-md transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
                   isActive
                     ? "bg-primary/15 text-primary dark:bg-gold/15 dark:text-gold"
                     : "text-neutral-400 hover:text-primary dark:hover:text-gold hover:bg-surface-hover dark:hover:bg-white/10",
@@ -712,9 +712,9 @@ export function RichTextDescriptionEditor({
             aria-label={tDesc("linkButton")}
             aria-pressed={Boolean(isLinkBarOpen || editorState?.activeLinkHref)}
             className={cn(
-              "min-h-7 min-w-7 pointer-coarse:min-h-9 pointer-coarse:min-w-9 inline-flex items-center justify-center p-1 rounded-md transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold",
+              "min-h-7 min-w-7 pointer-coarse:min-h-9 pointer-coarse:min-w-9 inline-flex items-center justify-center p-1 rounded-md transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
               isLinkBarOpen || editorState?.activeLinkHref
-                ? "bg-sky-500/15 text-sky-600 dark:bg-info/15 dark:text-info"
+                ? "bg-info/15 text-info"
                 : "text-neutral-400 hover:text-primary dark:hover:text-gold hover:bg-surface-hover dark:hover:bg-white/10",
             )}
           >
@@ -728,7 +728,7 @@ export function RichTextDescriptionEditor({
               onClick={handleUnsetLink}
               title={tDesc("unlinkButton")}
               aria-label={tDesc("unlinkButton")}
-              className="min-h-7 min-w-7 pointer-coarse:min-h-9 pointer-coarse:min-w-9 inline-flex items-center justify-center p-1 rounded-md text-neutral-400 hover:text-red-400 hover:bg-red-500/10 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+              className="min-h-7 min-w-7 pointer-coarse:min-h-9 pointer-coarse:min-w-9 inline-flex items-center justify-center p-1 rounded-md text-neutral-400 hover:text-red-400 hover:bg-red-500/10 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
             >
               <Unlink size={12} aria-hidden="true" />
             </button>
@@ -748,7 +748,7 @@ export function RichTextDescriptionEditor({
                 }
               }}
               title={`${editorState.activeLinkHref} — ${linkHint}`}
-              className="ml-0.5 inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-sky-500/12 border border-sky-500/35 text-sky-700 hover:bg-sky-500/20 dark:bg-info/15 dark:border-info/35 dark:text-info dark:hover:bg-info/25 text-tiny font-bold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+              className="ml-0.5 inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-sky-500/12 border border-sky-500/35 text-sky-700 hover:bg-sky-500/20 dark:bg-info/15 dark:border-info/35 dark:text-info dark:hover:bg-info/25 text-tiny font-bold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
             >
               <ExternalLink size={10} aria-hidden="true" />
               <span>{tFooter("openLinkButton")}</span>
@@ -762,7 +762,7 @@ export function RichTextDescriptionEditor({
               onClick={() => setIsExpanded((prev) => !prev)}
               title={isExpanded ? tDesc("collapse") : tDesc("expand")}
               aria-label={isExpanded ? tDesc("collapse") : tDesc("expand")}
-              className="min-h-7 min-w-7 pointer-coarse:min-h-9 pointer-coarse:min-w-9 inline-flex items-center justify-center p-1 rounded-md text-neutral-400 hover:text-neutral-100 hover:bg-surface-hover dark:hover:bg-white/10 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+              className="min-h-7 min-w-7 pointer-coarse:min-h-9 pointer-coarse:min-w-9 inline-flex items-center justify-center p-1 rounded-md text-neutral-400 hover:text-neutral-100 hover:bg-surface-hover dark:hover:bg-white/10 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
             >
               {isExpanded ? (
                 <Minimize2 size={12} aria-hidden="true" />
@@ -802,7 +802,7 @@ export function RichTextDescriptionEditor({
               }}
               placeholder={tDesc("linkPlaceholder")}
               aria-label={tDesc("linkButton")}
-              className="flex-1 min-w-0 select-text bg-card dark:bg-surface/90 border border-neutral-700 dark:border-primary/35 focus:border-primary dark:focus:border-gold rounded-md px-2 py-1 text-xs text-neutral-100 placeholder:text-neutral-500 outline-none"
+              className="flex-1 min-w-0 select-text bg-card dark:bg-surface/90 border border-neutral-500 dark:border-primary/45 focus:border-primary dark:focus:border-gold rounded-md px-2 py-1 text-xs text-neutral-100 placeholder:text-neutral-400 outline-none"
             />
             <button
               type="button"

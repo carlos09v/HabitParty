@@ -9,6 +9,10 @@ import { signIn } from "@/actions/auth";
 import { AuthDivider } from "@/components/auth/AuthDivider";
 import { AuthFormAlert } from "@/components/auth/AuthFormAlert";
 import { GoogleSignInButton } from "@/components/auth/GoogleSignInButton";
+import {
+  TurnstileWidget,
+  useTurnstileField,
+} from "@/components/auth/TurnstileWidget";
 import { Input } from "@/components/ui/Input";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import {
@@ -41,6 +45,7 @@ export function SignInForm({
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [touched, setTouched] = useState({ email: false, password: false });
+  const turnstile = useTurnstileField();
   const [formError, setFormError] = useState<string | null>(() =>
     initialErrorCode ? t(`urlErrors.${initialErrorCode}`) : null,
   );
@@ -84,9 +89,16 @@ export function SignInForm({
       return;
     }
 
+    if (!turnstile.validate()) {
+      return;
+    }
+
     const formData = new FormData();
     formData.set("email", email.trim());
     formData.set("password", password);
+    if (turnstile.token) {
+      formData.set("turnstileToken", turnstile.token);
+    }
 
     startTransition(async () => {
       try {
@@ -95,6 +107,7 @@ export function SignInForm({
         if (!result.success) {
           setFormError(result.error);
           toast.error(result.error);
+          turnstile.reset();
           return;
         }
 
@@ -107,6 +120,7 @@ export function SignInForm({
         const fallbackError = t("connectionError");
         setFormError(fallbackError);
         toast.error(fallbackError);
+        turnstile.reset();
       }
     });
   };
@@ -171,6 +185,8 @@ export function SignInForm({
           </Link>
         </div>
       </div>
+
+      <TurnstileWidget {...turnstile.widgetProps} />
 
       <div className="flex flex-col gap-3 mt-2">
         <SubmitButton isPending={isPending} loadingText={t("submitting")}>

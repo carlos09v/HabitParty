@@ -151,7 +151,7 @@ const FocusRecentRecordItem = memo(function FocusRecentRecordItem({
         type="button"
         onClick={(e) => onRowClick(e, rec)}
         title={labels.rowTooltip}
-        className="flex items-center justify-between gap-2 min-w-0 flex-1 text-left cursor-pointer rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/60"
+        className="flex items-center justify-between gap-2 min-w-0 flex-1 text-left cursor-pointer rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
       >
         <div className="flex items-center gap-2 min-w-0 flex-1">
           <div
@@ -223,7 +223,7 @@ const FocusRecentRecordItem = memo(function FocusRecentRecordItem({
               {labels.formatPomos(rec.completedPomos)}
             </span>
           ) : isInventory ? (
-            <span className="text-tiny text-cyan-700/85 dark:text-cyan-300/80 font-medium">
+            <span className="text-tiny text-info dark:text-cyan-300 font-medium">
               {inventoryMetaLabel}
             </span>
           ) : null}
@@ -239,7 +239,7 @@ const FocusRecentRecordItem = memo(function FocusRecentRecordItem({
                 e.stopPropagation();
                 onRequestEdit(rec);
               }}
-              className="min-w-7 min-h-7 pointer-coarse:min-w-9 pointer-coarse:min-h-9 rounded flex items-center justify-center text-neutral-400 hover:text-amber-700 dark:hover:text-gold hover:bg-amber-500/15 dark:hover:bg-gold/15 transition-colors duration-150 cursor-pointer shrink-0"
+              className="min-w-7 min-h-7 pointer-coarse:min-w-9 pointer-coarse:min-h-9 rounded flex items-center justify-center text-neutral-400 hover:text-gold-ink dark:hover:text-gold hover:bg-amber-500/15 dark:hover:bg-gold/15 transition-colors duration-150 cursor-pointer shrink-0"
               title={labels.editRecordAria}
               aria-label={labels.editRecordAria}
             >
@@ -669,7 +669,7 @@ export function FocusRecentRecords({
         <Loader2
           size={20}
           aria-hidden="true"
-          className="animate-spin text-amber-700 dark:text-gold"
+          className="animate-spin text-gold-ink dark:text-gold"
         />
         <span className="text-xs text-neutral-400">{t("loadingMore")}</span>
       </div>
@@ -705,7 +705,7 @@ export function FocusRecentRecords({
               <button
                 type="button"
                 onClick={() => onAddRecord(effectiveHistoryScope)}
-                className="min-h-7 px-2 py-1 text-xs font-bold text-amber-700 dark:text-gold hover:underline cursor-pointer"
+                className="min-h-7 px-2 py-1 text-xs font-bold text-gold-ink dark:text-gold hover:underline cursor-pointer"
               >
                 {t("addFirstRecord")}
               </button>
@@ -724,7 +724,7 @@ export function FocusRecentRecords({
               key={group.dateKey}
               className="flex flex-col gap-1.5 [overflow-anchor:none]"
             >
-              <div className="sticky top-0 z-10 flex items-center gap-1.5 py-0.5 px-0.5 bg-background/95 backdrop-blur-xs">
+              <div className="sticky top-0 z-10 flex items-center gap-1.5 py-0.5 px-0.5 bg-card/95 dark:bg-surface/95 backdrop-blur-xs">
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-surface/90 border border-neutral-700/80 dark:border-primary/30 text-label-m font-bold text-neutral-200 shrink-0">
                   <Calendar
                     size={10}
@@ -772,14 +772,14 @@ export function FocusRecentRecords({
             type="button"
             onClick={onShowMore}
             disabled={isLoadingMore}
-            className="mt-1 flex items-center justify-center gap-1.5 w-full min-h-9 py-2 px-3 rounded-xl border border-neutral-700 dark:border-primary/30 bg-card/80 dark:bg-surface/40 hover:bg-surface-hover dark:hover:bg-white/10 text-xs font-semibold text-neutral-300 hover:text-amber-700 dark:hover:text-gold transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+            className="mt-1 flex items-center justify-center gap-1.5 w-full min-h-9 py-2 px-3 rounded-xl border border-neutral-700 dark:border-primary/30 bg-card/80 dark:bg-surface/40 hover:bg-surface-hover dark:hover:bg-white/10 text-xs font-semibold text-neutral-300 hover:text-gold-ink dark:hover:text-gold transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
           >
             {isLoadingMore ? (
               <>
                 <Loader2
                   size={13}
                   aria-hidden="true"
-                  className="animate-spin text-amber-700 dark:text-gold"
+                  className="animate-spin text-gold-ink dark:text-gold"
                 />
                 <span>{t("loadingMore")}</span>
               </>
@@ -822,7 +822,7 @@ export function FocusRecentRecords({
                 onClick={() => onAddRecord(effectiveHistoryScope)}
                 title={t("addRecordAria")}
                 aria-label={t("addRecordAria")}
-                className="min-w-8 min-h-8 pointer-coarse:min-w-9 pointer-coarse:min-h-9 rounded-lg border border-neutral-700 dark:border-primary/30 bg-card dark:bg-surface/70 hover:bg-amber-500/15 dark:hover:bg-gold/20 text-neutral-300 hover:text-amber-700 dark:hover:text-gold hover:border-amber-500/40 dark:hover:border-gold/50 flex items-center justify-center transition-colors cursor-pointer shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/70"
+                className="min-w-8 min-h-8 pointer-coarse:min-w-9 pointer-coarse:min-h-9 rounded-lg border border-neutral-700 dark:border-primary/30 bg-card dark:bg-surface/70 hover:bg-amber-500/15 dark:hover:bg-gold/20 text-neutral-300 hover:text-gold-ink dark:hover:text-gold hover:border-amber-500/40 dark:hover:border-gold/50 flex items-center justify-center transition-colors cursor-pointer shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
               >
                 <Plus size={14} aria-hidden="true" />
               </button>
@@ -871,7 +871,7 @@ export function FocusRecentRecords({
                 onClick={() => onRecordsScopeChange?.(scope)}
                 onKeyDown={(e) => handleScopeTabKeyDown(e, scope)}
                 className={cn(
-                  "relative flex-1 min-w-0 min-h-7 pointer-coarse:min-h-9 px-2 py-1 text-xs font-semibold rounded-md transition-colors cursor-pointer truncate focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-gold",
+                  "relative flex-1 min-w-0 min-h-7 pointer-coarse:min-h-9 px-2 py-1 text-xs font-semibold rounded-md transition-colors cursor-pointer truncate focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus-ring",
                   "aria-selected:after:content-[''] aria-selected:after:absolute aria-selected:after:inset-x-2.5 aria-selected:after:bottom-0.5 aria-selected:after:border-b-2",
                   scope === "INVENTORY"
                     ? "text-neutral-400 hover:text-neutral-200 aria-selected:bg-cyan-500/18 aria-selected:text-cyan-800 dark:aria-selected:text-cyan-200 aria-selected:after:border-cyan-600 dark:aria-selected:after:border-cyan-300"
@@ -889,7 +889,7 @@ export function FocusRecentRecords({
       {(sourcePool.length > 0 || hasLocalFilters) && (
         <div className="flex flex-col gap-1.5 shrink-0">
           <div className="flex items-center gap-1.5">
-            <div className="flex items-center gap-1.5 flex-1 min-w-0 rounded-lg border border-neutral-700 dark:border-primary/25 bg-card dark:bg-surface/60 px-2 py-1 focus-within:border-gold/60 transition-colors">
+            <div className="flex items-center gap-1.5 flex-1 min-w-0 rounded-lg border border-neutral-700 dark:border-primary/25 bg-card dark:bg-surface/60 px-2 py-1 focus-within:border-focus-ring transition-colors">
               <Search
                 size={12}
                 className="text-neutral-400 shrink-0"

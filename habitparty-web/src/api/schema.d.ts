@@ -1225,6 +1225,38 @@ export interface paths {
     patch: operations["updateFocusPreferences"];
     trace?: never;
   };
+  "/users/me/onboarding-guide": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch: operations["updateOnboardingGuide"];
+    trace?: never;
+  };
+  "/users/me/welcome-cards": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch: operations["updateHiddenWelcomeCards"];
+    trace?: never;
+  };
   "/users/me/streak/recover": {
     parameters: {
       query?: never;
@@ -1813,6 +1845,35 @@ export interface components {
       ambientSoundType?: string;
       ambientVolume?: number;
     };
+    OnboardingGuideResponseDTO: {
+      dismissed?: boolean;
+      collapsed?: boolean;
+      completedSteps?: (
+        | "COMPLETE_FIRST_TASK"
+        | "COMPLETE_FIRST_FOCUS"
+        | "CREATE_FIRST_REWARD"
+        | "EXPLORE_KANBAN"
+      )[];
+      /** Format: date-time */
+      completedAt?: string | null;
+      /** Format: date-time */
+      resetAt?: string | null;
+    };
+    UpdateOnboardingGuideDTO: {
+      dismissed?: boolean | null;
+      collapsed?: boolean | null;
+      /** @enum {string} */
+      completeStep?:
+        | "COMPLETE_FIRST_TASK"
+        | "COMPLETE_FIRST_FOCUS"
+        | "CREATE_FIRST_REWARD"
+        | "EXPLORE_KANBAN"
+        | null;
+      reset?: boolean | null;
+    };
+    UpdateWelcomeCardsDTO: {
+      hiddenWelcomeCards?: string[];
+    };
     StreakRecoveryResponseDTO: {
       available?: boolean;
       /** Format: int32 */
@@ -1896,6 +1957,8 @@ export interface components {
       highestStreak?: number;
       streakRecovery?: components["schemas"]["StreakRecoveryResponseDTO"];
       focusPreferences?: components["schemas"]["UserFocusPreferencesResponseDTO"];
+      onboardingGuide?: components["schemas"]["OnboardingGuideResponseDTO"];
+      hiddenWelcomeCards?: string[];
       /** Format: int32 */
       achievementPoints?: number;
       usageMode?: string | null;
@@ -2370,6 +2433,11 @@ export interface components {
       /** Format: uuid */
       lastFocusActivityId?: string | null;
       recentFocusedAtByActivityId?: Record<string, string> | null;
+      /** Format: int32 */
+      todayFocusMinutes?: number;
+      difficulty?: string | null;
+      /** Format: int32 */
+      effortUnits?: number;
     };
     UserLayoutSummaryResponseDTO: {
       /** Format: date-time */
@@ -2456,6 +2524,11 @@ export interface components {
       accessToken?: string;
       refreshToken?: string;
       isNewUser?: boolean;
+    };
+    SignUpResponseDTO: {
+      user?: components["schemas"]["UserResponseDTO"];
+      accessToken?: string;
+      refreshToken?: string;
     };
     SignInRequestDTO: {
       /** Format: email */
@@ -2763,13 +2836,22 @@ export interface operations {
       };
     };
     responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "*/*": components["schemas"]["SignUpResponseDTO"];
+        };
+      };
       /** @description OK */
       200: {
         headers: {
           [name: string]: unknown;
         };
         content: {
-          "*/*": components["schemas"]["UserResponseDTO"];
+          "*/*": components["schemas"]["SignUpResponseDTO"];
         };
       };
     };
@@ -4201,6 +4283,54 @@ export interface operations {
     requestBody: {
       content: {
         "application/json": components["schemas"]["UpdateUserFocusPreferencesDTO"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "*/*": components["schemas"]["UserResponseDTO"];
+        };
+      };
+    };
+  };
+  updateOnboardingGuide: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["UpdateOnboardingGuideDTO"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "*/*": components["schemas"]["UserResponseDTO"];
+        };
+      };
+    };
+  };
+  updateHiddenWelcomeCards: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["UpdateWelcomeCardsDTO"];
       };
     };
     responses: {

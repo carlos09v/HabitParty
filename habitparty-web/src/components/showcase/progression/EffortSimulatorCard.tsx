@@ -76,7 +76,7 @@ const EFFORT_TILES: readonly EffortTileConfig[] = [
     key: "normalHabits",
     labelKey: "normalHabits",
     icon: Flame,
-    iconClassName: "text-emerald-700 dark:text-emerald-400 shrink-0",
+    iconClassName: "text-success-300 dark:text-emerald-400 shrink-0",
     xpPerAction: HABIT_IMPORTANCE_REWARDS.NORMAL.xp,
   },
   {
@@ -90,7 +90,7 @@ const EFFORT_TILES: readonly EffortTileConfig[] = [
     key: "deepWorkPomodoros",
     labelKey: "deepWorkPomos",
     icon: Clock,
-    iconClassName: "text-amber-700 dark:text-gold shrink-0",
+    iconClassName: "text-gold-ink dark:text-gold shrink-0",
     xpPerAction: FOCUS_REWARD_RULES.DEEP_WORK_XP_PER_CYCLE,
     fullWidth: true,
   },
@@ -135,7 +135,7 @@ export function EffortSimulatorCard({
               {t("title")}
             </h3>
             {targetRankTitle && effortBreakdown.remainingXp > 0 && (
-              <p className="text-[11px] font-semibold text-amber-700 dark:text-gold truncate mt-0.5">
+              <p className="text-[11px] font-semibold text-gold-ink dark:text-gold truncate mt-0.5">
                 {t("targetLabel", { title: targetRankTitle })}
               </p>
             )}
@@ -153,7 +153,7 @@ export function EffortSimulatorCard({
       </div>
 
       {effortBreakdown.remainingXp === 0 ? (
-        <div className="rounded-xl border border-emerald-500/35 bg-emerald-500/10 px-3 py-2.5 flex items-center gap-2 text-xs font-bold text-emerald-700 dark:text-emerald-300">
+        <div className="rounded-xl border border-emerald-500/35 bg-emerald-500/10 px-3 py-2.5 flex items-center gap-2 text-xs font-bold text-success-300 dark:text-emerald-300">
           <CheckCircle2 size={15} aria-hidden="true" />
           <span>{t("readyNow")}</span>
         </div>
@@ -164,7 +164,7 @@ export function EffortSimulatorCard({
               <span className="text-neutral-400 font-semibold">
                 {t("paceLabel")}
               </span>
-              <span className="font-bold text-amber-700 dark:text-gold tabular-nums">
+              <span className="font-bold text-gold-ink dark:text-gold tabular-nums">
                 {t("daysEstimate", {
                   days: effortBreakdown.estimatedDaysAtPace,
                 })}

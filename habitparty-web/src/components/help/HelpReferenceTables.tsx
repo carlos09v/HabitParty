@@ -1,5 +1,6 @@
 import {
   BookOpen,
+  ChevronsUp,
   Coins,
   Flame,
   type LucideIcon,
@@ -42,6 +43,14 @@ const HELP_TABLE_DEFINITIONS: readonly HelpTableMeta[] = [
     iconClassName: "text-gold-ink dark:text-gold",
     highlightColumnIndex: 2,
     highlightColorClass: "text-gold-ink dark:text-gold",
+  },
+  {
+    id: "taskFocusEffort",
+    icon: ChevronsUp,
+    iconClassName: "text-purple-600 dark:text-purple-400",
+    highlightColumnIndex: 2,
+    highlightColorClass: "text-gold-ink dark:text-gold",
+    secondaryBoldColumnIndex: 0,
   },
   {
     id: "habitImportance",

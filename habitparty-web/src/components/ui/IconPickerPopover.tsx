@@ -134,7 +134,7 @@ export function IconPickerPopover({
               title={item.isPremium ? t("exclusiveBadge", { label }) : label}
               className={cn(
                 "relative flex flex-col items-center justify-center gap-1 p-2 rounded-lg border transition-[color,background-color,border-color,opacity] cursor-pointer select-none",
-                "focus:outline-none focus:ring-1 focus:ring-gold",
+                "focus:outline-none focus:ring-1 focus:ring-focus-ring",
                 isSelected
                   ? "opacity-100 border-gold bg-gold/20 text-gold shadow-glow-gold-xs font-bold"
                   : isLocked
@@ -148,8 +148,8 @@ export function IconPickerPopover({
                   className={cn(
                     "absolute top-1 right-1",
                     isLocked
-                      ? "text-gold/75 fill-gold/45"
-                      : "text-gold fill-gold",
+                      ? "text-gold-ink/80 fill-gold-ink/30 dark:text-gold/75 dark:fill-gold/45"
+                      : "text-gold-ink fill-gold/40 dark:text-gold dark:fill-gold",
                   )}
                 />
               )}

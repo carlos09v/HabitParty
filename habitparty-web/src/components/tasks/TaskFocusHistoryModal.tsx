@@ -59,6 +59,7 @@ import { resolveFocusRecordDisplay } from "@/utils/focusIcons";
 import { mapFocusRecords } from "@/utils/focusMapper";
 import { executeDeleteFocusRecord } from "@/utils/focusRecordMutations";
 import { evaluateClientPartialReversal } from "@/utils/partialReversal";
+import { resolveTaskBaselineEffortTier } from "@/utils/taskEffortPolicy";
 
 const FocusManualRecordModal = dynamic(
   () =>
@@ -142,7 +143,7 @@ const TaskFocusRecordRow = memo(function TaskFocusRecordRow({
               {durationFormatted}
             </span>
             {rec.completedPomos && rec.completedPomos > 0 ? (
-              <span className="px-1.5 py-0.5 rounded text-tiny font-semibold bg-emerald-500/15 border border-emerald-500/35 text-emerald-700 dark:text-emerald-400 shrink-0 tabular-nums">
+              <span className="px-1.5 py-0.5 rounded text-tiny font-semibold bg-emerald-500/15 border border-emerald-500/35 text-success-300 dark:text-emerald-400 shrink-0 tabular-nums">
                 ✓ {labels.pomoCount(rec.completedPomos)}
               </span>
             ) : (
@@ -187,7 +188,7 @@ const TaskFocusRecordRow = memo(function TaskFocusRecordRow({
                 onClick={() => onToggleNote(rec.id)}
                 aria-expanded={isNoteExpanded}
                 title={isNoteExpanded ? labels.collapseNote : labels.expandNote}
-                className="flex items-start gap-1.5 mt-1.5 text-left text-tiny text-neutral-300 bg-surface/70 dark:bg-white/5 rounded-md px-2 py-1 border border-neutral-700/60 dark:border-white/5 hover:border-amber-500/35 dark:hover:border-gold/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/70 transition-colors cursor-pointer"
+                className="flex items-start gap-1.5 mt-1.5 text-left text-tiny text-neutral-300 bg-surface/70 dark:bg-white/5 rounded-md px-2 py-1 border border-neutral-700/60 dark:border-white/5 hover:border-amber-500/35 dark:hover:border-gold/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring transition-colors cursor-pointer"
               >
                 <FileText
                   size={11}
@@ -225,7 +226,7 @@ const TaskFocusRecordRow = memo(function TaskFocusRecordRow({
             onClick={() => onEdit(rec)}
             title={labels.editRecordAria}
             aria-label={labels.editRecordAria}
-            className="p-1.5 rounded-lg border border-transparent hover:border-amber-500/40 dark:hover:border-gold/40 text-neutral-400 hover:text-amber-700 dark:hover:text-gold hover:bg-amber-500/10 dark:hover:bg-gold/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/70 transition-colors cursor-pointer shrink-0"
+            className="p-1.5 rounded-lg border border-transparent hover:border-amber-500/40 dark:hover:border-gold/40 text-neutral-400 hover:text-gold-ink dark:hover:text-gold hover:bg-amber-500/10 dark:hover:bg-gold/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring transition-colors cursor-pointer shrink-0"
           >
             <Pencil size={14} aria-hidden="true" />
           </button>
@@ -235,7 +236,7 @@ const TaskFocusRecordRow = memo(function TaskFocusRecordRow({
             onClick={() => onDelete(rec)}
             title={labels.deleteRecordAria}
             aria-label={labels.deleteRecordAria}
-            className="p-1.5 rounded-lg border border-transparent hover:border-red-500/40 text-neutral-400 hover:text-red-500 dark:hover:text-red-400 hover:bg-red-500/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400/70 transition-colors cursor-pointer shrink-0"
+            className="p-1.5 rounded-lg border border-transparent hover:border-danger-500/40 text-neutral-400 hover:text-danger-400 dark:hover:text-danger-300 hover:bg-danger-500/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger-400/70 transition-colors cursor-pointer shrink-0"
           >
             <Trash2 size={14} aria-hidden="true" />
           </button>
@@ -554,17 +555,21 @@ export function TaskFocusHistoryModal({
 
   const focusableTasksForModal = useMemo<FocusableTaskItem[]>(() => {
     if (!task) return [];
+    const baseline = resolveTaskBaselineEffortTier(task);
     return [
       {
         id: task.id,
         title: task.title,
         type: normalizeTaskType(task) === "daily" ? "daily" : "todo",
         totalFocusMinutes: localMinutes,
+        todayFocusMinutes: localTodayMinutes,
         focusCyclesCount: localCycles,
         completed: task.completed,
+        difficulty: baseline?.difficulty ?? task.difficulty,
+        effortUnits: baseline?.effortUnits ?? 1,
       },
     ];
-  }, [task, localMinutes, localCycles]);
+  }, [task, localMinutes, localTodayMinutes, localCycles]);
 
   const handlePageChange = (newPageOneBased: number) => {
     if (isLoading) return;
@@ -767,7 +772,7 @@ export function TaskFocusHistoryModal({
             >
               {showTodayStat && (
                 <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 rounded-lg bg-amber-500/20 border border-amber-500/40 text-amber-700 dark:bg-gold/20 dark:border-gold/40 dark:text-gold flex items-center justify-center shrink-0">
+                  <div className="w-8 h-8 rounded-lg bg-amber-500/20 border border-amber-500/40 text-gold-ink dark:bg-gold/20 dark:border-gold/40 dark:text-gold flex items-center justify-center shrink-0">
                     <Flame size={15} aria-hidden="true" />
                   </div>
                   <div className="flex flex-col min-w-0">
@@ -782,7 +787,7 @@ export function TaskFocusHistoryModal({
               )}
 
               <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-700 dark:bg-gold/15 dark:border-gold/30 dark:text-gold flex items-center justify-center shrink-0">
+                <div className="w-8 h-8 rounded-lg bg-amber-500/15 border border-amber-500/30 text-gold-ink dark:bg-gold/15 dark:border-gold/30 dark:text-gold flex items-center justify-center shrink-0">
                   <Timer size={15} aria-hidden="true" />
                 </div>
                 <div className="flex flex-col min-w-0">
@@ -816,7 +821,7 @@ export function TaskFocusHistoryModal({
                     "col-span-2 sm:col-span-1 pt-1.5 sm:pt-0 border-t border-neutral-700/60 dark:border-white/8 sm:border-t-0",
                 )}
               >
-                <div className="w-8 h-8 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-700 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                <div className="w-8 h-8 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-success-300 dark:text-emerald-400 flex items-center justify-center shrink-0">
                   <Calendar size={15} aria-hidden="true" />
                 </div>
                 <div className="flex flex-col min-w-0">
@@ -838,7 +843,7 @@ export function TaskFocusHistoryModal({
                   onClick={handleRequestCreate}
                   aria-label={t("addSessionButton")}
                   title={t("addSessionButton")}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gold/15 hover:bg-gold text-amber-800 dark:text-gold hover:text-on-gold border border-amber-500/40 dark:border-gold/40 text-xs font-bold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/70 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gold/15 hover:bg-gold text-amber-800 dark:text-gold hover:text-on-gold border border-amber-500/40 dark:border-gold/40 text-xs font-bold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <Plus size={13} aria-hidden="true" />
                   <span>{t("addSessionButton")}</span>
@@ -897,7 +902,7 @@ export function TaskFocusHistoryModal({
                   <button
                     type="button"
                     onClick={handleRequestCreate}
-                    className="mt-1 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gold text-on-gold hover:bg-gold-hover text-xs font-bold transition-colors cursor-pointer shadow-glow-gold-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/70"
+                    className="mt-1 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gold text-on-gold hover:bg-gold-hover text-xs font-bold transition-colors cursor-pointer shadow-glow-gold-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
                   >
                     <Plus size={13} aria-hidden="true" />
                     <span>{t("addFirstSessionButton")}</span>

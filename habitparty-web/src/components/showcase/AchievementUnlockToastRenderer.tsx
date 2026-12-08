@@ -157,7 +157,7 @@ export async function renderAchievementUnlockToasts({
             <div className="flex-1 min-w-0">
               <div className="flex items-start justify-between gap-2">
                 <div className="flex items-center gap-1.5 flex-wrap min-w-0">
-                  <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider text-amber-700 dark:text-gold">
+                  <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider text-gold-ink dark:text-gold">
                     <Sparkles size={11} aria-hidden="true" />
                     {isGamified
                       ? tToast("headerGamified")
@@ -208,7 +208,7 @@ export async function renderAchievementUnlockToasts({
                   />
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="text-[10px] font-extrabold uppercase tracking-wider text-amber-700 dark:text-gold break-words">
+                      <span className="text-[10px] font-extrabold uppercase tracking-wider text-gold-ink dark:text-gold break-words">
                         {tToast("artifactGrantedLabel")}
                       </span>
                       <span
@@ -233,7 +233,7 @@ export async function renderAchievementUnlockToasts({
               )}
 
               <div className="flex flex-wrap items-center justify-between gap-2 mt-2.5 pt-2 border-t border-neutral-700 dark:border-primary/15">
-                <span className="inline-flex items-center gap-1 text-tiny font-bold text-amber-700 dark:text-gold">
+                <span className="inline-flex items-center gap-1 text-tiny font-bold text-gold-ink dark:text-gold">
                   <Trophy size={12} aria-hidden="true" />
                   {tToast("pointsEarned", { points: achievement.points })}
                 </span>
@@ -294,7 +294,7 @@ export async function renderAchievementUnlockToasts({
                 {tToast("moreUnlockedDesc")}
               </p>
               <div className="flex flex-wrap items-center justify-between gap-2 mt-2.5 pt-2 border-t border-neutral-700 dark:border-primary/15">
-                <span className="inline-flex items-center gap-1 text-tiny font-bold text-amber-700 dark:text-gold">
+                <span className="inline-flex items-center gap-1 text-tiny font-bold text-gold-ink dark:text-gold">
                   <Trophy size={12} aria-hidden="true" />
                   {tToast("pointsEarned", { points: remainingPoints })}
                 </span>

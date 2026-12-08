@@ -10,6 +10,7 @@ import {
   toDefaultPolarityTheme,
 } from "@/constants/themes";
 import { useUserStore } from "@/store/userStore";
+import type { PlanType } from "@/types/payment";
 import type {
   DateFormat,
   ExperienceMode,
@@ -222,7 +223,9 @@ export interface UIState {
   timeFormat: TimeFormat;
   setTimeFormat: (format: TimeFormat) => void;
   isUpgradeModalOpen: boolean;
+  preferredUpgradePlan: PlanType | null;
   openUpgradeModal: () => void;
+  openUpgradeModalWithPlan: (preferredPlan: PlanType) => void;
   closeUpgradeModal: () => void;
 }
 
@@ -420,6 +423,17 @@ export const useUIStore = create<UIState>()((set, get) => ({
     setClientCookie("timeFormat", timeFormat);
   },
   isUpgradeModalOpen: false,
-  openUpgradeModal: () => set({ isUpgradeModalOpen: true }),
-  closeUpgradeModal: () => set({ isUpgradeModalOpen: false }),
+  preferredUpgradePlan: null,
+  openUpgradeModal: () =>
+    set({
+      isUpgradeModalOpen: true,
+      preferredUpgradePlan: null,
+    }),
+  openUpgradeModalWithPlan: (preferredPlan) =>
+    set({
+      isUpgradeModalOpen: true,
+      preferredUpgradePlan: preferredPlan,
+    }),
+  closeUpgradeModal: () =>
+    set({ isUpgradeModalOpen: false, preferredUpgradePlan: null }),
 }));

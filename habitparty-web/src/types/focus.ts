@@ -87,6 +87,7 @@ export interface FocusableTaskItem {
   columnTitle?: string;
   workspaceName?: string;
   totalFocusMinutes?: number;
+  todayFocusMinutes?: number;
   focusCyclesCount?: number;
   completed?: boolean;
   columnId?: string;
@@ -98,6 +99,8 @@ export interface FocusableTaskItem {
   lastFocusedAt?: string | null;
   lastFocusActivityId?: string | null;
   recentFocusedAtByActivityId?: Record<string, string> | null;
+  difficulty?: string | null;
+  effortUnits?: number;
 }
 
 export type FocusPeriodTab = "HOJE" | "TOTAL" | "ANALISE";

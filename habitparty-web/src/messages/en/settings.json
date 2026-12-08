@@ -139,7 +139,7 @@
     "gamified": "Adventure Mode (RPG Immersion)",
     "gamifiedDesc": "Full RPG adventure with gold coins, XP, adventurer ranks, sword difficulty icons, and Mystery Boxes in the Store.",
     "productivity": "Essential Mode (Productivity)",
-    "productivityDesc": "Gamified productivity with an executive aesthetic. Uses Credits and Points (pts), professional ranks, discreet effort dots, and direct rewards without loot boxes.",
+    "productivityDesc": "Gamified productivity with an executive aesthetic. Uses Credits and Points (pts), professional ranks, discreet effort dots, direct rewards, and Break Draws.",
     "defaultBadge": "Default",
     "statusGamified": "Adventure Mode (RPG Immersion) — Prominent rewards, Mystery Boxes, sword difficulty icons, and XP & Gold Coins economy.",
     "statusProductivity": "Essential Mode (Productivity) — Clean executive interface with Credits & Points (pts) economy and direct focus on deliverables.",
@@ -350,7 +350,21 @@
     "restoreAllBtn": "Restore All",
     "hiddenBadge": "Hidden",
     "visibleBadge": "Visible",
-    "cardAria": "Toggle visibility for welcome card on page {pageName}"
+    "cardAria": "Toggle visibility for welcome card on page {pageName}",
+    "onboardingGuide": {
+      "title": "Getting Started Guide (Dashboard)",
+      "description": "Interactive 4-step checklist shown on the Dashboard for new users. Synced to your account across all devices.",
+      "statusInProgress": "In progress ({completed}/{total})",
+      "statusCompleted": "Completed",
+      "statusHidden": "Hidden ({completed}/{total})",
+      "hideBtn": "Hide guide",
+      "reactivateBtn": "Re-enable guide",
+      "resetBtn": "Restart guide",
+      "hideSuccess": "Getting Started guide hidden on Dashboard.",
+      "showSuccess": "Getting Started guide re-enabled on Dashboard!",
+      "resetSuccess": "Getting Started guide restarted and visible on Dashboard!",
+      "updateError": "Could not update the guide state."
+    }
   },
   "soundNotifications": {
     "tones": {
@@ -571,6 +585,8 @@
   "userActions": {
     "updateProfileError": "Failed to update profile. Please verify your data.",
     "updateProfileNetworkError": "Communication error while updating profile.",
+    "updateOnboardingGuideError": "Could not save Getting Started guide progress.",
+    "updateWelcomeCardsError": "Could not sync introductory cards preferences.",
     "unauthorizedSession": "Unauthenticated session. Please sign in again.",
     "uploadPhotoError": "Could not upload photo. Please try again.",
     "uploadPhotoNetworkError": "Network error while uploading profile photo.",

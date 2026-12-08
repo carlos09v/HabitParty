@@ -99,7 +99,7 @@ export function SidebarUserProfile({
         href="/profile"
         onClick={onClose}
         aria-current={isProfileActive ? "page" : undefined}
-        className="block mb-2 group rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-gold/50"
+        className="block mb-2 group rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
         title={t("showcaseTitle", { name: displayName })}
       >
         <ProfileLinkContent isActive={isProfileActive} label={displayName}>
@@ -227,7 +227,7 @@ export function SidebarUserProfile({
         <ProgressBar
           percent={xpPercent}
           className="h-2 bg-neutral-700 dark:bg-neutral-900 border border-neutral-600/70 dark:border-white/5"
-          fillClassName="bg-gold transition-transform duration-500 ease-out shadow-glow-gold-xs"
+          fillClassName="bg-gold-graphic transition-transform duration-500 ease-out shadow-glow-gold-xs"
           ariaValueNow={currentXp}
           ariaValueMin={0}
           ariaValueMax={targetXp}

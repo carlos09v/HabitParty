@@ -72,7 +72,9 @@ public record UserResponseDTO(
         Integer dailyFocusGoalMinutes,
         String peakPeriod,
         String disciplineStyle,
-        UserFocusPreferencesResponseDTO focusPreferences) {
+        UserFocusPreferencesResponseDTO focusPreferences,
+        OnboardingGuideResponseDTO onboardingGuide,
+        List<String> hiddenWelcomeCards) {
     public static UserResponseDTO fromDomain(User user) {
         return fromDomain(user, user.getCurrentStreak());
     }
@@ -144,6 +146,8 @@ public record UserResponseDTO(
                 user.getDailyFocusGoalMinutes(),
                 user.getPeakPeriod(),
                 user.getDisciplineStyle(),
-                UserFocusPreferencesResponseDTO.fromDomain(user.getFocusPreferences()));
+                UserFocusPreferencesResponseDTO.fromDomain(user.getFocusPreferences()),
+                OnboardingGuideResponseDTO.fromDomain(user.getOnboardingGuide()),
+                user.getHiddenWelcomeCards());
     }
 }

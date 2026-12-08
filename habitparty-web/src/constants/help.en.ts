@@ -67,7 +67,7 @@ export const HELP_FAQS_EN: HelpFaqItem[] = [
       "Habits: Ongoing actions that can be positive (+), negative (-), or mixed. They have no fixed date, use Importance (Low, Normal, High), and include a Quick Focus button right on each row.",
       "Dailies: Recurring routines scheduled for specific weekdays (e.g., Mondays and Wednesdays). They automatically reset at midnight in your local timezone (along with their checklists), pay 100% base reward with no decay, and unlock a +10% consistency bonus after 14 consecutive scheduled completions.",
       "To-Dos: One-off tasks with a due date and optional deadline time (free), scheduled reminders, subtask checklists, and Rich-Text descriptions (lists, bold, links) up to 2,000 characters. Premium subscribers can also schedule To-Dos as Events (with start & end times or all-day duration) featuring a live pulsing 'In progress' badge.",
-      "Rewarded Checklist Steps (Hard Dailies & To-Dos): For longer 2h+ blocks, instead of creating 'Part 1' and 'Part 2' cards, mark up to 4 checklist subtasks as Rewarded Steps (or Effort Steps in Essential Mode). Each step adds +100% of the base reward (+30 XP/pts and +5 🪙/Credits) and counts as +1 delivery unit in stats and achievements — all paid together when the parent card is completed.",
+      "Rewarded Checklist Steps (Hard Dailies & To-Dos): For longer 2h+ blocks, instead of creating 'Part 1' and 'Part 2' cards, manually mark up to 4 checklist subtasks as Rewarded Steps (or Effort Steps in Essential Mode). Each step adds +100% of the base reward (+30 XP/pts and +5 🪙/Credits, up to 5x manually) and counts as +1 delivery unit in stats and achievements — all paid together when the parent card is completed.",
     ],
     tags: [
       "tasks",
@@ -82,6 +82,35 @@ export const HELP_FAQS_EN: HelpFaqItem[] = [
       "checklist",
     ],
     highlightBadge: "Structure",
+    actionLink: { label: "View My Tasks", href: "/tasks" },
+  },
+  {
+    id: "focus-effort-upgrade",
+    category: "TASKS",
+    question:
+      "How do Focus-Based Effort Upgrades and the Soft Cap work on long tasks?",
+    answer:
+      "When real focus time logged on a Daily (today's focus) or To-Do (total accumulated focus) exceeds the card's configured difficulty, HabitParty automatically detects it and lets you upgrade the completion reward for the difference (delta) — staying tightly synced with the 3:1–4:1 economy:",
+    bullets: [
+      "Calibrated +1h30 Curve (20 XP/h & 3.33 🪙/h): Starting at 1h15 (Hard 1x) and 2h15 (Hard 2x), each additional full unit steps by +1h30 (90 min) — matching the exact hourly rate of standard Medium and Hard tasks. Combined with Focus earnings (~1 🪙/h), your total rate stays flat around ~3.5:1 whether you keep one large card or split into multiple cards.",
+      "Dailies (5x cap without altering your routine): Evaluated on today's focus only and capped at Hard 5x (6h45+), preserving any active +10% consistency bonus while leaving tomorrow's base difficulty untouched.",
+      "To-Dos (6x full cap + 7x–8x Soft Cap): Evaluated on cumulative focus across days (including incrementally reopened To-Dos). Scales at 100% up to Hard 6x (8h15–11h14, covering a full ~8h–9h workday). Beyond that, a 50% Soft Cap (+3h per unit) applies: 7x at 11h15 and 8x at 14h15+ (absolute card cap: 240 XP & 40 🪙).",
+      "Anti-Abuse Integrity: Sessions counted toward an effort upgrade are locked to that task so they cannot be transferred to farm another card, and self-declared manual checklist steps remain capped at 4 (5x).",
+    ],
+    tags: [
+      "upgrade",
+      "effort",
+      "focus",
+      "soft cap",
+      "cap",
+      "6x",
+      "8x",
+      "reopen",
+      "delta",
+      "economy",
+      "rewarded steps",
+    ],
+    highlightBadge: "3:1–4:1 Sync",
     actionLink: { label: "View My Tasks", href: "/tasks" },
   },
   {

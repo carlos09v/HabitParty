@@ -137,7 +137,7 @@ export function TaskDetailsFooter({
               aria-haspopup="menu"
               aria-expanded={isMenuOpen}
               aria-controls={menuId}
-              className="w-9 h-9 sm:w-7 sm:h-7 flex items-center justify-center rounded-lg text-neutral-300 hover:text-gold hover:bg-white/8 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+              className="w-9 h-9 sm:w-7 sm:h-7 flex items-center justify-center rounded-lg text-neutral-300 hover:text-gold hover:bg-white/8 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
             >
               <MoreHorizontal size={15} aria-hidden="true" />
             </button>
@@ -171,7 +171,7 @@ export function TaskDetailsFooter({
                         closeMenu();
                         onDuplicateTask();
                       }}
-                      className="w-full flex items-center gap-2 px-3 py-1.5 text-xs text-neutral-200 hover:text-gold hover:bg-white/10 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:bg-white/10 focus-visible:text-gold"
+                      className="w-full flex items-center gap-2 px-3 py-1.5 text-xs text-neutral-200 hover:text-gold-ink dark:hover:text-gold hover:bg-surface dark:hover:bg-white/10 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:bg-surface dark:focus-visible:bg-white/10 focus-visible:text-gold-ink dark:focus-visible:text-gold"
                     >
                       {isDuplicating ? (
                         <Loader2

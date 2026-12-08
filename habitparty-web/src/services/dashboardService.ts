@@ -302,6 +302,8 @@ export async function getDashboardCoreData(
         id: user.id,
         fullName: user.fullName,
         username: user.username,
+        email: user.email,
+        emailVerified: user.emailVerified,
         isPremium: user.isPremium,
         timezone: user.timezone,
         currentStreak: user.currentStreak,
@@ -310,6 +312,7 @@ export async function getDashboardCoreData(
         totalXp: user.totalXp,
         currentCoins: user.currentCoins,
         experienceMode: user.experienceMode,
+        onboardingGuide: user.onboardingGuide,
       }
     : null;
 

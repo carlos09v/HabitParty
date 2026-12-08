@@ -62,7 +62,7 @@ export function RewardPriceField({
           {label} <span className="text-gold">*</span>
         </label>
         {hint && hintPlacement === "label" && (
-          <span className="text-label-m text-amber-700 dark:text-gold font-medium">
+          <span className="text-label-m text-gold-ink dark:text-gold font-medium">
             {hint}
           </span>
         )}

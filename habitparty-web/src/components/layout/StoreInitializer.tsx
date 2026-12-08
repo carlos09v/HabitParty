@@ -2,11 +2,13 @@
 
 import { useTranslations } from "next-intl";
 import { useEffect, useRef } from "react";
+import { ONBOARDING_PENDING_COOKIE_NAME } from "@/api/jwtUtils";
 import type { components } from "@/api/schema";
 import { FOCUS_REWARD_RULES } from "@/constants/focusRules";
 import { resolveThemeSessionState } from "@/constants/themes";
 import { useFocusPreferencesSync } from "@/hooks/useFocusPreferencesSync";
 import { useIsomorphicLayoutEffect } from "@/hooks/useIsomorphicLayoutEffect";
+import { useWelcomeCardsSync } from "@/hooks/useWelcomeCardsSync";
 import { useFocusTimerStore } from "@/store/focusTimerStore";
 import {
   applyThemeToDocument,
@@ -23,6 +25,7 @@ import type {
   TimeFormat,
 } from "@/types/ui";
 import type { UserResponseDTO } from "@/types/user";
+import { reconcileClientAccountUser } from "@/utils/clientAccountCleanup";
 import {
   getDateKeyInTimeZone,
   getTodayDateString,
@@ -97,6 +100,7 @@ export function StoreInitializer({
   const prevServerFocusMinutesRef = useRef<number | null>(null);
 
   useFocusPreferencesSync(user);
+  useWelcomeCardsSync(user);
 
   // Registra os tradutores globais do timer de foco uma única vez no shell `(main)`
   // e atualiza imediatamente ao trocar de idioma em qualquer página (ex.: /settings).
@@ -156,6 +160,14 @@ export function StoreInitializer({
         activeWorkspaceId: resolvedActiveId,
       });
       initializedWorkspaces.current = true;
+      // Garante limpeza de eventual cookie residual de onboarding pendente (ex.: concluído em outro dispositivo)
+      if (
+        typeof document !== "undefined" &&
+        document.cookie.includes(`${ONBOARDING_PENDING_COOKIE_NAME}=`)
+      ) {
+        // biome-ignore lint/suspicious/noDocumentCookie: Limpa cookie não-HttpOnly de onboarding pendente após confirmar workspaces ativos
+        document.cookie = `${ONBOARDING_PENDING_COOKIE_NAME}=; path=/; max-age=0; samesite=lax`;
+      }
     } else if (
       initializedWorkspaces.current ||
       currentState.workspaces.length > 0
@@ -208,6 +220,12 @@ export function StoreInitializer({
     }
 
     setClientTimeZoneCookie(user.timezone);
+
+    // Detecta troca de conta sem logout explícito (ex.: sessão anterior expirada)
+    // e limpa preferências cliente da conta anterior antes de hidratar o novo usuário.
+    reconcileClientAccountUser(user.id, {
+      preserveActiveSessionStores: true,
+    });
 
     const currentState = useUserStore.getState();
     const currentStoreUser = currentState.user;
@@ -303,7 +321,11 @@ export function StoreInitializer({
       JSON.stringify(currentStoreUser?.streakRecovery ?? null) !==
         JSON.stringify(user.streakRecovery ?? null) ||
       JSON.stringify(currentStoreUser?.focusPreferences ?? null) !==
-        JSON.stringify(user.focusPreferences ?? null);
+        JSON.stringify(user.focusPreferences ?? null) ||
+      JSON.stringify(currentStoreUser?.onboardingGuide ?? null) !==
+        JSON.stringify(user.onboardingGuide ?? null) ||
+      JSON.stringify(currentStoreUser?.hiddenWelcomeCards ?? null) !==
+        JSON.stringify(user.hiddenWelcomeCards ?? null);
 
     if (!clientCookieTheme || clientCookieTheme !== allowedTheme) {
       applyThemeToDocument(allowedTheme, {

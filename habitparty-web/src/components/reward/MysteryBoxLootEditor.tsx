@@ -219,7 +219,7 @@ export function MysteryBoxLootEditor({
               type="button"
               disabled={disabled}
               onClick={handlePullFromStore}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-primary/40 bg-primary/15 hover:bg-primary/25 text-primary dark:text-primary-light hover:text-primary-dark dark:hover:text-neutral-50 text-tiny font-semibold transition-[color,background-color,border-color,transform] cursor-pointer active:scale-95 disabled:opacity-50 shrink-0"
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-primary/40 bg-primary/15 hover:bg-primary/25 text-primary-dark dark:text-primary-light hover:text-primary-dark dark:hover:text-neutral-50 text-tiny font-semibold transition-[color,background-color,border-color,transform] cursor-pointer active:scale-95 disabled:opacity-50 shrink-0"
               title={t("pullFromStoreHint")}
             >
               <Store size={11} className="shrink-0" aria-hidden="true" />
@@ -327,7 +327,7 @@ export function MysteryBoxLootEditor({
                     className={cn(
                       "px-2 py-0.5 rounded-md text-[11px] font-semibold border transition-colors cursor-pointer inline-flex items-center gap-1",
                       isTimeBased
-                        ? "bg-emerald-500/15 border-emerald-500/50 text-emerald-700 dark:bg-emerald-500/20 dark:border-emerald-500/60 dark:text-emerald-300"
+                        ? "bg-emerald-500/15 border-emerald-500/50 text-success-300 dark:bg-emerald-500/20 dark:border-emerald-500/60 dark:text-emerald-300"
                         : "bg-surface dark:bg-white/5 border-neutral-700 dark:border-white/10 text-neutral-400 hover:text-neutral-200",
                     )}
                   >

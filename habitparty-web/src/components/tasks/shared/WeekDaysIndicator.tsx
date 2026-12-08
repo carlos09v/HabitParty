@@ -144,7 +144,7 @@ export function WeekDaysIndicator({
               : "h-[19px] px-1.5 text-tiny"
             : "h-[20px] px-2 text-tiny",
           isDoneToday
-            ? "bg-emerald-500/12 border-emerald-500/35 text-emerald-700 dark:text-emerald-300"
+            ? "bg-emerald-500/12 border-emerald-500/35 text-success-300 dark:text-emerald-300"
             : summary.isScheduledToday
               ? "bg-primary/10 border-primary/35 text-primary dark:bg-magenta/15 dark:border-magenta/40 dark:text-fuchsia-300"
               : "bg-surface border-neutral-700/70 text-neutral-400 dark:bg-white/[0.05] dark:border-white/10",
@@ -237,17 +237,17 @@ export function WeekDaysIndicator({
                 dayLabelClass,
                 day.isToday
                   ? isDone
-                    ? "text-emerald-700 dark:text-emerald-300"
+                    ? "text-success-300 dark:text-emerald-300"
                     : isTodayPending
                       ? "text-primary dark:text-fuchsia-300"
                       : "text-neutral-200 dark:text-neutral-200"
                   : isDone
-                    ? "text-emerald-700/90 dark:text-emerald-300/90"
+                    ? "text-success-300 dark:text-emerald-300/90"
                     : isMissed
-                      ? "text-danger-600/85 dark:text-danger-300/85"
+                      ? "text-danger-300"
                       : isFutureScheduled
                         ? "text-neutral-300 dark:text-neutral-300"
-                        : "text-neutral-500/75 dark:text-neutral-500",
+                        : "text-neutral-400",
               )}
             >
               {shortLabel}
@@ -258,9 +258,9 @@ export function WeekDaysIndicator({
                 "rounded-full flex items-center justify-center font-bold transition-colors shrink-0 leading-none",
                 circleSizeClass,
                 isDone &&
-                  "bg-emerald-500/18 border border-emerald-500/55 text-emerald-700 dark:bg-emerald-500/20 dark:border-emerald-400/55 dark:text-emerald-300",
+                  "bg-emerald-500/18 border border-emerald-500/55 text-success-300 dark:bg-emerald-500/20 dark:border-emerald-400/55 dark:text-emerald-300",
                 isMissed &&
-                  "bg-danger-500/10 border border-danger-500/35 text-danger-600/85 dark:bg-danger-500/12 dark:border-danger-400/35 dark:text-danger-300/80",
+                  "bg-danger-500/10 border border-danger-500/35 text-danger-300 dark:bg-danger-500/12 dark:border-danger-400/35",
                 isTodayPending &&
                   "bg-primary dark:bg-magenta text-white dark:text-neutral-950 ring-2 ring-primary/25 dark:ring-magenta/35",
                 isTodayOff &&
@@ -323,8 +323,8 @@ export function WeekDaysIndicator({
               ? "px-1 h-[15px] text-[9px]"
               : "px-1.5 h-[17px] text-[10px]",
             summary.yesterdayStatus === "completed"
-              ? "bg-emerald-500/12 border-emerald-500/35 text-emerald-700 dark:text-emerald-300"
-              : "bg-danger-500/10 border-danger-500/30 text-danger-600/85 dark:text-danger-300/80",
+              ? "bg-emerald-500/12 border-emerald-500/35 text-success-300 dark:text-emerald-300"
+              : "bg-danger-500/10 border-danger-500/30 text-danger-300",
           )}
         >
           <span className="sr-only">{yesterdayTooltip}</span>

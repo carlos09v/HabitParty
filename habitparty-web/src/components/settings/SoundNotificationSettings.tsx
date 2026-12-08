@@ -73,7 +73,7 @@ export function SoundNotificationSettings({
                 ? t("statusActive")
                 : t("statusInactive"),
           className: isNotificationActive
-            ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-500/30"
+            ? "bg-emerald-500/15 text-success-300 dark:text-emerald-400 border-emerald-500/30"
             : notificationPermission === "denied"
               ? "bg-red-500/15 text-red-700 dark:text-red-400 border-red-500/30"
               : "bg-surface text-neutral-400 border-neutral-700 dark:bg-white/5 dark:border-white/10",
@@ -123,11 +123,11 @@ export function SoundNotificationSettings({
               onClick={() =>
                 soundEffects.playAchievementUnlockSound("LEGENDARY")
               }
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border border-neutral-700 bg-surface/70 hover:bg-surface text-neutral-200 hover:border-gold/45 hover:text-amber-700 dark:border-primary/25 dark:hover:text-gold transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border border-neutral-700 bg-surface/70 hover:bg-surface text-neutral-200 hover:border-gold/45 hover:text-gold-ink dark:border-primary/25 dark:hover:text-gold transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
             >
               <Volume2
                 size={13}
-                className="text-amber-700 dark:text-gold"
+                className="text-gold-ink dark:text-gold"
                 aria-hidden="true"
               />
               <span>{t("testAchievementSound")}</span>

@@ -402,7 +402,7 @@ export function FocusActivityModal({
                 align="left"
                 side="bottom"
                 ariaLabel={t("entertainmentWarningTitle")}
-                triggerClassName="bg-surface/80 border-neutral-700/80 text-neutral-400 hover:text-amber-700 hover:bg-amber-500/10 hover:border-amber-500/35 focus:text-amber-700 dark:bg-white/5 dark:border-white/10 dark:text-neutral-400 dark:hover:text-gold dark:hover:bg-gold/10 dark:hover:border-gold/30 dark:focus:text-gold"
+                triggerClassName="bg-surface/80 border-neutral-700/80 text-neutral-400 hover:text-gold-ink hover:bg-amber-500/10 hover:border-amber-500/35 focus:text-gold-ink dark:bg-white/5 dark:border-white/10 dark:text-neutral-400 dark:hover:text-gold dark:hover:bg-gold/10 dark:hover:border-gold/30 dark:focus:text-gold"
               >
                 <p className="text-neutral-300 leading-relaxed text-label-g">
                   {t("entertainmentWarning")}
@@ -624,7 +624,7 @@ export function FocusActivityModal({
                           className={cn(
                             "flex items-center gap-2.5 px-2.5 py-2 pointer-coarse:min-h-[44px] rounded-lg border text-xs transition-colors select-none",
                             isReadOnly
-                              ? "opacity-55 cursor-not-allowed bg-surface/40 border-neutral-700/60 dark:border-white/8"
+                              ? "opacity-75 cursor-not-allowed bg-surface/60 border-neutral-600/80 dark:border-white/10"
                               : isChecked
                                 ? "cursor-pointer bg-amber-500/12 border-amber-500/45 text-neutral-50 dark:bg-gold/12 dark:border-gold/45"
                                 : "cursor-pointer bg-card/70 dark:bg-surface/60 border-neutral-700/70 dark:border-white/10 text-neutral-200 hover:border-primary/40 dark:hover:border-gold/40",
@@ -648,7 +648,7 @@ export function FocusActivityModal({
                               <span className="truncate">{col.name}</span>
                             </span>
                             {isReadOnly ? (
-                              <span className="inline-flex items-center gap-1 text-label-s text-amber-700 dark:text-gold">
+                              <span className="inline-flex items-center gap-1 text-label-s text-gold-ink dark:text-gold">
                                 <Lock size={9} aria-hidden="true" />
                                 <span>{t("linkedColumnsReadOnly")}</span>
                               </span>

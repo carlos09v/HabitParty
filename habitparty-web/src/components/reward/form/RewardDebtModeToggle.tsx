@@ -98,7 +98,7 @@ export function RewardDebtModeToggle({
               : t("debtCategoryAutoHint")}
           </span>
         ) : isBlockedByLimit ? (
-          <span className="text-[10px] font-semibold text-amber-700 dark:text-amber-300 mt-0.5 leading-snug">
+          <span className="text-[10px] font-semibold text-gold-ink dark:text-amber-300 mt-0.5 leading-snug">
             {t("debtLimitReachedHint")}
           </span>
         ) : null}

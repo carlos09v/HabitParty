@@ -192,7 +192,7 @@ const RoutineTaskCardContent = memo(function RoutineTaskCardContent({
           : "gap-2.5 p-3 rounded-xl border border-l-4",
         isSelected
           ? "bg-primary/[0.07] dark:bg-surface-hover ring-1 ring-primary/50 dark:ring-gold/65 border-y-primary/65 border-r-primary/65 dark:border-y-gold/70 dark:border-r-gold/70 shadow-sm dark:shadow-glow-gold-sm hover:translate-y-0"
-          : "bg-card hover:bg-surface/70 dark:bg-linear-to-b dark:from-card dark:to-surface/95 dark:hover:bg-card-hover border-y-neutral-700/80 border-r-neutral-700/80 dark:border-y-white/12 dark:border-r-white/12 shadow-xs dark:shadow-sm hover:shadow-card-deep hover:-translate-y-0.5",
+          : "bg-card hover:bg-surface/70 dark:bg-linear-to-b dark:from-card dark:to-surface/95 dark:hover:from-card-hover dark:hover:to-surface-hover border-y-neutral-700/80 border-r-neutral-700/80 dark:border-y-white/12 dark:border-r-white/12 shadow-xs dark:shadow-sm hover:shadow-card-deep hover:-translate-y-0.5",
         !isSelected &&
           (isHabit
             ? "hover:border-y-info/45 hover:border-r-info/45"
@@ -206,7 +206,7 @@ const RoutineTaskCardContent = memo(function RoutineTaskCardContent({
           dueDateInfo.isOverdue &&
           !isDone &&
           !isHardcoreOverdue &&
-          "border-y-danger-500/40 border-r-danger-500/40 hover:border-y-danger-500/60 hover:border-r-danger-500/60 bg-danger-500/[0.04]",
+          "border-y-danger-500/40 border-r-danger-500/40 hover:border-y-danger-500/60 hover:border-r-danger-500/60 bg-linear-to-b from-danger-500/[0.05] to-transparent dark:from-danger-500/12 dark:to-surface/95",
         isHardcoreOverdue &&
           "border-y-danger-500/70 border-r-danger-500/70 hover:border-y-danger-500/80 hover:border-r-danger-500/80 shadow-sm dark:shadow-[0_0_12px_rgba(239,68,68,0.28)]",
         isDailyRestDay &&
@@ -215,7 +215,7 @@ const RoutineTaskCardContent = memo(function RoutineTaskCardContent({
         isDone &&
           (hasAlertHighlight
             ? "dark:opacity-85 bg-card/90 dark:bg-card hover:translate-y-0"
-            : "dark:opacity-65 bg-card/85 dark:bg-card hover:translate-y-0"),
+            : "dark:opacity-80 bg-card/85 dark:bg-card hover:translate-y-0"),
         isDeleteChecking && "opacity-75 pointer-events-none cursor-wait",
         isDragging &&
           "transition-none! opacity-30 border-dashed border-y-primary-light border-r-primary-light scale-95",
@@ -332,7 +332,7 @@ const RoutineTaskCardContent = memo(function RoutineTaskCardContent({
                   })}
                   title={tActions("taskOptionsTitle")}
                   className={cn(
-                    "flex items-center justify-center rounded-md text-neutral-400 hover:text-gold-ink dark:hover:text-gold hover:bg-surface-hover dark:hover:bg-white/10 transition-[background-color,color] cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold pointer-coarse:min-w-9 pointer-coarse:min-h-9",
+                    "flex items-center justify-center rounded-md text-neutral-400 hover:text-gold-ink dark:hover:text-gold hover:bg-surface-hover dark:hover:bg-white/10 transition-[background-color,color] cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring pointer-coarse:min-w-9 pointer-coarse:min-h-9",
                     isCompact ? "w-5 h-5" : "w-6 h-6",
                   )}
                 >
@@ -429,6 +429,9 @@ const RoutineTaskCardContent = memo(function RoutineTaskCardContent({
                 todayFocusMinutes={task.todayFocusMinutes}
                 focusCyclesCount={task.focusCyclesCount}
                 isDaily={isDaily}
+                completed={isDone}
+                difficulty={task.difficulty}
+                rewardedStepsCount={checklistRewarded}
                 isCompact={isCompact}
                 variant="card"
                 onClick={handleOpenFocusHistory}
@@ -475,11 +478,11 @@ const RoutineTaskCardContent = memo(function RoutineTaskCardContent({
                     "inline-flex items-center gap-1 min-w-0 font-semibold px-1.5 rounded-md border leading-none transition-colors",
                     isCompact ? "h-[17px]" : "h-[19px]",
                     dueDateInfo.isOverdue && !isDone
-                      ? "text-danger-500 bg-danger-500/10 border-danger-500/35"
+                      ? "text-danger-300 bg-danger-500/12 border-danger-500/35"
                       : dueDateInfo.isInProgress && !isDone
-                        ? "text-emerald-700 bg-emerald-500/12 border-emerald-500/35 dark:text-emerald-300 dark:bg-emerald-500/15 dark:border-emerald-400/35"
+                        ? "text-success-300 bg-emerald-500/12 border-emerald-500/35 dark:text-emerald-300 dark:bg-emerald-500/15 dark:border-emerald-400/35"
                         : dueDateInfo.isToday
-                          ? "text-amber-700 bg-amber-500/12 border-amber-500/35 dark:text-gold dark:bg-gold/12 dark:border-gold/35"
+                          ? "text-gold-ink bg-amber-500/12 border-amber-500/35 dark:text-gold dark:bg-gold/12 dark:border-gold/35"
                           : dueDateInfo.isTomorrow
                             ? "text-sky-700 bg-sky-500/10 border-sky-500/30 dark:text-info dark:bg-info/10 dark:border-info/30"
                             : "text-neutral-100 bg-surface border-neutral-600/80 dark:bg-white/[0.06] dark:border-white/15",
@@ -488,7 +491,7 @@ const RoutineTaskCardContent = memo(function RoutineTaskCardContent({
                   {dueDateInfo.isOverdue && !isDone ? (
                     <ClockAlert
                       size={isCompact ? 10 : 12}
-                      className="shrink-0 text-danger-500"
+                      className="shrink-0 text-danger-icon"
                     />
                   ) : dueDateInfo.isInProgress && !isDone ? (
                     <span
@@ -550,6 +553,11 @@ const RoutineTaskCardContent = memo(function RoutineTaskCardContent({
               todayFocusMinutes={task.todayFocusMinutes}
               focusCyclesCount={task.focusCyclesCount}
               isDaily={false}
+              completed={isDone}
+              difficulty={task.difficulty}
+              rewardedStepsCount={checklistRewarded}
+              claimedEffortUnits={task.claimedEffortUnits}
+              claimedDifficulty={task.claimedDifficulty}
               isCompact={isCompact}
               variant="card"
               onClick={handleOpenFocusHistory}

@@ -40,7 +40,7 @@ const UNSELECTED_PILL_CLASSES =
   "bg-surface border border-neutral-700/70 text-neutral-200 hover:bg-surface-hover dark:border-transparent dark:bg-white/5 dark:text-neutral-300 dark:hover:bg-white/10";
 const SELECTED_PILL_CLASSES = "bg-gold text-on-gold font-bold";
 const PILL_FOCUS_CLASSES =
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/60";
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring";
 
 const SCHEDULE_FILTER_OPTIONS: readonly BoardScheduleFilter[] = [
   "all",
@@ -121,7 +121,7 @@ export function RoutineFilterPopover({
         aria-expanded={showFilterPopover}
         aria-controls={popoverId}
         className={cn(
-          "flex items-center gap-1.5 rounded-lg border font-medium transition-colors cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/70 px-3 py-2 text-body-s",
+          "flex items-center gap-1.5 rounded-lg border font-medium transition-colors cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring px-3 py-2 text-body-s",
           activeFiltersCount > 0
             ? "bg-amber-500/15 border-amber-500/50 text-gold-ink shadow-glow-gold-xs dark:bg-gold/15 dark:border-gold/60 dark:text-gold"
             : "bg-surface border-neutral-700 text-neutral-200 hover:text-neutral-50 hover:bg-surface-hover hover:border-neutral-600 dark:border-white/15 dark:hover:border-white/25",
@@ -194,7 +194,7 @@ export function RoutineFilterPopover({
                   "mt-0.5 flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-semibold border transition-colors cursor-pointer",
                   PILL_FOCUS_CLASSES,
                   filters.hardcoreOnly
-                    ? "bg-danger-500/15 border-danger-500/50 text-danger-600 dark:bg-danger-500/20 dark:border-danger-400/50 dark:text-danger-300"
+                    ? "bg-danger-500/15 border-danger-500/50 text-danger-300 dark:bg-danger-500/20 dark:border-danger-400/50"
                     : UNSELECTED_PILL_CLASSES,
                 )}
               >

@@ -383,7 +383,7 @@ export function RewardsCatalogView({
                     )}
                   </span>
                   {debtTomorrowIncrease > 0 && (
-                    <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-rose-500/15 border border-rose-500/30 text-[10px] font-bold">
+                    <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-rose-500/15 border border-rose-500/30 text-rose-800 dark:text-rose-200 text-[10px] font-bold">
                       <TrendingUp
                         size={10}
                         className="shrink-0"
@@ -404,7 +404,7 @@ export function RewardsCatalogView({
                   type="button"
                   disabled={isPayingCheapestDebt}
                   onClick={() => onBuy(cheapestAffordableDebt)}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-emerald-500/40 bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/20 text-[11px] font-bold transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-wait"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-emerald-500/40 bg-emerald-500/12 text-success-300 dark:text-emerald-300 hover:bg-emerald-500/20 text-[11px] font-bold transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-wait"
                 >
                   {isPayingCheapestDebt ? (
                     <Loader2

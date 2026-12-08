@@ -133,7 +133,7 @@ export function ShowcaseStatsGridView({
                 </span>
                 {resolvedExtraSub && (
                   <span
-                    className="text-[11px] font-medium text-amber-700 dark:text-gold/85 block truncate mt-0.5"
+                    className="text-[11px] font-medium text-gold-ink dark:text-gold/85 block truncate mt-0.5"
                     title={resolvedExtraSub}
                   >
                     {resolvedExtraSub}

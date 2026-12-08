@@ -157,7 +157,7 @@ public class BotProtectionFilter extends OncePerRequestFilter {
       case "/auth/login" -> new RatePolicy("login", LOGIN_MAX_REQUESTS, LOGIN_WINDOW_SECONDS, enforceTurnstile);
       case "/auth/google" -> new RatePolicy("google-login", LOGIN_MAX_REQUESTS, LOGIN_WINDOW_SECONDS, false);
       case "/auth/forgot-password" -> new RatePolicy("forgot-pwd", EMAIL_ACTION_MAX_REQUESTS, EMAIL_ACTION_WINDOW_SECONDS, enforceTurnstile);
-      case "/auth/resend-verification" -> new RatePolicy("resend-verif", EMAIL_ACTION_MAX_REQUESTS, EMAIL_ACTION_WINDOW_SECONDS, enforceTurnstile);
+      case "/auth/resend-verification" -> new RatePolicy("resend-verif", EMAIL_ACTION_MAX_REQUESTS, EMAIL_ACTION_WINDOW_SECONDS, false);
       case "/auth/reset-password" -> new RatePolicy("reset-pwd", PASSWORD_RESET_MAX_REQUESTS, PASSWORD_RESET_WINDOW_SECONDS, false);
       case "/auth/verify-email" -> new RatePolicy("verify-email", VERIFY_EMAIL_MAX_REQUESTS, VERIFY_EMAIL_WINDOW_SECONDS, false);
       case "/auth/refresh" -> new RatePolicy("refresh", REFRESH_MAX_REQUESTS, REFRESH_WINDOW_SECONDS, false);

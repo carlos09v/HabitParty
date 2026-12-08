@@ -40,6 +40,7 @@ import {
   updateDocumentTitle,
 } from "@/utils/focusTimerBrowser";
 import { awardUserRewards } from "@/utils/gamification";
+import { markOnboardingGuideStepIfPending } from "@/utils/onboardingGuideClient";
 import { soundEffects } from "@/utils/soundEffects";
 
 let isCompletingSessionGuard = false;
@@ -290,6 +291,7 @@ export async function executeCompleteSession(
       if (isInventory) {
         notifyInventoryCompletion(state, exactSeconds, res.data);
       } else {
+        markOnboardingGuideStepIfPending("COMPLETE_FIRST_FOCUS");
         const recordedDurationMinutes = Math.max(
           0,
           Math.floor(exactSeconds / 60),

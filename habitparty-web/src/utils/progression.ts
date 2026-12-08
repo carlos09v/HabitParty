@@ -90,7 +90,7 @@ export const RANK_TIER_METADATA: Record<UserLevelTier, RankTierMetadata> = {
     mobileWidthPercent: 94,
     badgeClass:
       "bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border-emerald-500/35",
-    accentTextClass: "text-emerald-700 dark:text-emerald-300",
+    accentTextClass: "text-success-300 dark:text-emerald-300",
     activeBorderClass: "border-emerald-500/50",
     barGradientClass: "from-emerald-500 to-green-400",
   },
@@ -168,7 +168,7 @@ export const RANK_TIER_METADATA: Record<UserLevelTier, RankTierMetadata> = {
     mobileWidthPercent: 82,
     badgeClass:
       "bg-amber-500/15 text-amber-800 dark:text-gold border-amber-500/45 dark:border-gold/45",
-    accentTextClass: "text-amber-700 dark:text-gold",
+    accentTextClass: "text-gold-ink dark:text-gold",
     activeBorderClass: "border-amber-500/60 dark:border-gold/60",
     barGradientClass: "from-amber-500 via-gold to-yellow-300",
   },

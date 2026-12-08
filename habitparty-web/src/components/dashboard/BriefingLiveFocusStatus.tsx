@@ -35,9 +35,9 @@ export function BriefingLiveFocusCardStatus() {
       className={cn(
         "inline-flex items-center gap-1 text-tiny font-bold truncate max-w-full",
         isPaused
-          ? "text-amber-700 dark:text-amber-300"
+          ? "text-gold-ink dark:text-amber-300"
           : isBreak
-            ? "text-emerald-700 dark:text-emerald-300"
+            ? "text-success-300 dark:text-emerald-300"
             : "text-sky-700 dark:text-sky-300",
       )}
       title={targetName ? `${badgeText}: ${targetName}` : badgeText}

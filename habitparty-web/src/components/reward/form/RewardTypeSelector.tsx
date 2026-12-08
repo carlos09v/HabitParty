@@ -56,7 +56,7 @@ export function RewardTypeSelector({
       ? {
           icon: Ticket,
           badgeClass:
-            "bg-emerald-500/15 text-emerald-700 border-emerald-500/30 dark:text-emerald-300",
+            "bg-emerald-500/15 text-success-300 border-emerald-500/30 dark:text-emerald-300",
           containerClass:
             "bg-emerald-500/[0.06] border-emerald-500/25 dark:bg-emerald-500/10 dark:border-emerald-500/25",
           title: t("typeGuides.TimeBased.title"),
@@ -68,7 +68,7 @@ export function RewardTypeSelector({
         ? {
             icon: isGamified ? Sparkles : Dices,
             badgeClass: isGamified
-              ? "bg-amber-500/15 text-amber-700 border-amber-500/35 dark:text-gold"
+              ? "bg-amber-500/15 text-gold-ink border-amber-500/35 dark:text-gold"
               : "bg-sky-500/15 text-sky-700 border-sky-500/35 dark:text-sky-300",
             containerClass: isGamified
               ? "bg-amber-500/[0.06] border-amber-500/25 dark:bg-gold/10 dark:border-gold/25"

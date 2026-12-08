@@ -168,7 +168,7 @@ export function RewardTimeBasedSection({
                 className={cn(
                   "flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-label-g font-semibold transition-[color,background-color,border-color,box-shadow,transform] select-none",
                   isButtonDisabled
-                    ? "opacity-40 cursor-not-allowed border-neutral-700 bg-surface/40 text-neutral-500 line-through"
+                    ? "opacity-70 cursor-not-allowed border-neutral-600 dark:border-white/15 bg-surface/70 dark:bg-surface/40 text-neutral-400 line-through"
                     : cn(
                         "cursor-pointer active:scale-95",
                         isSelected ? pkg.selectedClass : pkg.unselectedClass,

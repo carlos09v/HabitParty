@@ -60,7 +60,7 @@ export function DashboardEmptyWorkspaceActions() {
         type="button"
         onClick={() => setIsModalOpen(true)}
         disabled={isPending}
-        className="w-full sm:w-auto px-6 py-3 rounded-xl bg-gold hover:bg-gold-hover text-on-gold font-bold text-body-m shadow-glow-gold-sm hover:shadow-glow-gold-md transition-[background-color,box-shadow] flex items-center justify-center gap-2 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-50"
+        className="w-full sm:w-auto px-6 py-3 rounded-xl bg-gold hover:bg-gold-hover text-on-gold font-bold text-body-m shadow-glow-gold-sm hover:shadow-glow-gold-md transition-[background-color,box-shadow] flex items-center justify-center gap-2 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:bg-neutral-700 disabled:text-neutral-300 dark:disabled:bg-white/10 dark:disabled:text-neutral-300 disabled:shadow-none disabled:cursor-not-allowed"
       >
         <Plus size={18} strokeWidth={2.5} aria-hidden="true" />
         <span>{t("createButton")}</span>

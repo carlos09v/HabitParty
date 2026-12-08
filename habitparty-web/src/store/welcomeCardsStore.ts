@@ -10,6 +10,7 @@ export interface WelcomeCardsStoreState {
   showCard: (key: string) => void;
   toggleCard: (key: string) => void;
   showAllCards: () => void;
+  hydrateFromServer: (hiddenCards: string[]) => void;
 }
 
 export const useWelcomeCardsStore = create<WelcomeCardsStoreState>()(
@@ -33,6 +34,8 @@ export const useWelcomeCardsStore = create<WelcomeCardsStoreState>()(
             : [...state.hiddenCards, key],
         })),
       showAllCards: () => set({ hiddenCards: [] }),
+      hydrateFromServer: (hiddenCards: string[]) =>
+        set({ hiddenCards: Array.from(new Set(hiddenCards)) }),
     }),
     {
       name: "habitparty_hidden_welcome_cards",

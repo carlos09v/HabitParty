@@ -6,6 +6,7 @@ import { unstable_rethrow } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { invalidateTaskDomainTags } from "@/actions/cacheInvalidation";
 import { type ActionState, getErrorMessage } from "@/actions/types";
+import { ONBOARDING_PENDING_COOKIE_NAME } from "@/api/jwtUtils";
 import type { components } from "@/api/schema";
 import { actionApi } from "@/api/server";
 
@@ -43,6 +44,7 @@ export async function createWorkspaceAction(
         maxAge: 60 * 60 * 24 * 365,
         sameSite: "lax",
       });
+      cookieStore.delete(ONBOARDING_PENDING_COOKIE_NAME);
     }
 
     updateTag("workspaces");

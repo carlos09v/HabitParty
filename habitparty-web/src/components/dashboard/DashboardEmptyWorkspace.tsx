@@ -46,7 +46,7 @@ export async function DashboardEmptyWorkspace() {
 
           <Link
             href="/firstStep"
-            className="text-xs sm:text-body-s text-neutral-400 hover:text-gold-ink dark:hover:text-gold transition-colors inline-flex items-center gap-1.5 pt-1 outline-none focus-visible:ring-2 focus-visible:ring-gold rounded group"
+            className="text-xs sm:text-body-s text-neutral-400 hover:text-gold-ink dark:hover:text-gold transition-colors inline-flex items-center gap-1.5 pt-1 outline-none focus-visible:ring-2 focus-visible:ring-focus-ring rounded group"
           >
             <span>{t("wizardQuestion")}</span>
             <span className="text-neutral-200 group-hover:text-gold-ink dark:group-hover:text-gold font-semibold underline underline-offset-4 flex items-center gap-1">

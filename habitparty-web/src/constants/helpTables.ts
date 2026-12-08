@@ -181,6 +181,18 @@ interface HelpTablesLocaleCopy {
     columns: [string, string, string, string];
     items: DifficultyCopyItem[];
   };
+  taskFocusEffort: {
+    title: string;
+    description: string;
+    columns: [string, string, string, string];
+    rows: Array<{
+      range: string;
+      tierLabel: string;
+      difficulty: keyof typeof DIFFICULTY_REWARDS;
+      units: number;
+      rule: string;
+    }>;
+  };
   habitImportance: {
     title: string;
     description: string;
@@ -284,7 +296,7 @@ const HELP_TABLES_COPY: Record<AppLocale, HelpTablesLocaleCopy> = {
     difficulties: {
       title: "Economia Rígida: Dificuldades e Recompensas",
       description:
-        "Ganhos de XP e moedas (🪙) baseados na carga de esforço real e duração estimada. Diárias e Afazeres Difíceis suportam até 4 Etapas Recompensadas no checklist (+30 XP e +5 🪙 extras por etapa, até +150 XP e +25 🪙 por card, contando proporcionalmente nas conquistas).",
+        "Ganhos de XP e moedas (🪙) baseados na carga de esforço real e duração estimada (taxa constante de ~20 XP/h e 3,33 🪙/h na tarefa, em sintonia 3:1–4:1 com o Foco). Diárias e Afazeres Difíceis suportam até 4 Etapas Recompensadas manuais no checklist (até 5x = +150 XP e +25 🪙) e Elevação de Esforço automática por tempo focado (até 5x em Diárias e até 8x com Soft Cap em Afazeres).",
       columns: [
         "Nível",
         "Dificuldade",
@@ -318,7 +330,90 @@ const HELP_TABLES_COPY: Record<AppLocale, HelpTablesLocaleCopy> = {
           icon: "🟪",
           label: "Difícil",
           description:
-            "Esforço intenso (1–2h): estudo pesado, projeto ou prova. Acima de 2h, use até 4 Etapas Recompensadas no checklist (+30 XP e +5 🪙 cada).",
+            "Esforço intenso (1–2h, centro 1h30): estudo pesado, projeto ou prova. Acima de 2h, use até 4 Etapas Recompensadas manuais ou a Elevação por Foco.",
+        },
+      ],
+    },
+    taskFocusEffort: {
+      title: "⬆️ Elevação de Esforço por Foco (Curva Calibrada & Soft Cap)",
+      description:
+        "Quando o tempo cronometrado em uma Diária (foco de hoje) ou Afazer (foco acumulado) supera a dificuldade original, você pode elevar a recompensa pela diferença — sem alterar a rotina fixa das Diárias. Cada unidade Difícil plena exige +1h30 (90 min), mantendo 20 XP/h e 3,33 🪙/h constantes (+ ~1 🪙/h do Focus ≈ 3,5:1). Acima de 6x (~9h) em Afazeres, entra o Soft Cap de 50% (+3h por unidade) até o teto absoluto de 8x.",
+      columns: [
+        "Tempo Focado",
+        "Nível Sugerido",
+        "Recompensa Total da Tarefa",
+        "Regra & Zona Econômica",
+      ],
+      rows: [
+        {
+          range: "15 – 34 min",
+          tierLabel: "🟩 Fácil (1x)",
+          difficulty: "EASY",
+          units: 1,
+          rule: "Margem de +15 min acima de Trivial (< 5m).",
+        },
+        {
+          range: "35 – 74 min",
+          tierLabel: "🟨 Médio (1x)",
+          difficulty: "MEDIUM",
+          units: 1,
+          rule: "Faixa padrão (centro 45m → 20 XP/h • 3,33 🪙/h).",
+        },
+        {
+          range: "1h15 – 2h14",
+          tierLabel: "🟪 Difícil (1x)",
+          difficulty: "HARD",
+          units: 1,
+          rule: "Bloco intenso base (centro 1h30 → 20 XP/h • 3,33 🪙/h).",
+        },
+        {
+          range: "2h15 – 3h44",
+          tierLabel: "🟪 Difícil (2x)",
+          difficulty: "HARD",
+          units: 2,
+          rule: "Pleno 100% (+1h30 por unidade • centro 3h00).",
+        },
+        {
+          range: "3h45 – 5h14",
+          tierLabel: "🟪 Difícil (3x)",
+          difficulty: "HARD",
+          units: 3,
+          rule: "Pleno 100% (+1h30 por unidade • centro 4h30).",
+        },
+        {
+          range: "5h15 – 6h44",
+          tierLabel: "🟪 Difícil (4x)",
+          difficulty: "HARD",
+          units: 4,
+          rule: "Pleno 100% (+1h30 por unidade • centro 6h00).",
+        },
+        {
+          range: "6h45 – 8h14",
+          tierLabel: "🟪 Difícil (5x)",
+          difficulty: "HARD",
+          units: 5,
+          rule: "Pleno 100% • Teto de Diárias e de etapas manuais (1 + 4).",
+        },
+        {
+          range: "8h15 – 11h14",
+          tierLabel: "🟪 Difícil (6x)",
+          difficulty: "HARD",
+          units: 6,
+          rule: "Exclusivo Afazeres • Teto Pleno 100% (1 expediente ~8h–9h).",
+        },
+        {
+          range: "11h15 – 14h14",
+          tierLabel: "🟪 Difícil (7x)",
+          difficulty: "HARD",
+          units: 7,
+          rule: "Exclusivo Afazeres • Soft Cap 50% (+3h por unidade).",
+        },
+        {
+          range: "14h15+",
+          tierLabel: "🟪 Difícil (8x)",
+          difficulty: "HARD",
+          units: 8,
+          rule: "Exclusivo Afazeres • Soft Cap 50% • Teto absoluto do card.",
         },
       ],
     },
@@ -601,7 +696,7 @@ const HELP_TABLES_COPY: Record<AppLocale, HelpTablesLocaleCopy> = {
     difficulties: {
       title: "Strict Economy: Difficulties & Rewards",
       description:
-        "XP and coin (🪙) earnings based on real effort load and estimated duration. Hard Dailies and To-Dos support up to 4 Rewarded Checklist Steps (+30 XP and +5 🪙 extra per step, up to +150 XP and +25 🪙 per card, counting proportionally in achievements and stats).",
+        "XP and coin (🪙) earnings based on real effort load and estimated duration (constant ~20 XP/h and 3.33 🪙/h task rate, synced at 3:1–4:1 with Focus). Hard Dailies and To-Dos support up to 4 manual Rewarded Checklist Steps (up to 5x = +150 XP and +25 🪙) plus automatic Focus Effort Upgrades (up to 5x for Dailies and up to 8x with a Soft Cap for To-Dos).",
       columns: [
         "Level",
         "Difficulty",
@@ -635,7 +730,90 @@ const HELP_TABLES_COPY: Record<AppLocale, HelpTablesLocaleCopy> = {
           icon: "🟪",
           label: "Hard",
           description:
-            "Intense effort (1–2h): heavy study, project, or exam. For 2h+ blocks, mark up to 4 Rewarded Checklist Steps (+30 XP and +5 🪙 each).",
+            "Intense effort (1–2h, centered at 1.5h): heavy study, project, or exam. For 2h+ blocks, use up to 4 manual Rewarded Steps or Focus Effort Upgrade.",
+        },
+      ],
+    },
+    taskFocusEffort: {
+      title: "⬆️ Focus-Based Effort Upgrade (Calibrated Curve & Soft Cap)",
+      description:
+        "When logged focus time on a Daily (today's focus) or To-Do (accumulated focus) exceeds its original difficulty, you can upgrade the payout for the difference — without changing a Daily's recurring base difficulty. Each full Hard unit steps by +1h30 (90 min), keeping a flat 20 XP/h and 3.33 🪙/h task rate (+ ~1 🪙/h from Focus ≈ 3.5:1). Above 6x (~9h) on To-Dos, a 50% Soft Cap (+3h per unit) applies up to the 8x hard cap.",
+      columns: [
+        "Focused Time",
+        "Suggested Tier",
+        "Total Task Reward",
+        "Rule & Economy Zone",
+      ],
+      rows: [
+        {
+          range: "15 – 34 min",
+          tierLabel: "🟩 Easy (1x)",
+          difficulty: "EASY",
+          units: 1,
+          rule: "+15 min tolerance above Trivial (< 5m).",
+        },
+        {
+          range: "35 – 74 min",
+          tierLabel: "🟨 Medium (1x)",
+          difficulty: "MEDIUM",
+          units: 1,
+          rule: "Standard tier (45m center → 20 XP/h • 3.33 🪙/h).",
+        },
+        {
+          range: "1h15 – 2h14",
+          tierLabel: "🟪 Hard (1x)",
+          difficulty: "HARD",
+          units: 1,
+          rule: "Intense base block (1.5h center → 20 XP/h • 3.33 🪙/h).",
+        },
+        {
+          range: "2h15 – 3h44",
+          tierLabel: "🟪 Hard (2x)",
+          difficulty: "HARD",
+          units: 2,
+          rule: "Full 100% rate (+1h30 per unit • 3h00 center).",
+        },
+        {
+          range: "3h45 – 5h14",
+          tierLabel: "🟪 Hard (3x)",
+          difficulty: "HARD",
+          units: 3,
+          rule: "Full 100% rate (+1h30 per unit • 4h30 center).",
+        },
+        {
+          range: "5h15 – 6h44",
+          tierLabel: "🟪 Hard (4x)",
+          difficulty: "HARD",
+          units: 4,
+          rule: "Full 100% rate (+1h30 per unit • 6h00 center).",
+        },
+        {
+          range: "6h45 – 8h14",
+          tierLabel: "🟪 Hard (5x)",
+          difficulty: "HARD",
+          units: 5,
+          rule: "Full 100% rate • Cap for Dailies & manual steps (1 + 4).",
+        },
+        {
+          range: "8h15 – 11h14",
+          tierLabel: "🟪 Hard (6x)",
+          difficulty: "HARD",
+          units: 6,
+          rule: "To-Dos only • Full 100% Cap (1 full workday ~8h–9h).",
+        },
+        {
+          range: "11h15 – 14h14",
+          tierLabel: "🟪 Hard (7x)",
+          difficulty: "HARD",
+          units: 7,
+          rule: "To-Dos only • 50% Soft Cap (+3h per unit).",
+        },
+        {
+          range: "14h15+",
+          tierLabel: "🟪 Hard (8x)",
+          difficulty: "HARD",
+          units: 8,
+          rule: "To-Dos only • 50% Soft Cap • Absolute card cap.",
         },
       ],
     },
@@ -899,6 +1077,22 @@ export function buildHelpTables(
           item.label,
           `${reward.xp} XP • ${formatCoinValue(reward.gold)} 🪙`,
           item.description,
+        ];
+      }),
+    },
+    taskFocusEffort: {
+      title: copy.taskFocusEffort.title,
+      description: copy.taskFocusEffort.description,
+      category: "TASKS",
+      categories: ["TASKS", "ECONOMY", "FOCUS"],
+      columns: copy.taskFocusEffort.columns,
+      rows: copy.taskFocusEffort.rows.map((row) => {
+        const reward = DIFFICULTY_REWARDS[row.difficulty];
+        return [
+          row.range,
+          row.tierLabel,
+          `${reward.xp * row.units} XP/pts • ${formatCoinValue(reward.gold * row.units)} 🪙/Cr.`,
+          row.rule,
         ];
       }),
     },

@@ -14,6 +14,10 @@ import {
 import { type ActionState, getErrorMessage } from "@/actions/types";
 import { setAuthCookies } from "@/api/authCookies";
 import {
+  clearAuthCookiesFromStore,
+  ONBOARDING_PENDING_COOKIE_NAME,
+} from "@/api/jwtUtils";
+import {
   API_BASE_URL,
   actionApi,
   fetchWithMutableAuthRetry,
@@ -21,6 +25,7 @@ import {
 import type { ExperienceMode } from "@/types/ui";
 import type {
   AccountResetScope,
+  UpdateOnboardingGuideDTO,
   UpdateUserDTO,
   UpdateUserFocusPreferencesDTO,
   UpdateUserPasswordDTO,
@@ -32,6 +37,7 @@ import {
 } from "@/utils/boardPreferences";
 import { VISIBLE_COLUMNS_MAP_COOKIE_NAME } from "@/utils/columnVisibility";
 import { isValidIanaTimeZone, TIMEZONE_COOKIE } from "@/utils/date";
+import { PREFERENCE_COOKIE_OPTIONS } from "@/utils/themeCookies";
 
 /**
  * Atualiza os dados de perfil do usuário (Nome, Data de Nascimento, Gênero, Modo de Experiência)
@@ -114,6 +120,71 @@ export async function updateUserFocusPreferencesAction(
   } catch (err) {
     unstable_rethrow(err);
     console.error("[UserAction:UpdateFocusPreferences]", err);
+    return {
+      success: false,
+      error: t("updateProfileNetworkError"),
+    };
+  }
+}
+
+/**
+ * Atualiza parcialmente o estado do guia "Primeiros Passos" no servidor.
+ */
+export async function updateOnboardingGuideAction(
+  payload: UpdateOnboardingGuideDTO,
+): Promise<ActionState<UserResponseDTO>> {
+  const t = await getTranslations("settings.userActions");
+  try {
+    const { data, error } = await actionApi.PATCH(
+      "/users/me/onboarding-guide",
+      {
+        body: payload,
+      },
+    );
+
+    if (error || !data) {
+      return {
+        success: false,
+        error: getErrorMessage(error, t("updateOnboardingGuideError")),
+      };
+    }
+
+    updateTag("user");
+    return { success: true, data: data as UserResponseDTO };
+  } catch (err) {
+    unstable_rethrow(err);
+    console.error("[UserAction:UpdateOnboardingGuide]", err);
+    return {
+      success: false,
+      error: t("updateProfileNetworkError"),
+    };
+  }
+}
+
+/**
+ * Sincroniza a lista de cards de boas-vindas ocultos do usuário no servidor (cross-device).
+ */
+export async function updateHiddenWelcomeCardsAction(
+  hiddenWelcomeCards: string[],
+): Promise<ActionState<UserResponseDTO>> {
+  const t = await getTranslations("settings.userActions");
+  try {
+    const { data, error } = await actionApi.PATCH("/users/me/welcome-cards", {
+      body: { hiddenWelcomeCards },
+    });
+
+    if (error || !data) {
+      return {
+        success: false,
+        error: getErrorMessage(error, t("updateWelcomeCardsError")),
+      };
+    }
+
+    updateTag("user");
+    return { success: true, data: data as UserResponseDTO };
+  } catch (err) {
+    unstable_rethrow(err);
+    console.error("[UserAction:UpdateHiddenWelcomeCards]", err);
     return {
       success: false,
       error: t("updateProfileNetworkError"),
@@ -243,6 +314,11 @@ export async function resetUserAccountAction(
 
     if (scope === "COMPLETE") {
       const cookieStore = await cookies();
+      cookieStore.set(
+        ONBOARDING_PENDING_COOKIE_NAME,
+        "1",
+        PREFERENCE_COOKIE_OPTIONS,
+      );
       cookieStore.delete("activeWorkspaceId");
     }
     invalidateSessionCacheTags();
@@ -274,8 +350,7 @@ export async function deleteUserAccountAction(): Promise<ActionState<void>> {
     }
 
     const cookieStore = await cookies();
-    cookieStore.delete("habitparty_token");
-    cookieStore.delete("habitparty_refresh_token");
+    clearAuthCookiesFromStore(cookieStore);
     cookieStore.delete(TIMEZONE_COOKIE);
     cookieStore.delete("activeWorkspaceId");
     cookieStore.delete(VISIBLE_COLUMNS_MAP_COOKIE_NAME);

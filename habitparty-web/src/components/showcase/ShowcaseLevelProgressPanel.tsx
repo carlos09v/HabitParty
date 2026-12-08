@@ -47,7 +47,7 @@ export function ShowcaseLevelProgressPanel({
         <span className="text-xs font-extrabold text-neutral-100 truncate">
           {levelTitle}
         </span>
-        <span className="text-tiny font-bold text-amber-700 dark:text-gold tabular-nums shrink-0">
+        <span className="text-tiny font-bold text-gold-ink dark:text-gold tabular-nums shrink-0">
           {progress.percent}%
         </span>
       </div>
@@ -74,7 +74,7 @@ export function ShowcaseLevelProgressPanel({
       </span>
 
       {onOpenProgression && (
-        <span className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-700 dark:text-gold mt-0.5">
+        <span className="inline-flex items-center gap-1 text-[11px] font-bold text-gold-ink dark:text-gold mt-0.5">
           <span>{t("openProgressionHint")}</span>
           <ChevronRight size={13} aria-hidden="true" />
         </span>
@@ -87,7 +87,7 @@ export function ShowcaseLevelProgressPanel({
       {/* Card de Pontos de Conquista */}
       {!hideAchievements && (
         <div className="flex items-center gap-3.5 rounded-xl border border-amber-500/30 dark:border-gold/35 bg-amber-500/[0.08] dark:bg-gradient-to-br dark:from-gold/15 dark:via-amber-500/5 dark:to-transparent p-3.5">
-          <div className="w-11 h-11 rounded-xl bg-gold/20 border border-gold/45 flex items-center justify-center text-amber-700 dark:text-gold shrink-0">
+          <div className="w-11 h-11 rounded-xl bg-gold/20 border border-gold/45 flex items-center justify-center text-gold-ink dark:text-gold shrink-0">
             <Trophy size={22} aria-hidden="true" />
           </div>
           <div className="min-w-0 flex-1">
@@ -95,7 +95,7 @@ export function ShowcaseLevelProgressPanel({
               {t("achievementPointsLabel")}
             </span>
             <div className="flex items-baseline gap-2">
-              <span className="text-xl font-black text-amber-700 dark:text-gold tabular-nums">
+              <span className="text-xl font-black text-gold-ink dark:text-gold tabular-nums">
                 {formattedAchievementPoints}
               </span>
               <span className="text-tiny font-semibold text-neutral-300">
@@ -116,7 +116,7 @@ export function ShowcaseLevelProgressPanel({
           <button
             type="button"
             onClick={onOpenProgression}
-            className="flex flex-col gap-2 rounded-xl border border-neutral-700 dark:border-primary/25 bg-surface/60 hover:border-amber-500/50 dark:hover:border-gold/50 hover:bg-surface/90 p-3.5 text-left transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+            className="flex flex-col gap-2 rounded-xl border border-neutral-700 dark:border-primary/25 bg-surface/60 hover:border-amber-500/50 dark:hover:border-gold/50 hover:bg-surface/90 p-3.5 text-left transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
           >
             {rankCardContent}
           </button>

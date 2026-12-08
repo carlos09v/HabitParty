@@ -191,6 +191,7 @@ public class ResetUserAccountUseCase {
         socialNotificationPort.deleteAllByUserId(userId);
       }
       user.resetShowcaseCosmetics();
+      user.resetOnboardingGuide();
     }
 
     user.resetStats();

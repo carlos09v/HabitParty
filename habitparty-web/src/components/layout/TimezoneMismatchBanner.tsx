@@ -99,15 +99,15 @@ export function TimezoneMismatchBanner({
     <aside
       aria-label={t("ariaLabel")}
       aria-live="polite"
-      className="w-full shrink-0 border-b border-sky-500/35 dark:border-sky-400/30 bg-sky-50 dark:bg-surface/95 px-4 py-2.5 z-20"
+      className="w-full shrink-0 border-b border-info/30 dark:border-sky-400/30 bg-surface dark:bg-surface/95 bg-linear-to-r from-info/8 via-info/4 to-transparent dark:bg-none px-4 py-2.5 z-20"
     >
       <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-7 h-7 rounded-lg bg-sky-500/15 dark:bg-sky-400/15 border border-sky-500/35 dark:border-sky-400/30 flex items-center justify-center text-sky-700 dark:text-sky-300 shrink-0">
+          <div className="w-7 h-7 rounded-lg bg-info/15 dark:bg-sky-400/15 border border-info/35 dark:border-sky-400/30 flex items-center justify-center text-info dark:text-sky-300 shrink-0">
             <Globe size={15} />
           </div>
           <p className="text-xs sm:text-sm text-neutral-100 leading-snug">
-            <strong className="text-sky-800 dark:text-sky-300 font-bold">
+            <strong className="text-info dark:text-sky-300 font-bold">
               {t("title")}
             </strong>{" "}
             <span className="text-neutral-300">

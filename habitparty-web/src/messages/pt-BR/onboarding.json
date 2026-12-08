@@ -11,7 +11,7 @@
     "copyright": "HabitParty © {year}"
   },
   "wizard": {
-    "badge": "Setup Personalizado",
+    "badge": "Configuração Personalizada",
     "title": "Configure seu sistema em 3 etapas rápidas",
     "subtitle": "Responda algumas escolhas rápidas para que seu painel já comece calibrado para sua rotina — sem tela vazia.",
     "stepsNavLabel": "Progresso da configuração inicial",
@@ -25,25 +25,25 @@
         "heading": "Como você foca e se mantém firme?"
       },
       "3": {
-        "shortLabel": "Workspace & Starter Pack",
+        "shortLabel": "Ambiente & Kit Inicial",
         "heading": "Seu quadro pronto para começar"
       }
     },
     "stepCounter": "Etapa {current} de {total}",
     "validation": {
-      "workspaceRequired": "Informe um nome para seu primeiro workspace antes de concluir.",
+      "workspaceRequired": "Informe um nome para seu primeiro ambiente antes de concluir.",
       "selectAtLeastOneGoal": "Escolha pelo menos 1 objetivo principal (até 2) para adaptarmos seu espaço."
     },
     "actions": {
       "back": "Voltar",
       "next": "Continuar",
       "submitGamified": "Começar Jornada",
-      "submitProductivity": "Iniciar Workspace",
+      "submitProductivity": "Iniciar Ambiente",
       "submitting": "Preparando seu quadro..."
     },
     "footerNote": "Você pode ajustar o estilo, o tema ou seus hábitos quando quiser nas Configurações.",
-    "successToast": "Workspace \"{name}\" pronto! Bom começo!",
-    "partialWarningToast": "Workspace criado, mas parte do Starter Pack não pôde ser gerada agora.",
+    "successToast": "Ambiente \"{name}\" pronto! Bom começo!",
+    "partialWarningToast": "Ambiente criado, mas parte do Kit Inicial não pôde ser gerada agora.",
     "errorToast": "Erro ao finalizar configuração inicial. Tente novamente."
   },
   "usageModes": {
@@ -181,8 +181,8 @@
       },
       "strict": {
         "label": "Alta cobrança",
-        "descriptionGamified": "Afazer prioritário inicia no Modo Hardcore",
-        "descriptionProductivity": "Afazer prioritário inicia com Prazo Rígido"
+        "descriptionGamified": "Afazer prioritário inicia no Modo Hardcore (prazo para amanhã)",
+        "descriptionProductivity": "Afazer prioritário inicia com Prazo Rígido (prazo para amanhã)"
       }
     },
     "personalizationHeading": "Personalização rápida",
@@ -199,7 +199,7 @@
     "soundOff": "Silencioso"
   },
   "workspaceSetup": {
-    "fieldLabel": "Nome do Workspace",
+    "fieldLabel": "Nome do Ambiente",
     "inputPlaceholder": "Ex: Pessoal, Estudos, Trabalho...",
     "quickPresetsLabel": "Sugestões rápidas:",
     "charCounter": "{current}/{max}",
@@ -211,14 +211,14 @@
     }
   },
   "starterPack": {
-    "legend": "Starter Pack — comece com tudo estruturado",
+    "legend": "Kit Inicial — comece com tudo estruturado",
     "calibratedPrefix": "Calibrado para:",
-    "modeRecommended": "Usar Starter Pack Recomendado",
+    "modeRecommended": "Usar Kit Inicial Recomendado",
     "modeBlank": "Começar do zero (quadro vazio)",
     "blankStateTitle": "Quadro totalmente em branco",
-    "blankStateNote": "Criaremos apenas o workspace vazio para você montar suas próprias colunas, tarefas, atividades de foco e recompensas do zero.",
-    "allUncheckedNotice": "Nenhum item marcado — seu workspace será criado em branco.",
-    "tasksRequireColumnsHint": "Requer colunas iniciais ativadas",
+    "blankStateNote": "Criaremos apenas o ambiente vazio para você montar suas próprias listas, tarefas, atividades de foco e recompensas do zero.",
+    "allUncheckedNotice": "Nenhum item marcado — seu ambiente será criado em branco.",
+    "tasksRequireColumnsHint": "Requer listas iniciais ativadas",
     "ratioHint": "Preços calibrados para equilibrar foco produtivo e lazer merecido",
     "currencyGamified": "Moedas",
     "currencyProductivity": "Créditos",
@@ -228,7 +228,7 @@
     "badgeLowFriction": "Fácil de iniciar",
     "badgePriority": "Prioritário",
     "toggles": {
-      "columnsTitle": "3 Colunas iniciais no Kanban",
+      "columnsTitle": "3 Listas iniciais no Kanban",
       "tasksTitle": "{count} Tarefas adaptadas ao seu perfil",
       "focusTitle": "1 Atividade de Foco calibrada",
       "rewardsTitle": "{count} Recompensas na vitrine (lazer sem culpa)"
@@ -257,10 +257,10 @@
         "studiesModuleTodo": "Concluir próximo módulo de estudo",
         "workInboxHabit": "Limpar inbox e respostas rápidas",
         "workPlanDaily": "Definir 3 entregas do dia",
-        "workDeliverableTodo": "Concluir entrega principal hoje",
+        "workDeliverableTodo": "Concluir entrega principal",
         "allResetHabit": "Reset rápido de foco (5 min)",
         "allTop3Daily": "Checar top 3 prioridades do dia",
-        "allPriorityTodo": "Concluir ação principal de hoje",
+        "allPriorityTodo": "Concluir ação principal prioritária",
         "obstacleProcrastinationHabit": "Regra dos 2 min: dar o primeiro passo",
         "obstacleDistractionsHabit": "Bloco sem distrações e celular longe",
         "obstacleBurnoutHabit": "Pausa consciente, água e respiro (3m)"
@@ -292,9 +292,10 @@
     }
   },
   "workspaceActions": {
-    "createError": "Erro ao criar workspace.",
-    "updateError": "Erro ao atualizar workspace.",
-    "deleteError": "Erro ao excluir workspace.",
+    "createError": "Erro ao criar ambiente.",
+    "profileSaveError": "Não foi possível salvar suas preferências iniciais. Tente novamente.",
+    "updateError": "Erro ao atualizar ambiente.",
+    "deleteError": "Erro ao excluir ambiente.",
     "serverError": "Erro interno no servidor."
   }
 }

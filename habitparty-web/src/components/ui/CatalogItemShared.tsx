@@ -65,7 +65,7 @@ export function CatalogCapacityPill({
       {isPremium && (
         <Crown
           size={12}
-          className="text-amber-700 dark:text-gold fill-gold/20"
+          className="text-gold-ink dark:text-gold fill-gold/20"
           aria-hidden="true"
         />
       )}
@@ -126,7 +126,7 @@ export function getCatalogItemIconBoxClass(
 ): string {
   if (packageIconTheme) return packageIconTheme;
   return typeKey === "TimeBased"
-    ? "bg-emerald-500/10 text-emerald-700 border-emerald-500/20 group-hover:border-emerald-500/40 dark:bg-white/10 dark:border-white/15 dark:text-primary-light dark:group-hover:text-gold dark:group-hover:border-gold/40"
+    ? "bg-emerald-500/10 text-success-300 border-emerald-500/20 group-hover:border-emerald-500/40 dark:bg-white/10 dark:border-white/15 dark:text-primary-light dark:group-hover:text-gold dark:group-hover:border-gold/40"
     : "bg-primary/10 text-primary border-primary/20 group-hover:border-primary/40 dark:bg-white/10 dark:border-white/15 dark:text-primary-light dark:group-hover:text-gold dark:group-hover:border-gold/40";
 }
 
@@ -160,7 +160,7 @@ export function CatalogStatusBadge({
           : "text-tiny gap-1 px-1.5 py-0.5 whitespace-nowrap",
       )}
     >
-      <span className="w-1.5 h-1.5 rounded-full bg-amber-500 dark:bg-amber-400 motion-safe:animate-pulse" />
+      <span className="w-1.5 h-1.5 rounded-full bg-gold-ink dark:bg-amber-400 motion-safe:animate-pulse" />
       {t("inFocus")}
     </span>
   );
@@ -250,12 +250,12 @@ export function CatalogPrimaryActionButton({
           !isLocked &&
           (isFocusNavigate || (canAfford && !inUse))
           ? isPartialDebtAction
-            ? "bg-rose-500/15 hover:bg-rose-500/25 active:bg-rose-500/30 text-rose-700 dark:text-rose-200 border border-rose-500/45 cursor-pointer active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-1 focus-visible:ring-offset-card"
+            ? "bg-rose-500/15 hover:bg-rose-500/25 active:bg-rose-500/30 text-rose-800 dark:text-rose-200 border border-rose-500/45 cursor-pointer active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-1 focus-visible:ring-offset-card"
             : isDebtCategory
-              ? "bg-rose-600 hover:bg-rose-500 active:bg-rose-700 text-white border border-rose-500 shadow-[0_0_10px_rgba(244,63,94,0.25)] cursor-pointer active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-1 focus-visible:ring-offset-card"
-              : "bg-gold hover:bg-gold-hover active:bg-gold-pressed text-on-gold border border-gold shadow-glow-gold-xs cursor-pointer active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-1 focus-visible:ring-offset-card"
+              ? "bg-rose-700 hover:bg-rose-800 active:bg-rose-900 text-white border border-rose-600 dark:shadow-[0_0_10px_rgba(244,63,94,0.25)] cursor-pointer active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-1 focus-visible:ring-offset-card"
+              : "bg-gold hover:bg-gold-hover active:bg-gold-pressed text-on-gold border border-gold shadow-glow-gold-xs cursor-pointer active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-1 focus-visible:ring-offset-card"
           : isLocked
-            ? "bg-danger-500/12 text-danger-400 border border-danger-500/35 cursor-not-allowed opacity-85"
+            ? "bg-danger-500/12 text-danger-300 border border-danger-500/35 cursor-not-allowed"
             : "bg-neutral-700/70 dark:bg-white/10 text-neutral-400 border border-neutral-600 dark:border-white/10 cursor-not-allowed opacity-75 dark:opacity-60",
       )}
     >
@@ -320,8 +320,8 @@ export function CatalogSecondaryActionButton({
       className={cn(
         "inline-flex items-center justify-center gap-1 font-semibold transition-[transform,background-color,border-color,color,opacity] duration-150 shrink-0 pointer-coarse:min-h-9 text-xs border cursor-pointer active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-offset-card disabled:opacity-50 disabled:cursor-not-allowed",
         tone === "subtle"
-          ? "border-neutral-600/80 dark:border-white/15 bg-surface/80 dark:bg-white/5 hover:bg-surface-hover dark:hover:bg-white/10 hover:border-amber-500/45 dark:hover:border-gold/40 text-neutral-200 hover:text-neutral-50 focus-visible:ring-gold"
-          : "border-rose-500/40 bg-rose-500/10 hover:bg-rose-500/20 text-rose-700 dark:text-rose-200 focus-visible:ring-rose-500",
+          ? "border-neutral-600/80 dark:border-white/15 bg-surface/80 dark:bg-white/5 hover:bg-surface-hover dark:hover:bg-white/10 hover:border-amber-500/45 dark:hover:border-gold/40 text-neutral-200 hover:text-neutral-50 focus-visible:ring-focus-ring"
+          : "border-rose-500/40 bg-rose-500/10 hover:bg-rose-500/20 text-rose-800 dark:text-rose-200 focus-visible:ring-rose-500",
         variant === "row"
           ? "rounded-md px-2.5 py-1.5 sm:py-1"
           : "rounded-lg px-2 py-1",
@@ -432,7 +432,7 @@ export function CatalogUtilityActions({
           aria-label={reorderAriaLabel}
           title={reorderAriaLabel}
           className={cn(
-            "inline-flex items-center justify-center rounded-md text-neutral-500 hover:text-neutral-200 hover:bg-white/10 active:bg-white/15 transition-colors cursor-grab active:cursor-grabbing touch-none focus:outline-none focus-visible:ring-2 focus-visible:ring-gold",
+            "inline-flex items-center justify-center rounded-md text-neutral-400 hover:text-neutral-200 hover:bg-surface-hover active:bg-surface-hover dark:hover:bg-white/10 dark:active:bg-white/15 transition-colors cursor-grab active:cursor-grabbing touch-none focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
             sizing.buttonSize,
           )}
         >
@@ -459,8 +459,9 @@ export function CatalogUtilityActions({
           aria-label={tierDetailsLabel}
           title={tierDetailsLabel}
           className={cn(
-            "inline-flex items-center justify-center rounded-md text-neutral-400 hover:text-gold hover:bg-white/10 active:bg-white/15 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-gold",
-            mysteryPopover.isPinned && "text-gold bg-white/10",
+            "inline-flex items-center justify-center rounded-md text-neutral-400 hover:text-gold-ink dark:hover:text-gold hover:bg-surface-hover active:bg-surface-hover dark:hover:bg-white/10 dark:active:bg-white/15 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
+            mysteryPopover.isPinned &&
+              "text-gold-ink bg-surface-hover dark:text-gold dark:bg-white/10",
             sizing.buttonSize,
           )}
         >
@@ -471,7 +472,7 @@ export function CatalogUtilityActions({
       {isDeleteChecking ? (
         <output
           className={cn(
-            "inline-flex items-center justify-center text-gold",
+            "inline-flex items-center justify-center text-gold-ink dark:text-gold",
             sizing.buttonSize,
           )}
           title={t("checkingDeleteAria")}
@@ -493,7 +494,7 @@ export function CatalogUtilityActions({
             aria-label={t("moreActionsAria")}
             title={t("moreActionsAria")}
             className={cn(
-              "inline-flex items-center justify-center rounded-md text-neutral-400 hover:text-neutral-100 hover:bg-white/10 active:bg-white/15 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-gold",
+              "inline-flex items-center justify-center rounded-md text-neutral-400 hover:text-neutral-100 hover:bg-surface-hover active:bg-surface-hover dark:hover:bg-white/10 dark:active:bg-white/15 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
               sizing.buttonSize,
             )}
           >

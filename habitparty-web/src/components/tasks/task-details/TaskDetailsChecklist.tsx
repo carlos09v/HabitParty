@@ -18,11 +18,13 @@ import { DescriptionCharCounter } from "@/components/ui/DescriptionCharCounter";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import {
   CHECKLIST_ITEM_MAX_LENGTH,
+  MAX_REWARDED_SUBTASKS,
   TASK_DESCRIPTION_COUNTER_THRESHOLD,
 } from "@/constants/task";
 import { useExperienceMode } from "@/hooks/useExperienceMode";
 import type { ChecklistItem } from "@/types/task";
 import { cn } from "@/utils";
+import { FOCUS_EFFORT_THRESHOLDS } from "@/utils/taskEffortPolicy";
 
 interface TaskDetailsChecklistProps {
   checklist: ChecklistItem[];
@@ -130,7 +132,7 @@ export function TaskDetailsChecklist({
                   "font-semibold",
                   isAllDone
                     ? "text-success-500"
-                    : "text-amber-700 dark:text-gold",
+                    : "text-gold-ink dark:text-gold",
                 )}
               >
                 {completedCount}/{totalCount}
@@ -154,9 +156,18 @@ export function TaskDetailsChecklist({
         {canReward && !isTaskCompleted && claimedEffortUnits > 0 && (
           <p className="text-label-s text-neutral-400 leading-snug">
             {t(
-              isGamified
-                ? "reopenedFloorHint"
-                : "reopenedFloorHintProductivity",
+              claimedEffortUnits >=
+                FOCUS_EFFORT_THRESHOLDS.MAX_TODO_EFFORT_UNITS
+                ? isGamified
+                  ? "reopenedFloorMaxCapReached"
+                  : "reopenedFloorMaxCapReachedProductivity"
+                : claimedEffortUnits >= 1 + MAX_REWARDED_SUBTASKS
+                  ? isGamified
+                    ? "reopenedFloorManualCapReached"
+                    : "reopenedFloorManualCapReachedProductivity"
+                  : isGamified
+                    ? "reopenedFloorHint"
+                    : "reopenedFloorHintProductivity",
               { units: claimedEffortUnits },
             )}
           </p>
@@ -223,7 +234,7 @@ export function TaskDetailsChecklist({
                 }}
                 placeholder={t("newItemPlaceholder")}
                 className={cn(
-                  "w-full min-w-0 bg-card border border-neutral-600 rounded px-2 py-0.5 text-xs text-neutral-50 placeholder:text-neutral-400 focus:outline-none focus:border-primary dark:bg-background/50 dark:border-primary/40 dark:placeholder:text-neutral-500 dark:focus:border-gold",
+                  "w-full min-w-0 bg-card border border-neutral-600 rounded px-2 py-0.5 text-xs text-neutral-50 placeholder:text-neutral-400 focus:outline-none focus:border-primary dark:bg-background/50 dark:border-primary/40 dark:focus:border-gold",
                   newItemText.length >=
                     CHECKLIST_ITEM_MAX_LENGTH *
                       TASK_DESCRIPTION_COUNTER_THRESHOLD && "pr-11",

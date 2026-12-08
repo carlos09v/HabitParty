@@ -411,7 +411,7 @@ export function TaskModalsHost({
                   <span className="font-semibold text-neutral-200">
                     {goldLabel}
                   </span>
-                  <span className="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300 font-semibold tabular-nums">
+                  <span className="px-1.5 py-0.5 rounded bg-amber-500/15 text-gold-ink dark:text-amber-300 font-semibold tabular-nums">
                     {tMutations("uncheckInsufficientModal.missingBadge", {
                       amount: formattedMissingCoins,
                     })}
@@ -444,7 +444,7 @@ export function TaskModalsHost({
                   <span className="font-semibold text-neutral-200">
                     {xpLabel}
                   </span>
-                  <span className="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300 font-semibold tabular-nums">
+                  <span className="px-1.5 py-0.5 rounded bg-amber-500/15 text-gold-ink dark:text-amber-300 font-semibold tabular-nums">
                     {tMutations("uncheckInsufficientModal.missingBadge", {
                       amount: `${details.missingXp}`,
                     })}
@@ -474,7 +474,7 @@ export function TaskModalsHost({
                 <RotateCcw
                   size={14}
                   aria-hidden="true"
-                  className="text-emerald-700 dark:text-emerald-300 shrink-0 mt-0.5"
+                  className="text-success-300 dark:text-emerald-300 shrink-0 mt-0.5"
                 />
                 <div className="flex flex-col gap-0.5 min-w-0">
                   <span className="font-bold text-emerald-800 dark:text-emerald-300 leading-tight">
@@ -496,7 +496,7 @@ export function TaskModalsHost({
                 disabled={isReopeningTodo || isConfirmingUncheck}
                 aria-busy={isReopeningTodo}
                 onClick={() => void onReopenPendingUncheck()}
-                className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+                className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
               >
                 {isReopeningTodo ? (
                   <>

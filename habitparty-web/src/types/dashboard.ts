@@ -37,6 +37,8 @@ export type DashboardUserSummary = Pick<
   | "id"
   | "fullName"
   | "username"
+  | "email"
+  | "emailVerified"
   | "isPremium"
   | "timezone"
   | "currentStreak"
@@ -45,6 +47,7 @@ export type DashboardUserSummary = Pick<
   | "totalXp"
   | "currentCoins"
   | "experienceMode"
+  | "onboardingGuide"
 >;
 
 export interface DashboardRewardsBridgeSummary {
@@ -281,6 +284,8 @@ export interface TaskFiltersProps {
   onClearAllFilters?: () => void;
   onCreateTask?: () => void;
   canCreateTask?: boolean;
+  createTaskBlockedByPlan?: boolean;
+  needsFirstColumn?: boolean;
   createTaskDisabledReason?: string;
   overdueCount?: number;
   timeZone?: string | null;

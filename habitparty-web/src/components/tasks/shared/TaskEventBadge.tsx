@@ -34,7 +34,7 @@ export function TaskEventBadge({
       className={cn(
         "rounded font-semibold border max-w-full shrink-0 uppercase transition-colors inline-flex items-center gap-1 leading-none",
         isInProgress
-          ? "text-emerald-700 bg-emerald-500/15 border-emerald-500/40 dark:text-emerald-300 dark:bg-emerald-500/15 dark:border-emerald-400/40"
+          ? "text-success-300 bg-emerald-500/15 border-emerald-500/40 dark:text-emerald-300 dark:bg-emerald-500/15 dark:border-emerald-400/40"
           : "text-sky-700 bg-sky-500/15 border-sky-500/40 dark:text-info dark:bg-info/15 dark:border-info/40",
         isCompact
           ? "h-[18px] px-1.5 text-label-s tracking-normal"
