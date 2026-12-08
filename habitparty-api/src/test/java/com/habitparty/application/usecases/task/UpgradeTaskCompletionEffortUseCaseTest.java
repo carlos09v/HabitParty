@@ -19,6 +19,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -542,6 +543,54 @@ class UpgradeTaskCompletionEffortUseCaseTest {
     assertEquals(2, todo.getClaimedEffortUnits());
     assertTrue(todo.isLastCompletionGrantedReward());
     verify(transactionPort).save(any(TransactionHistory.class));
+    verify(transactionPort, never()).updateTaskCompletionEffortSnapshot(any(), any(), anyInt(), any(), any(), anyInt());
+  }
+
+  @Test
+  @DisplayName("To-Do concluído ontem (Tx1 ontem), reaberto e reconcluído hoje sem delta: upgrade hoje cria nova Tx2 hoje (sem mutar Tx1 de ontem) e atualiza streak de hoje")
+  void upgradesDay2ReopenedTodoWithYesterdayTxCreatingNewTodayDeltaTxAndIncrementingStreak() {
+    Todo todo = new Todo(
+        taskId, UUID.randomUUID(), userId, "Entrega Dia 2", null, 0,
+        TaskPriority.HIGH, List.of("dev"), TaskDifficulty.HARD, TaskStatus.COMPLETED,
+        TaskType.TODO, false, TODAY, TODAY.minusDays(2).atStartOfDay(), List.of(),
+        TodoReminderType.NONE, null, TODAY.atTime(16, 0), false);
+    todo.restoreFocusMetrics(160, 4); // HARD 2x (60 XP / 10.00 coins)
+    todo.recordClaimedReward(30, new BigDecimal("5.00"), 1, TaskDifficulty.HARD);
+    todo.markLastCompletionGrantedReward(false);
+
+    // Tx1 foi gravada ONTEM (dentro da janela de 1 dia!), mas hoje houve reabertura + reconclusão sem delta
+    TransactionHistory yesterdayTx = new TransactionHistory(
+        txId, userId, taskId, new BigDecimal("5.00"), 30, null,
+        TransactionType.TODO_COMPLETED, "Entrega Dia 2", null, null, TaskDifficulty.HARD, List.of("dev"),
+        "Backlog", null, false, 1, TODAY.minusDays(1).atTime(20, 0));
+
+    when(userPort.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
+    when(taskPort.findById(taskId)).thenReturn(Optional.of(todo));
+    when(transactionPort.findTop2ByUserIdAndReferenceIdAndType(userId, taskId, TransactionType.TODO_COMPLETED))
+        .thenReturn(List.of(yesterdayTx));
+    when(focusRecordPort.sumProductiveFocusMinutesByTaskIdOnDate(userId, taskId, TODAY, ZONE))
+        .thenReturn(100);
+    when(transactionPort.countCompletedTasksToday(eq(userId), eq(ZONE))).thenReturn(0);
+    when(taskPort.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+    var result = useCase.execute(taskId, userId);
+
+    assertEquals(30, result.earnedXp());
+    assertEquals(0, new BigDecimal("5.00").compareTo(result.earnedCoins()));
+    assertEquals(2, result.upgradedEffortUnits());
+    assertEquals(60, todo.getClaimedXp());
+    assertEquals(0, new BigDecimal("10.00").compareTo(todo.getClaimedCoins()));
+    assertEquals(2, todo.getClaimedEffortUnits());
+    assertTrue(todo.isLastCompletionGrantedReward());
+    assertEquals(TODAY, user.getLastStreakDate());
+    assertEquals(1, user.getCurrentStreak());
+
+    ArgumentCaptor<TransactionHistory> txCaptor = ArgumentCaptor.forClass(TransactionHistory.class);
+    verify(transactionPort).save(txCaptor.capture());
+    assertEquals(30, txCaptor.getValue().getXpAmount());
+    assertEquals(0, new BigDecimal("5.00").compareTo(txCaptor.getValue().getGoldAmount().orElse(BigDecimal.ZERO)));
+    assertEquals(Optional.of(1), txCaptor.getValue().getEffortUnitsSnapshot());
+    assertEquals(TODAY, txCaptor.getValue().getCreatedAt().toLocalDate());
     verify(transactionPort, never()).updateTaskCompletionEffortSnapshot(any(), any(), anyInt(), any(), any(), anyInt());
   }
 }

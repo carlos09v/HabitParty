@@ -124,7 +124,7 @@ public final class FocusRecordSupport {
     }
     User couponOwner = loadedUser != null
         ? loadedUser
-        : userPort.findById(userId).orElse(null);
+        : userPort.findByIdForUpdate(userId).orElse(null);
     if (couponOwner != null && couponOwner.getStats() != null) {
       couponOwner.getStats().recordCouponDepleted();
       userPort.save(couponOwner);

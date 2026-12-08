@@ -12,6 +12,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.BiFunction;
+import java.util.function.Function;
 
 import org.apache.commons.csv.CSVFormat;
 import org.apache.commons.csv.CSVPrinter;
@@ -35,6 +36,23 @@ public class CsvTransactionExporterAdapter implements TransactionCsvExporterPort
       CsvExportOptions options,
       Writer writer,
       Runnable onBeforeWriteFirstByte) {
+    exportTransactionsByLastItem(
+        last -> cursorBatchProvider.apply(
+            last != null ? last.getCreatedAt() : null,
+            last != null ? last.getId() : null),
+        batchSize,
+        options,
+        writer,
+        onBeforeWriteFirstByte);
+  }
+
+  @Override
+  public void exportTransactionsByLastItem(
+      Function<TransactionHistory, List<TransactionHistory>> cursorBatchProvider,
+      int batchSize,
+      CsvExportOptions options,
+      Writer writer,
+      Runnable onBeforeWriteFirstByte) {
     CsvExportOptions effective = options != null ? options : CsvExportOptions.defaults(ZoneId.systemDefault());
     ZoneId effectiveStorageZone = effective.storageZone() != null ? effective.storageZone() : ZoneId.systemDefault();
     ZoneId effectiveZone = effective.userZone() != null ? effective.userZone() : effectiveStorageZone;
@@ -44,7 +62,7 @@ public class CsvTransactionExporterAdapter implements TransactionCsvExporterPort
     boolean isProductivity = effective.experienceMode() == UserExperienceMode.PRODUCTIVITY;
 
     // 1. Busca o primeiro lote ANTES de escrever qualquer byte ou cabeçalho HTTP 200/BOM
-    List<TransactionHistory> batch = cursorBatchProvider.apply(null, null);
+    List<TransactionHistory> batch = cursorBatchProvider.apply(null);
 
     if (onBeforeWriteFirstByte != null) {
       onBeforeWriteFirstByte.run();
@@ -129,7 +147,7 @@ public class CsvTransactionExporterAdapter implements TransactionCsvExporterPort
           break;
         }
         TransactionHistory last = batch.get(batch.size() - 1);
-        batch = cursorBatchProvider.apply(last.getCreatedAt(), last.getId());
+        batch = cursorBatchProvider.apply(last);
       }
     } catch (Exception e) {
       throw new RuntimeException("Erro ao gerar a exportação CSV do extrato.", e);

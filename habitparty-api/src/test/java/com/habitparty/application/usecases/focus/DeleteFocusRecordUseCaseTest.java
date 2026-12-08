@@ -37,6 +37,7 @@ import com.habitparty.core.domain.enums.TransactionType;
 import com.habitparty.core.domain.enums.UserGender;
 import com.habitparty.core.domain.enums.UserLevel;
 import com.habitparty.core.domain.enums.UserRole;
+import com.habitparty.core.exceptions.DomainValidationException;
 import com.habitparty.core.exceptions.PartialReversalConfirmationRequiredException;
 
 @ExtendWith(MockitoExtension.class)
@@ -118,7 +119,7 @@ class DeleteFocusRecordUseCaseTest {
         new BigDecimal("1.00"));
 
     when(port.findById(recordId)).thenReturn(Optional.of(record));
-    when(userPort.findById(userId)).thenReturn(Optional.of(user));
+    when(userPort.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
 
     // Sem confirmação explícita: lança 409 sem mutar saldo, XP, transações ou registro
     PartialReversalConfirmationRequiredException conflict = assertThrows(
@@ -180,7 +181,7 @@ class DeleteFocusRecordUseCaseTest {
         new BigDecimal("0.50"));
 
     when(port.findById(recordId)).thenReturn(Optional.of(record));
-    when(userPort.findById(userId)).thenReturn(Optional.of(user));
+    when(userPort.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
 
     useCase.execute(userId, recordId, false);
 
@@ -226,7 +227,7 @@ class DeleteFocusRecordUseCaseTest {
         new BigDecimal("0.50"));
 
     when(port.findById(recordId)).thenReturn(Optional.of(record));
-    when(userPort.findById(userId)).thenReturn(Optional.of(user));
+    when(userPort.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
     when(port.findMaxProductiveDurationMinutesExcludingRecord(userId, recordId)).thenReturn(30);
 
     useCase.execute(userId, recordId, false);
@@ -322,5 +323,35 @@ class DeleteFocusRecordUseCaseTest {
     assertEquals(InventoryItemStatus.DISCARDED, discardedCoupon.getStatus());
     verify(inventoryItemPort, never()).save(any());
     verify(port).deleteById(recordId);
+  }
+
+  @Test
+  @DisplayName("Deve bloquear exclusão de registro de foco travado por elevação de esforço (taskLinkLocked)")
+  void shouldRejectDeletingFocusRecordWhenTaskLinkIsLocked() {
+    UUID linkedTaskId = UUID.randomUUID();
+    FocusRecord lockedRecord = new FocusRecord(
+        recordId,
+        userId,
+        activityId,
+        null,
+        linkedTaskId,
+        "Tarefa Elevada",
+        "Sessão travada",
+        LocalDateTime.of(2026, 10, 16, 9, 0),
+        LocalDateTime.of(2026, 10, 16, 10, 30),
+        FocusRecordType.STOPWATCH,
+        null,
+        null,
+        30,
+        new BigDecimal("2.00"),
+        false,
+        true);
+
+    when(port.findById(recordId)).thenReturn(Optional.of(lockedRecord));
+
+    assertThrows(DomainValidationException.class, () -> useCase.execute(userId, recordId, true, true));
+
+    verify(port, never()).deleteById(any());
+    verify(userPort, never()).save(any());
   }
 }

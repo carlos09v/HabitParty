@@ -101,6 +101,55 @@ export function useWelcomeCardsSync(user: UserResponseDTO | null): void {
   useEffect(() => {
     if (!userId) return;
 
+    const flushSyncNow = () => {
+      if (debounceTimerRef.current) {
+        clearTimeout(debounceTimerRef.current);
+        debounceTimerRef.current = null;
+      }
+      if (isHydratingRef.current) return;
+      if (useUserStore.getState().user?.id !== userId) return;
+
+      const payload = normalizeHiddenCards(
+        useWelcomeCardsStore.getState().hiddenCards,
+      );
+      const serialized = serializeCanonical(payload);
+      if (serialized === lastSyncedJsonRef.current) {
+        return;
+      }
+      lastSyncedJsonRef.current = serialized;
+      const seq = ++latestSyncSeqRef.current;
+      inFlightCountRef.current += 1;
+
+      void updateHiddenWelcomeCardsAction(payload)
+        .then((res) => {
+          if (seq !== latestSyncSeqRef.current) return;
+          if (res.success) {
+            if (
+              res.data?.hiddenWelcomeCards &&
+              useUserStore.getState().user?.id === userId
+            ) {
+              const syncedCanonical = serializeCanonical(
+                normalizeHiddenCards(res.data.hiddenWelcomeCards),
+              );
+              lastSyncedJsonRef.current = syncedCanonical;
+              useUserStore.getState().updateUserPartial({
+                hiddenWelcomeCards: res.data.hiddenWelcomeCards,
+              });
+            }
+          } else {
+            lastSyncedJsonRef.current = null;
+          }
+        })
+        .catch(() => {
+          if (seq === latestSyncSeqRef.current) {
+            lastSyncedJsonRef.current = null;
+          }
+        })
+        .finally(() => {
+          inFlightCountRef.current = Math.max(0, inFlightCountRef.current - 1);
+        });
+    };
+
     const scheduleSync = () => {
       if (isHydratingRef.current) return;
       if (useUserStore.getState().user?.id !== userId) return;
@@ -109,62 +158,34 @@ export function useWelcomeCardsSync(user: UserResponseDTO | null): void {
         clearTimeout(debounceTimerRef.current);
       }
 
-      debounceTimerRef.current = setTimeout(() => {
-        debounceTimerRef.current = null;
-        if (useUserStore.getState().user?.id !== userId) return;
+      debounceTimerRef.current = setTimeout(flushSyncNow, SYNC_DEBOUNCE_MS);
+    };
 
-        const payload = normalizeHiddenCards(
-          useWelcomeCardsStore.getState().hiddenCards,
-        );
-        const serialized = serializeCanonical(payload);
-        if (serialized === lastSyncedJsonRef.current) {
-          return;
-        }
-        lastSyncedJsonRef.current = serialized;
-        const seq = ++latestSyncSeqRef.current;
-        inFlightCountRef.current += 1;
+    const handleVisibilityChange = () => {
+      if (
+        document.visibilityState === "hidden" &&
+        debounceTimerRef.current !== null
+      ) {
+        flushSyncNow();
+      }
+    };
 
-        void updateHiddenWelcomeCardsAction(payload)
-          .then((res) => {
-            if (seq !== latestSyncSeqRef.current) return;
-            if (res.success) {
-              if (
-                res.data?.hiddenWelcomeCards &&
-                useUserStore.getState().user?.id === userId
-              ) {
-                const syncedCanonical = serializeCanonical(
-                  normalizeHiddenCards(res.data.hiddenWelcomeCards),
-                );
-                lastSyncedJsonRef.current = syncedCanonical;
-                useUserStore.getState().updateUserPartial({
-                  hiddenWelcomeCards: res.data.hiddenWelcomeCards,
-                });
-              }
-            } else {
-              lastSyncedJsonRef.current = null;
-            }
-          })
-          .catch(() => {
-            if (seq === latestSyncSeqRef.current) {
-              lastSyncedJsonRef.current = null;
-            }
-          })
-          .finally(() => {
-            inFlightCountRef.current = Math.max(
-              0,
-              inFlightCountRef.current - 1,
-            );
-          });
-      }, SYNC_DEBOUNCE_MS);
+    const handlePageHide = () => {
+      if (debounceTimerRef.current !== null) {
+        flushSyncNow();
+      }
     };
 
     const unsub = useWelcomeCardsStore.subscribe(scheduleSync);
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    window.addEventListener("pagehide", handlePageHide);
 
     return () => {
       unsub();
-      if (debounceTimerRef.current) {
-        clearTimeout(debounceTimerRef.current);
-        debounceTimerRef.current = null;
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      window.removeEventListener("pagehide", handlePageHide);
+      if (debounceTimerRef.current !== null) {
+        flushSyncNow();
       }
     };
   }, [userId]);

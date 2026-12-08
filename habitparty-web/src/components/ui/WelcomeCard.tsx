@@ -1,12 +1,12 @@
 "use client";
 
 import { HelpCircle, Sparkles, X } from "lucide-react";
-import dynamic from "next/dynamic";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { useId, useState } from "react";
 import { createPortal } from "react-dom";
 import { toast } from "sonner";
+import { LazyConfirmationModal } from "@/components/ui/LazyConfirmationModal";
 import {
   CONFIGURABLE_WELCOME_CARDS,
   WELCOME_CARD_DETAILS,
@@ -16,14 +16,6 @@ import { useFloatingPopover } from "@/hooks/useFloatingPopover";
 import { useWelcomeCards } from "@/store/welcomeCardsStore";
 import type { WelcomeCardProps, WelcomeCardStat } from "@/types/ui";
 import { cn } from "@/utils";
-
-const ConfirmationModal = dynamic(
-  () =>
-    import("@/components/ui/ConfirmationModal").then((mod) => ({
-      default: mod.ConfirmationModal,
-    })),
-  { ssr: false },
-);
 
 function getStatCardVariantClasses(
   variant: WelcomeCardStat["variant"],
@@ -505,7 +497,7 @@ export function WelcomeCard({
 
       {/* Modal de Confirmacao para Ocultar Card (montado sob demanda) */}
       {isDismissible && isConfirmModalOpen && (
-        <ConfirmationModal
+        <LazyConfirmationModal
           isOpen={isConfirmModalOpen}
           onClose={() => setIsConfirmModalOpen(false)}
           onConfirm={handleConfirmDismiss}

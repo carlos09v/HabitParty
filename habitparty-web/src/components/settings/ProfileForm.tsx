@@ -25,6 +25,13 @@ interface ProfileFormValues extends Record<string, unknown> {
   gender: GenderType | undefined;
 }
 
+const PROFILE_FORM_COMPARATORS = {
+  fullName: (a: string, b: string) => a.trim() === b.trim(),
+  birthDate: (a: string, b: string) => (a || "") === (b || ""),
+  gender: (a: GenderType | undefined, b: GenderType | undefined) =>
+    (a || "") === (b || ""),
+};
+
 export function ProfileForm({ initialUser }: ProfileFormProps) {
   const t = useTranslations("settings.profileForm");
   const tGender = useTranslations("settings.profileForm.genderOptions");
@@ -52,8 +59,14 @@ export function ProfileForm({ initialUser }: ProfileFormProps) {
     [serverFullName, serverBirthDate, serverGender],
   );
 
-  const { values, setField, markSaved } = useSyncedSettingsForm(persisted, {
+  const {
+    values,
+    setField,
+    markSaved,
+    isDirty: hasChanges,
+  } = useSyncedSettingsForm(persisted, {
     resetKey: userId,
+    comparators: PROFILE_FORM_COMPARATORS,
   });
   const { fullName, birthDate, gender } = values;
   const [isPending, startTransition] = useTransition();
@@ -66,11 +79,6 @@ export function ProfileForm({ initialUser }: ProfileFormProps) {
       })),
     [tGender],
   );
-
-  const hasChanges =
-    fullName.trim() !== serverFullName.trim() ||
-    (birthDate || "") !== (serverBirthDate || "") ||
-    ((gender as string) || "") !== ((serverGender as string) || "");
 
   useRegisterSettingsDirty("profile-form", hasChanges);
 
@@ -121,29 +129,33 @@ export function ProfileForm({ initialUser }: ProfileFormProps) {
     };
 
     startTransition(async () => {
-      const res = await updateUserProfileAction(payload);
-      if (res.success) {
-        toast.success(t("successToast"));
-        const nextFullName =
-          res.data?.fullName ?? payload.fullName ?? submitted.fullName.trim();
-        const nextBirthDate = res.data?.birthDate ?? payload.birthDate ?? "";
-        const nextGender = res.data?.gender ?? payload.gender;
-        markSaved(submitted, {
-          fullName: nextFullName,
-          birthDate: nextBirthDate,
-          gender: nextGender,
-        });
-        if (res.data) {
-          updateUserPartial(res.data);
-        } else {
-          updateUserPartial({
-            fullName: payload.fullName,
-            birthDate: payload.birthDate,
-            gender: payload.gender,
+      try {
+        const res = await updateUserProfileAction(payload);
+        if (res.success) {
+          toast.success(t("successToast"));
+          const nextFullName =
+            res.data?.fullName ?? payload.fullName ?? submitted.fullName.trim();
+          const nextBirthDate = res.data?.birthDate ?? payload.birthDate ?? "";
+          const nextGender = res.data?.gender ?? payload.gender;
+          markSaved(submitted, {
+            fullName: nextFullName,
+            birthDate: nextBirthDate,
+            gender: nextGender,
           });
+          if (res.data) {
+            updateUserPartial(res.data);
+          } else {
+            updateUserPartial({
+              fullName: payload.fullName,
+              birthDate: payload.birthDate,
+              gender: payload.gender,
+            });
+          }
+        } else {
+          toast.error(res.error || t("errorToast"));
         }
-      } else {
-        toast.error(res.error || t("errorToast"));
+      } catch {
+        toast.error(t("errorToast"));
       }
     });
   };

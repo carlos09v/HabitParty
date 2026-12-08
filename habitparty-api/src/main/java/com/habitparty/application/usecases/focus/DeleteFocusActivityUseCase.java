@@ -17,6 +17,7 @@ import com.habitparty.application.ports.TransactionHistoryRepository;
 import com.habitparty.application.ports.UserRepository;
 import com.habitparty.core.domain.entities.focus.FocusActivity;
 import com.habitparty.core.domain.entities.focus.FocusRecord;
+import com.habitparty.core.exceptions.DomainValidationException;
 import com.habitparty.core.exceptions.ResourceNotFoundException;
 
 @Service
@@ -82,6 +83,13 @@ public class DeleteFocusActivityUseCase {
     if (deleteHistory) {
       List<FocusRecord> activityRecords = focusRecordPort.findAllByFocusActivityId(activityId);
       if (activityRecords != null && !activityRecords.isEmpty()) {
+        boolean hasLockedTaskRecord = activityRecords.stream()
+            .anyMatch(r -> r != null && r.isTaskLinkLocked());
+        if (hasLockedTaskRecord) {
+          throw new DomainValidationException(
+              "Não é possível excluir o histórico desta atividade porque existem sessões de foco utilizadas para elevar o esforço de tarefas concluídas.");
+        }
+
         FocusRecordReversalSupport.assertFullReversalOrConfirmed(
             userIdLogado,
             activityRecords,

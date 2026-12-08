@@ -206,7 +206,7 @@ class TimezoneAndDailyIntegrityTest {
     DailyResetUseCase dailyResetUseCase = mock(DailyResetUseCase.class);
 
     when(activityPort.findById(activityId)).thenReturn(Optional.of(activity));
-    when(userPort.findById(userId)).thenReturn(Optional.of(user));
+    when(userPort.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
     when(focusPort.sumFocusMinutesOnDate(eq(userId), eq(todaySp), eq(sp))).thenReturn(0);
     when(txPort.countCompletedTasksToday(userId, sp)).thenReturn(0);
     when(focusPort.save(any(FocusRecord.class))).thenAnswer(inv -> inv.getArgument(0));

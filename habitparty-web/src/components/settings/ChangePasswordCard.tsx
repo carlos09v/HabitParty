@@ -42,6 +42,9 @@ export function ChangePasswordCard({
   const [newPasswordTouched, setNewPasswordTouched] = useState(false);
   const [confirmTouched, setConfirmTouched] = useState(false);
   const [hasAttemptedSubmit, setHasAttemptedSubmit] = useState(false);
+  const [serverCurrentPasswordError, setServerCurrentPasswordError] = useState<
+    string | null
+  >(null);
 
   const [isPending, startTransition] = useTransition();
   const [isSendingReset, startResetTransition] = useTransition();
@@ -100,12 +103,16 @@ export function ChangePasswordCard({
     }
 
     startResetTransition(async () => {
-      const res = await requestPasswordReset(user.email || "");
-      if (res.success) {
-        setCooldownSeconds(RESEND_COOLDOWN_SECONDS);
-        toast.success(t("setupLinkSent", { email: user?.email ?? "" }));
-      } else {
-        toast.error(res.error || t("setupLinkError"));
+      try {
+        const res = await requestPasswordReset(user.email || "");
+        if (res.success) {
+          setCooldownSeconds(RESEND_COOLDOWN_SECONDS);
+          toast.success(t("setupLinkSent", { email: user?.email ?? "" }));
+        } else {
+          toast.error(res.error || t("setupLinkError"));
+        }
+      } catch {
+        toast.error(t("setupLinkError"));
       }
     });
   };
@@ -114,6 +121,7 @@ export function ChangePasswordCard({
     e.preventDefault();
     if (isPending || isEmailUnverified) return;
     setHasAttemptedSubmit(true);
+    setServerCurrentPasswordError(null);
 
     if (!currentPassword) {
       toast.error(t("currentPasswordRequired"));
@@ -140,21 +148,29 @@ export function ChangePasswordCard({
     }
 
     startTransition(async () => {
-      const res = await updateUserPasswordAction({
-        currentPassword,
-        newPassword,
-      });
+      try {
+        const res = await updateUserPasswordAction({
+          currentPassword,
+          newPassword,
+        });
 
-      if (res.success) {
-        toast.success(t("successToast"));
-        setCurrentPassword("");
-        setNewPassword("");
-        setConfirmPassword("");
-        setNewPasswordTouched(false);
-        setConfirmTouched(false);
-        setHasAttemptedSubmit(false);
-      } else {
-        toast.error(res.error || t("changePasswordError"));
+        if (res.success) {
+          toast.success(t("successToast"));
+          setCurrentPassword("");
+          setNewPassword("");
+          setConfirmPassword("");
+          setNewPasswordTouched(false);
+          setConfirmTouched(false);
+          setHasAttemptedSubmit(false);
+          setServerCurrentPasswordError(null);
+        } else {
+          const errorMessage = res.error || t("changePasswordError");
+          setServerCurrentPasswordError(errorMessage);
+          toast.error(errorMessage);
+          focusField("currentPassword");
+        }
+      } catch {
+        toast.error(t("changePasswordError"));
       }
     });
   };
@@ -252,13 +268,19 @@ export function ChangePasswordCard({
               autoComplete="current-password"
               label={t("currentPasswordLabel")}
               value={currentPassword}
-              onChange={(e) => setCurrentPassword(e.target.value)}
+              disabled={isEmailUnverified || isPending}
+              onChange={(e) => {
+                setCurrentPassword(e.target.value);
+                if (serverCurrentPasswordError) {
+                  setServerCurrentPasswordError(null);
+                }
+              }}
               placeholder={t("currentPasswordPlaceholder")}
               icon={<Lock size={18} aria-hidden="true" />}
               error={
                 showCurrentMissingError
                   ? t("currentPasswordRequired")
-                  : undefined
+                  : (serverCurrentPasswordError ?? undefined)
               }
               required
             />
@@ -270,6 +292,7 @@ export function ChangePasswordCard({
               autoComplete="new-password"
               label={t("newPasswordLabel")}
               value={newPassword}
+              disabled={isEmailUnverified || isPending}
               onChange={(e) => setNewPassword(e.target.value)}
               onBlur={() => setNewPasswordTouched(true)}
               placeholder={t("newPasswordPlaceholder")}
@@ -293,6 +316,7 @@ export function ChangePasswordCard({
               autoComplete="new-password"
               label={t("confirmPasswordLabel")}
               value={confirmPassword}
+              disabled={isEmailUnverified || isPending}
               onChange={(e) => setConfirmPassword(e.target.value)}
               onBlur={() => setConfirmTouched(true)}
               placeholder={t("confirmPasswordPlaceholder")}

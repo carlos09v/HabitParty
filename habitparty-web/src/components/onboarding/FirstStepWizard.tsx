@@ -38,7 +38,7 @@ import type { ExperienceMode, ThemeId } from "@/types/ui";
 import type { UserResponseDTO } from "@/types/user";
 import { cn } from "@/utils";
 import { reconcileClientAccountUser } from "@/utils/clientAccountCleanup";
-import { detectBrowserTimeZone } from "@/utils/date";
+import { areTimeZonesEquivalent, detectBrowserTimeZone } from "@/utils/date";
 import { ExperienceModeSelector } from "./ExperienceModeSelector";
 import { OnboardingStepHeader } from "./OnboardingStepHeader";
 import {
@@ -256,8 +256,14 @@ export function FirstStepWizard({ initialUser = null }: FirstStepWizardProps) {
     setIsSubmitting(true);
     try {
       const clientTimeZone = detectBrowserTimeZone();
+      const shouldSyncTimeZone = Boolean(
+        clientTimeZone &&
+          !initialUser?.timezoneUpdatedAt &&
+          !areTimeZonesEquivalent(initialUser?.timezone, clientTimeZone),
+      );
       const latestTheme = (useUIStore.getState().theme ||
         activeTheme) as ThemeId;
+      const latestSoundState = useSoundPreferencesStore.getState();
       const hasAnyStarterItem = Object.values(starterPack).some(Boolean);
       const effectiveStartBlank = startBlank || !hasAnyStarterItem;
 
@@ -274,6 +280,9 @@ export function FirstStepWizard({ initialUser = null }: FirstStepWizardProps) {
         startBlank: effectiveStartBlank,
         starterPack,
         clientTimeZone,
+        shouldSyncTimeZone,
+        uiSoundsEnabled: latestSoundState.uiSoundsEnabled,
+        timerSoundType: latestSoundState.timerSoundType,
       });
 
       if (!result?.success || !result.data?.id) {
@@ -302,6 +311,18 @@ export function FirstStepWizard({ initialUser = null }: FirstStepWizardProps) {
           dailyFocusGoalMinutes,
           peakPeriod,
           disciplineStyle,
+          ...(shouldSyncTimeZone && clientTimeZone
+            ? { timezone: clientTimeZone }
+            : {}),
+          ...(userStore.user.focusPreferences
+            ? {
+                focusPreferences: {
+                  ...userStore.user.focusPreferences,
+                  uiSoundsEnabled: latestSoundState.uiSoundsEnabled,
+                  timerSoundType: latestSoundState.timerSoundType,
+                },
+              }
+            : {}),
         });
       }
 

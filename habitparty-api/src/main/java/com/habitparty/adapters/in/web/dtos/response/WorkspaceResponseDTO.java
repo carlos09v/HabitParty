@@ -76,9 +76,12 @@ public record WorkspaceResponseDTO(
                       t,
                       effectiveDate,
                       effectiveZone,
-                      safeMap.get(t.getId()),
-                      snapshot != null ? snapshot.todayFocusMinutes() : null,
-                      snapshot != null ? snapshot.effortSuggestion() : null);
+                      TaskResponseDTO.Enrichment.builder()
+                          .recentCompletedDates(safeMap.get(t.getId()))
+                          .focus(
+                              snapshot != null ? snapshot.todayFocusMinutes() : null,
+                              snapshot != null ? snapshot.effortSuggestion() : null)
+                          .build());
                 })
                 .toList(),
             col.totalTasks(),

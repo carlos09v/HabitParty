@@ -1,22 +1,14 @@
 "use client";
 
 import { CreditCard, Trash2 } from "lucide-react";
-import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { deleteUserAccountAction } from "@/actions/userActions";
+import { LazyConfirmationModal } from "@/components/ui/LazyConfirmationModal";
 import { useResolvedUser } from "@/hooks/useResolvedUser";
 import type { UserResponseDTO } from "@/types/user";
 import { clearClientAccountState } from "@/utils/clientAccountCleanup";
-
-const ConfirmationModal = dynamic(
-  () =>
-    import("@/components/ui/ConfirmationModal").then((mod) => ({
-      default: mod.ConfirmationModal,
-    })),
-  { ssr: false },
-);
 
 interface DangerZoneCardProps {
   initialUser?: UserResponseDTO | null;
@@ -38,14 +30,19 @@ export function DangerZoneCard({ initialUser = null }: DangerZoneCardProps) {
   const handleDelete = () => {
     if (isPending) return;
     startTransition(async () => {
-      const res = await deleteUserAccountAction();
-      if (!res.success) {
-        toast.error(res.error || t("errorToast"));
+      try {
+        const res = await deleteUserAccountAction();
+        if (!res.success) {
+          toast.error(res.error || t("errorToast"));
+          setIsModalOpen(false);
+          return;
+        }
+        clearClientAccountState({ kind: "delete" });
+        window.location.replace("/signIn");
+      } catch {
+        toast.error(t("errorToast"));
         setIsModalOpen(false);
-        return;
       }
-      clearClientAccountState({ kind: "delete" });
-      window.location.replace("/signIn");
     });
   };
 
@@ -67,7 +64,7 @@ export function DangerZoneCard({ initialUser = null }: DangerZoneCardProps) {
       </div>
 
       {isModalOpen && (
-        <ConfirmationModal
+        <LazyConfirmationModal
           isOpen
           onClose={() => !isPending && setIsModalOpen(false)}
           onConfirm={handleDelete}

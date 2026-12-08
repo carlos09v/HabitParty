@@ -492,27 +492,28 @@ export function useFocusTargetController({
     ],
   );
 
-  const startTaskWithOptionalLinkedActivity = useCallback(
-    (task: { id: string; title: string }) => {
-      const fullTask = focusableTasks.find((item) => item.id === task.id);
-      const linkedActivity = resolveUnlockedFocusActivity(
+  const resolveLinkedActivityForTask = useCallback(
+    (taskId: string) => {
+      const fullTask = focusableTasks.find((item) => item.id === taskId);
+      return resolveUnlockedFocusActivity(
         initialActivities,
         fullTask?.linkedFocusActivityId,
         isPremium,
       );
+    },
+    [focusableTasks, initialActivities, isPremium],
+  );
+
+  const startTaskWithOptionalLinkedActivity = useCallback(
+    (task: { id: string; title: string }) => {
+      const linkedActivity = resolveLinkedActivityForTask(task.id);
       if (linkedActivity) {
         startFocusActivityWithTask(linkedActivity, task);
         return;
       }
       startFocusTask(task);
     },
-    [
-      focusableTasks,
-      initialActivities,
-      isPremium,
-      startFocusActivityWithTask,
-      startFocusTask,
-    ],
+    [resolveLinkedActivityForTask, startFocusActivityWithTask, startFocusTask],
   );
 
   const handleStartFocusTask = useCallback(
@@ -577,15 +578,23 @@ export function useFocusTargetController({
       pendingSwitchTarget.type === "task" &&
       pendingSwitchTarget.task
     ) {
-      selectTaskTarget(pendingSwitchTarget.task);
-      if (isPaused || !isActive) {
-        resumeTimer();
+      const linkedActivity = resolveLinkedActivityForTask(
+        pendingSwitchTarget.task.id,
+      );
+      if (linkedActivity) {
+        transferTarget(linkedActivity, pendingSwitchTarget.task);
+      } else {
+        selectTaskTarget(pendingSwitchTarget.task);
+        if (isPaused || !isActive) {
+          resumeTimer();
+        }
       }
       setSelectedBackpackItemId(null);
     }
     setPendingSwitchTarget(null);
   }, [
     pendingSwitchTarget,
+    resolveLinkedActivityForTask,
     transferTarget,
     selectTaskTarget,
     isPaused,

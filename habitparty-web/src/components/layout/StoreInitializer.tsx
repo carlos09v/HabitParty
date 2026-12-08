@@ -38,6 +38,7 @@ import {
   updateDocumentTitle,
 } from "@/utils/focusTimerBrowser";
 import { getLevelProgress } from "@/utils/levels";
+import { hasInFlightOnboardingGuideMutation } from "@/utils/onboardingGuideClient";
 
 type Workspace = components["schemas"]["WorkspaceResponseDTO"];
 type User = UserResponseDTO;
@@ -322,8 +323,13 @@ export function StoreInitializer({
         JSON.stringify(user.streakRecovery ?? null) ||
       JSON.stringify(currentStoreUser?.focusPreferences ?? null) !==
         JSON.stringify(user.focusPreferences ?? null) ||
-      JSON.stringify(currentStoreUser?.onboardingGuide ?? null) !==
-        JSON.stringify(user.onboardingGuide ?? null) ||
+      (!(
+        hasInFlightOnboardingGuideMutation() &&
+        Boolean(user.id) &&
+        currentStoreUser?.id === user.id
+      ) &&
+        JSON.stringify(currentStoreUser?.onboardingGuide ?? null) !==
+          JSON.stringify(user.onboardingGuide ?? null)) ||
       JSON.stringify(currentStoreUser?.hiddenWelcomeCards ?? null) !==
         JSON.stringify(user.hiddenWelcomeCards ?? null);
 
@@ -391,8 +397,22 @@ export function StoreInitializer({
       ) {
         useUIStore.setState({ experienceMode: user.experienceMode });
       }
+      const preservedOptimisticGuide =
+        hasInFlightOnboardingGuideMutation() &&
+        currentStoreUser &&
+        Boolean(user.id) &&
+        currentStoreUser.id === user.id &&
+        currentStoreUser.onboardingGuide !== undefined
+          ? currentStoreUser.onboardingGuide
+          : undefined;
       useUserStore.setState({
-        user: buildHydratedStoreUser({ ...user, theme: allowedTheme }),
+        user: buildHydratedStoreUser({
+          ...user,
+          theme: allowedTheme,
+          ...(preservedOptimisticGuide !== undefined
+            ? { onboardingGuide: preservedOptimisticGuide }
+            : {}),
+        }),
         is_Premium: isPremium,
         ...(shouldSyncMetrics
           ? {

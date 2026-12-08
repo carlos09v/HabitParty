@@ -3,6 +3,7 @@ import { getServerAuthToken, serverApi } from "@/api/server";
 import { DEFAULT_HISTORY_PAGE_SIZE } from "@/constants/history";
 import type { PageTransactionHistoryResponseDTO } from "@/types/history";
 import {
+  type NormalizedHistoryQuery,
   normalizeHistoryQuery,
   serializeHistorySearchParams,
 } from "@/utils/historyUtils";
@@ -32,26 +33,12 @@ export interface HistoryDataResult {
  * Lança exceção em caso de erro de rede/HTTP para impedir que falhas transitórias sejam cacheadas.
  */
 async function fetchHistoryDataCached(
-  params?: GetHistoryParams,
+  normalized: NormalizedHistoryQuery,
 ): Promise<PageTransactionHistoryResponseDTO> {
   "use cache: private";
   cacheLife("privateShort");
   cacheTag("transactions");
 
-  const normalized = normalizeHistoryQuery({
-    tab: params?.tab,
-    period: params?.period,
-    from: params?.from,
-    to: params?.to,
-    search: params?.search,
-    direction: params?.direction,
-    sort: params?.sort,
-    rewardType: params?.rewardType,
-    rewardCategory: params?.rewardCategory,
-    includeOperational: params?.includeOperational ? "true" : undefined,
-    page: params?.page !== undefined ? String(params.page) : undefined,
-    size: params?.size !== undefined ? String(params.size) : undefined,
-  });
   const backendParams = serializeHistorySearchParams(normalized, {
     forBackend: true,
   });
@@ -97,15 +84,40 @@ async function fetchHistoryDataCached(
   return data as PageTransactionHistoryResponseDTO;
 }
 
+function toNormalizedQuery(
+  params?: NormalizedHistoryQuery | GetHistoryParams,
+  alreadyNormalized = false,
+): NormalizedHistoryQuery {
+  if (alreadyNormalized && params) {
+    return params as NormalizedHistoryQuery;
+  }
+  return normalizeHistoryQuery({
+    tab: params?.tab,
+    period: params?.period,
+    from: params?.from,
+    to: params?.to,
+    search: params?.search,
+    direction: params?.direction,
+    sort: params?.sort,
+    rewardType: params?.rewardType,
+    rewardCategory: params?.rewardCategory,
+    includeOperational: params?.includeOperational ? "true" : undefined,
+    page: params?.page !== undefined ? String(params.page) : undefined,
+    size: params?.size !== undefined ? String(params.size) : undefined,
+  });
+}
+
 /**
  * Consulta o histórico paginado de transações do usuário diretamente no servidor,
  * retornando erro explícito sem poluir o cache privado em caso de falha.
  */
 export async function getHistoryData(
-  params?: GetHistoryParams,
+  params?: NormalizedHistoryQuery | GetHistoryParams,
+  options?: { alreadyNormalized?: boolean },
 ): Promise<HistoryDataResult> {
-  const pageIndex = Math.max(0, (params?.page ?? 1) - 1);
-  const pageSize = params?.size ?? DEFAULT_HISTORY_PAGE_SIZE;
+  const normalized = toNormalizedQuery(params, options?.alreadyNormalized);
+  const pageIndex = Math.max(0, normalized.page - 1);
+  const pageSize = normalized.size ?? DEFAULT_HISTORY_PAGE_SIZE;
 
   const token = await getServerAuthToken();
   if (!token) {
@@ -122,7 +134,7 @@ export async function getHistoryData(
   }
 
   try {
-    const data = await fetchHistoryDataCached(params);
+    const data = await fetchHistoryDataCached(normalized);
     return { data, error: false };
   } catch (err) {
     console.error("[historyService:getHistoryData]", err);

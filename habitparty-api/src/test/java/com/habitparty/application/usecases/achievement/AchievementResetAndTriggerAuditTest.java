@@ -241,7 +241,7 @@ class AchievementResetAndTriggerAuditTest {
     TaskRepository taskPort = mock(TaskRepository.class);
     EvaluateUserAchievementsUseCase evaluateUseCase = mock(EvaluateUserAchievementsUseCase.class);
 
-    when(userPort.findById(userId)).thenReturn(Optional.of(user));
+    when(userPort.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
     when(focusActivityPort.findById(activityId)).thenReturn(Optional.of(activity));
     when(focusRecordPort.sumFocusMinutesOnDate(any(), any(), any())).thenReturn(FocusRewardCalculator.DAILY_TIER3_MINUTES);
     when(focusRecordPort.save(any(FocusRecord.class))).thenAnswer(inv -> inv.getArgument(0));

@@ -6,10 +6,7 @@ import { useLatestRef } from "@/hooks/useLatestRef";
 import { useUserStore } from "@/store/userStore";
 import type { Task, TaskResponseDTO } from "@/types/task";
 import { calculateTaskReward } from "@/utils/economy";
-import {
-  resolveRelevantTaskFocusMinutes,
-  resolveSuggestedFocusEffortTier,
-} from "@/utils/taskEffortPolicy";
+import { evaluateCompletedTaskEffortSuggestion } from "@/utils/taskEffortPolicy";
 import {
   computeOptimisticHabitDelta,
   mergeTaskWithResponseDTO,
@@ -68,6 +65,7 @@ export function applyFocusRecordedToTask(
   durationMinutes: number,
   cycles: number,
   todayDurationMinutes?: number,
+  timeZone?: string | null,
 ): Task {
   const effectiveTodayDelta =
     todayDurationMinutes !== undefined ? todayDurationMinutes : durationMinutes;
@@ -80,36 +78,26 @@ export function applyFocusRecordedToTask(
     (task.todayFocusMinutes ?? 0) + effectiveTodayDelta,
   );
 
-  let nextEffortSuggestion = task.effortSuggestion;
-  if (
-    nextEffortSuggestion &&
-    (durationMinutes < 0 || effectiveTodayDelta < 0)
-  ) {
-    const taskType = normalizeTaskType(task);
-    const relevantMinutes = resolveRelevantTaskFocusMinutes(
-      taskType,
-      nextTodayFocusMinutes,
-      nextTotalFocusMinutes,
-    );
-    const nextTier = resolveSuggestedFocusEffortTier(relevantMinutes, taskType);
-    const stillMatchesSuggestion =
-      nextTier !== null &&
-      nextTier.difficulty === nextEffortSuggestion.suggestedDifficulty &&
-      nextTier.effortUnits >= nextEffortSuggestion.suggestedEffortUnits;
-    if (!stillMatchesSuggestion) {
-      nextEffortSuggestion = null;
-    }
-  }
-
-  return {
+  const updatedBase: Task = {
     ...task,
     totalFocusMinutes: nextTotalFocusMinutes,
     todayFocusMinutes: nextTodayFocusMinutes,
     focusCyclesCount: Math.max(0, (task.focusCyclesCount ?? 0) + cycles),
-    ...(nextEffortSuggestion !== task.effortSuggestion
-      ? { effortSuggestion: nextEffortSuggestion }
-      : {}),
   };
+
+  if (task.completed && (durationMinutes !== 0 || effectiveTodayDelta !== 0)) {
+    const effectiveTz = timeZone ?? useUserStore.getState().user?.timezone;
+    const nextEffortSuggestion = evaluateCompletedTaskEffortSuggestion(
+      updatedBase,
+      effectiveTz,
+    );
+    return {
+      ...updatedBase,
+      effortSuggestion: nextEffortSuggestion,
+    };
+  }
+
+  return updatedBase;
 }
 
 export function applyFocusCompletionToTask(

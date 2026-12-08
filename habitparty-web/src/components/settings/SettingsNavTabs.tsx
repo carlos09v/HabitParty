@@ -1,8 +1,16 @@
 "use client";
 
+import { Loader2 } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useEffect, useRef } from "react";
+import {
+  type MouseEvent,
+  useEffect,
+  useRef,
+  useState,
+  useTransition,
+} from "react";
 import { useSettingsDirtyState } from "@/components/settings/SettingsDirtyContext";
 import { SETTINGS_TABS } from "@/constants/settings";
 import type { SettingsTabId } from "@/types/settings";
@@ -15,8 +23,11 @@ interface SettingsNavTabsProps {
 export function SettingsNavTabs({ activeTab }: SettingsNavTabsProps) {
   const t = useTranslations("settings.tabs");
   const tGuard = useTranslations("settings.unsavedGuard");
+  const router = useRouter();
   const { hasUnsavedChanges, clearAllDirty, guardLinkClick } =
     useSettingsDirtyState();
+  const [isPending, startTransition] = useTransition();
+  const [pendingTab, setPendingTab] = useState<SettingsTabId | null>(null);
   const prevActiveTabRef = useRef(activeTab);
 
   useEffect(() => {
@@ -24,7 +35,30 @@ export function SettingsNavTabs({ activeTab }: SettingsNavTabsProps) {
       prevActiveTabRef.current = activeTab;
       clearAllDirty();
     }
+    setPendingTab(null);
   }, [activeTab, clearAllDirty]);
+
+  const visualActiveTab = isPending && pendingTab ? pendingTab : activeTab;
+
+  const handleTabClick = (
+    e: MouseEvent<HTMLAnchorElement>,
+    tabId: SettingsTabId,
+    href: string,
+  ) => {
+    if (tabId === activeTab) return;
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+      return;
+    }
+    if (hasUnsavedChanges) {
+      guardLinkClick(e, href, "push");
+      return;
+    }
+    e.preventDefault();
+    setPendingTab(tabId);
+    startTransition(() => {
+      router.push(href, { scroll: false });
+    });
+  };
 
   return (
     <nav
@@ -33,7 +67,8 @@ export function SettingsNavTabs({ activeTab }: SettingsNavTabsProps) {
     >
       {SETTINGS_TABS.map((tab) => {
         const Icon = tab.icon;
-        const isActive = tab.id === activeTab;
+        const isActive = tab.id === visualActiveTab;
+        const isTabLoading = isPending && tab.id === pendingTab;
         const href =
           tab.id === "profile" ? "/settings" : `/settings?tab=${tab.id}`;
 
@@ -41,14 +76,11 @@ export function SettingsNavTabs({ activeTab }: SettingsNavTabsProps) {
           <Link
             key={tab.id}
             href={href}
-            replace
             scroll={false}
-            aria-current={isActive ? "page" : undefined}
-            onClick={(e) => {
-              if (tab.id !== activeTab) {
-                guardLinkClick(e, href, "replace");
-              }
-            }}
+            data-settings-nav-mode="push"
+            aria-current={tab.id === activeTab ? "page" : undefined}
+            aria-busy={isTabLoading || undefined}
+            onClick={(e) => handleTabClick(e, tab.id, href)}
             className={cn(
               "relative flex items-center gap-2 rounded-lg font-bold transition-colors whitespace-nowrap shrink-0 select-none px-4 py-2 text-sm border-b-2",
               "focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-1 focus-visible:ring-offset-surface",
@@ -57,16 +89,24 @@ export function SettingsNavTabs({ activeTab }: SettingsNavTabsProps) {
                 : "border-transparent text-neutral-300 hover:text-neutral-50 hover:bg-card/80 dark:text-neutral-400 dark:hover:text-neutral-100 dark:hover:bg-white/5",
             )}
           >
-            <Icon
-              size={16}
-              aria-hidden="true"
-              className={cn(
-                "shrink-0",
-                isActive ? "text-on-gold" : "text-neutral-400",
-              )}
-            />
+            {isTabLoading ? (
+              <Loader2
+                size={16}
+                aria-hidden="true"
+                className="shrink-0 animate-spin text-on-gold"
+              />
+            ) : (
+              <Icon
+                size={16}
+                aria-hidden="true"
+                className={cn(
+                  "shrink-0",
+                  isActive ? "text-on-gold" : "text-neutral-400",
+                )}
+              />
+            )}
             <span>{t(tab.id)}</span>
-            {isActive && hasUnsavedChanges && (
+            {tab.id === activeTab && hasUnsavedChanges && !isTabLoading && (
               <>
                 <span
                   aria-hidden="true"

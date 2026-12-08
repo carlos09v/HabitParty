@@ -93,7 +93,11 @@ public class TaskController implements TaskApi {
   private TaskResponseDTO toDto(Task task, UUID userId, Boolean rewardGranted) {
     ZoneId userZone = userTimeResolver.resolveZone(userId);
     LocalDate userToday = LocalDate.now(userTimeResolver.clock().withZone(userZone));
-    return TaskResponseDTO.fromDomain(task, userToday, userZone, rewardGranted);
+    return TaskResponseDTO.fromDomain(
+        task,
+        userToday,
+        userZone,
+        TaskResponseDTO.Enrichment.builder().rewardGranted(rewardGranted).build());
   }
 
   @Override
@@ -142,9 +146,12 @@ public class TaskController implements TaskApi {
               t,
               referenceDate,
               userZone,
-              recentDailyDates.get(t.getId()),
-              snapshot != null ? snapshot.todayFocusMinutes() : null,
-              snapshot != null ? snapshot.effortSuggestion() : null);
+              TaskResponseDTO.Enrichment.builder()
+                  .recentCompletedDates(recentDailyDates.get(t.getId()))
+                  .focus(
+                      snapshot != null ? snapshot.todayFocusMinutes() : null,
+                      snapshot != null ? snapshot.effortSuggestion() : null)
+                  .build());
         })
         .toList();
 
@@ -250,9 +257,12 @@ public class TaskController implements TaskApi {
             updatedTask,
             userToday,
             userZone,
-            recentDates.get(updatedTask.getId()),
-            snapshot != null ? snapshot.todayFocusMinutes() : null,
-            snapshot != null ? snapshot.effortSuggestion() : null));
+            TaskResponseDTO.Enrichment.builder()
+                .recentCompletedDates(recentDates.get(updatedTask.getId()))
+                .focus(
+                    snapshot != null ? snapshot.todayFocusMinutes() : null,
+                    snapshot != null ? snapshot.effortSuggestion() : null)
+                .build()));
   }
 
   @Override
@@ -313,20 +323,15 @@ public class TaskController implements TaskApi {
             result.task(),
             userToday,
             userZone,
-            result.statusChanged(),
-            rewardGranted,
-            result.earnedXp(),
-            result.earnedCoins(),
-            rewardReverted,
-            partialReversal,
-            revertedXp,
-            revertedCoins,
-            streakReverted,
-            result.penaltyAppliedXp(),
-            result.penaltyAppliedCoins(),
-            recentDates.get(result.task().getId()),
-            result.todayFocusMinutes(),
-            result.effortSuggestion()));
+            TaskResponseDTO.Enrichment.builder()
+                .statusChanged(result.statusChanged())
+                .rewardGranted(rewardGranted)
+                .earned(result.earnedXp(), result.earnedCoins())
+                .reversal(rewardReverted, partialReversal, revertedXp, revertedCoins, streakReverted)
+                .penalty(result.penaltyAppliedXp(), result.penaltyAppliedCoins())
+                .recentCompletedDates(recentDates.get(result.task().getId()))
+                .focus(result.todayFocusMinutes(), result.effortSuggestion())
+                .build()));
   }
 
   @Override
@@ -345,16 +350,11 @@ public class TaskController implements TaskApi {
             result.task(),
             userToday,
             userZone,
-            true,
-            result.earnedXp(),
-            result.earnedCoins(),
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            recentDates.get(result.task().getId())));
+            TaskResponseDTO.Enrichment.builder()
+                .rewardGranted(true)
+                .earned(result.earnedXp(), result.earnedCoins())
+                .recentCompletedDates(recentDates.get(result.task().getId()))
+                .build()));
   }
 
   @Override
@@ -373,18 +373,12 @@ public class TaskController implements TaskApi {
             result.task(),
             userToday,
             userZone,
-            true,
-            result.earnedXp(),
-            result.earnedCoins(),
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            recentDates.get(result.task().getId()),
-            result.todayFocusMinutes(),
-            null));
+            TaskResponseDTO.Enrichment.builder()
+                .rewardGranted(true)
+                .earned(result.earnedXp(), result.earnedCoins())
+                .recentCompletedDates(recentDates.get(result.task().getId()))
+                .focus(result.todayFocusMinutes(), null)
+                .build()));
   }
 
   @Override
@@ -400,9 +394,9 @@ public class TaskController implements TaskApi {
             result.task(),
             userToday,
             userZone,
-            null,
-            result.todayFocusMinutes(),
-            null));
+            TaskResponseDTO.Enrichment.builder()
+                .focus(result.todayFocusMinutes(), null)
+                .build()));
   }
 
   @Override
@@ -419,18 +413,10 @@ public class TaskController implements TaskApi {
             result.task(),
             userToday,
             userZone,
-            delta > 0 ? result.rewardGranted() : null,
-            result.earnedXp(),
-            result.earnedCoins(),
-            null,
-            null,
-            null,
-            null,
-            null,
-            result.penaltyAppliedXp(),
-            result.penaltyAppliedCoins(),
-            null,
-            null,
-            null));
+            TaskResponseDTO.Enrichment.builder()
+                .rewardGranted(delta > 0 ? result.rewardGranted() : null)
+                .earned(result.earnedXp(), result.earnedCoins())
+                .penalty(result.penaltyAppliedXp(), result.penaltyAppliedCoins())
+                .build()));
   }
 }

@@ -3,28 +3,21 @@
 import {
   ArrowRight,
   Check,
-  CheckCircle2,
   ChevronDown,
   ChevronUp,
-  Compass,
-  Gift,
   HelpCircle,
-  KanbanSquare,
-  ListPlus,
-  MailCheck,
-  MailWarning,
-  Sparkles,
-  Timer,
   Trophy,
   X,
 } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo } from "react";
 import { toast } from "sonner";
-import { ResendVerificationButton } from "@/components/auth/ResendVerificationButton";
-import { ProgressBar } from "@/components/ui/ProgressBar";
 import { useExperienceMode } from "@/hooks/useExperienceMode";
+import {
+  syncDashboardFilterUrl,
+  useDashboardFilterStore,
+} from "@/store/dashboardFilterStore";
 import { useUserStore } from "@/store/userStore";
 import type {
   DashboardFocusRecordSummary,
@@ -63,6 +56,53 @@ function isTimestampAfterMs(
   return parsed !== null && parsed.getTime() > thresholdMs;
 }
 
+function isPositiveTaskCompletionTransaction(
+  tx: DashboardTransactionSummary,
+): boolean {
+  return (
+    !tx.isReversal &&
+    (tx.xpAmount ?? 0) >= 0 &&
+    Boolean(tx.transactionType) &&
+    TASK_COMPLETION_TRANSACTION_TYPES.has(tx.transactionType ?? "")
+  );
+}
+
+/**
+ * Barra segmentada inline (usa apenas `<span>` para manter HTML válido dentro de `<button>`).
+ */
+function StepProgressSegments({
+  completedCount,
+  className,
+}: {
+  completedCount: number;
+  className?: string;
+}) {
+  return (
+    <span
+      className={cn("inline-flex items-center gap-1 shrink-0", className)}
+      aria-hidden="true"
+    >
+      {REQUIRED_ONBOARDING_GUIDE_STEPS.map((stepId, idx) => {
+        const isDone = idx < completedCount;
+        const isCurrent = idx === completedCount;
+        return (
+          <span
+            key={stepId}
+            className={cn(
+              "h-1.5 w-5 sm:w-6 rounded-full transition-colors duration-200",
+              isDone
+                ? "bg-emerald-500 dark:bg-emerald-400"
+                : isCurrent
+                  ? "bg-primary/55 dark:bg-gold/65"
+                  : "bg-neutral-700/70 dark:bg-white/15",
+            )}
+          />
+        );
+      })}
+    </span>
+  );
+}
+
 /**
  * Wrapper leve que evita assinar seletores extras, varrer arrays ou rodar efeitos
  * quando o guia "Primeiros Passos" não existe ou já foi dispensado (95%+ das sessões).
@@ -99,7 +139,6 @@ interface DashboardOnboardingGuideContentProps
 }
 
 function DashboardOnboardingGuideContent({
-  user,
   tasks,
   transactions,
   focusRecords,
@@ -111,27 +150,13 @@ function DashboardOnboardingGuideContent({
   const t = useTranslations("dashboard.onboardingGuide");
   const { isGamified } = useExperienceMode();
 
-  const storeEmailVerified = useUserStore((s) => s.user?.emailVerified);
-  const storeEmail = useUserStore((s) => s.user?.email);
   const storeTodayTaskCompleted = useUserStore((s) => s.todayTaskCompleted);
   const storeTodayFocusMinutes = useUserStore((s) => s.todayFocusMinutes);
-
-  const effectiveEmailVerified = isSameStoreUser
-    ? (storeEmailVerified ?? user?.emailVerified)
-    : user?.emailVerified;
-  const effectiveEmail = isSameStoreUser
-    ? (storeEmail ?? user?.email)
-    : user?.email;
-
-  // Mantém o passo opcional de e-mail visível nesta visita caso tenha começado pendente e seja confirmado ao vivo
-  const [startedWithUnverifiedEmail, setStartedWithUnverifiedEmail] = useState(
-    () => effectiveEmailVerified === false,
+  const setStoreFilter = useDashboardFilterStore((s) => s.setFilter);
+  const setSearchQuery = useDashboardFilterStore((s) => s.setSearchQuery);
+  const resetAdvancedFilters = useDashboardFilterStore(
+    (s) => s.resetAdvancedFilters,
   );
-  useEffect(() => {
-    if (effectiveEmailVerified === false) {
-      setStartedWithUnverifiedEmail(true);
-    }
-  }, [effectiveEmailVerified]);
 
   const completedSteps = effectiveGuide.completedSteps;
   const completedSet = useMemo(
@@ -157,9 +182,7 @@ function DashboardOnboardingGuideContent({
       if (
         transactions.some(
           (tx) =>
-            !tx.isReversal &&
-            Boolean(tx.transactionType) &&
-            TASK_COMPLETION_TRANSACTION_TYPES.has(tx.transactionType ?? "") &&
+            isPositiveTaskCompletionTransaction(tx) &&
             isTimestampAfterMs(tx.createdAt, resetThresholdMs),
         )
       ) {
@@ -171,14 +194,7 @@ function DashboardOnboardingGuideContent({
     }
 
     if (isSameStoreUser && storeTodayTaskCompleted) return true;
-    if (
-      transactions.some(
-        (tx) =>
-          !tx.isReversal &&
-          Boolean(tx.transactionType) &&
-          TASK_COMPLETION_TRANSACTION_TYPES.has(tx.transactionType ?? ""),
-      )
-    ) {
+    if (transactions.some(isPositiveTaskCompletionTransaction)) {
       return true;
     }
     return tasks.some(
@@ -219,9 +235,9 @@ function DashboardOnboardingGuideContent({
     focusRecords,
   ]);
 
-  // Reconcilia passos reais de domínio (tarefa concluída e foco registrado) automaticamente via fila serializada
+  // Reconcilia passos reais de domínio assim que a store do usuário estiver hidratada
   useEffect(() => {
-    if (isCompleted) return;
+    if (!isSameStoreUser || isCompleted) return;
     if (
       hasEvidenceOfTaskCompletion &&
       !completedSet.has("COMPLETE_FIRST_TASK")
@@ -235,6 +251,7 @@ function DashboardOnboardingGuideContent({
       markOnboardingGuideStepIfPending("COMPLETE_FIRST_FOCUS");
     }
   }, [
+    isSameStoreUser,
     isCompleted,
     hasEvidenceOfTaskCompletion,
     hasEvidenceOfFocusCompletion,
@@ -244,136 +261,34 @@ function DashboardOnboardingGuideContent({
   const handleToggleCollapse = useCallback(() => {
     const nextCollapsed = !isCollapsed;
     void patchOnboardingGuide({ collapsed: nextCollapsed }).then((res) => {
-      if (!res.success && res.error) {
-        toast.error(res.error);
+      if (!res.success) {
+        toast.error(res.error || t("updateError"));
       }
     });
-  }, [isCollapsed]);
+  }, [isCollapsed, t]);
 
   const handleDismiss = useCallback(
     (showRestoreHint: boolean) => {
-      if (showRestoreHint) {
-        toast.info(t("dismissToast"));
-      }
       void patchOnboardingGuide({ dismissed: true }).then((res) => {
-        if (!res.success && res.error) {
-          toast.error(res.error);
+        if (res.success) {
+          if (showRestoreHint) {
+            toast.info(t("dismissToast"));
+          }
+        } else {
+          toast.error(res.error || t("updateError"));
         }
       });
     },
     [t],
   );
 
-  const progressPercent = Math.round((completedCount / totalRequired) * 100);
-  const nextPendingStep = REQUIRED_ONBOARDING_GUIDE_STEPS.find(
-    (step) => !completedSet.has(step),
-  );
-
-  // Banner celebratório compacto quando o usuário completa 4/4 e ainda não fechou
-  if (isCompleted) {
-    return (
-      <section
-        aria-label={t("ariaLabel")}
-        className="w-full shrink-0 rounded-2xl border border-emerald-500/35 bg-emerald-500/[0.07] dark:bg-emerald-500/10 px-4 py-3.5 shadow-xs dark:shadow-none"
-      >
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-start sm:items-center gap-3 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/35 text-success-300 dark:text-emerald-400 flex items-center justify-center shrink-0">
-              <Trophy size={18} aria-hidden="true" />
-            </div>
-            <div className="min-w-0">
-              <div className="flex items-center gap-2 flex-wrap">
-                <h2 className="text-sm sm:text-base font-extrabold text-neutral-100 leading-tight">
-                  {t("completedTitle")}
-                </h2>
-                <span className="px-2 py-0.5 rounded-full text-tiny font-bold bg-emerald-500/15 border border-emerald-500/30 text-success-300 dark:text-emerald-300 tabular-nums">
-                  {t("progressPill", {
-                    completed: totalRequired,
-                    total: totalRequired,
-                  })}
-                </span>
-              </div>
-              <p className="text-xs text-neutral-300 mt-0.5 leading-snug">
-                {isGamified
-                  ? t("completedSubtitleGamified")
-                  : t("completedSubtitleProductivity")}
-              </p>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => handleDismiss(false)}
-            className="shrink-0 inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-500/20 hover:bg-emerald-500/30 text-success-300 dark:text-emerald-200 border border-emerald-500/35 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
-          >
-            <CheckCircle2 size={14} aria-hidden="true" />
-            <span>{t("completedCloseBtn")}</span>
-          </button>
-        </div>
-      </section>
-    );
-  }
-
-  // Barra recolhida (1 linha compacta com controle único de expansão + botão de dispensar)
-  if (isCollapsed) {
-    return (
-      <section
-        aria-label={t("ariaLabel")}
-        className="w-full shrink-0 rounded-xl border border-primary/25 dark:border-gold/25 bg-card dark:bg-white/[0.03] px-3.5 py-2.5 shadow-xs dark:shadow-none"
-      >
-        <div className="flex items-center justify-between gap-2">
-          <button
-            type="button"
-            onClick={handleToggleCollapse}
-            aria-expanded={false}
-            className="flex items-center justify-between gap-3 min-w-0 flex-1 text-left cursor-pointer rounded-lg py-0.5 pr-1 hover:bg-surface/60 dark:hover:bg-white/[0.04] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring group"
-          >
-            <span className="flex items-center gap-2.5 min-w-0">
-              <span className="w-7 h-7 rounded-lg bg-primary/10 dark:bg-gold/15 border border-primary/25 dark:border-gold/30 text-primary dark:text-gold flex items-center justify-center shrink-0">
-                <Compass size={15} aria-hidden="true" />
-              </span>
-              <span className="text-xs sm:text-sm font-bold text-neutral-100 truncate">
-                {t("title")}
-              </span>
-              <span className="px-2 py-0.5 rounded-full text-tiny font-bold bg-primary/10 dark:bg-gold/15 border border-primary/25 dark:border-gold/30 text-primary-dark dark:text-gold tabular-nums shrink-0">
-                {t("progressPill", {
-                  completed: completedCount,
-                  total: totalRequired,
-                })}
-              </span>
-              <span className="hidden @md:block w-24 shrink-0">
-                <ProgressBar
-                  decorative
-                  percent={progressPercent}
-                  className="h-1.5 bg-neutral-700/60 dark:bg-white/10"
-                  fillClassName="bg-linear-to-r from-primary to-gold-graphic"
-                />
-              </span>
-            </span>
-
-            <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-semibold text-neutral-300 group-hover:text-neutral-100 shrink-0">
-              <span className="hidden sm:inline">{t("expandBtn")}</span>
-              <ChevronDown size={14} aria-hidden="true" />
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => handleDismiss(true)}
-            aria-label={t("dismissAria")}
-            title={t("dismissBtn")}
-            className="p-1.5 rounded-lg text-neutral-400 hover:text-neutral-100 hover:bg-surface/80 dark:hover:bg-white/10 transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
-          >
-            <X size={14} aria-hidden="true" />
-          </button>
-        </div>
-      </section>
-    );
-  }
-
-  const showEmailStep =
-    effectiveEmailVerified === false || startedWithUnverifiedEmail;
-  const isEmailConfirmed = effectiveEmailVerified === true;
+  const handleGoToTasks = useCallback(() => {
+    setSearchQuery("");
+    resetAdvancedFilters({ preservePreferences: true });
+    setStoreFilter("today");
+    syncDashboardFilterUrl("today", null);
+    scrollToDashboardTasksPanel({ focusQuickAdd: tasks.length === 0 });
+  }, [resetAdvancedFilters, setSearchQuery, setStoreFilter, tasks.length]);
 
   const steps: Array<{
     id: OnboardingGuideStep;
@@ -381,7 +296,6 @@ function DashboardOnboardingGuideContent({
     title: string;
     description: string;
     ctaLabel: string;
-    icon: typeof CheckCircle2;
     href?: string;
     onClick?: () => void;
   }> = [
@@ -399,8 +313,7 @@ function DashboardOnboardingGuideContent({
       ctaLabel: hasColumns
         ? t("steps.completeFirstTask.cta")
         : t("steps.completeFirstTask.emptyColumnsCta"),
-      icon: hasColumns ? CheckCircle2 : ListPlus,
-      onClick: hasColumns ? scrollToDashboardTasksPanel : onCreateFirstColumn,
+      onClick: hasColumns ? handleGoToTasks : onCreateFirstColumn,
     },
     {
       id: "COMPLETE_FIRST_FOCUS",
@@ -410,7 +323,6 @@ function DashboardOnboardingGuideContent({
         ? t("steps.completeFirstFocus.descGamified")
         : t("steps.completeFirstFocus.descProductivity"),
       ctaLabel: t("steps.completeFirstFocus.cta"),
-      icon: Timer,
       href: "/focus?from=dashboard",
     },
     {
@@ -421,7 +333,6 @@ function DashboardOnboardingGuideContent({
         ? t("steps.createFirstReward.descGamified")
         : t("steps.createFirstReward.descProductivity"),
       ctaLabel: t("steps.createFirstReward.cta"),
-      icon: Gift,
       href: "/rewards?create=true",
     },
     {
@@ -430,256 +341,289 @@ function DashboardOnboardingGuideContent({
       title: t("steps.exploreKanban.title"),
       description: t("steps.exploreKanban.desc"),
       ctaLabel: t("steps.exploreKanban.cta"),
-      icon: KanbanSquare,
       href: "/tasks",
     },
   ];
 
-  return (
-    <section
-      aria-label={t("ariaLabel")}
-      className="w-full shrink-0 rounded-2xl border border-primary/25 dark:border-gold/25 bg-card dark:bg-white/[0.03] shadow-xs dark:shadow-none overflow-hidden"
-    >
-      {/* Cabeçalho + Progresso */}
-      <div className="px-4 pt-3.5 pb-3 border-b border-neutral-700/60 dark:border-white/10 bg-primary/[0.03] dark:bg-gold/[0.03]">
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex items-start gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-lg bg-primary/10 dark:bg-gold/15 border border-primary/25 dark:border-gold/30 text-primary dark:text-gold flex items-center justify-center shrink-0 mt-0.5">
-              <Sparkles size={16} aria-hidden="true" />
+  const nextPendingStepObj =
+    steps.find((step) => !completedSet.has(step.id)) ?? null;
+  const nextPendingStepId = nextPendingStepObj?.id ?? null;
+
+  // Banner de conclusão sólido quando o usuário completa 4/4 e ainda não dispensou
+  if (isCompleted) {
+    return (
+      <section
+        aria-label={t("ariaLabel")}
+        className="w-full shrink-0 rounded-2xl border border-neutral-700 dark:border-emerald-500/35 border-l-4 border-l-emerald-500 dark:border-l-emerald-400 bg-card shadow-xs dark:shadow-card-deep px-4 py-3.5"
+      >
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-start sm:items-center gap-3 min-w-0">
+            <div className="w-9 h-9 rounded-xl bg-emerald-500/15 text-success-300 dark:text-emerald-400 flex items-center justify-center shrink-0">
+              <Trophy size={18} aria-hidden="true" />
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
-                <h2 className="text-sm sm:text-base font-extrabold text-neutral-100 leading-tight">
-                  {t("title")}
+                <h2 className="text-sm sm:text-base font-extrabold text-neutral-50 leading-tight">
+                  {t("completedTitle")}
                 </h2>
-                <span className="px-2 py-0.5 rounded-full text-tiny font-bold bg-primary/10 dark:bg-gold/15 border border-primary/25 dark:border-gold/30 text-primary-dark dark:text-gold tabular-nums">
+                <span className="text-xs font-bold text-success-300 dark:text-emerald-400 tabular-nums">
                   {t("progressPill", {
-                    completed: completedCount,
+                    completed: totalRequired,
                     total: totalRequired,
                   })}
                 </span>
               </div>
-              <p className="text-xs text-neutral-400 mt-0.5 leading-snug">
-                {isGamified ? t("subtitleGamified") : t("subtitleProductivity")}
+              <p className="text-xs text-neutral-300 mt-0.5 leading-snug">
+                {isGamified
+                  ? t("completedSubtitleGamified")
+                  : t("completedSubtitleProductivity")}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-1 shrink-0">
-            <button
-              type="button"
-              onClick={handleToggleCollapse}
-              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-semibold text-neutral-400 hover:text-neutral-100 hover:bg-surface/80 dark:hover:bg-white/10 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
-              aria-expanded={true}
-              title={t("collapseBtn")}
-            >
-              <span className="hidden sm:inline">{t("collapseBtn")}</span>
-              <ChevronUp size={14} aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              onClick={() => handleDismiss(true)}
-              aria-label={t("dismissAria")}
-              title={t("dismissBtn")}
-              className="p-1.5 rounded-lg text-neutral-400 hover:text-neutral-100 hover:bg-surface/80 dark:hover:bg-white/10 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
-            >
-              <X size={14} aria-hidden="true" />
-            </button>
+          <button
+            type="button"
+            onClick={() => handleDismiss(false)}
+            className="shrink-0 inline-flex items-center justify-center gap-1.5 px-3.5 py-2 pointer-coarse:min-h-10 rounded-xl text-xs font-extrabold bg-emerald-700 hover:bg-emerald-800 text-white dark:bg-emerald-400 dark:hover:bg-emerald-300 dark:text-neutral-900 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+          >
+            <Check size={14} strokeWidth={2.75} aria-hidden="true" />
+            <span>{t("completedCloseBtn")}</span>
+          </button>
+        </div>
+      </section>
+    );
+  }
+
+  // Barra recolhida sólida com prévia inline da próxima etapa (HTML estritamente válido dentro de <button>)
+  if (isCollapsed) {
+    return (
+      <section
+        aria-label={t("ariaLabel")}
+        className="w-full shrink-0 rounded-xl border border-neutral-700 dark:border-primary/35 bg-card shadow-xs dark:shadow-card-deep px-3 py-2"
+      >
+        <div className="flex items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={handleToggleCollapse}
+            aria-expanded={false}
+            aria-label={t("expandAria")}
+            className="flex items-center justify-between gap-3 min-w-0 flex-1 min-h-9 pointer-coarse:min-h-10 px-1.5 py-1 rounded-lg text-left cursor-pointer hover:bg-surface/60 dark:hover:bg-card-hover/70 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring group"
+          >
+            <span className="flex items-center gap-2.5 min-w-0">
+              <span className="text-xs sm:text-sm font-extrabold text-neutral-50 shrink-0">
+                {t("title")}
+              </span>
+              <StepProgressSegments
+                completedCount={completedCount}
+                className="hidden @sm:inline-flex"
+              />
+              <span className="text-xs font-bold text-neutral-400 tabular-nums shrink-0">
+                {t("progressPill", {
+                  completed: completedCount,
+                  total: totalRequired,
+                })}
+              </span>
+              {nextPendingStepObj && (
+                <span className="hidden @lg:inline-flex items-center gap-1.5 min-w-0 text-xs text-neutral-300 truncate">
+                  <span className="text-neutral-500" aria-hidden="true">
+                    ·
+                  </span>
+                  <span className="font-semibold text-neutral-400 shrink-0">
+                    {t("nextStepPrefix")}
+                  </span>
+                  <span className="truncate font-semibold text-neutral-100">
+                    {nextPendingStepObj.title}
+                  </span>
+                </span>
+              )}
+            </span>
+
+            <span className="inline-flex items-center gap-1 text-xs font-semibold text-neutral-300 group-hover:text-primary dark:group-hover:text-gold shrink-0 transition-colors">
+              <span className="hidden sm:inline">{t("expandBtn")}</span>
+              <ChevronDown size={15} aria-hidden="true" />
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleDismiss(true)}
+            aria-label={t("dismissAria")}
+            title={t("dismissBtn")}
+            className="w-8 h-8 pointer-coarse:min-w-10 pointer-coarse:min-h-10 rounded-lg inline-flex items-center justify-center text-neutral-400 hover:text-neutral-100 hover:bg-surface dark:hover:bg-white/10 transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+          >
+            <X size={15} aria-hidden="true" />
+          </button>
+        </div>
+      </section>
+    );
+  }
+
+  return (
+    <section
+      aria-label={t("ariaLabel")}
+      className="w-full shrink-0 rounded-2xl border border-neutral-700 dark:border-primary/35 bg-card shadow-xs dark:shadow-card-deep overflow-hidden"
+    >
+      {/* Cabeçalho enxuto em 1 linha: Título + 4 segmentos de progresso + Controles */}
+      <div className="px-4 py-2.5 border-b border-neutral-700/70 dark:border-white/10 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0 flex-wrap">
+          <h2 className="text-sm font-extrabold text-neutral-50 tracking-tight leading-none">
+            {t("title")}
+          </h2>
+
+          <div
+            role="progressbar"
+            aria-valuenow={completedCount}
+            aria-valuemin={0}
+            aria-valuemax={totalRequired}
+            aria-label={t("progressAria", {
+              completed: completedCount,
+              total: totalRequired,
+            })}
+            className="inline-flex items-center gap-2 shrink-0"
+          >
+            <StepProgressSegments completedCount={completedCount} />
+            <span className="text-xs font-bold text-neutral-400 tabular-nums">
+              {t("progressPill", {
+                completed: completedCount,
+                total: totalRequired,
+              })}
+            </span>
           </div>
         </div>
 
-        <ProgressBar
-          decorative
-          percent={progressPercent}
-          className="h-1.5 mt-2.5 bg-neutral-700/60 dark:bg-white/10"
-          fillClassName="bg-linear-to-r from-primary to-gold-graphic"
-        />
+        <div className="flex items-center gap-0.5 shrink-0">
+          <Link
+            href="/help"
+            aria-label={t("helpAria")}
+            title={t("helpAria")}
+            className="w-8 h-8 pointer-coarse:min-w-10 pointer-coarse:min-h-10 rounded-lg inline-flex items-center justify-center text-neutral-400 hover:text-primary dark:hover:text-gold hover:bg-surface dark:hover:bg-white/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+          >
+            <HelpCircle size={15} aria-hidden="true" />
+          </Link>
+          <button
+            type="button"
+            onClick={handleToggleCollapse}
+            aria-expanded={true}
+            aria-label={t("collapseAria")}
+            title={t("collapseBtn")}
+            className="w-8 h-8 pointer-coarse:min-w-10 pointer-coarse:min-h-10 rounded-lg inline-flex items-center justify-center text-neutral-400 hover:text-neutral-100 hover:bg-surface dark:hover:bg-white/10 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+          >
+            <ChevronUp size={15} aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            onClick={() => handleDismiss(true)}
+            aria-label={t("dismissAria")}
+            title={t("dismissBtn")}
+            className="w-8 h-8 pointer-coarse:min-w-10 pointer-coarse:min-h-10 rounded-lg inline-flex items-center justify-center text-neutral-400 hover:text-neutral-100 hover:bg-surface dark:hover:bg-white/10 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+          >
+            <X size={15} aria-hidden="true" />
+          </button>
+        </div>
       </div>
 
-      {/* Grade dos 4 Passos Principais + 5º Passo Opcional de E-mail */}
-      <div className="p-3.5 sm:p-4 flex flex-col gap-3">
-        <ol className="grid grid-cols-1 @xl:grid-cols-2 gap-2.5">
-          {steps.map((step) => {
-            const StepIcon = step.icon;
-            const done = completedSet.has(step.id);
-            const isNext = !done && nextPendingStep === step.id;
+      {/* Checklist interativo de 4 etapas (linha inteira clicável + foco progressivo na próxima etapa) */}
+      <ol className="divide-y divide-neutral-700/60 dark:divide-white/8 m-0 p-0 list-none">
+        {steps.map((step) => {
+          const done = completedSet.has(step.id);
+          const isNext = !done && nextPendingStepId === step.id;
 
-            const ctaClassName = cn(
-              "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
-              isNext
-                ? "bg-primary/15 hover:bg-primary/25 text-primary-dark dark:bg-gold/20 dark:hover:bg-gold/30 dark:text-gold border border-primary/30 dark:border-gold/35"
-                : "bg-surface/80 hover:bg-surface text-neutral-200 dark:bg-white/5 dark:hover:bg-white/10 border border-neutral-700/80 dark:border-white/10",
-            );
-
+          if (done) {
             return (
-              <li
-                key={step.id}
-                className={cn(
-                  "rounded-xl border p-3 flex items-start gap-3 transition-colors",
-                  done
-                    ? "bg-emerald-500/[0.05] dark:bg-emerald-500/[0.07] border-emerald-500/30"
-                    : isNext
-                      ? "bg-surface/65 dark:bg-white/[0.04] border-primary/35 dark:border-gold/35"
-                      : "bg-surface/40 dark:bg-white/[0.02] border-neutral-700/70 dark:border-white/10",
-                )}
-              >
-                <div
-                  className={cn(
-                    "w-6 h-6 rounded-full flex items-center justify-center shrink-0 mt-0.5 text-xs font-extrabold tabular-nums border",
-                    done
-                      ? "bg-emerald-500/20 border-emerald-500/40 text-success-300 dark:text-emerald-400"
-                      : isNext
-                        ? "bg-primary/15 dark:bg-gold/20 border-primary/35 dark:border-gold/40 text-primary-dark dark:text-gold"
-                        : "bg-surface dark:bg-white/5 border-neutral-700 dark:border-white/15 text-neutral-400",
-                  )}
+              <li key={step.id} className="px-4 py-2.5 flex items-center gap-3">
+                <span
+                  className="w-5 h-5 rounded-full bg-emerald-500/15 dark:bg-emerald-500/20 text-success-300 dark:text-emerald-400 flex items-center justify-center shrink-0"
                   aria-hidden="true"
                 >
-                  {done ? <Check size={13} strokeWidth={2.75} /> : step.index}
-                </div>
-
-                <div className="min-w-0 flex-1 flex flex-col gap-2">
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-1.5 min-w-0">
-                      <StepIcon
-                        size={14}
-                        aria-hidden="true"
-                        className={cn(
-                          "shrink-0",
-                          done
-                            ? "text-success-300 dark:text-emerald-400"
-                            : isNext
-                              ? "text-primary dark:text-gold"
-                              : "text-neutral-400",
-                        )}
-                      />
-                      <h3
-                        className={cn(
-                          "text-xs sm:text-sm font-bold leading-snug truncate",
-                          done
-                            ? "text-neutral-300 line-through decoration-emerald-500/60"
-                            : "text-neutral-100",
-                        )}
-                      >
-                        {step.title}
-                      </h3>
-                    </div>
-                    <p
-                      className={cn(
-                        "text-xs leading-relaxed mt-0.5",
-                        done ? "text-neutral-400" : "text-neutral-300",
-                      )}
-                    >
-                      {step.description}
-                    </p>
-                  </div>
-
-                  <div className="flex items-center justify-between gap-2">
-                    {done ? (
-                      <span className="inline-flex items-center gap-1 text-tiny font-bold text-success-300 dark:text-emerald-400">
-                        <CheckCircle2 size={12} aria-hidden="true" />
-                        <span>{t("stepDoneBadge")}</span>
-                      </span>
-                    ) : step.href ? (
-                      <Link href={step.href} className={ctaClassName}>
-                        <span>{step.ctaLabel}</span>
-                        <ArrowRight size={12} aria-hidden="true" />
-                      </Link>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={step.onClick}
-                        className={ctaClassName}
-                      >
-                        <span>{step.ctaLabel}</span>
-                        <ArrowRight size={12} aria-hidden="true" />
-                      </button>
-                    )}
-                  </div>
-                </div>
+                  <Check size={12} strokeWidth={3} />
+                </span>
+                <span className="text-xs sm:text-body-s font-semibold text-neutral-400 line-through decoration-emerald-500/50 leading-snug">
+                  {step.title}
+                </span>
+                <span className="sr-only"> ({t("stepDoneBadge")})</span>
               </li>
             );
-          })}
-        </ol>
+          }
 
-        {/* 5º Passo Opcional: Confirmação de E-mail (visível apenas quando e-mail ainda não confirmado) */}
-        {showEmailStep && (
-          <div
-            className={cn(
-              "rounded-xl border border-dashed p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors",
-              isEmailConfirmed
-                ? "bg-emerald-500/[0.06] border-emerald-500/35"
-                : "bg-amber-500/[0.06] dark:bg-gold/[0.06] border-amber-500/35 dark:border-gold/30",
-            )}
-          >
-            <div className="flex items-start gap-3 min-w-0">
-              <div
-                className={cn(
-                  "w-7 h-7 rounded-lg flex items-center justify-center shrink-0 mt-0.5 border",
-                  isEmailConfirmed
-                    ? "bg-emerald-500/20 border-emerald-500/40 text-success-300 dark:text-emerald-400"
-                    : "bg-amber-500/15 dark:bg-gold/15 border-amber-500/35 dark:border-gold/35 text-gold-ink dark:text-gold",
-                )}
-                aria-hidden="true"
-              >
-                {isEmailConfirmed ? (
-                  <MailCheck size={15} />
-                ) : (
-                  <MailWarning size={15} />
-                )}
-              </div>
+          const rowClassName = cn(
+            "group w-full text-left transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring",
+            isNext
+              ? "flex flex-col @lg:flex-row @lg:items-center justify-between gap-3 px-4 py-3.5 bg-surface/60 hover:bg-surface dark:bg-card-hover/80 dark:hover:bg-card-hover border-l-[3px] border-l-primary dark:border-l-gold"
+              : "flex items-center justify-between gap-3 px-4 py-2.5 min-h-11 hover:bg-surface/50 dark:hover:bg-card-hover/55",
+          );
 
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span
-                    className={cn(
-                      "text-xs sm:text-sm font-bold leading-snug",
-                      isEmailConfirmed
-                        ? "text-neutral-300 line-through decoration-emerald-500/60"
-                        : "text-neutral-100",
-                    )}
-                  >
-                    {t("steps.verifyEmail.title")}
+          const rowContent = isNext ? (
+            <>
+              <span className="flex items-start gap-3 min-w-0 flex-1">
+                <span
+                  className="w-6 h-6 rounded-full bg-primary text-white dark:bg-gold dark:text-on-gold flex items-center justify-center text-xs font-extrabold tabular-nums shrink-0 mt-0.5 shadow-2xs"
+                  aria-hidden="true"
+                >
+                  {step.index}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-bold text-neutral-50 leading-snug">
+                    {step.title}
                   </span>
-                  <span className="px-1.5 py-0.5 rounded-md text-tiny font-bold uppercase tracking-wide bg-surface dark:bg-white/10 border border-neutral-700/70 dark:border-white/15 text-neutral-300">
-                    {t("optionalBadge")}
+                  <span className="block text-xs text-neutral-300 leading-relaxed mt-0.5">
+                    {step.description}
                   </span>
-                  {isEmailConfirmed && (
-                    <span className="inline-flex items-center gap-1 text-tiny font-bold text-success-300 dark:text-emerald-400">
-                      <CheckCircle2 size={12} aria-hidden="true" />
-                      <span>{t("steps.verifyEmail.confirmedBadge")}</span>
-                    </span>
-                  )}
-                </div>
-                <p className="text-xs text-neutral-300 leading-relaxed mt-0.5">
-                  {isEmailConfirmed
-                    ? t("steps.verifyEmail.confirmedDesc")
-                    : isGamified
-                      ? t("steps.verifyEmail.descGamified")
-                      : t("steps.verifyEmail.descProductivity")}
-                </p>
-              </div>
-            </div>
+                </span>
+              </span>
 
-            {!isEmailConfirmed && (
-              <div className="shrink-0 sm:self-center">
-                <ResendVerificationButton email={effectiveEmail} />
-              </div>
-            )}
-          </div>
-        )}
-      </div>
+              <span className="inline-flex items-center justify-center gap-1.5 self-start @lg:self-center shrink-0 px-3.5 py-2 pointer-coarse:min-h-10 rounded-xl text-xs font-extrabold bg-primary text-white group-hover:bg-primary-dark dark:bg-gold dark:text-on-gold dark:group-hover:bg-gold-hover transition-colors shadow-xs dark:shadow-glow-gold-xs ml-9 @lg:ml-0">
+                <span>{step.ctaLabel}</span>
+                <ArrowRight
+                  size={13}
+                  className="transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transform-none"
+                  aria-hidden="true"
+                />
+              </span>
+            </>
+          ) : (
+            <>
+              <span className="flex items-center gap-3 min-w-0 flex-1">
+                <span
+                  className="w-6 h-6 rounded-full border border-neutral-600 dark:border-white/20 text-neutral-300 group-hover:border-primary dark:group-hover:border-gold group-hover:text-primary dark:group-hover:text-gold flex items-center justify-center text-xs font-bold tabular-nums shrink-0 transition-colors"
+                  aria-hidden="true"
+                >
+                  {step.index}
+                </span>
+                <span className="text-xs sm:text-body-s font-semibold text-neutral-200 group-hover:text-neutral-50 transition-colors leading-snug">
+                  {step.title}
+                </span>
+              </span>
 
-      {/* Rodapé leve com link para Central de Ajuda */}
-      <div className="px-4 py-2 border-t border-neutral-700/50 dark:border-white/8 bg-surface/35 dark:bg-white/[0.02] flex flex-wrap items-center justify-between gap-2 text-xs">
-        <span className="text-neutral-400">{t("footerNote")}</span>
-        <Link
-          href="/help"
-          className="inline-flex items-center gap-1.5 font-semibold text-primary-dark dark:text-gold hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring rounded"
-        >
-          <HelpCircle size={13} aria-hidden="true" />
-          <span>{t("footerHelpLink")}</span>
-        </Link>
-      </div>
+              <span className="inline-flex items-center gap-1.5 shrink-0 text-xs font-semibold text-neutral-400 group-hover:text-primary dark:group-hover:text-gold transition-colors">
+                <span className="hidden @md:inline">{step.ctaLabel}</span>
+                <ArrowRight
+                  size={14}
+                  className="transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transform-none"
+                  aria-hidden="true"
+                />
+              </span>
+            </>
+          );
+
+          return (
+            <li key={step.id}>
+              {step.href ? (
+                <Link href={step.href} className={rowClassName}>
+                  {rowContent}
+                </Link>
+              ) : (
+                <button
+                  type="button"
+                  onClick={step.onClick}
+                  className={rowClassName}
+                >
+                  {rowContent}
+                </button>
+              )}
+            </li>
+          );
+        })}
+      </ol>
     </section>
   );
 }

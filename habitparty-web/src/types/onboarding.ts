@@ -1,3 +1,4 @@
+import type { TimerSoundType } from "./settings";
 import type { ExperienceMode, ThemeId } from "./ui";
 
 export type UsageMode = "personal" | "studies" | "work" | "all";
@@ -169,4 +170,7 @@ export interface FirstStepCompletionPayload {
   startBlank: boolean;
   starterPack: StarterPackSelections;
   clientTimeZone?: string;
+  shouldSyncTimeZone?: boolean;
+  uiSoundsEnabled?: boolean;
+  timerSoundType?: TimerSoundType;
 }

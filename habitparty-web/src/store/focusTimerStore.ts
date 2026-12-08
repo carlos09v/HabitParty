@@ -766,7 +766,10 @@ export const useFocusTimerStore = create<FocusTimerStoreState>()(
         updateDocumentTitle(get());
       },
 
-      transferTarget: (activity: FocusActivity) => {
+      transferTarget: (
+        activity: FocusActivity,
+        task?: { id: string; title: string },
+      ) => {
         const currentState = get();
         if (isFocusSessionCompleting(currentState)) {
           return;
@@ -776,7 +779,11 @@ export const useFocusTimerStore = create<FocusTimerStoreState>()(
           currentState.phase !== "WORK" ||
           currentState.target?.type === "inventory"
         ) {
-          get().startFocusActivity(activity);
+          if (task) {
+            get().startFocusActivityWithTask(activity, task);
+          } else {
+            get().startFocusActivity(activity);
+          }
           return;
         }
         const shouldPlayStartSounds =
@@ -812,9 +819,9 @@ export const useFocusTimerStore = create<FocusTimerStoreState>()(
               icon: activity.icon,
               targetMinutes: minutes,
               // Ao transferir o tempo de uma sessão de tarefa (ou Atividade + Tarefa),
-              // a tarefa continua vinculada para não perder o esforço já contabilizado nela.
-              taskId: prev.target?.taskId,
-              taskName: prev.target?.taskName,
+              // aplica a nova tarefa quando fornecida ou preserva a tarefa já vinculada.
+              taskId: task ? task.id : prev.target?.taskId,
+              taskName: task ? task.title : prev.target?.taskName,
             },
           };
         });
@@ -829,6 +836,8 @@ export const useFocusTimerStore = create<FocusTimerStoreState>()(
         }
 
         const minutes = activity.targetTimeMinutes || DEFAULT_POMO_MINUTES;
+        const newMode = activity.recordType || state.mode || "POMO";
+        const newTotalSeconds = minutes * 60;
         const taskTarget = state.target;
         const nextTarget = {
           type: "activity" as const,
@@ -842,12 +851,33 @@ export const useFocusTimerStore = create<FocusTimerStoreState>()(
 
         const hasSessionInProgress = state.isActive || state.elapsedSeconds > 0;
         if (hasSessionInProgress) {
-          // Sessão em andamento: apenas promove o alvo, mantendo o tempo intacto
-          set({ target: nextTarget });
+          // Promove o alvo preservando o tempo decorrido e reconciliando modo (POMO/STOPWATCH) e duração da atividade
+          set((prev) => {
+            if (prev.phase !== "WORK") {
+              return {
+                mode: newMode,
+                customWorkDurationMinutes: null,
+                target: nextTarget,
+              };
+            }
+            const nextSecondsRemaining =
+              newMode === "POMO"
+                ? Math.max(0, newTotalSeconds - prev.elapsedSeconds)
+                : newTotalSeconds;
+            return {
+              mode: newMode,
+              totalDurationSeconds: newTotalSeconds,
+              secondsRemaining: nextSecondsRemaining,
+              customWorkDurationMinutes: null,
+              hasTriggeredOvertimeAlert:
+                newMode === "POMO" && nextSecondsRemaining === 0,
+              target: nextTarget,
+            };
+          });
         } else {
           set(
-            buildIdleTimerPatch(minutes * 60, {
-              mode: activity.recordType || state.mode || "POMO",
+            buildIdleTimerPatch(newTotalSeconds, {
+              mode: newMode,
               target: nextTarget,
             }),
           );
@@ -866,6 +896,7 @@ export const useFocusTimerStore = create<FocusTimerStoreState>()(
           return;
         }
 
+        const isIdleAtStart = !state.isActive && state.elapsedSeconds === 0;
         const hasNameChange =
           metadata.name !== undefined && metadata.name !== currentTarget.name;
         const hasIconChange =
@@ -875,12 +906,19 @@ export const useFocusTimerStore = create<FocusTimerStoreState>()(
           metadata.remainingSeconds !== undefined &&
           metadata.remainingSeconds !== currentTarget.remainingSeconds;
         const hasMinutesChange =
+          currentTarget.type !== "inventory" &&
           metadata.targetMinutes !== undefined &&
+          metadata.targetMinutes > 0 &&
           metadata.targetMinutes !== currentTarget.targetMinutes;
+        // Só sincroniza `recordType` quando ocioso no início para evitar loop infinito com `useFocusTargetController`
         const hasRecordTypeChange =
+          isIdleAtStart &&
           metadata.recordType !== undefined &&
           metadata.recordType !== state.mode &&
           currentTarget.type === "activity";
+        const hasTaskIdChange =
+          metadata.taskId !== undefined &&
+          metadata.taskId !== currentTarget.taskId;
         const hasTaskNameChange =
           metadata.taskName !== undefined &&
           metadata.taskName !== currentTarget.taskName;
@@ -891,6 +929,7 @@ export const useFocusTimerStore = create<FocusTimerStoreState>()(
           !hasRemainingSecondsChange &&
           !hasMinutesChange &&
           !hasRecordTypeChange &&
+          !hasTaskIdChange &&
           !hasTaskNameChange
         ) {
           return;
@@ -901,8 +940,9 @@ export const useFocusTimerStore = create<FocusTimerStoreState>()(
           : currentTarget.remainingSeconds;
         const nextTargetMinutes = hasRemainingSecondsChange
           ? Math.max(1, Math.ceil((metadata.remainingSeconds ?? 0) / 60))
-          : (metadata.targetMinutes ?? currentTarget.targetMinutes);
-        const isIdleAtStart = !state.isActive && state.elapsedSeconds === 0;
+          : hasMinutesChange
+            ? metadata.targetMinutes
+            : currentTarget.targetMinutes;
         const nextDurationSeconds =
           currentTarget.type === "inventory" &&
           nextRemainingSeconds !== undefined

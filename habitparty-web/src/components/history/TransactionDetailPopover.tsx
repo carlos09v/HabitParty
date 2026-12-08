@@ -53,12 +53,33 @@ interface TransactionDetailPopoverProps {
   metadataLabels?: TransactionMetadataLabels;
 }
 
+interface TransactionDetailPopoverContentProps
+  extends Omit<TransactionDetailPopoverProps, "isOpen" | "transaction"> {
+  transaction: TransactionHistoryResponseDTO;
+}
+
 /**
  * Painel de detalhes da transação em formato Slide-over Drawer (desktop) / Bottom Sheet (mobile),
  * usando `<dialog>` nativo para focus trap, top-layer, tecla Escape e restauração de foco.
+ * Wrapper fino impede execução de hooks e assinaturas de store enquanto fechado.
  */
-export function TransactionDetailPopover({
-  isOpen,
+export function TransactionDetailPopover(props: TransactionDetailPopoverProps) {
+  if (!props.isOpen || !props.transaction) return null;
+  return (
+    <TransactionDetailPopoverContent
+      onClose={props.onClose}
+      transaction={props.transaction}
+      onRequestDelete={props.onRequestDelete}
+      suspendDismiss={props.suspendDismiss}
+      dateFormat={props.dateFormat}
+      timeFormat={props.timeFormat}
+      userTimeZone={props.userTimeZone}
+      metadataLabels={props.metadataLabels}
+    />
+  );
+}
+
+function TransactionDetailPopoverContent({
   onClose,
   transaction,
   onRequestDelete,
@@ -67,7 +88,7 @@ export function TransactionDetailPopover({
   timeFormat: propTimeFormat,
   userTimeZone: propUserTimeZone,
   metadataLabels,
-}: TransactionDetailPopoverProps) {
+}: TransactionDetailPopoverContentProps) {
   const t = useTranslations("history.detailPopover");
   const tUtils = useTranslations("history.utils");
   const { isGamified } = useExperienceMode();
@@ -86,13 +107,11 @@ export function TransactionDetailPopover({
     reset: resetCopiedId,
   } = useCopyFeedback();
 
-  // Reseta estado visual de "copiado" ao trocar a transação exibida ou fechar
-  // biome-ignore lint/correctness/useExhaustiveDependencies: Reseta copiedId ao mudar de registro ou fechar
+  // Reseta estado visual de "copiado" ao trocar a transação exibida
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Reseta copiedId ao mudar de registro
   useEffect(() => {
     resetCopiedId();
-  }, [transaction?.id, isOpen, resetCopiedId]);
-
-  if (!isOpen || !transaction) return null;
+  }, [transaction.id, resetCopiedId]);
 
   const metadata = resolveTransactionMetadata(
     transaction,
@@ -101,6 +120,7 @@ export function TransactionDetailPopover({
     timeFormat,
     userTimeZone,
     metadataLabels,
+    "datetime",
   );
   const IconComponent = metadata.icon || HelpCircle;
 
@@ -156,7 +176,7 @@ export function TransactionDetailPopover({
 
   return (
     <SlideOverDrawer
-      isOpen={isOpen}
+      isOpen
       onClose={onClose}
       ariaLabelledBy={titleId}
       responsiveBottomSheet

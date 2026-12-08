@@ -215,7 +215,7 @@ class DeleteTaskUseCaseTest {
 
     when(taskPort.findById(taskId)).thenReturn(Optional.of(todoTask));
     when(focusRecordPort.findAllByTaskId(taskId)).thenReturn(List.of(standalone));
-    when(userPort.findById(userId)).thenReturn(Optional.of(user));
+    when(userPort.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
     when(focusRecordPort.findMaxProductiveDurationMinutesExcludingRecord(userId, standaloneId)).thenReturn(0);
 
     useCase.execute(taskId, userId, true);

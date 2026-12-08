@@ -136,9 +136,10 @@ export function normalizeHistoryQuery(
 
   const upperDirection =
     firstParam(raw.direction)?.trim().toUpperCase() ?? "ALL";
-  const direction: HistoryDirectionFilter = VALID_DIRECTIONS.has(upperDirection)
-    ? (upperDirection as HistoryDirectionFilter)
-    : "ALL";
+  const direction: HistoryDirectionFilter =
+    tab !== "BACKPACK" && VALID_DIRECTIONS.has(upperDirection)
+      ? (upperDirection as HistoryDirectionFilter)
+      : "ALL";
 
   const upperSort = firstParam(raw.sort)?.trim().toUpperCase() ?? "NEWEST";
   const sort: HistorySortOption = VALID_SORTS.has(upperSort)
@@ -180,8 +181,11 @@ export function normalizeHistoryQuery(
   const rawIncludeOperational = firstParam(raw.includeOperational)
     ?.trim()
     .toLowerCase();
+  const hasConflictingOperationalFilter =
+    direction !== "ALL" || rewardType !== "ALL" || rewardCategory !== "ALL";
   const includeOperational =
     tab === "ALL" &&
+    !hasConflictingOperationalFilter &&
     (rawIncludeOperational === "true" || rawIncludeOperational === "1");
 
   return {
@@ -245,6 +249,8 @@ export function countActiveAdvancedFilters(
     | "direction"
     | "sort"
     | "period"
+    | "from"
+    | "to"
     | "size"
     | "rewardType"
     | "rewardCategory"
@@ -259,7 +265,7 @@ export function countActiveAdvancedFilters(
   return (
     (query.direction !== "ALL" ? 1 : 0) +
     (query.sort !== "NEWEST" ? 1 : 0) +
-    (query.period === "CUSTOM" ? 1 : 0) +
+    (query.period === "CUSTOM" && Boolean(query.from || query.to) ? 1 : 0) +
     (query.size !== DEFAULT_HISTORY_PAGE_SIZE ? 1 : 0) +
     hiddenRewardFiltersCount
   );
@@ -423,6 +429,7 @@ export function resolveTransactionMetadata(
   timeFormat?: TimeFormat,
   timeZone?: string | null,
   labels?: TransactionMetadataLabels,
+  timeDisplay: "both" | "time" | "datetime" = "both",
 ): TransactionMetadata {
   const isFocus = transaction.transactionType === "FOCUS_COMPLETED";
   const rawType = transaction.transactionType || "TASK_COMPLETED";
@@ -529,18 +536,24 @@ export function resolveTransactionMetadata(
     rewardCategoryLabel,
     rewardCategoryBadgeClass,
     durationLabel,
-    formattedDate: formatDateTime(transaction.createdAt, {
-      locale,
-      dateFormat,
-      timeFormat,
-      timeZone,
-    }),
-    formattedTime: formatTransactionTime(
-      transaction.createdAt,
-      locale,
-      timeFormat,
-      timeZone,
-    ),
+    formattedDate:
+      timeDisplay === "time"
+        ? ""
+        : formatDateTime(transaction.createdAt, {
+            locale,
+            dateFormat,
+            timeFormat,
+            timeZone,
+          }),
+    formattedTime:
+      timeDisplay === "datetime"
+        ? ""
+        : formatTransactionTime(
+            transaction.createdAt,
+            locale,
+            timeFormat,
+            timeZone,
+          ),
   };
 }
 

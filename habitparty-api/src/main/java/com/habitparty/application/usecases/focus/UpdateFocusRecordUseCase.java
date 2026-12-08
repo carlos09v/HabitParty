@@ -416,6 +416,13 @@ public class UpdateFocusRecordUseCase {
           "Não é possível desvincular ou transferir uma sessão de foco que já foi utilizada para elevar o esforço da tarefa concluída.");
     }
 
+    // Adquire lock exclusivo no usuário na ordem canônica User -> Task antes de ler tarefa,
+    // somas do dia e saldo/stats para evitar corridas concorrentes e TOCTOU.
+    User loadedUser = userPort != null
+        ? userPort.findByIdForUpdate(userIdLogado)
+            .orElseThrow(() -> new ResourceNotFoundException("Usuário não encontrado."))
+        : null;
+
     Task loadedTask = null;
     String taskNameSnapshot;
     if (command.taskId() != null) {
@@ -431,11 +438,6 @@ public class UpdateFocusRecordUseCase {
     } else {
       taskNameSnapshot = null;
     }
-
-    User loadedUser = userPort != null
-        ? userPort.findById(userIdLogado)
-            .orElseThrow(() -> new ResourceNotFoundException("Usuário não encontrado."))
-        : null;
 
     FocusActivity loadedActivity = null;
     if (command.focusActivityId() != null && focusActivityPort != null) {
@@ -474,6 +476,23 @@ public class UpdateFocusRecordUseCase {
     LocalDateTime userStartTime = command.startTime();
     LocalDateTime userEndTime = command.endTime();
     FocusRecordSupport.validateNotInFuture(userEndTime, userZone, clock);
+
+    // Antifraude: impede encurtar duração ou mover a data de sessões já usadas para elevar esforço de tarefa
+    if (existing.isTaskLinkLocked()) {
+      int oldDurationMinutes = existing.getDurationMinutes();
+      int newDurationMinutes = (int) Math.max(
+          0L,
+          Duration.between(userStartTime.atZone(userZone), userEndTime.atZone(userZone)).toMinutes());
+      LocalDate oldTargetDate = existing.getEndTime()
+          .atZone(ZoneId.systemDefault())
+          .withZoneSameInstant(userZone)
+          .toLocalDate();
+      LocalDate newTargetDate = userEndTime.toLocalDate();
+      if (newDurationMinutes < oldDurationMinutes || !oldTargetDate.equals(newTargetDate)) {
+        throw new DomainValidationException(
+            "Não é possível reduzir a duração ou alterar a data de uma sessão de foco que já foi utilizada para elevar o esforço da tarefa concluída.");
+      }
+    }
 
     FocusRecord preliminaryUserRecord = new FocusRecord(
         existing.getId(),

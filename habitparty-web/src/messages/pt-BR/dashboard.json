@@ -699,27 +699,28 @@
   "onboardingGuide": {
     "ariaLabel": "Guia Primeiros Passos",
     "title": "Primeiros Passos",
-    "subtitleGamified": "Complete 4 ações rápidas para dominar tarefas, foco e recompensas.",
-    "subtitleProductivity": "Complete 4 ações rápidas para dominar sua rotina, foco e recompensas.",
     "progressPill": "{completed}/{total}",
+    "progressAria": "{completed} de {total} etapas concluídas",
+    "nextStepPrefix": "Próx:",
     "expandBtn": "Expandir",
+    "expandAria": "Expandir guia Primeiros Passos",
     "collapseBtn": "Recolher",
+    "collapseAria": "Recolher guia Primeiros Passos",
     "dismissBtn": "Dispensar guia",
     "dismissAria": "Dispensar guia Primeiros Passos",
     "dismissToast": "Guia ocultado. Você pode reativá-lo quando quiser em Configurações → Cards Introdutórios.",
+    "updateError": "Não foi possível atualizar o guia. Tente novamente.",
     "stepDoneBadge": "Concluído",
-    "optionalBadge": "Opcional",
+    "helpAria": "Abrir Central de Ajuda",
     "completedTitle": "Tudo pronto! Você dominou o essencial",
     "completedSubtitleGamified": "Agora é só manter o ritmo diário para evoluir de nível e conquistar suas recompensas.",
     "completedSubtitleProductivity": "Seu fluxo já está configurado. Mantenha a constância diária para avançar nas suas metas.",
     "completedCloseBtn": "Concluir e fechar",
-    "footerNote": "Seu progresso fica salvo na conta em todos os dispositivos.",
-    "footerHelpLink": "Precisa de ajuda? Ver Central de Ajuda",
     "steps": {
       "completeFirstTask": {
         "title": "Concluir 1º hábito ou tarefa",
-        "descGamified": "Marque uma diária, afazer ou clique em + em um hábito para ganhar seus primeiros XP e moedas.",
-        "descProductivity": "Marque uma tarefa ou registre um hábito na lista abaixo para iniciar sua sequência diária.",
+        "descGamified": "Marque uma tarefa ou clique em + em um hábito abaixo para ganhar seus primeiros XP e moedas.",
+        "descProductivity": "Marque uma tarefa ou registre um hábito abaixo para iniciar sua sequência diária.",
         "cta": "Ir para tarefas",
         "emptyColumnsTitle": "Criar 1ª lista e concluir uma tarefa",
         "emptyColumnsDesc": "Crie sua primeira lista para organizar hábitos e tarefas no painel.",
@@ -727,27 +728,20 @@
       },
       "completeFirstFocus": {
         "title": "Fazer 1ª sessão no Modo Foco",
-        "descGamified": "Inicie um Pomodoro ou cronômetro e salve sua sessão para acumular XP e moedas de foco.",
+        "descGamified": "Inicie um Pomodoro ou cronômetro e salve a sessão para ganhar XP e moedas de foco.",
         "descProductivity": "Inicie um Pomodoro ou cronômetro e registre sua primeira sessão produtiva.",
-        "cta": "Abrir Modo Foco"
+        "cta": "Abrir Foco"
       },
       "createFirstReward": {
         "title": "Criar sua 1ª recompensa pessoal",
-        "descGamified": "Cadastre algo que você realmente curte (lazer, mimo ou pausa) para resgatar com suas moedas.",
-        "descProductivity": "Cadastre uma pausa ou recompensa pessoal para resgatar com seus créditos acumulados.",
+        "descGamified": "Cadastre uma pausa ou mimo que você curte para resgatar com suas moedas.",
+        "descProductivity": "Cadastre uma pausa ou recompensa pessoal para resgatar com seus créditos.",
         "cta": "Criar recompensa"
       },
       "exploreKanban": {
         "title": "Conhecer o Quadro Kanban",
-        "desc": "Veja suas listas lado a lado, arraste cards entre colunas e organize metas de médio prazo.",
+        "desc": "Visualize suas listas lado a lado e arraste cards entre colunas.",
         "cta": "Abrir Quadro"
-      },
-      "verifyEmail": {
-        "title": "Confirmar seu e-mail",
-        "descGamified": "Opcional para começar, mas confirma sua conta e libera lembretes por e-mail, convites de amigos na Party, troca de senha e assinatura.",
-        "descProductivity": "Opcional para começar, mas confirma sua conta e libera lembretes por e-mail, conexões na Rede, troca de senha e assinatura.",
-        "confirmedBadge": "E-mail confirmado",
-        "confirmedDesc": "Conta verificada! Lembretes, rede de amigos e recursos de segurança estão liberados."
       }
     }
   }

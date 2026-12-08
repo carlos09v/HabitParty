@@ -1,18 +1,10 @@
 "use client";
 
 import { Check, Copy, RefreshCw } from "lucide-react";
-import dynamic from "next/dynamic";
 import { type ReactNode, useState } from "react";
+import { LazyConfirmationModal } from "@/components/ui/LazyConfirmationModal";
 import { useFriendCodeActions } from "@/hooks/useFriendCodeActions";
 import { cn } from "@/utils/cn";
-
-const ConfirmationModal = dynamic(
-  () =>
-    import("@/components/ui/ConfirmationModal").then(
-      (mod) => mod.ConfirmationModal,
-    ),
-  { ssr: false },
-);
 
 interface FriendCodeCardProps {
   friendCode: string;
@@ -171,7 +163,7 @@ export function FriendCodeCard({
       </div>
 
       {confirmRegenerate && isConfirmOpen && (
-        <ConfirmationModal
+        <LazyConfirmationModal
           isOpen={isConfirmOpen}
           onClose={() => {
             if (!isRegenerating) {

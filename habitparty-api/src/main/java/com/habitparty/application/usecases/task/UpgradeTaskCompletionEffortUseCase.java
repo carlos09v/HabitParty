@@ -151,7 +151,14 @@ public class UpgradeTaskCompletionEffortUseCase {
     LocalDate txDate = latestTx != null
         ? TaskEffortUpgradeSupport.resolveTransactionDate(latestTx, storageZone, userZone)
         : null;
-    boolean hasEligibleRecentTx = latestTx != null
+    // Se o Afazer foi reaberto e reconcluído sem gerar nova transação (delta 0, lastCompletionGrantedReward == false),
+    // nunca muta a transação de um ciclo anterior (ex.: concluído ontem e reaberto hoje): cria nova tx incremental hoje.
+    boolean isReopenedTodoZeroDeltaCompletion = task instanceof Todo reopenedTodo
+        && reopenedTodo.hasIncrementalClaimBaseline()
+        && !reopenedTodo.isLastCompletionGrantedReward();
+
+    boolean hasEligibleRecentTx = !isReopenedTodoZeroDeltaCompletion
+        && latestTx != null
         && txDate != null
         && TaskEffortUpgradeSupport.isWithinUpgradeWindow(task, txDate, today);
 

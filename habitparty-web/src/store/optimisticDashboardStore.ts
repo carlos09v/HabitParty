@@ -154,25 +154,10 @@ export const useOptimisticDashboardStore = create<OptimisticDashboardState>(
 
         const nextTransactions =
           matchIndex >= 0
-            ? state.transactions.filter(
-                (item, index) =>
-                  index !== matchIndex &&
-                  !(
-                    item.referenceId === taskId &&
-                    !item.isReversal &&
-                    item.transactionType === "MANUAL_ADJUSTMENT"
-                  ),
-              )
+            ? state.transactions.filter((_, index) => index !== matchIndex)
             : revertedXp > 0 || revertedCoins > 0
               ? [
-                  ...state.transactions.filter(
-                    (item) =>
-                      !(
-                        item.referenceId === taskId &&
-                        !item.isReversal &&
-                        item.transactionType === "MANUAL_ADJUSTMENT"
-                      ),
-                  ),
+                  ...state.transactions,
                   {
                     id: nextOptimisticTxId("opt-rev"),
                     referenceId: taskId,

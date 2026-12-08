@@ -279,6 +279,7 @@ export function DashboardQuickAddBar({
           aria-hidden="true"
         />
         <input
+          id="dashboard-quick-add-input"
           ref={inputRef}
           type="text"
           value={title}

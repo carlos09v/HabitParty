@@ -99,245 +99,13 @@ public record TaskResponseDTO(
 
         // --- A lista de Checklist ---
         List<ChecklistItemResponseDTO> checklist) {
-    public static TaskResponseDTO fromDomain(Task task) {
-        return fromDomain(task, LocalDate.now(), ZoneId.systemDefault());
-    }
 
-    public static TaskResponseDTO fromDomain(Task task, LocalDate referenceDate) {
-        return fromDomain(task, referenceDate, ZoneId.systemDefault());
-    }
-
-    public static TaskResponseDTO fromDomain(Task task, LocalDate referenceDate, ZoneId zoneId) {
-        return fromDomain(task, referenceDate, zoneId, (Boolean) null);
-    }
-
-    public static TaskResponseDTO fromDomain(
-            Task task,
-            LocalDate referenceDate,
-            ZoneId zoneId,
-            List<LocalDate> recentCompletedDates) {
-        return fromDomain(
-                task, referenceDate, zoneId, null, null, null, null, null, null, null, recentCompletedDates);
-    }
-
-    public static TaskResponseDTO fromDomain(
-            Task task,
-            LocalDate referenceDate,
-            ZoneId zoneId,
-            List<LocalDate> recentCompletedDates,
-            Integer todayFocusMinutes,
-            EffortUpgradeEvaluation effortSuggestion) {
-        return fromDomain(
-                task,
-                referenceDate,
-                zoneId,
-                null,
-                null,
-                null,
-                null,
-                null,
-                null,
-                null,
-                null,
-                null,
-                recentCompletedDates,
-                todayFocusMinutes,
-                effortSuggestion);
-    }
-
-    public static TaskResponseDTO fromDomain(
-            Task task,
-            LocalDate referenceDate,
-            ZoneId zoneId,
-            Boolean rewardGranted) {
-        return fromDomain(task, referenceDate, zoneId, rewardGranted, null, null, null, null);
-    }
-
-    public static TaskResponseDTO fromDomain(
-            Task task,
-            LocalDate referenceDate,
-            ZoneId zoneId,
-            Boolean rewardGranted,
-            Boolean rewardReverted,
-            Integer revertedXp,
-            java.math.BigDecimal revertedCoins,
-            Boolean streakReverted) {
-        return fromDomain(
-                task,
-                referenceDate,
-                zoneId,
-                rewardGranted,
-                rewardReverted,
-                revertedXp,
-                revertedCoins,
-                streakReverted,
-                null,
-                null,
-                null);
-    }
-
-    public static TaskResponseDTO fromDomain(
-            Task task,
-            LocalDate referenceDate,
-            ZoneId zoneId,
-            Boolean rewardGranted,
-            Boolean rewardReverted,
-            Integer revertedXp,
-            java.math.BigDecimal revertedCoins,
-            Boolean streakReverted,
-            Integer penaltyAppliedXp,
-            java.math.BigDecimal penaltyAppliedCoins) {
-        return fromDomain(
-                task,
-                referenceDate,
-                zoneId,
-                rewardGranted,
-                rewardReverted,
-                revertedXp,
-                revertedCoins,
-                streakReverted,
-                penaltyAppliedXp,
-                penaltyAppliedCoins,
-                null);
-    }
-
-    public static TaskResponseDTO fromDomain(
-            Task task,
-            LocalDate referenceDate,
-            ZoneId zoneId,
-            Boolean rewardGranted,
-            Boolean rewardReverted,
-            Integer revertedXp,
-            java.math.BigDecimal revertedCoins,
-            Boolean streakReverted,
-            Integer penaltyAppliedXp,
-            java.math.BigDecimal penaltyAppliedCoins,
-            List<LocalDate> recentCompletedDates) {
-        return fromDomain(
-                task,
-                referenceDate,
-                zoneId,
-                rewardGranted,
-                null,
-                null,
-                rewardReverted,
-                revertedXp,
-                revertedCoins,
-                streakReverted,
-                penaltyAppliedXp,
-                penaltyAppliedCoins,
-                recentCompletedDates);
-    }
-
-    public static TaskResponseDTO fromDomain(
-            Task task,
-            LocalDate referenceDate,
-            ZoneId zoneId,
-            Boolean rewardGranted,
-            Integer earnedXp,
-            java.math.BigDecimal earnedCoins,
-            Boolean rewardReverted,
-            Integer revertedXp,
-            java.math.BigDecimal revertedCoins,
-            Boolean streakReverted,
-            Integer penaltyAppliedXp,
-            java.math.BigDecimal penaltyAppliedCoins,
-            List<LocalDate> recentCompletedDates) {
-        return fromDomain(
-                task,
-                referenceDate,
-                zoneId,
-                rewardGranted,
-                earnedXp,
-                earnedCoins,
-                rewardReverted,
-                null,
-                revertedXp,
-                revertedCoins,
-                streakReverted,
-                penaltyAppliedXp,
-                penaltyAppliedCoins,
-                recentCompletedDates,
-                null,
-                null);
-    }
-
-    public static TaskResponseDTO fromDomain(
-            Task task,
-            LocalDate referenceDate,
-            ZoneId zoneId,
-            Boolean rewardGranted,
-            Integer earnedXp,
-            java.math.BigDecimal earnedCoins,
-            Boolean rewardReverted,
-            Integer revertedXp,
-            java.math.BigDecimal revertedCoins,
-            Boolean streakReverted,
-            Integer penaltyAppliedXp,
-            java.math.BigDecimal penaltyAppliedCoins,
-            List<LocalDate> recentCompletedDates,
-            Integer todayFocusMinutes,
-            EffortUpgradeEvaluation effortSuggestion) {
-        return fromDomain(
-                task,
-                referenceDate,
-                zoneId,
-                rewardGranted,
-                earnedXp,
-                earnedCoins,
-                rewardReverted,
-                null,
-                revertedXp,
-                revertedCoins,
-                streakReverted,
-                penaltyAppliedXp,
-                penaltyAppliedCoins,
-                recentCompletedDates,
-                todayFocusMinutes,
-                effortSuggestion);
-    }
-
-    public static TaskResponseDTO fromDomain(
-            Task task,
-            LocalDate referenceDate,
-            ZoneId zoneId,
-            Boolean rewardGranted,
-            Integer earnedXp,
-            java.math.BigDecimal earnedCoins,
-            Boolean rewardReverted,
-            Boolean partialReversal,
-            Integer revertedXp,
-            java.math.BigDecimal revertedCoins,
-            Boolean streakReverted,
-            Integer penaltyAppliedXp,
-            java.math.BigDecimal penaltyAppliedCoins,
-            List<LocalDate> recentCompletedDates,
-            Integer todayFocusMinutes,
-            EffortUpgradeEvaluation effortSuggestion) {
-        return fromDomain(
-                task,
-                referenceDate,
-                zoneId,
-                null,
-                rewardGranted,
-                earnedXp,
-                earnedCoins,
-                rewardReverted,
-                partialReversal,
-                revertedXp,
-                revertedCoins,
-                streakReverted,
-                penaltyAppliedXp,
-                penaltyAppliedCoins,
-                recentCompletedDates,
-                todayFocusMinutes,
-                effortSuggestion);
-    }
-
-    public static TaskResponseDTO fromDomain(
-            Task task,
-            LocalDate referenceDate,
-            ZoneId zoneId,
+    /**
+     * Metadados contextuais opcionais anexados à resposta de uma tarefa
+     * (recompensas, estornos, penalidades, histórico recente de Diárias e métricas de foco),
+     * substituindo sobrecargas telescópicas com parâmetros posicionais nulos.
+     */
+    public record Enrichment(
             Boolean statusChanged,
             Boolean rewardGranted,
             Integer earnedXp,
@@ -352,6 +120,117 @@ public record TaskResponseDTO(
             List<LocalDate> recentCompletedDates,
             Integer todayFocusMinutes,
             EffortUpgradeEvaluation effortSuggestion) {
+
+        public static final Enrichment EMPTY = builder().build();
+
+        public static Builder builder() {
+            return new Builder();
+        }
+
+        public static final class Builder {
+            private Boolean statusChanged;
+            private Boolean rewardGranted;
+            private Integer earnedXp;
+            private java.math.BigDecimal earnedCoins;
+            private Boolean rewardReverted;
+            private Boolean partialReversal;
+            private Integer revertedXp;
+            private java.math.BigDecimal revertedCoins;
+            private Boolean streakReverted;
+            private Integer penaltyAppliedXp;
+            private java.math.BigDecimal penaltyAppliedCoins;
+            private List<LocalDate> recentCompletedDates;
+            private Integer todayFocusMinutes;
+            private EffortUpgradeEvaluation effortSuggestion;
+
+            private Builder() {
+            }
+
+            public Builder statusChanged(Boolean statusChanged) {
+                this.statusChanged = statusChanged;
+                return this;
+            }
+
+            public Builder rewardGranted(Boolean rewardGranted) {
+                this.rewardGranted = rewardGranted;
+                return this;
+            }
+
+            public Builder earned(Integer earnedXp, java.math.BigDecimal earnedCoins) {
+                this.earnedXp = earnedXp;
+                this.earnedCoins = earnedCoins;
+                return this;
+            }
+
+            public Builder reversal(
+                    Boolean rewardReverted,
+                    Boolean partialReversal,
+                    Integer revertedXp,
+                    java.math.BigDecimal revertedCoins,
+                    Boolean streakReverted) {
+                this.rewardReverted = rewardReverted;
+                this.partialReversal = partialReversal;
+                this.revertedXp = revertedXp;
+                this.revertedCoins = revertedCoins;
+                this.streakReverted = streakReverted;
+                return this;
+            }
+
+            public Builder penalty(Integer penaltyAppliedXp, java.math.BigDecimal penaltyAppliedCoins) {
+                this.penaltyAppliedXp = penaltyAppliedXp;
+                this.penaltyAppliedCoins = penaltyAppliedCoins;
+                return this;
+            }
+
+            public Builder recentCompletedDates(List<LocalDate> recentCompletedDates) {
+                this.recentCompletedDates = recentCompletedDates;
+                return this;
+            }
+
+            public Builder focus(Integer todayFocusMinutes, EffortUpgradeEvaluation effortSuggestion) {
+                this.todayFocusMinutes = todayFocusMinutes;
+                this.effortSuggestion = effortSuggestion;
+                return this;
+            }
+
+            public Enrichment build() {
+                return new Enrichment(
+                        statusChanged,
+                        rewardGranted,
+                        earnedXp,
+                        earnedCoins,
+                        rewardReverted,
+                        partialReversal,
+                        revertedXp,
+                        revertedCoins,
+                        streakReverted,
+                        penaltyAppliedXp,
+                        penaltyAppliedCoins,
+                        recentCompletedDates,
+                        todayFocusMinutes,
+                        effortSuggestion);
+            }
+        }
+    }
+
+    public static TaskResponseDTO fromDomain(Task task) {
+        return fromDomain(task, LocalDate.now(), ZoneId.systemDefault(), Enrichment.EMPTY);
+    }
+
+    public static TaskResponseDTO fromDomain(Task task, LocalDate referenceDate) {
+        return fromDomain(task, referenceDate, ZoneId.systemDefault(), Enrichment.EMPTY);
+    }
+
+    public static TaskResponseDTO fromDomain(Task task, LocalDate referenceDate, ZoneId zoneId) {
+        return fromDomain(task, referenceDate, zoneId, Enrichment.EMPTY);
+    }
+
+    public static TaskResponseDTO fromDomain(
+            Task task,
+            LocalDate referenceDate,
+            ZoneId zoneId,
+            Enrichment enrichment) {
+        Enrichment safeEnrichment = enrichment != null ? enrichment : Enrichment.EMPTY;
         LocalDate effectiveDate = referenceDate != null ? referenceDate : LocalDate.now();
         ZoneId effectiveZone = zoneId != null ? zoneId : ZoneId.systemDefault();
         // Converte o checklist para DTO (se existir)
@@ -413,7 +292,7 @@ public record TaskResponseDTO(
                 task instanceof Daily d ? (Integer) d.getRepeatEvery() : null,
                 task instanceof Daily d ? d.getDaysOfWeek() : null,
                 task instanceof Daily d ? d.getMonthlyOpt().orElse(null) : null,
-                task instanceof Daily ? recentCompletedDates : null,
+                task instanceof Daily ? safeEnrichment.recentCompletedDates() : null,
 
                 // Específicos do Todo
                 task instanceof Todo t ? t.getDueTime().orElse(null) : null,
@@ -430,24 +309,24 @@ public record TaskResponseDTO(
                 task instanceof Todo t && t.hasIncrementalClaimBaseline() ? t.getClaimedCoins() : null,
                 task instanceof Todo t && t.hasIncrementalClaimBaseline() ? t.getClaimedEffortUnits() : null,
                 task instanceof Todo t && t.hasIncrementalClaimBaseline() ? t.getClaimedDifficulty().orElse(null) : null,
-                statusChanged,
-                rewardGranted,
-                earnedXp,
-                earnedCoins,
-                rewardReverted,
-                partialReversal,
-                revertedXp,
-                revertedCoins,
-                streakReverted,
-                penaltyAppliedXp,
-                penaltyAppliedCoins,
+                safeEnrichment.statusChanged(),
+                safeEnrichment.rewardGranted(),
+                safeEnrichment.earnedXp(),
+                safeEnrichment.earnedCoins(),
+                safeEnrichment.rewardReverted(),
+                safeEnrichment.partialReversal(),
+                safeEnrichment.revertedXp(),
+                safeEnrichment.revertedCoins(),
+                safeEnrichment.streakReverted(),
+                safeEnrichment.penaltyAppliedXp(),
+                safeEnrichment.penaltyAppliedCoins(),
                 lastCompletedAt,
 
                 // Métricas de Foco
                 task.getTotalFocusMinutes(),
-                task instanceof Habit ? null : todayFocusMinutes,
+                task instanceof Habit ? null : safeEnrichment.todayFocusMinutes(),
                 task.getFocusCyclesCount(),
-                task instanceof Habit ? null : TaskEffortSuggestionResponseDTO.fromEvaluation(effortSuggestion),
+                task instanceof Habit ? null : TaskEffortSuggestionResponseDTO.fromEvaluation(safeEnrichment.effortSuggestion()),
 
                 checklistDTOs);
     }

@@ -1056,4 +1056,25 @@ class ChangeTaskStatusUseCaseTest {
     assertEquals(15, reopenedTodo.getClaimedXp());
     assertEquals(Optional.of(TaskDifficulty.MEDIUM), reopenedTodo.getClaimedDifficulty());
   }
+
+  @Test
+  @DisplayName("Reconcluir Diária que já recebeu recompensa hoje ainda retorna todayFocusMinutes no resultado")
+  void recompletingDailyWithRewardAlreadyClaimedStillReturnsTodayFocusMinutes() {
+    Daily alreadyClaimedDaily = new Daily(
+        taskId, UUID.randomUUID(), userId, "Leitura Diária", null, 0,
+        TaskPriority.MEDIUM, List.of(), TaskDifficulty.MEDIUM, TaskStatus.PENDING,
+        TaskType.DAILY, false, LocalDate.now(), LocalDateTime.now().minusDays(3), List.of(),
+        2, LocalDate.now().minusDays(3), DailyRepeatType.DAILY, 1, null, null, LocalDate.now().atStartOfDay().plusMinutes(5));
+
+    when(taskPort.findById(taskId)).thenReturn(Optional.of(alreadyClaimedDaily));
+    when(userPort.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
+    when(focusRecordPort.sumProductiveFocusMinutesByTaskIdOnDate(eq(userId), eq(taskId), any(), any())).thenReturn(45);
+    when(taskPort.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+    var result = changeTaskStatusUseCase.executeWithResult(taskId, userId, TaskStatus.COMPLETED);
+
+    assertFalse(result.rewardGranted());
+    assertEquals(45, result.todayFocusMinutes());
+    assertEquals(TaskStatus.COMPLETED, result.task().getStatus());
+  }
 }

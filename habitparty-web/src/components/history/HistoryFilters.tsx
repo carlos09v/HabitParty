@@ -6,12 +6,14 @@ import {
   Package,
   RotateCcw,
   SlidersHorizontal,
+  X,
 } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import {
   type KeyboardEvent,
   useEffect,
+  useMemo,
   useRef,
   useState,
   useTransition,
@@ -32,6 +34,7 @@ import {
 } from "@/constants/history";
 import { useDebouncedUrlSearch } from "@/hooks/useDebouncedUrlSearch";
 import { useExperienceMode } from "@/hooks/useExperienceMode";
+import type { AppLocale } from "@/i18n/config";
 import { useUserStore } from "@/store/userStore";
 import type {
   HistoryDirectionFilter,
@@ -44,6 +47,7 @@ import type {
 import { cn } from "@/utils/cn";
 import { getTodayDateString } from "@/utils/date";
 import { downloadBlob } from "@/utils/download";
+import { getCachedNumberFormat } from "@/utils/economy";
 import {
   buildHistoryBackendParams,
   buildHistoryHref,
@@ -54,11 +58,13 @@ import {
 
 interface HistoryFiltersProps {
   query: NormalizedHistoryQuery;
+  totalElements?: number;
 }
 
-export function HistoryFilters({ query }: HistoryFiltersProps) {
+export function HistoryFilters({ query, totalElements }: HistoryFiltersProps) {
   const t = useTranslations("history.filters");
   const tUtils = useTranslations("history.utils");
+  const locale = useLocale() as AppLocale;
   const { isGamified } = useExperienceMode();
   const userTimeZone = useUserStore((s) => s.user?.timezone);
   const router = useRouter();
@@ -66,8 +72,11 @@ export function HistoryFilters({ query }: HistoryFiltersProps) {
 
   const [optimisticQuery, setOptimisticQuery] =
     useState<NormalizedHistoryQuery>(query);
+  const [isCustomPeriodDraft, setIsCustomPeriodDraft] = useState(
+    () => query.period === "CUSTOM" && !query.from && !query.to,
+  );
   const [showAdvanced, setShowAdvanced] = useState(
-    () => countActiveAdvancedFilters(query) > 0,
+    () => countActiveAdvancedFilters(query) > 0 || query.period === "CUSTOM",
   );
   const [isExporting, setIsExporting] = useState(false);
   const [isPending, startTransition] = useTransition();
@@ -106,59 +115,90 @@ export function HistoryFilters({ query }: HistoryFiltersProps) {
 
   useEffect(() => {
     setOptimisticQuery(query);
+    if (query.period !== "CUSTOM" || query.from || query.to) {
+      setIsCustomPeriodDraft(false);
+    }
     const nextAdvancedCount = countActiveAdvancedFilters(query);
-    if (nextAdvancedCount > 0) {
+    // Só abre automaticamente quando filtros avançados passam de 0 -> >0 (ex.: navegação externa/URL);
+    // nunca fecha o painel à força enquanto o usuário está interagindo nele.
+    if (nextAdvancedCount > 0 && prevServerAdvancedCountRef.current === 0) {
       setShowAdvanced(true);
-    } else if (prevServerAdvancedCountRef.current > 0) {
-      setShowAdvanced(false);
     }
     prevServerAdvancedCountRef.current = nextAdvancedCount;
   }, [query]);
 
-  const localizedPeriodOptions = PERIOD_OPTIONS.map((opt) => ({
-    value: opt.value,
-    label: t(`periods.${opt.value}`),
-  }));
-
-  const localizedDirectionOptions = DIRECTION_OPTIONS.map((opt) => ({
-    value: opt.value,
-    label: t(`directions.${opt.value}`),
-  }));
-
-  const localizedSortOptions = SORT_OPTIONS.map((opt) => ({
-    value: opt.value,
-    label: t(`sorts.${opt.value}`),
-  }));
-
-  const localizedPageSizeOptions = HISTORY_PAGE_SIZE_OPTIONS.map((size) => ({
-    value: String(size),
-    label: t("pageSizeOption", { size }),
-  }));
-
-  const localizedRewardTypeOptions = REWARD_TYPE_FILTER_OPTIONS.map((opt) => ({
-    value: opt.value,
-    label:
-      opt.value === "ALL"
-        ? t("rewardTypes.ALL")
-        : opt.value === "MISTERY_BOX"
-          ? isGamified
-            ? tUtils("rewardTypes.MISTERY_BOX_GAMIFIED")
-            : tUtils("rewardTypes.MISTERY_BOX_PRODUCTIVITY")
-          : tUtils(`rewardTypes.${opt.value}`),
-  }));
-
-  const localizedRewardCategoryOptions = REWARD_CATEGORY_FILTER_OPTIONS.map(
-    (opt) => ({
-      value: opt.value,
-      label:
-        opt.value === "ALL" || opt.value === "CONSTRUCTIVE"
-          ? t(`rewardCategories.${opt.value}`)
-          : tUtils(`rewardCategories.${opt.value}`),
-    }),
+  const localizedPeriodOptions = useMemo(
+    () =>
+      PERIOD_OPTIONS.map((opt) => ({
+        value: opt.value,
+        label: t(`periods.${opt.value}`),
+      })),
+    [t],
   );
 
+  const localizedDirectionOptions = useMemo(
+    () =>
+      DIRECTION_OPTIONS.map((opt) => ({
+        value: opt.value,
+        label: t(`directions.${opt.value}`),
+      })),
+    [t],
+  );
+
+  const localizedSortOptions = useMemo(
+    () =>
+      SORT_OPTIONS.map((opt) => ({
+        value: opt.value,
+        label: t(`sorts.${opt.value}`),
+      })),
+    [t],
+  );
+
+  const localizedPageSizeOptions = useMemo(
+    () =>
+      HISTORY_PAGE_SIZE_OPTIONS.map((size) => ({
+        value: String(size),
+        label: t("pageSizeOption", { size }),
+      })),
+    [t],
+  );
+
+  const localizedRewardTypeOptions = useMemo(
+    () =>
+      REWARD_TYPE_FILTER_OPTIONS.map((opt) => ({
+        value: opt.value,
+        label:
+          opt.value === "ALL"
+            ? t("rewardTypes.ALL")
+            : opt.value === "MISTERY_BOX"
+              ? isGamified
+                ? tUtils("rewardTypes.MISTERY_BOX_GAMIFIED")
+                : tUtils("rewardTypes.MISTERY_BOX_PRODUCTIVITY")
+              : tUtils(`rewardTypes.${opt.value}`),
+      })),
+    [t, tUtils, isGamified],
+  );
+
+  const localizedRewardCategoryOptions = useMemo(
+    () =>
+      REWARD_CATEGORY_FILTER_OPTIONS.map((opt) => ({
+        value: opt.value,
+        label:
+          opt.value === "ALL" || opt.value === "CONSTRUCTIVE"
+            ? t(`rewardCategories.${opt.value}`)
+            : tUtils(`rewardCategories.${opt.value}`),
+      })),
+    [t, tUtils],
+  );
+
+  const isBackpackTab = optimisticQuery.tab === "BACKPACK";
   const showRewardFiltersInContextRow = optimisticQuery.tab === "SHOPPING";
   const showRewardFiltersInAdvanced = optimisticQuery.tab === "ALL";
+  const showCustomRangePickers =
+    isCustomPeriodDraft || optimisticQuery.period === "CUSTOM";
+  const displayedPeriodValue: HistoryPeriodFilter = isCustomPeriodDraft
+    ? "CUSTOM"
+    : optimisticQuery.period;
 
   const applyFilterPatch = (patch: Partial<NormalizedHistoryQuery>) => {
     cancel();
@@ -175,6 +215,7 @@ export function HistoryFilters({ query }: HistoryFiltersProps) {
     if (patch.period && patch.period !== "CUSTOM") {
       next.from = "";
       next.to = "";
+      setIsCustomPeriodDraft(false);
     }
     navigateWithQuery(next);
   };
@@ -183,9 +224,11 @@ export function HistoryFilters({ query }: HistoryFiltersProps) {
     const nextFrom = field === "from" ? value : optimisticQuery.from;
     const nextTo = field === "to" ? value : optimisticQuery.to;
     if (!nextFrom && !nextTo) {
+      setIsCustomPeriodDraft(false);
       applyFilterPatch({ period: "ALL", from: "", to: "" });
       return;
     }
+    setIsCustomPeriodDraft(false);
     applyFilterPatch({
       period: "CUSTOM",
       from: nextFrom,
@@ -199,6 +242,7 @@ export function HistoryFilters({ query }: HistoryFiltersProps) {
     applyFilterPatch({
       tab: tabId,
       ...(tabId !== "ALL" ? { includeOperational: false } : {}),
+      ...(tabId === "BACKPACK" ? { direction: "ALL" } : {}),
       ...(!allowRewardFilters
         ? { rewardType: "ALL", rewardCategory: "ALL" }
         : {}),
@@ -225,22 +269,24 @@ export function HistoryFilters({ query }: HistoryFiltersProps) {
 
   const handlePeriodChange = (val: string) => {
     const nextPeriod = (val as HistoryPeriodFilter) || "ALL";
-    if (nextPeriod === optimisticQuery.period) return;
+    if (nextPeriod === displayedPeriodValue) return;
     if (nextPeriod === "CUSTOM") {
       setShowAdvanced(true);
-      const todayStr = getTodayDateString(new Date(), userTimeZone);
-      applyFilterPatch({
-        period: "CUSTOM",
-        from: optimisticQuery.from || todayStr,
-        to: optimisticQuery.to || todayStr,
-      });
+      // Abre os seletores de data sem disparar fetch RSC imediato com hoje..hoje
+      if (!optimisticQuery.from && !optimisticQuery.to) {
+        setIsCustomPeriodDraft(true);
+      } else {
+        applyFilterPatch({ period: "CUSTOM" });
+      }
       return;
     }
+    setIsCustomPeriodDraft(false);
     applyFilterPatch({ period: nextPeriod, from: "", to: "" });
   };
 
   const handleClearAll = () => {
     reset("");
+    setIsCustomPeriodDraft(false);
     setShowAdvanced(false);
     navigateWithQuery({
       tab: "ALL",
@@ -314,6 +360,9 @@ export function HistoryFilters({ query }: HistoryFiltersProps) {
         return;
       }
 
+      const maxRowsRaw = response.headers.get("X-Export-Max-Rows");
+      const maxRows = maxRowsRaw ? Number.parseInt(maxRowsRaw, 10) : null;
+
       const csvBlob = await response.blob();
       const dateStr = getTodayDateString(new Date(), userTimeZone);
       const tabSuffix =
@@ -326,7 +375,24 @@ export function HistoryFilters({ query }: HistoryFiltersProps) {
         csvBlob,
         `${prefix}${tabSuffix}${periodSuffix}_${dateStr}.csv`,
       );
-      toast.success(t("toasts.exportSuccess"));
+
+      if (
+        maxRows !== null &&
+        Number.isFinite(maxRows) &&
+        typeof totalElements === "number" &&
+        totalElements > maxRows
+      ) {
+        const numberFmt = getCachedNumberFormat(locale);
+        toast.warning(
+          t("toasts.exportTruncated", {
+            maxRows: numberFmt.format(maxRows),
+            total: numberFmt.format(totalElements),
+          }),
+          { duration: 7000 },
+        );
+      } else {
+        toast.success(t("toasts.exportSuccess"));
+      }
     } catch {
       toast.error(t("toasts.saveFileError"));
     } finally {
@@ -344,6 +410,79 @@ export function HistoryFilters({ query }: HistoryFiltersProps) {
     optimisticQuery.size !== DEFAULT_HISTORY_PAGE_SIZE;
 
   const advancedCount = countActiveAdvancedFilters(optimisticQuery);
+
+  const collapsedAdvancedChips: Array<{
+    key: string;
+    label: string;
+    onRemove: () => void;
+  }> = [];
+
+  if (!showAdvanced && advancedCount > 0) {
+    if (
+      optimisticQuery.period === "CUSTOM" &&
+      (optimisticQuery.from || optimisticQuery.to)
+    ) {
+      const rangeText = [optimisticQuery.from, optimisticQuery.to]
+        .filter(Boolean)
+        .join(" → ");
+      collapsedAdvancedChips.push({
+        key: "custom-period",
+        label: `${t("periods.CUSTOM")}: ${rangeText}`,
+        onRemove: () => applyFilterPatch({ period: "ALL", from: "", to: "" }),
+      });
+    }
+
+    if (optimisticQuery.direction !== "ALL") {
+      collapsedAdvancedChips.push({
+        key: "direction",
+        label: t(`directions.${optimisticQuery.direction}`),
+        onRemove: () => applyFilterPatch({ direction: "ALL" }),
+      });
+    }
+
+    if (optimisticQuery.sort !== "NEWEST") {
+      collapsedAdvancedChips.push({
+        key: "sort",
+        label: `${t("sortLabel")}: ${t(`sorts.${optimisticQuery.sort}`)}`,
+        onRemove: () => applyFilterPatch({ sort: "NEWEST" }),
+      });
+    }
+
+    if (optimisticQuery.size !== DEFAULT_HISTORY_PAGE_SIZE) {
+      collapsedAdvancedChips.push({
+        key: "size",
+        label: t("pageSizeOption", { size: optimisticQuery.size }),
+        onRemove: () => applyFilterPatch({ size: DEFAULT_HISTORY_PAGE_SIZE }),
+      });
+    }
+
+    if (optimisticQuery.tab === "ALL" && optimisticQuery.rewardType !== "ALL") {
+      const rtLabel =
+        localizedRewardTypeOptions.find(
+          (o) => o.value === optimisticQuery.rewardType,
+        )?.label ?? optimisticQuery.rewardType;
+      collapsedAdvancedChips.push({
+        key: "rewardType",
+        label: `${t("rewardTypeLabel")}: ${rtLabel}`,
+        onRemove: () => applyFilterPatch({ rewardType: "ALL" }),
+      });
+    }
+
+    if (
+      optimisticQuery.tab === "ALL" &&
+      optimisticQuery.rewardCategory !== "ALL"
+    ) {
+      const rcLabel =
+        localizedRewardCategoryOptions.find(
+          (o) => o.value === optimisticQuery.rewardCategory,
+        )?.label ?? optimisticQuery.rewardCategory;
+      collapsedAdvancedChips.push({
+        key: "rewardCategory",
+        label: `${t("rewardCategoryLabel")}: ${rcLabel}`,
+        onRemove: () => applyFilterPatch({ rewardCategory: "ALL" }),
+      });
+    }
+  }
 
   const rewardFilterControls = (
     <>
@@ -458,7 +597,7 @@ export function HistoryFilters({ query }: HistoryFiltersProps) {
               </span>
               <Select
                 options={localizedPeriodOptions}
-                value={optimisticQuery.period}
+                value={displayedPeriodValue}
                 onChange={handlePeriodChange}
                 aria-label={t("periodAria")}
                 compact
@@ -589,32 +728,60 @@ export function HistoryFilters({ query }: HistoryFiltersProps) {
         </div>
       )}
 
+      {collapsedAdvancedChips.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5">
+          {collapsedAdvancedChips.map((chip) => (
+            <span
+              key={chip.key}
+              className="inline-flex items-center gap-1.5 pl-2.5 pr-1.5 py-1 rounded-lg bg-amber-500/10 dark:bg-gold/10 border border-amber-500/30 dark:border-gold/30 text-xs font-semibold text-gold-ink dark:text-gold"
+            >
+              <span>{chip.label}</span>
+              <button
+                type="button"
+                onClick={chip.onRemove}
+                aria-label={t("removeFilterAria", { label: chip.label })}
+                className="p-0.5 rounded hover:bg-amber-500/20 dark:hover:bg-gold/20 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+              >
+                <X size={12} aria-hidden="true" />
+              </button>
+            </span>
+          ))}
+        </div>
+      )}
+
       {showAdvanced && (
         <div className="flex flex-wrap items-end gap-3 p-3 rounded-xl bg-card/70 dark:bg-surface/40 border border-neutral-700 dark:border-white/10 animate-in fade-in duration-150">
-          {optimisticQuery.period === "CUSTOM" && (
-            <div className="flex items-end gap-2 flex-wrap">
-              <div className="w-40">
-                <DatePicker
-                  id="history-date-from"
-                  label={t("dateFromLabel")}
-                  value={optimisticQuery.from}
-                  maxDate={optimisticQuery.to || undefined}
-                  onChange={(val) => handleCustomDateChange("from", val)}
-                  allowClear
-                  compact
-                />
+          {showCustomRangePickers && (
+            <div className="flex flex-col gap-1.5">
+              <div className="flex items-end gap-2 flex-wrap">
+                <div className="w-40">
+                  <DatePicker
+                    id="history-date-from"
+                    label={t("dateFromLabel")}
+                    value={optimisticQuery.from}
+                    maxDate={optimisticQuery.to || undefined}
+                    onChange={(val) => handleCustomDateChange("from", val)}
+                    allowClear
+                    compact
+                  />
+                </div>
+                <div className="w-40">
+                  <DatePicker
+                    id="history-date-to"
+                    label={t("dateToLabel")}
+                    value={optimisticQuery.to}
+                    minDate={optimisticQuery.from || undefined}
+                    onChange={(val) => handleCustomDateChange("to", val)}
+                    allowClear
+                    compact
+                  />
+                </div>
               </div>
-              <div className="w-40">
-                <DatePicker
-                  id="history-date-to"
-                  label={t("dateToLabel")}
-                  value={optimisticQuery.to}
-                  minDate={optimisticQuery.from || undefined}
-                  onChange={(val) => handleCustomDateChange("to", val)}
-                  allowClear
-                  compact
-                />
-              </div>
+              {isCustomPeriodDraft && (
+                <p className="text-[11px] text-neutral-400">
+                  {t("customRangePendingHint")}
+                </p>
+              )}
             </div>
           )}
 
@@ -626,7 +793,8 @@ export function HistoryFilters({ query }: HistoryFiltersProps) {
             </span>
             <Select
               options={localizedDirectionOptions}
-              value={optimisticQuery.direction}
+              value={isBackpackTab ? "ALL" : optimisticQuery.direction}
+              disabled={isBackpackTab}
               onChange={(val) => {
                 const nextDirection = (val as HistoryDirectionFilter) || "ALL";
                 applyFilterPatch({
@@ -642,6 +810,13 @@ export function HistoryFilters({ query }: HistoryFiltersProps) {
               compact
               triggerClassName="py-1.5 text-xs bg-card dark:bg-surface border-neutral-600 dark:border-white/15"
             />
+            {isBackpackTab && (
+              <span className="text-[10px] text-neutral-400 leading-tight">
+                {isGamified
+                  ? t("directionDisabledBackpack")
+                  : t("directionDisabledBackpackProductivity")}
+              </span>
+            )}
           </div>
 
           <div className="flex flex-col gap-1 min-w-36">

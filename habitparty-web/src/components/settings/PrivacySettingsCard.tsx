@@ -98,19 +98,27 @@ export function PrivacySettingsCard({ initialUser }: PrivacySettingsCardProps) {
 
   useRegisterSettingsDirty("privacy-settings", hasChanges);
 
-  const levelOptions = PRIVACY_LEVEL_OPTIONS.map((opt) => ({
-    value: opt.value,
-    icon: opt.icon,
-    title: t(`levels.${opt.value}`),
-    description: t(`levels.${opt.value}Desc`),
-  }));
+  const levelOptions = useMemo(
+    () =>
+      PRIVACY_LEVEL_OPTIONS.map((opt) => ({
+        value: opt.value,
+        icon: opt.icon,
+        title: t(`levels.${opt.value}`),
+        description: t(`levels.${opt.value}Desc`),
+      })),
+    [t],
+  );
 
-  const policyOptions = FRIEND_REQUEST_POLICY_OPTIONS.map((opt) => ({
-    value: opt.value,
-    icon: opt.icon,
-    title: t(`policies.${opt.value}`),
-    description: t(`policies.${opt.value}Desc`),
-  }));
+  const policyOptions = useMemo(
+    () =>
+      FRIEND_REQUEST_POLICY_OPTIONS.map((opt) => ({
+        value: opt.value,
+        icon: opt.icon,
+        title: t(`policies.${opt.value}`),
+        description: t(`policies.${opt.value}Desc`),
+      })),
+    [t],
+  );
 
   const isProfilePrivate = profileVisibility === "PRIVATE";
   const statsRestrictedByFriendsOnly =
@@ -127,22 +135,27 @@ export function PrivacySettingsCard({ initialUser }: PrivacySettingsCardProps) {
       friendRequestPolicy,
     };
     startSaveTransition(async () => {
-      const res = await updatePrivacySettingsAction(submitted);
-      if (!res.success) {
-        toast.error(res.error || t("saveError"));
-        return;
+      try {
+        const res = await updatePrivacySettingsAction(submitted);
+        if (!res.success) {
+          toast.error(res.error || t("saveError"));
+          return;
+        }
+        markSaved(submitted, {
+          profileVisibility:
+            res.data.profileVisibility ?? submitted.profileVisibility,
+          statsVisibility:
+            res.data.statsVisibility ?? submitted.statsVisibility,
+          achievementsVisibility:
+            res.data.achievementsVisibility ?? submitted.achievementsVisibility,
+          friendRequestPolicy:
+            res.data.friendRequestPolicy ?? submitted.friendRequestPolicy,
+        });
+        updateUserPartial(res.data);
+        toast.success(t("saveSuccess"));
+      } catch {
+        toast.error(t("saveError"));
       }
-      markSaved(submitted, {
-        profileVisibility:
-          res.data.profileVisibility ?? submitted.profileVisibility,
-        statsVisibility: res.data.statsVisibility ?? submitted.statsVisibility,
-        achievementsVisibility:
-          res.data.achievementsVisibility ?? submitted.achievementsVisibility,
-        friendRequestPolicy:
-          res.data.friendRequestPolicy ?? submitted.friendRequestPolicy,
-      });
-      updateUserPartial(res.data);
-      toast.success(t("saveSuccess"));
     });
   };
 

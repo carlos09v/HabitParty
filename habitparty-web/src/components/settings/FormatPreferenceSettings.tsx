@@ -2,6 +2,7 @@
 
 import type { LucideIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { useMemo } from "react";
 import { DATE_FORMAT_OPTIONS, TIME_FORMAT_OPTIONS } from "@/constants/settings";
 import { useDateFormat } from "@/hooks/useDateFormat";
 import { useTimeFormat } from "@/hooks/useTimeFormat";
@@ -32,13 +33,17 @@ function FormatPreferenceSection<T extends string>({
 }: FormatPreferenceSectionProps<T>) {
   const t = useTranslations(namespace);
 
-  const options: SettingsOptionItem<T>[] = optionList.map((opt) => ({
-    value: opt.value,
-    title: t(`${opt.i18nPrefix}Label` as never),
-    description: t(`${opt.i18nPrefix}Desc` as never),
-    badge: t(`${opt.i18nPrefix}Example` as never),
-    icon: opt.icon,
-  }));
+  const options = useMemo<SettingsOptionItem<T>[]>(
+    () =>
+      optionList.map((opt) => ({
+        value: opt.value,
+        title: t(`${opt.i18nPrefix}Label` as never),
+        description: t(`${opt.i18nPrefix}Desc` as never),
+        badge: t(`${opt.i18nPrefix}Example` as never),
+        icon: opt.icon,
+      })),
+    [optionList, t],
+  );
 
   const activeConfig =
     optionList.find((opt) => opt.value === currentValue) ?? optionList[0];
@@ -64,6 +69,48 @@ function FormatPreferenceSection<T extends string>({
   );
 }
 
+function DateFormatSettings({
+  initialDateFormat,
+}: {
+  initialDateFormat?: DateFormat;
+}) {
+  const hydrated = useUIStore((s) => s.hydrated);
+  const { dateFormat, setDateFormat } = useDateFormat();
+  const currentValue = hydrated
+    ? dateFormat
+    : (initialDateFormat ?? dateFormat);
+
+  return (
+    <FormatPreferenceSection
+      namespace="settings.dateFormatCard"
+      optionList={DATE_FORMAT_OPTIONS}
+      currentValue={currentValue}
+      onSelectValue={setDateFormat}
+    />
+  );
+}
+
+function TimeFormatSettings({
+  initialTimeFormat,
+}: {
+  initialTimeFormat?: TimeFormat;
+}) {
+  const hydrated = useUIStore((s) => s.hydrated);
+  const { timeFormat, setTimeFormat } = useTimeFormat();
+  const currentValue = hydrated
+    ? timeFormat
+    : (initialTimeFormat ?? timeFormat);
+
+  return (
+    <FormatPreferenceSection
+      namespace="settings.timeFormatCard"
+      optionList={TIME_FORMAT_OPTIONS}
+      currentValue={currentValue}
+      onSelectValue={setTimeFormat}
+    />
+  );
+}
+
 interface FormatPreferenceSettingsProps {
   kind: "date" | "time";
   initialDateFormat?: DateFormat;
@@ -75,33 +122,8 @@ export function FormatPreferenceSettings({
   initialDateFormat,
   initialTimeFormat,
 }: FormatPreferenceSettingsProps) {
-  const hydrated = useUIStore((s) => s.hydrated);
-  const { dateFormat, setDateFormat } = useDateFormat();
-  const { timeFormat, setTimeFormat } = useTimeFormat();
-
   if (kind === "date") {
-    const currentValue = hydrated
-      ? dateFormat
-      : (initialDateFormat ?? dateFormat);
-    return (
-      <FormatPreferenceSection
-        namespace="settings.dateFormatCard"
-        optionList={DATE_FORMAT_OPTIONS}
-        currentValue={currentValue}
-        onSelectValue={setDateFormat}
-      />
-    );
+    return <DateFormatSettings initialDateFormat={initialDateFormat} />;
   }
-
-  const currentValue = hydrated
-    ? timeFormat
-    : (initialTimeFormat ?? timeFormat);
-  return (
-    <FormatPreferenceSection
-      namespace="settings.timeFormatCard"
-      optionList={TIME_FORMAT_OPTIONS}
-      currentValue={currentValue}
-      onSelectValue={setTimeFormat}
-    />
-  );
+  return <TimeFormatSettings initialTimeFormat={initialTimeFormat} />;
 }

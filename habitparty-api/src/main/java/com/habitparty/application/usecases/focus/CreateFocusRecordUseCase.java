@@ -95,9 +95,32 @@ public class CreateFocusRecordUseCase {
       dailyResetUseCase.resetUserIfDue(userIdLogado);
     }
 
+    // 1. Instancia o registro preliminar para validações de domínio (datas, ownership, exclusividade)
+    FocusRecord record = new FocusRecord(
+        null,
+        userIdLogado,
+        command.focusActivityId(),
+        command.inventoryItemId(),
+        command.taskId(),
+        null,
+        command.notes(),
+        command.startTime(),
+        command.endTime(),
+        command.recordType(),
+        command.completedPomos(),
+        command.pomoTargetMinutes(),
+        0,
+        BigDecimal.ZERO);
+
+    // 2. Adquire lock exclusivo no usuário antes de carregar Task/InventoryItem/resumos diários,
+    // preservando ordem canônica User -> Task / InventoryItem e evitando corridas em XP, moedas,
+    // soft cap diário e métricas acumuladas de foco na tarefa.
+    User loadedUser = userPort != null
+        ? userPort.findByIdForUpdate(userIdLogado).orElse(null)
+        : null;
+
     Task loadedTask = null;
     String taskNameSnapshot = null;
-
     if (command.taskId() != null && taskPort != null) {
       loadedTask = FocusRecordSupport.loadAndValidateLinkedTask(
           userIdLogado,
@@ -108,25 +131,7 @@ public class CreateFocusRecordUseCase {
       taskNameSnapshot = loadedTask.getName();
     }
 
-    // 1. Instancia o registro preliminar para validações de domínio (datas, ownership, exclusividade)
-    FocusRecord record = new FocusRecord(
-        null,
-        userIdLogado,
-        command.focusActivityId(),
-        command.inventoryItemId(),
-        command.taskId(),
-        taskNameSnapshot,
-        command.notes(),
-        command.startTime(),
-        command.endTime(),
-        command.recordType(),
-        command.completedPomos(),
-        command.pomoTargetMinutes(),
-        0,
-        BigDecimal.ZERO);
-
     FocusActivity loadedActivity = null;
-    User loadedUser = null;
 
     // Se for uma atividade personalizada, valida posse e se a atividade está ativa no plano (máx. 4 ativas no Free)
     if (command.focusActivityId() != null) {
@@ -134,21 +139,17 @@ public class CreateFocusRecordUseCase {
           .orElseThrow(() -> new ResourceNotFoundException("Atividade de foco não encontrada."));
       loadedActivity.validateOwnership(userIdLogado);
 
-      loadedUser = userPort.findById(userIdLogado)
-          .orElseThrow(() -> new ResourceNotFoundException("Usuário não encontrado."));
+      if (loadedUser == null) {
+        throw new ResourceNotFoundException("Usuário não encontrado.");
+      }
 
       FocusRecordSupport.validateFreePlanActivityAccess(
           userIdLogado, command.focusActivityId(), loadedUser, focusActivityPort);
     }
 
-    // 2. Se for o uso de uma recompensa (mochila), aplica a lógica de inventário (NUNCA gera XP ou Gold)
+    // 3. Se for o uso de uma recompensa (mochila), aplica a lógica de inventário (NUNCA gera XP ou Gold)
     if (record.getInventoryItemId().isPresent()) {
       UUID itemId = record.getInventoryItemId().get();
-
-      // Mantém ordem canônica de lock User -> InventoryItem para evitar deadlocks com conquistas/stats
-      if (loadedUser == null && userPort != null) {
-        loadedUser = userPort.findByIdForUpdate(userIdLogado).orElse(null);
-      }
 
       InventoryItem item = inventoryItemPort.findByIdForUpdate(itemId)
           .orElseThrow(() -> new ResourceNotFoundException("Item de inventário não encontrado."));
@@ -231,10 +232,7 @@ public class CreateFocusRecordUseCase {
       return autoConsumed ? enrichedInventoryRecord.withInventoryItemConsumed(true) : enrichedInventoryRecord;
     }
 
-    // 3. Atividade produtiva ou foco livre: calcula recompensas matemáticas calibradas
-    if (loadedUser == null && userPort != null) {
-      loadedUser = userPort.findById(userIdLogado).orElse(null);
-    }
+    // 4. Atividade produtiva ou foco livre: calcula recompensas matemáticas calibradas
     ZoneId userZone = FocusRecordSupport.resolveUserZone(loadedUser);
     FocusRecordSupport.ResolvedFocusTimeWindow resolvedWindow = FocusRecordSupport.resolveTimeWindow(
         record.getStartTime(),
@@ -314,10 +312,10 @@ public class CreateFocusRecordUseCase {
             || transactionHistoryPort.countCompletedTasksToday(userIdLogado, userZone) == 0);
 
     if (hasCurrencyRewards || qualifiesForFocusStats || justReachedStreakFocusTarget) {
-      User user = loadedUser != null
-          ? loadedUser
-          : userPort.findById(userIdLogado)
-              .orElseThrow(() -> new ResourceNotFoundException("Usuário não encontrado."));
+      User user = loadedUser;
+      if (user == null) {
+        throw new ResourceNotFoundException("Usuário não encontrado.");
+      }
       UserLevel levelBefore = user.getCurrentLevel();
       if (reward.xp() > 0) {
         user.addXp(reward.xp());

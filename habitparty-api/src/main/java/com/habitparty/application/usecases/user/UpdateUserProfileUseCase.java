@@ -55,14 +55,15 @@ public class UpdateUserProfileUseCase {
   }
 
   public User execute(UUID userIdLogado, UpdateUserProfileCommand command) {
-    if (dailyResetUseCase != null) {
+    boolean isTimezoneRequested = command.timezone() != null && !command.timezone().isBlank();
+    if (dailyResetUseCase != null && isTimezoneRequested) {
       dailyResetUseCase.resetUserIfDue(userIdLogado);
     }
     User user = findUserOrThrow(userIdLogado);
     String previousTimezone = user.getTimezone();
     boolean timezoneChanged = false;
 
-    if (command.timezone() != null && !command.timezone().isBlank()) {
+    if (isTimezoneRequested) {
       user.changeTimezone(command.timezone(), clock);
       timezoneChanged = !User.areTimezonesEquivalent(previousTimezone, user.getTimezone());
     }

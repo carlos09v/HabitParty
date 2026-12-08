@@ -159,6 +159,7 @@ export const SCOPE_CLIENT_PATHS: Record<MessageScope, readonly string[]> = {
     ...MAIN_PAGE_SHARED_PATHS,
     "focus",
     "focusWidget",
+    "tasks.options",
     "ui.datePicker",
     "ui.iconPicker",
     "ui.reorder",

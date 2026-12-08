@@ -699,26 +699,27 @@
   "onboardingGuide": {
     "ariaLabel": "Getting Started Guide",
     "title": "Getting Started",
-    "subtitleGamified": "Complete 4 quick actions to master tasks, focus, and rewards.",
-    "subtitleProductivity": "Complete 4 quick actions to master your routine, focus, and rewards.",
     "progressPill": "{completed}/{total}",
+    "progressAria": "{completed} of {total} steps completed",
+    "nextStepPrefix": "Next:",
     "expandBtn": "Expand",
+    "expandAria": "Expand Getting Started guide",
     "collapseBtn": "Collapse",
+    "collapseAria": "Collapse Getting Started guide",
     "dismissBtn": "Dismiss guide",
     "dismissAria": "Dismiss Getting Started guide",
     "dismissToast": "Guide hidden. You can re-enable it anytime in Settings → Introductory Cards.",
+    "updateError": "Could not update the guide. Please try again.",
     "stepDoneBadge": "Completed",
-    "optionalBadge": "Optional",
+    "helpAria": "Open Help Center",
     "completedTitle": "All set! You mastered the essentials",
     "completedSubtitleGamified": "Now just keep your daily pace to level up and claim your rewards.",
     "completedSubtitleProductivity": "Your workflow is ready. Stay consistent every day to advance your goals.",
     "completedCloseBtn": "Finish and close",
-    "footerNote": "Your progress syncs to your account across all devices.",
-    "footerHelpLink": "Need help? Visit Help Center",
     "steps": {
       "completeFirstTask": {
         "title": "Complete your 1st habit or task",
-        "descGamified": "Check off a daily, to-do, or hit + on a habit below to earn your first XP and coins.",
+        "descGamified": "Check off a task or hit + on a habit below to earn your first XP and coins.",
         "descProductivity": "Check off a task or log a habit below to kickstart your daily streak.",
         "cta": "Go to tasks",
         "emptyColumnsTitle": "Create your 1st list and complete a task",
@@ -729,25 +730,18 @@
         "title": "Run your 1st Focus session",
         "descGamified": "Start a Pomodoro or stopwatch and save your session to earn focus XP and coins.",
         "descProductivity": "Start a Pomodoro or stopwatch and log your first focused session.",
-        "cta": "Open Focus Mode"
+        "cta": "Open Focus"
       },
       "createFirstReward": {
         "title": "Create your 1st personal reward",
-        "descGamified": "Add something you genuinely enjoy (leisure, treat, or break) to redeem with your coins.",
-        "descProductivity": "Add a personal break or reward to redeem with your earned credits.",
+        "descGamified": "Add a treat or break you enjoy to redeem with your coins.",
+        "descProductivity": "Add a personal break or reward to redeem with your credits.",
         "cta": "Create reward"
       },
       "exploreKanban": {
         "title": "Explore the Kanban Board",
-        "desc": "View your lists side by side, drag cards across columns, and plan medium-term goals.",
+        "desc": "View your lists side by side and drag cards across columns.",
         "cta": "Open Board"
-      },
-      "verifyEmail": {
-        "title": "Confirm your email",
-        "descGamified": "Optional to get started, but verifies your account and unlocks email reminders, Party friend invites, password changes, and subscriptions.",
-        "descProductivity": "Optional to get started, but verifies your account and unlocks email reminders, Network connections, password changes, and subscriptions.",
-        "confirmedBadge": "Email confirmed",
-        "confirmedDesc": "Account verified! Email reminders, friend network, and security features are unlocked."
       }
     }
   }

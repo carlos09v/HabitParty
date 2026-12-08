@@ -20,7 +20,7 @@
   "unsavedGuard": {
     "title": "Descartar alterações não salvas?",
     "description": "Você tem alterações pendentes nesta aba. Se sair agora sem salvar, elas serão perdidas.",
-    "discardBtn": "Descartar e trocar aba",
+    "discardBtn": "Descartar e sair",
     "stayBtn": "Continuar editando",
     "unsavedDotAria": "Alterações não salvas nesta aba"
   },
@@ -246,6 +246,13 @@
         "desc": "Equilibrar esforço e recuperação sem culpa"
       }
     },
+    "customGoalLabel": "Meta personalizada:",
+    "customGoalPlaceholder": "ex: 60",
+    "customGoalUnit": "min / dia",
+    "customGoalActiveBadge": "Personalizada ({minutes} min)",
+    "noGoalOption": "Sem meta",
+    "customGoalRangeError": "Informe um valor inteiro entre {min} e {max} minutos ou selecione Sem meta.",
+    "maxGoalsReplaceHint": "Máximo de {max} selecionados — clicar em outro objetivo substitui o mais antigo.",
     "minGoalsHint": "Mantenha pelo menos 1 objetivo selecionado.",
     "save": "Salvar Rotina",
     "saving": "Salvando...",
@@ -302,6 +309,8 @@
     "noResults": "Nenhum fuso encontrado para \"{query}\".",
     "noChangeHint": "Este já é o fuso horário ativo da sua conta.",
     "primaryListHint": "Exibindo {shown} fusos principais de {total}. Use a busca acima para qualquer cidade IANA.",
+    "primaryListHintBase": "Exibindo {shown} fusos principais. Use a busca acima para qualquer cidade IANA.",
+    "moreResultsHint": "Mostrando os primeiros {shown} de {total} resultados. Continue digitando para refinar.",
     "toastSuccess": "Fuso horário atualizado para {timezone}!",
     "toastError": "Não foi possível atualizar o fuso horário."
   },
@@ -426,6 +435,7 @@
     "alarmVolume": "Volume dos Alarmes",
     "testBtn": "Testar",
     "volumeAria": "Volume do alarme do Pomodoro",
+    "volumeZeroWarning": "O volume dos alarmes está em 0%. Aumente o controle de volume para ouvir a prévia.",
     "toneLabel": "Tom do Alarme:",
     "vipBadge": "VIP",
     "ambientTitle": "Sons de Foco Ambiente",

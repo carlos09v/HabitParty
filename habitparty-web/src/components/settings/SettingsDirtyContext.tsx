@@ -1,6 +1,5 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import {
@@ -13,14 +12,7 @@ import {
   useMemo,
   useState,
 } from "react";
-
-const ConfirmationModal = dynamic(
-  () =>
-    import("@/components/ui/ConfirmationModal").then((mod) => ({
-      default: mod.ConfirmationModal,
-    })),
-  { ssr: false },
-);
+import { LazyConfirmationModal } from "@/components/ui/LazyConfirmationModal";
 
 interface PendingNavigation {
   href: string;
@@ -81,11 +73,12 @@ export function SettingsDirtyProvider({ children }: { children: ReactNode }) {
       href: string,
       mode: "push" | "replace" = "push",
     ) => {
-      if (!hasUnsavedChanges) return;
+      if (!hasUnsavedChanges || e.defaultPrevented) return;
       if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
         return;
       }
       e.preventDefault();
+      e.stopPropagation();
       setPendingNav({ href, mode });
     },
     [hasUnsavedChanges],
@@ -98,20 +91,69 @@ export function SettingsDirtyProvider({ children }: { children: ReactNode }) {
     if (!target) return;
     if (target.mode === "replace") {
       router.replace(target.href, { scroll: false });
+    } else if (target.href.startsWith("/settings")) {
+      router.push(target.href, { scroll: false });
     } else {
       router.push(target.href);
     }
   };
 
-  // Protege também contra fechar ou recarregar a página com edições pendentes
+  // Intercepta qualquer clique em links internos (Sidebar, Topbar, BottomNav, etc.) com edições pendentes
   useEffect(() => {
     if (!hasUnsavedChanges) return;
+
+    const handleDocumentClick = (e: globalThis.MouseEvent) => {
+      if (
+        e.defaultPrevented ||
+        e.button !== 0 ||
+        e.metaKey ||
+        e.ctrlKey ||
+        e.shiftKey ||
+        e.altKey
+      ) {
+        return;
+      }
+      const target = e.target;
+      if (!(target instanceof Element)) return;
+      const anchor = target.closest<HTMLAnchorElement>("a[href]");
+      if (!anchor) return;
+      if (
+        anchor.hasAttribute("download") ||
+        (anchor.target && anchor.target !== "_self")
+      ) {
+        return;
+      }
+
+      let targetUrl: URL;
+      try {
+        targetUrl = new URL(anchor.href, window.location.href);
+      } catch {
+        return;
+      }
+      if (targetUrl.origin !== window.location.origin) return;
+
+      const targetPath = `${targetUrl.pathname}${targetUrl.search}`;
+      const currentPath = `${window.location.pathname}${window.location.search}`;
+      if (targetPath === currentPath) return;
+
+      e.preventDefault();
+      e.stopPropagation();
+      const mode: "push" | "replace" =
+        anchor.dataset.settingsNavMode === "replace" ? "replace" : "push";
+      setPendingNav({ href: `${targetPath}${targetUrl.hash}`, mode });
+    };
+
     const handleBeforeUnload = (e: BeforeUnloadEvent) => {
       e.preventDefault();
       e.returnValue = "";
     };
+
+    document.addEventListener("click", handleDocumentClick, true);
     window.addEventListener("beforeunload", handleBeforeUnload);
-    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+    return () => {
+      document.removeEventListener("click", handleDocumentClick, true);
+      window.removeEventListener("beforeunload", handleBeforeUnload);
+    };
   }, [hasUnsavedChanges]);
 
   const value = useMemo(
@@ -129,7 +171,7 @@ export function SettingsDirtyProvider({ children }: { children: ReactNode }) {
       {children}
 
       {pendingNav && (
-        <ConfirmationModal
+        <LazyConfirmationModal
           isOpen
           onClose={() => setPendingNav(null)}
           onConfirm={handleConfirmDiscard}

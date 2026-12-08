@@ -14,9 +14,10 @@ import { toast } from "sonner";
 import { Switch } from "@/components/ui/Switch";
 import { CONFIGURABLE_WELCOME_CARDS } from "@/constants/welcomeCards";
 import { useExperienceMode } from "@/hooks/useExperienceMode";
-import { useUserStore } from "@/store/userStore";
+import { useResolvedUser } from "@/hooks/useResolvedUser";
 import { useWelcomeCards } from "@/store/welcomeCardsStore";
 import type { WelcomeCardStorageKey } from "@/types/settings";
+import type { UserResponseDTO } from "@/types/user";
 import { cn } from "@/utils/cn";
 import {
   countCompletedOnboardingGuideSteps,
@@ -25,11 +26,18 @@ import {
   REQUIRED_ONBOARDING_GUIDE_STEPS,
 } from "@/utils/onboardingGuideClient";
 
-export function WelcomeCardsSettings() {
+interface WelcomeCardsSettingsProps {
+  initialUser?: UserResponseDTO | null;
+}
+
+export function WelcomeCardsSettings({
+  initialUser = null,
+}: WelcomeCardsSettingsProps = {}) {
   const t = useTranslations("settings.welcomeCards");
   const { isGamified } = useExperienceMode();
   const [isUpdatingGuide, startGuideTransition] = useTransition();
-  const onboardingGuide = useUserStore((s) => s.user?.onboardingGuide ?? null);
+  const resolvedUser = useResolvedUser(initialUser);
+  const onboardingGuide = resolvedUser?.onboardingGuide ?? null;
   const {
     hiddenCards,
     isCardHidden,
@@ -57,17 +65,21 @@ export function WelcomeCardsSettings() {
           : { dismissed: true };
 
     startGuideTransition(async () => {
-      const res = await patchOnboardingGuide(payload, { optimistic: false });
-      if (res.success) {
-        toast.success(
-          mode === "hide"
-            ? t("onboardingGuide.hideSuccess")
-            : mode === "reset"
-              ? t("onboardingGuide.resetSuccess")
-              : t("onboardingGuide.showSuccess"),
-        );
-      } else {
-        toast.error(res.error || t("onboardingGuide.updateError"));
+      try {
+        const res = await patchOnboardingGuide(payload, { optimistic: false });
+        if (res.success) {
+          toast.success(
+            mode === "hide"
+              ? t("onboardingGuide.hideSuccess")
+              : mode === "reset"
+                ? t("onboardingGuide.resetSuccess")
+                : t("onboardingGuide.showSuccess"),
+          );
+        } else {
+          toast.error(res.error || t("onboardingGuide.updateError"));
+        }
+      } catch {
+        toast.error(t("onboardingGuide.updateError"));
       }
     });
   };
@@ -123,7 +135,7 @@ export function WelcomeCardsSettings() {
               <h3 className="text-body-m font-bold text-neutral-100">
                 {t("onboardingGuide.title")}
               </h3>
-              {mounted && onboardingGuide && (
+              {onboardingGuide && (
                 <span
                   className={cn(
                     "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-tiny font-bold border",
@@ -164,8 +176,7 @@ export function WelcomeCardsSettings() {
         </div>
 
         <div className="flex items-center gap-2 shrink-0 min-h-8">
-          {mounted &&
-            onboardingGuide &&
+          {onboardingGuide &&
             (isGuideVisibleOnDashboard && !isGuideCompleted ? (
               <button
                 type="button"
@@ -208,7 +219,7 @@ export function WelcomeCardsSettings() {
             ? "bg-surface/40 border-neutral-700/60 dark:border-white/10 text-neutral-400"
             : hiddenCount > 0
               ? "bg-amber-500/10 border-amber-500/30 text-gold-ink dark:text-amber-300"
-              : "bg-gold/10 border-gold/30 text-gold",
+              : "bg-gold/10 border-gold/30 text-gold-ink dark:text-gold",
         )}
       >
         <div className="flex items-center gap-3 min-w-0">
@@ -220,7 +231,10 @@ export function WelcomeCardsSettings() {
               className="shrink-0 text-gold-ink dark:text-amber-400"
             />
           ) : (
-            <Sparkles size={20} className="shrink-0 text-gold" />
+            <Sparkles
+              size={20}
+              className="shrink-0 text-gold-ink dark:text-gold"
+            />
           )}
           <div className="text-sm min-w-0">
             <span className="font-bold">{t("statusLabel")}</span>

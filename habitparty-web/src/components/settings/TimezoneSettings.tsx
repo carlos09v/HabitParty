@@ -2,10 +2,11 @@
 
 import { Info, Sparkles } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo } from "react";
 import { useRegisterSettingsDirty } from "@/components/settings/SettingsDirtyContext";
 import { SettingsSaveButton } from "@/components/settings/SettingsSaveButton";
 import { useBrowserTimezoneState } from "@/hooks/useBrowserTimezoneState";
+import { useSyncedSettingsForm } from "@/hooks/useSyncedSettingsForm";
 import { useUpdateTimezone } from "@/hooks/useUpdateTimezone";
 import { useUserStore } from "@/store/userStore";
 import { cn } from "@/utils/cn";
@@ -23,6 +24,14 @@ interface TimezoneSettingsProps {
   serverNowMs?: number;
 }
 
+interface TimezoneFormValues extends Record<string, unknown> {
+  timezone: string;
+}
+
+const TIMEZONE_FORM_COMPARATORS = {
+  timezone: areTimeZonesEquivalent,
+};
+
 export function TimezoneSettings({
   initialTimezone,
   initialTimezoneUpdatedAt,
@@ -37,8 +46,21 @@ export function TimezoneSettings({
       ? initialTimezone
       : DEFAULT_TIMEZONE;
 
-  const [selectedTimezone, setSelectedTimezone] = useState(persistedTimezone);
-  const syncedPersistedTzRef = useRef(persistedTimezone);
+  const persisted = useMemo<TimezoneFormValues>(
+    () => ({ timezone: persistedTimezone }),
+    [persistedTimezone],
+  );
+
+  const {
+    values,
+    setField,
+    markSaved,
+    isDirty: hasChanges,
+  } = useSyncedSettingsForm(persisted, {
+    resetKey: storeUser?.id,
+    comparators: TIMEZONE_FORM_COMPARATORS,
+  });
+  const selectedTimezone = values.timezone;
 
   const effectiveTimezoneUpdatedAt =
     storeUser?.timezoneUpdatedAt ?? initialTimezoneUpdatedAt;
@@ -60,18 +82,11 @@ export function TimezoneSettings({
   const { isPending, updateTimezone } = useUpdateTimezone({
     formatSuccessMessage: (tz) => t("toastSuccess", { timezone: tz }),
     errorMessage: t("toastError"),
-    onSuccess: refreshNow,
+    onSuccess: (nextTz) => {
+      markSaved({ timezone: selectedTimezone }, { timezone: nextTz });
+      refreshNow();
+    },
   });
-
-  useEffect(() => {
-    const prevPersisted = syncedPersistedTzRef.current;
-    if (persistedTimezone !== prevPersisted) {
-      setSelectedTimezone((curr) =>
-        curr === prevPersisted ? persistedTimezone : curr,
-      );
-      syncedPersistedTzRef.current = persistedTimezone;
-    }
-  }, [persistedTimezone]);
 
   const persistedOffset = useMemo(
     () => formatTimeZoneOffsetLabel(persistedTimezone),
@@ -81,11 +96,6 @@ export function TimezoneSettings({
   const browserOffset = useMemo(
     () => (browserTimezone ? formatTimeZoneOffsetLabel(browserTimezone) : null),
     [browserTimezone],
-  );
-
-  const hasChanges = !areTimeZonesEquivalent(
-    selectedTimezone,
-    persistedTimezone,
   );
 
   useRegisterSettingsDirty(
@@ -135,7 +145,7 @@ export function TimezoneSettings({
         persistedTimezone={persistedTimezone}
         browserTimezone={browserTimezone}
         disabled={isPending || isCooldownActive}
-        onSelectTimezone={setSelectedTimezone}
+        onSelectTimezone={(tz) => setField("timezone", tz)}
       />
 
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">

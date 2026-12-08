@@ -73,7 +73,7 @@ class GlobalStreakIntegrityTest {
     UserRepository userPort = mock(UserRepository.class);
 
     when(activityPort.findById(activityId)).thenReturn(Optional.of(activity));
-    when(userPort.findById(userId)).thenReturn(Optional.of(user));
+    when(userPort.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
     when(userPort.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
     when(focusPort.save(any(FocusRecord.class))).thenAnswer(inv -> inv.getArgument(0));
 

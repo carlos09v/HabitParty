@@ -397,6 +397,7 @@ export async function upgradeTaskCompletionEffort(
       includeColumnSummaries: true,
       includeUserAndTransactions: true,
     });
+    updateTag("focus-records");
     return { success: true, data };
   } catch (err) {
     unstable_rethrow(err);
@@ -525,6 +526,9 @@ export async function changeTaskStatus(
       includeColumnSummaries: true,
       includeUserAndTransactions: true,
     });
+    if (newStatus === "PENDING") {
+      updateTag("focus-records");
+    }
     return { success: true, data };
   } catch (err) {
     unstable_rethrow(err);

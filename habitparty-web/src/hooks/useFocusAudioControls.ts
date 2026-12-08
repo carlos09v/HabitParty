@@ -16,7 +16,7 @@ import { useUserStore } from "@/store/userStore";
 import type { AmbientSoundType } from "@/types/settings";
 import { soundEffects } from "@/utils/soundEffects";
 
-const AMBIENT_VOLUME_PERSIST_DEBOUNCE_MS = 150;
+const VOLUME_PERSIST_DEBOUNCE_MS = 150;
 
 const soundPrefActions = {
   toggleUiSounds: () => useSoundPreferencesStore.getState().toggleUiSounds(),
@@ -63,7 +63,7 @@ export function useFocusAudioControls({
   const timerSoundsEnabled = useSoundPreferencesStore(
     (s) => s.timerSoundsEnabled,
   );
-  const timerVolume = useSoundPreferencesStore((s) => s.timerVolume);
+  const storedTimerVolume = useSoundPreferencesStore((s) => s.timerVolume);
   const timerSoundType = useSoundPreferencesStore((s) => s.timerSoundType);
   const browserNotificationsEnabled = useSoundPreferencesStore(
     (s) => s.browserNotificationsEnabled,
@@ -83,12 +83,25 @@ export function useFocusAudioControls({
     isAmbientAudioActive &&
     ambientSoundType !== "none";
 
+  const [liveTimerVolume, setLiveTimerVolume] =
+    useState<number>(storedTimerVolume);
+  const pendingTimerVolumePersistRef = useRef<number | null>(null);
+  const timerVolumeDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(
+    null,
+  );
+
   const [liveAmbientVolume, setLiveAmbientVolume] =
     useState<number>(storedAmbientVolume);
   const pendingVolumePersistRef = useRef<number | null>(null);
   const volumeDebounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
     null,
   );
+
+  useEffect(() => {
+    if (pendingTimerVolumePersistRef.current === null) {
+      setLiveTimerVolume(storedTimerVolume);
+    }
+  }, [storedTimerVolume]);
 
   // Sincroniza volume caso alterado por outro componente (ex.: Configurações)
   useEffect(() => {
@@ -99,6 +112,14 @@ export function useFocusAudioControls({
 
   useEffect(() => {
     return () => {
+      if (timerVolumeDebounceRef.current !== null) {
+        clearTimeout(timerVolumeDebounceRef.current);
+        timerVolumeDebounceRef.current = null;
+      }
+      if (pendingTimerVolumePersistRef.current !== null) {
+        soundPrefActions.setTimerVolume(pendingTimerVolumePersistRef.current);
+        pendingTimerVolumePersistRef.current = null;
+      }
       if (volumeDebounceTimerRef.current !== null) {
         clearTimeout(volumeDebounceTimerRef.current);
         volumeDebounceTimerRef.current = null;
@@ -272,6 +293,23 @@ export function useFocusAudioControls({
     t,
   ]);
 
+  const changeTimerVolume = useCallback((newVol: number) => {
+    setLiveTimerVolume(newVol);
+    pendingTimerVolumePersistRef.current = newVol;
+
+    if (timerVolumeDebounceRef.current !== null) {
+      clearTimeout(timerVolumeDebounceRef.current);
+    }
+    timerVolumeDebounceRef.current = setTimeout(() => {
+      timerVolumeDebounceRef.current = null;
+      const toPersist = pendingTimerVolumePersistRef.current;
+      pendingTimerVolumePersistRef.current = null;
+      if (toPersist !== null) {
+        soundPrefActions.setTimerVolume(toPersist);
+      }
+    }, VOLUME_PERSIST_DEBOUNCE_MS);
+  }, []);
+
   const changeAmbientVolume = useCallback((newVol: number) => {
     setLiveAmbientVolume(newVol);
     soundEffects.setAmbientVolume(newVol);
@@ -287,7 +325,7 @@ export function useFocusAudioControls({
       if (toPersist !== null) {
         soundPrefActions.setAmbientVolume(toPersist);
       }
-    }, AMBIENT_VOLUME_PERSIST_DEBOUNCE_MS);
+    }, VOLUME_PERSIST_DEBOUNCE_MS);
   }, []);
 
   return {
@@ -295,7 +333,7 @@ export function useFocusAudioControls({
     isPremium,
     uiSoundsEnabled,
     timerSoundsEnabled,
-    timerVolume,
+    timerVolume: liveTimerVolume,
     timerSoundType,
     browserNotificationsEnabled,
     notificationPermission,
@@ -305,7 +343,7 @@ export function useFocusAudioControls({
     isAmbientPlaying,
     toggleUiSounds: soundPrefActions.toggleUiSounds,
     toggleTimerSounds: soundPrefActions.toggleTimerSounds,
-    setTimerVolume: soundPrefActions.setTimerVolume,
+    setTimerVolume: changeTimerVolume,
     setTimerSoundType: soundPrefActions.setTimerSoundType,
     toggleBrowserNotifications,
     selectAmbientSound,

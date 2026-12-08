@@ -64,8 +64,8 @@ function renderActiveSettingsPanel(
   activeTab: SettingsTabId,
   user: UserResponseDTO,
   t: Awaited<ReturnType<typeof getTranslations<"settings">>>,
-  initialDateFormat: DateFormat,
-  initialTimeFormat: TimeFormat,
+  initialDateFormat: DateFormat | undefined,
+  initialTimeFormat: TimeFormat | undefined,
   initialTheme: ThemeId | null,
   serverNowMs: number,
 ): ReactNode {
@@ -173,7 +173,7 @@ function renderActiveSettingsPanel(
             description={t("cards.welcomeCardsDesc")}
             icon={<Eye size={18} className="text-gold" />}
           >
-            <WelcomeCardsSettings />
+            <WelcomeCardsSettings initialUser={user} />
           </SettingsCard>
         </>
       );
@@ -238,20 +238,10 @@ type SettingsPageProps = {
 export default async function SettingsPage({
   searchParams,
 }: SettingsPageProps) {
-  const [
-    t,
-    resolvedParams,
-    user,
-    initialDateFormat,
-    initialTimeFormat,
-    initialTheme,
-  ] = await Promise.all([
+  const [t, resolvedParams, user] = await Promise.all([
     getTranslations("settings"),
     searchParams,
     getCurrentUser(),
-    getDateFormat(),
-    getTimeFormat(),
-    getOptionalThemeCookie(),
   ]);
 
   if (!user) {
@@ -259,6 +249,18 @@ export default async function SettingsPage({
   }
 
   const activeTab = resolveSettingsTab(resolvedParams.tab);
+  const [initialDateFormat, initialTimeFormat, initialTheme] =
+    await Promise.all([
+      activeTab === "preferences"
+        ? getDateFormat()
+        : Promise.resolve(undefined),
+      activeTab === "preferences"
+        ? getTimeFormat()
+        : Promise.resolve(undefined),
+      activeTab === "appearance"
+        ? getOptionalThemeCookie()
+        : Promise.resolve(null),
+    ]);
   const serverNowMs = Date.now();
 
   return (

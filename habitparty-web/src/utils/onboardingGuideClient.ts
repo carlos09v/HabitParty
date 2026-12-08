@@ -22,6 +22,15 @@ const pendingStepKeys = new Set<string>();
 
 let guideMutationQueue: Promise<unknown> = Promise.resolve();
 let latestGuideMutationSeq = 0;
+let inFlightGuideMutations = 0;
+
+/**
+ * Indica se há mutação do guia "Primeiros Passos" em voo, evitando que um payload RSC
+ * de uma requisição anterior sobrescreva atualizações otimistas mais recentes no StoreInitializer.
+ */
+export function hasInFlightOnboardingGuideMutation(): boolean {
+  return inFlightGuideMutations > 0;
+}
 
 export function countCompletedOnboardingGuideSteps(
   guide: OnboardingGuideState | null | undefined,
@@ -118,6 +127,7 @@ export function patchOnboardingGuide(
   const previousGuide = user?.onboardingGuide ?? null;
 
   const seq = ++latestGuideMutationSeq;
+  inFlightGuideMutations += 1;
 
   if (optimistic && userId && previousGuide) {
     useUserStore.getState().updateUserPartial({
@@ -128,8 +138,9 @@ export function patchOnboardingGuide(
   const run = async (): Promise<ActionState<UserResponseDTO>> => {
     try {
       const res = await updateOnboardingGuideAction(payload);
+      const currentUser = useUserStore.getState().user;
       const isCurrentUser =
-        !userId || useUserStore.getState().user?.id === userId;
+        Boolean(currentUser?.id) && (!userId || currentUser?.id === userId);
 
       if (res.success) {
         if (
@@ -156,8 +167,9 @@ export function patchOnboardingGuide(
       }
       return res;
     } catch {
+      const currentUser = useUserStore.getState().user;
       const isCurrentUser =
-        !userId || useUserStore.getState().user?.id === userId;
+        Boolean(currentUser?.id) && (!userId || currentUser?.id === userId);
       if (
         optimistic &&
         previousGuide &&
@@ -172,6 +184,8 @@ export function patchOnboardingGuide(
         success: false,
         error: "",
       };
+    } finally {
+      inFlightGuideMutations = Math.max(0, inFlightGuideMutations - 1);
     }
   };
 

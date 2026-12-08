@@ -26,21 +26,25 @@ export function useUpdateTimezone({
 
   const updateTimezone = (targetTimezone: string) => {
     startTransition(async () => {
-      const result = await updateUserProfileAction({
-        timezone: targetTimezone,
-      });
-      if (result.success) {
-        const nextTz = result.data?.timezone || targetTimezone;
-        updateUserPartial({
-          timezone: nextTz,
-          timezoneUpdatedAt:
-            result.data?.timezoneUpdatedAt ?? new Date().toISOString(),
+      try {
+        const result = await updateUserProfileAction({
+          timezone: targetTimezone,
         });
-        setClientTimeZoneCookie(nextTz);
-        toast.success(formatSuccessMessage(nextTz));
-        onSuccess?.(nextTz);
-      } else {
-        toast.error(result.error || errorMessage);
+        if (result.success) {
+          const nextTz = result.data?.timezone || targetTimezone;
+          updateUserPartial({
+            timezone: nextTz,
+            timezoneUpdatedAt:
+              result.data?.timezoneUpdatedAt ?? new Date().toISOString(),
+          });
+          setClientTimeZoneCookie(nextTz);
+          toast.success(formatSuccessMessage(nextTz));
+          onSuccess?.(nextTz);
+        } else {
+          toast.error(result.error || errorMessage);
+        }
+      } catch {
+        toast.error(errorMessage);
       }
     });
   };

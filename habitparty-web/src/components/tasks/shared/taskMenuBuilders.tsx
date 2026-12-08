@@ -20,7 +20,6 @@ import {
 } from "lucide-react";
 import type { ContextMenuItem } from "@/components/ui/ContextMenu";
 import { normalizeTaskType } from "@/constants/task";
-import { useFocusTimerStore } from "@/store/focusTimerStore";
 import type { BoardColumn, Task } from "@/types/task";
 import type { ColumnWidthPreset } from "@/types/task-ui";
 
@@ -96,7 +95,7 @@ export function buildTaskContextMenuItems(options: {
           },
         ]
       : []),
-    ...(canFocus && task
+    ...(canFocus && task && onStartFocus
       ? [
           {
             label: labels?.startFocus || "Focar nesta tarefa",
@@ -105,16 +104,7 @@ export function buildTaskContextMenuItems(options: {
             ) : (
               <Timer size={14} className="text-gold" />
             ),
-            onClick: () => {
-              if (onStartFocus) {
-                onStartFocus(task);
-              } else {
-                useFocusTimerStore.getState().startFocusTask({
-                  id: task.id,
-                  title: task.title,
-                });
-              }
-            },
+            onClick: () => onStartFocus(task),
           },
         ]
       : []),

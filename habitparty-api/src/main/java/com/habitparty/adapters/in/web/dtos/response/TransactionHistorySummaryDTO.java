@@ -7,13 +7,13 @@ import com.habitparty.application.ports.TransactionHistoryRepository.Transaction
 public record TransactionHistorySummaryDTO(
     BigDecimal goldEarned,
     BigDecimal goldSpent,
-    int xpEarned,
-    int xpLost,
+    long xpEarned,
+    long xpLost,
     long totalCount
 ) {
   public static TransactionHistorySummaryDTO fromDomain(TransactionHistorySummary summary) {
     if (summary == null) {
-      return new TransactionHistorySummaryDTO(BigDecimal.ZERO, BigDecimal.ZERO, 0, 0, 0L);
+      return new TransactionHistorySummaryDTO(BigDecimal.ZERO, BigDecimal.ZERO, 0L, 0L, 0L);
     }
     return new TransactionHistorySummaryDTO(
         summary.goldEarned() != null ? summary.goldEarned() : BigDecimal.ZERO,

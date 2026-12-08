@@ -34,7 +34,7 @@ export function AmbientSoundSection({
     <div className="flex flex-col gap-5">
       <SettingToggleRow
         icon={<Crown size={18} aria-hidden="true" />}
-        iconWrapperClassName="bg-gold/15 text-gold border-gold/30"
+        iconWrapperClassName="bg-gold/15 text-gold-ink dark:text-gold border-gold/30"
         title={
           <>
             <span>{t("ambientTitle")}</span>
@@ -146,10 +146,14 @@ export function AmbientSoundSection({
           <div className="pt-3 border-t border-neutral-700 dark:border-white/10 flex flex-col gap-2">
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-neutral-300">
               <span className="flex items-center gap-1.5 font-semibold">
-                <Sliders size={13} className="text-gold" aria-hidden="true" />
+                <Sliders
+                  size={13}
+                  className="text-gold-ink dark:text-gold"
+                  aria-hidden="true"
+                />
                 {t("ambientVolumeTitle")}
               </span>
-              <span className="font-mono font-bold text-gold tabular-nums">
+              <span className="font-mono font-bold text-gold-ink dark:text-gold tabular-nums">
                 {ambientVolumePercent}%
               </span>
             </div>

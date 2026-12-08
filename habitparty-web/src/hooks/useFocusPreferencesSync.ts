@@ -62,6 +62,7 @@ export function useFocusPreferencesSync(user: UserResponseDTO | null): void {
   const isHydratingRef = useRef(false);
   const lastSyncedJsonRef = useRef<string | null>(null);
   const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const latestSyncSeqRef = useRef(0);
 
   const userId = user?.id ?? null;
   const serverPrefs = user?.focusPreferences ?? null;
@@ -97,47 +98,82 @@ export function useFocusPreferencesSync(user: UserResponseDTO | null): void {
   useEffect(() => {
     if (!userId) return;
 
+    const flushSyncNow = () => {
+      if (debounceTimerRef.current) {
+        clearTimeout(debounceTimerRef.current);
+        debounceTimerRef.current = null;
+      }
+      if (isHydratingRef.current) return;
+      if (useUserStore.getState().user?.id !== userId) return;
+
+      const payload = readCombinedPreferencesPayload();
+      const serialized = JSON.stringify(payload);
+      if (serialized === lastSyncedJsonRef.current) {
+        return;
+      }
+      lastSyncedJsonRef.current = serialized;
+      const seq = ++latestSyncSeqRef.current;
+
+      void updateUserFocusPreferencesAction(payload)
+        .then((res) => {
+          if (seq !== latestSyncSeqRef.current) return;
+          if (res.success) {
+            if (
+              res.data?.focusPreferences &&
+              useUserStore.getState().user?.id === userId
+            ) {
+              useUserStore.getState().updateUserPartial({
+                focusPreferences: res.data.focusPreferences,
+              });
+            }
+          } else {
+            lastSyncedJsonRef.current = null;
+          }
+        })
+        .catch(() => {
+          // Falha transitória de rede mantém preferência local intacta; próximo ajuste ressincroniza
+          if (seq === latestSyncSeqRef.current) {
+            lastSyncedJsonRef.current = null;
+          }
+        });
+    };
+
     const scheduleSync = () => {
       if (isHydratingRef.current) return;
+      if (useUserStore.getState().user?.id !== userId) return;
       if (debounceTimerRef.current) {
         clearTimeout(debounceTimerRef.current);
       }
-      debounceTimerRef.current = setTimeout(() => {
-        debounceTimerRef.current = null;
-        const payload = readCombinedPreferencesPayload();
-        const serialized = JSON.stringify(payload);
-        if (serialized === lastSyncedJsonRef.current) {
-          return;
-        }
-        lastSyncedJsonRef.current = serialized;
-        void updateUserFocusPreferencesAction(payload)
-          .then((res) => {
-            if (res.success) {
-              if (res.data?.focusPreferences) {
-                useUserStore.getState().updateUserPartial({
-                  focusPreferences: res.data.focusPreferences,
-                });
-              }
-            } else {
-              lastSyncedJsonRef.current = null;
-            }
-          })
-          .catch(() => {
-            // Falha transitória de rede mantém preferência local intacta; próximo ajuste ressincroniza
-            lastSyncedJsonRef.current = null;
-          });
-      }, SYNC_DEBOUNCE_MS);
+      debounceTimerRef.current = setTimeout(flushSyncNow, SYNC_DEBOUNCE_MS);
+    };
+
+    const handleVisibilityChange = () => {
+      if (
+        document.visibilityState === "hidden" &&
+        debounceTimerRef.current !== null
+      ) {
+        flushSyncNow();
+      }
+    };
+
+    const handlePageHide = () => {
+      if (debounceTimerRef.current !== null) {
+        flushSyncNow();
+      }
     };
 
     const unsubFocus = useFocusPreferencesStore.subscribe(scheduleSync);
     const unsubSound = useSoundPreferencesStore.subscribe(scheduleSync);
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    window.addEventListener("pagehide", handlePageHide);
 
     return () => {
       unsubFocus();
       unsubSound();
-      if (debounceTimerRef.current) {
-        clearTimeout(debounceTimerRef.current);
-        debounceTimerRef.current = null;
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      window.removeEventListener("pagehide", handlePageHide);
+      if (debounceTimerRef.current !== null) {
+        flushSyncNow();
       }
     };
   }, [userId]);

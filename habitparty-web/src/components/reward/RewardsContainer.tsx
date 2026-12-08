@@ -315,22 +315,6 @@ function RewardsContainerContent({
   });
 
   const handledInitialOpenCreateRef = useRef(false);
-  useEffect(() => {
-    if (!initialOpenCreate || handledInitialOpenCreateRef.current) return;
-    handledInitialOpenCreateRef.current = true;
-    handleAddProduct();
-    if (typeof window !== "undefined") {
-      const url = new URL(window.location.href);
-      if (url.searchParams.has("create")) {
-        url.searchParams.delete("create");
-        window.history.replaceState(
-          null,
-          "",
-          `${url.pathname}${url.search}${url.hash}`,
-        );
-      }
-    }
-  }, [initialOpenCreate, handleAddProduct]);
 
   const handleSelectVariant = useCallback(
     (groupId: string, variantId: string) => {
@@ -393,6 +377,35 @@ function RewardsContainerContent({
     : FREE_MAX_REWARD_CARDS;
   const isCardLimitReached = totalShowcaseCards >= maxRewardCards;
   const planName = isPremium ? t("planPremium") : t("planFree");
+
+  useEffect(() => {
+    if (!initialOpenCreate || handledInitialOpenCreateRef.current) return;
+    handledInitialOpenCreateRef.current = true;
+    if (isCardLimitReached) {
+      if (!isPremium) {
+        openUpgradeModal();
+      }
+    } else {
+      handleAddProduct();
+    }
+    if (typeof window !== "undefined") {
+      const url = new URL(window.location.href);
+      if (url.searchParams.has("create")) {
+        url.searchParams.delete("create");
+        window.history.replaceState(
+          null,
+          "",
+          `${url.pathname}${url.search}${url.hash}`,
+        );
+      }
+    }
+  }, [
+    initialOpenCreate,
+    isCardLimitReached,
+    isPremium,
+    openUpgradeModal,
+    handleAddProduct,
+  ]);
 
   // Quando há dívida Hardcore ativa, compras comuns estão travadas — desativa filtro "Com saldo suficiente"
   useEffect(() => {

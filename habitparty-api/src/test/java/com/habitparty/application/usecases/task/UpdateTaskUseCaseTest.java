@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -235,5 +236,73 @@ class UpdateTaskUseCaseTest {
     assertTrue(updated.getReminderAt().isEmpty());
     assertFalse(updated.isSendEmailReminder());
     assertTrue(updated.getReminderType() == TodoReminderType.NONE);
+  }
+
+  @Test
+  @DisplayName("Bloqueia alternar modo Hardcore em tarefa já concluída para preservar integridade de estorno")
+  void blocksTogglingHardcoreModeOnCompletedTask() {
+    Clock fixedClock = Clock.fixed(Instant.parse("2026-11-14T12:00:00Z"), ZoneId.of("UTC"));
+    TaskRepository taskPort = mock(TaskRepository.class);
+    UserRepository userPort = mock(UserRepository.class);
+    EmailDispatchLogRepository emailLogPort = mock(EmailDispatchLogRepository.class);
+    UpdateTaskUseCase useCase = new UpdateTaskUseCase(taskPort, userPort, emailLogPort, fixedClock);
+
+    UUID userId = UUID.randomUUID();
+    UUID taskId = UUID.randomUUID();
+    LocalDate dueDate = LocalDate.of(2026, 11, 20);
+
+    Todo completedTodo = new Todo(
+        taskId, UUID.randomUUID(), userId, "Entrega Concluída", null, 0,
+        TaskPriority.HIGH, List.of(), TaskDifficulty.HARD, TaskStatus.COMPLETED,
+        TaskType.TODO, false, dueDate, LocalDateTime.of(2026, 11, 13, 10, 0),
+        List.of(), TodoReminderType.NONE, null, LocalDateTime.of(2026, 11, 14, 11, 0), false);
+
+    User user = buildUser(userId, "America/Sao_Paulo");
+    when(taskPort.findById(taskId)).thenReturn(Optional.of(completedTodo));
+    when(userPort.findById(userId)).thenReturn(Optional.of(user));
+
+    UpdateTaskCommand enableHardcoreOnCompleted = new UpdateTaskCommand(
+        "Entrega Concluída", null, TaskPriority.HIGH, List.of(),
+        TaskDifficulty.HARD, true, dueDate,
+        null, null, null, null, null, null, null, null,
+        TodoReminderType.NONE, null, false, null, null);
+
+    assertThrows(DomainValidationException.class,
+        () -> useCase.execute(taskId, userId, enableHardcoreOnCompleted));
+    verify(taskPort, never()).save(any());
+  }
+
+  @Test
+  @DisplayName("Bloqueia rebaixar dificuldade de HARD em tarefa concluída com etapas recompensadas")
+  void blocksDowngradingCompletedHardTaskWithRewardedChecklistItems() {
+    Clock fixedClock = Clock.fixed(Instant.parse("2026-11-14T12:00:00Z"), ZoneId.of("UTC"));
+    TaskRepository taskPort = mock(TaskRepository.class);
+    UserRepository userPort = mock(UserRepository.class);
+    EmailDispatchLogRepository emailLogPort = mock(EmailDispatchLogRepository.class);
+    UpdateTaskUseCase useCase = new UpdateTaskUseCase(taskPort, userPort, emailLogPort, fixedClock);
+
+    UUID userId = UUID.randomUUID();
+    UUID taskId = UUID.randomUUID();
+    ChecklistItem rewardedStep = new ChecklistItem(UUID.randomUUID(), taskId, userId, "Etapa 1", true, true);
+
+    Todo completedHardTodo = new Todo(
+        taskId, UUID.randomUUID(), userId, "Card Difícil Concluído", null, 0,
+        TaskPriority.HIGH, List.of(), TaskDifficulty.HARD, TaskStatus.COMPLETED,
+        TaskType.TODO, false, LocalDate.of(2026, 11, 20), LocalDateTime.of(2026, 11, 13, 10, 0),
+        List.of(rewardedStep), TodoReminderType.NONE, null, LocalDateTime.of(2026, 11, 14, 11, 0), false);
+
+    User user = buildUser(userId, "America/Sao_Paulo");
+    when(taskPort.findById(taskId)).thenReturn(Optional.of(completedHardTodo));
+    when(userPort.findById(userId)).thenReturn(Optional.of(user));
+
+    UpdateTaskCommand downgradeCommand = new UpdateTaskCommand(
+        "Card Difícil Concluído", null, TaskPriority.HIGH, List.of(),
+        TaskDifficulty.MEDIUM, false, LocalDate.of(2026, 11, 20),
+        null, null, null, null, null, null, null, null,
+        TodoReminderType.NONE, null, false, null, null);
+
+    assertThrows(DomainValidationException.class,
+        () -> useCase.execute(taskId, userId, downgradeCommand));
+    verify(taskPort, never()).save(any());
   }
 }

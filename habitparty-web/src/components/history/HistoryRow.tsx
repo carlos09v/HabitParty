@@ -7,6 +7,8 @@ import { XpAmount } from "@/components/ui/reward/XpAmount";
 import {
   HISTORY_GRID_COLS,
   HISTORY_GRID_COLS_SELECTABLE,
+  HISTORY_GRID_COLS_WITH_DATE,
+  HISTORY_GRID_COLS_WITH_DATE_SELECTABLE,
 } from "@/constants/history";
 import { useExperienceMode } from "@/hooks/useExperienceMode";
 import type { AppLocale } from "@/i18n/config";
@@ -257,6 +259,7 @@ export const HistoryRow = memo(function HistoryRow({
     timeFormat,
     userTimeZone,
     metadataLabels,
+    showTimeOnly ? "time" : "datetime",
   );
   const IconComponent = metadata.icon;
 
@@ -320,7 +323,13 @@ export const HistoryRow = memo(function HistoryRow({
           "bg-gold/10 dark:bg-gold/8 border-y-gold/50 border-r-gold/50 dark:border-y-gold/45 dark:border-r-gold/45",
         "grid grid-cols-[minmax(0,1fr)_auto] gap-x-2.5 gap-y-1.5 p-2.5",
         "md:grid md:items-center",
-        canSelect ? HISTORY_GRID_COLS_SELECTABLE : HISTORY_GRID_COLS,
+        canSelect
+          ? showTimeOnly
+            ? HISTORY_GRID_COLS_SELECTABLE
+            : HISTORY_GRID_COLS_WITH_DATE_SELECTABLE
+          : showTimeOnly
+            ? HISTORY_GRID_COLS
+            : HISTORY_GRID_COLS_WITH_DATE,
         "md:gap-3 md:px-3.5 md:py-2 md:text-xs",
       )}
     >
@@ -419,7 +428,7 @@ export const HistoryRow = memo(function HistoryRow({
               onClick={() => onRequestDelete?.(transaction)}
               title={t("deleteRecordTitle")}
               aria-label={t("deleteRecordAria", { name: rowName })}
-              className="text-neutral-400 md:text-neutral-500 hover:text-red-600 dark:hover:text-red-400 p-1 rounded-md hover:bg-red-500/10 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 focus-visible:opacity-100 transition-[opacity,color,background-color] duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500/50"
+              className="inline-flex items-center justify-center text-neutral-400 md:text-neutral-500 hover:text-red-600 dark:hover:text-red-400 p-1 pointer-coarse:min-w-10 pointer-coarse:min-h-10 rounded-md hover:bg-red-500/10 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 focus-visible:opacity-100 transition-[opacity,color,background-color] duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500/50"
             >
               <Trash2 size={13} aria-hidden="true" />
             </button>

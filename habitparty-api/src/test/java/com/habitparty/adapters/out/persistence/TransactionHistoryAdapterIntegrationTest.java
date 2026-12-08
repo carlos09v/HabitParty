@@ -21,6 +21,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.habitparty.application.ports.TransactionHistoryRepository;
+import com.habitparty.application.ports.TransactionHistoryRepository.HistoryKeysetCursor;
 import com.habitparty.application.ports.TransactionHistoryRepository.TransactionHistoryFilter;
 import com.habitparty.application.ports.UserRepository;
 import com.habitparty.core.domain.entities.TransactionHistory;
@@ -250,5 +251,69 @@ class TransactionHistoryAdapterIntegrationTest {
     var cleanPage = txRepository.findFiltered(userId, excludedOperationalFilter, 0, 10);
     assertEquals(4, cleanPage.getTotalElements());
     assertTrue(cleanPage.getContent().stream().noneMatch(tx -> tx.getId().equals(txBoxOpenedId)));
+  }
+
+  @Test
+  @DisplayName("findFilteredSliceAfterKeyset deve paginar sem duplicatas nem lacunas em HIGHEST_GOLD e LOWEST_GOLD (incluindo empates e zeros)")
+  void shouldKeysetPaginateHighestAndLowestGoldWithTiesAndNullsLast() {
+    UUID userId = UUID.randomUUID();
+    User user = new User(
+        userId, UserRole.USER, false, false, null, null, SubscriptionStatus.FREE, null,
+        "Gold Keyset Tester", "gkey_" + userId.toString().substring(0, 8),
+        "gkey_" + userId.toString().substring(0, 8) + "@habitparty.test",
+        "hashed", true, LocalDateTime.now(), BigDecimal.ZERO, BigDecimal.ZERO,
+        LocalDate.of(1995, 1, 1), null, UserGender.PREFER_NOT_TO_SAY, 0, 0, 0, LocalDateTime.now());
+    user.initializeTimezone("America/Sao_Paulo", Clock.systemUTC());
+    userRepository.save(user);
+
+    LocalDateTime base = LocalDateTime.of(2026, 12, 1, 10, 0);
+    UUID txHighOlder = UUID.randomUUID();
+    UUID txHighNewer = UUID.randomUUID();
+    UUID txZero = UUID.randomUUID();
+    UUID txLow = UUID.randomUUID();
+
+    txRepository.save(new TransactionHistory(
+        txHighOlder, userId, UUID.randomUUID(), new BigDecimal("10.00"), 10, null,
+        TransactionType.HABIT_COMPLETED, "High Older", null, null, null, List.of(), null, null, base));
+    txRepository.save(new TransactionHistory(
+        txHighNewer, userId, UUID.randomUUID(), new BigDecimal("10.00"), 10, null,
+        TransactionType.HABIT_COMPLETED, "High Newer", null, null, null, List.of(), null, null, base.plusHours(1)));
+    txRepository.save(new TransactionHistory(
+        txLow, userId, UUID.randomUUID(), new BigDecimal("-5.00"), 0, new BigDecimal("5.00"),
+        TransactionType.REWARD_BOUGHT, "Low", null, null, null, List.of(), null, null, base.plusHours(2)));
+    // O construtor de domínio normaliza goldAmount null -> BigDecimal.ZERO (0.00)
+    txRepository.save(new TransactionHistory(
+        txZero, userId, UUID.randomUUID(), null, 0, null,
+        TransactionType.ITEM_CONSUMED, "Zero Gold", null, null, null, List.of(), null, null, base.plusHours(3)));
+
+    // HIGHEST_GOLD: txHighNewer (10, t+1), txHighOlder (10, t), txZero (0), txLow (-5)
+    var highFilter = new TransactionHistoryFilter(null, null, null, null, null, "HIGHEST_GOLD");
+    var highBatch1 = txRepository.findFilteredSliceAfterKeyset(userId, highFilter, null, 2);
+    assertEquals(List.of(txHighNewer, txHighOlder), highBatch1.stream().map(TransactionHistory::getId).toList());
+
+    TransactionHistory last1 = highBatch1.get(1);
+    var highBatch2 = txRepository.findFilteredSliceAfterKeyset(
+        userId, highFilter, new HistoryKeysetCursor(last1.getGoldAmount().orElse(null), last1.getCreatedAt(), last1.getId()), 2);
+    assertEquals(List.of(txZero, txLow), highBatch2.stream().map(TransactionHistory::getId).toList());
+
+    TransactionHistory last2 = highBatch2.get(1);
+    var highBatch3 = txRepository.findFilteredSliceAfterKeyset(
+        userId, highFilter, new HistoryKeysetCursor(last2.getGoldAmount().orElse(null), last2.getCreatedAt(), last2.getId()), 2);
+    assertTrue(highBatch3.isEmpty());
+
+    // LOWEST_GOLD: txLow (-5), txZero (0), txHighNewer (10, t+1), txHighOlder (10, t)
+    var lowFilter = new TransactionHistoryFilter(null, null, null, null, null, "LOWEST_GOLD");
+    var lowBatch1 = txRepository.findFilteredSliceAfterKeyset(userId, lowFilter, null, 2);
+    assertEquals(List.of(txLow, txZero), lowBatch1.stream().map(TransactionHistory::getId).toList());
+
+    TransactionHistory lowLast1 = lowBatch1.get(1);
+    var lowBatch2 = txRepository.findFilteredSliceAfterKeyset(
+        userId, lowFilter, new HistoryKeysetCursor(lowLast1.getGoldAmount().orElse(null), lowLast1.getCreatedAt(), lowLast1.getId()), 2);
+    assertEquals(List.of(txHighNewer, txHighOlder), lowBatch2.stream().map(TransactionHistory::getId).toList());
+
+    TransactionHistory lowLast2 = lowBatch2.get(1);
+    var lowBatch3 = txRepository.findFilteredSliceAfterKeyset(
+        userId, lowFilter, new HistoryKeysetCursor(lowLast2.getGoldAmount().orElse(null), lowLast2.getCreatedAt(), lowLast2.getId()), 2);
+    assertTrue(lowBatch3.isEmpty());
   }
 }

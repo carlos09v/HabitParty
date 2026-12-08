@@ -147,7 +147,7 @@ class CreateFocusRecordUseCaseTest {
 
     when(port.sumFocusMinutesOnDate(eq(userId), eq(LocalDate.of(2026, 10, 16)), any())).thenReturn(0);
     when(port.save(any(FocusRecord.class))).thenAnswer(invocation -> invocation.getArgument(0));
-    when(userPort.findById(userId)).thenReturn(Optional.of(user));
+    when(userPort.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
     when(focusActivityPort.findById(activityId)).thenReturn(Optional.of(activity));
     when(focusActivityPort.findAllByUserIdOrderByOrderIndex(userId)).thenReturn(List.of(activity));
 
@@ -200,7 +200,7 @@ class CreateFocusRecordUseCaseTest {
         LocalDateTime.now());
 
     when(focusActivityPort.findById(activityId)).thenReturn(Optional.of(activity));
-    when(userPort.findById(userId)).thenReturn(Optional.of(user));
+    when(userPort.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
 
     List<FocusActivity> activities = List.of(
         new FocusActivity(UUID.randomUUID(), userId, "A1", "book", 0, FocusRecordType.POMO, 30, LocalDateTime.now()),
@@ -297,7 +297,7 @@ class CreateFocusRecordUseCaseTest {
         LocalDateTime.now());
 
     when(inventoryItemPort.findByIdForUpdate(inventoryItemId)).thenReturn(Optional.of(item));
-    when(userPort.findById(userId)).thenReturn(Optional.of(user));
+    when(userPort.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
     when(port.save(any(FocusRecord.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
     FocusRecord result = useCase.execute(userId, command);
@@ -451,7 +451,7 @@ class CreateFocusRecordUseCaseTest {
     when(taskPort.findById(taskId)).thenReturn(Optional.of(todo));
     when(port.sumFocusMinutesOnDate(eq(userId), eq(LocalDate.of(2026, 10, 16)), any())).thenReturn(0);
     when(port.save(any(FocusRecord.class))).thenAnswer(invocation -> invocation.getArgument(0));
-    when(userPort.findById(userId)).thenReturn(Optional.of(user));
+    when(userPort.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
 
     FocusRecord result = useCase.execute(userId, command);
 
@@ -535,7 +535,7 @@ class CreateFocusRecordUseCaseTest {
 
     when(focusActivityPort.findById(activityId)).thenReturn(Optional.of(activity));
     when(focusActivityPort.findAllByUserIdOrderByOrderIndex(userId)).thenReturn(List.of(activity));
-    when(userPort.findById(userId)).thenReturn(Optional.of(user));
+    when(userPort.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
     when(port.sumFocusMinutesOnDate(userId, LocalDate.of(2026, 10, 16), tokyoZone)).thenReturn(0);
     when(port.save(any(FocusRecord.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -610,7 +610,7 @@ class CreateFocusRecordUseCaseTest {
 
     when(focusActivityPort.findById(activityId)).thenReturn(Optional.of(activity));
     when(focusActivityPort.findAllByUserIdOrderByOrderIndex(userId)).thenReturn(List.of(activity));
-    when(userPort.findById(userId)).thenReturn(Optional.of(user));
+    when(userPort.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
     // Data retroativa já havia atingido soft cap (480 min) — não deve receber moedas/XP mesmo se hoje estiver zerado
     when(port.sumFocusMinutesOnDate(eq(userId), eq(retroDate), any())).thenReturn(FocusRewardCalculator.DAILY_TIER3_MINUTES);
     when(port.save(any(FocusRecord.class))).thenAnswer(invocation -> invocation.getArgument(0));
@@ -635,7 +635,7 @@ class CreateFocusRecordUseCaseTest {
         activityId, userId, "Estudos", "book", 0, FocusRecordType.POMO, 25, LocalDateTime.now());
 
     when(focusActivityPort.findById(activityId)).thenReturn(Optional.of(activity));
-    when(userPort.findById(userId)).thenReturn(Optional.of(user));
+    when(userPort.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
     when(port.sumFocusMinutesOnDate(eq(userId), eq(today), any())).thenReturn(20);
     when(port.sumProductiveFocusMinutesOnDate(eq(userId), eq(today), any())).thenReturn(20);
     when(transactionHistoryPort.countCompletedTasksToday(eq(userId), any())).thenReturn(0);
@@ -665,7 +665,7 @@ class CreateFocusRecordUseCaseTest {
         activityId, userId, "Estudos", "book", 0, FocusRecordType.POMO, 30, LocalDateTime.now());
 
     when(focusActivityPort.findById(activityId)).thenReturn(Optional.of(activity));
-    when(userPort.findById(userId)).thenReturn(Optional.of(user));
+    when(userPort.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
     when(port.save(any(FocusRecord.class))).thenAnswer(inv -> inv.getArgument(0));
 
     // Caso 1: tarefa já havia sido concluída hoje -> foco de 35m não incrementa novamente
@@ -703,7 +703,7 @@ class CreateFocusRecordUseCaseTest {
         activityId, userId, "Estudos", "book", 0, FocusRecordType.STOPWATCH, 25, LocalDateTime.now());
 
     when(focusActivityPort.findById(activityId)).thenReturn(Optional.of(activity));
-    when(userPort.findById(userId)).thenReturn(Optional.of(user));
+    when(userPort.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
     when(port.sumFocusMinutesOnDate(eq(userId), eq(date), any())).thenReturn(0);
     when(port.save(any(FocusRecord.class))).thenAnswer(inv -> inv.getArgument(0));
 
@@ -770,7 +770,7 @@ class CreateFocusRecordUseCaseTest {
         true);
 
     when(inventoryItemPort.findByIdForUpdate(inventoryItemId)).thenReturn(Optional.of(item));
-    when(userPort.findById(userId)).thenReturn(Optional.of(user));
+    when(userPort.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
     when(port.save(any(FocusRecord.class))).thenAnswer(inv -> inv.getArgument(0));
     when(port.findAllByInventoryItemIdOrderByStartTimeAsc(inventoryItemId)).thenReturn(List.of(earlier));
 
@@ -826,7 +826,7 @@ class CreateFocusRecordUseCaseTest {
 
     when(focusActivityPort.findById(activityId)).thenReturn(Optional.of(activity));
     when(focusActivityPort.findAllByUserIdOrderByOrderIndex(userId)).thenReturn(List.of(activity));
-    when(userPort.findById(userId)).thenReturn(Optional.of(user));
+    when(userPort.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
     when(port.sumFocusMinutesOnDate(userId, LocalDate.of(2026, 10, 16), spZone)).thenReturn(0);
     when(port.sumProductiveFocusMinutesOnDate(userId, LocalDate.of(2026, 10, 16), spZone)).thenReturn(0);
     when(port.save(any(FocusRecord.class))).thenAnswer(inv -> inv.getArgument(0));
@@ -911,7 +911,7 @@ class CreateFocusRecordUseCaseTest {
         activityId, userId, "Estudos", "book", 0, FocusRecordType.POMO, 25, LocalDateTime.now());
     when(focusActivityPort.findById(activityId)).thenReturn(Optional.of(activity));
     when(focusActivityPort.findAllByUserIdOrderByOrderIndex(userId)).thenReturn(List.of(activity));
-    when(userPort.findById(userId)).thenReturn(Optional.of(user));
+    when(userPort.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
 
     CreateFocusRecordCommand futureCommand = new CreateFocusRecordCommand(
         activityId,

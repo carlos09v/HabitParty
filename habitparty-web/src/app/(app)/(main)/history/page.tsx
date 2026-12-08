@@ -62,20 +62,7 @@ export default async function HistoryPage({ searchParams }: HistoryPageProps) {
     getTimeFormat(),
     getUserTimezoneCookie(),
     getCurrentUser(),
-    getHistoryData({
-      tab: query.tab,
-      period: query.period,
-      from: query.from,
-      to: query.to,
-      search: query.search,
-      direction: query.direction,
-      sort: query.sort,
-      rewardType: query.rewardType,
-      rewardCategory: query.rewardCategory,
-      includeOperational: query.includeOperational,
-      page: query.page,
-      size: query.size,
-    }),
+    getHistoryData(query, { alreadyNormalized: true }),
   ]);
 
   if (!currentUser) {
@@ -122,6 +109,9 @@ export default async function HistoryPage({ searchParams }: HistoryPageProps) {
       : undefined;
 
   const activeFilters = hasActiveHistoryFilters(query);
+  const initialWelcomeCardHidden = Boolean(
+    currentUser.hiddenWelcomeCards?.includes("history"),
+  );
 
   return (
     <ScopedIntlProvider scope="history">
@@ -139,11 +129,15 @@ export default async function HistoryPage({ searchParams }: HistoryPageProps) {
                 hasRewardFilter={
                   query.rewardType !== "ALL" || query.rewardCategory !== "ALL"
                 }
+                initialHidden={initialWelcomeCardHidden}
               />
             )}
 
             {/* Barra de Filtros, Filtros Avançados e Exportação CSV em Streaming */}
-            <HistoryFilters query={query} />
+            <HistoryFilters
+              query={query}
+              totalElements={historyResult.error ? undefined : totalElements}
+            />
 
             {/* Estado honesto de erro na API (sem tabela vazia contraditória abaixo) */}
             {historyResult.error ? (

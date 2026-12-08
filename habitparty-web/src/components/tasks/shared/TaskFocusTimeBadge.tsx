@@ -3,10 +3,7 @@
 import { Timer } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { memo } from "react";
-import {
-  normalizeTaskDifficulty,
-  supportsRewardedChecklistSteps,
-} from "@/constants/task";
+import { normalizeTaskDifficulty } from "@/constants/task";
 import { useExperienceMode } from "@/hooks/useExperienceMode";
 import { useTaskFocusStatus } from "@/hooks/useTaskFocusStatus";
 import type { TaskDifficultyOption } from "@/types/task";
@@ -17,7 +14,7 @@ import {
   FOCUS_EFFORT_THRESHOLDS,
   getTaskFocusEffortProgress,
   resolveRelevantTaskFocusMinutes,
-  type SuggestedEffortTier,
+  resolveTaskBaselineEffortTier,
 } from "@/utils/taskEffortPolicy";
 import { formatSuggestedTierLabel } from "@/utils/taskEffortToast";
 
@@ -74,28 +71,17 @@ export const TaskFocusTimeBadge = memo(function TaskFocusTimeBadge({
     totalFocusMinutes,
   );
 
-  const baselineTier: SuggestedEffortTier | null = (() => {
-    if (!difficulty) return null;
-    const normalizedDiff = normalizeTaskDifficulty(difficulty);
-    let units = supportsRewardedChecklistSteps(taskType, normalizedDiff)
-      ? 1 + Math.max(0, rewardedStepsCount)
-      : 1;
-    let effectiveDiff: TaskDifficultyOption = normalizedDiff;
-    if (!isDaily && (claimedEffortUnits ?? 0) > 0) {
-      const normalizedClaimedDiff = claimedDifficulty
-        ? normalizeTaskDifficulty(claimedDifficulty)
-        : normalizedDiff;
-      const safeClaimedUnits = Math.max(1, claimedEffortUnits ?? 1);
-      if (
-        normalizedClaimedDiff === "HARD" &&
-        (effectiveDiff !== "HARD" || safeClaimedUnits > units)
-      ) {
-        effectiveDiff = normalizedClaimedDiff;
-        units = safeClaimedUnits;
-      }
-    }
-    return { difficulty: effectiveDiff, effortUnits: units };
-  })();
+  const baselineTier = difficulty
+    ? resolveTaskBaselineEffortTier({
+        type: taskType,
+        difficulty,
+        rewardedStepsCount,
+        claimedEffortUnits: claimedEffortUnits ?? undefined,
+        claimedDifficulty: claimedDifficulty
+          ? normalizeTaskDifficulty(claimedDifficulty)
+          : undefined,
+      })
+    : null;
 
   const effortProgress =
     !completed &&

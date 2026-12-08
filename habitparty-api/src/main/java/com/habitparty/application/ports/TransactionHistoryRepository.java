@@ -67,13 +67,18 @@ public interface TransactionHistoryRepository {
   record TransactionHistorySummary(
       BigDecimal goldEarned,
       BigDecimal goldSpent,
-      int xpEarned,
-      int xpLost,
+      long xpEarned,
+      long xpLost,
       long totalCount) {
     public static TransactionHistorySummary empty() {
-      return new TransactionHistorySummary(BigDecimal.ZERO, BigDecimal.ZERO, 0, 0, 0L);
+      return new TransactionHistorySummary(BigDecimal.ZERO, BigDecimal.ZERO, 0L, 0L, 0L);
     }
   }
+
+  record HistoryKeysetCursor(
+      BigDecimal goldAmount,
+      LocalDateTime createdAt,
+      UUID id) {}
 
   // Busca paginada de todo o histórico visível do usuário
   default Page<TransactionHistory> findAllByUserId(UUID userId, int page, int size) {
@@ -108,6 +113,19 @@ public interface TransactionHistoryRepository {
       UUID cursorId,
       int limit) {
     return List.of();
+  }
+
+  default List<TransactionHistory> findFilteredSliceAfterKeyset(
+      UUID userId,
+      TransactionHistoryFilter filter,
+      HistoryKeysetCursor cursor,
+      int limit) {
+    return findFilteredSliceAfterCursor(
+        userId,
+        filter,
+        cursor != null ? cursor.createdAt() : null,
+        cursor != null ? cursor.id() : null,
+        limit);
   }
 
   default TransactionHistorySummary summarizeFiltered(UUID userId, TransactionHistoryFilter filter) {

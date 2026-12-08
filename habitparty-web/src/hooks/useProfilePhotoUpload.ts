@@ -74,37 +74,46 @@ export function useProfilePhotoUpload({
     formData.append("file", file);
 
     startTransition(async () => {
-      const res = await updateUserProfilePhotoAction(formData);
-      if (res.success) {
-        toast.success(messages.photoSuccessToast);
-        if (
-          committedBlobUrlRef.current &&
-          committedBlobUrlRef.current !== objectUrl
-        ) {
-          URL.revokeObjectURL(committedBlobUrlRef.current);
-        }
+      try {
+        const res = await updateUserProfilePhotoAction(formData);
+        if (res.success) {
+          toast.success(messages.photoSuccessToast);
+          if (
+            committedBlobUrlRef.current &&
+            committedBlobUrlRef.current !== objectUrl
+          ) {
+            URL.revokeObjectURL(committedBlobUrlRef.current);
+          }
 
-        const serverPhotoUrl = res.data?.profilePhotoUrl;
-        const resolvedPhotoUrl = serverPhotoUrl ?? objectUrl;
-        committedBlobUrlRef.current = serverPhotoUrl ? null : objectUrl;
+          const serverPhotoUrl = res.data?.profilePhotoUrl;
+          const resolvedPhotoUrl = serverPhotoUrl ?? objectUrl;
+          committedBlobUrlRef.current = serverPhotoUrl ? null : objectUrl;
 
-        const hadPreset = Boolean(useUserStore.getState().user?.avatarPreset);
-        updateUserPartial({
-          profilePhotoUrl: resolvedPhotoUrl,
-          ...(hadPreset ? { avatarPreset: null } : {}),
-        });
+          const hadPreset = Boolean(useUserStore.getState().user?.avatarPreset);
+          updateUserPartial({
+            profilePhotoUrl: resolvedPhotoUrl,
+            ...(hadPreset ? { avatarPreset: null } : {}),
+          });
 
-        // Limpa previewUrl assim que a URL definitiva é gravada no store,
-        // evitando mascarar presets simbólicos equipados logo em seguida.
-        if (serverPhotoUrl) {
-          activePreviewBlobRef.current = null;
-          setPreviewUrl(null);
-          URL.revokeObjectURL(objectUrl);
+          // Limpa previewUrl assim que a URL definitiva é gravada no store,
+          // evitando mascarar presets simbólicos equipados logo em seguida.
+          if (serverPhotoUrl) {
+            activePreviewBlobRef.current = null;
+            setPreviewUrl(null);
+            URL.revokeObjectURL(objectUrl);
+          } else {
+            setPreviewUrl(objectUrl);
+          }
         } else {
-          setPreviewUrl(objectUrl);
+          toast.error(res.error || messages.photoErrorToast);
+          URL.revokeObjectURL(objectUrl);
+          if (activePreviewBlobRef.current === objectUrl) {
+            activePreviewBlobRef.current = null;
+          }
+          setPreviewUrl(null);
         }
-      } else {
-        toast.error(res.error || messages.photoErrorToast);
+      } catch {
+        toast.error(messages.photoErrorToast);
         URL.revokeObjectURL(objectUrl);
         if (activePreviewBlobRef.current === objectUrl) {
           activePreviewBlobRef.current = null;

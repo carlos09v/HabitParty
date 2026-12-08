@@ -6,7 +6,6 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.Locale;
 import java.util.UUID;
-import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Supplier;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -19,6 +18,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import com.habitparty.application.ports.TransactionCsvExporterPort;
 import com.habitparty.application.ports.TransactionCsvExporterPort.CsvExportOptions;
 import com.habitparty.application.ports.TransactionHistoryRepository;
+import com.habitparty.application.ports.TransactionHistoryRepository.HistoryKeysetCursor;
 import com.habitparty.application.ports.TransactionHistoryRepository.TransactionHistoryFilter;
 import com.habitparty.application.ports.UserRepository;
 import com.habitparty.application.usecases.user.UserTimeResolver;
@@ -218,17 +218,20 @@ public class ExportTransactionsCsvUseCase {
         effectiveClock.getZone(),
         MAX_EXPORT_ROWS);
 
-    boolean useKeyset = "NEWEST".equals(filter.sort()) || "OLDEST".equals(filter.sort());
-    AtomicInteger pageCursor = new AtomicInteger(0);
-
     // Cada fatia executa sua própria transação curta read-only e devolve a conexão ao pool
     // enquanto os bytes CSV são serializados e transmitidos ao cliente HTTP.
-    exporterPort.exportTransactionsKeyset(
-        (cursorCreatedAt, cursorId) -> executeReadOnly(() -> useKeyset
-            ? transactionHistoryRepository.findFilteredSliceAfterCursor(
-                userId, filter, cursorCreatedAt, cursorId, BATCH_SIZE)
-            : transactionHistoryRepository.findFilteredPageContent(
-                userId, filter, pageCursor.getAndIncrement(), BATCH_SIZE)),
+    // Usa keyset pagination em todas as ordenações (incluindo HIGHEST_GOLD / LOWEST_GOLD).
+    exporterPort.exportTransactionsByLastItem(
+        lastItem -> executeReadOnly(() -> {
+          HistoryKeysetCursor cursor = lastItem != null
+              ? new HistoryKeysetCursor(
+                  lastItem.getGoldAmount().orElse(null),
+                  lastItem.getCreatedAt(),
+                  lastItem.getId())
+              : null;
+          return transactionHistoryRepository.findFilteredSliceAfterKeyset(
+              userId, filter, cursor, BATCH_SIZE);
+        }),
         BATCH_SIZE,
         options,
         writer,

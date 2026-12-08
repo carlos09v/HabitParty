@@ -771,7 +771,7 @@ class Phase3ConcurrencyTransactionsAndJobsTest {
 
     UserRepository revUserRepo = mock(UserRepository.class);
     FocusRecordRepository revFocusRepo = mock(FocusRecordRepository.class);
-    when(revUserRepo.findById(userId)).thenReturn(Optional.of(statsUser));
+    when(revUserRepo.findByIdForUpdate(userId)).thenReturn(Optional.of(statsUser));
 
     // Primeiro estorna apenas a sessão < 10 min -> não pode subtrair o pomodoro da sessão válida de 30 min
     FocusRecordReversalSupport.revertDeletedRecords(

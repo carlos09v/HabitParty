@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 import java.util.function.BiFunction;
+import java.util.function.Function;
 
 import com.habitparty.core.domain.entities.TransactionHistory;
 import com.habitparty.core.domain.enums.UserExperienceMode;
@@ -53,4 +54,22 @@ public interface TransactionCsvExporterPort {
       CsvExportOptions options,
       Writer writer,
       Runnable onBeforeWriteFirstByte);
+
+  /**
+   * Variante generalizada que passa o último registro completo do lote como cursor,
+   * permitindo keyset pagination em todas as ordenações (incluindo por valor de ouro).
+   */
+  default void exportTransactionsByLastItem(
+      Function<TransactionHistory, List<TransactionHistory>> cursorBatchProvider,
+      int batchSize,
+      CsvExportOptions options,
+      Writer writer,
+      Runnable onBeforeWriteFirstByte) {
+    exportTransactionsKeyset(
+        (createdAt, id) -> cursorBatchProvider.apply(null),
+        batchSize,
+        options,
+        writer,
+        onBeforeWriteFirstByte);
+  }
 }

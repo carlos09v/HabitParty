@@ -117,6 +117,14 @@ export const HISTORY_GRID_COLS =
 export const HISTORY_GRID_COLS_SELECTABLE =
   "md:grid-cols-[24px_minmax(0,2fr)_minmax(0,1.15fr)_minmax(0,1.35fr)_90px_76px_84px_36px]";
 
+/** Variante com coluna de data+hora mais larga (`136px`) para ordenações não cronológicas (Maior/Menor valor). */
+export const HISTORY_GRID_COLS_WITH_DATE =
+  "md:grid-cols-[minmax(0,2fr)_minmax(0,1.15fr)_minmax(0,1.35fr)_90px_76px_136px_36px]";
+
+/** Variante selecionável com coluna de data+hora mais larga (`136px`) para ordenações não cronológicas. */
+export const HISTORY_GRID_COLS_WITH_DATE_SELECTABLE =
+  "md:grid-cols-[24px_minmax(0,2fr)_minmax(0,1.15fr)_minmax(0,1.35fr)_90px_76px_136px_36px]";
+
 /** Transações negativas: a borda lateral sempre usa o vermelho do tipo (não a cor da dificuldade). */
 export const NEGATIVE_TRANSACTION_TYPES: ReadonlySet<string> = new Set([
   "TASK_FAILED",

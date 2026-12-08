@@ -187,14 +187,53 @@ class TaskFocusSnapshotResolverTest {
         false);
     oldTodo.restoreFocusMetrics(180, 4);
 
-    when(focusRecordRepository.sumProductiveFocusMinutesByTaskOnDate(userId, TODAY, ZONE))
-        .thenReturn(Map.of());
+    when(focusRecordRepository.sumProductiveFocusMinutesByTaskIdOnDate(userId, oldTodoId, TODAY, ZONE))
+        .thenReturn(0);
 
     var snapshots = resolver.resolveForTasks(userId, List.of(oldTodo), TODAY, ZONE);
 
     assertNotNull(snapshots.get(oldTodoId));
     assertNull(snapshots.get(oldTodoId).effortSuggestion());
+    verify(focusRecordRepository, never()).sumProductiveFocusMinutesByTaskOnDate(any(), any(), any());
     verifyNoInteractions(transactionHistoryRepository);
+  }
+
+  @Test
+  @DisplayName("To-Do reaberto no Dia 2 (concluído ontem -> Tx1 ontem, reconcluído hoje sem delta) avalia sugestão pelo piso do To-Do")
+  void evaluatesDay2ReopenedTodoZeroDeltaCompletionAgainstTodoBaselineInsteadOfYesterdayTx() {
+    UUID userId = UUID.randomUUID();
+    UUID todoId = UUID.randomUUID();
+
+    // Concluído ontem como HARD 1x (Tx1 ontem), reaberto hoje, reconcluído hoje sem novas etapas (lastCompletionGrantedReward=false)
+    // e agora acumula 160m de foco (HARD 2x)
+    Todo reopenedDay2Todo = new Todo(
+        todoId, UUID.randomUUID(), userId, "Arquitetura Dia 2", null, 0,
+        TaskPriority.HIGH, List.of(), TaskDifficulty.HARD, TaskStatus.COMPLETED,
+        TaskType.TODO, false, TODAY, TODAY.minusDays(2).atStartOfDay(), List.of(),
+        TodoReminderType.NONE, null, TODAY.atTime(15, 0), false);
+    reopenedDay2Todo.restoreFocusMetrics(160, 4);
+    reopenedDay2Todo.recordClaimedReward(30, new BigDecimal("5.00"), 1, TaskDifficulty.HARD);
+    reopenedDay2Todo.markLastCompletionGrantedReward(false);
+
+    TransactionHistory yesterdayTx = new TransactionHistory(
+        UUID.randomUUID(), userId, todoId, new BigDecimal("5.00"), 30, null,
+        TransactionType.TODO_COMPLETED, "Arquitetura Dia 2", null, null, TaskDifficulty.HARD, List.of(),
+        "Dev", null, false, 1, TODAY.minusDays(1).atTime(18, 0));
+
+    when(focusRecordRepository.sumProductiveFocusMinutesByTaskIdOnDate(userId, todoId, TODAY, ZONE))
+        .thenReturn(100);
+    when(transactionHistoryRepository.findByUserIdAndTypesAndReferenceIdsSinceOrderByCreatedAtDesc(
+        eq(userId), any(), eq(Set.of(todoId)), any()))
+        .thenReturn(List.of(yesterdayTx));
+
+    var snapshots = resolver.resolveForTasks(userId, List.of(reopenedDay2Todo), TODAY, ZONE);
+
+    var snapshot = snapshots.get(todoId);
+    assertNotNull(snapshot);
+    assertEquals(100, snapshot.todayFocusMinutes());
+    assertNotNull(snapshot.effortSuggestion());
+    assertEquals(TaskDifficulty.HARD, snapshot.effortSuggestion().suggestedDifficulty());
+    assertEquals(2, snapshot.effortSuggestion().suggestedEffortUnits());
   }
 
   @Test

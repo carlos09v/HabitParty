@@ -121,11 +121,19 @@ export function DashboardTasksPanel({
     ),
     onTaskCompleted: useCallback(
       (taskId: string, transformTask: (task: Task) => Task) => {
+        const existing = tasksStateRef.current.find(
+          (task) => task.id === taskId,
+        );
+        if (existing) {
+          useOptimisticDashboardStore
+            .getState()
+            .upsertTask(transformTask(existing));
+        }
         setTasksState((prev) =>
           prev.map((task) => (task.id === taskId ? transformTask(task) : task)),
         );
       },
-      [setTasksState],
+      [setTasksState, tasksStateRef],
     ),
   });
 

@@ -116,8 +116,18 @@ public class TaskFocusSnapshotResolver {
     ZoneId effectiveZone = userZone != null ? userZone : storageZone;
     LocalDate effectiveToday = userToday != null ? userToday : LocalDate.now(clock.withZone(effectiveZone));
 
-    Map<UUID, Integer> todayMinutesByTaskId = focusRecordRepository
-        .sumProductiveFocusMinutesByTaskOnDate(userId, effectiveToday, effectiveZone);
+    Map<UUID, Integer> todayMinutesByTaskId;
+    if (focusableTasks.size() == 1) {
+      UUID singleTaskId = focusableTasks.get(0).getId();
+      int singleTaskTodayMinutes = focusRecordRepository.sumProductiveFocusMinutesByTaskIdOnDate(
+          userId, singleTaskId, effectiveToday, effectiveZone);
+      todayMinutesByTaskId = singleTaskTodayMinutes > 0
+          ? Map.of(singleTaskId, singleTaskTodayMinutes)
+          : Map.of();
+    } else {
+      todayMinutesByTaskId = focusRecordRepository
+          .sumProductiveFocusMinutesByTaskOnDate(userId, effectiveToday, effectiveZone);
+    }
 
     List<Task> suggestionCandidates = new ArrayList<>();
     Set<UUID> candidateTaskIds = new HashSet<>();
@@ -195,13 +205,20 @@ public class TaskFocusSnapshotResolver {
       return null;
     }
 
-    TransactionType txType = TaskEffortUpgradeSupport.completionTransactionType(task);
-    TransactionHistory latestTx = latestTxByKey.get(new TxKey(task.getId(), txType));
-    if (latestTx != null) {
-      LocalDate txDate = TaskEffortUpgradeSupport.resolveTransactionDate(latestTx, storageZone, userZone);
-      if (TaskEffortUpgradeSupport.isWithinUpgradeWindow(task, txDate, effectiveToday)) {
-        return TaskEffortUpgradeSupport.evaluateFromTransaction(task, latestTx, relevantMinutes, txDate)
-            .orElse(null);
+    // Afazer reaberto e reconcluído sem gerar nova transação (delta 0): avalia diretamente pelo piso cumulativo
+    boolean isReopenedTodoZeroDelta = task instanceof Todo todo
+        && todo.hasIncrementalClaimBaseline()
+        && !todo.isLastCompletionGrantedReward();
+
+    if (!isReopenedTodoZeroDelta) {
+      TransactionType txType = TaskEffortUpgradeSupport.completionTransactionType(task);
+      TransactionHistory latestTx = latestTxByKey.get(new TxKey(task.getId(), txType));
+      if (latestTx != null) {
+        LocalDate txDate = TaskEffortUpgradeSupport.resolveTransactionDate(latestTx, storageZone, userZone);
+        if (TaskEffortUpgradeSupport.isWithinUpgradeWindow(task, txDate, effectiveToday)) {
+          return TaskEffortUpgradeSupport.evaluateFromTransaction(task, latestTx, relevantMinutes, txDate)
+              .orElse(null);
+        }
       }
     }
 

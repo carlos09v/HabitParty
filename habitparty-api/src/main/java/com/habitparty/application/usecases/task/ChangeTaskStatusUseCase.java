@@ -365,6 +365,10 @@ public class ChangeTaskStatusUseCase {
         effortSuggestion = incremental.effortSuggestion();
       } else if (task instanceof Daily || task instanceof Todo) {
         checklistItemsToSave = task.markAllChecklistItemsCompleted();
+        if (focusRecordPort != null) {
+          todayFocusMinutes = focusRecordPort.sumProductiveFocusMinutesByTaskIdOnDate(
+              userIdLogado, task.getId(), today, userZone);
+        }
       }
     } else if (newStatus == TaskStatus.PENDING
         && task.getStatus() == TaskStatus.COMPLETED

@@ -3,7 +3,7 @@
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import { completeDailyYesterday, reopenTodo } from "@/actions/taskActions";
+import { completeDailyYesterday } from "@/actions/taskActions";
 import type { DescriptionSaveStatus } from "@/components/tasks/shared/RichTextDescriptionEditor";
 import {
   CHECKLIST_ITEM_MAX_LENGTH,
@@ -987,7 +987,12 @@ export function useTaskDetailsPopover({
   }, [isReadOnly, isHabit, completed, task]);
 
   const canReopenTodo = Boolean(
-    isTodo && completed && !isReadOnly && task && !task.id.startsWith("temp-"),
+    onReopenTodo &&
+      isTodo &&
+      completed &&
+      !isReadOnly &&
+      task &&
+      !task.id.startsWith("temp-"),
   );
   const hasIncrementalClaimBaseline = Boolean(
     isTodo && !completed && hasTodoIncrementalBaseline(task),
@@ -995,69 +1000,23 @@ export function useTaskDetailsPopover({
   const effectiveIsReopeningTodo = isReopeningTodo || propIsReopeningTodo;
 
   const handleReopenTodo = async () => {
-    if (!canReopenTodo || effectiveIsReopeningTodo || !task) return;
+    if (!canReopenTodo || !onReopenTodo || effectiveIsReopeningTodo || !task) {
+      return;
+    }
     flushPendingChanges();
     const currentTask = getCurrentTask() ?? task;
     const targetTaskId = currentTask.id;
     if (targetTaskId.startsWith("temp-")) return;
 
-    // Caminho unificado: delega para useTaskMutations (compartilha locks de concorrência, toast e optimisticStore)
-    if (onReopenTodo) {
-      setIsReopeningTodo(true);
-      try {
-        const reopened = await onReopenTodo(targetTaskId);
-        if (reopened !== false && getCurrentTask()?.id === targetTaskId) {
-          setCompleted(false);
-        }
-      } finally {
-        setIsReopeningTodo(false);
-      }
-      return;
-    }
-
-    // Fallback isolado caso o popover seja montado sem o host de mutações
+    // Caminho unificado via `useTaskMutations` (compartilha locks de concorrência, toast e optimisticStore)
     setIsReopeningTodo(true);
-    const optimisticStore = useOptimisticDashboardStore.getState();
-    optimisticStore.markTaskInFlight(targetTaskId);
     try {
-      const res = await reopenTodo(targetTaskId);
-      if (!res.success || !res.data) {
-        toast.error(
-          (!res.success ? res.error : undefined) ||
-            tMutations("reopenTodoError"),
-        );
-        return;
-      }
-
-      const stillSameTask = getCurrentTask()?.id === targetTaskId;
-      const reconciled = mergeTaskWithResponseDTO(
-        currentTask,
-        res.data,
-        userTimeZone,
-      );
-      if (stillSameTask) {
+      const reopened = await onReopenTodo(targetTaskId);
+      if (reopened !== false && getCurrentTask()?.id === targetTaskId) {
         setCompleted(false);
-        setLatestTaskDraft(reconciled, { markConfirmed: true });
       }
-      optimisticStore.upsertTask(reconciled);
-      onTaskUpdate?.(reconciled);
-      toast.success(
-        isGamified
-          ? tMutations("todoReopenedSuccess")
-          : tMutations("todoReopenedSuccessProductivity"),
-      );
-      if (typeof window !== "undefined") {
-        window.dispatchEvent(
-          new CustomEvent("habitparty:tasks-changed", {
-            detail: { completedToday: false },
-          }),
-        );
-      }
-    } catch {
-      toast.error(tMutations("reopenTodoError"));
     } finally {
       setIsReopeningTodo(false);
-      useOptimisticDashboardStore.getState().unmarkTaskInFlight(targetTaskId);
     }
   };
 
@@ -1093,16 +1052,19 @@ export function useTaskDetailsPopover({
         locale,
         labels,
         onUpgraded: (updatedDto) => {
-          const stillSameTask = getCurrentTask()?.id === targetTaskId;
-          const reconciled = {
-            ...mergeTaskWithResponseDTO(currentTask, updatedDto, userTimeZone),
-            effortSuggestion: null,
-          };
-          if (stillSameTask) {
+          // A reconciliação do board/lista e do optimisticStore já ocorre em `executeTaskEffortUpgrade`
+          // via evento global `habitparty:task-effort-upgraded`; aqui sincronizamos apenas o draft local.
+          if (getCurrentTask()?.id === targetTaskId) {
+            const reconciled = {
+              ...mergeTaskWithResponseDTO(
+                currentTask,
+                updatedDto,
+                userTimeZone,
+              ),
+              effortSuggestion: null,
+            };
             setLatestTaskDraft(reconciled, { markConfirmed: true });
           }
-          useOptimisticDashboardStore.getState().upsertTask(reconciled);
-          onTaskUpdate?.(reconciled);
         },
       });
     } finally {

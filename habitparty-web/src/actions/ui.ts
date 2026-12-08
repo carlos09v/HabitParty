@@ -26,7 +26,12 @@ import {
 } from "@/i18n/config";
 import type { FirstStepCompletionPayload } from "@/types/onboarding";
 import type { UserResponseDTO } from "@/types/user";
-import { getOffsetDateString, getTodayDateString } from "@/utils/date";
+import {
+  getOffsetDateString,
+  getTodayDateString,
+  isValidIanaTimeZone,
+  TIMEZONE_COOKIE,
+} from "@/utils/date";
 import {
   PREFERENCE_COOKIE_OPTIONS,
   writeThemePreferenceCookies,
@@ -75,6 +80,14 @@ export async function completeFirstStepOnboardingAction(
     };
   }
 
+  const shouldSyncFocusSounds =
+    payload.uiSoundsEnabled !== undefined ||
+    payload.timerSoundType !== undefined;
+  const timezoneToSync =
+    payload.shouldSyncTimeZone && isValidIanaTimeZone(payload.clientTimeZone)
+      ? payload.clientTimeZone
+      : undefined;
+
   const [tWorkspace, tPresets, userApiRes, cookieStore] = await Promise.all([
     getTranslations("onboarding.workspaceActions"),
     !payload.startBlank
@@ -85,6 +98,7 @@ export async function completeFirstStepOnboardingAction(
         experienceMode: payload.experienceMode,
         usageMode: payload.usageMode,
         ...(isValidThemeId(payload.theme) ? { theme: payload.theme } : {}),
+        ...(timezoneToSync ? { timezone: timezoneToSync } : {}),
         primaryGoals: payload.primaryGoals,
         mainObstacle: payload.mainObstacle,
         dailyFocusGoalMinutes: payload.dailyFocusGoalMinutes,
@@ -93,6 +107,24 @@ export async function completeFirstStepOnboardingAction(
       },
     }),
     cookies(),
+    shouldSyncFocusSounds
+      ? actionApi
+          .PATCH("/users/me/focus-preferences", {
+            body: {
+              ...(payload.uiSoundsEnabled !== undefined
+                ? { uiSoundsEnabled: payload.uiSoundsEnabled }
+                : {}),
+              ...(payload.timerSoundType
+                ? { timerSoundType: payload.timerSoundType }
+                : {}),
+            },
+          })
+          .catch((err) => {
+            unstable_rethrow(err);
+            console.error("[UIAction:OnboardingFocusSounds]", err);
+            return null;
+          })
+      : Promise.resolve(null),
   ]);
 
   const { data: updatedUserData, error: userUpdateError } = userApiRes;
@@ -104,6 +136,13 @@ export async function completeFirstStepOnboardingAction(
   }
 
   const updatedUser = updatedUserData as UserResponseDTO;
+  if (isValidIanaTimeZone(updatedUser.timezone)) {
+    cookieStore.set(
+      TIMEZONE_COOKIE,
+      updatedUser.timezone,
+      PREFERENCE_COOKIE_OPTIONS,
+    );
+  }
 
   const workspaceApiRes = await actionApi.POST("/workspaces", {
     body: { name: workspaceName },

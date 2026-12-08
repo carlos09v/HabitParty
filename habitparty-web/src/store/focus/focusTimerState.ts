@@ -126,7 +126,10 @@ export interface FocusTimerStoreState extends FocusTimerState {
     taskName?: string;
   }) => void;
   resetTarget: () => void;
-  transferTarget: (activity: FocusActivity) => void;
+  transferTarget: (
+    activity: FocusActivity,
+    task?: { id: string; title: string },
+  ) => void;
   // Vincula uma Atividade macro a uma sessão cujo alvo atual é uma Tarefa
   linkActivityToTask: (activity: FocusActivity) => void;
   tick: () => void;

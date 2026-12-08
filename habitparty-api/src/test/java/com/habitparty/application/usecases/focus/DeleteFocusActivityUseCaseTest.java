@@ -45,6 +45,7 @@ import com.habitparty.core.domain.enums.task.TaskPriority;
 import com.habitparty.core.domain.enums.task.TaskStatus;
 import com.habitparty.core.domain.enums.task.TaskType;
 import com.habitparty.core.domain.enums.task.TodoReminderType;
+import com.habitparty.core.exceptions.DomainValidationException;
 import com.habitparty.core.exceptions.PartialReversalConfirmationRequiredException;
 
 @ExtendWith(MockitoExtension.class)
@@ -157,7 +158,7 @@ class DeleteFocusActivityUseCaseTest {
 
     when(activityPort.findById(activityId)).thenReturn(Optional.of(activity));
     when(recordPort.findAllByFocusActivityId(activityId)).thenReturn(List.of(r1, r2));
-    when(userPort.findById(userId)).thenReturn(Optional.of(user));
+    when(userPort.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
 
     // Sem confirmação: soma das duas sessões (25 XP / 1.50 moedas) excede 10 XP / 0.60 moedas disponíveis -> 409 sem mutação
     PartialReversalConfirmationRequiredException conflict = assertThrows(
@@ -209,9 +210,28 @@ class DeleteFocusActivityUseCaseTest {
     verify(recordPort).nullifyFocusActivityId(activityId);
     verify(recordPort, never()).deleteAllByFocusActivityId(any());
     verify(userPort, never()).findById(any());
+    verify(userPort, never()).findByIdForUpdate(any());
     verify(taskPort, never()).findById(any());
     verify(transactionPort, never()).deleteAllByReferenceIdsAndUserId(anyList(), any());
     verify(boardColumnPort).nullifyLinkedFocusActivityId(activityId);
     verify(activityPort).deleteById(activityId);
+  }
+
+  @Test
+  @DisplayName("Deve bloquear deleteHistory=true quando a atividade possuir registros travados por esforço elevado (taskLinkLocked)")
+  void shouldRejectDeletingActivityHistoryWhenAnyRecordHasTaskLinkLocked() {
+    FocusRecord lockedRecord = new FocusRecord(
+        UUID.randomUUID(), userId, activityId, null, UUID.randomUUID(), "Tarefa Elevada", null,
+        LocalDateTime.of(2026, 10, 16, 9, 0),
+        LocalDateTime.of(2026, 10, 16, 10, 30),
+        FocusRecordType.STOPWATCH, null, null, 30, new BigDecimal("2.00"), false, true);
+
+    when(activityPort.findById(activityId)).thenReturn(Optional.of(activity));
+    when(recordPort.findAllByFocusActivityId(activityId)).thenReturn(List.of(lockedRecord));
+
+    assertThrows(DomainValidationException.class, () -> useCase.execute(userId, activityId, true, true));
+
+    verify(recordPort, never()).deleteAllByFocusActivityId(any());
+    verify(activityPort, never()).deleteById(any());
   }
 }

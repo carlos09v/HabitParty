@@ -186,6 +186,7 @@ class UpdateFocusRecordUseCaseTest {
     assertEquals("  Nota atualizada  ", result.getNotes().orElse(null));
     assertEquals(8, result.getXpEarned().orElse(0));
     verify(userPort, never()).findById(any());
+    verify(userPort, never()).findByIdForUpdate(any());
     verify(transactionHistoryPort).updateFocusDescriptionSnapshot(recordId, userId, "Nota atualizada");
   }
 
@@ -263,7 +264,7 @@ class UpdateFocusRecordUseCaseTest {
     // 60m, 2 pomos (30m/pomo): base = 16 XP, 1.00 coins. Com mult 0.75 -> 12 XP, 0.75 coins.
     // Delta líquido: +4 XP (105 -> 109), +0.25 coins (0.20 -> 0.45)
     when(port.findById(recordId)).thenReturn(Optional.of(existing));
-    when(userPort.findById(userId)).thenReturn(Optional.of(user));
+    when(userPort.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
     when(focusActivityPort.findById(activityId)).thenReturn(Optional.of(activity));
     when(port.sumFocusMinutesOnDateExcludingRecord(userId, targetDate, UTC_ZONE, recordId))
         .thenReturn(210);
@@ -337,7 +338,7 @@ class UpdateFocusRecordUseCaseTest {
     FocusActivity activity = createActivity(activityId, "Estudos", FocusRecordType.POMO, 30);
 
     when(port.findById(recordId)).thenReturn(Optional.of(existing));
-    when(userPort.findById(userId)).thenReturn(Optional.of(user));
+    when(userPort.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
     when(focusActivityPort.findById(activityId)).thenReturn(Optional.of(activity));
     when(port.sumFocusMinutesOnDateExcludingRecord(userId, retroDate, UTC_ZONE, recordId))
         .thenReturn(0);
@@ -421,7 +422,7 @@ class UpdateFocusRecordUseCaseTest {
         new BigDecimal("0.50"));
 
     when(port.findById(recordId)).thenReturn(Optional.of(existing));
-    when(userPort.findById(userId)).thenReturn(Optional.of(user));
+    when(userPort.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
     when(focusActivityPort.findById(activityId)).thenReturn(Optional.of(activity));
     when(taskPort.findById(oldTaskId)).thenReturn(Optional.of(oldTask));
     when(taskPort.findById(newTaskId)).thenReturn(Optional.of(newTask));
@@ -489,7 +490,7 @@ class UpdateFocusRecordUseCaseTest {
         new BigDecimal("0.30"));
 
     when(port.findById(recordId)).thenReturn(Optional.of(existing));
-    when(userPort.findById(userId)).thenReturn(Optional.of(user));
+    when(userPort.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
     when(focusActivityPort.findById(activityId)).thenReturn(Optional.of(activity));
     when(port.sumFocusMinutesOnDateExcludingRecord(userId, today, UTC_ZONE, recordId))
         .thenReturn(0);
@@ -619,7 +620,7 @@ class UpdateFocusRecordUseCaseTest {
         new BigDecimal("0.50"));
 
     when(port.findById(recordId)).thenReturn(Optional.of(existing));
-    when(userPort.findById(userId)).thenReturn(Optional.of(freeUser));
+    when(userPort.findByIdForUpdate(userId)).thenReturn(Optional.of(freeUser));
     when(focusActivityPort.findById(pausedActivityId)).thenReturn(Optional.of(pausedAct));
     when(focusActivityPort.findAllByUserIdOrderByOrderIndex(userId)).thenReturn(List.of(
         currentAct,
@@ -661,7 +662,7 @@ class UpdateFocusRecordUseCaseTest {
         new BigDecimal("0.30"));
 
     when(port.findById(recordId)).thenReturn(Optional.of(existing));
-    when(userPort.findById(userId)).thenReturn(Optional.of(user));
+    when(userPort.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
     when(focusActivityPort.findById(activityId)).thenReturn(Optional.of(activity));
     when(port.sumFocusMinutesOnDateExcludingRecord(userId, today, UTC_ZONE, recordId)).thenReturn(0);
     when(port.sumProductiveFocusMinutesOnDateExcludingRecord(userId, today, UTC_ZONE, recordId))
@@ -777,7 +778,7 @@ class UpdateFocusRecordUseCaseTest {
         FocusRecordType.STOPWATCH, null, 5, 0, BigDecimal.ZERO);
 
     when(port.findById(recordId)).thenReturn(Optional.of(shortExisting));
-    when(userPort.findById(userId)).thenReturn(Optional.of(user));
+    when(userPort.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
     when(focusActivityPort.findById(activityId)).thenReturn(Optional.of(activity));
     when(port.sumFocusMinutesOnDateExcludingRecord(userId, targetDate, UTC_ZONE, recordId)).thenReturn(0);
     when(port.sumProductiveFocusMinutesOnDateExcludingRecord(userId, targetDate, UTC_ZONE, recordId)).thenReturn(0);
@@ -951,7 +952,7 @@ class UpdateFocusRecordUseCaseTest {
     originalTask.restoreFocusMetrics(90, 0);
 
     when(port.findById(recordId)).thenReturn(Optional.of(lockedRecord));
-    when(userPort.findById(userId)).thenReturn(Optional.of(user));
+    when(userPort.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
     when(focusActivityPort.findById(activityId)).thenReturn(Optional.of(activity));
 
     // Tentar mover para outra tarefa -> bloqueado
@@ -996,7 +997,7 @@ class UpdateFocusRecordUseCaseTest {
         FocusRecordType.POMO, 1, 25, 8, new BigDecimal("0.50"));
 
     when(port.findById(recordId)).thenReturn(Optional.of(existing));
-    when(userPort.findById(userId)).thenReturn(Optional.of(user));
+    when(userPort.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
     when(focusActivityPort.findById(activityId)).thenReturn(Optional.of(activity));
 
     // Clock fixo no setUp = 2026-10-16T15:00:00Z (usuário em UTC) -> 18:00 está 3h no futuro
@@ -1006,5 +1007,66 @@ class UpdateFocusRecordUseCaseTest {
             targetDate.atTime(17, 30), targetDate.atTime(18, 0),
             FocusRecordType.POMO, 1, 25)));
     verify(port, never()).save(any());
+  }
+
+  @Test
+  @DisplayName("Deve bloquear redução de duração ou troca de data em registro travado (taskLinkLocked), mas permitir expansão no mesmo dia")
+  void shouldBlockDurationShrinkAndDateShiftWhenTaskLinkIsLocked() {
+    UUID originalTaskId = UUID.randomUUID();
+    User user = createUser(200, new BigDecimal("5.00"), new BigDecimal("5.00"));
+    FocusActivity activity = createActivity(activityId, "Estudos", FocusRecordType.STOPWATCH, 30);
+    LocalDate targetDate = LocalDate.of(2026, 10, 16);
+
+    LocalDateTime serverStart = com.habitparty.application.usecases.common.UtcDateTimeMapper
+        .toServerLocalDateTime(targetDate.atTime(9, 0), UTC_ZONE);
+    LocalDateTime serverEnd = com.habitparty.application.usecases.common.UtcDateTimeMapper
+        .toServerLocalDateTime(targetDate.atTime(10, 30), UTC_ZONE);
+
+    FocusRecord lockedRecord = new FocusRecord(
+        recordId, userId, activityId, null, originalTaskId, null, "Sessão travada",
+        serverStart, serverEnd,
+        FocusRecordType.STOPWATCH, null, null, 30, new BigDecimal("2.00"), false, true);
+
+    Todo originalTask = new Todo(
+        originalTaskId, UUID.randomUUID(), userId, "Tarefa A", null, 0,
+        TaskPriority.MEDIUM, List.of(), TaskDifficulty.HARD, TaskStatus.COMPLETED,
+        TaskType.TODO, false, targetDate, targetDate.atStartOfDay(), List.of(),
+        TodoReminderType.NONE, null, targetDate.atTime(11, 0), false);
+    originalTask.restoreFocusMetrics(90, 0);
+
+    when(port.findById(recordId)).thenReturn(Optional.of(lockedRecord));
+    when(userPort.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
+    when(focusActivityPort.findById(activityId)).thenReturn(Optional.of(activity));
+    when(taskPort.findById(originalTaskId)).thenReturn(Optional.of(originalTask));
+
+    // Reduzir duração (90m -> 30m) -> bloqueado
+    assertThrows(DomainValidationException.class, () -> useCase.execute(userId, recordId,
+        new UpdateFocusRecordCommand(
+            activityId, null, originalTaskId, "Sessão encurtada",
+            targetDate.atTime(9, 0), targetDate.atTime(9, 30),
+            FocusRecordType.STOPWATCH, null, null)));
+
+    // Mover para outra data (ontem) mantendo 90m -> bloqueado
+    LocalDate yesterday = targetDate.minusDays(1);
+    assertThrows(DomainValidationException.class, () -> useCase.execute(userId, recordId,
+        new UpdateFocusRecordCommand(
+            activityId, null, originalTaskId, "Sessão movida",
+            yesterday.atTime(9, 0), yesterday.atTime(10, 30),
+            FocusRecordType.STOPWATCH, null, null)));
+
+    verify(port, never()).save(any());
+
+    // Aumentar duração no mesmo dia (90m -> 120m) -> permitido e preserva taskLinkLocked=true
+    when(port.sumFocusMinutesOnDateExcludingRecord(userId, targetDate, UTC_ZONE, recordId)).thenReturn(0);
+    when(port.sumProductiveFocusMinutesOnDateExcludingRecord(userId, targetDate, UTC_ZONE, recordId)).thenReturn(0);
+    when(port.save(any(FocusRecord.class))).thenAnswer(inv -> inv.getArgument(0));
+
+    FocusRecord expanded = useCase.execute(userId, recordId, new UpdateFocusRecordCommand(
+        activityId, null, originalTaskId, "Sessão expandida",
+        targetDate.atTime(9, 0), targetDate.atTime(11, 0),
+        FocusRecordType.STOPWATCH, null, null));
+
+    assertEquals(120, expanded.getDurationMinutes());
+    assertTrue(expanded.isTaskLinkLocked());
   }
 }

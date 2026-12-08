@@ -86,21 +86,38 @@ export function useTaskItemMeta({
       task.dueDate.split("T")[0] === currentDayKey &&
       (task.dueTime || task.startTime || task.dueEndTime),
   );
-  useMinuteTicker(needsMinuteTick);
+  const minuteTick = useMinuteTicker(needsMinuteTick);
   const isTodoEvent = Boolean(
     isTodo && (task.isAllDay || task.startTime || task.dueEndTime),
   );
-  const dueDateInfo = getTaskDueDateInfo(task.dueDate, {
+  const dueDateInfo = useMemo(() => {
+    void currentDayKey;
+    void minuteTick;
+    return getTaskDueDateInfo(task.dueDate, {
+      activeFilter,
+      locale,
+      dueTime: task.dueTime,
+      startTime: task.startTime,
+      dueEndTime: task.dueEndTime,
+      isAllDay: task.isAllDay,
+      dateFormat,
+      timeFormat,
+      timeZone: userTimeZone,
+    });
+  }, [
+    currentDayKey,
+    minuteTick,
+    task.dueDate,
     activeFilter,
     locale,
-    dueTime: task.dueTime,
-    startTime: task.startTime,
-    dueEndTime: task.dueEndTime,
-    isAllDay: task.isAllDay,
+    task.dueTime,
+    task.startTime,
+    task.dueEndTime,
+    task.isAllDay,
     dateFormat,
     timeFormat,
-    timeZone: userTimeZone,
-  });
+    userTimeZone,
+  ]);
   const isTodoOverdue = Boolean(isTodo && dueDateInfo.isOverdue && !isDone);
   const borderClass = isTodoOverdue
     ? "border-l-danger-500 hover:border-l-danger-500"
@@ -135,10 +152,14 @@ export function useTaskItemMeta({
   const isChecklistAllDone =
     hasChecklist && checklistCompleted === checklistTotal;
 
-  const isHardcoreOverdue = isTaskHardcoreOverdue(task, userTimeZone, {
-    isDone,
-    dueDateInfo,
-  });
+  const isHardcoreOverdue = useMemo(
+    () =>
+      isTaskHardcoreOverdue(task, userTimeZone, {
+        isDone,
+        dueDateInfo,
+      }),
+    [task, userTimeZone, isDone, dueDateInfo],
+  );
 
   const dailySchedule = useMemo(() => {
     if (!isDaily) return undefined;

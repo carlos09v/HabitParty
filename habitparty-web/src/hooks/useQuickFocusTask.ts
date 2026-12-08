@@ -154,6 +154,14 @@ export function useQuickFocusTask(options?: UseQuickFocusTaskOptions) {
         store.startFocusTask({ id: task.id, title: task.title });
       },
       transferTarget: (store, task) => {
+        const linkedActivity = resolveLinkedActivityRef.current?.(task);
+        if (linkedActivity) {
+          store.transferTarget(linkedActivity, {
+            id: task.id,
+            title: task.title,
+          });
+          return;
+        }
         store.selectTaskTarget({ id: task.id, title: task.title });
         const nextStore = useFocusTimerStore.getState();
         if (nextStore.isPaused || !nextStore.isActive) {

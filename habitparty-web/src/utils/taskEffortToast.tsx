@@ -12,10 +12,16 @@ import type {
   TaskResponseDTO,
 } from "@/types/task";
 import { isNextRedirectError } from "@/utils/authRedirect";
+import {
+  getDateKeyInTimeZone,
+  getTodayDateString,
+  parseServerDate,
+} from "@/utils/date";
 import { formatCoins } from "@/utils/economy";
 import { formatFocusMinutes } from "@/utils/focusFormatters";
 import { awardUserRewards } from "@/utils/gamification";
 import { soundEffects } from "@/utils/soundEffects";
+import { mapTaskResponseToTask } from "@/utils/taskMapper";
 
 /** Trava compartilhada entre toast e popover para impedir requisições duplicadas para a mesma tarefa. */
 const inFlightEffortUpgradeTaskIds = new Set<string>();
@@ -101,17 +107,33 @@ export async function executeTaskEffortUpgrade({
       Number(res.data.earnedCoins ?? suggestion.deltaCoins),
     );
 
+    const userTimeZone = useUserStore.getState().user?.timezone;
+    const todayIso = getTodayDateString(new Date(), userTimeZone);
+    const parsedCompletedAt = res.data.lastCompletedAt
+      ? parseServerDate(res.data.lastCompletedAt)
+      : null;
+    const isCompletedToday = Boolean(
+      parsedCompletedAt &&
+        getDateKeyInTimeZone(parsedCompletedAt, userTimeZone) === todayIso,
+    );
+
     const rewardResult = awardUserRewards(deltaXp, deltaCoins, {
       locale,
       levelUpTitle: labels.levelUpTitle,
       congratsPrefix: labels.congratsPrefix,
       congratsSuffix: labels.congratsSuffix,
+      isTaskCompletion: isCompletedToday,
     });
 
-    useOptimisticDashboardStore.getState().adjustTaskTransaction({
+    const optimisticStore = useOptimisticDashboardStore.getState();
+    optimisticStore.adjustTaskTransaction({
       taskId,
       deltaXp,
       deltaCoins,
+    });
+    optimisticStore.upsertTask({
+      ...mapTaskResponseToTask(res.data, "", userTimeZone),
+      effortSuggestion: null,
     });
 
     onUpgraded?.(res.data);

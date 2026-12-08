@@ -1,22 +1,14 @@
 "use client";
 
 import { Eraser, RotateCcw } from "lucide-react";
-import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { resetUserAccountAction } from "@/actions/userActions";
+import { LazyConfirmationModal } from "@/components/ui/LazyConfirmationModal";
 import type { AccountResetScope } from "@/types/user";
 import { clearClientAccountState } from "@/utils/clientAccountCleanup";
-
-const ConfirmationModal = dynamic(
-  () =>
-    import("@/components/ui/ConfirmationModal").then((mod) => ({
-      default: mod.ConfirmationModal,
-    })),
-  { ssr: false },
-);
 
 export function AccountResetCard() {
   const t = useTranslations("settings.accountReset");
@@ -33,32 +25,36 @@ export function AccountResetCard() {
     const shouldDeleteHistory = scope === "COMPLETE" ? true : deleteHistory;
 
     startTransition(async () => {
-      const res = await resetUserAccountAction(scope, shouldDeleteHistory);
-      if (!res.success) {
-        toast.error(res.error || t("errorToast"));
-        return;
-      }
-      if (!res.data) {
+      try {
+        const res = await resetUserAccountAction(scope, shouldDeleteHistory);
+        if (!res.success) {
+          toast.error(res.error || t("errorToast"));
+          return;
+        }
+        if (!res.data) {
+          toast.error(t("errorToast"));
+          return;
+        }
+
+        clearClientAccountState({
+          kind: "reset",
+          resetUser: res.data,
+          resetWorkspacesAndFocus: scope === "COMPLETE",
+        });
+
+        toast.success(
+          scope === "COMPLETE"
+            ? t("completeSuccessToast")
+            : t("metricsSuccessToast"),
+        );
+        setPendingScope(null);
+        setDeleteHistory(false);
+
+        if (scope === "COMPLETE") {
+          router.replace("/firstStep");
+        }
+      } catch {
         toast.error(t("errorToast"));
-        return;
-      }
-
-      clearClientAccountState({
-        kind: "reset",
-        resetUser: res.data,
-        resetWorkspacesAndFocus: scope === "COMPLETE",
-      });
-
-      toast.success(
-        scope === "COMPLETE"
-          ? t("completeSuccessToast")
-          : t("metricsSuccessToast"),
-      );
-      setPendingScope(null);
-      setDeleteHistory(false);
-
-      if (scope === "COMPLETE") {
-        router.replace("/firstStep");
       }
     });
   };
@@ -128,7 +124,7 @@ export function AccountResetCard() {
       </div>
 
       {pendingScope !== null && (
-        <ConfirmationModal
+        <LazyConfirmationModal
           isOpen
           onClose={() => {
             if (!isPending) {

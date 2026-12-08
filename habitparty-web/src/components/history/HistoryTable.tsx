@@ -16,10 +16,12 @@ import {
   deleteTransactionsBatchAction,
   restoreTransactionsBatchAction,
 } from "@/actions/historyActions";
-import { ConfirmationModal } from "@/components/ui/ConfirmationModal";
+import { LazyConfirmationModal } from "@/components/ui/LazyConfirmationModal";
 import {
   HISTORY_GRID_COLS,
   HISTORY_GRID_COLS_SELECTABLE,
+  HISTORY_GRID_COLS_WITH_DATE,
+  HISTORY_GRID_COLS_WITH_DATE_SELECTABLE,
 } from "@/constants/history";
 import { useDateFormat } from "@/hooks/useDateFormat";
 import { useExperienceMode } from "@/hooks/useExperienceMode";
@@ -107,6 +109,16 @@ export function HistoryTable({
       transactions.map((tx) => tx.id).filter((id): id is string => Boolean(id)),
     [transactions],
   );
+  const selectableIdsSignature = useMemo(
+    () => selectableIds.join(","),
+    [selectableIds],
+  );
+
+  // Limpa seleções obsoletas ao mudar de página ou filtros (evita reaparecimento fantasma ao voltar para a página anterior)
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Limpa seleção sempre que o conjunto visível de IDs muda
+  useEffect(() => {
+    setSelectedIds((prev) => (prev.size === 0 ? prev : new Set()));
+  }, [selectableIdsSignature]);
 
   // Interseção derivada diretamente no render: evita 1 frame com seleção obsoleta ou `isAllSelected` falso ao trocar página/filtro
   const visibleSelectedIds = useMemo(() => {
@@ -165,23 +177,27 @@ export function HistoryTable({
           onClick: () => {
             if (restoring) return;
             restoring = true;
+            const loadingToastId = toast.loading(t("toasts.restoring"));
             void (async () => {
               try {
                 const restoreRes =
                   await restoreTransactionsBatchAction(idsToRestore);
                 if (!restoreRes.success) {
                   restoring = false;
-                  toast.error(restoreRes.error || t("toasts.restoreError"));
+                  toast.error(restoreRes.error || t("toasts.restoreError"), {
+                    id: loadingToastId,
+                  });
                   return;
                 }
                 const restoredCount =
                   restoreRes.data?.affectedCount ?? idsToRestore.length;
                 toast.success(
                   t("toasts.restoreSuccess", { count: restoredCount }),
+                  { id: loadingToastId },
                 );
               } catch {
                 restoring = false;
-                toast.error(t("toasts.restoreError"));
+                toast.error(t("toasts.restoreError"), { id: loadingToastId });
               }
             })();
           },
@@ -202,10 +218,14 @@ export function HistoryTable({
         return;
       }
       const affectedCount = res.data?.affectedCount ?? ids.length;
-      showUndoRestoreToast(
-        t("bulk.deleteSuccess", { count: affectedCount }),
-        ids,
-      );
+      if (affectedCount === 0) {
+        toast.info(t("bulk.nothingDeleted"));
+      } else {
+        showUndoRestoreToast(
+          t("bulk.deleteSuccess", { count: affectedCount }),
+          ids,
+        );
+      }
       if (
         selectedTransaction?.id &&
         visibleSelectedIds.has(selectedTransaction.id)
@@ -214,6 +234,8 @@ export function HistoryTable({
       }
       setSelectedIds(new Set());
       setIsBulkModalOpen(false);
+    } catch {
+      toast.error(t("bulk.deleteError"));
     } finally {
       setIsBulkDeleting(false);
     }
@@ -232,8 +254,14 @@ export function HistoryTable({
     () => ({
       defaultTransactionLabel: tUtils("defaultTransactionLabel"),
       getTransactionTypeLabel: (resolvedType: string) => {
-        if (resolvedType === "MYSTERY_BOX_OPENED" && !isGamified) {
-          return tUtils("transactionTypes.MYSTERY_BOX_OPENED_PRODUCTIVITY");
+        if (!isGamified) {
+          const productivityKey =
+            `transactionTypes.${resolvedType}_PRODUCTIVITY` as Parameters<
+              typeof tUtils.has
+            >[0];
+          if (tUtils.has(productivityKey)) {
+            return tUtils(productivityKey as Parameters<typeof tUtils>[0]);
+          }
         }
         return tUtils.has(
           `transactionTypes.${resolvedType}` as Parameters<
@@ -365,6 +393,8 @@ export function HistoryTable({
         handleCloseDrawer();
       }
       setPendingDelete(null);
+    } catch {
+      toast.error(t("toasts.deleteError"));
     } finally {
       setIsDeleting(false);
     }
@@ -401,8 +431,12 @@ export function HistoryTable({
               className={cn(
                 "hidden md:grid items-center border-l-4 border-r border-transparent text-xs font-semibold text-neutral-400 select-none gap-3 px-3.5 py-1.5",
                 showSelection
-                  ? HISTORY_GRID_COLS_SELECTABLE
-                  : HISTORY_GRID_COLS,
+                  ? isChronological
+                    ? HISTORY_GRID_COLS_SELECTABLE
+                    : HISTORY_GRID_COLS_WITH_DATE_SELECTABLE
+                  : isChronological
+                    ? HISTORY_GRID_COLS
+                    : HISTORY_GRID_COLS_WITH_DATE,
               )}
             >
               {showSelection && (
@@ -432,7 +466,9 @@ export function HistoryTable({
               <span>
                 {isGamified ? t("headers.xp") : t("headers.xpProductivity")}
               </span>
-              <span className="text-right">{t("headers.time")}</span>
+              <span className="text-right">
+                {isChronological ? t("headers.time") : t("headers.dateTime")}
+              </span>
               <span className="sr-only">{t("headers.actions")}</span>
             </div>
           )}
@@ -576,50 +612,56 @@ export function HistoryTable({
       />
 
       {/* CONFIRMAÇÃO DE REMOÇÃO UNITÁRIA */}
-      <ConfirmationModal
-        isOpen={Boolean(pendingDelete)}
-        onClose={() => !isDeleting && setPendingDelete(null)}
-        onConfirm={handleConfirmDelete}
-        title={t("deleteModal.title")}
-        description={t.rich(
-          isGamified
-            ? "deleteModal.description"
-            : "deleteModal.descriptionProductivity",
-          {
-            name: pendingDelete?.name || t("deleteModal.defaultItemName"),
-            bold: (chunks) => <strong>{chunks}</strong>,
-          },
-        )}
-        confirmText={
-          isDeleting ? t("deleteModal.deleting") : t("deleteModal.confirmText")
-        }
-        cancelText={t("deleteModal.cancelText")}
-        variant="danger"
-        isLoading={isDeleting}
-      />
+      {pendingDelete && (
+        <LazyConfirmationModal
+          isOpen
+          onClose={() => !isDeleting && setPendingDelete(null)}
+          onConfirm={handleConfirmDelete}
+          title={t("deleteModal.title")}
+          description={t.rich(
+            isGamified
+              ? "deleteModal.description"
+              : "deleteModal.descriptionProductivity",
+            {
+              name: pendingDelete.name || t("deleteModal.defaultItemName"),
+              bold: (chunks) => <strong>{chunks}</strong>,
+            },
+          )}
+          confirmText={
+            isDeleting
+              ? t("deleteModal.deleting")
+              : t("deleteModal.confirmText")
+          }
+          cancelText={t("deleteModal.cancelText")}
+          variant="danger"
+          isLoading={isDeleting}
+        />
+      )}
 
       {/* CONFIRMAÇÃO DE REMOÇÃO EM LOTE */}
-      <ConfirmationModal
-        isOpen={isBulkModalOpen}
-        onClose={() => !isBulkDeleting && setIsBulkModalOpen(false)}
-        onConfirm={handleConfirmBulkDelete}
-        title={t("bulk.modalTitle")}
-        description={t.rich(
-          isGamified
-            ? "bulk.modalDescription"
-            : "bulk.modalDescriptionProductivity",
-          {
-            count: selectedCount,
-            bold: (chunks) => <strong>{chunks}</strong>,
-          },
-        )}
-        confirmText={
-          isBulkDeleting ? t("deleteModal.deleting") : t("bulk.confirmText")
-        }
-        cancelText={t("deleteModal.cancelText")}
-        variant="danger"
-        isLoading={isBulkDeleting}
-      />
+      {isBulkModalOpen && (
+        <LazyConfirmationModal
+          isOpen
+          onClose={() => !isBulkDeleting && setIsBulkModalOpen(false)}
+          onConfirm={handleConfirmBulkDelete}
+          title={t("bulk.modalTitle")}
+          description={t.rich(
+            isGamified
+              ? "bulk.modalDescription"
+              : "bulk.modalDescriptionProductivity",
+            {
+              count: selectedCount,
+              bold: (chunks) => <strong>{chunks}</strong>,
+            },
+          )}
+          confirmText={
+            isBulkDeleting ? t("deleteModal.deleting") : t("bulk.confirmText")
+          }
+          cancelText={t("deleteModal.cancelText")}
+          variant="danger"
+          isLoading={isBulkDeleting}
+        />
+      )}
     </section>
   );
 }

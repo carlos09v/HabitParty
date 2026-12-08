@@ -26,7 +26,7 @@ export function ProfileHeaderCard({ initialUser }: ProfileHeaderCardProps) {
   const { guardLinkClick } = useSettingsDirtyState();
 
   const user = useResolvedUser(initialUser);
-  const activeFrameId = useResolvedAvatarFrame(initialUser ?? user);
+  const activeFrameId = useResolvedAvatarFrame(user);
 
   const {
     fileInputRef,
@@ -127,12 +127,16 @@ export function ProfileHeaderCard({ initialUser }: ProfileHeaderCardProps) {
 
           <div className="flex items-center gap-2 mt-2 flex-wrap justify-center sm:justify-start">
             <div className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-surface/60 border border-neutral-700 dark:border-primary/20 text-xs text-neutral-200">
-              <Sparkles size={14} className="text-gold" aria-hidden="true" />
+              <Sparkles
+                size={14}
+                className="text-gold-ink dark:text-gold"
+                aria-hidden="true"
+              />
               <span>{levelTitle}</span>
             </div>
 
             <div className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-surface/60 border border-neutral-700 dark:border-primary/20 text-xs text-neutral-200">
-              <span className="text-gold font-bold tabular-nums">
+              <span className="text-gold-ink dark:text-gold font-bold tabular-nums">
                 {formatCoins(user?.currentCoins ?? 0, { locale })}
               </span>
               <span>{isGamified ? t("coinsLabel") : t("creditsLabel")}</span>

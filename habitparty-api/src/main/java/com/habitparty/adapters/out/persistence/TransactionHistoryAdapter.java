@@ -22,6 +22,7 @@ import jakarta.persistence.Tuple;
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.CriteriaQuery;
 import jakarta.persistence.criteria.Expression;
+import jakarta.persistence.criteria.Nulls;
 import jakarta.persistence.criteria.Order;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
@@ -327,22 +328,31 @@ public class TransactionHistoryAdapter implements TransactionHistoryRepository {
       LocalDateTime cursorCreatedAt,
       UUID cursorId,
       int limit) {
+    HistoryKeysetCursor cursor = (cursorCreatedAt != null && cursorId != null)
+        ? new HistoryKeysetCursor(null, cursorCreatedAt, cursorId)
+        : null;
+    return findFilteredSliceAfterKeyset(userId, filter, cursor, limit);
+  }
+
+  @Override
+  public List<TransactionHistory> findFilteredSliceAfterKeyset(
+      UUID userId,
+      TransactionHistoryFilter filter,
+      HistoryKeysetCursor cursor,
+      int limit) {
     int safeLimit = Math.min(Math.max(limit, 1), 1000);
     TransactionHistoryFilter safeFilter = filter != null
         ? filter
         : new TransactionHistoryFilter(null, null, null);
-    boolean isOldest = isOldestSort(safeFilter.sort());
 
     if (entityManager != null) {
       CriteriaBuilder cb = entityManager.getCriteriaBuilder();
       CriteriaQuery<TransactionHistoryJpaEntity> cq = cb.createQuery(TransactionHistoryJpaEntity.class);
       Root<TransactionHistoryJpaEntity> root = cq.from(TransactionHistoryJpaEntity.class);
-      List<Predicate> predicates = buildFilteredPredicates(userId, safeFilter, cursorCreatedAt, cursorId, root, cb);
+      List<Predicate> predicates = buildFilteredPredicates(userId, safeFilter, cursor, root, cb);
       cq.select(root)
           .where(predicates.toArray(new Predicate[0]))
-          .orderBy(isOldest
-              ? List.of(cb.asc(root.get("createdAt")), cb.asc(root.get("id")))
-              : List.of(cb.desc(root.get("createdAt")), cb.desc(root.get("id"))));
+          .orderBy(resolveCriteriaOrders(safeFilter.sort(), root, cb));
       return entityManager.createQuery(cq)
           .setMaxResults(safeLimit)
           .getResultList()
@@ -352,11 +362,8 @@ public class TransactionHistoryAdapter implements TransactionHistoryRepository {
     }
 
     Specification<TransactionHistoryJpaEntity> spec = (root, query, cb) ->
-        cb.and(buildFilteredPredicates(userId, safeFilter, cursorCreatedAt, cursorId, root, cb).toArray(new Predicate[0]));
-    Sort keysetSort = isOldest
-        ? Sort.by(Sort.Direction.ASC, "createdAt").and(Sort.by(Sort.Direction.ASC, "id"))
-        : Sort.by(Sort.Direction.DESC, "createdAt").and(Sort.by(Sort.Direction.DESC, "id"));
-    PageRequest pageRequest = PageRequest.of(0, safeLimit, keysetSort);
+        cb.and(buildFilteredPredicates(userId, safeFilter, cursor, root, cb).toArray(new Predicate[0]));
+    PageRequest pageRequest = PageRequest.of(0, safeLimit, resolveSort(safeFilter.sort()));
     return repository.findAll(spec, pageRequest).getContent().stream()
         .map(mapper::toDomain)
         .toList();
@@ -413,8 +420,8 @@ public class TransactionHistoryAdapter implements TransactionHistoryRepository {
     return new TransactionHistorySummary(
         goldEarned != null ? goldEarned : BigDecimal.ZERO,
         goldSpent != null ? goldSpent : BigDecimal.ZERO,
-        xpEarned != null ? Math.toIntExact(xpEarned) : 0,
-        xpLost != null ? Math.toIntExact(xpLost) : 0,
+        xpEarned != null ? xpEarned : 0L,
+        xpLost != null ? xpLost : 0L,
         totalCount != null ? totalCount : 0L);
   }
 
@@ -423,6 +430,18 @@ public class TransactionHistoryAdapter implements TransactionHistoryRepository {
       TransactionHistoryFilter filter,
       LocalDateTime cursorCreatedAt,
       UUID cursorId,
+      Root<TransactionHistoryJpaEntity> root,
+      CriteriaBuilder cb) {
+    HistoryKeysetCursor cursor = (cursorCreatedAt != null && cursorId != null)
+        ? new HistoryKeysetCursor(null, cursorCreatedAt, cursorId)
+        : null;
+    return buildFilteredPredicates(userId, filter, cursor, root, cb);
+  }
+
+  private List<Predicate> buildFilteredPredicates(
+      UUID userId,
+      TransactionHistoryFilter filter,
+      HistoryKeysetCursor cursor,
       Root<TransactionHistoryJpaEntity> root,
       CriteriaBuilder cb) {
     List<Predicate> predicates = new ArrayList<>();
@@ -483,27 +502,59 @@ public class TransactionHistoryAdapter implements TransactionHistoryRepository {
           cb.like(cb.lower(cb.coalesce(tagsAsText, "")), pattern, '\\')));
     }
 
-    if (cursorCreatedAt != null && cursorId != null) {
-      if (isOldestSort(filter.sort())) {
-        predicates.add(cb.or(
-            cb.greaterThan(root.get("createdAt"), cursorCreatedAt),
-            cb.and(
-                cb.equal(root.get("createdAt"), cursorCreatedAt),
-                cb.greaterThan(root.get("id"), cursorId))));
-      } else {
-        predicates.add(cb.or(
-            cb.lessThan(root.get("createdAt"), cursorCreatedAt),
-            cb.and(
-                cb.equal(root.get("createdAt"), cursorCreatedAt),
-                cb.lessThan(root.get("id"), cursorId))));
-      }
+    Predicate cursorPredicate = buildKeysetCursorPredicate(filter.sort(), cursor, root, cb);
+    if (cursorPredicate != null) {
+      predicates.add(cursorPredicate);
     }
 
     return predicates;
   }
 
-  private static boolean isOldestSort(String sort) {
-    return sort != null && "OLDEST".equalsIgnoreCase(sort.trim());
+  private static Predicate buildKeysetCursorPredicate(
+      String sort,
+      HistoryKeysetCursor cursor,
+      Root<TransactionHistoryJpaEntity> root,
+      CriteriaBuilder cb) {
+    if (cursor == null || cursor.createdAt() == null || cursor.id() == null) {
+      return null;
+    }
+    String normalized = sort != null ? sort.trim().toUpperCase(Locale.ROOT) : "NEWEST";
+    LocalDateTime cursorCreatedAt = cursor.createdAt();
+    UUID cursorId = cursor.id();
+    BigDecimal cursorGold = cursor.goldAmount();
+
+    if ("HIGHEST_GOLD".equals(normalized) || "LOWEST_GOLD".equals(normalized)) {
+      boolean highest = "HIGHEST_GOLD".equals(normalized);
+      Predicate createdBefore = cb.or(
+          cb.lessThan(root.get("createdAt"), cursorCreatedAt),
+          cb.and(
+              cb.equal(root.get("createdAt"), cursorCreatedAt),
+              cb.lessThan(root.get("id"), cursorId)));
+      if (cursorGold == null) {
+        return cb.and(cb.isNull(root.get("goldAmount")), createdBefore);
+      }
+      Predicate goldAfter = highest
+          ? cb.lessThan(root.get("goldAmount"), cursorGold)
+          : cb.greaterThan(root.get("goldAmount"), cursorGold);
+      return cb.or(
+          cb.isNull(root.get("goldAmount")),
+          goldAfter,
+          cb.and(cb.equal(root.get("goldAmount"), cursorGold), createdBefore));
+    }
+
+    if ("OLDEST".equals(normalized)) {
+      return cb.or(
+          cb.greaterThan(root.get("createdAt"), cursorCreatedAt),
+          cb.and(
+              cb.equal(root.get("createdAt"), cursorCreatedAt),
+              cb.greaterThan(root.get("id"), cursorId)));
+    }
+
+    return cb.or(
+        cb.lessThan(root.get("createdAt"), cursorCreatedAt),
+        cb.and(
+            cb.equal(root.get("createdAt"), cursorCreatedAt),
+            cb.lessThan(root.get("id"), cursorId)));
   }
 
   private static List<Order> resolveCriteriaOrders(
@@ -512,13 +563,11 @@ public class TransactionHistoryAdapter implements TransactionHistoryRepository {
     return switch (normalized) {
       case "OLDEST" -> List.of(cb.asc(root.get("createdAt")), cb.asc(root.get("id")));
       case "HIGHEST_GOLD" -> List.of(
-          cb.asc(cb.<Integer>selectCase().when(cb.isNull(root.get("goldAmount")), 1).otherwise(0)),
-          cb.desc(root.get("goldAmount")),
+          cb.desc(root.get("goldAmount"), Nulls.LAST),
           cb.desc(root.get("createdAt")),
           cb.desc(root.get("id")));
       case "LOWEST_GOLD" -> List.of(
-          cb.asc(cb.<Integer>selectCase().when(cb.isNull(root.get("goldAmount")), 1).otherwise(0)),
-          cb.asc(root.get("goldAmount")),
+          cb.asc(root.get("goldAmount"), Nulls.LAST),
           cb.desc(root.get("createdAt")),
           cb.desc(root.get("id")));
       default -> List.of(cb.desc(root.get("createdAt")), cb.desc(root.get("id")));

@@ -88,7 +88,10 @@ const STATIC_FOCUS_TIMER_ACTIONS = {
     activity: Parameters<
       ReturnType<typeof useFocusTimerStore.getState>["transferTarget"]
     >[0],
-  ) => useFocusTimerStore.getState().transferTarget(activity),
+    task?: Parameters<
+      ReturnType<typeof useFocusTimerStore.getState>["transferTarget"]
+    >[1],
+  ) => useFocusTimerStore.getState().transferTarget(activity, task),
   linkActivityToTask: (
     activity: Parameters<
       ReturnType<typeof useFocusTimerStore.getState>["linkActivityToTask"]

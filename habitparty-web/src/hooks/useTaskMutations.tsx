@@ -41,14 +41,15 @@ import {
   formatCoins,
   getTaskRewardBreakdown,
 } from "@/utils/economy";
+import { resolveLinkedTask } from "@/utils/focusFormatters";
 import { awardUserRewards, deductUserPenalty } from "@/utils/gamification";
 import { getCurrentLevel } from "@/utils/levels";
 import { markOnboardingGuideStepIfPending } from "@/utils/onboardingGuideClient";
 import { soundEffects } from "@/utils/soundEffects";
 import {
-  normalizeTaskEffortSuggestion,
-  resolveEarnedTaskReward,
-} from "@/utils/taskEffortPolicy";
+  applyCompletedTaskRewardSideEffects,
+  resolveRewardStreakBeforeAction,
+} from "@/utils/taskCompletionRewards";
 import {
   buildEffortSuggestionLine,
   buildEffortUpgradeToastAction,
@@ -166,24 +167,6 @@ export function applyOptimisticHabitChange(
     ...task,
     ...computeOptimisticHabitDelta(task, delta, timeZone),
   };
-}
-
-function resolveRewardStreakBeforeAction(
-  task: Task,
-  serverStreakAfterAction?: number,
-): number {
-  const taskType = task.type?.toLowerCase();
-  if (taskType === "daily" && typeof serverStreakAfterAction === "number") {
-    return Math.max(0, serverStreakAfterAction - 1);
-  }
-  if (
-    taskType === "habit" &&
-    serverStreakAfterAction === 1 &&
-    (task.streak ?? 0) >= 1
-  ) {
-    return 0;
-  }
-  return task.currentStreak ?? task.streak ?? task.positiveCount ?? 0;
 }
 
 export interface UseTaskMutationsOptions {
@@ -486,24 +469,54 @@ export function useTaskMutations({
       }
 
       startTransition(async () => {
+        const rollbackOptimisticCompletion = () => {
+          if (completed && !alreadyRewarded) {
+            rewardedTaskDateRef.current.delete(taskId);
+          }
+          if (!deferOptimisticToggle) {
+            const rolledBackTask = applyOptimisticTaskRollback(
+              targetTask,
+              rollbackState,
+            );
+            onRollbackToggle(taskId, rollbackState);
+            optimisticStore.upsertTask(rolledBackTask);
+            onTaskUpdatedInDetails?.(rolledBackTask);
+          }
+        };
+
         try {
+          // Se a tarefa está atualmente em foco produtivo com >= 60s decorridos,
+          // salva a sessão antes de concluir para não descartar o tempo nem perder a sugestão de esforço.
+          if (completed && targetTask.type?.toLowerCase() !== "habit") {
+            const focusState = useFocusTimerStore.getState();
+            const { taskId: activeFocusTaskId } = resolveLinkedTask(
+              focusState.target,
+            );
+            if (
+              activeFocusTaskId === taskId &&
+              focusState.phase === "WORK" &&
+              focusState.elapsedSeconds >= 60
+            ) {
+              const sessionSaved = await useFocusTimerStore
+                .getState()
+                .completeSession(undefined, {
+                  suppressCompleteSound: true,
+                  suppressLinkedTaskAction: true,
+                  suppressSuccessToast: true,
+                });
+              if (!sessionSaved) {
+                rollbackOptimisticCompletion();
+                return;
+              }
+            }
+          }
+
           const res = completed
             ? await completeTask(taskId)
             : await changeTaskStatus(taskId, "PENDING");
 
           if (!res.success) {
-            if (completed && !alreadyRewarded) {
-              rewardedTaskDateRef.current.delete(taskId);
-            }
-            if (!deferOptimisticToggle) {
-              const rolledBackTask = applyOptimisticTaskRollback(
-                targetTask,
-                rollbackState,
-              );
-              onRollbackToggle(taskId, rollbackState);
-              optimisticStore.upsertTask(rolledBackTask);
-              onTaskUpdatedInDetails?.(rolledBackTask);
-            }
+            rollbackOptimisticCompletion();
 
             if (
               !completed &&
@@ -548,7 +561,6 @@ export function useTaskMutations({
             onTaskUpdatedInDetails?.(reconciledTask);
           }
           notifyTasksChanged({ completedToday: true });
-          markOnboardingGuideStepIfPending("COMPLETE_FIRST_TASK");
 
           if (targetTask.type?.toLowerCase() !== "habit") {
             useFocusTimerStore
@@ -558,7 +570,33 @@ export function useTaskMutations({
           if (res.data?.statusChanged === false) {
             return;
           }
-          const hadIncrementalBaseline = hasTodoIncrementalBaseline(targetTask);
+
+          const rewardOutcome = applyCompletedTaskRewardSideEffects({
+            taskId,
+            taskData: res.data,
+            preCompletionTask: targetTask,
+            rollbackChecklist: rollbackState.checklist,
+            alreadyRewardedLocally: alreadyRewarded,
+            locale,
+            timeZone: userTimeZone,
+            isGamified,
+            levelUpLabels: {
+              levelUpTitle: tLevelUp("title"),
+              congratsPrefix: tLevelUp("congratsPrefix"),
+              congratsSuffix: tLevelUp("congratsSuffix"),
+            },
+          });
+
+          const {
+            rewardGranted,
+            xp,
+            gold,
+            breakdown,
+            rewardResult,
+            hadIncrementalBaseline,
+            effortSuggestion,
+          } = rewardOutcome;
+
           const completionLabel =
             targetTask.type?.toLowerCase() === "habit"
               ? t("habitCompleted")
@@ -568,9 +606,6 @@ export function useTaskMutations({
                   ? t("todoIncrementalCompleted")
                   : t("todoCompleted");
 
-          const effortSuggestion = normalizeTaskEffortSuggestion(
-            res.data?.effortSuggestion,
-          );
           const isDailyTask = targetTask.type?.toLowerCase() === "daily";
           const effortLabels: EffortUpgradeLabels = {
             getDifficultyLabel: (diff) => t(`effortDifficulties.${diff}`),
@@ -592,39 +627,22 @@ export function useTaskMutations({
             congratsPrefix: tLevelUp("congratsPrefix"),
             congratsSuffix: tLevelUp("congratsSuffix"),
           };
-          const handleEffortUpgraded = (updatedDto: TaskResponseDTO) => {
-            const latestTask = findTask(taskId) ?? reconciledTask ?? targetTask;
-            const upgradedTask = {
-              ...mergeTaskWithResponseDTO(
-                latestTask,
-                updatedDto,
-                useUserStore.getState().user?.timezone,
-              ),
-              effortSuggestion: null,
-            };
-            onReconcileTask?.(upgradedTask);
-            optimisticStore.upsertTask(upgradedTask);
-            onTaskUpdatedInDetails?.(upgradedTask);
-          };
 
+          // A reconciliação visual da tarefa após upgrade já é aplicada via evento global
+          // `habitparty:task-effort-upgraded` (useFocusTaskSync), evitando `setState` duplicado.
           const effortToastAction = effortSuggestion
             ? buildEffortUpgradeToastAction({
                 taskId,
                 suggestion: effortSuggestion,
                 locale,
                 labels: effortLabels,
-                onUpgraded: handleEffortUpgraded,
               })
             : undefined;
           const effortSuggestionLine = effortSuggestion
             ? buildEffortSuggestionLine(effortSuggestion, locale, effortLabels)
             : null;
 
-          // Proteção contra ganho múltiplo de Ouro/XP; prioriza o veredicto explícito do backend (ex: Dia 2 pós-meia-noite)
-          const serverAlreadyRewarded =
-            res.data?.rewardGranted === false ||
-            (res.data?.rewardGranted !== true && alreadyRewarded);
-          if (serverAlreadyRewarded) {
+          if (!rewardGranted) {
             toast.success(
               <span>
                 {hadIncrementalBaseline ? t("todoCompleted") : completionLabel}{" "}
@@ -655,94 +673,8 @@ export function useTaskMutations({
             getTodayDateString(new Date(), userTimeZone),
           );
 
-          // Se era um To-Do Hardcore atrasado sem penalidade aplicada antes da conclusão,
-          // o backend deduz a penalidade antes de conceder a recompensa tardia
-          const hasServerPenalty =
-            res.data?.penaltyAppliedXp !== undefined ||
-            res.data?.penaltyAppliedCoins !== undefined;
-          if (
-            hasServerPenalty ||
-            (targetTask.type?.toLowerCase() === "todo" &&
-              Boolean(targetTask.isHardcoreModeEnabled) &&
-              !targetTask.isPenaltyApplied &&
-              Boolean(res.data?.isPenaltyApplied))
-          ) {
-            const overduePenalty = hasServerPenalty
-              ? {
-                  xp: res.data?.penaltyAppliedXp ?? 0,
-                  gold: Number(res.data?.penaltyAppliedCoins ?? 0),
-                }
-              : calculateTaskPenalty({
-                  taskType: targetTask.type,
-                  difficulty: targetTask.difficulty,
-                  importanceType: targetTask.importanceType,
-                  repeatType: targetTask.repeatType,
-                  resetCounter: targetTask.resetCounter,
-                  currentStreak:
-                    targetTask.currentStreak ?? targetTask.streak ?? 0,
-                  isHardcoreModeEnabled: targetTask.isHardcoreModeEnabled,
-                  dueDate: targetTask.dueDate,
-                  checklist: rollbackState.checklist,
-                  timeZone: userTimeZone,
-                });
-            const penaltyResult = deductUserPenalty(
-              overduePenalty.xp,
-              overduePenalty.gold,
-            );
-            optimisticStore.addTransaction({
-              xpAmount: -penaltyResult.xpDeducted,
-              goldAmount: -penaltyResult.coinsDeducted,
-              transactionType: "TASK_FAILED",
-            });
-          }
-
-          const rewardStreak = resolveRewardStreakBeforeAction(
-            targetTask,
-            res.data?.currentStreak,
-          );
-
-          const breakdown = getTaskRewardBreakdown({
-            taskType: targetTask.type,
-            difficulty: targetTask.difficulty,
-            importanceType: targetTask.importanceType,
-            repeatType: targetTask.repeatType,
-            resetCounter: targetTask.resetCounter,
-            currentStreak: rewardStreak,
-            isHardcoreModeEnabled: targetTask.isHardcoreModeEnabled,
-            dueDate: targetTask.dueDate,
-            isPenaltyApplied:
-              targetTask.isPenaltyApplied || res.data?.isPenaltyApplied,
-            claimedXp: targetTask.claimedXp,
-            claimedCoins: targetTask.claimedCoins,
-            claimedEffortUnits: targetTask.claimedEffortUnits,
-            claimedDifficulty: targetTask.claimedDifficulty,
-            checklist: res.data?.checklist ?? rollbackState.checklist,
-            locale,
-            timeZone: useUserStore.getState().user?.timezone,
-            isGamified,
-          });
-
-          const { xp, gold } = resolveEarnedTaskReward(
-            res.data,
-            breakdown.finalReward,
-          );
-
-          const rewardResult = awardUserRewards(xp, gold, {
-            locale,
-            levelUpTitle: tLevelUp("title"),
-            congratsPrefix: tLevelUp("congratsPrefix"),
-            congratsSuffix: tLevelUp("congratsSuffix"),
-            isTaskCompletion: true,
-          });
-          optimisticStore.addTransaction({
-            referenceId: taskId,
-            xpAmount: xp,
-            goldAmount: gold,
-            transactionType: "TASK_COMPLETED",
-          });
-
           // Se não subiu de nível, exibe o toast padrão (enriquecido com sugestão inteligente de esforço quando aplicável)
-          if (!rewardResult.didLevelUp) {
+          if (!rewardResult?.didLevelUp) {
             if (xp > 0 || gold > 0) {
               toast.success(
                 <span>
@@ -755,7 +687,7 @@ export function useTaskMutations({
                     +{formatCoins(gold, { locale })} {goldLabel}
                   </strong>
                   {hadIncrementalBaseline && ` ${t("incrementalExtraSuffix")}`})
-                  {breakdown.hasBonus && (
+                  {breakdown?.hasBonus && (
                     <span className="block text-label-g text-emerald-400 mt-0.5 font-normal">
                       {t("bonusRoutine", {
                         stage: breakdown.stageLabel,
@@ -763,7 +695,7 @@ export function useTaskMutations({
                       })}
                     </span>
                   )}
-                  {breakdown.hasDecay && (
+                  {breakdown?.hasDecay && (
                     <span className="block text-label-g text-neutral-400 mt-0.5 font-normal">
                       {targetTask.type?.toLowerCase() === "todo"
                         ? t("decayOverdue", {
@@ -809,7 +741,6 @@ export function useTaskMutations({
               suggestion: effortSuggestion,
               locale,
               labels: effortLabels,
-              onUpgraded: handleEffortUpgraded,
             });
           }
         } finally {

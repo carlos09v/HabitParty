@@ -47,9 +47,20 @@ export function SoundNotificationSettings({
 
   if (!mounted) {
     return (
-      <div className="animate-pulse flex flex-col gap-4">
+      <div className="animate-pulse flex flex-col gap-6" aria-hidden="true">
         <div className="h-16 bg-surface/60 dark:bg-white/5 rounded-xl" />
+        <div className="h-px w-full bg-neutral-700/50 dark:bg-white/10" />
         <div className="h-24 bg-surface/60 dark:bg-white/5 rounded-xl" />
+        <div className="h-px w-full bg-neutral-700/50 dark:bg-white/10" />
+        <div className="flex flex-col gap-4">
+          <div className="h-14 bg-surface/60 dark:bg-white/5 rounded-xl" />
+          <div className="h-56 bg-surface/60 dark:bg-white/5 rounded-xl" />
+        </div>
+        <div className="h-px w-full bg-neutral-700/50 dark:bg-white/10" />
+        <div className="flex flex-col gap-4">
+          <div className="h-14 bg-surface/60 dark:bg-white/5 rounded-xl" />
+          <div className="h-44 bg-surface/60 dark:bg-white/5 rounded-xl" />
+        </div>
       </div>
     );
   }
@@ -99,13 +110,13 @@ export function SoundNotificationSettings({
       {/* BLOCO 2: SONS DE CLIQUE E GAMIFICAÇÃO */}
       <SettingToggleRow
         icon={<MousePointerClick size={18} />}
-        iconWrapperClassName="bg-gold/15 text-gold border-gold/30"
+        iconWrapperClassName="bg-gold/15 text-gold-ink dark:text-gold border-gold/30"
         title={t("uiSoundsTitle")}
         description={t("uiSoundsDesc")}
         statusBadge={{
           label: uiSoundsEnabled ? t("statusActive") : t("statusMuted"),
           className: uiSoundsEnabled
-            ? "bg-gold/15 text-gold border-gold/30"
+            ? "bg-gold/15 text-gold-ink dark:text-gold border-gold/30"
             : "bg-surface text-neutral-400 border-neutral-700 dark:bg-white/5 dark:border-white/10",
         }}
         rightControl={

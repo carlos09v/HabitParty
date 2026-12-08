@@ -23,6 +23,8 @@ import com.habitparty.core.domain.entities.task.Task;
 import com.habitparty.core.domain.entities.task.Todo;
 import com.habitparty.core.domain.enums.EmailDispatchStatus;
 import com.habitparty.core.domain.enums.EmailType;
+import com.habitparty.core.domain.enums.task.TaskDifficulty;
+import com.habitparty.core.domain.enums.task.TaskStatus;
 import com.habitparty.core.domain.enums.task.TodoReminderType;
 import com.habitparty.core.exceptions.DomainValidationException;
 import com.habitparty.core.exceptions.LimitExceededException;
@@ -75,6 +77,21 @@ public class UpdateTaskUseCase {
     }
     ZoneId userZone = loadedUser != null ? loadedUser.resolveZoneId(clock.getZone()) : clock.getZone();
     LocalDate today = loadedUser != null ? loadedUser.resolveLocalDate(clock) : LocalDate.now(clock);
+
+    // Integridade de estatísticas e etapas recompensadas em tarefas já concluídas:
+    // impede alternar Hardcore (usado no estorno de totalHardcoreTasksCompleted) ou limpar etapas recompensadas via downgrade.
+    if (task.getStatus() == TaskStatus.COMPLETED && (task instanceof Daily || task instanceof Todo)) {
+      if (command.isHardcoreModeEnabled() != task.isHardcoreModeEnabled()) {
+        throw new DomainValidationException(
+            "Não é possível alterar o modo Hardcore de uma tarefa já concluída. Desmarque ou reabra a tarefa antes de editar.");
+      }
+      if (task.getDifficulty() == TaskDifficulty.HARD
+          && command.difficulty() != null
+          && command.difficulty() != TaskDifficulty.HARD
+          && task.countRewardedChecklistItems() > 0) {
+        task.validateCanModifyRewardedChecklistSteps();
+      }
+    }
 
     // Validação específica para Todo no modo Hardcore antes da atualização
     if (task instanceof Todo t) {

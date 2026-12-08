@@ -500,7 +500,7 @@ export function DashboardMain({
         tasks={briefingTasks}
         transactions={mergedTransactions}
         focusRecords={focusRecords}
-        hasColumns={allColumnsState.length > 0}
+        hasColumns={hasWritableColumns}
         onCreateFirstColumn={handleCreateFirstColumn}
       />
 

@@ -16,6 +16,12 @@ import type {
   TaskEffortSuggestion,
 } from "@/types/task";
 import {
+  getDateKeyInTimeZone,
+  getOffsetDateString,
+  getTodayDateString,
+  parseServerDate,
+} from "@/utils/date";
+import {
   calculateTaskReward,
   getTaskRewardBreakdown,
   toTaskRewardEstimate,
@@ -212,17 +218,25 @@ export function resolveTaskBaselineEffortTier(
     | "claimedCoins"
     | "claimedEffortUnits"
     | "claimedDifficulty"
-  >,
+  > & { rewardedStepsCount?: number },
 ): SuggestedEffortTier | null {
   const taskType = normalizeTaskType(task);
   if (taskType === "habit") return null;
 
   const currentDifficulty = normalizeTaskDifficulty(task.difficulty);
+  const resolvedStepsCount =
+    typeof task.rewardedStepsCount === "number" &&
+    Number.isFinite(task.rewardedStepsCount)
+      ? Math.max(
+          0,
+          Math.min(MAX_REWARDED_SUBTASKS, Math.floor(task.rewardedStepsCount)),
+        )
+      : countRewardedChecklistItems(task.checklist);
   const currentUnits = supportsRewardedChecklistSteps(
     taskType,
     currentDifficulty,
   )
-    ? 1 + countRewardedChecklistItems(task.checklist)
+    ? 1 + resolvedStepsCount
     : 1;
 
   let baselineDifficulty: TaskDifficultyOption = currentDifficulty;
@@ -688,6 +702,138 @@ export function evaluatePendingTaskEffortHint(
     suggestedEffortUnits: candidate.effortUnits,
     estimatedDeltaXp,
     estimatedDeltaCoins,
+  };
+}
+
+/**
+ * Reavalia a sugestão de elevação de esforço de uma tarefa já concluída após registro,
+ * edição ou exclusão de sessões de foco no cliente (espelhando `TaskFocusEffortPolicy`
+ * para manter o card/popover sincronizado antes do próximo refresh de servidor).
+ */
+export function evaluateCompletedTaskEffortSuggestion(
+  task: Pick<
+    Task,
+    | "type"
+    | "taskType"
+    | "difficulty"
+    | "completed"
+    | "lastCompletedAt"
+    | "claimedXp"
+    | "claimedCoins"
+    | "claimedEffortUnits"
+    | "claimedDifficulty"
+    | "checklist"
+    | "todayFocusMinutes"
+    | "totalFocusMinutes"
+    | "streak"
+    | "currentStreak"
+    | "isHardcoreModeEnabled"
+    | "isPenaltyApplied"
+    | "dueDate"
+    | "effortSuggestion"
+  >,
+  timeZone?: string | null,
+): TaskEffortSuggestion | null {
+  if (!task.completed) return null;
+  const taskType = normalizeTaskType(task);
+  if (taskType === "habit") return null;
+
+  if (task.lastCompletedAt) {
+    const parsedCompleted = parseServerDate(task.lastCompletedAt);
+    if (parsedCompleted) {
+      const completedKey = getDateKeyInTimeZone(parsedCompleted, timeZone);
+      const now = new Date();
+      const todayKey = getTodayDateString(now, timeZone);
+      if (taskType === "daily") {
+        if (completedKey !== todayKey) return null;
+      } else {
+        const yesterdayKey = getOffsetDateString(-1, now, timeZone);
+        if (completedKey < yesterdayKey) return null;
+      }
+    }
+  } else if (!task.effortSuggestion) {
+    return null;
+  }
+
+  const focusedMinutes = resolveRelevantTaskFocusMinutes(
+    taskType,
+    task.todayFocusMinutes,
+    task.totalFocusMinutes,
+  );
+  const candidate = resolveSuggestedFocusEffortTier(focusedMinutes, taskType);
+  if (!candidate) return null;
+
+  const baseline: SuggestedEffortTier | null = task.effortSuggestion
+    ? {
+        difficulty: task.effortSuggestion.currentDifficulty,
+        effortUnits: task.effortSuggestion.currentEffortUnits,
+      }
+    : resolveTaskBaselineEffortTier(task);
+  if (!baseline) return null;
+
+  if (
+    !isEffortTierAboveCurrent(
+      baseline.difficulty,
+      baseline.effortUnits,
+      candidate,
+    )
+  ) {
+    return null;
+  }
+
+  const maxUnits = getMaxFocusEffortUnits(taskType);
+  const rawStreak = task.currentStreak ?? task.streak ?? 0;
+  const rewardStreak =
+    taskType === "daily" ? Math.max(0, rawStreak - 1) : rawStreak;
+  const sharedInput = {
+    taskType: taskType.toUpperCase(),
+    currentStreak: rewardStreak,
+    isHardcoreModeEnabled: task.isHardcoreModeEnabled,
+    isPenaltyApplied: task.isPenaltyApplied,
+    claimedXp: task.claimedXp,
+    claimedCoins: task.claimedCoins,
+    claimedEffortUnits: task.claimedEffortUnits,
+    claimedDifficulty: task.claimedDifficulty,
+    dueDate: task.dueDate,
+    timeZone,
+  };
+
+  const currentReward = calculateTaskReward({
+    ...sharedInput,
+    difficulty: baseline.difficulty,
+    effortUnitsOverride:
+      baseline.difficulty === "HARD"
+        ? Math.max(1, Math.min(maxUnits, baseline.effortUnits))
+        : 1,
+  });
+  const targetReward = calculateTaskReward({
+    ...sharedInput,
+    difficulty: candidate.difficulty,
+    effortUnitsOverride:
+      candidate.difficulty === "HARD"
+        ? Math.max(1, Math.min(maxUnits, candidate.effortUnits))
+        : 1,
+  });
+
+  const baselineXp = Math.max(currentReward.xp, task.claimedXp ?? 0);
+  const baselineCoins = Math.max(currentReward.gold, task.claimedCoins ?? 0);
+  const deltaXp = Math.max(0, targetReward.xp - baselineXp);
+  const deltaCoins = Math.max(
+    0,
+    Math.round((targetReward.gold - baselineCoins) * 100) / 100,
+  );
+  if (deltaXp <= 0 && deltaCoins <= 0) {
+    return null;
+  }
+
+  return {
+    focusedMinutes,
+    currentDifficulty: baseline.difficulty,
+    currentEffortUnits: baseline.effortUnits,
+    suggestedDifficulty: candidate.difficulty,
+    suggestedEffortUnits: candidate.effortUnits,
+    deltaXp,
+    deltaCoins,
   };
 }
 

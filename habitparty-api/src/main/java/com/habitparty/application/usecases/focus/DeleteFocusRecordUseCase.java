@@ -15,6 +15,7 @@ import com.habitparty.application.ports.TransactionHistoryRepository;
 import com.habitparty.application.ports.UserRepository;
 import com.habitparty.core.domain.entities.focus.FocusRecord;
 import com.habitparty.core.domain.enums.TransactionType;
+import com.habitparty.core.exceptions.DomainValidationException;
 import com.habitparty.core.exceptions.ResourceNotFoundException;
 
 
@@ -71,6 +72,11 @@ public class DeleteFocusRecordUseCase {
         FocusRecord record = port.findById(recordId)
             .orElseThrow(() -> new ResourceNotFoundException("Registro não encontrado."));
         record.validateOwnership(userIdLogado);
+
+        if (record.isTaskLinkLocked()) {
+            throw new DomainValidationException(
+                "Não é possível excluir uma sessão de foco que já foi utilizada para elevar o esforço de uma tarefa concluída.");
+        }
 
         FocusRecordReversalSupport.assertFullReversalOrConfirmed(
             userIdLogado,

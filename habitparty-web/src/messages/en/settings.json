@@ -19,8 +19,8 @@
   },
   "unsavedGuard": {
     "title": "Discard unsaved changes?",
-    "description": "You have unsaved changes on this tab. If you switch tabs now without saving, your edits will be lost.",
-    "discardBtn": "Discard & switch tab",
+    "description": "You have unsaved changes on this tab. If you leave now without saving, your edits will be lost.",
+    "discardBtn": "Discard & leave",
     "stayBtn": "Keep editing",
     "unsavedDotAria": "Unsaved changes on this tab"
   },
@@ -246,6 +246,13 @@
         "desc": "Balancing effort and recovery without guilt"
       }
     },
+    "customGoalLabel": "Custom goal:",
+    "customGoalPlaceholder": "e.g. 60",
+    "customGoalUnit": "min / day",
+    "customGoalActiveBadge": "Custom ({minutes} min)",
+    "noGoalOption": "No goal",
+    "customGoalRangeError": "Enter a whole number between {min} and {max} minutes, or select No goal.",
+    "maxGoalsReplaceHint": "Up to {max} selected — clicking another goal replaces the oldest selection.",
     "minGoalsHint": "Keep at least 1 goal selected.",
     "save": "Save Routine",
     "saving": "Saving...",
@@ -302,6 +309,8 @@
     "noResults": "No timezones matched \"{query}\".",
     "noChangeHint": "This is already your account's active timezone.",
     "primaryListHint": "Showing {shown} main timezones out of {total}. Use search above for any IANA city.",
+    "primaryListHintBase": "Showing {shown} main timezones. Use search above for any IANA city.",
+    "moreResultsHint": "Showing the first {shown} of {total} matches. Keep typing to refine.",
     "toastSuccess": "Timezone updated to {timezone}!",
     "toastError": "Could not update timezone."
   },
@@ -428,6 +437,7 @@
     "alarmVolume": "Alarm Volume",
     "testBtn": "Test",
     "volumeAria": "Pomodoro alarm volume",
+    "volumeZeroWarning": "Alarm volume is at 0%. Turn up the volume slider to hear the preview.",
     "toneLabel": "Alarm Tone:",
     "vipBadge": "VIP",
     "unlockVip": "Unlock VIP",

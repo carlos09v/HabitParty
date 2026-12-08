@@ -163,7 +163,13 @@ async function syncThemeToBackend(theme: ThemeMode, seq: number) {
       if (seq !== latestThemeSyncSeq) return;
       if (!useUIStore.getState().allowCustomThemes) return;
       const userState = useUserStore.getState();
-      const safeTheme = resolveAllowedTheme(theme, userState.is_Premium);
+      // Em 403 o plano Premium expirou no servidor — força downgrade local para evitar estado preso no tema VIP
+      const effectivePremium =
+        res.status === 403 ? false : userState.is_Premium;
+      const safeTheme = resolveAllowedTheme(theme, effectivePremium);
+      if (res.status === 403 && userState.is_Premium) {
+        userState.updateUserPartial({ isPremium: false });
+      }
       if (safeTheme !== theme) {
         const safePolarity = getThemePolarity(safeTheme);
         applyThemeToDocument(safeTheme, {
@@ -179,7 +185,10 @@ async function syncThemeToBackend(theme: ThemeMode, seq: number) {
             safePolarity === "light" ? safeTheme : prev.lastLightTheme,
           hydrated: true,
         }));
-        userState.updateUserPartial({ theme: safeTheme });
+        userState.updateUserPartial({
+          theme: safeTheme,
+          ...(res.status === 403 ? { isPremium: false } : {}),
+        });
       }
     }
   } catch {

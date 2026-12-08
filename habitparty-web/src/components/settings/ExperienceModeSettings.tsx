@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { ExperienceModeMiniPreview } from "@/components/ui/ExperienceModeMiniPreview";
 import { EXPERIENCE_MODE_OPTIONS } from "@/constants/settings";
@@ -29,14 +29,18 @@ export function ExperienceModeSettings({
     </>
   );
 
-  const options = EXPERIENCE_MODE_OPTIONS.map((opt) => ({
-    value: opt.value,
-    icon: opt.icon,
-    title: opt.value === "GAMIFIED" ? t("gamified") : t("productivity"),
-    description:
-      opt.value === "GAMIFIED" ? t("gamifiedDesc") : t("productivityDesc"),
-    badge: opt.hasDefaultBadge ? t("defaultBadge") : undefined,
-  }));
+  const options = useMemo(
+    () =>
+      EXPERIENCE_MODE_OPTIONS.map((opt) => ({
+        value: opt.value,
+        icon: opt.icon,
+        title: opt.value === "GAMIFIED" ? t("gamified") : t("productivity"),
+        description:
+          opt.value === "GAMIFIED" ? t("gamifiedDesc") : t("productivityDesc"),
+        badge: opt.hasDefaultBadge ? t("defaultBadge") : undefined,
+      })),
+    [t],
+  );
 
   const handleSelectMode = async (nextMode: ExperienceMode) => {
     if (nextMode === experienceMode || pendingMode !== null) return;

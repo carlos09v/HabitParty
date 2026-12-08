@@ -76,7 +76,7 @@ public final class FocusRecordReversalSupport {
 
     final int requiredXp = totalXpToRevert;
     final BigDecimal requiredCoins = totalCoinsToRevert;
-    userPort.findById(userId).ifPresent(user -> {
+    userPort.findByIdForUpdate(userId).ifPresent(user -> {
       UserStats stats = user.getStats();
       if (stats == null) {
         return;
@@ -105,19 +105,39 @@ public final class FocusRecordReversalSupport {
       return;
     }
 
-    // Mantém ordem canônica de lock User -> InventoryItem quando houver cupons a estornar
     boolean hasInventoryRecords = recordsToDelete.stream()
         .anyMatch(r -> r != null && r.getInventoryItemId().isPresent());
-    User lockedUserForCoupons = (hasInventoryRecords && userPort != null)
+    List<FocusRecord> qualifyingProductiveRecords = collectQualifyingProductiveRecords(recordsToDelete);
+
+    // Mantém ordem canônica de lock User -> InventoryItem e reutiliza a mesma leitura bloqueada
+    // tanto no estorno de cupons quanto no estorno de XP/moedas/estatísticas produtivas.
+    User lockedUser = (userPort != null && (hasInventoryRecords || !qualifyingProductiveRecords.isEmpty()))
         ? userPort.findByIdForUpdate(userId).orElse(null)
         : null;
 
     int reactivatedCoupons = revertInventoryCoupons(userId, recordsToDelete, inventoryItemPort, transactionPort);
     if (reactivatedCoupons > 0) {
-      FocusRecordSupport.revertCouponDepletionStat(userId, reactivatedCoupons, lockedUserForCoupons, userPort);
+      FocusRecordSupport.revertCouponDepletionStat(userId, reactivatedCoupons, lockedUser, userPort);
     }
-    revertProductiveUserStats(userId, recordsToDelete, focusRecordPort, userPort, transactionPort, clock);
+    revertProductiveUserStats(
+        userId, qualifyingProductiveRecords, lockedUser, focusRecordPort, userPort, transactionPort, clock);
     revertTaskFocusMetrics(recordsToDelete, taskPort);
+  }
+
+  private static List<FocusRecord> collectQualifyingProductiveRecords(List<FocusRecord> records) {
+    List<FocusRecord> qualifyingRecords = new ArrayList<>();
+    for (FocusRecord record : records) {
+      if (record == null || record.getInventoryItemId().isPresent()) {
+        continue;
+      }
+      boolean hasImpact = record.getXpEarned().orElse(0) > 0
+          || record.getCoinsEarned().orElse(BigDecimal.ZERO).compareTo(BigDecimal.ZERO) > 0
+          || record.getDurationMinutes() >= UserStats.MIN_FOCUS_MINUTES_FOR_STATS;
+      if (hasImpact) {
+        qualifyingRecords.add(record);
+      }
+    }
+    return qualifyingRecords;
   }
 
   private static int revertInventoryCoupons(
@@ -164,111 +184,93 @@ public final class FocusRecordReversalSupport {
 
   private static void revertProductiveUserStats(
       UUID userId,
-      List<FocusRecord> records,
+      List<FocusRecord> qualifyingRecords,
+      User lockedUser,
       FocusRecordRepository focusRecordPort,
       UserRepository userPort,
       TransactionHistoryRepository transactionPort,
       Clock clock) {
-    if (userPort == null) {
+    if (userPort == null || qualifyingRecords.isEmpty() || lockedUser == null) {
       return;
     }
 
-    List<FocusRecord> qualifyingRecords = new ArrayList<>();
-    for (FocusRecord record : records) {
-      if (record.getInventoryItemId().isPresent()) {
-        continue;
-      }
-      boolean hasImpact = record.getXpEarned().orElse(0) > 0
-          || record.getCoinsEarned().orElse(BigDecimal.ZERO).compareTo(BigDecimal.ZERO) > 0
-          || record.getDurationMinutes() >= UserStats.MIN_FOCUS_MINUTES_FOR_STATS;
-      if (hasImpact) {
-        qualifyingRecords.add(record);
-      }
-    }
-
-    if (qualifyingRecords.isEmpty()) {
+    UserStats stats = lockedUser.getStats();
+    if (stats == null) {
       return;
     }
 
     Clock effectiveClock = clock != null ? clock : Clock.systemUTC();
     ZoneId storageZone = effectiveClock.getZone();
 
-    userPort.findById(userId).ifPresent(user -> {
-      UserStats stats = user.getStats();
-      if (stats == null) {
-        return;
+    ZoneId userZone = lockedUser.resolveZoneId(ZoneId.of(User.DEFAULT_TIMEZONE));
+    LocalDate userToday = LocalDate.now(effectiveClock.withZone(userZone));
+    int maxDurationReverted = 0;
+    int deletedMinutesOnToday = 0;
+    List<UUID> productiveRecordIds = new ArrayList<>(qualifyingRecords.size());
+
+    for (FocusRecord record : qualifyingRecords) {
+      int xpToRevert = record.getXpEarned().orElse(0);
+      BigDecimal coinsToRevert = record.getCoinsEarned().orElse(BigDecimal.ZERO);
+      int minsToRevert = record.getDurationMinutes();
+      int pomosToRevert = record.getCompletedPomos().orElse(0);
+      boolean qualifiedForStats = minsToRevert >= UserStats.MIN_FOCUS_MINUTES_FOR_STATS;
+
+      // Alinha pomodoros estornados à mesma regra de CreateFocusRecordUseCase (>= 10 min)
+      stats.revertFocusSession(xpToRevert, coinsToRevert, minsToRevert, qualifiedForStats ? pomosToRevert : 0);
+
+      LocalDateTime userEndTime = record.getEndTime()
+          .atZone(storageZone)
+          .withZoneSameInstant(userZone)
+          .toLocalDateTime();
+      if (userEndTime.toLocalDate().equals(userToday) && minsToRevert > 0) {
+        deletedMinutesOnToday += minsToRevert;
       }
 
-      ZoneId userZone = user.resolveZoneId(ZoneId.of(User.DEFAULT_TIMEZONE));
-      LocalDate userToday = LocalDate.now(effectiveClock.withZone(userZone));
-      int maxDurationReverted = 0;
-      int deletedMinutesOnToday = 0;
-      List<UUID> productiveRecordIds = new ArrayList<>(qualifyingRecords.size());
-
-      for (FocusRecord record : qualifyingRecords) {
-        int xpToRevert = record.getXpEarned().orElse(0);
-        BigDecimal coinsToRevert = record.getCoinsEarned().orElse(BigDecimal.ZERO);
-        int minsToRevert = record.getDurationMinutes();
-        int pomosToRevert = record.getCompletedPomos().orElse(0);
-        boolean qualifiedForStats = minsToRevert >= UserStats.MIN_FOCUS_MINUTES_FOR_STATS;
-
-        // Alinha pomodoros estornados à mesma regra de CreateFocusRecordUseCase (>= 10 min)
-        stats.revertFocusSession(xpToRevert, coinsToRevert, minsToRevert, qualifiedForStats ? pomosToRevert : 0);
-
-        LocalDateTime userEndTime = record.getEndTime()
+      if (qualifiedForStats) {
+        LocalDateTime userStartTime = record.getStartTime()
             .atZone(storageZone)
             .withZoneSameInstant(userZone)
             .toLocalDateTime();
-        if (userEndTime.toLocalDate().equals(userToday) && minsToRevert > 0) {
-          deletedMinutesOnToday += minsToRevert;
-        }
+        stats.revertFocusTimeOfDay(userStartTime, userEndTime, minsToRevert);
+        maxDurationReverted = Math.max(maxDurationReverted, minsToRevert);
 
-        if (qualifiedForStats) {
-          LocalDateTime userStartTime = record.getStartTime()
-              .atZone(storageZone)
-              .withZoneSameInstant(userZone)
-              .toLocalDateTime();
-          stats.revertFocusTimeOfDay(userStartTime, userEndTime, minsToRevert);
-          maxDurationReverted = Math.max(maxDurationReverted, minsToRevert);
-
-          if (record.getFocusActivityId().isPresent()) {
-            int targetMinutes = record.getPomoTargetMinutes().orElse(DEFAULT_ACTIVITY_TARGET_MINUTES);
-            if (pomosToRevert >= 1 || minsToRevert >= targetMinutes) {
-              stats.revertActivityGoalMet();
-            }
+        if (record.getFocusActivityId().isPresent()) {
+          int targetMinutes = record.getPomoTargetMinutes().orElse(DEFAULT_ACTIVITY_TARGET_MINUTES);
+          if (pomosToRevert >= 1 || minsToRevert >= targetMinutes) {
+            stats.revertActivityGoalMet();
           }
         }
-        if (record.getId() != null) {
-          productiveRecordIds.add(record.getId());
-        }
       }
-
-      if (maxDurationReverted >= stats.getLongestFocusSessionMinutes()
-          && focusRecordPort != null
-          && !productiveRecordIds.isEmpty()) {
-        int remainingMax = productiveRecordIds.size() == 1
-            ? focusRecordPort.findMaxProductiveDurationMinutesExcludingRecord(
-                userId, productiveRecordIds.get(0))
-            : focusRecordPort.findMaxProductiveDurationMinutesExcludingRecords(
-                userId, productiveRecordIds);
-        stats.setLongestFocusSessionMinutes(remainingMax);
+      if (record.getId() != null) {
+        productiveRecordIds.add(record.getId());
       }
+    }
 
-      if (deletedMinutesOnToday > 0 && userToday.equals(stats.getLastStreakDate())) {
-        int currentMinutesToday = focusRecordPort != null
-            ? focusRecordPort.sumProductiveFocusMinutesOnDate(userId, userToday, userZone)
-            : 0;
-        int remainingMinutesToday = Math.max(0, currentMinutesToday - deletedMinutesOnToday);
-        boolean stillHasTaskToday = transactionPort != null
-            && transactionPort.countCompletedTasksToday(userId, userZone) > 0;
-        if (!stillHasTaskToday
-            && remainingMinutesToday < FocusRewardCalculator.MIN_DAILY_STREAK_FOCUS_MINUTES) {
-          stats.revertTodayStreakIncrement(userToday);
-        }
+    if (maxDurationReverted >= stats.getLongestFocusSessionMinutes()
+        && focusRecordPort != null
+        && !productiveRecordIds.isEmpty()) {
+      int remainingMax = productiveRecordIds.size() == 1
+          ? focusRecordPort.findMaxProductiveDurationMinutesExcludingRecord(
+              userId, productiveRecordIds.get(0))
+          : focusRecordPort.findMaxProductiveDurationMinutesExcludingRecords(
+              userId, productiveRecordIds);
+      stats.setLongestFocusSessionMinutes(remainingMax);
+    }
+
+    if (deletedMinutesOnToday > 0 && userToday.equals(stats.getLastStreakDate())) {
+      int currentMinutesToday = focusRecordPort != null
+          ? focusRecordPort.sumProductiveFocusMinutesOnDate(userId, userToday, userZone)
+          : 0;
+      int remainingMinutesToday = Math.max(0, currentMinutesToday - deletedMinutesOnToday);
+      boolean stillHasTaskToday = transactionPort != null
+          && transactionPort.countCompletedTasksToday(userId, userZone) > 0;
+      if (!stillHasTaskToday
+          && remainingMinutesToday < FocusRewardCalculator.MIN_DAILY_STREAK_FOCUS_MINUTES) {
+        stats.revertTodayStreakIncrement(userToday);
       }
+    }
 
-      userPort.save(user);
-    });
+    userPort.save(lockedUser);
   }
 
   private static void revertTaskFocusMetrics(

@@ -1,5 +1,7 @@
+"use client";
+
 import { Check, Loader2, Sparkles } from "lucide-react";
-import type { ReactNode } from "react";
+import { type ReactNode, useId } from "react";
 import type { SettingsOptionItem } from "@/types/settings";
 import { cn } from "@/utils/cn";
 
@@ -26,7 +28,7 @@ interface SettingsOptionGridProps<T extends string | boolean> {
 
 /**
  * Componente unificado para grids de opções selecionáveis (Tema, Experiência, Idioma, Privacidade, etc.).
- * Elimina duplicações de lógica, botões e classes de estilo do Tailwind.
+ * Usa inputs nativos `type="radio"` para navegação por teclado, roving tabIndex e semântica acessível nativa.
  */
 export function SettingsOptionGrid<T extends string | boolean>({
   statusMessage,
@@ -43,6 +45,8 @@ export function SettingsOptionGrid<T extends string | boolean>({
   dimmed = false,
 }: SettingsOptionGridProps<T>) {
   const isCompact = variant === "compact";
+  const generatedGroupName = useId();
+  const radioGroupName = labelId ?? generatedGroupName;
 
   const gridClassName = cn(
     isCompact
@@ -62,20 +66,27 @@ export function SettingsOptionGrid<T extends string | boolean>({
 
     if (isCompact) {
       return (
-        <button
+        <label
           key={String(option.value)}
-          type="button"
-          aria-pressed={isSelected}
           aria-busy={isPending || undefined}
-          disabled={disabled}
-          onClick={() => onSelect(option.value)}
           className={cn(
-            "flex flex-col gap-1.5 rounded-xl border p-3 text-left transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-60",
+            "relative flex flex-col gap-1.5 rounded-xl border p-3 text-left transition-colors",
+            disabled ? "cursor-not-allowed opacity-60" : "cursor-pointer",
+            "has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-focus-ring has-[:focus-visible]:ring-offset-1 has-[:focus-visible]:ring-offset-surface",
             isSelected
               ? "bg-amber-500/[0.08] dark:bg-primary-dark/60 border-gold shadow-glow-gold-xs ring-1 ring-gold"
               : "bg-surface/45 border-neutral-700 hover:border-primary/40 dark:bg-surface/40 dark:border-primary/20",
           )}
         >
+          <input
+            type="radio"
+            name={radioGroupName}
+            value={String(option.value)}
+            checked={isSelected}
+            disabled={disabled}
+            onChange={() => onSelect(option.value)}
+            className="sr-only"
+          />
           <div className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 text-xs font-bold text-neutral-100">
               {Icon && (
@@ -83,7 +94,9 @@ export function SettingsOptionGrid<T extends string | boolean>({
                   size={14}
                   className={cn(
                     "shrink-0",
-                    isSelected ? "text-gold" : "text-neutral-400",
+                    isSelected
+                      ? "text-gold-ink dark:text-gold"
+                      : "text-neutral-400",
                   )}
                   aria-hidden="true"
                 />
@@ -93,14 +106,14 @@ export function SettingsOptionGrid<T extends string | boolean>({
             {isPending ? (
               <Loader2
                 size={14}
-                className="text-gold shrink-0 animate-spin"
+                className="text-gold-ink dark:text-gold shrink-0 animate-spin"
                 aria-hidden="true"
               />
             ) : (
               isSelected && (
                 <Check
                   size={14}
-                  className="text-gold shrink-0"
+                  className="text-gold-ink dark:text-gold shrink-0"
                   aria-hidden="true"
                 />
               )
@@ -109,30 +122,37 @@ export function SettingsOptionGrid<T extends string | boolean>({
           <span className="text-[11px] text-neutral-400 leading-snug">
             {option.description}
           </span>
-        </button>
+        </label>
       );
     }
 
     return (
-      <button
+      <label
         key={String(option.value)}
-        type="button"
-        onClick={() => onSelect(option.value)}
-        disabled={disabled}
-        aria-pressed={isSelected}
         aria-busy={isPending || undefined}
         className={cn(
-          "rounded-xl border text-left flex items-start justify-between gap-4 transition-colors cursor-pointer h-full disabled:cursor-wait p-4",
+          "relative rounded-xl border text-left flex items-start justify-between gap-4 transition-colors h-full p-4",
+          disabled ? "cursor-wait" : "cursor-pointer",
+          "has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-focus-ring has-[:focus-visible]:ring-offset-1 has-[:focus-visible]:ring-offset-surface",
           isSelected
             ? "bg-amber-500/[0.08] dark:bg-primary-dark/60 border-gold shadow-glow-gold-sm ring-1 ring-gold"
             : "bg-surface/45 border-neutral-700 hover:border-primary/40 dark:bg-surface/40 dark:border-primary/20",
           disabled && !isSelected && "opacity-60",
         )}
       >
+        <input
+          type="radio"
+          name={radioGroupName}
+          value={String(option.value)}
+          checked={isSelected}
+          disabled={disabled}
+          onChange={() => onSelect(option.value)}
+          className="sr-only"
+        />
         <div className="flex flex-col gap-2 min-w-0 flex-1">
           <div className="flex items-center gap-2 flex-wrap">
             {Icon && (
-              <div className="w-8 h-8 rounded-lg bg-surface flex items-center justify-center text-gold border border-neutral-700 dark:border-primary/20 shrink-0">
+              <div className="w-8 h-8 rounded-lg bg-surface flex items-center justify-center text-gold-ink dark:text-gold border border-neutral-700 dark:border-primary/20 shrink-0">
                 <Icon size={18} />
               </div>
             )}
@@ -152,7 +172,7 @@ export function SettingsOptionGrid<T extends string | boolean>({
         </div>
 
         {isPending ? (
-          <div className="w-6 h-6 rounded-full bg-gold/20 text-gold flex items-center justify-center shrink-0 mt-0.5">
+          <div className="w-6 h-6 rounded-full bg-gold/20 text-gold-ink dark:text-gold flex items-center justify-center shrink-0 mt-0.5">
             <Loader2 size={14} className="animate-spin" aria-hidden="true" />
           </div>
         ) : (
@@ -162,7 +182,7 @@ export function SettingsOptionGrid<T extends string | boolean>({
             </div>
           )
         )}
-      </button>
+      </label>
     );
   });
 
@@ -179,7 +199,14 @@ export function SettingsOptionGrid<T extends string | boolean>({
         </div>
       )}
 
-      <div className={gridClassName}>{optionButtons}</div>
+      <div
+        role="radiogroup"
+        aria-labelledby={title && labelId ? labelId : undefined}
+        aria-disabled={disabled || undefined}
+        className={gridClassName}
+      >
+        {optionButtons}
+      </div>
     </>
   );
 
