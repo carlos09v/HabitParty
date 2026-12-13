@@ -39,7 +39,7 @@ export function PrivateProfileNotice({
     return (
       <div
         className={cn(
-          "rounded-xl border border-dashed border-neutral-700 dark:border-primary/25 bg-surface/50 p-6 flex items-start gap-3",
+          "rounded-xl border border-dashed border-neutral-600/80 dark:border-white/15 bg-surface/50 dark:bg-white/[0.025] p-5 flex items-start gap-3",
           className,
         )}
       >
@@ -51,7 +51,7 @@ export function PrivateProfileNotice({
   return (
     <section
       className={cn(
-        "rounded-2xl border border-dashed border-neutral-700 dark:border-primary/25 bg-card dark:bg-surface/55 p-6 sm:p-8 flex items-start gap-3",
+        "app-card rounded-2xl border-dashed border-neutral-600/80 dark:border-white/15 p-5 sm:p-6 flex items-start gap-3",
         className,
       )}
     >

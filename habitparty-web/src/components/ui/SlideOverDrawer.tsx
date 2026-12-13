@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { useIsClient } from "@/hooks/useIsClient";
 import { useNativeModalDialog } from "@/hooks/useNativeModalDialog";
@@ -39,12 +39,22 @@ export function SlideOverDrawer({
   children,
 }: SlideOverDrawerProps) {
   const mounted = useIsClient();
+  const panelRef = useRef<HTMLElement>(null);
 
   const { dialogRef, dialogEventHandlers } = useNativeModalDialog({
     isOpen: isOpen && mounted,
     onClose,
     preventClose,
   });
+
+  // Evita que `dialog.showModal()` acenda o anel `:focus-visible` no botão X ao abrir via clique de mouse,
+  // mantendo o focus trap dentro do painel e permitindo avançar com Tab direto para o botão de fechar.
+  useEffect(() => {
+    if (!isOpen || !mounted) return;
+    const panel = panelRef.current;
+    if (!panel) return;
+    panel.focus({ preventScroll: true });
+  }, [isOpen, mounted]);
 
   if (!isOpen || !mounted) return null;
 
@@ -63,6 +73,8 @@ export function SlideOverDrawer({
       )}
     >
       <aside
+        ref={panelRef}
+        tabIndex={-1}
         className={cn(
           responsiveBottomSheet
             ? "relative flex flex-col w-full md:w-[420px] max-w-full max-h-[86dvh] md:max-h-none md:h-full overflow-hidden rounded-t-2xl md:rounded-none md:rounded-l-2xl border-t md:border-t-0 md:border-l border-neutral-700 dark:border-white/10 bg-popover shadow-2xl text-neutral-100 animate-in slide-in-from-bottom md:slide-in-from-right duration-200 motion-reduce:animate-none outline-none"

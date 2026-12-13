@@ -116,6 +116,12 @@ public class TransactionHistoryJpaEntity extends BaseUuidJpaEntity {
   @Column(name = "hidden_from_history", nullable = false, columnDefinition = "boolean default false")
   private boolean hiddenFromHistory = false;
 
+  @Column(name = "reversal_snapshot", columnDefinition = "text")
+  private String reversalSnapshot;
+
+  @Column(name = "reversed_at")
+  private LocalDateTime reversedAt;
+
   @Column(name = "created_at", nullable = false, updatable = false)
   private LocalDateTime createdAt;
 }

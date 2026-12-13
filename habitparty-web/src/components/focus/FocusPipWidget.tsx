@@ -2,6 +2,7 @@ import { CheckCircle2, ExternalLink, ListTodo, Loader2, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { APP_ICON_BUTTON } from "@/components/ui/appActionStyles";
 import { useExperienceMode } from "@/hooks/useExperienceMode";
 import {
   useFocusTimerActions,
@@ -17,11 +18,11 @@ import { FocusTimerActionButtons } from "./stage/FocusTimerActionButtons";
 /**
  * Folha isolada a 1Hz para a barra de progresso do Document PiP.
  */
-function FocusPipProgressStrip() {
+function FocusPipProgressStrip({ isGamified }: { isGamified: boolean }) {
   const { progressPercent, isBreak, isOvertime } = useFocusTimerLiveTick();
 
   return (
-    <div className="w-full h-1.5 rounded-full bg-neutral-700/60 dark:bg-surface overflow-hidden shrink-0">
+    <div className="w-full h-1.5 rounded-full bg-neutral-700/45 dark:bg-white/10 overflow-hidden shrink-0">
       <div
         className={cn(
           "h-full origin-left transition-transform duration-500",
@@ -29,7 +30,9 @@ function FocusPipProgressStrip() {
             ? "bg-emerald-600 dark:bg-emerald-500"
             : isOvertime
               ? "bg-cyan-600 dark:bg-cyan-400"
-              : "bg-gold-graphic",
+              : isGamified
+                ? "bg-amber-500 dark:bg-gold"
+                : "bg-info",
         )}
         style={{
           transform: `scaleX(${Math.min(1, Math.max(0, progressPercent / 100))})`,
@@ -42,7 +45,7 @@ function FocusPipProgressStrip() {
 /**
  * Folha isolada a 1Hz para o relógio digital do Document PiP.
  */
-function FocusPipClockDisplay() {
+function FocusPipClockDisplay({ isGamified }: { isGamified: boolean }) {
   const {
     formattedTime: displayTime,
     isBreak,
@@ -60,14 +63,16 @@ function FocusPipClockDisplay() {
       role="timer"
       aria-live="off"
       className={cn(
-        "font-mono font-black tracking-tight tabular-nums leading-none",
+        "font-mono font-semibold tracking-tight tabular-nums leading-none",
         timerFontClass,
         isBreak
           ? "text-success-300 dark:text-emerald-300"
           : isOvertime
             ? "text-cyan-700 dark:text-cyan-300"
             : isRunning
-              ? "text-gold-ink dark:text-gold"
+              ? isGamified
+                ? "text-gold-ink dark:text-gold"
+                : "text-sky-700 dark:text-info"
               : "text-neutral-50",
       )}
     >
@@ -178,7 +183,7 @@ export function FocusPipWidget() {
   return (
     <div className="w-full h-dvh min-h-0 overflow-hidden flex flex-col justify-between bg-background text-neutral-100 p-2.5 sm:p-3 gap-1.5 sm:gap-2 select-none">
       {/* Top Progress Strip (1Hz isolado) */}
-      <FocusPipProgressStrip />
+      <FocusPipProgressStrip isGamified={isGamified} />
 
       {/* Header: Target + Phase + Utility */}
       <div className="flex items-start justify-between gap-2 min-w-0">
@@ -186,13 +191,16 @@ export function FocusPipWidget() {
           <div className="flex items-center gap-1.5 min-w-0">
             <span
               className={cn(
-                "w-2 h-2 rounded-full shrink-0",
+                "size-2 rounded-full shrink-0",
                 isBreak
                   ? "bg-emerald-600 dark:bg-emerald-500"
                   : isOvertime
                     ? "bg-cyan-600 dark:bg-cyan-400 motion-safe:animate-pulse"
                     : isRunning
-                      ? "bg-amber-600 dark:bg-gold motion-safe:animate-pulse"
+                      ? cn(
+                          "motion-safe:animate-pulse",
+                          isGamified ? "bg-amber-500 dark:bg-gold" : "bg-info",
+                        )
                       : "bg-neutral-500",
               )}
             />
@@ -203,13 +211,15 @@ export function FocusPipWidget() {
           <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
             <span
               className={cn(
-                "text-[11px] font-semibold",
+                "text-label-g font-semibold",
                 isBreak
                   ? "text-success-300 dark:text-emerald-300"
                   : isOvertime
                     ? "text-cyan-700 dark:text-cyan-300"
                     : isRunning
-                      ? "text-amber-800 dark:text-gold"
+                      ? isGamified
+                        ? "text-gold-ink dark:text-gold"
+                        : "text-sky-700 dark:text-info"
                       : "text-neutral-300",
               )}
             >
@@ -231,43 +241,51 @@ export function FocusPipWidget() {
             onClick={handleReturnToFocus}
             title={t("returnToApp")}
             aria-label={t("returnToApp")}
-            className="w-7 h-7 rounded-lg border border-neutral-700 dark:border-primary/25 bg-card dark:bg-surface/80 hover:border-amber-500/50 dark:hover:border-gold/50 hover:text-gold-ink dark:hover:text-gold text-neutral-200 flex items-center justify-center transition-colors cursor-pointer shadow-2xs dark:shadow-none"
+            className={cn(APP_ICON_BUTTON, "size-7 rounded-lg")}
           >
-            <ExternalLink size={13} />
+            <ExternalLink size={13} aria-hidden="true" />
           </button>
           <button
             type="button"
             onClick={closeFocusPip}
             title={t("close")}
             aria-label={t("close")}
-            className="w-7 h-7 rounded-lg border border-neutral-700 dark:border-primary/25 bg-card dark:bg-surface/80 hover:border-red-500/50 dark:hover:border-red-500/40 hover:text-red-700 dark:hover:text-red-400 text-neutral-200 flex items-center justify-center transition-colors cursor-pointer shadow-2xs dark:shadow-none"
+            className={cn(
+              APP_ICON_BUTTON,
+              "size-7 rounded-lg hover:border-red-500/50 dark:hover:border-red-500/40 hover:text-red-700 dark:hover:text-red-400",
+            )}
           >
-            <X size={13} />
+            <X size={13} aria-hidden="true" />
           </button>
         </div>
       </div>
 
       {/* Main Digital Timer (1Hz isolado) */}
       <div className="flex flex-col items-center justify-center my-auto min-h-0">
-        <FocusPipClockDisplay />
+        <FocusPipClockDisplay isGamified={isGamified} />
 
         {inlineNotice && (
           <output
             aria-live="polite"
-            className="block mt-1 px-2 py-0.5 rounded-md bg-amber-500/15 border border-amber-500/40 text-[10px] font-semibold text-amber-800 dark:text-amber-200 text-center max-w-full truncate"
+            className="block mt-1 px-2 py-0.5 rounded-md bg-amber-500/12 border border-amber-500/40 text-tiny font-semibold text-amber-800 dark:text-amber-200 text-center max-w-full truncate"
           >
             {inlineNotice}
           </output>
         )}
 
         {linkedTaskId && linkedTaskTitle && (
-          <div className="mt-1.5 flex items-center gap-1.5 max-w-[min(100%,19rem)] px-2 py-0.5 rounded-lg bg-card dark:bg-surface/80 border border-neutral-700 dark:border-primary/25 shadow-2xs dark:shadow-none">
+          <div className="mt-1.5 flex items-center gap-1.5 max-w-[min(100%,19rem)] px-2 py-0.5 rounded-lg bg-card dark:bg-surface/85 border border-neutral-700/75 dark:border-white/12">
             <ListTodo
               size={11}
-              className="text-gold-ink dark:text-gold shrink-0"
+              className={cn(
+                "shrink-0",
+                isGamified
+                  ? "text-gold-ink dark:text-gold"
+                  : "text-sky-700 dark:text-info",
+              )}
               aria-hidden="true"
             />
-            <span className="text-[11px] font-medium text-neutral-100 truncate min-w-0 flex-1">
+            <span className="text-label-g font-medium text-neutral-100 truncate min-w-0 flex-1">
               {linkedTaskTitle}
             </span>
             <button
@@ -276,12 +294,16 @@ export function FocusPipWidget() {
               aria-busy={isCompletingLinkedTask}
               onClick={() => void handleCompleteLinkedTask()}
               title={t("completeTask")}
-              className="min-h-6 px-1 text-[10px] font-bold text-success-300 dark:text-emerald-300 hover:underline inline-flex items-center gap-0.5 shrink-0 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+              className="min-h-6 px-1 text-tiny font-semibold text-success-300 dark:text-emerald-300 hover:underline inline-flex items-center gap-0.5 shrink-0 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed rounded focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
             >
               {isCompletingLinkedTask ? (
-                <Loader2 size={10} className="animate-spin" />
+                <Loader2
+                  size={10}
+                  aria-hidden="true"
+                  className="motion-safe:animate-spin"
+                />
               ) : (
-                <CheckCircle2 size={10} />
+                <CheckCircle2 size={10} aria-hidden="true" />
               )}
               <span>{t("complete")}</span>
             </button>

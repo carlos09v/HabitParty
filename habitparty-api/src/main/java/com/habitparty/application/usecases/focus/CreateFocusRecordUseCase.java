@@ -16,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.habitparty.application.ports.FocusActivityRepository;
 import com.habitparty.application.ports.FocusRecordRepository;
 import com.habitparty.application.ports.InventoryItemRepository;
+import com.habitparty.application.ports.RewardQueueItemRepository;
 import com.habitparty.application.ports.TaskRepository;
 import com.habitparty.application.ports.TransactionHistoryRepository;
 import com.habitparty.application.ports.UserRepository;
@@ -44,6 +45,7 @@ public class CreateFocusRecordUseCase {
   private final TransactionHistoryRepository transactionHistoryPort;
   private final UserRepository userPort;
   private TaskRepository taskPort;
+  private RewardQueueItemRepository queuePort;
   private EvaluateUserAchievementsUseCase evaluateUserAchievementsUseCase;
   private Clock clock = Clock.systemUTC();
   private DailyResetUseCase dailyResetUseCase;
@@ -77,6 +79,11 @@ public class CreateFocusRecordUseCase {
   @Autowired(required = false)
   public void setTaskPort(TaskRepository taskPort) {
     this.taskPort = taskPort;
+  }
+
+  @Autowired(required = false)
+  public void setQueuePort(RewardQueueItemRepository queuePort) {
+    this.queuePort = queuePort;
   }
 
   @Autowired(required = false)
@@ -229,7 +236,15 @@ public class CreateFocusRecordUseCase {
           item.getIconSnapshot().orElse(null),
           item.getStatus());
 
-      return autoConsumed ? enrichedInventoryRecord.withInventoryItemConsumed(true) : enrichedInventoryRecord;
+      if (!autoConsumed) {
+        return enrichedInventoryRecord;
+      }
+      return FocusRecordSupport.attachPendingQueueMetadataIfAutoConsumed(
+          enrichedInventoryRecord.withInventoryItemConsumed(true),
+          true,
+          item,
+          userIdLogado,
+          queuePort);
     }
 
     // 4. Atividade produtiva ou foco livre: calcula recompensas matemáticas calibradas

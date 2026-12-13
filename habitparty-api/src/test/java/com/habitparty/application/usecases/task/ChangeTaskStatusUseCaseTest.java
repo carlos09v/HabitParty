@@ -465,7 +465,7 @@ class ChangeTaskStatusUseCaseTest {
     List<TransactionHistory> store = wireTransactionStore();
     user.addXp(90); // +15 XP -> 105 XP (APPRENTICE, apenas 5 XP disponíveis)
 
-    ChecklistItem autoStep = new ChecklistItem(UUID.randomUUID(), taskId, userId, "Passo 1", false, false);
+    ChecklistItem autoStep = new ChecklistItem(UUID.randomUUID(), taskId, userId, "Passo 1", false);
     Todo todoWithChecklist = new Todo(
         taskId, UUID.randomUUID(), userId, "Com Checklist", "", 1,
         TaskPriority.MEDIUM, List.of(), TaskDifficulty.MEDIUM, TaskStatus.PENDING,
@@ -658,20 +658,20 @@ class ChangeTaskStatusUseCaseTest {
   }
 
   @Test
-  @DisplayName("Concluir To-Do Difícil marca etapas pendentes automaticamente e paga recompensa consolidada")
-  void completingHardTodoAutoChecksChecklistAndAwardsConsolidatedReward() {
+  @DisplayName("Concluir To-Do Difícil marca checklist pendente automaticamente e estorna restaurando itens auto-marcados")
+  void completingHardTodoAutoChecksChecklistAndRevertsCleanly() {
     user.addXp(100);
     List<TransactionHistory> store = wireTransactionStore();
-    ChecklistItem checked = new ChecklistItem(UUID.randomUUID(), taskId, userId, "Etapa 1", true, true);
-    ChecklistItem pendingRewarded = new ChecklistItem(UUID.randomUUID(), taskId, userId, "Etapa 2", false, true);
-    ChecklistItem pendingRewarded2 = new ChecklistItem(UUID.randomUUID(), taskId, userId, "Etapa 3", false, true);
-    ChecklistItem pendingStandard = new ChecklistItem(UUID.randomUUID(), taskId, userId, "Notas", false, false);
+    ChecklistItem checked = new ChecklistItem(UUID.randomUUID(), taskId, userId, "Etapa 1", true);
+    ChecklistItem pending1 = new ChecklistItem(UUID.randomUUID(), taskId, userId, "Etapa 2", false);
+    ChecklistItem pending2 = new ChecklistItem(UUID.randomUUID(), taskId, userId, "Etapa 3", false);
+    ChecklistItem pendingStandard = new ChecklistItem(UUID.randomUUID(), taskId, userId, "Notas", false);
 
     Todo hardTodo = new Todo(
         taskId, UUID.randomUUID(), userId, "Projeto 4h", "Bloco grande", 0,
         TaskPriority.HIGH, List.of(), TaskDifficulty.HARD, TaskStatus.PENDING,
         TaskType.TODO, false, LocalDate.now().plusDays(2), LocalDateTime.now(),
-        List.of(checked, pendingRewarded, pendingRewarded2, pendingStandard),
+        List.of(checked, pending1, pending2, pendingStandard),
         TodoReminderType.NONE, null, null, false);
 
     when(taskPort.findById(taskId)).thenReturn(Optional.of(hardTodo));
@@ -683,25 +683,25 @@ class ChangeTaskStatusUseCaseTest {
     changeTaskStatusUseCase.execute(taskId, userId, TaskStatus.COMPLETED);
 
     assertTrue(checked.isCompleted());
-    assertTrue(pendingRewarded.isCompleted());
-    assertTrue(pendingRewarded2.isCompleted());
+    assertTrue(pending1.isCompleted());
+    assertTrue(pending2.isCompleted());
     assertTrue(pendingStandard.isCompleted());
-    verify(taskPort).saveChecklistItems(List.of(pendingRewarded, pendingRewarded2, pendingStandard));
-    assertEquals(220, user.getTotalXp());
-    assertEquals(0, new BigDecimal("20.00").compareTo(user.getCurrentCoins()));
-    assertEquals(4, user.getStats().getTotalTasksCompleted());
-    assertEquals(4, user.getStats().getTotalHardTasksCompleted());
+    verify(taskPort).saveChecklistItems(List.of(pending1, pending2, pendingStandard));
+    assertEquals(130, user.getTotalXp());
+    assertEquals(0, new BigDecimal("5.00").compareTo(user.getCurrentCoins()));
+    assertEquals(1, user.getStats().getTotalTasksCompleted());
+    assertEquals(1, user.getStats().getTotalHardTasksCompleted());
     assertEquals(0, user.getStats().getTotalHardcoreTasksCompleted());
     assertEquals(1, user.getStats().getTotalChecklistTasksCompleted());
     assertEquals(1, user.getStats().getTotalOnTimeTodosCompleted());
-    assertEquals(4, store.get(0).getEffortUnitsSnapshot().orElse(null));
+    assertEquals(1, store.get(0).getEffortUnitsSnapshot().orElse(null));
 
-    // Desfazer conclusão estorna os 120 XP / 20.00 moedas, as 4 unidades de entrega, o contador de checklist impecável
+    // Desfazer conclusão estorna os 30 XP / 5.00 moedas, o contador de checklist impecável
     // e restaura apenas os itens auto-marcados (mantendo etapa concluída previamente intacta)
     var uncheckResult = changeTaskStatusUseCase.executeWithResult(taskId, userId, TaskStatus.PENDING);
     assertTrue(uncheckResult.rewardReverted());
-    assertEquals(120, uncheckResult.revertedXp());
-    assertEquals(0, new BigDecimal("20.00").compareTo(uncheckResult.revertedCoins()));
+    assertEquals(30, uncheckResult.revertedXp());
+    assertEquals(0, new BigDecimal("5.00").compareTo(uncheckResult.revertedCoins()));
     assertEquals(100, user.getTotalXp());
     assertEquals(0, user.getCurrentCoins().compareTo(BigDecimal.ZERO));
     assertEquals(0, user.getStats().getTotalTasksCompleted());
@@ -709,19 +709,19 @@ class ChangeTaskStatusUseCaseTest {
     assertEquals(0, user.getStats().getTotalChecklistTasksCompleted());
     assertEquals(0, user.getStats().getTotalOnTimeTodosCompleted());
     assertTrue(checked.isCompleted());
-    assertFalse(pendingRewarded.isCompleted());
-    assertFalse(pendingRewarded2.isCompleted());
+    assertFalse(pending1.isCompleted());
+    assertFalse(pending2.isCompleted());
     assertFalse(pendingStandard.isCompleted());
-    verify(taskPort, times(2)).saveChecklistItems(List.of(pendingRewarded, pendingRewarded2, pendingStandard));
+    verify(taskPort, times(2)).saveChecklistItems(List.of(pending1, pending2, pendingStandard));
   }
 
   @Test
-  @DisplayName("Diária Difícil Hardcore com 2 etapas recompensadas escala e estorna totalTasks/Hard/Hardcore em +3 unidades")
-  void hardHardcoreDailyWithRewardedStepsScalesAndRevertsEffortUnits() {
+  @DisplayName("Diária Difícil Hardcore com checklist conclui e estorna stats simetricamente em 1 unidade")
+  void hardHardcoreDailyWithChecklistCompletesAndRevertsSymmetrically() {
     List<TransactionHistory> store = wireTransactionStore();
-    ChecklistItem step1 = new ChecklistItem(UUID.randomUUID(), taskId, userId, "Parte 1", false, true);
-    ChecklistItem step2 = new ChecklistItem(UUID.randomUUID(), taskId, userId, "Parte 2", false, true);
-    ChecklistItem freeNote = new ChecklistItem(UUID.randomUUID(), taskId, userId, "Subtarefa grátis", false, false);
+    ChecklistItem step1 = new ChecklistItem(UUID.randomUUID(), taskId, userId, "Parte 1", false);
+    ChecklistItem step2 = new ChecklistItem(UUID.randomUUID(), taskId, userId, "Parte 2", false);
+    ChecklistItem freeNote = new ChecklistItem(UUID.randomUUID(), taskId, userId, "Subtarefa grátis", false);
 
     Daily hardcoreHardDaily = new Daily(
         taskId, UUID.randomUUID(), userId, "Bloco Hardcore 3h", "", 1,
@@ -738,12 +738,11 @@ class ChangeTaskStatusUseCaseTest {
 
     changeTaskStatusUseCase.execute(taskId, userId, TaskStatus.COMPLETED);
 
-    // 1 base + 2 recompensadas = 3 unidades (subtarefa gratuita não soma unidade extra)
-    assertEquals(3, user.getStats().getTotalTasksCompleted());
-    assertEquals(3, user.getStats().getTotalHardTasksCompleted());
-    assertEquals(3, user.getStats().getTotalHardcoreTasksCompleted());
+    assertEquals(1, user.getStats().getTotalTasksCompleted());
+    assertEquals(1, user.getStats().getTotalHardTasksCompleted());
+    assertEquals(1, user.getStats().getTotalHardcoreTasksCompleted());
     assertEquals(1, user.getStats().getTotalChecklistTasksCompleted());
-    assertEquals(3, store.get(0).getEffortUnitsSnapshot().orElse(null));
+    assertEquals(1, store.get(0).getEffortUnitsSnapshot().orElse(null));
 
     var uncheckResult = changeTaskStatusUseCase.executeWithResult(taskId, userId, TaskStatus.PENDING);
     assertTrue(uncheckResult.rewardReverted());
@@ -759,12 +758,12 @@ class ChangeTaskStatusUseCaseTest {
     user.addXp(130);
     user.getStats().recordTaskCompleted(true, false, 1);
 
-    ChecklistItem rewarded = new ChecklistItem(UUID.randomUUID(), taskId, userId, "Etapa", true, true);
+    ChecklistItem item = new ChecklistItem(UUID.randomUUID(), taskId, userId, "Etapa", true);
     Todo legacyCompletedTodo = new Todo(
         taskId, UUID.randomUUID(), userId, "Legado", null, 0,
         TaskPriority.MEDIUM, List.of(), TaskDifficulty.HARD, TaskStatus.COMPLETED,
         TaskType.TODO, false, LocalDate.now(), LocalDateTime.now().minusDays(1),
-        List.of(rewarded),
+        List.of(item),
         TodoReminderType.NONE, null, LocalDateTime.now(), false);
 
     TransactionHistory legacyTx = new TransactionHistory(
@@ -790,8 +789,8 @@ class ChangeTaskStatusUseCaseTest {
   @DisplayName("Estornar tarefa após desmarcar subitem do checklist ainda reverte Checklist Impecável (bloqueia exploit)")
   void uncheckingTaskAfterMutatingChecklistStillRevertsChecklistPerfectionistCounter() {
     List<TransactionHistory> store = wireTransactionStore();
-    ChecklistItem step1 = new ChecklistItem(UUID.randomUUID(), taskId, userId, "Passo 1", false, false);
-    ChecklistItem step2 = new ChecklistItem(UUID.randomUUID(), taskId, userId, "Passo 2", false, false);
+    ChecklistItem step1 = new ChecklistItem(UUID.randomUUID(), taskId, userId, "Passo 1", false);
+    ChecklistItem step2 = new ChecklistItem(UUID.randomUUID(), taskId, userId, "Passo 2", false);
 
     Todo checklistTodo = new Todo(
         taskId, UUID.randomUUID(), userId, "Estudo", null, 0,
@@ -820,14 +819,14 @@ class ChangeTaskStatusUseCaseTest {
   }
 
   @Test
-  @DisplayName("To-Do Difícil Hardcore atrasado penaliza só etapas pendentes antes de concluir automaticamente as restantes")
-  void overdueHardcoreHardTodoPenalizesOnlyPendingRewardedStepsBeforeAutoChecking() {
+  @DisplayName("To-Do Difícil Hardcore atrasado aplica penalidade Hardcore sobre unidade base 1x e conclui subtarefas automaticamente")
+  void overdueHardcoreHardTodoPenalizesBaseUnitAndAutoChecksPendingChecklist() {
     user.addXp(200);
     user.addCoins(new BigDecimal("50.00"));
 
-    ChecklistItem completedBeforeDeadline = new ChecklistItem(UUID.randomUUID(), taskId, userId, "Feita", true, true);
-    ChecklistItem pending1 = new ChecklistItem(UUID.randomUUID(), taskId, userId, "Pendente 1", false, true);
-    ChecklistItem pending2 = new ChecklistItem(UUID.randomUUID(), taskId, userId, "Pendente 2", false, true);
+    ChecklistItem completedBeforeDeadline = new ChecklistItem(UUID.randomUUID(), taskId, userId, "Feita", true);
+    ChecklistItem pending1 = new ChecklistItem(UUID.randomUUID(), taskId, userId, "Pendente 1", false);
+    ChecklistItem pending2 = new ChecklistItem(UUID.randomUUID(), taskId, userId, "Pendente 2", false);
 
     Todo overdueHardTodo = new Todo(
         taskId, UUID.randomUUID(), userId, "Card Atrasado", null, 0,
@@ -844,113 +843,26 @@ class ChangeTaskStatusUseCaseTest {
 
     var result = changeTaskStatusUseCase.executeWithResult(taskId, userId, TaskStatus.COMPLETED);
 
-    // Penalidade: 50% de 3 unidades (base + 2 pendentes) = -45 XP, -7.50 coins
-    // Recompensa tardia: 50% de 4 unidades = +60 XP, +10.00 coins
-    // Líquido: 200 - 45 + 60 = 215 XP; 50.00 - 7.50 + 10.00 = 52.50 coins
-    assertEquals(45, result.penaltyAppliedXp());
-    assertEquals(0, new BigDecimal("7.50").compareTo(result.penaltyAppliedCoins()));
-    assertEquals(215, user.getTotalXp());
-    assertEquals(0, new BigDecimal("52.50").compareTo(user.getCurrentCoins()));
+    // Penalidade Hardcore: 50% de 1 unidade HARD = -15 XP, -2.50 coins
+    // Recompensa tardia: 50% de 1 unidade HARD = +15 XP, +2.50 coins
+    // Líquido: 200 - 15 + 15 = 200 XP; 50.00 - 2.50 + 2.50 = 50.00 coins
+    assertEquals(15, result.penaltyAppliedXp());
+    assertEquals(0, new BigDecimal("2.50").compareTo(result.penaltyAppliedCoins()));
+    assertEquals(200, user.getTotalXp());
+    assertEquals(0, new BigDecimal("50.00").compareTo(user.getCurrentCoins()));
     assertTrue(pending1.isCompleted());
     assertTrue(pending2.isCompleted());
     verify(taskPort).saveChecklistItems(List.of(pending1, pending2));
   }
 
   @Test
-  @DisplayName("To-Do reaberto com 3ª etapa recompensada paga apenas o delta (+30 XP / +5 moedas) e estorno desfaz só o delta")
-  void reopenedTodoWithAddedRewardedStepPaysOnlyDeltaAndUncheckRevertsOnlyDelta() {
-    List<TransactionHistory> txStore = new ArrayList<>();
-    doAnswer(inv -> {
-      TransactionHistory raw = inv.getArgument(0);
-      TransactionHistory persisted = new TransactionHistory(
-          UUID.randomUUID(), raw.getUserId(), raw.getReferenceId().orElse(null),
-          raw.getGoldAmount().orElse(BigDecimal.ZERO), raw.getXpAmount(),
-          null, raw.getTransactionType(), raw.getNameSnapshot(),
-          null, null, raw.getDifficultySnapshot().orElse(null), raw.getTagsSnapshot().orElse(List.of()),
-          raw.getColumnNameSnapshot().orElse(null), null,
-          raw.getChecklistCompletedSnapshot().orElse(null),
-          raw.getEffortUnitsSnapshot().orElse(null),
-          LocalDateTime.now());
-      txStore.add(0, persisted);
-      return null;
-    }).when(transactionPort).save(any());
-    when(transactionPort.findTop2ByUserIdAndReferenceIdAndType(eq(userId), eq(taskId), eq(TransactionType.TODO_COMPLETED)))
-        .thenAnswer(inv -> txStore.stream().limit(2).toList());
-    doAnswer(inv -> {
-      UUID idToDelete = inv.getArgument(0);
-      txStore.removeIf(tx -> idToDelete.equals(tx.getId()));
-      return null;
-    }).when(transactionPort).deleteById(any());
-
-    ChecklistItem s1 = new ChecklistItem(UUID.randomUUID(), taskId, userId, "Sub 1", true, true, 0, false);
-    ChecklistItem s2 = new ChecklistItem(UUID.randomUUID(), taskId, userId, "Sub 2", true, true, 1, false);
-    ChecklistItem s3 = new ChecklistItem(UUID.randomUUID(), taskId, userId, "Sub 3 nova", false, true, 2, false);
-
-    // Simula To-Do HARD 3x (90 XP / 15 moedas) já concluído antes e reaberto sem estorno (usuário gastou as 15 moedas -> saldo 0)
-    TransactionHistory initialTx = new TransactionHistory(
-        UUID.randomUUID(), userId, taskId, new BigDecimal("15.00"), 90,
-        null, TransactionType.TODO_COMPLETED, "Entrega Grande",
-        null, null, TaskDifficulty.HARD, List.of(), "Projeto", null, true, 3,
-        LocalDateTime.now().minusDays(1));
-    txStore.add(initialTx);
-    user.addXp(150);
-    user.getStats().recordTaskCompleted(true, false, 3);
-
-    Todo reopenedTodo = new Todo(
-        taskId, UUID.randomUUID(), userId, "Entrega Grande", null, 0,
-        TaskPriority.HIGH, List.of(), TaskDifficulty.HARD, TaskStatus.PENDING,
-        TaskType.TODO, false, LocalDate.now(), LocalDateTime.now().minusDays(2),
-        List.of(s1, s2, s3), TodoReminderType.NONE, null, LocalDateTime.now().minusDays(1));
-    reopenedTodo.recordClaimedReward(90, new BigDecimal("15.00"), 3, TaskDifficulty.HARD);
-
-    when(taskPort.findById(taskId)).thenReturn(Optional.of(reopenedTodo));
-    when(userPort.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
-    when(transactionPort.countCompletedTasksToday(eq(userId), any())).thenReturn(0);
-    when(focusRecordPort.sumProductiveFocusMinutesOnDate(eq(userId), any(), any())).thenReturn(0);
-    when(focusRecordPort.sumProductiveFocusMinutesByTaskIdOnDate(eq(userId), eq(taskId), any(), any())).thenReturn(0);
-    when(taskPort.save(any())).thenAnswer(inv -> inv.getArgument(0));
-
-    // 1. Reconclui com 3ª subtarefa recompensada (HARD 4x = 120 XP / 20 moedas) -> ganha só +30 XP / +5.00 moedas
-    var completeResult = changeTaskStatusUseCase.executeWithResult(taskId, userId, TaskStatus.COMPLETED);
-    assertTrue(completeResult.rewardGranted());
-    assertEquals(30, completeResult.earnedXp());
-    assertEquals(0, new BigDecimal("5.00").compareTo(completeResult.earnedCoins()));
-    assertEquals(180, user.getTotalXp());
-    assertEquals(0, new BigDecimal("5.00").compareTo(user.getCurrentCoins()));
-    assertEquals(4, user.getStats().getTotalTasksCompleted());
-    assertEquals(4, user.getStats().getTotalHardTasksCompleted());
-    assertEquals(120, reopenedTodo.getClaimedXp());
-    assertEquals(0, new BigDecimal("20.00").compareTo(reopenedTodo.getClaimedCoins()));
-    assertEquals(4, reopenedTodo.getClaimedEffortUnits());
-    assertEquals(2, txStore.size());
-    assertEquals(1, txStore.get(0).getEffortUnitsSnapshot().orElse(0));
-
-    // 2. Desmarca imediatamente -> estorna APENAS o delta (+30 XP / +5.00 moedas), sem exigir as 15 moedas anteriores!
-    var uncheckResult = changeTaskStatusUseCase.executeWithResult(taskId, userId, TaskStatus.PENDING);
-    assertTrue(uncheckResult.rewardReverted());
-    assertFalse(uncheckResult.partialReversal());
-    assertEquals(30, uncheckResult.revertedXp());
-    assertEquals(0, new BigDecimal("5.00").compareTo(uncheckResult.revertedCoins()));
-    assertEquals(150, user.getTotalXp());
-    assertEquals(0, BigDecimal.ZERO.compareTo(user.getCurrentCoins()));
-    assertEquals(3, user.getStats().getTotalTasksCompleted());
-    assertEquals(3, user.getStats().getTotalHardTasksCompleted());
-    assertEquals(90, reopenedTodo.getClaimedXp());
-    assertEquals(0, new BigDecimal("15.00").compareTo(reopenedTodo.getClaimedCoins()));
-    assertEquals(3, reopenedTodo.getClaimedEffortUnits());
-    assertFalse(reopenedTodo.isLastCompletionGrantedReward());
-    assertEquals(1, txStore.size());
-    verify(focusRecordPort).updateTaskLinkLockedForTaskOnDate(eq(userId), eq(taskId), any(), any(), eq(false));
-  }
-
-  @Test
-  @DisplayName("To-Do reaberto sem novas etapas recompensadas não paga novamente e desmarcar não estorna transação antiga")
+  @DisplayName("To-Do reaberto sem elevação de esforço não paga novamente e desmarcar não estorna transação antiga")
   void reopenedTodoWithoutNewScopeDoesNotDoublePay() {
     Todo reopenedTodo = new Todo(
         taskId, UUID.randomUUID(), userId, "Entrega sem escopo extra", null, 0,
         TaskPriority.MEDIUM, List.of(), TaskDifficulty.HARD, TaskStatus.PENDING,
         TaskType.TODO, false, LocalDate.now(), LocalDateTime.now().minusDays(2),
-        List.of(new ChecklistItem(UUID.randomUUID(), taskId, userId, "Ajuste simples", false, false, 0, false)),
+        List.of(new ChecklistItem(UUID.randomUUID(), taskId, userId, "Ajuste simples", false, 0, false)),
         TodoReminderType.NONE, null, LocalDateTime.now().minusDays(1));
     reopenedTodo.recordClaimedReward(90, new BigDecimal("15.00"), 3, TaskDifficulty.HARD);
 
@@ -1018,7 +930,7 @@ class ChangeTaskStatusUseCaseTest {
         taskId, UUID.randomUUID(), userId, "Refatoração", null, 0,
         TaskPriority.HIGH, List.of(), TaskDifficulty.HARD, TaskStatus.PENDING,
         TaskType.TODO, true, LocalDate.now().minusDays(2), LocalDateTime.now().minusDays(6),
-        List.of(new ChecklistItem(UUID.randomUUID(), taskId, userId, "Sub 1", true, false, 0, false)),
+        List.of(new ChecklistItem(UUID.randomUUID(), taskId, userId, "Sub 1", true, 0, false)),
         TodoReminderType.NONE, null, LocalDateTime.now().minusDays(5));
     reopenedTodo.recordClaimedReward(15, new BigDecimal("2.50"), 1, TaskDifficulty.MEDIUM);
 

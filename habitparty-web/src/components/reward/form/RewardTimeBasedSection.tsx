@@ -115,7 +115,7 @@ export function RewardTimeBasedSection({
               ? t("multiPackageSelectLabel")
               : t("packageLevelLabel")}
           </span>
-          <span className="text-label-m text-neutral-400">
+          <span className="text-tiny text-neutral-400">
             {createMultiplePackages
               ? t("multiPackageSelectHint")
               : t("packageLevelHint")}
@@ -166,11 +166,11 @@ export function RewardTimeBasedSection({
                   }
                 }}
                 className={cn(
-                  "flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-label-g font-semibold transition-[color,background-color,border-color,box-shadow,transform] select-none",
+                  "flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-label-g font-semibold transition-colors select-none",
                   isButtonDisabled
                     ? "opacity-70 cursor-not-allowed border-neutral-600 dark:border-white/15 bg-surface/70 dark:bg-surface/40 text-neutral-400 line-through"
                     : cn(
-                        "cursor-pointer active:scale-95",
+                        "cursor-pointer",
                         isSelected ? pkg.selectedClass : pkg.unselectedClass,
                       ),
                 )}
@@ -209,7 +209,7 @@ export function RewardTimeBasedSection({
             );
           });
           return (
-            <div className="p-2.5 rounded-lg bg-card/70 dark:bg-white/5 border border-neutral-700/70 dark:border-white/10 text-label-m text-neutral-300 flex flex-col gap-1.5">
+            <div className="p-2.5 rounded-lg bg-card/70 dark:bg-white/[0.04] border border-neutral-700/75 dark:border-white/10 text-tiny text-neutral-300 flex flex-col gap-1.5">
               <span className="font-semibold text-neutral-100">
                 {t("multiPackagePreviewTitle", {
                   count: visibleBatchOptions.length,
@@ -221,7 +221,7 @@ export function RewardTimeBasedSection({
                   return (
                     <span
                       key={pkg.id}
-                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-surface border border-neutral-700 dark:border-white/15 text-tiny text-neutral-200 tabular-nums"
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-surface border border-neutral-700/75 dark:border-white/12 text-tiny text-neutral-200 font-mono tabular-nums"
                     >
                       {pkg.suggestedMinutes
                         ? formatFocusMinutes(pkg.suggestedMinutes)
@@ -253,7 +253,8 @@ export function RewardTimeBasedSection({
                   htmlFor="rewardDuration"
                   className="text-body-s text-neutral-100 font-medium"
                 >
-                  {t("durationLabel")} <span className="text-gold">*</span>
+                  {t("durationLabel")}{" "}
+                  <span className="text-gold-ink dark:text-gold">*</span>
                 </label>
               </div>
               <NumberStepperInput
@@ -286,7 +287,7 @@ export function RewardTimeBasedSection({
                 aria-describedby={
                   numericDuration >= 60 ? durationHoursHintId : undefined
                 }
-                className="font-semibold h-[42px]"
+                className="font-mono font-semibold tabular-nums h-[42px]"
                 disabled={isPending}
               />
               <DurationHoursBadge

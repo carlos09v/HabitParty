@@ -198,32 +198,18 @@ public class CreateTaskUseCase {
     }
 
     List<ChecklistItem> result = new ArrayList<>(items.size());
-    int rewardedCount = 0;
     for (int i = 0; i < items.size(); i++) {
       CreateTaskCommand.ChecklistItemInput input = items.get(i);
       if (input == null) {
         throw new DomainValidationException("O nome do item não pode ser vazio.");
       }
       String sanitizedName = ChecklistItem.validateAndSanitizeName(input.name());
-      boolean isRewarded = Boolean.TRUE.equals(input.isRewarded());
-      if (isRewarded) {
-        if (!task.supportsRewardedChecklistSteps()) {
-          throw new DomainValidationException(
-              "Etapas recompensadas estão disponíveis apenas para tarefas diárias e to-dos na dificuldade difícil.");
-        }
-        rewardedCount++;
-        if (rewardedCount > ChecklistItem.MAX_REWARDED_ITEMS_PER_TASK) {
-          throw new DomainValidationException(
-              "Uma tarefa pode ter no máximo " + ChecklistItem.MAX_REWARDED_ITEMS_PER_TASK + " etapas recompensadas.");
-        }
-      }
       result.add(new ChecklistItem(
           UUID.randomUUID(),
           task.getId(),
           userId,
           sanitizedName,
           false,
-          isRewarded,
           i,
           false));
     }

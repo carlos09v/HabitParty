@@ -35,13 +35,24 @@ export { LANDING_ANCHORS };
 export { SUPPORT_LINKS } from "@/constants/links";
 
 /**
- * Ordem sincronizada com a sequência real das seções em `LandingPage`.
+ * Ordem completa sincronizada com as seções em `LandingPage` (usada no Footer).
  */
 export const LANDING_NAV_LINK_CONFIGS: readonly LandingNavLinkConfig[] = [
   { id: "gamification", href: `#${LANDING_ANCHORS.gamification}` },
   { id: "howItWorks", href: `#${LANDING_ANCHORS.howItWorks}` },
   { id: "features", href: `#${LANDING_ANCHORS.features}` },
   { id: "roadmap", href: `#${LANDING_ANCHORS.roadmap}` },
+  { id: "pricing", href: `#${LANDING_ANCHORS.pricing}` },
+  { id: "faq", href: `#${LANDING_ANCHORS.faq}` },
+] as const;
+
+/**
+ * Conjunto enxuto de 5 links para a cápsula flutuante do Header (Roadmap permanece no fluxo e no Footer).
+ */
+export const LANDING_HEADER_NAV_LINKS: readonly LandingNavLinkConfig[] = [
+  { id: "gamification", href: `#${LANDING_ANCHORS.gamification}` },
+  { id: "howItWorks", href: `#${LANDING_ANCHORS.howItWorks}` },
+  { id: "features", href: `#${LANDING_ANCHORS.features}` },
   { id: "pricing", href: `#${LANDING_ANCHORS.pricing}` },
   { id: "faq", href: `#${LANDING_ANCHORS.faq}` },
 ] as const;
@@ -175,7 +186,7 @@ export const ROADMAP_STATUS_STYLES: Record<
       "bg-amber-500/12 text-gold-ink dark:bg-gold/15 dark:text-gold",
     iconBoxColor:
       "bg-amber-500/10 border-amber-500/25 text-gold-ink dark:bg-card dark:border-white/15 dark:text-gold",
-    checkColor: "text-gold-ink dark:text-gold",
+    checkColor: "text-amber-600 dark:text-gold",
     accentColor: "from-gold to-warning-500",
   },
   planned: {

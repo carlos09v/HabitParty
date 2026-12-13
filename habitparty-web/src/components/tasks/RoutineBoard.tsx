@@ -270,15 +270,15 @@ export function RoutineBoard({
                 aria-current={isActiveCol ? "true" : undefined}
                 onClick={() => handleJumpToColumn(column.id)}
                 className={cn(
-                  "inline-flex items-center gap-1.5 px-2.5 py-1.5 pointer-coarse:min-h-10 rounded-lg border text-xs font-semibold shrink-0 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
+                  "inline-flex items-center gap-1.5 px-2.5 py-1.5 pointer-coarse:min-h-10 rounded-lg border text-xs font-semibold shrink-0 transition-colors duration-150 cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
                   isActiveCol
-                    ? "bg-amber-500/15 border-amber-500/45 text-amber-800 dark:bg-gold/15 dark:border-gold/50 dark:text-gold shadow-2xs"
-                    : "bg-surface/80 border-neutral-700/70 text-neutral-300 hover:text-neutral-100 dark:border-white/10",
+                    ? "bg-primary border-transparent text-on-primary font-semibold"
+                    : "bg-card dark:bg-surface/55 border-neutral-700/75 dark:border-white/[0.09] text-neutral-300 hover:text-neutral-50",
                 )}
               >
                 <ColumnIcon size={13} className="shrink-0" aria-hidden="true" />
                 <span className="max-w-[120px] truncate">{column.title}</span>
-                <span className="text-tiny font-bold opacity-75 tabular-nums">
+                <span className="font-mono text-label-g font-semibold opacity-80 tabular-nums">
                   {count}
                 </span>
               </button>
@@ -300,7 +300,7 @@ export function RoutineBoard({
               onClick={() => handleScrollHorizontal("left")}
               aria-label={t("scrollLeftAria")}
               title={t("scrollLeftAria")}
-              className="hidden sm:flex items-center justify-center absolute left-2 top-1/2 -translate-y-1/2 z-30 w-9 h-9 rounded-full border border-neutral-700 dark:border-gold/40 bg-card/95 dark:bg-surface/95 text-neutral-200 hover:text-primary dark:hover:text-gold hover:border-primary/50 dark:hover:border-gold shadow-md transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+              className="hidden sm:flex items-center justify-center absolute left-2 top-1/2 -translate-y-1/2 z-30 w-9 h-9 rounded-lg border border-neutral-600/80 dark:border-white/20 bg-card dark:bg-surface text-neutral-200 hover:text-neutral-50 hover:bg-card-hover dark:hover:bg-surface-hover hover:border-neutral-500 dark:hover:border-white/35 shadow-md transition-colors duration-150 cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
             >
               <ChevronLeft size={18} aria-hidden="true" />
             </button>
@@ -318,7 +318,7 @@ export function RoutineBoard({
               onClick={() => handleScrollHorizontal("right")}
               aria-label={t("scrollRightAria")}
               title={t("scrollRightAria")}
-              className="hidden sm:flex items-center justify-center absolute right-2 top-1/2 -translate-y-1/2 z-30 w-9 h-9 rounded-full border border-neutral-700 dark:border-gold/40 bg-card/95 dark:bg-surface/95 text-neutral-200 hover:text-primary dark:hover:text-gold hover:border-primary/50 dark:hover:border-gold shadow-md transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+              className="hidden sm:flex items-center justify-center absolute right-2 top-1/2 -translate-y-1/2 z-30 w-9 h-9 rounded-lg border border-neutral-600/80 dark:border-white/20 bg-card dark:bg-surface text-neutral-200 hover:text-neutral-50 hover:bg-card-hover dark:hover:bg-surface-hover hover:border-neutral-500 dark:hover:border-white/35 shadow-md transition-colors duration-150 cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
             >
               <ChevronRight size={18} aria-hidden="true" />
             </button>

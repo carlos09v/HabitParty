@@ -1,12 +1,17 @@
-import { Backpack, GripVertical, Receipt } from "lucide-react";
+import { Backpack, GripVertical, Package, Receipt } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { memo, type default as React, type ReactNode } from "react";
 import {
+  CatalogDebtCreatedBadge,
   CatalogDebtHardcoreBadge,
   CatalogDebtInterestStrip,
   CatalogItemDurationBadge,
   CatalogItemPricePill,
   CatalogItemVariantChips,
+  CatalogQueueActionButton,
+  CatalogQueueCountBadge,
+  CatalogQueuePreviewStrip,
+  CatalogSelectedQueueStrip,
 } from "@/components/ui/CatalogItemBadges";
 import {
   CatalogPinnedBadge,
@@ -29,10 +34,12 @@ import type {
   CatalogItemVariant,
   DebtInterestResponseDTO,
   MysteryBoxLootItem,
+  RewardQueueItemDTO,
 } from "@/types/reward";
 import { cn } from "@/utils";
 import { resolveCatalogTypePresentation } from "@/utils/catalogItemVisuals";
 import { CATALOG_ROW_GRID_CLASS } from "@/utils/catalogLayout";
+import { partitionQueueItems } from "@/utils/rewardQueue";
 
 export interface ItemRowProps {
   id: string;
@@ -72,6 +79,7 @@ export interface ItemRowProps {
   dragData?: Record<string, unknown>;
   inUse?: boolean;
   isActiveFocusSession?: boolean;
+  isCompleteAction?: boolean;
   isDeleteChecking?: boolean;
   isActionLoading?: boolean;
   isDragDisabled?: boolean;
@@ -80,6 +88,13 @@ export interface ItemRowProps {
   debtInterest?: DebtInterestResponseDTO;
   isHardcoreDebt?: boolean;
   isStoreLocked?: boolean;
+  createdAt?: string | null;
+  queueItems?: RewardQueueItemDTO[] | null;
+  hasQueueItems?: boolean;
+  onOpenQueue?: () => void;
+  selectedQueueTitle?: string | null;
+  selectedQueueUrl?: string | null;
+  onSelectQueueItem?: () => void;
 }
 
 interface ItemRowContentProps extends ItemRowProps {
@@ -116,12 +131,20 @@ function ItemRowContent({
   onDoubleClick,
   onContextMenu,
   inUse = false,
+  isCompleteAction = false,
   isDeleteChecking = false,
   isActionLoading = false,
   statusBadgeSlot,
   debtInterest,
   isHardcoreDebt = false,
   isStoreLocked = false,
+  createdAt,
+  queueItems,
+  hasQueueItems,
+  onOpenQueue,
+  selectedQueueTitle,
+  selectedQueueUrl,
+  onSelectQueueItem,
   context,
 }: ItemRowContentProps) {
   const t = useTranslations("ui.itemCatalog");
@@ -138,7 +161,6 @@ function ItemRowContent({
     categoryMessageKey,
     packageBadgeColor,
     packageIconTheme,
-    leftAccentClass,
     isFocusNavigate,
   } = visuals;
 
@@ -173,27 +195,41 @@ function ItemRowContent({
       ? calculateMissingBalance(price, currentCoins)
       : 0;
 
+  const OwnedIcon = isGamified ? Backpack : Package;
+  const queueSummary =
+    !isDebtCategory && (queueItems?.length ?? 0) > 0
+      ? partitionQueueItems(queueItems)
+      : null;
+  const queueTotalCount = queueItems?.length ?? 0;
+  const queuePendingCount = queueSummary?.pending.length ?? 0;
+  const nextPendingQueueItem = onOpenQueue
+    ? (queueSummary?.nextPending ?? null)
+    : null;
+  const showQueueStrip = Boolean(
+    selectedQueueTitle ||
+      (onSelectQueueItem && (hasQueueItems ?? (queueItems?.length ?? 0) > 0)),
+  );
+
   return (
     <li
       ref={setRootRef}
       style={dragStyle}
       {...rootInteractionProps}
       className={cn(
-        "relative rounded-xl bg-card dark:bg-linear-to-r dark:from-surface dark:via-surface dark:to-popover/95 border transition-[border-color,background-color,transform] duration-150 group overflow-hidden shadow-2xs dark:shadow-none",
+        "relative rounded-xl border transition-colors duration-150 group overflow-hidden",
         inUse
-          ? "border-y-amber-500/45 border-r-amber-500/45 bg-linear-to-r from-amber-500/[0.04] via-card to-card dark:border-y-amber-500/40 dark:border-r-amber-500/40 dark:from-amber-500/12 dark:via-surface dark:to-popover/95 border-l-4 border-l-amber-500"
+          ? isGamified
+            ? "border-amber-500/50 bg-amber-500/[0.05] dark:border-gold/45 dark:bg-gold/[0.06]"
+            : "border-sky-600/50 bg-sky-500/[0.05] dark:border-info/45 dark:bg-info/[0.06]"
           : isDebtCategory
-            ? "border-y-rose-500/40 border-r-rose-500/40 bg-linear-to-r from-rose-500/[0.04] to-rose-500/[0.04] dark:bg-linear-to-r dark:from-rose-950/30 dark:via-surface dark:to-popover/95 dark:border-y-rose-500/35 dark:border-r-rose-500/35 hover:border-y-rose-500/65 hover:border-r-rose-500/65 hover:shadow-card-deep hover:-translate-y-0.5 border-l-4 border-l-rose-500"
-            : cn(
-                "border-neutral-700 dark:border-white/10 hover:border-y-gold/50 hover:border-r-gold/50 hover:shadow-card-deep hover:-translate-y-0.5",
-                !leftAccentClass && "hover:border-l-gold/50",
-                leftAccentClass,
-              ),
+            ? "border-rose-500/40 bg-rose-500/[0.04] dark:border-rose-500/40 dark:bg-rose-500/[0.06] hover:border-rose-500/60"
+            : "app-card hover:bg-card-hover dark:hover:bg-surface/80 hover:border-neutral-500/80 dark:hover:border-white/20",
         "flex flex-col gap-2.5 p-3 sm:p-3.5 md:py-2.5",
         CATALOG_ROW_GRID_CLASS,
         onDoubleClick && "cursor-pointer",
         isDeleteChecking && "opacity-75 pointer-events-none cursor-wait",
-        isDragging && "transition-none! opacity-50 ring-2 ring-gold z-50",
+        isDragging &&
+          "transition-none! opacity-80 border-primary/60 dark:border-primary-light/60 shadow-xl z-50",
       )}
     >
       {/* Coluna 1: Grip (ou Pin fixo apenas para Dívida) + Ícone + [Qtd] + Título/Descrição */}
@@ -211,7 +247,7 @@ function ItemRowContent({
                 onDoubleClick={(e) => e.stopPropagation()}
                 aria-label={t("reorderItemAria", { title })}
                 title={t("reorderItemAria", { title })}
-                className="inline-flex items-center justify-center w-6 h-6 pointer-coarse:min-w-9 pointer-coarse:min-h-9 rounded-md text-neutral-400 group-hover:text-neutral-200 hover:bg-surface-hover dark:hover:bg-white/10 transition-colors cursor-grab active:cursor-grabbing touch-none focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+                className="inline-flex items-center justify-center w-6 h-6 pointer-coarse:min-w-9 pointer-coarse:min-h-9 rounded-md text-neutral-400 group-hover:text-neutral-200 hover:bg-neutral-50/[0.06] transition-colors cursor-grab active:cursor-grabbing touch-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
               >
                 <GripVertical size={14} aria-hidden="true" />
               </button>
@@ -220,7 +256,7 @@ function ItemRowContent({
 
           <div
             className={cn(
-              "rounded-xl border flex items-center justify-center transition-[transform,border-color,color,background-color] duration-200 shrink-0 group-hover:scale-105 w-9 h-9 md:w-10 md:h-10",
+              "rounded-xl border flex items-center justify-center transition-colors duration-150 shrink-0 w-9 h-9 md:w-10 md:h-10",
               getCatalogItemIconBoxClass(typeKey, packageIconTheme),
             )}
           >
@@ -228,7 +264,9 @@ function ItemRowContent({
               size={19}
               className={
                 isMystery && !packageIconTheme
-                  ? "text-gold-ink dark:text-amber-400"
+                  ? isGamified
+                    ? "text-gold-ink dark:text-amber-400"
+                    : "text-sky-700 dark:text-info"
                   : undefined
               }
               aria-hidden="true"
@@ -236,7 +274,7 @@ function ItemRowContent({
           </div>
 
           {typeof quantity === "number" && (
-            <span className="font-bold bg-surface border border-neutral-700 dark:bg-white/10 dark:border-white/20 text-neutral-100 shrink-0 tabular-nums text-xs px-2 py-0.5 rounded-md">
+            <span className="font-mono font-semibold text-neutral-300 shrink-0 tabular-nums text-xs">
               {quantity}x
             </span>
           )}
@@ -245,24 +283,28 @@ function ItemRowContent({
             <div className="flex items-center gap-1.5 min-w-0">
               <h3
                 className={cn(
-                  "font-bold text-neutral-100 truncate transition-colors leading-tight text-body-s",
+                  "font-semibold text-neutral-50 truncate transition-colors leading-tight text-body-s",
                   isDebtCategory
                     ? "group-hover:text-rose-700 dark:group-hover:text-rose-300"
-                    : "group-hover:text-primary dark:group-hover:text-gold",
+                    : "group-hover:text-primary dark:group-hover:text-primary-light",
                 )}
               >
                 {title}
               </h3>
               {typeof ownedQuantity === "number" && ownedQuantity > 0 && (
                 <span
-                  className="inline-flex items-center gap-1 font-semibold rounded-md border border-sky-500/35 bg-sky-500/12 text-sky-700 dark:border-info/35 dark:bg-info/15 dark:text-info text-[10px] px-1.5 py-0.5 leading-none shrink-0 whitespace-nowrap tabular-nums"
+                  className="inline-flex items-center gap-1 font-mono font-semibold rounded-md border border-sky-500/35 bg-sky-500/12 text-sky-700 dark:border-info/35 dark:bg-info/15 dark:text-info text-tiny px-1.5 py-0.5 leading-none shrink-0 whitespace-nowrap tabular-nums"
                   title={
                     isGamified
                       ? t("ownedInBackpackTooltip", { count: ownedQuantity })
                       : t("ownedInInventoryTooltip", { count: ownedQuantity })
                   }
                 >
-                  <Backpack size={10} className="shrink-0" aria-hidden="true" />
+                  <OwnedIcon
+                    size={10}
+                    className="shrink-0"
+                    aria-hidden="true"
+                  />
                   <span>{ownedQuantity}x</span>
                 </span>
               )}
@@ -280,6 +322,22 @@ function ItemRowContent({
                 variant="row"
                 disabled={isActionLoading}
                 className="mt-1"
+              />
+            )}
+            {showQueueStrip && (
+              <CatalogSelectedQueueStrip
+                selectedQueueTitle={selectedQueueTitle}
+                selectedQueueUrl={selectedQueueUrl}
+                onSelectQueueItem={onSelectQueueItem}
+                variant="row"
+              />
+            )}
+            {!showQueueStrip && onOpenQueue && nextPendingQueueItem && (
+              <CatalogQueuePreviewStrip
+                nextTitle={nextPendingQueueItem.title}
+                nextUrl={nextPendingQueueItem.url}
+                onOpenQueue={onOpenQueue}
+                variant="row"
               />
             )}
           </div>
@@ -310,30 +368,46 @@ function ItemRowContent({
             variant="row"
             statusBadgeSlot={statusBadgeSlot}
             inUse={inUse}
+            isGamified={isGamified}
           />
           {isDebtCategory ? (
             <>
-              <span className="text-label-m font-bold border truncate inline-flex items-center gap-1 leading-none shrink-0 px-2 py-0.5 rounded-md bg-rose-500/15 border-rose-500/40 text-rose-800 dark:text-rose-300">
+              <span className="text-tiny font-bold border truncate inline-flex items-center gap-1 leading-none shrink-0 px-2 py-0.5 rounded-md bg-rose-500/15 border-rose-500/40 text-rose-800 dark:text-rose-300">
                 <Receipt size={11} className="shrink-0" aria-hidden="true" />
                 <span>{t("categories.DEBT")}</span>
               </span>
               {isHardcoreDebt && (
                 <CatalogDebtHardcoreBadge isGamified={isGamified} />
               )}
+              {createdAt && (
+                <CatalogDebtCreatedBadge createdAt={createdAt} variant="row" />
+              )}
             </>
           ) : (
-            <span
-              className={cn(
-                "text-label-m font-medium border truncate inline-flex items-center gap-1 leading-none shrink-0 px-2 py-0.5 rounded-md",
-                typeMeta?.color ||
-                  "text-neutral-200 bg-white/10 border-white/20",
-              )}
-            >
-              {TypeIcon && (
-                <TypeIcon size={11} className="shrink-0" aria-hidden="true" />
-              )}
-              <span>{typeLabel}</span>
-            </span>
+            <>
+              <span
+                className={cn(
+                  "text-tiny font-medium border truncate inline-flex items-center gap-1 leading-none shrink-0 px-2 py-0.5 rounded-md",
+                  typeMeta?.color ||
+                    "text-neutral-200 bg-surface/80 border-neutral-700/75 dark:bg-white/10 dark:border-white/20",
+                )}
+              >
+                {TypeIcon && (
+                  <TypeIcon size={11} className="shrink-0" aria-hidden="true" />
+                )}
+                <span>{typeLabel}</span>
+              </span>
+              {!onOpenQueue &&
+                (queueItems?.length ?? 0) > 0 &&
+                queueSummary && (
+                  <CatalogQueueCountBadge
+                    queueCount={queueTotalCount}
+                    pendingCount={queuePendingCount}
+                    nextQueueItemTitle={queueSummary.nextPending?.title ?? null}
+                    variant="row"
+                  />
+                )}
+            </>
           )}
         </div>
 
@@ -342,7 +416,7 @@ function ItemRowContent({
           {hasValidPackage && (
             <span
               className={cn(
-                "text-label-m font-semibold border truncate rounded px-2 py-0.5",
+                "text-tiny font-semibold border truncate rounded px-2 py-0.5",
                 packageBadgeColor,
               )}
             >
@@ -350,7 +424,7 @@ function ItemRowContent({
             </span>
           )}
           {hasValidCategory && !isDebtCategory && (
-            <span className="text-label-m font-medium border truncate rounded px-2 py-0.5 bg-surface/80 border-neutral-700/80 dark:bg-white/10 dark:border-white/10 text-neutral-300">
+            <span className="text-tiny font-medium border truncate rounded px-2 py-0.5 bg-surface/80 border-neutral-700/80 dark:bg-white/10 dark:border-white/10 text-neutral-300">
               {t(`categories.${categoryMessageKey}`)}
             </span>
           )}
@@ -377,12 +451,14 @@ function ItemRowContent({
               <CatalogItemDurationBadge
                 remainingSeconds={remainingSeconds}
                 variant="inline"
+                isGamified={isGamified}
               />
             ) : baseDurationMinutes ? (
               <CatalogItemDurationBadge
                 baseDurationMinutes={baseDurationMinutes}
                 variant="pill"
                 tone={isDebtCategory ? "debt" : "default"}
+                isGamified={isGamified}
               />
             ) : (
               <span className="text-neutral-400 truncate text-label-g">
@@ -407,7 +483,7 @@ function ItemRowContent({
           "flex flex-col items-end justify-center gap-0.5 pt-1 md:pt-0 border-t md:border-t-0 shrink-0",
           isDebtCategory
             ? "border-rose-500/20 dark:border-rose-400/15"
-            : "border-neutral-700 dark:border-white/5",
+            : "border-neutral-700/75 dark:border-white/8",
         )}
       >
         <div className="flex flex-wrap sm:flex-nowrap items-center justify-end gap-1.5 sm:gap-2 w-full">
@@ -440,6 +516,18 @@ function ItemRowContent({
             />
           )}
 
+          {!isDebtCategory && onOpenQueue && (
+            <CatalogQueueActionButton
+              variant="row"
+              title={title}
+              queueCount={queueTotalCount}
+              pendingCount={queuePendingCount}
+              nextQueueItemTitle={nextPendingQueueItem?.title ?? null}
+              disabled={isDeleteChecking}
+              onClick={onOpenQueue}
+            />
+          )}
+
           <CatalogPrimaryActionButton
             variant="row"
             actionLabel={actionLabel}
@@ -450,6 +538,7 @@ function ItemRowContent({
             isLocked={isStoreLocked}
             inUse={inUse}
             isFocusNavigate={isFocusNavigate}
+            isCompleteAction={isCompleteAction}
             isDebtCategory={isDebtCategory}
             isPartialDebtAction={isPartialDebtAction}
             isGamified={isGamified}
@@ -468,7 +557,7 @@ function ItemRowContent({
         </div>
 
         {missingCoins > 0 && (
-          <span className="text-[10px] font-medium text-neutral-400 tabular-nums pr-1">
+          <span className="font-mono text-tiny font-medium text-neutral-400 tabular-nums pr-1">
             {formatMissingBalanceHint(missingCoins, isGamified, locale, t)}
           </span>
         )}

@@ -342,7 +342,7 @@ const STAT_METRIC_META: Record<
   },
   TOTAL_XP: {
     rarity: "LEGENDARY",
-    iconKey: "sparklesgold",
+    iconKey: "zap",
     extractValue: (stats) => stats?.totalXp ?? 0,
   },
   ACHIEVEMENT_POINTS: {

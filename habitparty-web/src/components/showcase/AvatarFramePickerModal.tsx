@@ -6,7 +6,6 @@ import {
   Crown,
   Lock,
   Paintbrush,
-  Sparkles,
   UserCircle2,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -20,6 +19,12 @@ import {
 } from "react";
 import { toast } from "sonner";
 import { updateShowcaseProfileAction } from "@/actions/showcaseActions";
+import {
+  APP_ACTION_VIP,
+  APP_SEGMENT_ACTIVE,
+  APP_SEGMENT_CONTAINER,
+  APP_SEGMENT_INACTIVE,
+} from "@/components/ui/appActionStyles";
 import { BaseModal } from "@/components/ui/BaseModal";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import {
@@ -60,7 +65,7 @@ function CosmeticSelectionIndicator({
   isSelected,
   unlocked,
   lockedTitle,
-  lockedClassName = "border-gold/30 text-amber-800 dark:text-gold",
+  lockedClassName = "border-amber-500/35 dark:border-gold/30 text-gold-ink dark:text-gold",
 }: {
   isSelected: boolean;
   unlocked: boolean;
@@ -69,8 +74,8 @@ function CosmeticSelectionIndicator({
 }) {
   if (isSelected) {
     return (
-      <div className="w-6 h-6 rounded-full bg-gold text-on-gold flex items-center justify-center shrink-0">
-        <Check size={14} className="stroke-[3]" aria-hidden="true" />
+      <div className="w-6 h-6 rounded-full bg-primary text-on-primary flex items-center justify-center shrink-0">
+        <Check size={14} className="stroke-[2.5]" aria-hidden="true" />
       </div>
     );
   }
@@ -88,7 +93,7 @@ function CosmeticSelectionIndicator({
     );
   }
   return (
-    <div className="w-5 h-5 rounded-full border border-neutral-600 dark:border-primary/40 shrink-0" />
+    <div className="w-5 h-5 rounded-full border border-neutral-600/80 dark:border-white/20 shrink-0" />
   );
 }
 
@@ -404,9 +409,8 @@ export function AvatarFramePickerModal({
       onClose={onClose}
       preventClose={isPending}
       maxWidth="max-w-3xl"
-      borderColor="border-gold/30"
       headerIcon={<Paintbrush size={18} aria-hidden="true" />}
-      headerIconClassName="bg-gold/15 border-gold/30 text-gold-ink dark:text-gold"
+      headerIconVariant="plain"
       title={resolvedTitle}
       description={resolvedDescription}
     >
@@ -415,7 +419,10 @@ export function AvatarFramePickerModal({
         <div
           role="tablist"
           aria-label={tIdentity("tabsNavAria")}
-          className="flex items-center gap-1 border-b border-neutral-700 dark:border-primary/20 overflow-x-auto custom-scrollbar"
+          className={cn(
+            APP_SEGMENT_CONTAINER,
+            "w-full sm:w-fit max-w-full overflow-x-auto custom-scrollbar p-1 rounded-xl gap-1",
+          )}
         >
           {tabs.map((tab) => {
             const Icon = tab.icon;
@@ -434,11 +441,8 @@ export function AvatarFramePickerModal({
                 onKeyDown={handleTabListKeyDown}
                 onClick={() => setActiveTab(tab.id)}
                 className={cn(
-                  "relative inline-flex items-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
-                  "after:content-[''] after:absolute after:inset-x-1 after:bottom-0 after:border-b-[3px] after:transition-opacity",
-                  isSelected
-                    ? "text-gold-ink dark:text-gold after:border-amber-600 dark:after:border-gold after:opacity-100 forced-colors:outline-2 forced-colors:outline-solid forced-colors:outline-[Highlight]"
-                    : "text-neutral-400 hover:text-neutral-100 after:border-transparent after:opacity-0",
+                  "inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-body-s whitespace-nowrap shrink-0 cursor-pointer transition-colors outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring forced-colors:outline-2 forced-colors:outline-solid forced-colors:outline-[Highlight]",
+                  isSelected ? APP_SEGMENT_ACTIVE : APP_SEGMENT_INACTIVE,
                 )}
               >
                 <Icon size={15} aria-hidden="true" />
@@ -461,9 +465,9 @@ export function AvatarFramePickerModal({
                   <button
                     type="button"
                     onClick={openUpgradeModal}
-                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-tiny font-bold bg-gold/15 text-amber-800 dark:text-gold border border-gold/40 hover:bg-gold/25 transition-colors cursor-pointer shrink-0"
+                    className={APP_ACTION_VIP}
                   >
-                    <Crown size={12} className="stroke-2" aria-hidden="true" />
+                    <Crown size={13} className="stroke-2" aria-hidden="true" />
                     <span>{tFrames("unlockAll")}</span>
                   </button>
                 </div>
@@ -483,12 +487,12 @@ export function AvatarFramePickerModal({
                       onClick={() => handleSelectFrame(frame.id, unlocked)}
                       className={cn(
                         "relative flex items-center gap-3.5 p-3.5 rounded-xl border text-left transition-colors cursor-pointer select-none",
-                        "focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring disabled:opacity-60",
+                        "outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring disabled:opacity-60",
                         isSelected
-                          ? "border-gold bg-gold/10 font-medium"
+                          ? "border-primary bg-primary/[0.08] dark:border-primary-light/70 dark:bg-primary/15"
                           : !unlocked
-                            ? "border-neutral-700 bg-surface/45 dark:border-primary/20 dark:bg-surface/20 opacity-80 hover:opacity-100 hover:border-gold/40"
-                            : "border-neutral-700 bg-surface/45 hover:border-primary/40 hover:bg-surface/70 dark:border-primary/20 dark:bg-surface/30 dark:hover:bg-surface/50",
+                            ? "border-neutral-700/75 bg-surface/45 dark:border-white/[0.08] dark:bg-white/[0.02] opacity-80 hover:opacity-100 hover:border-amber-500/40"
+                            : "border-neutral-700/75 bg-surface/45 hover:border-primary/45 hover:bg-surface/70 dark:border-white/[0.1] dark:bg-white/[0.03] dark:hover:bg-white/[0.05]",
                       )}
                     >
                       <div className="shrink-0 pl-1">
@@ -504,22 +508,22 @@ export function AvatarFramePickerModal({
 
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className="text-body-s font-bold text-neutral-100 break-words">
+                          <span className="text-body-s font-semibold text-neutral-100 break-words">
                             {tFrames(`frames.${frame.id}.name`)}
                           </span>
 
                           {frame.isPremium ? (
-                            <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-label-m font-black uppercase tracking-wider bg-gold/20 text-gold-ink dark:text-gold border border-gold/40 shrink-0">
-                              <Sparkles size={9} aria-hidden="true" />
+                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-label-m font-semibold bg-amber-500/15 dark:bg-gold/15 text-gold-ink dark:text-gold border border-amber-500/35 dark:border-gold/35 shrink-0">
+                              <Crown size={9} aria-hidden="true" />
                               {tFrames("vipBadge")}
                             </span>
                           ) : isMastery ? (
-                            <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-label-m font-black uppercase tracking-wider bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/35 shrink-0">
+                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-label-m font-semibold bg-sky-500/12 text-sky-700 dark:text-sky-300 border border-sky-500/30 shrink-0">
                               <Award size={9} aria-hidden="true" />
                               {tFrames("masteryBadge")}
                             </span>
                           ) : (
-                            <span className="px-1.5 py-0.5 rounded-full text-label-m font-bold uppercase tracking-wider bg-surface text-neutral-400 border border-neutral-700 dark:border-primary/20 shrink-0">
+                            <span className="px-1.5 py-0.5 rounded-full text-label-m font-semibold bg-surface text-neutral-400 border border-neutral-700/75 dark:border-white/[0.1] shrink-0">
                               {tFrames("freeBadge")}
                             </span>
                           )}
@@ -565,14 +569,14 @@ export function AvatarFramePickerModal({
                 aria-pressed={!activeEquippedTitle}
                 onClick={() => handleSelectTitle("NONE", true)}
                 className={cn(
-                  "flex items-center justify-between gap-3 p-3.5 rounded-xl border text-left transition-colors cursor-pointer disabled:opacity-60",
+                  "flex items-center justify-between gap-3 p-3.5 rounded-xl border text-left transition-colors cursor-pointer disabled:opacity-60 outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
                   !activeEquippedTitle
-                    ? "border-gold bg-gold/10"
-                    : "border-neutral-700 bg-surface/45 hover:border-primary/40 dark:border-primary/20 dark:bg-surface/30",
+                    ? "border-primary bg-primary/[0.08] dark:border-primary-light/70 dark:bg-primary/15"
+                    : "border-neutral-700/75 bg-surface/45 hover:border-primary/40 dark:border-white/[0.1] dark:bg-white/[0.03]",
                 )}
               >
                 <div className="min-w-0 flex-1">
-                  <span className="text-body-s font-bold text-neutral-100 block">
+                  <span className="text-body-s font-semibold text-neutral-100 block">
                     {tTitles("noneName")}
                   </span>
                   <p className="text-tiny text-neutral-400 mt-0.5 break-words">
@@ -600,19 +604,19 @@ export function AvatarFramePickerModal({
                       aria-pressed={isSelected}
                       onClick={() => handleSelectTitle(def.code, unlocked)}
                       className={cn(
-                        "flex items-center gap-3 p-3.5 rounded-xl border text-left transition-colors cursor-pointer disabled:opacity-60",
+                        "flex items-center gap-3 p-3.5 rounded-xl border text-left transition-colors cursor-pointer disabled:opacity-60 outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
                         isSelected
-                          ? "border-gold bg-gold/10"
+                          ? "border-primary bg-primary/[0.08] dark:border-primary-light/70 dark:bg-primary/15"
                           : !unlocked
-                            ? "border-neutral-700 bg-surface/40 dark:border-primary/15 dark:bg-surface/20 opacity-75 hover:opacity-100"
-                            : "border-neutral-700 bg-surface/45 hover:border-primary/40 dark:border-primary/20 dark:bg-surface/30",
+                            ? "border-neutral-700/75 bg-surface/40 dark:border-white/[0.08] dark:bg-white/[0.02] opacity-75 hover:opacity-100"
+                            : "border-neutral-700/75 bg-surface/45 hover:border-primary/40 dark:border-white/[0.1] dark:bg-white/[0.03]",
                       )}
                     >
                       <div
                         className={cn(
-                          "w-10 h-10 rounded-xl border flex items-center justify-center shrink-0",
+                          "w-10 h-10 rounded-lg border flex items-center justify-center shrink-0",
                           unlocked
-                            ? "bg-primary/15 border-primary/30"
+                            ? "bg-primary/12 border-primary/30"
                             : "bg-surface border-neutral-700 text-neutral-500",
                         )}
                       >
@@ -625,10 +629,10 @@ export function AvatarFramePickerModal({
 
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className="text-body-s font-bold text-neutral-100 break-words">
+                          <span className="text-body-s font-semibold text-neutral-100 break-words">
                             {titleLabel}
                           </span>
-                          <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold uppercase border border-neutral-700 dark:border-primary/25 bg-surface text-neutral-300 shrink-0">
+                          <span className="px-1.5 py-0.5 rounded-full text-tiny font-medium border border-neutral-700/75 dark:border-white/[0.12] bg-surface text-neutral-300 shrink-0">
                             {tTitles(`categoryBadges.${def.category}`)}
                           </span>
                         </div>
@@ -664,10 +668,10 @@ export function AvatarFramePickerModal({
                 aria-pressed={!activeAvatarPreset}
                 onClick={() => handleSelectPreset("none", true)}
                 className={cn(
-                  "flex items-center gap-3.5 p-3.5 rounded-xl border text-left transition-colors cursor-pointer disabled:opacity-60",
+                  "flex items-center gap-3.5 p-3.5 rounded-xl border text-left transition-colors cursor-pointer disabled:opacity-60 outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
                   !activeAvatarPreset
-                    ? "border-gold bg-gold/10"
-                    : "border-neutral-700 bg-surface/45 hover:border-primary/40 dark:border-primary/20 dark:bg-surface/30",
+                    ? "border-primary bg-primary/[0.08] dark:border-primary-light/70 dark:bg-primary/15"
+                    : "border-neutral-700/75 bg-surface/45 hover:border-primary/40 dark:border-white/[0.1] dark:bg-white/[0.03]",
                 )}
               >
                 <UserAvatar
@@ -680,10 +684,10 @@ export function AvatarFramePickerModal({
                 />
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-1.5 flex-wrap">
-                    <span className="text-body-s font-bold text-neutral-100 break-words">
+                    <span className="text-body-s font-semibold text-neutral-100 break-words">
                       {tPresets("customName")}
                     </span>
-                    <span className="px-1.5 py-0.5 rounded-full text-label-m font-bold uppercase bg-surface text-neutral-400 border border-neutral-700 dark:border-primary/20">
+                    <span className="px-1.5 py-0.5 rounded-full text-label-m font-semibold bg-surface text-neutral-300 border border-neutral-700/75 dark:border-white/[0.1]">
                       {tPresets("customBadge")}
                     </span>
                   </div>
@@ -717,12 +721,12 @@ export function AvatarFramePickerModal({
                       aria-pressed={isSelected}
                       onClick={() => handleSelectPreset(preset.id, unlocked)}
                       className={cn(
-                        "flex items-center gap-3.5 p-3.5 rounded-xl border text-left transition-colors cursor-pointer disabled:opacity-60",
+                        "flex items-center gap-3.5 p-3.5 rounded-xl border text-left transition-colors cursor-pointer disabled:opacity-60 outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
                         isSelected
-                          ? "border-gold bg-gold/10"
+                          ? "border-primary bg-primary/[0.08] dark:border-primary-light/70 dark:bg-primary/15"
                           : !unlocked
-                            ? "border-neutral-700 bg-surface/40 dark:border-primary/15 dark:bg-surface/20 opacity-80 hover:opacity-100"
-                            : "border-neutral-700 bg-surface/45 hover:border-primary/40 dark:border-primary/20 dark:bg-surface/30",
+                            ? "border-neutral-700/75 bg-surface/40 dark:border-white/[0.08] dark:bg-white/[0.02] opacity-80 hover:opacity-100"
+                            : "border-neutral-700/75 bg-surface/45 hover:border-primary/40 dark:border-white/[0.1] dark:bg-white/[0.03]",
                       )}
                     >
                       <div className="shrink-0 pl-1">
@@ -737,17 +741,17 @@ export function AvatarFramePickerModal({
 
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className="text-body-s font-bold text-neutral-100 break-words">
+                          <span className="text-body-s font-semibold text-neutral-100 break-words">
                             {tPresets(nameKey)}
                           </span>
                           <span
                             className={cn(
-                              "px-1.5 py-0.5 rounded-full text-label-m font-bold uppercase border shrink-0",
+                              "px-1.5 py-0.5 rounded-full text-label-m font-semibold border shrink-0",
                               preset.unlockType === "PREMIUM"
-                                ? "bg-gold/20 text-gold-ink dark:text-gold border-gold/40"
+                                ? "bg-amber-500/15 dark:bg-gold/15 text-gold-ink dark:text-gold border-amber-500/35 dark:border-gold/35"
                                 : preset.unlockType === "FOUNDER"
-                                  ? "bg-purple-500/20 text-purple-700 dark:text-purple-300 border-purple-500/40"
-                                  : "bg-surface text-neutral-300 border-neutral-700 dark:border-primary/20",
+                                  ? "bg-purple-500/15 text-purple-700 dark:text-purple-300 border-purple-500/35"
+                                  : "bg-surface text-neutral-300 border-neutral-700/75 dark:border-white/[0.1]",
                             )}
                           >
                             {presetBadge}

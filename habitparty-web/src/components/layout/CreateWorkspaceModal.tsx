@@ -2,8 +2,13 @@
 
 import { Check, FolderKanban, Loader2, X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import {
+  APP_ACTION_PRIMARY,
+  APP_ACTION_SECONDARY,
+} from "@/components/ui/appActionStyles";
 import { BaseModal } from "@/components/ui/BaseModal";
+import { Input } from "@/components/ui/Input";
 import { cn } from "@/utils";
 
 interface CreateWorkspaceModalProps {
@@ -26,6 +31,7 @@ export function CreateWorkspaceModal({
   isLoading = false,
 }: CreateWorkspaceModalProps) {
   const t = useTranslations("workspace.createModal");
+  const inputId = useId();
   const [workspaceName, setWorkspaceName] = useState(initialName);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -49,68 +55,76 @@ export function CreateWorkspaceModal({
     <BaseModal
       isOpen={isOpen}
       onClose={onClose}
-      headerIcon={<FolderKanban size={20} />}
+      headerIcon={<FolderKanban size={18} />}
+      headerIconVariant="plain"
+      headerIconClassName="text-primary dark:text-primary-light"
       title={isEdit ? t("editTitle") : t("newTitle")}
       description={isEdit ? t("editDesc") : t("newDesc")}
       maxWidth="max-w-sm"
     >
       <form onSubmit={handleSubmit} className="flex flex-col gap-4 mt-1">
-        <div className="flex flex-col gap-2">
-          <div className="flex items-center justify-between">
-            <label
-              htmlFor="workspaceName"
-              className="text-body-s text-neutral-300 font-medium"
-            >
-              {t("nameLabel")} <span className="text-gold">*</span>
-            </label>
+        <Input
+          ref={inputRef}
+          id={inputId}
+          type="text"
+          compact
+          value={workspaceName}
+          onChange={(e) =>
+            setWorkspaceName(e.target.value.slice(0, MAX_WORKSPACE_NAME_LENGTH))
+          }
+          placeholder={t("placeholder")}
+          disabled={isLoading}
+          required
+          maxLength={MAX_WORKSPACE_NAME_LENGTH}
+          label={
+            <>
+              {t("nameLabel")}{" "}
+              <span className="text-gold-ink dark:text-gold">*</span>
+            </>
+          }
+          labelAction={
             <span
               className={cn(
-                "text-tiny tabular-nums transition-colors",
+                "text-tiny font-mono tabular-nums transition-colors",
                 workspaceName.length >= MAX_WORKSPACE_NAME_LENGTH
-                  ? "text-gold font-semibold"
+                  ? "text-gold-ink dark:text-gold font-semibold"
                   : "text-neutral-400",
               )}
             >
               {workspaceName.length}/{MAX_WORKSPACE_NAME_LENGTH}
             </span>
-          </div>
-          <input
-            ref={inputRef}
-            id="workspaceName"
-            type="text"
-            value={workspaceName}
-            onChange={(e) =>
-              setWorkspaceName(
-                e.target.value.slice(0, MAX_WORKSPACE_NAME_LENGTH),
-              )
-            }
-            placeholder={t("placeholder")}
-            disabled={isLoading}
-            className="w-full bg-card dark:bg-background/50 border border-neutral-600 dark:border-primary/40 rounded-lg px-3 py-2 text-neutral-50 placeholder:text-neutral-400 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 dark:focus:border-gold dark:focus:ring-1 dark:focus:ring-gold transition-colors text-base sm:text-body-s disabled:opacity-50"
-            required
-            maxLength={MAX_WORKSPACE_NAME_LENGTH}
-          />
-        </div>
+          }
+        />
 
-        <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-end gap-2.5 pt-3.5 border-t border-neutral-700 dark:border-white/10 mt-1">
+        <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-end gap-2.5 pt-3.5 border-t border-neutral-700/70 dark:border-white/10 mt-1">
           <button
             type="button"
             onClick={onClose}
             disabled={isLoading}
-            className="w-full sm:w-auto px-4 py-2 rounded-lg text-xs font-semibold text-neutral-300 hover:text-neutral-50 hover:bg-surface-hover dark:hover:bg-white/10 transition-colors cursor-pointer flex items-center justify-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
+            className={cn(
+              APP_ACTION_SECONDARY,
+              "w-full sm:w-auto justify-center px-4 py-2",
+            )}
           >
-            <X size={14} />
+            <X size={14} aria-hidden="true" />
             {t("cancel")}
           </button>
           <button
             type="submit"
             disabled={!workspaceName.trim() || isLoading}
-            className="w-full sm:w-auto px-5 py-2.5 rounded-lg text-xs font-bold bg-gold text-on-gold hover:bg-gold-hover shadow-glow-gold-xs transition-colors cursor-pointer disabled:bg-neutral-700 disabled:text-neutral-400 disabled:border disabled:border-neutral-600 disabled:shadow-none disabled:opacity-100 dark:disabled:bg-gold dark:disabled:text-on-gold dark:disabled:border-transparent dark:disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-1.5"
+            className={cn(
+              APP_ACTION_PRIMARY,
+              "w-full sm:w-auto justify-center px-5 py-2",
+            )}
           >
             {isLoading ? (
-              <Loader2 size={15} className="animate-spin" />
+              <Loader2
+                size={15}
+                className="motion-safe:animate-spin"
+                aria-hidden="true"
+              />
             ) : (
-              <Check size={15} />
+              <Check size={15} aria-hidden="true" />
             )}
             <span>{isEdit ? t("saveChanges") : t("createSubmit")}</span>
           </button>

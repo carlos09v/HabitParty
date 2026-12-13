@@ -3,6 +3,8 @@ package com.habitparty.application.usecases.task;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
@@ -74,13 +76,14 @@ class ListFocusableTasksUseCaseTest {
     List<FocusableTaskDTO> expected = List.of(
         new FocusableTaskDTO(UUID.randomUUID(), "Estudar", "daily", "Hoje", "W1", 25, 1, false)
     );
-    when(taskRepository.findFocusableTasksByWorkspaceIds(userId, List.of(ws1, ws2))).thenReturn(expected);
+    when(taskRepository.findFocusableTasksByWorkspaceIds(eq(userId), eq(List.of(ws1, ws2)), any(LocalDate.class)))
+        .thenReturn(expected);
 
     ListFocusableTasksUseCase useCase = new ListFocusableTasksUseCase(userRepository, workspaceRepository, taskRepository);
     var actual = useCase.execute(userId);
 
     assertEquals(expected, actual);
-    verify(taskRepository).findFocusableTasksByWorkspaceIds(userId, List.of(ws1, ws2));
+    verify(taskRepository).findFocusableTasksByWorkspaceIds(eq(userId), eq(List.of(ws1, ws2)), any(LocalDate.class));
   }
 
   @Test
@@ -100,7 +103,7 @@ class ListFocusableTasksUseCaseTest {
 
     ListFocusableTasksUseCase useCase = new ListFocusableTasksUseCase(userRepository, workspaceRepository, taskRepository);
     useCase.execute(userId);
-    verify(taskRepository).findFocusableTasksByWorkspaceIds(userId, List.of(ws1, ws2, ws3));
+    verify(taskRepository).findFocusableTasksByWorkspaceIds(eq(userId), eq(List.of(ws1, ws2, ws3)), any(LocalDate.class));
 
     UUID userWithoutWs = UUID.randomUUID();
     when(userRepository.findById(userWithoutWs)).thenReturn(Optional.of(createUser(userWithoutWs, false)));
@@ -141,7 +144,7 @@ class ListFocusableTasksUseCaseTest {
 
     when(userRepository.findById(userId)).thenReturn(Optional.of(user));
     when(workspaceRepository.findAllByUserId(userId)).thenReturn(List.of(new Workspace(wsId, userId, "W1")));
-    when(taskRepository.findFocusableTasksByWorkspaceIds(userId, List.of(wsId)))
+    when(taskRepository.findFocusableTasksByWorkspaceIds(userId, List.of(wsId), LocalDate.of(2026, 12, 2)))
         .thenReturn(List.of(overdueRaw, todayRaw));
     when(focusRecordRepository.sumProductiveFocusMinutesByTaskOnDate(
         userId, LocalDate.of(2026, 12, 2), ZoneId.of("America/Sao_Paulo")))

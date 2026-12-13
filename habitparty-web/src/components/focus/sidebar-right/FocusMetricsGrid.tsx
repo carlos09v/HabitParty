@@ -1,6 +1,11 @@
 import { Award, Flame, ListChecks, Timer } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { type ReactNode, useId, useRef, useState } from "react";
+import {
+  APP_SEGMENT_ACTIVE,
+  APP_SEGMENT_CONTAINER,
+  APP_SEGMENT_INACTIVE,
+} from "@/components/ui/appActionStyles";
 import { CoinIcon } from "@/components/ui/CoinIcon";
 import { useExperienceMode } from "@/hooks/useExperienceMode";
 import type { AppLocale } from "@/i18n/config";
@@ -114,7 +119,7 @@ export function FocusMetricsGrid({
     >
       {/* Header com Título (<h2>) e Abas Hoje / Total / Análise acessíveis */}
       <div className="flex items-center justify-between gap-2 w-full shrink-0">
-        <h2 className="font-bold text-neutral-100 text-subtitle-s truncate">
+        <h2 className="font-bold text-neutral-50 text-subtitle-s tracking-[-0.01em] truncate">
           {t("title")}
         </h2>
 
@@ -122,7 +127,7 @@ export function FocusMetricsGrid({
           role="tablist"
           aria-label={t("periodTabsAria")}
           onKeyDown={handleTabKeyDown}
-          className="flex items-center rounded-lg bg-card dark:bg-surface/80 p-0.5 border border-neutral-700 dark:border-primary/30 shrink-0"
+          className={cn(APP_SEGMENT_CONTAINER, "shrink-0")}
         >
           {PERIOD_TABS.map((tabKey) => {
             const isSelected = period === tabKey;
@@ -139,10 +144,8 @@ export function FocusMetricsGrid({
                 tabIndex={isSelected ? 0 : -1}
                 onClick={() => handlePeriodChange(tabKey)}
                 className={cn(
-                  "relative min-h-7 pointer-coarse:min-h-9 px-2 py-1 text-xs font-semibold rounded-md transition-colors cursor-pointer whitespace-nowrap",
-                  isSelected
-                    ? "bg-gold text-on-gold shadow-glow-gold-xs font-bold after:content-[''] after:absolute after:inset-x-2 after:bottom-0.5 after:border-b-2 after:border-on-gold/60"
-                    : "text-neutral-400 hover:text-neutral-200",
+                  "min-h-7 pointer-coarse:min-h-9 px-2 py-1 text-xs rounded-md transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
+                  isSelected ? APP_SEGMENT_ACTIVE : APP_SEGMENT_INACTIVE,
                 )}
               >
                 {tabLabels[tabKey]}
@@ -171,40 +174,32 @@ export function FocusMetricsGrid({
           {/* 1. Hero Card: Tempo Total de Foco + Meta Diária + Medidor Visual de Cap (4h/6h/8h) */}
           <div
             title={partialHint}
-            className="w-full rounded-xl border border-amber-500/25 dark:border-gold/30 bg-linear-to-br from-amber-500/[0.08] via-card to-amber-500/[0.03] dark:from-gold/10 dark:via-surface/60 dark:to-primary-dark/30 flex flex-col gap-2.5 transition-colors hover:border-amber-500/45 dark:hover:border-gold/50 shadow-xs relative p-3.5"
+            className="app-card w-full rounded-xl flex flex-col gap-2.5 p-3.5"
           >
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex flex-col min-w-0">
-                <div className="flex items-center gap-1.5 text-neutral-400 mb-0.5">
-                  <Timer
-                    size={13}
-                    aria-hidden="true"
-                    className="text-amber-800 dark:text-gold shrink-0"
-                  />
-                  <span className="text-tiny font-bold uppercase tracking-wider text-neutral-300 truncate">
-                    {isToday
-                      ? t("focusedTodayLabel")
-                      : t("totalFocusTimeLabel")}
-                  </span>
-                </div>
-                <span className="font-extrabold text-amber-800 dark:text-gold tracking-tight text-2xl leading-tight tabular-nums">
-                  {formatFocusMinutes(focusTime)}
-                  {partialSuffix}
-                </span>
-                <span className="text-xs text-neutral-400 font-medium truncate mt-0.5">
-                  {isToday
-                    ? focusTime > 0
-                      ? t("dedicatedToday")
-                      : t("noFocusToday")
-                    : t("accumulatedTotal", {
-                        time: `${formatFocusMinutes(focusTime)}${partialSuffix}`,
-                      })}
+            <div className="flex flex-col min-w-0">
+              <div className="metric-label inline-flex items-center gap-1.5">
+                <Timer
+                  size={13}
+                  aria-hidden="true"
+                  className="text-sky-700 dark:text-info shrink-0"
+                />
+                <span className="truncate">
+                  {isToday ? t("focusedTodayLabel") : t("totalFocusTimeLabel")}
                 </span>
               </div>
-
-              <div className="w-10 h-10 rounded-xl bg-amber-500/15 text-amber-800 border border-amber-500/25 dark:bg-gold/15 dark:border-gold/30 dark:text-gold flex items-center justify-center shrink-0 dark:shadow-glow-gold-xs">
-                <Timer size={20} aria-hidden="true" />
-              </div>
+              <span className="metric-value text-neutral-50 text-2xl mt-1.5">
+                {formatFocusMinutes(focusTime)}
+                {partialSuffix}
+              </span>
+              <span className="text-xs text-neutral-300 truncate mt-1">
+                {isToday
+                  ? focusTime > 0
+                    ? t("dedicatedToday")
+                    : t("noFocusToday")
+                  : t("accumulatedTotal", {
+                      time: `${formatFocusMinutes(focusTime)}${partialSuffix}`,
+                    })}
+              </span>
             </div>
 
             {isToday && (
@@ -224,8 +219,8 @@ export function FocusMetricsGrid({
             )}
           </div>
 
-          {/* 2. Grid 2x2 com Indicadores Complementares */}
-          <div className="grid grid-cols-2 gap-2.5 w-full">
+          {/* 2. Faixa 2x2 com Divisores Hairline */}
+          <div className="app-card grid grid-cols-2 w-full rounded-xl overflow-hidden">
             <FocusStatCard
               label={
                 isToday ? t("sessionsTodayLabel") : t("totalSessionsLabel")
@@ -247,27 +242,16 @@ export function FocusMetricsGrid({
             />
 
             <FocusStatCard
+              className="border-l border-neutral-700/70 dark:border-white/9"
               label={isToday ? t("consistencyLabel") : t("activeDaysLabel")}
               icon={
                 <Flame
                   size={13}
                   aria-hidden="true"
-                  className="text-orange-700 dark:text-amber-400 shrink-0"
+                  className="text-warning-500 shrink-0"
                 />
               }
-              value={
-                <span className="inline-flex items-center gap-1">
-                  <span>
-                    {streakDays}
-                    {partialSuffix}
-                  </span>
-                  <Flame
-                    size={14}
-                    aria-hidden="true"
-                    className="text-orange-700 fill-orange-500/20 dark:text-amber-400 dark:fill-amber-400/20"
-                  />
-                </span>
-              }
+              value={`${streakDays}${partialSuffix}`}
               subtitle={
                 isToday
                   ? streakDays > 0
@@ -279,6 +263,7 @@ export function FocusMetricsGrid({
             />
 
             <FocusStatCard
+              className="border-t border-neutral-700/70 dark:border-white/9"
               label={
                 isToday
                   ? isGamified
@@ -292,11 +277,16 @@ export function FocusMetricsGrid({
                 <Award
                   size={13}
                   aria-hidden="true"
-                  className="text-primary dark:text-primary-light shrink-0"
+                  className={cn(
+                    "shrink-0",
+                    isGamified ? "text-gold-ink dark:text-gold" : "text-info",
+                  )}
                 />
               }
               value={`+${xpCount}${partialSuffix} ${isGamified ? "XP" : "pts"}`}
-              valueClassName="text-primary dark:text-neutral-100"
+              valueClassName={
+                isGamified ? "text-gold-ink dark:text-gold" : "text-info"
+              }
               subtitle={
                 isToday && (isGamified || yieldInfo.tierPercent < 100)
                   ? t(
@@ -314,6 +304,7 @@ export function FocusMetricsGrid({
             />
 
             <FocusStatCard
+              className="border-t border-l border-neutral-700/70 dark:border-white/9"
               label={
                 isToday
                   ? isGamified
@@ -326,9 +317,7 @@ export function FocusMetricsGrid({
               icon={<CoinIcon size={13} />}
               value={`+${formatCoins(goldCount, { locale })}${partialSuffix}`}
               valueClassName={
-                isGamified
-                  ? "text-amber-800 dark:text-gold"
-                  : "text-sky-700 dark:text-sky-400"
+                isGamified ? "text-gold-ink dark:text-gold" : "text-info"
               }
               subtitle={
                 isToday && (isGamified || yieldInfo.tierPercent < 100)

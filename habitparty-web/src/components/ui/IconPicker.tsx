@@ -62,18 +62,19 @@ export function IconPicker({
             onClick={() => handleSelect(item)}
             disabled={disabled}
             className={cn(
-              "relative flex flex-col items-center justify-center gap-1 rounded-lg border transition-[color,background-color,border-color,opacity] cursor-pointer select-none focus:outline-none focus:ring-1 focus:ring-focus-ring p-2 min-h-[56px]",
+              "relative flex flex-col items-center justify-center gap-1 rounded-lg border transition-[color,background-color,border-color,opacity] cursor-pointer select-none outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring p-2 min-h-[56px]",
               isSelected
-                ? "opacity-100 border-gold bg-gold/20 text-gold shadow-glow-gold-xs font-bold"
+                ? "opacity-100 border-primary/70 bg-primary/14 text-primary dark:border-primary-light/70 dark:bg-primary/25 dark:text-neutral-50 font-semibold"
                 : isLocked
-                  ? "opacity-45 hover:opacity-85 border-neutral-700/70 bg-surface/40 dark:border-primary/15 dark:bg-primary-dark/15 text-neutral-400 hover:text-gold hover:border-gold/40"
-                  : "opacity-100 border-primary/30 bg-primary-dark/20 text-neutral-200 hover:text-gold hover:border-gold/40",
+                  ? "opacity-45 hover:opacity-85 border-neutral-700/70 bg-surface/40 dark:border-white/10 dark:bg-surface/35 text-neutral-400 hover:text-neutral-100 hover:border-neutral-500 dark:hover:border-white/25"
+                  : "opacity-100 border-neutral-700/75 bg-card dark:border-white/12 dark:bg-surface/55 text-neutral-200 hover:text-neutral-50 hover:border-neutral-500 dark:hover:border-white/30",
               disabled && "opacity-40 cursor-not-allowed pointer-events-none",
             )}
           >
             {item.isPremium && (
               <Crown
                 size={10}
+                aria-hidden="true"
                 className={cn(
                   "absolute top-1 right-1",
                   isLocked
@@ -82,8 +83,8 @@ export function IconPicker({
                 )}
               />
             )}
-            <Icon size={18} />
-            <span className="text-[10px] font-medium leading-none truncate max-w-full">
+            <Icon size={18} aria-hidden="true" />
+            <span className="text-tiny font-medium leading-none truncate max-w-full">
               {label}
             </span>
           </button>

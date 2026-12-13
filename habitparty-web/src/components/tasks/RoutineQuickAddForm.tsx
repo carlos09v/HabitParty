@@ -5,6 +5,11 @@ import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { QuickAddConfigBar } from "@/components/tasks/task-form/QuickAddConfigBar";
 import {
+  APP_SEGMENT_ACTIVE,
+  APP_SEGMENT_CONTAINER,
+  APP_SEGMENT_INACTIVE,
+} from "@/components/ui/appActionStyles";
+import {
   ALL_WEEK_DAYS,
   TASK_TITLE_MAX_LENGTH,
   WEEKDAYS_ONLY,
@@ -28,8 +33,8 @@ import { getOffsetDateString, getTodayDateString } from "@/utils/date";
 
 const QUICK_ADD_TYPE_OPTIONS = [
   { id: "TODO" as const, icon: Target, titleKey: "todoTitle" as const },
-  { id: "HABIT" as const, icon: Repeat, titleKey: "habitTitle" as const },
   { id: "DAILY" as const, icon: Calendar, titleKey: "dailyTitle" as const },
+  { id: "HABIT" as const, icon: Repeat, titleKey: "habitTitle" as const },
 ];
 
 export function RoutineQuickAddForm({
@@ -217,12 +222,12 @@ export function RoutineQuickAddForm({
     <div
       ref={containerRef}
       className={cn(
-        "flex flex-col gap-2 p-2.5 rounded-xl border border-primary/45 bg-card shadow-md dark:border-gold/70 dark:bg-primary-dark/40 dark:shadow-glow-gold-xs animate-in fade-in zoom-in-95 duration-150 shrink-0",
+        "app-card flex flex-col gap-2 p-2.5 rounded-xl border-primary/45 dark:border-primary-light/40 animate-in fade-in duration-150 shrink-0",
         isColumnCompact && "p-2 gap-1.5",
       )}
     >
-      {/* Seletor Compacto dos 3 Tipos: A Fazer (padrão), Hábito, Diária */}
-      <div className="flex items-center gap-1 p-0.5 rounded-lg bg-surface border border-neutral-700 dark:bg-surface/80 dark:border-white/10 w-full">
+      {/* Seletor Compacto dos 3 Tipos: A Fazer (padrão), Diária, Hábito */}
+      <div className={cn(APP_SEGMENT_CONTAINER, "w-full")}>
         {QUICK_ADD_TYPE_OPTIONS.map(({ id, icon: Icon, titleKey }) => {
           const isActive = taskType === id;
           return (
@@ -236,11 +241,9 @@ export function RoutineQuickAddForm({
                 inputRef.current?.focus();
               }}
               className={cn(
-                "flex-1 flex items-center justify-center gap-1 py-1 px-1 rounded-md font-bold transition-colors cursor-pointer",
+                "flex-1 flex items-center justify-center gap-1 py-1 px-1 rounded-md font-medium transition-colors duration-150 cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
                 isColumnCompact ? "text-tiny" : "text-label-g",
-                isActive
-                  ? "bg-gold text-on-gold shadow-xs"
-                  : "text-neutral-300 dark:text-neutral-400 hover:text-neutral-100 dark:hover:text-neutral-200 hover:bg-card dark:hover:bg-white/5",
+                isActive ? APP_SEGMENT_ACTIVE : APP_SEGMENT_INACTIVE,
               )}
               title={t(titleKey)}
             >
@@ -274,7 +277,7 @@ export function RoutineQuickAddForm({
             handleSubmit();
           }
         }}
-        className="w-full bg-transparent text-neutral-100 placeholder:text-neutral-400 text-xs sm:text-sm font-medium outline-none px-1"
+        className="w-full bg-transparent text-neutral-100 placeholder:text-neutral-400 text-xs sm:text-sm font-medium outline-hidden px-1"
       />
 
       <QuickAddConfigBar
@@ -299,20 +302,20 @@ export function RoutineQuickAddForm({
       />
 
       {/* Rodapé com Ações */}
-      <div className="flex items-center justify-between pt-1.5 border-t border-neutral-700/60 dark:border-white/5 gap-2">
+      <div className="flex items-center justify-between pt-1.5 border-t border-neutral-700/65 dark:border-white/[0.08] gap-2">
         <div className="flex items-center gap-1.5 shrink-0">
           <button
             type="button"
             onClick={handleSubmit}
             disabled={!title.trim()}
-            className="px-2.5 py-1 rounded-md bg-gold hover:bg-gold-hover text-on-gold font-bold text-xs disabled:bg-neutral-700 disabled:text-neutral-400 disabled:opacity-100 dark:disabled:bg-gold dark:disabled:text-on-gold dark:disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed shadow-xs transition-[transform,background-color] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+            className="inline-flex items-center justify-center px-2.5 py-1 rounded-md bg-primary hover:bg-primary-dark text-on-primary font-semibold text-xs transition-colors duration-150 cursor-pointer disabled:bg-neutral-700 disabled:text-neutral-300 disabled:opacity-100 dark:disabled:bg-white/10 dark:disabled:text-neutral-400 dark:disabled:opacity-80 disabled:cursor-not-allowed focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
           >
             {t("createButton")}
           </button>
           <button
             type="button"
             onClick={onClose}
-            className="px-2 py-1 rounded-md text-neutral-300 dark:text-neutral-400 hover:text-neutral-50 dark:hover:text-neutral-200 text-xs cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+            className="px-2 py-1 rounded-md text-neutral-300 hover:text-neutral-50 hover:bg-neutral-50/[0.06] text-xs cursor-pointer transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
           >
             {t("cancelButton")}
           </button>
@@ -332,7 +335,7 @@ export function RoutineQuickAddForm({
             );
           }}
           title={t("moreOptionsTitle")}
-          className="text-neutral-300 dark:text-neutral-400 hover:text-primary dark:hover:text-gold flex items-center gap-1 transition-colors cursor-pointer shrink-0 rounded p-1 hover:bg-surface dark:hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+          className="text-neutral-400 hover:text-neutral-50 flex items-center gap-1 transition-colors cursor-pointer shrink-0 rounded p-1 hover:bg-neutral-50/[0.06] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
         >
           <SlidersHorizontal size={13} aria-hidden="true" />
           <span

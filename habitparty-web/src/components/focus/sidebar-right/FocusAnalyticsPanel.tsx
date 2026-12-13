@@ -78,43 +78,43 @@ export function FocusAnalyticsPanel({
         onInspectDayRecords={onInspectDayRecords}
       />
 
-      {/* Médias de Duração & Ritmo */}
-      <div className="rounded-xl border border-neutral-700/80 dark:border-primary/25 bg-card dark:bg-surface/45 p-3.5 flex flex-col gap-2.5 shrink-0">
-        <div className="flex items-center gap-1.5">
+      {/* Médias de Duração & Ritmo (card único com divisores hairline) */}
+      <div className="app-card rounded-xl overflow-hidden flex flex-col shrink-0">
+        <div className="flex items-center gap-1.5 px-3.5 pt-3 pb-2.5">
           <Activity
             size={14}
-            className="text-gold-ink dark:text-gold shrink-0"
+            className="text-primary dark:text-primary-light shrink-0"
             aria-hidden="true"
           />
-          <h3 className="text-body-s font-bold text-neutral-100 truncate">
+          <h3 className="text-body-s font-bold text-neutral-50 truncate">
             {t("averagesTitle")}
           </h3>
         </div>
 
-        <div className="grid grid-cols-3 gap-2">
-          <div className="rounded-lg border border-neutral-700/70 dark:border-white/10 bg-surface/60 dark:bg-white/5 px-2.5 py-2 flex flex-col gap-0.5 min-w-0">
-            <span className="text-[10px] font-semibold text-neutral-400 truncate">
+        <div className="grid grid-cols-3 border-t border-neutral-700/70 dark:border-white/9 divide-x divide-neutral-700/70 dark:divide-white/9">
+          <div className="px-3 py-2.5 flex flex-col gap-1 min-w-0">
+            <span className="text-label-g font-semibold text-neutral-300 truncate">
               {t("avgTodayLabel")}
             </span>
-            <span className="text-sm font-extrabold text-amber-800 dark:text-gold tabular-nums truncate">
+            <span className="metric-value text-sm text-primary dark:text-primary-light truncate">
               {formatOrDash(metrics.todayAverageMinutes)}
             </span>
           </div>
 
-          <div className="rounded-lg border border-neutral-700/70 dark:border-white/10 bg-surface/60 dark:bg-white/5 px-2.5 py-2 flex flex-col gap-0.5 min-w-0">
-            <span className="text-[10px] font-semibold text-neutral-400 truncate">
+          <div className="px-3 py-2.5 flex flex-col gap-1 min-w-0">
+            <span className="text-label-g font-semibold text-neutral-300 truncate">
               {t("avgWeekDayLabel")}
             </span>
-            <span className="text-sm font-extrabold text-neutral-100 tabular-nums truncate">
+            <span className="metric-value text-sm text-neutral-50 truncate">
               {formatOrDash(weekDailyAverage)}
             </span>
           </div>
 
-          <div className="rounded-lg border border-neutral-700/70 dark:border-white/10 bg-surface/60 dark:bg-white/5 px-2.5 py-2 flex flex-col gap-0.5 min-w-0">
-            <span className="text-[10px] font-semibold text-neutral-400 truncate">
+          <div className="px-3 py-2.5 flex flex-col gap-1 min-w-0">
+            <span className="text-label-g font-semibold text-neutral-300 truncate">
               {t("avgTotalLabel")}
             </span>
-            <span className="text-sm font-extrabold text-neutral-100 tabular-nums truncate">
+            <span className="metric-value text-sm text-neutral-50 truncate">
               {formatOrDash(metrics.totalAverageMinutes)}
             </span>
           </div>

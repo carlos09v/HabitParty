@@ -1,5 +1,5 @@
-import { RouteLoading } from "@/components/layout/RouteLoading";
+import { InventorySkeleton } from "@/components/inventory/InventorySkeleton";
 
 export default function InventoryLoading() {
-  return <RouteLoading route="inventory" />;
+  return <InventorySkeleton />;
 }

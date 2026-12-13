@@ -6,12 +6,11 @@ import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { getArchivedCompletedColumnTasks } from "@/actions/taskActions";
-import { RouteLoading } from "@/components/layout/RouteLoading";
 import { TasksBoardModals } from "@/components/tasks/TasksBoardModals";
 import { TasksBoardViewport } from "@/components/tasks/TasksBoardViewport";
+import { TasksSkeleton } from "@/components/tasks/TasksSkeleton";
 import { WorkspaceReadOnlyBanner } from "@/components/tasks/WorkspaceReadOnlyBanner";
 import { WelcomeCard } from "@/components/ui/WelcomeCard";
-import { WELCOME_CARD_DETAILS } from "@/constants/welcomeCards";
 import { useBoardFilters } from "@/hooks/useBoardFilters";
 import { useBoardModals } from "@/hooks/useBoardModals";
 import { useBoardStaleRefresh } from "@/hooks/useBoardStaleRefresh";
@@ -891,22 +890,14 @@ export function TasksBoardContainer({
     ],
   );
 
-  const welcomeDetails = WELCOME_CARD_DETAILS.tasks;
-
   if (isSwitchingWorkspace) {
-    return <RouteLoading route="tasks" />;
+    return <TasksSkeleton />;
   }
 
   return (
     <>
       {/* Banner de Boas-vindas */}
-      <WelcomeCard
-        imageSrc={welcomeDetails.imageSrc}
-        stats={tasksStats}
-        imageWidth={welcomeDetails.normalWidth}
-        imageHeight={welcomeDetails.normalHeight}
-        storageKey="tasks"
-      />
+      <WelcomeCard stats={tasksStats} storageKey="tasks" />
 
       {/* Aviso de Ambiente Preservado em Modo Somente Leitura */}
       {isWorkspaceReadOnly && (

@@ -133,8 +133,13 @@ export function SignInForm({
     >
       <AuthFormAlert message={formError} />
 
+      <GoogleSignInButton disabled={isPending} returnTo={returnTo} />
+
+      <AuthDivider label={tOAuth("emailDivider")} />
+
       <Input
         ref={emailRef}
+        surface="auth"
         label={t("emailLabel")}
         id="email"
         name="email"
@@ -156,47 +161,45 @@ export function SignInForm({
         disabled={isPending}
       />
 
-      <div className="flex flex-col gap-2">
-        <Input
-          ref={passwordRef}
-          label={t("passwordLabel")}
-          id="password"
-          name="password"
-          type="password"
-          autoComplete="current-password"
-          enterKeyHint="done"
-          value={password}
-          onChange={(e) => {
-            setPassword(e.target.value);
-            if (formError) setFormError(null);
-          }}
-          onBlur={() => setTouched((prev) => ({ ...prev, password: true }))}
-          error={passwordError}
-          placeholder={t("passwordPlaceholder")}
-          required
-          disabled={isPending}
-        />
-        <div className="flex justify-end">
+      <Input
+        ref={passwordRef}
+        surface="auth"
+        label={t("passwordLabel")}
+        labelAction={
           <Link
             href="/forgot-password"
-            className="inline-flex items-center py-1.5 sm:py-0.5 -my-1 sm:my-0 text-xs text-neutral-400 hover:text-primary dark:hover:text-gold transition-colors outline-none focus:outline-none focus-visible:underline focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:rounded px-1"
+            className="text-xs font-medium text-neutral-400 hover:text-primary dark:hover:text-gold transition-colors outline-hidden focus-visible:underline focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:rounded px-1 -mr-1"
           >
             {t("forgotPassword")}
           </Link>
-        </div>
-      </div>
+        }
+        id="password"
+        name="password"
+        type="password"
+        autoComplete="current-password"
+        enterKeyHint="done"
+        value={password}
+        onChange={(e) => {
+          setPassword(e.target.value);
+          if (formError) setFormError(null);
+        }}
+        onBlur={() => setTouched((prev) => ({ ...prev, password: true }))}
+        error={passwordError}
+        placeholder={t("passwordPlaceholder")}
+        required
+        disabled={isPending}
+      />
 
       <TurnstileWidget {...turnstile.widgetProps} />
 
-      <div className="flex flex-col gap-3 mt-2">
-        <SubmitButton isPending={isPending} loadingText={t("submitting")}>
-          {t("submit")}
-        </SubmitButton>
-
-        <AuthDivider label={tOAuth("divider")} />
-
-        <GoogleSignInButton disabled={isPending} returnTo={returnTo} />
-      </div>
+      <SubmitButton
+        variant="gold"
+        isPending={isPending}
+        loadingText={t("submitting")}
+        className="mt-1"
+      >
+        {t("submit")}
+      </SubmitButton>
     </form>
   );
 }

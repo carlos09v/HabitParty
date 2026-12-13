@@ -369,6 +369,8 @@ export function FocusActivityModal({
       isOpen={isOpen}
       onClose={onClose}
       headerIcon={<Target size={20} aria-hidden="true" />}
+      headerIconVariant="plain"
+      headerIconClassName="text-neutral-300"
       title={isEditing ? t("editTitle") : t("createTitle")}
       description={isEditing ? t("editDescription") : t("createDescription")}
       preventClose={isSubmitting}
@@ -386,14 +388,15 @@ export function FocusActivityModal({
                 htmlFor="activity-name"
                 className="text-body-s text-neutral-100 font-medium"
               >
-                {t("nameLabel")} <span className="text-gold">*</span>
+                {t("nameLabel")}{" "}
+                <span className="text-gold-ink dark:text-gold">*</span>
               </label>
               <InfoTooltip
                 title={t("entertainmentWarningTitle")}
                 icon={
                   <Info
                     size={14}
-                    className="text-gold shrink-0"
+                    className="text-primary dark:text-primary-light shrink-0"
                     aria-hidden="true"
                   />
                 }
@@ -402,7 +405,7 @@ export function FocusActivityModal({
                 align="left"
                 side="bottom"
                 ariaLabel={t("entertainmentWarningTitle")}
-                triggerClassName="bg-surface/80 border-neutral-700/80 text-neutral-400 hover:text-gold-ink hover:bg-amber-500/10 hover:border-amber-500/35 focus:text-gold-ink dark:bg-white/5 dark:border-white/10 dark:text-neutral-400 dark:hover:text-gold dark:hover:bg-gold/10 dark:hover:border-gold/30 dark:focus:text-gold"
+                triggerClassName="bg-surface/80 border-neutral-700/80 text-neutral-400 hover:text-primary hover:bg-primary/10 hover:border-primary/35 focus:text-primary dark:bg-white/5 dark:border-white/10 dark:text-neutral-400 dark:hover:text-primary-light dark:hover:bg-primary/15 dark:hover:border-primary-light/35 dark:focus:text-primary-light"
               >
                 <p className="text-neutral-300 leading-relaxed text-label-g">
                   {t("entertainmentWarning")}
@@ -411,9 +414,9 @@ export function FocusActivityModal({
             </div>
             <span
               className={cn(
-                "text-tiny tabular-nums transition-colors shrink-0",
+                "text-tiny font-mono tabular-nums transition-colors shrink-0",
                 name.length >= MAX_FOCUS_ACTIVITY_NAME_LENGTH
-                  ? "text-gold font-semibold"
+                  ? "text-gold-ink dark:text-gold font-semibold"
                   : "text-neutral-400",
               )}
             >
@@ -545,13 +548,13 @@ export function FocusActivityModal({
             >
               <Columns3
                 size={14}
-                className="text-gold shrink-0"
+                className="text-primary dark:text-primary-light shrink-0"
                 aria-hidden="true"
               />
               <span>{t("linkedColumnsLabel")}</span>
             </span>
             {selectedColumnIds.length > 0 && (
-              <span className="px-1.5 py-0.5 rounded-md text-label-m font-bold bg-amber-500/15 text-amber-800 border border-amber-500/35 dark:bg-gold/15 dark:text-gold dark:border-gold/30 tabular-nums">
+              <span className="px-1.5 py-0.5 rounded-md text-tiny font-semibold font-mono bg-primary/12 text-primary border border-primary/35 dark:bg-primary/20 dark:text-primary-light tabular-nums">
                 {t("linkedColumnsCountBadge", {
                   count: selectedColumnIds.length,
                 })}
@@ -570,7 +573,7 @@ export function FocusActivityModal({
             <div className="flex items-center gap-2 text-xs text-neutral-400 py-2">
               <Loader2
                 size={13}
-                className="animate-spin text-gold shrink-0"
+                className="motion-safe:animate-spin text-primary dark:text-primary-light shrink-0"
                 aria-hidden="true"
               />
               <span>{t("linkedColumnsLoading")}</span>
@@ -581,7 +584,7 @@ export function FocusActivityModal({
               <button
                 type="button"
                 onClick={loadColumnOptions}
-                className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-danger-500/40 bg-card/80 hover:bg-danger-500/15 text-tiny font-semibold transition-colors cursor-pointer shrink-0"
+                className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-danger-500/40 bg-card/80 hover:bg-danger-500/15 text-tiny font-semibold transition-colors cursor-pointer shrink-0 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
               >
                 <RotateCcw size={11} aria-hidden="true" />
                 <span>{t("linkedColumnsRetry")}</span>
@@ -596,7 +599,7 @@ export function FocusActivityModal({
               {groupedColumnOptions.map((group) => (
                 <div key={group.workspaceId} className="flex flex-col gap-1.5">
                   {hasMultipleWorkspaces && group.workspaceName && (
-                    <span className="text-label-m font-bold uppercase tracking-wider text-neutral-400 px-0.5">
+                    <span className="text-label-g font-semibold text-neutral-400 px-0.5">
                       {group.workspaceName}
                     </span>
                   )}
@@ -626,8 +629,8 @@ export function FocusActivityModal({
                             isReadOnly
                               ? "opacity-75 cursor-not-allowed bg-surface/60 border-neutral-600/80 dark:border-white/10"
                               : isChecked
-                                ? "cursor-pointer bg-amber-500/12 border-amber-500/45 text-neutral-50 dark:bg-gold/12 dark:border-gold/45"
-                                : "cursor-pointer bg-card/70 dark:bg-surface/60 border-neutral-700/70 dark:border-white/10 text-neutral-200 hover:border-primary/40 dark:hover:border-gold/40",
+                                ? "cursor-pointer bg-primary/10 border-primary/45 text-neutral-50 dark:bg-primary/18 dark:border-primary-light/45"
+                                : "cursor-pointer bg-card/70 dark:bg-surface/65 border-neutral-700/75 dark:border-white/12 text-neutral-200 hover:border-primary/40",
                           )}
                         >
                           <input
@@ -642,7 +645,7 @@ export function FocusActivityModal({
                             <span className="flex items-center gap-1.5 min-w-0 font-semibold leading-tight">
                               <ColIcon
                                 size={12}
-                                className="shrink-0 text-primary dark:text-gold"
+                                className="shrink-0 text-primary dark:text-primary-light"
                                 aria-hidden="true"
                               />
                               <span className="truncate">{col.name}</span>

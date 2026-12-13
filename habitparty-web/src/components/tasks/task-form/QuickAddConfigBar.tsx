@@ -81,9 +81,9 @@ export function QuickAddConfigBar({
                 onFocusInput?.();
               }}
               className={cn(
-                "flex items-center gap-1 px-2 py-1 sm:px-1.5 sm:py-0.5 rounded text-tiny font-bold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
+                "flex items-center gap-1 px-2 py-1 sm:px-1.5 sm:py-0.5 rounded text-tiny font-bold transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
                 isSelected
-                  ? "bg-card text-neutral-50 border border-neutral-600 shadow-2xs dark:bg-white/15 dark:text-neutral-100 dark:border-white/25 dark:shadow-none"
+                  ? "bg-card text-neutral-50 border border-neutral-600 dark:bg-white/15 dark:text-neutral-100 dark:border-white/25"
                   : "text-neutral-400 hover:text-neutral-100 dark:hover:text-neutral-200",
               )}
             >
@@ -115,7 +115,7 @@ export function QuickAddConfigBar({
           <span className="text-neutral-300 dark:text-neutral-400 font-medium text-tiny flex items-center gap-1 shrink-0">
             <CalendarClock
               size={11}
-              className="text-amber-800 dark:text-gold"
+              className="text-primary dark:text-primary-light"
             />
             {t("dueLabel")}
           </span>
@@ -138,9 +138,9 @@ export function QuickAddConfigBar({
                     onFocusInput?.();
                   }}
                   className={cn(
-                    "px-2 py-1 sm:px-1.5 sm:py-0.5 rounded text-tiny font-bold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
+                    "px-2 py-1 sm:px-1.5 sm:py-0.5 rounded text-tiny font-bold transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
                     isSelected
-                      ? "bg-amber-500/15 text-amber-800 border border-amber-500/35 dark:bg-gold/20 dark:text-gold dark:border-gold/40"
+                      ? "bg-primary/12 text-primary border border-primary/45 dark:bg-primary/25 dark:text-neutral-50 dark:border-primary-light/45"
                       : "text-neutral-400 hover:text-neutral-100 dark:hover:text-neutral-200",
                   )}
                 >
@@ -186,9 +186,9 @@ export function QuickAddConfigBar({
                 onFocusInput?.();
               }}
               className={cn(
-                "px-2 py-1 sm:px-1.5 sm:py-0.5 rounded text-tiny font-bold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
+                "px-2 py-1 sm:px-1.5 sm:py-0.5 rounded text-tiny font-bold transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
                 habitType === "POSITIVE"
-                  ? "bg-emerald-500/15 text-success-300 border border-emerald-500/35 dark:bg-success-500/20 dark:text-success-500 dark:border-success-500/40"
+                  ? "bg-emerald-500/15 text-success-300 border border-emerald-500/35 dark:bg-emerald-500/15 dark:text-emerald-400 dark:border-emerald-400/40"
                   : "text-neutral-400 hover:text-neutral-100 dark:hover:text-neutral-200",
               )}
               title={t("positiveTitle")}
@@ -204,7 +204,7 @@ export function QuickAddConfigBar({
                 onFocusInput?.();
               }}
               className={cn(
-                "px-2 py-1 sm:px-1.5 sm:py-0.5 rounded text-tiny font-bold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
+                "px-2 py-1 sm:px-1.5 sm:py-0.5 rounded text-tiny font-bold transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
                 habitType === "NEGATIVE"
                   ? "bg-rose-500/15 text-rose-700 border border-rose-500/35 dark:bg-danger-500/20 dark:text-danger-400 dark:border-danger-500/40"
                   : "text-neutral-400 hover:text-neutral-100 dark:hover:text-neutral-200",
@@ -222,7 +222,7 @@ export function QuickAddConfigBar({
                 onFocusInput?.();
               }}
               className={cn(
-                "px-2 py-1 sm:px-1.5 sm:py-0.5 rounded text-tiny font-bold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
+                "px-2 py-1 sm:px-1.5 sm:py-0.5 rounded text-tiny font-bold transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
                 habitType === "BOTH"
                   ? "bg-purple-500/15 text-purple-700 border border-purple-500/35 dark:bg-purple-500/20 dark:text-purple-300 dark:border-purple-500/40"
                   : "text-neutral-400 hover:text-neutral-100 dark:hover:text-neutral-200",
@@ -259,7 +259,7 @@ export function QuickAddConfigBar({
                     onFocusInput?.();
                   }}
                   className={cn(
-                    "flex items-center gap-1 px-2 py-1 sm:px-1.5 sm:py-0.5 rounded text-tiny font-bold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
+                    "flex items-center gap-1 px-2 py-1 sm:px-1.5 sm:py-0.5 rounded text-tiny font-bold transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
                     isSelected
                       ? "bg-card text-neutral-50 border border-neutral-600 shadow-2xs dark:bg-white/15 dark:text-neutral-100 dark:border-white/25 dark:shadow-none"
                       : "text-neutral-400 hover:text-neutral-100 dark:hover:text-neutral-200",
@@ -299,7 +299,7 @@ export function QuickAddConfigBar({
               onToggleResetCounter();
               onFocusInput?.();
             }}
-            className="text-tiny text-neutral-200 dark:text-neutral-300 hover:text-primary dark:hover:text-gold transition-colors font-medium cursor-pointer px-1 py-0.5 rounded hover:bg-card dark:hover:bg-white/5"
+            className="text-tiny text-neutral-200 dark:text-neutral-300 hover:text-neutral-50 transition-colors font-medium cursor-pointer px-1.5 py-0.5 rounded hover:bg-neutral-50/[0.06]"
             title={t("toggleResetTitle")}
           >
             {resetCounter === "DAILY" ? t("resetDaily") : t("resetWeekly")}
@@ -325,9 +325,9 @@ export function QuickAddConfigBar({
               onFocusInput?.();
             }}
             className={cn(
-              "px-2 py-1 sm:py-0.5 rounded text-tiny font-bold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
+              "px-2 py-1 sm:py-0.5 rounded text-tiny font-bold transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
               dailyFreq === "DAILY"
-                ? "bg-amber-500/15 text-amber-800 border border-amber-500/35 dark:bg-gold/20 dark:text-gold dark:border-gold/40"
+                ? "bg-primary/12 text-primary border border-primary/45 dark:bg-primary/25 dark:text-neutral-50 dark:border-primary-light/45"
                 : "text-neutral-400 hover:text-neutral-100 dark:hover:text-neutral-200",
             )}
           >
@@ -342,9 +342,9 @@ export function QuickAddConfigBar({
               onFocusInput?.();
             }}
             className={cn(
-              "px-2 py-1 sm:py-0.5 rounded text-tiny font-bold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
+              "px-2 py-1 sm:py-0.5 rounded text-tiny font-bold transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
               dailyFreq === "WEEKDAYS"
-                ? "bg-amber-500/15 text-amber-800 border border-amber-500/35 dark:bg-gold/20 dark:text-gold dark:border-gold/40"
+                ? "bg-primary/12 text-primary border border-primary/45 dark:bg-primary/25 dark:text-neutral-50 dark:border-primary-light/45"
                 : "text-neutral-400 hover:text-neutral-100 dark:hover:text-neutral-200",
             )}
           >

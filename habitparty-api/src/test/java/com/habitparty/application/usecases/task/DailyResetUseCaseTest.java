@@ -617,13 +617,13 @@ class DailyResetUseCaseTest {
   }
 
   @Test
-  @DisplayName("Rollover reseta checkboxes de Diária concluída e calcula penalidade só de etapas pendentes antes de resetar")
-  void rolloverResetsChecklistAndPenalizesOnlyPendingRewardedStepsBeforeReset() {
+  @DisplayName("Rollover reseta checkboxes de Diária concluída e aplica penalidade Hardcore sobre unidade base 1x antes de resetar")
+  void rolloverResetsChecklistAndPenalizesHardcoreDailyBeforeReset() {
     user.addXp(195); // totalXp: 5 -> 200 (APPRENTICE, piso 100)
     UUID completedDailyId = UUID.randomUUID();
     UUID failedDailyId = UUID.randomUUID();
-    ChecklistItem c1 = new ChecklistItem(UUID.randomUUID(), completedDailyId, userId, "Passo 1", true, true);
-    ChecklistItem c2 = new ChecklistItem(UUID.randomUUID(), completedDailyId, userId, "Passo 2", true, false);
+    ChecklistItem c1 = new ChecklistItem(UUID.randomUUID(), completedDailyId, userId, "Passo 1", true);
+    ChecklistItem c2 = new ChecklistItem(UUID.randomUUID(), completedDailyId, userId, "Passo 2", true);
 
     Daily completedYesterday = new Daily(
         completedDailyId, UUID.randomUUID(), userId, "Rotina Concluída", null,
@@ -632,9 +632,9 @@ class DailyResetUseCaseTest {
         List.of(c1, c2), 3, todaySp.minusDays(5), DailyRepeatType.DAILY, 1, null, null,
         todaySp.minusDays(1).atTime(20, 0));
 
-    ChecklistItem fDone = new ChecklistItem(UUID.randomUUID(), failedDailyId, userId, "Feita antes", true, true);
-    ChecklistItem fPend1 = new ChecklistItem(UUID.randomUUID(), failedDailyId, userId, "Faltou 1", false, true);
-    ChecklistItem fPend2 = new ChecklistItem(UUID.randomUUID(), failedDailyId, userId, "Faltou 2", false, true);
+    ChecklistItem fDone = new ChecklistItem(UUID.randomUUID(), failedDailyId, userId, "Feita antes", true);
+    ChecklistItem fPend1 = new ChecklistItem(UUID.randomUUID(), failedDailyId, userId, "Faltou 1", false);
+    ChecklistItem fPend2 = new ChecklistItem(UUID.randomUUID(), failedDailyId, userId, "Faltou 2", false);
 
     Daily failedHardDaily = new Daily(
         failedDailyId, UUID.randomUUID(), userId, "Rotina Parcial", null,
@@ -649,10 +649,10 @@ class DailyResetUseCaseTest {
 
     dailyResetUseCase.executeDailyRolloverSummary();
 
-    // Penalidade só incide sobre base (1) + pendentes (2) = 3 unidades -> 50% de 90 XP / $15.00 = -45 XP / -$7.50
-    // User começou com 200 XP e $100.00 -> 155 XP e $92.50
-    assertEquals(155, user.getTotalXp());
-    assertEquals(0, new BigDecimal("92.50").compareTo(user.getCurrentCoins()));
+    // Penalidade Hardcore incide sobre 1 unidade base HARD = 50% de 30 XP / $5.00 = -15 XP / -$2.50
+    // User começou com 200 XP e $100.00 -> 185 XP e $97.50
+    assertEquals(185, user.getTotalXp());
+    assertEquals(0, new BigDecimal("97.50").compareTo(user.getCurrentCoins()));
 
     // Ambas as Diárias tiveram todos os checkboxes resetados para o novo ciclo
     assertEquals(TaskStatus.PENDING, completedYesterday.getStatus());

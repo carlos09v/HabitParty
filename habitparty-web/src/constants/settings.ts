@@ -9,9 +9,11 @@ import {
   Flame,
   Globe,
   Languages,
+  Layers,
   type LucideIcon,
   MonitorSmartphone,
   Music,
+  Palette,
   ShieldAlert,
   ShieldCheck,
   SlidersHorizontal,
@@ -34,6 +36,7 @@ import type {
   DateFormat,
   ExperienceMode,
   TimeFormat,
+  UiStyle,
 } from "@/types/ui";
 
 export const GENDER_OPTIONS: readonly GenderOption[] = [
@@ -72,6 +75,11 @@ export const EXPERIENCE_MODE_OPTIONS: readonly SettingsOptionConfig<ExperienceMo
     { value: "PRODUCTIVITY", hasDefaultBadge: true, icon: Target },
     { value: "GAMIFIED", icon: Swords },
   ] as const;
+
+export const UI_STYLE_OPTIONS: readonly SettingsOptionConfig<UiStyle>[] = [
+  { value: "CLEAN", hasDefaultBadge: true, icon: Layers },
+  { value: "COLORFUL", icon: Palette },
+] as const;
 
 export const DATE_FORMAT_OPTIONS: readonly (SettingsOptionConfig<DateFormat> & {
   i18nPrefix: "ddmmyyyy" | "mmddyyyy" | "yyyymmdd";

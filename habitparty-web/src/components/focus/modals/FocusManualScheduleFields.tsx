@@ -1,6 +1,10 @@
 import { CheckCircle2, Clock, Flame, Minus, Moon, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useId } from "react";
+import {
+  APP_SEGMENT_ACTIVE,
+  APP_SEGMENT_INACTIVE,
+} from "@/components/ui/appActionStyles";
 import { DatePicker } from "@/components/ui/DatePicker";
 import { DurationHoursBadge } from "@/components/ui/DurationHoursBadge";
 import { NumberStepperInput } from "@/components/ui/NumberStepperInput";
@@ -94,14 +98,14 @@ export function FocusManualScheduleFields({
   const formattedEndTime = formatTimeDisplay(endTimeStr, { timeFormat });
 
   return (
-    <div className="p-3.5 rounded-xl border border-neutral-700 bg-background dark:border-primary/25 dark:bg-primary-dark/15 flex flex-col justify-between gap-3">
+    <div className="p-3.5 rounded-xl border border-neutral-700/75 bg-surface/55 dark:border-white/10 dark:bg-white/3 flex flex-col justify-between gap-3">
       <div className="flex flex-col gap-3">
         {/* Cabeçalho de Duração + Presets rápidos */}
         <div className="flex items-center justify-between gap-2 flex-wrap">
           <span className="text-body-s text-neutral-100 font-semibold flex items-center gap-1.5">
             <Clock
               size={14}
-              className="text-primary dark:text-gold"
+              className="text-primary dark:text-primary-light"
               aria-hidden="true"
             />
             {isItemMode ? t("couponTimeLabel") : t("focusTimeLabel")}
@@ -117,10 +121,13 @@ export function FocusManualScheduleFields({
                 aria-pressed={durationMinutes === mins}
                 onClick={() => onPresetSelect(mins)}
                 className={cn(
-                  "min-h-6 px-2 py-0.5 rounded-md text-tiny font-semibold border transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
+                  "min-h-6 px-2 py-0.5 rounded-md text-tiny font-mono tabular-nums font-semibold border transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
                   durationMinutes === mins
-                    ? "bg-amber-500/20 border-amber-500 text-amber-800 dark:bg-gold/25 dark:border-gold dark:text-gold font-bold shadow-glow-gold-xs"
-                    : "bg-card dark:bg-surface/60 border-neutral-600 dark:border-primary/25 text-neutral-400 hover:text-gold-ink dark:hover:text-gold hover:border-amber-500/40 dark:hover:border-gold/40",
+                    ? cn(APP_SEGMENT_ACTIVE, "border-primary")
+                    : cn(
+                        APP_SEGMENT_INACTIVE,
+                        "bg-card dark:bg-white/5 border-neutral-700/75 dark:border-white/14 hover:border-primary/40",
+                      ),
                 )}
               >
                 {mins}m
@@ -132,12 +139,12 @@ export function FocusManualScheduleFields({
                 aria-pressed={durationMinutes === selectedItemMinutes}
                 onClick={() => onPresetSelect(selectedItemMinutes)}
                 className={cn(
-                  "min-h-6 px-2 py-0.5 rounded-md text-tiny font-semibold border transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/70",
+                  "min-h-6 px-2 py-0.5 rounded-md text-tiny font-mono tabular-nums font-semibold border transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
                   durationMinutes === selectedItemMinutes
                     ? willCompleteItem
-                      ? "bg-emerald-500/20 border-emerald-500 text-emerald-800 dark:bg-emerald-500/25 dark:border-emerald-400 dark:text-emerald-200 font-bold"
-                      : "bg-amber-500/20 border-amber-500 text-amber-800 dark:bg-gold/25 dark:border-gold dark:text-gold font-bold shadow-glow-gold-xs"
-                    : "bg-card dark:bg-surface/60 border-emerald-500/35 text-success-300 dark:text-emerald-300 hover:bg-emerald-500/10 hover:border-emerald-500/60",
+                      ? "bg-emerald-700 border-emerald-700 text-white dark:bg-emerald-600 dark:border-emerald-500 font-bold"
+                      : cn(APP_SEGMENT_ACTIVE, "border-primary")
+                    : "bg-card dark:bg-white/5 border-emerald-500/35 text-success-300 dark:text-emerald-300 hover:bg-emerald-500/10 hover:border-emerald-500/60",
                 )}
               >
                 {t("fullBalancePreset", { minutes: selectedItemMinutes })}
@@ -199,12 +206,12 @@ export function FocusManualScheduleFields({
                 <span className="flex items-center gap-1">
                   <Flame
                     size={13}
-                    className="text-orange-800 dark:text-gold"
+                    className="text-primary dark:text-primary-light"
                     aria-hidden="true"
                   />
                   {t("cyclesLabel")}
                 </span>
-                <span className="text-tiny text-neutral-400 font-normal">
+                <span className="text-tiny font-mono tabular-nums text-neutral-400 font-normal">
                   {t("avgMinutesPerCycle", {
                     minutes: averageMinutesPerPomo,
                   })}
@@ -213,19 +220,19 @@ export function FocusManualScheduleFields({
 
               <fieldset
                 aria-labelledby="pomo-stepper-label"
-                className="m-0 flex items-center justify-between py-1 px-1.5 rounded-lg border border-neutral-600 bg-card shadow-xs dark:bg-primary-dark/20 dark:border-primary/30 dark:shadow-none"
+                className="m-0 flex items-center justify-between py-1 px-1.5 rounded-lg border border-neutral-700/75 bg-card dark:bg-surface/80 dark:border-white/12"
               >
                 <button
                   type="button"
                   onClick={() => onCompletedPomosStep(-1)}
                   disabled={completedPomos <= minPomos}
-                  className="min-w-7 min-h-7 pointer-coarse:min-w-9 pointer-coarse:min-h-9 flex items-center justify-center rounded-md text-neutral-400 hover:text-primary dark:hover:text-gold hover:bg-neutral-700/50 dark:hover:bg-white/5 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                  className="min-w-7 min-h-7 pointer-coarse:min-w-9 pointer-coarse:min-h-9 flex items-center justify-center rounded-md text-neutral-400 hover:text-neutral-50 hover:bg-neutral-50/6 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
                   aria-label={t("decreaseCyclesAria")}
                 >
                   <Minus size={14} aria-hidden="true" />
                 </button>
 
-                <span className="text-body-s font-bold text-neutral-100 tabular-nums">
+                <span className="text-body-s font-mono font-bold text-neutral-100 tabular-nums">
                   {t("cyclesCount", { count: completedPomos })}
                 </span>
 
@@ -233,7 +240,7 @@ export function FocusManualScheduleFields({
                   type="button"
                   onClick={() => onCompletedPomosStep(1)}
                   disabled={completedPomos >= 50}
-                  className="min-w-7 min-h-7 pointer-coarse:min-w-9 pointer-coarse:min-h-9 flex items-center justify-center rounded-md text-neutral-400 hover:text-primary dark:hover:text-gold hover:bg-neutral-700/50 dark:hover:bg-white/5 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                  className="min-w-7 min-h-7 pointer-coarse:min-w-9 pointer-coarse:min-h-9 flex items-center justify-center rounded-md text-neutral-400 hover:text-neutral-50 hover:bg-neutral-50/6 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
                   aria-label={t("increaseCyclesAria")}
                 >
                   <Plus size={14} aria-hidden="true" />
@@ -267,7 +274,7 @@ export function FocusManualScheduleFields({
               </span>
             </span>
             {!willCompleteItem && (
-              <strong className="font-semibold tabular-nums shrink-0 text-gold-ink dark:text-gold">
+              <strong className="font-mono font-semibold tabular-nums shrink-0 text-primary dark:text-primary-light">
                 {remainingAfterLog}m
               </strong>
             )}
@@ -275,7 +282,7 @@ export function FocusManualScheduleFields({
         )}
 
         {/* Divisor sutil integrando Data e Janela de Horário (Atividades e Itens) */}
-        <div className="border-t border-neutral-700 dark:border-white/10 pt-3 flex flex-col gap-2.5">
+        <div className="border-t border-neutral-700/75 dark:border-white/10 pt-3 flex flex-col gap-2.5">
           <DatePicker
             id="session-date"
             label={t("sessionDateLabel")}
@@ -314,10 +321,10 @@ export function FocusManualScheduleFields({
 
       {/* Resumo sincronizado compacto na base do painel de tempo (respeita 12h/24h e meia-noite) */}
       {durationMinutes > 0 && (
-        <div className="flex flex-col gap-1.5 px-2.5 py-1.5 rounded-lg bg-card dark:bg-white/5 border border-neutral-700 dark:border-white/10 text-tiny text-neutral-300">
+        <div className="flex flex-col gap-1.5 px-2.5 py-1.5 rounded-lg bg-card dark:bg-white/5 border border-neutral-700/75 dark:border-white/10 text-tiny text-neutral-300">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span>{t("syncedWindowLabel")}</span>
-            <strong className="text-gold-ink dark:text-gold font-semibold tabular-nums">
+            <strong className="text-neutral-100 font-mono font-semibold tabular-nums">
               {t("syncedWindowSummary", {
                 start: formattedStartTime,
                 end: formattedEndTime,

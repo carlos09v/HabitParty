@@ -4,11 +4,13 @@ import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 import {
+  addRewardQueueItemAction,
   createReward,
   createRewardsBatch,
   saveRewardGroup,
   updateReward,
 } from "@/actions/rewardActions";
+import type { DraftInitialQueueItem } from "@/components/reward/form/RewardInitialQueueSection";
 import {
   COUPON_PACKAGE_OPTIONS,
   DEBT_DEFAULT_UNIT_PRICE,
@@ -28,6 +30,7 @@ import type {
   Reward,
   RewardCategory,
   RewardGroupContext,
+  RewardQueueItemDTO,
   RewardType,
 } from "@/types/reward";
 import {
@@ -62,6 +65,7 @@ import {
   toPackageMessageKey,
   toRewardTypeMessageKey,
 } from "@/utils/rewardMapper";
+import { REWARD_QUEUE_LIMITS } from "@/utils/rewardQueue";
 import { soundEffects } from "@/utils/soundEffects";
 
 interface UseRewardFormProps {
@@ -88,6 +92,7 @@ export function useRewardForm({
   onClose,
 }: UseRewardFormProps) {
   const t = useTranslations("rewards.hook");
+  const tFormModal = useTranslations("rewards.formModal");
   const tMystery = useTranslations("rewards.mysteryBox");
   const tOptions = useTranslations("rewards.options");
   const locale = useLocale() as AppLocale;
@@ -123,6 +128,9 @@ export function useRewardForm({
   const [selectedBatchPackages, setSelectedBatchPackages] = useState<
     PackageLevel[]
   >([...DEFAULT_BATCH_PACKAGES]);
+  const [initialQueueItems, setInitialQueueItems] = useState<
+    DraftInitialQueueItem[]
+  >([]);
   const [initialSnapshot, setInitialSnapshot] =
     useState<RewardFormSnapshot | null>(null);
 
@@ -335,6 +343,7 @@ export function useRewardForm({
     setCreateMultiplePackages(snapshot.createMultiplePackages);
     setSelectedBatchPackages(snapshot.selectedBatchPackages);
     setGroupVariants(snapshot.groupVariants);
+    setInitialQueueItems([]);
     setDeleteRemovedHistory(false);
     setHasManuallyChangedIcon(false);
     setHasManuallyEditedPrice(false);
@@ -353,6 +362,53 @@ export function useRewardForm({
     setGroupVariants,
     setDeleteRemovedHistory,
   ]);
+
+  const handleAddInitialQueueItem = (itemTitle: string, url: string | null) => {
+    setInitialQueueItems((prev) => {
+      if (prev.length >= REWARD_QUEUE_LIMITS.MAX_ITEMS_PER_GROUP) return prev;
+      return [
+        ...prev,
+        {
+          tempId: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+          title: itemTitle,
+          url,
+        },
+      ];
+    });
+  };
+
+  const handleRemoveInitialQueueItem = (tempId: string) => {
+    setInitialQueueItems((prev) =>
+      prev.filter((item) => item.tempId !== tempId),
+    );
+  };
+
+  const persistInitialQueueItems = async (
+    targetRewardId: string,
+    drafts: DraftInitialQueueItem[],
+  ): Promise<RewardQueueItemDTO[]> => {
+    if (!targetRewardId || drafts.length === 0) return [];
+    const createdItems: RewardQueueItemDTO[] = [];
+    let failedCount = 0;
+    for (let i = 0; i < drafts.length; i += 1) {
+      const draft = drafts[i];
+      const res = await addRewardQueueItemAction(
+        targetRewardId,
+        draft.title,
+        draft.url,
+        { skipInvalidation: i < drafts.length - 1 },
+      );
+      if (res.success && res.data) {
+        createdItems.push(res.data);
+      } else {
+        failedCount += 1;
+      }
+    }
+    if (failedCount > 0) {
+      toast.warning(tFormModal("initialQueuePartialError", { failedCount }));
+    }
+    return createdItems;
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -437,7 +493,26 @@ export function useRewardForm({
           return;
         }
 
-        const createdRewards = result.data.created.map(mapRewardDtoToReward);
+        let createdRewards = result.data.created.map(mapRewardDtoToReward);
+        const supportsDraftQueue =
+          toCategoryMessageKey(category) !== "DEBT" &&
+          toRewardTypeMessageKey(type) !== "MysteryBox";
+        if (
+          supportsDraftQueue &&
+          initialQueueItems.length > 0 &&
+          createdRewards[0]?.id
+        ) {
+          const savedQueue = await persistInitialQueueItems(
+            createdRewards[0].id,
+            initialQueueItems,
+          );
+          if (savedQueue.length > 0) {
+            createdRewards = createdRewards.map((reward) => ({
+              ...reward,
+              queueItems: savedQueue,
+            }));
+          }
+        }
         if (result.data.partialError) {
           onSuccess?.(createdRewards);
           toast.error(result.data.partialError);
@@ -543,7 +618,7 @@ export function useRewardForm({
         return;
       }
 
-      const newReward: Reward = result.data
+      let newReward: Reward = result.data
         ? mapRewardDtoToReward(result.data)
         : {
             id: `rew-${Date.now()}`,
@@ -551,6 +626,23 @@ export function useRewardForm({
             description: formInput.description ?? "",
             orderIndex: existingRewards.length,
           };
+
+      const supportsDraftQueue =
+        toCategoryMessageKey(category) !== "DEBT" &&
+        toRewardTypeMessageKey(type) !== "MysteryBox";
+      if (
+        supportsDraftQueue &&
+        initialQueueItems.length > 0 &&
+        result.data?.id
+      ) {
+        const savedQueue = await persistInitialQueueItems(
+          result.data.id,
+          initialQueueItems,
+        );
+        if (savedQueue.length > 0) {
+          newReward = { ...newReward, queueItems: savedQueue };
+        }
+      }
 
       soundEffects.playCreateSound();
       toast.success(t("createSuccess", { title: formInput.title }), {
@@ -819,10 +911,17 @@ export function useRewardForm({
     ],
   );
 
+  const hasDraftInitialQueue =
+    !isEditing &&
+    initialQueueItems.length > 0 &&
+    toCategoryMessageKey(category) !== "DEBT" &&
+    toRewardTypeMessageKey(type) !== "MysteryBox";
+
   const isDirty =
     isOpen &&
-    initialSnapshot !== null &&
-    !areRewardFormSnapshotsEqual(initialSnapshot, currentSnapshot);
+    (hasDraftInitialQueue ||
+      (initialSnapshot !== null &&
+        !areRewardFormSnapshotsEqual(initialSnapshot, currentSnapshot)));
 
   const handleCreateMultiplePackagesChange = (checked: boolean) => {
     if (checked && !canCreateMultiplePackages) {
@@ -884,6 +983,9 @@ export function useRewardForm({
     lootItems,
     handleLootSlotChange,
     handleApplyLootPreset,
+    initialQueueItems,
+    handleAddInitialQueueItem,
+    handleRemoveInitialQueueItem,
     handleSubmit,
   };
 }

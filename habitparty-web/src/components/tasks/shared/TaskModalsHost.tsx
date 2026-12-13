@@ -1,6 +1,6 @@
 "use client";
 
-import { Loader2, RotateCcw } from "lucide-react";
+import { Loader2, RotateCcw, Trash2 } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useLocale, useTranslations } from "next-intl";
 import {
@@ -77,6 +77,7 @@ export interface TaskModalsHostProps {
     name?: string;
     title?: string;
     workspaceName?: string;
+    includeInFocus?: boolean;
   }>;
   formColumns: { id: string; title: string }[];
   availableTags?: string[];
@@ -282,6 +283,10 @@ export function TaskModalsHost({
     if (!contextMenu.isOpen || !contextMenu.task) return [];
     const activeTaskColumnId =
       contextMenu.columnId || contextMenu.task.columnId || defaultColumnId;
+    const activeTaskColumn = columns.find(
+      (col) => col.id === activeTaskColumnId,
+    );
+    const isColumnIncludedInFocus = activeTaskColumn?.includeInFocus !== false;
     const isContextTaskReadOnly = Boolean(
       isReadOnly || isTaskReadOnly?.(contextMenu.task),
     );
@@ -316,7 +321,9 @@ export function TaskModalsHost({
         const colId = contextMenu.columnId || task.columnId || defaultColumnId;
         onRequestDeleteTask(task, colId);
       },
-      onStartFocus: handleGuardedStartFocus,
+      onStartFocus: isColumnIncludedInFocus
+        ? handleGuardedStartFocus
+        : undefined,
       onOpenFocusHistory: (task) => setFocusHistoryTask(task),
       moveColumns,
       onMoveToColumn: onMoveTaskToColumn,
@@ -335,6 +342,7 @@ export function TaskModalsHost({
     contextMenu.isOpen,
     contextMenu.task,
     contextMenu.columnId,
+    columns,
     defaultColumnId,
     duplicatingTaskIds,
     formColumns,
@@ -411,7 +419,7 @@ export function TaskModalsHost({
                   <span className="font-semibold text-neutral-200">
                     {goldLabel}
                   </span>
-                  <span className="px-1.5 py-0.5 rounded bg-amber-500/15 text-gold-ink dark:text-amber-300 font-semibold tabular-nums">
+                  <span className="px-1.5 py-0.5 rounded bg-amber-500/15 text-gold-ink dark:text-amber-300 font-mono font-semibold tabular-nums">
                     {tMutations("uncheckInsufficientModal.missingBadge", {
                       amount: formattedMissingCoins,
                     })}
@@ -420,13 +428,13 @@ export function TaskModalsHost({
                 <div className="flex items-center justify-between gap-2 text-neutral-400 tabular-nums">
                   <span>
                     {tMutations("uncheckInsufficientModal.availableLabel")}:{" "}
-                    <strong className="text-neutral-100">
+                    <strong className="text-neutral-100 font-mono">
                       {formattedAvailableCoins}
                     </strong>
                   </span>
                   <span>
                     {tMutations("uncheckInsufficientModal.requiredLabel")}:{" "}
-                    <strong className="text-neutral-200">
+                    <strong className="text-neutral-200 font-mono">
                       {formattedRequiredCoins}
                     </strong>
                   </span>
@@ -444,7 +452,7 @@ export function TaskModalsHost({
                   <span className="font-semibold text-neutral-200">
                     {xpLabel}
                   </span>
-                  <span className="px-1.5 py-0.5 rounded bg-amber-500/15 text-gold-ink dark:text-amber-300 font-semibold tabular-nums">
+                  <span className="px-1.5 py-0.5 rounded bg-amber-500/15 text-gold-ink dark:text-amber-300 font-mono font-semibold tabular-nums">
                     {tMutations("uncheckInsufficientModal.missingBadge", {
                       amount: `${details.missingXp}`,
                     })}
@@ -453,13 +461,13 @@ export function TaskModalsHost({
                 <div className="flex items-center justify-between gap-2 text-neutral-400 tabular-nums">
                   <span>
                     {tMutations("uncheckInsufficientModal.availableLabel")}:{" "}
-                    <strong className="text-neutral-100">
+                    <strong className="text-neutral-100 font-mono">
                       {details.availableXp}
                     </strong>
                   </span>
                   <span>
                     {tMutations("uncheckInsufficientModal.requiredLabel")}:{" "}
-                    <strong className="text-neutral-200">
+                    <strong className="text-neutral-200 font-mono">
                       {details.requiredXp}
                     </strong>
                   </span>
@@ -496,14 +504,14 @@ export function TaskModalsHost({
                 disabled={isReopeningTodo || isConfirmingUncheck}
                 aria-busy={isReopeningTodo}
                 onClick={() => void onReopenPendingUncheck()}
-                className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+                className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
               >
                 {isReopeningTodo ? (
                   <>
                     <Loader2
                       size={13}
                       aria-hidden="true"
-                      className="animate-spin"
+                      className="motion-safe:animate-spin"
                     />
                     <span>
                       {tMutations(
@@ -558,6 +566,7 @@ export function TaskModalsHost({
         <ConfirmationModal
           isOpen={Boolean(taskToDelete)}
           title={deleteModalLabels.title}
+          icon={<Trash2 size={18} aria-hidden="true" />}
           description={deleteModalLabels.description}
           confirmText={deleteModalLabels.confirmText}
           cancelText={deleteModalLabels.cancelText}
@@ -575,6 +584,7 @@ export function TaskModalsHost({
         <ConfirmationModal
           isOpen={true}
           title={uncheckModalContent.title}
+          icon={<RotateCcw size={18} aria-hidden="true" />}
           description={uncheckModalContent.description}
           confirmText={uncheckModalContent.confirmText}
           cancelText={uncheckModalContent.cancelText}
@@ -630,6 +640,14 @@ export function TaskModalsHost({
                       selectedTaskDetails.task.columnId),
                 )?.workspaceName
               : undefined
+          }
+          isColumnExcludedFromFocus={
+            columns.find(
+              (c) =>
+                c.id ===
+                (selectedTaskDetails.columnId ||
+                  selectedTaskDetails.task.columnId),
+            )?.includeInFocus === false
           }
           anchorRect={selectedTaskDetails.anchorRect}
           onTaskUpdate={onTaskDetailsUpdate}

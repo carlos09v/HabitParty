@@ -6,7 +6,6 @@ import {
   ListTodo,
   Lock,
   Package,
-  Sparkles,
   Target,
   Timer,
 } from "lucide-react";
@@ -23,6 +22,7 @@ import type {
   FocusRecordType,
 } from "@/types/focus";
 import type { InventoryItemResponseDTO } from "@/types/inventory";
+import { cn } from "@/utils";
 import { formatFocusMinutes } from "@/utils/focusFormatters";
 import { sortFocusableTasks } from "@/utils/focusTaskOrdering";
 
@@ -205,7 +205,7 @@ export function FocusManualTargetFields({
               {
                 value: "ACTIVITY",
                 label: t("activityOption"),
-                icon: Sparkles,
+                icon: Target,
                 badge: selectableActivities.length,
                 disabled: isEditMode && targetType !== "ACTIVITY",
               },
@@ -238,7 +238,14 @@ export function FocusManualTargetFields({
                 {t("activitySelectLabel")}
               </label>
               {selectedActivity?.targetTimeMinutes && (
-                <span className="text-tiny font-semibold text-amber-800 bg-amber-500/10 px-2 py-0.5 rounded-md border border-amber-500/30 dark:text-gold dark:bg-gold/10 dark:border-gold/25">
+                <span
+                  className={cn(
+                    "text-tiny font-mono tabular-nums font-semibold px-2 py-0.5 rounded-md border",
+                    isGamified
+                      ? "text-gold-ink bg-amber-500/10 border-amber-500/30 dark:text-gold dark:bg-gold/10 dark:border-gold/25"
+                      : "text-sky-700 bg-sky-500/10 border-sky-600/30 dark:text-info dark:bg-info/10 dark:border-info/25",
+                  )}
+                >
                   {t("targetBadge", {
                     minutes: selectedActivity.targetTimeMinutes,
                   })}
@@ -316,7 +323,14 @@ export function FocusManualTargetFields({
                   : t("inventoryItemSelectLabel")}
               </label>
               {selectedItem && selectedItemMinutes > 0 && (
-                <span className="text-tiny font-semibold text-amber-800 bg-amber-500/10 px-2 py-0.5 rounded-md border border-amber-500/30 dark:text-gold dark:bg-gold/10 dark:border-gold/25">
+                <span
+                  className={cn(
+                    "text-tiny font-mono tabular-nums font-semibold px-2 py-0.5 rounded-md border",
+                    isGamified
+                      ? "text-gold-ink bg-amber-500/10 border-amber-500/30 dark:text-gold dark:bg-gold/10 dark:border-gold/25"
+                      : "text-sky-700 bg-sky-500/10 border-sky-600/30 dark:text-info dark:bg-info/10 dark:border-info/25",
+                  )}
+                >
                   {t("balanceBadge", { minutes: selectedItemMinutes })}
                 </span>
               )}

@@ -3,6 +3,7 @@
     "title": "Primeiros Passos",
     "description": "Configure o HabitParty para a sua rotina, ritmo de foco e objetivos em menos de um minuto."
   },
+  "loading": "Carregando configuração inicial...",
   "layout": {
     "headerBadge": "Configuração Inicial",
     "quickSetupHint": "~45 seg • Editável depois",

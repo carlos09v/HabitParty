@@ -1,5 +1,7 @@
 import { Crown, Lock } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { APP_ACTION_PRIMARY } from "@/components/ui/appActionStyles";
+import { cn } from "@/utils";
 
 export interface WorkspaceReadOnlyBannerProps {
   onOpenUpgrade: () => void;
@@ -15,29 +17,33 @@ export function WorkspaceReadOnlyBanner({
   const t = useTranslations("tasks.container");
 
   return (
-    <div className="shrink-0 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-3.5 sm:px-4 sm:py-3 rounded-xl bg-amber-500/10 border border-amber-500/35 shadow-xs dark:bg-gold/10 dark:border-gold/40 dark:shadow-glow-gold-xs">
-      <div className="flex items-center gap-3">
-        <div className="w-8 h-8 rounded-lg bg-amber-500/15 border border-amber-500/35 flex items-center justify-center text-gold-ink dark:bg-gold/20 dark:border-gold/40 dark:text-gold shrink-0">
-          <Lock size={16} />
-        </div>
-        <div className="flex flex-col">
-          <div className="flex items-center gap-2">
-            <span className="text-body-s font-bold text-neutral-100">
+    <div className="shrink-0 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-3.5 sm:px-4 sm:py-3 rounded-xl bg-amber-500/[0.08] border border-amber-500/35 dark:bg-gold/[0.08] dark:border-gold/35">
+      <div className="flex items-start sm:items-center gap-2.5 min-w-0">
+        <Lock
+          size={16}
+          aria-hidden="true"
+          className="text-gold-ink dark:text-gold shrink-0 mt-0.5 sm:mt-0"
+        />
+        <div className="flex flex-col min-w-0">
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="text-body-s font-bold text-neutral-50">
               {t("readOnlyTitle")}
             </span>
-            <span className="text-tiny uppercase font-bold tracking-wider px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-800 border border-amber-500/30 dark:bg-gold/20 dark:text-gold dark:border-gold/30">
+            <span className="font-mono text-label-g font-semibold px-1.5 py-0.5 rounded bg-amber-500/12 text-gold-ink border border-amber-500/35 dark:bg-gold/12 dark:text-gold dark:border-gold/35 leading-none">
               VIP
             </span>
           </div>
-          <p className="text-xs text-neutral-300">{t("readOnlyDescription")}</p>
+          <p className="editorial-prose text-xs text-neutral-300 mt-0.5">
+            {t("readOnlyDescription")}
+          </p>
         </div>
       </div>
       <button
         type="button"
         onClick={onOpenUpgrade}
-        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gold hover:bg-gold-hover text-on-gold font-bold text-xs shadow-xs dark:shadow-glow-gold-xs transition-colors cursor-pointer shrink-0"
+        className={cn(APP_ACTION_PRIMARY, "shrink-0")}
       >
-        <Crown size={14} className="fill-on-gold" />
+        <Crown size={14} className="shrink-0" aria-hidden="true" />
         <span>{t("reactivatePremium")}</span>
       </button>
     </div>

@@ -79,13 +79,15 @@ export function OnboardingSelectableCard({
             aria-hidden="true"
             className={cn(
               "shrink-0",
-              selected ? "text-gold-ink dark:text-gold" : "text-neutral-300",
+              selected
+                ? "text-primary dark:text-primary-light"
+                : "text-neutral-300",
             )}
           />
           <span>{label}</span>
         </span>
         {description && (
-          <span className="text-[11px] text-neutral-300 leading-tight">
+          <span className="text-label-g text-neutral-300 leading-tight">
             {description}
           </span>
         )}
@@ -118,8 +120,8 @@ export function OnboardingSelectableCard({
             "flex items-center justify-center rounded-lg border shrink-0 transition-colors",
             isLarge ? "w-9 h-9" : "w-8 h-8",
             selected
-              ? "bg-amber-500/15 text-gold-ink border-amber-500/35 dark:bg-gold/15 dark:text-gold dark:border-gold/35"
-              : "bg-surface text-neutral-300 border-neutral-700 dark:bg-surface/80 dark:border-primary/20",
+              ? "bg-primary text-on-primary border-transparent"
+              : "bg-surface text-neutral-300 border-neutral-700/75 dark:bg-white/[0.05] dark:border-white/12",
           )}
         >
           <IconComponent size={isLarge ? 17 : 15} aria-hidden="true" />
@@ -138,9 +140,8 @@ export function OnboardingSelectableCard({
           {description && (
             <span
               className={cn(
-                "leading-snug mt-0.5",
+                "leading-snug mt-0.5 text-label-g",
                 dimmed && !selected ? "text-neutral-400" : "text-neutral-300",
-                isLarge ? "text-label-g" : "text-[11px]",
               )}
             >
               {description}

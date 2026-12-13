@@ -12,6 +12,11 @@ import {
   useTransition,
 } from "react";
 import { useSettingsDirtyState } from "@/components/settings/SettingsDirtyContext";
+import {
+  APP_SEGMENT_ACTIVE,
+  APP_SEGMENT_CONTAINER,
+  APP_SEGMENT_INACTIVE,
+} from "@/components/ui/appActionStyles";
 import { SETTINGS_TABS } from "@/constants/settings";
 import type { SettingsTabId } from "@/types/settings";
 import { cn } from "@/utils/cn";
@@ -63,7 +68,10 @@ export function SettingsNavTabs({ activeTab }: SettingsNavTabsProps) {
   return (
     <nav
       aria-label={t("navAria")}
-      className="flex items-center gap-1.5 p-1 rounded-xl bg-surface dark:bg-surface/95 border border-neutral-700 dark:border-primary/20 overflow-x-auto custom-scrollbar w-full"
+      className={cn(
+        APP_SEGMENT_CONTAINER,
+        "flex items-center overflow-x-auto custom-scrollbar w-full",
+      )}
     >
       {SETTINGS_TABS.map((tab) => {
         const Icon = tab.icon;
@@ -82,26 +90,23 @@ export function SettingsNavTabs({ activeTab }: SettingsNavTabsProps) {
             aria-busy={isTabLoading || undefined}
             onClick={(e) => handleTabClick(e, tab.id, href)}
             className={cn(
-              "relative flex items-center gap-2 rounded-lg font-bold transition-colors whitespace-nowrap shrink-0 select-none px-4 py-2 text-sm border-b-2",
-              "focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-1 focus-visible:ring-offset-surface",
-              isActive
-                ? "bg-gold text-on-gold border-on-gold/40 shadow-glow-gold-xs forced-colors:outline-2 forced-colors:outline-offset-[-2px]"
-                : "border-transparent text-neutral-300 hover:text-neutral-50 hover:bg-card/80 dark:text-neutral-400 dark:hover:text-neutral-100 dark:hover:bg-white/5",
+              "inline-flex items-center gap-2 rounded-md transition-colors duration-150 whitespace-nowrap shrink-0 select-none px-3.5 py-1.5 text-xs sm:text-sm outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
+              isActive ? APP_SEGMENT_ACTIVE : APP_SEGMENT_INACTIVE,
             )}
           >
             {isTabLoading ? (
               <Loader2
-                size={16}
+                size={15}
                 aria-hidden="true"
-                className="shrink-0 animate-spin text-on-gold"
+                className="shrink-0 motion-safe:animate-spin text-current"
               />
             ) : (
               <Icon
-                size={16}
+                size={15}
                 aria-hidden="true"
                 className={cn(
                   "shrink-0",
-                  isActive ? "text-on-gold" : "text-neutral-400",
+                  isActive ? "text-on-primary" : "text-neutral-400",
                 )}
               />
             )}
@@ -111,7 +116,7 @@ export function SettingsNavTabs({ activeTab }: SettingsNavTabsProps) {
                 <span
                   aria-hidden="true"
                   title={tGuard("unsavedDotAria")}
-                  className="w-2 h-2 rounded-full bg-red-600 dark:bg-neutral-950 ring-2 ring-white/70 shrink-0"
+                  className="w-2 h-2 rounded-full bg-gold-warm ring-2 ring-on-primary/80 shrink-0"
                 />
                 <span className="sr-only">{tGuard("unsavedDotAria")}</span>
               </>

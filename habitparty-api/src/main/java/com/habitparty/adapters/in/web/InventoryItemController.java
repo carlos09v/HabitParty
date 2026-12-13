@@ -8,6 +8,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.habitparty.adapters.in.web.api.InventoryItemApi;
+import com.habitparty.adapters.in.web.dtos.request.ConsumeInventoryItemRequestDTO;
+import com.habitparty.adapters.in.web.dtos.request.SelectInventoryQueueItemDTO;
 import com.habitparty.adapters.in.web.dtos.request.UpdateInventoryOrderDTO;
 import com.habitparty.adapters.in.web.dtos.response.FocusRecordResponseDTO;
 import com.habitparty.adapters.in.web.dtos.response.InventoryItemResponseDTO;
@@ -18,6 +20,7 @@ import com.habitparty.application.usecases.inventory.ListUserInventoryUseCase;
 import com.habitparty.application.usecases.inventory.OpenMysteryBoxUseCase;
 import com.habitparty.application.usecases.inventory.ReorderInventoryItemUseCase;
 import com.habitparty.application.usecases.inventory.ReturnItemToBagUseCase;
+import com.habitparty.application.usecases.inventory.SelectInventoryQueueItemUseCase;
 import com.habitparty.application.usecases.inventory.SendItemToFocusUseCase;
 import com.habitparty.application.usecases.user.UserTimeResolver;
 import com.habitparty.core.domain.entities.InventoryItem;
@@ -36,6 +39,7 @@ public class InventoryItemController implements InventoryItemApi {
     private final SendItemToFocusUseCase sendItemFocusUseCase;
     private final ReturnItemToBagUseCase returnItemBagUseCase;
     private final OpenMysteryBoxUseCase openMysteryBoxUseCase;
+    private final SelectInventoryQueueItemUseCase selectInventoryQueueItemUseCase;
     private final UserTimeResolver userTimeResolver;
 
     @Override
@@ -68,9 +72,16 @@ public class InventoryItemController implements InventoryItemApi {
     @Override
     public ResponseEntity<Void> consumeItem(
             UUID itemId,
+            ConsumeInventoryItemRequestDTO dto,
             AuthenticatedUser usuarioLogado) {
         UUID userId = usuarioLogado.id();
-        consumeUseCase.execute(itemId, userId);
+        consumeUseCase.execute(
+                itemId,
+                userId,
+                dto != null ? dto.queueItemId() : null,
+                dto != null && Boolean.TRUE.equals(dto.clearQueueItem()),
+                dto != null && Boolean.TRUE.equals(dto.markQueueItemCompleted()),
+                dto != null ? dto.customNote() : null);
 
         return ResponseEntity.noContent().build();
     }
@@ -78,12 +89,31 @@ public class InventoryItemController implements InventoryItemApi {
     @Override
     public ResponseEntity<FocusRecordResponseDTO> useInventoryItemNow(
             UUID itemId,
+            ConsumeInventoryItemRequestDTO dto,
             AuthenticatedUser usuarioLogado) {
         UUID userId = usuarioLogado.id();
-        FocusRecord record = consumeUseCase.executeUseNow(itemId, userId);
+        FocusRecord record = consumeUseCase.executeUseNow(
+                itemId,
+                userId,
+                dto != null ? dto.queueItemId() : null,
+                dto != null && Boolean.TRUE.equals(dto.clearQueueItem()),
+                dto != null && Boolean.TRUE.equals(dto.markQueueItemCompleted()),
+                dto != null ? dto.customNote() : null);
         ZoneId userZone = userTimeResolver.resolveZone(userId);
 
         return ResponseEntity.ok(FocusRecordResponseDTO.fromDomain(record, userZone));
+    }
+
+    @Override
+    public ResponseEntity<InventoryItemResponseDTO> selectQueueItem(
+            UUID itemId,
+            SelectInventoryQueueItemDTO dto,
+            AuthenticatedUser usuarioLogado) {
+        InventoryItem updated = selectInventoryQueueItemUseCase.execute(
+                itemId,
+                dto != null ? dto.queueItemId() : null,
+                usuarioLogado.id());
+        return ResponseEntity.ok(InventoryItemResponseDTO.fromDomain(updated));
     }
 
     @Override

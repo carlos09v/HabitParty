@@ -3,6 +3,10 @@
 import { Globe, RefreshCw, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useState } from "react";
+import {
+  APP_ACTION_PRIMARY,
+  APP_ICON_BUTTON,
+} from "@/components/ui/appActionStyles";
 import { useBrowserTimezoneState } from "@/hooks/useBrowserTimezoneState";
 import { useResolvedUser } from "@/hooks/useResolvedUser";
 import { useUpdateTimezone } from "@/hooks/useUpdateTimezone";
@@ -99,12 +103,12 @@ export function TimezoneMismatchBanner({
     <aside
       aria-label={t("ariaLabel")}
       aria-live="polite"
-      className="w-full shrink-0 border-b border-info/30 dark:border-sky-400/30 bg-surface dark:bg-surface/95 bg-linear-to-r from-info/8 via-info/4 to-transparent dark:bg-none px-4 py-2.5 z-20"
+      className="w-full shrink-0 border-b border-info/30 dark:border-sky-400/30 bg-surface dark:bg-surface/95 px-4 py-2.5 z-20"
     >
       <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5">
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="w-7 h-7 rounded-lg bg-info/15 dark:bg-sky-400/15 border border-info/35 dark:border-sky-400/30 flex items-center justify-center text-info dark:text-sky-300 shrink-0">
-            <Globe size={15} />
+            <Globe size={15} aria-hidden="true" />
           </div>
           <p className="text-xs sm:text-sm text-neutral-100 leading-snug">
             <strong className="text-info dark:text-sky-300 font-bold">
@@ -124,13 +128,13 @@ export function TimezoneMismatchBanner({
             type="button"
             onClick={handleUpdate}
             disabled={isPending}
-            className={cn(
-              "px-3 py-1.5 rounded-lg text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer border",
-              "border-gold/40 bg-gold text-on-gold hover:bg-gold-hover",
-              "disabled:opacity-60 disabled:cursor-not-allowed",
-            )}
+            className={APP_ACTION_PRIMARY}
           >
-            <RefreshCw size={13} className={cn(isPending && "animate-spin")} />
+            <RefreshCw
+              size={13}
+              aria-hidden="true"
+              className={cn(isPending && "motion-safe:animate-spin")}
+            />
             <span>
               {isPending
                 ? t("updating")
@@ -143,9 +147,12 @@ export function TimezoneMismatchBanner({
             onClick={handleDismiss}
             disabled={isPending}
             aria-label={t("dismissAria")}
-            className="p-1.5 rounded-lg text-neutral-400 hover:text-neutral-100 hover:bg-black/10 dark:hover:bg-white/10 transition-colors cursor-pointer disabled:opacity-50"
+            className={cn(
+              APP_ICON_BUTTON,
+              "border-transparent bg-transparent dark:bg-transparent hover:bg-neutral-50/6 dark:hover:bg-neutral-50/6 disabled:opacity-50",
+            )}
           >
-            <X size={15} />
+            <X size={15} aria-hidden="true" />
           </button>
         </div>
       </div>

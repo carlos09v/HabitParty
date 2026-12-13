@@ -1,3 +1,4 @@
+import { Clock, Coins } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useExperienceMode } from "@/hooks/useExperienceMode";
 import { cn } from "@/utils";
@@ -25,23 +26,30 @@ export function FocusSessionCapBadgeView({
 }: FocusSessionCapBadgeViewProps) {
   if (!visible) return null;
 
+  const iconSize = size === "xs" ? 10 : size === "md" ? 13 : 11;
+
   return (
     <span
       title={title}
       className={cn(
         "inline-flex items-center gap-1 rounded-full border font-semibold text-center leading-tight",
         size === "xs"
-          ? "text-[10px] font-bold px-1.5 py-0.5 leading-none"
+          ? "text-tiny font-semibold px-1.5 py-0.5 leading-none"
           : size === "md"
-            ? "gap-1.5 px-3 py-1 text-xs shadow-2xs"
-            : "px-2.5 py-0.5 text-[11px] max-w-[240px]",
+            ? "gap-1.5 px-3 py-1 text-xs"
+            : "px-2.5 py-0.5 text-label-g max-w-[240px]",
         isGamified
-          ? "border-amber-500/40 bg-amber-500/12 text-amber-800 dark:text-amber-300"
-          : "border-sky-500/40 bg-sky-500/12 text-sky-800 dark:text-sky-300",
+          ? "border-amber-500/40 bg-amber-500/12 text-gold-ink dark:text-gold"
+          : "border-info/40 bg-info/12 text-sky-700 dark:text-info",
         className,
       )}
     >
-      <span>{label}</span>
+      {isGamified ? (
+        <Coins size={iconSize} aria-hidden="true" className="shrink-0" />
+      ) : (
+        <Clock size={iconSize} aria-hidden="true" className="shrink-0" />
+      )}
+      <span className="font-mono tabular-nums">{label}</span>
     </span>
   );
 }

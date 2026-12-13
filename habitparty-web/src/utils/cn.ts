@@ -3,37 +3,28 @@ import { extendTailwindMerge } from "tailwind-merge";
 
 const customTwMerge = extendTailwindMerge({
   extend: {
-    classGroups: {
-      "font-size": [
-        "text-headline-s",
-        "text-subtitle-m",
-        "text-subtitle-s",
-        "text-body-m",
-        "text-body-s",
-        "text-label-g",
-        "text-label-m",
-        "text-label-s",
-        "text-tiny",
+    theme: {
+      text: [
+        "headline-s",
+        "subtitle-m",
+        "subtitle-s",
+        "body-m",
+        "body-s",
+        "label-g",
+        "label-m",
+        "label-s",
+        "tiny",
       ],
-      "text-color": [
-        "text-primary",
-        "text-primary-dark",
-        "text-primary-light",
-        "text-surface",
-        "text-card",
-        "text-gold",
-        "text-magenta",
-      ],
-      "bg-color": [
-        "bg-primary",
-        "bg-primary-dark",
-        "bg-primary-light",
-        "bg-surface",
-        "bg-surface-hover",
-        "bg-card",
-        "bg-card-hover",
-        "bg-gold",
-        "bg-magenta",
+      font: ["display"],
+      shadow: [
+        "glow-gold",
+        "glow-gold-md",
+        "glow-gold-sm",
+        "glow-gold-xs",
+        "glow-magenta",
+        "card-deep",
+        "card-active",
+        "popover-dark",
       ],
     },
   },

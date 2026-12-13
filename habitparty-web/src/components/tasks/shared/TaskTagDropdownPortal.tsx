@@ -48,7 +48,7 @@ export function SelectedTagChip({
 
   if (isEditing) {
     return (
-      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border border-gold/70 bg-background/90 max-w-full">
+      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border border-primary/60 dark:border-gold/70 bg-card dark:bg-surface/90 max-w-full">
         <input
           ref={editInputRef}
           type="text"
@@ -69,7 +69,7 @@ export function SelectedTagChip({
           onBlur={onCommitEdit}
           placeholder={t("editTagPlaceholder")}
           aria-label={t("editTagTitle", { tag })}
-          className="w-28 sm:w-32 bg-transparent text-tiny font-medium text-neutral-50 placeholder:text-neutral-400 focus:outline-none min-w-0"
+          className="w-28 sm:w-32 bg-transparent text-tiny font-medium text-neutral-50 placeholder:text-neutral-400 focus:outline-hidden min-w-0"
         />
         <button
           type="button"
@@ -122,7 +122,7 @@ export function SelectedTagChip({
             e.stopPropagation();
             onStartEdit(tag);
           }}
-          className="hover:text-gold cursor-pointer opacity-80 sm:opacity-70 sm:group-hover/tag:opacity-100 focus-visible:opacity-100 shrink-0 transition-opacity"
+          className="hover:text-neutral-50 dark:hover:text-gold cursor-pointer opacity-80 sm:opacity-70 sm:group-hover/tag:opacity-100 focus-visible:opacity-100 shrink-0 transition-opacity"
           title={t("editTagTitle", { tag })}
           aria-label={t("editTagTitle", { tag })}
         >
@@ -233,7 +233,7 @@ export function TaskTagDropdownPortal({
         shouldRenderPortal
           ? "fixed z-[160]"
           : "absolute z-50 top-[105%] left-0 w-full",
-        "bg-card dark:bg-popover border border-neutral-700 dark:border-primary/40 rounded-xl shadow-2xl overflow-hidden flex flex-col",
+        "bg-card dark:bg-popover border border-neutral-700/75 dark:border-white/14 rounded-xl shadow-2xl overflow-hidden flex flex-col",
         placement === "top"
           ? "origin-bottom animate-in fade-in zoom-in-95 duration-100"
           : "origin-top animate-in fade-in zoom-in-95 duration-100",
@@ -241,7 +241,7 @@ export function TaskTagDropdownPortal({
     >
       {/* Barra fixa de busca / criação */}
       <div className="p-2 border-b border-neutral-700 dark:border-white/10 flex flex-col gap-1 shrink-0 bg-card/80 dark:bg-popover/90">
-        <div className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-background/60 border border-primary/35 focus-within:border-focus-ring">
+        <div className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-surface/70 dark:bg-surface/60 border border-neutral-600/80 dark:border-white/16 focus-within:border-primary dark:focus-within:border-gold">
           <Search
             size={12}
             className="text-neutral-400 shrink-0"
@@ -267,7 +267,7 @@ export function TaskTagDropdownPortal({
             placeholder={t("searchOrCreatePlaceholder")}
             aria-label={t("searchOrCreatePlaceholder")}
             aria-activedescendant={activeDescendantId}
-            className="w-full bg-transparent text-xs text-neutral-50 placeholder:text-neutral-400 focus:outline-none min-w-0"
+            className="w-full bg-transparent text-xs text-neutral-50 placeholder:text-neutral-400 focus:outline-hidden min-w-0"
           />
           {query && (
             <button
@@ -286,7 +286,7 @@ export function TaskTagDropdownPortal({
             <button
               type="button"
               onClick={onCloseSelector}
-              className="text-neutral-400 hover:text-gold cursor-pointer shrink-0 pl-1 border-l border-neutral-700 dark:border-white/10"
+              className="text-neutral-400 hover:text-neutral-50 dark:hover:text-gold cursor-pointer shrink-0 pl-1 border-l border-neutral-700/75 dark:border-white/10"
               aria-label={t("closeSelectorAria")}
             >
               <X size={12} aria-hidden="true" />
@@ -294,7 +294,7 @@ export function TaskTagDropdownPortal({
           )}
         </div>
         {hasIncompleteHierarchy ? (
-          <span className="text-label-s text-amber-400 px-0.5">
+          <span className="text-label-s text-gold-ink dark:text-amber-400 px-0.5">
             {t("incompleteHierarchyWarning")}
           </span>
         ) : (
@@ -333,8 +333,8 @@ export function TaskTagDropdownPortal({
               isLimitReached
                 ? "opacity-50 cursor-not-allowed text-neutral-400"
                 : highlightedIndex === 0
-                  ? "text-gold bg-gold/25 ring-1 ring-gold/50 font-medium"
-                  : "text-gold bg-gold/10 hover:bg-gold/20 font-medium",
+                  ? "text-gold-ink dark:text-gold bg-amber-500/18 dark:bg-gold/20 ring-1 ring-amber-500/45 dark:ring-gold/45 font-medium"
+                  : "text-gold-ink dark:text-gold bg-amber-500/10 hover:bg-amber-500/18 dark:bg-gold/10 dark:hover:bg-gold/18 font-medium",
             )}
           >
             <Plus size={13} className="shrink-0" />
@@ -395,11 +395,11 @@ export function TaskTagDropdownPortal({
                       ? "opacity-45 cursor-not-allowed text-neutral-400"
                       : "cursor-pointer",
                     isHighlighted
-                      ? "bg-primary/25 text-primary dark:bg-gold/18 dark:text-gold ring-1 ring-primary/40 dark:ring-gold/40 font-semibold"
+                      ? "bg-primary/15 text-primary dark:bg-gold/15 dark:text-gold ring-1 ring-primary/35 dark:ring-gold/40 font-semibold"
                       : isSelected
-                        ? "bg-primary/15 text-primary dark:bg-primary/20 dark:text-gold font-semibold"
+                        ? "bg-primary/10 text-primary dark:bg-gold/10 dark:text-gold font-semibold"
                         : !optionDisabled &&
-                          "text-neutral-200 hover:bg-surface-hover hover:text-neutral-50 dark:text-neutral-100 dark:hover:bg-primary/20",
+                          "text-neutral-200 hover:bg-surface-hover hover:text-neutral-50 dark:text-neutral-100 dark:hover:bg-white/[0.06]",
                   )}
                 >
                   <span className="flex items-center gap-1.5 min-w-0">
@@ -407,7 +407,7 @@ export function TaskTagDropdownPortal({
                       className={cn(
                         "shrink-0",
                         isSelected || isHighlighted
-                          ? "text-gold"
+                          ? "text-primary dark:text-gold"
                           : "text-neutral-400",
                       )}
                     >
@@ -423,7 +423,10 @@ export function TaskTagDropdownPortal({
                     </span>
                   </span>
                   {isSelected && (
-                    <Check size={13} className="shrink-0 text-gold" />
+                    <Check
+                      size={13}
+                      className="shrink-0 text-primary dark:text-gold"
+                    />
                   )}
                 </button>
               );

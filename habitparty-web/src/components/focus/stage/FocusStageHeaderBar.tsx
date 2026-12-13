@@ -7,6 +7,13 @@ import {
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type KeyboardEvent, useRef } from "react";
+import {
+  APP_ACTION_GHOST,
+  APP_ACTION_SECONDARY,
+  APP_SEGMENT_ACTIVE,
+  APP_SEGMENT_CONTAINER,
+  APP_SEGMENT_INACTIVE,
+} from "@/components/ui/appActionStyles";
 import { useExperienceMode } from "@/hooks/useExperienceMode";
 import { useFocusPipAction } from "@/hooks/useFocusPipAction";
 import type {
@@ -95,12 +102,16 @@ export function FocusStageHeaderBar({
       <div className="flex items-center gap-3 min-w-0">
         <div
           className={cn(
-            "rounded-xl flex items-center justify-center shrink-0 border transition-colors duration-300 w-9 h-9 sm:w-10 sm:h-10",
+            "rounded-xl flex items-center justify-center shrink-0 border transition-colors duration-200 size-9 sm:size-10",
             isBreak
-              ? "bg-emerald-500/15 dark:bg-emerald-500/20 border-emerald-500/45 dark:border-emerald-500/50 text-success-300 dark:text-emerald-400 dark:shadow-[0_0_12px_rgba(16,185,129,0.25)]"
-              : isRunning
-                ? "bg-amber-500/15 dark:bg-gold/20 border-amber-500/60 dark:border-gold/70 text-gold-ink dark:text-gold shadow-glow-gold-xs motion-safe:animate-pulse"
-                : "bg-surface dark:bg-surface/90 border-neutral-700 dark:border-primary/40 text-neutral-200",
+              ? "bg-emerald-500/12 border-emerald-500/45 text-success-300 dark:text-emerald-300"
+              : isOvertime
+                ? "bg-cyan-500/12 border-cyan-600/45 dark:border-cyan-400/45 text-cyan-800 dark:text-cyan-300"
+                : isRunning
+                  ? isGamified
+                    ? "bg-amber-500/12 border-amber-500/50 dark:border-gold/50 text-gold-ink dark:text-gold"
+                    : "bg-sky-500/12 border-sky-600/45 dark:border-info/50 text-sky-700 dark:text-info"
+                  : "bg-surface dark:bg-white/6 border-neutral-700/75 dark:border-white/12 text-neutral-300",
           )}
         >
           <TargetIcon size={18} aria-hidden="true" />
@@ -108,21 +119,19 @@ export function FocusStageHeaderBar({
 
         <div className="flex flex-col min-w-0">
           <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
-            <h2 className="font-bold text-neutral-100 text-subtitle-s sm:text-subtitle-m truncate max-w-[180px] sm:max-w-sm md:max-w-md">
+            <h2 className="font-bold text-neutral-50 text-subtitle-s sm:text-subtitle-m tracking-[-0.01em] truncate max-w-[180px] sm:max-w-sm md:max-w-md">
               {target?.name || t("noActivitySelected")}
             </h2>
 
-            {/* Badge da Fase Atual (pulsa apenas quando rodando ativamente e respeitando reduced-motion) */}
+            {/* Badge da Fase Atual (apenas o ponto de status pulsa em execução, preservando legibilidade) */}
             {isBreak ? (
-              <span
-                className={cn(
-                  "flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/15 dark:bg-emerald-500/20 border border-emerald-500/45 dark:border-emerald-500/50 text-emerald-800 dark:text-emerald-300 text-[11px] font-bold shrink-0 whitespace-nowrap",
-                  isRunning && "motion-safe:animate-pulse",
-                )}
-              >
+              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/12 border border-emerald-500/40 text-success-300 dark:text-emerald-300 text-label-g font-semibold shrink-0 whitespace-nowrap">
                 <span
                   aria-hidden="true"
-                  className="w-1.5 h-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400"
+                  className={cn(
+                    "size-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400",
+                    isRunning && "motion-safe:animate-pulse",
+                  )}
                 />
                 {totalDurationSeconds
                   ? phase === "LONG_BREAK"
@@ -143,23 +152,31 @@ export function FocusStageHeaderBar({
                     : t("shortBreakBadge")}
               </span>
             ) : isOvertime ? (
-              <span
-                className={cn(
-                  "flex items-center gap-1 px-2 py-0.5 rounded-full bg-cyan-500/15 dark:bg-cyan-500/20 border border-cyan-500/45 text-cyan-800 dark:text-cyan-300 text-[11px] font-bold shrink-0 whitespace-nowrap",
-                  isRunning && "motion-safe:animate-pulse",
-                )}
-              >
+              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-cyan-500/12 border border-cyan-600/45 dark:border-cyan-400/45 text-cyan-800 dark:text-cyan-300 text-label-g font-semibold shrink-0 whitespace-nowrap">
                 <span
                   aria-hidden="true"
-                  className="w-1.5 h-1.5 rounded-full bg-cyan-500 dark:bg-cyan-400"
+                  className={cn(
+                    "size-1.5 rounded-full bg-cyan-600 dark:bg-cyan-400",
+                    isRunning && "motion-safe:animate-pulse",
+                  )}
                 />
                 {t("overtimeBadge")}
               </span>
             ) : isRunning ? (
-              <span className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/15 dark:bg-gold/20 border border-amber-500/45 dark:border-gold/50 text-amber-800 dark:text-gold text-[11px] font-bold motion-safe:animate-pulse shrink-0 whitespace-nowrap">
+              <span
+                className={cn(
+                  "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full border text-label-g font-semibold shrink-0 whitespace-nowrap",
+                  isGamified
+                    ? "bg-amber-500/12 border-amber-500/45 dark:border-gold/45 text-gold-ink dark:text-gold"
+                    : "bg-sky-500/12 border-sky-600/40 dark:border-info/45 text-sky-700 dark:text-info",
+                )}
+              >
                 <span
                   aria-hidden="true"
-                  className="w-1.5 h-1.5 rounded-full bg-amber-600 dark:bg-gold"
+                  className={cn(
+                    "size-1.5 rounded-full motion-safe:animate-pulse",
+                    isGamified ? "bg-amber-500 dark:bg-gold" : "bg-info",
+                  )}
                 />
                 {t("activeFocusBadge")}
               </span>
@@ -167,12 +184,12 @@ export function FocusStageHeaderBar({
 
             {/* Badge de Alvo Bloqueado (Plano Pro) ou Tipo Ativo */}
             {isTargetLocked ? (
-              <span className="text-[11px] px-2 py-0.5 rounded-full font-bold bg-amber-500/15 dark:bg-gold/20 border border-amber-500/40 dark:border-gold/40 text-amber-800 dark:text-gold shrink-0 whitespace-nowrap flex items-center gap-1">
+              <span className="text-label-g px-2 py-0.5 rounded-full font-semibold bg-amber-500/12 border border-amber-500/40 dark:border-gold/40 text-gold-ink dark:text-gold shrink-0 whitespace-nowrap inline-flex items-center gap-1">
                 <Lock size={10} aria-hidden="true" />
                 {t("pausedBadge")}
               </span>
             ) : isInventoryItem || isActive ? (
-              <span className="text-[11px] px-2 py-0.5 rounded-full font-semibold bg-surface border border-neutral-700 dark:border-primary/30 text-neutral-300 shrink-0 whitespace-nowrap">
+              <span className="text-label-g px-2 py-0.5 rounded-full font-medium bg-surface/80 dark:bg-white/6 border border-neutral-700/75 dark:border-white/12 text-neutral-300 shrink-0 whitespace-nowrap">
                 {isInventoryItem
                   ? isGamified
                     ? t("modeBackpackCouponGamified")
@@ -183,11 +200,14 @@ export function FocusStageHeaderBar({
               </span>
             ) : null}
 
-            {/* Botão para Trocar/Vincular Alvo (alvo ≥ 28px / 36px touch) */}
+            {/* Botão para Trocar/Vincular Alvo */}
             <button
               type="button"
               onClick={onOpenTargetModal}
-              className="inline-flex items-center gap-1 min-h-7 pointer-coarse:min-h-9 px-2 py-1 rounded-lg text-xs font-semibold text-gold-ink hover:text-amber-800 dark:text-gold dark:hover:text-gold-hover hover:bg-amber-500/10 dark:hover:bg-gold/10 transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+              className={cn(
+                APP_ACTION_GHOST,
+                "min-h-7 pointer-coarse:min-h-9 px-2 py-1 shrink-0 whitespace-nowrap",
+              )}
             >
               <ArrowRightLeft size={12} aria-hidden="true" />
               <span>{target ? t("switchTarget") : t("linkTarget")}</span>
@@ -203,7 +223,7 @@ export function FocusStageHeaderBar({
           <div
             role="radiogroup"
             aria-label={t("modeSwitcherAria")}
-            className="flex items-center rounded-xl bg-surface dark:bg-surface/90 p-1 border border-neutral-700 dark:border-primary/35 shadow-inner"
+            className={cn(APP_SEGMENT_CONTAINER, "shrink-0")}
           >
             {/* biome-ignore lint/a11y/useSemanticElements: Segmented buttons in radiogroup toolbar pattern */}
             <button
@@ -217,10 +237,8 @@ export function FocusStageHeaderBar({
               onClick={() => onChangeMode("POMO")}
               onKeyDown={handleModeKeyDown}
               className={cn(
-                "min-h-7 pointer-coarse:min-h-9 px-2.5 py-1 text-xs font-bold rounded-lg transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-focus-ring",
-                mode === "POMO"
-                  ? "bg-gold text-on-gold shadow-glow-gold-xs"
-                  : "text-neutral-400 hover:text-neutral-200",
+                "min-h-7 pointer-coarse:min-h-9 px-2.5 py-1 text-xs rounded-md transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
+                mode === "POMO" ? APP_SEGMENT_ACTIVE : APP_SEGMENT_INACTIVE,
               )}
             >
               {t("modePomodoro")}
@@ -237,10 +255,10 @@ export function FocusStageHeaderBar({
               onClick={() => onChangeMode("STOPWATCH")}
               onKeyDown={handleModeKeyDown}
               className={cn(
-                "min-h-7 pointer-coarse:min-h-9 px-2.5 py-1 text-xs font-bold rounded-lg transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-focus-ring",
+                "min-h-7 pointer-coarse:min-h-9 px-2.5 py-1 text-xs rounded-md transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
                 mode === "STOPWATCH"
-                  ? "bg-gold text-on-gold shadow-glow-gold-xs"
-                  : "text-neutral-400 hover:text-neutral-200",
+                  ? APP_SEGMENT_ACTIVE
+                  : APP_SEGMENT_INACTIVE,
               )}
             >
               {t("modeStopwatch")}
@@ -268,16 +286,21 @@ export function FocusStageHeaderBar({
             aria-label={t("pipButton")}
             title={isPipOpen ? t("pipCloseTitle") : t("pipOpenTitle")}
             className={cn(
-              "flex items-center gap-1.5 min-h-8 pointer-coarse:min-h-9 px-2.5 sm:px-3 py-1.5 rounded-xl border text-xs font-bold transition-colors cursor-pointer shadow-2xs dark:shadow-sm group",
-              isPipOpen
-                ? "border-gold/60 bg-gold/15 text-amber-800 dark:text-gold"
-                : "border-neutral-700 dark:border-primary/30 bg-surface dark:bg-surface/90 hover:bg-amber-500/15 dark:hover:bg-gold/15 hover:border-amber-500/45 dark:hover:border-gold/50 text-neutral-200 hover:text-gold-ink dark:hover:text-gold",
+              APP_ACTION_SECONDARY,
+              "min-h-8 pointer-coarse:min-h-9 px-2.5 sm:px-3 py-1.5",
+              isPipOpen &&
+                "bg-primary/12 hover:bg-primary/18 dark:bg-primary/20 dark:hover:bg-primary/25 border-primary/45 hover:border-primary/65 dark:border-primary-light/45 dark:hover:border-primary-light/65 text-primary hover:text-primary dark:text-primary-light dark:hover:text-primary-light",
             )}
           >
             <PictureInPicture2
               size={14}
               aria-hidden="true"
-              className="group-hover:scale-110 transition-transform text-amber-800 dark:text-gold"
+              className={cn(
+                "shrink-0",
+                isPipOpen
+                  ? "text-primary dark:text-primary-light"
+                  : "text-neutral-300",
+              )}
             />
             <span className="hidden md:inline">{t("pipButton")}</span>
           </button>
@@ -289,12 +312,15 @@ export function FocusStageHeaderBar({
           onClick={onOpenZenMode}
           aria-label={t("zenModeTitle")}
           title={t("zenModeTitle")}
-          className="flex items-center gap-1.5 min-h-8 pointer-coarse:min-h-9 px-2.5 sm:px-3 py-1.5 rounded-xl border border-neutral-700 dark:border-primary/30 bg-surface dark:bg-surface/90 hover:bg-amber-500/15 dark:hover:bg-gold/15 hover:border-amber-500/45 dark:hover:border-gold/50 text-neutral-200 hover:text-gold-ink dark:hover:text-gold text-xs font-bold transition-colors cursor-pointer shadow-2xs dark:shadow-sm group"
+          className={cn(
+            APP_ACTION_SECONDARY,
+            "min-h-8 pointer-coarse:min-h-9 px-2.5 sm:px-3 py-1.5",
+          )}
         >
           <Maximize2
             size={14}
             aria-hidden="true"
-            className="group-hover:scale-110 transition-transform text-amber-800 dark:text-gold"
+            className="text-neutral-300 shrink-0"
           />
           <span className="hidden sm:inline">{t("zenModeButton")}</span>
         </button>

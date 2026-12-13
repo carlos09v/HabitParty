@@ -223,7 +223,7 @@ export function TaskFocusEffortMeter({
         <div className="flex items-center gap-1.5 min-w-0 max-w-full">
           <span
             className={cn(
-              "inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border text-[11px] font-bold leading-none max-w-full truncate",
+              "inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border text-label-g font-bold leading-none max-w-full truncate",
               badgeStyle,
             )}
           >
@@ -235,12 +235,7 @@ export function TaskFocusEffortMeter({
             title={
               isGamified ? t("tooltipTitle") : t("tooltipTitleProductivity")
             }
-            icon={
-              <Info
-                size={12}
-                className="text-neutral-400 hover:text-gold shrink-0"
-              />
-            }
+            icon={<Info size={12} className="text-neutral-400 shrink-0" />}
             size={12}
             align="left"
             side="bottom"
@@ -307,7 +302,7 @@ export function TaskFocusEffortMeter({
           </InfoTooltip>
         </div>
 
-        <span className="text-[11px] font-semibold text-neutral-300 tabular-nums shrink-0">
+        <span className="font-mono text-label-g font-semibold text-neutral-300 tabular-nums shrink-0">
           {compactTargetLabel}
         </span>
       </div>
@@ -362,7 +357,7 @@ export function TaskFocusEffortMeter({
 
         <div
           aria-hidden="true"
-          className="flex items-center gap-1 text-[10px] font-medium text-neutral-400 tabular-nums"
+          className="flex items-center gap-1 font-mono text-tiny font-medium text-neutral-400 tabular-nums"
         >
           {isTodo ? (
             <>
@@ -414,7 +409,12 @@ export function TaskFocusEffortMeter({
       )}
 
       {pendingUpgradeNotice && (
-        <div className="flex items-start gap-1.5 text-label-m text-amber-800 dark:text-gold/95 leading-snug">
+        <div
+          className={cn(
+            "flex items-start gap-1.5 text-label-m leading-snug",
+            isGamified ? "text-gold-ink dark:text-gold/95" : "text-info",
+          )}
+        >
           <ChevronsUp
             size={12}
             className="shrink-0 mt-0.5"

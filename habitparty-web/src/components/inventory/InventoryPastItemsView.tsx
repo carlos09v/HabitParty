@@ -5,13 +5,19 @@ import {
   Archive,
   CheckCircle2,
   History,
-  Loader2,
   RefreshCw,
   Trash2,
 } from "lucide-react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
+import {
+  APP_ACTION_GHOST,
+  APP_ACTION_SECONDARY,
+  APP_SEGMENT_ACTIVE,
+  APP_SEGMENT_CONTAINER,
+  APP_SEGMENT_INACTIVE,
+} from "@/components/ui/appActionStyles";
 import { CoinIcon } from "@/components/ui/CoinIcon";
 import { PACKAGE_LEVEL_COLOR } from "@/constants/reward";
 import type { AppLocale } from "@/i18n/config";
@@ -67,7 +73,7 @@ export function InventoryPastItemsView({
   return (
     <div className="flex flex-col gap-4 w-full">
       <div className="flex flex-wrap items-center justify-between gap-2.5">
-        <div className="flex items-center gap-1.5 flex-wrap">
+        <div className={cn(APP_SEGMENT_CONTAINER, "flex-wrap")}>
           {(
             [
               { id: "ALL", label: t("filterAll", { count: counts.all }) },
@@ -89,10 +95,8 @@ export function InventoryPastItemsView({
                 aria-pressed={active}
                 onClick={() => setStatusFilter(pill.id)}
                 className={cn(
-                  "px-2.5 py-1 rounded-lg border text-xs font-semibold transition-colors cursor-pointer",
-                  active
-                    ? "border-gold/55 bg-gold/15 text-amber-900 dark:text-gold font-bold"
-                    : "border-neutral-700 dark:border-white/15 bg-card dark:bg-surface/60 text-neutral-300 hover:border-neutral-500 hover:text-neutral-100",
+                  "px-2.5 py-1 rounded-lg text-xs font-mono tabular-nums transition-colors cursor-pointer whitespace-nowrap",
+                  active ? APP_SEGMENT_ACTIVE : APP_SEGMENT_INACTIVE,
                 )}
               >
                 {pill.label}
@@ -106,20 +110,17 @@ export function InventoryPastItemsView({
             type="button"
             disabled={isLoading}
             onClick={onRefresh}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-neutral-700 dark:border-white/15 bg-card dark:bg-surface/60 text-xs font-semibold text-neutral-300 hover:border-primary/40 hover:text-neutral-100 transition-colors cursor-pointer disabled:opacity-60"
+            className={APP_ACTION_SECONDARY}
           >
             <RefreshCw
               size={12}
-              className={cn(isLoading && "animate-spin")}
+              className={cn(isLoading && "motion-safe:animate-spin")}
               aria-hidden="true"
             />
             <span>{t("refresh")}</span>
           </button>
 
-          <Link
-            href="/history?tab=BACKPACK"
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-primary/40 bg-primary/10 text-xs font-semibold text-primary-dark dark:text-primary-light hover:bg-primary/20 transition-colors"
-          >
+          <Link href="/history?tab=BACKPACK" className={APP_ACTION_GHOST}>
             <History size={12} aria-hidden="true" />
             <span>{t("fullHistoryLink")}</span>
           </Link>
@@ -127,13 +128,29 @@ export function InventoryPastItemsView({
       </div>
 
       {isLoading ? (
-        <div className="flex items-center justify-center gap-2.5 py-14 text-xs text-neutral-400">
-          <Loader2
-            size={16}
-            className="animate-spin text-gold-graphic"
-            aria-hidden="true"
-          />
-          <span>{t("loading")}</span>
+        <div
+          aria-busy="true"
+          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 motion-safe:animate-pulse"
+        >
+          <span className="sr-only">{t("loading")}</span>
+          {[0, 1, 2, 3, 4, 5].map((idx) => (
+            <div
+              key={idx}
+              className="app-card flex items-start gap-3 p-3.5 rounded-xl border"
+            >
+              <div className="w-10 h-10 rounded-xl bg-neutral-700/50 dark:bg-white/10 shrink-0" />
+              <div className="flex flex-col gap-2 flex-1 min-w-0">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="h-4 w-3/5 rounded bg-neutral-700/60 dark:bg-white/12" />
+                  <div className="h-4 w-16 rounded bg-neutral-700/40 dark:bg-white/[0.08]" />
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <div className="h-4 w-16 rounded bg-neutral-700/40 dark:bg-white/[0.06]" />
+                  <div className="h-4 w-12 rounded bg-neutral-700/35 dark:bg-white/[0.05]" />
+                </div>
+              </div>
+            </div>
+          ))}
         </div>
       ) : error ? (
         <div
@@ -153,7 +170,7 @@ export function InventoryPastItemsView({
           </button>
         </div>
       ) : visibleItems.length === 0 ? (
-        <div className="flex flex-col items-center justify-center text-center gap-2 py-14 px-4 rounded-2xl border border-dashed border-neutral-700/80 dark:border-white/10 bg-surface/30">
+        <div className="flex flex-col items-center justify-center text-center gap-2 py-14 px-4 rounded-2xl border border-dashed border-neutral-600/75 dark:border-white/14 bg-card/55 dark:bg-surface/30">
           <Archive size={28} className="text-neutral-400" aria-hidden="true" />
           <p className="text-sm font-bold text-neutral-200">
             {t("emptyTitle")}
@@ -184,14 +201,14 @@ export function InventoryPastItemsView({
             return (
               <article
                 key={item.inventoryItemId ?? `past-${idx}`}
-                className="flex items-start gap-3 p-3.5 rounded-xl border border-neutral-700/80 dark:border-white/10 bg-card dark:bg-surface/55"
+                className="app-card flex items-start gap-3 p-3.5 rounded-xl border"
               >
                 <div
                   className={cn(
                     "w-10 h-10 rounded-xl border flex items-center justify-center shrink-0",
                     isDiscarded
-                      ? "bg-rose-500/10 border-rose-500/25 text-rose-600 dark:text-rose-400"
-                      : "bg-emerald-500/10 border-emerald-500/25 text-success-300 dark:text-emerald-400",
+                      ? "bg-rose-500/10 border-rose-500/25 text-rose-700 dark:text-rose-400"
+                      : "bg-emerald-500/10 border-emerald-500/25 text-emerald-700 dark:text-emerald-400",
                   )}
                 >
                   <ItemIcon size={18} aria-hidden="true" />
@@ -204,10 +221,10 @@ export function InventoryPastItemsView({
                     </h3>
                     <span
                       className={cn(
-                        "inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border text-[10px] font-bold shrink-0",
+                        "inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border text-tiny font-semibold shrink-0",
                         isDiscarded
                           ? "border-rose-500/35 bg-rose-500/12 text-rose-700 dark:text-rose-300"
-                          : "border-emerald-500/35 bg-emerald-500/12 text-success-300 dark:text-emerald-300",
+                          : "border-emerald-500/35 bg-emerald-500/12 text-emerald-700 dark:text-emerald-300",
                       )}
                     >
                       {isDiscarded ? (
@@ -223,8 +240,8 @@ export function InventoryPastItemsView({
                     </span>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-neutral-400">
-                    <span className="px-1.5 py-0.5 rounded bg-surface/80 dark:bg-white/5 border border-neutral-700/60 dark:border-white/10">
+                  <div className="flex flex-wrap items-center gap-1.5 text-label-g text-neutral-400">
+                    <span className="px-1.5 py-0.5 rounded bg-surface/80 dark:bg-white/[0.04] border border-neutral-700/60 dark:border-white/10">
                       {typeKey === "MysteryBox"
                         ? isGamified
                           ? tOptions("types.MysteryBox")
@@ -234,7 +251,7 @@ export function InventoryPastItemsView({
                     {showPkg && (
                       <span
                         className={cn(
-                          "px-1.5 py-0.5 rounded border text-[10px] font-semibold",
+                          "px-1.5 py-0.5 rounded border text-tiny font-semibold",
                           PACKAGE_LEVEL_COLOR[pkgKey],
                         )}
                       >
@@ -242,13 +259,13 @@ export function InventoryPastItemsView({
                       </span>
                     )}
                     {typeKey === "TimeBased" && durationMins > 0 && (
-                      <span className="tabular-nums">
+                      <span className="font-mono tabular-nums">
                         {formatFocusMinutes(durationMins)}
                       </span>
                     )}
                     {typeof item.rewardPrice === "number" &&
                       item.rewardPrice > 0 && (
-                        <span className="inline-flex items-center gap-1 font-semibold text-gold-ink dark:text-gold tabular-nums ml-auto">
+                        <span className="inline-flex items-center gap-1 font-mono font-semibold text-gold-ink dark:text-gold tabular-nums ml-auto">
                           <CoinIcon size={11} withGlow={false} />
                           <span>
                             {formatCoins(item.rewardPrice, { locale })}

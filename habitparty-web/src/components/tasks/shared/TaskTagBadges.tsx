@@ -35,10 +35,10 @@ export function TaskTagBadges({
       <span className="inline-flex items-center gap-1 min-w-0 max-w-full">
         <span
           className={cn(
-            "inline-flex items-center min-w-0 rounded font-medium bg-surface/80 dark:bg-white/5 border border-neutral-700/60 dark:border-white/10 text-neutral-300 leading-none",
+            "inline-flex items-center min-w-0 rounded-sm font-medium bg-surface/80 dark:bg-white/6 text-neutral-300 leading-none",
             isCompact
-              ? "h-[17px] px-1.5 text-label-s font-normal"
-              : "h-[18px] px-1.5 text-tiny",
+              ? "h-4.5 px-1.5 text-label-s font-normal"
+              : "h-4.5 px-1.5 text-tiny",
           )}
           title={primaryTitle || primaryLabel || t("defaultCategory")}
         >
@@ -48,10 +48,10 @@ export function TaskTagBadges({
         {hasExtraTags && extraTagsCount > 0 && (
           <span
             className={cn(
-              "inline-flex items-center justify-center rounded font-medium bg-surface/80 dark:bg-white/5 border border-neutral-700/60 dark:border-white/10 text-neutral-400 shrink-0 select-none leading-none tabular-nums",
+              "inline-flex items-center justify-center rounded-sm font-medium bg-surface/80 dark:bg-white/6 text-neutral-400 shrink-0 select-none leading-none tabular-nums",
               isCompact
-                ? "h-[17px] px-1 text-label-s font-normal"
-                : "h-[18px] px-1.5 text-tiny",
+                ? "h-4.5 px-1 text-label-s font-normal"
+                : "h-4.5 px-1.5 text-tiny",
             )}
             title={extraTagsTitle}
           >

@@ -92,13 +92,13 @@ export function RewardDebtModeToggle({
             : t("debtToggleSubtitleProductivity")}
         </span>
         {isDebtCategory ? (
-          <span className="text-[10px] font-semibold text-rose-700 dark:text-rose-300 mt-0.5 leading-snug">
+          <span className="text-tiny font-semibold text-rose-700 dark:text-rose-300 mt-0.5 leading-snug">
             {isEditingDebt
               ? t("debtLockedEditingHint")
               : t("debtCategoryAutoHint")}
           </span>
         ) : isBlockedByLimit ? (
-          <span className="text-[10px] font-semibold text-gold-ink dark:text-amber-300 mt-0.5 leading-snug">
+          <span className="text-tiny font-semibold text-gold-ink dark:text-amber-300 mt-0.5 leading-snug">
             {t("debtLimitReachedHint")}
           </span>
         ) : null}

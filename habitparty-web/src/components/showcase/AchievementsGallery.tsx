@@ -1,11 +1,13 @@
 "use client";
 
-import { ArrowUpDown, Flame, Sparkles, Trophy } from "lucide-react";
+import { ArrowUpDown, Award, Flame } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import { AchievementCard } from "@/components/showcase/AchievementCard";
 import { AchievementMedallion } from "@/components/showcase/AchievementMedallion";
+import { AppSectionHeader } from "@/components/ui/AppSectionHeader";
 import { FilterBar } from "@/components/ui/FilterBar";
+import { FilterTabStrip } from "@/components/ui/FilterTabStrip";
 import { Pagination } from "@/components/ui/Pagination";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
@@ -41,6 +43,11 @@ interface AchievementsGalleryProps {
 type StatusFilter = "ALL" | "UNLOCKED" | "LOCKED";
 type CategoryFilter = "ALL" | AchievementCategory;
 type AchievementSortMode = "DEFAULT" | "CLOSEST" | "RECENT" | "RARITY";
+
+const CATEGORY_FILTER_TABS: CategoryFilter[] = [
+  "ALL",
+  ...ACHIEVEMENT_CATEGORIES,
+];
 
 const RARITY_ORDER: Record<AchievementRarity, number> = {
   COMMON: 1,
@@ -270,37 +277,39 @@ export function AchievementsGallery({
     effectiveSortMode === "DEFAULT" &&
     searchQuery.trim().length === 0;
 
-  const categoryTabs: CategoryFilter[] = ["ALL", ...ACHIEVEMENT_CATEGORIES];
+  const categoryFilterOptions = useMemo(
+    () =>
+      CATEGORY_FILTER_TABS.map((cat) => ({
+        id: cat,
+        label: tCategories(
+          (isGamified ? `${cat}.gamified` : `${cat}.essential`) as never,
+        ),
+      })),
+    [tCategories, isGamified],
+  );
 
   return (
-    <section className="@container flex flex-col gap-4">
+    <section className="@container flex flex-col gap-3.5">
       {/* HEADER */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h2 className="text-body-l font-extrabold text-neutral-50 flex items-center gap-2">
-            <Trophy
-              size={18}
-              className="text-gold-ink dark:text-gold shrink-0"
-              aria-hidden="true"
-            />
-            <span>{isGamified ? t("titleGamified") : t("titleEssential")}</span>
-          </h2>
-          <p className="text-body-s text-neutral-300 mt-0.5">
-            {isVisitorMode
-              ? t("subtitleVisitor", {
-                  unlocked: totalUnlockedCount,
-                  total: achievements.length,
-                })
-              : isGamified
-                ? t("subtitleGamified", { total: achievements.length })
-                : t("subtitleEssential", { total: achievements.length })}
-          </p>
-        </div>
+      <div className="flex flex-col gap-1">
+        <AppSectionHeader
+          title={isGamified ? t("titleGamified") : t("titleEssential")}
+        />
+        <p className="text-body-s text-neutral-300">
+          {isVisitorMode
+            ? t("subtitleVisitor", {
+                unlocked: totalUnlockedCount,
+                total: achievements.length,
+              })
+            : isGamified
+              ? t("subtitleGamified", { total: achievements.length })
+              : t("subtitleEssential", { total: achievements.length })}
+        </p>
       </div>
 
       {/* QUASE LÁ (DESTAQUE MOTIVACIONAL DE PRÓXIMAS CONQUISTAS) */}
       {showAlmostThereStrip && (
-        <div className="rounded-2xl border border-amber-500/30 dark:border-gold/30 bg-gradient-to-r from-amber-500/8 via-primary/8 to-surface/40 p-4 flex flex-col gap-3">
+        <div className="app-card rounded-2xl border-amber-500/35 dark:border-gold/30 p-4 flex flex-col gap-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <Flame
@@ -308,7 +317,7 @@ export function AchievementsGallery({
                 className="text-gold-ink dark:text-gold shrink-0"
                 aria-hidden="true"
               />
-              <span className="text-xs font-extrabold uppercase tracking-wider text-amber-800 dark:text-gold">
+              <span className="text-xs font-bold text-gold-ink dark:text-gold">
                 {t("almostThereTitle")}
               </span>
               <span className="text-xs text-neutral-400 hidden sm:inline">
@@ -334,7 +343,7 @@ export function AchievementsGallery({
                     setSearchQuery(title);
                     setCurrentPage(1);
                   }}
-                  className="flex items-center gap-3 rounded-xl border border-neutral-700/80 dark:border-primary/25 bg-card/90 dark:bg-surface/65 hover:border-amber-500/50 dark:hover:border-gold/50 p-2.5 text-left transition-colors cursor-pointer"
+                  className="app-card flex items-center gap-3 rounded-xl hover:border-primary/50 dark:hover:border-primary-light/50 p-2.5 text-left transition-colors cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
                 >
                   <AchievementMedallion
                     iconKey={ach.iconName}
@@ -344,10 +353,17 @@ export function AchievementsGallery({
                   />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-bold text-neutral-100 truncate">
+                      <span className="text-xs font-semibold text-neutral-100 truncate">
                         {title}
                       </span>
-                      <span className="text-[11px] font-extrabold text-gold-ink dark:text-gold tabular-nums shrink-0">
+                      <span
+                        className={cn(
+                          "text-label-g font-mono font-semibold tabular-nums shrink-0",
+                          isGamified
+                            ? "text-gold-ink dark:text-gold"
+                            : "text-info",
+                        )}
+                      >
                         {ach.progressPercent}%
                       </span>
                     </div>
@@ -355,8 +371,10 @@ export function AchievementsGallery({
                       as="span"
                       decorative
                       percent={ach.progressPercent}
-                      className="h-1.5 mt-1.5 bg-neutral-700 dark:bg-neutral-900"
-                      fillClassName="bg-primary dark:bg-gold"
+                      className="h-1.5 mt-1.5 bg-neutral-700/75 dark:bg-white/[0.08]"
+                      fillClassName={
+                        isGamified ? "bg-amber-500 dark:bg-gold" : "bg-info"
+                      }
                     />
                   </div>
                 </button>
@@ -367,34 +385,16 @@ export function AchievementsGallery({
       )}
 
       {/* CATEGORY FILTERS */}
-      <fieldset className="border-0 p-0 m-0 flex items-center gap-2 overflow-x-auto pb-1 custom-scrollbar">
-        <legend className="sr-only">{t("categoryFilterAria")}</legend>
-        {categoryTabs.map((cat) => {
-          const isActive = categoryFilter === cat;
-          const label = tCategories(
-            (isGamified ? `${cat}.gamified` : `${cat}.essential`) as never,
-          );
-          return (
-            <button
-              key={cat}
-              type="button"
-              aria-pressed={isActive}
-              onClick={() => {
-                setCategoryFilter(cat);
-                setCurrentPage(1);
-              }}
-              className={cn(
-                "px-3.5 py-2 rounded-xl text-xs font-bold border transition-colors cursor-pointer shrink-0",
-                isActive
-                  ? "bg-gold/15 border-gold text-gold-ink dark:text-gold shadow-glow-gold-xs"
-                  : "bg-card border-neutral-700 text-neutral-300 hover:border-primary/40 hover:text-neutral-100 shadow-2xs dark:bg-surface/50 dark:border-primary/20 dark:shadow-none",
-              )}
-            >
-              {label}
-            </button>
-          );
-        })}
-      </fieldset>
+      <FilterTabStrip
+        options={categoryFilterOptions}
+        value={categoryFilter}
+        onChange={(next) => {
+          setCategoryFilter(next);
+          setCurrentPage(1);
+        }}
+        ariaLabel={t("categoryFilterAria")}
+        className="w-full sm:w-fit"
+      />
 
       {/* FILTER BAR: SEARCH + STATUS + RARITY + SORT */}
       <FilterBar
@@ -426,11 +426,12 @@ export function AchievementsGallery({
               <Select
                 compact
                 variant="filter"
+                active={rarityFilter !== "ALL"}
                 className="w-full"
                 icon={
-                  <Sparkles
+                  <Award
                     size={14}
-                    className="text-amber-800 dark:text-gold"
+                    className="text-neutral-300"
                     aria-hidden="true"
                   />
                 }
@@ -448,11 +449,12 @@ export function AchievementsGallery({
               <Select
                 compact
                 variant="filter"
+                active={effectiveSortMode !== "DEFAULT"}
                 className="w-full"
                 icon={
                   <ArrowUpDown
                     size={14}
-                    className="text-primary dark:text-primary-light"
+                    className="text-neutral-300"
                     aria-hidden="true"
                   />
                 }
@@ -477,7 +479,7 @@ export function AchievementsGallery({
 
       {/* GRID OF ACHIEVEMENT CARDS */}
       {filteredAchievements.length === 0 ? (
-        <div className="rounded-2xl border border-neutral-700 dark:border-primary/20 bg-card dark:bg-surface/35 shadow-2xs dark:shadow-none p-6 sm:p-10 text-center text-body-s text-neutral-400">
+        <div className="app-card rounded-2xl border-dashed p-6 sm:p-10 text-center text-body-s text-neutral-400">
           {isVisitorMode ? t("emptyVisitorGallery") : t("emptySearch")}
         </div>
       ) : (

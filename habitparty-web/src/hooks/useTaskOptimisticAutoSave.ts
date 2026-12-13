@@ -51,8 +51,7 @@ function areChecklistsEqual(a?: ChecklistItem[], b?: ChecklistItem[]): boolean {
       Boolean(other) &&
       item.id === other.id &&
       item.name === other.name &&
-      Boolean(item.isCompleted) === Boolean(other.isCompleted) &&
-      Boolean(item.isRewarded) === Boolean(other.isRewarded)
+      Boolean(item.isCompleted) === Boolean(other.isCompleted)
     );
   });
 }
@@ -200,32 +199,10 @@ export function useTaskOptimisticAutoSave({
           } else if (res.data) {
             const responseTimeZone = useUserStore.getState().user?.timezone;
             const serverChecklist = res.data.checklist;
-            let finalChecklist =
+            const finalChecklist =
               syncedTaskIdRef.current === snapshotTask.id
                 ? checklistRef.current
                 : (serverChecklist ?? snapshotTask.checklist);
-            const difficultyDowngraded = Boolean(
-              patchedFields.difficulty && patchedFields.difficulty !== "HARD",
-            );
-            if (
-              difficultyDowngraded &&
-              finalChecklist &&
-              finalChecklist.some((item) => Boolean(item.isRewarded))
-            ) {
-              const serverRewardById = new Map(
-                (serverChecklist ?? []).map((item) => [
-                  item.id,
-                  Boolean(item.isRewarded),
-                ]),
-              );
-              finalChecklist = finalChecklist.map((item) => ({
-                ...item,
-                isRewarded:
-                  item.id && serverRewardById.has(item.id)
-                    ? Boolean(serverRewardById.get(item.id))
-                    : false,
-              }));
-            }
             const currentConfirmed = confirmedByTaskIdRef.current.get(
               snapshotTask.id,
             );
@@ -299,9 +276,6 @@ export function useTaskOptimisticAutoSave({
                   importanceType: syncedTask.importanceType,
                   isHardcoreModeEnabled: syncedTask.isHardcoreModeEnabled,
                   reminderType: syncedTask.reminderType,
-                  ...(difficultyDowngraded && finalChecklist
-                    ? { checklist: finalChecklist }
-                    : {}),
                 });
               }
             }

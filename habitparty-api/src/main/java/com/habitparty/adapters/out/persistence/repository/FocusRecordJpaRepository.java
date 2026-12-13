@@ -437,4 +437,11 @@ public interface FocusRecordJpaRepository extends JpaRepository<FocusRecordJpaEn
       @Param("startOfDay") LocalDateTime startOfDay,
       @Param("nextDayStart") LocalDateTime nextDayStart,
       @Param("locked") boolean locked);
+
+  @Query("""
+      SELECT DISTINCT f.inventoryItemId
+      FROM FocusRecordJpaEntity f
+      WHERE f.inventoryItemId IN :inventoryItemIds
+      """)
+  List<UUID> findDistinctInventoryItemIdsIn(@Param("inventoryItemIds") Collection<UUID> inventoryItemIds);
 }

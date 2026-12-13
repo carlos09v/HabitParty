@@ -4,6 +4,7 @@ import {
   AlertTriangle,
   Award,
   CalendarDays,
+  CalendarRange,
   CheckCircle2,
   CircleDashed,
   Download,
@@ -11,7 +12,6 @@ import {
   Hourglass,
   Lock,
   RotateCw,
-  Sparkles,
   Swords,
   Trophy,
   Zap,
@@ -24,6 +24,13 @@ import {
   getPublicUserRetrospectiveAction,
 } from "@/actions/socialActions";
 import { ShowcaseTabPanelFallback } from "@/components/showcase/ShowcaseTabs";
+import {
+  APP_ACTION_SECONDARY,
+  APP_ACTION_VIP,
+  APP_SEGMENT_ACTIVE,
+  APP_SEGMENT_CONTAINER,
+  APP_SEGMENT_INACTIVE,
+} from "@/components/ui/appActionStyles";
 import type { AppLocale } from "@/i18n/config";
 import type { UserRetrospectiveData } from "@/types/social";
 import { cn } from "@/utils/cn";
@@ -103,21 +110,20 @@ export function RetrospectivePanel({
       return (
         <section
           role="alert"
-          className="rounded-2xl border border-red-500/35 bg-card dark:bg-surface/50 p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-body-s text-neutral-300"
+          className="app-card rounded-2xl border-danger-500/35 bg-danger-500/[0.06] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-body-s text-danger-500 dark:text-rose-300"
         >
           <div className="flex items-center gap-3">
-            <AlertTriangle
-              size={18}
-              className="text-red-700 dark:text-red-400 shrink-0"
-              aria-hidden="true"
-            />
+            <AlertTriangle size={18} className="shrink-0" aria-hidden="true" />
             <span>{t("loadError")}</span>
           </div>
           {onRetry && (
             <button
               type="button"
               onClick={onRetry}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-extrabold bg-gold text-on-gold hover:bg-amber-300 transition-colors cursor-pointer self-start sm:self-auto"
+              className={cn(
+                APP_ACTION_SECONDARY,
+                "self-start sm:self-auto shrink-0",
+              )}
             >
               <RotateCw size={13} aria-hidden="true" />
               <span>{tError("retry")}</span>
@@ -128,7 +134,7 @@ export function RetrospectivePanel({
     }
 
     return (
-      <section className="rounded-2xl border border-neutral-700 dark:border-primary/25 bg-card dark:bg-surface/50 p-6 flex items-center gap-3 text-body-s text-neutral-300">
+      <section className="app-card rounded-2xl p-5 flex items-center gap-3 text-body-s text-neutral-300">
         <Lock
           size={18}
           className="text-neutral-400 shrink-0"
@@ -155,21 +161,97 @@ export function RetrospectivePanel({
     tRarities,
   });
 
+  const metricCells = [
+    {
+      key: "activeDays",
+      icon: CalendarDays,
+      iconBox:
+        "bg-emerald-500/12 border-emerald-500/30 text-success-300 dark:text-emerald-300",
+      label: t("metrics.activeDays"),
+      value: format.number(retro.activeDays),
+      sub: t("metrics.activeDaysSub"),
+    },
+    {
+      key: "tasksCompleted",
+      icon: Swords,
+      iconBox: "bg-sky-500/12 border-sky-500/30 text-sky-700 dark:text-sky-300",
+      label: t("metrics.tasksCompleted"),
+      value: format.number(retro.tasksCompleted),
+      sub: t("metrics.hardTasks", {
+        count: format.number(retro.hardTasksCompleted),
+      }),
+    },
+    {
+      key: "focusHours",
+      icon: Hourglass,
+      iconBox:
+        "bg-primary/12 border-primary/30 text-primary dark:text-primary-light",
+      label: t("metrics.focusHours"),
+      value: `${format.number(focusHours)}h`,
+      sub: t("metrics.focusSessions", {
+        sessions: format.number(retro.focusSessionsCount),
+        pomodoros: format.number(retro.pomodorosCompleted),
+      }),
+    },
+    {
+      key: "xpEarned",
+      icon: Zap,
+      iconBox: isGamified
+        ? "bg-amber-500/12 dark:bg-gold/12 border-amber-500/35 dark:border-gold/35 text-gold-ink dark:text-gold"
+        : "bg-info/12 border-info/30 text-info",
+      label: isGamified
+        ? t("metrics.xpEarned")
+        : t("metrics.xpEarnedEssential"),
+      value: format.number(retro.xpEarned),
+      sub: isGamified
+        ? t("metrics.coinsEarned", {
+            coins: format.number(retro.coinsEarned),
+          })
+        : t("metrics.creditsEarned", {
+            credits: format.number(retro.coinsEarned),
+          }),
+    },
+    {
+      key: "bestMonth",
+      icon: Flame,
+      iconBox:
+        "bg-orange-500/12 border-orange-500/30 text-orange-700 dark:text-orange-300",
+      label: t("metrics.bestMonth"),
+      value: bestMonthName || t("noBestMonth"),
+      valueClass: "font-sans capitalize",
+      sub: bestMonthName
+        ? t("metrics.bestMonthSub", {
+            count: format.number(retro.bestMonthTasksCount),
+          })
+        : undefined,
+    },
+    {
+      key: "rarestTitle",
+      icon: rarestTitle ? Trophy : Award,
+      iconBox:
+        "bg-magenta/12 border-magenta/30 text-magenta dark:text-fuchsia-300",
+      label: t("metrics.rarestTitle"),
+      value: rarestTitle || t("noRarestYet", { year: retro.year }),
+      valueClass: "font-sans text-body-s leading-snug",
+      sub: `${format.number(retro.achievementsUnlockedCount)} ${t("metrics.achievementsSub")}${rarestRarityLabel ? ` • ${rarestRarityLabel}` : ""}`,
+    },
+  ];
+
   return (
-    <section className="flex flex-col gap-5">
+    <section className="flex flex-col gap-4">
       {/* Header & Year Selector */}
-      <div className="rounded-2xl border border-neutral-700 dark:border-primary/30 bg-card dark:bg-surface/55 p-5 sm:p-6 flex flex-col gap-4">
+      <div className="app-card rounded-2xl p-4 sm:p-6 flex flex-col gap-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-lg sm:text-xl font-extrabold text-neutral-50">
+              <h2 className="text-subtitle-s font-bold tracking-[-0.01em] text-neutral-50">
                 {isGamified
                   ? t("titleGamified", { year: retro.year })
                   : t("titleEssential", { year: retro.year })}
               </h2>
               {retro.inSeasonalWindow && retro.eligible && (
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-gold/15 border border-gold/40 text-[11px] font-extrabold text-amber-800 dark:text-gold">
-                  <Sparkles size={11} aria-hidden="true" />
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-500/12 dark:bg-gold/12 border border-amber-500/35 dark:border-gold/35 text-label-g font-semibold text-gold-ink dark:text-gold">
+                  <CalendarRange size={11} aria-hidden="true" />
                   <span>{t("seasonalBadge")}</span>
                 </span>
               )}
@@ -181,7 +263,7 @@ export function RetrospectivePanel({
 
           <div className="flex flex-wrap items-center gap-2">
             {availableYears.length > 1 && (
-              <fieldset className="inline-flex items-center gap-1 p-1 rounded-xl border border-neutral-700 dark:border-primary/25 bg-surface/70 m-0">
+              <fieldset className={cn(APP_SEGMENT_CONTAINER, "m-0")}>
                 <legend className="sr-only">{t("yearLabel")}</legend>
                 {availableYears.map((yr) => (
                   <button
@@ -191,10 +273,10 @@ export function RetrospectivePanel({
                     disabled={isPending}
                     onClick={() => handleSelectYear(yr)}
                     className={cn(
-                      "px-2.5 py-1 rounded-lg text-xs font-bold transition-colors cursor-pointer",
+                      "px-2.5 py-1 rounded-md text-xs font-mono tabular-nums transition-colors cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
                       yr === retro.year
-                        ? "bg-gold text-on-gold shadow-xs"
-                        : "text-neutral-300 hover:text-neutral-50",
+                        ? APP_SEGMENT_ACTIVE
+                        : APP_SEGMENT_INACTIVE,
                     )}
                   >
                     {yr}
@@ -208,7 +290,7 @@ export function RetrospectivePanel({
                 type="button"
                 onClick={() => onOpenExportModal(retro)}
                 disabled={isPending}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-extrabold bg-gold text-on-gold hover:bg-amber-300 shadow-glow-gold-xs transition-colors cursor-pointer disabled:opacity-60"
+                className={APP_ACTION_VIP}
               >
                 <Download size={14} aria-hidden="true" />
                 <span>{t("downloadBanner", { year: retro.year })}</span>
@@ -219,9 +301,9 @@ export function RetrospectivePanel({
 
         {/* Eligible vs Gate Progress */}
         {!retro.eligible ? (
-          <div className="rounded-xl border border-dashed border-neutral-700 dark:border-primary/30 bg-surface/45 p-5 flex flex-col gap-4">
+          <div className="rounded-xl border border-dashed border-neutral-600/80 dark:border-white/15 bg-surface/45 dark:bg-white/[0.02] p-5 flex flex-col gap-4">
             <div>
-              <h3 className="text-body-m font-bold text-neutral-100">
+              <h3 className="text-body-s font-bold text-neutral-100">
                 {t("ineligibleTitle", { year: retro.year })}
               </h3>
               <p className="text-xs text-neutral-400 mt-1 leading-relaxed">
@@ -259,10 +341,10 @@ export function RetrospectivePanel({
                 <li
                   key={gate.label}
                   className={cn(
-                    "flex items-center gap-2.5 rounded-xl border px-3.5 py-2.5 text-xs font-semibold",
+                    "flex items-center gap-2.5 rounded-xl border px-3.5 py-2.5 text-xs font-semibold font-mono tabular-nums",
                     gate.met
-                      ? "border-emerald-500/40 bg-emerald-500/10 text-success-300 dark:text-emerald-300"
-                      : "border-neutral-700 bg-background/40 text-neutral-300",
+                      ? "border-emerald-500/35 bg-emerald-500/10 text-success-300 dark:text-emerald-300"
+                      : "border-neutral-700/75 dark:border-white/[0.1] bg-background/40 text-neutral-300",
                   )}
                 >
                   {gate.met ? (
@@ -283,159 +365,77 @@ export function RetrospectivePanel({
               ))}
             </ul>
 
-            <p className="text-[11px] text-neutral-400">{t("windowNote")}</p>
+            <p className="text-label-g text-neutral-400">{t("windowNote")}</p>
           </div>
         ) : (
           <div className="flex flex-col gap-4">
             {/* Archetype Hero Strip */}
-            <div className="rounded-xl border border-amber-500/35 dark:border-gold/35 bg-gradient-to-br from-amber-500/10 via-primary/10 to-transparent p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="flex items-start gap-3">
-                <div className="w-11 h-11 rounded-xl bg-gold/20 border border-gold/45 flex items-center justify-center text-gold-ink dark:text-gold shrink-0">
-                  <Sparkles size={22} aria-hidden="true" />
-                </div>
-                <div>
-                  <span className="text-[11px] font-extrabold uppercase tracking-wider text-gold-ink dark:text-gold block">
-                    {t("archetypeLabel")}
-                  </span>
-                  <h3 className="text-lg font-black text-neutral-50">
-                    {archetypeTitle}
-                  </h3>
-                  <p className="text-xs text-neutral-300 mt-0.5">
-                    {archetypeDesc}
-                  </p>
-                </div>
+            <div className="rounded-xl border border-amber-500/35 dark:border-gold/35 bg-amber-500/[0.06] dark:bg-gold/[0.06] p-4 flex items-start gap-3">
+              <div className="w-10 h-10 rounded-lg bg-amber-500/12 dark:bg-gold/15 border border-amber-500/35 dark:border-gold/35 flex items-center justify-center text-gold-ink dark:text-gold shrink-0">
+                <Award size={20} aria-hidden="true" />
+              </div>
+              <div>
+                <span className="text-label-g font-semibold text-gold-ink dark:text-gold block">
+                  {t("archetypeLabel")}
+                </span>
+                <h3 className="text-subtitle-s font-bold text-neutral-50 mt-0.5">
+                  {archetypeTitle}
+                </h3>
+                <p className="editorial-prose text-xs text-neutral-300 mt-0.5">
+                  {archetypeDesc}
+                </p>
               </div>
             </div>
 
-            {/* 6 Metric Cards */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
-              <div className="rounded-xl border border-neutral-700 dark:border-primary/20 bg-surface/50 p-4 flex items-start gap-3">
-                <div className="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-success-300 dark:text-emerald-300 shrink-0">
-                  <CalendarDays size={18} aria-hidden="true" />
-                </div>
-                <div>
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-neutral-400">
-                    {t("metrics.activeDays")}
-                  </span>
-                  <p className="text-xl font-black text-neutral-50 tabular-nums">
-                    {format.number(retro.activeDays)}
-                  </p>
-                  <p className="text-[11px] text-neutral-400">
-                    {t("metrics.activeDaysSub")}
-                  </p>
-                </div>
-              </div>
-
-              <div className="rounded-xl border border-neutral-700 dark:border-primary/20 bg-surface/50 p-4 flex items-start gap-3">
-                <div className="w-10 h-10 rounded-xl bg-sky-500/15 border border-sky-500/30 flex items-center justify-center text-sky-700 dark:text-sky-300 shrink-0">
-                  <Swords size={18} aria-hidden="true" />
-                </div>
-                <div>
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-neutral-400">
-                    {t("metrics.tasksCompleted")}
-                  </span>
-                  <p className="text-xl font-black text-neutral-50 tabular-nums">
-                    {format.number(retro.tasksCompleted)}
-                  </p>
-                  <p className="text-[11px] text-neutral-400">
-                    {t("metrics.hardTasks", {
-                      count: format.number(retro.hardTasksCompleted),
-                    })}
-                  </p>
-                </div>
-              </div>
-
-              <div className="rounded-xl border border-neutral-700 dark:border-primary/20 bg-surface/50 p-4 flex items-start gap-3">
-                <div className="w-10 h-10 rounded-xl bg-primary/15 border border-primary/30 flex items-center justify-center text-primary dark:text-primary-light shrink-0">
-                  <Hourglass size={18} aria-hidden="true" />
-                </div>
-                <div>
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-neutral-400">
-                    {t("metrics.focusHours")}
-                  </span>
-                  <p className="text-xl font-black text-neutral-50 tabular-nums">
-                    {format.number(focusHours)}h
-                  </p>
-                  <p className="text-[11px] text-neutral-400">
-                    {t("metrics.focusSessions", {
-                      sessions: format.number(retro.focusSessionsCount),
-                      pomodoros: format.number(retro.pomodorosCompleted),
-                    })}
-                  </p>
-                </div>
-              </div>
-
-              <div className="rounded-xl border border-neutral-700 dark:border-primary/20 bg-surface/50 p-4 flex items-start gap-3">
-                <div className="w-10 h-10 rounded-xl bg-gold/15 border border-gold/35 flex items-center justify-center text-amber-800 dark:text-gold shrink-0">
-                  <Zap size={18} aria-hidden="true" />
-                </div>
-                <div>
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-neutral-400">
-                    {isGamified
-                      ? t("metrics.xpEarned")
-                      : t("metrics.xpEarnedEssential")}
-                  </span>
-                  <p className="text-xl font-black text-neutral-50 tabular-nums">
-                    {format.number(retro.xpEarned)}
-                  </p>
-                  <p className="text-[11px] text-neutral-400">
-                    {isGamified
-                      ? t("metrics.coinsEarned", {
-                          coins: format.number(retro.coinsEarned),
-                        })
-                      : t("metrics.creditsEarned", {
-                          credits: format.number(retro.coinsEarned),
-                        })}
-                  </p>
-                </div>
-              </div>
-
-              <div className="rounded-xl border border-neutral-700 dark:border-primary/20 bg-surface/50 p-4 flex items-start gap-3">
-                <div className="w-10 h-10 rounded-xl bg-orange-500/15 border border-orange-500/30 flex items-center justify-center text-orange-700 dark:text-orange-300 shrink-0">
-                  <Flame size={18} aria-hidden="true" />
-                </div>
-                <div className="min-w-0">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-neutral-400">
-                    {t("metrics.bestMonth")}
-                  </span>
-                  <p className="text-xl font-black text-neutral-50 capitalize truncate">
-                    {bestMonthName || t("noBestMonth")}
-                  </p>
-                  {bestMonthName && (
-                    <p className="text-[11px] text-neutral-400">
-                      {t("metrics.bestMonthSub", {
-                        count: format.number(retro.bestMonthTasksCount),
-                      })}
-                    </p>
-                  )}
-                </div>
-              </div>
-
-              <div className="rounded-xl border border-neutral-700 dark:border-primary/20 bg-surface/50 p-4 flex items-start gap-3">
-                <div className="w-10 h-10 rounded-xl bg-magenta/15 border border-magenta/30 flex items-center justify-center text-magenta dark:text-fuchsia-300 shrink-0">
-                  {rarestTitle ? (
-                    <Trophy size={18} aria-hidden="true" />
-                  ) : (
-                    <Award size={18} aria-hidden="true" />
-                  )}
-                </div>
-                <div className="min-w-0">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-neutral-400">
-                    {t("metrics.rarestTitle")}
-                  </span>
-                  <p className="text-sm font-black text-neutral-50 truncate mt-0.5">
-                    {rarestTitle || t("noRarestYet", { year: retro.year })}
-                  </p>
-                  <p className="text-[11px] text-neutral-400 mt-0.5">
-                    {format.number(retro.achievementsUnlockedCount)}{" "}
-                    {t("metrics.achievementsSub")}
-                    {rarestRarityLabel ? ` • ${rarestRarityLabel}` : ""}
-                  </p>
-                </div>
-              </div>
+            {/* 6 Metric Matrix inside unified hairline container */}
+            <div className="rounded-xl border border-neutral-700/75 dark:border-white/[0.09] bg-surface/40 dark:bg-white/[0.02] overflow-hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
+              {metricCells.map((cell, index) => {
+                const Icon = cell.icon;
+                return (
+                  <div
+                    key={cell.key}
+                    className={cn(
+                      "p-4 flex items-start gap-3 border-neutral-700/70 dark:border-white/[0.09]",
+                      index > 0 && "border-t",
+                      index % 2 === 1 && "sm:border-l",
+                      index === 1 && "sm:border-t-0",
+                      index % 3 === 0 ? "lg:border-l-0" : "lg:border-l",
+                      index < 3 && "lg:border-t-0",
+                      index >= 3 && "lg:border-t",
+                    )}
+                  >
+                    <div
+                      className={cn(
+                        "w-9 h-9 rounded-lg border flex items-center justify-center shrink-0",
+                        cell.iconBox,
+                      )}
+                    >
+                      <Icon size={17} aria-hidden="true" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <span className="metric-label text-neutral-300 block">
+                        {cell.label}
+                      </span>
+                      <p
+                        className={cn(
+                          "metric-value text-lg text-neutral-50 truncate mt-1",
+                          cell.valueClass,
+                        )}
+                      >
+                        {cell.value}
+                      </p>
+                      {cell.sub && (
+                        <p className="text-label-g text-neutral-400 mt-1 font-normal">
+                          {cell.sub}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
             </div>
 
-            <p className="text-[11px] text-neutral-400">{t("windowNote")}</p>
+            <p className="text-label-g text-neutral-400">{t("windowNote")}</p>
           </div>
         )}
       </div>

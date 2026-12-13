@@ -25,7 +25,6 @@ import com.habitparty.application.ports.WorkspaceRepository;
 import com.habitparty.application.usecases.task.CreateTaskCommand;
 import com.habitparty.application.usecases.task.CreateTaskUseCase;
 import com.habitparty.application.usecases.task.checklistItem.DeleteChecklistItemUseCase;
-import com.habitparty.application.usecases.task.checklistItem.ToggleChecklistItemRewardUseCase;
 import com.habitparty.application.usecases.task.checklistItem.ToggleChecklistItemUseCase;
 import com.habitparty.application.usecases.task.checklistItem.UpdateChecklistItemUseCase;
 import com.habitparty.core.domain.entities.BoardColumn;
@@ -62,9 +61,6 @@ class ChecklistItemPersistenceIntegrationTest {
 
   @Autowired
   private ToggleChecklistItemUseCase toggleChecklistItemUseCase;
-
-  @Autowired
-  private ToggleChecklistItemRewardUseCase toggleChecklistItemRewardUseCase;
 
   @Autowired
   private UpdateChecklistItemUseCase updateChecklistItemUseCase;
@@ -155,7 +151,6 @@ class ChecklistItemPersistenceIntegrationTest {
           user_id UUID NOT NULL,
           name VARCHAR(255) NOT NULL,
           is_completed BOOLEAN NOT NULL DEFAULT FALSE,
-          is_rewarded BOOLEAN NOT NULL DEFAULT FALSE,
           order_index INT NOT NULL DEFAULT 0,
           auto_completed BOOLEAN NOT NULL DEFAULT FALSE
         )
@@ -200,7 +195,7 @@ class ChecklistItemPersistenceIntegrationTest {
 
     UUID taskId = UUID.randomUUID();
     UUID itemId = UUID.randomUUID();
-    ChecklistItem item = new ChecklistItem(itemId, taskId, savedUser.getId(), "Etapa 1", true, true, 0, false);
+    ChecklistItem item = new ChecklistItem(itemId, taskId, savedUser.getId(), "Etapa 1", true, 0, false);
     Todo todo = new Todo(
         taskId,
         savedColumn.getId(),
@@ -229,17 +224,10 @@ class ChecklistItemPersistenceIntegrationTest {
       ChecklistItem unchecked = toggleChecklistItemUseCase.execute(itemId, savedUser.getId());
       assertFalse(unchecked.isCompleted());
 
-      // 2) Desmarcar rewarded do checklist
-      ChecklistItem unrewarded = toggleChecklistItemRewardUseCase.execute(itemId, savedUser.getId());
-      assertFalse(unrewarded.isRewarded());
-
-      // 3) Remarcar rewarded do checklist
-      ChecklistItem reRewarded = toggleChecklistItemRewardUseCase.execute(itemId, savedUser.getId());
-      assertTrue(reRewarded.isRewarded());
-
-      // 4) Atualizar nome mantendo rewarded
-      ChecklistItem renamed = updateChecklistItemUseCase.execute(itemId, savedUser.getId(), "Etapa 1 Editada", true);
-      assertTrue(renamed.isRewarded());
+      // 2) Atualizar nome mantendo estado
+      ChecklistItem renamed = updateChecklistItemUseCase.execute(itemId, savedUser.getId(), "Etapa 1 Editada");
+      org.junit.jupiter.api.Assertions.assertEquals("Etapa 1 Editada", renamed.getName());
+      assertFalse(renamed.isCompleted());
     } finally {
       taskRepository.deleteById(taskId);
       boardColumnRepository.deleteById(savedColumn.getId());
@@ -311,18 +299,18 @@ class ChecklistItemPersistenceIntegrationTest {
     taskRepository.save(daily);
 
     UUID itemId = UUID.randomUUID();
-    ChecklistItem item = new ChecklistItem(itemId, dailyId, savedUser.getId(), "Etapa Diária", true, true, 0, false);
+    ChecklistItem item = new ChecklistItem(itemId, dailyId, savedUser.getId(), "Etapa Diária", true, 0, false);
 
     try {
       transactionTemplate.executeWithoutResult(status -> {
         taskRepository.saveChecklistItem(item);
         Task loadedDaily = taskRepository.findById(dailyId).orElseThrow();
         assertTrue(loadedDaily instanceof Daily);
-        assertTrue(loadedDaily.getChecklist().getFirst().isRewarded());
+        assertTrue(loadedDaily.getChecklist().getFirst().isCompleted());
       });
 
-      ChecklistItem toggled = toggleChecklistItemRewardUseCase.execute(itemId, savedUser.getId());
-      assertFalse(toggled.isRewarded());
+      ChecklistItem toggled = toggleChecklistItemUseCase.execute(itemId, savedUser.getId());
+      assertFalse(toggled.isCompleted());
       deleteChecklistItemUseCase.execute(itemId, savedUser.getId());
     } finally {
       taskRepository.deleteById(dailyId);
@@ -396,8 +384,8 @@ class ChecklistItemPersistenceIntegrationTest {
           false,
           null,
           List.of(
-              new CreateTaskCommand.ChecklistItemInput("Planejar", true),
-              new CreateTaskCommand.ChecklistItemInput("Testar", false)));
+              new CreateTaskCommand.ChecklistItemInput("Planejar"),
+              new CreateTaskCommand.ChecklistItemInput("Testar")));
 
       Task created = createTaskUseCase.execute(savedUser.getId(), savedColumn.getId(), command);
       createdTaskId = created.getId();
@@ -405,10 +393,8 @@ class ChecklistItemPersistenceIntegrationTest {
       Task reloaded = taskRepository.findById(createdTaskId).orElseThrow();
       org.junit.jupiter.api.Assertions.assertEquals(2, reloaded.getChecklist().size());
       org.junit.jupiter.api.Assertions.assertEquals("Planejar", reloaded.getChecklist().get(0).getName());
-      assertTrue(reloaded.getChecklist().get(0).isRewarded());
       org.junit.jupiter.api.Assertions.assertEquals(0, reloaded.getChecklist().get(0).getOrderIndex());
       org.junit.jupiter.api.Assertions.assertEquals("Testar", reloaded.getChecklist().get(1).getName());
-      assertFalse(reloaded.getChecklist().get(1).isRewarded());
       org.junit.jupiter.api.Assertions.assertEquals(1, reloaded.getChecklist().get(1).getOrderIndex());
     } finally {
       if (createdTaskId != null) {

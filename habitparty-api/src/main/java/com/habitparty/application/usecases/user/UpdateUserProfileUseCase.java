@@ -12,6 +12,7 @@ import com.habitparty.application.ports.UserRepository;
 import com.habitparty.application.usecases.user.EffectiveStreakResolver.UserWithEffectiveStreak;
 import com.habitparty.core.domain.entities.User;
 import com.habitparty.core.domain.entities.user.UserFocusPreferences;
+import com.habitparty.core.domain.enums.UserUiStyle;
 import com.habitparty.core.exceptions.ResourceNotFoundException;
 
 @Service
@@ -83,6 +84,10 @@ public class UpdateUserProfileUseCase {
       user.updateTheme(command.theme());
     }
 
+    if (command.uiStyle() != null) {
+      user.updateUiStyle(command.uiStyle());
+    }
+
     user.updateOnboardingPreferences(
         command.usageMode(),
         command.primaryGoals(),
@@ -114,6 +119,19 @@ public class UpdateUserProfileUseCase {
 
   public UserWithEffectiveStreak updateThemeWithEffectiveStreak(UUID userIdLogado, String theme) {
     return effectiveStreakResolver.wrap(updateTheme(userIdLogado, theme));
+  }
+
+  public User updateUiStyle(UUID userIdLogado, UserUiStyle uiStyle) {
+    User user = findUserOrThrow(userIdLogado);
+    if (uiStyle != null && uiStyle.equals(user.getUiStyle())) {
+      return user;
+    }
+    user.updateUiStyle(uiStyle);
+    return port.save(user);
+  }
+
+  public UserWithEffectiveStreak updateUiStyleWithEffectiveStreak(UUID userIdLogado, UserUiStyle uiStyle) {
+    return effectiveStreakResolver.wrap(updateUiStyle(userIdLogado, uiStyle));
   }
 
   public User updateFocusPreferences(UUID userIdLogado, UserFocusPreferences patch) {

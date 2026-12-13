@@ -92,6 +92,7 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
       <div className="flex flex-col gap-2">
         <Input
           ref={passwordRef}
+          surface="auth"
           label={t("passwordLabel")}
           id="password"
           name="password"
@@ -117,6 +118,7 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
       <div className="flex flex-col gap-1.5">
         <Input
           ref={confirmRef}
+          surface="auth"
           label={t("confirmPasswordLabel")}
           id="confirmPassword"
           name="confirmPassword"
@@ -140,9 +142,10 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
       </div>
 
       <SubmitButton
+        variant="gold"
         isPending={isPending}
         loadingText={t("submitting")}
-        className="mt-2"
+        className="mt-1"
       >
         {t("submit")}
       </SubmitButton>

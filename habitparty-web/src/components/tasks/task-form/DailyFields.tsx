@@ -133,7 +133,7 @@ export function DailyFields({ form }: DailyFieldsProps) {
               unit: intervalUnitLabel,
             })}
             iconSize={15}
-            className="h-9.5 text-center font-bold"
+            className="h-9.5 text-center font-mono font-bold tabular-nums"
           />
         </div>
       </div>
@@ -149,7 +149,12 @@ export function DailyFields({ form }: DailyFieldsProps) {
                 </span>
                 <InfoTooltip
                   title={t("monthlyTooltipTitle")}
-                  icon={<Calendar size={14} className="text-gold shrink-0" />}
+                  icon={
+                    <Calendar
+                      size={14}
+                      className="text-gold-ink dark:text-gold shrink-0"
+                    />
+                  }
                   ariaLabel={t("monthlyTooltipAria")}
                   size={14}
                 >
@@ -159,7 +164,7 @@ export function DailyFields({ form }: DailyFieldsProps) {
 
                   <ul className="flex flex-col gap-1.5 py-1 text-label-g text-neutral-200">
                     <li className="flex items-start gap-1.5">
-                      <span className="text-gold font-bold shrink-0">
+                      <span className="text-gold-ink dark:text-gold font-bold shrink-0">
                         {t("monthlyDayOfMonthLabel")}
                       </span>
                       <span className="text-neutral-300">
@@ -167,7 +172,7 @@ export function DailyFields({ form }: DailyFieldsProps) {
                       </span>
                     </li>
                     <li className="flex items-start gap-1.5">
-                      <span className="text-gold font-bold shrink-0">
+                      <span className="text-gold-ink dark:text-gold font-bold shrink-0">
                         {t("monthlyDayOfWeekLabel")}
                       </span>
                       <span className="text-neutral-300">
@@ -176,7 +181,7 @@ export function DailyFields({ form }: DailyFieldsProps) {
                     </li>
                   </ul>
 
-                  <div className="text-tiny text-neutral-400 bg-white/5 rounded-md p-1.5 border border-white/10 italic">
+                  <div className="text-tiny text-neutral-300 bg-surface/80 dark:bg-white/[0.04] rounded-md p-1.5 border border-neutral-700/75 dark:border-white/10">
                     {t("monthlyNote")}
                   </div>
                 </InfoTooltip>
@@ -211,10 +216,10 @@ export function DailyFields({ form }: DailyFieldsProps) {
                   disabled={isPending}
                   onClick={() => toggleDayOfWeek(day.id)}
                   className={cn(
-                    "min-h-8 sm:min-h-0 py-1.5 px-0.5 rounded-lg border text-tiny font-bold transition-colors cursor-pointer disabled:opacity-50 text-center flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
+                    "min-h-8 sm:min-h-0 py-1.5 px-0.5 rounded-lg border text-tiny font-bold transition-colors cursor-pointer disabled:opacity-50 text-center flex items-center justify-center focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
                     isSelected
-                      ? "border-primary bg-primary text-white shadow-xs dark:border-gold dark:bg-gold dark:text-on-gold dark:shadow-glow-gold-xs font-black"
-                      : "border-neutral-600 bg-card text-neutral-200 hover:border-primary/50 hover:text-primary dark:border-primary/30 dark:bg-primary-dark/20 dark:text-neutral-300 dark:hover:text-gold dark:hover:border-gold/40",
+                      ? "border-transparent bg-primary text-on-primary font-semibold"
+                      : "border-neutral-600/80 bg-card text-neutral-200 hover:border-neutral-500 hover:text-neutral-50 dark:border-white/14 dark:bg-surface/55 dark:text-neutral-300 dark:hover:text-neutral-50 dark:hover:border-white/28",
                   )}
                 >
                   {t(`days.${day.id}`)}

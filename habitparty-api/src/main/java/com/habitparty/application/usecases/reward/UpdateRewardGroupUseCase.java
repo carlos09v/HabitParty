@@ -9,9 +9,11 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.habitparty.application.ports.RewardQueueItemRepository;
 import com.habitparty.application.ports.RewardRepository;
 import com.habitparty.application.ports.TransactionHistoryRepository;
 import com.habitparty.application.ports.UserRepository;
@@ -31,6 +33,7 @@ public class UpdateRewardGroupUseCase {
   private final RewardRepository port;
   private final UserRepository userPort;
   private final TransactionHistoryRepository transactionPort;
+  private RewardQueueItemRepository queuePort;
 
   public UpdateRewardGroupUseCase(
       RewardRepository port,
@@ -39,6 +42,11 @@ public class UpdateRewardGroupUseCase {
     this.port = port;
     this.userPort = userPort;
     this.transactionPort = transactionPort;
+  }
+
+  @Autowired(required = false)
+  public void setQueuePort(RewardQueueItemRepository queuePort) {
+    this.queuePort = queuePort;
   }
 
   public List<Reward> execute(UpdateRewardGroupCommand command, UUID userIdLogado) {
@@ -222,6 +230,9 @@ public class UpdateRewardGroupUseCase {
     }
 
     if (!removedIds.isEmpty()) {
+      if (queuePort != null && !resultingGroupRewards.isEmpty()) {
+        queuePort.reassignRewardIds(userIdLogado, removedIds, resultingGroupRewards.get(0).getId());
+      }
       if (command.deleteRemovedHistory()) {
         transactionPort.deleteAllByReferenceIdsAndUserId(removedIds, userIdLogado);
       }

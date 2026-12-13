@@ -2,6 +2,7 @@
 
 import { Gauge } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
+import { CoinIcon } from "@/components/ui/CoinIcon";
 import { InfoTooltip } from "@/components/ui/InfoTooltip";
 import {
   HABIT_IMPORTANCE_META,
@@ -38,7 +39,16 @@ export function HabitImportanceSelector({
         </span>
         <InfoTooltip
           title={t("importanceTooltipTitle")}
-          icon={<Gauge size={14} className="text-gold shrink-0" />}
+          icon={
+            <Gauge
+              size={14}
+              className={
+                isGamified
+                  ? "text-gold-ink dark:text-gold shrink-0"
+                  : "text-info shrink-0"
+              }
+            />
+          }
           triggerLabel={t("stillInDoubt")}
           align="right"
           ariaLabel={
@@ -75,9 +85,10 @@ export function HabitImportanceSelector({
                     {tOptions(`importances.${imp.id}`)}:
                   </span>
                   <span className="text-neutral-300">
-                    <strong className="text-neutral-100">
+                    <strong className="font-mono tabular-nums text-neutral-100">
                       +{reward.xp} {isGamified ? "XP" : "pts"} • +
-                      {coinsFormatted} {isGamified ? "🪙" : t("creditsUnit")}
+                      {coinsFormatted}{" "}
+                      <CoinIcon size={11} className="inline -mt-0.5" />
                     </strong>{" "}
                     — {t(`importanceDescriptions.${imp.id}`)}
                   </span>
@@ -86,8 +97,8 @@ export function HabitImportanceSelector({
             })}
           </ul>
 
-          <div className="text-tiny text-neutral-300 bg-white/5 rounded-md p-2 border border-white/10">
-            <strong className="text-gold block mb-0.5">
+          <div className="text-tiny text-neutral-300 bg-surface/80 dark:bg-white/[0.04] rounded-md p-2 border border-neutral-700/75 dark:border-white/10">
+            <strong className="text-gold-ink dark:text-gold block mb-0.5">
               {t("importanceRuleTitle")}
             </strong>
             {t.rich("importanceRuleBody", {
@@ -108,10 +119,10 @@ export function HabitImportanceSelector({
               aria-pressed={isSelected}
               onClick={() => onChange(imp.id)}
               className={cn(
-                "py-1.5 px-2 rounded-lg border text-body-s font-semibold transition-colors cursor-pointer disabled:opacity-50 flex items-center justify-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
+                "py-1.5 px-2 rounded-lg border text-body-s font-semibold transition-colors cursor-pointer disabled:opacity-50 flex items-center justify-center gap-1.5 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
                 isSelected
                   ? meta.activeClass
-                  : "border-neutral-600 bg-card text-neutral-200 hover:border-neutral-500 hover:bg-surface dark:border-primary/30 dark:bg-surface/60 dark:text-neutral-300 dark:hover:text-gold dark:hover:border-gold/40",
+                  : "border-neutral-600/80 bg-card text-neutral-200 hover:border-neutral-500 hover:bg-card-hover dark:border-white/14 dark:bg-surface/55 dark:text-neutral-300 dark:hover:text-neutral-50 dark:hover:border-white/28",
               )}
             >
               <span

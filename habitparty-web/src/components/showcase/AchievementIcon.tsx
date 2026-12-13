@@ -75,7 +75,7 @@ interface AchievementIconProps {
   size?: number;
   className?: string;
   isSecretLocked?: boolean;
-  fallback?: "trophy" | "sparkles";
+  fallback?: "trophy" | "gem";
 }
 
 /**
@@ -174,7 +174,7 @@ export function AchievementIcon({
     return <HelpCircle size={size} className={className} aria-hidden="true" />;
   }
 
-  const FallbackIcon = fallback === "sparkles" ? Sparkles : Trophy;
+  const FallbackIcon = fallback === "gem" ? Gem : Trophy;
   const Icon =
     ACHIEVEMENT_ICON_MAP[normalizeIconKey(iconKey || "")] ?? FallbackIcon;
   return <Icon size={size} className={className} aria-hidden="true" />;

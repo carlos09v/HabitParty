@@ -1,4 +1,4 @@
-import { Clock, Dices, Sparkles, Store } from "lucide-react";
+import { Clock, Dices, Package, Store } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { type MutableRefObject, useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -192,9 +192,9 @@ export function MysteryBoxLootEditor({
           <div className="flex items-center gap-2 flex-wrap min-w-0">
             <div className="flex items-center gap-1.5">
               {isGamified ? (
-                <Sparkles
+                <Package
                   size={14}
-                  className="text-gold shrink-0"
+                  className="text-gold-ink dark:text-gold shrink-0"
                   aria-hidden="true"
                 />
               ) : (
@@ -219,7 +219,7 @@ export function MysteryBoxLootEditor({
               type="button"
               disabled={disabled}
               onClick={handlePullFromStore}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-primary/40 bg-primary/15 hover:bg-primary/25 text-primary-dark dark:text-primary-light hover:text-primary-dark dark:hover:text-neutral-50 text-tiny font-semibold transition-[color,background-color,border-color,transform] cursor-pointer active:scale-95 disabled:opacity-50 shrink-0"
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-primary/35 bg-primary/12 hover:bg-primary/20 text-primary dark:text-primary-light text-tiny font-semibold transition-colors cursor-pointer disabled:opacity-50 shrink-0"
               title={t("pullFromStoreHint")}
             >
               <Store size={11} className="shrink-0" aria-hidden="true" />
@@ -240,7 +240,7 @@ export function MysteryBoxLootEditor({
                 type="button"
                 disabled={disabled}
                 onClick={() => handleSelectPreset(preset.id)}
-                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-neutral-700 bg-card hover:bg-amber-500/15 hover:border-amber-500/45 hover:text-amber-800 dark:border-white/10 dark:bg-white/5 dark:hover:bg-gold/15 dark:hover:border-gold/40 dark:hover:text-gold text-neutral-200 text-tiny font-semibold transition-[color,background-color,border-color,transform] cursor-pointer active:scale-95 disabled:opacity-50"
+                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-neutral-700/75 bg-card hover:bg-primary/10 hover:border-primary/35 hover:text-primary dark:border-white/10 dark:bg-white/[0.04] dark:hover:bg-primary/15 dark:hover:border-primary/40 dark:hover:text-primary-light text-neutral-200 text-tiny font-semibold transition-colors cursor-pointer disabled:opacity-50"
               >
                 <PresetIcon size={11} className="shrink-0" aria-hidden="true" />
                 <span>{t(`presets.${preset.id}`)}</span>
@@ -277,7 +277,7 @@ export function MysteryBoxLootEditor({
                 >
                   <span
                     className={cn(
-                      "px-1.5 py-0.5 rounded border font-black tabular-nums leading-none",
+                      "px-1.5 py-0.5 rounded border font-mono font-semibold tabular-nums leading-none",
                       badgeColor,
                     )}
                   >
@@ -304,10 +304,10 @@ export function MysteryBoxLootEditor({
                       })
                     }
                     className={cn(
-                      "px-2 py-0.5 rounded-md text-[11px] font-semibold border transition-colors cursor-pointer",
+                      "px-2 py-0.5 rounded-md text-label-g font-semibold border transition-colors cursor-pointer",
                       !isTimeBased
-                        ? "bg-primary/15 border-primary text-primary-dark dark:bg-primary/25 dark:text-neutral-50"
-                        : "bg-surface dark:bg-white/5 border-neutral-700 dark:border-white/10 text-neutral-400 hover:text-neutral-200",
+                        ? "bg-primary/12 border-primary/40 text-primary dark:bg-primary/20 dark:text-primary-light"
+                        : "bg-surface dark:bg-white/[0.04] border-neutral-700/75 dark:border-white/10 text-neutral-400 hover:text-neutral-200",
                     )}
                   >
                     {t("modeSingleUse")}
@@ -325,10 +325,10 @@ export function MysteryBoxLootEditor({
                       })
                     }
                     className={cn(
-                      "px-2 py-0.5 rounded-md text-[11px] font-semibold border transition-colors cursor-pointer inline-flex items-center gap-1",
+                      "px-2 py-0.5 rounded-md text-label-g font-semibold border transition-colors cursor-pointer inline-flex items-center gap-1",
                       isTimeBased
-                        ? "bg-emerald-500/15 border-emerald-500/50 text-success-300 dark:bg-emerald-500/20 dark:border-emerald-500/60 dark:text-emerald-300"
-                        : "bg-surface dark:bg-white/5 border-neutral-700 dark:border-white/10 text-neutral-400 hover:text-neutral-200",
+                        ? "bg-emerald-500/12 border-emerald-500/40 text-emerald-800 dark:bg-emerald-500/15 dark:border-emerald-500/45 dark:text-emerald-300"
+                        : "bg-surface dark:bg-white/[0.04] border-neutral-700/75 dark:border-white/10 text-neutral-400 hover:text-neutral-200",
                     )}
                   >
                     <Clock size={10} aria-hidden="true" />
@@ -451,7 +451,7 @@ export function MysteryBoxLootEditor({
                       }}
                       compact
                       disabled={disabled}
-                      className="h-[36px] text-xs font-bold text-center"
+                      className="h-[36px] text-xs font-mono font-semibold tabular-nums text-center"
                       title={t("minutesMaxHint", { max: maxCap })}
                     />
                   </div>

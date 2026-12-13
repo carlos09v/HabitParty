@@ -12,7 +12,12 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import {
+  APP_ACTION_PRIMARY,
+  APP_ACTION_SECONDARY,
+} from "@/components/ui/appActionStyles";
 import type { PublicUserShowcaseData } from "@/types/social";
+import { cn } from "@/utils/cn";
 
 interface PublicFriendActionButtonsProps {
   data: PublicUserShowcaseData;
@@ -42,7 +47,7 @@ export function PublicFriendActionButtons({
       onClick={onBlockUser}
       aria-label={tFriends("blockUserAria", { name: targetName })}
       title={tFriends("blockUserAria", { name: targetName })}
-      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-bold border border-red-500/35 bg-red-500/10 hover:bg-red-500/20 text-red-700 dark:text-red-300 transition-colors cursor-pointer"
+      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-danger-500/35 bg-danger-500/10 hover:bg-danger-500/18 text-danger-500 dark:text-rose-300 transition-colors cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring disabled:opacity-55"
     >
       <Ban size={13} aria-hidden="true" />
     </button>
@@ -51,10 +56,7 @@ export function PublicFriendActionButtons({
   switch (data.relationshipStatus) {
     case "SELF":
       return (
-        <Link
-          href="/profile"
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-extrabold bg-gold text-on-gold hover:bg-amber-300 shadow-glow-gold-xs transition-colors"
-        >
+        <Link href="/profile" className={APP_ACTION_PRIMARY}>
           <Edit3 size={13} aria-hidden="true" />
           <span>{t("openOwnEditor")}</span>
         </Link>
@@ -68,13 +70,13 @@ export function PublicFriendActionButtons({
               type="button"
               disabled={isMutating}
               onClick={onSendRequest}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-extrabold bg-gold text-on-gold hover:bg-amber-300 shadow-glow-gold-xs transition-colors cursor-pointer disabled:opacity-60"
+              className={APP_ACTION_PRIMARY}
             >
               <UserPlus size={13} aria-hidden="true" />
               <span>{tFriends("addButton")}</span>
             </button>
           ) : (
-            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border border-neutral-700 bg-surface/60 text-neutral-300">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-neutral-700/80 dark:border-white/[0.12] bg-surface/60 text-neutral-300">
               <Lock size={12} aria-hidden="true" />
               <span>
                 {data.user.friendRequestPolicy === "FRIEND_CODE_ONLY"
@@ -90,7 +92,7 @@ export function PublicFriendActionButtons({
     case "PENDING_SENT":
       return (
         <>
-          <span className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-bold border border-neutral-700 bg-surface text-neutral-300">
+          <span className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-neutral-700/80 dark:border-white/[0.12] bg-surface text-neutral-300">
             <Clock size={13} aria-hidden="true" />
             <span>{tFriends("statusPendingSent")}</span>
           </span>
@@ -98,7 +100,7 @@ export function PublicFriendActionButtons({
             type="button"
             disabled={isMutating}
             onClick={() => onRemoveConnection(false)}
-            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold border border-neutral-700 bg-card hover:bg-surface-hover text-neutral-200 transition-colors cursor-pointer"
+            className={APP_ACTION_SECONDARY}
           >
             <X size={13} aria-hidden="true" />
             <span>{tFriends("cancelRequestBtn")}</span>
@@ -113,7 +115,7 @@ export function PublicFriendActionButtons({
             type="button"
             disabled={isMutating}
             onClick={() => onRespondRequest(true)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-extrabold bg-emerald-700 text-white hover:bg-emerald-600 dark:bg-emerald-600 dark:hover:bg-emerald-500 transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-700 text-white hover:bg-emerald-600 dark:bg-emerald-600 dark:hover:bg-emerald-500 transition-colors cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring disabled:opacity-55"
           >
             <Check size={13} aria-hidden="true" />
             <span>{tFriends("acceptBtn")}</span>
@@ -122,7 +124,7 @@ export function PublicFriendActionButtons({
             type="button"
             disabled={isMutating}
             onClick={() => onRespondRequest(false)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border border-neutral-700 bg-surface hover:bg-surface-hover text-neutral-200 transition-colors cursor-pointer"
+            className={APP_ACTION_SECONDARY}
           >
             <X size={13} aria-hidden="true" />
             <span>{tFriends("declineBtn")}</span>
@@ -134,7 +136,7 @@ export function PublicFriendActionButtons({
     case "FRIENDS":
       return (
         <>
-          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border border-emerald-500/35 bg-emerald-500/15 text-success-300 dark:text-emerald-300">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-emerald-500/35 bg-emerald-500/12 text-success-300 dark:text-emerald-300">
             <UserCheck size={13} aria-hidden="true" />
             <span>{tFriends("statusFriends")}</span>
           </span>
@@ -142,7 +144,10 @@ export function PublicFriendActionButtons({
             type="button"
             disabled={isMutating}
             onClick={() => onRemoveConnection(false)}
-            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold border border-neutral-700 bg-surface/80 hover:bg-surface text-neutral-300 hover:text-red-700 dark:hover:text-red-400 transition-colors cursor-pointer"
+            className={cn(
+              APP_ACTION_SECONDARY,
+              "hover:text-danger-500 dark:hover:text-rose-400",
+            )}
           >
             <UserMinus size={13} aria-hidden="true" />
             <span>{tFriends("removeFriendBtn")}</span>
@@ -157,7 +162,7 @@ export function PublicFriendActionButtons({
           type="button"
           disabled={isMutating}
           onClick={() => onRemoveConnection(true)}
-          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold border border-red-500/40 bg-red-500/15 text-red-700 dark:text-red-300 hover:bg-red-500/25 transition-colors cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-danger-500/35 bg-danger-500/12 text-danger-500 dark:text-rose-300 hover:bg-danger-500/20 transition-colors cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring disabled:opacity-55"
         >
           <ShieldCheck size={13} aria-hidden="true" />
           <span>{tFriends("unblockBtn")}</span>

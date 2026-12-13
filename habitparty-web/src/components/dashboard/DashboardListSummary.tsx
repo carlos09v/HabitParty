@@ -11,6 +11,13 @@ import {
   buildColumnContextMenuLabels,
   TaskWorkspaceBadge,
 } from "@/components/tasks/shared";
+import { AppSectionHeader } from "@/components/ui/AppSectionHeader";
+import {
+  APP_ACTION_GHOST,
+  APP_ACTION_SECONDARY,
+  APP_META_TEXT,
+  APP_SECTION_COUNT,
+} from "@/components/ui/appActionStyles";
 import { ContextMenu } from "@/components/ui/ContextMenu";
 import { ListCard } from "@/components/ui/ListCard";
 import { useDashboardListSummary } from "@/hooks/useDashboardListSummary";
@@ -143,112 +150,109 @@ export function DashboardListSummary({
 
   return (
     <section className="flex flex-col shrink-0 gap-2">
-      <header className="flex items-center justify-between gap-2 flex-wrap">
-        <div className="flex items-center gap-2.5 flex-wrap">
-          <h2 className="font-bold text-neutral-50 text-lg">{t("title")}</h2>
-          {activeWorkspaceName && (
-            <TaskWorkspaceBadge
-              workspaceName={activeWorkspaceName}
-              size="header"
-              isReadOnly={isReadOnly}
-            />
-          )}
-          <span
-            className="px-2 py-0.5 rounded-md bg-surface/80 dark:bg-surface/60 border border-neutral-700/70 dark:border-primary/30 text-xs text-neutral-300 font-bold tabular-nums"
-            title={t("counterAriaLabel")}
-          >
-            <span className="sr-only">{t("counterAriaLabel")}: </span>
-            {activeColumns.length}/{maxColumns}
-          </span>
-        </div>
-
-        <div className="flex items-center gap-2 shrink-0">
-          <Link
-            href={
-              activeWorkspaceId
-                ? `/tasks?workspaceId=${encodeURIComponent(activeWorkspaceId)}`
-                : "/tasks"
-            }
-            title={t("viewBoardTitle")}
-            className="inline-flex items-center gap-1 rounded-lg font-semibold text-neutral-300 hover:text-primary dark:hover:text-gold hover:bg-surface-hover dark:hover:bg-white/5 transition-colors px-2.5 py-1 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
-          >
-            <span>{t("viewBoard")}</span>
-            <ArrowUpRight size={13} aria-hidden="true" />
-          </Link>
-
-          {surplusCount > 0 && (
-            <span
-              title={
-                isGamified
-                  ? t("storedInBackpackTitleGamified", { count: surplusCount })
-                  : t("storedInBackpackTitleProductivity", {
-                      count: surplusCount,
-                    })
-              }
-              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-tiny font-bold bg-amber-500/10 text-amber-800 border border-amber-500/30 dark:bg-gold/10 dark:text-gold dark:border-gold/30"
-            >
-              <Crown
-                size={11}
-                className="fill-gold/20 shrink-0"
-                aria-hidden="true"
-              />
-              <span>
-                {isGamified
-                  ? t("storedInBackpackBadgeGamified", { count: surplusCount })
-                  : t("storedInBackpackBadgeProductivity", {
-                      count: surplusCount,
-                    })}
+      <AppSectionHeader
+        title={t("title")}
+        actions={
+          <>
+            {surplusCount > 0 && (
+              <span
+                title={
+                  isGamified
+                    ? t("storedInBackpackTitleGamified", {
+                        count: surplusCount,
+                      })
+                    : t("storedInBackpackTitleProductivity", {
+                        count: surplusCount,
+                      })
+                }
+                className={APP_META_TEXT}
+              >
+                <Crown size={12} className="shrink-0" aria-hidden="true" />
+                <span className="truncate">
+                  {isGamified
+                    ? t("storedInBackpackBadgeGamified", {
+                        count: surplusCount,
+                      })
+                    : t("storedInBackpackBadgeProductivity", {
+                        count: surplusCount,
+                      })}
+                </span>
               </span>
-            </span>
-          )}
+            )}
 
-          {isReadOnly ? (
-            <button
-              type="button"
-              onClick={openUpgradeModal}
-              title={t("readOnlyHint")}
-              className="inline-flex items-center gap-1.5 rounded-lg font-bold transition-[color,background-color,border-color,box-shadow,transform] cursor-pointer border bg-amber-500/10 text-amber-800 border-amber-500/40 hover:bg-amber-500/20 hover:border-amber-600 dark:bg-gold/10 dark:text-gold dark:border-gold/40 dark:hover:bg-gold/20 dark:hover:border-gold hover:shadow-glow-gold-xs active:scale-95 px-3 py-1.5 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+            <Link
+              href={
+                activeWorkspaceId
+                  ? `/tasks?workspaceId=${encodeURIComponent(activeWorkspaceId)}`
+                  : "/tasks"
+              }
+              title={t("viewBoardTitle")}
+              className={APP_ACTION_GHOST}
             >
-              <Lock size={12} className="shrink-0" aria-hidden="true" />
-              <span>{t("readOnlyBadge")}</span>
-            </button>
-          ) : !isLimitReached ? (
-            <button
-              type="button"
-              onClick={handleOpenCreateModal}
-              className="inline-flex items-center gap-1.5 rounded-lg font-bold transition-[color,background-color,border-color,box-shadow,transform] cursor-pointer border bg-primary/10 dark:bg-primary/25 text-primary-dark dark:text-neutral-100 border-primary/35 dark:border-primary-light/45 hover:bg-gold hover:text-on-gold hover:border-gold dark:hover:bg-gold dark:hover:text-on-gold dark:hover:border-gold hover:shadow-glow-gold-xs active:scale-95 px-3 py-1.5 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
-            >
-              <Plus size={14} strokeWidth={2.5} aria-hidden="true" />
-              <span>{t("addCardSubtitle")}</span>
-            </button>
-          ) : !isPremium ? (
-            <button
-              type="button"
-              onClick={openUpgradeModal}
-              title={tUpgrade("upgradeSubtitle")}
-              className="inline-flex items-center gap-1.5 rounded-lg font-bold transition-[color,background-color,border-color,box-shadow,transform] cursor-pointer border bg-amber-500/10 text-gold-ink border-amber-500/40 hover:bg-amber-500/20 hover:border-amber-600 dark:bg-gold/10 dark:text-gold dark:border-gold/40 dark:hover:bg-gold/20 dark:hover:border-gold hover:shadow-glow-gold-xs active:scale-95 px-3 py-1.5 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
-            >
-              <Crown
-                size={13}
-                className="fill-gold/20 shrink-0"
-                aria-hidden="true"
-              />
-              <span>{t("addCardSubtitle")}</span>
-            </button>
-          ) : (
-            <span
-              title={tUpgrade("maxSubtitle", {
-                current: columns.length,
-                max: maxColumns,
-              })}
-              className="inline-flex items-center gap-1.5 rounded-lg font-semibold border border-neutral-700 bg-surface/60 dark:border-neutral-700/60 dark:bg-surface/40 text-neutral-400 dark:text-neutral-400 cursor-not-allowed select-none px-3 py-1.5 text-xs"
-            >
-              <Lock size={12} aria-hidden="true" />
-              <span>{tUpgrade("title")}</span>
-            </span>
-          )}
-        </div>
-      </header>
+              <span>{t("viewBoard")}</span>
+              <ArrowUpRight size={13} aria-hidden="true" />
+            </Link>
+
+            {isReadOnly ? (
+              <button
+                type="button"
+                onClick={openUpgradeModal}
+                title={t("readOnlyHint")}
+                className={APP_ACTION_SECONDARY}
+              >
+                <Lock size={12} className="shrink-0" aria-hidden="true" />
+                <span>{t("readOnlyBadge")}</span>
+              </button>
+            ) : !isLimitReached ? (
+              <button
+                type="button"
+                onClick={handleOpenCreateModal}
+                className={APP_ACTION_SECONDARY}
+              >
+                <Plus size={14} strokeWidth={2.25} aria-hidden="true" />
+                <span>{t("addCardSubtitle")}</span>
+              </button>
+            ) : !isPremium ? (
+              <button
+                type="button"
+                onClick={openUpgradeModal}
+                title={tUpgrade("upgradeSubtitle")}
+                className={APP_ACTION_SECONDARY}
+              >
+                <Crown
+                  size={13}
+                  className="shrink-0 text-gold-ink dark:text-gold"
+                  aria-hidden="true"
+                />
+                <span>{t("addCardSubtitle")}</span>
+              </button>
+            ) : (
+              <span
+                title={tUpgrade("maxSubtitle", {
+                  current: columns.length,
+                  max: maxColumns,
+                })}
+                className={APP_META_TEXT}
+              >
+                <Lock size={12} aria-hidden="true" />
+                <span>{tUpgrade("title")}</span>
+              </span>
+            )}
+          </>
+        }
+      >
+        {activeWorkspaceName && (
+          <TaskWorkspaceBadge
+            workspaceName={activeWorkspaceName}
+            size="header"
+            isReadOnly={isReadOnly}
+          />
+        )}
+        <span className={APP_SECTION_COUNT} title={t("counterAriaLabel")}>
+          <span className="sr-only">{t("counterAriaLabel")}: </span>
+          {activeColumns.length}/{maxColumns}
+        </span>
+      </AppSectionHeader>
 
       <ul className="grid grid-cols-2 @lg:grid-cols-3 @2xl:grid-cols-4 @4xl:grid-cols-6 m-0 p-0 list-none w-full gap-2.5">
         {activeColumns.map((column) => (

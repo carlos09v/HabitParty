@@ -95,27 +95,25 @@ export function IconPickerPopover({
       aria-label={resolvedTitle}
       style={floatingStyle}
       className={cn(
-        "p-3 rounded-xl border border-primary/40 bg-surface dark:bg-popover shadow-2xl",
+        "p-3 rounded-xl border border-neutral-700/75 dark:border-white/14 bg-popover shadow-2xl",
         "w-80 max-w-[calc(100vw-1.5rem)] animate-in fade-in zoom-in-95 duration-150",
         coords.placement === "top" ? "origin-bottom" : "origin-top",
       )}
     >
-      <div className="flex items-center justify-between pb-2 mb-2 border-b border-white/10">
+      <div className="flex items-center justify-between pb-2 mb-2 border-b border-neutral-700/75 dark:border-white/10">
         <div className="flex items-center gap-1.5">
-          <span className="text-label-m font-semibold text-neutral-200 uppercase tracking-wider">
-            {resolvedTitle}
-          </span>
-          <span className="text-[10px] text-neutral-400">
+          <span className="metric-label">{resolvedTitle}</span>
+          <span className="font-mono text-tiny tabular-nums text-neutral-400">
             {t("iconsCount", { count: options.length })}
           </span>
         </div>
         <button
           type="button"
           onClick={close}
-          className="text-neutral-400 hover:text-neutral-200 p-1 rounded-md hover:bg-white/5 transition-colors cursor-pointer"
+          className="text-neutral-400 hover:text-neutral-200 p-1 rounded-md hover:bg-neutral-50/6 transition-colors cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
           aria-label={t("closeAria")}
         >
-          <X size={14} />
+          <X size={14} aria-hidden="true" />
         </button>
       </div>
 
@@ -134,12 +132,12 @@ export function IconPickerPopover({
               title={item.isPremium ? t("exclusiveBadge", { label }) : label}
               className={cn(
                 "relative flex flex-col items-center justify-center gap-1 p-2 rounded-lg border transition-[color,background-color,border-color,opacity] cursor-pointer select-none",
-                "focus:outline-none focus:ring-1 focus:ring-focus-ring",
+                "outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
                 isSelected
-                  ? "opacity-100 border-gold bg-gold/20 text-gold shadow-glow-gold-xs font-bold"
+                  ? "opacity-100 border-primary/60 bg-primary/15 text-primary dark:border-primary-light/65 dark:bg-primary/25 dark:text-neutral-50 font-bold"
                   : isLocked
-                    ? "opacity-45 hover:opacity-85 border-neutral-700/70 bg-surface/40 dark:border-primary/15 dark:bg-primary-dark/15 text-neutral-400 hover:text-gold hover:border-gold/40 hover:bg-white/5"
-                    : "opacity-100 border-primary/25 bg-primary-dark/20 text-neutral-200 hover:text-gold hover:border-gold/40 hover:bg-white/5",
+                    ? "opacity-45 hover:opacity-85 border-neutral-700/70 bg-surface/40 dark:border-white/10 dark:bg-surface/35 text-neutral-400 hover:text-neutral-100 hover:border-neutral-500 dark:hover:border-white/25"
+                    : "opacity-100 border-neutral-700/75 bg-card dark:border-white/12 dark:bg-surface/55 text-neutral-200 hover:text-neutral-50 hover:border-neutral-500 dark:hover:border-white/30",
               )}
             >
               {item.isPremium && (
@@ -153,8 +151,8 @@ export function IconPickerPopover({
                   )}
                 />
               )}
-              <Icon size={18} />
-              <span className="text-[10px] font-medium leading-none truncate max-w-full">
+              <Icon size={18} aria-hidden="true" />
+              <span className="text-tiny font-medium leading-none truncate max-w-full">
                 {label}
               </span>
             </button>
@@ -177,23 +175,26 @@ export function IconPickerPopover({
           title={t("compactButtonTitle", { label: selectedLabel })}
           className={cn(
             "flex items-center justify-center gap-1.5 h-[42px] px-3 rounded-lg border transition-colors cursor-pointer select-none shrink-0",
-            "focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/20 dark:focus:ring-1 dark:focus:ring-gold",
+            "outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background",
             isOpen
-              ? "border-primary ring-2 ring-primary/15 bg-card text-primary dark:border-gold dark:bg-gold/15 dark:text-gold dark:ring-0 dark:shadow-glow-gold-xs"
-              : "border-neutral-600 bg-card hover:border-neutral-500 text-neutral-50 shadow-xs dark:border-primary/40 dark:bg-background/50 dark:hover:bg-white/5 dark:text-neutral-200 dark:hover:text-gold dark:hover:border-gold/40 dark:shadow-none",
+              ? "border-primary ring-2 ring-primary/25 bg-card text-primary dark:border-primary-light dark:ring-2 dark:ring-primary-light/30 dark:bg-surface/85 dark:text-neutral-50"
+              : "border-neutral-600/85 bg-card hover:border-neutral-500 text-neutral-100 dark:border-white/18 dark:bg-surface/55 dark:hover:bg-surface/75 dark:text-neutral-100 dark:hover:border-white/30",
             disabled && "opacity-50 cursor-not-allowed",
             className,
           )}
         >
           {CurrentIcon && <CurrentIcon size={19} className="shrink-0" />}
           {selectedOption?.isPremium && (
-            <Crown size={11} className="text-gold fill-gold shrink-0 -ml-0.5" />
+            <Crown
+              size={11}
+              className="text-gold-ink fill-amber-500/30 dark:text-gold dark:fill-gold shrink-0 -ml-0.5"
+            />
           )}
           <ChevronDown
             size={13}
             className={cn(
               "text-neutral-400 transition-transform duration-150 shrink-0",
-              isOpen && "rotate-180 text-primary dark:text-gold",
+              isOpen && "rotate-180 text-primary dark:text-primary-light",
             )}
           />
         </button>
@@ -207,20 +208,23 @@ export function IconPickerPopover({
           aria-haspopup="dialog"
           className={cn(
             "w-full flex items-center justify-between gap-3 h-[42px] px-3.5 rounded-lg border transition-colors cursor-pointer select-none",
-            "focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/20 dark:focus:ring-1 dark:focus:ring-gold",
+            "outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background",
             isOpen
-              ? "border-primary ring-2 ring-primary/15 bg-card text-primary dark:border-gold dark:bg-gold/15 dark:text-gold dark:ring-0 dark:shadow-glow-gold-xs"
-              : "border-neutral-600 bg-card hover:border-neutral-500 text-neutral-50 shadow-xs dark:border-primary/40 dark:bg-background/50 dark:hover:bg-white/5 dark:text-neutral-200 dark:hover:border-gold/40 dark:shadow-none",
+              ? "border-primary ring-2 ring-primary/25 bg-card text-primary dark:border-primary-light dark:ring-2 dark:ring-primary-light/30 dark:bg-surface/85 dark:text-neutral-50"
+              : "border-neutral-600/85 bg-card hover:border-neutral-500 text-neutral-100 dark:border-white/18 dark:bg-surface/55 dark:hover:bg-surface/75 dark:text-neutral-100 dark:hover:border-white/30",
             disabled && "opacity-50 cursor-not-allowed",
             className,
           )}
         >
           <div className="flex items-center gap-2.5 min-w-0">
             {CurrentIcon && (
-              <span className="p-1 rounded-md bg-gold/15 text-gold shrink-0 flex items-center gap-1">
+              <span className="text-neutral-300 shrink-0 flex items-center gap-1">
                 <CurrentIcon size={16} />
                 {selectedOption?.isPremium && (
-                  <Crown size={10} className="fill-gold" />
+                  <Crown
+                    size={10}
+                    className="text-gold-ink dark:text-gold fill-amber-500/30 dark:fill-gold"
+                  />
                 )}
               </span>
             )}
@@ -229,12 +233,12 @@ export function IconPickerPopover({
             </span>
           </div>
           <div className="flex items-center gap-1.5 text-neutral-400 shrink-0">
-            <span className="text-[11px] text-neutral-400">{t("change")}</span>
+            <span className="text-label-g text-neutral-400">{t("change")}</span>
             <ChevronDown
               size={14}
               className={cn(
                 "transition-transform duration-150",
-                isOpen && "rotate-180 text-gold",
+                isOpen && "rotate-180 text-primary dark:text-primary-light",
               )}
             />
           </div>

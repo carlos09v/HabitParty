@@ -17,7 +17,7 @@ export function LandingFooter() {
   const tNav = useTranslations("landing.navbar");
 
   return (
-    <footer className="landing-section-deferred border-t border-neutral-700 dark:border-white/10 bg-card/70 dark:bg-neutral-900/60 pt-16 pb-12 relative z-10">
+    <footer className="landing-section-deferred border-t border-neutral-700/75 dark:border-white/[0.08] bg-card/60 dark:bg-background pt-16 pb-12 relative z-10">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-10 mb-12">
           {/* Coluna 1: Marca */}
@@ -25,24 +25,24 @@ export function LandingFooter() {
             <Link
               href={`/${locale}`}
               aria-label={tNav("homeAria")}
-              className="inline-block rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+              className="inline-block rounded-lg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
             >
               <BrandLogo
                 alt="HabitParty"
-                width={160}
-                height={36}
-                className="w-auto h-9"
+                width={150}
+                height={34}
+                className="w-auto h-8"
               />
             </Link>
-            <p className="text-sm text-neutral-300 max-w-sm leading-relaxed">
+            <p className="editorial-prose text-sm text-neutral-300 max-w-sm leading-relaxed">
               {t("brandDescription")}
             </p>
-            <div className="flex items-center flex-wrap gap-3 pt-1">
+            <div className="flex items-center flex-wrap gap-2.5 pt-1">
               <a
                 href={SUPPORT_LINKS.githubRepo}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface/80 hover:bg-surface-hover dark:bg-white/5 dark:hover:bg-white/10 border border-neutral-700 dark:border-white/10 text-xs font-medium text-neutral-300 hover:text-gold-ink dark:hover:text-gold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface/80 hover:bg-surface-hover dark:bg-white/[0.04] dark:hover:bg-white/[0.09] border border-neutral-700/75 dark:border-white/10 text-xs font-medium text-neutral-300 hover:text-neutral-50 transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
                 aria-label={t("githubAria")}
               >
                 <GitBranch className="w-3.5 h-3.5" aria-hidden="true" />
@@ -50,10 +50,10 @@ export function LandingFooter() {
               </a>
               <a
                 href={SUPPORT_LINKS.contactMailto}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface/80 hover:bg-surface-hover dark:bg-white/5 dark:hover:bg-white/10 border border-neutral-700 dark:border-white/10 text-xs font-medium text-neutral-300 hover:text-gold-ink dark:hover:text-gold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface/80 hover:bg-surface-hover dark:bg-white/[0.04] dark:hover:bg-white/[0.09] border border-neutral-700/75 dark:border-white/10 text-xs font-medium text-neutral-300 hover:text-neutral-50 transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
               >
                 <Mail
-                  className="w-3.5 h-3.5 text-gold-ink dark:text-gold"
+                  className="w-3.5 h-3.5 text-neutral-400"
                   aria-hidden="true"
                 />
                 <span>{SUPPORT_LINKS.contactEmail}</span>
@@ -61,9 +61,9 @@ export function LandingFooter() {
             </div>
           </div>
 
-          {/* Coluna 2: Navegação */}
+          {/* Coluna 2: Navegação (mantém todos os 6 links, incluindo Roadmap) */}
           <div>
-            <h2 className="text-xs font-bold uppercase tracking-wider text-neutral-100 mb-4">
+            <h2 className="text-xs font-semibold uppercase tracking-[0.1em] text-neutral-400 mb-4">
               {t("exploreTitle")}
             </h2>
             <ul className="space-y-2.5 text-sm text-neutral-300">
@@ -71,7 +71,7 @@ export function LandingFooter() {
                 <li key={link.id}>
                   <a
                     href={link.href}
-                    className="hover:text-gold-ink dark:hover:text-gold transition-colors rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+                    className="hover:text-neutral-50 transition-colors rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
                   >
                     {tNav(`links.${link.id}`)}
                   </a>
@@ -82,14 +82,14 @@ export function LandingFooter() {
 
           {/* Coluna 3: Acesso */}
           <div>
-            <h2 className="text-xs font-bold uppercase tracking-wider text-neutral-100 mb-4">
+            <h2 className="text-xs font-semibold uppercase tracking-[0.1em] text-neutral-400 mb-4">
               {t("accessTitle")}
             </h2>
             <ul className="space-y-2.5 text-sm text-neutral-300">
               <li>
                 <Link
                   href="/signIn"
-                  className="hover:text-gold-ink dark:hover:text-gold transition-colors rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+                  className="hover:text-neutral-50 transition-colors rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
                 >
                   {t("signInLink")}
                 </Link>
@@ -97,7 +97,7 @@ export function LandingFooter() {
               <li>
                 <Link
                   href="/signUp"
-                  className="hover:text-gold-ink dark:hover:text-gold transition-colors rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+                  className="hover:text-neutral-50 transition-colors rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
                 >
                   {t("signUpFreeLink")}
                 </Link>
@@ -105,7 +105,7 @@ export function LandingFooter() {
               <li>
                 <a
                   href={`#${LANDING_ANCHORS.faq}`}
-                  className="hover:text-gold-ink dark:hover:text-gold transition-colors rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+                  className="hover:text-neutral-50 transition-colors rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
                 >
                   {t("helpCenterLink")}
                 </a>
@@ -115,7 +115,7 @@ export function LandingFooter() {
 
           {/* Coluna 4: Suporte & Contato */}
           <div>
-            <h2 className="text-xs font-bold uppercase tracking-wider text-neutral-100 mb-4">
+            <h2 className="text-xs font-semibold uppercase tracking-[0.1em] text-neutral-400 mb-4">
               {t("supportTitle")}
             </h2>
             <ul className="space-y-2.5 text-sm text-neutral-300">
@@ -124,10 +124,10 @@ export function LandingFooter() {
                   href={SUPPORT_LINKS.githubIssues}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="hover:text-gold-ink dark:hover:text-gold transition-colors inline-flex items-center gap-1.5 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+                  className="hover:text-neutral-50 transition-colors inline-flex items-center gap-1.5 rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
                 >
                   <Bug
-                    className="w-3.5 h-3.5 text-gold-ink dark:text-gold shrink-0"
+                    className="w-3.5 h-3.5 text-neutral-400 shrink-0"
                     aria-hidden="true"
                   />
                   <span>{t("reportBugLink")}</span>
@@ -138,7 +138,7 @@ export function LandingFooter() {
                   href={SUPPORT_LINKS.githubRepo}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="hover:text-gold-ink dark:hover:text-gold transition-colors inline-flex items-center gap-1.5 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+                  className="hover:text-neutral-50 transition-colors inline-flex items-center gap-1.5 rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
                 >
                   <GitBranch
                     className="w-3.5 h-3.5 text-neutral-400 shrink-0"
@@ -150,10 +150,10 @@ export function LandingFooter() {
               <li>
                 <a
                   href={SUPPORT_LINKS.contactMailto}
-                  className="hover:text-gold-ink dark:hover:text-gold transition-colors inline-flex items-center gap-1.5 break-all rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+                  className="hover:text-neutral-50 transition-colors inline-flex items-center gap-1.5 break-all rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
                 >
                   <Mail
-                    className="w-3.5 h-3.5 text-info shrink-0"
+                    className="w-3.5 h-3.5 text-neutral-400 shrink-0"
                     aria-hidden="true"
                   />
                   <span>{SUPPORT_LINKS.contactEmail}</span>
@@ -163,14 +163,24 @@ export function LandingFooter() {
           </div>
         </div>
 
-        {/* Linha Inferior com Copyright */}
-        <div className="pt-8 border-t border-neutral-700/80 dark:border-white/5 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-neutral-400 text-center md:text-left">
+        {/* Linha Inferior com Copyright + Pílula unificada de Idioma e Tema */}
+        <div className="pt-8 border-t border-neutral-700/70 dark:border-white/[0.07] flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-neutral-400 text-center md:text-left">
           <p>{t("copyright", { year: currentYear })}</p>
           <div className="flex items-center flex-wrap justify-center gap-4">
             <p className="text-center sm:text-right">{t("tagline")}</p>
-            <div className="flex items-center gap-2">
-              <LanguageToggleBtn variant="icon" />
-              <ThemeToggleBtn variant="icon" />
+            <div className="liquid-glass-subtle inline-flex items-center gap-0.5 rounded-full p-0.5">
+              <LanguageToggleBtn
+                variant="icon"
+                className="h-8 rounded-full border-0 bg-transparent shadow-none hover:bg-surface-hover/80 dark:border-0 dark:bg-transparent dark:hover:bg-white/10"
+              />
+              <span
+                aria-hidden="true"
+                className="h-3.5 w-px bg-neutral-600/50 dark:bg-white/12"
+              />
+              <ThemeToggleBtn
+                variant="icon"
+                className="h-8 w-8 rounded-full border-0 bg-transparent shadow-none hover:bg-surface-hover/80 dark:border-0 dark:bg-transparent dark:hover:bg-white/10"
+              />
             </div>
           </div>
         </div>

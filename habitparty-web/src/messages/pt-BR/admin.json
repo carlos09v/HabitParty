@@ -13,6 +13,9 @@
     "refreshButton": "Atualizar Dados",
     "refreshedMessage": "Dados administrativos atualizados com sucesso!",
     "refreshError": "Não foi possível atualizar os dados administrativos.",
+    "loadErrorTitle": "Falha ao carregar métricas administrativas",
+    "loadErrorDescription": "Não foi possível obter os dados atualizados do servidor. Tente recarregar o painel.",
+    "retryButton": "Tentar novamente",
     "userDetailLoadError": "Não foi possível carregar os detalhes do usuário.",
     "roleUpdateError": "Erro ao alterar o papel do usuário.",
     "promotedMessage": "Usuário {fullName} promovido a Administrador!",
@@ -58,13 +61,22 @@
   },
   "usersTable": {
     "filterTabs": {
-      "ALL": "Todos os Usuários",
+      "ALL": "Todos",
       "VERIFIED": "Verificados",
       "UNVERIFIED": "Não Verificados",
-      "FREE": "Plano Gratuito",
-      "PREMIUM": "Premium VIP",
-      "FOUNDER": "Fundadores 👑",
-      "ADMIN": "Administradores"
+      "FREE": "Gratuito",
+      "PREMIUM": "VIP",
+      "FOUNDER": "Fundadores",
+      "ADMIN": "Admins"
+    },
+    "filterTabsWithCount": {
+      "ALL": "Todos ({count})",
+      "VERIFIED": "Verificados ({count})",
+      "UNVERIFIED": "Não Verificados ({count})",
+      "FREE": "Gratuito ({count})",
+      "PREMIUM": "VIP ({count})",
+      "FOUNDER": "Fundadores ({count}/30)",
+      "ADMIN": "Admins ({count})"
     },
     "verification": {
       "verified": "Verificado",
@@ -85,18 +97,32 @@
       "storage": "Espaço no DB",
       "actions": "Ações"
     },
-    "empty": "Nenhum usuário encontrado para os critérios pesquisados.",
+    "empty": "Nenhum usuário encontrado.",
+    "emptyFiltered": "Nenhum usuário corresponde ao filtro ou busca atual.",
+    "clearFiltersButton": "Limpar filtros",
+    "youBadge": "Você",
+    "joinedOn": "Cadastro: {date}",
     "roles": {
       "admin": "ADMIN",
       "user": "USER"
     },
     "plans": {
-      "founder": "Fundador 👑",
+      "founder": "Fundador",
       "premiumActive": "• Premium Ativo",
       "freeAccess": "• Acesso Free",
       "premiumVip": "Premium VIP",
-      "free": "Aventureiro (Free)"
+      "free": "Gratuito (Free)"
     },
+    "subscriptionStatuses": {
+      "ACTIVE": "Ativa",
+      "PAST_DUE": "Pagamento pendente",
+      "CANCELED": "Cancelada",
+      "CANCELLED": "Cancelada",
+      "TRIALING": "Teste",
+      "INCOMPLETE": "Incompleta",
+      "INACTIVE": "Inativa"
+    },
+    "highQuotaWarning": "Cota acima de 80%",
     "emails": {
       "monthlyQuota": "/ {limit} no mês",
       "activeReminders": "{active} / {max} lembrete(s) ativo(s)"
@@ -126,16 +152,28 @@
   },
   "userModal": {
     "badges": {
-      "founder": "Fundador 👑",
+      "founder": "Fundador",
+      "founderPremiumActive": "Premium Ativo",
+      "founderFreeAccess": "Acesso Free",
       "premiumVip": "Premium VIP",
       "free": "Gratuito",
       "admin": "ADMIN",
       "verified": "E-mail Verificado",
       "unverified": "Não Verificado"
     },
+    "shortcuts": {
+      "copyEmail": "Copiar e-mail",
+      "emailCopied": "E-mail copiado!",
+      "copyId": "Copiar ID",
+      "idCopied": "UUID copiado!",
+      "copyError": "Não foi possível copiar.",
+      "viewProfile": "Perfil público"
+    },
     "accountInfo": {
       "createdAtLabel": "Conta criada em",
-      "premiumExpiresLabel": "Expiração do Premium",
+      "emailVerifiedAtLabel": "E-mail verificado em",
+      "notVerifiedYet": "Ainda não verificado",
+      "premiumExpiresLabel": "Assinatura & Expiração",
       "lifetimeAccess": "Vitalício / Sem expiração",
       "noActiveSubscription": "Sem assinatura ativa"
     },
@@ -158,6 +196,10 @@
     "emails": {
       "title": "Histórico de E-mails Enviados (Resend)",
       "monthlyCount": "{count} disparo(s) este mês",
+      "activeRemindersCount": "{active}/{max} lembretes",
+      "filterAll": "Todos ({count})",
+      "filterFailed": "Apenas falhas ({count})",
+      "noFailedLogs": "Nenhuma falha de envio nos registros recentes.",
       "empty": "Nenhum e-mail disparado para este usuário até o momento.",
       "recipientPrefix": "Para: {email}",
       "errorPrefix": "Erro: {message}",
@@ -178,6 +220,36 @@
       }
     }
   },
+  "maintenance": {
+    "title": "Manutenção Operacional",
+    "subtitle": "Ferramentas administrativas seguras com pré-visualização (Dry-Run) antes de gravar alterações.",
+    "focusRecalc": {
+      "title": "Recalcular Recompensas e Datas de Foco",
+      "description": "Alinha timestamps de transações FOCUS_COMPLETED com endTime e aplica apenas acréscimos positivos de XP e moedas em sessões produtivas elegíveis.",
+      "dryRunButton": "Simular recálculo (Dry-Run)",
+      "runningDryRun": "Simulando...",
+      "applyButton": "Aplicar alterações reais",
+      "applying": "Aplicando...",
+      "dryRunBadge": "Simulação (Dry-Run)",
+      "appliedBadge": "Aplicado em produção",
+      "noChangesNotice": "Nenhuma divergência encontrada — todos os registros de foco já estão alinhados.",
+      "dryRunSuccessToast": "Simulação concluída com sucesso.",
+      "appliedSuccessToast": "Recálculo aplicado com sucesso! Dados atualizados.",
+      "metrics": {
+        "timestampsSynced": "Datas alinhadas",
+        "recordsUpgraded": "Sessões ajustadas",
+        "usersAffected": "Usuários afetados",
+        "xpAdded": "XP adicional",
+        "coinsAdded": "Moedas adicionadas"
+      },
+      "confirmModal": {
+        "title": "Confirmar recálculo em produção?",
+        "description": "Esta operação atualizará {records} sessão(ões) de foco e alinhará {timestamps} data(s) para {users} usuário(s), somando +{xp} XP e +{coins} moedas.",
+        "confirm": "Aplicar recálculo",
+        "cancel": "Cancelar"
+      }
+    }
+  },
   "actions": {
     "overviewFailed": "Falha ao carregar visão geral de administrador.",
     "overviewConnectionError": "Erro de comunicação com o servidor administrativo.",
@@ -186,6 +258,8 @@
     "userDetailFailed": "Falha ao carregar detalhes do usuário.",
     "userDetailConnectionError": "Erro ao obter detalhes do usuário.",
     "updateRoleFailed": "Não foi possível alterar a role do usuário.",
-    "updateRoleConnectionError": "Erro de comunicação ao alterar o cargo do usuário."
+    "updateRoleConnectionError": "Erro de comunicação ao alterar o cargo do usuário.",
+    "recalculateFocusFailed": "Não foi possível executar o recálculo de recompensas de foco.",
+    "recalculateFocusConnectionError": "Erro de comunicação ao recalcular recompensas de foco."
   }
 }

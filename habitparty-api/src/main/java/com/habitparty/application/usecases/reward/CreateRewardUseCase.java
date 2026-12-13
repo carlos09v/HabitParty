@@ -160,7 +160,8 @@ public class CreateRewardUseCase {
         hardcoreModeFinal,
         debtOriginalPrincipal,
         debtAccruedInterestCarry,
-        debtInterestPaidTotal);
+        debtInterestPaidTotal,
+        java.time.LocalDateTime.now(clock));
 
     return port.save(newReward);
   }

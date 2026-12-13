@@ -13,7 +13,6 @@ import {
   Lock,
   Package,
   Plus,
-  Receipt,
   SearchX,
   Store,
   TrendingUp,
@@ -21,6 +20,13 @@ import {
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { type MouseEvent, useMemo } from "react";
+import { AppSectionHeader } from "@/components/ui/AppSectionHeader";
+import {
+  APP_ACTION_PRIMARY,
+  APP_ACTION_SECONDARY,
+  APP_ACTION_VIP,
+  APP_SECTION_COUNT,
+} from "@/components/ui/appActionStyles";
 import { CatalogEmptyState } from "@/components/ui/CatalogEmptyState";
 import { CatalogGridListShell } from "@/components/ui/CatalogGridListShell";
 import type { RewardPrefillDraft } from "@/hooks/useRewardCatalogActions";
@@ -120,6 +126,7 @@ interface RewardsCatalogViewProps {
   onBuy: (reward: Reward) => void;
   onPayPartial?: (reward: Reward) => void;
   onEdit: (reward: Reward, groupContext?: RewardGroupContext) => void;
+  onOpenQueue?: (reward: Reward, groupContext?: RewardGroupContext) => void;
   onContextMenu: (
     e: MouseEvent,
     reward: Reward,
@@ -158,6 +165,7 @@ export function RewardsCatalogView({
   onBuy,
   onPayPartial,
   onEdit,
+  onOpenQueue,
   onContextMenu,
   onAddProduct,
   onSelectStarterTemplate,
@@ -206,6 +214,8 @@ export function RewardsCatalogView({
     [isGamified, t],
   );
 
+  const InventoryIcon = isGamified ? Backpack : Package;
+
   if (entries.length === 0) {
     const isStoreEmpty = totalVisibleRewardsCount === 0;
     return (
@@ -230,14 +240,14 @@ export function RewardsCatalogView({
                 <button
                   type="button"
                   onClick={onAddProduct}
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-gold text-on-gold font-bold text-xs hover:bg-gold-hover shadow-glow-gold-xs transition-colors cursor-pointer"
+                  className={cn(APP_ACTION_PRIMARY, "px-4 py-2 text-xs")}
                 >
-                  <Plus size={15} />
+                  <Plus size={15} className="stroke-3" aria-hidden="true" />
                   <span>{t("empty.createFirstReward")}</span>
                 </button>
                 {onSelectStarterTemplate && (
                   <div className="flex flex-col items-center gap-1.5 pt-1">
-                    <span className="text-[11px] font-medium text-neutral-400">
+                    <span className="text-label-g font-medium text-neutral-400">
                       {t("empty.templatesHint")}
                     </span>
                     <div className="flex flex-wrap items-center justify-center gap-2">
@@ -248,15 +258,15 @@ export function RewardsCatalogView({
                             key={tpl.id}
                             type="button"
                             onClick={() => onSelectStarterTemplate(tpl.draft)}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-neutral-700 dark:border-white/15 bg-card dark:bg-surface/80 hover:border-gold/50 hover:text-gold text-neutral-200 text-xs font-semibold transition-colors cursor-pointer"
+                            className={APP_ACTION_SECONDARY}
                           >
                             <TplIcon
                               size={13}
-                              className="text-gold shrink-0"
+                              className="text-primary dark:text-primary-light shrink-0"
                               aria-hidden="true"
                             />
                             <span>{tpl.label}</span>
-                            <span className="text-[10px] text-neutral-400 font-normal">
+                            <span className="font-mono text-tiny text-neutral-400 font-normal tabular-nums">
                               ({tpl.meta})
                             </span>
                           </button>
@@ -270,7 +280,7 @@ export function RewardsCatalogView({
               <button
                 type="button"
                 onClick={onClearFilters}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg border border-primary/40 bg-surface/80 text-xs font-semibold text-gold hover:border-gold hover:bg-gold/10 transition-colors cursor-pointer"
+                className={APP_ACTION_SECONDARY}
               >
                 <span>{t("empty.clearFilters")}</span>
               </button>
@@ -322,6 +332,7 @@ export function RewardsCatalogView({
       onBuy,
       onPayPartial: isDebt ? onPayPartial : undefined,
       onEdit,
+      onOpenQueue: !isDebt ? onOpenQueue : undefined,
       onContextMenu,
       currentCoins: clampedCoins,
       canAfford,
@@ -347,90 +358,86 @@ export function RewardsCatalogView({
         <section
           aria-labelledby="rewards-debts-heading"
           className={cn(
-            "flex flex-col gap-2.5 w-full",
+            "flex flex-col gap-3 w-full",
             regularEntries.length === 0 && "pb-8",
           )}
         >
-          <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
-            <div className="flex items-center gap-2 min-w-0">
-              <span
-                className="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-rose-500/12 border border-rose-500/25 text-rose-700 dark:text-rose-400 shrink-0"
-                aria-hidden="true"
-              >
-                <Receipt size={13} />
-              </span>
-              <h2
-                id="rewards-debts-heading"
-                className="text-xs font-bold uppercase tracking-wider text-rose-700 dark:text-rose-300"
-              >
-                {t("sections.debtsTitle")}
-              </h2>
-              <span className="px-1.5 py-0.5 rounded-md text-[10px] font-bold tabular-nums bg-rose-500/12 text-rose-700 dark:text-rose-300 border border-rose-500/20">
-                {debtEntries.length}
-              </span>
-            </div>
-            <div className="flex items-center gap-2 flex-wrap">
-              {debtTotalAmount > 0 && (
-                <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-rose-700 dark:text-rose-300 tabular-nums">
-                  <span>
-                    {t(
-                      isGamified
-                        ? "sections.debtsTotalSummary"
-                        : "sections.debtsTotalSummaryProductivity",
-                      {
-                        total: formatCoins(debtTotalAmount, { locale }),
-                      },
+          <AppSectionHeader
+            title={t("sections.debtsTitle")}
+            titleId="rewards-debts-heading"
+            actions={
+              <div className="flex items-center gap-2 flex-wrap">
+                {debtTotalAmount > 0 && (
+                  <span className="inline-flex items-center gap-1.5 text-label-g font-semibold text-rose-700 dark:text-rose-300 tabular-nums">
+                    <span>
+                      {t(
+                        isGamified
+                          ? "sections.debtsTotalSummary"
+                          : "sections.debtsTotalSummaryProductivity",
+                        {
+                          total: formatCoins(debtTotalAmount, { locale }),
+                        },
+                      )}
+                    </span>
+                    {debtTomorrowIncrease > 0 && (
+                      <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-rose-500/12 border border-rose-500/30 text-rose-800 dark:text-rose-200 font-mono text-tiny font-semibold">
+                        <TrendingUp
+                          size={10}
+                          className="shrink-0"
+                          aria-hidden="true"
+                        />
+                        {t("sections.debtsTomorrowIncrease", {
+                          amount: formatCoins(debtTomorrowIncrease, { locale }),
+                        })}
+                      </span>
                     )}
                   </span>
-                  {debtTomorrowIncrease > 0 && (
-                    <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-rose-500/15 border border-rose-500/30 text-rose-800 dark:text-rose-200 text-[10px] font-bold">
-                      <TrendingUp
-                        size={10}
+                )}
+                <p className="text-label-g font-medium text-neutral-400">
+                  {t("sections.debtsHint")}
+                </p>
+                {cheapestAffordableDebt && (
+                  <button
+                    type="button"
+                    disabled={isPayingCheapestDebt}
+                    onClick={() => onBuy(cheapestAffordableDebt)}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-emerald-500/40 bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/20 text-label-g font-semibold transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-wait focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+                  >
+                    {isPayingCheapestDebt ? (
+                      <Loader2
+                        size={12}
+                        className="motion-safe:animate-spin shrink-0"
+                        aria-hidden="true"
+                      />
+                    ) : (
+                      <CheckCircle2
+                        size={12}
                         className="shrink-0"
                         aria-hidden="true"
                       />
-                      {t("sections.debtsTomorrowIncrease", {
-                        amount: formatCoins(debtTomorrowIncrease, { locale }),
+                    )}
+                    <span className="truncate max-w-44">
+                      {t("sections.payCheapestDebtButton", {
+                        title: cheapestAffordableDebt.title,
+                        amount: formatCoins(cheapestAffordableDebt.price, {
+                          locale,
+                        }),
                       })}
                     </span>
-                  )}
-                </span>
+                  </button>
+                )}
+              </div>
+            }
+          >
+            <span
+              className={cn(
+                APP_SECTION_COUNT,
+                "text-rose-700 dark:text-rose-300",
               )}
-              <p className="text-[11px] font-medium text-neutral-400">
-                {t("sections.debtsHint")}
-              </p>
-              {cheapestAffordableDebt && (
-                <button
-                  type="button"
-                  disabled={isPayingCheapestDebt}
-                  onClick={() => onBuy(cheapestAffordableDebt)}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-emerald-500/40 bg-emerald-500/12 text-success-300 dark:text-emerald-300 hover:bg-emerald-500/20 text-[11px] font-bold transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-wait"
-                >
-                  {isPayingCheapestDebt ? (
-                    <Loader2
-                      size={12}
-                      className="animate-spin shrink-0"
-                      aria-hidden="true"
-                    />
-                  ) : (
-                    <CheckCircle2
-                      size={12}
-                      className="shrink-0"
-                      aria-hidden="true"
-                    />
-                  )}
-                  <span className="truncate max-w-44">
-                    {t("sections.payCheapestDebtButton", {
-                      title: cheapestAffordableDebt.title,
-                      amount: formatCoins(cheapestAffordableDebt.price, {
-                        locale,
-                      }),
-                    })}
-                  </span>
-                </button>
-              )}
-            </div>
-          </div>
+            >
+              {debtEntries.length}
+            </span>
+          </AppSectionHeader>
 
           <CatalogGridListShell
             itemIds={debtIds}
@@ -451,30 +458,20 @@ export function RewardsCatalogView({
           aria-labelledby={
             debtEntries.length > 0 ? "rewards-showcase-heading" : undefined
           }
-          className="flex flex-col gap-2.5 w-full"
+          className="flex flex-col gap-3 w-full"
         >
           {debtEntries.length > 0 && (
-            <div className="flex items-center gap-2 px-0.5">
-              <h2
-                id="rewards-showcase-heading"
-                className="text-xs font-bold uppercase tracking-wider text-neutral-400"
-              >
-                {t("sections.showcaseTitle")}
-              </h2>
-              <span className="px-1.5 py-0.5 rounded-md text-[10px] font-bold tabular-nums bg-surface/80 dark:bg-white/8 text-neutral-300 border border-neutral-700/80 dark:border-white/10">
-                {regularEntries.length}
-              </span>
-            </div>
+            <AppSectionHeader
+              title={t("sections.showcaseTitle")}
+              titleId="rewards-showcase-heading"
+            >
+              <span className={APP_SECTION_COUNT}>{regularEntries.length}</span>
+            </AppSectionHeader>
           )}
 
           {hasHardcoreDebt && (
-            <output className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl border border-danger-500/35 bg-danger-500/10 text-danger-400 text-xs">
-              <span
-                className="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-danger-500/15 border border-danger-500/30 shrink-0"
-                aria-hidden="true"
-              >
-                <Lock size={13} />
-              </span>
+            <output className="app-card flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl border-danger-500/35 bg-danger-500/[0.08] text-danger-500 dark:text-rose-300 text-xs">
+              <Lock size={14} className="shrink-0" aria-hidden="true" />
               <span className="font-medium leading-snug">
                 {t(
                   isGamified
@@ -487,14 +484,13 @@ export function RewardsCatalogView({
           )}
 
           {isBackpackFull && (
-            <output className="flex flex-wrap items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl border border-amber-500/35 bg-amber-500/10 text-amber-800 dark:text-amber-300 text-xs">
+            <output className="app-card flex flex-wrap items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-xl border-amber-500/40 bg-amber-500/[0.08] text-gold-ink dark:text-amber-300 text-xs">
               <div className="flex items-center gap-2.5 min-w-0">
-                <span
-                  className="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-amber-500/15 border border-amber-500/30 shrink-0"
+                <InventoryIcon
+                  size={14}
+                  className="shrink-0"
                   aria-hidden="true"
-                >
-                  <Backpack size={13} />
-                </span>
+                />
                 <span className="font-medium leading-snug">
                   {t(
                     isGamified
@@ -508,10 +504,7 @@ export function RewardsCatalogView({
                 </span>
               </div>
               <div className="flex items-center gap-2 shrink-0">
-                <Link
-                  href="/inventory"
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-amber-500/40 bg-amber-500/15 hover:bg-amber-500/25 font-bold text-[11px] transition-colors"
-                >
+                <Link href="/inventory" className={APP_ACTION_SECONDARY}>
                   <span>
                     {t(
                       isGamified
@@ -524,9 +517,9 @@ export function RewardsCatalogView({
                   <button
                     type="button"
                     onClick={onOpenUpgradeModal}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-gold/50 bg-gold/15 text-amber-900 dark:text-gold hover:bg-gold/25 font-bold text-[11px] transition-colors cursor-pointer"
+                    className={APP_ACTION_VIP}
                   >
-                    <Crown size={11} aria-hidden="true" />
+                    <Crown size={12} aria-hidden="true" />
                     <span>{t("backpackFull.upgradeCta")}</span>
                   </button>
                 )}

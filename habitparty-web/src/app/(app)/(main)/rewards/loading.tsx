@@ -1,5 +1,5 @@
-import { RouteLoading } from "@/components/layout/RouteLoading";
+import { RewardsSkeleton } from "@/components/reward/RewardsSkeleton";
 
 export default function RewardsLoading() {
-  return <RouteLoading route="rewards" />;
+  return <RewardsSkeleton />;
 }

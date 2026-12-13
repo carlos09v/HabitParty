@@ -86,7 +86,10 @@ export function buildTaskContextMenuItems(options: {
           {
             label: labels?.reopenTodo || "Reabrir e continuar",
             icon: isReopeningTodo ? (
-              <Loader2 size={14} className="animate-spin text-gold" />
+              <Loader2
+                size={14}
+                className="motion-safe:animate-spin text-gold-ink dark:text-gold"
+              />
             ) : (
               <RotateCcw size={14} className="text-primary dark:text-gold" />
             ),
@@ -100,9 +103,9 @@ export function buildTaskContextMenuItems(options: {
           {
             label: labels?.startFocus || "Focar nesta tarefa",
             icon: isReadOnly ? (
-              <Lock size={14} className="text-gold" />
+              <Lock size={14} className="text-gold-ink dark:text-gold" />
             ) : (
-              <Timer size={14} className="text-gold" />
+              <Timer size={14} className="text-gold-ink dark:text-gold" />
             ),
             onClick: () => onStartFocus(task),
           },
@@ -122,7 +125,7 @@ export function buildTaskContextMenuItems(options: {
     {
       label: labels?.edit || "Editar",
       icon: isReadOnly ? (
-        <Lock size={14} className="text-gold" />
+        <Lock size={14} className="text-gold-ink dark:text-gold" />
       ) : (
         <Pencil size={14} />
       ),
@@ -133,9 +136,9 @@ export function buildTaskContextMenuItems(options: {
     {
       label: labels?.duplicate || "Duplicar",
       icon: isDuplicating ? (
-        <Loader2 size={14} className="animate-spin" />
+        <Loader2 size={14} className="motion-safe:animate-spin" />
       ) : isReadOnly ? (
-        <Lock size={14} className="text-gold" />
+        <Lock size={14} className="text-gold-ink dark:text-gold" />
       ) : (
         <Copy size={14} />
       ),
@@ -162,7 +165,7 @@ export function buildTaskContextMenuItems(options: {
     {
       label: labels?.delete || "Excluir",
       icon: isReadOnly ? (
-        <Lock size={14} className="text-gold" />
+        <Lock size={14} className="text-gold-ink dark:text-gold" />
       ) : (
         <Trash2 size={14} />
       ),
@@ -294,12 +297,15 @@ export function buildColumnContextMenuItems(options: {
             label: ws.name,
             title: isBlocked ? labels?.readOnlyHint : ws.name,
             icon: isBlocked ? (
-              <Lock size={13} className="text-gold shrink-0" />
+              <Lock
+                size={13}
+                className="text-gold-ink dark:text-gold shrink-0"
+              />
             ) : (
               <Layers size={13} className="text-neutral-400 shrink-0" />
             ),
             badge: isBlocked ? (
-              <span className="px-1.5 py-0.5 rounded text-label-m font-bold uppercase tracking-wider bg-amber-500/15 text-gold-ink border border-amber-500/35 dark:bg-gold/15 dark:text-gold dark:border-gold/30">
+              <span className="px-1.5 py-0.5 rounded font-mono text-label-m font-semibold leading-none bg-amber-500/15 text-gold-ink border border-amber-500/35 dark:bg-gold/15 dark:text-gold dark:border-gold/30">
                 {labels?.vipBadge || "VIP"}
               </span>
             ) : undefined,
@@ -337,7 +343,7 @@ export function buildColumnContextMenuItems(options: {
             icon: isIncludedInFocus ? (
               <TimerOff size={14} className="text-neutral-400" />
             ) : (
-              <Timer size={14} className="text-gold" />
+              <Timer size={14} className="text-gold-ink dark:text-gold" />
             ),
             onClick: () => onToggleFocusVisibility(column),
           },
@@ -371,7 +377,10 @@ export function buildColumnContextMenuItems(options: {
                 label: labels?.compact || "Compacto",
                 icon:
                   currentWidth === "compact" ? (
-                    <Check size={14} className="text-gold shrink-0" />
+                    <Check
+                      size={14}
+                      className="text-gold-ink dark:text-gold shrink-0"
+                    />
                   ) : (
                     <Minimize2
                       size={14}
@@ -385,7 +394,10 @@ export function buildColumnContextMenuItems(options: {
                 label: labels?.normal || "Padrão",
                 icon:
                   currentWidth === "normal" ? (
-                    <Check size={14} className="text-gold shrink-0" />
+                    <Check
+                      size={14}
+                      className="text-gold-ink dark:text-gold shrink-0"
+                    />
                   ) : (
                     <Columns3 size={14} className="text-neutral-400 shrink-0" />
                   ),
@@ -396,7 +408,10 @@ export function buildColumnContextMenuItems(options: {
                 label: labels?.wide || "Largo",
                 icon:
                   currentWidth === "wide" ? (
-                    <Check size={14} className="text-gold shrink-0" />
+                    <Check
+                      size={14}
+                      className="text-gold-ink dark:text-gold shrink-0"
+                    />
                   ) : (
                     <Maximize2
                       size={14}

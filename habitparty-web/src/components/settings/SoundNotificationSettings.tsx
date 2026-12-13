@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { SettingToggleRow } from "@/components/settings/SettingToggleRow";
 import { AmbientSoundSection } from "@/components/settings/sound/AmbientSoundSection";
 import { PomodoroAlarmSection } from "@/components/settings/sound/PomodoroAlarmSection";
+import { APP_ACTION_SECONDARY } from "@/components/ui/appActionStyles";
 import { Switch } from "@/components/ui/Switch";
 import { useFocusAudioControls } from "@/hooks/useFocusAudioControls";
 import { useUIStore } from "@/store/uiStore";
@@ -47,19 +48,22 @@ export function SoundNotificationSettings({
 
   if (!mounted) {
     return (
-      <div className="animate-pulse flex flex-col gap-6" aria-hidden="true">
-        <div className="h-16 bg-surface/60 dark:bg-white/5 rounded-xl" />
-        <div className="h-px w-full bg-neutral-700/50 dark:bg-white/10" />
-        <div className="h-24 bg-surface/60 dark:bg-white/5 rounded-xl" />
-        <div className="h-px w-full bg-neutral-700/50 dark:bg-white/10" />
+      <div
+        className="motion-safe:animate-pulse flex flex-col gap-6"
+        aria-hidden="true"
+      >
+        <div className="app-card h-16 rounded-xl" />
+        <div className="h-px w-full bg-neutral-700/70 dark:bg-white/[0.09]" />
+        <div className="app-card h-24 rounded-xl" />
+        <div className="h-px w-full bg-neutral-700/70 dark:bg-white/[0.09]" />
         <div className="flex flex-col gap-4">
-          <div className="h-14 bg-surface/60 dark:bg-white/5 rounded-xl" />
-          <div className="h-56 bg-surface/60 dark:bg-white/5 rounded-xl" />
+          <div className="app-card h-14 rounded-xl" />
+          <div className="app-card h-56 rounded-xl" />
         </div>
-        <div className="h-px w-full bg-neutral-700/50 dark:bg-white/10" />
+        <div className="h-px w-full bg-neutral-700/70 dark:bg-white/[0.09]" />
         <div className="flex flex-col gap-4">
-          <div className="h-14 bg-surface/60 dark:bg-white/5 rounded-xl" />
-          <div className="h-44 bg-surface/60 dark:bg-white/5 rounded-xl" />
+          <div className="app-card h-14 rounded-xl" />
+          <div className="app-card h-44 rounded-xl" />
         </div>
       </div>
     );
@@ -98,25 +102,25 @@ export function SoundNotificationSettings({
         }
         footer={
           notificationPermission === "denied" ? (
-            <p className="text-xs text-red-600 dark:text-red-400/90 pl-0 sm:pl-12">
+            <p className="text-xs text-danger-500 dark:text-rose-400 pl-0 sm:pl-12">
               {t("browserDeniedHelp")}
             </p>
           ) : undefined
         }
       />
 
-      <div className="h-px w-full bg-neutral-700 dark:bg-white/10" />
+      <div className="h-px w-full bg-neutral-700/70 dark:bg-white/[0.09]" />
 
       {/* BLOCO 2: SONS DE CLIQUE E GAMIFICAÇÃO */}
       <SettingToggleRow
-        icon={<MousePointerClick size={18} />}
-        iconWrapperClassName="bg-gold/15 text-gold-ink dark:text-gold border-gold/30"
+        icon={<MousePointerClick size={18} aria-hidden="true" />}
+        iconWrapperClassName="bg-amber-500/12 text-gold-ink dark:bg-gold/12 dark:text-gold border-amber-500/35 dark:border-gold/30"
         title={t("uiSoundsTitle")}
         description={t("uiSoundsDesc")}
         statusBadge={{
           label: uiSoundsEnabled ? t("statusActive") : t("statusMuted"),
           className: uiSoundsEnabled
-            ? "bg-gold/15 text-gold-ink dark:text-gold border-gold/30"
+            ? "bg-amber-500/12 text-gold-ink dark:bg-gold/12 dark:text-gold border-amber-500/35 dark:border-gold/30"
             : "bg-surface text-neutral-400 border-neutral-700 dark:bg-white/5 dark:border-white/10",
         }}
         rightControl={
@@ -134,11 +138,11 @@ export function SoundNotificationSettings({
               onClick={() =>
                 soundEffects.playAchievementUnlockSound("LEGENDARY")
               }
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border border-neutral-700 bg-surface/70 hover:bg-surface text-neutral-200 hover:border-gold/45 hover:text-gold-ink dark:border-primary/25 dark:hover:text-gold transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+              className={APP_ACTION_SECONDARY}
             >
               <Volume2
                 size={13}
-                className="text-gold-ink dark:text-gold"
+                className="text-neutral-300 shrink-0"
                 aria-hidden="true"
               />
               <span>{t("testAchievementSound")}</span>
@@ -147,7 +151,7 @@ export function SoundNotificationSettings({
         }
       />
 
-      <div className="h-px w-full bg-neutral-700 dark:bg-white/10" />
+      <div className="h-px w-full bg-neutral-700/70 dark:bg-white/[0.09]" />
 
       {/* BLOCO 3: ALARMES E VOLUME DO POMODORO */}
       <PomodoroAlarmSection
@@ -159,7 +163,7 @@ export function SoundNotificationSettings({
         onChangeTimerSoundType={setTimerSoundType}
       />
 
-      <div className="h-px w-full bg-neutral-700 dark:bg-white/10" />
+      <div className="h-px w-full bg-neutral-700/70 dark:bg-white/[0.09]" />
 
       {/* BLOCO 4: SONS DE AMBIENTE PROCEDURAIS (RECURSO VIP) */}
       <AmbientSoundSection

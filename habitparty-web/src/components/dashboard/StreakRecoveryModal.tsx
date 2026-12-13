@@ -137,12 +137,12 @@ export function StreakRecoveryModal({
         {/* Comparativo Visual da Ofensiva */}
         <div className="rounded-xl border border-amber-500/30 dark:border-gold/30 bg-amber-500/[0.06] dark:bg-gold/[0.07] p-3.5 flex flex-col gap-2.5">
           <div className="flex items-center justify-between gap-2 text-xs font-semibold text-neutral-300">
-            <span className="inline-flex items-center gap-1.5 text-amber-800 dark:text-gold font-bold">
+            <span className="inline-flex items-center gap-1.5 text-gold-ink dark:text-gold font-bold">
               <Flame size={14} aria-hidden="true" />
               <span>{t("missedDayLabel", { date: formattedMissedDate })}</span>
             </span>
             {isHydrated && (
-              <span className="inline-flex items-center gap-1 text-tiny font-bold px-2 py-0.5 rounded-full bg-amber-500/15 dark:bg-gold/15 text-amber-800 dark:text-gold tabular-nums">
+              <span className="inline-flex items-center gap-1 font-mono text-label-g font-medium text-neutral-400 tabular-nums">
                 <Clock size={11} aria-hidden="true" />
                 <span>{t("expiresInHours", { hours: hoursLeft })}</span>
               </span>
@@ -150,32 +150,30 @@ export function StreakRecoveryModal({
           </div>
 
           <div className="flex items-center justify-center gap-3 py-1">
-            <div className="flex flex-col items-center px-3 py-1.5 rounded-lg bg-surface/80 dark:bg-white/5 border border-neutral-700/70 dark:border-white/10 min-w-[96px]">
-              <span className="text-tiny font-bold uppercase tracking-wider text-neutral-400">
-                {t("lostStreakLabel")}
-              </span>
-              <span className="text-base font-extrabold text-neutral-200 tabular-nums">
+            <div className="flex flex-col items-center px-3 py-1.5 rounded-lg bg-surface/80 dark:bg-white/[0.04] border border-neutral-700/70 dark:border-white/[0.09] min-w-[96px]">
+              <span className="metric-label">{t("lostStreakLabel")}</span>
+              <span className="metric-value text-base text-neutral-200 mt-1">
                 {t("daysCount", { count: recoverableStreak })}
               </span>
             </div>
 
             <ArrowRight
               size={16}
-              className="text-amber-600 dark:text-gold shrink-0"
+              className="text-gold-ink dark:text-gold shrink-0"
               aria-hidden="true"
             />
 
-            <div className="flex flex-col items-center px-3 py-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/35 min-w-[96px]">
-              <span className="text-tiny font-bold uppercase tracking-wider text-success-300 dark:text-emerald-300">
+            <div className="flex flex-col items-center px-3 py-1.5 rounded-lg bg-emerald-500/[0.08] border border-emerald-500/35 min-w-[96px]">
+              <span className="text-label-g font-medium text-success-300 dark:text-emerald-300">
                 {t("restoredStreakLabel")}
               </span>
-              <span className="text-base font-extrabold text-success-300 dark:text-emerald-300 tabular-nums">
+              <span className="metric-value text-base text-success-300 dark:text-emerald-300 mt-1">
                 {t("daysCount", { count: restoredPreview })}
               </span>
             </div>
           </div>
 
-          <p className="text-xs text-neutral-300 leading-relaxed">
+          <p className="editorial-prose text-xs text-neutral-300 leading-relaxed">
             {includesToday
               ? t("includesTodayHint", {
                   recoverable: recoverableStreak,
@@ -189,13 +187,13 @@ export function StreakRecoveryModal({
         </div>
 
         {/* Resumo Financeiro */}
-        <div className="rounded-xl border border-neutral-700 dark:border-white/10 bg-surface/70 dark:bg-white/5 p-3.5 flex flex-col gap-2 text-xs">
+        <div className="rounded-xl border border-neutral-700/75 dark:border-white/[0.09] bg-surface/60 dark:bg-white/[0.04] p-3.5 flex flex-col gap-2 text-xs">
           <div className="flex items-center justify-between gap-2">
             <span className="text-neutral-300 font-medium">
               {t("costLabel")}
             </span>
-            <span className="inline-flex items-center gap-1.5 font-extrabold text-amber-800 dark:text-gold tabular-nums">
-              <CoinIcon size={14} withGlow={isGamified} />
+            <span className="inline-flex items-center gap-1.5 font-mono font-semibold text-gold-ink dark:text-gold tabular-nums">
+              <CoinIcon size={14} />
               <span>
                 {formattedCost} {currencyLabel}
               </span>
@@ -204,8 +202,8 @@ export function StreakRecoveryModal({
 
           <div className="flex items-center justify-between gap-2">
             <span className="text-neutral-400">{t("currentBalanceLabel")}</span>
-            <span className="inline-flex items-center gap-1 font-bold text-neutral-100 tabular-nums">
-              <CoinIcon size={13} withGlow={isGamified} />
+            <span className="inline-flex items-center gap-1 font-mono font-semibold text-neutral-100 tabular-nums">
+              <CoinIcon size={13} />
               <span>
                 {formattedBalance} {currencyLabel}
               </span>
@@ -213,10 +211,10 @@ export function StreakRecoveryModal({
           </div>
 
           {hasEnoughCoins && (
-            <div className="flex items-center justify-between gap-2 pt-2 border-t border-neutral-700/70 dark:border-white/10">
+            <div className="flex items-center justify-between gap-2 pt-2 border-t border-neutral-700/70 dark:border-white/[0.09]">
               <span className="text-neutral-400">{t("balanceAfterLabel")}</span>
-              <span className="inline-flex items-center gap-1 font-bold text-success-300 dark:text-emerald-400 tabular-nums">
-                <CoinIcon size={13} withGlow={isGamified} />
+              <span className="inline-flex items-center gap-1 font-mono font-semibold text-success-300 dark:text-emerald-400 tabular-nums">
+                <CoinIcon size={13} />
                 <span>
                   {formattedRemaining} {currencyLabel}
                 </span>
@@ -264,7 +262,7 @@ export function StreakRecoveryModal({
             autoFocus={!hasEnoughCoins}
             onClick={onClose}
             disabled={isSubmitting}
-            className="w-full sm:w-auto min-h-9 px-4 py-2 rounded-lg text-xs font-semibold text-neutral-300 hover:bg-surface-hover dark:hover:bg-white/10 transition-colors cursor-pointer disabled:opacity-50 text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+            className="w-full sm:w-auto min-h-9 px-4 py-2 rounded-lg text-xs font-semibold text-neutral-300 hover:bg-surface-hover dark:hover:bg-white/10 transition-colors cursor-pointer disabled:opacity-50 text-center focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
           >
             {t("cancelButton")}
           </button>
@@ -278,9 +276,9 @@ export function StreakRecoveryModal({
               !hasEnoughCoins ? insufficientBalanceId : undefined
             }
             className={cn(
-              "w-full sm:w-auto min-h-9 inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
+              "w-full sm:w-auto min-h-9 inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
               hasEnoughCoins && !isSubmitting
-                ? "bg-gold hover:bg-gold-hover text-on-gold shadow-glow-gold-xs cursor-pointer"
+                ? "bg-gold-warm hover:bg-gold-warm-hover active:bg-gold-warm-pressed text-on-gold cursor-pointer"
                 : "bg-neutral-700 text-neutral-300 dark:bg-white/10 dark:text-neutral-300 cursor-not-allowed opacity-85",
             )}
           >
@@ -288,7 +286,7 @@ export function StreakRecoveryModal({
               <>
                 <Loader2
                   size={14}
-                  className="animate-spin"
+                  className="motion-safe:animate-spin"
                   aria-hidden="true"
                 />
                 <span>{t("recoveringButton")}</span>

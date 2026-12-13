@@ -1,6 +1,10 @@
 import { Check, SlidersHorizontal, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
+import {
+  APP_SEGMENT_ACTIVE,
+  APP_SEGMENT_INACTIVE,
+} from "@/components/ui/appActionStyles";
 import { FOCUS_POMO_PRESETS } from "@/constants/focusRules";
 import { cn } from "@/utils";
 
@@ -99,7 +103,7 @@ export function FocusDurationPresets({
       aria-label={t("durationGroupAria")}
       className="flex flex-wrap items-center justify-center sm:justify-start gap-1.5"
     >
-      <span className="text-xs text-neutral-400 mr-1">
+      <span className="text-xs text-neutral-300 mr-1 font-medium">
         {t("durationLabel")}
       </span>
       {FOCUS_POMO_PRESETS.map((m, index) => {
@@ -121,10 +125,13 @@ export function FocusDurationPresets({
             }}
             onKeyDown={(e) => handleRadioKeyDown(e, index)}
             className={cn(
-              "min-h-7 pointer-coarse:min-h-9 px-2.5 py-1 text-xs font-semibold rounded-lg border transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-focus-ring",
+              "font-mono tabular-nums min-h-7 pointer-coarse:min-h-9 px-2.5 py-1 text-xs rounded-lg border transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
               isSelected
-                ? "bg-gold text-on-gold border-gold font-bold shadow-glow-gold-xs"
-                : "bg-card dark:bg-surface/80 border-neutral-700 dark:border-primary/30 text-neutral-300 hover:text-gold-ink dark:hover:text-gold hover:border-amber-500/45 dark:hover:border-gold/40",
+                ? APP_SEGMENT_ACTIVE
+                : cn(
+                    APP_SEGMENT_INACTIVE,
+                    "bg-card dark:bg-surface/70 border-neutral-700/80 dark:border-white/14 text-neutral-200",
+                  ),
             )}
           >
             {m}m
@@ -133,7 +140,7 @@ export function FocusDurationPresets({
       })}
 
       {isEditingCustom ? (
-        <div className="inline-flex items-center gap-1 rounded-lg border border-gold/60 bg-surface px-1.5 py-0.5">
+        <div className="inline-flex items-center gap-1 rounded-lg border border-primary/50 dark:border-primary-light/50 bg-card dark:bg-surface px-1.5 py-0.5">
           <input
             ref={customInputRef}
             type="number"
@@ -154,14 +161,14 @@ export function FocusDurationPresets({
               }
             }}
             aria-label={t("customDurationInputAria")}
-            className="w-12 bg-transparent text-xs font-bold text-neutral-100 text-center outline-none tabular-nums [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+            className="w-12 bg-transparent font-mono text-xs font-semibold text-neutral-100 text-center outline-hidden tabular-nums [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
           />
-          <span className="text-[11px] text-neutral-400">m</span>
+          <span className="text-label-g text-neutral-400">m</span>
           <button
             type="button"
             onClick={applyCustomDuration}
             aria-label={t("customDurationApplyAria")}
-            className="min-w-7 min-h-7 pointer-coarse:min-w-9 pointer-coarse:min-h-9 rounded-md bg-gold text-on-gold hover:bg-gold-hover flex items-center justify-center cursor-pointer transition-colors"
+            className="min-w-7 min-h-7 pointer-coarse:min-w-9 pointer-coarse:min-h-9 rounded-md bg-primary text-on-primary hover:bg-primary-dark flex items-center justify-center cursor-pointer transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
           >
             <Check size={13} aria-hidden="true" />
           </button>
@@ -169,7 +176,7 @@ export function FocusDurationPresets({
             type="button"
             onClick={() => closeCustomEditor(true)}
             aria-label={t("customDurationCancelAria")}
-            className="min-w-7 min-h-7 pointer-coarse:min-w-9 pointer-coarse:min-h-9 rounded-md text-neutral-400 hover:text-neutral-100 hover:bg-white/10 flex items-center justify-center cursor-pointer transition-colors"
+            className="min-w-7 min-h-7 pointer-coarse:min-w-9 pointer-coarse:min-h-9 rounded-md text-neutral-400 hover:text-neutral-100 hover:bg-neutral-50/8 flex items-center justify-center cursor-pointer transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
           >
             <X size={13} aria-hidden="true" />
           </button>
@@ -186,10 +193,10 @@ export function FocusDurationPresets({
           onKeyDown={(e) => handleRadioKeyDown(e, FOCUS_POMO_PRESETS.length)}
           title={t("customDurationTitle")}
           className={cn(
-            "inline-flex items-center gap-1 min-h-7 pointer-coarse:min-h-9 px-2.5 py-1 text-xs font-semibold rounded-lg border transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-focus-ring",
+            "inline-flex items-center gap-1 min-h-7 pointer-coarse:min-h-9 px-2.5 py-1 text-xs rounded-lg border transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
             isCustomActive
-              ? "bg-gold text-on-gold border-gold font-bold shadow-glow-gold-xs"
-              : "bg-card dark:bg-surface/80 border-dashed border-neutral-600 dark:border-primary/35 text-neutral-300 hover:text-gold-ink dark:hover:text-gold hover:border-amber-500/45 dark:hover:border-gold/40",
+              ? cn(APP_SEGMENT_ACTIVE, "font-mono tabular-nums")
+              : "bg-card dark:bg-surface/70 border-dashed border-neutral-600/80 dark:border-white/18 text-neutral-300 hover:text-neutral-50 hover:bg-neutral-50/6 hover:border-neutral-500 dark:hover:border-white/30 font-semibold",
           )}
         >
           <SlidersHorizontal size={11} aria-hidden="true" />

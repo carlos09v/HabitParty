@@ -1,14 +1,19 @@
-import { Backpack, Check, Receipt } from "lucide-react";
+import { Backpack, Check, Package, Receipt } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { memo, type default as React, type ReactNode } from "react";
 import {
   CatalogDebtAccruedBadge,
+  CatalogDebtCreatedBadge,
   CatalogDebtHardcoreBadge,
   CatalogDebtInterestStrip,
   CatalogDebtPaidSoFarBadge,
   CatalogItemDurationBadge,
   CatalogItemPricePill,
   CatalogItemVariantChips,
+  CatalogQueueActionButton,
+  CatalogQueueCountBadge,
+  CatalogQueuePreviewStrip,
+  CatalogSelectedQueueStrip,
 } from "@/components/ui/CatalogItemBadges";
 import {
   CatalogPrimaryActionButton,
@@ -30,10 +35,12 @@ import type {
   CatalogItemVariant,
   DebtInterestResponseDTO,
   MysteryBoxLootItem,
+  RewardQueueItemDTO,
 } from "@/types/reward";
 import { cn } from "@/utils";
 import { resolveCatalogTypePresentation } from "@/utils/catalogItemVisuals";
 import { formatFocusMinutes } from "@/utils/focusFormatters";
+import { partitionQueueItems } from "@/utils/rewardQueue";
 
 export interface GamifiedItemCardProps {
   id: string;
@@ -72,6 +79,7 @@ export interface GamifiedItemCardProps {
   dragData?: Record<string, unknown>;
   inUse?: boolean;
   isActiveFocusSession?: boolean;
+  isCompleteAction?: boolean;
   isDeleteChecking?: boolean;
   isActionLoading?: boolean;
   isDragDisabled?: boolean;
@@ -80,6 +88,13 @@ export interface GamifiedItemCardProps {
   debtInterest?: DebtInterestResponseDTO;
   isHardcoreDebt?: boolean;
   isStoreLocked?: boolean;
+  createdAt?: string | null;
+  queueItems?: RewardQueueItemDTO[] | null;
+  hasQueueItems?: boolean;
+  onOpenQueue?: () => void;
+  selectedQueueTitle?: string | null;
+  selectedQueueUrl?: string | null;
+  onSelectQueueItem?: () => void;
 }
 
 interface GamifiedItemCardContentProps extends GamifiedItemCardProps {
@@ -115,12 +130,20 @@ function GamifiedItemCardContent({
   onDoubleClick,
   onContextMenu,
   inUse = false,
+  isCompleteAction = false,
   isDeleteChecking = false,
   isActionLoading = false,
   statusBadgeSlot,
   debtInterest,
   isHardcoreDebt = false,
   isStoreLocked = false,
+  createdAt,
+  queueItems,
+  hasQueueItems,
+  onOpenQueue,
+  selectedQueueTitle,
+  selectedQueueUrl,
+  onSelectQueueItem,
   context,
 }: GamifiedItemCardContentProps) {
   const t = useTranslations("ui.itemCatalog");
@@ -136,9 +159,8 @@ function GamifiedItemCardContent({
     packageMessageKey,
     categoryMessageKey,
     packageBadgeColor,
-    packageGlow,
+    packageBorderClass,
     packageIconTheme,
-    topBarClass,
     isFocusNavigate,
   } = visuals;
 
@@ -212,43 +234,67 @@ function GamifiedItemCardContent({
     t,
   );
 
+  const OwnedIcon = isGamified ? Backpack : Package;
+  const queueSummary =
+    !isDebtCategory && (queueItems?.length ?? 0) > 0
+      ? partitionQueueItems(queueItems)
+      : null;
+  const queueTotalCount = queueItems?.length ?? 0;
+  const queuePendingCount = queueSummary?.pending.length ?? 0;
+  const nextPendingQueueItem = onOpenQueue
+    ? (queueSummary?.nextPending ?? null)
+    : null;
+  const showQueueStrip = Boolean(
+    selectedQueueTitle ||
+      (onSelectQueueItem && (hasQueueItems ?? (queueItems?.length ?? 0) > 0)),
+  );
+  const showQueuePreview = Boolean(
+    !showQueueStrip && onOpenQueue && nextPendingQueueItem,
+  );
+  const hasZone2Content = Boolean(
+    displayDescription ||
+      selectableVariants ||
+      showQueueStrip ||
+      showQueuePreview,
+  );
+
   return (
     <article
       ref={setRootRef}
       style={dragStyle}
       {...rootInteractionProps}
       className={cn(
-        "catalog-subgrid-card relative rounded-xl bg-card dark:bg-linear-to-b dark:from-surface dark:via-surface dark:to-popover/95 border transition-[border-color,background-color,transform] duration-150 group shadow-xs dark:shadow-sm hover:shadow-card-deep hover:-translate-y-0.5 overflow-hidden p-3",
+        "app-card catalog-subgrid-card @container/card relative rounded-xl transition-colors duration-150 group overflow-hidden p-3.5",
         inUse
-          ? "border-amber-500/45 bg-linear-to-b from-amber-500/[0.04] via-card to-card dark:border-amber-500/40 dark:from-amber-500/12 dark:via-surface dark:to-popover/95"
+          ? isGamified
+            ? "border-amber-500/50 bg-amber-500/5 dark:border-gold/45 dark:bg-gold/6"
+            : "border-sky-600/50 bg-sky-500/5 dark:border-info/45 dark:bg-info/6"
           : isDebtCategory
-            ? "border-rose-500/45 hover:border-rose-500/75 bg-linear-to-b from-rose-500/[0.045] to-rose-500/[0.045] dark:border-rose-500/45 dark:hover:border-rose-400/75 dark:bg-linear-to-b dark:from-rose-950/35 dark:via-surface dark:to-popover/95 dark:shadow-[0_0_14px_rgba(244,63,94,0.12)]"
-            : packageGlow ||
-              "border-neutral-700 hover:border-amber-500/50 dark:border-white/15 dark:hover:border-gold/50",
+            ? "border-rose-500/45 hover:border-rose-500/70 bg-rose-500/4 dark:border-rose-500/45 dark:hover:border-rose-400/70 dark:bg-rose-500/6"
+            : packageBorderClass ||
+              "hover:bg-card-hover dark:hover:bg-surface/80 hover:border-neutral-500/80 dark:hover:border-white/20 colorful:hover:border-primary/45 colorful:dark:hover:border-primary-light/40",
         onDoubleClick && "cursor-pointer",
         isDeleteChecking && "opacity-75 pointer-events-none cursor-wait",
-        isDragging && "transition-none! opacity-50 ring-2 ring-gold z-50",
+        isDragging &&
+          "transition-none! opacity-80 border-primary/60 dark:border-primary-light/60 shadow-xl z-50",
       )}
     >
       {/* ZONA 1: Cabeçalho limpo */}
-      <header className="flex items-start gap-2.5 w-full min-w-0">
-        {(inUse || isDebtCategory || topBarClass) && (
-          <div
-            aria-hidden="true"
-            className={cn(
-              "absolute top-0 inset-x-0 h-1 bg-linear-to-r pointer-events-none",
-              inUse
-                ? "from-amber-500 to-yellow-500 opacity-95"
-                : isDebtCategory
-                  ? "from-rose-500/45 via-rose-500 to-rose-400/45 opacity-95"
-                  : cn("from-transparent to-transparent", topBarClass),
-            )}
-          />
+      <header
+        className={cn(
+          "flex items-start w-full min-w-0",
+          typeof quantity === "number" ? "gap-3" : "gap-2.5",
         )}
-        <div className="relative shrink-0">
+      >
+        <div
+          className={cn(
+            "relative shrink-0",
+            typeof quantity === "number" && "pb-1.5",
+          )}
+        >
           <div
             className={cn(
-              "rounded-xl border flex items-center justify-center transition-[transform,border-color,color,background-color] duration-200 group-hover:scale-105 w-9 h-9",
+              "rounded-xl border flex items-center justify-center transition-colors duration-150 size-9",
               getCatalogItemIconBoxClass(typeKey, packageIconTheme),
             )}
           >
@@ -256,7 +302,9 @@ function GamifiedItemCardContent({
               size={18}
               className={
                 isMystery && !packageIconTheme
-                  ? "text-gold-ink dark:text-amber-400"
+                  ? isGamified
+                    ? "text-gold-ink dark:text-amber-400"
+                    : "text-sky-700 dark:text-info"
                   : undefined
               }
               aria-hidden="true"
@@ -264,7 +312,7 @@ function GamifiedItemCardContent({
           </div>
 
           {typeof quantity === "number" && (
-            <span className="absolute -bottom-1 -right-1.5 px-1.5 py-px rounded-md bg-popover border border-neutral-600 dark:border-gold/45 text-neutral-50 dark:text-gold text-[10px] font-black leading-tight tabular-nums shadow-xs">
+            <span className="absolute bottom-0 left-1/2 -translate-x-1/2 px-1.5 py-px rounded-md bg-popover border border-neutral-600/80 dark:border-white/20 text-neutral-50 font-mono text-tiny font-semibold leading-tight tabular-nums whitespace-nowrap">
               {quantity}x
             </span>
           )}
@@ -274,10 +322,10 @@ function GamifiedItemCardContent({
           <div className="flex items-start justify-between gap-1.5 w-full min-w-0">
             <h3
               className={cn(
-                "font-bold text-neutral-100 truncate min-w-0 flex-1 transition-colors leading-snug pt-0.5 text-body-s",
+                "font-semibold text-neutral-50 truncate min-w-0 flex-1 transition-colors leading-snug pt-0.5 text-body-s",
                 isDebtCategory
                   ? "group-hover:text-rose-700 dark:group-hover:text-rose-300"
-                  : "group-hover:text-primary dark:group-hover:text-gold",
+                  : "group-hover:text-primary dark:group-hover:text-primary-light",
               )}
               title={title}
             >
@@ -310,6 +358,7 @@ function GamifiedItemCardContent({
               variant="card"
               statusBadgeSlot={statusBadgeSlot}
               inUse={inUse}
+              isGamified={isGamified}
             />
 
             {!isDebtCategory && (
@@ -317,13 +366,19 @@ function GamifiedItemCardContent({
                 className={cn(
                   "inline-flex items-center gap-1 border font-medium shrink-0 whitespace-nowrap text-tiny px-1.5 py-0.5 leading-none rounded-md",
                   typeMeta?.color ||
-                    "text-neutral-200 bg-white/10 border-white/20",
+                    "text-neutral-200 bg-surface/80 border-neutral-700/75 dark:bg-white/10 dark:border-white/20",
                 )}
               >
                 {TypeIcon && (
                   <TypeIcon size={10} className="shrink-0" aria-hidden="true" />
                 )}
-                <span>
+                <span
+                  className={
+                    showInlineDurationInType && baseDurationMinutes
+                      ? "tabular-nums"
+                      : undefined
+                  }
+                >
                   {typeLabel}
                   {showInlineDurationInType && baseDurationMinutes
                     ? ` · ${formatFocusMinutes(baseDurationMinutes)}`
@@ -345,14 +400,14 @@ function GamifiedItemCardContent({
 
             {typeof ownedQuantity === "number" && ownedQuantity > 0 && (
               <span
-                className="inline-flex items-center gap-1 font-semibold rounded-md border border-sky-500/35 bg-sky-500/12 text-sky-700 dark:border-info/35 dark:bg-info/15 dark:text-info text-tiny px-1.5 py-0.5 leading-none shrink-0 whitespace-nowrap tabular-nums"
+                className="inline-flex items-center gap-1 font-mono font-semibold rounded-md border border-sky-500/35 bg-sky-500/12 text-sky-700 dark:border-info/35 dark:bg-info/15 dark:text-info text-tiny px-1.5 py-0.5 leading-none shrink-0 whitespace-nowrap tabular-nums"
                 title={
                   isGamified
                     ? t("ownedInBackpackTooltip", { count: ownedQuantity })
                     : t("ownedInInventoryTooltip", { count: ownedQuantity })
                 }
               >
-                <Backpack size={10} className="shrink-0" aria-hidden="true" />
+                <OwnedIcon size={10} className="shrink-0" aria-hidden="true" />
                 <span>
                   {isGamified
                     ? t("ownedInBackpack", { count: ownedQuantity })
@@ -394,6 +449,22 @@ function GamifiedItemCardContent({
                 />
               )}
 
+            {isDebtCategory && createdAt && (
+              <CatalogDebtCreatedBadge createdAt={createdAt} variant="card" />
+            )}
+
+            {!isDebtCategory &&
+              !onOpenQueue &&
+              (queueItems?.length ?? 0) > 0 &&
+              queueSummary && (
+                <CatalogQueueCountBadge
+                  queueCount={queueTotalCount}
+                  pendingCount={queuePendingCount}
+                  nextQueueItemTitle={queueSummary.nextPending?.title ?? null}
+                  variant="card"
+                />
+              )}
+
             {showSubtleCategory && (
               <span className="text-tiny leading-none text-neutral-400 font-medium min-w-0 truncate">
                 · {t(`categories.${categoryMessageKey}`)}
@@ -403,44 +474,47 @@ function GamifiedItemCardContent({
         </div>
       </header>
 
-      {/* ZONA 2: Descrição + Seletor de Pacotes */}
-      {displayDescription && selectableVariants ? (
-        <div className="catalog-card-content flex flex-col gap-1.5 min-w-0">
-          <p
-            className={cn(
-              "leading-snug line-clamp-2 text-xs",
-              trimmedDescription !== ""
-                ? "text-neutral-300"
-                : "text-neutral-400",
-            )}
-          >
-            {displayDescription}
-          </p>
-          <CatalogItemVariantChips
-            variants={selectableVariants.variants}
-            activeVariantId={activeVariantId ?? id}
-            onSelectVariant={selectableVariants.onSelect}
-            disabled={isActionLoading}
-          />
-        </div>
-      ) : displayDescription ? (
-        <p
-          className={cn(
-            "catalog-card-content leading-snug line-clamp-2 text-xs",
-            trimmedDescription !== "" ? "text-neutral-300" : "text-neutral-400",
+      {/* ZONA 2: Descrição + Seletor de Pacotes + Item da Fila selecionado (único filho na linha 2 do subgrid) */}
+      {hasZone2Content && (
+        <div className="catalog-card-content flex flex-col gap-2 min-w-0">
+          {displayDescription && (
+            <p
+              className={cn(
+                "leading-snug line-clamp-2 text-xs",
+                trimmedDescription !== ""
+                  ? "text-neutral-300"
+                  : "text-neutral-400",
+              )}
+            >
+              {displayDescription}
+            </p>
           )}
-        >
-          {displayDescription}
-        </p>
-      ) : selectableVariants ? (
-        <CatalogItemVariantChips
-          variants={selectableVariants.variants}
-          activeVariantId={activeVariantId ?? id}
-          onSelectVariant={selectableVariants.onSelect}
-          disabled={isActionLoading}
-          className="catalog-card-content"
-        />
-      ) : null}
+          {selectableVariants && (
+            <CatalogItemVariantChips
+              variants={selectableVariants.variants}
+              activeVariantId={activeVariantId ?? id}
+              onSelectVariant={selectableVariants.onSelect}
+              disabled={isActionLoading}
+            />
+          )}
+          {showQueueStrip && (
+            <CatalogSelectedQueueStrip
+              selectedQueueTitle={selectedQueueTitle}
+              selectedQueueUrl={selectedQueueUrl}
+              onSelectQueueItem={onSelectQueueItem}
+              variant="card"
+            />
+          )}
+          {showQueuePreview && onOpenQueue && nextPendingQueueItem && (
+            <CatalogQueuePreviewStrip
+              nextTitle={nextPendingQueueItem.title}
+              nextUrl={nextPendingQueueItem.url}
+              onOpenQueue={onOpenQueue}
+              variant="card"
+            />
+          )}
+        </div>
+      )}
 
       {/* ZONA 3: Rodapé */}
       <footer
@@ -463,7 +537,7 @@ function GamifiedItemCardContent({
           <div className="flex flex-col gap-1 w-full">
             <div
               className={cn(
-                "flex items-center justify-between gap-2 text-[10px]",
+                "flex items-center justify-between gap-2 text-tiny",
                 isProgressComplete
                   ? "font-semibold text-success-300 dark:text-emerald-400"
                   : "font-medium text-neutral-400",
@@ -484,20 +558,24 @@ function GamifiedItemCardContent({
                       )}
                 </span>
               </span>
-              <span className="tabular-nums shrink-0">{progressPercent}%</span>
+              <span className="font-mono font-semibold tabular-nums shrink-0">
+                {progressPercent}%
+              </span>
             </div>
             <div
-              className="h-1 w-full rounded-full bg-neutral-800/80 dark:bg-white/10 overflow-hidden"
+              className="h-1.5 w-full rounded-full bg-neutral-800/80 dark:bg-white/10 overflow-hidden"
               aria-hidden="true"
             >
               <div
                 className={cn(
                   "h-full rounded-full transition-[width,background-color] duration-300",
                   isProgressComplete
-                    ? "bg-emerald-500/80 dark:bg-emerald-400/80"
+                    ? "bg-emerald-500 dark:bg-emerald-400"
                     : isDebtCategory
-                      ? "bg-rose-500/80 dark:bg-rose-400/80"
-                      : "bg-amber-500/80 dark:bg-gold/75",
+                      ? "bg-rose-500"
+                      : isGamified
+                        ? "bg-amber-500 dark:bg-gold"
+                        : "bg-info",
                 )}
                 style={{ width: `${progressPercent}%` }}
               />
@@ -506,7 +584,7 @@ function GamifiedItemCardContent({
         )}
 
         <div className="flex flex-wrap items-center justify-between gap-2 w-full">
-          <div className="flex items-center min-w-0">
+          <div className="flex items-center min-w-0 max-w-full">
             {typeof price === "number" ? (
               <CatalogItemPricePill
                 price={price}
@@ -521,11 +599,13 @@ function GamifiedItemCardContent({
               <CatalogItemDurationBadge
                 remainingSeconds={remainingSeconds}
                 variant="pill"
+                isGamified={isGamified}
               />
             ) : baseDurationMinutes ? (
               <CatalogItemDurationBadge
                 baseDurationMinutes={baseDurationMinutes}
                 variant="pill"
+                isGamified={isGamified}
               />
             ) : (
               <span className="text-neutral-400 font-medium truncate text-tiny">
@@ -540,7 +620,7 @@ function GamifiedItemCardContent({
             )}
           </div>
 
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className="flex flex-wrap items-center justify-end gap-1.5 ml-auto max-w-full">
             {secondaryActionLabel && onSecondaryAction && (
               <CatalogSecondaryActionButton
                 variant="card"
@@ -555,6 +635,18 @@ function GamifiedItemCardContent({
               />
             )}
 
+            {!isDebtCategory && onOpenQueue && (
+              <CatalogQueueActionButton
+                variant="card"
+                title={title}
+                queueCount={queueTotalCount}
+                pendingCount={queuePendingCount}
+                nextQueueItemTitle={nextPendingQueueItem?.title ?? null}
+                disabled={isDeleteChecking}
+                onClick={onOpenQueue}
+              />
+            )}
+
             <CatalogPrimaryActionButton
               variant="card"
               actionLabel={actionLabel}
@@ -565,6 +657,7 @@ function GamifiedItemCardContent({
               isLocked={isStoreLocked}
               inUse={inUse}
               isFocusNavigate={isFocusNavigate}
+              isCompleteAction={isCompleteAction}
               isDebtCategory={isDebtCategory}
               isPartialDebtAction={isPartialDebtAction}
               isGamified={isGamified}

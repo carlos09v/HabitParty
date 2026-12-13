@@ -1,6 +1,7 @@
 import {
   CheckCircle2,
   Flame,
+  ListChecks,
   PackageOpen,
   Trash2,
   Undo2,
@@ -35,6 +36,7 @@ export interface BuildInventoryContextMenuParams {
   onSendToFocus: (item: InventoryItem) => void;
   onReturnToBackpack: (item: InventoryItem) => void;
   onOpenMysteryBox: (item: InventoryItem) => void;
+  onSelectQueueItem?: (item: InventoryItem) => void;
   onRequestDiscard: (item: InventoryItem) => void;
 }
 
@@ -55,6 +57,7 @@ export function buildInventoryContextMenuItems({
   onSendToFocus,
   onReturnToBackpack,
   onOpenMysteryBox,
+  onSelectQueueItem,
   onRequestDiscard,
 }: BuildInventoryContextMenuParams): ContextMenuItem[] {
   if (!isOpen || !target) return [];
@@ -67,6 +70,16 @@ export function buildInventoryContextMenuItems({
     sendingItemIds.has(targetInFlightKey) ||
     returningItemIds.has(targetInFlightKey) ||
     isDiscarding;
+
+  const queueSelectAction: ContextMenuItem | null =
+    !isMystery && !isDepletedCoupon && onSelectQueueItem
+      ? {
+          label: t("contextMenu.selectQueueItem"),
+          icon: <ListChecks size={15} />,
+          disabled: targetBusy,
+          onClick: () => onSelectQueueItem(target),
+        }
+      : null;
 
   if (isInFocus) {
     if (isDepletedCoupon) {
@@ -110,6 +123,7 @@ export function buildInventoryContextMenuItems({
         disabled: targetBusy,
         onClick: () => onReturnToBackpack(target),
       },
+      ...(queueSelectAction ? [queueSelectAction] : []),
     ];
   }
 
@@ -153,6 +167,10 @@ export function buildInventoryContextMenuItems({
       disabled: targetBusy,
       onClick: () => onUseItem(target),
     });
+  }
+
+  if (queueSelectAction) {
+    actions.push(queueSelectAction);
   }
 
   actions.push({

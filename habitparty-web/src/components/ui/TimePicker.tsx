@@ -46,22 +46,22 @@ export function TimeStepper({
   onChange,
 }: TimeStepperProps) {
   return (
-    <div className="flex items-center gap-1 bg-white/5 border border-white/10 rounded-lg px-1.5 py-1">
+    <div className="flex items-center gap-1 bg-surface/80 dark:bg-white/[0.05] border border-neutral-700/75 dark:border-white/12 rounded-lg px-1.5 py-1">
       <button
         type="button"
         onClick={() => onChange(value - 1)}
-        className="p-0.5 rounded text-neutral-400 hover:text-gold hover:bg-white/10 transition-colors cursor-pointer"
+        className="p-0.5 rounded text-neutral-400 hover:text-neutral-50 hover:bg-surface-hover dark:hover:bg-white/10 transition-colors cursor-pointer"
         aria-label={decrementLabel}
       >
         <Minus size={12} />
       </button>
-      <span className="w-6 text-center text-xs font-bold tabular-nums text-gold">
+      <span className="w-6 text-center font-mono text-xs font-bold tabular-nums text-neutral-100">
         {displayValue ?? `${String(value).padStart(2, "0")}${unit}`}
       </span>
       <button
         type="button"
         onClick={() => onChange(value + 1)}
-        className="p-0.5 rounded text-neutral-400 hover:text-gold hover:bg-white/10 transition-colors cursor-pointer"
+        className="p-0.5 rounded text-neutral-400 hover:text-neutral-50 hover:bg-surface-hover dark:hover:bg-white/10 transition-colors cursor-pointer"
         aria-label={incrementLabel}
       >
         <Plus size={12} />
@@ -101,10 +101,10 @@ export function TimeScrollColumn({
             data-active={isSelected}
             onClick={() => onSelect(item)}
             className={cn(
-              "py-1 rounded-lg text-xs font-medium tabular-nums transition-colors cursor-pointer text-center",
+              "py-1 rounded-lg font-mono text-xs tabular-nums transition-colors cursor-pointer text-center",
               isSelected
-                ? "bg-gold text-on-gold font-bold shadow-glow-gold-xs"
-                : "text-neutral-200 hover:bg-white/10 hover:text-gold",
+                ? "bg-primary text-on-primary font-bold"
+                : "text-neutral-200 hover:bg-surface-hover dark:hover:bg-white/[0.08] hover:text-neutral-50 font-medium",
             )}
           >
             {formatItemLabel
@@ -197,7 +197,7 @@ export function TimePickerBody({
           <button
             type="button"
             onClick={() => handleSelectHour(hour >= 12 ? hour - 12 : hour + 12)}
-            className="px-2 py-1 rounded-lg bg-white/5 border border-white/10 hover:bg-gold/20 text-gold text-xs font-bold cursor-pointer transition-colors"
+            className="px-2 py-1 rounded-lg bg-surface/80 dark:bg-white/[0.06] border border-neutral-700/75 dark:border-white/12 hover:border-primary dark:hover:border-primary-light text-primary dark:text-primary-light text-xs font-bold cursor-pointer transition-colors"
           >
             {hour >= 12 ? "PM" : "AM"}
           </button>
@@ -205,10 +205,10 @@ export function TimePickerBody({
       </div>
 
       <div className="grid grid-cols-2 gap-2 text-center mb-1">
-        <span className="text-[10px] font-semibold text-neutral-400 uppercase tracking-wider">
+        <span className="text-label-g font-semibold text-neutral-400">
           {t("hourHeader")}
         </span>
-        <span className="text-[10px] font-semibold text-neutral-400 uppercase tracking-wider">
+        <span className="text-label-g font-semibold text-neutral-400">
           {t("minuteHeader")}
         </span>
       </div>
@@ -328,7 +328,7 @@ export function TimePicker({
             data-select-for={pickerId}
             style={floatingStyle}
             className={cn(
-              "p-3 rounded-xl border border-primary/40 bg-popover shadow-2xl",
+              "p-3 rounded-xl border border-neutral-700/75 dark:border-white/12 bg-popover shadow-2xl",
               "w-60 max-w-[calc(100vw-1rem)] animate-in fade-in zoom-in-95 duration-150 select-none",
               coords.placement === "top" ? "origin-bottom" : "origin-top",
             )}
@@ -341,12 +341,12 @@ export function TimePicker({
             />
 
             {/* Rodapé com atalho Agora + Limpar + Confirmar */}
-            <div className="flex items-center justify-between pt-2.5 mt-2 border-t border-white/10 text-[11px] gap-1.5">
+            <div className="flex items-center justify-between pt-2.5 mt-2 border-t border-neutral-700/75 dark:border-white/10 text-[11px] gap-1.5">
               <div className="flex items-center gap-1">
                 <button
                   type="button"
                   onClick={handleSetNow}
-                  className="px-2 py-0.5 rounded bg-white/5 border border-white/10 text-neutral-300 hover:text-gold hover:border-gold/30 transition-colors cursor-pointer text-tiny"
+                  className="px-2 py-0.5 rounded bg-surface/80 dark:bg-white/[0.05] border border-neutral-700/75 dark:border-white/12 text-neutral-300 hover:text-neutral-50 hover:border-neutral-500 dark:hover:border-white/25 transition-colors cursor-pointer text-tiny"
                 >
                   {t("now")}
                 </button>
@@ -357,7 +357,7 @@ export function TimePicker({
                       updateValue("");
                       close();
                     }}
-                    className="px-2 py-0.5 rounded bg-white/5 border border-white/10 text-neutral-400 hover:text-danger-500 hover:border-danger-500/30 transition-colors cursor-pointer text-tiny"
+                    className="px-2 py-0.5 rounded bg-surface/80 dark:bg-white/[0.05] border border-neutral-700/75 dark:border-white/12 text-neutral-400 hover:text-danger-500 dark:hover:text-rose-400 hover:border-danger-500/35 transition-colors cursor-pointer text-tiny"
                   >
                     {clearLabel || t("clearAria")}
                   </button>
@@ -367,7 +367,7 @@ export function TimePicker({
               <button
                 type="button"
                 onClick={close}
-                className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded bg-gold/15 border border-gold/40 text-gold hover:bg-gold hover:text-on-gold transition-colors cursor-pointer text-tiny font-bold"
+                className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-primary hover:bg-primary-dark text-on-primary transition-colors cursor-pointer text-tiny font-semibold"
               >
                 <Check size={11} />
                 {t("confirm")}
@@ -470,12 +470,12 @@ export function TimePicker({
             className={cn(
               "w-full flex items-center justify-between rounded-lg transition-colors select-none",
               compact ? "py-2 px-3 text-body-s" : "py-3 px-4 text-body-m",
-              "bg-card border border-neutral-600 text-neutral-50 shadow-xs",
-              "dark:bg-primary-dark/20 dark:border-primary/30 dark:text-neutral-50 dark:shadow-none",
+              "bg-card border border-neutral-600/85 text-neutral-50",
+              "dark:bg-surface/55 dark:border-white/18 dark:text-neutral-50",
               isOpen
-                ? "border-primary ring-2 ring-primary/15 bg-card text-primary dark:border-gold dark:bg-gold/10 dark:text-gold dark:ring-1 dark:ring-gold dark:shadow-glow-gold-xs"
-                : "hover:border-neutral-500 dark:hover:border-gold/40 dark:hover:bg-white/5",
-              error && "border-danger-500/80",
+                ? "border-primary ring-2 ring-primary/25 bg-card text-neutral-50 dark:border-primary-light dark:ring-2 dark:ring-primary-light/30 dark:bg-surface/85"
+                : "hover:border-neutral-500 dark:hover:border-white/30 dark:hover:bg-surface/75",
+              error && "border-danger-500/80 dark:border-rose-400/80",
               disabled && "opacity-50 cursor-not-allowed",
               className,
             )}
@@ -489,16 +489,16 @@ export function TimePicker({
               aria-expanded={isOpen}
               aria-invalid={Boolean(error)}
               aria-describedby={describedBy}
-              className="flex-1 flex items-center gap-2 min-w-0 text-left cursor-pointer outline-none"
+              className="flex-1 flex items-center gap-2 min-w-0 text-left cursor-pointer outline-hidden"
             >
               <Clock
                 size={compact ? 16 : 18}
                 className={cn(
                   "shrink-0 transition-colors",
                   isOpen
-                    ? "text-primary dark:text-gold"
+                    ? "text-primary dark:text-primary-light"
                     : currentValue
-                      ? "text-gold"
+                      ? "text-primary dark:text-primary-light"
                       : "text-neutral-400",
                 )}
               />

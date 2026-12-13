@@ -88,8 +88,8 @@ class ReopenTodoUseCaseTest {
   @DisplayName("Deve reabrir To-Do concluído sem estornar moedas/XP e preservando o piso já pago (HARD 3x = 15 moedas)")
   void reopensCompletedTodoKeepingClaimedBaselineWithoutRefunding() {
     List<ChecklistItem> checklist = List.of(
-        new ChecklistItem(UUID.randomUUID(), taskId, userId, "Etapa 1", true, true, 0, false),
-        new ChecklistItem(UUID.randomUUID(), taskId, userId, "Etapa 2", true, true, 1, false));
+        new ChecklistItem(UUID.randomUUID(), taskId, userId, "Etapa 1", true, 0, false),
+        new ChecklistItem(UUID.randomUUID(), taskId, userId, "Etapa 2", true, 1, false));
     Todo todo = new Todo(
         taskId,
         UUID.randomUUID(),

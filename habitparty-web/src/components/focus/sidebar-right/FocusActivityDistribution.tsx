@@ -3,7 +3,13 @@
 import { ChevronDown, PieChart } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
+import {
+  APP_SEGMENT_ACTIVE,
+  APP_SEGMENT_CONTAINER,
+  APP_SEGMENT_INACTIVE,
+} from "@/components/ui/appActionStyles";
 import { getFocusIcon } from "@/constants/focusIcons";
+import { useExperienceMode } from "@/hooks/useExperienceMode";
 import type { FocusActivity } from "@/types/focus";
 import { cn } from "@/utils";
 import { formatFocusMinutes } from "@/utils/focusFormatters";
@@ -20,8 +26,7 @@ interface FocusActivityDistributionProps {
   collapsible?: boolean;
 }
 
-const BAR_COLORS = [
-  "bg-gold-graphic",
+const SECONDARY_BAR_COLORS = [
   "bg-indigo-600 dark:bg-indigo-400",
   "bg-emerald-600 dark:bg-emerald-400",
   "bg-sky-600 dark:bg-sky-400",
@@ -39,6 +44,7 @@ export function FocusActivityDistribution({
   collapsible = true,
 }: FocusActivityDistributionProps) {
   const t = useTranslations("focus.activityDistribution");
+  const { isGamified } = useExperienceMode();
   const [period, setPeriod] = useState<DistributionPeriod>("SEMANA");
   const [isExpanded, setIsExpanded] = useState(!collapsible);
 
@@ -84,6 +90,10 @@ export function FocusActivityDistribution({
       .sort((a, b) => b.minutes - a.minutes);
 
     const totalMinutes = entries.reduce((sum, item) => sum + item.minutes, 0);
+    const barPalette = [
+      isGamified ? "bg-amber-500 dark:bg-gold" : "bg-info",
+      ...SECONDARY_BAR_COLORS,
+    ];
     return {
       totalMinutes,
       items: entries.map((entry, idx) => ({
@@ -92,10 +102,10 @@ export function FocusActivityDistribution({
           totalMinutes > 0
             ? Math.max(1, Math.round((entry.minutes / totalMinutes) * 100))
             : 0,
-        colorClass: BAR_COLORS[idx % BAR_COLORS.length],
+        colorClass: barPalette[idx % barPalette.length],
       })),
     };
-  }, [activeDurationMap, activityById, t]);
+  }, [activeDurationMap, activityById, isGamified, t]);
 
   if (collapsible && !hasAnyDataAcrossPeriods) {
     return null;
@@ -105,28 +115,28 @@ export function FocusActivityDistribution({
   const topItem = rows.items[0] ?? null;
 
   return (
-    <div className="rounded-xl border border-neutral-700/80 dark:border-primary/25 bg-card dark:bg-surface/45 shrink-0 overflow-hidden">
+    <div className="app-card rounded-xl shrink-0 overflow-hidden">
       {collapsible ? (
         <button
           type="button"
           aria-expanded={isExpanded}
           onClick={() => setIsExpanded((prev) => !prev)}
-          className="w-full flex items-center justify-between gap-2 px-3 py-2 text-left hover:bg-surface-hover/50 dark:hover:bg-white/5 transition-colors cursor-pointer"
+          className="w-full flex items-center justify-between gap-2 px-3 py-2 text-left hover:bg-neutral-50/5 transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
         >
           <div className="flex items-center gap-1.5 min-w-0">
             <PieChart
               size={13}
-              className="text-gold-ink dark:text-gold shrink-0"
+              className="text-primary dark:text-primary-light shrink-0"
               aria-hidden="true"
             />
-            <span className="text-xs font-bold text-neutral-100 truncate">
+            <span className="text-xs font-bold text-neutral-50 truncate">
               {t("title")}
             </span>
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
             {!isExpanded && topItem && (
-              <span className="text-[11px] font-semibold text-neutral-400 truncate max-w-32 tabular-nums">
+              <span className="font-mono text-label-g font-semibold text-neutral-300 truncate max-w-32 tabular-nums">
                 {topItem.name} · {topItem.percent}%
               </span>
             )}
@@ -145,14 +155,14 @@ export function FocusActivityDistribution({
           <div className="flex items-center gap-1.5 min-w-0">
             <PieChart
               size={14}
-              className="text-gold-ink dark:text-gold shrink-0"
+              className="text-primary dark:text-primary-light shrink-0"
               aria-hidden="true"
             />
-            <h3 className="text-body-s font-bold text-neutral-100 truncate">
+            <h3 className="text-body-s font-bold text-neutral-50 truncate">
               {t("title")}
             </h3>
           </div>
-          <span className="text-[11px] font-semibold text-neutral-400 tabular-nums shrink-0">
+          <span className="font-mono text-label-g font-semibold text-neutral-300 tabular-nums shrink-0">
             {formatFocusMinutes(rows.totalMinutes)}
           </span>
         </div>
@@ -163,12 +173,12 @@ export function FocusActivityDistribution({
           className={cn(
             "flex flex-col gap-2.5 px-3.5 pb-3.5",
             collapsible
-              ? "pt-1 border-t border-neutral-700/60 dark:border-white/10"
+              ? "pt-2 border-t border-neutral-700/70 dark:border-white/9"
               : "pt-1",
           )}
         >
           <div className="flex items-center justify-between gap-2">
-            <div className="inline-flex items-center gap-0.5 p-0.5 rounded-lg bg-surface dark:bg-surface/80 border border-neutral-700/80 dark:border-white/10">
+            <div className={APP_SEGMENT_CONTAINER}>
               {(
                 [
                   { id: "HOJE", label: t("today") },
@@ -184,10 +194,8 @@ export function FocusActivityDistribution({
                     aria-pressed={active}
                     onClick={() => setPeriod(tab.id)}
                     className={cn(
-                      "px-2 py-0.5 rounded-md text-[11px] font-semibold transition-colors cursor-pointer",
-                      active
-                        ? "bg-gold text-on-gold font-bold"
-                        : "text-neutral-400 hover:text-neutral-200",
+                      "px-2 py-0.5 rounded-md text-label-g transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
+                      active ? APP_SEGMENT_ACTIVE : APP_SEGMENT_INACTIVE,
                     )}
                   >
                     {tab.label}
@@ -196,14 +204,14 @@ export function FocusActivityDistribution({
               })}
             </div>
             {collapsible && (
-              <span className="text-[11px] font-semibold text-neutral-400 tabular-nums">
+              <span className="font-mono text-label-g font-semibold text-neutral-300 tabular-nums">
                 {formatFocusMinutes(rows.totalMinutes)}
               </span>
             )}
           </div>
 
           {rows.items.length === 0 ? (
-            <p className="text-[11px] text-neutral-400 text-center py-2">
+            <p className="text-label-g text-neutral-400 text-center py-2">
               {t("emptyPeriod")}
             </p>
           ) : (
@@ -230,14 +238,14 @@ export function FocusActivityDistribution({
                     }
                     title={canFilter ? t("filterActivityTitle") : undefined}
                     className={cn(
-                      "w-full flex flex-col gap-1 text-left rounded-lg p-1.5 -mx-1 transition-colors",
-                      canFilter &&
-                        "hover:bg-surface-hover/60 dark:hover:bg-white/5 cursor-pointer",
-                      isSelected && "bg-gold/10 ring-1 ring-gold/40",
+                      "w-full flex flex-col gap-1 text-left rounded-lg p-1.5 -mx-1 transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
+                      canFilter && "hover:bg-neutral-50/5 cursor-pointer",
+                      isSelected &&
+                        "bg-primary/10 dark:bg-primary/18 ring-1 ring-primary/50",
                     )}
                   >
-                    <div className="flex items-center justify-between gap-2 text-[11px]">
-                      <span className="inline-flex items-center gap-1.5 min-w-0 font-semibold text-neutral-200">
+                    <div className="flex items-center justify-between gap-2 text-label-g">
+                      <span className="inline-flex items-center gap-1.5 min-w-0 font-semibold text-neutral-100">
                         <IconComp
                           size={12}
                           className="text-neutral-400 shrink-0"
@@ -245,17 +253,17 @@ export function FocusActivityDistribution({
                         />
                         <span className="truncate">{item.name}</span>
                       </span>
-                      <span className="text-neutral-300 font-bold tabular-nums shrink-0">
+                      <span className="font-mono text-neutral-200 font-semibold tabular-nums shrink-0">
                         {formatFocusMinutes(item.minutes)}{" "}
                         <span className="text-neutral-400 font-normal">
                           ({item.percent}%)
                         </span>
                       </span>
                     </div>
-                    <div className="w-full h-1.5 rounded-full bg-neutral-800/80 dark:bg-white/10 overflow-hidden">
+                    <div className="w-full h-1.5 rounded-full bg-neutral-700/60 dark:bg-white/10 overflow-hidden">
                       <div
                         className={cn(
-                          "h-full rounded-full transition-all duration-300",
+                          "h-full rounded-full transition-[width] duration-300",
                           item.colorClass,
                         )}
                         style={{ width: `${item.percent}%` }}

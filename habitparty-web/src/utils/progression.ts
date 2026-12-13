@@ -30,7 +30,7 @@ export interface RankTierMetadata {
   badgeClass: string;
   accentTextClass: string;
   activeBorderClass: string;
-  barGradientClass: string;
+  barFillClass: string;
 }
 
 export const RANK_ERA_ORDER: readonly ProgressionEraId[] = [
@@ -52,8 +52,7 @@ export const RANK_TIER_METADATA: Record<UserLevelTier, RankTierMetadata> = {
       "bg-primary/10 text-neutral-200 dark:bg-neutral-500/15 dark:text-neutral-200 border-neutral-600/60 dark:border-neutral-500/35",
     accentTextClass: "text-neutral-200 dark:text-neutral-200",
     activeBorderClass: "border-neutral-500/60 dark:border-neutral-400/50",
-    barGradientClass:
-      "from-primary/70 to-primary-light dark:from-neutral-400 dark:to-neutral-300",
+    barFillClass: "bg-primary dark:bg-neutral-300",
   },
   APPRENTICE: {
     tier: "APPRENTICE",
@@ -66,7 +65,7 @@ export const RANK_TIER_METADATA: Record<UserLevelTier, RankTierMetadata> = {
       "bg-sky-500/15 text-sky-800 dark:text-sky-300 border-sky-500/35",
     accentTextClass: "text-sky-700 dark:text-sky-300",
     activeBorderClass: "border-sky-500/50",
-    barGradientClass: "from-sky-500 to-cyan-400",
+    barFillClass: "bg-sky-500",
   },
   ADVENTURER: {
     tier: "ADVENTURER",
@@ -79,7 +78,7 @@ export const RANK_TIER_METADATA: Record<UserLevelTier, RankTierMetadata> = {
       "bg-cyan-500/15 text-cyan-800 dark:text-cyan-300 border-cyan-500/35",
     accentTextClass: "text-cyan-700 dark:text-cyan-300",
     activeBorderClass: "border-cyan-500/50",
-    barGradientClass: "from-cyan-500 to-teal-400",
+    barFillClass: "bg-cyan-500",
   },
   CHALLENGER: {
     tier: "CHALLENGER",
@@ -92,7 +91,7 @@ export const RANK_TIER_METADATA: Record<UserLevelTier, RankTierMetadata> = {
       "bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border-emerald-500/35",
     accentTextClass: "text-success-300 dark:text-emerald-300",
     activeBorderClass: "border-emerald-500/50",
-    barGradientClass: "from-emerald-500 to-green-400",
+    barFillClass: "bg-emerald-500",
   },
   AMATEUR: {
     tier: "AMATEUR",
@@ -105,7 +104,7 @@ export const RANK_TIER_METADATA: Record<UserLevelTier, RankTierMetadata> = {
       "bg-teal-500/15 text-teal-800 dark:text-teal-300 border-teal-500/35",
     accentTextClass: "text-teal-700 dark:text-teal-300",
     activeBorderClass: "border-teal-500/50",
-    barGradientClass: "from-teal-500 to-emerald-400",
+    barFillClass: "bg-teal-500",
   },
   PROFESSIONAL: {
     tier: "PROFESSIONAL",
@@ -118,7 +117,7 @@ export const RANK_TIER_METADATA: Record<UserLevelTier, RankTierMetadata> = {
       "bg-indigo-500/15 text-indigo-800 dark:text-indigo-300 border-indigo-500/35",
     accentTextClass: "text-indigo-700 dark:text-indigo-300",
     activeBorderClass: "border-indigo-500/50",
-    barGradientClass: "from-indigo-500 to-blue-400",
+    barFillClass: "bg-indigo-500",
   },
   EXPERT: {
     tier: "EXPERT",
@@ -131,7 +130,7 @@ export const RANK_TIER_METADATA: Record<UserLevelTier, RankTierMetadata> = {
       "bg-violet-500/15 text-violet-800 dark:text-violet-300 border-violet-500/35",
     accentTextClass: "text-violet-700 dark:text-violet-300",
     activeBorderClass: "border-violet-500/50",
-    barGradientClass: "from-violet-500 to-purple-400",
+    barFillClass: "bg-violet-500",
   },
   VETERAN: {
     tier: "VETERAN",
@@ -144,7 +143,7 @@ export const RANK_TIER_METADATA: Record<UserLevelTier, RankTierMetadata> = {
       "bg-purple-500/15 text-purple-800 dark:text-purple-300 border-purple-500/35",
     accentTextClass: "text-purple-700 dark:text-purple-300",
     activeBorderClass: "border-purple-500/50",
-    barGradientClass: "from-purple-500 to-fuchsia-400",
+    barFillClass: "bg-purple-500",
   },
   MASTER: {
     tier: "MASTER",
@@ -157,7 +156,7 @@ export const RANK_TIER_METADATA: Record<UserLevelTier, RankTierMetadata> = {
       "bg-fuchsia-500/15 text-fuchsia-800 dark:text-fuchsia-300 border-fuchsia-500/35",
     accentTextClass: "text-fuchsia-700 dark:text-fuchsia-300",
     activeBorderClass: "border-fuchsia-500/50",
-    barGradientClass: "from-fuchsia-500 to-pink-400",
+    barFillClass: "bg-fuchsia-500",
   },
   LEGEND: {
     tier: "LEGEND",
@@ -170,7 +169,7 @@ export const RANK_TIER_METADATA: Record<UserLevelTier, RankTierMetadata> = {
       "bg-amber-500/15 text-amber-800 dark:text-gold border-amber-500/45 dark:border-gold/45",
     accentTextClass: "text-gold-ink dark:text-gold",
     activeBorderClass: "border-amber-500/60 dark:border-gold/60",
-    barGradientClass: "from-amber-500 via-gold to-yellow-300",
+    barFillClass: "bg-amber-500 dark:bg-gold",
   },
 };
 

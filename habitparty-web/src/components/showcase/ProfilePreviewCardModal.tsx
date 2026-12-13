@@ -2,6 +2,7 @@
 
 import {
   AlertTriangle,
+  CalendarRange,
   Check,
   Copy,
   Download,
@@ -9,13 +10,19 @@ import {
   Moon,
   RotateCw,
   Share2,
-  Sparkles,
   Sun,
   User as UserIcon,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import {
+  APP_ACTION_PRIMARY,
+  APP_ACTION_SECONDARY,
+  APP_SEGMENT_ACTIVE,
+  APP_SEGMENT_CONTAINER,
+  APP_SEGMENT_INACTIVE,
+} from "@/components/ui/appActionStyles";
 import { BaseModal } from "@/components/ui/BaseModal";
 import { getThemePolarity } from "@/constants/themes";
 import { useCopyFeedback } from "@/hooks/useCopyFeedback";
@@ -274,21 +281,20 @@ export function ProfilePreviewCardModal({
       preventClose={isDownloading || isSharing}
       title={t("modalTitle")}
       description={t("modalSubtitle")}
-      headerIcon={<Sparkles size={20} className="text-gold" />}
+      headerIcon={<Share2 size={18} aria-hidden="true" />}
+      headerIconVariant="plain"
       maxWidth="max-w-4xl"
     >
-      <div className="flex flex-col gap-5">
+      <div className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2">
+          <div className={cn(APP_SEGMENT_CONTAINER, "p-1 rounded-xl gap-1")}>
             <button
               type="button"
               aria-pressed={mode === "profile"}
               onClick={() => setMode("profile")}
               className={cn(
-                "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border transition-colors cursor-pointer",
-                mode === "profile"
-                  ? "bg-gold text-on-gold border-gold shadow-glow-gold-xs"
-                  : "bg-surface/60 text-neutral-300 border-neutral-700 hover:text-neutral-100",
+                "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs transition-colors cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
+                mode === "profile" ? APP_SEGMENT_ACTIVE : APP_SEGMENT_INACTIVE,
               )}
             >
               <UserIcon size={14} aria-hidden="true" />
@@ -301,13 +307,13 @@ export function ProfilePreviewCardModal({
                 aria-pressed={mode === "retrospective"}
                 onClick={() => setMode("retrospective")}
                 className={cn(
-                  "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border transition-colors cursor-pointer",
+                  "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs transition-colors cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
                   mode === "retrospective"
-                    ? "bg-gold text-on-gold border-gold shadow-glow-gold-xs"
-                    : "bg-surface/60 text-neutral-300 border-neutral-700 hover:text-neutral-100",
+                    ? APP_SEGMENT_ACTIVE
+                    : APP_SEGMENT_INACTIVE,
                 )}
               >
-                <Sparkles size={14} aria-hidden="true" />
+                <CalendarRange size={14} aria-hidden="true" />
                 <span>
                   {t("modeRetrospective", { year: retrospective.year })}
                 </span>
@@ -315,16 +321,16 @@ export function ProfilePreviewCardModal({
             )}
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className={cn(APP_SEGMENT_CONTAINER, "p-1 rounded-xl gap-1")}>
             <button
               type="button"
               onClick={() => setCardTheme("dark")}
               aria-pressed={cardTheme === "dark"}
               className={cn(
-                "inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-bold border transition-colors cursor-pointer",
+                "inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs transition-colors cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
                 cardTheme === "dark"
-                  ? "border-primary bg-primary/20 text-neutral-50"
-                  : "border-neutral-700 bg-surface/50 text-neutral-400 hover:text-neutral-200",
+                  ? APP_SEGMENT_ACTIVE
+                  : APP_SEGMENT_INACTIVE,
               )}
             >
               <Moon size={13} aria-hidden="true" />
@@ -335,10 +341,10 @@ export function ProfilePreviewCardModal({
               onClick={() => setCardTheme("light")}
               aria-pressed={cardTheme === "light"}
               className={cn(
-                "inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-bold border transition-colors cursor-pointer",
+                "inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs transition-colors cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
                 cardTheme === "light"
-                  ? "border-amber-500/60 bg-amber-500/15 text-amber-800 dark:text-gold"
-                  : "border-neutral-700 bg-surface/50 text-neutral-400 hover:text-neutral-200",
+                  ? APP_SEGMENT_ACTIVE
+                  : APP_SEGMENT_INACTIVE,
               )}
             >
               <Sun size={13} aria-hidden="true" />
@@ -359,21 +365,21 @@ export function ProfilePreviewCardModal({
           </label>
         )}
 
-        <div className="relative w-full rounded-2xl border border-neutral-700 dark:border-primary/30 bg-background/80 p-2 overflow-hidden">
+        <div className="relative w-full rounded-xl border border-neutral-700/75 dark:border-white/[0.12] bg-background/80 p-2 overflow-hidden">
           {!isCanvasReady && !canvasError && (
             <div
               aria-hidden="true"
-              className="absolute inset-2 rounded-xl bg-surface/70 animate-pulse"
+              className="absolute inset-2 rounded-lg bg-surface/70 motion-safe:animate-pulse"
             />
           )}
           {canvasError && (
             <div
               role="alert"
-              className="absolute inset-2 z-10 rounded-xl bg-surface/95 flex flex-col items-center justify-center gap-3 p-4 text-center"
+              className="absolute inset-2 z-10 rounded-lg bg-surface/95 flex flex-col items-center justify-center gap-3 p-4 text-center"
             >
               <AlertTriangle
                 size={24}
-                className="text-red-700 dark:text-red-400"
+                className="text-danger-500 dark:text-rose-400"
                 aria-hidden="true"
               />
               <p className="text-xs font-medium text-neutral-300">
@@ -382,7 +388,7 @@ export function ProfilePreviewCardModal({
               <button
                 type="button"
                 onClick={() => setRenderAttempt((n) => n + 1)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-extrabold bg-gold text-on-gold hover:bg-amber-300 transition-colors cursor-pointer"
+                className={APP_ACTION_PRIMARY}
               >
                 <RotateCw size={13} aria-hidden="true" />
                 <span>{t("retryPreview")}</span>
@@ -397,7 +403,7 @@ export function ProfilePreviewCardModal({
             })}
             style={{ aspectRatio: `${dims.width} / ${dims.height}` }}
             className={cn(
-              "w-full h-auto block rounded-xl transition-opacity duration-200",
+              "w-full h-auto block rounded-lg transition-opacity duration-200",
               isCanvasReady ? "opacity-100" : "opacity-0",
             )}
           />
@@ -419,7 +425,7 @@ export function ProfilePreviewCardModal({
             <button
               type="button"
               onClick={handleCopyProfileLink}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold border border-neutral-700 dark:border-primary/30 bg-surface/70 hover:bg-surface text-neutral-100 transition-colors cursor-pointer"
+              className={cn(APP_ACTION_SECONDARY, "py-2 px-4")}
             >
               {linkCopied ? (
                 <Check
@@ -439,7 +445,7 @@ export function ProfilePreviewCardModal({
               type="button"
               onClick={handleNativeShare}
               disabled={isSharing || isDownloading}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold border border-primary/40 bg-primary/15 hover:bg-primary/25 text-neutral-100 transition-colors cursor-pointer disabled:opacity-60"
+              className={cn(APP_ACTION_SECONDARY, "py-2 px-4")}
             >
               <Share2 size={15} aria-hidden="true" />
               <span>{isSharing ? t("sharing") : t("shareNative")}</span>
@@ -450,7 +456,7 @@ export function ProfilePreviewCardModal({
             type="button"
             onClick={handleDownloadPng}
             disabled={isDownloading || isSharing}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-extrabold bg-gold text-on-gold hover:bg-amber-300 shadow-glow-gold-xs transition-colors cursor-pointer disabled:opacity-60"
+            className={cn(APP_ACTION_PRIMARY, "py-2 px-4")}
           >
             <Download size={15} aria-hidden="true" />
             <span>{isDownloading ? t("downloading") : t("downloadPng")}</span>

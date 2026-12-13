@@ -36,12 +36,16 @@ function VerifyEmailErrorState({
         <ShieldAlert size={28} aria-hidden="true" />
       </div>
       <div className="flex flex-col gap-2">
-        <h1 className="text-2xl font-bold text-neutral-50">{title}</h1>
-        <p className="text-sm text-neutral-300">{description}</p>
+        <h1 className="display-heading text-2xl sm:text-[1.75rem] font-bold tracking-[-0.025em] text-neutral-50">
+          {title}
+        </h1>
+        <p className="editorial-prose text-sm text-neutral-300 leading-relaxed">
+          {description}
+        </p>
       </div>
       <Link
         href="/dashboard"
-        className="w-full py-3 px-6 rounded-xl bg-gold text-on-gold font-bold hover:bg-gold-hover transition-colors text-center outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+        className="w-full py-3.5 px-6 rounded-xl bg-gold hover:bg-gold-hover active:bg-gold-pressed text-on-gold font-bold transition-colors text-center outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
       >
         {ctaLabel}
       </Link>
@@ -88,15 +92,17 @@ export default async function VerifyEmailPage({
         <CheckCircle2 size={28} aria-hidden="true" />
       </div>
       <div className="flex flex-col gap-2">
-        <h1 className="text-2xl font-bold text-neutral-50">
+        <h1 className="display-heading text-2xl sm:text-[1.75rem] font-bold tracking-[-0.025em] text-neutral-50">
           {t("successTitle")}
         </h1>
-        <p className="text-sm text-neutral-300">{t("successDesc")}</p>
+        <p className="editorial-prose text-sm text-neutral-300 leading-relaxed">
+          {t("successDesc")}
+        </p>
       </div>
       <form action={redirectAfterEmailVerificationAction} className="w-full">
         <button
           type="submit"
-          className="w-full py-3 px-6 rounded-xl bg-gold text-on-gold font-bold hover:bg-gold-hover transition-colors text-center cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+          className="w-full py-3.5 px-6 rounded-xl bg-gold hover:bg-gold-hover active:bg-gold-pressed text-on-gold font-bold transition-colors text-center cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
         >
           {t("continueToApp")}
         </button>

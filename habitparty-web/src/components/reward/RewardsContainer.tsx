@@ -3,22 +3,28 @@
 import { arrayMove } from "@dnd-kit/sortable";
 import {
   Backpack,
-  CheckCircle2,
   Crown,
   History,
+  LayoutTemplate,
+  Package,
   Receipt,
-  Sparkles,
   Wallet,
 } from "lucide-react";
-import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { reorderRewards } from "@/actions/rewardActions";
+import {
+  preloadRewardModalChunks,
+  RewardsModalsHost,
+} from "@/components/reward/RewardsModalsHost";
 import { buildRewardContextMenuItems } from "@/components/reward/rewardContextMenu";
-import { BaseModal } from "@/components/ui/BaseModal";
+import {
+  APP_ACTION_SECONDARY,
+  APP_ACTION_VIP,
+} from "@/components/ui/appActionStyles";
 import { CatalogCapacityPill } from "@/components/ui/CatalogItemShared";
-import { ContextMenu, type ContextMenuItem } from "@/components/ui/ContextMenu";
+import type { ContextMenuItem } from "@/components/ui/ContextMenu";
 import { FilterBar } from "@/components/ui/FilterBar";
 import {
   type FilterTabOption,
@@ -43,6 +49,7 @@ import { useIdlePreload } from "@/hooks/useIdlePreload";
 import { useMidnightRollover } from "@/hooks/useMidnightRollover";
 import { useReorderableList } from "@/hooks/useReorderableList";
 import { useRewardCatalogActions } from "@/hooks/useRewardCatalogActions";
+import { useRewardQueueModal } from "@/hooks/useRewardQueueModal";
 import { useUIStore } from "@/store/uiStore";
 import { useUserStore } from "@/store/userStore";
 import type {
@@ -51,7 +58,7 @@ import type {
   RewardGroupContext,
 } from "@/types/reward";
 import type { ExperienceMode, ViewMode } from "@/types/ui";
-import { cn, formatCoins } from "@/utils";
+import { cn } from "@/utils";
 import { matchesCatalogSearchAndMeta } from "@/utils/catalogFiltering";
 import { calculateRewardWelcomeStats } from "@/utils/catalogMetrics";
 import {
@@ -65,34 +72,6 @@ import {
 } from "./RewardsCatalogView";
 
 type RewardQuickTab = "ALL" | "SingleUse" | "TimeBased" | "MysteryBox" | "DEBT";
-
-const RewardFormModal = dynamic(
-  () =>
-    import("./RewardFormModal").then((mod) => ({
-      default: mod.RewardFormModal,
-    })),
-  { ssr: false },
-);
-
-const DebtPartialPaymentModal = dynamic(
-  () =>
-    import("./DebtPartialPaymentModal").then((mod) => ({
-      default: mod.DebtPartialPaymentModal,
-    })),
-  { ssr: false },
-);
-
-const ConfirmationModal = dynamic(
-  () =>
-    import("@/components/ui/ConfirmationModal").then((mod) => ({
-      default: mod.ConfirmationModal,
-    })),
-  { ssr: false },
-);
-
-function preloadRewardModalChunks() {
-  void import("./RewardFormModal");
-}
 
 interface RewardsContainerProps {
   initialRewards: Reward[];
@@ -259,6 +238,13 @@ function RewardsContainerContent({
     isFiltering: isFiltering || onlyAffordable,
     resolveDragReorder: resolveGroupedRewardOrder,
   });
+
+  const {
+    queueModalTarget,
+    handleOpenQueueModal,
+    closeQueueModal,
+    handleQueueChanged,
+  } = useRewardQueueModal({ setRewards });
 
   const {
     currentCoins,
@@ -593,6 +579,17 @@ function RewardsContainerContent({
       onDuplicate: handleDuplicateFromContextMenu,
       onAddPackage: handleAddPackageFromContextMenu,
       onPayPartial: handlePayPartialFromContextMenu,
+      onOpenQueue:
+        contextMenu.reward && !isDebtReward(contextMenu.reward)
+          ? () => {
+              const target = contextMenu.reward;
+              const grp = contextMenu.groupContext;
+              closeContextMenu();
+              if (target) {
+                handleOpenQueueModal(target, grp);
+              }
+            }
+          : undefined,
       onDelete: handleDeleteFromContextMenu,
       onDeleteGroup: handleDeleteGroupFromContextMenu,
     });
@@ -600,6 +597,8 @@ function RewardsContainerContent({
     contextMenu.isOpen,
     contextMenu.reward,
     contextMenu.groupContext,
+    closeContextMenu,
+    handleOpenQueueModal,
     resolvedCoins,
     isGamified,
     isCardLimitReached,
@@ -613,11 +612,13 @@ function RewardsContainerContent({
     handleDeleteGroupFromContextMenu,
   ]);
 
+  const InventoryIcon = isGamified ? Backpack : Package;
+
   return (
     <>
       <WelcomeCard storageKey="rewards" stats={welcomeStats} />
 
-      <section className="flex-1 min-h-0 flex flex-col gap-6 w-full pb-10">
+      <section className="flex-1 min-h-0 flex flex-col gap-3.5 sm:gap-4 w-full pb-10">
         <FilterBar
           search={{
             value: filters.search,
@@ -658,7 +659,7 @@ function RewardsContainerContent({
           extraActiveFiltersCount={effectiveOnlyAffordable ? 1 : 0}
           mobileExtraFilters={
             !hasHardcoreDebt ? (
-              <div className="flex items-center justify-between gap-3 rounded-xl border border-neutral-700/80 dark:border-white/10 bg-surface/60 px-3 py-2.5">
+              <div className="flex items-center justify-between gap-3 rounded-xl border border-neutral-700/75 dark:border-white/12 bg-surface/65 dark:bg-white/[0.04] px-3 py-2.5">
                 <label
                   htmlFor="mobile-filter-affordable"
                   className="text-xs font-semibold text-neutral-100 cursor-pointer"
@@ -681,10 +682,10 @@ function RewardsContainerContent({
                 aria-pressed={effectiveOnlyAffordable}
                 onClick={() => setOnlyAffordable((prev) => !prev)}
                 className={cn(
-                  "hidden md:inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-2 text-xs font-semibold transition-colors cursor-pointer shrink-0 select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
+                  "hidden md:inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-2 text-xs font-semibold transition-colors cursor-pointer shrink-0 select-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
                   effectiveOnlyAffordable
-                    ? "border-emerald-500/45 bg-emerald-500/15 text-success-300 dark:text-emerald-300 hover:bg-emerald-500/25 font-bold"
-                    : "border-neutral-700 dark:border-white/15 bg-card dark:bg-surface/60 text-neutral-300 hover:border-emerald-500/40 hover:text-success-300 dark:hover:text-emerald-300",
+                    ? "border-emerald-500/45 bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/20"
+                    : "border-neutral-600/80 dark:border-white/18 bg-card hover:bg-card-hover dark:bg-surface/80 dark:hover:bg-surface text-neutral-200 hover:text-neutral-50 hover:border-neutral-500 dark:hover:border-white/30",
                 )}
               >
                 <Wallet size={13} aria-hidden="true" />
@@ -725,10 +726,10 @@ function RewardsContainerContent({
                     : t("addDebtTitle")
                 }
                 className={cn(
-                  "flex items-center gap-1.5 rounded-lg border px-2.5 py-2.5 text-body-s font-semibold transition-colors shrink-0 select-none",
+                  "flex items-center gap-1.5 rounded-lg border px-3 py-2.5 text-body-s font-semibold transition-colors shrink-0 select-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
                   isDebtLimitReached
-                    ? "border-neutral-700 bg-surface dark:bg-neutral-800/40 text-neutral-400 cursor-not-allowed"
-                    : "border-rose-500/40 bg-rose-500/10 text-rose-800 hover:bg-rose-500/20 dark:border-rose-400/35 dark:bg-rose-500/15 dark:text-rose-200 dark:hover:bg-rose-500/25 cursor-pointer",
+                    ? "border-neutral-700/75 bg-surface dark:bg-white/[0.04] text-neutral-400 cursor-not-allowed opacity-60"
+                    : "border-rose-500/40 bg-rose-500/10 text-rose-800 hover:bg-rose-500/18 dark:border-rose-400/35 dark:bg-rose-500/15 dark:text-rose-200 dark:hover:bg-rose-500/25 cursor-pointer",
                 )}
               >
                 <Receipt size={14} aria-hidden="true" />
@@ -746,16 +747,11 @@ function RewardsContainerContent({
                       : t("upgradeLimitTitle")
                   }
                   className={cn(
-                    "flex items-center gap-1.5 rounded-lg border px-3.5 py-2.5 text-body-s font-bold transition-colors shrink-0 select-none",
-                    isPremium
-                      ? "border-neutral-700 bg-surface dark:bg-neutral-800/40 text-neutral-400 cursor-not-allowed"
-                      : "border-amber-500/40 bg-amber-500/15 text-amber-800 hover:bg-amber-500/25 hover:border-amber-600 dark:border-gold/40 dark:bg-gold/15 dark:text-gold dark:hover:bg-gold/25 dark:hover:border-gold shadow-glow-gold-xs cursor-pointer",
+                    isPremium ? APP_ACTION_SECONDARY : APP_ACTION_VIP,
+                    "px-3.5 py-2.5 text-body-s shrink-0",
                   )}
                 >
-                  <Crown
-                    size={15}
-                    className={isPremium ? undefined : "fill-gold/20"}
-                  />
+                  <Crown size={15} aria-hidden="true" />
                   <span>
                     {isPremium
                       ? t("limitReachedShort")
@@ -787,11 +783,11 @@ function RewardsContainerContent({
               <button
                 type="button"
                 onClick={() => setIsTemplatesModalOpen(true)}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-700 dark:border-white/15 bg-card dark:bg-surface/60 px-2.5 py-1.5 text-xs font-semibold text-neutral-300 hover:border-gold/50 hover:text-gold transition-colors cursor-pointer"
+                className={APP_ACTION_SECONDARY}
               >
-                <Sparkles
+                <LayoutTemplate
                   size={13}
-                  className="text-gold shrink-0"
+                  className="shrink-0"
                   aria-hidden="true"
                 />
                 <span>{t("quickLinks.templatesButton")}</span>
@@ -801,15 +797,19 @@ function RewardsContainerContent({
             <Link
               href="/inventory"
               className={cn(
-                "inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors tabular-nums",
                 isBackpackFull
-                  ? "border-amber-500/45 bg-amber-500/15 text-amber-800 dark:text-amber-300 hover:bg-amber-500/25 font-bold"
+                  ? "inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors border-amber-500/45 bg-amber-500/12 text-gold-ink dark:text-amber-300 hover:bg-amber-500/20 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
                   : isBackpackNearFull
-                    ? "border-amber-500/35 bg-amber-500/10 text-gold-ink dark:text-amber-300 hover:bg-amber-500/20"
-                    : "border-neutral-700 dark:border-white/15 bg-card dark:bg-surface/60 text-neutral-300 hover:border-primary/40 hover:text-neutral-100",
+                    ? "inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors border-amber-500/35 bg-amber-500/8 text-gold-ink dark:text-amber-300 hover:bg-amber-500/15 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+                    : APP_ACTION_SECONDARY,
+                "tabular-nums",
               )}
             >
-              <Backpack size={13} className="shrink-0" aria-hidden="true" />
+              <InventoryIcon
+                size={13}
+                className="shrink-0"
+                aria-hidden="true"
+              />
               <span>
                 {isGamified
                   ? t("quickLinks.backpackGamified", {
@@ -823,10 +823,7 @@ function RewardsContainerContent({
               </span>
             </Link>
 
-            <Link
-              href="/history?tab=SHOPPING"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-700 dark:border-white/15 bg-card dark:bg-surface/60 px-2.5 py-1.5 text-xs font-semibold text-neutral-300 hover:border-primary/40 hover:text-neutral-100 transition-colors"
-            >
+            <Link href="/history?tab=SHOPPING" className={APP_ACTION_SECONDARY}>
               <History size={13} className="shrink-0" aria-hidden="true" />
               <span>{t("quickLinks.history")}</span>
             </Link>
@@ -855,6 +852,7 @@ function RewardsContainerContent({
           onBuy={handleBuy}
           onPayPartial={handleOpenPartialPayment}
           onEdit={handleEditReward}
+          onOpenQueue={handleOpenQueueModal}
           onContextMenu={handleContextMenu}
           onAddProduct={handleAddProduct}
           onSelectStarterTemplate={handleOpenTemplateDraft}
@@ -870,280 +868,56 @@ function RewardsContainerContent({
         />
       </section>
 
-      {/* Context Menu flutuante */}
-      <ContextMenu
-        isOpen={contextMenu.isOpen}
-        position={contextMenu.position}
-        onClose={closeContextMenu}
-        items={contextMenuItems}
+      <RewardsModalsHost
+        locale={locale}
+        isGamified={isGamified}
+        rewards={rewards}
+        resolvedCoins={resolvedCoins}
+        isCardLimitReached={isCardLimitReached}
+        isDebtLimitReached={isDebtLimitReached}
+        isDeleting={isDeleting}
+        contextMenu={contextMenu}
+        closeContextMenu={closeContextMenu}
+        contextMenuItems={contextMenuItems}
+        isFormModalOpen={isFormModalOpen}
+        editingReward={editingReward}
+        editingGroup={editingGroup}
+        prefillDraft={prefillDraft}
+        onRewardSuccess={handleRewardSuccess}
+        onRewardGroupSuccess={handleRewardGroupSuccess}
+        onCloseFormModal={handleCloseFormModal}
+        queueModalTarget={queueModalTarget}
+        onCloseQueueModal={closeQueueModal}
+        onOpenQueueModal={handleOpenQueueModal}
+        onQueueChanged={handleQueueChanged}
+        rewardToDelete={rewardToDelete}
+        deleteRewardHistory={deleteRewardHistory}
+        setDeleteRewardHistory={setDeleteRewardHistory}
+        onCloseDeleteReward={() => setRewardToDelete(null)}
+        onConfirmDeleteReward={handleConfirmDeleteReward}
+        groupToDelete={groupToDelete}
+        deleteGroupHistory={deleteGroupHistory}
+        setDeleteGroupHistory={setDeleteGroupHistory}
+        onCloseDeleteGroup={() => setGroupToDelete(null)}
+        onConfirmDeleteGroup={handleConfirmDeleteGroup}
+        pendingPurchaseWithDebtWarning={pendingPurchaseWithDebtWarning}
+        activeDebtsCount={activeDebtsCount}
+        activeDebtsTotal={activeDebtsTotal}
+        activeDebtsTomorrowIncrease={activeDebtsTomorrowIncrease}
+        affordableDebtTitle={affordableDebtTitle}
+        cheapestAffordableDebt={cheapestAffordableDebt}
+        onPayCheapestDebt={confirmPayCheapestDebt}
+        onDismissDebtPurchaseWarning={dismissDebtPurchaseWarning}
+        onConfirmPurchaseDespiteDebts={confirmPurchaseDespiteDebts}
+        isTemplatesModalOpen={isTemplatesModalOpen}
+        onCloseTemplatesModal={() => setIsTemplatesModalOpen(false)}
+        starterTemplates={starterTemplates}
+        onSelectStarterTemplate={handleOpenTemplateDraft}
+        debtToPayPartial={debtToPayPartial}
+        isPayingPartial={isPayingPartial}
+        onClosePartialPayment={handleClosePartialPayment}
+        onConfirmPartialPayment={handleConfirmPartialPayment}
       />
-
-      {/* Modal de Formulário (Criação / Edição / Edição em Grupo com Lazy Loading) */}
-      {isFormModalOpen && (
-        <RewardFormModal
-          isOpen={isFormModalOpen}
-          rewardToEdit={editingReward}
-          groupToEdit={editingGroup}
-          prefillDraft={prefillDraft}
-          existingRewards={rewards}
-          restrictToDebtOnly={
-            isCardLimitReached &&
-            !editingReward &&
-            !editingGroup &&
-            prefillDraft?.category === "Dívida"
-          }
-          isDebtLimitReached={isDebtLimitReached}
-          onSuccess={handleRewardSuccess}
-          onGroupSuccess={handleRewardGroupSuccess}
-          onClose={handleCloseFormModal}
-        />
-      )}
-
-      {/* Modal de Confirmação para Excluir Recompensa / Pacote Individual */}
-      {rewardToDelete && (
-        <ConfirmationModal
-          isOpen={Boolean(rewardToDelete)}
-          title={t("deleteModal.title")}
-          description={
-            <div className="flex flex-col gap-1.5">
-              <span>
-                {t.rich("deleteModal.description", {
-                  title: rewardToDelete.reward.title,
-                  bold: (chunks) => (
-                    <strong className="text-neutral-100">{chunks}</strong>
-                  ),
-                })}
-              </span>
-              {rewardToDelete.isCheckingHistory && (
-                <span className="text-tiny text-neutral-400">
-                  {t("deleteModal.checkingHistory")}
-                </span>
-              )}
-            </div>
-          }
-          confirmText={t("deleteModal.confirmText")}
-          cancelText={t("deleteModal.cancelText")}
-          variant="danger"
-          isLoading={isDeleting}
-          confirmDisabled={Boolean(rewardToDelete.isCheckingHistory)}
-          checkboxLabel={
-            rewardToDelete.hasHistory
-              ? t("deleteModal.deleteHistoryLabel")
-              : undefined
-          }
-          checkboxHint={
-            rewardToDelete.hasHistory
-              ? t(
-                  isGamified
-                    ? "deleteModal.deleteHistoryHint"
-                    : "deleteModal.deleteHistoryHintProductivity",
-                )
-              : undefined
-          }
-          checkboxChecked={deleteRewardHistory}
-          onCheckboxChange={setDeleteRewardHistory}
-          onClose={() => !isDeleting && setRewardToDelete(null)}
-          onConfirm={handleConfirmDeleteReward}
-        />
-      )}
-
-      {/* Modal de Confirmação para Excluir Card Agrupado Inteiro */}
-      {groupToDelete && (
-        <ConfirmationModal
-          isOpen={Boolean(groupToDelete)}
-          title={t("deleteGroupModal.title")}
-          description={
-            <div className="flex flex-col gap-1.5">
-              <span>
-                {t.rich("deleteGroupModal.description", {
-                  title: groupToDelete.displayTitle,
-                  count: groupToDelete.variants.length,
-                  bold: (chunks) => (
-                    <strong className="text-neutral-100">{chunks}</strong>
-                  ),
-                })}
-              </span>
-              {groupToDelete.isCheckingHistory && (
-                <span className="text-tiny text-neutral-400">
-                  {t("deleteModal.checkingHistory")}
-                </span>
-              )}
-            </div>
-          }
-          confirmText={t("deleteGroupModal.confirmText")}
-          cancelText={t("deleteGroupModal.cancelText")}
-          variant="danger"
-          isLoading={isDeleting}
-          confirmDisabled={Boolean(groupToDelete.isCheckingHistory)}
-          checkboxLabel={
-            groupToDelete.hasHistory
-              ? t("deleteModal.deleteHistoryLabel")
-              : undefined
-          }
-          checkboxHint={
-            groupToDelete.hasHistory
-              ? t(
-                  isGamified
-                    ? "deleteModal.deleteHistoryHint"
-                    : "deleteModal.deleteHistoryHintProductivity",
-                )
-              : undefined
-          }
-          checkboxChecked={deleteGroupHistory}
-          onCheckboxChange={setDeleteGroupHistory}
-          onClose={() => !isDeleting && setGroupToDelete(null)}
-          onConfirm={handleConfirmDeleteGroup}
-        />
-      )}
-
-      {/* Modal de Fricção Inteligente (Opt A): alerta ao comprar recompensa com dívidas pendentes */}
-      {pendingPurchaseWithDebtWarning && (
-        <ConfirmationModal
-          isOpen={Boolean(pendingPurchaseWithDebtWarning)}
-          title={t("debtPriorityModal.title")}
-          description={
-            <div className="flex flex-col gap-2">
-              <p>
-                {t.rich(
-                  isGamified
-                    ? "debtPriorityModal.description"
-                    : "debtPriorityModal.descriptionProductivity",
-                  {
-                    count: activeDebtsCount,
-                    total: formatCoins(activeDebtsTotal, { locale }),
-                    rewardTitle: pendingPurchaseWithDebtWarning.title,
-                    bold: (chunks) => (
-                      <strong className="text-neutral-100">{chunks}</strong>
-                    ),
-                  },
-                )}
-              </p>
-              {activeDebtsTomorrowIncrease > 0 && (
-                <p className="text-xs font-semibold text-rose-700 dark:text-rose-300 bg-rose-500/10 border border-rose-500/25 rounded-lg px-2.5 py-1.5 tabular-nums">
-                  {t(
-                    isGamified
-                      ? "debtPriorityModal.tomorrowIncreaseAlert"
-                      : "debtPriorityModal.tomorrowIncreaseAlertProductivity",
-                    {
-                      amount: formatCoins(activeDebtsTomorrowIncrease, {
-                        locale,
-                      }),
-                    },
-                  )}
-                </p>
-              )}
-              {affordableDebtTitle && cheapestAffordableDebt && (
-                <div className="flex flex-col gap-2 rounded-lg border border-amber-500/25 bg-amber-500/10 px-2.5 py-2">
-                  <p className="text-xs text-amber-800 dark:text-amber-300">
-                    {t.rich(
-                      isGamified
-                        ? "debtPriorityModal.canPayNowHint"
-                        : "debtPriorityModal.canPayNowHintProductivity",
-                      {
-                        debtTitle: affordableDebtTitle,
-                        bold: (chunks) => (
-                          <strong className="text-neutral-100">{chunks}</strong>
-                        ),
-                      },
-                    )}
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      void confirmPayCheapestDebt(cheapestAffordableDebt);
-                    }}
-                    className="inline-flex items-center justify-center gap-1.5 self-start px-3 py-1.5 rounded-lg border border-emerald-500/45 bg-emerald-500/15 text-success-300 dark:text-emerald-300 hover:bg-emerald-500/25 text-xs font-bold transition-colors cursor-pointer"
-                  >
-                    <CheckCircle2
-                      size={13}
-                      className="shrink-0"
-                      aria-hidden="true"
-                    />
-                    <span>
-                      {t("debtPriorityModal.payCheapestNowButton", {
-                        title: cheapestAffordableDebt.title,
-                        amount: formatCoins(cheapestAffordableDebt.price, {
-                          locale,
-                        }),
-                      })}
-                    </span>
-                  </button>
-                </div>
-              )}
-            </div>
-          }
-          confirmText={
-            isGamified
-              ? t("debtPriorityModal.confirmText")
-              : t("debtPriorityModal.confirmTextProductivity")
-          }
-          cancelText={t("debtPriorityModal.cancelText")}
-          variant="warning"
-          onClose={dismissDebtPurchaseWarning}
-          onConfirm={() => {
-            void confirmPurchaseDespiteDebts();
-          }}
-        />
-      )}
-
-      {/* Modal rápido de Modelos Sugeridos (acessível mesmo com catálogo preenchido) */}
-      {isTemplatesModalOpen && (
-        <BaseModal
-          isOpen={isTemplatesModalOpen}
-          onClose={() => setIsTemplatesModalOpen(false)}
-          title={t("quickLinks.templatesModalTitle")}
-          description={t("quickLinks.templatesModalDescription")}
-          headerIcon={<Sparkles size={18} className="text-gold" />}
-          maxWidth="max-w-md"
-        >
-          <div className="flex flex-col gap-2 pt-1">
-            {starterTemplates.map((tpl) => {
-              const TplIcon = tpl.icon;
-              return (
-                <button
-                  key={tpl.id}
-                  type="button"
-                  onClick={() => {
-                    setIsTemplatesModalOpen(false);
-                    handleOpenTemplateDraft(tpl.draft);
-                  }}
-                  className="flex items-center justify-between gap-3 w-full px-3.5 py-3 rounded-xl border border-neutral-700 dark:border-white/15 bg-card dark:bg-surface/80 hover:border-gold/55 hover:bg-gold/5 text-left transition-colors cursor-pointer"
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <span
-                      className="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-gold/10 border border-gold/25 text-gold shrink-0"
-                      aria-hidden="true"
-                    >
-                      <TplIcon size={17} />
-                    </span>
-                    <div className="flex flex-col min-w-0">
-                      <span className="text-sm font-bold text-neutral-100 truncate">
-                        {tpl.label}
-                      </span>
-                      <span className="text-xs text-neutral-400">
-                        {tpl.meta}
-                      </span>
-                    </div>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        </BaseModal>
-      )}
-
-      {/* Modal de Abatimento Parcial de Dívida */}
-      {debtToPayPartial && (
-        <DebtPartialPaymentModal
-          isOpen={Boolean(debtToPayPartial)}
-          reward={debtToPayPartial}
-          currentCoins={resolvedCoins}
-          isGamified={isGamified}
-          isSubmitting={isPayingPartial}
-          onClose={handleClosePartialPayment}
-          onConfirm={handleConfirmPartialPayment}
-        />
-      )}
     </>
   );
 }

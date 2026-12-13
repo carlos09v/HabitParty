@@ -7,15 +7,9 @@ import {
   addChecklistItem,
   deleteChecklistItem,
   toggleChecklistItem,
-  toggleChecklistItemReward,
   updateChecklistItem,
 } from "@/actions/checklistActions";
-import {
-  CHECKLIST_ITEM_MAX_LENGTH,
-  countRewardedChecklistItems,
-  MAX_REWARDED_SUBTASKS,
-} from "@/constants/task";
-import { useExperienceMode } from "@/hooks/useExperienceMode";
+import { CHECKLIST_ITEM_MAX_LENGTH } from "@/constants/task";
 import type { ChecklistItem } from "@/types/task";
 
 export interface UseChecklistOptions {
@@ -27,19 +21,12 @@ export interface UseChecklistOptions {
    * cabendo ao consumidor persistir as alterações (ex: modal de edição ao clicar em Salvar).
    */
   deferPersistence?: boolean;
-  /** Se true, permite marcar etapas recompensadas neste checklist (Daily/To-Do Difícil). */
-  canRewardItems?: boolean;
-  /** Limite máximo de etapas recompensadas permitidas nesta tarefa. */
-  maxRewardedItems?: number;
-  /** Se true, bloqueia alterações de etapas recompensadas enquanto a tarefa estiver concluída. */
-  isRewardLocked?: boolean;
 }
 
 interface PendingTempChecklistOp {
   deleted?: boolean;
   toggled?: boolean;
   name?: string;
-  rewardToggled?: boolean;
 }
 
 let checklistTempSeq = 0;
@@ -53,14 +40,10 @@ export function useChecklist({
   taskId: rawTaskId,
   onChecklistChanged,
   deferPersistence = false,
-  canRewardItems = false,
-  maxRewardedItems = MAX_REWARDED_SUBTASKS,
-  isRewardLocked = false,
 }: UseChecklistOptions = {}) {
   // Sem taskId efetivo, as mutações permanecem locais (mesmo comportamento do modo criação)
   const taskId = deferPersistence ? null : rawTaskId;
   const t = useTranslations("tasks.hooks");
-  const { isGamified } = useExperienceMode();
   const [checklist, setChecklist] = useState<ChecklistItem[]>(initialItems);
   const checklistRef = useRef<ChecklistItem[]>(initialItems);
   const pendingTempOpsRef = useRef<Map<string, PendingTempChecklistOp>>(
@@ -69,7 +52,6 @@ export function useChecklist({
   const resetGenerationRef = useRef(0);
   const taskContextGenerationRef = useRef(0);
   const inFlightToggleIdsRef = useRef<Set<string>>(new Set());
-  const inFlightRewardToggleIdsRef = useRef<Set<string>>(new Set());
   const renameSeqByItemIdRef = useRef<Map<string, number>>(new Map());
   const [isPending, startTransition] = useTransition();
 
@@ -90,7 +72,6 @@ export function useChecklist({
     ) => {
       resetGenerationRef.current += 1;
       inFlightToggleIdsRef.current.clear();
-      inFlightRewardToggleIdsRef.current.clear();
       renameSeqByItemIdRef.current.clear();
       if (options?.preservePendingTempOps) {
         const pendingTempItems = checklistRef.current.filter(
@@ -113,48 +94,9 @@ export function useChecklist({
   );
 
   const addItem = useCallback(
-    async (text: string, isRewarded = false) => {
+    async (text: string) => {
       const trimmed = text.trim().slice(0, CHECKLIST_ITEM_MAX_LENGTH);
       if (!trimmed) return;
-
-      let effectiveRewarded = Boolean(isRewarded);
-      if (effectiveRewarded) {
-        if (!canRewardItems) {
-          toast.error(
-            t(
-              isGamified
-                ? "rewardedStepsHardOnly"
-                : "rewardedStepsHardOnlyProductivity",
-            ),
-          );
-          effectiveRewarded = false;
-        } else if (isRewardLocked) {
-          toast.error(
-            t(
-              isGamified
-                ? "rewardLockedWhileCompleted"
-                : "rewardLockedWhileCompletedProductivity",
-            ),
-          );
-          effectiveRewarded = false;
-        } else {
-          const currentRewarded = countRewardedChecklistItems(
-            checklistRef.current,
-            maxRewardedItems,
-          );
-          if (currentRewarded >= maxRewardedItems) {
-            toast.error(
-              t(
-                isGamified
-                  ? "maxRewardedStepsReached"
-                  : "maxRewardedStepsReachedProductivity",
-                { max: maxRewardedItems },
-              ),
-            );
-            effectiveRewarded = false;
-          }
-        }
-      }
 
       checklistTempSeq += 1;
       const tempId = `temp-${Date.now()}-${checklistTempSeq}`;
@@ -162,7 +104,6 @@ export function useChecklist({
         id: tempId,
         name: trimmed,
         isCompleted: false,
-        isRewarded: effectiveRewarded,
       };
 
       const next = [...checklistRef.current, optimisticItem];
@@ -173,7 +114,6 @@ export function useChecklist({
         startTransition(async () => {
           const res = await addChecklistItem(taskId, {
             name: trimmed,
-            isRewarded: effectiveRewarded,
           });
           const pendingOp = pendingTempOpsRef.current.get(tempId);
           pendingTempOpsRef.current.delete(tempId);
@@ -227,9 +167,6 @@ export function useChecklist({
               isCompleted: pendingOp?.toggled
                 ? !createdItem.isCompleted
                 : createdItem.isCompleted,
-              isRewarded: pendingOp?.rewardToggled
-                ? !createdItem.isRewarded
-                : createdItem.isRewarded,
             };
 
             const hasTempInList = checklistRef.current.some(
@@ -252,7 +189,6 @@ export function useChecklist({
               if (pendingOp.name && pendingOp.name !== createdItem.name) {
                 const updRes = await updateChecklistItem(realId, {
                   name: pendingOp.name,
-                  isRewarded: Boolean(createdItem.isRewarded),
                 });
                 if (!updRes.success) {
                   toast.error(updRes.error || t("checklistUpdateError"));
@@ -285,40 +221,12 @@ export function useChecklist({
                   inFlightToggleIdsRef.current.delete(realId);
                 }
               }
-              if (pendingOp.rewardToggled) {
-                inFlightRewardToggleIdsRef.current.add(realId);
-                try {
-                  const rewRes = await toggleChecklistItemReward(realId);
-                  if (!rewRes.success) {
-                    toast.error(rewRes.error || t("checklistUpdateError"));
-                    if (taskContextGenerationRef.current === taskContextGen) {
-                      updateList(
-                        checklistRef.current.map((i) =>
-                          i.id === realId
-                            ? { ...i, isRewarded: createdItem.isRewarded }
-                            : i,
-                        ),
-                      );
-                    }
-                  }
-                } finally {
-                  inFlightRewardToggleIdsRef.current.delete(realId);
-                }
-              }
             }
           }
         });
       }
     },
-    [
-      taskId,
-      canRewardItems,
-      maxRewardedItems,
-      isRewardLocked,
-      isGamified,
-      updateList,
-      t,
-    ],
+    [taskId, updateList, t],
   );
 
   const toggleItem = useCallback(
@@ -410,7 +318,6 @@ export function useChecklist({
         startTransition(async () => {
           const res = await updateChecklistItem(itemId, {
             name: trimmed,
-            isRewarded: Boolean(currentItem.isRewarded),
           });
           if (
             resetGenerationRef.current !== gen ||
@@ -439,126 +346,6 @@ export function useChecklist({
     },
     [taskId, updateList, t],
   );
-
-  const toggleItemReward = useCallback(
-    async (itemId?: string) => {
-      if (!itemId) return;
-
-      if (
-        taskId &&
-        !itemId.startsWith("temp-") &&
-        inFlightRewardToggleIdsRef.current.has(itemId)
-      ) {
-        return;
-      }
-
-      const currentItem = checklistRef.current.find((i) => i.id === itemId);
-      if (!currentItem) return;
-
-      if (isRewardLocked) {
-        toast.error(
-          t(
-            isGamified
-              ? "rewardLockedWhileCompleted"
-              : "rewardLockedWhileCompletedProductivity",
-          ),
-        );
-        return;
-      }
-
-      const previousRewarded = Boolean(currentItem.isRewarded);
-      const nextRewarded = !previousRewarded;
-      if (nextRewarded) {
-        if (!canRewardItems) {
-          toast.error(
-            t(
-              isGamified
-                ? "rewardedStepsHardOnly"
-                : "rewardedStepsHardOnlyProductivity",
-            ),
-          );
-          return;
-        }
-        const rewardedExcludingSelf = countRewardedChecklistItems(
-          checklistRef.current.filter((i) => i.id !== itemId),
-          maxRewardedItems,
-        );
-        if (rewardedExcludingSelf >= maxRewardedItems) {
-          toast.error(
-            t(
-              isGamified
-                ? "maxRewardedStepsReached"
-                : "maxRewardedStepsReachedProductivity",
-              { max: maxRewardedItems },
-            ),
-          );
-          return;
-        }
-      }
-
-      const next = checklistRef.current.map((item) =>
-        item.id === itemId ? { ...item, isRewarded: nextRewarded } : item,
-      );
-      updateList(next);
-
-      if (taskId && itemId.startsWith("temp-")) {
-        const existing = pendingTempOpsRef.current.get(itemId) ?? {};
-        pendingTempOpsRef.current.set(itemId, {
-          ...existing,
-          rewardToggled: !existing.rewardToggled,
-        });
-        return;
-      }
-
-      if (taskId && !itemId.startsWith("temp-")) {
-        const gen = resetGenerationRef.current;
-        inFlightRewardToggleIdsRef.current.add(itemId);
-        startTransition(async () => {
-          try {
-            const res = await toggleChecklistItemReward(itemId);
-            if (resetGenerationRef.current !== gen) return;
-            if (!res.success) {
-              toast.error(res.error || t("checklistUpdateError"));
-              updateList(
-                checklistRef.current.map((item) =>
-                  item.id === itemId
-                    ? { ...item, isRewarded: previousRewarded }
-                    : item,
-                ),
-              );
-            } else if (res.data) {
-              const serverItem = res.data as ChecklistItem;
-              const confirmed = checklistRef.current.map((item) =>
-                item.id === itemId
-                  ? { ...item, isRewarded: serverItem.isRewarded }
-                  : item,
-              );
-              updateList(confirmed);
-            }
-          } finally {
-            inFlightRewardToggleIdsRef.current.delete(itemId);
-          }
-        });
-      }
-    },
-    [
-      taskId,
-      canRewardItems,
-      maxRewardedItems,
-      isRewardLocked,
-      isGamified,
-      updateList,
-      t,
-    ],
-  );
-
-  const clearRewardedItems = useCallback(() => {
-    if (!checklistRef.current.some((item) => Boolean(item.isRewarded))) return;
-    const next = checklistRef.current.map((item) =>
-      item.isRewarded ? { ...item, isRewarded: false } : item,
-    );
-    updateList(next);
-  }, [updateList]);
 
   const deleteItem = useCallback(
     async (itemId?: string) => {
@@ -612,8 +399,6 @@ export function useChecklist({
     resetChecklist,
     addItem,
     toggleItem,
-    toggleItemReward,
-    clearRewardedItems,
     updateItem,
     deleteItem,
     isPending,

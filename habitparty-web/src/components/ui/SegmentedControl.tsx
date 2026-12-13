@@ -1,5 +1,9 @@
 import type { LucideIcon } from "lucide-react";
 import { type KeyboardEvent, type ReactNode, useRef } from "react";
+import {
+  APP_SEGMENT_ACTIVE,
+  APP_SEGMENT_INACTIVE,
+} from "@/components/ui/appActionStyles";
 import { cn } from "@/utils";
 
 export interface SegmentedControlOption<T extends string = string> {
@@ -77,7 +81,7 @@ export function SegmentedControl<T extends string = string>({
       role="radiogroup"
       aria-label={ariaLabel}
       className={cn(
-        "grid p-1 bg-surface/80 rounded-xl border border-primary/25 gap-1.5 select-none",
+        "grid p-1 bg-surface/85 dark:bg-black/25 rounded-xl border border-neutral-700/80 dark:border-white/14 gap-1 select-none",
         options.length === 2 && "grid-cols-1 min-[360px]:grid-cols-2",
         options.length === 3 && "grid-cols-1 min-[500px]:grid-cols-3",
         options.length === 4 && "grid-cols-2 sm:grid-cols-4",
@@ -105,13 +109,11 @@ export function SegmentedControl<T extends string = string>({
             onClick={() => onChange(option.value)}
             onKeyDown={(e) => handleKeyDown(e, index)}
             className={cn(
-              "min-w-0 rounded-lg font-semibold transition-colors flex items-center justify-center gap-1.5 sm:gap-2 cursor-pointer outline-none",
+              "min-w-0 rounded-lg font-medium transition-colors duration-150 flex items-center justify-center gap-1.5 sm:gap-2 cursor-pointer outline-hidden",
               size === "sm"
                 ? "py-2 px-2.5 sm:px-3 text-xs"
                 : "py-2 sm:py-2.5 px-2.5 sm:px-3.5 text-xs sm:text-body-s",
-              isSelected
-                ? "bg-gold/20 border border-gold text-gold font-bold shadow-glow-gold-xs"
-                : "text-neutral-400 hover:text-neutral-200 hover:bg-white/5 border border-transparent",
+              isSelected ? APP_SEGMENT_ACTIVE : APP_SEGMENT_INACTIVE,
               isDisabled &&
                 "opacity-40 cursor-not-allowed hover:bg-transparent",
               "focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background",
@@ -122,7 +124,7 @@ export function SegmentedControl<T extends string = string>({
                 size={size === "sm" ? 14 : 16}
                 className={cn(
                   "shrink-0",
-                  isSelected ? "text-gold" : "text-neutral-400",
+                  isSelected ? "text-on-primary" : "text-neutral-400",
                 )}
               />
             )}
@@ -130,10 +132,10 @@ export function SegmentedControl<T extends string = string>({
             {option.badge !== undefined && (
               <span
                 className={cn(
-                  "text-tiny px-1.5 py-0.5 rounded-full border shrink-0",
+                  "font-mono tabular-nums text-tiny px-1.5 py-0.5 rounded border shrink-0 leading-none",
                   isSelected
-                    ? "bg-gold/20 border-gold/40 text-gold"
-                    : "bg-surface border-primary/30 text-neutral-300",
+                    ? "bg-on-primary/15 border-on-primary/25 text-on-primary"
+                    : "bg-card dark:bg-white/[0.06] border-neutral-700/80 dark:border-white/12 text-neutral-300",
                 )}
               >
                 {option.badge}

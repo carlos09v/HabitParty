@@ -96,9 +96,9 @@ function MysteryBoxTierCard({
         }}
         onBlur={(e) => closeFromBlur(e.relatedTarget)}
         className={cn(
-          "relative w-full flex flex-col items-center justify-between p-2 rounded-xl border transition-[transform,translate,scale,border-color,background-color,box-shadow] duration-200 cursor-pointer select-none text-left group overflow-hidden",
+          "relative w-full flex flex-col items-center justify-between p-2 rounded-xl border transition-colors duration-150 cursor-pointer select-none text-left group overflow-hidden",
           layout === "2x2" ? "h-[116px]" : "h-[136px]",
-          "hover:-translate-y-0.5 hover:scale-[1.02] active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
+          "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
           selected
             ? cn(
                 "bg-card dark:bg-popover/60",
@@ -106,25 +106,16 @@ function MysteryBoxTierCard({
                 tier.bgSelectedClass,
               )
             : cn("bg-card dark:bg-popover/40", tier.borderClass, tier.bgClass),
-          disabled &&
-            "opacity-50 cursor-not-allowed hover:translate-y-0 hover:scale-100",
+          disabled && "opacity-50 cursor-not-allowed",
         )}
       >
-        {/* Aura de iluminação superior no card */}
-        <div
-          className="absolute top-0 inset-x-0 h-1 opacity-80 pointer-events-none transition-opacity duration-200"
-          style={{
-            background: `linear-gradient(to right, transparent, ${tier.accentGlow}, transparent)`,
-          }}
-        />
-
         {/* Badge de Selecionado */}
         {selected && (
           <div
             className={cn(
-              "absolute top-1.5 right-1.5 w-4 h-4 rounded-full flex items-center justify-center text-neutral-950 font-black shadow-xs animate-in zoom-in-50 duration-150 z-10",
+              "absolute top-1.5 right-1.5 w-4 h-4 rounded-full flex items-center justify-center font-bold z-10",
               tier.id === "Lendário"
-                ? "bg-gold"
+                ? "bg-gold-warm text-on-gold"
                 : tier.id === "Épico"
                   ? "bg-magenta text-white dark:text-neutral-950"
                   : tier.id === "Premium"
@@ -132,31 +123,21 @@ function MysteryBoxTierCard({
                     : "bg-success-400 text-white dark:bg-success-500 dark:text-neutral-950",
             )}
           >
-            <Check size={11} strokeWidth={3.5} />
+            <Check size={11} strokeWidth={3} />
           </div>
         )}
 
-        {/* Ícone Heroico Gamificado da Caixa */}
+        {/* Ícone da Caixa */}
         <div
           className={cn(
-            "w-10 h-10 rounded-xl flex items-center justify-center border transition-[transform,scale,background-color,box-shadow] duration-300 shrink-0 shadow-inner group-hover:scale-105",
+            "w-10 h-10 rounded-xl flex items-center justify-center border transition-colors shrink-0",
             tier.borderClass,
             selected
-              ? "bg-surface dark:bg-white/15 shadow-sm dark:shadow-md"
-              : "bg-surface/60 dark:bg-white/5 group-hover:bg-surface dark:group-hover:bg-white/10",
+              ? "bg-surface dark:bg-white/12"
+              : "bg-surface/60 dark:bg-white/[0.04] group-hover:bg-surface dark:group-hover:bg-white/[0.08]",
           )}
-          style={{
-            boxShadow:
-              isOpen || selected ? `0 0 12px ${tier.accentGlow}` : undefined,
-          }}
         >
-          <TierIcon
-            size={20}
-            className={cn(
-              "transition-transform duration-300 group-hover:rotate-6",
-              tier.textClass,
-            )}
-          />
+          <TierIcon size={20} className={tier.textClass} />
         </div>
 
         {/* Nome da Raridade */}
@@ -166,13 +147,13 @@ function MysteryBoxTierCard({
               "text-body-s font-bold leading-snug transition-colors line-clamp-1 truncate max-w-full",
               selected
                 ? tier.textClass
-                : "text-neutral-100 group-hover:text-neutral-50 dark:group-hover:text-white",
+                : "text-neutral-100 group-hover:text-neutral-50",
             )}
             title={tierName}
           >
             {tierName}
           </span>
-          <span className="text-[10px] text-neutral-400 font-medium truncate max-w-full">
+          <span className="text-tiny text-neutral-400 font-medium truncate max-w-full">
             {tierRarityLabel}
           </span>
         </div>
@@ -180,13 +161,13 @@ function MysteryBoxTierCard({
         {/* Custo Recomendado em Moedas (Embaixo da Caixa) */}
         <div
           className={cn(
-            "flex items-center justify-center gap-1 mt-auto px-2 py-0.5 rounded-full border text-tiny font-bold w-full shrink-0",
+            "flex items-center justify-center gap-1 mt-auto px-2 py-0.5 rounded-full border text-tiny font-mono font-semibold tabular-nums w-full shrink-0 transition-colors",
             selected
-              ? "bg-amber-500/15 border-amber-500/40 text-amber-800 dark:bg-gold/20 dark:border-gold/40 dark:text-gold shadow-glow-gold-xs"
-              : "bg-surface dark:bg-white/5 border-neutral-700 dark:border-white/10 text-neutral-300 group-hover:border-amber-500/40 group-hover:text-gold-ink dark:group-hover:border-gold/30 dark:group-hover:text-gold",
+              ? "bg-amber-500/15 border-amber-500/40 text-gold-ink dark:bg-gold/15 dark:border-gold/40 dark:text-gold"
+              : "bg-surface dark:bg-white/[0.04] border-neutral-700/75 dark:border-white/10 text-neutral-300 group-hover:border-neutral-600 dark:group-hover:border-white/20",
           )}
         >
-          <CoinIcon size={12} withGlow={selected} />
+          <CoinIcon size={12} withGlow={false} />
           <span>{formatCoins(tier.recommendedPrice, { locale })}</span>
         </div>
       </button>
@@ -204,9 +185,8 @@ function MysteryBoxTierCard({
         aria-label={tTierPopover("detailsAria", { name: tierName })}
         title={tTierPopover("detailsAria", { name: tierName })}
         className={cn(
-          "absolute top-1 left-1 z-10 inline-flex items-center justify-center rounded-md text-neutral-400 hover:text-gold-ink dark:hover:text-gold hover:bg-surface-hover active:bg-surface-hover dark:hover:bg-white/10 dark:active:bg-white/15 transition-colors cursor-pointer min-w-7 min-h-7 pointer-coarse:min-w-8 pointer-coarse:min-h-8 focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
-          isPinned &&
-            "text-gold-ink bg-surface-hover dark:text-gold dark:bg-white/10",
+          "absolute top-1 left-1 z-10 inline-flex items-center justify-center rounded-md text-neutral-400 hover:text-gold-ink dark:hover:text-gold hover:bg-neutral-50/[0.06] active:bg-neutral-50/[0.1] transition-colors cursor-pointer min-w-7 min-h-7 pointer-coarse:min-w-8 pointer-coarse:min-h-8 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
+          isPinned && "text-gold-ink bg-neutral-50/[0.08] dark:text-gold",
           disabled && "opacity-50 cursor-not-allowed",
         )}
       >
@@ -248,12 +228,12 @@ export function MysteryBoxSelector({
           <span>
             {isGamified ? t("levelLabel") : t("levelLabelProductivity")}
           </span>
-          <span className="text-gold">*</span>
-          <span className="text-label-m text-neutral-400 font-normal">
+          <span className="text-gold-ink dark:text-gold">*</span>
+          <span className="text-tiny text-neutral-400 font-normal">
             {t("hoverHint")}
           </span>
         </span>
-        <span className="text-label-m text-primary dark:text-primary-light flex items-center gap-1 shrink-0">
+        <span className="text-tiny text-primary dark:text-primary-light flex items-center gap-1 shrink-0">
           <HelpCircle size={12} />
           <span>
             {isGamified ? t("raritiesCount") : t("raritiesCountProductivity")}

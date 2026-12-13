@@ -1,10 +1,11 @@
 "use client";
 
 import {
+  AlertTriangle,
+  CalendarRange,
   Download,
   Loader2,
   Mountain,
-  Sparkles,
   Trophy,
   Users,
 } from "lucide-react";
@@ -58,6 +59,10 @@ import {
   RetrospectivePanel,
   ShowcaseHighlightPickerModal,
 } from "@/components/showcase/showcaseDynamicPanels";
+import {
+  APP_ACTION_SECONDARY,
+  APP_ACTION_VIP,
+} from "@/components/ui/appActionStyles";
 import { ContextualBackButton } from "@/components/ui/ContextualBackButton";
 import { MAX_SHOWCASE_HIGHLIGHTS } from "@/constants/achievements";
 import { useExperienceMode } from "@/hooks/useExperienceMode";
@@ -77,6 +82,7 @@ import type {
   FriendsOverviewData,
   UserRetrospectiveData,
 } from "@/types/social";
+import { cn } from "@/utils/cn";
 import {
   canAudienceViewVisibility,
   createEmptyShowcaseData,
@@ -590,7 +596,7 @@ export function ShowcaseContainer({
           {
             id: "retrospective" as const,
             label: t("tabs.retrospective"),
-            icon: Sparkles,
+            icon: CalendarRange,
             onPreload: preloadRetrospectivePanel,
           },
         ]
@@ -682,7 +688,7 @@ export function ShowcaseContainer({
   ]);
 
   return (
-    <div className="flex flex-col w-full max-w-6xl mx-auto pb-16 gap-6">
+    <div className="flex flex-col w-full max-w-6xl mx-auto pb-12 gap-4">
       {searchParams.get("from") === "settings" && (
         <div className="flex items-center">
           <ContextualBackButton
@@ -746,13 +752,13 @@ export function ShowcaseContainer({
                 isPanelActive={activeTab === "overview"}
                 bannerSlot={
                   showSeasonalRetroBanner && seasonalRetroYear ? (
-                    <section className="rounded-2xl border border-amber-500/45 dark:border-gold/45 bg-gradient-to-r from-amber-500/15 via-primary/15 to-surface/60 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <section className="app-card rounded-2xl border-amber-500/40 dark:border-gold/35 bg-amber-500/[0.06] dark:bg-gold/[0.06] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                       <div className="flex items-start gap-3">
-                        <div className="w-10 h-10 rounded-xl bg-gold/20 border border-gold/45 flex items-center justify-center text-gold-ink dark:text-gold shrink-0">
-                          <Sparkles size={20} aria-hidden="true" />
+                        <div className="w-10 h-10 rounded-xl bg-amber-500/12 dark:bg-gold/15 border border-amber-500/35 dark:border-gold/35 flex items-center justify-center text-gold-ink dark:text-gold shrink-0">
+                          <CalendarRange size={20} aria-hidden="true" />
                         </div>
                         <div>
-                          <h2 className="text-body-m font-extrabold text-neutral-50">
+                          <h2 className="text-body-m font-bold text-neutral-50">
                             {t("header.retrospectiveBannerTitle", {
                               year: seasonalRetroYear,
                             })}
@@ -778,12 +784,12 @@ export function ShowcaseContainer({
                           onMouseEnter={preloadPreviewCardModal}
                           onFocus={preloadPreviewCardModal}
                           onClick={() => handleOpenPreviewCard("retrospective")}
-                          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-extrabold bg-gold text-on-gold hover:bg-amber-300 shadow-glow-gold-xs transition-colors cursor-pointer disabled:opacity-60"
+                          className={APP_ACTION_VIP}
                         >
                           {isLoadingRetroBanner ? (
                             <Loader2
                               size={14}
-                              className="animate-spin"
+                              className="motion-safe:animate-spin"
                               aria-hidden="true"
                             />
                           ) : (
@@ -888,15 +894,23 @@ export function ShowcaseContainer({
                 ) : friendsStatus === "error" && !friendsOverview ? (
                   <section
                     role="alert"
-                    className="rounded-2xl border border-red-500/35 bg-card dark:bg-surface/50 p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                    className="app-card rounded-2xl border-danger-500/35 bg-danger-500/[0.06] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-danger-500 dark:text-rose-300"
                   >
-                    <p className="text-body-s text-neutral-200">
-                      {t("friends.loadError")}
-                    </p>
+                    <div className="flex items-start gap-2.5 text-body-s">
+                      <AlertTriangle
+                        size={16}
+                        aria-hidden="true"
+                        className="shrink-0 mt-0.5"
+                      />
+                      <span>{t("friends.loadError")}</span>
+                    </div>
                     <button
                       type="button"
                       onClick={() => void ensureFriendsLoaded(true)}
-                      className="px-4 py-2 rounded-xl text-xs font-extrabold bg-gold text-on-gold hover:bg-amber-300 transition-colors cursor-pointer self-start sm:self-auto"
+                      className={cn(
+                        APP_ACTION_SECONDARY,
+                        "self-start sm:self-auto shrink-0",
+                      )}
                     >
                       {t("errorState.retry")}
                     </button>

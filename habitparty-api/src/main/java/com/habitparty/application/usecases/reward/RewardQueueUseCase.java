@@ -1,0 +1,299 @@
+package com.habitparty.application.usecases.reward;
+
+import java.time.Clock;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.habitparty.application.ports.InventoryItemRepository;
+import com.habitparty.application.ports.RewardQueueItemRepository;
+import com.habitparty.application.ports.RewardRepository;
+import com.habitparty.core.domain.entities.reward.Reward;
+import com.habitparty.core.domain.entities.reward.RewardGrouping;
+import com.habitparty.core.domain.entities.reward.RewardQueueItem;
+import com.habitparty.core.exceptions.DomainValidationException;
+import com.habitparty.core.exceptions.LimitExceededException;
+import com.habitparty.core.exceptions.ResourceNotFoundException;
+
+@Service
+public class RewardQueueUseCase {
+  private final RewardQueueItemRepository queuePort;
+  private final RewardRepository rewardPort;
+  private final Clock clock;
+  private InventoryItemRepository inventoryItemPort;
+
+  @Autowired
+  public RewardQueueUseCase(
+      RewardQueueItemRepository queuePort,
+      RewardRepository rewardPort,
+      Clock clock) {
+    this.queuePort = queuePort;
+    this.rewardPort = rewardPort;
+    this.clock = clock != null ? clock : Clock.systemUTC();
+  }
+
+  public RewardQueueUseCase(RewardQueueItemRepository queuePort, RewardRepository rewardPort) {
+    this(queuePort, rewardPort, Clock.systemUTC());
+  }
+
+  @Autowired(required = false)
+  public void setInventoryItemPort(InventoryItemRepository inventoryItemPort) {
+    this.inventoryItemPort = inventoryItemPort;
+  }
+
+  @Transactional(readOnly = true)
+  public List<RewardQueueItem> listForReward(UUID rewardId, UUID userId) {
+    RewardScope scope = resolveRewardScope(rewardId, userId, true);
+    return queuePort.findByUserIdAndRewardIds(userId, scope.groupRewardIds());
+  }
+
+  /**
+   * Agrupa em lote todos os itens da fila do usuário por chave de card agrupado,
+   * retornando um mapa indexado por cada {@code rewardId} elegível.
+   */
+  @Transactional(readOnly = true)
+  public Map<UUID, List<RewardQueueItem>> listByRewardIdForUser(UUID userId, List<Reward> userRewards) {
+    if (userId == null || userRewards == null || userRewards.isEmpty()) {
+      return Map.of();
+    }
+    List<RewardQueueItem> allItems = queuePort.findAllByUserId(userId);
+    if (allItems.isEmpty()) {
+      return Map.of();
+    }
+
+    Map<UUID, String> groupKeyByRewardId = new HashMap<>(userRewards.size());
+    Map<String, List<UUID>> rewardIdsByGroupKey = new HashMap<>();
+    for (Reward r : userRewards) {
+      if (RewardQueueItem.supportsQueue(r)) {
+        String key = RewardGrouping.groupKey(r);
+        groupKeyByRewardId.put(r.getId(), key);
+        rewardIdsByGroupKey.computeIfAbsent(key, ignored -> new ArrayList<>()).add(r.getId());
+      }
+    }
+
+    Map<String, List<RewardQueueItem>> itemsByGroupKey = new HashMap<>();
+    for (RewardQueueItem item : allItems) {
+      String key = groupKeyByRewardId.get(item.getRewardId());
+      if (key != null) {
+        itemsByGroupKey.computeIfAbsent(key, ignored -> new ArrayList<>()).add(item);
+      }
+    }
+
+    // Atribui a lista uma única vez ao primeiro card canônico de cada grupo para evitar
+    // serializar cópias idênticas em todas as variantes na resposta de GET /rewards.
+    Map<UUID, List<RewardQueueItem>> result = new HashMap<>();
+    for (var entry : rewardIdsByGroupKey.entrySet()) {
+      List<RewardQueueItem> groupItems = itemsByGroupKey.get(entry.getKey());
+      List<UUID> groupRewardIds = entry.getValue();
+      if (groupItems != null && !groupItems.isEmpty() && !groupRewardIds.isEmpty()) {
+        result.put(groupRewardIds.get(0), List.copyOf(groupItems));
+      }
+    }
+    return result;
+  }
+
+  @Transactional
+  public RewardQueueItem addItem(UUID rewardId, String title, String url, UUID userId) {
+    RewardScope scope = resolveRewardScope(rewardId, userId, true);
+    int existingCount = queuePort.countByUserIdAndRewardIds(userId, scope.groupRewardIds());
+    if (existingCount >= RewardQueueItem.MAX_ITEMS_PER_REWARD_GROUP) {
+      throw new LimitExceededException(
+          "Cada card suporta no máximo " + RewardQueueItem.MAX_ITEMS_PER_REWARD_GROUP + " itens na fila.");
+    }
+    int maxOrder = queuePort.getMaxOrderIndexForRewardIds(userId, scope.groupRewardIds());
+    RewardQueueItem item = new RewardQueueItem(
+        UUID.randomUUID(),
+        userId,
+        scope.canonicalRewardId(),
+        title,
+        url,
+        false,
+        null,
+        maxOrder + 1,
+        LocalDateTime.now(clock));
+    return queuePort.save(item);
+  }
+
+  @Transactional
+  public RewardQueueItem updateItem(
+      UUID queueItemId,
+      String title,
+      String url,
+      Boolean completed,
+      UUID userId) {
+    RewardQueueItem item = queuePort.findById(queueItemId)
+        .orElseThrow(() -> new ResourceNotFoundException("Item da fila não encontrado."));
+    item.validateOwnership(userId);
+
+    if (title != null || url != null) {
+      String nextTitle = title != null ? title : item.getTitle();
+      String nextUrl = url != null ? url : item.getUrl().orElse(null);
+      item.updateDetails(nextTitle, nextUrl);
+    }
+
+    if (completed != null) {
+      item.markCompleted(completed, LocalDateTime.now(clock));
+    }
+
+    RewardQueueItem saved = queuePort.save(item);
+    if (inventoryItemPort != null && (title != null || url != null)) {
+      inventoryItemPort.syncQueueItemDetailsForActiveItems(
+          userId, saved.getId(), saved.getTitle(), saved.getUrl().orElse(null));
+    }
+    return saved;
+  }
+
+  @Transactional
+  public void deleteItem(UUID queueItemId, UUID userId) {
+    RewardQueueItem item = queuePort.findById(queueItemId)
+        .orElseThrow(() -> new ResourceNotFoundException("Item da fila não encontrado."));
+    item.validateOwnership(userId);
+    queuePort.deleteById(item.getId());
+    if (inventoryItemPort != null) {
+      inventoryItemPort.clearQueueItemForActiveItems(userId, List.of(item.getId()));
+    }
+  }
+
+  @Transactional
+  public List<RewardQueueItem> reorderItems(UUID rewardId, List<UUID> orderedIds, UUID userId) {
+    RewardScope scope = resolveRewardScope(rewardId, userId, true);
+    List<RewardQueueItem> existing = queuePort.findByUserIdAndRewardIds(userId, scope.groupRewardIds());
+    if (existing.isEmpty()) {
+      return List.of();
+    }
+
+    Map<UUID, RewardQueueItem> byId = existing.stream()
+        .collect(Collectors.toMap(RewardQueueItem::getId, i -> i));
+
+    List<RewardQueueItem> reordered = new ArrayList<>(existing.size());
+    Set<UUID> seen = new LinkedHashSet<>();
+    int idx = 0;
+    if (orderedIds != null) {
+      for (UUID id : orderedIds) {
+        RewardQueueItem found = byId.get(id);
+        if (found != null && seen.add(id)) {
+          found.setOrderIndex(idx++);
+          reordered.add(found);
+        }
+      }
+    }
+    for (RewardQueueItem remaining : existing) {
+      if (seen.add(remaining.getId())) {
+        remaining.setOrderIndex(idx++);
+        reordered.add(remaining);
+      }
+    }
+    return queuePort.saveAll(reordered);
+  }
+
+  @Transactional(readOnly = true)
+  public RewardQueueItem resolveValidQueueItemForReward(UUID rewardId, UUID queueItemId, UUID userId) {
+    RewardQueueItem queueItem = queuePort.findById(queueItemId)
+        .orElseThrow(() -> new ResourceNotFoundException("Item da fila não encontrado."));
+    queueItem.validateOwnership(userId);
+
+    if (Objects.equals(queueItem.getRewardId(), rewardId)) {
+      return queueItem;
+    }
+
+    // Se a recompensa ainda existir e pertencer a um grupo com outros pacotes, valida pelo groupKey
+    // buscando apenas as duas recompensas envolvidas em vez de carregar toda a coleção do usuário.
+    List<Reward> pairRewards = rewardPort.findAllByIds(List.of(rewardId, queueItem.getRewardId()))
+        .orElseGet(() -> rewardPort.findAllByUserId(userId));
+    String itemRewardGroupKey = pairRewards.stream()
+        .filter(r -> Objects.equals(r.getId(), rewardId) && Objects.equals(r.getUserId(), userId))
+        .findFirst()
+        .map(RewardGrouping::groupKey)
+        .orElse(null);
+    String queueRewardGroupKey = pairRewards.stream()
+        .filter(r -> Objects.equals(r.getId(), queueItem.getRewardId()) && Objects.equals(r.getUserId(), userId))
+        .findFirst()
+        .map(RewardGrouping::groupKey)
+        .orElse(null);
+
+    if (itemRewardGroupKey == null || !itemRewardGroupKey.equals(queueRewardGroupKey)) {
+      throw new DomainValidationException("O item da fila selecionado não pertence a esta recompensa.");
+    }
+    return queueItem;
+  }
+
+  @Transactional
+  public int clearCompleted(UUID rewardId, UUID userId) {
+    RewardScope scope = resolveRewardScope(rewardId, userId, true);
+    List<UUID> completedIds = List.of();
+    if (inventoryItemPort != null) {
+      completedIds = queuePort.findByUserIdAndRewardIds(userId, scope.groupRewardIds()).stream()
+          .filter(RewardQueueItem::isCompleted)
+          .map(RewardQueueItem::getId)
+          .toList();
+    }
+    int deleted = queuePort.deleteCompletedByUserIdAndRewardIds(userId, scope.groupRewardIds());
+    if (inventoryItemPort != null && !completedIds.isEmpty()) {
+      inventoryItemPort.clearQueueItemForActiveItems(userId, completedIds);
+    }
+    return deleted;
+  }
+
+  @Transactional
+  public boolean markItemCompletedIfOwned(UUID queueItemId, UUID userId) {
+    if (queueItemId == null || userId == null) {
+      return false;
+    }
+    return queuePort.findById(queueItemId)
+        .filter(item -> Objects.equals(item.getUserId(), userId))
+        .map(item -> {
+          if (item.isCompleted()) {
+            return false;
+          }
+          item.markCompleted(true, LocalDateTime.now(clock));
+          queuePort.save(item);
+          return true;
+        })
+        .orElse(false);
+  }
+
+  private record RewardScope(UUID canonicalRewardId, Set<UUID> groupRewardIds) {}
+
+  private RewardScope resolveRewardScope(UUID rewardId, UUID userId, boolean requireQueueSupport) {
+    List<Reward> userRewards = rewardPort.findAllByUserId(userId);
+    Reward target = userRewards.stream()
+        .filter(r -> Objects.equals(r.getId(), rewardId))
+        .findFirst()
+        .orElseGet(() -> {
+          Reward other = rewardPort.findById(rewardId)
+              .orElseThrow(() -> new ResourceNotFoundException("Recompensa não encontrada!"));
+          other.validateOwnership(userId);
+          return other;
+        });
+
+    if (requireQueueSupport && !RewardQueueItem.supportsQueue(target)) {
+      throw new DomainValidationException(
+          "A fila opcional está disponível apenas para recompensas de Uso Único ou Cupom de Tempo.");
+    }
+
+    String key = RewardGrouping.groupKey(target);
+    Set<UUID> groupIds = new LinkedHashSet<>();
+    UUID canonicalId = target.getId();
+    for (Reward r : userRewards) {
+      if (Objects.equals(RewardGrouping.groupKey(r), key)) {
+        if (groupIds.isEmpty()) {
+          canonicalId = r.getId();
+        }
+        groupIds.add(r.getId());
+      }
+    }
+    groupIds.add(target.getId());
+    return new RewardScope(canonicalId, groupIds);
+  }
+}

@@ -18,8 +18,8 @@
     "weeklyCalendar": {
       "dayHeader": "{weekDay}, {day} de {month}{todaySuffix}",
       "todaySuffix": " (Hoje)",
-      "activeStreak": "🔥 Ofensiva ativa no dia",
-      "protectedStreak": "🛡️ Dia protegido (ofensiva recuperada)",
+      "activeStreak": "Ofensiva ativa no dia",
+      "protectedStreak": "Dia protegido (ofensiva recuperada)",
       "dueTodosCount": "{count} {count, plural, one {prazo de afazer} other {prazos de afazeres}}",
       "scheduledCount": "{count} {count, plural, one {rotina programada} other {rotinas programadas}}"
     }
@@ -81,8 +81,8 @@
       "reopenedAlreadyPaidBadge": "Já pago",
       "reopenedAlreadyPaidBadgeProductivity": "Já registrado",
       "reopenedDeltaBadge": "Acréscimo extra",
-      "reopenedZeroDeltaReason": "Valor já recebido na entrega anterior. Adicione novas etapas recompensadas ou eleve a dificuldade para receber a diferença.",
-      "reopenedZeroDeltaReasonProductivity": "Rendimento já registrado na entrega anterior. Adicione novas etapas de esforço ou eleve a complexidade para contabilizar a diferença."
+      "reopenedZeroDeltaReason": "Valor já recebido na entrega anterior. Eleve a dificuldade ou registre sessões de Foco mais longas para ganhar a diferença.",
+      "reopenedZeroDeltaReasonProductivity": "Rendimento já registrado na entrega anterior. Eleve a complexidade ou registre mais tempo em Foco para contabilizar a diferença."
     },
     "units": {
       "repetitions": "repetições",
@@ -104,8 +104,7 @@
       "alreadyClaimed": "Já pago anteriormente",
       "alreadyClaimedProductivity": "Já registrado anteriormente",
       "alreadyClaimedValueProductivity": "-{formattedGold} créditos / -{xp} pts",
-      "rewardedSteps": "Etapas Recompensadas ({count}/{max})",
-      "rewardedStepsProductivity": "Etapas de Esforço ({count}/{max})",
+      "focusEffortBonus": "Esforço em Foco ({units}x)",
       "routineBonus": "Bônus de Rotina",
       "hardcorePenalty": "Penalidade Hardcore",
       "deadlinePenalty": "Penalidade de Prazo",

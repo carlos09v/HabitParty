@@ -38,7 +38,7 @@ export function TaskEventBadge({
           : "text-sky-700 bg-sky-500/15 border-sky-500/40 dark:text-info dark:bg-info/15 dark:border-info/40",
         isCompact
           ? "h-[18px] px-1.5 text-label-s tracking-normal"
-          : "h-[20px] px-2 text-label-m tracking-wide shadow-2xs",
+          : "h-[20px] px-2 text-label-m tracking-wide",
         className,
       )}
       title={title}
@@ -47,7 +47,7 @@ export function TaskEventBadge({
         (isInProgress ? (
           <span
             aria-hidden="true"
-            className="w-1.5 h-1.5 rounded-full bg-emerald-500 dark:bg-emerald-400 animate-pulse shrink-0"
+            className="w-1.5 h-1.5 rounded-full bg-emerald-500 dark:bg-emerald-400 motion-safe:animate-pulse shrink-0"
           />
         ) : (
           <CalendarClock

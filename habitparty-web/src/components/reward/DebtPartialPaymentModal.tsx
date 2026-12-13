@@ -2,10 +2,10 @@
 
 import {
   ArrowRight,
+  Calculator,
   CheckCircle2,
   Loader2,
   Receipt,
-  Sparkles,
   TrendingDown,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
@@ -17,6 +17,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { APP_ACTION_SECONDARY } from "@/components/ui/appActionStyles";
 import { BaseModal } from "@/components/ui/BaseModal";
 import { CoinIcon } from "@/components/ui/CoinIcon";
 import {
@@ -237,7 +238,8 @@ export function DebtPartialPaymentModal({
       maxWidth="max-w-md"
       borderColor="border-rose-500/40"
       headerIcon={<Receipt size={20} aria-hidden="true" />}
-      headerIconClassName="bg-rose-500/15 border-rose-500/35 text-rose-700 dark:text-rose-300 shadow-none"
+      headerIconVariant="plain"
+      headerIconClassName="text-rose-700 dark:text-rose-300"
       title={t("title")}
       description={
         <span className="font-semibold text-neutral-200">{reward.title}</span>
@@ -245,16 +247,16 @@ export function DebtPartialPaymentModal({
     >
       <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
         {/* Resumo atual da dívida + saldo */}
-        <div className="grid grid-cols-2 gap-2.5 p-3 rounded-xl bg-surface/70 border border-neutral-700/80 dark:border-white/10">
-          <div className="flex flex-col gap-0.5 min-w-0">
-            <span className="text-[11px] font-medium text-neutral-400">
+        <div className="app-card rounded-xl grid grid-cols-2 divide-x divide-neutral-700/75 dark:divide-white/10">
+          <div className="flex flex-col gap-0.5 min-w-0 p-3">
+            <span className="text-label-g font-medium text-neutral-400">
               {t("currentDebtLabel")}
             </span>
-            <div className="inline-flex items-center gap-1.5 text-sm font-extrabold text-rose-700 dark:text-rose-300 tabular-nums">
-              <CoinIcon size={14} />
+            <div className="inline-flex items-center gap-1.5 text-sm font-bold text-rose-700 dark:text-rose-300 font-mono tabular-nums">
+              <CoinIcon size={14} withGlow={false} />
               <span>{formatCoins(effectivePrice, { locale })}</span>
             </div>
-            <span className="text-[10.5px] text-neutral-400 tabular-nums truncate">
+            <span className="text-tiny text-neutral-400 font-mono tabular-nums truncate">
               {accruedInterest > 0
                 ? t(
                     isGamified
@@ -271,20 +273,20 @@ export function DebtPartialPaymentModal({
             </span>
           </div>
 
-          <div className="flex flex-col gap-0.5 items-end text-right min-w-0">
-            <span className="text-[11px] font-medium text-neutral-400">
+          <div className="flex flex-col gap-0.5 items-end text-right min-w-0 p-3">
+            <span className="text-label-g font-medium text-neutral-400">
               {t(
                 isGamified
                   ? "availableBalanceLabel"
                   : "availableBalanceLabelProductivity",
               )}
             </span>
-            <div className="inline-flex items-center gap-1.5 text-sm font-extrabold text-neutral-100 tabular-nums">
-              <CoinIcon size={14} withGlow={safeCoins > 0} />
+            <div className="inline-flex items-center gap-1.5 text-sm font-bold text-neutral-100 font-mono tabular-nums">
+              <CoinIcon size={14} withGlow={false} />
               <span>{formatCoins(safeCoins, { locale })}</span>
             </div>
             {totalPaidSoFar > 0 && (
-              <span className="text-[10.5px] font-semibold text-success-300 dark:text-emerald-400 tabular-nums">
+              <span className="text-tiny font-semibold text-emerald-700 dark:text-emerald-400 font-mono tabular-nums">
                 {t("alreadyPaidHint", {
                   amount: formatCoins(totalPaidSoFar, { locale }),
                 })}
@@ -302,7 +304,7 @@ export function DebtPartialPaymentModal({
             <span>
               {t(isGamified ? "amountLabel" : "amountLabelProductivity")}
             </span>
-            <span className="text-[11px] font-medium text-neutral-400 tabular-nums">
+            <span className="text-label-g font-medium text-neutral-400 font-mono tabular-nums">
               {t("maxHint", { amount: formatCoins(maxPayable, { locale }) })}
             </span>
           </label>
@@ -330,7 +332,7 @@ export function DebtPartialPaymentModal({
               aria-invalid={Boolean(validationError)}
               aria-describedby={validationError ? errorId : undefined}
               className={cn(
-                "w-full rounded-xl border bg-surface/90 pl-9 pr-3 py-2.5 text-sm font-bold text-neutral-100 tabular-nums outline-none transition-colors",
+                "w-full rounded-xl border bg-surface/90 pl-9 pr-3 py-2.5 text-sm font-mono font-bold text-neutral-100 tabular-nums outline-hidden transition-colors",
                 validationError
                   ? "border-danger-500/70 focus:border-danger-500 focus:ring-2 focus:ring-danger-500/20"
                   : "border-neutral-700 dark:border-white/15 focus:border-rose-500/70 focus:ring-2 focus:ring-rose-500/20",
@@ -364,7 +366,7 @@ export function DebtPartialPaymentModal({
                       setAmountInput(formatInputValue(preset.value, locale))
                     }
                     className={cn(
-                      "px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition-colors cursor-pointer tabular-nums",
+                      "px-2.5 py-1 rounded-lg border text-label-g font-semibold transition-colors cursor-pointer font-mono tabular-nums",
                       isSelected
                         ? "border-rose-500 bg-rose-500/18 text-rose-700 dark:text-rose-200"
                         : "border-neutral-700/80 dark:border-white/12 bg-surface/70 text-neutral-300 hover:border-rose-500/50 hover:text-neutral-100",
@@ -391,7 +393,7 @@ export function DebtPartialPaymentModal({
             )}
           >
             {simulation.fullyPaid ? (
-              <div className="flex items-start gap-2 text-success-300 dark:text-emerald-300">
+              <div className="flex items-start gap-2 text-emerald-700 dark:text-emerald-300">
                 <CheckCircle2
                   size={16}
                   className="shrink-0 mt-0.5"
@@ -401,7 +403,7 @@ export function DebtPartialPaymentModal({
                   <span className="font-bold">
                     {t("simulation.fullPayoffTitle")}
                   </span>
-                  <span className="text-[11px] opacity-90">
+                  <span className="text-label-g opacity-90">
                     {t(
                       isGamified
                         ? "simulation.fullPayoffHint"
@@ -412,19 +414,19 @@ export function DebtPartialPaymentModal({
               </div>
             ) : (
               <>
-                <span className="text-[11px] font-bold uppercase tracking-wider text-neutral-400 flex items-center gap-1.5">
-                  <Sparkles
+                <span className="text-label-g font-semibold text-neutral-300 flex items-center gap-1.5">
+                  <Calculator
                     size={12}
-                    className="text-rose-400"
+                    className="text-rose-600 dark:text-rose-400"
                     aria-hidden="true"
                   />
                   <span>{t("simulation.title")}</span>
                 </span>
 
-                <dl className="flex flex-col gap-1.5 tabular-nums">
+                <dl className="flex flex-col gap-1.5 font-mono tabular-nums">
                   {accruedInterest > 0 && (
                     <div className="flex items-center justify-between gap-2">
-                      <dt className="text-neutral-400">
+                      <dt className="text-neutral-400 font-sans">
                         {t(
                           isGamified
                             ? "simulation.interestCovered"
@@ -441,10 +443,10 @@ export function DebtPartialPaymentModal({
                   )}
 
                   <div className="flex items-center justify-between gap-2">
-                    <dt className="text-neutral-400">
+                    <dt className="text-neutral-400 font-sans">
                       {t("simulation.principalReduced")}
                     </dt>
-                    <dd className="font-bold text-success-300 dark:text-emerald-300 inline-flex items-center gap-1">
+                    <dd className="font-bold text-emerald-700 dark:text-emerald-300 inline-flex items-center gap-1">
                       <span>
                         {formatCoins(simulation.principalPaid, { locale })}
                       </span>
@@ -453,10 +455,10 @@ export function DebtPartialPaymentModal({
                   </div>
 
                   <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-neutral-700/60 dark:border-white/10">
-                    <dt className="font-semibold text-neutral-200">
+                    <dt className="font-semibold text-neutral-200 font-sans">
                       {t("simulation.remainingDebt")}
                     </dt>
-                    <dd className="font-extrabold text-rose-700 dark:text-rose-300 inline-flex items-center gap-1">
+                    <dd className="font-bold text-rose-700 dark:text-rose-300 inline-flex items-center gap-1">
                       <span>
                         {formatCoins(simulation.remainingBalance, { locale })}
                       </span>
@@ -466,7 +468,7 @@ export function DebtPartialPaymentModal({
                 </dl>
 
                 {simulation.dailySavings > 0 ? (
-                  <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-emerald-500/12 border border-emerald-500/30 text-success-300 dark:text-emerald-300 text-[11px] font-semibold tabular-nums">
+                  <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-emerald-500/12 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 text-label-g font-semibold tabular-nums">
                     <TrendingDown
                       size={13}
                       className="shrink-0"
@@ -496,7 +498,7 @@ export function DebtPartialPaymentModal({
                     </span>
                   </div>
                 ) : simulation.willBeCappedAfter ? (
-                  <p className="text-[11px] font-medium text-success-300 dark:text-emerald-300 bg-emerald-500/10 border border-emerald-500/25 rounded-lg px-2.5 py-1.5">
+                  <p className="text-label-g font-medium text-emerald-700 dark:text-emerald-300 bg-emerald-500/10 border border-emerald-500/25 rounded-lg px-2.5 py-1.5">
                     {t(
                       isGamified
                         ? "simulation.cappedAfterHint"
@@ -505,7 +507,7 @@ export function DebtPartialPaymentModal({
                   </p>
                 ) : simulation.principalPaid <= 0 &&
                   simulation.remainingInterest > 0 ? (
-                  <p className="text-[11px] font-medium text-amber-800 dark:text-amber-300 bg-amber-500/10 border border-amber-500/25 rounded-lg px-2.5 py-1.5">
+                  <p className="text-label-g font-medium text-gold-ink dark:text-amber-300 bg-amber-500/10 border border-amber-500/25 rounded-lg px-2.5 py-1.5">
                     {t(
                       isGamified
                         ? "simulation.interestOnlyHint"
@@ -520,7 +522,7 @@ export function DebtPartialPaymentModal({
 
         {/* Nota de regra: juros quitados primeiro */}
         {accruedInterest > 0 && (
-          <p className="text-[11px] text-neutral-400 leading-relaxed">
+          <p className="text-label-g text-neutral-400 leading-relaxed">
             {t(
               isGamified
                 ? "interestFirstNote"
@@ -535,7 +537,7 @@ export function DebtPartialPaymentModal({
             type="button"
             onClick={onClose}
             disabled={isSubmitting}
-            className="px-3.5 py-2 rounded-lg border border-neutral-700 dark:border-white/15 bg-surface text-xs font-semibold text-neutral-300 hover:text-neutral-100 hover:bg-surface-hover transition-colors cursor-pointer disabled:opacity-50"
+            className={cn(APP_ACTION_SECONDARY, "px-3.5 py-2")}
           >
             {t("cancelButton")}
           </button>
@@ -545,15 +547,19 @@ export function DebtPartialPaymentModal({
             disabled={!isAmountValid || isSubmitting}
             aria-busy={isSubmitting}
             className={cn(
-              "inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold transition-colors cursor-pointer tabular-nums",
+              "inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold transition-colors cursor-pointer font-mono tabular-nums",
               simulation?.fullyPaid
                 ? "bg-emerald-700 hover:bg-emerald-800 text-white border border-emerald-600"
-                : "bg-rose-700 hover:bg-rose-800 text-white border border-rose-600 dark:shadow-[0_0_10px_rgba(244,63,94,0.25)]",
+                : "bg-rose-700 hover:bg-rose-800 text-white border border-rose-600",
               "disabled:opacity-50 disabled:cursor-not-allowed",
             )}
           >
             {isSubmitting && (
-              <Loader2 size={13} className="animate-spin" aria-hidden="true" />
+              <Loader2
+                size={13}
+                className="motion-safe:animate-spin"
+                aria-hidden="true"
+              />
             )}
             <span>
               {simulation?.fullyPaid

@@ -1,6 +1,6 @@
 "use client";
 
-import { Backpack, Clock, Gift, Lock } from "lucide-react";
+import { Backpack, Clock, Gift, Lock, Receipt } from "lucide-react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { useMemo } from "react";
@@ -73,14 +73,12 @@ export function EconomyWidget({
   return (
     <div className="flex flex-col gap-2.5 w-full">
       {/* Header com Saldo Dinâmico e Link para o Extrato */}
-      <div className="flex items-center justify-between w-full gap-2">
-        <h3 className="text-subtitle-s font-bold text-neutral-100">
-          {t("title")}
-        </h3>
+      <div className="flex items-baseline justify-between w-full gap-2">
+        <h3 className="text-body-m font-bold text-neutral-100">{t("title")}</h3>
 
         <Link
           href="/history"
-          className="flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-amber-500/10 border border-amber-500/30 hover:bg-amber-500/20 hover:border-amber-500/50 dark:bg-gold/15 dark:border-gold/30 dark:hover:bg-gold/25 dark:hover:border-gold/50 transition-colors cursor-pointer group shadow-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+          className="inline-flex items-center gap-1.5 rounded-md px-1.5 py-0.5 -mr-1.5 hover:bg-neutral-50/[0.05] transition-colors cursor-pointer group focus:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
           title={
             isGamified
               ? t("walletTitleGamified")
@@ -91,29 +89,34 @@ export function EconomyWidget({
                 : t("walletTitleProductivity")
           }
         >
-          <span className="text-label-g text-neutral-300 group-hover:text-neutral-100 transition-colors">
+          <span className="text-label-g text-neutral-400 group-hover:text-neutral-200 transition-colors">
             {t("walletLabel")}
           </span>
-          <div className="flex items-center gap-1">
-            <CoinIcon
-              size={14}
-              withGlow={isGamified}
-              className="group-hover:scale-110 transition-transform"
-            />
-            <span className="text-body-s font-bold text-gold-ink dark:text-gold tabular-nums">
+          <span className="inline-flex items-center gap-1">
+            <CoinIcon size={14} />
+            <span
+              className={cn(
+                "metric-value text-body-m",
+                isGamified ? "text-gold-ink dark:text-gold" : "text-info",
+              )}
+            >
               {formatCoins(currentBalance, { locale })}
             </span>
-          </div>
+          </span>
         </Link>
       </div>
 
       {leisureEquivalence && (
-        <div className="flex items-center justify-between gap-2 px-2.5 py-1 rounded-lg bg-sky-500/8 border border-sky-500/25 text-tiny text-sky-700 dark:bg-sky-500/10 dark:border-sky-400/25 dark:text-sky-300">
+        <div className="flex items-center justify-between gap-2 text-label-g text-neutral-200">
           <span className="inline-flex items-center gap-1.5 font-medium truncate">
-            <Clock size={11} className="shrink-0" aria-hidden="true" />
+            <Clock
+              size={12}
+              className="text-info shrink-0"
+              aria-hidden="true"
+            />
             <span>{t("leisureEquivalenceLabel")}</span>
           </span>
-          <span className="font-bold tabular-nums shrink-0">
+          <span className="font-mono font-semibold text-info tabular-nums shrink-0">
             {leisureEquivalence}
           </span>
         </div>
@@ -127,120 +130,163 @@ export function EconomyWidget({
 
       {/* Ponte rápida para Recompensas & Mochila (fecha o ciclo do produto no Dashboard) */}
       {rewardsBridge && (
-        <div className="grid grid-cols-2 gap-1.5">
-          {(() => {
-            const hardcoreDebtsCount = rewardsBridge.hardcoreDebtsCount ?? 0;
-            const isStoreLocked = hardcoreDebtsCount > 0;
-            return (
-              <Link
-                href="/rewards"
-                className={cn(
-                  "flex items-center justify-between gap-1.5 px-2.5 py-2 rounded-lg border transition-colors group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
-                  isStoreLocked
-                    ? "bg-danger-500/10 border-danger-500/35 hover:bg-danger-500/15 hover:border-danger-500/55"
-                    : rewardsBridge.redeemableCount > 0
-                      ? "bg-emerald-500/10 border-emerald-500/30 hover:bg-emerald-500/15 hover:border-emerald-500/50 dark:bg-emerald-500/10 dark:border-emerald-400/30"
-                      : "bg-card dark:bg-primary-dark/20 border-neutral-700 dark:border-primary/30 hover:border-amber-500/40 dark:hover:border-gold/40",
-                )}
-                title={
-                  isStoreLocked
-                    ? t(
-                        isGamified
-                          ? "rewardsBridgeHardcoreLockedTitle"
-                          : "rewardsBridgeHardcoreLockedTitleProductivity",
-                        { count: hardcoreDebtsCount },
-                      )
-                    : rewardsBridge.redeemableCount > 0
-                      ? t("rewardsBridgeRedeemableTitle", {
-                          count: rewardsBridge.redeemableCount,
-                        })
-                      : t("rewardsBridgeStoreTitle")
-                }
-              >
-                <div className="flex items-center gap-1.5 min-w-0">
-                  {isStoreLocked ? (
-                    <Lock
-                      size={13}
-                      className="text-danger-400 shrink-0"
-                      aria-hidden="true"
-                    />
-                  ) : (
-                    <Gift
-                      size={13}
-                      className={cn(
-                        "shrink-0",
-                        rewardsBridge.redeemableCount > 0
-                          ? "text-emerald-600 dark:text-emerald-400"
-                          : "text-gold-ink dark:text-gold",
-                      )}
-                      aria-hidden="true"
-                    />
+        <div className="flex flex-col gap-1.5">
+          {(rewardsBridge.activeDebtsCount ?? 0) > 0 && (
+            <Link
+              href="/rewards"
+              className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg border bg-rose-500/[0.08] border-rose-500/35 hover:border-rose-500/55 transition-colors group focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+              title={
+                (rewardsBridge.debtsTomorrowIncrease ?? 0) > 0
+                  ? t("activeDebtsLinkTitleWithInterest", {
+                      count: rewardsBridge.activeDebtsCount ?? 0,
+                      total: formatCoins(
+                        rewardsBridge.activeDebtsTotalAmount ?? 0,
+                        { locale },
+                      ),
+                      tomorrow: formatCoins(
+                        rewardsBridge.debtsTomorrowIncrease ?? 0,
+                        { locale },
+                      ),
+                    })
+                  : t("activeDebtsLinkTitle", {
+                      count: rewardsBridge.activeDebtsCount ?? 0,
+                      total: formatCoins(
+                        rewardsBridge.activeDebtsTotalAmount ?? 0,
+                        { locale },
+                      ),
+                    })
+              }
+            >
+              <div className="flex items-center gap-1.5 min-w-0">
+                <Receipt
+                  size={13}
+                  className="text-rose-600 dark:text-rose-400 shrink-0"
+                  aria-hidden="true"
+                />
+                <span className="text-label-g font-semibold text-rose-800 dark:text-rose-200 truncate">
+                  {t("activeDebtsLabel", {
+                    count: rewardsBridge.activeDebtsCount ?? 0,
+                  })}
+                </span>
+              </div>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <CoinIcon size={12} />
+                <span className="font-mono text-label-g font-bold text-rose-800 dark:text-rose-200 tabular-nums">
+                  {formatCoins(rewardsBridge.activeDebtsTotalAmount ?? 0, {
+                    locale,
+                  })}
+                </span>
+              </div>
+            </Link>
+          )}
+          <div className="grid grid-cols-2 gap-1.5">
+            {(() => {
+              const hardcoreDebtsCount = rewardsBridge.hardcoreDebtsCount ?? 0;
+              const isStoreLocked = hardcoreDebtsCount > 0;
+              return (
+                <Link
+                  href="/rewards"
+                  className={cn(
+                    "flex items-center justify-between gap-1.5 px-2.5 py-2 rounded-lg border transition-colors group focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
+                    isStoreLocked
+                      ? "bg-danger-500/[0.08] border-danger-500/40 hover:border-danger-500/60"
+                      : "app-card hover:bg-card-hover dark:hover:bg-surface/80 hover:border-neutral-500/80 dark:hover:border-white/20",
                   )}
+                  title={
+                    isStoreLocked
+                      ? t(
+                          isGamified
+                            ? "rewardsBridgeHardcoreLockedTitle"
+                            : "rewardsBridgeHardcoreLockedTitleProductivity",
+                          { count: hardcoreDebtsCount },
+                        )
+                      : rewardsBridge.redeemableCount > 0
+                        ? t("rewardsBridgeRedeemableTitle", {
+                            count: rewardsBridge.redeemableCount,
+                          })
+                        : t("rewardsBridgeStoreTitle")
+                  }
+                >
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    {isStoreLocked ? (
+                      <Lock
+                        size={13}
+                        className="text-danger-500 dark:text-rose-400 shrink-0"
+                        aria-hidden="true"
+                      />
+                    ) : (
+                      <Gift
+                        size={13}
+                        className="text-neutral-400 group-hover:text-neutral-200 transition-colors shrink-0"
+                        aria-hidden="true"
+                      />
+                    )}
+                    <span
+                      className={cn(
+                        "text-label-g font-semibold truncate",
+                        isStoreLocked
+                          ? "text-danger-500 dark:text-rose-400"
+                          : "text-neutral-200 group-hover:text-neutral-50",
+                      )}
+                    >
+                      {isStoreLocked
+                        ? t("rewardsBridgeLockedLabel")
+                        : isGamified
+                          ? t("rewardsBridgeStoreLabel")
+                          : t("rewardsBridgeStoreLabelProductivity")}
+                    </span>
+                  </div>
                   <span
                     className={cn(
-                      "text-tiny font-semibold truncate",
+                      "font-mono text-label-g font-semibold tabular-nums shrink-0",
                       isStoreLocked
-                        ? "text-danger-400"
-                        : "text-neutral-200 group-hover:text-neutral-50",
+                        ? "text-danger-500 dark:text-rose-400"
+                        : rewardsBridge.redeemableCount > 0
+                          ? "text-success-300 dark:text-emerald-400"
+                          : "text-neutral-400",
                     )}
                   >
                     {isStoreLocked
-                      ? t("rewardsBridgeLockedLabel")
-                      : isGamified
-                        ? t("rewardsBridgeStoreLabel")
-                        : t("rewardsBridgeStoreLabelProductivity")}
-                  </span>
-                </div>
-                <span
-                  className={cn(
-                    "text-tiny font-bold tabular-nums px-1.5 py-0.5 rounded shrink-0",
-                    isStoreLocked
-                      ? "bg-danger-500/15 dark:bg-danger-500/20 text-danger-300"
+                      ? hardcoreDebtsCount
                       : rewardsBridge.redeemableCount > 0
-                        ? "bg-emerald-500/15 dark:bg-emerald-500/20 text-success-300 dark:text-emerald-300"
-                        : "bg-surface dark:bg-white/10 text-neutral-400",
-                  )}
-                >
-                  {isStoreLocked
-                    ? hardcoreDebtsCount
-                    : rewardsBridge.redeemableCount > 0
-                      ? rewardsBridge.redeemableCount
-                      : rewardsBridge.totalRewardsCount}
-                </span>
-              </Link>
-            );
-          })()}
+                        ? rewardsBridge.redeemableCount
+                        : rewardsBridge.totalRewardsCount}
+                  </span>
+                </Link>
+              );
+            })()}
 
-          <Link
-            href="/inventory"
-            className="flex items-center justify-between gap-1.5 px-2.5 py-2 rounded-lg border bg-card dark:bg-primary-dark/20 border-neutral-700 dark:border-primary/30 hover:border-amber-500/40 dark:hover:border-gold/40 transition-colors group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
-            title={t("rewardsBridgeBackpackTitle", {
-              count: rewardsBridge.inventoryAvailableCount,
-            })}
-          >
-            <div className="flex items-center gap-1.5 min-w-0">
-              <Backpack
-                size={13}
-                className="text-primary dark:text-primary-light shrink-0"
-                aria-hidden="true"
-              />
-              <span className="text-tiny font-semibold text-neutral-200 group-hover:text-neutral-50 truncate">
-                {isGamified
-                  ? t("rewardsBridgeBackpackLabel")
-                  : t("rewardsBridgeBackpackLabelProductivity")}
-              </span>
-            </div>
-            <span
-              className={cn(
-                "text-tiny font-bold tabular-nums px-1.5 py-0.5 rounded shrink-0",
-                rewardsBridge.inventoryAvailableCount > 0
-                  ? "bg-primary/15 dark:bg-primary/25 text-primary dark:text-primary-light"
-                  : "bg-surface dark:bg-white/10 text-neutral-400",
-              )}
+            <Link
+              href="/inventory"
+              className="app-card flex items-center justify-between gap-1.5 px-2.5 py-2 rounded-lg hover:bg-card-hover dark:hover:bg-surface/80 hover:border-neutral-500/80 dark:hover:border-white/20 transition-colors group focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+              title={t("rewardsBridgeBackpackTitle", {
+                count: rewardsBridge.inventoryAvailableCount,
+              })}
             >
-              {rewardsBridge.inventoryAvailableCount}
-            </span>
-          </Link>
+              <div className="flex items-center gap-1.5 min-w-0">
+                <Backpack
+                  size={13}
+                  className="text-neutral-400 group-hover:text-neutral-200 transition-colors shrink-0"
+                  aria-hidden="true"
+                />
+                <span className="text-label-g font-semibold text-neutral-200 group-hover:text-neutral-50 truncate">
+                  {isGamified
+                    ? t("rewardsBridgeBackpackLabel")
+                    : t("rewardsBridgeBackpackLabelProductivity")}
+                </span>
+              </div>
+              <span
+                className={cn(
+                  "font-mono text-label-g font-semibold tabular-nums shrink-0",
+                  rewardsBridge.inventoryAvailableCount > 0
+                    ? "text-neutral-100"
+                    : "text-neutral-400",
+                )}
+              >
+                {rewardsBridge.inventoryAvailableCount}
+              </span>
+            </Link>
+          </div>
         </div>
       )}
     </div>

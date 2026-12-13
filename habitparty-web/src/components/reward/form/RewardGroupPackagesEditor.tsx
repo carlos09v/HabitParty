@@ -2,6 +2,7 @@ import { Clock, Plus, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useId } from "react";
 import { RewardPriceGuidance } from "@/components/reward/RewardPriceGuidance";
+import { APP_ACTION_SECONDARY } from "@/components/ui/appActionStyles";
 import { CoinIcon } from "@/components/ui/CoinIcon";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
@@ -97,7 +98,10 @@ export function RewardGroupPackagesEditor({
             type="button"
             disabled={isPending}
             onClick={onAddVariant}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-primary/40 bg-primary/10 text-primary dark:border-gold/40 dark:bg-gold/15 dark:text-gold text-xs font-bold hover:bg-primary/20 dark:hover:bg-gold/25 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
+            className={cn(
+              APP_ACTION_SECONDARY,
+              "text-xs py-1.5 px-2.5 border-primary/35 bg-primary/10 text-primary dark:text-primary-light hover:bg-primary/20 shrink-0",
+            )}
           >
             <Plus size={13} aria-hidden="true" />
             <span>{t("groupEditor.addPackage")}</span>
@@ -149,7 +153,7 @@ export function RewardGroupPackagesEditor({
               className={cn(
                 "flex flex-col gap-2 p-2.5 rounded-xl border bg-card/60 dark:bg-white/[0.03] transition-colors",
                 variant.isOriginallySelected
-                  ? "border-primary/50 dark:border-gold/45 ring-1 ring-primary/20 dark:ring-gold/20"
+                  ? "border-primary/50 dark:border-primary-light/50"
                   : "border-neutral-700/80 dark:border-white/10",
               )}
             >
@@ -171,12 +175,12 @@ export function RewardGroupPackagesEditor({
                       : ""}
                   </span>
                   {variant.isOriginallySelected && (
-                    <span className="px-1.5 py-0.5 rounded bg-primary/15 dark:bg-gold/20 text-primary dark:text-gold text-[10px] font-bold leading-none shrink-0">
+                    <span className="px-1.5 py-0.5 rounded bg-primary/15 text-primary dark:text-primary-light text-tiny font-bold leading-none shrink-0">
                       {t("groupEditor.activeBadge")}
                     </span>
                   )}
                   {!variant.id && (
-                    <span className="px-1.5 py-0.5 rounded bg-emerald-500/15 text-success-300 dark:text-emerald-300 text-[10px] font-bold leading-none shrink-0">
+                    <span className="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-tiny font-bold leading-none shrink-0">
                       {t("groupEditor.newBadge")}
                     </span>
                   )}
@@ -194,7 +198,7 @@ export function RewardGroupPackagesEditor({
                       ? t("groupEditor.keepOneHint")
                       : t("groupEditor.removePackageTitle")
                   }
-                  className="inline-flex items-center justify-center w-7 h-7 rounded-md text-neutral-400 hover:text-red-400 hover:bg-red-500/10 disabled:opacity-35 disabled:cursor-not-allowed transition-colors cursor-pointer shrink-0"
+                  className="inline-flex items-center justify-center w-7 h-7 rounded-md text-neutral-400 hover:text-danger-500 dark:hover:text-rose-400 hover:bg-danger-500/10 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring disabled:opacity-35 disabled:cursor-not-allowed transition-colors cursor-pointer shrink-0"
                 >
                   <Trash2 size={14} aria-hidden="true" />
                 </button>
@@ -209,7 +213,7 @@ export function RewardGroupPackagesEditor({
                 <div className="flex flex-col gap-1">
                   <label
                     htmlFor={tierId}
-                    className="text-[11px] font-medium text-neutral-300"
+                    className="text-label-g font-medium text-neutral-300"
                   >
                     {t("groupEditor.tierLabel")}
                   </label>
@@ -271,7 +275,7 @@ export function RewardGroupPackagesEditor({
                   <div className="flex flex-col gap-1">
                     <label
                       htmlFor={durationId}
-                      className="text-[11px] font-medium text-neutral-300"
+                      className="text-label-g font-medium text-neutral-300"
                     >
                       {t("groupEditor.durationLabel")}
                     </label>
@@ -305,7 +309,7 @@ export function RewardGroupPackagesEditor({
                       }}
                       compact
                       icon={<Clock size={13} />}
-                      className="h-[36px] text-xs font-semibold tabular-nums"
+                      className="h-[36px] text-xs font-mono font-semibold tabular-nums"
                       required
                       disabled={isPending}
                     />
@@ -315,7 +319,7 @@ export function RewardGroupPackagesEditor({
                 <div className="flex flex-col gap-1">
                   <label
                     htmlFor={priceId}
-                    className="text-[11px] font-medium text-neutral-300"
+                    className="text-label-g font-medium text-neutral-300"
                   >
                     {isGamified
                       ? t("groupEditor.priceCoinsLabel")
@@ -333,9 +337,9 @@ export function RewardGroupPackagesEditor({
                       })
                     }
                     compact
-                    icon={<CoinIcon size={13} withGlow />}
+                    icon={<CoinIcon size={13} withGlow={false} />}
                     className={cn(
-                      "h-[36px] text-xs font-bold tabular-nums",
+                      "h-[36px] text-xs font-mono font-bold tabular-nums",
                       hasPriceWarning &&
                         "border-amber-500/60 focus:border-amber-500 dark:border-amber-400/50 dark:focus:border-amber-400",
                     )}
@@ -387,7 +391,7 @@ export function RewardGroupPackagesEditor({
               <span className="font-semibold text-neutral-100">
                 {t("groupEditor.deleteRemovedHistoryLabel")}
               </span>
-              <span className="text-[11px] text-neutral-400 leading-snug">
+              <span className="text-label-g text-neutral-400 leading-snug">
                 {t(
                   isGamified
                     ? "groupEditor.deleteRemovedHistoryHint"

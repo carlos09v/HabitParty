@@ -2,6 +2,10 @@ import { Crown, Lock, Pause, Play, Sliders } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { SettingToggleRow } from "@/components/settings/SettingToggleRow";
 import { VolumeRangeSlider } from "@/components/settings/sound/VolumeRangeSlider";
+import {
+  APP_ACTION_SECONDARY,
+  APP_ACTION_VIP,
+} from "@/components/ui/appActionStyles";
 import { AMBIENT_SOUND_OPTIONS } from "@/constants/settings";
 import type { AmbientSoundType } from "@/types/settings";
 import { cn } from "@/utils/cn";
@@ -34,11 +38,11 @@ export function AmbientSoundSection({
     <div className="flex flex-col gap-5">
       <SettingToggleRow
         icon={<Crown size={18} aria-hidden="true" />}
-        iconWrapperClassName="bg-gold/15 text-gold-ink dark:text-gold border-gold/30"
+        iconWrapperClassName="bg-amber-500/12 text-gold-ink dark:bg-gold/12 dark:text-gold border-amber-500/35 dark:border-gold/30"
         title={
           <>
             <span>{t("ambientTitle")}</span>
-            <span className="text-tiny font-black uppercase px-2 py-0.5 rounded bg-gold/20 text-amber-800 dark:text-gold border border-gold/40">
+            <span className="text-tiny font-semibold px-2 py-0.5 rounded bg-amber-500/15 dark:bg-gold/15 text-gold-ink dark:text-gold border border-amber-500/35 dark:border-gold/35">
               {t("vipBadge")}
             </span>
           </>
@@ -49,7 +53,7 @@ export function AmbientSoundSection({
             <button
               type="button"
               onClick={onOpenUpgradeModal}
-              className="px-3 py-1.5 rounded-lg text-xs font-bold bg-gold text-on-gold hover:bg-gold-hover cursor-pointer shrink-0 shadow-xs"
+              className={cn(APP_ACTION_VIP, "shrink-0")}
             >
               {t("unlockVip")}
             </button>
@@ -59,10 +63,10 @@ export function AmbientSoundSection({
               onClick={onToggleAmbientPlayback}
               aria-pressed={isAmbientPlaying}
               className={cn(
-                "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors cursor-pointer shrink-0",
-                isAmbientPlaying
-                  ? "bg-amber-500/15 border-amber-500/45 text-amber-800 dark:text-gold hover:bg-amber-500/25"
-                  : "bg-surface/80 border-neutral-700 text-neutral-200 hover:border-gold/45",
+                APP_ACTION_SECONDARY,
+                "shrink-0",
+                isAmbientPlaying &&
+                  "border-primary/45 bg-primary/12 text-primary dark:border-primary-light/45 dark:bg-primary/20 dark:text-primary-light",
               )}
             >
               {isAmbientPlaying ? (
@@ -82,7 +86,7 @@ export function AmbientSoundSection({
       />
 
       {/* SELEÇÃO E CONTROLE DE VOLUME DO AMBIENTE */}
-      <div className="@container rounded-xl border border-neutral-700 bg-surface/45 dark:border-white/10 dark:bg-white/5 p-4 flex flex-col gap-4">
+      <div className="app-card @container rounded-xl p-4 flex flex-col gap-4">
         <div className="grid grid-cols-1 @lg:grid-cols-2 @3xl:grid-cols-3 gap-2.5">
           {AMBIENT_SOUND_OPTIONS.map((sound) => {
             const isSelected = ambientSoundType === sound.id;
@@ -97,21 +101,21 @@ export function AmbientSoundSection({
                 aria-pressed={isSelected}
                 onClick={() => onSelectAmbientSound(sound.id)}
                 className={cn(
-                  "p-3 rounded-xl border text-left flex items-center justify-between gap-2.5 transition-colors cursor-pointer",
+                  "p-3 rounded-xl border text-left flex items-center justify-between gap-2.5 transition-colors cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
                   isSelected
-                    ? "bg-gold/15 border-gold shadow-glow-gold-xs text-gold-ink dark:text-gold font-bold"
+                    ? "bg-primary/[0.08] dark:bg-primary/18 border-primary dark:border-primary-light/60 text-neutral-50 font-semibold"
                     : isLocked
-                      ? "bg-card border-neutral-700 opacity-80 hover:opacity-100 dark:bg-surface/30 dark:border-white/5 text-neutral-400"
-                      : "bg-card border-neutral-700 hover:border-neutral-600 dark:bg-surface/50 dark:border-white/10 dark:hover:border-white/20 text-neutral-200",
+                      ? "bg-surface/40 border-neutral-700/75 opacity-80 hover:opacity-100 dark:bg-white/[0.02] dark:border-white/[0.07] text-neutral-400"
+                      : "bg-surface/55 border-neutral-700/75 hover:border-neutral-500 dark:bg-white/[0.025] dark:border-white/[0.09] dark:hover:border-white/25 text-neutral-200",
                 )}
               >
                 <div className="flex items-center gap-2.5 min-w-0">
                   <span
                     className={cn(
-                      "p-1.5 rounded-lg shrink-0",
+                      "p-1.5 rounded-lg shrink-0 border",
                       isSelected
-                        ? "bg-gold text-on-gold dark:text-neutral-950"
-                        : "bg-surface text-neutral-300",
+                        ? "bg-primary border-primary text-on-primary"
+                        : "bg-surface border-neutral-700/70 dark:border-white/10 text-neutral-300",
                     )}
                   >
                     <Icon size={14} aria-hidden="true" />
@@ -120,7 +124,7 @@ export function AmbientSoundSection({
                     <span className="text-xs truncate">
                       {t(`ambientSounds.${sound.id}.label`)}
                     </span>
-                    <span className="text-tiny text-neutral-400 truncate">
+                    <span className="text-tiny text-neutral-400 truncate font-normal">
                       {t(`ambientSounds.${sound.id}.description`)}
                     </span>
                   </div>
@@ -133,9 +137,9 @@ export function AmbientSoundSection({
                     aria-hidden="true"
                   />
                 ) : isPlaying ? (
-                  <div className="w-2 h-2 rounded-full bg-amber-600 dark:bg-gold ring-4 ring-amber-500/20 dark:ring-gold/25 shrink-0" />
+                  <span className="w-2 h-2 rounded-full bg-primary dark:bg-primary-light motion-safe:animate-pulse shrink-0" />
                 ) : isSelected ? (
-                  <div className="w-2 h-2 rounded-full bg-amber-600 dark:bg-gold shrink-0" />
+                  <span className="w-2 h-2 rounded-full bg-primary dark:bg-primary-light shrink-0" />
                 ) : null}
               </button>
             );
@@ -143,17 +147,17 @@ export function AmbientSoundSection({
         </div>
 
         {isPremium && (
-          <div className="pt-3 border-t border-neutral-700 dark:border-white/10 flex flex-col gap-2">
+          <div className="pt-3 border-t border-neutral-700/70 dark:border-white/[0.08] flex flex-col gap-2">
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-neutral-300">
               <span className="flex items-center gap-1.5 font-semibold">
                 <Sliders
                   size={13}
-                  className="text-gold-ink dark:text-gold"
+                  className="text-neutral-300"
                   aria-hidden="true"
                 />
                 {t("ambientVolumeTitle")}
               </span>
-              <span className="font-mono font-bold text-gold-ink dark:text-gold tabular-nums">
+              <span className="font-mono font-semibold text-primary dark:text-primary-light tabular-nums">
                 {ambientVolumePercent}%
               </span>
             </div>
@@ -161,7 +165,7 @@ export function AmbientSoundSection({
               value={ambientVolume}
               onChange={onChangeAmbientVolume}
               ariaLabel={t("ambientVolumeAria")}
-              trackClassName="bg-neutral-700 dark:bg-primary/40"
+              trackClassName="bg-neutral-700/75 dark:bg-white/15"
             />
           </div>
         )}

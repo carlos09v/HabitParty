@@ -27,6 +27,7 @@ import com.habitparty.application.ports.UserRepository;
 import com.habitparty.core.domain.entities.User;
 import com.habitparty.core.domain.enums.UserGender;
 import com.habitparty.core.domain.enums.UserRole;
+import com.habitparty.core.domain.enums.UserUiStyle;
 import com.habitparty.core.exceptions.DomainValidationException;
 import com.habitparty.core.exceptions.ResourceNotFoundException;
 
@@ -375,5 +376,33 @@ class UpdateUserProfileUseCaseTest {
     User restored = mapper.toDomain(mapper.toEntity(updated));
     assertEquals(java.util.List.of("tasks", "rewards"), restored.getHiddenWelcomeCards());
     assertEquals(java.util.List.of("tasks", "rewards"), UserResponseDTO.fromDomain(restored).hiddenWelcomeCards());
+  }
+
+  @Test
+  @DisplayName("Deve atualizar uiStyle, evitar save no-op e fazer roundtrip no UserMapper e UserResponseDTO")
+  void shouldUpdateAndRoundtripUiStyle() {
+    UUID userId = UUID.randomUUID();
+    User user = createUser(userId, false);
+    when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+    when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
+
+    // No-op quando já está em CLEAN não deve gravar
+    var noOp = useCase.updateUiStyleWithEffectiveStreak(userId, UserUiStyle.CLEAN);
+    assertEquals(UserUiStyle.CLEAN, noOp.user().getUiStyle());
+    verify(userRepository, never()).save(any());
+
+    // Troca real para COLORFUL deve persistir e refletir no DTO/mapper
+    var updated = useCase.updateUiStyleWithEffectiveStreak(userId, UserUiStyle.COLORFUL);
+    assertEquals(UserUiStyle.COLORFUL, updated.user().getUiStyle());
+    assertEquals(UserUiStyle.COLORFUL, UserResponseDTO.fromDomain(updated).uiStyle());
+    verify(userRepository, times(1)).save(user);
+
+    UserMapper mapper = new UserMapper();
+    UserJpaEntity entity = mapper.toEntity(updated.user());
+    assertEquals(UserUiStyle.COLORFUL, entity.getPreferences().getUiStyle());
+
+    User restored = mapper.toDomain(entity);
+    assertEquals(UserUiStyle.COLORFUL, restored.getUiStyle());
+    assertEquals(UserUiStyle.COLORFUL, UserResponseDTO.fromDomain(restored).uiStyle());
   }
 }

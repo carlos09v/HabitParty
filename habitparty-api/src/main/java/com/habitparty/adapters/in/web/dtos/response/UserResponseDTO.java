@@ -19,6 +19,7 @@ import com.habitparty.core.domain.enums.SubscriptionStatus;
 import com.habitparty.core.domain.enums.UserExperienceMode;
 import com.habitparty.core.domain.enums.UserGender;
 import com.habitparty.core.domain.enums.UserRole;
+import com.habitparty.core.domain.enums.UserUiStyle;
 
 public record UserResponseDTO(
         UUID id,
@@ -44,6 +45,7 @@ public record UserResponseDTO(
         String equippedTitle,
         String avatarPreset,
         String theme,
+        UserUiStyle uiStyle,
         LocalDate birthDate,
         OffsetDateTime createdAt,
 
@@ -120,6 +122,7 @@ public record UserResponseDTO(
                 user.getEquippedTitle().orElse(null),
                 user.getAvatarPreset().orElse(null),
                 user.getEffectiveTheme(),
+                user.getUiStyle(),
                 user.getBirthDate(),
                 toUtcOffsetDateTime(user.getCreatedAt()),
 

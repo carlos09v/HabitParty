@@ -78,18 +78,12 @@ public class UpdateTaskUseCase {
     ZoneId userZone = loadedUser != null ? loadedUser.resolveZoneId(clock.getZone()) : clock.getZone();
     LocalDate today = loadedUser != null ? loadedUser.resolveLocalDate(clock) : LocalDate.now(clock);
 
-    // Integridade de estatísticas e etapas recompensadas em tarefas já concluídas:
-    // impede alternar Hardcore (usado no estorno de totalHardcoreTasksCompleted) ou limpar etapas recompensadas via downgrade.
+    // Integridade de estatísticas em tarefas já concluídas:
+    // impede alternar Hardcore (usado no estorno de totalHardcoreTasksCompleted).
     if (task.getStatus() == TaskStatus.COMPLETED && (task instanceof Daily || task instanceof Todo)) {
       if (command.isHardcoreModeEnabled() != task.isHardcoreModeEnabled()) {
         throw new DomainValidationException(
             "Não é possível alterar o modo Hardcore de uma tarefa já concluída. Desmarque ou reabra a tarefa antes de editar.");
-      }
-      if (task.getDifficulty() == TaskDifficulty.HARD
-          && command.difficulty() != null
-          && command.difficulty() != TaskDifficulty.HARD
-          && task.countRewardedChecklistItems() > 0) {
-        task.validateCanModifyRewardedChecklistSteps();
       }
     }
 
@@ -112,7 +106,6 @@ public class UpdateTaskUseCase {
         command.difficulty(), command.tags(), command.isHardcoreModeEnabled(),
         today
     );
-    List<ChecklistItem> downgradedChecklistItems = task.clearRewardedChecklistItemsIfNotHard();
 
     // 3. Atualiza os campos específicos usando Pattern Matching exaustivo (sealed Task)
     switch (task) {
@@ -157,9 +150,6 @@ public class UpdateTaskUseCase {
     }
 
     Task savedTask = port.save(task);
-    if (!downgradedChecklistItems.isEmpty()) {
-      port.saveChecklistItems(downgradedChecklistItems);
-    }
     return savedTask;
   }
 }

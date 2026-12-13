@@ -12,7 +12,7 @@ import type { AppLocale } from "@/i18n/config";
 import { useDashboardFilterStore } from "@/store/dashboardFilterStore";
 import { useUserStore } from "@/store/userStore";
 import type { DashboardRightRailProps } from "@/types/dashboard";
-import { formatCoins } from "@/utils";
+import { cn, formatCoins } from "@/utils";
 import { scrollToDashboardTasksPanel } from "@/utils/dashboardScroll";
 import { DashboardRightRailSkeleton } from "./WidgetSkeletons";
 
@@ -47,21 +47,32 @@ function MobileRailFabButton({
       <button
         type="button"
         onClick={onOpen}
-        className="flex items-center gap-2 rounded-full border border-neutral-700 bg-card hover:bg-surface dark:border-gold/40 dark:bg-popover dark:hover:bg-surface-hover text-gold-ink dark:text-gold shadow-sm dark:shadow-glow-gold-xs hover:shadow-md dark:hover:shadow-glow-gold hover:scale-105 active:scale-95 transition-[transform,scale,box-shadow,background-color,border-color] cursor-pointer group px-4 py-2.5 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+        className="liquid-glass-pill flex items-center gap-2.5 rounded-full text-neutral-100 hover:text-neutral-50 transition-colors duration-150 cursor-pointer px-4 py-2.5 text-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
         title={t("fabTitle")}
         aria-label={t("fabTitle")}
       >
         <Calendar
-          size={18}
-          className="text-amber-800 dark:text-gold group-hover:rotate-12 transition-transform"
+          size={16}
+          className="text-neutral-300 shrink-0"
           aria-hidden="true"
         />
-        <span className="font-bold text-neutral-100">{t("fabLabel")}</span>
+        <span className="font-semibold text-neutral-50">{t("fabLabel")}</span>
         {currentBalance > 0 && (
-          <span className="inline-flex items-center gap-1 text-label-g font-semibold text-amber-800 bg-amber-500/15 border border-amber-500/30 dark:text-gold dark:bg-gold/15 dark:border-gold/30 px-1.5 py-0.5 rounded-full tabular-nums">
-            <CoinIcon size={12} withGlow={isGamified} />
-            <span>{formatCoins(currentBalance, { locale })}</span>
-          </span>
+          <>
+            <span
+              aria-hidden="true"
+              className="h-3.5 w-px bg-neutral-600/50 dark:bg-white/15 shrink-0"
+            />
+            <span
+              className={cn(
+                "inline-flex items-center gap-1 font-mono text-label-g font-semibold tabular-nums",
+                isGamified ? "text-gold-ink dark:text-gold" : "text-info",
+              )}
+            >
+              <CoinIcon size={12} />
+              <span>{formatCoins(currentBalance, { locale })}</span>
+            </span>
+          </>
         )}
       </button>
     </div>
@@ -148,7 +159,7 @@ export function DashboardRightRail({
     return (
       <aside
         data-panel="sidebar-right"
-        className="hidden xl:flex shrink-0 bg-background dark:bg-primary-dark/25 border-l border-neutral-700 dark:border-primary/30 h-full flex-col overflow-y-auto custom-scrollbar z-20 w-[320px] 2xl:w-[345px] px-4 2xl:px-5 py-5 gap-4"
+        className="hidden xl:flex shrink-0 bg-surface/65 dark:bg-popover/45 border-l border-neutral-700/75 dark:border-white/9 colorful:bg-surface/80 colorful:dark:bg-popover/65 colorful:border-primary/20 colorful:dark:border-primary-light/16 h-full flex-col overflow-y-auto custom-scrollbar z-20 w-[320px] 2xl:w-[345px] px-4 2xl:px-5 py-5 gap-5"
         aria-label={asideAriaLabel}
       >
         {asideAriaLabel && <h2 className="sr-only">{asideAriaLabel}</h2>}
@@ -162,7 +173,7 @@ export function DashboardRightRail({
       {/* Reserva geometria idêntica em xl+ durante SSR pré-hidratação (0 CLS desktop, 0 hidratação mobile) */}
       <aside
         data-panel="sidebar-right"
-        className="hidden xl:flex shrink-0 bg-background dark:bg-primary-dark/25 border-l border-neutral-700 dark:border-primary/30 h-full flex-col overflow-hidden z-20 w-[320px] 2xl:w-[345px] px-4 2xl:px-5 py-5 gap-4"
+        className="hidden xl:flex shrink-0 bg-surface/65 dark:bg-popover/45 border-l border-neutral-700/75 dark:border-white/9 colorful:bg-surface/80 colorful:dark:bg-popover/65 colorful:border-primary/20 colorful:dark:border-primary-light/16 h-full flex-col overflow-hidden z-20 w-[320px] 2xl:w-[345px] px-4 2xl:px-5 py-5 gap-5"
         aria-label={asideAriaLabel}
       >
         {asideAriaLabel && <h2 className="sr-only">{asideAriaLabel}</h2>}
@@ -180,34 +191,29 @@ export function DashboardRightRail({
         onClose={handleCloseDrawer}
         ariaLabel={t("drawerAriaLabel")}
         containerClassName="xl:hidden"
-        panelClassName="w-full sm:w-[380px]"
+        panelClassName="w-full sm:w-[380px] liquid-glass-drawer border-y-0 border-r-0"
       >
-        <header className="p-4 border-b border-neutral-700 dark:border-white/10 flex items-center justify-between bg-surface/60 dark:bg-surface-hover/30 shrink-0">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-amber-500/15 border border-amber-500/30 text-gold-ink dark:bg-gold/15 dark:border-gold/30 flex items-center justify-center dark:text-gold">
-              <Calendar size={17} aria-hidden="true" />
-            </div>
-            <div>
-              <h2 className="text-sm font-bold text-neutral-50 leading-tight">
-                {t("headerTitle")}
-              </h2>
-              <p className="text-tiny text-neutral-400">
-                {t("headerSubtitle")}
-              </p>
-            </div>
+        <header className="px-5 py-4 border-b border-neutral-700/70 dark:border-white/[0.09] flex items-center justify-between shrink-0">
+          <div className="min-w-0">
+            <h2 className="text-body-m font-bold text-neutral-50 leading-tight">
+              {t("headerTitle")}
+            </h2>
+            <p className="text-label-g text-neutral-400 mt-0.5">
+              {t("headerSubtitle")}
+            </p>
           </div>
 
           <button
             type="button"
             onClick={handleCloseDrawer}
-            className="text-neutral-400 hover:text-neutral-100 p-1.5 pointer-coarse:min-w-11 pointer-coarse:min-h-11 inline-flex items-center justify-center rounded-lg hover:bg-surface-hover dark:hover:bg-white/10 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+            className="text-neutral-400 hover:text-neutral-100 p-1.5 pointer-coarse:min-w-11 pointer-coarse:min-h-11 inline-flex items-center justify-center rounded-lg hover:bg-neutral-50/[0.06] transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
             aria-label={t("closeAriaLabel")}
           >
             <X size={18} aria-hidden="true" />
           </button>
         </header>
 
-        <div className="flex-1 overflow-y-auto custom-scrollbar p-5 flex flex-col gap-4">
+        <div className="flex-1 overflow-y-auto custom-scrollbar p-5 flex flex-col gap-5">
           {isOpen ? children : null}
         </div>
       </SlideOverDrawer>

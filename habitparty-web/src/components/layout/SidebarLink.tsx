@@ -55,10 +55,10 @@ function SidebarLinkContent({
   return (
     <div
       className={cn(
-        "flex items-center justify-between px-3 py-2.5 rounded-lg transition-colors text-body-s font-medium",
+        "flex items-center justify-between px-3 py-2 rounded-lg border transition-colors text-body-s",
         isHighlighted
-          ? "bg-primary/[0.08] dark:bg-primary-dark/50 text-primary dark:text-neutral-50 border-r-2 border-primary dark:border-gold font-bold"
-          : "text-neutral-300 group-hover:bg-neutral-500/10 group-hover:text-neutral-50 border-r-2 border-transparent",
+          ? "bg-primary/12 dark:bg-primary/20 text-primary dark:text-neutral-50 border-primary/30 dark:border-primary-light/30 font-semibold colorful:bg-linear-to-r colorful:from-primary/18 colorful:to-primary/6 colorful:dark:from-primary/32 colorful:dark:to-primary/10 colorful:border-primary/40 colorful:dark:border-primary-light/40 colorful:shadow-2xs"
+          : "border-transparent text-neutral-300 group-hover:bg-neutral-50/6 group-hover:text-neutral-50 colorful:group-hover:bg-primary/8 colorful:dark:group-hover:bg-primary/16 font-medium",
       )}
     >
       <div className="flex items-center gap-3 min-w-0 flex-1 truncate">
@@ -66,13 +66,16 @@ function SidebarLinkContent({
           className={cn(
             "transition-colors shrink-0",
             isHighlighted
-              ? "text-primary dark:text-gold"
-              : "text-neutral-400 dark:text-neutral-300 group-hover:text-primary dark:group-hover:text-gold",
+              ? "text-primary dark:text-primary-light"
+              : "text-neutral-400 dark:text-neutral-300 group-hover:text-primary dark:group-hover:text-primary-light",
           )}
           aria-hidden="true"
         >
           {pending && !isActive ? (
-            <Loader2 size={18} className="animate-spin text-gold" />
+            <Loader2
+              size={18}
+              className="motion-safe:animate-spin text-primary dark:text-primary-light"
+            />
           ) : (
             children
           )}
@@ -83,10 +86,10 @@ function SidebarLinkContent({
       {showBadge && (
         <span
           className={cn(
-            "px-1.5 py-0.5 rounded-full text-[10px] font-extrabold shrink-0 shadow-xs transition-colors",
+            "px-1.5 py-0.5 rounded-full font-mono text-tiny font-semibold tabular-nums shrink-0 transition-colors",
             badgeVariant === "gold" || isHighlighted
-              ? "bg-primary text-white dark:bg-gold dark:text-on-gold"
-              : "bg-surface dark:bg-white/10 text-neutral-200 border border-neutral-700 dark:border-white/15 group-hover:border-primary/40 dark:group-hover:border-gold/40 group-hover:text-primary dark:group-hover:text-gold",
+              ? "bg-primary text-on-primary"
+              : "bg-surface dark:bg-white/10 text-neutral-200 border border-neutral-700/80 dark:border-white/15 group-hover:border-primary/40 dark:group-hover:border-primary-light/40 group-hover:text-primary dark:group-hover:text-primary-light",
           )}
         >
           {badge}
@@ -117,7 +120,7 @@ export function SidebarLink({
         href={href}
         onClick={onClick}
         aria-current={isActive ? "page" : undefined}
-        className="block rounded-lg outline-none focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring group select-none"
+        className="block rounded-lg outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring group select-none"
       >
         <SidebarLinkContent
           href={href}

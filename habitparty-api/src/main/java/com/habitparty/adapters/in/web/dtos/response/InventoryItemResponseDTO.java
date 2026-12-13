@@ -28,7 +28,10 @@ public record InventoryItemResponseDTO(
     Integer remainingMinutes,
     Integer remainingSeconds,
     List<MysteryBoxLootItem> lootItems,
-    ArtifactItemResponseDTO droppedArtifact
+    ArtifactItemResponseDTO droppedArtifact,
+    UUID selectedQueueItemId,
+    String selectedQueueTitle,
+    String selectedQueueUrl
 ) {
   public static InventoryItemResponseDTO fromDomain(InventoryItem domain) {
     return fromDomain(domain, null, null);
@@ -51,7 +54,10 @@ public record InventoryItemResponseDTO(
         domain.getRemainingMinutes().orElse(null),
         domain.getRemainingSeconds().orElse(null),
         domain.getLootItemsSnapshot(),
-        ArtifactItemResponseDTO.fromDrop(droppedArtifact, droppedUserArtifact)
+        ArtifactItemResponseDTO.fromDrop(droppedArtifact, droppedUserArtifact),
+        domain.getSelectedQueueItemId().orElse(null),
+        domain.getSelectedQueueTitle().orElse(null),
+        domain.getSelectedQueueUrl().orElse(null)
     );
   }
 }

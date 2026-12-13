@@ -12,7 +12,9 @@ export type MainRouteLoadingId =
   | "help"
   | "admin"
   | "settings"
-  | "showcase";
+  | "showcase"
+  | "onboarding"
+  | "auth";
 
 export const ROUTE_LOADING_LABEL_KEYS = {
   dashboard: "dashboard.loading",
@@ -25,6 +27,8 @@ export const ROUTE_LOADING_LABEL_KEYS = {
   admin: "admin.loading.label",
   settings: "settings.loading.label",
   showcase: "showcase.loading.ariaLabel",
+  onboarding: "onboarding.loading",
+  auth: "auth.loading",
 } as const satisfies Record<MainRouteLoadingId, string>;
 
 interface RouteLoadingAnnouncementProps {

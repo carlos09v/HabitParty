@@ -130,14 +130,14 @@ export function RewardDebtFormSection({
               </p>
             </InfoTooltip>
           </div>
-          <span className="text-label-m text-rose-700 dark:text-rose-300">
+          <span className="text-tiny text-rose-700 dark:text-rose-300">
             {debtReferenceHint}
           </span>
         </div>
 
         <fieldset
           disabled={isPending}
-          className="grid grid-cols-3 gap-1 p-1 rounded-lg bg-surface/60 border border-neutral-700/80 dark:bg-white/[0.04] dark:border-white/10"
+          className="grid grid-cols-3 gap-1 p-1 rounded-lg bg-surface/60 border border-neutral-700/75 dark:bg-white/[0.04] dark:border-white/10"
         >
           <legend className="sr-only">{t("debtReferenceProfileLegend")}</legend>
           {DEBT_REFERENCE_PROFILES.map((profile) => {
@@ -160,13 +160,13 @@ export function RewardDebtFormSection({
                     : undefined
                 }
                 className={cn(
-                  "relative flex items-center justify-center min-h-[34px] pointer-coarse:min-h-[44px] px-2 py-1 rounded-md border text-center text-label-m transition-[color,background-color,border-color,box-shadow] select-none has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-rose-500",
+                  "relative flex items-center justify-center min-h-[34px] pointer-coarse:min-h-[44px] px-2 py-1 rounded-md border text-center text-tiny transition-colors select-none has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-rose-500",
                   isProfileDisabled
                     ? "opacity-45 cursor-not-allowed"
                     : "cursor-pointer",
                   isSelected
-                    ? "bg-rose-500/15 border-rose-500/60 text-rose-800 dark:text-rose-200 font-bold shadow-2xs"
-                    : "border-transparent text-neutral-400 font-medium hover:text-neutral-200 hover:bg-white/5",
+                    ? "bg-rose-500/15 border-rose-500/60 text-rose-800 dark:text-rose-200 font-bold"
+                    : "border-transparent text-neutral-400 font-medium hover:text-neutral-200 hover:bg-neutral-50/[0.06]",
                 )}
               >
                 <input
@@ -204,13 +204,13 @@ export function RewardDebtFormSection({
                     disabled={isPresetDisabled}
                     onClick={() => onApplySuggestedPrice(preset.price)}
                     className={cn(
-                      "inline-flex items-center gap-1.5 min-h-[32px] pointer-coarse:min-h-[42px] px-2.5 py-1 rounded-lg border text-label-g font-semibold transition-[color,background-color,border-color,box-shadow,transform] select-none tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-500",
+                      "inline-flex items-center gap-1.5 min-h-[32px] pointer-coarse:min-h-[42px] px-2.5 py-1 rounded-lg border text-label-g font-semibold transition-colors select-none font-mono tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-500",
                       isSelected
                         ? "bg-rose-500/15 border-rose-500 text-rose-800 dark:text-rose-200 ring-2 ring-rose-500/25"
-                        : "bg-surface/70 border-neutral-600 text-neutral-300 hover:text-neutral-100 hover:border-rose-500/40 dark:bg-white/5 dark:border-white/10",
+                        : "bg-surface/70 border-neutral-600 text-neutral-300 hover:text-neutral-100 hover:border-rose-500/40 dark:bg-white/[0.04] dark:border-white/10",
                       isPresetDisabled
                         ? "opacity-40 cursor-not-allowed"
-                        : "cursor-pointer active:scale-95",
+                        : "cursor-pointer",
                     )}
                   >
                     <span>{tOptions(`singleUseTiers.${preset.id}`)}</span>
@@ -240,13 +240,13 @@ export function RewardDebtFormSection({
                       onSelectDebtTimePreset(preset.minutes, preset.price)
                     }
                     className={cn(
-                      "inline-flex items-center gap-1.5 min-h-[32px] pointer-coarse:min-h-[42px] px-2.5 py-1 rounded-lg border text-label-g font-semibold transition-[color,background-color,border-color,box-shadow,transform] select-none tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-500",
+                      "inline-flex items-center gap-1.5 min-h-[32px] pointer-coarse:min-h-[42px] px-2.5 py-1 rounded-lg border text-label-g font-semibold transition-colors select-none font-mono tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-500",
                       isSelected
                         ? "bg-rose-500/15 border-rose-500 text-rose-800 dark:text-rose-200 ring-2 ring-rose-500/25"
-                        : "bg-surface/70 border-neutral-600 text-neutral-300 hover:text-neutral-100 hover:border-rose-500/40 dark:bg-white/5 dark:border-white/10",
+                        : "bg-surface/70 border-neutral-600 text-neutral-300 hover:text-neutral-100 hover:border-rose-500/40 dark:bg-white/[0.04] dark:border-white/10",
                       isPresetDisabled
                         ? "opacity-40 cursor-not-allowed"
-                        : "cursor-pointer active:scale-95",
+                        : "cursor-pointer",
                     )}
                   >
                     <span>{formatFocusMinutes(preset.minutes)}</span>
@@ -318,7 +318,7 @@ export function RewardDebtFormSection({
                     ? `${debtDurationHintId} ${debtDurationHoursHintId}`
                     : debtDurationHintId
                 }
-                className="font-semibold h-[42px] pl-10 pr-16"
+                className="font-mono font-semibold tabular-nums h-[42px] pl-10 pr-16"
                 disabled={isPending}
               />
               <DurationHoursBadge
@@ -381,9 +381,9 @@ export function RewardDebtFormSection({
               </span>
               <span
                 className={cn(
-                  "px-1.5 py-0.5 rounded font-bold tabular-nums border",
+                  "px-1.5 py-0.5 rounded font-mono font-semibold tabular-nums border",
                   debtInterestPreview.isReducedRate
-                    ? "bg-emerald-500/12 border-emerald-500/30 text-success-300 dark:text-emerald-300"
+                    ? "bg-emerald-500/12 border-emerald-500/30 text-emerald-700 dark:text-emerald-300"
                     : "bg-rose-500/12 border-rose-500/30 text-rose-800 dark:text-rose-300",
                 )}
               >

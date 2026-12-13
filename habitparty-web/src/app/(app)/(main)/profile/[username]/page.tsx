@@ -8,6 +8,10 @@ import { PublicFriendActionsBar } from "@/components/showcase/PublicFriendAction
 import { PublicShowcaseView } from "@/components/showcase/PublicShowcaseView";
 import { ShowcaseErrorCard } from "@/components/showcase/ShowcaseErrorCard";
 import { ShowcaseStatsGrid } from "@/components/showcase/ShowcaseStatsGrid";
+import {
+  APP_ACTION_PRIMARY,
+  APP_ACTION_SECONDARY,
+} from "@/components/ui/appActionStyles";
 import { ContextualBackButton } from "@/components/ui/ContextualBackButton";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import { resolveUserAvatarFrame } from "@/constants/avatarFrames";
@@ -73,7 +77,7 @@ export default async function PublicProfilePage({
   if (showcaseResult.status === "error") {
     return (
       <ExperienceModeFallbackProvider mode={resolvedMode}>
-        <PageWrapper>
+        <PageWrapper className="p-3.5 sm:p-4 md:px-5 md:py-4 gap-3.5 sm:gap-4">
           <ShowcaseErrorCard
             title={t("loadErrorTitle")}
             description={t("loadErrorDesc")}
@@ -84,7 +88,7 @@ export default async function PublicProfilePage({
                 preferHistoryBack
                 label={t("backToFriends")}
                 historyLabel={t("backToPrevious")}
-                className="px-4 py-2 rounded-xl border border-neutral-700 bg-surface/70 hover:bg-surface text-neutral-200 font-bold"
+                className={APP_ACTION_SECONDARY}
               />
             }
           />
@@ -96,16 +100,16 @@ export default async function PublicProfilePage({
   if (showcaseResult.status === "not_found") {
     return (
       <ExperienceModeFallbackProvider mode={resolvedMode}>
-        <PageWrapper>
-          <div className="flex flex-col items-center justify-center max-w-lg mx-auto my-12 rounded-2xl border border-neutral-700 dark:border-primary/25 bg-card dark:bg-surface/55 p-8 text-center gap-4">
-            <div className="w-14 h-14 rounded-2xl bg-surface border border-neutral-700 flex items-center justify-center text-neutral-400">
-              <UserX size={28} aria-hidden="true" />
+        <PageWrapper className="p-3.5 sm:p-4 md:px-5 md:py-4 gap-3.5 sm:gap-4">
+          <div className="app-card flex flex-col items-center justify-center max-w-lg mx-auto my-12 rounded-2xl p-6 sm:p-8 text-center gap-4">
+            <div className="w-12 h-12 rounded-xl bg-surface dark:bg-white/[0.04] border border-neutral-700/75 dark:border-white/[0.1] flex items-center justify-center text-neutral-300">
+              <UserX size={24} aria-hidden="true" />
             </div>
             <div>
-              <h1 className="text-xl font-extrabold text-neutral-100">
+              <h1 className="display-heading text-subtitle-s font-bold text-neutral-50">
                 {t("notFoundTitle")}
               </h1>
-              <p className="text-xs text-neutral-400 mt-1">
+              <p className="editorial-prose text-xs text-neutral-300 mt-1 leading-relaxed">
                 {t("notFoundDesc")}
               </p>
             </div>
@@ -114,7 +118,7 @@ export default async function PublicProfilePage({
               preferHistoryBack
               label={t("backToFriends")}
               historyLabel={t("backToPrevious")}
-              className="px-4 py-2 rounded-xl bg-gold text-on-gold hover:bg-amber-300 hover:text-on-gold dark:hover:bg-amber-300 dark:hover:text-on-gold font-extrabold"
+              className={APP_ACTION_PRIMARY}
             />
           </div>
         </PageWrapper>
@@ -127,9 +131,9 @@ export default async function PublicProfilePage({
   return (
     <ScopedIntlProvider scope="showcase">
       <ExperienceModeFallbackProvider mode={resolvedMode}>
-        <PageWrapper>
+        <PageWrapper className="p-3.5 sm:p-4 md:px-5 md:py-4 gap-3.5 sm:gap-4">
           {!publicShowcase.canViewProfile ? (
-            <div className="flex flex-col w-full max-w-6xl mx-auto pb-16 gap-6">
+            <div className="flex flex-col w-full max-w-6xl mx-auto pb-12 gap-4">
               <div className="flex items-center justify-between gap-3">
                 <ContextualBackButton
                   fallbackHref="/profile?tab=friends"
@@ -139,7 +143,7 @@ export default async function PublicProfilePage({
                 />
               </div>
 
-              <section className="rounded-2xl border border-neutral-700 dark:border-primary/30 bg-card dark:bg-surface/55 p-6 sm:p-8 flex flex-col gap-6">
+              <section className="app-card rounded-2xl p-5 sm:p-6 flex flex-col gap-5">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div className="flex items-center gap-4 min-w-0">
                     <UserAvatar
@@ -157,11 +161,11 @@ export default async function PublicProfilePage({
                       presetId={publicShowcase.user.avatarPreset}
                     />
                     <div className="min-w-0">
-                      <h1 className="text-xl sm:text-2xl font-extrabold text-neutral-50 truncate">
+                      <h1 className="display-heading text-xl sm:text-subtitle-m font-bold text-neutral-50 truncate">
                         {publicShowcase.user.fullName ||
                           publicShowcase.user.username}
                       </h1>
-                      <p className="text-sm text-neutral-400 truncate">
+                      <p className="text-body-s text-neutral-400 truncate">
                         @{publicShowcase.user.username}
                       </p>
                     </div>

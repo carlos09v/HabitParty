@@ -12,6 +12,13 @@ import { useLocale, useTranslations } from "next-intl";
 import { useMemo } from "react";
 import { useResolvedReadOnlySets } from "@/components/dashboard/useResolvedReadOnlySets";
 import { TaskRow } from "@/components/tasks/shared/TaskRow";
+import {
+  APP_ACTION_PRIMARY,
+  APP_ACTION_SECONDARY,
+  APP_SEGMENT_ACTIVE,
+  APP_SEGMENT_CONTAINER,
+  APP_SEGMENT_INACTIVE,
+} from "@/components/ui/appActionStyles";
 import { Pagination } from "@/components/ui/Pagination";
 import {
   DASHBOARD_EMPTY_MESSAGES,
@@ -64,24 +71,37 @@ export function TaskTable({
   const isViewingPastDate = Boolean(selectedDate && selectedDate < todayIso);
   const totalItems = tasks.length;
   const hasMultipleWorkspaces = workspaces.length > 1;
-  const { columnTitleMap, columnWorkspaceMap } = useMemo(() => {
-    const titleMap = new Map<string, string>();
-    const workspaceMap = new Map<string, string>();
-    if (!columns) {
-      return { columnTitleMap: titleMap, columnWorkspaceMap: workspaceMap };
-    }
-    for (const col of columns) {
-      if (!col.id) continue;
-      const title = col.name;
-      if (title) {
-        titleMap.set(col.id, title);
+  const { columnTitleMap, columnWorkspaceMap, excludedFocusColIds } =
+    useMemo(() => {
+      const titleMap = new Map<string, string>();
+      const workspaceMap = new Map<string, string>();
+      const excludedIds = new Set<string>();
+      if (!columns) {
+        return {
+          columnTitleMap: titleMap,
+          columnWorkspaceMap: workspaceMap,
+          excludedFocusColIds: excludedIds,
+        };
       }
-      if (hasMultipleWorkspaces && col.workspaceName) {
-        workspaceMap.set(col.id, col.workspaceName);
+      for (const col of columns) {
+        if (!col.id) continue;
+        const title = col.name;
+        if (title) {
+          titleMap.set(col.id, title);
+        }
+        if (hasMultipleWorkspaces && col.workspaceName) {
+          workspaceMap.set(col.id, col.workspaceName);
+        }
+        if (col.includeInFocus === false) {
+          excludedIds.add(col.id);
+        }
       }
-    }
-    return { columnTitleMap: titleMap, columnWorkspaceMap: workspaceMap };
-  }, [columns, hasMultipleWorkspaces]);
+      return {
+        columnTitleMap: titleMap,
+        columnWorkspaceMap: workspaceMap,
+        excludedFocusColIds: excludedIds,
+      };
+    }, [columns, hasMultipleWorkspaces]);
   const { readOnlyWorkspaceIds, readOnlyColumnIds } = useResolvedReadOnlySets(
     workspaces,
     columns,
@@ -202,7 +222,7 @@ export function TaskTable({
       {/* Cabeçalho da Grade Responsivo */}
       <div
         className={cn(
-          "grid items-center text-xs font-semibold text-neutral-300 border-l-4 border-r border-transparent gap-2.5 @lg:gap-3 px-3 @lg:px-4 py-1",
+          "grid items-center text-label-g font-medium text-neutral-300 border-l-[3px] border-r border-transparent gap-2.5 @lg:gap-3 px-3 @lg:px-4 py-1",
           TASK_TABLE_GRID_COLS,
         )}
         aria-hidden="true"
@@ -225,15 +245,15 @@ export function TaskTable({
 
       {/* Linhas de Tarefas ou Estado Vazio */}
       {paginatedTasks.length === 0 ? (
-        <div className="w-full flex flex-col items-center justify-center text-center rounded-xl border border-dashed border-neutral-700 dark:border-primary/30 bg-surface/70 dark:bg-primary-dark/20 py-12 px-6 gap-3.5">
-          <div className="w-12 h-12 rounded-full bg-primary/10 dark:bg-primary/25 border border-primary/25 dark:border-primary/40 flex items-center justify-center text-primary dark:text-gold shadow-xs">
-            <EmptyStateIcon size={24} aria-hidden="true" />
+        <div className="w-full flex flex-col items-center justify-center text-center rounded-xl border border-dashed border-neutral-600/70 dark:border-white/15 bg-card/50 dark:bg-surface/30 py-11 px-6 gap-3">
+          <div className="w-11 h-11 rounded-full bg-surface dark:bg-white/[0.06] flex items-center justify-center text-neutral-300">
+            <EmptyStateIcon size={20} aria-hidden="true" />
           </div>
           <div className="flex flex-col gap-1">
             <h3 className="text-body-m font-bold text-neutral-100">
               {emptyMeta.title}
             </h3>
-            <p className="text-body-s text-neutral-400 max-w-sm">
+            <p className="editorial-prose text-body-s text-neutral-400 max-w-sm">
               {emptyMeta.description}
             </p>
           </div>
@@ -241,9 +261,12 @@ export function TaskTable({
             <button
               type="button"
               onClick={emptyMeta.onAction}
-              className="mt-1 inline-flex items-center gap-1.5 rounded-lg bg-primary hover:bg-primary-dark text-white font-semibold px-4 py-2 text-xs shadow-sm transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+              className={cn(
+                "mt-1",
+                isFilteredEmpty ? APP_ACTION_SECONDARY : APP_ACTION_PRIMARY,
+              )}
             >
-              <EmptyActionIcon size={15} aria-hidden="true" />
+              <EmptyActionIcon size={14} aria-hidden="true" />
               <span>{emptyMeta.actionLabel}</span>
             </button>
           )}
@@ -307,7 +330,11 @@ export function TaskTable({
                           onOpenDetails(task, anchorRect)
                       : onOpenDetails
                   }
-                  onStartFocus={onStartFocus}
+                  onStartFocus={
+                    task.columnId && excludedFocusColIds.has(task.columnId)
+                      ? undefined
+                      : onStartFocus
+                  }
                 />
               </li>
             );
@@ -320,7 +347,7 @@ export function TaskTable({
           {showItemsPerPageSelector && onItemsPerPageChange && (
             <div className="flex items-center gap-1.5 text-tiny text-neutral-400">
               <span>{t("itemsPerPageLabel")}</span>
-              <div className="inline-flex items-center rounded-lg bg-surface dark:bg-white/5 border border-neutral-700 dark:border-white/10 p-0.5">
+              <div className={APP_SEGMENT_CONTAINER}>
                 {DASHBOARD_PAGE_SIZE_OPTIONS.map((size) => {
                   const isActive = itemsPerPage === size;
                   return (
@@ -330,10 +357,8 @@ export function TaskTable({
                       onClick={() => onItemsPerPageChange(size)}
                       aria-pressed={isActive}
                       className={cn(
-                        "px-2 py-0.5 pointer-coarse:min-w-11 pointer-coarse:min-h-11 inline-flex items-center justify-center rounded-md font-bold tabular-nums transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
-                        isActive
-                          ? "bg-gold text-on-gold shadow-xs"
-                          : "text-neutral-400 hover:text-neutral-100",
+                        "px-2 py-0.5 pointer-coarse:min-w-11 pointer-coarse:min-h-11 inline-flex items-center justify-center rounded-md font-mono font-semibold tabular-nums transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
+                        isActive ? APP_SEGMENT_ACTIVE : APP_SEGMENT_INACTIVE,
                       )}
                     >
                       {size}

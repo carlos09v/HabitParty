@@ -57,6 +57,26 @@ final class DebtTransactionSupport {
       BigDecimal interestPaid,
       BigDecimal remainingBalance,
       LocalDateTime createdAt) {
+    return buildDebtPaidTransaction(
+        userId,
+        reward,
+        amountPaid,
+        principalPaid,
+        interestPaid,
+        remainingBalance,
+        createdAt,
+        null);
+  }
+
+  static TransactionHistory buildDebtPaidTransaction(
+      UUID userId,
+      Reward reward,
+      BigDecimal amountPaid,
+      BigDecimal principalPaid,
+      BigDecimal interestPaid,
+      BigDecimal remainingBalance,
+      LocalDateTime createdAt,
+      String reversalSnapshot) {
     String rewardDescriptionSnapshot = reward.getDescription()
         .map(String::trim)
         .filter(desc -> !desc.isEmpty())
@@ -86,6 +106,8 @@ final class DebtTransactionSupport {
         principalPaid,
         interestPaid,
         remainingBalance,
-        createdAt);
+        createdAt,
+        reversalSnapshot,
+        null);
   }
 }

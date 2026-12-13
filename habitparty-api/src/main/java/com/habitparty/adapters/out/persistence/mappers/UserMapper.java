@@ -18,6 +18,7 @@ import com.habitparty.core.domain.entities.UserSubscription;
 import com.habitparty.core.domain.entities.user.OnboardingGuideState;
 import com.habitparty.core.domain.enums.SubscriptionStatus;
 import com.habitparty.core.domain.enums.UserExperienceMode;
+import com.habitparty.core.domain.enums.UserUiStyle;
 
 @Component
 public class UserMapper {
@@ -74,6 +75,7 @@ public class UserMapper {
     }
 
     String nextTheme = domain.getTheme();
+    UserUiStyle nextUiStyle = domain.getUiStyle();
     UserExperienceMode nextExperienceMode = domain.getExperienceMode() != null
         ? domain.getExperienceMode()
         : UserExperienceMode.PRODUCTIVITY;
@@ -91,6 +93,7 @@ public class UserMapper {
 
     boolean prefsChanged = isNewPrefs
         || !Objects.equals(prefsEntity.getTheme(), nextTheme)
+        || !Objects.equals(prefsEntity.getUiStyle(), nextUiStyle)
         || !Objects.equals(prefsEntity.getExperienceMode(), nextExperienceMode)
         || !Objects.equals(prefsEntity.getUsageMode(), nextUsageMode)
         || !Objects.equals(prefsEntity.getPrimaryGoals(), nextPrimaryGoals)
@@ -104,6 +107,7 @@ public class UserMapper {
 
     if (prefsChanged) {
       prefsEntity.setTheme(nextTheme);
+      prefsEntity.setUiStyle(nextUiStyle);
       prefsEntity.setExperienceMode(nextExperienceMode);
       prefsEntity.setUsageMode(nextUsageMode);
       prefsEntity.setPrimaryGoals(nextPrimaryGoals);
@@ -285,6 +289,7 @@ public class UserMapper {
     user.setFriendRequestPolicy(entity.getFriendRequestPolicy());
     if (prefs != null) {
       user.setTheme(prefs.getTheme());
+      user.setUiStyle(prefs.getUiStyle());
       user.setUsageMode(prefs.getUsageMode());
       user.setPrimaryGoals(prefs.getPrimaryGoals());
       user.setMainObstacle(prefs.getMainObstacle());

@@ -406,7 +406,7 @@ const PACKAGE_BORDER_MAP: Record<string, string> = {
   BASIC: "border-l-success-500",
   PREMIUM: "border-l-info",
   EPIC: "border-l-magenta",
-  LEGENDARY: "border-l-gold",
+  LEGENDARY: "border-l-amber-500 dark:border-l-gold",
 };
 
 export interface TransactionMetadataLabels {
@@ -469,7 +469,7 @@ export function resolveTransactionMetadata(
     : null;
   const rewardTypeBadgeClass = rewardTypeKey
     ? (HISTORY_REWARD_TYPE_BADGE_CLASS[rewardTypeKey] ??
-      "bg-surface dark:bg-white/10 border-neutral-600/40 dark:border-white/15 text-neutral-700 dark:text-neutral-200")
+      "bg-surface dark:bg-white/10 border-neutral-600/50 dark:border-white/15 text-neutral-200")
     : null;
 
   const rawRewardCategory = hasRewardMetadata
@@ -488,7 +488,7 @@ export function resolveTransactionMetadata(
     : null;
   const rewardCategoryBadgeClass = rewardCategoryKey
     ? (HISTORY_REWARD_CATEGORY_BADGE_CLASS[rewardCategoryKey] ??
-      "bg-surface dark:bg-white/10 border-neutral-600/40 dark:border-white/15 text-neutral-700 dark:text-neutral-200")
+      "bg-surface dark:bg-white/10 border-neutral-600/50 dark:border-white/15 text-neutral-200")
     : null;
 
   const durationLabel =
@@ -510,7 +510,7 @@ export function resolveTransactionMetadata(
     (normalizedDiff && TASK_DIFFICULTY_META[normalizedDiff]?.badgeColor) ||
     (normalizedPkg &&
       PACKAGE_LEVEL_COLOR[toPackageMessageKey(normalizedPkg)]) ||
-    "bg-surface dark:bg-white/10 border-neutral-600/40 dark:border-white/15 text-neutral-700 dark:text-neutral-200";
+    "bg-surface dark:bg-white/10 border-neutral-600/50 dark:border-white/15 text-neutral-200";
 
   const label = labels
     ? labels.getTransactionTypeLabel(resolvedType) ||

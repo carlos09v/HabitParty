@@ -1,4 +1,3 @@
-import type { components } from "@/api/schema";
 import {
   DEFAULT_MYSTERY_BOX_LOOT,
   DEFAULT_MYSTERY_BOX_LOOT_EN,
@@ -6,16 +5,18 @@ import {
   MYSTERY_BOX_PRESETS,
   MYSTERY_BOX_TIERS,
 } from "@/constants/mysteryBox";
-import type { InventoryItem } from "@/types/inventory";
+import type {
+  InventoryItem,
+  InventoryItemResponseDTO,
+} from "@/types/inventory";
 import type { Reward, RewardCategory } from "@/types/reward";
+import { getRewardQueueGroupKey } from "./rewardGrouping";
 import {
   BACKEND_TO_UI_CATEGORY,
   BACKEND_TO_UI_PACKAGE,
   BACKEND_TO_UI_REWARD_TYPE,
 } from "./rewardMapper";
 
-type InventoryItemResponseDTO =
-  components["schemas"]["InventoryItemResponseDTO"];
 export type MysteryTierKey = "BASIC" | "PREMIUM" | "EPIC" | "LEGENDARY";
 export type MysterySlotKey = "0" | "1" | "2";
 
@@ -206,6 +207,7 @@ export function buildInventoryStackKey(params: {
   title: string;
   status: string;
   remainingSeconds?: number | null;
+  selectedQueueItemId?: string | null;
 }): string {
   const isCoupon =
     params.rawType === "TIME_BASED" ||
@@ -221,8 +223,11 @@ export function buildInventoryStackKey(params: {
       : isCoupon
         ? "_rem_full"
         : "";
+  const queueKey = params.selectedQueueItemId
+    ? `_q_${params.selectedQueueItemId}`
+    : "";
 
-  return `${params.rewardId}_${params.rawType}_${params.packageKey}_${normalizedName}_${params.status}${remKey}`;
+  return `${params.rewardId}_${params.rawType}_${params.packageKey}_${normalizedName}_${params.status}${remKey}${queueKey}`;
 }
 
 /**
@@ -239,6 +244,15 @@ export function mapAndGroupInventory(
   const rewardById = new Map<string, Reward>(
     rewards.map((reward) => [reward.id, reward]),
   );
+  const queueByGroupKey = new Map<string, NonNullable<Reward["queueItems"]>>();
+  for (const reward of rewards) {
+    if (reward.queueItems && reward.queueItems.length > 0) {
+      const key = getRewardQueueGroupKey(reward);
+      if (!queueByGroupKey.has(key)) {
+        queueByGroupKey.set(key, reward.queueItems);
+      }
+    }
+  }
 
   const sortedItems = [...items].sort(
     (a, b) => (a.orderIndex ?? 0) - (b.orderIndex ?? 0),
@@ -259,6 +273,7 @@ export function mapAndGroupInventory(
       title: dto.rewardName || "",
       status: statusKey,
       remainingSeconds: dto.remainingSeconds,
+      selectedQueueItemId: dto.selectedQueueItemId,
     });
 
     if (grouped.has(groupKey)) {
@@ -322,9 +337,13 @@ export function mapAndGroupInventory(
         itemIds: [primaryItemId],
         itemOrderIndexes: [dto.orderIndex ?? 0],
         inventoryItemId: dto.inventoryItemId,
+        rewardId: dto.rewardId ?? rewardId,
         orderIndex: dto.orderIndex,
         status: dto.status,
         quantity: 1,
+        selectedQueueItemId: dto.selectedQueueItemId ?? null,
+        selectedQueueTitle: dto.selectedQueueTitle ?? null,
+        selectedQueueUrl: dto.selectedQueueUrl ?? null,
         remainingSeconds:
           mappedType === "TimeBased" ? dto.remainingSeconds : undefined,
         reward: {
@@ -346,6 +365,12 @@ export function mapAndGroupInventory(
           icon: iconName,
           packageLevel,
           lootItems: dto.lootItems ?? storeReward?.lootItems,
+          queueItems:
+            (storeReward?.queueItems && storeReward.queueItems.length > 0
+              ? storeReward.queueItems
+              : storeReward
+                ? queueByGroupKey.get(getRewardQueueGroupKey(storeReward))
+                : undefined) ?? null,
         },
       });
     }

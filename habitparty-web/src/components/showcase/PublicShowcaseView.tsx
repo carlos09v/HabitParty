@@ -1,6 +1,6 @@
 "use client";
 
-import { Mountain, Sparkles, Trophy } from "lucide-react";
+import { CalendarRange, Mountain, Trophy } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useId, useState } from "react";
 import { getPublicUserRetrospectiveAction } from "@/actions/socialActions";
@@ -170,7 +170,7 @@ export function PublicShowcaseView({
           {
             id: "retrospective" as const,
             label: tTabs("retrospective"),
-            icon: Sparkles,
+            icon: CalendarRange,
             onPreload: preloadRetrospectivePanel,
           },
         ]
@@ -182,7 +182,7 @@ export function PublicShowcaseView({
   const retrospectiveIds = getShowcaseTabIds(tabsBaseId, "retrospective");
 
   return (
-    <div className="flex flex-col w-full max-w-6xl mx-auto pb-16 gap-6">
+    <div className="flex flex-col w-full max-w-6xl mx-auto pb-12 gap-4">
       <div className="flex items-center justify-between gap-3">
         <ContextualBackButton
           fallbackHref="/profile?tab=friends"

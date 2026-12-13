@@ -4,8 +4,8 @@ import {
   AlertTriangle,
   ChevronDown,
   Info,
-  Sparkles,
   TrendingUp,
+  Zap,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useId, useState } from "react";
@@ -67,16 +67,16 @@ export function RewardPreview({
 
   const hasWarning = estimate.notices?.some((n) => n.tone === "warning");
   const isZero = estimate.gold === 0 && estimate.xp === 0;
-  const TriggerIcon = isGamified ? Sparkles : TrendingUp;
+  const TriggerIcon = isGamified ? Zap : TrendingUp;
   const expandedButtonClass = isGamified
-    ? "bg-amber-500/15 border-amber-500/50 text-amber-800 dark:bg-gold/15 dark:border-gold/50 dark:text-gold shadow-glow-gold-xs font-bold"
-    : "bg-sky-500/12 border-sky-500/45 text-sky-700 dark:bg-sky-500/15 dark:border-sky-400/45 dark:text-sky-300 font-bold";
+    ? "bg-amber-500/12 border-amber-500/45 text-gold-ink dark:bg-gold/12 dark:border-gold/45 dark:text-gold font-bold"
+    : "bg-sky-500/12 border-sky-500/45 text-sky-700 dark:bg-info/15 dark:border-info/45 dark:text-info font-bold";
   const idleButtonHoverClass = isGamified
     ? "hover:text-gold-ink dark:hover:text-gold hover:border-amber-500/40 dark:hover:border-gold/40"
-    : "hover:text-sky-700 dark:hover:text-sky-300 hover:border-sky-500/40 dark:hover:border-sky-400/40";
+    : "hover:text-sky-700 dark:hover:text-info hover:border-sky-500/40 dark:hover:border-info/40";
   const expandedAccentText = isGamified
     ? "text-gold-ink dark:text-gold"
-    : "text-sky-700 dark:text-sky-300";
+    : "text-sky-700 dark:text-info";
   const triggerFocusRing = isGamified
     ? "focus-visible:ring-focus-ring"
     : "focus-visible:ring-sky-500";
@@ -94,7 +94,7 @@ export function RewardPreview({
           aria-expanded={isExpanded}
           aria-controls={contentId}
           className={cn(
-            "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-semibold transition-colors cursor-pointer select-none active:scale-95 shrink-0 outline-none focus-visible:ring-2",
+            "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-semibold transition-colors cursor-pointer select-none shrink-0 outline-hidden focus-visible:ring-2",
             triggerFocusRing,
             isExpanded
               ? expandedButtonClass
@@ -138,7 +138,7 @@ export function RewardPreview({
             {isZero && estimate.zeroReason ? (
               <span
                 title={estimate.zeroReason}
-                className="text-[11px] font-medium px-2 py-0.5 rounded-md border border-neutral-700/80 dark:border-white/12 bg-surface/80 dark:bg-white/5 text-neutral-300"
+                className="text-label-g font-medium px-2 py-0.5 rounded-md border border-neutral-700/80 dark:border-white/12 bg-surface/80 dark:bg-white/5 text-neutral-300"
               >
                 {estimate.stageLabel ||
                   (isGamified
@@ -151,14 +151,13 @@ export function RewardPreview({
                   className={cn(
                     "flex items-center gap-1.5 px-2 py-0.5 rounded-md border",
                     isGamified
-                      ? "bg-amber-500/15 dark:bg-gold/15 border-amber-500/35 dark:border-gold/40 shadow-glow-gold-xs"
-                      : "bg-sky-500/10 dark:bg-sky-500/15 border-sky-500/35 dark:border-sky-400/35",
+                      ? "bg-amber-500/12 dark:bg-gold/12 border-amber-500/35 dark:border-gold/40"
+                      : "bg-sky-500/10 dark:bg-info/12 border-sky-500/35 dark:border-info/35",
                   )}
                 >
                   <CoinAmount
                     amount={estimate.gold}
                     size="xs"
-                    withGlow={isGamified}
                     className={
                       isGamified && estimate.gold > 0
                         ? "text-gold-ink dark:text-gold"
@@ -166,11 +165,18 @@ export function RewardPreview({
                     }
                   />
                 </div>
-                <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-magenta/15 border border-magenta/40">
+                <div
+                  className={cn(
+                    "flex items-center gap-1.5 px-2 py-0.5 rounded-md border",
+                    isGamified
+                      ? "bg-magenta/15 border-magenta/40"
+                      : "bg-sky-500/10 dark:bg-info/12 border-sky-500/35 dark:border-info/35",
+                  )}
+                >
                   <XpAmount amount={estimate.xp} size="xs" />
                 </div>
                 {leisureEquivalence && (
-                  <span className="text-[10px] font-medium px-1.5 py-0.5 rounded border border-sky-500/30 bg-sky-500/10 text-sky-700 dark:text-sky-300 tabular-nums">
+                  <span className="font-mono text-tiny font-medium px-1.5 py-0.5 rounded border border-sky-500/30 bg-sky-500/10 text-sky-700 dark:text-sky-300 tabular-nums">
                     {t("leisureEquivalentChip", {
                       duration: leisureEquivalence,
                     })}
@@ -180,10 +186,10 @@ export function RewardPreview({
                 {estimate.stageLabel && (
                   <span
                     className={cn(
-                      "text-[10px] font-bold px-1.5 py-0.5 rounded border",
+                      "text-tiny font-semibold px-1.5 py-0.5 rounded border",
                       estimate.status === "boosted"
                         ? "text-success-300 dark:text-emerald-300 bg-emerald-500/10 dark:bg-emerald-500/15 border-emerald-500/30"
-                        : "text-primary dark:text-primary-light bg-primary/10 dark:bg-primary/15 border-primary/25 dark:border-primary/35",
+                        : "text-neutral-200 bg-surface/80 dark:bg-white/[0.06] border-neutral-700/75 dark:border-white/14",
                     )}
                   >
                     {estimate.stageLabel}
@@ -207,7 +213,7 @@ export function RewardPreview({
           aria-expanded={isExpanded}
           aria-controls={contentId}
           className={cn(
-            "inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border text-xs font-semibold transition-colors cursor-pointer select-none active:scale-98 outline-none focus-visible:ring-2",
+            "inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border text-xs font-semibold transition-colors cursor-pointer select-none outline-hidden focus-visible:ring-2",
             triggerFocusRing,
             isExpanded
               ? expandedButtonClass
@@ -232,7 +238,7 @@ export function RewardPreview({
           <span>{resolvedLabel}</span>
           {hasWarning && !isExpanded && (
             <span
-              className="w-1.5 h-1.5 rounded-full bg-amber-500 dark:bg-amber-400 animate-pulse"
+              className="w-1.5 h-1.5 rounded-full bg-amber-500 dark:bg-amber-400 motion-safe:animate-pulse"
               title={t("yieldWarningTitle")}
             />
           )}
@@ -253,13 +259,13 @@ export function RewardPreview({
         <div
           id={contentId}
           className={cn(
-            "rounded-xl border border-neutral-700 dark:border-primary/30 bg-card dark:bg-surface p-3 flex flex-col gap-2.5",
-            "animate-in fade-in zoom-in-95 duration-150 shadow-xs dark:shadow-sm",
+            "app-card rounded-xl p-3 flex flex-col gap-2.5",
+            "animate-in fade-in duration-150",
           )}
         >
           {/* Cabeçalho com Total Estimado */}
-          <div className="flex items-center justify-between pb-2 border-b border-neutral-700 dark:border-white/8 gap-2 flex-wrap">
-            <span className="text-[11px] uppercase tracking-wider font-bold text-neutral-400">
+          <div className="flex items-center justify-between pb-2 border-b border-neutral-700/75 dark:border-white/[0.08] gap-2 flex-wrap">
+            <span className="metric-label">
               {isGamified
                 ? t("expectedYieldHeader")
                 : t("expectedYieldHeaderProductivity")}
@@ -274,11 +280,7 @@ export function RewardPreview({
               </span>
             ) : (
               <div className="flex items-center gap-2.5 flex-wrap">
-                <CoinAmount
-                  amount={estimate.gold}
-                  size="sm"
-                  withGlow={isGamified}
-                />
+                <CoinAmount amount={estimate.gold} size="sm" />
                 <span className="text-neutral-400 dark:text-neutral-600">
                   •
                 </span>
@@ -288,7 +290,7 @@ export function RewardPreview({
                   withIcon={isGamified}
                 />
                 {leisureEquivalence && (
-                  <span className="text-[11px] font-medium px-1.5 py-0.5 rounded bg-sky-500/10 border border-sky-500/30 text-sky-700 dark:text-sky-300 tabular-nums">
+                  <span className="font-mono text-label-g font-medium px-1.5 py-0.5 rounded bg-sky-500/10 border border-sky-500/30 text-sky-700 dark:text-sky-300 tabular-nums">
                     {t("leisureEquivalentChip", {
                       duration: leisureEquivalence,
                     })}
@@ -307,7 +309,7 @@ export function RewardPreview({
                   className="flex items-center justify-between text-xs py-0.5"
                 >
                   <span className="text-neutral-400">{item.label}</span>
-                  <span className="font-semibold text-neutral-200">
+                  <span className="font-mono tabular-nums font-semibold text-neutral-200">
                     {item.value}
                   </span>
                 </div>

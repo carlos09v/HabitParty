@@ -5,6 +5,7 @@ import java.util.List;
 
 import com.habitparty.core.domain.enums.UserExperienceMode;
 import com.habitparty.core.domain.enums.UserGender;
+import com.habitparty.core.domain.enums.UserUiStyle;
 
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -47,10 +48,12 @@ public record UpdateUserDTO(
   String peakPeriod,
 
   @Size(max = 20, message = "O estilo de disciplina deve ter no máximo 20 caracteres")
-  String disciplineStyle
+  String disciplineStyle,
+
+  UserUiStyle uiStyle
 ) {
   public UpdateUserDTO(String fullName, LocalDate birthDate, UserGender gender) {
-    this(fullName, birthDate, gender, null, null, null, null, null, null, null, null, null, null);
+    this(fullName, birthDate, gender, null, null, null, null, null, null, null, null, null, null, null);
   }
 
   public UpdateUserDTO(
@@ -58,7 +61,7 @@ public record UpdateUserDTO(
       LocalDate birthDate,
       UserGender gender,
       UserExperienceMode experienceMode) {
-    this(fullName, birthDate, gender, experienceMode, null, null, null, null, null, null, null, null, null);
+    this(fullName, birthDate, gender, experienceMode, null, null, null, null, null, null, null, null, null, null);
   }
 
   public UpdateUserDTO(
@@ -67,7 +70,7 @@ public record UpdateUserDTO(
       UserGender gender,
       UserExperienceMode experienceMode,
       String timezone) {
-    this(fullName, birthDate, gender, experienceMode, timezone, null, null, null, null, null, null, null, null);
+    this(fullName, birthDate, gender, experienceMode, timezone, null, null, null, null, null, null, null, null, null);
   }
 
   public UpdateUserDTO(
@@ -77,6 +80,24 @@ public record UpdateUserDTO(
       UserExperienceMode experienceMode,
       String timezone,
       String theme) {
-    this(fullName, birthDate, gender, experienceMode, timezone, theme, null, null, null, null, null, null, null);
+    this(fullName, birthDate, gender, experienceMode, timezone, theme, null, null, null, null, null, null, null, null);
+  }
+
+  public UpdateUserDTO(
+      String fullName,
+      LocalDate birthDate,
+      UserGender gender,
+      UserExperienceMode experienceMode,
+      String timezone,
+      String theme,
+      String usageMode,
+      List<String> primaryGoals,
+      String mainObstacle,
+      Integer dailyFocusGoalMinutes,
+      Boolean clearDailyFocusGoal,
+      String peakPeriod,
+      String disciplineStyle) {
+    this(fullName, birthDate, gender, experienceMode, timezone, theme, usageMode, primaryGoals, mainObstacle,
+        dailyFocusGoalMinutes, clearDailyFocusGoal, peakPeriod, disciplineStyle, null);
   }
 }

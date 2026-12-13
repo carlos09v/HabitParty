@@ -1,6 +1,6 @@
 "use client";
 
-import { Gift, RotateCcw, Sparkles, Zap } from "lucide-react";
+import { Gift, RotateCcw, Zap } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -223,39 +223,25 @@ export function LandingInteractiveDemo() {
   return (
     <section
       id={LANDING_ANCHORS.gamification}
-      className="py-16 md:py-24 relative scroll-mt-20"
+      className="py-16 md:py-24 relative scroll-mt-24"
     >
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         <LandingSectionHeader
-          badge={t("badge")}
-          badgeIcon={<Sparkles className="w-3.5 h-3.5" aria-hidden="true" />}
-          badgeClassName="bg-amber-500/10 border-amber-500/30 text-gold-ink dark:bg-gold/10 dark:border-gold/30 dark:text-gold"
+          align="center"
           title={t("title")}
-          titleClassName="md:text-4xl"
           subtitle={t("subtitle")}
-          className="max-w-2xl mb-12"
+          className="mb-10 sm:mb-12"
         />
 
-        {/* Mockup da Janela do App */}
-        <div className="relative rounded-2xl bg-card dark:bg-surface/95 border border-neutral-700 dark:border-white/15 shadow-xl dark:shadow-[0_20px_60px_rgba(0,0,0,0.6)] overflow-hidden">
-          {/* Top Bar estilo Sistema Operacional / App Window */}
-          <div className="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6 py-3 bg-surface/90 dark:bg-neutral-900/60 border-b border-neutral-700 dark:border-white/10">
-            <div className="flex items-center gap-2 min-w-0">
-              <div
-                aria-hidden="true"
-                className="flex items-center gap-1.5 shrink-0"
-              >
-                <span className="w-3 h-3 rounded-full bg-danger-500/80" />
-                <span className="w-3 h-3 rounded-full bg-warning-500/80" />
-                <span className="w-3 h-3 rounded-full bg-success-500/80" />
-              </div>
-              <span className="ml-1.5 text-xs font-medium text-neutral-400 hidden md:inline truncate">
-                {t("windowTitle")}
-              </span>
-            </div>
+        {/* Superfície da Demonstração Interativa (sem bolinhas fake de macOS) */}
+        <div className="relative rounded-[24px] bg-card dark:bg-surface/65 border border-neutral-700/75 dark:border-white/[0.09] overflow-hidden shadow-card-active dark:shadow-none">
+          {/* Barra de comando superior em Liquid Glass sutil */}
+          <div className="liquid-glass-subtle border-x-0 border-t-0 flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6 py-3 border-b border-neutral-700/70 dark:border-white/[0.08]">
+            <span className="text-xs font-semibold text-neutral-300 truncate">
+              {t("windowTitle")}
+            </span>
 
-            <div className="flex items-center flex-wrap gap-2.5 sm:gap-3.5 shrink-0 text-xs font-medium text-neutral-200">
-              {/* Alternador Essencial / Aventura compartilhado */}
+            <div className="flex items-center flex-wrap gap-3 sm:gap-4 shrink-0 text-xs font-medium text-neutral-200">
               <LandingModeSwitcher
                 mode={mode}
                 onChange={setMode}
@@ -267,21 +253,18 @@ export function LandingInteractiveDemo() {
 
               <span
                 className={cn(
-                  "flex items-center gap-1 font-bold tabular-nums",
+                  "flex items-center gap-1.5 font-mono font-semibold tabular-nums",
                   isEssential ? "text-info" : "text-gold-ink dark:text-gold",
                 )}
               >
-                <CoinIcon size={14} variant={isEssential ? "credit" : "coin"} />
+                <CoinIcon size={13} variant={isEssential ? "credit" : "coin"} />
                 {isEssential
                   ? t("creditsStatus", { gold })
                   : t("goldStatus", { gold })}
               </span>
 
-              <span className="flex items-center gap-1 text-primary dark:text-primary-light font-bold tabular-nums">
-                <Zap
-                  className="w-4 h-4 text-primary fill-primary dark:text-primary-light dark:fill-primary-light"
-                  aria-hidden="true"
-                />
+              <span className="flex items-center gap-1 font-mono text-primary dark:text-primary-light font-semibold tabular-nums">
+                <Zap className="w-3.5 h-3.5" aria-hidden="true" />
                 {t("levelStatus", { level })}
               </span>
 
@@ -290,7 +273,7 @@ export function LandingInteractiveDemo() {
                   type="button"
                   onClick={handleResetDemo}
                   aria-label={t("resetDemoAria")}
-                  className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-card hover:bg-surface-hover dark:bg-white/5 dark:hover:bg-white/10 border border-neutral-700 dark:border-white/10 text-[11px] font-semibold text-neutral-300 hover:text-neutral-50 transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface hover:bg-surface-hover dark:bg-white/[0.06] dark:hover:bg-white/[0.12] border border-neutral-700/75 dark:border-white/12 text-label-g font-semibold text-neutral-300 hover:text-neutral-50 transition-colors cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
                 >
                   <RotateCcw className="w-3 h-3" aria-hidden="true" />
                   <span className="hidden sm:inline">{t("resetDemo")}</span>
@@ -307,8 +290,8 @@ export function LandingInteractiveDemo() {
             isEssential={isEssential}
           />
 
-          {/* Grid de Quests e Ações Interativas */}
-          <div className="p-4 sm:p-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 bg-surface/30">
+          {/* Grid de Ações Interativas */}
+          <div className="p-4 sm:p-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
             <DemoHabitCard
               waterCount={waterCount}
               isEssential={isEssential}
@@ -332,25 +315,25 @@ export function LandingInteractiveDemo() {
             />
           </div>
 
-          {/* Faixa Interativa da Loja de Recompensas (fecha o ciclo na prática) */}
-          <div className="px-4 sm:px-6 pb-4 sm:pb-5 bg-surface/30">
-            <div className="p-3.5 sm:p-4 rounded-xl bg-card dark:bg-card/75 border border-neutral-700 dark:border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          {/* Faixa Interativa da Loja de Recompensas */}
+          <div className="px-4 sm:px-6 pb-5">
+            <div className="p-4 rounded-xl bg-surface/55 dark:bg-background/45 border border-neutral-700/70 dark:border-white/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-3 min-w-0">
-                <div
+                <span
                   className={cn(
-                    "w-9 h-9 rounded-xl border flex items-center justify-center shrink-0",
+                    "w-9 h-9 rounded-full flex items-center justify-center shrink-0",
                     isEssential
-                      ? "bg-info/12 border-info/30 text-info"
-                      : "bg-amber-500/15 border-amber-500/35 text-gold-ink dark:bg-gold/15 dark:border-gold/35 dark:text-gold",
+                      ? "bg-info/15 text-info"
+                      : "bg-amber-500/15 text-gold-ink dark:bg-gold/15 dark:text-gold",
                   )}
                 >
                   <Gift className="w-4 h-4" aria-hidden="true" />
-                </div>
+                </span>
                 <div className="min-w-0">
                   <div className="flex items-center flex-wrap gap-2">
                     <span
                       className={cn(
-                        "text-tiny font-bold uppercase tracking-wider",
+                        "text-label-g font-semibold",
                         isEssential
                           ? "text-info"
                           : "text-gold-ink dark:text-gold",
@@ -361,12 +344,13 @@ export function LandingInteractiveDemo() {
                         : t("rewardBar.tag")}
                     </span>
                     {redeemedCount > 0 && (
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-success-500/15 text-success-400">
+                      <span className="font-mono text-label-g font-semibold tabular-nums text-success-400">
+                        ·{" "}
                         {t("rewardBar.redeemedCount", { count: redeemedCount })}
                       </span>
                     )}
                   </div>
-                  <p className="text-xs sm:text-sm font-bold text-neutral-50 truncate">
+                  <p className="text-sm font-bold text-neutral-50 truncate">
                     {t("rewardBar.title")}
                   </p>
                 </div>
@@ -375,7 +359,7 @@ export function LandingInteractiveDemo() {
               <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
                 <span
                   className={cn(
-                    "inline-flex items-center gap-1 text-xs font-bold tabular-nums",
+                    "inline-flex items-center gap-1.5 font-mono text-xs font-semibold tabular-nums",
                     isEssential ? "text-info" : "text-gold-ink dark:text-gold",
                   )}
                 >
@@ -392,10 +376,10 @@ export function LandingInteractiveDemo() {
                   type="button"
                   onClick={handleRedeemReward}
                   className={cn(
-                    "px-3.5 py-2 rounded-lg text-xs font-bold transition-[transform,background-color,border-color,color] active:scale-95 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
+                    "px-4 py-2 rounded-lg text-xs font-bold transition-[transform,background-color,border-color,color] active:scale-[0.98] cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
                     canRedeem
-                      ? "bg-gold hover:bg-gold-hover text-on-gold shadow-sm dark:shadow-glow-gold"
-                      : "bg-surface text-neutral-300 border border-neutral-700 dark:bg-white/5 dark:border-white/10 hover:border-primary/40",
+                      ? "bg-gold hover:bg-gold-hover active:bg-gold-pressed text-on-gold"
+                      : "bg-card text-neutral-300 border border-neutral-700/80 dark:bg-white/[0.05] dark:border-white/12 hover:border-neutral-500",
                   )}
                 >
                   {canRedeem
@@ -406,30 +390,24 @@ export function LandingInteractiveDemo() {
             </div>
           </div>
 
-          {/* Banner inferior dentro da janela */}
-          <div className="px-6 py-3.5 bg-surface/90 dark:bg-neutral-900/70 border-t border-neutral-700 dark:border-white/10 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-neutral-300">
-            <div className="flex items-center gap-2">
-              <span
-                aria-hidden="true"
-                className="inline-flex rounded-full h-2.5 w-2.5 bg-primary dark:bg-success-500 ring-4 ring-primary/20 dark:ring-success-500/20 shrink-0"
-              />
-              <span>{t("footerHint")}</span>
-            </div>
+          {/* Rodapé limpo da simulação */}
+          <div className="px-4 sm:px-6 py-3 bg-surface/40 dark:bg-background/40 border-t border-neutral-700/70 dark:border-white/[0.08] flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-neutral-400">
+            <span>{t("footerHint")}</span>
             <span className="text-gold-ink dark:text-gold font-semibold">
               {t("footerHighlight")}
             </span>
           </div>
 
-          {/* Toast de Recompensa Flutuante (com aria-live educado) */}
+          {/* Toast flutuante Liquid Glass (com aria-live educado) */}
           <div
             aria-live="polite"
-            className="absolute top-14 sm:top-4 right-3 sm:right-4 left-3 sm:left-auto max-w-[calc(100%-1.5rem)] sm:max-w-sm z-30 pointer-events-none"
+            className="absolute top-14 sm:top-14 right-3 sm:right-5 left-3 sm:left-auto max-w-[calc(100%-1.5rem)] sm:max-w-sm z-30 pointer-events-none"
           >
             {toastMessage && (
-              <div className="px-4 py-2.5 rounded-xl bg-gold text-on-gold font-bold text-xs shadow-glow-gold flex items-center gap-2 border border-gold-hover/40 dark:border-yellow-200 animate-in fade-in slide-in-from-top-3 duration-300">
-                <Sparkles
-                  className="w-4 h-4 fill-on-gold shrink-0"
+              <div className="liquid-glass-pill px-4 py-2.5 rounded-full text-neutral-50 font-semibold text-xs flex items-center gap-2 animate-in fade-in slide-in-from-top-3 duration-200">
+                <span
                   aria-hidden="true"
+                  className="h-2 w-2 rounded-full bg-gold shrink-0"
                 />
                 <span>{toastMessage}</span>
               </div>

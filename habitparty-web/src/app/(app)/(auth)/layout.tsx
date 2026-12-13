@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
+import { AuthGlassShowcase } from "@/components/auth/AuthGlassShowcase";
 import { LanguageToggleBtn } from "@/components/layout/LanguageToggleBtn";
 import { ThemeInitializer } from "@/components/layout/ThemeInitializer";
 import { ThemeToggleBtn } from "@/components/layout/ThemeToggleBtn";
 import { BrandLogo } from "@/components/ui/BrandLogo";
-import { CosmicGalaxyIllustration } from "@/components/ui/CosmicGalaxyIllustration";
 import { SkipLink } from "@/components/ui/SkipLink";
 import { ScopedIntlProvider } from "@/i18n/ScopedIntlProvider";
 
@@ -28,26 +28,37 @@ export default async function AuthLayout({
       <SkipLink label={tUi("skipToContent")} />
 
       <div className="relative min-h-[100dvh] w-full flex bg-background overflow-x-clip">
-        {/* LADO ESQUERDO: Branding + Formulário Centralizado na Metade (50% do viewport) */}
-        <div className="w-full lg:w-[56%] xl:w-1/2 min-h-[100dvh] flex flex-col justify-between p-4 pb-20 sm:p-8 lg:p-10 xl:p-16 relative z-10">
-          {/* Top bar: Logo HabitParty e Alternadores de Idioma e Tema */}
-          <header className="flex items-center justify-between gap-2 w-full max-w-[487px] mx-auto">
+        {/* LADO ESQUERDO: Branding + Formulário focado (modo Operate) */}
+        <div className="w-full lg:w-[54%] xl:w-1/2 min-h-[100dvh] flex flex-col justify-between px-5 py-4 sm:px-8 sm:py-6 lg:px-10 lg:py-6 xl:px-14 xl:py-8 relative z-10">
+          {/* Top bar: Logo + cluster Liquid Glass de Idioma e Tema */}
+          <header className="flex items-center justify-between gap-3 w-full max-w-[464px] mx-auto">
             <Link
               href={`/${locale}`}
               aria-label={t("backToHome")}
-              className="inline-block shrink-0 rounded-lg transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+              className="inline-block shrink-0 rounded-lg transition-opacity hover:opacity-90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
             >
               <BrandLogo
                 alt="HabitParty"
-                width={251}
-                height={55}
-                className="w-auto h-8 sm:h-10 lg:h-11"
+                width={184}
+                height={40}
+                className="w-auto h-7 sm:h-8"
                 priority
               />
             </Link>
-            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-              <LanguageToggleBtn variant="icon" />
-              <ThemeToggleBtn variant="icon" />
+
+            <div className="liquid-glass-pill inline-flex items-center gap-0.5 rounded-full p-1 shrink-0">
+              <LanguageToggleBtn
+                variant="icon"
+                className="h-8 rounded-full border-0 bg-transparent shadow-none hover:bg-surface-hover/80 dark:border-0 dark:bg-transparent dark:hover:bg-white/10"
+              />
+              <span
+                aria-hidden="true"
+                className="h-4 w-px bg-neutral-600/50 dark:bg-white/12"
+              />
+              <ThemeToggleBtn
+                variant="icon"
+                className="h-8 w-8 rounded-full border-0 bg-transparent shadow-none hover:bg-surface-hover/80 dark:border-0 dark:bg-transparent dark:hover:bg-white/10"
+              />
             </div>
           </header>
 
@@ -55,30 +66,19 @@ export default async function AuthLayout({
           <main
             id="main-content"
             tabIndex={-1}
-            className="w-full max-w-[487px] mx-auto my-auto py-8 outline-none"
+            className="w-full max-w-[464px] mx-auto my-auto py-4 sm:py-5 outline-hidden"
           >
             {children}
           </main>
 
-          {/* Rodapé sutil */}
-          <footer className="w-full max-w-[487px] mx-auto text-[12px] text-neutral-400 text-center lg:text-left">
+          {/* Rodapé sutil com respiro inferior garantido */}
+          <footer className="w-full max-w-[464px] mx-auto pt-4 pb-4 text-xs text-neutral-400 text-center lg:text-left">
             {t("copyright", { year: new Date().getFullYear() })}
           </footer>
         </div>
 
-        {/* LADO DIREITO: Ilustração Cósmica da Galáxia (sticky em telas altas) */}
-        <div
-          aria-hidden="true"
-          className="hidden lg:flex lg:w-[44%] xl:w-1/2 sticky top-0 h-dvh items-center justify-end overflow-hidden pointer-events-none"
-        >
-          {/* Glow cósmico suave pré-composto na base e centro da galáxia */}
-          <div className="cosmic-ambient-auth absolute inset-0 z-0 pointer-events-none" />
-
-          {/* Galáxia em escala generosa que ocupa a metade da tela */}
-          <div className="absolute top-0 right-0 w-full h-full max-w-[850px] flex items-start justify-end z-10 opacity-95 dark:opacity-100">
-            <CosmicGalaxyIllustration />
-          </div>
-        </div>
+        {/* LADO DIREITO: Palco Atmosférico Liquid Glass sobre a Galáxia */}
+        <AuthGlassShowcase />
       </div>
     </ScopedIntlProvider>
   );

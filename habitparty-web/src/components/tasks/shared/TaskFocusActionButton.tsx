@@ -71,17 +71,17 @@ export function TaskFocusActionButton({
       className={cn(
         variant === "row"
           ? cn(
-              "flex items-center justify-center rounded-lg border transition-colors cursor-pointer shrink-0 w-8 h-8 pointer-coarse:w-9 pointer-coarse:h-9",
+              "flex items-center justify-center rounded-lg border transition-colors duration-150 cursor-pointer shrink-0 w-8 h-8 pointer-coarse:w-9 pointer-coarse:h-9 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
               isActiveTarget
-                ? "bg-gold text-on-gold border-gold font-bold shadow-glow-gold-xs hover:bg-gold-hover"
-                : "bg-primary/10 text-primary hover:bg-primary hover:text-white border-primary/20 hover:border-primary dark:bg-surface/80 dark:hover:bg-gold/20 dark:text-neutral-200 dark:hover:text-gold dark:border-primary/30 dark:hover:border-gold/50",
+                ? "bg-gold-warm text-on-gold border-gold-warm font-bold hover:bg-gold-warm-hover"
+                : "border-neutral-600/60 dark:border-white/12 text-neutral-300 hover:text-neutral-50 hover:bg-neutral-50/[0.06] hover:border-neutral-500 dark:hover:border-white/25",
             )
           : cn(
-              "flex items-center justify-center rounded-md border transition-[background-color,color,border-color] cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring pointer-coarse:w-8 pointer-coarse:h-8",
-              isCompact ? "w-5 h-5" : "w-6 h-6",
+              "flex items-center justify-center rounded-md border transition-colors duration-150 cursor-pointer shrink-0 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring pointer-coarse:w-8 pointer-coarse:h-8",
+              isCompact ? "size-5" : "size-6",
               isActiveTarget
-                ? "bg-gold text-on-gold border-gold shadow-glow-gold-xs hover:bg-gold-hover"
-                : "bg-primary/10 text-primary hover:bg-primary hover:text-white border-primary/20 dark:bg-white/5 dark:hover:bg-gold/20 dark:text-neutral-200 dark:hover:text-gold dark:border-white/10 dark:hover:border-gold/50",
+                ? "bg-gold-warm text-on-gold border-gold-warm hover:bg-gold-warm-hover"
+                : "border-transparent text-neutral-400 hover:text-neutral-50 hover:bg-neutral-50/8",
             ),
       )}
     >

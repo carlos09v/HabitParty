@@ -14,6 +14,7 @@ import {
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { toast } from "sonner";
+import { APP_ACTION_VIP } from "@/components/ui/appActionStyles";
 import {
   DEFAULT_THEME_ID,
   getThemeDefinition,
@@ -86,20 +87,20 @@ function ThemePreviewCard({
       onClick={() => onSelect(definition.id)}
       aria-pressed={isSelected}
       className={cn(
-        "group relative flex flex-col gap-3 rounded-xl border p-3.5 text-left transition-[border-color,background-color,box-shadow,opacity] cursor-pointer",
-        "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring",
+        "group relative flex flex-col gap-3 rounded-xl border p-3.5 text-left transition-[border-color,background-color,opacity] cursor-pointer",
+        "outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background",
         isSelected
-          ? "border-gold bg-gold/10 shadow-glow-gold-xs"
+          ? "border-primary bg-primary/[0.07] dark:bg-primary/15 dark:border-primary-light/60"
           : isLocked
-            ? "border-neutral-700/80 dark:border-white/10 bg-surface/40 opacity-85 hover:opacity-100 hover:border-gold/40"
-            : "border-neutral-700 dark:border-primary/20 bg-surface/50 hover:border-primary-light/45 hover:bg-surface/80",
+            ? "border-neutral-700/75 dark:border-white/10 bg-surface/40 opacity-85 hover:opacity-100 hover:border-neutral-500 dark:hover:border-white/25"
+            : "border-neutral-700/75 dark:border-white/[0.09] bg-surface/55 dark:bg-white/[0.025] hover:border-neutral-500 dark:hover:border-white/25",
       )}
     >
       {/* Mini Paleta Visual */}
       <div
         aria-hidden="true"
         className={cn(
-          "w-full rounded-lg border p-2.5 flex items-center justify-between gap-2 transition-transform duration-150 group-hover:scale-[1.01]",
+          "w-full rounded-lg border p-2.5 flex items-center justify-between gap-2",
           isLightPreview ? "border-stone-900/15" : "border-zinc-100/12",
         )}
         style={{ backgroundColor: swatches.background }}
@@ -141,14 +142,14 @@ function ThemePreviewCard({
           className={cn(
             "w-6 h-6 rounded-md flex items-center justify-center shrink-0 transition-colors",
             isSelected
-              ? "bg-gold text-on-gold shadow-xs"
+              ? "bg-primary text-on-primary"
               : isLightPreview
                 ? "bg-stone-900/10 text-stone-800"
                 : "bg-zinc-100/12 text-zinc-100",
           )}
         >
           {isSelected ? (
-            <Check size={14} strokeWidth={2.75} />
+            <Check size={14} strokeWidth={2.75} aria-hidden="true" />
           ) : (
             THEME_ICONS[definition.id]
           )}
@@ -158,17 +159,12 @@ function ThemePreviewCard({
       {/* Título + Badges + Descrição */}
       <div className="flex flex-col gap-1 min-w-0">
         <div className="flex items-center justify-between gap-2">
-          <span
-            className={cn(
-              "text-sm font-bold truncate",
-              isSelected ? "text-gold-ink dark:text-gold" : "text-neutral-50",
-            )}
-          >
+          <span className="text-sm font-bold text-neutral-50 truncate">
             {title}
           </span>
 
           <div className="flex items-center gap-1.5 shrink-0">
-            <span className="inline-flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.5 rounded-md border border-neutral-600/80 bg-surface text-neutral-300 dark:border-zinc-100/12 dark:bg-zinc-100/5">
+            <span className="inline-flex items-center gap-1 text-tiny font-semibold px-1.5 py-0.5 rounded-md border border-neutral-600/80 bg-surface text-neutral-300 dark:border-zinc-100/12 dark:bg-zinc-100/5">
               {isLightPreview ? (
                 <Sun size={10} aria-hidden="true" />
               ) : (
@@ -180,13 +176,13 @@ function ThemePreviewCard({
             {badgeLabel && (
               <span
                 className={cn(
-                  "inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md border shrink-0",
+                  "inline-flex items-center gap-1 text-tiny font-semibold px-2 py-0.5 rounded-md border shrink-0",
                   definition.isPremium
                     ? isLocked
-                      ? "bg-gold/10 text-gold-ink dark:text-gold border-gold/30"
-                      : "bg-gold/20 text-amber-800 dark:text-gold border-gold/45"
+                      ? "bg-amber-500/12 text-gold-ink dark:bg-gold/10 dark:text-gold border-amber-500/30 dark:border-gold/30"
+                      : "bg-amber-500/15 text-gold-ink dark:bg-gold/20 dark:text-gold border-amber-500/40 dark:border-gold/45"
                     : definition.isDefault
-                      ? "bg-primary/15 text-primary dark:text-primary-light border-primary/30"
+                      ? "bg-primary/12 text-primary dark:bg-primary/20 dark:text-primary-light border-primary/30"
                       : "bg-success-500/12 text-success-300 border-success-500/30",
                 )}
               >
@@ -267,7 +263,7 @@ export function ThemeSettings({
     <div className="flex flex-col gap-6">
       {/* BLOCO 1: TEMAS GRATUITOS (2 ESCUROS + 2 CLAROS) */}
       <div className="flex flex-col gap-3">
-        <span className="text-xs font-bold uppercase tracking-wider text-neutral-400">
+        <span className="text-label-g font-semibold text-neutral-300">
           {t("standardSectionTitle")}
         </span>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
@@ -275,13 +271,13 @@ export function ThemeSettings({
         </div>
       </div>
 
-      <div className="h-px w-full bg-neutral-700 dark:bg-white/10" />
+      <div className="h-px w-full bg-neutral-700/70 dark:bg-white/[0.09]" />
 
       {/* BLOCO 2: TEMAS ATMOSFÉRICOS VIP */}
       <div className="flex flex-col gap-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-start gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gold/15 border border-gold/30 flex items-center justify-center text-gold-ink dark:text-gold shrink-0 mt-0.5">
+            <div className="size-9 rounded-xl bg-amber-500/12 dark:bg-gold/12 border border-amber-500/35 dark:border-gold/30 flex items-center justify-center text-gold-ink dark:text-gold shrink-0 mt-0.5">
               <Crown size={18} aria-hidden="true" />
             </div>
             <div className="min-w-0">
@@ -289,7 +285,7 @@ export function ThemeSettings({
                 <h3 className="text-sm font-bold text-neutral-50">
                   {t("vipSectionTitle")}
                 </h3>
-                <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded bg-gold/20 text-amber-800 dark:text-gold border border-gold/40">
+                <span className="text-tiny font-semibold px-2 py-0.5 rounded bg-amber-500/15 dark:bg-gold/15 text-gold-ink dark:text-gold border border-amber-500/35 dark:border-gold/35">
                   {t("vipBadge")}
                 </span>
               </div>
@@ -303,7 +299,10 @@ export function ThemeSettings({
             <button
               type="button"
               onClick={openUpgradeModal}
-              className="px-3.5 py-2 rounded-lg text-xs font-bold bg-gold text-on-gold hover:bg-gold-hover transition-colors cursor-pointer shrink-0 shadow-xs self-start sm:self-center"
+              className={cn(
+                APP_ACTION_VIP,
+                "shrink-0 self-start sm:self-center",
+              )}
             >
               {t("unlockVip")}
             </button>
@@ -316,12 +315,12 @@ export function ThemeSettings({
       </div>
 
       {/* BANNER INFORMATIVO DE TEMA ATIVO */}
-      <div className="rounded-xl border border-gold/25 bg-gold/10 p-3.5 flex items-center gap-3 text-xs">
-        <span className="w-7 h-7 rounded-lg bg-gold text-on-gold flex items-center justify-center shrink-0 shadow-xs">
+      <div className="app-card rounded-xl p-3.5 flex items-center gap-3 text-xs">
+        <span className="size-7 rounded-lg bg-primary text-on-primary flex items-center justify-center shrink-0">
           {THEME_ICONS[theme]}
         </span>
         <p className="text-neutral-200 leading-relaxed">
-          <strong className="text-amber-800 dark:text-gold font-bold">
+          <strong className="text-neutral-50 font-semibold">
             {t("statusActiveLabel")}
           </strong>
           {t(STATUS_KEY_BY_THEME[theme])}

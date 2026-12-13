@@ -12,6 +12,11 @@ import {
 } from "react";
 import { toast } from "sonner";
 import { updateShowcaseProfileAction } from "@/actions/showcaseActions";
+import {
+  APP_ACTION_GHOST,
+  APP_ACTION_PRIMARY,
+  APP_ACTION_SECONDARY,
+} from "@/components/ui/appActionStyles";
 import { DescriptionCharCounter } from "@/components/ui/DescriptionCharCounter";
 import { Textarea } from "@/components/ui/Textarea";
 import { useUserStore } from "@/store/userStore";
@@ -125,7 +130,7 @@ export function ShowcaseBioEditor({
               max={BIO_MAX_LENGTH}
               alwaysVisible
             />
-            <span className="hidden sm:inline text-[11px] text-neutral-400">
+            <span className="hidden sm:inline text-label-g text-neutral-400">
               • {t("bioShortcutHint")}
             </span>
           </div>
@@ -134,7 +139,7 @@ export function ShowcaseBioEditor({
               type="button"
               disabled={isPending}
               onClick={handleCancelBio}
-              className="px-3 py-1 rounded-lg text-xs font-semibold text-neutral-300 hover:bg-surface-hover cursor-pointer"
+              className={cn(APP_ACTION_SECONDARY, "py-1 px-2.5")}
             >
               {t("cancelBio")}
             </button>
@@ -142,7 +147,7 @@ export function ShowcaseBioEditor({
               type="button"
               disabled={isPending}
               onClick={handleSaveBio}
-              className="px-3 py-1 rounded-lg text-xs font-bold bg-gold text-on-gold hover:bg-gold-hover cursor-pointer disabled:opacity-60"
+              className={cn(APP_ACTION_PRIMARY, "py-1 px-3")}
             >
               {t("saveBio")}
             </button>
@@ -174,7 +179,10 @@ export function ShowcaseBioEditor({
             setDraftBio(resolvedBio);
             setIsEditingBio(true);
           }}
-          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-tiny font-semibold text-neutral-400 hover:text-gold-ink dark:hover:text-gold hover:bg-primary/10 transition-colors cursor-pointer shrink-0"
+          className={cn(
+            APP_ACTION_GHOST,
+            "px-2 py-0.5 text-tiny text-neutral-300 shrink-0",
+          )}
           title={t("editBio")}
         >
           <Pencil size={12} aria-hidden="true" />

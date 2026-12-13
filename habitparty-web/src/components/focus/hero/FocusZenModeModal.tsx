@@ -3,17 +3,18 @@
 import {
   CheckCircle2,
   ChevronUp,
+  FileText,
   ListTodo,
   Loader2,
   Minimize2,
   Moon,
   PictureInPicture2,
-  Sparkles,
   Sun,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { APP_ACTION_SECONDARY } from "@/components/ui/appActionStyles";
 import { useExperienceMode } from "@/hooks/useExperienceMode";
 import { useFocusKeyboardShortcuts } from "@/hooks/useFocusKeyboardShortcuts";
 import { useFocusPipAction } from "@/hooks/useFocusPipAction";
@@ -141,14 +142,18 @@ export function FocusZenModeModal({
           : "bg-surface dark:bg-background",
       )}
     >
-      {/* Fundo Cósmico / Santuário Difuso */}
+      {/* Fundo Cósmico / Santuário discreto com cor do modo */}
       <div
         aria-hidden="true"
         className={cn(
           "pointer-events-none absolute inset-0 transition-opacity duration-1000",
           isBreak
-            ? "bg-[radial-gradient(ellipse_at_center,_rgba(20,122,56,0.10)_0%,_transparent_70%)] dark:bg-[radial-gradient(ellipse_at_center,_rgba(16,185,129,0.12)_0%,_transparent_70%)]"
-            : "bg-[radial-gradient(ellipse_at_center,_rgba(245,184,21,0.12)_0%,_transparent_70%)] dark:bg-[radial-gradient(ellipse_at_center,_rgba(234,179,8,0.10)_0%,_transparent_70%)]",
+            ? "bg-[radial-gradient(ellipse_at_center,color-mix(in_srgb,var(--color-success-500,#10b981)_8%,transparent)_0%,transparent_68%)]"
+            : isOvertime
+              ? "bg-[radial-gradient(ellipse_at_center,color-mix(in_srgb,var(--color-info)_8%,transparent)_0%,transparent_68%)]"
+              : isGamified
+                ? "bg-[radial-gradient(ellipse_at_center,color-mix(in_srgb,var(--color-gold)_7%,transparent)_0%,transparent_68%)]"
+                : "bg-[radial-gradient(ellipse_at_center,color-mix(in_srgb,var(--color-info)_7%,transparent)_0%,transparent_68%)]",
         )}
       />
 
@@ -157,10 +162,14 @@ export function FocusZenModeModal({
         <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
           <div
             className={cn(
-              "w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center border shrink-0",
+              "size-9 sm:size-10 rounded-xl flex items-center justify-center border shrink-0 transition-colors",
               isBreak
-                ? "bg-emerald-500/15 dark:bg-emerald-500/20 border-emerald-500/45 dark:border-emerald-500/50 text-success-300 dark:text-emerald-400"
-                : "bg-amber-500/15 dark:bg-gold/20 border-amber-500/45 dark:border-gold/50 text-gold-ink dark:text-gold",
+                ? "bg-emerald-500/12 border-emerald-500/40 text-success-300 dark:text-emerald-400"
+                : isOvertime
+                  ? "bg-cyan-500/12 border-cyan-600/45 dark:border-cyan-400/45 text-cyan-800 dark:text-cyan-300"
+                  : isGamified
+                    ? "bg-amber-500/12 border-amber-500/40 dark:border-gold/45 text-gold-ink dark:text-gold"
+                    : "bg-sky-500/12 border-sky-600/40 dark:border-info/45 text-sky-700 dark:text-info",
             )}
           >
             <TargetIcon size={20} aria-hidden="true" />
@@ -187,7 +196,7 @@ export function FocusZenModeModal({
           <span className="text-tiny text-neutral-400 hidden md:inline">
             {t.rich("pressEscHint", {
               kbd: (chunks) => (
-                <kbd className="px-1.5 py-0.5 rounded bg-card/80 dark:bg-surface border border-neutral-700 text-neutral-300">
+                <kbd className="px-1.5 py-0.5 rounded bg-card dark:bg-white/6 border border-neutral-700/75 dark:border-white/15 font-mono text-neutral-300">
                   {chunks}
                 </kbd>
               ),
@@ -204,10 +213,10 @@ export function FocusZenModeModal({
               }
               title={isLightsOff ? t("lightsOnTitle") : t("lightsOffTitle")}
               className={cn(
-                "flex items-center gap-1.5 px-2.5 sm:px-3 min-h-9 rounded-xl border text-xs font-semibold transition-colors cursor-pointer",
-                isLightsOff
-                  ? "border-gold/50 bg-gold/15 text-gold hover:bg-gold/25"
-                  : "border-neutral-700 bg-card/80 text-neutral-300 hover:text-neutral-50 hover:border-neutral-500 shadow-2xs",
+                APP_ACTION_SECONDARY,
+                "px-2.5 sm:px-3 min-h-9 rounded-xl",
+                isLightsOff &&
+                  "bg-primary/12 border-primary/45 text-primary dark:text-primary-light hover:bg-primary/18 hover:border-primary/60",
               )}
             >
               {isLightsOff ? (
@@ -229,10 +238,10 @@ export function FocusZenModeModal({
               aria-label={t("pipButton")}
               title={isPipOpen ? t("pipCloseTitle") : t("pipOpenTitle")}
               className={cn(
-                "flex items-center gap-1.5 px-2.5 sm:px-3 min-h-9 rounded-xl border text-xs font-semibold transition-colors cursor-pointer",
-                isPipOpen
-                  ? "border-gold/50 bg-gold/15 text-gold hover:bg-gold/25"
-                  : "border-neutral-700 bg-card/80 dark:bg-surface/80 text-neutral-300 hover:text-neutral-50 dark:hover:text-white hover:border-neutral-500",
+                APP_ACTION_SECONDARY,
+                "px-2.5 sm:px-3 min-h-9 rounded-xl",
+                isPipOpen &&
+                  "bg-primary/12 border-primary/45 text-primary dark:text-primary-light hover:bg-primary/18 hover:border-primary/60",
               )}
             >
               <PictureInPicture2 size={15} aria-hidden="true" />
@@ -245,12 +254,15 @@ export function FocusZenModeModal({
           <button
             type="button"
             onClick={onClose}
-            className="flex items-center gap-1.5 px-2.5 sm:px-3 min-h-9 rounded-xl border border-neutral-700 bg-card/80 dark:bg-surface/80 text-neutral-300 hover:text-neutral-50 dark:hover:text-white hover:border-neutral-500 transition-colors cursor-pointer"
+            className={cn(
+              APP_ACTION_SECONDARY,
+              "px-2.5 sm:px-3 min-h-9 rounded-xl",
+            )}
             title={t("exitTitle")}
             aria-label={t("exitTitle")}
           >
-            <Minimize2 size={16} aria-hidden="true" />
-            <span className="text-xs font-semibold">{t("exitButton")}</span>
+            <Minimize2 size={15} aria-hidden="true" />
+            <span>{t("exitButton")}</span>
           </button>
         </div>
       </div>
@@ -261,11 +273,16 @@ export function FocusZenModeModal({
 
         {/* Pill da tarefa vinculada (Macro + Micro) no Modo Zen */}
         {linkedTaskId && linkedTaskTitle && (
-          <div className="mt-4 flex items-center gap-2 max-w-md px-3 py-1.5 rounded-xl bg-card/80 dark:bg-surface/80 border border-neutral-700 dark:border-primary/30 shadow-xs">
+          <div className="mt-4 flex items-center gap-2 max-w-md px-3 py-1.5 rounded-xl bg-card dark:bg-surface/85 border border-neutral-700/75 dark:border-white/12">
             <ListTodo
               size={13}
               aria-hidden="true"
-              className="text-gold-ink dark:text-gold shrink-0"
+              className={cn(
+                "shrink-0",
+                isGamified
+                  ? "text-gold-ink dark:text-gold"
+                  : "text-sky-700 dark:text-info",
+              )}
             />
             <span className="text-xs font-semibold text-neutral-100 truncate">
               {linkedTaskTitle}
@@ -277,13 +294,13 @@ export function FocusZenModeModal({
               onClick={() =>
                 void completeLinkedTask(linkedTaskId, linkedTaskTitle)
               }
-              className="inline-flex items-center gap-1 min-h-7 px-1.5 rounded-md text-xs font-bold text-success-300 dark:text-emerald-300 hover:bg-emerald-500/10 hover:underline shrink-0 cursor-pointer disabled:opacity-60"
+              className="inline-flex items-center gap-1 min-h-7 px-1.5 rounded-md text-xs font-semibold text-success-300 dark:text-emerald-300 hover:bg-emerald-500/12 hover:underline shrink-0 cursor-pointer disabled:opacity-60 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
             >
               {isCompletingLinkedTask ? (
                 <Loader2
                   size={12}
                   aria-hidden="true"
-                  className="animate-spin"
+                  className="motion-safe:animate-spin"
                 />
               ) : (
                 <CheckCircle2 size={12} aria-hidden="true" />
@@ -299,15 +316,13 @@ export function FocusZenModeModal({
           className="mt-4"
         />
 
-        {isGamified &&
-          typeof todayRewardableMinutes === "number" &&
-          !isInventoryTarget && (
-            <FocusDailyYieldBadge
-              todayRewardableMinutes={todayRewardableMinutes}
-              size="md"
-              className="mt-2"
-            />
-          )}
+        {typeof todayRewardableMinutes === "number" && !isInventoryTarget && (
+          <FocusDailyYieldBadge
+            todayRewardableMinutes={todayRewardableMinutes}
+            size="md"
+            className="mt-2"
+          />
+        )}
 
         <FocusTimerActionButtons
           variant="zen"
@@ -340,7 +355,7 @@ export function FocusZenModeModal({
               onClick={() => setShowNotes(false)}
               title={t("hideNotesButton")}
               aria-label={t("hideNotesButton")}
-              className="min-w-9 min-h-9 rounded-xl border border-neutral-700 dark:border-primary/35 bg-card/85 dark:bg-surface/80 text-neutral-400 hover:text-neutral-100 hover:border-gold/50 flex items-center justify-center transition-colors cursor-pointer shrink-0"
+              className="size-9 rounded-xl border border-neutral-700/75 dark:border-white/14 bg-card dark:bg-surface/80 text-neutral-400 hover:text-neutral-100 hover:border-neutral-500 dark:hover:border-white/25 flex items-center justify-center transition-colors cursor-pointer shrink-0 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
             >
               <ChevronUp size={15} aria-hidden="true" />
             </button>
@@ -350,11 +365,14 @@ export function FocusZenModeModal({
             type="button"
             onClick={() => setShowNotes(true)}
             aria-expanded={false}
-            className="inline-flex items-center gap-1.5 min-h-8 pointer-coarse:min-h-9 px-3 py-1 rounded-full border border-neutral-700 dark:border-primary/30 bg-card/70 dark:bg-surface/60 text-xs font-semibold text-neutral-300 hover:text-gold-ink dark:hover:text-gold hover:border-amber-500/45 dark:hover:border-gold/40 transition-colors cursor-pointer"
+            className={cn(
+              APP_ACTION_SECONDARY,
+              "min-h-8 pointer-coarse:min-h-9 px-3 py-1 rounded-full",
+            )}
           >
-            <Sparkles
-              size={12}
-              className="text-gold-ink dark:text-gold"
+            <FileText
+              size={13}
+              className="text-neutral-400 shrink-0"
               aria-hidden="true"
             />
             <span>{t("toggleNotesButton")}</span>
@@ -362,7 +380,7 @@ export function FocusZenModeModal({
               <>
                 <span
                   aria-hidden="true"
-                  className="w-2 h-2 rounded-full bg-gold-graphic shrink-0"
+                  className="size-2 rounded-full bg-primary dark:bg-primary-light shrink-0"
                   title={t("hasNotesIndicatorAria")}
                 />
                 <span className="sr-only"> ({t("hasNotesIndicatorAria")})</span>

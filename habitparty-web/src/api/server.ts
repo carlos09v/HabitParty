@@ -7,13 +7,24 @@ import type {
   AdminOverviewDTO,
   AdminUserDetailDTO,
   AdminUsersPageResponse,
+  FocusRewardRecalculationResponseDTO,
 } from "@/types/admin";
+import type {
+  PageTransactionHistoryResponseDTO,
+  ReverseTransactionResponseDTO,
+  UpdateTransactionNoteResponseDTO,
+} from "@/types/history";
+import type { InventoryItemResponseDTO } from "@/types/inventory";
 import type {
   CheckoutRequestDTO,
   CheckoutResponseDTO,
   FoundersQuotaDTO,
 } from "@/types/payment";
-import type { RewardResponseDTO, UpdateRewardGroupDTO } from "@/types/reward";
+import type {
+  RewardQueueItemDTO,
+  RewardResponseDTO,
+  UpdateRewardGroupDTO,
+} from "@/types/reward";
 import type {
   AchievementItemResponseDTO,
   ProfileHighlightResponseDTO,
@@ -46,7 +57,16 @@ import {
 } from "./jwtUtils";
 import type { paths } from "./schema";
 
-export type ExtendedApiPaths = Omit<paths, "/users/password"> & {
+export type ExtendedApiPaths = Omit<
+  paths,
+  | "/users/password"
+  | "/transactions"
+  | "/rewards"
+  | "/rewards/{rewardId}"
+  | "/inventory"
+  | "/inventory/{itemId}/consume"
+  | "/inventory/{itemId}/use-now"
+> & {
   "/users/password": {
     patch: {
       requestBody: {
@@ -78,6 +98,24 @@ export type ExtendedApiPaths = Omit<paths, "/users/password"> & {
         content: {
           "application/json": {
             theme: string;
+          };
+        };
+      };
+      responses: {
+        200: {
+          content: {
+            "application/json": UserResponseDTO;
+          };
+        };
+      };
+    };
+  };
+  "/users/ui-style": {
+    patch: {
+      requestBody: {
+        content: {
+          "application/json": {
+            uiStyle: "CLEAN" | "COLORFUL";
           };
         };
       };
@@ -504,6 +542,22 @@ export type ExtendedApiPaths = Omit<paths, "/users/password"> & {
       };
     };
   };
+  "/api/v1/admin/focus/recalculate-rewards": {
+    post: {
+      parameters: {
+        query?: {
+          dryRun?: boolean;
+        };
+      };
+      responses: {
+        200: {
+          content: {
+            "application/json": FocusRewardRecalculationResponseDTO;
+          };
+        };
+      };
+    };
+  };
   "/rewards/group": {
     put: {
       requestBody: {
@@ -546,6 +600,271 @@ export type ExtendedApiPaths = Omit<paths, "/users/password"> & {
             "application/json": {
               hasHistory?: boolean;
             };
+          };
+        };
+      };
+    };
+  };
+  "/transactions": {
+    get: Omit<paths["/transactions"]["get"], "responses"> & {
+      responses: {
+        200: {
+          content: {
+            "application/json": PageTransactionHistoryResponseDTO;
+          };
+        };
+      };
+    };
+  };
+  "/transactions/{id}/reverse": {
+    post: {
+      parameters: {
+        path: {
+          id: string;
+        };
+      };
+      responses: {
+        200: {
+          content: {
+            "application/json": ReverseTransactionResponseDTO;
+          };
+        };
+      };
+    };
+  };
+  "/transactions/{id}/note": {
+    patch: {
+      parameters: {
+        path: {
+          id: string;
+        };
+      };
+      requestBody: {
+        content: {
+          "application/json": {
+            note?: string | null;
+          };
+        };
+      };
+      responses: {
+        200: {
+          content: {
+            "application/json": UpdateTransactionNoteResponseDTO;
+          };
+        };
+      };
+    };
+  };
+  "/rewards": {
+    get: Omit<paths["/rewards"]["get"], "responses"> & {
+      responses: {
+        200: {
+          content: {
+            "application/json": RewardResponseDTO[];
+          };
+        };
+      };
+    };
+    post: Omit<paths["/rewards"]["post"], "responses"> & {
+      responses: {
+        201: {
+          content: {
+            "application/json": RewardResponseDTO;
+          };
+        };
+      };
+    };
+  };
+  "/rewards/{rewardId}": {
+    put: Omit<paths["/rewards/{rewardId}"]["put"], "responses"> & {
+      responses: {
+        200: {
+          content: {
+            "application/json": RewardResponseDTO;
+          };
+        };
+      };
+    };
+  };
+  "/rewards/{rewardId}/queue": {
+    get: {
+      parameters: {
+        path: {
+          rewardId: string;
+        };
+      };
+      responses: {
+        200: {
+          content: {
+            "application/json": RewardQueueItemDTO[];
+          };
+        };
+      };
+    };
+    post: {
+      parameters: {
+        path: {
+          rewardId: string;
+        };
+      };
+      requestBody: {
+        content: {
+          "application/json": {
+            title: string;
+            url?: string | null;
+          };
+        };
+      };
+      responses: {
+        201: {
+          content: {
+            "application/json": RewardQueueItemDTO;
+          };
+        };
+      };
+    };
+  };
+  "/rewards/queue/{queueItemId}": {
+    patch: {
+      parameters: {
+        path: {
+          queueItemId: string;
+        };
+      };
+      requestBody: {
+        content: {
+          "application/json": {
+            title?: string;
+            url?: string | null;
+            completed?: boolean;
+          };
+        };
+      };
+      responses: {
+        200: {
+          content: {
+            "application/json": RewardQueueItemDTO;
+          };
+        };
+      };
+    };
+    delete: {
+      parameters: {
+        path: {
+          queueItemId: string;
+        };
+      };
+      responses: {
+        204: {
+          content?: never;
+        };
+      };
+    };
+  };
+  "/rewards/{rewardId}/queue/reorder": {
+    put: {
+      parameters: {
+        path: {
+          rewardId: string;
+        };
+      };
+      requestBody: {
+        content: {
+          "application/json": {
+            orderedIds: string[];
+          };
+        };
+      };
+      responses: {
+        200: {
+          content: {
+            "application/json": RewardQueueItemDTO[];
+          };
+        };
+      };
+    };
+  };
+  "/rewards/{rewardId}/queue/completed": {
+    delete: {
+      parameters: {
+        path: {
+          rewardId: string;
+        };
+      };
+      responses: {
+        204: {
+          content?: never;
+        };
+      };
+    };
+  };
+  "/inventory": {
+    get: Omit<paths["/inventory"]["get"], "responses"> & {
+      responses: {
+        200: {
+          content: {
+            "application/json": InventoryItemResponseDTO[];
+          };
+        };
+      };
+    };
+  };
+  "/inventory/{itemId}/consume": {
+    post: {
+      parameters: {
+        path: {
+          itemId: string;
+        };
+      };
+      requestBody?: {
+        content: {
+          "application/json": {
+            queueItemId?: string | null;
+            clearQueueItem?: boolean;
+            markQueueItemCompleted?: boolean;
+            customNote?: string | null;
+          };
+        };
+      };
+      responses: {
+        204: {
+          content?: never;
+        };
+      };
+    };
+  };
+  "/inventory/{itemId}/use-now": {
+    post: Omit<paths["/inventory/{itemId}/use-now"]["post"], "requestBody"> & {
+      requestBody?: {
+        content: {
+          "application/json": {
+            queueItemId?: string | null;
+            clearQueueItem?: boolean;
+            markQueueItemCompleted?: boolean;
+            customNote?: string | null;
+          };
+        };
+      };
+    };
+  };
+  "/inventory/{itemId}/queue-selection": {
+    patch: {
+      parameters: {
+        path: {
+          itemId: string;
+        };
+      };
+      requestBody: {
+        content: {
+          "application/json": {
+            queueItemId: string | null;
+          };
+        };
+      };
+      responses: {
+        200: {
+          content: {
+            "application/json": InventoryItemResponseDTO;
           };
         };
       };

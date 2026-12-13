@@ -21,6 +21,7 @@ import com.habitparty.adapters.in.web.dtos.request.UpdateUserDTO;
 import com.habitparty.adapters.in.web.dtos.request.UpdateUserFocusPreferencesDTO;
 import com.habitparty.adapters.in.web.dtos.request.UpdateUserPasswordDTO;
 import com.habitparty.adapters.in.web.dtos.request.UpdateUserThemeDTO;
+import com.habitparty.adapters.in.web.dtos.request.UpdateUserUiStyleDTO;
 import com.habitparty.adapters.in.web.dtos.request.UpdateWelcomeCardsDTO;
 import com.habitparty.adapters.in.web.dtos.request.user.ResetAccountDTO;
 import com.habitparty.adapters.in.web.dtos.request.user.UpdatePrivacySettingsDTO;
@@ -96,6 +97,13 @@ public interface UserApi {
     @PatchMapping("/theme")
     ResponseEntity<UserResponseDTO> updateTheme(
         @RequestBody @Valid UpdateUserThemeDTO dto,
+        @Parameter(hidden = true) @AuthenticationPrincipal AuthenticatedUser usuarioLogado
+    );
+
+    @Operation(summary = "Atualizar Estilo Visual da Interface", description = "Alterna o estilo visual da interface autenticada entre Limpo (CLEAN) e Colorido (COLORFUL), disponível para todos os usuários.")
+    @PatchMapping("/ui-style")
+    ResponseEntity<UserResponseDTO> updateUiStyle(
+        @RequestBody @Valid UpdateUserUiStyleDTO dto,
         @Parameter(hidden = true) @AuthenticationPrincipal AuthenticatedUser usuarioLogado
     );
 

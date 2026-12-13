@@ -17,6 +17,7 @@ import { InfoTooltip } from "@/components/ui/InfoTooltip";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { FOCUS_REWARD_RULES } from "@/constants/focusRules";
 import { DIFFICULTY_REWARDS, HABIT_IMPORTANCE_REWARDS } from "@/constants/task";
+import { cn } from "@/utils/cn";
 import {
   calculateRankEffortBreakdown,
   type RankEffortBreakdown,
@@ -122,7 +123,7 @@ export function EffortSimulatorCard({
   );
 
   return (
-    <section className="rounded-2xl border border-neutral-700 dark:border-primary/30 bg-card dark:bg-surface/65 p-5 flex flex-col gap-3.5">
+    <section className="app-card rounded-2xl p-4 sm:p-5 flex flex-col gap-3.5">
       <div className="flex items-start justify-between gap-2">
         <div className="flex items-start gap-2 min-w-0">
           <ShieldCheck
@@ -131,11 +132,11 @@ export function EffortSimulatorCard({
             aria-hidden="true"
           />
           <div className="min-w-0">
-            <h3 className="text-sm font-black text-neutral-100 truncate">
+            <h3 className="text-body-s font-bold text-neutral-50 truncate">
               {t("title")}
             </h3>
             {targetRankTitle && effortBreakdown.remainingXp > 0 && (
-              <p className="text-[11px] font-semibold text-gold-ink dark:text-gold truncate mt-0.5">
+              <p className="text-label-g font-semibold text-gold-ink dark:text-gold truncate mt-0.5">
                 {t("targetLabel", { title: targetRankTitle })}
               </p>
             )}
@@ -153,7 +154,7 @@ export function EffortSimulatorCard({
       </div>
 
       {effortBreakdown.remainingXp === 0 ? (
-        <div className="rounded-xl border border-emerald-500/35 bg-emerald-500/10 px-3 py-2.5 flex items-center gap-2 text-xs font-bold text-success-300 dark:text-emerald-300">
+        <div className="rounded-xl border border-emerald-500/35 bg-emerald-500/10 px-3 py-2.5 flex items-center gap-2 text-xs font-semibold text-success-300 dark:text-emerald-300">
           <CheckCircle2 size={15} aria-hidden="true" />
           <span>{t("readyNow")}</span>
         </div>
@@ -164,7 +165,7 @@ export function EffortSimulatorCard({
               <span className="text-neutral-400 font-semibold">
                 {t("paceLabel")}
               </span>
-              <span className="font-bold text-gold-ink dark:text-gold tabular-nums">
+              <span className="font-mono font-semibold text-gold-ink dark:text-gold tabular-nums">
                 {t("daysEstimate", {
                   days: effortBreakdown.estimatedDaysAtPace,
                 })}
@@ -179,8 +180,8 @@ export function EffortSimulatorCard({
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-2">
-            {EFFORT_TILES.map((tile) => {
+          <div className="rounded-xl border border-neutral-700/70 dark:border-white/[0.09] bg-surface/45 dark:bg-white/[0.025] overflow-hidden grid grid-cols-2">
+            {EFFORT_TILES.map((tile, index) => {
               const Icon = isGamified
                 ? tile.icon
                 : (tile.essentialIcon ?? tile.icon);
@@ -193,7 +194,7 @@ export function EffortSimulatorCard({
                 return (
                   <div
                     key={tile.key}
-                    className="col-span-2 rounded-xl border border-neutral-700/70 dark:border-white/10 bg-surface/60 p-2.5 flex items-center justify-between gap-2"
+                    className="col-span-2 border-t border-neutral-700/70 dark:border-white/[0.09] p-2.5 flex items-center justify-between gap-2"
                   >
                     <div className="flex items-center gap-2 min-w-0">
                       <Icon
@@ -205,12 +206,12 @@ export function EffortSimulatorCard({
                         <p className="text-xs font-semibold text-neutral-200 truncate">
                           {t(tile.labelKey)}
                         </p>
-                        <span className="text-[10px] text-neutral-400">
+                        <span className="text-tiny font-mono text-neutral-400 tabular-nums">
                           {xpHint}
                         </span>
                       </div>
                     </div>
-                    <span className="text-sm font-black text-neutral-100 tabular-nums shrink-0">
+                    <span className="metric-value text-body-s text-neutral-50 shrink-0">
                       {formattedCount}
                     </span>
                   </div>
@@ -220,9 +221,13 @@ export function EffortSimulatorCard({
               return (
                 <div
                   key={tile.key}
-                  className="rounded-xl border border-neutral-700/70 dark:border-white/10 bg-surface/60 p-2.5"
+                  className={cn(
+                    "p-2.5 border-neutral-700/70 dark:border-white/[0.09]",
+                    index % 2 === 1 && "border-l",
+                    index >= 2 && "border-t",
+                  )}
                 >
-                  <div className="flex items-center gap-1.5 text-[11px] font-semibold text-neutral-400">
+                  <div className="flex items-center gap-1.5 text-label-g font-semibold text-neutral-300">
                     <Icon
                       size={12}
                       className={tile.iconClassName}
@@ -230,10 +235,12 @@ export function EffortSimulatorCard({
                     />
                     <span className="truncate">{t(tile.labelKey)}</span>
                   </div>
-                  <p className="text-sm font-black text-neutral-100 mt-1 tabular-nums">
+                  <p className="metric-value text-body-s text-neutral-50 mt-1">
                     {formattedCount}
                   </p>
-                  <span className="text-[10px] text-neutral-400">{xpHint}</span>
+                  <span className="text-tiny font-mono text-neutral-400 tabular-nums block mt-0.5">
+                    {xpHint}
+                  </span>
                 </div>
               );
             })}

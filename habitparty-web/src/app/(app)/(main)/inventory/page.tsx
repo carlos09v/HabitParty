@@ -24,7 +24,7 @@ export default async function InventoryPage() {
 
   return (
     <ScopedIntlProvider scope="inventory">
-      <PageWrapper>
+      <PageWrapper className="p-3.5 sm:p-4 md:px-5 md:py-4 gap-3.5 sm:gap-4">
         <InventoryContainer
           initialItems={initialItems}
           initialLoadError={Boolean(initialLoadError)}

@@ -1,8 +1,14 @@
 import { ArrowUpRight, Backpack, Package } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { AppSectionHeader } from "@/components/ui/AppSectionHeader";
+import {
+  APP_ACTION_GHOST,
+  APP_SECTION_COUNT,
+} from "@/components/ui/appActionStyles";
 import { useExperienceMode } from "@/hooks/useExperienceMode";
 import type { InventoryItemResponseDTO } from "@/types/inventory";
+import { cn } from "@/utils";
 import { FocusCard } from "./FocusCard";
 
 interface FocusBackpackSectionProps {
@@ -45,13 +51,17 @@ export function FocusBackpackSection({
         }
         className="w-full"
       >
-        <div className="flex flex-wrap items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-xl border border-dashed border-neutral-700/80 dark:border-primary/25 bg-card/50 dark:bg-surface/25">
+        <div className="flex flex-wrap items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-xl border border-dashed border-neutral-600/75 dark:border-white/14 bg-card/55 dark:bg-surface/30">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-7 h-7 rounded-lg bg-surface border border-neutral-700 dark:border-primary/25 flex items-center justify-center text-neutral-400 shrink-0">
-              {isGamified ? <Backpack size={14} /> : <Package size={14} />}
+            <div className="size-7 rounded-lg bg-surface dark:bg-white/6 border border-neutral-700/75 dark:border-white/12 flex items-center justify-center text-neutral-300 shrink-0">
+              {isGamified ? (
+                <Backpack size={14} aria-hidden="true" />
+              ) : (
+                <Package size={14} aria-hidden="true" />
+              )}
             </div>
             <div className="flex flex-col sm:flex-row sm:items-center sm:gap-2 min-w-0">
-              <h2 className="text-xs font-semibold text-neutral-200 truncate">
+              <h2 className="text-xs font-semibold text-neutral-100 truncate">
                 {isGamified ? t("title") : t("titleProductivity")}
               </h2>
               <span className="text-tiny text-neutral-400 truncate">
@@ -62,16 +72,13 @@ export function FocusBackpackSection({
 
           <Link
             href="/inventory"
-            className="inline-flex items-center gap-1 text-xs font-bold text-gold-ink dark:text-gold hover:underline shrink-0 group"
+            className={cn(APP_ACTION_GHOST, "shrink-0")}
             title={t("manageLinkTitle")}
           >
             <span>
               {isGamified ? t("emptyAction") : t("emptyActionProductivity")}
             </span>
-            <ArrowUpRight
-              size={13}
-              className="group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform"
-            />
+            <ArrowUpRight size={13} aria-hidden="true" />
           </Link>
         </div>
       </section>
@@ -85,38 +92,31 @@ export function FocusBackpackSection({
       aria-label={isGamified ? t("sectionAria") : t("sectionAriaProductivity")}
     >
       {/* Header com Título, Contador e Link para a Mochila / Inventário */}
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <h2 className="font-bold text-neutral-100 text-subtitle-s">
-            {isGamified ? t("title") : t("titleProductivity")}
-          </h2>
-
-          <div
-            className="flex items-center gap-1 px-2 py-0.5 rounded-lg border border-primary/30 bg-surface/60 text-neutral-300 text-xs font-semibold tabular-nums"
-            title={
-              isGamified ? t("counterTitle") : t("counterTitleProductivity")
-            }
+      <AppSectionHeader
+        title={isGamified ? t("title") : t("titleProductivity")}
+        titleId="focus-backpack-title"
+        actions={
+          <Link
+            href="/inventory"
+            className={APP_ACTION_GHOST}
+            title={t("manageLinkTitle")}
           >
-            <span>{items.length}</span>
-          </div>
-        </div>
-
-        <Link
-          href="/inventory"
-          className="flex items-center gap-1 text-xs font-semibold text-neutral-400 hover:text-gold transition-colors group cursor-pointer"
-          title={t("manageLinkTitle")}
+            <span>
+              {isGamified
+                ? t("manageLinkLabel")
+                : t("manageLinkLabelProductivity")}
+            </span>
+            <ArrowUpRight size={13} aria-hidden="true" />
+          </Link>
+        }
+      >
+        <span
+          className={APP_SECTION_COUNT}
+          title={isGamified ? t("counterTitle") : t("counterTitleProductivity")}
         >
-          <span>
-            {isGamified
-              ? t("manageLinkLabel")
-              : t("manageLinkLabelProductivity")}
-          </span>
-          <ArrowUpRight
-            size={13}
-            className="group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform"
-          />
-        </Link>
-      </div>
+          {items.length}
+        </span>
+      </AppSectionHeader>
 
       {/* Lista de Itens em Foco */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">

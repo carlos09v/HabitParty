@@ -5,8 +5,9 @@ import {
   Coins,
   Flame,
   Gift,
+  Layers,
   Lock,
-  Sparkles,
+  Package,
   Store,
   Target,
   Timer,
@@ -228,7 +229,7 @@ export function calculateInventoryWelcomeStats(
       id: "total",
       label: isGamified ? t("totalBackpack") : t("totalInventory"),
       value: t("itemCount", { count: totalQuantity }),
-      icon: Backpack,
+      icon: isGamified ? Backpack : Package,
       variant: "primary",
       hint: t("storedTypes", { count: items.length }),
     },
@@ -237,14 +238,14 @@ export function calculateInventoryWelcomeStats(
       label: t("activeInFocus"),
       value: t("itemCount", { count: inFocusCount }),
       icon: Flame,
-      variant: inFocusCount > 0 ? "gold" : "default",
+      variant: inFocusCount > 0 ? (isGamified ? "gold" : "info") : "default",
       hint: inFocusCount > 0 ? t("onFocusStage") : t("noItemsInFocus"),
     },
     {
       id: "types",
       label: t("itemTypes"),
       value: primaryTypeValue,
-      icon: Sparkles,
+      icon: Layers,
       variant: "success",
       hint: typeHintParts.join(" • "),
     },
@@ -356,8 +357,8 @@ export function calculateFocusWelcomeStats(
     {
       label: isGamified ? t("stageItemsLabel") : t("couponsBreaksLabel"),
       value: t("itemCount", { count: backpackCount }),
-      icon: Backpack,
-      variant: backpackCount > 0 ? "gold" : "default",
+      icon: isGamified ? Backpack : Package,
+      variant: backpackCount > 0 ? (isGamified ? "gold" : "info") : "default",
       hint:
         backpackCount > 0
           ? t("focusCouponsHint")

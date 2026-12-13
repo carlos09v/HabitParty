@@ -84,7 +84,7 @@ export function ShowcaseOverviewLayout({
       aria-hidden={!isPanelActive}
       inert={!isPanelActive ? true : undefined}
       data-inactive={!isPanelActive ? "true" : undefined}
-      className="showcase-tab-panel flex flex-col gap-7"
+      className="showcase-tab-panel flex flex-col gap-5"
     >
       {bannerSlot}
 

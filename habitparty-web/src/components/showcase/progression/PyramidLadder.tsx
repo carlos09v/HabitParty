@@ -45,15 +45,15 @@ export function PyramidLadder({
   return (
     <section
       aria-label={t("pyramid.navAria")}
-      className="lg:col-span-7 rounded-2xl border border-neutral-700 dark:border-primary/30 bg-card dark:bg-surface/55 p-4 sm:p-6 flex flex-col gap-5"
+      className="lg:col-span-7 app-card rounded-2xl p-4 sm:p-5 flex flex-col gap-5"
     >
       {eraGroups.map(({ eraId, tiers }) => (
         <div key={eraId} className="flex flex-col items-center gap-2">
           <div className="w-full flex items-center gap-2 px-1">
-            <span className="text-[11px] font-black uppercase tracking-wider text-neutral-400">
+            <span className="text-label-g font-semibold text-neutral-300">
               {t(`eras.${eraId}`)}
             </span>
-            <div className="h-px flex-1 bg-neutral-700/70 dark:bg-white/10" />
+            <div className="h-px flex-1 bg-neutral-700/70 dark:bg-white/[0.09]" />
           </div>
 
           {tiers.map((tierView) => {

@@ -35,6 +35,7 @@ public class RewardMapper {
         .debtAccruedInterestCarry(domain.getDebtAccruedInterestCarry())
         .debtInterestPaidTotal(domain.getDebtInterestPaidTotal())
         .lootItems(domain.getLootItems() != null ? new ArrayList<>(domain.getLootItems()) : null)
+        .createdAt(domain.getCreatedAt().orElse(null))
         .build();
   }
 
@@ -85,6 +86,7 @@ public class RewardMapper {
         entity.isHardcoreModeEnabled(),
         entity.getDebtOriginalPrincipal(),
         entity.getDebtAccruedInterestCarry(),
-        entity.getDebtInterestPaidTotal());
+        entity.getDebtInterestPaidTotal(),
+        entity.getCreatedAt());
   }
 }

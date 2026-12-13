@@ -1,6 +1,6 @@
 "use client";
 
-import { Gem, Search, Sparkles, Trophy, X } from "lucide-react";
+import { Gem, Pin, Search, Trophy, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useMemo, useState, useTransition } from "react";
 import { toast } from "sonner";
@@ -12,6 +12,10 @@ import {
   PickerItemGrid,
 } from "@/components/showcase/picker/PickerItemGrid";
 import { PickerMetricsSection } from "@/components/showcase/picker/PickerMetricsSection";
+import {
+  APP_ACTION_PRIMARY,
+  APP_ACTION_SECONDARY,
+} from "@/components/ui/appActionStyles";
 import { BaseModal } from "@/components/ui/BaseModal";
 import { Input } from "@/components/ui/Input";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
@@ -547,7 +551,7 @@ export function ShowcaseHighlightPickerModal({
       return {
         key: artifact.code,
         iconKey: artifact.iconName,
-        iconFallback: "sparkles",
+        iconFallback: "gem",
         title: name,
         titleWraps: true,
         subtitle: originLabel || lore,
@@ -570,9 +574,8 @@ export function ShowcaseHighlightPickerModal({
       onClose={onClose}
       preventClose={isPending}
       maxWidth="max-w-3xl"
-      borderColor="border-gold/30"
-      headerIcon={<Sparkles size={18} aria-hidden="true" />}
-      headerIconClassName="bg-gold/15 border-gold/30 text-gold-ink dark:text-gold"
+      headerIcon={<Pin size={18} aria-hidden="true" />}
+      headerIconVariant="plain"
       title={t("title")}
       description={t("subtitle")}
     >
@@ -587,26 +590,26 @@ export function ShowcaseHighlightPickerModal({
         />
 
         {pendingReplacement && pendingReplacementTitle ? (
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-xl border border-amber-500/45 dark:border-gold/45 bg-amber-500/12 dark:bg-gold/12 px-3.5 py-2.5 text-xs">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-xl border border-amber-500/40 dark:border-gold/35 bg-amber-500/10 dark:bg-gold/10 px-3.5 py-2.5 text-xs">
             <div className="min-w-0">
-              <p className="font-extrabold text-amber-900 dark:text-gold">
+              <p className="font-bold text-amber-900 dark:text-gold">
                 {t("pendingPinTitle", { title: pendingReplacementTitle })}
               </p>
-              <p className="text-[11px] text-amber-800 dark:text-amber-200 mt-0.5">
+              <p className="text-label-g text-amber-800 dark:text-amber-200 mt-0.5">
                 {t("pendingPinHint")}
               </p>
             </div>
             <button
               type="button"
               onClick={() => setPendingReplacement(null)}
-              className="px-2.5 py-1 rounded-lg text-[11px] font-bold border border-amber-500/40 text-amber-900 dark:text-gold hover:bg-amber-500/20 transition-colors cursor-pointer shrink-0 self-start sm:self-auto"
+              className="px-2.5 py-1 rounded-lg text-label-g font-semibold border border-amber-500/40 text-amber-900 dark:text-gold hover:bg-amber-500/20 transition-colors cursor-pointer shrink-0 self-start sm:self-auto outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
             >
               {t("pendingPinCancel")}
             </button>
           </div>
         ) : (
           allSlotsOccupied && (
-            <p className="text-[11px] font-medium text-amber-800 dark:text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-xl px-3 py-2">
+            <p className="text-label-g font-medium text-amber-800 dark:text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-xl px-3 py-2">
               {t("replaceSlotNotice", { slot: activeSlot + 1 })}
             </p>
           )
@@ -753,8 +756,8 @@ export function ShowcaseHighlightPickerModal({
         </div>
 
         {/* FOOTER */}
-        <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-3 pt-4 border-t border-neutral-700 dark:border-primary/20">
-          <span className="text-xs text-neutral-400">
+        <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-3 pt-4 border-t border-neutral-700/75 dark:border-white/[0.09]">
+          <span className="text-xs font-mono tabular-nums text-neutral-400">
             {t("activeSlotLabel", { slot: activeSlot + 1 })}
           </span>
           <div className="flex items-center gap-2.5 w-full sm:w-auto">
@@ -762,7 +765,7 @@ export function ShowcaseHighlightPickerModal({
               type="button"
               disabled={isPending}
               onClick={onClose}
-              className="flex-1 sm:flex-initial justify-center px-4 py-2 rounded-xl text-xs font-bold text-neutral-300 hover:bg-surface-hover cursor-pointer"
+              className={`${APP_ACTION_SECONDARY} flex-1 sm:flex-initial justify-center py-2 px-4`}
             >
               {t("cancelButton")}
             </button>
@@ -770,7 +773,7 @@ export function ShowcaseHighlightPickerModal({
               type="button"
               disabled={isPending}
               onClick={handleSave}
-              className="flex-1 sm:flex-initial justify-center px-4 py-2 rounded-xl text-xs font-extrabold bg-gold text-on-gold hover:bg-gold-hover shadow-glow-gold-xs cursor-pointer"
+              className={`${APP_ACTION_PRIMARY} flex-1 sm:flex-initial justify-center py-2 px-4`}
             >
               {isPending ? t("savingButton") : t("saveButton")}
             </button>

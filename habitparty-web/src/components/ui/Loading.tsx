@@ -16,6 +16,12 @@ const DOT_SIZE_MAP: Record<LoadingSize, string> = {
   xl: "w-4.5 h-4.5",
 };
 
+const DOT_DELAY_CLASSES = [
+  "[animation-delay:-0.3s]",
+  "[animation-delay:-0.15s]",
+  "",
+] as const;
+
 const LABEL_TEXT_SIZE_MAP: Record<LoadingSize, string> = {
   sm: "text-label-g",
   md: "text-xs",
@@ -35,7 +41,7 @@ const ROUNDED_MAP = {
 /**
  * Componente de Loading reutilizável para o HabitParty.
  * Suporta as cores da marca (roxo primário ou amarelo gold) e quatro variantes:
- * spinner circular com glow, dots pulsantes, skeleton shimmer e overlay de tela cheia.
+ * spinner circular plano, dots pulsantes, skeleton e overlay de tela cheia.
  */
 export function Loading({
   variant = "spinner",
@@ -70,10 +76,10 @@ export function Loading({
         aria-busy="true"
         style={customStyle}
         className={cn(
-          "animate-pulse",
+          "motion-safe:animate-pulse",
           isPrimary
-            ? "bg-surface dark:bg-primary-dark/30 border border-neutral-700 dark:border-primary/20"
-            : "bg-amber-500/15 dark:bg-gold/10 border border-amber-500/30 dark:border-gold/20",
+            ? "bg-surface dark:bg-primary-dark/30 border border-neutral-700/75 dark:border-white/[0.09]"
+            : "bg-amber-500/12 dark:bg-gold/10 border border-amber-500/30 dark:border-gold/25",
           ROUNDED_MAP[rounded],
           !width && "w-full",
           !height && "h-6",
@@ -90,15 +96,19 @@ export function Loading({
   const spinnerElement = (
     <div
       className={cn(
-        "rounded-full border-solid border-t-transparent animate-spin",
+        "rounded-full border-solid border-t-transparent motion-safe:animate-spin",
         SPINNER_SIZE_MAP[size],
         isPrimary
-          ? "border-primary/25 border-t-primary dark:shadow-[0_0_12px_color-mix(in_srgb,var(--color-primary)_35%,transparent)]"
-          : "border-gold-graphic/25 border-t-gold-graphic dark:shadow-[0_0_12px_color-mix(in_srgb,var(--color-gold)_35%,transparent)]",
+          ? "border-primary/25 border-t-primary dark:border-primary-light/25 dark:border-t-primary-light"
+          : "border-amber-500/25 border-t-amber-500 dark:border-gold/25 dark:border-t-gold",
       )}
       aria-hidden="true"
     />
   );
+
+  const dotColorClass = isPrimary
+    ? "bg-primary dark:bg-primary-light"
+    : "bg-amber-500 dark:bg-gold";
 
   const dotsElement = (
     <div
@@ -108,33 +118,17 @@ export function Loading({
       )}
       aria-hidden="true"
     >
-      <span
-        className={cn(
-          "rounded-full animate-bounce [animation-delay:-0.3s]",
-          DOT_SIZE_MAP[size],
-          isPrimary
-            ? "bg-primary dark:shadow-[0_0_8px_color-mix(in_srgb,var(--color-primary)_45%,transparent)]"
-            : "bg-gold-graphic dark:shadow-[0_0_8px_color-mix(in_srgb,var(--color-gold)_45%,transparent)]",
-        )}
-      />
-      <span
-        className={cn(
-          "rounded-full animate-bounce [animation-delay:-0.15s]",
-          DOT_SIZE_MAP[size],
-          isPrimary
-            ? "bg-primary dark:shadow-[0_0_8px_color-mix(in_srgb,var(--color-primary)_45%,transparent)]"
-            : "bg-gold-graphic dark:shadow-[0_0_8px_color-mix(in_srgb,var(--color-gold)_45%,transparent)]",
-        )}
-      />
-      <span
-        className={cn(
-          "rounded-full animate-bounce",
-          DOT_SIZE_MAP[size],
-          isPrimary
-            ? "bg-primary dark:shadow-[0_0_8px_color-mix(in_srgb,var(--color-primary)_45%,transparent)]"
-            : "bg-gold-graphic dark:shadow-[0_0_8px_color-mix(in_srgb,var(--color-gold)_45%,transparent)]",
-        )}
-      />
+      {DOT_DELAY_CLASSES.map((delayClass, idx) => (
+        <span
+          key={delayClass || `dot-${idx}`}
+          className={cn(
+            "rounded-full motion-safe:animate-bounce",
+            delayClass,
+            DOT_SIZE_MAP[size],
+            dotColorClass,
+          )}
+        />
+      ))}
     </div>
   );
 

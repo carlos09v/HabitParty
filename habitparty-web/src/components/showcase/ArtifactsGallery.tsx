@@ -1,10 +1,11 @@
 "use client";
 
-import { Gem, Lock, Sparkles } from "lucide-react";
+import { Gem, Lock } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import { AchievementMedallion } from "@/components/showcase/AchievementMedallion";
 import { GalleryPinButton } from "@/components/showcase/GalleryPinButton";
+import { AppSectionHeader } from "@/components/ui/AppSectionHeader";
 import { FilterBar } from "@/components/ui/FilterBar";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { Select } from "@/components/ui/Select";
@@ -195,28 +196,21 @@ export function ArtifactsGallery({
   }, [t, counts, isGamified, isVisitorMode]);
 
   return (
-    <section className="@container flex flex-col gap-4">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h2 className="text-body-l font-extrabold text-neutral-50 flex items-center gap-2">
-            <Gem
-              size={18}
-              className="text-gold-ink dark:text-gold shrink-0"
-              aria-hidden="true"
-            />
-            <span>{isGamified ? t("titleGamified") : t("titleEssential")}</span>
-          </h2>
-          <p className="text-body-s text-neutral-300 mt-0.5">
-            {isVisitorMode
-              ? t("subtitleVisitor", {
-                  unlocked: totalUnlockedArtifacts,
-                  total: artifacts.length,
-                })
-              : isGamified
-                ? t("subtitleGamified")
-                : t("subtitleEssential")}
-          </p>
-        </div>
+    <section className="@container flex flex-col gap-3.5">
+      <div className="flex flex-col gap-1">
+        <AppSectionHeader
+          title={isGamified ? t("titleGamified") : t("titleEssential")}
+        />
+        <p className="text-body-s text-neutral-300">
+          {isVisitorMode
+            ? t("subtitleVisitor", {
+                unlocked: totalUnlockedArtifacts,
+                total: artifacts.length,
+              })
+            : isGamified
+              ? t("subtitleGamified")
+              : t("subtitleEssential")}
+        </p>
       </div>
 
       <FilterBar
@@ -239,11 +233,12 @@ export function ArtifactsGallery({
             <Select
               compact
               variant="filter"
+              active={rarityFilter !== "ALL"}
               className="w-full"
               icon={
-                <Sparkles
+                <Gem
                   size={14}
-                  className="text-amber-800 dark:text-gold"
+                  className="text-neutral-300"
                   aria-hidden="true"
                 />
               }
@@ -265,13 +260,13 @@ export function ArtifactsGallery({
       )}
 
       {filteredArtifacts.length === 0 ? (
-        <div className="rounded-2xl border border-neutral-700 dark:border-primary/20 bg-card dark:bg-surface/40 p-8 text-center">
+        <div className="app-card rounded-2xl border-dashed p-8 text-center">
           <p className="text-body-s text-neutral-300">
             {isVisitorMode ? t("emptyVisitor") : t("emptySearch")}
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 @lg:grid-cols-2 @3xl:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 @lg:grid-cols-2 @3xl:grid-cols-4 gap-3.5">
           {filteredArtifacts.map(
             ({ artifact, name, lore, sourceHint, originLabel }) => {
               const theme = getRarityTheme(artifact.rarity);
@@ -295,45 +290,31 @@ export function ArtifactsGallery({
                 <article
                   key={artifact.id || artifact.code}
                   className={cn(
-                    "relative overflow-hidden rounded-2xl border p-4 flex flex-col justify-between gap-3 transition-colors",
+                    "app-card rounded-2xl p-4 flex flex-col justify-between gap-3 transition-colors",
                     artifact.unlocked
-                      ? cn(
-                          "bg-card dark:bg-surface/60",
-                          theme.cardBorder,
-                          theme.cardGlow,
-                        )
-                      : "border-neutral-700 bg-surface/55 dark:border-primary/15 dark:bg-surface/20",
+                      ? theme.cardBorder
+                      : "border-neutral-700/75 dark:border-white/[0.08] opacity-85",
                   )}
                 >
-                  {artifact.unlocked && (
-                    <div
-                      aria-hidden="true"
-                      className={cn(
-                        "pointer-events-none absolute inset-0 bg-gradient-to-br opacity-20 dark:opacity-50",
-                        theme.accentGradient,
-                      )}
-                    />
-                  )}
-
-                  <div className="relative z-10 flex items-start justify-between gap-2.5">
+                  <div className="flex items-start justify-between gap-2.5">
                     <AchievementMedallion
                       iconKey={artifact.iconName}
                       rarity={artifact.rarity}
                       unlocked={artifact.unlocked}
-                      fallback="sparkles"
+                      fallback="gem"
                       size="lg"
                     />
 
                     <div className="flex flex-col items-end gap-1 min-w-0">
                       <div className="flex flex-wrap items-center justify-end gap-1">
                         {isNewRelic && (
-                          <span className="px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-emerald-500/20 text-success-300 dark:text-emerald-300 border border-emerald-500/40">
+                          <span className="px-2 py-0.5 rounded-full text-label-m font-semibold bg-emerald-500/15 text-success-300 dark:text-emerald-300 border border-emerald-500/35">
                             {t("newBadge")}
                           </span>
                         )}
                         <span
                           className={cn(
-                            "px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider border",
+                            "px-2 py-0.5 rounded-full text-tiny font-semibold border",
                             artifact.unlocked
                               ? cn(
                                   theme.badgeBg,
@@ -347,7 +328,7 @@ export function ArtifactsGallery({
                         </span>
                       </div>
 
-                      <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-neutral-300 text-right break-words">
+                      <span className="inline-flex items-center gap-1 text-tiny font-medium text-neutral-300 text-right break-words">
                         {!artifact.unlocked && (
                           <Lock size={10} aria-hidden="true" />
                         )}
@@ -356,10 +337,10 @@ export function ArtifactsGallery({
                     </div>
                   </div>
 
-                  <div className="relative z-10 flex-1 flex flex-col gap-1 min-w-0">
+                  <div className="flex-1 flex flex-col gap-1 min-w-0">
                     <h3
                       className={cn(
-                        "text-body-s font-extrabold break-words",
+                        "text-body-s font-bold break-words",
                         artifact.unlocked
                           ? "text-neutral-50"
                           : "text-neutral-300",
@@ -372,10 +353,10 @@ export function ArtifactsGallery({
                     </p>
                   </div>
 
-                  <div className="relative z-10 pt-2.5 border-t border-neutral-700 dark:border-primary/15 flex flex-wrap items-center justify-between gap-2">
+                  <div className="pt-2.5 border-t border-neutral-700/70 dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-2">
                     {artifact.unlocked ? (
                       <>
-                        <span className="text-[11px] text-neutral-400">
+                        <span className="text-label-g text-neutral-400 font-mono tabular-nums">
                           {formattedDate
                             ? t("unlockedOn", { date: formattedDate })
                             : t("unlockedBadge")}
@@ -398,7 +379,7 @@ export function ArtifactsGallery({
                         )}
                       </>
                     ) : (
-                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-neutral-400">
+                      <span className="inline-flex items-center gap-1 text-label-g font-medium text-neutral-400">
                         <Lock size={11} aria-hidden="true" />
                         <span>{t("lockedBadge")}</span>
                       </span>

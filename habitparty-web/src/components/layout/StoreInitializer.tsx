@@ -6,12 +6,17 @@ import { ONBOARDING_PENDING_COOKIE_NAME } from "@/api/jwtUtils";
 import type { components } from "@/api/schema";
 import { FOCUS_REWARD_RULES } from "@/constants/focusRules";
 import { resolveThemeSessionState } from "@/constants/themes";
+import {
+  resolveUiStyleSessionState,
+  toUiStyleAttribute,
+} from "@/constants/uiStyle";
 import { useFocusPreferencesSync } from "@/hooks/useFocusPreferencesSync";
 import { useIsomorphicLayoutEffect } from "@/hooks/useIsomorphicLayoutEffect";
 import { useWelcomeCardsSync } from "@/hooks/useWelcomeCardsSync";
 import { useFocusTimerStore } from "@/store/focusTimerStore";
 import {
   applyThemeToDocument,
+  applyUiStyleToDocument,
   getThemePreferenceCookies,
   setClientCookie,
   useUIStore,
@@ -23,6 +28,7 @@ import type {
   ExperienceMode,
   ThemeMode,
   TimeFormat,
+  UiStyle,
 } from "@/types/ui";
 import type { UserResponseDTO } from "@/types/user";
 import { reconcileClientAccountUser } from "@/utils/clientAccountCleanup";
@@ -45,6 +51,7 @@ type User = UserResponseDTO;
 
 interface StoreInitializerProps {
   theme?: ThemeMode | null;
+  uiStyle?: UiStyle | null;
   dateFormat?: DateFormat;
   timeFormat?: TimeFormat;
   experienceMode?: ExperienceMode;
@@ -84,6 +91,7 @@ function buildHydratedStoreUser(user: User): User {
 
 export function StoreInitializer({
   theme = null,
+  uiStyle = null,
   dateFormat = "DD/MM/YYYY",
   timeFormat = "24h",
   experienceMode = "PRODUCTIVITY",
@@ -185,8 +193,10 @@ export function StoreInitializer({
       theme: clientCookieTheme,
       lastDarkTheme: cookieLastDark,
       lastLightTheme: cookieLastLight,
+      uiStyle: clientCookieUiStyle,
     } = getThemePreferenceCookies();
     const effectiveCookieTheme = clientCookieTheme ?? theme ?? null;
+    const effectiveCookieUiStyle = clientCookieUiStyle ?? uiStyle ?? null;
 
     if (!user) {
       if (useUserStore.getState().user !== null) {
@@ -200,9 +210,17 @@ export function StoreInitializer({
           userTheme: null,
           isPremium: false,
         });
+        const initialUiStyle = resolveUiStyleSessionState({
+          cookieUiStyle: effectiveCookieUiStyle,
+          userUiStyle: null,
+        });
         applyThemeToDocument(initialSession.theme, {
           persistCookie: false,
           updateLastPolarityCookie: false,
+          allowCustomThemes: true,
+        });
+        applyUiStyleToDocument(initialUiStyle, {
+          persistCookie: false,
           allowCustomThemes: true,
         });
         useUIStore.setState({
@@ -211,6 +229,7 @@ export function StoreInitializer({
           theme: initialSession.theme,
           lastDarkTheme: initialSession.lastDarkTheme,
           lastLightTheme: initialSession.lastLightTheme,
+          uiStyle: initialUiStyle,
           dateFormat,
           timeFormat,
           experienceMode: resolvedExperienceMode,
@@ -226,6 +245,13 @@ export function StoreInitializer({
     // e limpa preferências cliente da conta anterior antes de hidratar o novo usuário.
     reconcileClientAccountUser(user.id, {
       preserveActiveSessionStores: true,
+    });
+
+    const postReconcileCookies = getThemePreferenceCookies();
+    const postReconcileUiStyleCookie = postReconcileCookies.uiStyle;
+    const allowedUiStyle = resolveUiStyleSessionState({
+      cookieUiStyle: postReconcileUiStyleCookie ?? uiStyle ?? null,
+      userUiStyle: user.uiStyle,
     });
 
     const currentState = useUserStore.getState();
@@ -290,6 +316,7 @@ export function StoreInitializer({
       currentStoreUser?.equippedTitle !== user.equippedTitle ||
       currentStoreUser?.avatarPreset !== user.avatarPreset ||
       currentStoreUser?.theme !== allowedTheme ||
+      currentStoreUser?.uiStyle !== allowedUiStyle ||
       currentStoreUser?.emailVerified !== user.emailVerified ||
       currentStoreUser?.experienceMode !== user.experienceMode ||
       currentStoreUser?.isPremium !== user.isPremium ||
@@ -356,6 +383,24 @@ export function StoreInitializer({
       setClientCookie("lastLightTheme", allowedLastLight);
     }
 
+    if (
+      !postReconcileUiStyleCookie ||
+      postReconcileUiStyleCookie !== allowedUiStyle
+    ) {
+      applyUiStyleToDocument(allowedUiStyle, {
+        persistCookie: true,
+        allowCustomThemes: true,
+      });
+    } else if (
+      document.documentElement.getAttribute("data-ui-style") !==
+      toUiStyleAttribute(allowedUiStyle)
+    ) {
+      applyUiStyleToDocument(allowedUiStyle, {
+        persistCookie: false,
+        allowCustomThemes: true,
+      });
+    }
+
     const currentUiState = useUIStore.getState();
     if (!initializedUI.current) {
       useUIStore.setState({
@@ -364,6 +409,7 @@ export function StoreInitializer({
         theme: allowedTheme,
         lastDarkTheme: allowedLastDark,
         lastLightTheme: allowedLastLight,
+        uiStyle: allowedUiStyle,
         dateFormat,
         timeFormat,
         experienceMode: resolvedExperienceMode,
@@ -373,6 +419,7 @@ export function StoreInitializer({
       currentUiState.theme !== allowedTheme ||
       currentUiState.lastDarkTheme !== allowedLastDark ||
       currentUiState.lastLightTheme !== allowedLastLight ||
+      currentUiState.uiStyle !== allowedUiStyle ||
       !currentUiState.allowCustomThemes ||
       !currentUiState.hydrated
     ) {
@@ -382,6 +429,7 @@ export function StoreInitializer({
         allowedLastLight,
         true,
       );
+      currentUiState.hydrateUiStyleState(allowedUiStyle, true);
     }
 
     const shouldSyncMetrics =
@@ -409,6 +457,7 @@ export function StoreInitializer({
         user: buildHydratedStoreUser({
           ...user,
           theme: allowedTheme,
+          uiStyle: allowedUiStyle,
           ...(preservedOptimisticGuide !== undefined
             ? { onboardingGuide: preservedOptimisticGuide }
             : {}),
@@ -433,6 +482,7 @@ export function StoreInitializer({
     }
   }, [
     theme,
+    uiStyle,
     dateFormat,
     timeFormat,
     resolvedExperienceMode,

@@ -12,9 +12,9 @@ import {
   Pencil,
   Plus,
   RotateCcw,
-  Sparkles,
   Timer,
   Trash2,
+  Zap,
 } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useLocale, useTranslations } from "next-intl";
@@ -24,6 +24,10 @@ import {
   getTaskFocusRecords,
   listFocusActivities,
 } from "@/actions/focusActions";
+import {
+  APP_ACTION_PRIMARY,
+  APP_ACTION_SECONDARY,
+} from "@/components/ui/appActionStyles";
 import { BaseModal } from "@/components/ui/BaseModal";
 import { CoinIcon } from "@/components/ui/CoinIcon";
 import { ConfirmationModal } from "@/components/ui/ConfirmationModal";
@@ -128,34 +132,43 @@ const TaskFocusRecordRow = memo(function TaskFocusRecordRow({
     trimmedNote.length > 90 || trimmedNote.includes("\n");
 
   return (
-    <div className="flex items-start justify-between gap-2.5 p-2.5 rounded-xl bg-card dark:bg-surface/60 border border-neutral-700/80 dark:border-primary/20 hover:border-amber-500/40 dark:hover:border-gold/40 transition-colors">
+    <div className="app-card flex items-start justify-between gap-2.5 p-2.5 rounded-xl hover:border-neutral-500/80 dark:hover:border-white/22 transition-colors">
       <div className="flex items-start gap-2.5 min-w-0 flex-1">
-        <div className="w-8 h-8 rounded-lg border bg-primary-dark/35 border-primary/30 text-primary-light flex items-center justify-center shrink-0 mt-0.5">
-          <IconComp size={14} aria-hidden="true" />
-        </div>
+        <IconComp
+          size={15}
+          aria-hidden="true"
+          className="text-neutral-300 shrink-0 mt-0.5"
+        />
 
         <div className="flex flex-col min-w-0 flex-1">
           <div className="flex items-center gap-1.5 flex-wrap">
-            <span className="text-xs font-bold text-neutral-100 truncate">
+            <span className="text-xs font-bold text-neutral-50 truncate">
               {displayTitle}
             </span>
-            <span className="px-1.5 py-0.5 rounded text-tiny font-bold bg-amber-500/15 border border-amber-500/35 text-gold-ink dark:bg-gold/15 dark:border-gold/30 dark:text-gold shrink-0 tabular-nums">
+            <span
+              className={cn(
+                "px-1.5 py-0.5 rounded font-mono text-tiny font-bold border shrink-0 tabular-nums",
+                isGamified
+                  ? "bg-amber-500/12 border-amber-500/35 text-gold-ink dark:bg-gold/12 dark:border-gold/30 dark:text-gold"
+                  : "bg-info/10 border-info/35 text-info",
+              )}
+            >
               {durationFormatted}
             </span>
             {rec.completedPomos && rec.completedPomos > 0 ? (
-              <span className="px-1.5 py-0.5 rounded text-tiny font-semibold bg-emerald-500/15 border border-emerald-500/35 text-success-300 dark:text-emerald-400 shrink-0 tabular-nums">
+              <span className="px-1.5 py-0.5 rounded font-mono text-tiny font-semibold bg-emerald-500/12 border border-emerald-500/35 text-success-300 dark:text-emerald-400 shrink-0 tabular-nums">
                 ✓ {labels.pomoCount(rec.completedPomos)}
               </span>
             ) : (
-              <span className="px-1.5 py-0.5 rounded text-label-m font-medium bg-surface/80 dark:bg-white/5 border border-neutral-700/70 dark:border-white/10 text-neutral-400 shrink-0">
+              <span className="px-1.5 py-0.5 rounded text-label-m font-medium bg-surface/80 dark:bg-white/[0.05] border border-neutral-700/70 dark:border-white/10 text-neutral-400 shrink-0">
                 {isPomo ? labels.pomodoroBadge : labels.stopwatchBadge}
               </span>
             )}
           </div>
 
-          <div className="flex items-center gap-2 text-tiny text-neutral-400 mt-0.5 flex-wrap">
+          <div className="flex items-center gap-2 font-mono text-tiny text-neutral-400 mt-0.5 flex-wrap tabular-nums">
             {timeRangeLabel && (
-              <span className="inline-flex items-center gap-1 tabular-nums">
+              <span className="inline-flex items-center gap-1">
                 <Clock
                   size={10}
                   className="shrink-0 opacity-75"
@@ -166,14 +179,26 @@ const TaskFocusRecordRow = memo(function TaskFocusRecordRow({
             )}
 
             {((rec.xpEarned ?? 0) > 0 || (rec.coinsEarned ?? 0) > 0) && (
-              <span className="inline-flex items-center gap-1.5 text-neutral-300 tabular-nums">
+              <span className="inline-flex items-center gap-1.5 text-neutral-300">
                 {timeRangeLabel && <span>•</span>}
-                <span className="inline-flex items-center gap-0.5 text-primary dark:text-primary-light font-semibold">
-                  <Sparkles size={10} aria-hidden="true" />+{rec.xpEarned ?? 0}{" "}
-                  {isGamified ? "XP" : "pts"}
+                <span
+                  className={cn(
+                    "inline-flex items-center gap-0.5 font-semibold",
+                    isGamified
+                      ? "text-magenta dark:text-fuchsia-300"
+                      : "text-info",
+                  )}
+                >
+                  {isGamified && <Zap size={10} aria-hidden="true" />}+
+                  {rec.xpEarned ?? 0} {isGamified ? "XP" : "pts"}
                 </span>
                 <span>•</span>
-                <span className="inline-flex items-center gap-0.5 text-gold-ink dark:text-gold font-semibold">
+                <span
+                  className={cn(
+                    "inline-flex items-center gap-0.5 font-semibold",
+                    isGamified ? "text-gold-ink dark:text-gold" : "text-info",
+                  )}
+                >
                   +{formatCoins(rec.coinsEarned ?? 0, { locale })}
                   <CoinIcon size={10} />
                 </span>
@@ -188,7 +213,7 @@ const TaskFocusRecordRow = memo(function TaskFocusRecordRow({
                 onClick={() => onToggleNote(rec.id)}
                 aria-expanded={isNoteExpanded}
                 title={isNoteExpanded ? labels.collapseNote : labels.expandNote}
-                className="flex items-start gap-1.5 mt-1.5 text-left text-tiny text-neutral-300 bg-surface/70 dark:bg-white/5 rounded-md px-2 py-1 border border-neutral-700/60 dark:border-white/5 hover:border-amber-500/35 dark:hover:border-gold/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring transition-colors cursor-pointer"
+                className="flex items-start gap-1.5 mt-1.5 text-left text-tiny text-neutral-300 bg-surface/70 dark:bg-white/[0.04] rounded-md px-2 py-1 border border-neutral-700/65 dark:border-white/[0.08] hover:border-neutral-500 dark:hover:border-white/22 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring transition-colors cursor-pointer"
               >
                 <FileText
                   size={11}
@@ -205,7 +230,7 @@ const TaskFocusRecordRow = memo(function TaskFocusRecordRow({
                 </span>
               </button>
             ) : (
-              <div className="flex items-start gap-1.5 mt-1.5 text-left text-tiny text-neutral-300 bg-surface/70 dark:bg-white/5 rounded-md px-2 py-1 border border-neutral-700/60 dark:border-white/5">
+              <div className="flex items-start gap-1.5 mt-1.5 text-left text-tiny text-neutral-300 bg-surface/70 dark:bg-white/[0.04] rounded-md px-2 py-1 border border-neutral-700/65 dark:border-white/[0.08]">
                 <FileText
                   size={11}
                   className="text-neutral-400 shrink-0 mt-0.5"
@@ -226,7 +251,7 @@ const TaskFocusRecordRow = memo(function TaskFocusRecordRow({
             onClick={() => onEdit(rec)}
             title={labels.editRecordAria}
             aria-label={labels.editRecordAria}
-            className="p-1.5 rounded-lg border border-transparent hover:border-amber-500/40 dark:hover:border-gold/40 text-neutral-400 hover:text-gold-ink dark:hover:text-gold hover:bg-amber-500/10 dark:hover:bg-gold/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring transition-colors cursor-pointer shrink-0"
+            className="p-1.5 rounded-lg border border-transparent hover:border-neutral-600/80 dark:hover:border-white/18 text-neutral-400 hover:text-neutral-50 hover:bg-neutral-50/[0.06] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring transition-colors cursor-pointer shrink-0"
           >
             <Pencil size={14} aria-hidden="true" />
           </button>
@@ -236,7 +261,7 @@ const TaskFocusRecordRow = memo(function TaskFocusRecordRow({
             onClick={() => onDelete(rec)}
             title={labels.deleteRecordAria}
             aria-label={labels.deleteRecordAria}
-            className="p-1.5 rounded-lg border border-transparent hover:border-danger-500/40 text-neutral-400 hover:text-danger-400 dark:hover:text-danger-300 hover:bg-danger-500/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger-400/70 transition-colors cursor-pointer shrink-0"
+            className="p-1.5 rounded-lg border border-transparent hover:border-danger-500/40 text-neutral-400 hover:text-danger-400 dark:hover:text-danger-300 hover:bg-danger-500/10 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-danger-400/70 transition-colors cursor-pointer shrink-0"
           >
             <Trash2 size={14} aria-hidden="true" />
           </button>
@@ -758,80 +783,85 @@ export function TaskFocusHistoryModal({
         title={t("title")}
         description={task.title}
         headerIcon={<History size={18} aria-hidden="true" />}
+        headerIconVariant="plain"
       >
         <div className="flex flex-col gap-3 mt-1">
           {/* Barra de Resumo de Esforço Acumulado + CTA de Registro */}
           <div className="flex flex-col gap-2">
             <div
               className={cn(
-                "grid gap-2 p-2.5 rounded-xl bg-surface/70 border border-neutral-700 dark:border-primary/25",
+                "app-card grid rounded-xl divide-y sm:divide-y-0 sm:divide-x divide-neutral-700/70 dark:divide-white/[0.09] overflow-hidden",
                 showTodayStat
                   ? "grid-cols-2 sm:grid-cols-4"
                   : "grid-cols-2 sm:grid-cols-3",
               )}
             >
               {showTodayStat && (
-                <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 rounded-lg bg-amber-500/20 border border-amber-500/40 text-gold-ink dark:bg-gold/20 dark:border-gold/40 dark:text-gold flex items-center justify-center shrink-0">
-                    <Flame size={15} aria-hidden="true" />
-                  </div>
-                  <div className="flex flex-col min-w-0">
-                    <span className="text-tiny text-neutral-400">
-                      {t("todayAccumulated")}
-                    </span>
-                    <span className="text-xs font-bold text-amber-800 dark:text-gold truncate tabular-nums">
-                      {formatFocusMinutes(localTodayMinutes)}
-                    </span>
-                  </div>
+                <div className="flex flex-col justify-center px-3 py-2.5 min-w-0">
+                  <span className="metric-label inline-flex items-center gap-1.5 truncate">
+                    <Flame
+                      size={12}
+                      className="text-warning-500 shrink-0"
+                      aria-hidden="true"
+                    />
+                    <span className="truncate">{t("todayAccumulated")}</span>
+                  </span>
+                  <span
+                    className={cn(
+                      "metric-value mt-1 text-sm truncate",
+                      isGamified ? "text-gold-ink dark:text-gold" : "text-info",
+                    )}
+                  >
+                    {formatFocusMinutes(localTodayMinutes)}
+                  </span>
                 </div>
               )}
 
-              <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-lg bg-amber-500/15 border border-amber-500/30 text-gold-ink dark:bg-gold/15 dark:border-gold/30 dark:text-gold flex items-center justify-center shrink-0">
-                  <Timer size={15} aria-hidden="true" />
-                </div>
-                <div className="flex flex-col min-w-0">
-                  <span className="text-tiny text-neutral-400">
-                    {t("totalAccumulated")}
-                  </span>
-                  <span className="text-xs font-bold text-neutral-100 truncate tabular-nums">
-                    {formatFocusMinutes(localMinutes)}
-                  </span>
-                </div>
+              <div className="flex flex-col justify-center px-3 py-2.5 min-w-0">
+                <span className="metric-label inline-flex items-center gap-1.5 truncate">
+                  <Timer
+                    size={12}
+                    className="text-info shrink-0"
+                    aria-hidden="true"
+                  />
+                  <span className="truncate">{t("totalAccumulated")}</span>
+                </span>
+                <span className="metric-value mt-1 text-sm text-neutral-50 truncate">
+                  {formatFocusMinutes(localMinutes)}
+                </span>
               </div>
 
-              <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-lg bg-primary/15 border border-primary/30 text-primary dark:bg-primary-dark/40 dark:border-primary/30 dark:text-primary-light flex items-center justify-center shrink-0">
-                  <CheckCircle2 size={15} aria-hidden="true" />
-                </div>
-                <div className="flex flex-col min-w-0">
-                  <span className="text-tiny text-neutral-400">
-                    {t("cyclesHeader")}
-                  </span>
-                  <span className="text-xs font-bold text-neutral-100 truncate tabular-nums">
-                    {localCycles}
-                  </span>
-                </div>
+              <div className="flex flex-col justify-center px-3 py-2.5 min-w-0">
+                <span className="metric-label inline-flex items-center gap-1.5 truncate">
+                  <CheckCircle2
+                    size={12}
+                    className="text-success-300 dark:text-emerald-400 shrink-0"
+                    aria-hidden="true"
+                  />
+                  <span className="truncate">{t("cyclesHeader")}</span>
+                </span>
+                <span className="metric-value mt-1 text-sm text-neutral-50 truncate">
+                  {localCycles}
+                </span>
               </div>
 
               <div
                 className={cn(
-                  "flex items-center gap-2",
-                  !showTodayStat &&
-                    "col-span-2 sm:col-span-1 pt-1.5 sm:pt-0 border-t border-neutral-700/60 dark:border-white/8 sm:border-t-0",
+                  "flex flex-col justify-center px-3 py-2.5 min-w-0",
+                  !showTodayStat && "col-span-2 sm:col-span-1",
                 )}
               >
-                <div className="w-8 h-8 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-success-300 dark:text-emerald-400 flex items-center justify-center shrink-0">
-                  <Calendar size={15} aria-hidden="true" />
-                </div>
-                <div className="flex flex-col min-w-0">
-                  <span className="text-tiny text-neutral-400">
-                    {t("sessionsHeader")}
-                  </span>
-                  <span className="text-xs font-bold text-neutral-100 truncate tabular-nums">
-                    {!hasLoadedOnce && isLoading ? "—" : totalElements}
-                  </span>
-                </div>
+                <span className="metric-label inline-flex items-center gap-1.5 truncate">
+                  <Calendar
+                    size={12}
+                    className="text-neutral-400 shrink-0"
+                    aria-hidden="true"
+                  />
+                  <span className="truncate">{t("sessionsHeader")}</span>
+                </span>
+                <span className="metric-value mt-1 text-sm text-neutral-50 truncate">
+                  {!hasLoadedOnce && isLoading ? "—" : totalElements}
+                </span>
               </div>
             </div>
 
@@ -843,7 +873,7 @@ export function TaskFocusHistoryModal({
                   onClick={handleRequestCreate}
                   aria-label={t("addSessionButton")}
                   title={t("addSessionButton")}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gold/15 hover:bg-gold text-amber-800 dark:text-gold hover:text-on-gold border border-amber-500/40 dark:border-gold/40 text-xs font-bold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring disabled:opacity-50 disabled:cursor-not-allowed"
+                  className={APP_ACTION_PRIMARY}
                 >
                   <Plus size={13} aria-hidden="true" />
                   <span>{t("addSessionButton")}</span>
@@ -861,16 +891,16 @@ export function TaskFocusHistoryModal({
               <div className="flex flex-col items-center justify-center py-14 gap-2 text-neutral-400">
                 <Loader2
                   size={24}
-                  className="animate-spin text-primary dark:text-gold"
+                  className="motion-safe:animate-spin text-primary dark:text-gold"
                   aria-hidden="true"
                 />
                 <span className="text-xs">{t("loading")}</span>
               </div>
             ) : loadError ? (
-              <div className="flex flex-col items-center justify-center py-12 px-4 text-center rounded-xl border border-dashed border-red-500/35 bg-red-500/5 gap-2.5">
+              <div className="flex flex-col items-center justify-center py-12 px-4 text-center rounded-xl border border-dashed border-danger-500/35 bg-danger-500/[0.05] gap-2.5">
                 <AlertCircle
-                  size={26}
-                  className="text-danger-400"
+                  size={24}
+                  className="text-danger-500 dark:text-rose-400"
                   aria-hidden="true"
                 />
                 <span className="text-xs font-bold text-neutral-200">
@@ -879,30 +909,30 @@ export function TaskFocusHistoryModal({
                 <button
                   type="button"
                   onClick={() => void loadPage(page)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-surface hover:bg-surface-hover border border-neutral-700 dark:border-white/15 text-neutral-100 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 dark:focus-visible:ring-gold/70"
+                  className={APP_ACTION_SECONDARY}
                 >
                   <RotateCcw size={13} aria-hidden="true" />
                   <span>{t("retryButton")}</span>
                 </button>
               </div>
             ) : records.length === 0 ? (
-              <div className="flex flex-col items-center justify-center py-12 px-4 text-center rounded-xl border border-dashed border-neutral-700 dark:border-primary/30 bg-card/40 gap-2">
+              <div className="app-card flex flex-col items-center justify-center py-10 px-4 text-center rounded-xl gap-2">
                 <History
-                  size={28}
-                  className="text-neutral-500"
+                  size={24}
+                  className="text-neutral-400"
                   aria-hidden="true"
                 />
-                <span className="text-xs font-bold text-neutral-200">
+                <span className="text-xs font-bold text-neutral-100">
                   {t("emptyTitle")}
                 </span>
-                <p className="text-tiny text-neutral-400 max-w-sm">
+                <p className="editorial-prose text-xs text-neutral-400 max-w-sm">
                   {t("emptyDescription")}
                 </p>
                 {!isReadOnly && (
                   <button
                     type="button"
                     onClick={handleRequestCreate}
-                    className="mt-1 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gold text-on-gold hover:bg-gold-hover text-xs font-bold transition-colors cursor-pointer shadow-glow-gold-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+                    className={cn(APP_ACTION_PRIMARY, "mt-1")}
                   >
                     <Plus size={13} aria-hidden="true" />
                     <span>{t("addFirstSessionButton")}</span>
@@ -922,24 +952,31 @@ export function TaskFocusHistoryModal({
                     key={group.dateKey}
                     className="flex flex-col gap-1.5 [overflow-anchor:none]"
                   >
-                    {/* Divisor sticky por dia no padrão da tela de History */}
-                    <div className="sticky top-0 z-10 flex items-center gap-2 py-1 px-0.5 bg-popover/95 backdrop-blur-xs">
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-surface/90 border border-neutral-700/80 dark:border-primary/30 text-label-g font-bold text-neutral-200 shadow-2xs shrink-0">
+                    {/* Divisor sticky opaco por dia */}
+                    <div className="sticky top-0 z-10 flex items-center gap-2 py-1 px-0.5 bg-popover">
+                      <span className="inline-flex items-center gap-1.5 text-label-g font-semibold text-neutral-200 shrink-0">
                         <Calendar
                           size={11}
                           aria-hidden="true"
-                          className="text-amber-800 dark:text-gold shrink-0"
+                          className="text-neutral-400 shrink-0"
                         />
                         <span>{group.label}</span>
                       </span>
-                      <div className="h-px flex-1 bg-neutral-700/60 dark:bg-white/10" />
+                      <div className="h-px flex-1 bg-neutral-700/70 dark:bg-white/[0.09]" />
                       <span
                         title={
                           isBoundaryGroup ? t("daySubtotalTooltip") : undefined
                         }
-                        className="inline-flex items-center gap-1.5 text-tiny text-neutral-400 font-medium tabular-nums shrink-0"
+                        className="inline-flex items-center gap-1.5 font-mono text-tiny text-neutral-400 font-medium tabular-nums shrink-0"
                       >
-                        <strong className="text-amber-800 dark:text-gold font-bold">
+                        <strong
+                          className={cn(
+                            "font-bold",
+                            isGamified
+                              ? "text-gold-ink dark:text-gold"
+                              : "text-info",
+                          )}
+                        >
                           {formatFocusMinutes(group.totalMinutes)}
                         </strong>
                         <span>•</span>

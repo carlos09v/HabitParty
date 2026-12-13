@@ -1,11 +1,15 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, Check, Rocket, Sparkles } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Loader2, Rocket } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { completeFirstStepOnboardingAction } from "@/actions/ui";
+import {
+  APP_ACTION_PRIMARY,
+  APP_ACTION_SECONDARY,
+} from "@/components/ui/appActionStyles";
 import {
   DEFAULT_STARTER_PACK_SELECTIONS,
   MAX_PRIMARY_GOALS,
@@ -350,24 +354,21 @@ export function FirstStepWizard({ initialUser = null }: FirstStepWizardProps) {
 
   return (
     <section className="w-full max-w-5xl mx-auto flex flex-col gap-5 py-2 sm:py-4">
-      {/* Cabeçalho introdutório + Progresso acessível */}
+      {/* Cabeçalho editorial + Progresso acessível */}
       <div className="flex flex-col gap-3">
-        <div className="flex items-center justify-between gap-2 flex-wrap">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/12 border border-amber-500/30 text-gold-ink dark:bg-gold/15 dark:border-gold/35 dark:text-gold text-xs font-bold">
-            <Sparkles size={13} aria-hidden="true" />
-            {t("badge")}
-          </span>
-          <span className="text-xs font-semibold text-neutral-300 tabular-nums">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 sm:gap-4">
+          <div className="flex flex-col gap-1.5 min-w-0">
+            <h1 className="display-heading text-2xl sm:text-headline-s font-bold text-neutral-50 leading-tight">
+              {t("title")}
+            </h1>
+            <p className="editorial-prose text-body-s text-neutral-300 max-w-2xl text-pretty">
+              {t("subtitle")}
+            </p>
+          </div>
+          <span className="font-mono text-xs font-semibold text-neutral-300 tabular-nums shrink-0">
             {t("stepCounter", { current: currentStep, total: 3 })}
           </span>
         </div>
-
-        <h1 className="text-2xl sm:text-3xl font-bold text-neutral-50 leading-tight text-balance">
-          {t("title")}
-        </h1>
-        <p className="text-body-s text-neutral-300 max-w-2xl text-pretty">
-          {t("subtitle")}
-        </p>
 
         {/* Indicador acessível de progresso (nav + aria-current="step") */}
         <nav aria-label={t("stepsNavLabel")} className="mt-1">
@@ -391,7 +392,7 @@ export function FirstStepWizard({ initialUser = null }: FirstStepWizardProps) {
                       isActive
                         ? cn(ONBOARDING_CARD_SELECTED, "text-neutral-50")
                         : isCompleted
-                          ? "bg-success-500/10 border-success-500/40 text-neutral-100 cursor-pointer hover:bg-success-500/15"
+                          ? "bg-success-500/10 border-success-500/35 text-neutral-100 cursor-pointer hover:bg-success-500/15"
                           : isVisited
                             ? cn(
                                 ONBOARDING_CARD_IDLE,
@@ -406,12 +407,12 @@ export function FirstStepWizard({ initialUser = null }: FirstStepWizardProps) {
                     <span
                       aria-hidden="true"
                       className={cn(
-                        "flex items-center justify-center w-6 h-6 rounded-full text-xs font-bold shrink-0",
+                        "flex items-center justify-center w-6 h-6 rounded-full font-mono text-xs font-semibold tabular-nums shrink-0",
                         isActive
-                          ? "bg-gold text-on-gold"
+                          ? "bg-primary text-on-primary"
                           : isCompleted
-                            ? "bg-success-500/20 text-success-400"
-                            : "bg-surface text-neutral-400 border border-neutral-700",
+                            ? "bg-success-500/15 text-success-400 border border-success-500/35"
+                            : "bg-surface text-neutral-400 border border-neutral-700/80 dark:border-white/12",
                       )}
                     >
                       {isCompleted ? <Check size={13} /> : stepNum}
@@ -429,7 +430,7 @@ export function FirstStepWizard({ initialUser = null }: FirstStepWizardProps) {
 
       {/* Formulário ativo apenas com a etapa corrente no DOM */}
       <form onSubmit={handleSubmit} noValidate>
-        <div className="rounded-2xl p-4 sm:p-6 flex flex-col gap-5 bg-card/90 dark:bg-surface/65 border border-neutral-700/80 dark:border-primary/25 shadow-lg">
+        <div className="app-card rounded-2xl p-4 sm:p-6 flex flex-col gap-5">
           {currentStep === 1 && (
             <div className="flex flex-col gap-5">
               <OnboardingStepHeader
@@ -511,7 +512,7 @@ export function FirstStepWizard({ initialUser = null }: FirstStepWizardProps) {
           )}
 
           {/* Barra de ações Back / Next / Submit com alvo mínimo 48px */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-neutral-700/70 dark:border-primary/20">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-4 border-t border-neutral-700/70 dark:border-white/10">
             <p className="text-xs text-neutral-300 order-2 sm:order-1">
               {t("footerNote")}
             </p>
@@ -523,8 +524,8 @@ export function FirstStepWizard({ initialUser = null }: FirstStepWizardProps) {
                   onClick={handleBack}
                   disabled={isSubmitting}
                   className={cn(
-                    "inline-flex items-center justify-center gap-2 px-4 min-h-[48px] rounded-xl border border-neutral-700 dark:border-primary/30 bg-surface text-xs font-bold text-neutral-200 hover:text-neutral-100 hover:border-primary/60 transition-colors cursor-pointer disabled:opacity-50",
-                    ONBOARDING_FOCUS_RING,
+                    APP_ACTION_SECONDARY,
+                    "justify-center px-4 min-h-[48px] rounded-xl",
                   )}
                 >
                   <ArrowLeft size={15} aria-hidden="true" />
@@ -537,7 +538,10 @@ export function FirstStepWizard({ initialUser = null }: FirstStepWizardProps) {
                   key="wizard-next-btn"
                   type="button"
                   onClick={handleNext}
-                  className="inline-flex items-center justify-center gap-2 px-5 min-h-[48px] rounded-xl bg-gold hover:bg-gold-hover text-on-gold text-sm font-bold shadow-glow-gold-sm transition-[background-color,transform] active:scale-[0.98] cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                  className={cn(
+                    APP_ACTION_PRIMARY,
+                    "justify-center px-5 min-h-[48px] rounded-xl text-sm",
+                  )}
                 >
                   <span>{t("actions.next")}</span>
                   <ArrowRight size={16} aria-hidden="true" />
@@ -548,9 +552,24 @@ export function FirstStepWizard({ initialUser = null }: FirstStepWizardProps) {
                   type="submit"
                   disabled={isSubmitting}
                   aria-busy={isSubmitting}
-                  className="inline-flex items-center justify-center gap-2 px-6 min-h-[48px] rounded-xl bg-gold hover:bg-gold-hover text-on-gold text-sm font-bold shadow-glow-gold-sm transition-[background-color,transform,opacity] active:scale-[0.98] cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                  className={cn(
+                    APP_ACTION_PRIMARY,
+                    "justify-center px-6 min-h-[48px] rounded-xl text-sm",
+                  )}
                 >
-                  <Rocket size={16} aria-hidden="true" />
+                  {isSubmitting ? (
+                    <Loader2
+                      size={16}
+                      aria-hidden="true"
+                      className="motion-safe:animate-spin text-on-gold shrink-0"
+                    />
+                  ) : (
+                    <Rocket
+                      size={16}
+                      aria-hidden="true"
+                      className="text-on-gold shrink-0"
+                    />
+                  )}
                   <span>
                     {isSubmitting
                       ? t("actions.submitting")

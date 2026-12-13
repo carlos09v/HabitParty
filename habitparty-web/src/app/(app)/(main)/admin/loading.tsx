@@ -1,5 +1,5 @@
-import { RouteLoading } from "@/components/layout/RouteLoading";
+import { AdminSkeleton } from "@/components/admin/AdminSkeleton";
 
 export default function AdminLoading() {
-  return <RouteLoading route="admin" />;
+  return <AdminSkeleton />;
 }

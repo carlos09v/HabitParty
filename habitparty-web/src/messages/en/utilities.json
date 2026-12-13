@@ -18,8 +18,8 @@
     "weeklyCalendar": {
       "dayHeader": "{weekDay}, {month} {day}{todaySuffix}",
       "todaySuffix": " (Today)",
-      "activeStreak": "🔥 Active streak on this day",
-      "protectedStreak": "🛡️ Protected day (streak recovered)",
+      "activeStreak": "Active streak on this day",
+      "protectedStreak": "Protected day (streak recovered)",
       "dueTodosCount": "{count} {count, plural, one {to-do due} other {to-dos due}}",
       "scheduledCount": "{count} {count, plural, one {scheduled routine} other {scheduled routines}}"
     }
@@ -81,8 +81,8 @@
       "reopenedAlreadyPaidBadge": "Already paid",
       "reopenedAlreadyPaidBadgeProductivity": "Already logged",
       "reopenedDeltaBadge": "Extra delta",
-      "reopenedZeroDeltaReason": "Already paid on the previous completion. Add new rewarded steps or raise the difficulty to earn the difference.",
-      "reopenedZeroDeltaReasonProductivity": "Already logged on the previous completion. Add new effort steps or raise the complexity to count the difference."
+      "reopenedZeroDeltaReason": "Already paid on the previous completion. Raise the difficulty or log longer Focus sessions to earn the difference.",
+      "reopenedZeroDeltaReasonProductivity": "Already logged on the previous completion. Raise the complexity or log additional Focus time to count the difference."
     },
     "units": {
       "repetitions": "repetitions",
@@ -104,8 +104,7 @@
       "alreadyClaimed": "Previously paid",
       "alreadyClaimedProductivity": "Previously logged",
       "alreadyClaimedValueProductivity": "-{formattedGold} credits / -{xp} pts",
-      "rewardedSteps": "Rewarded Steps ({count}/{max})",
-      "rewardedStepsProductivity": "Effort Steps ({count}/{max})",
+      "focusEffortBonus": "Focus Effort ({units}x)",
       "routineBonus": "Routine Bonus",
       "hardcorePenalty": "Hardcore Penalty",
       "deadlinePenalty": "Deadline Penalty",

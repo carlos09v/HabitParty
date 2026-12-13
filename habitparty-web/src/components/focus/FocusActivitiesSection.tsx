@@ -8,8 +8,13 @@ import { Crown, Plus, Target, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useCallback, useMemo } from "react";
 import { reorderFocusActivities } from "@/actions/focusActions";
-import { CatalogEmptyState } from "@/components/ui/CatalogEmptyState";
-import { CatalogCapacityPill } from "@/components/ui/CatalogItemShared";
+import { AppSectionHeader } from "@/components/ui/AppSectionHeader";
+import {
+  APP_ACTION_SECONDARY,
+  APP_ACTION_VIP,
+  APP_META_TEXT,
+  APP_SECTION_COUNT,
+} from "@/components/ui/appActionStyles";
 import {
   MAX_FOCUS_ACTIVITIES_FREE,
   MAX_FOCUS_ACTIVITIES_PREMIUM,
@@ -186,69 +191,21 @@ export function FocusActivitiesSection({
       className="flex flex-col gap-3 w-full"
       aria-label={t("sectionAria")}
     >
-      {/* Header com Título, Chip de Filtro, Contador e Botão de Criar */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5 sm:gap-3 flex-wrap">
-          <h2 className="font-bold text-neutral-100 text-subtitle-s">
-            {t("title")}
-          </h2>
-
-          {selectedActivity && (
-            <div className="flex items-center gap-1.5 pl-2.5 pr-1 py-0.5 rounded-full bg-gold/10 border border-gold/40 text-xs text-amber-800 dark:text-gold font-medium animate-in fade-in zoom-in-95 duration-150">
-              <span className="text-[11px] text-neutral-400 hidden sm:inline">
-                {t("filteringLabel")}
-              </span>
-              <span className="font-bold truncate max-w-[130px]">
-                {selectedActivity.name}
-              </span>
-              <button
-                type="button"
-                onClick={() => onToggleActivityFilter?.(null)}
-                className="min-w-6 min-h-6 pointer-coarse:min-w-9 pointer-coarse:min-h-9 rounded-full flex items-center justify-center hover:bg-gold/20 text-amber-800 dark:text-gold transition-colors cursor-pointer"
-                title={t("clearFilterTitle")}
-                aria-label={t("clearFilterAria", {
-                  name: selectedActivity.name,
-                })}
-              >
-                <X size={12} aria-hidden="true" />
-              </button>
-            </div>
-          )}
-        </div>
-
-        <div className="flex items-center gap-2">
-          <CatalogCapacityPill
-            current={orderedActivities.length}
-            max={maxActivities}
-            isPremium={isPremium}
-            isWarning={isLimitReached}
-            planName={planName}
-            title={
-              isLimitReached
-                ? t("limitReachedTitle", {
-                    current: orderedActivities.length,
-                    max: maxActivities,
-                    plan: planName,
-                  })
-                : t("limitUsedTitle", {
-                    current: orderedActivities.length,
-                    max: maxActivities,
-                  })
-            }
-          />
-
+      {/* Header com Título, Contador, Escopo, Filtro e Botão de Criar */}
+      <AppSectionHeader
+        title={t("title")}
+        titleId="focus-activities-title"
+        actions={
           <button
             type="button"
             onClick={isLimitReached ? onOpenUpgradeModal : onOpenCreateModal}
             disabled={isLimitReached && isPremium}
             aria-label={createButtonAria}
             className={cn(
-              "flex items-center gap-1.5 min-h-8 pointer-coarse:min-h-9 px-3 py-1.5 rounded-lg border text-xs font-semibold transition-colors cursor-pointer",
-              isLimitReached
-                ? isPremium
-                  ? "border-neutral-700 bg-surface dark:bg-neutral-800/40 text-neutral-400 dark:text-neutral-500 cursor-not-allowed"
-                  : "border-amber-500/40 bg-amber-500/15 text-amber-800 hover:bg-amber-500/25 hover:border-amber-600 dark:border-gold/40 dark:bg-gold/15 dark:text-gold dark:hover:bg-gold/25 dark:hover:border-gold shadow-glow-gold-xs"
-                : "border-amber-500/40 bg-amber-500/15 text-amber-800 hover:bg-amber-500/25 hover:border-amber-600 dark:border-gold/40 dark:bg-gold/15 dark:text-gold dark:hover:bg-gold/25 dark:hover:border-gold shadow-glow-gold-xs",
+              isLimitReached && !isPremium
+                ? APP_ACTION_VIP
+                : APP_ACTION_SECONDARY,
+              "min-h-8 pointer-coarse:min-h-9",
             )}
             title={
               isLimitReached
@@ -260,39 +217,94 @@ export function FocusActivitiesSection({
           >
             {isLimitReached && !isPremium ? (
               <>
-                <Crown size={14} aria-hidden="true" className="fill-gold/20" />
+                <Crown size={14} aria-hidden="true" className="shrink-0" />
                 <span>{t("goPremiumButton")}</span>
               </>
             ) : (
               <>
-                <Plus size={14} aria-hidden="true" />
+                <Plus size={14} strokeWidth={2.25} aria-hidden="true" />
                 <span className="hidden sm:inline">
                   {t("newActivityButton")}
                 </span>
               </>
             )}
           </button>
-        </div>
-      </div>
+        }
+      >
+        <span
+          className={APP_SECTION_COUNT}
+          title={
+            isLimitReached
+              ? t("limitReachedTitle", {
+                  current: orderedActivities.length,
+                  max: maxActivities,
+                  plan: planName,
+                })
+              : t("limitUsedTitle", {
+                  current: orderedActivities.length,
+                  max: maxActivities,
+                })
+          }
+        >
+          {orderedActivities.length}/{maxActivities}
+        </span>
+
+        {isPremium && (
+          <span className={APP_META_TEXT}>
+            <Crown
+              size={12}
+              aria-hidden="true"
+              className="text-gold-ink dark:text-gold shrink-0"
+            />
+            <span>{planName}</span>
+          </span>
+        )}
+
+        {selectedActivity && (
+          <div className="inline-flex items-center gap-1.5 pl-2.5 pr-1 py-0.5 rounded-full bg-primary/12 dark:bg-primary/20 border border-primary/45 dark:border-primary-light/45 text-xs text-primary dark:text-primary-light font-medium">
+            <span className="text-label-g text-neutral-300 hidden sm:inline">
+              {t("filteringLabel")}
+            </span>
+            <span className="font-semibold truncate max-w-[130px]">
+              {selectedActivity.name}
+            </span>
+            <button
+              type="button"
+              onClick={() => onToggleActivityFilter?.(null)}
+              className="min-w-6 min-h-6 pointer-coarse:min-w-9 pointer-coarse:min-h-9 rounded-full flex items-center justify-center hover:bg-primary/15 dark:hover:bg-primary-light/15 text-primary dark:text-primary-light transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+              title={t("clearFilterTitle")}
+              aria-label={t("clearFilterAria", {
+                name: selectedActivity.name,
+              })}
+            >
+              <X size={12} aria-hidden="true" />
+            </button>
+          </div>
+        )}
+      </AppSectionHeader>
 
       {/* Lista de Atividades (DndContext permanece montado para evitar remount dos cards ao cruzar 1 <-> 2 itens) */}
       {orderedActivities.length === 0 ? (
-        <CatalogEmptyState
-          icon={Target}
-          title={t("emptyState")}
-          className="rounded-2xl py-6 px-4 bg-card/60 dark:bg-surface/30"
-          action={
-            !isLimitReached ? (
-              <button
-                type="button"
-                onClick={onOpenCreateModal}
-                className="text-xs font-bold text-gold-ink dark:text-gold hover:underline cursor-pointer"
-              >
-                {t("createFirstButton")}
-              </button>
-            ) : undefined
-          }
-        />
+        <div className="w-full flex flex-col items-center justify-center text-center rounded-2xl border border-dashed border-neutral-600/75 dark:border-white/14 bg-card/55 dark:bg-surface/30 py-7 px-5 gap-2.5">
+          <Target
+            size={20}
+            aria-hidden="true"
+            className="text-neutral-300 shrink-0"
+          />
+          <h3 className="text-body-s font-semibold text-neutral-100">
+            {t("emptyState")}
+          </h3>
+          {!isLimitReached && (
+            <button
+              type="button"
+              onClick={onOpenCreateModal}
+              className={cn(APP_ACTION_SECONDARY, "mt-0.5")}
+            >
+              <Plus size={14} strokeWidth={2.25} aria-hidden="true" />
+              <span>{t("createFirstButton")}</span>
+            </button>
+          )}
+        </div>
       ) : (
         <DndContext
           id="focus-activities-dnd-context"

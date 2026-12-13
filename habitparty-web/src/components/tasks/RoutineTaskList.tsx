@@ -17,6 +17,10 @@ import {
   useRoutineColumnTasks,
 } from "@/components/tasks/shared";
 import { TaskRow } from "@/components/tasks/shared/TaskRow";
+import {
+  APP_ACTION_GHOST,
+  APP_SECTION_COUNT,
+} from "@/components/ui/appActionStyles";
 import { getColumnIcon } from "@/constants/routine";
 import { TASK_TABLE_GRID_COLS } from "@/constants/task";
 import { useScrollSelectedColumn } from "@/hooks/useScrollSelectedColumn";
@@ -121,6 +125,7 @@ const RoutineTaskListSection = memo(function RoutineTaskListSection({
     [attributes, listeners, isReadOnly],
   );
 
+  const isColumnIncludedInFocus = column.includeInFocus !== false;
   const ColumnIcon = getColumnIcon(column.icon);
 
   const handleOpenRowDetails = useCallback(
@@ -155,20 +160,20 @@ const RoutineTaskListSection = memo(function RoutineTaskListSection({
       style={style}
       data-column-id={column.id}
       className={cn(
-        "flex flex-col gap-2.5 w-full transition-[background-color,border-color,opacity] duration-150 rounded-xl",
+        "flex flex-col shrink-0 gap-2.5 w-full transition-[background-color,border-color,opacity] duration-150 rounded-xl",
         isSelected &&
-          "ring-2 ring-inset ring-gold/90 shadow-glow-gold bg-gold/[0.03] p-2",
+          "ring-2 ring-inset ring-primary/65 dark:ring-primary-light/65 p-2",
         isDragging &&
-          "transition-none! opacity-30 border border-dashed border-primary-light p-2",
+          "transition-none! opacity-30 border border-dashed border-neutral-500 dark:border-white/30 p-2",
       )}
       aria-label={t("sectionAria", { title: column.title })}
     >
       {/* Header da Seção da Coluna */}
-      <div className="flex items-center justify-between gap-2 border-b border-neutral-700/60 dark:border-white/8 pb-2">
+      <div className="flex items-center justify-between gap-2 border-b border-neutral-700/65 dark:border-white/[0.08] pb-2">
         <div
           {...pointerDragListeners}
           className={cn(
-            "flex items-center gap-2 touch-manipulation select-none py-0.5 px-1 rounded-lg hover:bg-white/5 transition-colors group/col-header min-w-0 flex-1",
+            "flex items-center gap-2 touch-manipulation select-none py-0.5 px-1 rounded-lg hover:bg-neutral-50/[0.04] transition-colors group/col-header min-w-0 flex-1",
             isReadOnly
               ? "cursor-default"
               : "cursor-grab active:cursor-grabbing",
@@ -190,23 +195,23 @@ const RoutineTaskListSection = memo(function RoutineTaskListSection({
                   : undefined
               }
               aria-label={t("dragListTitle", { title: column.title })}
-              className="flex items-center justify-center p-0.5 rounded text-neutral-400 group-hover/col-header:text-primary dark:group-hover/col-header:text-gold hover:bg-white/10 transition-colors shrink-0 cursor-grab active:cursor-grabbing focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+              className="flex items-center justify-center p-0.5 rounded text-neutral-400 group-hover/col-header:text-neutral-100 hover:bg-neutral-50/[0.06] transition-colors shrink-0 cursor-grab active:cursor-grabbing focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
             >
               <GripVertical size={15} aria-hidden="true" />
             </button>
           )}
 
-          <div
+          <ColumnIcon
+            size={15}
+            aria-hidden="true"
             className={cn(
-              "rounded-lg border flex items-center justify-center shrink-0 w-7 h-7 transition-colors",
+              "shrink-0 transition-colors",
               isAllDone
-                ? "bg-success-500/15 border-success-500/40 text-success-500"
-                : "bg-primary/10 dark:bg-primary-dark/40 border-primary/25 dark:border-white/10 text-primary dark:text-gold",
+                ? "text-success-300 dark:text-emerald-400"
+                : "text-neutral-300",
             )}
-          >
-            <ColumnIcon size={15} />
-          </div>
-          <h3 className="font-bold text-neutral-100 group-hover/col-header:text-primary dark:group-hover/col-header:text-gold transition-colors truncate min-w-0 text-sm">
+          />
+          <h3 className="font-bold text-neutral-50 truncate min-w-0 text-sm">
             {column.title}
           </h3>
           <span
@@ -219,12 +224,9 @@ const RoutineTaskListSection = memo(function RoutineTaskListSection({
                 : undefined
             }
             className={cn(
-              "text-tiny font-bold px-1.5 py-0.5 rounded-full border shrink-0 transition-colors",
-              isAllDone
-                ? "bg-success-500/15 border-success-500/40 text-success-500"
-                : completedTasks > 0
-                  ? "bg-gold/15 border-gold/35 text-gold"
-                  : "bg-surface dark:bg-white/10 border-neutral-700 dark:border-white/15 text-neutral-300",
+              APP_SECTION_COUNT,
+              "text-xs",
+              isAllDone && "text-success-300 dark:text-emerald-400 font-bold",
             )}
           >
             {completedTasks > 0
@@ -245,7 +247,7 @@ const RoutineTaskListSection = memo(function RoutineTaskListSection({
               {...STOP_DRAG_PROPAGATION_PROPS}
               onClick={handleTriggerAdd}
               title={t("addTaskInColumnTitle", { title: column.title })}
-              className="flex items-center gap-1 text-neutral-400 hover:text-primary dark:hover:text-gold hover:bg-white/5 rounded-md transition-colors cursor-pointer shrink-0 px-2.5 py-1 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+              className={cn(APP_ACTION_GHOST, "shrink-0")}
             >
               <Plus size={14} aria-hidden="true" />
               <span className="hidden sm:inline">{t("addTaskButton")}</span>
@@ -262,7 +264,7 @@ const RoutineTaskListSection = memo(function RoutineTaskListSection({
               }}
               aria-label={tColumn("optionsAria", { title: column.title })}
               title={tColumn("optionsTitle")}
-              className="p-1.5 rounded-md text-neutral-400 hover:text-gold hover:bg-white/10 transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+              className="p-1.5 rounded-md text-neutral-400 hover:text-neutral-50 hover:bg-neutral-50/[0.06] transition-colors cursor-pointer shrink-0 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
             >
               <MoreVertical size={15} aria-hidden="true" />
             </button>
@@ -287,14 +289,14 @@ const RoutineTaskListSection = memo(function RoutineTaskListSection({
       >
         {isCompletelyEmpty && !isQuickAdding ? (
           isReadOnly ? (
-            <div className="py-6 px-4 text-center rounded-lg border border-dashed border-neutral-700/70 dark:border-white/10 text-neutral-400 text-tiny bg-primary-dark/5">
+            <div className="py-6 px-4 text-center rounded-xl border border-dashed border-neutral-700/70 dark:border-white/10 text-neutral-400 text-xs">
               {t("emptyColumnState")}
             </div>
           ) : (
             <button
               type="button"
               onClick={handleTriggerAdd}
-              className="w-full py-5 px-4 text-center rounded-lg border border-dashed border-neutral-700/70 dark:border-white/10 hover:border-primary/45 dark:hover:border-gold/50 text-neutral-400 hover:text-primary dark:hover:text-gold text-xs font-medium bg-primary-dark/5 hover:bg-card/50 transition-colors cursor-pointer flex items-center justify-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+              className="w-full py-5 px-4 text-center rounded-xl border border-dashed border-neutral-700/75 dark:border-white/12 hover:border-neutral-500 dark:hover:border-white/25 text-neutral-400 hover:text-neutral-50 text-xs font-medium hover:bg-card/50 dark:hover:bg-white/[0.03] transition-colors cursor-pointer flex items-center justify-center gap-1.5 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
             >
               <Plus size={14} aria-hidden="true" />
               <span>{t("emptyColumnState")}</span>
@@ -303,10 +305,10 @@ const RoutineTaskListSection = memo(function RoutineTaskListSection({
         ) : activeTasks.length === 0 &&
           hasCompletedSection &&
           !isQuickAdding ? (
-          <div className="flex items-center justify-center gap-2 py-3.5 px-4 rounded-xl border border-dashed border-success-500/35 bg-success-500/[0.04] text-xs">
+          <div className="flex items-center justify-center gap-2 py-3.5 px-4 rounded-xl border border-dashed border-emerald-500/35 bg-emerald-500/[0.04] text-xs">
             <CheckCircle2
               size={16}
-              className="text-success-500 shrink-0"
+              className="text-success-300 dark:text-emerald-400 shrink-0"
               aria-hidden="true"
             />
             <span className="font-semibold text-neutral-200">
@@ -316,7 +318,7 @@ const RoutineTaskListSection = memo(function RoutineTaskListSection({
               <button
                 type="button"
                 onClick={handleTriggerAdd}
-                className="text-primary dark:text-gold font-semibold hover:underline cursor-pointer ml-1"
+                className="text-neutral-300 hover:text-neutral-50 font-semibold underline underline-offset-4 cursor-pointer ml-1 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring rounded"
               >
                 {tColumn("allDoneEmptyCta")}
               </button>
@@ -344,7 +346,9 @@ const RoutineTaskListSection = memo(function RoutineTaskListSection({
                 onContextMenu={handleRowContextMenu}
                 onToggleCompleted={onToggleComplete}
                 onHabitChange={onHabitChange}
-                onStartFocus={onStartFocus}
+                onStartFocus={
+                  isColumnIncludedInFocus ? onStartFocus : undefined
+                }
               />
             ))}
           </ul>
@@ -391,7 +395,9 @@ const RoutineTaskListSection = memo(function RoutineTaskListSection({
                     onContextMenu={handleRowContextMenu}
                     onToggleCompleted={onToggleComplete}
                     onHabitChange={onHabitChange}
-                    onStartFocus={onStartFocus}
+                    onStartFocus={
+                      isColumnIncludedInFocus ? onStartFocus : undefined
+                    }
                   />
                 ))}
               </ul>
@@ -478,7 +484,7 @@ export function RoutineTaskList({
       {!isEmptyState && (
         <div
           className={cn(
-            "hidden @lg:grid sticky top-0 z-10 bg-background/95 backdrop-blur-xs items-center text-xs font-semibold text-neutral-400 border-b border-b-neutral-700 dark:border-b-white/10 border-l-4 border-l-transparent border-r border-r-transparent select-none gap-2.5 @lg:gap-3 px-3 @lg:px-4 py-2",
+            "hidden @lg:grid sticky top-0 z-10 bg-background items-center text-xs font-semibold text-neutral-400 border-b border-b-neutral-700/75 dark:border-b-white/[0.09] border-l-[3px] border-l-transparent border-r border-r-transparent select-none gap-2.5 @lg:gap-3 px-3 @lg:px-4 py-2",
             TASK_TABLE_GRID_COLS,
           )}
           aria-hidden="true"

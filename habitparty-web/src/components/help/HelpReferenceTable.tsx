@@ -8,6 +8,7 @@ interface HelpReferenceTableProps {
   highlightColumnIndex?: number;
   highlightColorClass?: string;
   secondaryBoldColumnIndex?: number;
+  monoColumnIndexes?: readonly number[];
 }
 
 function resolveCellTextClass(
@@ -15,15 +16,18 @@ function resolveCellTextClass(
   highlightColumnIndex: number,
   highlightColorClass: string,
   secondaryBoldColumnIndex?: number,
+  monoColumnIndexes?: readonly number[],
 ) {
   const isFirstCol = colIndex === 0;
   const isSecondaryBold = colIndex === secondaryBoldColumnIndex;
   const isHighlighted = colIndex === highlightColumnIndex;
+  const isMono = monoColumnIndexes?.includes(colIndex) ?? false;
 
   return cn(
-    isFirstCol && "font-bold text-neutral-100",
+    isMono && "font-mono tabular-nums",
+    isFirstCol && "font-semibold text-neutral-50",
     isSecondaryBold && "font-semibold text-neutral-100",
-    isHighlighted && cn("font-bold", highlightColorClass),
+    isHighlighted && cn("font-semibold", highlightColorClass),
     !isFirstCol &&
       !isSecondaryBold &&
       !isHighlighted &&
@@ -42,31 +46,37 @@ export function HelpReferenceTable({
   highlightColumnIndex = 2,
   highlightColorClass = "text-gold-ink dark:text-gold",
   secondaryBoldColumnIndex,
+  monoColumnIndexes,
 }: HelpReferenceTableProps) {
   const headingId = useId();
   const minTableWidthClass =
     entry.columns.length >= 5 ? "@2xl:min-w-[640px]" : "@2xl:min-w-[540px]";
 
   return (
-    <div className="@container flex flex-col gap-3 p-4 sm:p-6 rounded-2xl border border-neutral-700 dark:border-primary/25 bg-card dark:bg-surface/30 shadow-xs dark:shadow-none">
-      <div className="flex items-center gap-2 min-w-0">
+    <div className="app-card @container flex flex-col gap-3 p-4 sm:p-5 rounded-2xl">
+      <div className="flex items-center gap-2.5 min-w-0">
         <span
-          className="shrink-0 flex items-center justify-center"
+          className="size-7 rounded-lg bg-surface dark:bg-white/[0.05] border border-neutral-700/75 dark:border-white/10 shrink-0 flex items-center justify-center"
           aria-hidden="true"
         >
           {icon}
         </span>
-        <h3 id={headingId} className="text-body-m font-bold text-neutral-100">
+        <h3
+          id={headingId}
+          className="text-body-m font-bold text-neutral-50 leading-snug"
+        >
           {entry.title}
         </h3>
       </div>
-      <p className="text-body-s text-neutral-400">{entry.description}</p>
+      <p className="editorial-prose text-body-s text-neutral-300 leading-relaxed max-w-[75ch]">
+        {entry.description}
+      </p>
 
       <section
         // biome-ignore lint/a11y/noNoninteractiveTabindex: Região rolável acessível por teclado para tabelas amplas
         tabIndex={0}
         aria-labelledby={headingId}
-        className="overflow-x-auto custom-scrollbar mt-1.5 rounded-xl border border-neutral-700 dark:border-white/10 @max-2xl:border-0 @max-2xl:overflow-visible outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+        className="overflow-x-auto custom-scrollbar mt-1 rounded-xl border border-neutral-700/75 dark:border-white/10 @max-2xl:border-0 @max-2xl:overflow-visible outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
       >
         <table
           className={cn(
@@ -75,7 +85,7 @@ export function HelpReferenceTable({
           )}
         >
           <thead>
-            <tr className="bg-surface/80 dark:bg-primary-dark/40 border-b border-neutral-700 dark:border-white/10 text-neutral-300 font-semibold text-xs">
+            <tr className="bg-surface/85 dark:bg-white/[0.04] border-b border-neutral-700/75 dark:border-white/10 text-neutral-300 font-semibold text-xs">
               {entry.columns.map((col) => (
                 <th key={col} scope="col" className="p-3">
                   {col}
@@ -83,11 +93,11 @@ export function HelpReferenceTable({
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-neutral-700 dark:divide-white/5 @max-2xl:divide-y-0 text-neutral-200">
+          <tbody className="divide-y divide-neutral-700/60 dark:divide-white/[0.07] @max-2xl:divide-y-0 text-neutral-200">
             {entry.rows.map((row, rowIndex) => (
               <tr
                 key={`${row[0]}-${rowIndex}`}
-                className="hover:bg-surface/60 dark:hover:bg-white/5 transition-colors"
+                className="hover:bg-neutral-50/[0.03] transition-colors"
               >
                 {row.map((cell, colIndex) => {
                   const cellClass = cn(
@@ -97,6 +107,7 @@ export function HelpReferenceTable({
                       highlightColumnIndex,
                       highlightColorClass,
                       secondaryBoldColumnIndex,
+                      monoColumnIndexes,
                     ),
                   );
 

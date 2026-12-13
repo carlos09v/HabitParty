@@ -61,8 +61,8 @@ export function DashboardColumnCard({
       <Link
         href={href}
         className={cn(
-          "focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring rounded-xl block w-full",
-          isFiltered && "ring-2 ring-amber-500/70 dark:ring-gold/80",
+          "focus:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring rounded-xl block w-full",
+          isFiltered && "ring-1 ring-primary dark:ring-primary-light",
         )}
         title={t("openListTitle", { name: colName })}
       >
@@ -104,10 +104,10 @@ export function DashboardColumnCard({
               onFilterByColumn(column.id as string, column.workspaceId);
             }}
             className={cn(
-              "flex items-center justify-center w-6 h-6 pointer-coarse:min-w-11 pointer-coarse:min-h-11 rounded-md transition-[opacity,background-color,color] cursor-pointer focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
+              "flex items-center justify-center w-6 h-6 pointer-coarse:min-w-11 pointer-coarse:min-h-11 rounded-md transition-[opacity,background-color,color] cursor-pointer focus-visible:opacity-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
               isFiltered
-                ? "opacity-100 bg-amber-500/20 text-amber-800 dark:bg-gold/25 dark:text-gold"
-                : "text-neutral-400 hover:text-gold-ink dark:hover:text-gold hover:bg-surface-hover dark:hover:bg-white/10 opacity-85 sm:opacity-80 sm:group-hover/listcard:opacity-100 pointer-coarse:opacity-100 focus-visible:opacity-100",
+                ? "opacity-100 bg-primary/15 text-primary dark:bg-primary/25 dark:text-primary-light"
+                : "text-neutral-400 hover:text-neutral-100 hover:bg-neutral-50/[0.06] opacity-85 sm:opacity-80 sm:group-hover/listcard:opacity-100 pointer-coarse:opacity-100 focus-visible:opacity-100",
             )}
           >
             <Filter size={12} aria-hidden="true" />
@@ -123,8 +123,8 @@ export function DashboardColumnCard({
           onClick={(e) => onMenuButtonClick(e, column)}
           className={cn(
             "flex items-center justify-center w-6 h-6 pointer-coarse:min-w-11 pointer-coarse:min-h-11 rounded-md transition-[opacity,background-color,color] cursor-pointer",
-            "text-neutral-400 hover:text-neutral-100 hover:bg-surface-hover dark:hover:bg-white/10",
-            "opacity-90 sm:opacity-85 group-hover/listcard:opacity-100 pointer-coarse:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
+            "text-neutral-400 hover:text-neutral-100 hover:bg-neutral-50/[0.06]",
+            "opacity-90 sm:opacity-85 group-hover/listcard:opacity-100 pointer-coarse:opacity-100 focus-visible:opacity-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
           )}
         >
           <MoreVertical size={13} aria-hidden="true" />

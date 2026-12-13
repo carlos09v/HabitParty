@@ -62,14 +62,14 @@ export function Sidebar({
       className={cn(
         isMobile
           ? "w-full h-full flex-col relative z-20 flex"
-          : "hidden lg:flex w-64 shrink-0 h-screen border-r border-neutral-700 dark:border-primary/30 bg-card dark:bg-background flex-col relative z-20",
+          : "hidden lg:flex w-64 shrink-0 h-full border-r border-neutral-700/80 dark:border-white/10 bg-card dark:bg-background colorful:border-primary/25 colorful:dark:border-primary-light/16 colorful:bg-linear-to-b colorful:from-card colorful:to-surface/75 colorful:dark:from-background colorful:dark:to-surface/65 flex-col relative z-20",
         className,
       )}
       aria-label={isMobile ? t("sidebarMobileAria") : t("sidebarAria")}
     >
       {/* Fundo de Confetes */}
       <div
-        className="sidebar-confetti absolute inset-0 pointer-events-none z-0 bg-gold-graphic"
+        className="sidebar-confetti absolute inset-0 pointer-events-none z-0 bg-amber-500 dark:bg-gold"
         style={{
           WebkitMaskImage: "url('/assets/Confetti.svg')",
           maskImage: "url('/assets/Confetti.svg')",
@@ -82,7 +82,7 @@ export function Sidebar({
       />
 
       {/* HEADER */}
-      <header className="px-4 pt-5 pb-4 flex flex-col gap-4 relative z-30 shrink-0">
+      <header className="px-4 pt-4 pb-3 flex flex-col gap-3 relative z-30 shrink-0">
         <div className="flex items-center justify-between w-full">
           <div
             className={cn(
@@ -90,15 +90,15 @@ export function Sidebar({
               isMobile ? "justify-between" : "justify-center",
             )}
           >
-            <BrandLogo alt="Logo HabitParty" width={142} height={40} priority />
+            <BrandLogo alt="Logo HabitParty" width={136} height={38} priority />
             {isMobile && (
               <button
                 type="button"
                 onClick={onClose}
-                className="p-1.5 text-neutral-300 dark:text-neutral-400 hover:text-neutral-50 dark:hover:text-white rounded-lg hover:bg-surface dark:hover:bg-white/10 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring cursor-pointer"
+                className="p-1.5 text-neutral-300 dark:text-neutral-400 hover:text-neutral-50 dark:hover:text-white rounded-lg hover:bg-neutral-50/6 transition-colors outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring cursor-pointer"
                 aria-label={t("closeMenu")}
               >
-                <X size={20} />
+                <X size={20} aria-hidden="true" />
               </button>
             )}
           </div>
@@ -109,7 +109,7 @@ export function Sidebar({
 
       {/* ÁREA DE NAVEGAÇÃO PRINCIPAL */}
       <nav
-        className="flex-1 overflow-y-auto px-3 pt-2 flex flex-col gap-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden z-10"
+        className="flex-1 min-h-0 overflow-y-auto px-3 pt-2 flex flex-col gap-2.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden z-10"
         aria-label={t("mainNavAria")}
       >
         {NAV_SECTION_CONFIGS.map((section, idx) => (
@@ -118,7 +118,7 @@ export function Sidebar({
             className="flex flex-col gap-0.5"
           >
             {section.titleKey && (
-              <h2 className="px-3 text-label-m uppercase tracking-wider text-neutral-400 dark:text-gold font-bold mb-0.5">
+              <h2 className="px-3 text-label-g text-neutral-400 font-semibold mb-0.5">
                 {t(section.titleKey)}
               </h2>
             )}
@@ -161,23 +161,24 @@ export function Sidebar({
           </div>
         ))}
 
-        <div className="flex-1 min-h-1" />
-
         {/* ÁREA INFERIOR: UTILIDADES, SISTEMA E SUPORTE */}
-        <div className="flex flex-col gap-1.5 pb-3 shrink-0 pt-2 border-t border-neutral-700 dark:border-white/10">
+        <div className="mt-auto flex flex-col gap-1.5 pb-2.5 shrink-0 pt-2 border-t border-neutral-700 dark:border-white/10">
           {/* Widget de Foco Ativo */}
           <SidebarFocusWidget onNavigate={onClose} isMobile={isMobile} />
 
           {/* Notificações e Troca de Tema na mesma linha */}
           <div className="flex items-center gap-1.5">
-            <SidebarNotificationsPopover className="flex-1 min-w-0" />
+            <SidebarNotificationsPopover
+              className="flex-1 min-w-0 w-auto"
+              onNavigate={onClose}
+            />
             <ThemeToggleBtn
               variant="icon"
               className="shrink-0 rounded-lg border-neutral-700/80 dark:border-white/10"
             />
           </div>
 
-          <div className="h-px w-full bg-neutral-700/70 dark:bg-white/5 my-0.5" />
+          <div className="h-px w-full bg-neutral-700/70 dark:bg-white/5" />
 
           {/* Links de Suporte, Histórico e Conta */}
           <ul className="flex flex-col gap-0.5">
@@ -187,7 +188,10 @@ export function Sidebar({
                 label={t("adminPanel")}
                 onClick={onClose}
               >
-                <Shield size={18} className="text-primary-light" />
+                <Shield
+                  size={18}
+                  className="text-primary dark:text-primary-light"
+                />
               </SidebarLink>
             )}
 
@@ -212,18 +216,18 @@ export function Sidebar({
               );
             })}
 
-            <li className="mt-0.5">
+            <li>
               <button
                 type="button"
                 onClick={handleSignOut}
                 disabled={isSigningOut}
                 aria-busy={isSigningOut}
-                className="flex w-full items-center gap-3 px-3 py-2 rounded-lg transition-colors text-body-s font-medium outline-none focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring text-neutral-400 hover:text-red-400 hover:bg-red-500/10 disabled:opacity-60 disabled:pointer-events-none border-r-2 border-transparent text-left cursor-pointer group"
+                className="flex w-full items-center gap-3 px-3 py-2 rounded-lg transition-colors text-body-s font-medium outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring text-neutral-400 hover:text-danger-400 hover:bg-danger-500/10 disabled:opacity-60 disabled:pointer-events-none border border-transparent text-left cursor-pointer group"
               >
                 {isSigningOut ? (
                   <Loader2
                     size={18}
-                    className="animate-spin text-red-400 shrink-0"
+                    className="motion-safe:animate-spin text-danger-400 shrink-0"
                     aria-hidden="true"
                   />
                 ) : (

@@ -5,11 +5,9 @@ import { CSS } from "@dnd-kit/utilities";
 import { useLocale, useTranslations } from "next-intl";
 import { type CSSProperties, useMemo } from "react";
 import {
-  countRewardedChecklistItems,
   getTaskBorderClass,
   hasTodoIncrementalBaseline,
   normalizeTaskType,
-  supportsRewardedChecklistSteps,
   TASK_PRIORITY_META,
 } from "@/constants/task";
 import { useCurrentDayKey } from "@/hooks/useCurrentDayKey";
@@ -145,9 +143,6 @@ export function useTaskItemMeta({
   const checklistTotal = task.checklist?.length || 0;
   const checklistCompleted =
     task.checklist?.filter((item) => Boolean(item.isCompleted)).length || 0;
-  const checklistRewarded = supportsRewardedChecklistSteps(task)
-    ? countRewardedChecklistItems(task.checklist)
-    : 0;
   const hasChecklist = checklistTotal > 0;
   const isChecklistAllDone =
     hasChecklist && checklistCompleted === checklistTotal;
@@ -282,7 +277,6 @@ export function useTaskItemMeta({
     hasChecklist,
     checklistTotal,
     checklistCompleted,
-    checklistRewarded,
     isChecklistAllDone,
     isHardcoreOverdue,
   };

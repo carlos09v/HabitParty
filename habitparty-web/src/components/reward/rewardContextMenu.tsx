@@ -1,4 +1,12 @@
-import { Copy, Lock, Pencil, Plus, Trash2, TrendingDown } from "lucide-react";
+import {
+  Copy,
+  ListChecks,
+  Lock,
+  Pencil,
+  Plus,
+  Trash2,
+  TrendingDown,
+} from "lucide-react";
 import type { useTranslations } from "next-intl";
 import type { ContextMenuItem } from "@/components/ui/ContextMenu";
 import { MAX_REWARD_PACKAGES_PER_CARD } from "@/constants/reward";
@@ -22,6 +30,7 @@ export interface BuildRewardContextMenuParams {
   onDuplicate?: () => void;
   onAddPackage: () => void;
   onPayPartial: () => void;
+  onOpenQueue?: () => void;
   onDelete: () => void;
   onDeleteGroup: () => void;
 }
@@ -38,6 +47,7 @@ export function buildRewardContextMenuItems({
   onDuplicate,
   onAddPackage,
   onPayPartial,
+  onOpenQueue,
   onDelete,
   onDeleteGroup,
 }: BuildRewardContextMenuParams): ContextMenuItem[] {
@@ -52,6 +62,21 @@ export function buildRewardContextMenuItems({
       (!groupContext ||
         groupContext.variants.length < MAX_REWARD_PACKAGES_PER_CARD),
   );
+  const canManageQueue = Boolean(
+    !isDebt &&
+      (typeKey === "TimeBased" || typeKey === "SingleUse") &&
+      onOpenQueue,
+  );
+  const queueMenuItem: ContextMenuItem[] =
+    canManageQueue && onOpenQueue
+      ? [
+          {
+            label: t("contextMenu.manageQueue"),
+            icon: <ListChecks size={14} />,
+            onClick: onOpenQueue,
+          },
+        ]
+      : [];
   const duplicateItem: ContextMenuItem[] =
     !isDebt && onDuplicate
       ? [
@@ -72,6 +97,7 @@ export function buildRewardContextMenuItems({
         icon: <Pencil size={14} />,
         onClick: onEdit,
       },
+      ...queueMenuItem,
       ...(canAddPackage
         ? [
             {
@@ -124,6 +150,7 @@ export function buildRewardContextMenuItems({
         ]
       : []),
     ...duplicateItem,
+    ...queueMenuItem,
     {
       label: t("contextMenu.edit"),
       icon: <Pencil size={14} />,

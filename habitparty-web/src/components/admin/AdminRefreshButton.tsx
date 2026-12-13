@@ -5,6 +5,8 @@ import { useTranslations } from "next-intl";
 import { useTransition } from "react";
 import { toast } from "sonner";
 import { refreshAdminDataAction } from "@/actions/adminActions";
+import { APP_ACTION_SECONDARY } from "@/components/ui/appActionStyles";
+import { cn } from "@/utils";
 
 export function AdminRefreshButton() {
   const t = useTranslations("admin.dashboard");
@@ -30,12 +32,15 @@ export function AdminRefreshButton() {
       type="button"
       onClick={handleRefresh}
       disabled={isPending}
-      className="self-start sm:self-auto px-4 py-2 rounded-xl bg-card hover:bg-surface-hover dark:bg-surface border border-neutral-700 dark:border-white/10 hover:border-gold/40 text-neutral-200 hover:text-gold-ink dark:hover:text-gold transition-colors text-xs font-semibold flex items-center gap-2 cursor-pointer shadow-sm disabled:opacity-60 outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+      className={cn(
+        APP_ACTION_SECONDARY,
+        "self-start sm:self-auto shrink-0 disabled:opacity-60",
+      )}
     >
       <RefreshCw
         size={14}
         aria-hidden="true"
-        className={isPending ? "animate-spin text-gold-ink dark:text-gold" : ""}
+        className={isPending ? "motion-safe:animate-spin" : ""}
       />
       {t("refreshButton")}
     </button>

@@ -113,6 +113,41 @@ public class InventoryItemAdapter implements InventoryItemRepository {
   }
 
   @Override
+  public void syncQueueItemDetailsForActiveItems(UUID userId, UUID queueItemId, String title, String url) {
+    if (userId == null || queueItemId == null || title == null || title.isBlank()) {
+      return;
+    }
+    String trimmedTitle = title.trim();
+    String boundedTitle = trimmedTitle.length() > 120 ? trimmedTitle.substring(0, 120) : trimmedTitle;
+    String normalizedUrl = (url != null && !url.isBlank()) ? url.trim() : null;
+    repository.syncQueueItemDetailsForStatuses(
+        userId, queueItemId, boundedTitle, normalizedUrl, ACTIVE_BACKPACK_STATUSES);
+  }
+
+  @Override
+  public void clearQueueItemForActiveItems(UUID userId, Collection<UUID> queueItemIds) {
+    if (userId == null || queueItemIds == null || queueItemIds.isEmpty()) {
+      return;
+    }
+    repository.clearQueueItemForStatuses(userId, queueItemIds, ACTIVE_BACKPACK_STATUSES);
+  }
+
+  @Override
+  public void clearQueueItemForActiveItemsByRewardIds(UUID userId, Collection<UUID> rewardIds) {
+    if (userId == null || rewardIds == null || rewardIds.isEmpty()) {
+      return;
+    }
+    repository.clearQueueItemByRewardIdsForStatuses(userId, rewardIds, ACTIVE_BACKPACK_STATUSES);
+  }
+
+  @Override
+  public void deleteById(UUID id) {
+    if (id != null) {
+      repository.deleteById(id);
+    }
+  }
+
+  @Override
   public void deleteAllByUserId(UUID userId) {
     repository.deleteAllByUserId(userId);
   }

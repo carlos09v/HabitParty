@@ -1,11 +1,33 @@
 import type { LucideIcon } from "lucide-react";
 import type { components } from "@/api/schema";
 
-export type PageTransactionHistoryResponseDTO =
-  components["schemas"]["PageTransactionHistoryResponseDTO"];
+export type PageTransactionHistoryResponseDTO = Omit<
+  components["schemas"]["PageTransactionHistoryResponseDTO"],
+  "content"
+> & {
+  content?: TransactionHistoryResponseDTO[];
+};
 
 export type TransactionHistoryResponseDTO =
-  components["schemas"]["TransactionHistoryResponseDTO"];
+  components["schemas"]["TransactionHistoryResponseDTO"] & {
+    reversedAt?: string | null;
+    reversible?: boolean;
+    noteEditable?: boolean;
+  };
+
+export interface ReverseTransactionResponseDTO {
+  transactionId: string;
+  transactionType: string;
+  currentCoins: number;
+  reversedAt?: string;
+  restoredRewardId?: string;
+  affectedInventoryItemId?: string;
+}
+
+export interface UpdateTransactionNoteResponseDTO {
+  transactionId: string;
+  description?: string | null;
+}
 
 export type TransactionHistorySummaryDTO =
   components["schemas"]["TransactionHistorySummaryDTO"];

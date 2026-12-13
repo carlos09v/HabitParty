@@ -33,6 +33,22 @@ export function isTaskRecentInActivity(
   return getTaskRecentFocusMsForActivity(task, activityId) > 0;
 }
 
+/**
+ * Identifica Dailies em dia de folga que ainda não acumularam foco hoje,
+ * permitindo ocultá-las das sugestões e listas principais sem bloqueá-las em busca manual.
+ */
+export function isRestDayDailyFocusableTask(task: FocusableTaskItem): boolean {
+  return (
+    task.type === "daily" &&
+    task.scheduledToday === false &&
+    (task.todayFocusMinutes ?? 0) <= 0
+  );
+}
+
+export function isActionableFocusableTask(task: FocusableTaskItem): boolean {
+  return !task.completed && !isRestDayDailyFocusableTask(task);
+}
+
 export interface SortFocusableTasksOptions {
   activeActivityId?: string | null;
   selectedTaskId?: string | null;
@@ -62,6 +78,7 @@ export function sortFocusableTasks(
     originalIndex,
     isSelected: selectedTaskId && task.id === selectedTaskId ? 1 : 0,
     isCompleted: task.completed ? 1 : 0,
+    isRestDay: isRestDayDailyFocusableTask(task) ? 1 : 0,
     isLinked:
       prioritizeLinkedList &&
       activeActivityId &&
@@ -76,6 +93,7 @@ export function sortFocusableTasks(
   decorated.sort((a, b) => {
     if (a.isSelected !== b.isSelected) return b.isSelected - a.isSelected;
     if (a.isCompleted !== b.isCompleted) return a.isCompleted - b.isCompleted;
+    if (a.isRestDay !== b.isRestDay) return a.isRestDay - b.isRestDay;
     if (linkedPriority === "beforeRecent" && a.isLinked !== b.isLinked) {
       return b.isLinked - a.isLinked;
     }
@@ -97,4 +115,83 @@ export function sortFocusableTasks(
   });
 
   return decorated.map(({ task }) => task);
+}
+
+export interface FindSuggestedTaskOptions {
+  preferredColumnId?: string | null;
+  excludeTaskIds?: ReadonlyArray<string>;
+}
+
+/**
+ * Seleciona a melhor próxima tarefa acionável para 1-clique em uma atividade de Foco,
+ * priorizando coluna preferida (continuidade), vínculo direto à atividade ou histórico recente nela.
+ */
+export function findSuggestedTaskForActivity(
+  tasks: ReadonlyArray<FocusableTaskItem>,
+  activityId?: string | null,
+  options: FindSuggestedTaskOptions = {},
+): FocusableTaskItem | null {
+  const { preferredColumnId = null, excludeTaskIds = [] } = options;
+  const excluded = excludeTaskIds.length > 0 ? new Set(excludeTaskIds) : null;
+
+  const relevant = tasks.filter((task) => {
+    if (excluded?.has(task.id)) return false;
+    if (!isActionableFocusableTask(task)) return false;
+    if (preferredColumnId && task.columnId === preferredColumnId) return true;
+    if (!activityId) return false;
+    return (
+      task.linkedFocusActivityId === activityId ||
+      isTaskRecentInActivity(task, activityId) ||
+      task.lastFocusActivityId === activityId
+    );
+  });
+
+  if (relevant.length === 0) return null;
+
+  if (preferredColumnId) {
+    const sameColumn = relevant.filter(
+      (task) => task.columnId === preferredColumnId,
+    );
+    if (sameColumn.length > 0) {
+      return (
+        sortFocusableTasks(sameColumn, {
+          activeActivityId: activityId,
+        })[0] ?? null
+      );
+    }
+  }
+
+  return (
+    sortFocusableTasks(relevant, {
+      activeActivityId: activityId,
+    })[0] ?? null
+  );
+}
+
+export interface ContinuityTaskContext {
+  completedTaskId: string;
+  columnId?: string | null;
+  linkedFocusActivityId?: string | null;
+  lastFocusActivityId?: string | null;
+}
+
+/**
+ * Sugere a próxima tarefa acionável após concluir uma tarefa no Palco,
+ * priorizando a mesma coluna e usando a atividade associada como fallback.
+ */
+export function findNextContinuityTask(
+  tasks: ReadonlyArray<FocusableTaskItem>,
+  context: ContinuityTaskContext,
+  activeActivityId?: string | null,
+): FocusableTaskItem | null {
+  const fallbackActivityId =
+    activeActivityId ??
+    context.linkedFocusActivityId ??
+    context.lastFocusActivityId ??
+    null;
+
+  return findSuggestedTaskForActivity(tasks, fallbackActivityId, {
+    preferredColumnId: context.columnId ?? null,
+    excludeTaskIds: [context.completedTaskId],
+  });
 }

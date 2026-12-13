@@ -3,7 +3,6 @@ import {
   Clock,
   Crown,
   Shield,
-  Sparkles,
   User as UserIcon,
 } from "lucide-react";
 import { cn } from "@/utils";
@@ -27,7 +26,7 @@ export function UserRoleBadge({
     return (
       <span
         className={cn(
-          "inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-tiny font-bold whitespace-nowrap shrink-0 bg-magenta/15 text-magenta dark:text-fuchsia-300 border border-magenta/35",
+          "inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-tiny font-semibold whitespace-nowrap shrink-0 bg-magenta/12 text-magenta dark:text-fuchsia-300 border border-magenta/35",
           className,
         )}
       >
@@ -44,7 +43,7 @@ export function UserRoleBadge({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-tiny font-semibold whitespace-nowrap shrink-0 bg-surface text-neutral-300 border border-neutral-700 dark:border-primary/20",
+        "inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-tiny font-semibold whitespace-nowrap shrink-0 bg-surface text-neutral-300 border border-neutral-700/80 dark:bg-white/[0.04] dark:border-white/[0.1]",
         className,
       )}
     >
@@ -71,7 +70,7 @@ export function UserPlanBadge({
     return (
       <span
         className={cn(
-          "inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-tiny font-bold whitespace-nowrap shrink-0 bg-gold/20 text-gold-ink dark:text-gold border border-gold/40 shadow-2xs",
+          "inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-tiny font-semibold whitespace-nowrap shrink-0 bg-amber-500/12 dark:bg-gold/15 text-gold-ink dark:text-gold border border-amber-500/40 dark:border-gold/35",
           className,
         )}
       >
@@ -84,11 +83,11 @@ export function UserPlanBadge({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-tiny font-semibold whitespace-nowrap shrink-0 bg-surface border border-neutral-700 dark:border-primary/25 text-neutral-300",
+        "inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-tiny font-semibold whitespace-nowrap shrink-0 bg-surface border border-neutral-700/80 dark:bg-white/[0.04] dark:border-white/[0.1] text-neutral-300",
         className,
       )}
     >
-      <Sparkles
+      <UserIcon
         size={11}
         className="text-neutral-400 shrink-0"
         aria-hidden="true"
@@ -116,10 +115,10 @@ export function UserVerifiedBadge({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-label-m font-bold uppercase tracking-wider whitespace-nowrap shrink-0 border",
+        "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-label-m font-semibold whitespace-nowrap shrink-0 border",
         isVerified
-          ? "bg-success-500/15 text-success-400 border-success-500/35"
-          : "bg-amber-500/15 text-gold-ink dark:text-amber-300 border-amber-500/35",
+          ? "bg-success-500/12 text-success-400 border-success-500/35"
+          : "bg-amber-500/12 text-gold-ink dark:text-amber-300 border-amber-500/35",
         className,
       )}
       title={title}

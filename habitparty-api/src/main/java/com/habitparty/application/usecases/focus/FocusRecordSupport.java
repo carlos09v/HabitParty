@@ -11,12 +11,14 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.lang.Nullable;
 
 import com.habitparty.application.ports.FocusActivityRepository;
 import com.habitparty.application.ports.FocusRecordRepository;
+import com.habitparty.application.ports.RewardQueueItemRepository;
 import com.habitparty.application.ports.TaskRepository;
 import com.habitparty.application.ports.TransactionHistoryRepository;
 import com.habitparty.application.ports.UserRepository;
@@ -28,6 +30,7 @@ import com.habitparty.core.domain.entities.TransactionHistory;
 import com.habitparty.core.domain.entities.User;
 import com.habitparty.core.domain.entities.focus.FocusActivity;
 import com.habitparty.core.domain.entities.focus.FocusRecord;
+import com.habitparty.core.domain.entities.reward.RewardQueueItem;
 import com.habitparty.core.domain.entities.task.Task;
 import com.habitparty.core.domain.enums.RewardType;
 import com.habitparty.core.domain.enums.TransactionType;
@@ -262,6 +265,7 @@ public final class FocusRecordSupport {
       @Nullable String descriptionSnapshot,
       @Nullable Integer durationMinutesSnapshot,
       @Nullable LocalDateTime createdAt) {
+    String enrichedDescription = enrichWithQueueSelection(item, descriptionSnapshot);
     return new TransactionHistory(
         null,
         userId,
@@ -276,7 +280,7 @@ public final class FocusRecordSupport {
         null,
         null,
         null,
-        descriptionSnapshot,
+        enrichedDescription,
         null,
         null,
         item.getRewardTypeSnapshot(),
@@ -285,9 +289,64 @@ public final class FocusRecordSupport {
         createdAt);
   }
 
+  @Nullable
+  public static String enrichWithQueueSelection(
+      @Nullable InventoryItem item,
+      @Nullable String descriptionSnapshot) {
+    String cleanNote = (descriptionSnapshot != null && !descriptionSnapshot.trim().isEmpty())
+        ? descriptionSnapshot.trim()
+        : null;
+    if (item == null || item.getSelectedQueueTitle().isEmpty()) {
+      return truncateHistoryDescription(cleanNote);
+    }
+    String title = item.getSelectedQueueTitle().get().trim();
+    if (title.isEmpty()) {
+      return truncateHistoryDescription(cleanNote);
+    }
+    String url = item.getSelectedQueueUrl().map(String::trim).filter(u -> !u.isEmpty()).orElse(null);
+    String queueLabel = url != null ? title + " (" + url + ")" : title;
+    if (cleanNote == null) {
+      return truncateHistoryDescription(queueLabel);
+    }
+    String truncatedLabel = truncateHistoryDescription(queueLabel);
+    for (String line : cleanNote.split("\\R")) {
+      String trimmedLine = line.trim();
+      if (trimmedLine.equals(queueLabel) || (truncatedLabel != null && trimmedLine.equals(truncatedLabel))) {
+        return truncateHistoryDescription(cleanNote);
+      }
+    }
+    return truncateHistoryDescription(queueLabel + "\n" + cleanNote);
+  }
+
+  @Nullable
+  private static String truncateHistoryDescription(@Nullable String value) {
+    if (value == null || value.isEmpty()) {
+      return null;
+    }
+    if (value.length() <= MAX_HISTORY_DESCRIPTION_LENGTH) {
+      return value;
+    }
+    int cutIndex = MAX_HISTORY_DESCRIPTION_LENGTH - 1;
+    if (cutIndex > 0 && Character.isHighSurrogate(value.charAt(cutIndex - 1))) {
+      cutIndex--;
+    }
+    return value.substring(0, cutIndex).trim() + "…";
+  }
+
   public static void syncConsumedItemDescriptionSnapshot(
       UUID userId,
       UUID itemId,
+      @Nullable FocusRecord updatedRecord,
+      @Nullable FocusRecordRepository focusRecordPort,
+      @Nullable TransactionHistoryRepository transactionHistoryPort) {
+    syncConsumedItemDescriptionSnapshot(
+        userId, itemId, null, updatedRecord, focusRecordPort, transactionHistoryPort);
+  }
+
+  public static void syncConsumedItemDescriptionSnapshot(
+      UUID userId,
+      UUID itemId,
+      @Nullable InventoryItem item,
       @Nullable FocusRecord updatedRecord,
       @Nullable FocusRecordRepository focusRecordPort,
       @Nullable TransactionHistoryRepository transactionHistoryPort) {
@@ -296,7 +355,39 @@ public final class FocusRecordSupport {
     }
     List<FocusRecord> records = collectInventoryRecordsIncluding(itemId, updatedRecord, focusRecordPort);
     String consolidatedNotes = consolidateInventoryNotes(records);
-    transactionHistoryPort.updateItemConsumedDescriptionSnapshot(itemId, userId, consolidatedNotes);
+    String enrichedNotes = enrichWithQueueSelection(item, consolidatedNotes);
+    transactionHistoryPort.updateItemConsumedDescriptionSnapshot(itemId, userId, enrichedNotes);
+  }
+
+  public static FocusRecord attachPendingQueueMetadataIfAutoConsumed(
+      FocusRecord record,
+      boolean autoConsumed,
+      @Nullable InventoryItem item,
+      UUID userId,
+      @Nullable RewardQueueItemRepository queuePort) {
+    if (!autoConsumed || item == null || item.getSelectedQueueItemId().isEmpty()) {
+      return record;
+    }
+    UUID queueItemId = item.getSelectedQueueItemId().get();
+    String queueTitle = item.getSelectedQueueTitle()
+        .map(String::trim)
+        .filter(s -> !s.isEmpty())
+        .orElse(null);
+    if (queuePort != null) {
+      Optional<RewardQueueItem> queueItemOpt = queuePort.findById(queueItemId);
+      if (queueItemOpt.isEmpty()) {
+        return record;
+      }
+      RewardQueueItem queueItem = queueItemOpt.get();
+      if (!Objects.equals(queueItem.getUserId(), userId) || queueItem.isCompleted()) {
+        return record;
+      }
+      queueTitle = queueItem.getTitle();
+    }
+    if (queueTitle == null) {
+      return record;
+    }
+    return record.withInventoryQueuePendingItem(queueItemId, queueTitle);
   }
 
   static ZoneId resolveUserZone(@Nullable User user) {

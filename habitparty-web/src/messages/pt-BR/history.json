@@ -161,7 +161,25 @@
       "undoAction": "Desfazer",
       "restoring": "Restaurando registros...",
       "restoreSuccess": "{count, plural, one {# registro restaurado!} other {# registros restaurados!}}",
-      "restoreError": "Não foi possível restaurar os registros."
+      "restoreError": "Não foi possível restaurar os registros.",
+      "reverseSuccess": "Transação estornada e saldo atualizado!",
+      "reverseError": "Não foi possível estornar a transação.",
+      "noteSaved": "Observação atualizada no histórico!",
+      "noteSaveError": "Não foi possível salvar a observação."
+    },
+    "reverseModal": {
+      "title": "Estornar transação?",
+      "descriptionDebt": "Confirmar estorno do pagamento de <bold>\"{name}\"</bold> ({amount} moedas)? O valor pago será devolvido para a sua carteira e a dívida voltará exatamente como estava em Recompensas.",
+      "descriptionDebtProductivity": "Confirmar estorno do pagamento de <bold>\"{name}\"</bold> ({amount} créditos)? O valor pago será devolvido ao seu saldo e o registro voltará para Recompensas.",
+      "descriptionPurchase": "Confirmar estorno da compra de <bold>\"{name}\"</bold> (+{amount} moedas)? O item será removido da sua Mochila.",
+      "descriptionPurchaseProductivity": "Confirmar estorno do resgate de <bold>\"{name}\"</bold> (+{amount} créditos)? O item será removido do seu Inventário.",
+      "descriptionDiscarded": "Deseja restaurar <bold>\"{name}\"</bold> para a sua Mochila? O descarte será marcado como estornado no extrato.",
+      "descriptionDiscardedProductivity": "Deseja restaurar <bold>\"{name}\"</bold> para o seu Inventário? O descarte será marcado como estornado no extrato.",
+      "descriptionConsumed": "Deseja restaurar <bold>\"{name}\"</bold> para a sua Mochila e marcar este consumo como estornado?",
+      "descriptionConsumedProductivity": "Deseja restaurar <bold>\"{name}\"</bold> para o seu Inventário e marcar este consumo como estornado?",
+      "reversing": "Estornando...",
+      "confirmText": "Sim, estornar",
+      "cancelText": "Cancelar"
     },
     "deleteModal": {
       "title": "Remover registro do extrato",
@@ -196,6 +214,9 @@
     "debtNoInterestLabel": "Sem juros",
     "debtNoInterestLabelProductivity": "Sem acréscimo",
     "debtRemainingLabel": "Restou:",
+    "reversedBadge": "Estornado",
+    "reverseRecordTitle": "Estornar transação",
+    "reverseRecordAria": "Estornar transação {name}",
     "deleteRecordTitle": "Remover registro do extrato",
     "deleteRecordAria": "Remover registro {name} do extrato",
     "columnLabel": "Lista:",
@@ -229,12 +250,21 @@
     "rewardDurationLabel": "Duração:",
     "sessionDurationLabel": "Duração da Sessão:",
     "recordedAtLabel": "Registrado em:",
+    "reversedAtLabel": "Estornado em:",
     "linkedTagsLabel": "Tags vinculadas:",
+    "reversedBadge": "Estornado",
+    "reverseButton": "Estornar",
     "deleteButton": "Remover do extrato",
     "closeButton": "Fechar",
     "columnLabel": "Lista:",
     "descriptionLabel": "Descrição",
-    "sessionNotesLabel": "Anotações da Sessão"
+    "sessionNotesLabel": "Anotações da Sessão",
+    "editNoteButton": "Editar observação",
+    "addNoteButton": "Adicionar observação",
+    "notePlaceholder": "Ex: Um jogo da biblioteca, episódio 4, ou link...",
+    "cancelNoteButton": "Cancelar",
+    "saveNoteButton": "Salvar",
+    "emptyNoteHint": "Nenhuma observação registrada."
   },
   "utils": {
     "unknownDate": "Data desconhecida",
@@ -307,6 +337,10 @@
     "deleteUnexpectedError": "Erro ao comunicar com servidor para exclusão.",
     "deleteBatchFailed": "Falha ao remover os registros selecionados.",
     "restoreFailed": "Falha ao restaurar os registros selecionados.",
-    "restoreUnexpectedError": "Erro ao comunicar com servidor para restauração."
+    "restoreUnexpectedError": "Erro ao comunicar com servidor para restauração.",
+    "reverseFailed": "Falha ao estornar a transação.",
+    "reverseUnexpectedError": "Erro ao comunicar com servidor para estorno.",
+    "updateNoteFailed": "Falha ao atualizar a observação.",
+    "updateNoteUnexpectedError": "Erro ao comunicar com servidor para salvar observação."
   }
 }

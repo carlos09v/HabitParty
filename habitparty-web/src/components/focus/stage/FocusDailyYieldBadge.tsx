@@ -1,3 +1,4 @@
+import { ShieldAlert, TrendingDown } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useMemo } from "react";
 import { useExperienceMode } from "@/hooks/useExperienceMode";
@@ -53,19 +54,26 @@ export function FocusDailyYieldBadge({
             percent: dailyYield.tierPercent,
           });
 
+  const YieldIcon = dailyYield.tierPercent === 0 ? ShieldAlert : TrendingDown;
+
   return (
     <div
       title={title}
       className={cn(
         "inline-flex items-center gap-1 rounded-full border font-semibold text-center leading-tight",
         size === "md"
-          ? "px-3 py-1 text-xs shadow-2xs"
-          : "px-2.5 py-0.5 text-[11px] max-w-[240px]",
+          ? "px-3 py-1 text-xs"
+          : "px-2.5 py-0.5 text-label-g max-w-[240px]",
         DAILY_YIELD_TIER_STYLES[dailyYield.tierPercent],
         className,
       )}
     >
-      <span>{label}</span>
+      <YieldIcon
+        size={size === "md" ? 13 : 11}
+        aria-hidden="true"
+        className="shrink-0"
+      />
+      <span className="font-mono tabular-nums">{label}</span>
     </div>
   );
 }

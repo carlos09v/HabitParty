@@ -127,8 +127,8 @@ export function RhythmAndThemeStep({
       </fieldset>
 
       {/* Sub-bloco 2: Personalização Rápida (Visual & Áudio) */}
-      <div className="pt-4 border-t border-neutral-700/60 dark:border-primary/20 flex flex-col gap-4">
-        <span className="text-xs font-bold uppercase tracking-wider text-neutral-400">
+      <div className="pt-4 border-t border-neutral-700/70 dark:border-white/10 flex flex-col gap-4">
+        <span className="text-xs font-bold text-neutral-300">
           {t("personalizationHeading")}
         </span>
 
@@ -196,7 +196,7 @@ export function RhythmAndThemeStep({
           )}
         >
           <span className="flex items-center gap-2.5 min-w-0">
-            <span className="flex items-center justify-center w-8 h-8 rounded-lg bg-surface border border-neutral-700 dark:border-primary/20 text-neutral-200 shrink-0">
+            <span className="flex items-center justify-center w-8 h-8 rounded-lg bg-surface border border-neutral-700/75 dark:border-white/12 text-neutral-200 shrink-0">
               {resolvedSoundsEnabled ? (
                 <Volume2
                   size={15}
@@ -211,7 +211,7 @@ export function RhythmAndThemeStep({
               <span className="text-xs font-bold text-neutral-100 leading-tight">
                 {t("soundEffectsLabel")}
               </span>
-              <span className="text-[11px] text-neutral-300 leading-tight mt-0.5">
+              <span className="text-label-g text-neutral-300 leading-tight mt-0.5">
                 {t("soundEffectsHint")}
               </span>
             </span>
@@ -219,11 +219,11 @@ export function RhythmAndThemeStep({
 
           <span
             className={cn(
-              "px-2.5 py-1 rounded-md text-[11px] font-bold shrink-0 transition-opacity",
+              "px-2.5 py-1 rounded-md text-label-g font-bold shrink-0 transition-opacity",
               !soundsMounted && "opacity-0",
               resolvedSoundsEnabled
                 ? "bg-success-500/15 text-success-400"
-                : "bg-surface text-neutral-400 border border-neutral-700/70",
+                : "bg-surface text-neutral-400 border border-neutral-700/75 dark:border-white/12",
             )}
           >
             {resolvedSoundsEnabled ? t("soundOn") : t("soundOff")}

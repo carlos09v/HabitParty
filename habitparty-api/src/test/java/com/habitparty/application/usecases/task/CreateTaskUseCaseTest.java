@@ -135,16 +135,16 @@ class CreateTaskUseCaseTest {
   }
 
   @Test
-  @DisplayName("Deve criar checklist inline em lote preservando ordem, sanitização e etapas recompensadas")
-  void shouldCreateInlineChecklistInBatchWithOrderAndRewardedFlags() {
+  @DisplayName("Deve criar checklist inline em lote preservando ordem e sanitização")
+  void shouldCreateInlineChecklistInBatchWithOrderAndSanitization() {
     when(taskPort.findMaxOrderIndexByBoardColumnId(columnId)).thenReturn(0);
     when(taskPort.save(any(Task.class))).thenAnswer(inv -> inv.getArgument(0));
     when(taskPort.saveChecklistItems(anyList())).thenAnswer(inv -> inv.getArgument(0));
 
     List<CreateTaskCommand.ChecklistItemInput> items = List.of(
-        new CreateTaskCommand.ChecklistItemInput("  Etapa 1  ", true),
-        new CreateTaskCommand.ChecklistItemInput("Etapa 2", false),
-        new CreateTaskCommand.ChecklistItemInput("Etapa 3", true));
+        new CreateTaskCommand.ChecklistItemInput("  Etapa 1  "),
+        new CreateTaskCommand.ChecklistItemInput("Etapa 2"),
+        new CreateTaskCommand.ChecklistItemInput("Etapa 3"));
 
     CreateTaskCommand command = new CreateTaskCommand(
         "Projeto Grande", null, TaskPriority.HIGH, List.of(),
@@ -160,44 +160,11 @@ class CreateTaskUseCaseTest {
     ChecklistItem third = created.getChecklist().get(2);
     assertEquals("Etapa 1", first.getName());
     assertEquals(0, first.getOrderIndex());
-    assertTrue(first.isRewarded());
     assertFalse(first.isCompleted());
     assertEquals(created.getId(), first.getTaskId());
     assertEquals(1, second.getOrderIndex());
-    assertFalse(second.isRewarded());
     assertEquals(2, third.getOrderIndex());
-    assertTrue(third.isRewarded());
     verify(taskPort).saveChecklistItems(anyList());
-  }
-
-  @Test
-  @DisplayName("Deve rejeitar etapas recompensadas inline em tarefa não-Difícil ou acima do limite")
-  void shouldRejectInvalidInlineRewardedChecklistItems() {
-    when(taskPort.findMaxOrderIndexByBoardColumnId(columnId)).thenReturn(0);
-
-    CreateTaskCommand nonHardCmd = new CreateTaskCommand(
-        "Afazer Médio", null, TaskPriority.NONE, List.of(),
-        TaskDifficulty.MEDIUM, TaskType.TODO, false, null,
-        null, null, null, null, null, null, null, null,
-        TodoReminderType.NONE, null, false, null, null, null, false, null,
-        List.of(new CreateTaskCommand.ChecklistItemInput("Etapa", true)));
-
-    assertThrows(DomainValidationException.class, () -> useCase.execute(userId, columnId, nonHardCmd));
-
-    List<CreateTaskCommand.ChecklistItemInput> tooManyRewarded = List.of(
-        new CreateTaskCommand.ChecklistItemInput("1", true),
-        new CreateTaskCommand.ChecklistItemInput("2", true),
-        new CreateTaskCommand.ChecklistItemInput("3", true),
-        new CreateTaskCommand.ChecklistItemInput("4", true),
-        new CreateTaskCommand.ChecklistItemInput("5", true));
-    CreateTaskCommand tooManyCmd = new CreateTaskCommand(
-        "Afazer Difícil", null, TaskPriority.NONE, List.of(),
-        TaskDifficulty.HARD, TaskType.TODO, false, null,
-        null, null, null, null, null, null, null, null,
-        TodoReminderType.NONE, null, false, null, null, null, false, null, tooManyRewarded);
-
-    assertThrows(DomainValidationException.class, () -> useCase.execute(userId, columnId, tooManyCmd));
-    verify(taskPort, never()).save(any());
   }
 
   @Test
@@ -210,7 +177,7 @@ class CreateTaskUseCaseTest {
         TaskDifficulty.EASY, TaskType.HABIT, false, null,
         null, null, null, null, null, null, null, null,
         null, null, false, null, null, null, false, null,
-        List.of(new CreateTaskCommand.ChecklistItemInput("Copo 1", false)));
+        List.of(new CreateTaskCommand.ChecklistItemInput("Copo 1")));
 
     assertThrows(DomainValidationException.class, () -> useCase.execute(userId, columnId, habitCmd));
     verify(taskPort, never()).save(any());

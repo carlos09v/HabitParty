@@ -17,7 +17,6 @@ public class ChecklistItemMapper {
         projection.userId(),
         projection.name(),
         projection.isCompleted(),
-        projection.isRewarded(),
         projection.orderIndex(),
         projection.autoCompleted());
   }
@@ -29,7 +28,6 @@ public class ChecklistItemMapper {
         entity.getUserId(),
         entity.getName(),
         entity.isCompleted(),
-        entity.isRewarded(),
         entity.getOrderIndex(),
         entity.isAutoCompleted());
   }
@@ -41,7 +39,6 @@ public class ChecklistItemMapper {
         .userId(domain.getUserId())
         .name(domain.getName())
         .isCompleted(domain.isCompleted())
-        .isRewarded(domain.isRewarded())
         .orderIndex(domain.getOrderIndex())
         .autoCompleted(domain.isAutoCompleted())
         .build();
@@ -50,7 +47,6 @@ public class ChecklistItemMapper {
   public void updateEntityFromDomain(ChecklistItemJpaEntity entity, ChecklistItem domain) {
     entity.setName(domain.getName());
     entity.setCompleted(domain.isCompleted());
-    entity.setRewarded(domain.isRewarded());
     entity.setOrderIndex(domain.getOrderIndex());
     entity.setAutoCompleted(domain.isAutoCompleted());
   }

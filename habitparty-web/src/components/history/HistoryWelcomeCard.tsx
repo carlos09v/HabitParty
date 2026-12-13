@@ -1,6 +1,6 @@
 "use client";
 
-import { Coins, History, Sparkles } from "lucide-react";
+import { Coins, History, Trophy, Zap } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { WelcomeCard } from "@/components/ui/WelcomeCard";
 import { useExperienceMode } from "@/hooks/useExperienceMode";
@@ -55,53 +55,60 @@ export function HistoryWelcomeCard({
     summary.xpLost > 0;
 
   const isHidden = mounted ? isCardHidden("history") : Boolean(initialHidden);
+  const ExperienceIcon = isGamified ? Trophy : Zap;
 
   // Quando o card de boas-vindas foi ocultado pelo usuário, evita construir o array `stats`
-  // e mantém um cabeçalho <h1> compacto com resumo rápido do período filtrado.
+  // e mantém um cabeçalho <h1> compacto com resumo hairline em monospace tabular.
   if (isHidden) {
     return (
-      <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-1">
+      <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-1">
         <div className="min-w-0">
-          <h1 className="text-lg sm:text-xl font-bold text-neutral-50 tracking-tight truncate">
+          <h1 className="display-heading text-lg sm:text-subtitle-s font-bold text-neutral-50 tracking-[-0.02em] truncate">
             {isGamified
               ? tCard("compactTitleGamified")
               : tCard("compactTitleProductivity")}
           </h1>
-          <p className="text-xs text-neutral-400">
+          <p className="editorial-prose text-xs text-neutral-300 mt-0.5">
             {isGamified
               ? tCard("compactSubtitleGamified")
               : tCard("compactSubtitleProductivity")}
           </p>
         </div>
-        <div className="flex items-center gap-2 flex-wrap shrink-0 text-xs">
+        <div className="app-card rounded-xl inline-flex items-stretch divide-x divide-neutral-700/70 dark:divide-white/[0.09] overflow-hidden shrink-0 self-start sm:self-auto">
           <span
             className={cn(
-              "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border font-bold tabular-nums",
+              "inline-flex items-center gap-1.5 px-3 py-1.5 metric-value text-xs",
               highlightSpending
-                ? "bg-card dark:bg-rose-500/10 border-neutral-700 dark:border-rose-400/30 text-rose-700 dark:text-rose-300"
-                : "bg-card dark:bg-gold/10 border-neutral-700 dark:border-gold/30 text-amber-800 dark:text-gold",
+                ? "text-danger-500 dark:text-rose-400"
+                : isGamified
+                  ? "text-gold-ink dark:text-gold"
+                  : "text-info dark:text-sky-300",
             )}
           >
-            <Coins size={13} aria-hidden="true" />
+            <Coins size={13} aria-hidden="true" className="shrink-0" />
             {highlightSpending ? `−${formattedSpent}` : `+${formattedEarned}`}
           </span>
           <span
             className={cn(
-              "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border font-bold tabular-nums",
+              "inline-flex items-center gap-1.5 px-3 py-1.5 metric-value text-xs",
               highlightXpLoss
-                ? "bg-card dark:bg-red-500/10 border-neutral-700 dark:border-red-400/30 text-red-700 dark:text-red-300"
-                : "bg-card dark:bg-sky-500/10 border-neutral-700 dark:border-sky-400/30 text-sky-700 dark:text-sky-300",
+                ? "text-danger-500 dark:text-rose-400"
+                : isGamified
+                  ? "text-magenta dark:text-fuchsia-300"
+                  : "text-info dark:text-sky-300",
             )}
           >
-            <Sparkles size={13} aria-hidden="true" />
+            <ExperienceIcon size={13} aria-hidden="true" className="shrink-0" />
             {highlightXpLoss ? `−${formattedXpLost}` : `+${formattedXpEarned}`}{" "}
             {isGamified ? "XP" : "pts"}
           </span>
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-card dark:bg-white/5 border border-neutral-700 dark:border-white/10 font-semibold text-neutral-200 tabular-nums">
+          <span className="inline-flex items-center gap-1 px-3 py-1.5 metric-value text-xs text-neutral-200">
             {formattedTotal}{" "}
-            {summary.totalCount === 1
-              ? t("transactionSingular")
-              : t("transactionPlural")}
+            <span className="font-sans font-medium text-neutral-400">
+              {summary.totalCount === 1
+                ? t("transactionSingular")
+                : t("transactionPlural")}
+            </span>
           </span>
         </div>
       </header>
@@ -125,7 +132,7 @@ export function HistoryWelcomeCard({
           ? t("coinsValue", { amount: formattedEarned })
           : t("coinsValueProductivity", { amount: formattedEarned }),
       icon: Coins,
-      variant: "gold",
+      variant: highlightSpending ? "warning" : isGamified ? "gold" : "info",
       hint: highlightSpending
         ? summary.goldEarned > 0
           ? isGamified
@@ -155,8 +162,8 @@ export function HistoryWelcomeCard({
         : isGamified
           ? t("xpValue", { amount: formattedXpEarned })
           : t("xpValueProductivity", { amount: formattedXpEarned }),
-      icon: Sparkles,
-      variant: "info",
+      icon: ExperienceIcon,
+      variant: highlightXpLoss ? "warning" : isGamified ? "primary" : "info",
       hint: highlightXpLoss
         ? summary.xpEarned > 0
           ? isGamified

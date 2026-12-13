@@ -2,6 +2,7 @@
 
 import { Check, Copy, RefreshCw } from "lucide-react";
 import { type ReactNode, useState } from "react";
+import { APP_ACTION_SECONDARY } from "@/components/ui/appActionStyles";
 import { LazyConfirmationModal } from "@/components/ui/LazyConfirmationModal";
 import { useFriendCodeActions } from "@/hooks/useFriendCodeActions";
 import { cn } from "@/utils/cn";
@@ -73,15 +74,15 @@ export function FriendCodeCard({
     <div className="min-w-0 flex-1">
       <div className="flex flex-wrap items-center gap-2">
         {isCard ? (
-          <h2 className="text-body-m font-extrabold text-neutral-100">
-            {title}
-          </h2>
+          <h2 className="text-subtitle-s font-bold text-neutral-50">{title}</h2>
         ) : (
           <h3 className="text-body-s font-bold text-neutral-100">{title}</h3>
         )}
         {titleBadge}
       </div>
-      <p className="text-tiny text-neutral-400 mt-0.5">{description}</p>
+      <p className="text-xs text-neutral-400 mt-0.5 leading-relaxed">
+        {description}
+      </p>
     </div>
   );
 
@@ -90,8 +91,8 @@ export function FriendCodeCard({
       className={cn(
         "flex flex-col justify-between gap-4",
         isCard
-          ? "rounded-2xl border border-neutral-700 dark:border-primary/30 bg-card dark:bg-surface/55 p-5 lg:flex-row lg:items-center"
-          : "rounded-xl border border-neutral-700 dark:border-primary/25 bg-surface/50 p-4 sm:flex-row sm:items-center",
+          ? "app-card rounded-2xl p-5 lg:flex-row lg:items-center"
+          : "rounded-xl border border-neutral-700/75 dark:border-white/[0.09] bg-surface/55 dark:bg-white/[0.03] p-4 sm:flex-row sm:items-center",
       )}
     >
       {leadingIcon ? (
@@ -106,10 +107,10 @@ export function FriendCodeCard({
       <div className="flex flex-wrap items-center gap-2 shrink-0">
         <code
           className={cn(
-            "bg-background border border-neutral-700 font-mono tracking-widest text-amber-800 dark:text-gold select-all",
+            "bg-background border border-neutral-700/80 dark:border-white/14 font-mono font-semibold tabular-nums tracking-wider text-gold-ink dark:text-gold select-all",
             isCard
-              ? "px-3.5 py-2 rounded-xl dark:border-primary/35 text-sm font-black"
-              : "px-3 py-1.5 rounded-lg dark:border-primary/30 text-sm font-extrabold",
+              ? "px-3.5 py-2 rounded-xl text-sm"
+              : "px-3 py-1.5 rounded-lg text-sm",
           )}
         >
           {friendCode || "HP-......"}
@@ -119,21 +120,16 @@ export function FriendCodeCard({
           type="button"
           onClick={handleCopyCode}
           disabled={!friendCode}
-          className={cn(
-            "inline-flex items-center gap-1.5 text-xs font-bold border border-neutral-700 dark:border-primary/30 text-neutral-100 transition-colors cursor-pointer disabled:opacity-50",
-            isCard
-              ? "px-3 py-2 rounded-xl bg-surface/80 hover:bg-surface"
-              : "px-3 py-1.5 rounded-lg bg-card hover:bg-surface-hover",
-          )}
+          className={cn(APP_ACTION_SECONDARY, isCard && "py-2 rounded-xl")}
         >
           {copiedCode ? (
             <Check
               size={14}
-              className="text-success-300 dark:text-emerald-400"
+              className="text-success-300 dark:text-emerald-400 shrink-0"
               aria-hidden="true"
             />
           ) : (
-            <Copy size={14} aria-hidden="true" />
+            <Copy size={14} className="shrink-0" aria-hidden="true" />
           )}
           <span>{copyLabel}</span>
         </button>
@@ -143,13 +139,17 @@ export function FriendCodeCard({
           onClick={handleRegenerateClick}
           disabled={isRegenerating}
           className={cn(
-            "inline-flex items-center gap-1.5 text-xs font-bold border border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 text-amber-800 dark:text-gold transition-colors cursor-pointer disabled:opacity-60",
-            isCard ? "px-3 py-2 rounded-xl" : "px-3 py-1.5 rounded-lg",
+            APP_ACTION_SECONDARY,
+            isCard && "py-2 rounded-xl",
+            "border-amber-500/40 dark:border-amber-400/35 text-gold-ink dark:text-amber-300 hover:border-amber-600 dark:hover:border-amber-400/60 hover:text-gold-ink dark:hover:text-amber-200",
           )}
         >
           <RefreshCw
             size={14}
-            className={cn(isRegenerating && "animate-spin")}
+            className={cn(
+              "shrink-0",
+              isRegenerating && "motion-safe:animate-spin",
+            )}
             aria-hidden="true"
           />
           <span>

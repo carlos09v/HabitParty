@@ -1,8 +1,9 @@
-import { Bell, Check, Sparkles, Volume2, VolumeX } from "lucide-react";
+import { Bell, Check, Play, Volume2, VolumeX } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { SettingToggleRow } from "@/components/settings/SettingToggleRow";
 import { VolumeRangeSlider } from "@/components/settings/sound/VolumeRangeSlider";
+import { APP_ACTION_SECONDARY } from "@/components/ui/appActionStyles";
 import { Switch } from "@/components/ui/Switch";
 import { ALARM_TONE_IDS, type TimerSoundType } from "@/types/settings";
 import { cn } from "@/utils/cn";
@@ -46,7 +47,7 @@ export function PomodoroAlarmSection({
         statusBadge={{
           label: timerSoundsEnabled ? t("statusActive") : t("statusSilent"),
           className: timerSoundsEnabled
-            ? "bg-gold/15 text-gold-ink dark:text-gold border-gold/30"
+            ? "bg-primary/12 text-primary dark:bg-primary/20 dark:text-primary-light border-primary/30 dark:border-primary-light/30"
             : "bg-surface text-neutral-400 border-neutral-700 dark:bg-white/5 dark:border-white/10",
         }}
         rightControl={
@@ -63,10 +64,8 @@ export function PomodoroAlarmSection({
         inert={!timerSoundsEnabled || undefined}
         aria-disabled={!timerSoundsEnabled || undefined}
         className={cn(
-          "rounded-xl border p-4 flex flex-col gap-4 transition-colors",
-          timerSoundsEnabled
-            ? "bg-surface/45 border-neutral-700 dark:bg-white/5 dark:border-white/10"
-            : "opacity-55 pointer-events-none bg-surface/25 border-neutral-700 dark:bg-white/[0.02] dark:border-white/5",
+          "app-card rounded-xl p-4 flex flex-col gap-4 transition-opacity",
+          !timerSoundsEnabled && "opacity-55 pointer-events-none",
         )}
       >
         <div className="flex items-center justify-between gap-3 flex-wrap">
@@ -80,7 +79,7 @@ export function PomodoroAlarmSection({
             ) : (
               <Volume2
                 size={18}
-                className="text-gold-ink dark:text-gold"
+                className="text-primary dark:text-primary-light"
                 aria-hidden="true"
               />
             )}
@@ -90,17 +89,17 @@ export function PomodoroAlarmSection({
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="text-xs font-bold text-gold-ink dark:text-gold px-2 py-0.5 bg-gold/15 rounded border border-gold/30 tabular-nums">
+            <span className="font-mono text-xs font-semibold text-primary dark:text-primary-light px-2 py-0.5 bg-primary/12 dark:bg-primary/20 rounded border border-primary/30 dark:border-primary-light/30 tabular-nums">
               {timerVolumePercent}%
             </span>
             <button
               type="button"
               disabled={!timerSoundsEnabled}
               onClick={() => playAlarmPreview(timerSoundType)}
-              className="px-2.5 py-1.5 text-xs font-bold rounded-lg bg-gold text-on-gold hover:bg-gold-hover transition-colors cursor-pointer flex items-center gap-1 shadow-xs disabled:cursor-not-allowed"
+              className={APP_ACTION_SECONDARY}
             >
-              <Sparkles size={13} aria-hidden="true" />
-              {t("testBtn")}
+              <Play size={13} aria-hidden="true" />
+              <span>{t("testBtn")}</span>
             </button>
           </div>
         </div>
@@ -110,11 +109,11 @@ export function PomodoroAlarmSection({
           onChange={onChangeTimerVolume}
           ariaLabel={t("volumeAria")}
           disabled={!timerSoundsEnabled}
-          trackClassName="bg-neutral-700 dark:bg-surface/80"
+          trackClassName="bg-neutral-700/75 dark:bg-white/15"
         />
 
         {/* ESTILO DO SOM (TODOS OS 4 TONS: ZEN, ARCADE, DIGITAL, HARP) */}
-        <div className="flex flex-col gap-2 pt-2 border-t border-neutral-700 dark:border-white/5">
+        <div className="flex flex-col gap-2 pt-2 border-t border-neutral-700/70 dark:border-white/[0.08]">
           <span className="text-xs font-semibold text-neutral-300">
             {t("toneLabel")}
           </span>
@@ -133,10 +132,10 @@ export function PomodoroAlarmSection({
                     playAlarmPreview(toneId);
                   }}
                   className={cn(
-                    "p-3 rounded-xl border text-left flex items-center justify-between gap-3 transition-colors cursor-pointer disabled:cursor-not-allowed",
+                    "p-3 rounded-xl border text-left flex items-center justify-between gap-3 transition-colors cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring disabled:cursor-not-allowed",
                     isSelected
-                      ? "bg-gold/10 border-gold/50 shadow-glow-gold-xs text-neutral-50"
-                      : "bg-card border-neutral-700 hover:border-neutral-600 dark:bg-surface/50 dark:border-white/10 dark:hover:border-white/20 text-neutral-300",
+                      ? "bg-primary/[0.08] dark:bg-primary/18 border-primary dark:border-primary-light/60 text-neutral-50"
+                      : "bg-surface/55 border-neutral-700/75 hover:border-neutral-500 dark:bg-white/[0.025] dark:border-white/[0.09] dark:hover:border-white/25 text-neutral-300",
                   )}
                 >
                   <div className="flex flex-col">
@@ -150,7 +149,7 @@ export function PomodoroAlarmSection({
                   {isSelected && (
                     <Check
                       size={16}
-                      className="text-gold-ink dark:text-gold shrink-0"
+                      className="text-primary dark:text-primary-light shrink-0"
                       aria-hidden="true"
                     />
                   )}

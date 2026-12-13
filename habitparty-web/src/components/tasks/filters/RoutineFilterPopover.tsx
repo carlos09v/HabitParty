@@ -37,10 +37,11 @@ import type { RoutineFilterPopoverProps } from "@/types/task-ui";
 import { cn } from "@/utils";
 
 const UNSELECTED_PILL_CLASSES =
-  "bg-surface border border-neutral-700/70 text-neutral-200 hover:bg-surface-hover dark:border-transparent dark:bg-white/5 dark:text-neutral-300 dark:hover:bg-white/10";
-const SELECTED_PILL_CLASSES = "bg-gold text-on-gold font-bold";
+  "bg-surface/80 border border-neutral-700/70 text-neutral-200 hover:bg-surface-hover dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-neutral-300 dark:hover:bg-white/[0.08]";
+const SELECTED_PILL_CLASSES =
+  "bg-primary text-on-primary font-semibold border border-transparent";
 const PILL_FOCUS_CLASSES =
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring";
+  "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring";
 
 const SCHEDULE_FILTER_OPTIONS: readonly BoardScheduleFilter[] = [
   "all",
@@ -121,10 +122,10 @@ export function RoutineFilterPopover({
         aria-expanded={showFilterPopover}
         aria-controls={popoverId}
         className={cn(
-          "flex items-center gap-1.5 rounded-lg border font-medium transition-colors cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring px-3 py-2 text-body-s",
+          "flex items-center gap-1.5 rounded-lg border font-medium transition-colors duration-150 cursor-pointer select-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring px-3 py-2 text-body-s",
           activeFiltersCount > 0
-            ? "bg-amber-500/15 border-amber-500/50 text-gold-ink shadow-glow-gold-xs dark:bg-gold/15 dark:border-gold/60 dark:text-gold"
-            : "bg-surface border-neutral-700 text-neutral-200 hover:text-neutral-50 hover:bg-surface-hover hover:border-neutral-600 dark:border-white/15 dark:hover:border-white/25",
+            ? "bg-primary/12 border-primary/45 text-primary dark:bg-primary/25 dark:border-primary-light/45 dark:text-primary-light font-semibold"
+            : "bg-card dark:bg-surface/55 hover:bg-card-hover dark:hover:bg-surface/80 border-neutral-700/75 dark:border-white/[0.09] text-neutral-200 hover:text-neutral-50",
         )}
       >
         <SlidersHorizontal
@@ -133,13 +134,13 @@ export function RoutineFilterPopover({
           className={cn(
             "shrink-0",
             activeFiltersCount > 0
-              ? "text-gold-ink dark:text-gold"
+              ? "text-primary dark:text-primary-light"
               : "text-neutral-300",
           )}
         />
         <span>{t("triggerLabel")}</span>
         {activeFiltersCount > 0 && (
-          <span className="ml-0.5 px-1.5 py-0.5 rounded-full text-tiny font-bold bg-gold text-on-gold tabular-nums">
+          <span className="font-mono text-label-g font-semibold tabular-nums leading-none">
             {activeFiltersCount}
           </span>
         )}
@@ -156,7 +157,7 @@ export function RoutineFilterPopover({
           clearLabel={t("clear")}
           activeFiltersCount={activeFiltersCount}
           onReset={handleResetFilters}
-          className="w-72 sm:w-80 max-w-[calc(100vw-1.5rem)] dark:border-white/20 shadow-lg dark:shadow-popover-dark"
+          className="w-72 sm:w-80 max-w-[calc(100vw-1.5rem)]"
         >
           <div className="flex flex-col gap-3 flex-1 min-h-0 overflow-y-auto custom-scrollbar pr-1">
             {/* 1. Agenda / Prazo + Modo Hardcore */}
@@ -176,7 +177,7 @@ export function RoutineFilterPopover({
                       "px-2 py-1 rounded-md text-xs font-medium transition-colors text-center cursor-pointer",
                       PILL_FOCUS_CLASSES,
                       filters.schedule === scheduleId
-                        ? `${SELECTED_PILL_CLASSES} shadow-xs`
+                        ? SELECTED_PILL_CLASSES
                         : UNSELECTED_PILL_CLASSES,
                     )}
                   >
@@ -228,7 +229,7 @@ export function RoutineFilterPopover({
                       "px-2 py-1 rounded-md text-xs font-medium transition-colors text-center cursor-pointer truncate",
                       PILL_FOCUS_CLASSES,
                       filters.sortBy === sortId
-                        ? `${SELECTED_PILL_CLASSES} shadow-xs`
+                        ? SELECTED_PILL_CLASSES
                         : UNSELECTED_PILL_CLASSES,
                     )}
                   >
@@ -261,7 +262,7 @@ export function RoutineFilterPopover({
                       "px-2 py-1 rounded-md text-xs font-medium transition-colors text-center cursor-pointer",
                       PILL_FOCUS_CLASSES,
                       filters.taskType === opt.id
-                        ? `${SELECTED_PILL_CLASSES} shadow-xs`
+                        ? SELECTED_PILL_CLASSES
                         : UNSELECTED_PILL_CLASSES,
                     )}
                   >
@@ -379,7 +380,7 @@ export function RoutineFilterPopover({
                       "px-2 py-1 rounded-md text-xs font-medium transition-colors text-center cursor-pointer",
                       PILL_FOCUS_CLASSES,
                       filters.status === st.id
-                        ? `${SELECTED_PILL_CLASSES} shadow-xs`
+                        ? SELECTED_PILL_CLASSES
                         : UNSELECTED_PILL_CLASSES,
                     )}
                   >
@@ -405,7 +406,7 @@ export function RoutineFilterPopover({
                     aria-pressed={filters.tag === null}
                     onClick={() => updateFilter("tag", null)}
                     className={cn(
-                      "px-2 py-0.5 rounded-full text-tiny font-medium transition-colors cursor-pointer",
+                      "px-2 py-0.5 rounded-md text-tiny font-medium transition-colors cursor-pointer",
                       PILL_FOCUS_CLASSES,
                       filters.tag === null
                         ? SELECTED_PILL_CLASSES

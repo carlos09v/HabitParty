@@ -59,10 +59,10 @@ export function RewardPriceField({
           htmlFor="rewardPrice"
           className="text-body-s text-neutral-100 font-medium truncate"
         >
-          {label} <span className="text-gold">*</span>
+          {label} <span className="text-gold-ink dark:text-gold">*</span>
         </label>
         {hint && hintPlacement === "label" && (
-          <span className="text-label-m text-gold-ink dark:text-gold font-medium">
+          <span className="text-tiny text-gold-ink dark:text-gold font-medium">
             {hint}
           </span>
         )}
@@ -76,7 +76,7 @@ export function RewardPriceField({
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
         compact
-        icon={<CoinIcon size={16} withGlow />}
+        icon={<CoinIcon size={16} withGlow={false} />}
         aria-describedby={resolvedDescribedBy}
         {...(ariaInvalid ? { "aria-invalid": true } : {})}
         className={cn(

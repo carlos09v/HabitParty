@@ -153,14 +153,14 @@
           "title": "Task Board",
           "pageName": "Tasks Board",
           "description": "Guidance on organizing tasks, columns, and creating habits on the board.",
-          "subtitle": "Organize dailies, habits, and to-dos into context columns and filter using the summary pills.",
+          "subtitle": "Organize dailies, habits, and to-dos into context columns and filter your metrics alongside.",
           "bullet0": "Organize your board by creating and dragging columns, adjusting each list's width, and linking columns to Focus activities.",
           "bullet1": "Classify activities into Daily (with yesterday check-in if missed), Habit, and To-Do (with due dates, reminders, or timed events).",
           "bullet2": "Single-click any card to open quick details (description, subtasks, and focus) or use right-click / menu (⋯) to edit, duplicate, move, or reopen.",
           "bullet3Gamified": "Start Focus sessions right from a card — if your focus exceeds the task's difficulty, an upgrade icon (⇈) lets you bump XP and Coins.",
           "bullet3Productivity": "Start Focus sessions right from a card — if your focus exceeds the planned tier, an upgrade icon (⇈) lets you adjust the logged effort.",
-          "bullet4Gamified": "On Hard tasks, mark subtasks as rewarded steps and enable Hardcore Mode for high-stakes deadlines.",
-          "bullet4Productivity": "On Hard tasks, mark subtasks as effort steps and enable Strict Deadline for non-negotiable commitments."
+          "bullet4Gamified": "For high-stakes deliverables, enable Hardcore Mode and use checklists to break down smaller steps.",
+          "bullet4Productivity": "For non-negotiable deliverables, enable Strict Deadline and use checklists to organize subtasks."
         },
         "inventory": {
           "title": "Your Backpack!",
@@ -455,7 +455,22 @@
         "paidSoFarBadge": "Paid {amount}",
         "paidSoFarTooltip": "You have already paid {amount} toward this debt"
       },
-      "tierDetailsAriaProductivity": "View break draw odds"
+      "tierDetailsAriaProductivity": "View break draw odds",
+      "debtCreatedAtBadge": "Logged {date}",
+      "debtCreatedAtTooltip": "Debt logged on {date}",
+      "queuePendingBadge": "List {pending}/{total}",
+      "queueDoneBadge": "List {total} done",
+      "queueManageTooltip": "Reward list: {pending} pending out of {total} items",
+      "queueNextTooltip": "Next: {title}",
+      "queueEmptyCta": "List (0)",
+      "queueEmptyActionAria": "Manage reward list for {title}",
+      "queueEmptyActionTooltip": "Reward list (games, videos, links)",
+      "queueActionAria": "Manage list for {title} ({pending} pending of {total})",
+      "queueNextLabel": "Next:",
+      "queueUnassignedHint": "No specific item selected",
+      "queueOpenLinkAria": "Open link for {title}",
+      "queueChangeBtn": "Change",
+      "queuePickBtn": "Pick item"
     },
     "reorder": {
       "clearFiltersToReorder": "Clear filters to reorder items.",

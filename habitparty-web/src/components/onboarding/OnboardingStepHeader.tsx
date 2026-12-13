@@ -23,7 +23,7 @@ export function OnboardingStepHeader({
       >
         <span
           aria-hidden="true"
-          className="flex items-center justify-center w-6 h-6 rounded-full bg-amber-500/15 text-gold-ink dark:bg-gold/20 dark:text-gold text-xs font-bold shrink-0"
+          className="flex items-center justify-center w-6 h-6 rounded-full bg-primary/12 text-primary border border-primary/30 dark:bg-primary/20 dark:text-primary-light dark:border-primary-light/35 font-mono text-xs font-semibold tabular-nums shrink-0"
         >
           {step}
         </span>

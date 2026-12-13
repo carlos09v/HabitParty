@@ -40,7 +40,10 @@ import {
   isTaskInReadOnlyScope,
   resetTaskOnMidnightRollover,
 } from "@/utils/taskMapper";
-import { setActiveWorkspaceCookie } from "@/utils/urlParams";
+import {
+  replaceUrlSearchParams,
+  setActiveWorkspaceCookie,
+} from "@/utils/urlParams";
 
 const EMPTY_TASKS: Task[] = [];
 const EMPTY_WORKSPACES: DashboardWorkspaceOption[] = [];
@@ -68,6 +71,7 @@ export function DashboardMain({
   focusRecords: focusRecordsProp,
   user = null,
   timeZone,
+  debtAlertSlot,
 }: DashboardMainProps) {
   const sharedData = useDashboardSharedData();
   const initialTasks =
@@ -349,6 +353,16 @@ export function DashboardMain({
   );
 
   const [createColumnTrigger, setCreateColumnTrigger] = useState(0);
+  const urlRecoverStreak = searchParams.get("recoverStreak") === "1";
+  const [openRecoveryTrigger, setOpenRecoveryTrigger] = useState(0);
+
+  useEffect(() => {
+    if (!urlRecoverStreak) return;
+    setOpenRecoveryTrigger((prev) => prev + 1);
+    replaceUrlSearchParams((params) => {
+      params.delete("recoverStreak");
+    });
+  }, [urlRecoverStreak]);
 
   const handleColumnMoved = useCallback(
     (
@@ -492,6 +506,8 @@ export function DashboardMain({
         dailyFocusGoalMinutes={user?.dailyFocusGoalMinutes ?? null}
         userXp={user?.totalXp ?? 0}
         userCoins={user?.currentCoins ?? 0}
+        debtAlertSlot={debtAlertSlot}
+        openRecoveryTrigger={openRecoveryTrigger}
       />
 
       {/* Guia leve "Primeiros Passos" para novos usuários (hidratado no SSR, 0 CLS) */}

@@ -47,10 +47,6 @@ public class ChecklistItemJpaEntity extends BaseUuidJpaEntity {
   private boolean isCompleted = false;
 
   @Builder.Default
-  @Column(name = "is_rewarded", nullable = false)
-  private boolean isRewarded = false;
-
-  @Builder.Default
   @Column(name = "order_index", nullable = false)
   private int orderIndex = 0;
 

@@ -14,7 +14,7 @@ interface LandingModeSwitcherProps {
 }
 
 /**
- * Alternador reutilizável entre Modo Essencial (Produtividade) e Modo Aventura (RPG)
+ * Alternador segmentado tátil entre Modo Essencial e Modo Aventura,
  * compartilhado entre `LandingHeroPreview` e `LandingInteractiveDemo`.
  */
 export function LandingModeSwitcher({
@@ -33,8 +33,9 @@ export function LandingModeSwitcher({
     <fieldset
       aria-label={ariaLabel}
       className={cn(
-        "inline-flex items-center gap-1 m-0 rounded-full bg-background/80 border border-neutral-700 dark:border-white/10 font-bold shrink-0",
-        isSmall ? "p-0.5 text-[11px]" : "p-1 text-[10px]",
+        "inline-flex items-center gap-0.5 m-0 rounded-full border shrink-0",
+        "bg-surface/85 border-neutral-600/50 dark:bg-background/65 dark:border-white/12",
+        isSmall ? "p-0.5 text-[11px]" : "p-1 text-xs",
       )}
     >
       <button
@@ -42,10 +43,10 @@ export function LandingModeSwitcher({
         aria-pressed={isEssential}
         onClick={() => onChange("essential")}
         className={cn(
-          "px-2.5 rounded-full flex items-center gap-1 whitespace-nowrap transition-colors cursor-pointer border outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
-          isSmall ? "py-0.5" : "py-1",
+          "rounded-full flex items-center gap-1.5 whitespace-nowrap font-semibold transition-[background-color,color,border-color,box-shadow] duration-150 cursor-pointer border outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
+          isSmall ? "px-2.5 py-0.5" : "px-3 py-1",
           isEssential
-            ? "bg-info/15 text-info border-info/35"
+            ? "bg-card text-neutral-50 border-neutral-600/45 shadow-2xs dark:bg-white/[0.14] dark:text-neutral-50 dark:border-white/20 dark:shadow-none"
             : "text-neutral-400 hover:text-neutral-100 border-transparent",
         )}
       >
@@ -58,10 +59,10 @@ export function LandingModeSwitcher({
         aria-pressed={!isEssential}
         onClick={() => onChange("adventure")}
         className={cn(
-          "px-2.5 rounded-full flex items-center gap-1 whitespace-nowrap transition-colors cursor-pointer border outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
-          isSmall ? "py-0.5" : "py-1",
+          "rounded-full flex items-center gap-1.5 whitespace-nowrap font-semibold transition-[background-color,color,border-color,box-shadow] duration-150 cursor-pointer border outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
+          isSmall ? "px-2.5 py-0.5" : "px-3 py-1",
           !isEssential
-            ? "bg-amber-500/15 text-gold-ink border-amber-500/40 dark:bg-gold/15 dark:text-gold dark:border-gold/30"
+            ? "bg-card text-neutral-50 border-neutral-600/45 shadow-2xs dark:bg-white/[0.14] dark:text-neutral-50 dark:border-white/20 dark:shadow-none"
             : "text-neutral-400 hover:text-neutral-100 border-transparent",
         )}
       >

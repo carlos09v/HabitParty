@@ -4,9 +4,10 @@ import { Menu } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { components } from "@/api/schema";
 import { BrandLogo } from "@/components/ui/BrandLogo";
+import { useEscapeStack } from "@/hooks/useClickOutside";
 import { useWorkspaceStore } from "@/store/workspaceStore";
 import { Sidebar, type SidebarBadgeCounts } from "./Sidebar";
 import { WorkspaceSwitcher } from "./WorkspaceSwitcher";
@@ -21,6 +22,8 @@ interface MobileHeaderProps {
 export function MobileHeader({ user, badgeCounts }: MobileHeaderProps) {
   const t = useTranslations("nav");
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  const drawerRef = useRef<HTMLDivElement>(null);
+  const closeDrawer = useCallback(() => setIsDrawerOpen(false), []);
   const pathname = usePathname();
   const activeWorkspaceId = useWorkspaceStore((s) => s.activeWorkspaceId);
   const dashboardHref = activeWorkspaceId
@@ -34,25 +37,19 @@ export function MobileHeader({ user, badgeCounts }: MobileHeaderProps) {
     }
   }, [pathname]);
 
-  // Previne rolagem do fundo e fecha com a tecla Escape quando o drawer estiver aberto
+  // Previne rolagem do fundo quando o drawer estiver aberto
   useEffect(() => {
     if (!isDrawerOpen) return;
 
     const originalOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
 
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        setIsDrawerOpen(false);
-      }
-    };
-
-    window.addEventListener("keydown", handleKeyDown);
     return () => {
       document.body.style.overflow = originalOverflow;
-      window.removeEventListener("keydown", handleKeyDown);
     };
   }, [isDrawerOpen]);
+
+  useEscapeStack(drawerRef, closeDrawer, isDrawerOpen);
 
   return (
     <>
@@ -97,6 +94,7 @@ export function MobileHeader({ user, badgeCounts }: MobileHeaderProps) {
 
           {/* Painel do Drawer */}
           <div
+            ref={drawerRef}
             className="fixed inset-y-0 left-0 w-[280px] sm:w-[320px] max-w-[85vw] bg-card dark:bg-surface border-r border-neutral-700 dark:border-primary/30 shadow-2xl flex flex-col z-50 animate-in slide-in-from-left duration-200"
             role="dialog"
             aria-modal="true"
@@ -106,7 +104,7 @@ export function MobileHeader({ user, badgeCounts }: MobileHeaderProps) {
               user={user}
               badgeCounts={badgeCounts}
               isMobile={true}
-              onClose={() => setIsDrawerOpen(false)}
+              onClose={closeDrawer}
             />
           </div>
         </div>

@@ -10,11 +10,14 @@ import org.springframework.web.bind.annotation.*;
 
 import com.habitparty.adapters.in.web.dtos.request.CreateRewardDTO;
 import com.habitparty.adapters.in.web.dtos.request.PayDebtPartialDTO;
+import com.habitparty.adapters.in.web.dtos.request.ReorderRewardQueueDTO;
+import com.habitparty.adapters.in.web.dtos.request.RewardQueueItemRequestDTO;
 import com.habitparty.adapters.in.web.dtos.request.UpdateRewardDTO;
 import com.habitparty.adapters.in.web.dtos.request.UpdateRewardGroupDTO;
 import com.habitparty.adapters.in.web.dtos.request.UpdateRewardOrderDTO;
 import com.habitparty.adapters.in.web.dtos.response.DebtPaymentResponseDTO;
 import com.habitparty.adapters.in.web.dtos.response.RewardHistoryStatusResponseDTO;
+import com.habitparty.adapters.in.web.dtos.response.RewardQueueItemResponseDTO;
 import com.habitparty.adapters.in.web.dtos.response.RewardResponseDTO;
 import com.habitparty.infrastructure.security.AuthenticatedUser;
 
@@ -107,6 +110,51 @@ public interface RewardApi {
     @Operation(summary = "Listar Recompensas", description = "Lista todas as recompensas cadastradas pelo usuário logado.")
     @GetMapping
     ResponseEntity<List<RewardResponseDTO>> getRewardListByUserId(
+        @Parameter(hidden = true) @AuthenticationPrincipal AuthenticatedUser usuarioLogado
+    );
+
+    @Operation(summary = "Listar Fila da Recompensa", description = "Lista os itens opcionais da fila vinculados ao card da recompensa.")
+    @GetMapping("/{rewardId}/queue")
+    ResponseEntity<List<RewardQueueItemResponseDTO>> getRewardQueue(
+        @PathVariable UUID rewardId,
+        @Parameter(hidden = true) @AuthenticationPrincipal AuthenticatedUser usuarioLogado
+    );
+
+    @Operation(summary = "Adicionar Item na Fila da Recompensa", description = "Adiciona um item (jogo, vídeo, episódio, link) na fila opcional da recompensa.")
+    @PostMapping("/{rewardId}/queue")
+    ResponseEntity<RewardQueueItemResponseDTO> addRewardQueueItem(
+        @PathVariable UUID rewardId,
+        @RequestBody @Valid RewardQueueItemRequestDTO dto,
+        @Parameter(hidden = true) @AuthenticationPrincipal AuthenticatedUser usuarioLogado
+    );
+
+    @Operation(summary = "Atualizar Item da Fila", description = "Edita título/URL ou alterna o status de conclusão de um item da fila.")
+    @PatchMapping("/queue/{queueItemId}")
+    ResponseEntity<RewardQueueItemResponseDTO> updateRewardQueueItem(
+        @PathVariable UUID queueItemId,
+        @RequestBody @Valid RewardQueueItemRequestDTO dto,
+        @Parameter(hidden = true) @AuthenticationPrincipal AuthenticatedUser usuarioLogado
+    );
+
+    @Operation(summary = "Remover Item da Fila", description = "Remove um item da fila opcional da recompensa.")
+    @DeleteMapping("/queue/{queueItemId}")
+    ResponseEntity<Void> deleteRewardQueueItem(
+        @PathVariable UUID queueItemId,
+        @Parameter(hidden = true) @AuthenticationPrincipal AuthenticatedUser usuarioLogado
+    );
+
+    @Operation(summary = "Reordenar Fila da Recompensa", description = "Atualiza a ordenação dos itens na fila da recompensa.")
+    @PutMapping("/{rewardId}/queue/reorder")
+    ResponseEntity<List<RewardQueueItemResponseDTO>> reorderRewardQueue(
+        @PathVariable UUID rewardId,
+        @RequestBody @Valid ReorderRewardQueueDTO dto,
+        @Parameter(hidden = true) @AuthenticationPrincipal AuthenticatedUser usuarioLogado
+    );
+
+    @Operation(summary = "Limpar Concluídos da Fila", description = "Remove todos os itens concluídos da fila opcional da recompensa.")
+    @DeleteMapping("/{rewardId}/queue/completed")
+    ResponseEntity<Void> clearCompletedRewardQueue(
+        @PathVariable UUID rewardId,
         @Parameter(hidden = true) @AuthenticationPrincipal AuthenticatedUser usuarioLogado
     );
 }

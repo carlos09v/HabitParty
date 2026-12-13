@@ -1,9 +1,12 @@
 import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { FocusCouponQueueBar } from "@/components/focus/stage/FocusCouponQueueBar";
 import { useResolvedIsPremium } from "@/components/ui/CatalogItemShared";
 import { MAX_FOCUS_ACTIVITIES_FREE } from "@/constants/focusRules";
+import { useExperienceMode } from "@/hooks/useExperienceMode";
 import { useFocusKeyboardShortcuts } from "@/hooks/useFocusKeyboardShortcuts";
+import { useFocusTaskContinuity } from "@/hooks/useFocusTaskContinuity";
 import { useFocusTimerControls } from "@/hooks/useFocusTimer";
 import { useIdlePreload } from "@/hooks/useIdlePreload";
 import { useFocusTimerStore } from "@/store/focusTimerStore";
@@ -14,11 +17,7 @@ import type {
 } from "@/types/focus";
 import type { InventoryItemResponseDTO } from "@/types/inventory";
 import { cn, removeBrowserQueryParam } from "@/utils";
-import {
-  formatDurationMinSec,
-  isBreakPhase,
-  resolveLinkedTask,
-} from "@/utils/focusFormatters";
+import { formatDurationMinSec, isBreakPhase } from "@/utils/focusFormatters";
 import { resolveFocusTargetIcon } from "@/utils/focusIcons";
 import { FocusDailyYieldBadge } from "./stage/FocusDailyYieldBadge";
 import { FocusDurationPresets } from "./stage/FocusDurationPresets";
@@ -90,6 +89,7 @@ export function FocusHeroStage({
   initialLinkActivity = false,
 }: FocusHeroStageProps) {
   const t = useTranslations("focus.hero");
+  const { isGamified } = useExperienceMode();
   const controls = useFocusTimerControls();
   const isPremium = useResolvedIsPremium(initialIsPremium);
   const hasHandledInitialLinkRef = useRef(false);
@@ -135,14 +135,18 @@ export function FocusHeroStage({
   const isBreak = isBreakPhase(phase);
   const isInventoryItem = target?.type === "inventory";
   const TargetIcon = resolveFocusTargetIcon(target);
-  const linkedTaskId = resolveLinkedTask(target).taskId;
-  const linkedFocusableTask = useMemo(
-    () =>
-      linkedTaskId
-        ? focusableTasks.find((item) => item.id === linkedTaskId)
-        : undefined,
-    [focusableTasks, linkedTaskId],
-  );
+  const {
+    linkedFocusableTask,
+    suggestedTaskForSlot,
+    continuityNextTask,
+    clearContinuity,
+  } = useFocusTaskContinuity({
+    isInventoryItem,
+    target,
+    focusableTasks,
+  });
+  const showTaskSlot =
+    !isInventoryItem && (Boolean(target) || Boolean(continuityNextTask));
 
   const targetActivityIndex =
     target?.type === "activity"
@@ -188,6 +192,7 @@ export function FocusHeroStage({
 
   const handleSelectActivity = useCallback(
     (act: FocusActivity) => {
+      clearContinuity();
       if (onStartFocusActivity) {
         onStartFocusActivity(act);
       } else {
@@ -195,7 +200,12 @@ export function FocusHeroStage({
         controls.startFocusActivity(act);
       }
     },
-    [onSelectActivity, onStartFocusActivity, controls.startFocusActivity],
+    [
+      clearContinuity,
+      onSelectActivity,
+      onStartFocusActivity,
+      controls.startFocusActivity,
+    ],
   );
 
   const handleLinkActivityToTask = useCallback(
@@ -245,14 +255,37 @@ export function FocusHeroStage({
 
   const handleSelectTask = useCallback(
     (task: { id: string; title: string }) => {
+      clearContinuity();
       if (onStartFocusTask) {
         onStartFocusTask(task);
       } else {
         controls.selectTaskTarget(task);
       }
     },
-    [onStartFocusTask, controls.selectTaskTarget],
+    [clearContinuity, onStartFocusTask, controls.selectTaskTarget],
   );
+
+  const handleQuickSelectTask = useCallback(
+    (task: { id: string; title: string }) => {
+      clearContinuity();
+      if (target?.type === "activity") {
+        controls.selectTaskTarget(task);
+        return;
+      }
+      handleSelectTask(task);
+    },
+    [
+      clearContinuity,
+      target?.type,
+      controls.selectTaskTarget,
+      handleSelectTask,
+    ],
+  );
+
+  const handleUnlinkTask = useCallback(() => {
+    clearContinuity();
+    controls.unlinkTaskFromTarget();
+  }, [clearContinuity, controls.unlinkTaskFromTarget]);
 
   const handleToggleTimer = useCallback(() => {
     if (isTargetLocked && !isRunning) {
@@ -311,30 +344,18 @@ export function FocusHeroStage({
       <section
         aria-label={t("sectionAria")}
         className={cn(
-          "group/hero relative w-full shrink-0 min-h-fit rounded-2xl border transition-colors duration-200 select-none z-20 p-4 sm:p-5",
+          "app-card relative w-full shrink-0 min-h-fit rounded-2xl transition-colors duration-200 select-none z-20 p-4 sm:p-5",
           isBreak
-            ? "border-emerald-500/40 bg-linear-to-b from-emerald-500/10 dark:from-emerald-950/30 via-card/90 dark:via-card/85 to-card/80 dark:to-card/65 shadow-sm dark:shadow-[0_4px_24px_rgba(16,185,129,0.12)] hover:border-emerald-500/60 dark:hover:shadow-[0_8px_32px_rgba(16,185,129,0.2)]"
-            : isRunning
-              ? "border-gold/60 bg-linear-to-b from-gold/10 via-card/85 to-card/65 shadow-glow-gold-xs hover:border-gold/80 hover:shadow-glow-gold-md"
-              : "border-neutral-700 dark:border-primary/30 bg-linear-to-br from-primary/[0.06] via-card to-amber-500/[0.03] dark:bg-none dark:bg-card/85 shadow-xs dark:shadow-none hover:border-primary/45 dark:hover:border-gold/50 dark:hover:shadow-[0_8px_32px_color-mix(in_srgb,var(--color-gold)_16%,transparent)]",
+            ? "border-emerald-500/45 bg-emerald-500/5 dark:bg-emerald-500/6 colorful:bg-emerald-500/10 colorful:shadow-md"
+            : isOvertime
+              ? "border-cyan-500/50 dark:border-cyan-400/50 bg-cyan-500/4 dark:bg-cyan-500/6 colorful:bg-cyan-500/10 colorful:shadow-md"
+              : isRunning
+                ? isGamified
+                  ? "border-amber-500/60 dark:border-gold/55 bg-amber-500/4 dark:bg-gold/4 colorful:bg-amber-500/8 colorful:dark:bg-gold/9 colorful:shadow-md"
+                  : "border-sky-600/55 dark:border-info/55 bg-sky-500/4 dark:bg-info/5 colorful:bg-sky-500/9 colorful:dark:bg-info/10 colorful:shadow-md"
+                : undefined,
         )}
       >
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 rounded-2xl overflow-hidden pointer-events-none"
-        >
-          <div
-            className={cn(
-              "absolute -top-24 left-1/2 -translate-x-1/2 w-[480px] sm:w-[580px] h-64 rounded-full opacity-25 dark:opacity-50 group-hover/hero:opacity-45 dark:group-hover/hero:opacity-75 group-hover/hero:scale-110 transition-[transform,opacity] duration-500 ease-out",
-              isBreak
-                ? "bg-[radial-gradient(ellipse_at_center,rgba(16,185,129,0.28)_0%,transparent_70%)]"
-                : isRunning
-                  ? "bg-[radial-gradient(ellipse_at_center,color-mix(in_srgb,var(--color-gold)_26%,transparent)_0%,transparent_70%)]"
-                  : "bg-[radial-gradient(ellipse_at_center,color-mix(in_srgb,var(--color-primary)_32%,transparent)_0%,transparent_70%)]",
-            )}
-          />
-        </div>
-
         {/* 1. Header do Palco: Alvo Ativo + Switcher + Áudio Unificado + Configs + PiP + Zen */}
         <FocusStageHeaderBar
           target={target}
@@ -402,22 +423,34 @@ export function FocusHeroStage({
             />
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-2 items-center w-full">
-              {Boolean(target) && !isInventoryItem && (
+              {showTaskSlot && (
                 <FocusStageTaskSlot
                   target={target}
                   linkedTask={linkedFocusableTask}
+                  suggestedTask={suggestedTaskForSlot}
+                  continuityNextTask={continuityNextTask}
                   isSessionIdle={!isActive && !controls.hasElapsedSeconds}
                   isCompletingLinkedTask={isCompletingLinkedTask}
                   onOpenLinkTask={handleOpenLinkTaskModal}
                   onOpenLinkActivity={handleOpenLinkActivityModal}
+                  onQuickSelectTask={handleQuickSelectTask}
+                  onDismissContinuity={clearContinuity}
                   onCompleteLinkedTask={controls.completeLinkedTask}
-                  onUnlinkTask={controls.unlinkTaskFromTarget}
+                  onUnlinkTask={handleUnlinkTask}
+                />
+              )}
+
+              {isInventoryItem && (
+                <FocusCouponQueueBar
+                  targetId={target?.id}
+                  targetName={target?.name}
+                  backpackItems={backpackItems}
                 />
               )}
 
               <div
                 className={
-                  !target || isInventoryItem ? "lg:col-span-2" : undefined
+                  !showTaskSlot || isInventoryItem ? "lg:col-span-2" : undefined
                 }
               >
                 <FocusSessionNotesField variant="stage" />
@@ -476,13 +509,12 @@ export function FocusHeroStage({
           onSelectBackpackItem={handleSelectBackpackItem}
           onConsumeBackpackItem={onConsumeBackpackItem}
           onSelectTask={handleSelectTask}
-          onUnlinkTask={controls.unlinkTaskFromTarget}
+          onUnlinkTask={handleUnlinkTask}
           onOpenUpgradeModal={onOpenUpgradeModal}
           onCreateActivity={onCreateActivity}
         />
       )}
 
-      {/* Confirmação de Reset (herda `.zen-dimmed-dark` se aberto sobre Modo Zen escurecido) */}
       {resetConfirmSeconds !== null && (
         <ConfirmationModal
           isOpen={resetConfirmSeconds !== null}

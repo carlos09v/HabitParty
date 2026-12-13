@@ -1,11 +1,8 @@
 import {
-  countRewardedChecklistItems,
   DIFFICULTY_REWARDS,
   HABIT_IMPORTANCE_REWARDS,
-  MAX_REWARDED_SUBTASKS,
   normalizeTaskDifficulty,
   normalizeTaskType,
-  supportsRewardedChecklistSteps,
 } from "@/constants/task";
 import { type AppLocale, toIntlLocale } from "@/i18n/config";
 import { getUtilityTranslator } from "@/i18n/utilityTranslator";
@@ -125,9 +122,16 @@ function computeEconomyBarPercent(value: number, maxVal: number): number {
 export function classifyTransactionGoldDelta(
   tx: Pick<
     OptimisticTransactionDTO,
-    "transactionType" | "goldAmount" | "priceSnapshot" | "isReversal"
+    | "transactionType"
+    | "goldAmount"
+    | "priceSnapshot"
+    | "isReversal"
+    | "reversedAt"
   >,
 ): { earnedDelta: number; spentDelta: number } {
+  if (tx.reversedAt) {
+    return { earnedDelta: 0, spentDelta: 0 };
+  }
   const gold = tx.goldAmount ?? 0;
 
   if (tx.isReversal) {
@@ -263,7 +267,7 @@ export function calculateWeeklyTaskEarnings(
   const weekSpent = [0, 0, 0, 0];
 
   for (const tx of transactions) {
-    if (!tx.createdAt) continue;
+    if (!tx.createdAt || tx.reversedAt) continue;
     const txDate = parseServerDate(tx.createdAt);
     if (!txDate || Number.isNaN(txDate.getTime())) continue;
     const txKey = getDateKeyInTimeZone(txDate, timeZone);
@@ -354,8 +358,7 @@ export interface TaskRewardCalculationInput {
   claimedCoins?: number | null;
   claimedEffortUnits?: number | null;
   claimedDifficulty?: string | null;
-  checklist?: Array<{ isCompleted?: boolean; isRewarded?: boolean }>;
-  rewardedStepsCount?: number;
+  checklist?: Array<{ isCompleted?: boolean }>;
   /** Sobrescreve explicitamente as unidades totais de esforço em tarefas Difíceis (ex.: elevação por foco até 8x em Afazeres). */
   effortUnitsOverride?: number;
   locale?: AppLocale;
@@ -387,9 +390,9 @@ export interface TaskRewardBreakdown {
   unit: string;
   hasDecay: boolean;
   hasBonus: boolean;
-  rewardedStepsCount?: number;
+  extraEffortUnits?: number;
   unitBaseReward?: { xp: number; gold: number };
-  stepsBonusReward?: { xp: number; gold: number };
+  extraEffortReward?: { xp: number; gold: number };
 }
 
 /**
@@ -541,19 +544,19 @@ export function getTaskRewardBreakdown(
     diffKey === "HARD" &&
     typeof task.effortUnitsOverride === "number" &&
     Number.isFinite(task.effortUnitsOverride);
-  const rewardedStepsCount = hasEffortUnitsOverride
+  const extraEffortUnits = hasEffortUnitsOverride
     ? Math.max(0, Math.floor(task.effortUnitsOverride as number) - 1)
-    : resolveRewardedStepsCount(task, normalizedType, diffKey);
-  const effortUnits = 1 + rewardedStepsCount;
+    : 0;
+  const effortUnits = 1 + extraEffortUnits;
   const base = {
     xp: unitBase.xp * effortUnits,
     gold: roundHalfUpTwoDecimals(unitBase.gold * effortUnits),
   };
-  const stepsBonusReward =
-    rewardedStepsCount > 0
+  const extraEffortReward =
+    extraEffortUnits > 0
       ? {
-          xp: unitBase.xp * rewardedStepsCount,
-          gold: roundHalfUpTwoDecimals(unitBase.gold * rewardedStepsCount),
+          xp: unitBase.xp * extraEffortUnits,
+          gold: roundHalfUpTwoDecimals(unitBase.gold * extraEffortUnits),
         }
       : undefined;
   const baseCoinsFormatted = formatUnit(formatCoins(base.gold, { locale }));
@@ -608,9 +611,9 @@ export function getTaskRewardBreakdown(
       unit: t("units.scheduledCycles"),
       hasDecay: false,
       hasBonus: hasConsistencyBonus,
-      rewardedStepsCount,
+      extraEffortUnits,
       unitBaseReward: { xp: unitBase.xp, gold: unitBase.gold },
-      stepsBonusReward,
+      extraEffortReward,
     };
   }
 
@@ -651,9 +654,9 @@ export function getTaskRewardBreakdown(
       unit: t("units.repetitions"),
       hasDecay: true,
       hasBonus: false,
-      rewardedStepsCount,
+      extraEffortUnits,
       unitBaseReward: { xp: unitBase.xp, gold: unitBase.gold },
-      stepsBonusReward,
+      extraEffortReward,
     };
   }
 
@@ -673,51 +676,10 @@ export function getTaskRewardBreakdown(
     unit: t("units.repetitions"),
     hasDecay: false,
     hasBonus: false,
-    rewardedStepsCount,
+    extraEffortUnits,
     unitBaseReward: { xp: unitBase.xp, gold: unitBase.gold },
-    stepsBonusReward,
+    extraEffortReward,
   };
-}
-
-function resolveRewardedStepsCount(
-  task: TaskRewardCalculationInput,
-  normalizedType: "habit" | "daily" | "todo",
-  diffKey: "TRIVIAL" | "EASY" | "MEDIUM" | "HARD",
-): number {
-  if (!supportsRewardedChecklistSteps(normalizedType, diffKey)) return 0;
-  if (
-    typeof task.rewardedStepsCount === "number" &&
-    Number.isFinite(task.rewardedStepsCount)
-  ) {
-    return Math.max(
-      0,
-      Math.min(MAX_REWARDED_SUBTASKS, Math.floor(task.rewardedStepsCount)),
-    );
-  }
-  return countRewardedChecklistItems(task.checklist);
-}
-
-function resolvePendingRewardedStepsCount(
-  task: TaskRewardCalculationInput,
-  normalizedType: "habit" | "daily" | "todo",
-  diffKey: "TRIVIAL" | "EASY" | "MEDIUM" | "HARD",
-): number {
-  if (!supportsRewardedChecklistSteps(normalizedType, diffKey)) return 0;
-  if (!Array.isArray(task.checklist) || task.checklist.length === 0) {
-    return resolveRewardedStepsCount(task, normalizedType, diffKey);
-  }
-  let seen = 0;
-  let pending = 0;
-  for (const item of task.checklist) {
-    if (item?.isRewarded) {
-      seen++;
-      if (!item.isCompleted) {
-        pending++;
-      }
-      if (seen >= MAX_REWARDED_SUBTASKS) break;
-    }
-  }
-  return pending;
 }
 
 /**
@@ -734,7 +696,6 @@ export function calculateTaskReward(task: TaskRewardCalculationInput): {
 /**
  * Calcula a penalidade de XP e Moedas de uma tarefa (Modo Hardcore / Hábito Negativo).
  * Aplica 50% de multa sobre a recompensa calculada (mínimo de 0.01 moedas).
- * Para Daily e To-Do Difícil, considera apenas a base + etapas recompensadas pendentes.
  */
 export function calculateTaskPenalty(task: TaskRewardCalculationInput): {
   xp: number;
@@ -751,18 +712,9 @@ export function calculateTaskPenalty(task: TaskRewardCalculationInput): {
         ? rawDifficulty
         : "MEDIUM";
     const unitBase = DIFFICULTY_REWARDS[diffKey];
-    const pendingUnits =
-      1 + resolvePendingRewardedStepsCount(task, normalizedType, diffKey);
-    const pendingBaseXp = unitBase.xp * pendingUnits;
-    const pendingBaseGold = roundHalfUpTwoDecimals(
-      unitBase.gold * pendingUnits,
-    );
     return {
-      xp: Math.floor(pendingBaseXp * penaltyRate),
-      gold: Math.max(
-        0.01,
-        Math.round(pendingBaseGold * penaltyRate * 100) / 100,
-      ),
+      xp: Math.floor(unitBase.xp * penaltyRate),
+      gold: Math.max(0.01, Math.round(unitBase.gold * penaltyRate * 100) / 100),
     };
   }
   const reward = calculateTaskReward(task);
@@ -857,20 +809,14 @@ export function toTaskRewardEstimate(
     });
   }
 
-  const rewardedCount = breakdown.rewardedStepsCount ?? 0;
+  const extraEffortUnits = breakdown.extraEffortUnits ?? 0;
   const displayedBaseReward =
-    rewardedCount > 0 && breakdown.unitBaseReward
+    extraEffortUnits > 0 && breakdown.unitBaseReward
       ? breakdown.unitBaseReward
       : breakdown.baseReward;
-  const rewardedStepsLabel = isGamified
-    ? t("breakdown.rewardedSteps", {
-        count: rewardedCount,
-        max: MAX_REWARDED_SUBTASKS,
-      })
-    : t("breakdown.rewardedStepsProductivity", {
-        count: rewardedCount,
-        max: MAX_REWARDED_SUBTASKS,
-      });
+  const extraEffortLabel = t("breakdown.focusEffortBonus", {
+    units: extraEffortUnits + 1,
+  });
 
   const formatBreakdownMoneyXp = (gold: number, xp: number) =>
     isGamified
@@ -903,13 +849,13 @@ export function toTaskRewardEstimate(
           displayedBaseReward.xp,
         ),
       },
-      ...(rewardedCount > 0 && breakdown.stepsBonusReward
+      ...(extraEffortUnits > 0 && breakdown.extraEffortReward
         ? [
             {
-              label: rewardedStepsLabel,
+              label: extraEffortLabel,
               value: formatBreakdownMoneyXp(
-                breakdown.stepsBonusReward.gold,
-                breakdown.stepsBonusReward.xp,
+                breakdown.extraEffortReward.gold,
+                breakdown.extraEffortReward.xp,
               ),
             },
           ]
@@ -962,7 +908,7 @@ export function toTaskRewardEstimate(
       ? isZeroDelta
         ? "none"
         : "boosted"
-      : breakdown.hasBonus || (!breakdown.hasDecay && rewardedCount > 0)
+      : breakdown.hasBonus || (!breakdown.hasDecay && extraEffortUnits > 0)
         ? "boosted"
         : breakdown.hasDecay
           ? "reduced"
@@ -977,8 +923,8 @@ export function toTaskRewardEstimate(
         ? `${breakdown.stageLabel} (+${breakdown.bonusPercentage}%)`
         : breakdown.hasDecay
           ? `${breakdown.stageLabel} (-${breakdown.decayPercentage}%)`
-          : rewardedCount > 0
-            ? rewardedStepsLabel
+          : extraEffortUnits > 0
+            ? extraEffortLabel
             : undefined,
     zeroReason: isZeroDelta
       ? isGamified

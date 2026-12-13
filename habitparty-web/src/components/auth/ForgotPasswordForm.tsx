@@ -75,16 +75,16 @@ export function ForgotPasswordForm() {
   if (isSubmitted) {
     return (
       <div className="flex flex-col gap-6 w-full animate-in fade-in duration-300">
-        <div className="rounded-xl border border-neutral-700 bg-surface/60 dark:border-primary/40 dark:bg-primary-dark/30 p-6 flex flex-col items-center text-center gap-3">
-          <div className="w-12 h-12 rounded-full bg-amber-500/15 border border-amber-500/35 dark:bg-gold/10 dark:border-gold/40 flex items-center justify-center text-gold-ink dark:text-gold shadow-none dark:shadow-glow-gold-sm">
-            <CheckCircle2 size={26} aria-hidden="true" />
+        <div className="rounded-2xl border border-neutral-700/80 bg-surface/60 dark:border-white/10 dark:bg-surface/55 p-6 flex flex-col items-center text-center gap-3">
+          <div className="w-12 h-12 rounded-full bg-amber-500/15 border border-amber-500/35 dark:bg-gold/10 dark:border-gold/35 flex items-center justify-center text-gold-ink dark:text-gold">
+            <CheckCircle2 size={24} aria-hidden="true" />
           </div>
 
-          <h2 className="text-lg font-bold text-neutral-50">
+          <h2 className="display-heading text-xl font-bold text-neutral-50">
             {t("emailSentTitle")}
           </h2>
 
-          <p className="text-sm text-neutral-300 leading-relaxed max-w-sm">
+          <p className="editorial-prose text-sm text-neutral-300 leading-relaxed max-w-sm">
             {t("emailSentBody", { email })}
           </p>
 
@@ -98,7 +98,7 @@ export function ForgotPasswordForm() {
               turnstile.reset();
               setIsSubmitted(false);
             }}
-            className="w-full py-3 px-4 rounded-lg border border-neutral-700 hover:border-neutral-500 text-sm font-semibold text-neutral-300 hover:text-neutral-100 bg-surface hover:bg-surface-hover dark:bg-transparent dark:hover:bg-white/5 transition-colors flex items-center justify-center gap-2 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+            className="w-full py-3 px-4 rounded-xl border border-neutral-700 hover:border-neutral-500 text-sm font-semibold text-neutral-200 hover:text-neutral-50 bg-surface hover:bg-surface-hover dark:border-white/15 dark:bg-white/[0.05] dark:hover:bg-white/[0.1] transition-colors flex items-center justify-center gap-2 cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
           >
             <RotateCw size={16} aria-hidden="true" />
             {t("tryAnotherEmail")}
@@ -106,7 +106,7 @@ export function ForgotPasswordForm() {
 
           <Link
             href="/signIn"
-            className="w-full text-center py-2 text-sm text-neutral-400 hover:text-primary dark:hover:text-gold transition-colors rounded-md outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+            className="w-full text-center py-2 text-sm text-neutral-400 hover:text-primary dark:hover:text-gold transition-colors rounded-md outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
           >
             {t("backToLogin")}
           </Link>
@@ -125,6 +125,7 @@ export function ForgotPasswordForm() {
 
       <Input
         ref={emailRef}
+        surface="auth"
         label={t("emailLabel")}
         id="email"
         name="email"
@@ -150,9 +151,10 @@ export function ForgotPasswordForm() {
       <TurnstileWidget {...turnstile.widgetProps} />
 
       <SubmitButton
+        variant="gold"
         isPending={isPending}
         loadingText={t("submitting")}
-        className="mt-2"
+        className="mt-1"
       >
         {t("submit")}
       </SubmitButton>

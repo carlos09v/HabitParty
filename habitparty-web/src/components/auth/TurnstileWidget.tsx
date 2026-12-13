@@ -2,6 +2,7 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useThemeMode } from "@/hooks/useThemeMode";
 
 interface TurnstileRenderOptions {
   sitekey: string;
@@ -108,6 +109,7 @@ export function TurnstileWidget({
 }: TurnstileWidgetProps) {
   const t = useTranslations("auth.turnstile");
   const locale = useLocale();
+  const { isLight, mounted } = useThemeMode();
   const containerRef = useRef<HTMLDivElement>(null);
   const widgetIdRef = useRef<string | null>(null);
   const onTokenChangeRef = useRef(onTokenChange);
@@ -120,17 +122,18 @@ export function TurnstileWidget({
   }, [onTokenChange]);
 
   useEffect(() => {
-    if (!isTurnstileEnabled) return;
+    if (!isTurnstileEnabled || !mounted) return;
 
     let cancelled = false;
     setLoadFailed(false);
+    onTokenChangeRef.current(null);
 
     const mountWidget = async () => {
       try {
         await loadTurnstileScript();
         if (cancelled || !containerRef.current || !window.turnstile) return;
 
-        const isLight = document.documentElement.classList.contains("light");
+        containerRef.current.replaceChildren();
         widgetIdRef.current = window.turnstile.render(containerRef.current, {
           sitekey: TURNSTILE_SITE_KEY,
           theme: isLight ? "light" : "dark",
@@ -167,7 +170,7 @@ export function TurnstileWidget({
         widgetIdRef.current = null;
       }
     };
-  }, [locale]);
+  }, [locale, isLight, mounted]);
 
   useEffect(() => {
     if (lastResetKeyRef.current === resetKey) return;
@@ -192,11 +195,16 @@ export function TurnstileWidget({
     <div className="flex flex-col gap-1.5 w-full">
       <div
         ref={containerRef}
-        className="w-full min-h-[65px]"
+        style={{ colorScheme: isLight ? "light" : "dark" }}
+        className="w-full h-[62px] overflow-hidden rounded-lg border border-neutral-600/35 dark:border-white/10 bg-card dark:bg-surface/65 [&_iframe]:block [&_iframe]:-mt-[1.5px] [&_iframe]:-mx-[1.5px] [&_iframe]:!w-[calc(100%+3px)] [&_iframe]:!max-w-none [&_iframe]:border-0 [&_iframe]:outline-none"
         aria-describedby={displayError ? errorId : undefined}
       />
       {displayError && (
-        <p id={errorId} role="alert" className="text-xs text-danger-300">
+        <p
+          id={errorId}
+          role="alert"
+          className="text-xs text-danger-400 dark:text-rose-400 font-medium"
+        >
           {displayError}
         </p>
       )}

@@ -293,4 +293,47 @@ class CsvTransactionExporterAdapterTest {
     assertTrue(ptCsv.contains("Valor Base;Juros;Saldo Restante;Data"));
     assertTrue(ptCsv.contains(";12;2,4;40;"));
   }
+
+  @Test
+  @DisplayName("CSV deve zerar impacto líquido de moedas e XP em transações estornadas mantendo rótulo (Estornado) e Preço Original")
+  void exportsReversedTransactionsWithZeroNetCoinsAndXp() {
+    CsvTransactionExporterAdapter adapter = new CsvTransactionExporterAdapter();
+    TransactionHistory reversedPurchase = new TransactionHistory(
+        UUID.randomUUID(),
+        UUID.randomUUID(),
+        UUID.randomUUID(),
+        new BigDecimal("-25.00"),
+        0,
+        new BigDecimal("25.00"),
+        TransactionType.REWARD_BOUGHT,
+        "Jogo",
+        "gamepad",
+        null,
+        null,
+        List.of(),
+        null,
+        null,
+        null,
+        null,
+        RewardType.SINGLE_USE,
+        "ENTERTAINMENT",
+        null,
+        null,
+        null,
+        null,
+        LocalDateTime.of(2026, 12, 1, 14, 0, 0),
+        null,
+        LocalDateTime.of(2026, 12, 1, 15, 0, 0));
+
+    StringWriter ptWriter = new StringWriter();
+    adapter.exportTransactionsKeyset(
+        (cursorCreatedAt, cursorId) -> cursorId == null ? List.of(reversedPurchase) : List.of(),
+        500,
+        TransactionCsvExporterPort.CsvExportOptions.defaults(ZoneId.of("UTC")),
+        ptWriter,
+        null);
+    String ptCsv = ptWriter.toString();
+    assertTrue(ptCsv.contains("Jogo;0;0;Gasto da loja (Estornado);"), () -> "CSV inesperado:\n" + ptCsv);
+    assertTrue(ptCsv.contains(";25;Uso Único;"));
+  }
 }

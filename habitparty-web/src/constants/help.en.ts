@@ -14,7 +14,7 @@ export const HELP_FAQS_EN: HelpFaqItem[] = [
     category: "OVERVIEW",
     question: "What is HabitParty and what is its philosophy?",
     answer:
-      "HabitParty is a gamified productivity engine with a closed economy. Unlike traditional to-do apps, it converts the user's real effort into Gold Coins (🪙) and Experience (XP) in Adventure Mode — or into Credits and Points (pts) in Essential Mode — using strict mathematical rules. Your earned balance is used to 'buy' real leisure moments in the Store (playing video games, watching series, guilt-free breaks), turning rest into something earned and free of procrastination.",
+      "HabitParty is a gamified productivity engine with a closed economy. Unlike traditional to-do apps, it converts the user's real effort into Gold Coins and Experience (XP) in Adventure Mode — or into Credits and Points (pts) in Essential Mode — using strict mathematical rules. Your earned balance is used to 'buy' real leisure moments in the Store (playing video games, watching series, guilt-free breaks), turning rest into something earned and free of procrastination.",
     tags: [
       "overview",
       "gamification",
@@ -36,7 +36,7 @@ export const HELP_FAQS_EN: HelpFaqItem[] = [
       "HabitParty offers two modes with 100% functional parity — both run on the exact same mathematical engine, yield projections, 3:1–4:1 economy rules, Kanban boards, Focus timers (including the 2h per-session cap and 8h daily sustainability ramp), and Store draws — only the visual theme, terminology, and default audio calibrate to your style:",
     bullets: [
       "Essential Mode (Clean Focus & Productivity): Sober, executive aesthetic without fantasy clutter. Uses Credits with a built-in leisure-time equivalence (4 min/Credit • 15 Credits = 1h free leisure) and Points (pts), displays professional ranks (Beginner to High Performance), clean Effort indicators (no swords), 'Strict Deadline' / 'Daily Commitment', Inventory, Break Draw (roulette for breaks/treats in the Store), and calm Zen audio cues.",
-      "Adventure Mode (RPG Immersion): Full themed RPG experience with playful reward feedback. Turns deliverables into Gold Coins (🪙) and XP, displays adventurer ranks (Novice to Legend), sword icons for difficulty, Hardcore Mode, Mystery Boxes (luck draws by rarity) in the Store, a Backpack, and celebratory Arcade sound effects.",
+      "Adventure Mode (RPG Immersion): Full themed RPG experience with playful reward feedback. Turns deliverables into Gold Coins and XP, displays adventurer ranks (Novice to Legend), sword icons for difficulty, Hardcore Mode, Mystery Boxes (luck draws by rarity) in the Store, a Backpack, and celebratory Arcade sound effects.",
       "1:1 Equivalence & Instant Switching: 1 Gold Coin = 1 Credit (≈ 4 min free leisure) and 1 XP = 1 Point (pts). Choose your profile during onboarding and switch anytime in Settings > Appearance > Experience Style with 1 click, keeping all balances, history, and levels intact.",
     ],
     tags: [
@@ -67,7 +67,6 @@ export const HELP_FAQS_EN: HelpFaqItem[] = [
       "Habits: Ongoing actions that can be positive (+), negative (-), or mixed. They have no fixed date, use Importance (Low, Normal, High), and include a Quick Focus button right on each row.",
       "Dailies: Recurring routines scheduled for specific weekdays (e.g., Mondays and Wednesdays). They automatically reset at midnight in your local timezone (along with their checklists), pay 100% base reward with no decay, and unlock a +10% consistency bonus after 14 consecutive scheduled completions.",
       "To-Dos: One-off tasks with a due date and optional deadline time (free), scheduled reminders, subtask checklists, and Rich-Text descriptions (lists, bold, links) up to 2,000 characters. Premium subscribers can also schedule To-Dos as Events (with start & end times or all-day duration) featuring a live pulsing 'In progress' badge.",
-      "Rewarded Checklist Steps (Hard Dailies & To-Dos): For longer 2h+ blocks, instead of creating 'Part 1' and 'Part 2' cards, manually mark up to 4 checklist subtasks as Rewarded Steps (or Effort Steps in Essential Mode). Each step adds +100% of the base reward (+30 XP/pts and +5 🪙/Credits, up to 5x manually) and counts as +1 delivery unit in stats and achievements — all paid together when the parent card is completed.",
     ],
     tags: [
       "tasks",
@@ -77,7 +76,6 @@ export const HELP_FAQS_EN: HelpFaqItem[] = [
       "routine",
       "tags",
       "rich-text",
-      "rewarded steps",
       "subtasks",
       "checklist",
     ],
@@ -92,10 +90,10 @@ export const HELP_FAQS_EN: HelpFaqItem[] = [
     answer:
       "When real focus time logged on a Daily (today's focus) or To-Do (total accumulated focus) exceeds the card's configured difficulty, HabitParty automatically detects it and lets you upgrade the completion reward for the difference (delta) — staying tightly synced with the 3:1–4:1 economy:",
     bullets: [
-      "Calibrated +1h30 Curve (20 XP/h & 3.33 🪙/h): Starting at 1h15 (Hard 1x) and 2h15 (Hard 2x), each additional full unit steps by +1h30 (90 min) — matching the exact hourly rate of standard Medium and Hard tasks. Combined with Focus earnings (~1 🪙/h), your total rate stays flat around ~3.5:1 whether you keep one large card or split into multiple cards.",
+      "Calibrated +1h30 Curve (20 XP/h & 3.33 Coins/h): Starting at 1h15 (Hard 1x) and 2h15 (Hard 2x), each additional full unit steps by +1h30 (90 min) — matching the exact hourly rate of standard Medium and Hard tasks. Combined with Focus earnings (~1 Coin/h), your total rate stays flat around ~3.5:1 whether you keep one large card or split into multiple cards.",
       "Dailies (5x cap without altering your routine): Evaluated on today's focus only and capped at Hard 5x (6h45+), preserving any active +10% consistency bonus while leaving tomorrow's base difficulty untouched.",
-      "To-Dos (6x full cap + 7x–8x Soft Cap): Evaluated on cumulative focus across days (including incrementally reopened To-Dos). Scales at 100% up to Hard 6x (8h15–11h14, covering a full ~8h–9h workday). Beyond that, a 50% Soft Cap (+3h per unit) applies: 7x at 11h15 and 8x at 14h15+ (absolute card cap: 240 XP & 40 🪙).",
-      "Anti-Abuse Integrity: Sessions counted toward an effort upgrade are locked to that task so they cannot be transferred to farm another card, and self-declared manual checklist steps remain capped at 4 (5x).",
+      "To-Dos (6x full cap + 7x–8x Soft Cap): Evaluated on cumulative focus across days (including incrementally reopened To-Dos). Scales at 100% up to Hard 6x (8h15–11h14, covering a full ~8h–9h workday). Beyond that, a 50% Soft Cap (+3h per unit) applies: 7x at 11h15 and 8x at 14h15+ (absolute card cap: 240 XP & 40 Coins).",
+      "Anti-Abuse Integrity: Sessions counted toward an effort upgrade are locked to that task so they cannot be transferred to farm another card, and scaling above 1x depends strictly on logged Focus time.",
     ],
     tags: [
       "upgrade",
@@ -108,7 +106,6 @@ export const HELP_FAQS_EN: HelpFaqItem[] = [
       "reopen",
       "delta",
       "economy",
-      "rewarded steps",
     ],
     highlightBadge: "3:1–4:1 Sync",
     actionLink: { label: "View My Tasks", href: "/tasks" },
@@ -122,7 +119,7 @@ export const HELP_FAQS_EN: HelpFaqItem[] = [
       "It is a high-accountability commitment available for Habits, Dailies, and To-Dos. Its name adapts to your active Experience Mode and task type: it is called 'Strict Deadline' (on To-Dos) or 'Daily Commitment' (on Habits/Dailies) in Essential Mode (Productivity), and 'Hardcore Mode' in Adventure Mode (RPG). When enabled:",
     bullets: [
       "To-Dos: The due date becomes mandatory and cannot be postponed once overdue. Completing an overdue task yields only 50% of the normal reward.",
-      "Midnight Penalty & Completed-Step Protection: If the activity is not finished by 11:59 PM of the due date, the system deducts 50% of Coins/XP (Adventure Mode) or Credits/Points (Essential Mode) from your balance. For Hard tasks with Rewarded Steps, the penalty applies only to the base task plus pending rewarded steps — steps already checked before the deadline are protected.",
+      "Midnight Penalty: If the activity is not finished by 11:59 PM of the due date, the system deducts 50% of Coins/XP (Adventure Mode) or Credits/Points (Essential Mode) from your balance.",
       "Habits & Dailies: Missing a non-negotiable routine resets your streak to Day 1 and incurs the disciplinary deduction.",
       "When to use: Reserve strictly for 1 or 2 critical, non-negotiable commitments to prevent procrastination and self-sabotage.",
     ],
@@ -166,11 +163,11 @@ export const HELP_FAQS_EN: HelpFaqItem[] = [
     question:
       "Why are coin values so strict? How does the 3:1 to 4:1 Duty-vs-Reward ratio work?",
     answer:
-      "HabitParty's closed economy is calibrated around a real-world 3:1 to 4:1 balance between productive duty and leisure rewards. A solid productive day typically earns around 15 to 20 coins (with an official benchmark of 15 🪙/day):",
+      "HabitParty's closed economy is calibrated around a real-world 3:1 to 4:1 balance between productive duty and leisure rewards. A solid productive day typically earns around 15 to 20 coins (with an official benchmark of 15 Coins/day):",
     bullets: [
-      "3:1 to 4:1 Balance (Effort vs. Leisure): Roughly 3 to 4 hours of real productive effort (medium/hard tasks, habits, and focus blocks) generate ~15 🪙 — the exact preset price for 1 hour of guilt-free leisure in the Store (15 🪙). Around 1.5–2 hours of effort earns ~8 🪙 for a 30-minute break.",
+      "3:1 to 4:1 Balance (Effort vs. Leisure): Roughly 3 to 4 hours of real productive effort (medium/hard tasks, habits, and focus blocks) generate ~15 Coins — the exact preset price for 1 hour of guilt-free leisure in the Store (15 Coins). Around 1.5–2 hours of effort earns ~8 Coins for a 30-minute break.",
       "Anti-Inflation Integrity: If simple actions paid dozens of coins immediately, leisure hours would become artificially cheap and lose their psychological value.",
-      "Identical in Essential Mode: In Essential Mode, the same math displays as Credits and Points (1 🪙 = 1 Credit), keeping the exact same 3:1 to 4:1 ratio. Personal honesty when scoring deliverables is the core engine of the app.",
+      "Identical in Essential Mode: In Essential Mode, the same math displays as Credits and Points (1 Coin = 1 Credit), keeping the exact same 3:1 to 4:1 ratio. Personal honesty when scoring deliverables is the core engine of the app.",
     ],
     tags: [
       "economy",
@@ -403,7 +400,7 @@ export const HELP_FAQS_EN: HelpFaqItem[] = [
     bullets: [
       "Board Columns (up to 6 created): The routine board shows up to 4 active columns at a time (Free limit). The other columns are preserved and hidden from the board. You can open the column manager at any time and freely choose which 4 columns stay active day to day.",
       "Focus Activities (up to 6 created): The first 4 activities stay active and sortable; the last 2 are preserved and paused until renewal.",
-      "Workspaces: All created workspaces remain saved and accessible in read-only mode (Locked 👑), so you can check tasks at any time.",
+      "Workspaces: All created workspaces remain saved and accessible in read-only mode (Locked — VIP), so you can check tasks at any time.",
       "Tasks & History: All tasks inside columns or workspaces remain preserved, so you can complete, move, or edit them.",
       "Backpack Items & Store: Items already bought in your backpack are never lost (acquired right). You can consume them normally.",
       "Sidebar Advance Notice: So you're never caught off guard, a countdown appears in the Sidebar footer when 7, 3, and 1 day remain to renew with 1 click.",
@@ -431,7 +428,7 @@ export const HELP_FAQS_EN: HelpFaqItem[] = [
     answer:
       "Clicking your profile card in the bottom of the Sidebar opens your Adventurer Showcase (/profile). It acts as your official calling card, combining your visual identity, lifetime statistics, and a customizable trophy shelf at the top:",
     bullets: [
-      "Identity & Bio: Display your Avatar with an Animated Frame, Pioneer Founder or VIP badge, current level rank, total achievement score (🏆 pts), and a custom motto/bio of up to 160 characters.",
+      "Identity & Bio: Display your Avatar with an Animated Frame, Pioneer Founder or VIP badge, current level rank, total achievement score (pts), and a custom motto/bio of up to 160 characters.",
       "4 Highlight Slots (Trophy Shelf): Freely pick up to 4 items to pin at the top of your showcase — mixing Unlocked Achievements and Account Badges (Founder, VIP Guardian, Verified Account, and Level Rank). Your lifetime stats (Streaks, Focus Hours, Tasks, and XP) are displayed right below in dedicated stat cards.",
       "Visitor View Mode: Toggle the 'Visitor View' button at the top of your showcase with 1 click to preview how your profile looks without editing controls.",
     ],

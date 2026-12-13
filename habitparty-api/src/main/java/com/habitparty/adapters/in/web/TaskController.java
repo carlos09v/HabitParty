@@ -211,7 +211,7 @@ public class TaskController implements TaskApi {
     List<CreateTaskCommand.ChecklistItemInput> checklistItems = dto.checklistItems() != null
         ? dto.checklistItems().stream()
             .filter(item -> item != null)
-            .map(item -> new CreateTaskCommand.ChecklistItemInput(item.name(), item.isRewarded()))
+            .map(item -> new CreateTaskCommand.ChecklistItemInput(item.name()))
             .toList()
         : null;
     var command = new CreateTaskCommand(

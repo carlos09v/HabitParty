@@ -2,6 +2,7 @@
 
 import { CheckSquare, Flame, Hourglass, Swords, Trophy } from "lucide-react";
 import { createContext, type ReactNode, useContext } from "react";
+import { AppSectionHeader } from "@/components/ui/AppSectionHeader";
 import { useExperienceMode } from "@/hooks/useExperienceMode";
 import { cn } from "@/utils/cn";
 
@@ -82,67 +83,85 @@ export function ShowcaseStatsGridView({
     ? cards
     : cards.filter((card) => card.id !== "achievementsProgress");
 
+  const isThreeCards = visibleCards.length === 3;
+
   return (
     <section className="@container flex flex-col gap-3">
-      <h2 className="text-body-m font-extrabold text-neutral-100">
-        {isGamified ? sectionTitleGamified : sectionTitleEssential}
-      </h2>
+      <AppSectionHeader
+        title={isGamified ? sectionTitleGamified : sectionTitleEssential}
+      />
 
-      <div
-        className={cn(
-          "grid grid-cols-1 @xl:grid-cols-2 gap-4",
-          visibleCards.length === 3 ? "@4xl:grid-cols-3" : "@4xl:grid-cols-4",
-        )}
-      >
-        {visibleCards.map((card) => {
-          const Icon =
-            STAT_ICONS[
-              isGamified
-                ? card.iconKey
-                : (card.essentialIconKey ?? card.iconKey)
-            ];
-          const subLabel = isGamified
-            ? card.sub
-            : (card.essentialSub ?? card.sub);
-          const resolvedExtraSub = isVisitorMode
-            ? (card.visitorExtraSub ?? card.extraSub)
-            : card.extraSub;
-          return (
-            <div
-              key={card.id}
-              className="rounded-2xl border border-neutral-700 dark:border-primary/20 bg-card dark:bg-surface/50 shadow-2xs dark:shadow-none p-4 flex items-start gap-3.5 transition-colors hover:border-primary/40"
-            >
+      <div className="app-card rounded-2xl overflow-hidden">
+        <div
+          className={cn(
+            "grid grid-cols-1",
+            isThreeCards
+              ? "@4xl:grid-cols-3"
+              : "@xl:grid-cols-2 @4xl:grid-cols-4",
+          )}
+        >
+          {visibleCards.map((card, index) => {
+            const Icon =
+              STAT_ICONS[
+                isGamified
+                  ? card.iconKey
+                  : (card.essentialIconKey ?? card.iconKey)
+              ];
+            const subLabel = isGamified
+              ? card.sub
+              : (card.essentialSub ?? card.sub);
+            const resolvedExtraSub = isVisitorMode
+              ? (card.visitorExtraSub ?? card.extraSub)
+              : card.extraSub;
+            return (
               <div
+                key={card.id}
                 className={cn(
-                  "w-11 h-11 rounded-xl border flex items-center justify-center shrink-0",
-                  card.iconClass,
+                  "p-4 flex items-start gap-3 border-neutral-700/70 dark:border-white/[0.09]",
+                  isThreeCards
+                    ? index > 0 && "border-t @4xl:border-t-0 @4xl:border-l"
+                    : cn(
+                        index > 0 && "border-t",
+                        index === 1 && "@xl:border-t-0 @xl:border-l",
+                        index === 2 &&
+                          "@xl:border-t @4xl:border-t-0 @4xl:border-l",
+                        index === 3 &&
+                          "@xl:border-t @xl:border-l @4xl:border-t-0",
+                      ),
                 )}
               >
-                <Icon size={20} aria-hidden="true" />
-              </div>
+                <div
+                  className={cn(
+                    "w-10 h-10 rounded-lg border flex items-center justify-center shrink-0",
+                    card.iconClass,
+                  )}
+                >
+                  <Icon size={18} aria-hidden="true" />
+                </div>
 
-              <div className="min-w-0 flex-1">
-                <span className="text-tiny font-bold uppercase tracking-wider text-neutral-400 block truncate">
-                  {isGamified ? card.gamifiedLabel : card.essentialLabel}
-                </span>
-                <span className="text-lg font-black text-neutral-50 tabular-nums block mt-0.5">
-                  {card.value}
-                </span>
-                <span className="text-tiny text-neutral-400 block truncate mt-0.5">
-                  {subLabel}
-                </span>
-                {resolvedExtraSub && (
-                  <span
-                    className="text-[11px] font-medium text-gold-ink dark:text-gold/85 block truncate mt-0.5"
-                    title={resolvedExtraSub}
-                  >
-                    {resolvedExtraSub}
+                <div className="min-w-0 flex-1">
+                  <span className="metric-label text-neutral-300 block truncate">
+                    {isGamified ? card.gamifiedLabel : card.essentialLabel}
                   </span>
-                )}
+                  <span className="metric-value text-lg text-neutral-50 block mt-1">
+                    {card.value}
+                  </span>
+                  <span className="text-label-g text-neutral-400 block truncate mt-1 font-normal">
+                    {subLabel}
+                  </span>
+                  {resolvedExtraSub && (
+                    <span
+                      className="text-label-g font-medium text-gold-ink dark:text-gold block truncate mt-0.5"
+                      title={resolvedExtraSub}
+                    >
+                      {resolvedExtraSub}
+                    </span>
+                  )}
+                </div>
               </div>
-            </div>
-          );
-        })}
+            );
+          })}
+        </div>
       </div>
     </section>
   );

@@ -53,12 +53,12 @@ export function FocusDailyYieldMeter({
   );
 
   return (
-    <div className="pt-2.5 border-t border-neutral-700/60 dark:border-white/10 flex flex-col gap-2">
+    <div className="pt-2.5 border-t border-neutral-700/70 dark:border-white/9 flex flex-col gap-2">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 min-w-0">
           <span
             className={cn(
-              "inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[11px] font-bold leading-none whitespace-nowrap",
+              "inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-label-g font-semibold leading-none whitespace-nowrap",
               DAILY_YIELD_TIER_STYLES[yieldInfo.tierPercent],
             )}
           >
@@ -80,7 +80,7 @@ export function FocusDailyYieldMeter({
           {isFilteredByActivity && (
             <span
               title={t("globalScopeTitle")}
-              className="px-1.5 py-px rounded text-[10px] font-semibold bg-surface/80 border border-neutral-700/80 dark:border-white/10 text-neutral-400 shrink-0"
+              className="px-1.5 py-px rounded text-tiny font-semibold bg-surface/80 dark:bg-white/6 border border-neutral-700/75 dark:border-white/10 text-neutral-300 shrink-0"
             >
               {t("globalScopeBadge")}
             </span>
@@ -94,7 +94,7 @@ export function FocusDailyYieldMeter({
             icon={
               <Info
                 size={12}
-                className="text-neutral-400 hover:text-gold shrink-0"
+                className="text-neutral-400 hover:text-neutral-100 shrink-0"
               />
             }
             size={12}
@@ -157,7 +157,7 @@ export function FocusDailyYieldMeter({
           </InfoTooltip>
         </div>
 
-        <span className="text-xs font-semibold text-neutral-300 tabular-nums shrink-0">
+        <span className="font-mono text-xs font-semibold text-neutral-200 tabular-nums shrink-0">
           {formatFocusMinutes(yieldInfo.loggedMinutesToday)} /{" "}
           {formatFocusMinutes(yieldInfo.hardCapMinutes)}
         </span>
@@ -179,21 +179,21 @@ export function FocusDailyYieldMeter({
             Math.max(0, Math.round(yieldInfo.loggedMinutesToday)),
           )}
           aria-valuetext={`${formatFocusMinutes(yieldInfo.loggedMinutesToday)} / ${formatFocusMinutes(yieldInfo.hardCapMinutes)} (${yieldInfo.tierPercent}%)`}
-          className="flex items-center gap-1 h-2 w-full"
+          className="flex items-center gap-1 h-1.5 w-full"
         >
-          <div className="flex-[2] h-full rounded-l-full bg-neutral-800/80 dark:bg-white/10 overflow-hidden">
+          <div className="flex-2 h-full rounded-l-full bg-neutral-700/60 dark:bg-white/10 overflow-hidden">
             <div
               className="w-full h-full bg-emerald-500/85 origin-left motion-safe:transition-transform duration-300"
               style={{ transform: `scaleX(${seg1Fill / 100})` }}
             />
           </div>
-          <div className="flex-1 h-full bg-neutral-800/80 dark:bg-white/10 overflow-hidden">
+          <div className="flex-1 h-full bg-neutral-700/60 dark:bg-white/10 overflow-hidden">
             <div
               className="w-full h-full bg-amber-500/85 origin-left motion-safe:transition-transform duration-300"
               style={{ transform: `scaleX(${seg2Fill / 100})` }}
             />
           </div>
-          <div className="flex-1 h-full rounded-r-full bg-neutral-800/80 dark:bg-white/10 overflow-hidden">
+          <div className="flex-1 h-full rounded-r-full bg-neutral-700/60 dark:bg-white/10 overflow-hidden">
             <div
               className="w-full h-full bg-orange-500/85 origin-left motion-safe:transition-transform duration-300"
               style={{ transform: `scaleX(${seg3Fill / 100})` }}
@@ -202,9 +202,9 @@ export function FocusDailyYieldMeter({
         </div>
         <div
           aria-hidden="true"
-          className="flex items-center gap-1 text-[10px] font-medium text-neutral-400 tabular-nums"
+          className="flex items-center gap-1 font-mono text-tiny font-medium text-neutral-400 tabular-nums"
         >
-          <span className="flex-[2] flex items-center justify-between pr-0.5">
+          <span className="flex-2 flex items-center justify-between pr-0.5">
             <span>0h</span>
             <span className="text-success-300 dark:text-emerald-400/90">
               100%

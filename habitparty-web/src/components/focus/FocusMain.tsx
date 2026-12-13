@@ -19,7 +19,7 @@ import type {
   FocusRecordType,
 } from "@/types/focus";
 import type { InventoryItemResponseDTO } from "@/types/inventory";
-import { removeBrowserQueryParam } from "@/utils";
+import { cn, removeBrowserQueryParam } from "@/utils";
 import { calculateFocusWelcomeStats } from "@/utils/catalogMetrics";
 import { formatBackpackItemRemainingTime } from "@/utils/focusFormatters";
 import { FocusActivitiesSection } from "./FocusActivitiesSection";
@@ -234,7 +234,7 @@ export function FocusMain({
   return (
     <div className="relative flex-1 min-w-0 h-full flex flex-col overflow-hidden">
       {/* Área Rolável de Conteúdo */}
-      <div className="flex-1 overflow-y-auto overflow-x-hidden [scrollbar-gutter:stable] custom-scrollbar flex flex-col p-3.5 sm:p-6 gap-4 sm:gap-6 pb-8">
+      <div className="flex-1 overflow-y-auto overflow-x-hidden [scrollbar-gutter:stable] custom-scrollbar flex flex-col p-3.5 sm:p-4 md:px-5 md:py-4 gap-3.5 sm:gap-4 pb-8">
         {backTarget && (
           <div className="flex items-center">
             <ContextualBackButton
@@ -356,8 +356,15 @@ export function FocusMain({
               </p>
               {returnModalItem.remainingSeconds !== undefined &&
                 returnModalItem.remainingSeconds !== null && (
-                  <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-gold/10 border border-gold/30 text-tiny text-gold font-medium w-fit">
-                    <Timer size={12} className="text-gold" />
+                  <div
+                    className={cn(
+                      "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border font-mono text-label-g font-semibold tabular-nums w-fit",
+                      isGamified
+                        ? "bg-amber-500/12 border-amber-500/35 text-gold-ink dark:bg-gold/10 dark:border-gold/30 dark:text-gold"
+                        : "bg-info/12 border-info/35 text-sky-700 dark:text-info",
+                    )}
+                  >
+                    <Timer size={12} className="shrink-0" aria-hidden="true" />
                     <span>
                       {t("returnModal.remainingBalance", {
                         time: formatBackpackItemRemainingTime(

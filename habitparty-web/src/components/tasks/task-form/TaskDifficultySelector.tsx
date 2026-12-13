@@ -2,13 +2,13 @@
 
 import { Gauge, Sword, Swords } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
+import { CoinIcon } from "@/components/ui/CoinIcon";
 import { InfoTooltip } from "@/components/ui/InfoTooltip";
 import { Select } from "@/components/ui/Select";
 import {
   DIFFICULTY_DOT_COLORS,
   DIFFICULTY_REWARDS,
   DIFFICULTY_SWORD_COLORS,
-  MAX_REWARDED_SUBTASKS,
   TASK_DIFFICULTY_META,
   TASK_DIFFICULTY_OPTIONS,
 } from "@/constants/task";
@@ -50,9 +50,12 @@ export function TaskDifficultySelector({
               }
               icon={
                 isGamified ? (
-                  <Swords size={14} className="text-gold shrink-0" />
+                  <Swords
+                    size={14}
+                    className="text-gold-ink dark:text-gold shrink-0"
+                  />
                 ) : (
-                  <Gauge size={14} className="text-gold shrink-0" />
+                  <Gauge size={14} className="text-info shrink-0" />
                 )
               }
               triggerLabel={t("stillInDoubt")}
@@ -101,10 +104,10 @@ export function TaskDifficultySelector({
                         {tOptions(`difficulties.${opt.id}`)}:
                       </span>
                       <span className="text-neutral-300">
-                        <strong className="text-neutral-100">
+                        <strong className="font-mono tabular-nums text-neutral-100">
                           +{reward.xp} {isGamified ? "XP" : "pts"} • +
                           {coinsFormatted}{" "}
-                          {isGamified ? "🪙" : t("creditsUnit")}
+                          <CoinIcon size={11} className="inline -mt-0.5" />
                         </strong>{" "}
                         — {t(`difficultyDescriptions.${opt.id}`)}
                       </span>
@@ -113,8 +116,8 @@ export function TaskDifficultySelector({
                 })}
               </ul>
 
-              <div className="text-tiny text-neutral-300 bg-white/5 rounded-md p-2 border border-white/10">
-                <strong className="text-gold block mb-0.5">
+              <div className="text-tiny text-neutral-300 bg-surface/80 dark:bg-white/[0.04] rounded-md p-2 border border-neutral-700/75 dark:border-white/10">
+                <strong className="text-gold-ink dark:text-gold block mb-0.5">
                   {t("difficultyGuideTitle")}
                 </strong>
                 {t.rich("difficultyGuideTrivial", {
@@ -166,15 +169,20 @@ export function TaskDifficultySelector({
         compact
       />
       {value === "HARD" && (
-        <p className="text-tiny text-amber-800 dark:text-amber-300/90 bg-amber-500/8 border border-amber-500/25 rounded-lg px-2.5 py-1.5 leading-snug">
+        <p
+          className={cn(
+            "text-tiny rounded-lg border px-2.5 py-1.5 leading-snug",
+            isGamified
+              ? "text-gold-ink dark:text-amber-300/90 bg-amber-500/[0.08] border-amber-500/30 dark:border-gold/30"
+              : "text-info bg-info/10 border-info/30",
+          )}
+        >
           {isGamified
             ? t("hardSplitHint", {
-                max: MAX_REWARDED_SUBTASKS,
                 xp: DIFFICULTY_REWARDS.HARD.xp,
                 gold: formatCoins(DIFFICULTY_REWARDS.HARD.gold, { locale }),
               })
             : t("hardSplitHintProductivity", {
-                max: MAX_REWARDED_SUBTASKS,
                 xp: DIFFICULTY_REWARDS.HARD.xp,
                 gold: formatCoins(DIFFICULTY_REWARDS.HARD.gold, { locale }),
               })}

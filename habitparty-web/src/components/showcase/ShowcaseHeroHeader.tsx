@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Award,
   Calendar,
   Camera,
   Check,
@@ -8,10 +9,10 @@ import {
   Eye,
   Globe,
   Loader2,
+  Palette,
   Settings,
   Share2,
   ShieldCheck,
-  Sparkles,
   Swords,
   Target,
   Users,
@@ -22,6 +23,13 @@ import { useLocale, useTranslations } from "next-intl";
 import { type ReactNode, useState } from "react";
 import { ShowcaseBioEditor } from "@/components/showcase/ShowcaseBioEditor";
 import { ShowcaseLevelProgressPanel } from "@/components/showcase/ShowcaseLevelProgressPanel";
+import {
+  APP_ACTION_PRIMARY,
+  APP_ACTION_SECONDARY,
+  APP_SEGMENT_ACTIVE,
+  APP_SEGMENT_CONTAINER,
+  APP_SEGMENT_INACTIVE,
+} from "@/components/ui/appActionStyles";
 import { FounderBadge } from "@/components/ui/FounderBadge";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import { UserPlanBadge } from "@/components/ui/UserStatusBadges";
@@ -148,34 +156,24 @@ export function ShowcaseHeroHeader({
 
   return (
     <>
-      <section className="@container relative overflow-hidden rounded-2xl border border-neutral-700 dark:border-primary/30 bg-card dark:bg-surface/65 shadow-card-deep dark:shadow-xl p-5 sm:p-7">
-        {/* Luz ambiente periférica pré-composta (Zero Blur Filter GPU) */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 opacity-35 dark:opacity-100"
-          style={{
-            background:
-              "radial-gradient(280px circle at 94% 8%, var(--hero-glow-top, rgba(237, 229, 57, 0.14)), transparent 70%), radial-gradient(280px circle at 6% 92%, var(--hero-glow-bottom, rgba(124, 58, 237, 0.2)), transparent 70%)",
-          }}
-        />
-
+      <section className="@container app-card rounded-2xl p-4 sm:p-6">
         {/* BARRA SUPERIOR: Selo da Vitrine + Controles de Visualização */}
-        <div className="relative z-10 flex flex-wrap items-center justify-between gap-3 pb-4 mb-5 border-b border-neutral-700 dark:border-primary/15">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/15 dark:bg-gold/10 border border-primary/30 dark:border-gold/30">
+        <div className="flex flex-wrap items-center justify-between gap-3 pb-3.5 mb-4 border-b border-neutral-700/75 dark:border-white/[0.09]">
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface/75 dark:bg-white/[0.04] border border-neutral-700/75 dark:border-white/[0.1]">
             {isGamified ? (
               <Swords
-                size={14}
+                size={13}
                 className="text-gold-ink dark:text-gold"
                 aria-hidden="true"
               />
             ) : (
               <Target
-                size={14}
-                className="text-sky-700 dark:text-cyan-400"
+                size={13}
+                className="text-info dark:text-sky-300"
                 aria-hidden="true"
               />
             )}
-            <span className="text-xs font-extrabold uppercase tracking-wider text-neutral-100">
+            <span className="text-label-g font-semibold text-neutral-200">
               {isGamified ? t("badgeGamified") : t("badgeEssential")}
             </span>
           </div>
@@ -193,7 +191,7 @@ export function ShowcaseHeroHeader({
                     error: t("publicLinkCopyError"),
                   });
                 }}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border bg-surface/70 hover:bg-surface border-neutral-700 text-neutral-200 hover:border-primary/45 hover:text-neutral-50 dark:border-primary/25 transition-colors cursor-pointer"
+                className={APP_ACTION_SECONDARY}
               >
                 {publicLinkCopied ? (
                   <Check
@@ -216,7 +214,7 @@ export function ShowcaseHeroHeader({
                 onClick={onOpenPreviewCard}
                 onMouseEnter={onPreloadPreviewCard}
                 onFocus={onPreloadPreviewCard}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-extrabold bg-gold text-on-gold hover:bg-amber-300 shadow-glow-gold-xs transition-colors cursor-pointer"
+                className={APP_ACTION_PRIMARY}
               >
                 <Share2 size={13} aria-hidden="true" />
                 <span>{t("shareCardButton")}</span>
@@ -229,11 +227,11 @@ export function ShowcaseHeroHeader({
                 onClick={() => setIsFramePickerOpen(true)}
                 onMouseEnter={preloadAvatarFramePickerModal}
                 onFocus={preloadAvatarFramePickerModal}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border bg-surface/70 hover:bg-surface border-neutral-700 text-neutral-200 hover:border-gold/40 hover:text-neutral-50 dark:border-primary/25 transition-colors cursor-pointer"
+                className={APP_ACTION_SECONDARY}
               >
-                <Sparkles
+                <Palette
                   size={13}
-                  className="text-gold-ink dark:text-gold"
+                  className="text-neutral-300"
                   aria-hidden="true"
                 />
                 <span>{t("changeFrameButton")}</span>
@@ -249,10 +247,8 @@ export function ShowcaseHeroHeader({
                 }}
                 aria-pressed={isVisitorMode}
                 className={cn(
-                  "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border transition-colors cursor-pointer",
-                  isVisitorMode
-                    ? "bg-amber-500/15 dark:bg-gold/20 border-amber-500/40 dark:border-gold text-amber-800 dark:text-gold shadow-glow-gold-xs"
-                    : "bg-surface/70 hover:bg-surface border-neutral-700 text-neutral-200 hover:border-primary/45 hover:text-neutral-50 dark:border-primary/25",
+                  "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs transition-colors duration-150 cursor-pointer select-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background",
+                  isVisitorMode ? APP_SEGMENT_ACTIVE : cn(APP_ACTION_SECONDARY),
                 )}
               >
                 <Eye size={13} aria-hidden="true" />
@@ -269,7 +265,7 @@ export function ShowcaseHeroHeader({
                 href="/settings?tab=profile"
                 aria-label={t("settingsButton")}
                 title={t("settingsButton")}
-                className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-bold bg-surface/70 hover:bg-surface border border-neutral-700 text-neutral-200 hover:border-primary/45 hover:text-neutral-50 dark:border-primary/25 transition-colors"
+                className={APP_ACTION_SECONDARY}
               >
                 <Settings size={13} aria-hidden="true" />
                 <span className="hidden sm:inline">{t("settingsButton")}</span>
@@ -280,7 +276,7 @@ export function ShowcaseHeroHeader({
 
         {/* AVISO DE MODO VISITANTE COM SELETOR DE PÚBLICO */}
         {isVisitorMode && !isOtherUser && (
-          <div className="relative z-10 mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-amber-500/35 bg-amber-500/10 px-3.5 py-2.5 text-xs font-medium text-amber-800 dark:text-gold">
+          <div className="mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-amber-500/40 dark:border-gold/35 bg-amber-500/[0.08] px-3.5 py-2.5 text-xs font-medium text-amber-800 dark:text-gold">
             <div className="flex items-center gap-2">
               <Eye size={14} className="shrink-0" aria-hidden="true" />
               <span>{t("visitorBanner")}</span>
@@ -288,7 +284,7 @@ export function ShowcaseHeroHeader({
 
             <div className="flex flex-wrap items-center gap-2 shrink-0 self-start sm:self-auto">
               {onVisitorAudienceChange && (
-                <fieldset className="m-0 inline-flex items-center gap-1 p-0.5 rounded-lg bg-surface/80 border border-amber-500/35">
+                <fieldset className={cn(APP_SEGMENT_CONTAINER, "m-0")}>
                   <legend className="sr-only">
                     {t("visitorAudienceAria")}
                   </legend>
@@ -297,10 +293,10 @@ export function ShowcaseHeroHeader({
                     aria-pressed={visitorAudience === "public"}
                     onClick={() => onVisitorAudienceChange("public")}
                     className={cn(
-                      "inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-bold transition-colors cursor-pointer",
+                      "inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-label-g transition-colors cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
                       visitorAudience === "public"
-                        ? "bg-gold text-on-gold shadow-xs"
-                        : "text-neutral-300 hover:text-neutral-100",
+                        ? APP_SEGMENT_ACTIVE
+                        : APP_SEGMENT_INACTIVE,
                     )}
                   >
                     <Globe size={11} aria-hidden="true" />
@@ -311,10 +307,10 @@ export function ShowcaseHeroHeader({
                     aria-pressed={visitorAudience === "friend"}
                     onClick={() => onVisitorAudienceChange("friend")}
                     className={cn(
-                      "inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-bold transition-colors cursor-pointer",
+                      "inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-label-g transition-colors cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
                       visitorAudience === "friend"
-                        ? "bg-gold text-on-gold shadow-xs"
-                        : "text-neutral-300 hover:text-neutral-100",
+                        ? APP_SEGMENT_ACTIVE
+                        : APP_SEGMENT_INACTIVE,
                     )}
                   >
                     <Users size={11} aria-hidden="true" />
@@ -325,7 +321,7 @@ export function ShowcaseHeroHeader({
 
               <Link
                 href="/settings?tab=privacy"
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-bold border border-amber-500/40 bg-surface/80 hover:bg-surface text-amber-800 dark:text-gold transition-colors"
+                className={cn(APP_ACTION_SECONDARY, "py-1 px-2.5 text-label-g")}
               >
                 <Settings size={11} aria-hidden="true" />
                 <span>{t("visitorPrivacyShortcut")}</span>
@@ -335,9 +331,9 @@ export function ShowcaseHeroHeader({
         )}
 
         {/* CORPO DO CARTÃO HERO */}
-        <div className="relative z-10 flex flex-col @4xl:flex-row items-start @4xl:items-center justify-between gap-6">
+        <div className="flex flex-col @4xl:flex-row items-start @4xl:items-center justify-between gap-5">
           {/* IDENTIDADE + AVATAR + BIO */}
-          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-5 flex-1 min-w-0 w-full">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 sm:gap-5 flex-1 min-w-0 w-full">
             <div className="shrink-0 pl-1">
               {!isVisitorMode && !isOtherUser ? (
                 <div className="relative group shrink-0">
@@ -346,7 +342,7 @@ export function ShowcaseHeroHeader({
                     onClick={() => fileInputRef.current?.click()}
                     {...dropzoneHandlers}
                     disabled={isPhotoPending}
-                    className="relative rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring cursor-pointer transition-transform group-hover:scale-[1.02] block disabled:cursor-not-allowed"
+                    className="relative rounded-full outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring cursor-pointer block disabled:cursor-not-allowed"
                     title={
                       activePresetId
                         ? t("changePhotoReplacesPreset")
@@ -379,17 +375,17 @@ export function ShowcaseHeroHeader({
                       {isPhotoPending ? (
                         <Loader2
                           size={22}
-                          className="animate-spin text-amber-400 dark:text-gold"
+                          className="motion-safe:animate-spin text-amber-400 dark:text-gold"
                           aria-hidden="true"
                         />
                       ) : (
                         <Camera
                           size={22}
-                          className="text-white drop-shadow-sm"
+                          className="text-white"
                           aria-hidden="true"
                         />
                       )}
-                      <span className="text-label-m font-bold mt-1 text-white drop-shadow-sm">
+                      <span className="text-label-m font-bold mt-1 text-white">
                         {isPhotoPending
                           ? t("uploadingPhoto")
                           : t("changePhoto")}
@@ -399,12 +395,12 @@ export function ShowcaseHeroHeader({
                     {/* Selo persistente de edição de foto em telas touch (< md) */}
                     <span
                       aria-hidden="true"
-                      className="md:hidden absolute -bottom-0.5 -right-0.5 z-30 w-7 h-7 rounded-full bg-surface border border-neutral-600 dark:border-primary/40 text-neutral-100 shadow-md flex items-center justify-center"
+                      className="md:hidden absolute -bottom-0.5 -right-0.5 z-30 w-7 h-7 rounded-full bg-card dark:bg-surface border border-neutral-600/80 dark:border-white/20 text-neutral-100 flex items-center justify-center"
                     >
                       {isPhotoPending ? (
                         <Loader2
                           size={13}
-                          className="animate-spin text-amber-400 dark:text-gold"
+                          className="motion-safe:animate-spin text-amber-400 dark:text-gold"
                         />
                       ) : (
                         <Camera size={13} />
@@ -428,7 +424,7 @@ export function ShowcaseHeroHeader({
 
             <div className="flex flex-col gap-2 min-w-0 flex-1 w-full">
               <div className="flex flex-wrap items-center gap-2 min-w-0">
-                <h1 className="text-2xl sm:text-headline-s font-extrabold text-neutral-50 truncate max-w-full">
+                <h1 className="display-heading text-2xl sm:text-headline-s font-bold text-neutral-50 tracking-[-0.02em] truncate max-w-full">
                   {displayName}
                 </h1>
 
@@ -441,18 +437,13 @@ export function ShowcaseHeroHeader({
                 {user?.isFounder && <FounderBadge size="md" showLabel />}
 
                 {isPremium && (
-                  <UserPlanBadge
-                    isPremium
-                    premiumLabel="VIP"
-                    freeLabel=""
-                    className="uppercase tracking-wider font-black"
-                  />
+                  <UserPlanBadge isPremium premiumLabel="VIP" freeLabel="" />
                 )}
 
                 {user?.emailVerified && (
                   <span
                     title={t("verifiedEmailBadge")}
-                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-tiny font-semibold bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/30"
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-tiny font-semibold bg-sky-500/12 text-sky-700 dark:text-sky-300 border border-sky-500/30"
                   >
                     <ShieldCheck size={11} aria-hidden="true" />
                     <span className="hidden md:inline">
@@ -470,9 +461,9 @@ export function ShowcaseHeroHeader({
                   title={t("equippedTitleAria", {
                     title: equippedTitleLabel,
                   })}
-                  className="inline-flex items-center gap-1.5 w-fit px-2.5 py-0.5 rounded-full bg-gold/15 border border-gold/40 text-xs font-extrabold text-amber-800 dark:text-gold"
+                  className="inline-flex items-center gap-1.5 w-fit px-2.5 py-0.5 rounded-full bg-amber-500/12 dark:bg-gold/12 border border-amber-500/35 dark:border-gold/35 text-xs font-semibold text-gold-ink dark:text-gold"
                 >
-                  <Sparkles size={12} aria-hidden="true" />
+                  <Award size={12} aria-hidden="true" />
                   <span className="break-words">{equippedTitleLabel}</span>
                 </p>
               )}

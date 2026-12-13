@@ -8,12 +8,14 @@ import { cn } from "@/utils";
 
 export function Input({
   label,
+  labelAction,
   id,
   className,
   icon,
   endAdornment,
   type = "text",
   compact = false,
+  surface = "default",
   error,
   hint,
   "aria-describedby": externalDescribedBy,
@@ -33,13 +35,18 @@ export function Input({
 
   return (
     <div className="flex flex-col gap-1.5 w-full">
-      {label && (
-        <label
-          htmlFor={id}
-          className="font-medium text-neutral-100 select-none text-body-s"
-        >
-          {label}
-        </label>
+      {(label || labelAction) && (
+        <div className="flex items-center justify-between gap-2">
+          {label && (
+            <label
+              htmlFor={id}
+              className="font-medium text-neutral-100 select-none text-body-s"
+            >
+              {label}
+            </label>
+          )}
+          {labelAction}
+        </div>
       )}
 
       <div className="relative flex items-center transition-colors">
@@ -49,14 +56,23 @@ export function Input({
           aria-invalid={Boolean(error)}
           aria-describedby={describedBy}
           className={cn(
-            "peer w-full rounded-lg transition-colors",
-            compact ? "py-2 text-base sm:text-body-s" : "py-3 text-body-m",
+            "peer w-full transition-colors",
+            surface === "auth" ? "rounded-xl" : "rounded-lg",
+            compact
+              ? surface === "auth"
+                ? "h-10 py-2 text-sm"
+                : "py-2 text-base sm:text-body-s"
+              : "py-3 text-body-m",
             // Tema Claro: Fundo de card limpo, borda nítida (>= 3:1) e texto escuro de alta legibilidade
-            "bg-card border border-neutral-500 hover:border-neutral-400 text-neutral-50 focus:border-primary focus:ring-2 focus:ring-primary/15 focus:bg-card shadow-xs",
-            // Tema Escuro: Borda legível (>= 3:1) com identidade cósmica
-            "dark:bg-primary-dark/20 dark:border-primary-light/55 dark:hover:border-primary-light/75 dark:text-neutral-50 dark:focus:border-primary-light dark:focus:ring-0 dark:focus:bg-primary-dark/30 dark:shadow-none",
+            surface === "auth"
+              ? "bg-card border border-neutral-500 hover:border-neutral-400 text-neutral-50 focus:border-primary focus:ring-2 focus:ring-primary/15 focus:bg-card shadow-none"
+              : "bg-card border border-neutral-600/85 hover:border-neutral-500 text-neutral-50 focus:border-primary focus:ring-2 focus:ring-primary/25 focus:bg-card",
+            // Tema Escuro: Superfície calma (>= 3:1 WCAG) na Auth e hairline unificada no app
+            surface === "auth"
+              ? "dark:bg-surface/65 dark:border-neutral-300/45 dark:hover:border-neutral-200/65 dark:text-neutral-50 dark:focus:border-gold dark:focus:ring-0 dark:focus:bg-surface/90 dark:shadow-none"
+              : "dark:bg-surface/55 dark:border-white/18 dark:hover:border-white/30 dark:text-neutral-50 dark:focus:border-primary-light dark:focus:ring-2 dark:focus:ring-primary-light/30 dark:focus:bg-surface/85 dark:shadow-none",
             // Foco acessível com anel de alto contraste WCAG AA em todos os temas
-            "outline-none focus:outline-none",
+            "outline-hidden",
             "focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background dark:focus-visible:ring-offset-2 dark:focus-visible:border-transparent",
             "placeholder:text-neutral-400",
             finalType === "number" &&
@@ -88,7 +104,7 @@ export function Input({
           <button
             type="button"
             onClick={() => setIsPasswordVisible(!isPasswordVisible)}
-            className="absolute right-3.5 text-neutral-400 hover:text-primary dark:hover:text-gold transition-colors p-1 rounded-md outline-none focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring cursor-pointer"
+            className="absolute right-3.5 text-neutral-400 hover:text-primary dark:hover:text-gold transition-colors p-1 rounded-md outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring cursor-pointer"
             aria-label={
               isPasswordVisible ? t("hidePassword") : t("showPassword")
             }
@@ -113,7 +129,7 @@ export function Input({
         <span
           id={errorId}
           role="alert"
-          className="text-xs text-danger-400 font-semibold mt-0.5"
+          className="text-xs text-danger-400 dark:text-rose-400 font-semibold mt-0.5 leading-snug"
         >
           {error}
         </span>

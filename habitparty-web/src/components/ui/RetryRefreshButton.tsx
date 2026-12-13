@@ -44,7 +44,7 @@ export function RetryRefreshButton({
       <RefreshCw
         size={iconSize}
         aria-hidden="true"
-        className={cn("shrink-0", isPending && "animate-spin")}
+        className={cn("shrink-0", isPending && "motion-safe:animate-spin")}
       />
       <span>{label}</span>
     </button>

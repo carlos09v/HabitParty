@@ -3,10 +3,10 @@ import {
   Coffee,
   Crown,
   Gamepad2,
+  Gem,
   Gift,
   Package,
   Pizza,
-  Sparkles,
 } from "lucide-react";
 import type { AppLocale } from "@/i18n/config";
 import type {
@@ -92,16 +92,12 @@ export const MYSTERY_BOX_TIERS: readonly MysteryBoxTier[] = [
     icon: Package,
     badgeClass:
       "text-success-300 bg-emerald-500/15 border-emerald-500/35 dark:text-success-400 dark:bg-success-500/15 dark:border-success-500/30",
-    borderClass: "border-success-500/30 hover:border-success-500/60",
-    borderSelectedClass:
-      "border-success-500 ring-2 ring-success-500/30 shadow-sm dark:ring-success-500/50 dark:shadow-[0_0_20px_rgba(0,201,80,0.3)]",
-    bgClass:
-      "bg-linear-to-b from-success-500/[0.06] to-transparent hover:from-success-500/12",
-    bgSelectedClass: "bg-linear-to-b from-success-500/15 to-success-500/[0.06]",
+    borderClass: "border-success-500/30 hover:border-success-500/55",
+    borderSelectedClass: "border-success-500 ring-1 ring-success-500/30",
+    bgClass: "bg-success-500/[0.04] hover:bg-success-500/[0.08]",
+    bgSelectedClass: "bg-success-500/[0.12]",
     textClass: "text-success-300 dark:text-success-400",
-    glowClass: "dark:shadow-[0_0_12px_rgba(0,201,80,0.2)]",
     ringClass: "ring-success-500",
-    accentGlow: "rgba(0, 201, 80, 0.4)",
     slotMaxMinutes: [15, 25, 45],
     dropRates: [
       {
@@ -136,16 +132,12 @@ export const MYSTERY_BOX_TIERS: readonly MysteryBoxTier[] = [
     icon: Gift,
     badgeClass:
       "text-sky-700 bg-sky-500/15 border-sky-500/35 dark:text-info dark:bg-info/15 dark:border-info/30",
-    borderClass: "border-info/30 hover:border-info/60",
-    borderSelectedClass:
-      "border-info ring-2 ring-info/30 shadow-sm dark:ring-info/50 dark:shadow-[0_0_20px_rgba(0,194,255,0.3)]",
-    bgClass:
-      "bg-linear-to-b from-info/[0.06] to-transparent hover:from-info/12",
-    bgSelectedClass: "bg-linear-to-b from-info/15 to-info/[0.06]",
+    borderClass: "border-info/30 hover:border-info/55",
+    borderSelectedClass: "border-info ring-1 ring-info/30",
+    bgClass: "bg-info/[0.04] hover:bg-info/[0.08]",
+    bgSelectedClass: "bg-info/[0.12]",
     textClass: "text-sky-700 dark:text-info",
-    glowClass: "dark:shadow-[0_0_12px_rgba(0,194,255,0.2)]",
     ringClass: "ring-info",
-    accentGlow: "rgba(0, 194, 255, 0.4)",
     slotMaxMinutes: [45, 75, 120],
     dropRates: [
       {
@@ -177,19 +169,15 @@ export const MYSTERY_BOX_TIERS: readonly MysteryBoxTier[] = [
     concept:
       "Recompensa substancial de final de semana para coroar dias consistentes.",
     colorName: "Magenta Radiante",
-    icon: Sparkles,
+    icon: Gem,
     badgeClass:
       "text-magenta dark:text-fuchsia-300 bg-magenta/10 border-magenta/30 dark:bg-magenta/15 dark:border-magenta/30",
-    borderClass: "border-magenta/30 hover:border-magenta/60",
-    borderSelectedClass:
-      "border-magenta ring-2 ring-magenta/30 shadow-sm dark:ring-magenta/50 dark:shadow-[0_0_20px_rgba(237,43,229,0.35)]",
-    bgClass:
-      "bg-linear-to-b from-magenta/[0.06] to-transparent hover:from-magenta/12",
-    bgSelectedClass: "bg-linear-to-b from-magenta/15 to-magenta/[0.06]",
+    borderClass: "border-magenta/30 hover:border-magenta/55",
+    borderSelectedClass: "border-magenta ring-1 ring-magenta/30",
+    bgClass: "bg-magenta/[0.04] hover:bg-magenta/[0.08]",
+    bgSelectedClass: "bg-magenta/[0.12]",
     textClass: "text-magenta dark:text-fuchsia-300",
-    glowClass: "dark:shadow-[0_0_15px_rgba(237,43,229,0.25)]",
     ringClass: "ring-magenta",
-    accentGlow: "rgba(237, 43, 229, 0.45)",
     slotMaxMinutes: [105, 165, 240],
     dropRates: [
       {
@@ -225,17 +213,14 @@ export const MYSTERY_BOX_TIERS: readonly MysteryBoxTier[] = [
     badgeClass:
       "text-gold-ink bg-amber-500/15 border-amber-500/35 dark:text-gold dark:bg-gold/15 dark:border-gold/30",
     borderClass:
-      "border-amber-500/40 hover:border-amber-500/75 dark:border-gold/40 dark:hover:border-gold/80",
+      "border-amber-500/40 hover:border-amber-500/70 dark:border-gold/35 dark:hover:border-gold/70",
     borderSelectedClass:
-      "border-amber-500 ring-2 ring-amber-500/30 shadow-sm dark:border-gold dark:ring-gold/50 dark:shadow-glow-gold-md",
+      "border-amber-500 ring-1 ring-amber-500/30 dark:border-gold dark:ring-gold/40",
     bgClass:
-      "bg-linear-to-b from-amber-500/[0.06] to-transparent hover:from-amber-500/12 dark:from-gold/[0.06] dark:hover:from-gold/12",
-    bgSelectedClass:
-      "bg-linear-to-b from-amber-500/15 to-amber-500/[0.06] dark:from-gold/15 dark:to-gold/[0.06]",
+      "bg-amber-500/[0.04] hover:bg-amber-500/[0.08] dark:bg-gold/[0.04] dark:hover:bg-gold/[0.08]",
+    bgSelectedClass: "bg-amber-500/[0.12] dark:bg-gold/[0.12]",
     textClass: "text-gold-ink dark:text-gold",
-    glowClass: "shadow-glow-gold-xs",
     ringClass: "ring-gold",
-    accentGlow: "color-mix(in srgb, var(--color-gold) 50%, transparent)",
     slotMaxMinutes: [210, 360, 480],
     dropRates: [
       {
@@ -286,11 +271,11 @@ export const DEFAULT_MYSTERY_BOX_LOOT: Record<
   Épico: [
     { name: "Bloco Estendido de Lazer", icon: "gamepad", minutes: 90 },
     { name: "Noite Livre Completa", icon: "ticket", minutes: 150 },
-    { name: "Tarde de Desconexão", icon: "sparkles", minutes: 240 },
+    { name: "Tarde de Desconexão", icon: "plane", minutes: 240 },
   ],
   Lendário: [
     { name: "Day-Off Parcial de Elite", icon: "party", minutes: 180 },
-    { name: "Day-Off Integral", icon: "sparkles", minutes: 360 },
+    { name: "Day-Off Integral", icon: "plane", minutes: 360 },
     { name: "Celebração Absoluta", icon: "gift", minutes: null },
   ],
 };
@@ -312,11 +297,11 @@ export const DEFAULT_MYSTERY_BOX_LOOT_EN: Record<
   Épico: [
     { name: "Extended Leisure Block", icon: "gamepad", minutes: 90 },
     { name: "Full Free Evening", icon: "ticket", minutes: 150 },
-    { name: "Unplug Afternoon", icon: "sparkles", minutes: 240 },
+    { name: "Unplug Afternoon", icon: "plane", minutes: 240 },
   ],
   Lendário: [
     { name: "Elite Half-Day Off", icon: "party", minutes: 180 },
-    { name: "Full Day Off", icon: "sparkles", minutes: 360 },
+    { name: "Full Day Off", icon: "plane", minutes: 360 },
     { name: "Ultimate Celebration", icon: "gift", minutes: null },
   ],
 };
@@ -363,7 +348,7 @@ export const MYSTERY_BOX_PRESETS: readonly MysteryBoxPreset[] = [
       Básico: [
         { name: "Vídeo de Gameplay", icon: "tv", minutes: 10 },
         { name: "Partida Casual", icon: "gamepad", minutes: 20 },
-        { name: "Sessão Ranqueada", icon: "sparkles", minutes: 45 },
+        { name: "Sessão Ranqueada", icon: "ticket", minutes: 45 },
       ],
       Premium: [
         {
@@ -381,7 +366,7 @@ export const MYSTERY_BOX_PRESETS: readonly MysteryBoxPreset[] = [
       ],
       Lendário: [
         { name: "Tarde Gamer Completa", icon: "gamepad", minutes: 180 },
-        { name: "Day-Off de Lançamento", icon: "sparkles", minutes: 360 },
+        { name: "Day-Off de Lançamento", icon: "party", minutes: 360 },
         { name: "Jogo Novo na Promoção", icon: "shopping", minutes: null },
       ],
     },
@@ -394,21 +379,21 @@ export const MYSTERY_BOX_PRESETS: readonly MysteryBoxPreset[] = [
       Básico: [
         { name: "Café ou Chá Especial", icon: "coffee", minutes: null },
         { name: "Pausa Musical / Meditação", icon: "headphones", minutes: 20 },
-        { name: "Cochilo Revigorante", icon: "sparkles", minutes: 40 },
+        { name: "Cochilo Revigorante", icon: "headphones", minutes: 40 },
       ],
       Premium: [
-        { name: "Banho Relaxante & Skincare", icon: "sparkles", minutes: null },
+        { name: "Banho Relaxante & Skincare", icon: "gift", minutes: null },
         { name: "Caminhada ao Ar Livre", icon: "headphones", minutes: 60 },
         { name: "Sessão de Filme no Sofá", icon: "tv", minutes: 100 },
       ],
       Épico: [
         { name: "Manhã ou Tarde Sem Pressa", icon: "coffee", minutes: 90 },
-        { name: "Spa Day em Casa", icon: "sparkles", minutes: 150 },
+        { name: "Spa Day em Casa", icon: "gift", minutes: 150 },
         { name: "Desconexão Digital Total", icon: "book", minutes: 240 },
       ],
       Lendário: [
         { name: "Meio Período Off", icon: "party", minutes: 180 },
-        { name: "Day-Off de Descanso Total", icon: "sparkles", minutes: 360 },
+        { name: "Day-Off de Descanso Total", icon: "plane", minutes: 360 },
         { name: "Massagem ou Passeio Especial", icon: "gift", minutes: null },
       ],
     },
@@ -424,7 +409,7 @@ export const MYSTERY_BOX_PRESETS: readonly MysteryBoxPreset[] = [
         { name: "Lanche Especial da Tarde", icon: "pizza", minutes: 30 },
       ],
       Premium: [
-        { name: "Açaí ou Sobremesa", icon: "sparkles", minutes: null },
+        { name: "Açaí ou Sobremesa", icon: "coffee", minutes: null },
         { name: "Pedir Delivery Favorito", icon: "pizza", minutes: null },
         { name: "Jantar + Filme Especial", icon: "utensils", minutes: 100 },
       ],
@@ -435,7 +420,7 @@ export const MYSTERY_BOX_PRESETS: readonly MysteryBoxPreset[] = [
       ],
       Lendário: [
         { name: "Brunch ou Almoço Especial", icon: "utensils", minutes: 180 },
-        { name: "Restaurante dos Sonhos", icon: "sparkles", minutes: null },
+        { name: "Restaurante dos Sonhos", icon: "utensils", minutes: null },
         { name: "Experiência Gastronômica VIP", icon: "gift", minutes: null },
       ],
     },
@@ -450,18 +435,18 @@ export const MYSTERY_BOX_PRESETS: readonly MysteryBoxPreset[] = [
         { name: "Capítulo de Livro / Mangá", icon: "book", minutes: 25 },
         {
           name: "Prática de Instrumento / Arte",
-          icon: "sparkles",
+          icon: "music",
           minutes: 45,
         },
       ],
       Premium: [
         { name: "Leitura Imersiva", icon: "book", minutes: 45 },
-        { name: "Projeto Pessoal Criativo", icon: "sparkles", minutes: 75 },
+        { name: "Projeto Pessoal Criativo", icon: "book", minutes: 75 },
         { name: "Sessão de Música / Pintura", icon: "music", minutes: 110 },
       ],
       Épico: [
         { name: "Imersão em Hobby Favorito", icon: "book", minutes: 90 },
-        { name: "Tarde Criativa Livre", icon: "sparkles", minutes: 150 },
+        { name: "Tarde Criativa Livre", icon: "music", minutes: 150 },
         {
           name: "Comprar Livro ou Material",
           icon: "shopping",
@@ -470,7 +455,7 @@ export const MYSTERY_BOX_PRESETS: readonly MysteryBoxPreset[] = [
       ],
       Lendário: [
         { name: "Maratona de Hobby (3h)", icon: "book", minutes: 180 },
-        { name: "Dia Inteiro para Projetos", icon: "sparkles", minutes: 360 },
+        { name: "Dia Inteiro para Projetos", icon: "plane", minutes: 360 },
         { name: "Item de Colecionador / Curso", icon: "gift", minutes: null },
       ],
     },
@@ -488,7 +473,7 @@ const MYSTERY_BOX_PRESETS_EN: Record<
     Básico: [
       { name: "Gameplay Video", icon: "tv", minutes: 10 },
       { name: "Casual Match", icon: "gamepad", minutes: 20 },
-      { name: "Ranked Session", icon: "sparkles", minutes: 45 },
+      { name: "Ranked Session", icon: "ticket", minutes: 45 },
     ],
     Premium: [
       {
@@ -506,7 +491,7 @@ const MYSTERY_BOX_PRESETS_EN: Record<
     ],
     Lendário: [
       { name: "Full Gamer Afternoon", icon: "gamepad", minutes: 180 },
-      { name: "Release Day Off", icon: "sparkles", minutes: 360 },
+      { name: "Release Day Off", icon: "party", minutes: 360 },
       { name: "New Game on Sale", icon: "shopping", minutes: null },
     ],
   },
@@ -514,21 +499,21 @@ const MYSTERY_BOX_PRESETS_EN: Record<
     Básico: [
       { name: "Specialty Coffee or Tea", icon: "coffee", minutes: null },
       { name: "Music / Meditation Break", icon: "headphones", minutes: 20 },
-      { name: "Power Nap", icon: "sparkles", minutes: 40 },
+      { name: "Power Nap", icon: "headphones", minutes: 40 },
     ],
     Premium: [
-      { name: "Relaxing Bath & Skincare", icon: "sparkles", minutes: null },
+      { name: "Relaxing Bath & Skincare", icon: "gift", minutes: null },
       { name: "Outdoor Walk", icon: "headphones", minutes: 60 },
       { name: "Couch Movie Session", icon: "tv", minutes: 100 },
     ],
     Épico: [
       { name: "Unhurried Morning/Afternoon", icon: "coffee", minutes: 90 },
-      { name: "At-Home Spa Day", icon: "sparkles", minutes: 150 },
+      { name: "At-Home Spa Day", icon: "gift", minutes: 150 },
       { name: "Full Digital Detox", icon: "book", minutes: 240 },
     ],
     Lendário: [
       { name: "Half Day Completely Off", icon: "party", minutes: 180 },
-      { name: "Full Rest Day Off", icon: "sparkles", minutes: 360 },
+      { name: "Full Rest Day Off", icon: "plane", minutes: 360 },
       { name: "Massage or Special Outing", icon: "gift", minutes: null },
     ],
   },
@@ -539,7 +524,7 @@ const MYSTERY_BOX_PRESETS_EN: Record<
       { name: "Special Afternoon Snack", icon: "pizza", minutes: 30 },
     ],
     Premium: [
-      { name: "Dessert or Acai Bowl", icon: "sparkles", minutes: null },
+      { name: "Dessert or Acai Bowl", icon: "coffee", minutes: null },
       { name: "Order Favorite Delivery", icon: "pizza", minutes: null },
       { name: "Dinner + Special Movie", icon: "utensils", minutes: 100 },
     ],
@@ -550,7 +535,7 @@ const MYSTERY_BOX_PRESETS_EN: Record<
     ],
     Lendário: [
       { name: "Special Brunch or Lunch", icon: "utensils", minutes: 180 },
-      { name: "Dream Restaurant Visit", icon: "sparkles", minutes: null },
+      { name: "Dream Restaurant Visit", icon: "utensils", minutes: null },
       { name: "VIP Dining Experience", icon: "gift", minutes: null },
     ],
   },
@@ -558,21 +543,21 @@ const MYSTERY_BOX_PRESETS_EN: Record<
     Básico: [
       { name: "Listen to Album / Podcast", icon: "music", minutes: 15 },
       { name: "Book / Manga Chapter", icon: "book", minutes: 25 },
-      { name: "Instrument / Art Practice", icon: "sparkles", minutes: 45 },
+      { name: "Instrument / Art Practice", icon: "music", minutes: 45 },
     ],
     Premium: [
       { name: "Immersive Reading", icon: "book", minutes: 45 },
-      { name: "Creative Side Project", icon: "sparkles", minutes: 75 },
+      { name: "Creative Side Project", icon: "book", minutes: 75 },
       { name: "Music / Painting Session", icon: "music", minutes: 110 },
     ],
     Épico: [
       { name: "Favorite Hobby Deep Dive", icon: "book", minutes: 90 },
-      { name: "Free Creative Afternoon", icon: "sparkles", minutes: 150 },
+      { name: "Free Creative Afternoon", icon: "music", minutes: 150 },
       { name: "Buy Book or Supplies", icon: "shopping", minutes: null },
     ],
     Lendário: [
       { name: "Hobby Marathon (3h)", icon: "book", minutes: 180 },
-      { name: "Full Day for Projects", icon: "sparkles", minutes: 360 },
+      { name: "Full Day for Projects", icon: "plane", minutes: 360 },
       { name: "Collector Item / Course", icon: "gift", minutes: null },
     ],
   },

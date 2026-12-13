@@ -3,10 +3,11 @@
 import {
   Award,
   Calendar,
+  Check,
   Clock,
   ListTodo,
+  Loader2,
   Pencil,
-  Sparkles,
   Timer,
   Trash2,
   X,
@@ -16,6 +17,10 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { toast } from "sonner";
 import { updateFocusRecord } from "@/actions/focusActions";
+import {
+  APP_ACTION_GHOST,
+  APP_ACTION_PRIMARY,
+} from "@/components/ui/appActionStyles";
 import { CoinIcon } from "@/components/ui/CoinIcon";
 import { useAnchoredPopoverPosition } from "@/hooks/useAnchoredPopoverPosition";
 import { useClickOutside } from "@/hooks/useClickOutside";
@@ -28,7 +33,7 @@ import { useTimeFormat } from "@/hooks/useTimeFormat";
 import type { AppLocale } from "@/i18n/config";
 import { useUserStore } from "@/store/userStore";
 import type { FocusRecord } from "@/types/focus";
-import { formatCoins, formatDateTime } from "@/utils";
+import { cn, formatCoins, formatDateTime } from "@/utils";
 import { formatFocusRecordDuration } from "@/utils/focusFormatters";
 import { resolveFocusRecordDisplay } from "@/utils/focusIcons";
 
@@ -226,13 +231,15 @@ export function FocusRecordDetailsPopover({
   const panelBody = (
     <>
       {/* Header com Ícone, Título e Fechar */}
-      <div className="flex items-start justify-between gap-2 pb-2.5 border-b border-neutral-700 dark:border-primary/20">
+      <div className="flex items-start justify-between gap-2 pb-2.5 border-b border-neutral-700/70 dark:border-white/9">
         <div className="flex items-center gap-2.5 min-w-0 flex-1">
           <div
             className={
               isInventory
-                ? "w-9 h-9 rounded-xl bg-cyan-500/15 border border-cyan-500/40 text-cyan-700 dark:bg-cyan-500/15 dark:border-cyan-400/40 flex items-center justify-center shrink-0 dark:text-cyan-300"
-                : "w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/40 text-gold-ink dark:bg-gold/15 dark:border-gold/40 flex items-center justify-center shrink-0 dark:text-gold shadow-glow-gold-xs"
+                ? "size-9 rounded-xl bg-cyan-500/12 border border-cyan-600/35 dark:border-cyan-400/35 text-cyan-700 dark:text-cyan-300 flex items-center justify-center shrink-0"
+                : isGamified
+                  ? "size-9 rounded-xl bg-amber-500/12 border border-amber-500/35 dark:border-gold/35 text-gold-ink dark:text-gold flex items-center justify-center shrink-0"
+                  : "size-9 rounded-xl bg-sky-500/12 border border-sky-600/35 dark:border-info/35 text-sky-700 dark:text-info flex items-center justify-center shrink-0"
             }
           >
             <IconComp size={18} aria-hidden="true" />
@@ -241,21 +248,28 @@ export function FocusRecordDetailsPopover({
           <div className="flex flex-col min-w-0 flex-1">
             <h2
               id={titleId}
-              className="text-body-m font-bold text-neutral-100 truncate"
+              className="text-body-m font-bold text-neutral-50 truncate"
             >
               {displayTitle}
             </h2>
             {displaySubtitle && (
-              <span className="text-tiny text-gold-ink dark:text-gold font-medium truncate inline-flex items-center gap-1">
+              <span
+                className={cn(
+                  "text-tiny font-medium truncate inline-flex items-center gap-1",
+                  isGamified
+                    ? "text-gold-ink dark:text-gold"
+                    : "text-sky-700 dark:text-info",
+                )}
+              >
                 <ListTodo size={11} className="shrink-0" aria-hidden="true" />
                 <span className="truncate">{displaySubtitle}</span>
               </span>
             )}
-            <span className="text-[11px] text-neutral-400 flex items-center gap-1">
+            <span className="font-mono text-label-g text-neutral-400 flex items-center gap-1 tabular-nums">
               <Calendar
                 size={11}
                 aria-hidden="true"
-                className="text-neutral-500"
+                className="text-neutral-400 shrink-0"
               />
               {formatDateTime(record.endTime, {
                 isLocal: true,
@@ -276,7 +290,7 @@ export function FocusRecordDetailsPopover({
                 onRequestEdit(record);
                 onClose();
               }}
-              className="min-w-8 min-h-8 pointer-coarse:min-w-10 pointer-coarse:min-h-10 p-1.5 rounded-lg flex items-center justify-center text-neutral-400 hover:text-gold-ink dark:hover:text-gold hover:bg-surface dark:hover:bg-white/10 transition-colors cursor-pointer shrink-0"
+              className="min-w-8 min-h-8 pointer-coarse:min-w-10 pointer-coarse:min-h-10 p-1.5 rounded-lg flex items-center justify-center text-neutral-400 hover:text-neutral-50 hover:bg-neutral-50/6 transition-colors cursor-pointer shrink-0 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
               aria-label={t("editFullAria")}
               title={t("editFullTitle")}
             >
@@ -287,7 +301,7 @@ export function FocusRecordDetailsPopover({
           <button
             type="button"
             onClick={handleClose}
-            className="min-w-8 min-h-8 pointer-coarse:min-w-10 pointer-coarse:min-h-10 p-1.5 rounded-lg flex items-center justify-center text-neutral-400 hover:text-neutral-100 hover:bg-surface dark:hover:bg-white/10 transition-colors cursor-pointer shrink-0"
+            className="min-w-8 min-h-8 pointer-coarse:min-w-10 pointer-coarse:min-h-10 p-1.5 rounded-lg flex items-center justify-center text-neutral-400 hover:text-neutral-50 hover:bg-neutral-50/6 transition-colors cursor-pointer shrink-0 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
             aria-label={t("closeAria")}
           >
             <X size={16} aria-hidden="true" />
@@ -295,32 +309,39 @@ export function FocusRecordDetailsPopover({
         </div>
       </div>
 
-      {/* Resumo da Sessão */}
-      <div className="grid grid-cols-2 gap-2 bg-surface/60 dark:bg-surface/50 border border-neutral-700 dark:border-primary/20 rounded-xl p-2.5">
-        <div className="flex flex-col gap-0.5">
-          <span className="text-tiny text-neutral-400 uppercase tracking-wider font-semibold flex items-center gap-1">
+      {/* Resumo da Sessão (strip único com divisor hairline) */}
+      <div className="app-card rounded-xl overflow-hidden grid grid-cols-2 divide-x divide-neutral-700/70 dark:divide-white/9">
+        <div className="flex flex-col gap-1 px-3 py-2.5">
+          <span className="metric-label inline-flex items-center gap-1">
             <Clock
-              size={10}
+              size={11}
               aria-hidden="true"
-              className="text-amber-800 dark:text-gold"
+              className="text-neutral-400 shrink-0"
             />
             {t("durationLabel")}
           </span>
-          <span className="text-body-s font-bold text-gold-ink dark:text-gold font-mono tabular-nums">
+          <span
+            className={cn(
+              "metric-value text-body-s",
+              isGamified
+                ? "text-gold-ink dark:text-gold"
+                : "text-sky-700 dark:text-info",
+            )}
+          >
             {durationLabel}
           </span>
         </div>
 
-        <div className="flex flex-col gap-0.5">
-          <span className="text-tiny text-neutral-400 uppercase tracking-wider font-semibold flex items-center gap-1">
+        <div className="flex flex-col gap-1 px-3 py-2.5">
+          <span className="metric-label inline-flex items-center gap-1">
             <Timer
-              size={10}
+              size={11}
               aria-hidden="true"
-              className="text-amber-800 dark:text-gold"
+              className="text-neutral-400 shrink-0"
             />
             {t("modeLabel")}
           </span>
-          <span className="text-body-s font-semibold text-neutral-200">
+          <span className="text-body-s font-semibold text-neutral-100 leading-tight">
             {record.recordType === "POMO"
               ? record.completedPomos
                 ? t("modePomoWithCycles", { count: record.completedPomos })
@@ -332,24 +353,38 @@ export function FocusRecordDetailsPopover({
 
       {/* Recompensas */}
       {!record.inventoryItemId ? (
-        <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-amber-500/10 border border-amber-500/30 dark:bg-gold/10 dark:border-gold/30 text-xs">
-          <span className="text-neutral-400 font-medium">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl border border-neutral-700/75 dark:border-white/10 bg-surface/60 dark:bg-white/4 text-xs">
+          <span className="text-neutral-300 font-medium">
             {t("rewardsLabel")}
           </span>
-          <div className="flex items-center gap-2.5 font-bold tabular-nums">
-            <span className="text-magenta dark:text-fuchsia-300 flex items-center gap-1">
+          <div className="flex items-center gap-2.5 font-mono font-semibold tabular-nums">
+            <span
+              className={cn(
+                "flex items-center gap-1",
+                isGamified
+                  ? "text-gold-ink dark:text-gold"
+                  : "text-sky-700 dark:text-info",
+              )}
+            >
               <Award size={13} aria-hidden="true" />+{record.xpEarned ?? 0}{" "}
               {isGamified ? "XP" : "pts"}
             </span>
             <span className="text-neutral-500">•</span>
-            <span className="text-gold-ink dark:text-gold flex items-center gap-1">
+            <span
+              className={cn(
+                "flex items-center gap-1",
+                isGamified
+                  ? "text-gold-ink dark:text-gold"
+                  : "text-sky-700 dark:text-info",
+              )}
+            >
               <CoinIcon size={13} />+
               {formatCoins(record.coinsEarned ?? 0, { locale })}
             </span>
           </div>
         </div>
       ) : (
-        <div className="flex flex-col gap-1.5 px-3 py-2 rounded-xl bg-cyan-500/8 border border-cyan-500/25 dark:bg-cyan-500/10 dark:border-cyan-400/25 text-xs text-neutral-300">
+        <div className="flex flex-col gap-1.5 px-3 py-2 rounded-xl bg-cyan-500/8 border border-cyan-600/25 dark:bg-cyan-500/10 dark:border-cyan-400/25 text-xs text-neutral-300">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="font-medium text-cyan-800 dark:text-cyan-200">
               {isGamified
@@ -374,12 +409,12 @@ export function FocusRecordDetailsPopover({
         <div className="flex items-center justify-between">
           <label
             htmlFor={notesFieldId}
-            className="text-xs font-semibold text-neutral-200 flex items-center gap-1.5"
+            className="text-xs font-semibold text-neutral-100 flex items-center gap-1.5"
           >
             <Pencil
               size={12}
               aria-hidden="true"
-              className="text-amber-800 dark:text-gold"
+              className="text-neutral-400 shrink-0"
             />
             {t("sessionNotesLabel")}
           </label>
@@ -388,7 +423,7 @@ export function FocusRecordDetailsPopover({
           </span>
         </div>
 
-        <div className="relative rounded-xl border border-neutral-600 dark:border-primary/30 bg-card dark:bg-surface/60 p-2.5 focus-within:border-primary dark:focus-within:border-gold focus-within:ring-1 focus-within:ring-primary dark:focus-within:ring-gold transition-colors">
+        <div className="relative rounded-xl border border-neutral-600/85 dark:border-white/18 bg-card dark:bg-surface/55 p-2.5 focus-within:border-primary dark:focus-within:border-primary-light focus-within:ring-2 focus-within:ring-primary/20 dark:focus-within:ring-primary-light/25 transition-colors">
           <textarea
             id={notesFieldId}
             rows={3}
@@ -406,13 +441,13 @@ export function FocusRecordDetailsPopover({
             placeholder={
               isInventory ? t("notesPlaceholderItem") : t("notesPlaceholder")
             }
-            className="w-full bg-transparent text-xs text-neutral-100 placeholder:text-neutral-400 outline-none resize-none custom-scrollbar leading-relaxed"
+            className="w-full bg-transparent text-xs text-neutral-100 placeholder:text-neutral-400 outline-hidden resize-none custom-scrollbar leading-relaxed"
           />
         </div>
       </div>
 
       {/* Ações do Rodapé */}
-      <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-neutral-700 dark:border-primary/20">
+      <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-neutral-700/70 dark:border-white/9">
         {onRequestDelete ? (
           <button
             type="button"
@@ -420,7 +455,7 @@ export function FocusRecordDetailsPopover({
               onRequestDelete(record);
               onClose();
             }}
-            className="flex items-center gap-1 px-2.5 min-h-9 pointer-coarse:min-h-10 rounded-lg text-xs font-semibold text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300 hover:bg-red-500/15 transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1 px-2.5 min-h-9 pointer-coarse:min-h-10 rounded-lg text-xs font-semibold text-danger-500 hover:text-danger-hover dark:text-danger-400 dark:hover:text-danger-300 hover:bg-danger-500/12 transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-danger-400/70"
             title={t("deleteRecordTitle")}
           >
             <Trash2 size={13} aria-hidden="true" />
@@ -434,7 +469,10 @@ export function FocusRecordDetailsPopover({
           <button
             type="button"
             onClick={handleClose}
-            className="px-3 min-h-9 pointer-coarse:min-h-10 rounded-lg text-xs font-semibold text-neutral-300 hover:bg-surface dark:hover:bg-white/10 transition-colors cursor-pointer"
+            className={cn(
+              APP_ACTION_GHOST,
+              "px-3 min-h-9 pointer-coarse:min-h-10",
+            )}
           >
             {t("cancelButton")}
           </button>
@@ -443,9 +481,20 @@ export function FocusRecordDetailsPopover({
             type="button"
             onClick={() => void handleSaveNotes()}
             disabled={isSaving || !isDirty}
-            className="flex items-center gap-1.5 px-4 min-h-9 pointer-coarse:min-h-10 rounded-lg text-xs font-bold bg-gold text-on-gold hover:bg-gold-hover shadow-glow-gold-xs transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            className={cn(
+              APP_ACTION_PRIMARY,
+              "px-4 min-h-9 pointer-coarse:min-h-10",
+            )}
           >
-            <Sparkles size={13} aria-hidden="true" />
+            {isSaving ? (
+              <Loader2
+                size={14}
+                aria-hidden="true"
+                className="motion-safe:animate-spin"
+              />
+            ) : (
+              <Check size={14} aria-hidden="true" />
+            )}
             <span>{isSaving ? t("savingButton") : t("saveButton")}</span>
           </button>
         </div>
@@ -462,7 +511,7 @@ export function FocusRecordDetailsPopover({
         {...dialogEventHandlers}
         className="hp-dialog-modal fixed inset-0 w-screen h-dvh open:flex items-end justify-center p-0 animate-in fade-in duration-150"
       >
-        <div className="w-full max-w-lg max-h-[85dvh] overflow-y-auto overscroll-contain custom-scrollbar rounded-t-2xl border-t border-x border-neutral-700 dark:border-primary/40 bg-card dark:bg-popover p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-2xl animate-in slide-in-from-bottom duration-200 select-none flex flex-col gap-3.5">
+        <div className="w-full max-w-lg max-h-[85dvh] overflow-y-auto overscroll-contain custom-scrollbar rounded-t-2xl border-t border-x border-neutral-700/80 dark:border-white/14 bg-card dark:bg-popover p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-2xl animate-in slide-in-from-bottom duration-200 select-none flex flex-col gap-3.5">
           {panelBody}
         </div>
       </dialog>,
@@ -482,7 +531,7 @@ export function FocusRecordDetailsPopover({
       role="dialog"
       aria-modal="false"
       aria-labelledby={titleId}
-      className="fixed z-[100] w-[340px] max-w-[calc(100vw-24px)] max-h-[calc(100dvh-24px)] overflow-y-auto overscroll-contain custom-scrollbar rounded-2xl border border-neutral-700 dark:border-primary/40 bg-card dark:bg-popover p-4 shadow-2xl animate-in fade-in zoom-in-95 duration-150 select-none flex flex-col gap-3.5 outline-none"
+      className="fixed z-100 w-[340px] max-w-[calc(100vw-24px)] max-h-[calc(100dvh-24px)] overflow-y-auto overscroll-contain custom-scrollbar rounded-2xl border border-neutral-700/80 dark:border-white/14 bg-card dark:bg-popover p-4 shadow-2xl animate-in fade-in zoom-in-95 duration-150 select-none flex flex-col gap-3.5 outline-hidden"
     >
       {panelBody}
     </div>,

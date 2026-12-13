@@ -18,6 +18,13 @@ import {
   type ActiveFilterChip,
   ActiveFilterChips,
 } from "@/components/tasks/shared";
+import {
+  APP_ACTION_PRIMARY,
+  APP_ACTION_SECONDARY,
+  APP_SEGMENT_ACTIVE,
+  APP_SEGMENT_CONTAINER,
+  APP_SEGMENT_INACTIVE,
+} from "@/components/ui/appActionStyles";
 import { Select } from "@/components/ui/Select";
 import {
   DASHBOARD_TASK_FILTERS,
@@ -438,23 +445,19 @@ export function TaskFilters({
               type="button"
               id="chip-date"
               onClick={handleClearDateWithFocus}
-              className="flex items-center gap-1.5 rounded-lg font-bold transition-colors whitespace-nowrap cursor-pointer shadow-xs bg-gold text-on-gold group shrink-0 snap-start px-3 py-1.5 pointer-coarse:min-h-11 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background"
+              className="flex items-center gap-1.5 rounded-lg border border-primary/45 dark:border-primary-light/45 bg-primary/12 dark:bg-primary/25 text-primary dark:text-primary-light font-semibold transition-colors whitespace-nowrap cursor-pointer shrink-0 snap-start px-2.5 py-1.5 pointer-coarse:min-h-11 text-xs focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background"
               title={t("clearDateTitle")}
             >
-              <Calendar size={14} className="shrink-0" aria-hidden="true" />
-              <span>
+              <Calendar size={13} className="shrink-0" aria-hidden="true" />
+              <span className="font-mono tabular-nums">
                 {t("datePillLabel", { date: formattedDateLabel || "" })}
               </span>
-              <X
-                size={14}
-                className="shrink-0 group-hover:scale-125 transition-transform ml-0.5"
-                aria-hidden="true"
-              />
+              <X size={13} className="shrink-0 ml-0.5" aria-hidden="true" />
             </button>
           )}
 
           <div
-            className="flex items-center gap-1.5 sm:gap-2 min-w-0"
+            className={cn(APP_SEGMENT_CONTAINER, "min-w-0")}
             role="tablist"
             aria-label={t("ariaLabel")}
           >
@@ -483,12 +486,12 @@ export function TaskFilters({
                   onClick={() => handleSelectStandardFilter(f.id, index)}
                   onKeyDown={(e) => handleTabKeyDown(e, index)}
                   className={cn(
-                    "inline-flex items-center rounded-lg font-medium transition-colors whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background shrink-0 snap-start px-3 py-1.5 pointer-coarse:min-h-11 text-xs",
+                    "inline-flex items-center rounded-md font-medium transition-colors duration-150 whitespace-nowrap cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring shrink-0 snap-start px-2.5 py-1 pointer-coarse:min-h-10 text-xs",
                     isSelected
-                      ? "bg-gold text-on-gold font-bold border border-transparent shadow-xs"
+                      ? APP_SEGMENT_ACTIVE
                       : cn(
-                          "bg-surface dark:bg-primary-dark/20 text-neutral-200 dark:text-neutral-100 hover:bg-surface-hover dark:hover:bg-primary-dark/40 border border-neutral-700 dark:border-primary/30 shadow-none",
-                          selectedDate && "opacity-85 hover:opacity-100",
+                          APP_SEGMENT_INACTIVE,
+                          selectedDate && "opacity-80 hover:opacity-100",
                         ),
                   )}
                 >
@@ -497,10 +500,10 @@ export function TaskFilters({
                     <span
                       aria-hidden="true"
                       className={cn(
-                        "ml-1.5 inline-flex items-center justify-center px-1.5 py-0.5 rounded-full text-[10px] font-bold leading-none tabular-nums",
+                        "ml-1.5 font-mono text-label-g font-semibold leading-none tabular-nums",
                         isSelected
-                          ? "bg-on-gold/20 text-on-gold"
-                          : "bg-danger-500/15 text-danger-300 dark:bg-danger-500/25 dark:text-danger-300",
+                          ? "rounded px-1 py-0.5 bg-on-primary/18 text-on-primary"
+                          : "text-danger-500 dark:text-rose-400",
                       )}
                     >
                       {overdueCount}
@@ -528,19 +531,19 @@ export function TaskFilters({
                 onChange={(e) => onSearchQueryChange(e.target.value)}
                 placeholder={t("searchPlaceholder")}
                 aria-label={t("searchAriaLabel")}
-                className="w-40 sm:w-48 transition-colors duration-200 pl-7 pr-7 py-1.5 rounded-lg bg-surface dark:bg-primary-dark/20 border border-neutral-500 dark:border-primary/45 focus:border-focus-ring focus-visible:ring-2 focus-visible:ring-focus-ring text-xs text-neutral-100 placeholder:text-neutral-400 outline-none [&::-webkit-search-cancel-button]:appearance-none"
+                className="w-40 sm:w-48 transition-colors duration-150 pl-7 pr-7 py-1.5 rounded-lg bg-card dark:bg-surface/65 border border-neutral-600/65 dark:border-white/12 hover:border-neutral-500 dark:hover:border-white/20 focus:border-focus-ring focus-visible:ring-2 focus-visible:ring-focus-ring text-xs text-neutral-100 placeholder:text-neutral-400 outline-hidden [&::-webkit-search-cancel-button]:appearance-none"
               />
               {searchQuery ? (
                 <button
                   type="button"
                   onClick={() => onSearchQueryChange("")}
                   aria-label={t("clearSearchAria")}
-                  className="absolute right-1.5 pointer-coarse:right-0 p-0.5 pointer-coarse:min-w-11 pointer-coarse:min-h-11 inline-flex items-center justify-center text-neutral-400 hover:text-neutral-100 cursor-pointer rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+                  className="absolute right-1.5 pointer-coarse:right-0 p-0.5 pointer-coarse:min-w-11 pointer-coarse:min-h-11 inline-flex items-center justify-center text-neutral-400 hover:text-neutral-100 cursor-pointer rounded focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
                 >
                   <X size={12} aria-hidden="true" />
                 </button>
               ) : (
-                <kbd className="hidden sm:inline-flex items-center justify-center absolute right-2 px-1 py-0.5 text-[10px] leading-none font-mono font-bold text-neutral-400 bg-card/80 dark:bg-white/8 border border-neutral-700/80 dark:border-white/10 rounded pointer-events-none select-none">
+                <kbd className="hidden sm:inline-flex items-center justify-center absolute right-2 px-1 py-0.5 text-tiny leading-none font-mono font-semibold text-neutral-400 bg-surface dark:bg-white/[0.06] border border-neutral-700/75 dark:border-white/10 rounded pointer-events-none select-none">
                   /
                 </kbd>
               )}
@@ -550,7 +553,8 @@ export function TaskFilters({
           {hasMultipleWorkspaces && (
             <Select
               variant="filter"
-              compact={true}
+              size="sm"
+              active={advancedFilters.workspaceId !== "all"}
               usePortal={true}
               align="right"
               icon={<Layers size={13} aria-hidden="true" />}
@@ -566,10 +570,9 @@ export function TaskFilters({
               className="max-w-[175px]"
               dropdownClassName="w-56"
               triggerClassName={cn(
-                "font-medium transition-colors px-2.5 py-1.5 text-xs",
-                advancedFilters.workspaceId !== "all"
-                  ? "bg-amber-500/15! border-amber-500/50! text-amber-800! dark:bg-gold/15! dark:border-gold/60! dark:text-gold! font-bold!"
-                  : "bg-surface! dark:bg-primary-dark/20! hover:bg-surface-hover! dark:hover:bg-primary-dark/40! border-neutral-700! dark:border-primary/30! text-neutral-300! hover:text-neutral-100!",
+                "px-2.5 py-1.5 transition-colors",
+                advancedFilters.workspaceId === "all" &&
+                  "bg-card dark:bg-surface/55 hover:bg-card-hover dark:hover:bg-surface/80 border-neutral-700/75 dark:border-white/[0.09] text-neutral-300 hover:text-neutral-50",
               )}
             />
           )}
@@ -581,10 +584,10 @@ export function TaskFilters({
             aria-label={t("quickHideCompletedAria")}
             title={t("quickHideCompleted")}
             className={cn(
-              "inline-flex items-center gap-1.5 rounded-lg border font-medium transition-colors whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring px-2.5 py-1.5 text-xs",
+              "inline-flex items-center gap-1.5 rounded-lg border font-medium transition-colors duration-150 whitespace-nowrap cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring px-2.5 py-1.5 text-xs",
               advancedFilters.hideCompleted
-                ? "bg-emerald-500/15 border-emerald-600/45 text-emerald-800 dark:bg-emerald-500/15 dark:border-emerald-400/50 dark:text-emerald-300 font-semibold"
-                : "bg-surface dark:bg-primary-dark/20 hover:bg-surface-hover dark:hover:bg-primary-dark/40 border-neutral-700 dark:border-primary/30 text-neutral-300 hover:text-neutral-100",
+                ? "bg-emerald-500/12 border-emerald-600/40 text-emerald-800 dark:bg-emerald-500/12 dark:border-emerald-400/40 dark:text-emerald-300 font-semibold"
+                : "bg-card dark:bg-surface/55 hover:bg-card-hover dark:hover:bg-surface/80 border-neutral-700/75 dark:border-white/[0.09] text-neutral-300 hover:text-neutral-50",
             )}
           >
             <EyeOff size={14} className="shrink-0" aria-hidden="true" />
@@ -603,21 +606,23 @@ export function TaskFilters({
               aria-controls={advancedPopoverId}
               aria-label={t("openAdvancedAria")}
               className={cn(
-                "flex items-center gap-1.5 rounded-lg border transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring cursor-pointer p-1.5 sm:p-2 text-xs",
+                "flex items-center gap-1.5 rounded-lg border transition-colors duration-150 shrink-0 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring cursor-pointer p-1.5 sm:p-2 text-xs",
                 activeFiltersCount > 0
-                  ? "bg-amber-500/15 border-amber-500/50 text-gold-ink dark:bg-gold/15 dark:border-gold/60 dark:text-gold shadow-glow-gold-xs font-semibold"
-                  : "bg-surface dark:bg-primary-dark/20 hover:bg-surface-hover dark:hover:bg-primary-dark/40 border-neutral-700 dark:border-primary/30 text-neutral-300 hover:text-primary dark:hover:text-gold shadow-none",
+                  ? "bg-primary/12 border-primary/45 text-primary dark:bg-primary/25 dark:border-primary-light/45 dark:text-primary-light font-semibold"
+                  : "bg-card dark:bg-surface/55 hover:bg-card-hover dark:hover:bg-surface/80 border-neutral-700/75 dark:border-white/[0.09] text-neutral-300 hover:text-neutral-50",
               )}
             >
               <SlidersHorizontal
-                size={16}
+                size={15}
                 className={
-                  activeFiltersCount > 0 ? "text-gold-ink dark:text-gold" : ""
+                  activeFiltersCount > 0
+                    ? "text-primary dark:text-primary-light"
+                    : ""
                 }
                 aria-hidden="true"
               />
               {activeFiltersCount > 0 && (
-                <span className="px-1.5 py-0.5 rounded-full text-tiny font-bold bg-gold text-on-gold tabular-nums">
+                <span className="font-mono text-label-g font-semibold tabular-nums leading-none">
                   {activeFiltersCount}
                 </span>
               )}
@@ -679,16 +684,14 @@ export function TaskFilters({
                         : t("newTaskAria")
                     }
                     className={cn(
-                      "inline-flex items-center gap-1.5 rounded-lg font-bold border transition-[color,background-color,border-color,box-shadow,transform] whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring px-3 py-1.5 text-xs cursor-pointer active:scale-95",
-                      showVipStyle
-                        ? "bg-amber-500/10 border-amber-500/40 text-amber-800 hover:bg-amber-500/20 dark:bg-gold/10 dark:border-gold/40 dark:text-gold dark:hover:bg-gold/20"
-                        : "bg-gold hover:bg-gold-hover text-on-gold border-gold shadow-xs hover:shadow-glow-gold-xs",
+                      "whitespace-nowrap",
+                      showVipStyle ? APP_ACTION_SECONDARY : APP_ACTION_PRIMARY,
                     )}
                   >
                     {showVipStyle ? (
                       <Crown
                         size={14}
-                        className="fill-gold/20 shrink-0"
+                        className="shrink-0 text-gold-ink dark:text-gold"
                         aria-hidden="true"
                       />
                     ) : (

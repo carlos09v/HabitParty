@@ -9,7 +9,7 @@ export const HELP_FAQS: HelpFaqItem[] = [
     category: "OVERVIEW",
     question: "O que é o HabitParty e qual a sua filosofia?",
     answer:
-      "O HabitParty é um motor de produtividade gamificado de economia fechada. Ao contrário de apps tradicionais de to-do, ele converte o esforço real do usuário em Moedas de Ouro (🪙) e Experiência (XP) no Modo Aventura — ou em Créditos e Pontos (pts) no Modo Essencial — com regras matemáticas rígidas. O saldo conquistado é usado para 'comprar' momentos reais de lazer na Loja (jogar videogame, assistir séries, pausas sem culpa), transformando o descanso em algo merecido e sem procrastinação.",
+      "O HabitParty é um motor de produtividade gamificado de economia fechada. Ao contrário de apps tradicionais de to-do, ele converte o esforço real do usuário em Moedas de Ouro e Experiência (XP) no Modo Aventura — ou em Créditos e Pontos (pts) no Modo Essencial — com regras matemáticas rígidas. O saldo conquistado é usado para 'comprar' momentos reais de lazer na Loja (jogar videogame, assistir séries, pausas sem culpa), transformando o descanso em algo merecido e sem procrastinação.",
     tags: [
       "visão geral",
       "gamificação",
@@ -31,7 +31,7 @@ export const HELP_FAQS: HelpFaqItem[] = [
       "O HabitParty oferece dois modos com 100% de paridade funcional — ambos rodam sobre exatamente o mesmo motor matemático, projeções de rendimento, regra 3:1–4:1, quadros Kanban, Pomodoro/Foco (com teto de 2h por sessão e sustentabilidade diária de 8h) e sorteios na Loja — adaptando apenas a estética, a nomenclatura e a calibração sonora:",
     bullets: [
       "Modo Essencial (Foco & Produtividade Limpa): Estética executiva, sóbria e direta ao ponto. Usa Créditos com equivalência prática em tempo livre (4 min/Crédito • 15 Créditos = 1h de lazer) e Pontos (pts), exibe patentes profissionais (Iniciante a Alta Performance), indicadores discretos de Esforço (sem espadas), 'Prazo Rígido' / 'Compromisso Diário', Inventário, Sorteio de Pausa (roleta de intervalos/pausas na Loja) e alarme sonoro Zen suave.",
-      "Modo Aventura (Imersão RPG): Experiência temática de jogo com feedback visual de recompensa e fantasia. Converte suas entregas em Moedas de Ouro (🪙) e XP, exibe patentes de aventureiro (Novato a Lenda), ícones de espadas para dificuldade, Modo Hardcore, Caixas Misteriosas (sorteios RNG por raridade) na Loja, Mochila e efeitos sonoros Arcade comemorativos.",
+      "Modo Aventura (Imersão RPG): Experiência temática de jogo com feedback visual de recompensa e fantasia. Converte suas entregas em Moedas de Ouro e XP, exibe patentes de aventureiro (Novato a Lenda), ícones de espadas para dificuldade, Modo Hardcore, Caixas Misteriosas (sorteios RNG por raridade) na Loja, Mochila e efeitos sonoros Arcade comemorativos.",
       "Conversão 1:1 e Alternância Livre: 1 Moeda de Ouro = 1 Crédito (≈ 4 min de lazer) e 1 XP = 1 Ponto (pts). Você escolhe seu modo no onboarding e pode alternar quando quiser em Configurações > Aparência > Estilo de Experiência em 1 clique, sem perder histórico, nível nem saldo.",
     ],
     tags: [
@@ -62,7 +62,6 @@ export const HELP_FAQS: HelpFaqItem[] = [
       "Hábitos: Ações contínuas que podem ser positivas (+), negativas (-) ou mistas. Não possuem data fixa, usam Importância (Baixa, Normal, Alta) e contam com botão de Foco Rápido na própria linha.",
       "Diárias (Dailies): Rotinas recorrentes programadas para dias específicos da semana (ex: segundas e quartas). Renovam automaticamente na virada do dia no seu fuso horário (incluindo seus checklists), mantêm 100% do valor base sem decaimento e desbloqueiam +10% de bônus de consistência após 14 execuções seguidas nos dias agendados.",
       "Afazeres (To-Dos): Tarefas pontuais com prazo de entrega (data e horário limite gratuitos), lembretes programados, checklists de subtarefas e descrições em Rich-Text (listas, negrito e links) de até 2.000 caracteres. Assinantes Premium também podem agendar Afazeres como Eventos (com horário de início e término ou dia inteiro) e acompanhar o selo pulsante 'Em andamento' no quadro.",
-      "Etapas Recompensadas (Diárias e Afazeres Difíceis): Em blocos extensos (+2h), em vez de dividir em 'Parte 1' e 'Parte 2', você pode marcar manualmente até 4 subtarefas como Etapas Recompensadas (ou Etapas de Esforço no Essencial). Cada etapa adiciona +100% da recompensa base (+30 XP/pts e +5 🪙/Créditos, até 5x no manual) e soma +1 unidade de entrega nas estatísticas e conquistas — tudo entregue de uma só vez ao concluir o card.",
     ],
     tags: [
       "tarefas",
@@ -72,7 +71,6 @@ export const HELP_FAQS: HelpFaqItem[] = [
       "rotina",
       "tags",
       "rich-text",
-      "etapas recompensadas",
       "subtarefas",
       "checklist",
     ],
@@ -87,10 +85,10 @@ export const HELP_FAQS: HelpFaqItem[] = [
     answer:
       "Quando o tempo real cronometrado no Modo Foco vinculado a uma Diária (foco de hoje) ou Afazer (foco total acumulado) supera a dificuldade configurada no card, o HabitParty detecta automaticamente e permite elevar a recompensa recebendo apenas a diferença (delta) — em total sintonia com a proporção 3:1–4:1:",
     bullets: [
-      "Curva Calibrada de +1h30 (20 XP/h e 3,33 🪙/h): A partir de 1h15 (Difícil 1x) e 2h15 (Difícil 2x), cada nova unidade plena exige +1h30 (90 min) — mantendo exatamente a mesma taxa horária das tarefas Médias e Difíceis base. Somada ao rendimento do Focus (~1 🪙/h), a proporção permanece constante em ~3,5:1, sem vantagem nem prejuízo entre manter 1 card grande ou dividir em vários cards.",
+      "Curva Calibrada de +1h30 (20 XP/h e 3,33 Moedas/h): A partir de 1h15 (Difícil 1x) e 2h15 (Difícil 2x), cada nova unidade plena exige +1h30 (90 min) — mantendo exatamente a mesma taxa horária das tarefas Médias e Difíceis base. Somada ao rendimento do Focus (~1 Moeda/h), a proporção permanece constante em ~3,5:1, sem vantagem nem prejuízo entre manter 1 card grande ou dividir em vários cards.",
       "Diárias (teto 5x sem alterar a rotina): Avaliam somente o foco do dia atual e sobem até Difícil 5x (6h45+), respeitando o bônus de consistência (+10%) quando ativo e preservando intacta a dificuldade original da rotina para os próximos dias.",
-      "Afazeres / To-Dos (teto pleno 6x + Soft Cap 7x–8x): Avaliam o foco total acumulado (inclusive ao longo de vários dias ou após reabertura incremental sem estorno). Escalam a 100% até Difícil 6x (8h15–11h14, cobrindo um expediente completo de ~8h–9h). Acima disso, entra o Soft Cap de 50% (+3h por unidade): 7x em 11h15 e 8x em 14h15+ (teto absoluto do card: 240 XP e 40 🪙).",
-      "Integridade Anti-Abuso: As sessões contabilizadas na elevação ficam travadas naquela tarefa (impedindo transferir o mesmo tempo para outro card), e o checklist manual continua limitado a 4 etapas recompensadas (5x) por ser autodeclarado.",
+      "Afazeres / To-Dos (teto pleno 6x + Soft Cap 7x–8x): Avaliam o foco total acumulado (inclusive ao longo de vários dias ou após reabertura incremental sem estorno). Escalam a 100% até Difícil 6x (8h15–11h14, cobrindo um expediente completo de ~8h–9h). Acima disso, entra o Soft Cap de 50% (+3h por unidade): 7x em 11h15 e 8x em 14h15+ (teto absoluto do card: 240 XP e 40 Moedas).",
+      "Integridade Anti-Abuso: As sessões contabilizadas na elevação ficam travadas naquela tarefa (impedindo transferir o mesmo tempo para outro card) e toda evolução acima de 1x depende exclusivamente de tempo cronometrado em Foco.",
     ],
     tags: [
       "elevação",
@@ -103,7 +101,6 @@ export const HELP_FAQS: HelpFaqItem[] = [
       "reabrir",
       "delta",
       "economia",
-      "etapas recompensadas",
     ],
     highlightBadge: "Sincronia 3:1–4:1",
     actionLink: { label: "Ver Minhas Tarefas", href: "/tasks" },
@@ -117,7 +114,7 @@ export const HELP_FAQS: HelpFaqItem[] = [
       "É um compromisso de alta responsabilidade disponível para Hábitos, Diárias e Afazeres (To-dos). A nomenclatura se adapta ao seu Modo de Experiência e ao tipo da atividade: chama-se 'Prazo Rígido' (em Afazeres) ou 'Compromisso Diário' (em Hábitos/Diárias) no Modo Essencial (Produtividade), e 'Modo Hardcore' no Modo Aventura (RPG). Ao ativá-lo:",
     bullets: [
       "Afazeres (To-Dos): A data de entrega torna-se obrigatória e fica bloqueada contra adiamentos após o vencimento. Se atrasar, a entrega tardia rende apenas 50% da recompensa.",
-      "Penalidade Noturna & Proteção de Etapas Concluídas: Se a atividade não for cumprida até as 23:59 do dia/prazo, o sistema deduz 50% do valor da tarefa em Moedas/XP (Aventura) ou Créditos/Pontos (Essencial). Em tarefas Difíceis com Etapas Recompensadas, a multa incide apenas sobre a base e as etapas ainda pendentes — etapas já marcadas no prazo ficam protegidas.",
+      "Penalidade Noturna: Se a atividade não for cumprida até as 23:59 do dia/prazo, o sistema deduz 50% do valor da tarefa em Moedas/XP (Aventura) ou Créditos/Pontos (Essencial).",
       "Hábitos e Diárias: Falhar na rotina marcada como inegociável reseta a ofensiva (Streak) para o Dia 1 e cobra a multa disciplinar.",
       "Quando usar: Reserve exclusivamente para os seus 1 ou 2 compromissos inegociáveis do dia ou da semana, evitando a autossabotagem.",
     ],
@@ -162,11 +159,11 @@ export const HELP_FAQS: HelpFaqItem[] = [
     question:
       "Por que os valores de moedas são rigorosos? Como funciona a proporção 3:1 a 4:1 (Dever vs. Recompensa)?",
     answer:
-      "A economia fechada do HabitParty segue a proporção real de 3:1 a 4:1 entre dever produtivo e recompensa de lazer. Um dia produtivo padrão rende cerca de 15 a 20 moedas (com referência oficial de 15 🪙/dia):",
+      "A economia fechada do HabitParty segue a proporção real de 3:1 a 4:1 entre dever produtivo e recompensa de lazer. Um dia produtivo padrão rende cerca de 15 a 20 moedas (com referência oficial de 15 Moedas/dia):",
     bullets: [
-      "Proporção 3:1 a 4:1 (Esforço vs. Lazer): Cerca de 3 a 4 horas de produtividade real (combinando tarefas médias/difíceis, hábitos e blocos de foco) geram ~15 🪙 — exatamente o preço sugerido para 1 hora de lazer livre na Loja (15 🪙). Já ~1h30 a 2h de esforço rendem ~8 🪙, suficientes para 30 minutos de pausa sem culpa.",
+      "Proporção 3:1 a 4:1 (Esforço vs. Lazer): Cerca de 3 a 4 horas de produtividade real (combinando tarefas médias/difíceis, hábitos e blocos de foco) geram ~15 Moedas — exatamente o preço sugerido para 1 hora de lazer livre na Loja (15 Moedas). Já ~1h30 a 2h de esforço rendem ~8 Moedas, suficientes para 30 minutos de pausa sem culpa.",
       "Prevenção de Inflação Artificial: Se tarefas triviais ou fáceis pagassem dezenas de moedas, 1 hora de descanso ficaria artificialmente barata e o app perderia o efeito psicológico de recompensa merecida.",
-      "Mesma Proporção no Modo Essencial: No Modo Essencial, o mesmo cálculo aparece como Créditos e Pontos (1 🪙 = 1 Crédito), preservando intacta a relação 3:1 a 4:1. A honestidade ao pontuar cada entrega é o motor central da sua evolução.",
+      "Mesma Proporção no Modo Essencial: No Modo Essencial, o mesmo cálculo aparece como Créditos e Pontos (1 Moeda = 1 Crédito), preservando intacta a relação 3:1 a 4:1. A honestidade ao pontuar cada entrega é o motor central da sua evolução.",
     ],
     tags: [
       "economia",
@@ -432,7 +429,7 @@ export const HELP_FAQS: HelpFaqItem[] = [
     bullets: [
       "Colunas do Quadro (Até 6 criadas): O quadro de rotinas passa a exibir até 4 colunas ativas ao mesmo tempo (limite Free). As outras colunas ficam preservadas e ocultas do quadro. Você pode abrir o gerenciador de colunas a qualquer momento e alternar livremente quais 4 colunas quer ativas no dia a dia.",
       "Atividades de Foco (Até 6 criadas): As 4 primeiras atividades permanecem ativas e ordenáveis; as últimas 2 ficam preservadas e pausadas até a renovação.",
-      "Ambientes (Workspaces): Todos os ambientes criados continuam salvos e acessíveis em modo somente leitura (Bloqueado 👑), permitindo consultar tarefas a qualquer momento.",
+      "Ambientes (Workspaces): Todos os ambientes criados continuam salvos e acessíveis em modo somente leitura (Bloqueado — VIP), permitindo consultar tarefas a qualquer momento.",
       "Tarefas e Histórico: Todas as tarefas dentro das colunas ou ambientes continuam preservadas, permitindo concluí-las, movê-las ou editá-las.",
       "Mochila de Itens e Loja: Itens já comprados na sua mochila nunca são perdidos (direito adquirido). Você pode consumi-los normalmente.",
       "Aviso Prévio na Sidebar: Para que você nunca seja pego de surpresa, uma contagem regressiva aparece no rodapé da Sidebar avisando quando restam 7, 3 e 1 dia para renovar com 1 clique.",
@@ -460,7 +457,7 @@ export const HELP_FAQS: HelpFaqItem[] = [
     answer:
       "Ao clicar no seu cartão de perfil no rodapé da barra lateral (Sidebar), você acessa sua Vitrine de Aventureiro (/profile). Ela funciona como seu cartão de visitas oficial, reunindo sua identidade visual, estatísticas vitalícias e uma estante personalizável no topo:",
     bullets: [
-      "Identidade & Bio: Exiba seu Avatar com Moldura Animada, selo de Fundador Pioneiro ou VIP, patente de nível atual, pontuação total de conquistas (🏆 pts) e uma frase/bio personalizada de até 160 caracteres.",
+      "Identidade & Bio: Exiba seu Avatar com Moldura Animada, selo de Fundador Pioneiro ou VIP, patente de nível atual, pontuação total de conquistas (pts) e uma frase/bio personalizada de até 160 caracteres.",
       "4 Espaços de Destaque (Trophy Shelf): Escolha livremente até 4 itens para fixar no topo da sua vitrine — combinando Conquistas Desbloqueadas e Insígnias da Conta (Fundador, Guardião VIP, Conta Verificada e Patente de Nível). As estatísticas vitalícias (Ofensiva, Horas de Foco, Tarefas e XP) já ficam exibidas nos painéis dedicados logo abaixo.",
       "Modo Visão de Visitante: Alterne com 1 clique no botão 'Visão de Visitante' no topo da vitrine para pré-visualizar exatamente como seu perfil é exibido sem os botões de edição.",
     ],

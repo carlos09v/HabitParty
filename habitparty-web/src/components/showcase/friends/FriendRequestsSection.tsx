@@ -1,6 +1,9 @@
 import { Ban, Check, ShieldBan, X } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { AppSectionHeader } from "@/components/ui/AppSectionHeader";
+import { APP_ACTION_SECONDARY } from "@/components/ui/appActionStyles";
 import type { FriendConnectionItem, SocialUserSummary } from "@/types/social";
+import { cn } from "@/utils/cn";
 import { FriendIdentityCell } from "./FriendIdentityCell";
 
 interface FriendRequestsSectionProps {
@@ -27,10 +30,10 @@ export function FriendRequestsSection({
   return (
     <>
       {incoming.length > 0 && (
-        <section className="rounded-2xl border border-amber-500/40 dark:border-gold/35 bg-amber-500/[0.04] dark:bg-surface/55 p-5 flex flex-col gap-3">
-          <h2 className="text-body-m font-extrabold text-neutral-100">
-            {t("incomingTitle", { count: incoming.length })}
-          </h2>
+        <section className="app-card rounded-2xl border-amber-500/40 dark:border-gold/35 p-4 sm:p-5 flex flex-col gap-3">
+          <AppSectionHeader
+            title={t("incomingTitle", { count: incoming.length })}
+          />
           <ul className="flex flex-col gap-2.5">
             {incoming.map((conn) => {
               const isItemBusy =
@@ -40,7 +43,7 @@ export function FriendRequestsSection({
               return (
                 <li
                   key={conn.friendshipId}
-                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-neutral-700/80 dark:border-primary/20 bg-card/80 p-3.5"
+                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-neutral-700/75 dark:border-white/[0.09] bg-surface/55 dark:bg-white/[0.03] p-3.5"
                 >
                   <FriendIdentityCell user={conn.user} />
                   <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -49,7 +52,7 @@ export function FriendRequestsSection({
                       disabled={isItemBusy}
                       aria-label={t("acceptUserAria", { name: targetName })}
                       onClick={() => onRespondRequest(conn.friendshipId, true)}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-extrabold bg-emerald-700 text-white hover:bg-emerald-600 dark:bg-emerald-600 dark:hover:bg-emerald-500 transition-colors cursor-pointer disabled:opacity-55"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-700 text-white hover:bg-emerald-600 dark:bg-emerald-600 dark:hover:bg-emerald-500 transition-colors cursor-pointer disabled:opacity-55 outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
                     >
                       <Check size={14} aria-hidden="true" />
                       <span>{t("acceptBtn")}</span>
@@ -59,7 +62,7 @@ export function FriendRequestsSection({
                       disabled={isItemBusy}
                       aria-label={t("declineUserAria", { name: targetName })}
                       onClick={() => onRespondRequest(conn.friendshipId, false)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border border-neutral-700 bg-surface hover:bg-surface-hover text-neutral-200 transition-colors cursor-pointer disabled:opacity-55"
+                      className={APP_ACTION_SECONDARY}
                     >
                       <X size={14} aria-hidden="true" />
                       <span>{t("declineBtn")}</span>
@@ -70,7 +73,7 @@ export function FriendRequestsSection({
                       onClick={() => onBlockUser(conn.user)}
                       aria-label={t("blockUserAria", { name: targetName })}
                       title={t("blockUserAria", { name: targetName })}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold border border-red-500/35 bg-red-500/10 hover:bg-red-500/20 text-red-700 dark:text-red-300 transition-colors cursor-pointer disabled:opacity-55"
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-danger-500/35 bg-danger-500/10 hover:bg-danger-500/18 text-danger-500 dark:text-rose-300 transition-colors cursor-pointer disabled:opacity-55 outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
                     >
                       <Ban size={13} aria-hidden="true" />
                       <span>{t("blockBtn")}</span>
@@ -84,10 +87,10 @@ export function FriendRequestsSection({
       )}
 
       {outgoing.length > 0 && (
-        <section className="rounded-2xl border border-neutral-700 dark:border-primary/20 bg-card dark:bg-surface/45 p-5 flex flex-col gap-3">
-          <h2 className="text-body-m font-extrabold text-neutral-100">
-            {t("outgoingTitle", { count: outgoing.length })}
-          </h2>
+        <section className="app-card rounded-2xl p-4 sm:p-5 flex flex-col gap-3">
+          <AppSectionHeader
+            title={t("outgoingTitle", { count: outgoing.length })}
+          />
           <ul className="flex flex-col gap-2.5">
             {outgoing.map((conn) => {
               const isItemBusy = isTargetPending(conn.friendshipId);
@@ -95,7 +98,7 @@ export function FriendRequestsSection({
               return (
                 <li
                   key={conn.friendshipId}
-                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-neutral-700/80 dark:border-primary/15 bg-surface/45 p-3.5"
+                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-neutral-700/75 dark:border-white/[0.09] bg-surface/55 dark:bg-white/[0.03] p-3.5"
                 >
                   <FriendIdentityCell user={conn.user} />
                   <button
@@ -105,7 +108,10 @@ export function FriendRequestsSection({
                       name: targetName,
                     })}
                     onClick={() => onRemoveConnection(conn.friendshipId, false)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border border-neutral-700 bg-card hover:bg-surface-hover text-neutral-300 hover:text-red-700 dark:hover:text-red-400 transition-colors cursor-pointer self-start sm:self-auto disabled:opacity-55"
+                    className={cn(
+                      APP_ACTION_SECONDARY,
+                      "self-start sm:self-auto hover:text-danger-500 dark:hover:text-rose-400",
+                    )}
                   >
                     <X size={14} aria-hidden="true" />
                     <span>{t("cancelRequestBtn")}</span>
@@ -118,15 +124,19 @@ export function FriendRequestsSection({
       )}
 
       {blocked.length > 0 && (
-        <section className="rounded-2xl border border-red-500/25 bg-card dark:bg-surface/40 p-5 flex flex-col gap-3">
-          <h2 className="text-body-m font-extrabold text-neutral-200 flex items-center gap-2">
-            <ShieldBan
-              size={17}
-              className="text-red-700 dark:text-red-400"
-              aria-hidden="true"
-            />
-            <span>{t("blockedTitle", { count: blocked.length })}</span>
-          </h2>
+        <section className="app-card rounded-2xl border-danger-500/30 p-4 sm:p-5 flex flex-col gap-3">
+          <AppSectionHeader
+            title={
+              <span className="inline-flex items-center gap-2">
+                <ShieldBan
+                  size={16}
+                  className="text-danger-500 dark:text-rose-400 shrink-0"
+                  aria-hidden="true"
+                />
+                <span>{t("blockedTitle", { count: blocked.length })}</span>
+              </span>
+            }
+          />
           <ul className="flex flex-col gap-2">
             {blocked.map((conn) => {
               const isItemBusy = isTargetPending(conn.friendshipId);
@@ -134,13 +144,13 @@ export function FriendRequestsSection({
               return (
                 <li
                   key={conn.friendshipId}
-                  className="flex items-center justify-between gap-3 rounded-xl border border-neutral-700/80 bg-surface/40 p-3"
+                  className="flex items-center justify-between gap-3 rounded-xl border border-neutral-700/75 dark:border-white/[0.09] bg-surface/55 dark:bg-white/[0.03] p-3"
                 >
                   <div className="min-w-0">
-                    <span className="text-xs font-bold text-neutral-200 block truncate">
+                    <span className="text-xs font-semibold text-neutral-100 block truncate">
                       {conn.user.fullName || conn.user.username}
                     </span>
-                    <span className="text-[11px] text-neutral-400 truncate block">
+                    <span className="text-label-g text-neutral-400 truncate block">
                       @{conn.user.username}
                     </span>
                   </div>
@@ -149,7 +159,7 @@ export function FriendRequestsSection({
                     disabled={isItemBusy}
                     aria-label={t("unblockUserAria", { name: targetName })}
                     onClick={() => onRemoveConnection(conn.friendshipId, true)}
-                    className="px-3 py-1.5 rounded-lg text-xs font-bold border border-neutral-700 bg-card hover:bg-surface-hover text-neutral-200 transition-colors cursor-pointer shrink-0 disabled:opacity-55"
+                    className={cn(APP_ACTION_SECONDARY, "shrink-0")}
                   >
                     {t("unblockBtn")}
                   </button>

@@ -13,6 +13,9 @@
     "refreshButton": "Refresh Data",
     "refreshedMessage": "Admin data updated successfully!",
     "refreshError": "Could not refresh admin data.",
+    "loadErrorTitle": "Failed to load admin metrics",
+    "loadErrorDescription": "Could not retrieve updated data from the server. Please try reloading the panel.",
+    "retryButton": "Try again",
     "userDetailLoadError": "Could not load user details.",
     "roleUpdateError": "Error updating user role.",
     "promotedMessage": "User {fullName} promoted to Administrator!",
@@ -58,13 +61,22 @@
   },
   "usersTable": {
     "filterTabs": {
-      "ALL": "All Users",
+      "ALL": "All",
       "VERIFIED": "Verified",
       "UNVERIFIED": "Unverified",
-      "FREE": "Free Plan",
-      "PREMIUM": "Premium VIP",
-      "FOUNDER": "Founders 👑",
-      "ADMIN": "Administrators"
+      "FREE": "Free",
+      "PREMIUM": "VIP",
+      "FOUNDER": "Founders",
+      "ADMIN": "Admins"
+    },
+    "filterTabsWithCount": {
+      "ALL": "All ({count})",
+      "VERIFIED": "Verified ({count})",
+      "UNVERIFIED": "Unverified ({count})",
+      "FREE": "Free ({count})",
+      "PREMIUM": "VIP ({count})",
+      "FOUNDER": "Founders ({count}/30)",
+      "ADMIN": "Admins ({count})"
     },
     "verification": {
       "verified": "Verified",
@@ -85,18 +97,32 @@
       "storage": "DB Space",
       "actions": "Actions"
     },
-    "empty": "No users found matching your search criteria.",
+    "empty": "No registered users found.",
+    "emptyFiltered": "No users match the current search or filter.",
+    "clearFiltersButton": "Clear filters",
+    "youBadge": "You",
+    "joinedOn": "Joined: {date}",
     "roles": {
       "admin": "ADMIN",
       "user": "USER"
     },
     "plans": {
-      "founder": "Founder 👑",
+      "founder": "Founder",
       "premiumActive": "• Active Premium",
       "freeAccess": "• Free Access",
       "premiumVip": "Premium VIP",
-      "free": "Adventurer (Free)"
+      "free": "Free Plan"
     },
+    "subscriptionStatuses": {
+      "ACTIVE": "Active",
+      "PAST_DUE": "Past due",
+      "CANCELED": "Canceled",
+      "CANCELLED": "Canceled",
+      "TRIALING": "Trialing",
+      "INCOMPLETE": "Incomplete",
+      "INACTIVE": "Inactive"
+    },
+    "highQuotaWarning": "Quota above 80%",
     "emails": {
       "monthlyQuota": "/ {limit} this month",
       "activeReminders": "{active} / {max} active reminder(s)"
@@ -126,16 +152,28 @@
   },
   "userModal": {
     "badges": {
-      "founder": "Founder 👑",
+      "founder": "Founder",
+      "founderPremiumActive": "Active Premium",
+      "founderFreeAccess": "Free Access",
       "premiumVip": "Premium VIP",
       "free": "Free",
       "admin": "ADMIN",
       "verified": "Verified Email",
       "unverified": "Unverified"
     },
+    "shortcuts": {
+      "copyEmail": "Copy email",
+      "emailCopied": "Email copied!",
+      "copyId": "Copy ID",
+      "idCopied": "UUID copied!",
+      "copyError": "Could not copy.",
+      "viewProfile": "Public profile"
+    },
     "accountInfo": {
       "createdAtLabel": "Account created on",
-      "premiumExpiresLabel": "Premium Expiration",
+      "emailVerifiedAtLabel": "Email verified on",
+      "notVerifiedYet": "Not verified yet",
+      "premiumExpiresLabel": "Subscription & Expiration",
       "lifetimeAccess": "Lifetime / No expiration",
       "noActiveSubscription": "No active subscription"
     },
@@ -158,6 +196,10 @@
     "emails": {
       "title": "Sent Email History (Resend)",
       "monthlyCount": "{count} sent this month",
+      "activeRemindersCount": "{active}/{max} reminders",
+      "filterAll": "All ({count})",
+      "filterFailed": "Failed only ({count})",
+      "noFailedLogs": "No failed dispatches in recent logs.",
       "empty": "No emails sent to this user yet.",
       "recipientPrefix": "To: {email}",
       "errorPrefix": "Error: {message}",
@@ -178,6 +220,36 @@
       }
     }
   },
+  "maintenance": {
+    "title": "Operational Maintenance",
+    "subtitle": "Safe administrative utilities with dry-run preview before writing changes.",
+    "focusRecalc": {
+      "title": "Recalculate Focus Rewards & Timestamps",
+      "description": "Aligns FOCUS_COMPLETED transaction timestamps with endTime and applies positive-only XP and coin upgrades across eligible productive focus sessions.",
+      "dryRunButton": "Run simulation (Dry-Run)",
+      "runningDryRun": "Simulating...",
+      "applyButton": "Apply changes to production",
+      "applying": "Applying...",
+      "dryRunBadge": "Simulation (Dry-Run)",
+      "appliedBadge": "Applied in production",
+      "noChangesNotice": "No discrepancies found — all focus records are already up to date.",
+      "dryRunSuccessToast": "Simulation completed successfully.",
+      "appliedSuccessToast": "Recalculation applied successfully! Data updated.",
+      "metrics": {
+        "timestampsSynced": "Timestamps aligned",
+        "recordsUpgraded": "Sessions upgraded",
+        "usersAffected": "Users affected",
+        "xpAdded": "Additional XP",
+        "coinsAdded": "Coins added"
+      },
+      "confirmModal": {
+        "title": "Confirm production recalculation?",
+        "description": "This operation will update {records} focus session(s) and align {timestamps} timestamp(s) across {users} user(s), adding +{xp} XP and +{coins} coins.",
+        "confirm": "Apply recalculation",
+        "cancel": "Cancel"
+      }
+    }
+  },
   "actions": {
     "overviewFailed": "Failed to load administrator overview.",
     "overviewConnectionError": "Communication error with the admin server.",
@@ -186,6 +258,8 @@
     "userDetailFailed": "Failed to load user details.",
     "userDetailConnectionError": "Error fetching user details.",
     "updateRoleFailed": "Could not update user role.",
-    "updateRoleConnectionError": "Communication error while updating user role."
+    "updateRoleConnectionError": "Communication error while updating user role.",
+    "recalculateFocusFailed": "Could not run focus reward recalculation.",
+    "recalculateFocusConnectionError": "Communication error while recalculating focus rewards."
   }
 }

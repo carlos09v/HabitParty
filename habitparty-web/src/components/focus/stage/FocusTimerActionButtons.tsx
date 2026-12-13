@@ -66,25 +66,23 @@ interface FocusTimerActionButtonsViewProps
   labels: FocusTimerActionButtonsLabels;
 }
 
+const FOCUS_RING =
+  "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background";
+
 const VARIANT_CLASSES = {
   stage: {
     container: "flex flex-wrap items-center gap-2 w-full",
-    primary:
-      "flex-1 min-w-[150px] py-2.5 px-4 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-[transform,background-color,color] duration-150 cursor-pointer shadow-md disabled:opacity-60 disabled:cursor-not-allowed",
+    primary: `flex-1 min-w-[150px] py-2.5 px-4 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-colors duration-150 cursor-pointer disabled:opacity-55 disabled:cursor-not-allowed ${FOCUS_RING}`,
     primaryBreak:
-      "bg-emerald-500 hover:bg-emerald-400 text-neutral-950 shadow-sm dark:shadow-[0_0_16px_rgba(16,185,129,0.4)]",
+      "bg-emerald-700 hover:bg-emerald-800 active:bg-emerald-900 text-white dark:bg-emerald-500 dark:hover:bg-emerald-400 dark:active:bg-emerald-600 dark:text-neutral-950",
     primaryRunning:
-      "bg-amber-500 hover:bg-amber-600 text-neutral-950 shadow-amber-500/20",
+      "bg-amber-600 hover:bg-amber-700 active:bg-amber-800 text-white dark:bg-amber-500 dark:hover:bg-amber-400 dark:active:bg-amber-600 dark:text-neutral-950",
     primaryIdle:
-      "bg-gold hover:bg-gold-hover text-on-gold shadow-glow-gold-md hover:scale-[1.01]",
-    skipBreak:
-      "shrink-0 py-2.5 px-3 rounded-xl border border-emerald-500/40 bg-emerald-500/15 hover:bg-emerald-500/25 dark:bg-emerald-950/40 dark:hover:bg-emerald-900/50 text-success-300 dark:text-emerald-300 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed",
-    startBreak:
-      "shrink-0 py-2.5 px-3.5 rounded-xl border border-cyan-500/45 bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-800 dark:text-cyan-200 font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-[transform,background-color,border-color,color] duration-150 cursor-pointer shadow-sm hover:scale-[1.01] disabled:opacity-60 disabled:cursor-not-allowed",
-    complete:
-      "shrink-0 py-2.5 px-3.5 rounded-xl border border-emerald-500/40 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-800 dark:text-emerald-300 font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-[transform,background-color,border-color,color] duration-150 cursor-pointer shadow-sm hover:scale-[1.01] disabled:opacity-60 disabled:cursor-not-allowed",
-    reset:
-      "shrink-0 w-10 h-10 rounded-xl border border-primary/30 bg-surface/80 text-neutral-300 hover:text-gold hover:border-gold/50 flex items-center justify-center transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed",
+      "bg-gold-warm hover:bg-gold-warm-hover active:bg-gold-warm-pressed text-on-gold",
+    skipBreak: `shrink-0 py-2.5 px-3 rounded-xl border border-emerald-500/40 bg-emerald-500/12 hover:bg-emerald-500/20 text-success-300 dark:text-emerald-300 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${FOCUS_RING}`,
+    startBreak: `shrink-0 py-2.5 px-3.5 rounded-xl border border-cyan-600/45 dark:border-cyan-400/45 bg-cyan-500/12 hover:bg-cyan-500/20 text-cyan-800 dark:text-cyan-200 font-semibold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-colors duration-150 cursor-pointer disabled:opacity-55 disabled:cursor-not-allowed ${FOCUS_RING}`,
+    complete: `shrink-0 py-2.5 px-3.5 rounded-xl border border-emerald-500/45 bg-emerald-500/15 hover:bg-emerald-500/25 text-success-300 dark:text-emerald-300 font-semibold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-colors duration-150 cursor-pointer disabled:opacity-55 disabled:cursor-not-allowed ${FOCUS_RING}`,
+    reset: `shrink-0 size-10 rounded-xl border border-neutral-600/80 dark:border-white/20 bg-card hover:bg-card-hover dark:bg-surface/80 dark:hover:bg-surface text-neutral-200 hover:text-neutral-50 hover:border-neutral-500 dark:hover:border-white/35 flex items-center justify-center transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${FOCUS_RING}`,
     iconPrimary: 16,
     iconSecondary: 15,
     iconSkip: 14,
@@ -93,40 +91,34 @@ const VARIANT_CLASSES = {
   zen: {
     container:
       "flex flex-wrap items-center justify-center gap-3 sm:gap-4 mt-5 sm:mt-7 w-full max-w-md px-2",
-    primary:
-      "px-10 py-4 rounded-2xl font-bold text-lg flex items-center justify-center gap-2.5 transition-[transform,background-color,color] duration-150 cursor-pointer shadow-xl disabled:opacity-60 disabled:cursor-not-allowed",
+    primary: `px-9 py-3.5 rounded-2xl font-bold text-base sm:text-lg flex items-center justify-center gap-2.5 transition-colors duration-150 cursor-pointer disabled:opacity-55 disabled:cursor-not-allowed ${FOCUS_RING}`,
     primaryBreak:
-      "bg-emerald-500 hover:bg-emerald-400 text-neutral-950 shadow-md dark:shadow-[0_0_24px_rgba(16,185,129,0.5)]",
-    primaryRunning: "bg-amber-500 hover:bg-amber-600 text-neutral-950",
+      "bg-emerald-700 hover:bg-emerald-800 active:bg-emerald-900 text-white dark:bg-emerald-500 dark:hover:bg-emerald-400 dark:active:bg-emerald-600 dark:text-neutral-950",
+    primaryRunning:
+      "bg-amber-600 hover:bg-amber-700 active:bg-amber-800 text-white dark:bg-amber-500 dark:hover:bg-amber-400 dark:active:bg-amber-600 dark:text-neutral-950",
     primaryIdle:
-      "bg-gold hover:bg-gold-hover text-on-gold shadow-glow-gold-md hover:scale-105",
-    skipBreak:
-      "px-5 py-4 rounded-2xl border border-emerald-500/40 bg-emerald-500/15 hover:bg-emerald-500/25 dark:bg-emerald-950/60 dark:hover:bg-emerald-900/60 text-success-300 dark:text-emerald-300 font-bold text-sm flex items-center gap-2 cursor-pointer shadow-lg opacity-100 pointer-fine:opacity-90 hover:opacity-100 focus-visible:opacity-100 transition-[opacity,background-color,border-color,color] duration-150 disabled:opacity-40 disabled:cursor-not-allowed",
-    startBreak:
-      "px-5 py-4 rounded-2xl border border-cyan-600/45 dark:border-cyan-400/50 bg-cyan-500/15 dark:bg-cyan-500/20 hover:bg-cyan-500/25 dark:hover:bg-cyan-500/30 text-cyan-800 dark:text-cyan-200 font-bold text-sm flex items-center gap-2 cursor-pointer shadow-lg transition-[opacity,background-color,border-color,color] duration-150 disabled:opacity-60 disabled:cursor-not-allowed",
-    complete:
-      "w-14 h-14 rounded-2xl border border-emerald-500/40 bg-emerald-500/20 hover:bg-emerald-500/30 text-success-300 dark:text-emerald-300 flex items-center justify-center transition-[opacity,background-color,border-color,color] duration-150 cursor-pointer shadow-lg opacity-100 pointer-fine:opacity-90 hover:opacity-100 focus-visible:opacity-100 disabled:opacity-60 disabled:cursor-not-allowed",
-    reset:
-      "w-14 h-14 rounded-2xl border border-neutral-700 bg-card/80 dark:bg-surface/80 text-neutral-300 hover:text-gold hover:border-gold/50 flex items-center justify-center transition-[opacity,color,border-color,background-color] duration-150 cursor-pointer shadow-lg opacity-100 pointer-fine:opacity-90 hover:opacity-100 focus-visible:opacity-100 disabled:opacity-40 disabled:cursor-not-allowed",
-    iconPrimary: 22,
+      "bg-gold-warm hover:bg-gold-warm-hover active:bg-gold-warm-pressed text-on-gold",
+    skipBreak: `px-5 py-3.5 rounded-2xl border border-emerald-500/40 bg-emerald-500/12 hover:bg-emerald-500/20 text-success-300 dark:text-emerald-300 font-semibold text-sm flex items-center gap-2 cursor-pointer opacity-100 pointer-fine:opacity-90 hover:opacity-100 focus-visible:opacity-100 transition-[opacity,background-color,border-color,color] duration-150 disabled:opacity-40 disabled:cursor-not-allowed ${FOCUS_RING}`,
+    startBreak: `px-5 py-3.5 rounded-2xl border border-cyan-600/45 dark:border-cyan-400/45 bg-cyan-500/12 hover:bg-cyan-500/22 text-cyan-800 dark:text-cyan-200 font-semibold text-sm flex items-center gap-2 cursor-pointer transition-colors duration-150 disabled:opacity-55 disabled:cursor-not-allowed ${FOCUS_RING}`,
+    complete: `size-13 rounded-2xl border border-emerald-500/45 bg-emerald-500/15 hover:bg-emerald-500/25 text-success-300 dark:text-emerald-300 flex items-center justify-center transition-[opacity,background-color,border-color,color] duration-150 cursor-pointer opacity-100 pointer-fine:opacity-90 hover:opacity-100 focus-visible:opacity-100 disabled:opacity-55 disabled:cursor-not-allowed ${FOCUS_RING}`,
+    reset: `size-13 rounded-2xl border border-neutral-600/80 dark:border-white/20 bg-card hover:bg-card-hover dark:bg-surface/80 dark:hover:bg-surface text-neutral-200 hover:text-neutral-50 hover:border-neutral-500 dark:hover:border-white/35 flex items-center justify-center transition-[opacity,color,border-color,background-color] duration-150 cursor-pointer opacity-100 pointer-fine:opacity-90 hover:opacity-100 focus-visible:opacity-100 disabled:opacity-40 disabled:cursor-not-allowed ${FOCUS_RING}`,
+    iconPrimary: 20,
     iconSecondary: 18,
     iconSkip: 18,
-    iconReset: 22,
+    iconReset: 20,
   },
   pip: {
     container: "flex items-center gap-1.5 shrink-0 flex-wrap",
-    primary:
-      "flex-1 min-w-0 py-1.5 sm:py-2 px-3 rounded-xl font-bold text-xs inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed whitespace-nowrap",
+    primary: `flex-1 min-w-0 py-1.5 sm:py-2 px-3 rounded-xl font-bold text-xs inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-55 disabled:cursor-not-allowed whitespace-nowrap ${FOCUS_RING}`,
     primaryBreak:
       "bg-emerald-700 hover:bg-emerald-800 text-white dark:bg-emerald-500 dark:hover:bg-emerald-400 dark:text-neutral-950",
-    primaryRunning: "bg-amber-500 hover:bg-amber-600 text-neutral-950",
-    primaryIdle: "bg-gold hover:bg-gold-hover text-on-gold shadow-glow-gold-xs",
-    skipBreak:
-      "py-1.5 sm:py-2 px-3 rounded-xl border border-emerald-600/40 dark:border-emerald-500/40 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-800 dark:text-emerald-300 font-bold text-xs inline-flex items-center justify-center gap-1 transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed whitespace-nowrap",
-    startBreak:
-      "py-1.5 sm:py-2 px-2.5 rounded-xl border border-cyan-600/45 dark:border-cyan-500/45 bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-800 dark:text-cyan-200 font-bold text-xs inline-flex items-center justify-center gap-1 transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed whitespace-nowrap",
-    complete:
-      "py-1.5 sm:py-2 px-3 rounded-xl border border-emerald-600/40 dark:border-emerald-500/40 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-800 dark:text-emerald-300 font-bold text-xs inline-flex items-center justify-center gap-1 transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed whitespace-nowrap",
+    primaryRunning:
+      "bg-amber-600 hover:bg-amber-700 text-white dark:bg-amber-500 dark:hover:bg-amber-400 dark:text-neutral-950",
+    primaryIdle:
+      "bg-gold-warm hover:bg-gold-warm-hover active:bg-gold-warm-pressed text-on-gold",
+    skipBreak: `py-1.5 sm:py-2 px-3 rounded-xl border border-emerald-600/40 dark:border-emerald-500/40 bg-emerald-500/12 hover:bg-emerald-500/20 text-success-300 dark:text-emerald-300 font-semibold text-xs inline-flex items-center justify-center gap-1 transition-colors cursor-pointer disabled:opacity-55 disabled:cursor-not-allowed whitespace-nowrap ${FOCUS_RING}`,
+    startBreak: `py-1.5 sm:py-2 px-2.5 rounded-xl border border-cyan-600/45 dark:border-cyan-500/45 bg-cyan-500/12 hover:bg-cyan-500/20 text-cyan-800 dark:text-cyan-200 font-semibold text-xs inline-flex items-center justify-center gap-1 transition-colors cursor-pointer disabled:opacity-55 disabled:cursor-not-allowed whitespace-nowrap ${FOCUS_RING}`,
+    complete: `py-1.5 sm:py-2 px-3 rounded-xl border border-emerald-600/40 dark:border-emerald-500/40 bg-emerald-500/15 hover:bg-emerald-500/25 text-success-300 dark:text-emerald-300 font-semibold text-xs inline-flex items-center justify-center gap-1 transition-colors cursor-pointer disabled:opacity-55 disabled:cursor-not-allowed whitespace-nowrap ${FOCUS_RING}`,
     reset: "",
     iconPrimary: 14,
     iconSecondary: 13,
@@ -187,22 +179,30 @@ export function FocusTimerActionButtonsView({
         onClick={onOpenUpgradeModal}
         title={labels.lockedTitle}
         className={cn(
-          "font-bold flex items-center justify-center gap-2 transition-[transform,background-color,color] duration-150 cursor-pointer shadow-md bg-gold hover:bg-gold-hover text-on-gold shadow-glow-gold-md",
+          "font-bold flex items-center justify-center gap-2 transition-colors duration-150 cursor-pointer bg-gold-warm hover:bg-gold-warm-hover active:bg-gold-warm-pressed text-on-gold",
+          FOCUS_RING,
           variant === "zen"
-            ? "px-7 sm:px-10 py-3.5 sm:py-4 rounded-2xl text-body-m sm:text-subtitle-m hover:scale-[1.03]"
-            : "flex-1 min-w-[160px] py-2.5 px-4 rounded-xl text-sm hover:scale-[1.01]",
+            ? "px-7 sm:px-9 py-3.5 rounded-2xl text-body-m sm:text-subtitle-s"
+            : "flex-1 min-w-[160px] py-2.5 px-4 rounded-xl text-sm",
         )}
       >
-        <Lock size={variant === "zen" ? 18 : 16} />
+        <Lock size={variant === "zen" ? 18 : 16} aria-hidden="true" />
         <span>{labels.lockedButton}</span>
       </button>
     ) : variant === "pip" && !hasTarget ? (
       <button
         type="button"
         onClick={onSelectTargetFallback}
-        className="flex-1 min-w-0 py-1.5 sm:py-2 px-3 rounded-xl font-bold text-xs inline-flex items-center justify-center gap-1.5 border border-neutral-700 dark:border-primary/30 bg-card dark:bg-surface/80 hover:border-amber-500/50 dark:hover:border-gold/50 text-neutral-100 transition-colors cursor-pointer shadow-2xs dark:shadow-none"
+        className={cn(
+          "flex-1 min-w-0 py-1.5 sm:py-2 px-3 rounded-xl font-semibold text-xs inline-flex items-center justify-center gap-1.5 border border-neutral-600/80 dark:border-white/20 bg-card hover:bg-card-hover dark:bg-surface/80 dark:hover:bg-surface hover:border-neutral-500 dark:hover:border-white/35 text-neutral-100 hover:text-neutral-50 transition-colors cursor-pointer",
+          FOCUS_RING,
+        )}
       >
-        <ExternalLink size={13} className="text-gold shrink-0" />
+        <ExternalLink
+          size={13}
+          className="text-neutral-300 shrink-0"
+          aria-hidden="true"
+        />
         <span className="truncate">{labels.selectTargetPrompt}</span>
       </button>
     ) : (
@@ -224,6 +224,7 @@ export function FocusTimerActionButtonsView({
           <>
             <Pause
               size={styles.iconPrimary}
+              aria-hidden="true"
               className={cn("fill-current", variant === "stage" && "shrink-0")}
             />
             <span className={variant === "stage" ? "truncate" : undefined}>
@@ -234,6 +235,7 @@ export function FocusTimerActionButtonsView({
           <>
             <Play
               size={styles.iconPrimary}
+              aria-hidden="true"
               className={cn(
                 "fill-current",
                 variant !== "pip" && "ml-0.5",
@@ -258,6 +260,7 @@ export function FocusTimerActionButtonsView({
     >
       <FastForward
         size={styles.iconSkip}
+        aria-hidden="true"
         className={variant === "stage" ? "shrink-0" : undefined}
       />
       <span>{labels.skipBreakLabel}</span>
@@ -277,11 +280,16 @@ export function FocusTimerActionButtonsView({
         {isSavingSession ? (
           <Loader2
             size={styles.iconSecondary}
-            className={cn("animate-spin", variant === "stage" && "shrink-0")}
+            aria-hidden="true"
+            className={cn(
+              "motion-safe:animate-spin",
+              variant === "stage" && "shrink-0",
+            )}
           />
         ) : (
           <Coffee
             size={styles.iconSecondary}
+            aria-hidden="true"
             className={variant === "stage" ? "shrink-0" : undefined}
           />
         )}
@@ -301,7 +309,10 @@ export function FocusTimerActionButtonsView({
         disabled={isSavingSession}
         onClick={onStartManualBreak}
         title={labels.manualBreakTitle}
-        className="shrink-0 py-2.5 px-3 rounded-xl border border-cyan-500/35 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-800 dark:text-cyan-200 font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+        className={cn(
+          "shrink-0 py-2.5 px-3 rounded-xl border border-cyan-600/35 dark:border-cyan-400/35 bg-cyan-500/10 hover:bg-cyan-500/18 text-cyan-800 dark:text-cyan-200 font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed",
+          FOCUS_RING,
+        )}
       >
         <Coffee
           size={styles.iconSecondary}
@@ -326,11 +337,16 @@ export function FocusTimerActionButtonsView({
         {isSavingSession ? (
           <Loader2
             size={variant === "zen" ? 24 : styles.iconSecondary}
-            className={cn("animate-spin", variant === "stage" && "shrink-0")}
+            aria-hidden="true"
+            className={cn(
+              "motion-safe:animate-spin",
+              variant === "stage" && "shrink-0",
+            )}
           />
         ) : (
           <CheckCircle2
             size={variant === "zen" ? 24 : styles.iconSecondary}
+            aria-hidden="true"
             className={variant === "stage" ? "shrink-0" : undefined}
           />
         )}

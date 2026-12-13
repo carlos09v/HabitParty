@@ -17,6 +17,7 @@ export interface FocusRecordedEventDetail {
   durationMinutes?: number;
   todayDurationMinutes?: number;
   cycles?: number;
+  activityId?: string;
 }
 
 export function dispatchTaskFocusRecorded(detail: FocusRecordedEventDetail) {
@@ -154,6 +155,7 @@ interface UseFocusTaskSyncOptions {
     durationMinutes: number,
     cycles: number,
     todayDurationMinutes?: number,
+    activityId?: string,
   ) => void;
   onTaskCompleted?: (taskId: string, transformTask: (t: Task) => Task) => void;
 }
@@ -179,6 +181,7 @@ export function useFocusTaskSync({
         detail.durationMinutes ?? 0,
         detail.cycles ?? 0,
         detail.todayDurationMinutes,
+        detail.activityId,
       );
     };
 

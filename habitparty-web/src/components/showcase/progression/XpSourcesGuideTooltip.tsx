@@ -1,4 +1,4 @@
-import { Sparkles } from "lucide-react";
+import { Info } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { InfoTooltip } from "@/components/ui/InfoTooltip";
 
@@ -17,9 +17,10 @@ export function XpSourcesGuideTooltip({
       <InfoTooltip
         title={t("tooltipTitle")}
         icon={
-          <Sparkles
+          <Info
             size={14}
             className="text-gold-ink dark:text-gold shrink-0"
+            aria-hidden="true"
           />
         }
         ariaLabel={t(isGamified ? "tooltipAria" : "tooltipAriaEssential")}

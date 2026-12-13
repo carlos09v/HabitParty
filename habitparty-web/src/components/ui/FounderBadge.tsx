@@ -1,4 +1,4 @@
-import { Shield, Sparkles } from "lucide-react";
+import { Shield } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/utils";
 
@@ -18,29 +18,22 @@ export function FounderBadge({
   return (
     <div
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full font-black uppercase tracking-wider transition-colors select-none",
-        "bg-linear-to-r from-gold/25 via-amber-400/20 to-gold/25 text-gold-ink dark:text-gold border border-gold/50 shadow-glow-gold-xs hover:shadow-glow-gold",
-        size === "sm" ? "px-2 py-0.5 text-label-m" : "px-2.5 py-1 text-label-g",
+        "inline-flex items-center gap-1.5 rounded-full font-semibold transition-colors select-none",
+        "bg-amber-500/12 dark:bg-gold/12 text-gold-ink dark:text-gold border border-amber-500/40 dark:border-gold/40",
+        size === "sm"
+          ? "px-2 py-0.5 text-label-m"
+          : "px-2.5 py-0.5 text-label-g",
         className,
       )}
       title={t("title")}
     >
-      <div className="relative flex items-center justify-center shrink-0">
-        <Shield
-          aria-hidden="true"
-          className={cn(
-            "fill-gold text-on-gold",
-            size === "sm" ? "w-2.5 h-2.5" : "w-3.5 h-3.5",
-          )}
-        />
-        <Sparkles
-          aria-hidden="true"
-          className={cn(
-            "absolute -top-1 -right-1 text-gold-ink dark:text-white motion-safe:animate-pulse",
-            size === "sm" ? "w-1.5 h-1.5" : "w-2 h-2",
-          )}
-        />
-      </div>
+      <Shield
+        aria-hidden="true"
+        className={cn(
+          "fill-amber-500/25 dark:fill-gold/25 shrink-0",
+          size === "sm" ? "size-2.5" : "size-3",
+        )}
+      />
       {showLabel && <span>{t("label")}</span>}
     </div>
   );

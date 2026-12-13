@@ -42,13 +42,22 @@ export async function reorderInventory(
   }
 }
 
+export interface ConsumeInventoryItemOptions {
+  queueItemId?: string | null;
+  clearQueueItem?: boolean;
+  markQueueItemCompleted?: boolean;
+  customNote?: string | null;
+}
+
 export async function consumeInventoryItem(
   itemId: string,
+  options?: ConsumeInventoryItemOptions,
 ): Promise<ActionState> {
   const t = await getTranslations("inventory.actions");
   try {
     const { error } = await actionApi.POST("/inventory/{itemId}/consume", {
       params: { path: { itemId } },
+      body: options,
     });
 
     if (error) {
@@ -61,6 +70,7 @@ export async function consumeInventoryItem(
     invalidateInventoryDomainTags({
       includeFocusRecords: true,
       includeTransactions: true,
+      includeRewards: Boolean(options?.markQueueItemCompleted),
     });
     return { success: true };
   } catch (err) {
@@ -75,6 +85,7 @@ export async function consumeInventoryItem(
 
 export async function consumeInventoryCouponNow(
   itemId: string,
+  options?: ConsumeInventoryItemOptions,
 ): Promise<ActionState<FocusRecordResponseDTO>> {
   const t = await getTranslations("inventory.actions");
   try {
@@ -82,6 +93,7 @@ export async function consumeInventoryCouponNow(
       "/inventory/{itemId}/use-now",
       {
         params: { path: { itemId } },
+        body: options,
       },
     );
 
@@ -97,11 +109,47 @@ export async function consumeInventoryCouponNow(
       includeTransactions: true,
       includeUserAndShowcase: true,
       includeSocialAndRetrospective: true,
+      includeRewards: Boolean(options?.markQueueItemCompleted),
     });
     return { success: true, data: data as FocusRecordResponseDTO };
   } catch (err) {
     unstable_rethrow(err);
     console.error("[InventoryAction:UseNow]", err);
+    return {
+      success: false,
+      error: t("communicationError"),
+    };
+  }
+}
+
+export async function selectInventoryQueueItemAction(
+  itemId: string,
+  queueItemId: string | null,
+): Promise<ActionState<InventoryItemResponseDTO>> {
+  const t = await getTranslations("inventory.actions");
+  try {
+    const { data, error } = await actionApi.PATCH(
+      "/inventory/{itemId}/queue-selection",
+      {
+        params: { path: { itemId } },
+        body: { queueItemId },
+      },
+    );
+
+    if (error || !data) {
+      return {
+        success: false,
+        error: getErrorMessage(error, t("selectQueueFailed")),
+      };
+    }
+
+    invalidateInventoryDomainTags({
+      includeFocusRecords: true,
+    });
+    return { success: true, data };
+  } catch (err) {
+    unstable_rethrow(err);
+    console.error("[InventoryAction:SelectQueueItem]", err);
     return {
       success: false,
       error: t("communicationError"),

@@ -1,4 +1,4 @@
-import { Sparkles } from "lucide-react";
+import { FileText } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { memo } from "react";
 import { useFocusSessionNotes } from "@/hooks/useFocusTimer";
@@ -25,16 +25,16 @@ export const FocusSessionNotesField = memo(function FocusSessionNotesField({
   return (
     <div
       className={cn(
-        "flex items-center gap-2 transition-colors",
+        "flex items-center gap-2 transition-colors border bg-card dark:bg-surface/55 border-neutral-600/85 dark:border-white/18 focus-within:border-primary dark:focus-within:border-primary-light focus-within:ring-2 focus-within:ring-primary/20 dark:focus-within:ring-primary-light/25",
         variant === "zen"
-          ? "w-full max-w-md rounded-xl border border-neutral-700 dark:border-primary/35 bg-card/85 dark:bg-surface/80 px-3 py-2 focus-within:border-focus-ring"
-          : "min-h-[38px] rounded-lg border border-primary/25 bg-surface/40 px-2.5 py-1.5 focus-within:border-focus-ring",
+          ? "w-full max-w-md rounded-xl px-3 py-2"
+          : "min-h-[38px] rounded-lg px-2.5 py-1.5",
         className,
       )}
     >
-      <Sparkles
+      <FileText
         size={variant === "zen" ? 14 : 13}
-        className="text-gold shrink-0"
+        className="text-neutral-400 shrink-0"
         aria-hidden="true"
       />
       <input
@@ -43,7 +43,7 @@ export const FocusSessionNotesField = memo(function FocusSessionNotesField({
         onChange={(e) => setSessionNotes(e.target.value)}
         placeholder={t("notesPlaceholder")}
         aria-label={t("notesAria")}
-        className="w-full bg-transparent text-xs text-neutral-100 placeholder:text-neutral-400 outline-none"
+        className="w-full bg-transparent text-xs text-neutral-100 placeholder:text-neutral-400 outline-hidden"
       />
     </div>
   );

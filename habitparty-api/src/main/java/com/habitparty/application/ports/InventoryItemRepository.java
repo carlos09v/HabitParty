@@ -24,5 +24,13 @@ public interface InventoryItemRepository {
     // Para a criação da coluna gerar o index a partir do ultimo gerado
     int getMaxOrderIndex(UUID userId);
 
+    default void syncQueueItemDetailsForActiveItems(UUID userId, UUID queueItemId, String title, String url) {}
+
+    default void clearQueueItemForActiveItems(UUID userId, Collection<UUID> queueItemIds) {}
+
+    default void clearQueueItemForActiveItemsByRewardIds(UUID userId, Collection<UUID> rewardIds) {}
+
+    default void deleteById(UUID id) {}
+
     void deleteAllByUserId(UUID userId);
 }

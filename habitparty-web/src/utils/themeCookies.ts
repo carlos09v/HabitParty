@@ -5,7 +5,12 @@ import {
   LIGHT_THEME_ID,
   resolveAllowedTheme,
 } from "@/constants/themes";
-import type { ThemeId } from "@/types/ui";
+import {
+  resolveUiStyle,
+  toUiStyleAttribute,
+  UI_STYLE_COOKIE_NAME,
+} from "@/constants/uiStyle";
+import type { ThemeId, UiStyle } from "@/types/ui";
 
 export const PREFERENCE_COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
 
@@ -78,4 +83,29 @@ export function clearCustomThemeCookies(
   cookieStore.delete("theme");
   cookieStore.delete("lastDarkTheme");
   cookieStore.delete("lastLightTheme");
+}
+
+/**
+ * Grava o cookie padronizado de estilo visual da interface (`uiStyle` = `clean` | `colorful`).
+ */
+export function writeUiStylePreferenceCookie(
+  cookieStore: CookieStoreWriter,
+  candidateUiStyle: string | null | undefined,
+): UiStyle {
+  const resolved = resolveUiStyle(candidateUiStyle);
+  cookieStore.set(
+    UI_STYLE_COOKIE_NAME,
+    toUiStyleAttribute(resolved),
+    PREFERENCE_COOKIE_OPTIONS,
+  );
+  return resolved;
+}
+
+/**
+ * Remove o cookie de estilo visual da interface ao encerrar sessão.
+ */
+export function clearUiStyleCookie(
+  cookieStore: Required<Pick<CookieStoreWriter, "delete">>,
+) {
+  cookieStore.delete(UI_STYLE_COOKIE_NAME);
 }

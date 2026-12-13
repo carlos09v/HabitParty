@@ -19,6 +19,13 @@ import {
   useTransition,
 } from "react";
 import { toast } from "sonner";
+import {
+  APP_ACTION_GHOST,
+  APP_ACTION_SECONDARY,
+  APP_SEGMENT_ACTIVE,
+  APP_SEGMENT_CONTAINER,
+  APP_SEGMENT_INACTIVE,
+} from "@/components/ui/appActionStyles";
 import { DatePicker } from "@/components/ui/DatePicker";
 import { FilterBar } from "@/components/ui/FilterBar";
 import { Select } from "@/components/ui/Select";
@@ -487,10 +494,13 @@ export function HistoryFilters({ query, totalElements }: HistoryFiltersProps) {
   const rewardFilterControls = (
     <>
       <div className="flex flex-col gap-1 min-w-40">
-        <span className="text-tiny font-semibold text-neutral-400">
+        <span className="text-label-g font-semibold text-neutral-300">
           {t("rewardTypeLabel")}
         </span>
         <Select
+          variant="filter"
+          size="md"
+          active={optimisticQuery.rewardType !== "ALL"}
           options={localizedRewardTypeOptions}
           value={optimisticQuery.rewardType}
           onChange={(val) => {
@@ -505,16 +515,18 @@ export function HistoryFilters({ query, totalElements }: HistoryFiltersProps) {
             });
           }}
           aria-label={t("rewardTypeAria")}
-          compact
-          triggerClassName="py-1.5 text-xs bg-card dark:bg-surface border-neutral-600 dark:border-white/15"
+          className="w-full"
         />
       </div>
 
       <div className="flex flex-col gap-1 min-w-44">
-        <span className="text-tiny font-semibold text-neutral-400">
+        <span className="text-label-g font-semibold text-neutral-300">
           {t("rewardCategoryLabel")}
         </span>
         <Select
+          variant="filter"
+          size="md"
+          active={optimisticQuery.rewardCategory !== "ALL"}
           options={localizedRewardCategoryOptions}
           value={optimisticQuery.rewardCategory}
           onChange={(val) => {
@@ -530,8 +542,7 @@ export function HistoryFilters({ query, totalElements }: HistoryFiltersProps) {
             });
           }}
           aria-label={t("rewardCategoryAria")}
-          compact
-          triggerClassName="py-1.5 text-xs bg-card dark:bg-surface border-neutral-600 dark:border-white/15"
+          className="w-full"
         />
       </div>
     </>
@@ -549,7 +560,10 @@ export function HistoryFilters({ query, totalElements }: HistoryFiltersProps) {
           <div
             role="tablist"
             aria-label={t("tabsAria")}
-            className="flex items-center gap-1 p-1 rounded-xl bg-surface dark:bg-surface/60 border border-neutral-700 dark:border-white/10 shrink-0 overflow-x-auto max-w-full"
+            className={cn(
+              APP_SEGMENT_CONTAINER,
+              "shrink-0 overflow-x-auto max-w-full custom-scrollbar",
+            )}
           >
             {HISTORY_TABS.map((tab, idx) => {
               const isActive = optimisticQuery.tab === tab.id;
@@ -577,10 +591,8 @@ export function HistoryFilters({ query, totalElements }: HistoryFiltersProps) {
                   onClick={() => handleTabChange(tab.id)}
                   onKeyDown={(e) => handleTabKeyDown(e, idx)}
                   className={cn(
-                    "relative px-3 rounded-lg font-semibold transition-colors cursor-pointer select-none whitespace-nowrap py-1.5 text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
-                    isActive
-                      ? "bg-gold text-on-gold shadow-xs font-bold after:content-[''] after:absolute after:inset-x-2.5 after:bottom-0.5 after:h-0.5 after:rounded-full after:bg-on-gold/70 forced-colors:outline-2 forced-colors:outline-solid forced-colors:outline-[Highlight]"
-                      : "text-neutral-300 hover:text-neutral-50 hover:bg-card dark:hover:bg-white/5",
+                    "px-3 py-1.5 rounded-md text-xs transition-colors duration-150 cursor-pointer select-none whitespace-nowrap shrink-0 outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
+                    isActive ? APP_SEGMENT_ACTIVE : APP_SEGMENT_INACTIVE,
                   )}
                 >
                   {tabLabel}
@@ -592,17 +604,18 @@ export function HistoryFilters({ query, totalElements }: HistoryFiltersProps) {
         middleActions={
           <div className="flex items-center gap-2 flex-wrap">
             <div className="flex items-center gap-1.5 shrink-0">
-              <span className="text-xs font-semibold text-neutral-400 hidden sm:inline">
+              <span className="text-xs font-semibold text-neutral-300 hidden sm:inline">
                 {t("periodLabel")}
               </span>
               <Select
+                variant="filter"
+                size="sm"
+                active={displayedPeriodValue !== "ALL"}
                 options={localizedPeriodOptions}
                 value={displayedPeriodValue}
                 onChange={handlePeriodChange}
                 aria-label={t("periodAria")}
-                compact
                 className="w-36 sm:w-44"
-                triggerClassName="py-1.5 text-xs bg-card dark:bg-surface border-neutral-600 dark:border-white/15"
               />
             </div>
 
@@ -618,10 +631,10 @@ export function HistoryFilters({ query, totalElements }: HistoryFiltersProps) {
                     : t("includeOperationalTitleProductivity")
                 }
                 className={cn(
-                  "inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
+                  "inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition-colors cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
                   optimisticQuery.includeOperational
-                    ? "border-cyan-500/45 bg-cyan-500/15 text-cyan-800 dark:border-cyan-400/45 dark:bg-cyan-400/15 dark:text-cyan-200"
-                    : "border-neutral-600 dark:border-white/15 bg-card dark:bg-surface text-neutral-300 hover:text-neutral-100 hover:border-neutral-500 dark:hover:border-white/25",
+                    ? "border-info/45 bg-info/12 text-info dark:text-sky-200"
+                    : "border-neutral-700/75 dark:border-white/15 bg-card dark:bg-surface/60 text-neutral-300 hover:text-neutral-50 hover:border-neutral-500 dark:hover:border-white/30",
                 )}
               >
                 <Package size={13} aria-hidden="true" className="shrink-0" />
@@ -635,13 +648,13 @@ export function HistoryFilters({ query, totalElements }: HistoryFiltersProps) {
                   className={cn(
                     "relative inline-flex h-3.5 w-6 shrink-0 items-center rounded-full transition-colors",
                     optimisticQuery.includeOperational
-                      ? "bg-cyan-600 dark:bg-cyan-400"
+                      ? "bg-info dark:bg-sky-400"
                       : "bg-neutral-600/80 dark:bg-white/20",
                   )}
                 >
                   <span
                     className={cn(
-                      "inline-block h-2.5 w-2.5 rounded-full bg-white shadow-xs transition-transform",
+                      "inline-block h-2.5 w-2.5 rounded-full bg-white transition-transform motion-reduce:transition-none",
                       optimisticQuery.includeOperational
                         ? "translate-x-3"
                         : "translate-x-0.5",
@@ -656,16 +669,16 @@ export function HistoryFilters({ query, totalElements }: HistoryFiltersProps) {
               onClick={() => setShowAdvanced((prev) => !prev)}
               aria-expanded={showAdvanced}
               className={cn(
-                "inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
+                "inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs transition-colors cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
                 showAdvanced || advancedCount > 0
-                  ? "border-amber-500/45 bg-amber-500/15 text-amber-800 dark:border-gold/45 dark:bg-gold/15 dark:text-gold"
-                  : "border-neutral-600 dark:border-white/15 bg-card dark:bg-surface text-neutral-200 hover:border-neutral-500 dark:hover:border-white/25",
+                  ? "border-primary/45 bg-primary/12 text-primary dark:border-primary-light/45 dark:bg-primary/25 dark:text-primary-light font-semibold"
+                  : "border-neutral-700/75 dark:border-white/15 bg-card dark:bg-surface/60 text-neutral-200 hover:text-neutral-50 hover:border-neutral-500 dark:hover:border-white/30 font-medium",
               )}
             >
               <SlidersHorizontal size={13} aria-hidden="true" />
               <span>{t("advancedToggle")}</span>
               {advancedCount > 0 && (
-                <span className="w-4 h-4 rounded-full bg-gold text-on-gold text-[10px] font-black inline-flex items-center justify-center">
+                <span className="px-1.5 py-0.5 min-w-4 rounded-full bg-primary text-on-primary text-tiny font-mono font-semibold tabular-nums leading-none inline-flex items-center justify-center">
                   {advancedCount}
                 </span>
               )}
@@ -675,7 +688,7 @@ export function HistoryFilters({ query, totalElements }: HistoryFiltersProps) {
               <button
                 type="button"
                 onClick={handleClearAll}
-                className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs font-semibold text-neutral-300 hover:text-neutral-50 hover:bg-surface-hover dark:hover:bg-white/10 transition-colors cursor-pointer"
+                className={APP_ACTION_GHOST}
               >
                 <RotateCcw size={12} aria-hidden="true" />
                 <span>{t("clearAll")}</span>
@@ -684,13 +697,13 @@ export function HistoryFilters({ query, totalElements }: HistoryFiltersProps) {
 
             <output
               aria-live="polite"
-              className="inline-flex items-center text-gold-ink dark:text-gold"
+              className="inline-flex items-center text-primary dark:text-primary-light"
             >
               {isPending && (
                 <>
                   <Loader2
                     size={14}
-                    className="animate-spin"
+                    className="motion-safe:animate-spin"
                     aria-hidden="true"
                   />
                   <span className="sr-only">{t("updatingStatus")}</span>
@@ -704,13 +717,17 @@ export function HistoryFilters({ query, totalElements }: HistoryFiltersProps) {
             type="button"
             onClick={handleExportCsv}
             disabled={isExporting}
-            className="rounded-xl border border-amber-500/40 bg-amber-500/15 text-amber-800 hover:bg-gold hover:text-on-gold dark:border-gold/40 dark:bg-gold/15 dark:text-gold transition-colors font-bold flex items-center gap-2 cursor-pointer shadow-xs disabled:opacity-50 disabled:cursor-not-allowed shrink-0 px-3 py-1.5 sm:px-4 sm:py-2 text-xs sm:text-sm"
+            className={cn(APP_ACTION_SECONDARY, "whitespace-nowrap shrink-0")}
             title={t("exportButtonTitle")}
           >
             {isExporting ? (
-              <Loader2 size={16} className="animate-spin" aria-hidden="true" />
+              <Loader2
+                size={14}
+                className="motion-safe:animate-spin"
+                aria-hidden="true"
+              />
             ) : (
-              <Download size={16} aria-hidden="true" />
+              <Download size={14} aria-hidden="true" />
             )}
             <span className="hidden sm:inline">
               {isExporting ? t("exporting") : t("exportCsvButton")}
@@ -723,7 +740,7 @@ export function HistoryFilters({ query, totalElements }: HistoryFiltersProps) {
       />
 
       {showRewardFiltersInContextRow && (
-        <div className="flex flex-wrap items-end gap-3 p-2.5 rounded-xl bg-card/60 dark:bg-surface/35 border border-neutral-700/80 dark:border-white/10">
+        <div className="app-card flex flex-wrap items-end gap-3 p-3 rounded-xl">
           {rewardFilterControls}
         </div>
       )}
@@ -733,14 +750,14 @@ export function HistoryFilters({ query, totalElements }: HistoryFiltersProps) {
           {collapsedAdvancedChips.map((chip) => (
             <span
               key={chip.key}
-              className="inline-flex items-center gap-1.5 pl-2.5 pr-1.5 py-1 rounded-lg bg-amber-500/10 dark:bg-gold/10 border border-amber-500/30 dark:border-gold/30 text-xs font-semibold text-gold-ink dark:text-gold"
+              className="inline-flex items-center gap-1.5 pl-2.5 pr-1.5 py-1 rounded-lg bg-primary/10 dark:bg-primary/18 border border-primary/30 dark:border-primary-light/30 text-xs font-semibold text-primary dark:text-primary-light"
             >
               <span>{chip.label}</span>
               <button
                 type="button"
                 onClick={chip.onRemove}
                 aria-label={t("removeFilterAria", { label: chip.label })}
-                className="p-0.5 rounded hover:bg-amber-500/20 dark:hover:bg-gold/20 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+                className="p-0.5 rounded hover:bg-primary/15 dark:hover:bg-primary/30 transition-colors cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
               >
                 <X size={12} aria-hidden="true" />
               </button>
@@ -750,7 +767,7 @@ export function HistoryFilters({ query, totalElements }: HistoryFiltersProps) {
       )}
 
       {showAdvanced && (
-        <div className="flex flex-wrap items-end gap-3 p-3 rounded-xl bg-card/70 dark:bg-surface/40 border border-neutral-700 dark:border-white/10 animate-in fade-in duration-150">
+        <div className="app-card flex flex-wrap items-end gap-3 p-3 rounded-xl animate-in fade-in duration-150">
           {showCustomRangePickers && (
             <div className="flex flex-col gap-1.5">
               <div className="flex items-end gap-2 flex-wrap">
@@ -778,7 +795,7 @@ export function HistoryFilters({ query, totalElements }: HistoryFiltersProps) {
                 </div>
               </div>
               {isCustomPeriodDraft && (
-                <p className="text-[11px] text-neutral-400">
+                <p className="text-label-g text-neutral-400">
                   {t("customRangePendingHint")}
                 </p>
               )}
@@ -788,10 +805,13 @@ export function HistoryFilters({ query, totalElements }: HistoryFiltersProps) {
           {showRewardFiltersInAdvanced && rewardFilterControls}
 
           <div className="flex flex-col gap-1 min-w-36">
-            <span className="text-tiny font-semibold text-neutral-400">
+            <span className="text-label-g font-semibold text-neutral-300">
               {t("directionLabel")}
             </span>
             <Select
+              variant="filter"
+              size="md"
+              active={optimisticQuery.direction !== "ALL"}
               options={localizedDirectionOptions}
               value={isBackpackTab ? "ALL" : optimisticQuery.direction}
               disabled={isBackpackTab}
@@ -807,11 +827,10 @@ export function HistoryFilters({ query, totalElements }: HistoryFiltersProps) {
                 });
               }}
               aria-label={t("directionAria")}
-              compact
-              triggerClassName="py-1.5 text-xs bg-card dark:bg-surface border-neutral-600 dark:border-white/15"
+              className="w-full"
             />
             {isBackpackTab && (
-              <span className="text-[10px] text-neutral-400 leading-tight">
+              <span className="text-tiny text-neutral-400 leading-tight">
                 {isGamified
                   ? t("directionDisabledBackpack")
                   : t("directionDisabledBackpackProductivity")}
@@ -820,10 +839,13 @@ export function HistoryFilters({ query, totalElements }: HistoryFiltersProps) {
           </div>
 
           <div className="flex flex-col gap-1 min-w-36">
-            <span className="text-tiny font-semibold text-neutral-400">
+            <span className="text-label-g font-semibold text-neutral-300">
               {t("sortLabel")}
             </span>
             <Select
+              variant="filter"
+              size="md"
+              active={optimisticQuery.sort !== "NEWEST"}
               options={localizedSortOptions}
               value={optimisticQuery.sort}
               onChange={(val) =>
@@ -832,16 +854,18 @@ export function HistoryFilters({ query, totalElements }: HistoryFiltersProps) {
                 })
               }
               aria-label={t("sortAria")}
-              compact
-              triggerClassName="py-1.5 text-xs bg-card dark:bg-surface border-neutral-600 dark:border-white/15"
+              className="w-full"
             />
           </div>
 
           <div className="flex flex-col gap-1 min-w-28">
-            <span className="text-tiny font-semibold text-neutral-400">
+            <span className="text-label-g font-semibold text-neutral-300">
               {t("pageSizeLabel")}
             </span>
             <Select
+              variant="filter"
+              size="md"
+              active={optimisticQuery.size !== DEFAULT_HISTORY_PAGE_SIZE}
               options={localizedPageSizeOptions}
               value={String(optimisticQuery.size)}
               onChange={(val) => {
@@ -851,8 +875,7 @@ export function HistoryFilters({ query, totalElements }: HistoryFiltersProps) {
                 }
               }}
               aria-label={t("pageSizeAria")}
-              compact
-              triggerClassName="py-1.5 text-xs bg-card dark:bg-surface border-neutral-600 dark:border-white/15"
+              className="w-full"
             />
           </div>
         </div>

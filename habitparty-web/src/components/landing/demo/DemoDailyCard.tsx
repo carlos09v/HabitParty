@@ -24,22 +24,22 @@ export function DemoDailyCard({
         "p-4 rounded-xl border flex flex-col justify-between transition-colors",
         isStudyDone
           ? "bg-success-500/10 border-success-500/40"
-          : "bg-card dark:bg-card/70 border-neutral-700 dark:border-white/10 shadow-none",
+          : "bg-surface/55 dark:bg-background/45 border-neutral-700/70 dark:border-white/[0.08]",
       )}
     >
       <div>
-        <div className="flex items-center justify-between flex-wrap gap-2 mb-2">
-          <span className="text-tiny font-bold text-gold-ink dark:text-warning-500 uppercase tracking-wider bg-amber-500/12 dark:bg-warning-500/10 px-2 py-0.5 rounded flex items-center gap-1">
-            <Flame className="w-3 h-3 fill-current" aria-hidden="true" />
+        <div className="flex items-center justify-between gap-2 mb-3">
+          <span className="font-mono text-[11px] font-semibold tabular-nums text-gold-ink dark:text-gold flex items-center gap-1">
+            <Flame className="w-3 h-3" aria-hidden="true" />
             {t("streakBadge", { count: studyStreak })}
           </span>
           <span
             className={cn(
-              "text-xs font-bold flex items-center gap-1 tabular-nums",
+              "font-mono text-xs font-semibold flex items-center gap-1 tabular-nums",
               isEssential ? "text-info" : "text-gold-ink dark:text-gold",
             )}
           >
-            <CoinIcon size={13} variant={isEssential ? "credit" : "coin"} /> +5
+            <CoinIcon size={12} variant={isEssential ? "credit" : "coin"} /> +5
           </span>
         </div>
         <h4
@@ -54,11 +54,11 @@ export function DemoDailyCard({
           />
           <span>{t("title")}</span>
         </h4>
-        <p className="text-xs text-neutral-400 mt-1">{t("resetNote")}</p>
+        <p className="text-xs text-neutral-400 mt-1.5">{t("resetNote")}</p>
       </div>
 
-      <div className="mt-4 pt-3 border-t border-neutral-700/60 dark:border-white/5 flex items-center justify-between flex-wrap gap-2">
-        <span className="text-tiny text-neutral-400">
+      <div className="mt-4 pt-3 border-t border-neutral-700/55 dark:border-white/[0.07] flex items-center justify-between flex-wrap gap-2">
+        <span className="text-[11px] text-neutral-400">
           {isStudyDone ? t("statusDone") : t("statusPending")}
         </span>
         <button
@@ -66,18 +66,20 @@ export function DemoDailyCard({
           onClick={onToggle}
           aria-pressed={isStudyDone}
           className={cn(
-            "px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-[transform,background-color,border-color,color] active:scale-95 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
+            "px-3 h-8 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-[transform,background-color,border-color,color] active:scale-[0.98] cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
             isStudyDone
               ? "bg-success-500/15 text-success-400 border border-success-500/35"
-              : "bg-gold hover:bg-gold-hover text-on-gold shadow-sm dark:shadow-glow-gold hover:scale-105",
+              : "bg-gold hover:bg-gold-hover active:bg-gold-pressed text-on-gold",
           )}
         >
           <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
-          {isStudyDone
-            ? t("buttonDone")
-            : isEssential
-              ? t("buttonPendingEssential")
-              : t("buttonPending")}
+          <span>
+            {isStudyDone
+              ? t("buttonDone")
+              : isEssential
+                ? t("buttonPendingEssential")
+                : t("buttonPending")}
+          </span>
         </button>
       </div>
     </div>

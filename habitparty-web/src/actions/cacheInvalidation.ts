@@ -125,6 +125,7 @@ export interface InvalidateInventoryDomainOptions {
   includeTransactions?: boolean;
   includeUserAndShowcase?: boolean;
   includeSocialAndRetrospective?: boolean;
+  includeRewards?: boolean;
 }
 
 /**
@@ -159,6 +160,9 @@ export function invalidateInventoryDomainTags(
   if (normalized.includeSocialAndRetrospective) {
     updateTag("social");
     updateTag("retrospective");
+  }
+  if (normalized.includeRewards) {
+    updateTag("rewards");
   }
 }
 
@@ -197,6 +201,27 @@ export function invalidateSocialDomainTags(includeUser = false) {
  */
 export function invalidateHistoryDomainTags() {
   updateTag("transactions");
+}
+
+/**
+ * Invalida as tags afetadas ao editar a anotação/descrição de uma transação do extrato
+ * (inclui `focus-records` para manter sessões de foco sincronizadas).
+ */
+export function invalidateTransactionNoteTags() {
+  updateTag("transactions");
+  updateTag("focus-records");
+}
+
+/**
+ * Invalida as tags afetadas por um estorno real de transação (moedas, vitrine/dívidas, mochila e foco).
+ */
+export function invalidateTransactionReversalTags() {
+  updateTag("transactions");
+  updateTag("rewards");
+  updateTag("inventory");
+  updateTag("focus-records");
+  updateTag("user");
+  updateTag("showcase");
 }
 
 /**

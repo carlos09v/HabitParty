@@ -102,7 +102,7 @@ export function HardcoreModeToggle({
       : t("routineSubtitleProductivity");
 
   return (
-    <div className="flex flex-col gap-2 pt-2 border-t border-white/10 mt-auto">
+    <div className="flex flex-col gap-2 pt-2 border-t border-neutral-700/75 dark:border-white/10 mt-auto">
       <div className="flex items-center justify-between gap-2">
         <div className="flex flex-col gap-0.5 min-w-0">
           <div className="flex items-center gap-1.5">
@@ -112,7 +112,12 @@ export function HardcoreModeToggle({
 
             <InfoTooltip
               title={tooltipTitle}
-              icon={<Zap size={14} className="fill-gold text-gold" />}
+              icon={
+                <Zap
+                  size={14}
+                  className="text-gold-ink dark:text-gold shrink-0"
+                />
+              }
               ariaLabel={
                 isGamified ? t("tooltipAria") : t("tooltipAriaProductivity")
               }
@@ -127,7 +132,7 @@ export function HardcoreModeToggle({
 
                   <ul className="flex flex-col gap-1.5 py-1 text-label-g text-neutral-200">
                     <li className="flex items-start gap-1.5">
-                      <span className="text-gold font-bold shrink-0 flex items-center gap-1">
+                      <span className="text-gold-ink dark:text-gold font-bold shrink-0 flex items-center gap-1">
                         <Lock size={12} className="shrink-0" />{" "}
                         {t("todoNoSelfSabotageTitle")}
                       </span>
@@ -136,7 +141,7 @@ export function HardcoreModeToggle({
                       </span>
                     </li>
                     <li className="flex items-start gap-1.5">
-                      <span className="text-amber-400 font-bold shrink-0 flex items-center gap-1">
+                      <span className="text-amber-700 dark:text-amber-400 font-bold shrink-0 flex items-center gap-1">
                         <BellRing size={12} className="shrink-0" />{" "}
                         {t("todoCriticalAlertTitle")}
                       </span>
@@ -145,7 +150,7 @@ export function HardcoreModeToggle({
                       </span>
                     </li>
                     <li className="flex items-start gap-1.5">
-                      <span className="text-danger-400 font-bold shrink-0">
+                      <span className="text-danger-500 dark:text-rose-400 font-bold shrink-0">
                         {isGamified
                           ? t("todoPenaltyTitle")
                           : t("todoPenaltyTitleProductivity")}
@@ -155,7 +160,7 @@ export function HardcoreModeToggle({
                       </span>
                     </li>
                     <li className="flex items-start gap-1.5">
-                      <span className="text-neutral-400 font-bold shrink-0 flex items-center gap-1">
+                      <span className="text-neutral-300 font-bold shrink-0 flex items-center gap-1">
                         <Calendar size={12} className="shrink-0" />{" "}
                         {t("todoLateDeliveryTitle")}
                       </span>
@@ -165,8 +170,8 @@ export function HardcoreModeToggle({
                     </li>
                   </ul>
 
-                  <div className="text-tiny text-neutral-300 bg-white/5 rounded-md p-2 border border-white/10">
-                    <strong className="text-gold block mb-0.5">
+                  <div className="text-tiny text-neutral-300 bg-surface/80 dark:bg-white/[0.04] rounded-md p-2 border border-neutral-700/75 dark:border-white/10">
+                    <strong className="text-gold-ink dark:text-gold block mb-0.5">
                       {t("whenToActivateTitle")}
                     </strong>
                     {t("todoWhenToActivateDesc")}
@@ -182,7 +187,7 @@ export function HardcoreModeToggle({
 
                   <ul className="flex flex-col gap-1.5 py-1 text-label-g text-neutral-200">
                     <li className="flex items-start gap-1.5">
-                      <span className="text-gold font-bold shrink-0 flex items-center gap-1">
+                      <span className="text-gold-ink dark:text-gold font-bold shrink-0 flex items-center gap-1">
                         <ShieldAlert size={12} className="shrink-0" />{" "}
                         {t("routinePriorityFocusTitle")}
                       </span>
@@ -191,7 +196,7 @@ export function HardcoreModeToggle({
                       </span>
                     </li>
                     <li className="flex items-start gap-1.5">
-                      <span className="text-danger-400 font-bold shrink-0">
+                      <span className="text-danger-500 dark:text-rose-400 font-bold shrink-0">
                         {isGamified
                           ? t("routinePenaltyTitle")
                           : t("routinePenaltyTitleProductivity")}
@@ -211,8 +216,8 @@ export function HardcoreModeToggle({
                     </li>
                   </ul>
 
-                  <div className="text-tiny text-neutral-300 bg-white/5 rounded-md p-2 border border-white/10">
-                    <strong className="text-gold block mb-0.5">
+                  <div className="text-tiny text-neutral-300 bg-surface/80 dark:bg-white/[0.04] rounded-md p-2 border border-neutral-700/75 dark:border-white/10">
+                    <strong className="text-gold-ink dark:text-gold block mb-0.5">
                       {t("whenToActivateTitle")}
                     </strong>
                     {t("routineWhenToActivateDesc")}

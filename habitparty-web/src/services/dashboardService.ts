@@ -23,6 +23,7 @@ import type {
   TransactionHistoryDTO,
 } from "@/types/dashboard";
 import type { FocusActivity, FocusRecordResponseDTO } from "@/types/focus";
+import type { Reward } from "@/types/reward";
 import type { Task } from "@/types/task";
 import { getUserTimezoneCookie } from "@/utils/cookies";
 import { formatDateParts, parseServerDate } from "@/utils/date";
@@ -333,6 +334,48 @@ export async function getDashboardCoreData(
   };
 }
 
+export interface DashboardActiveDebtsSummary {
+  activeDebtsCount: number;
+  hardcoreDebtsCount: number;
+  activeDebtsTotalAmount: number;
+  debtsTomorrowIncrease: number;
+}
+
+function summarizeActiveDebts(rewards: Reward[]): DashboardActiveDebtsSummary {
+  let activeDebtsCount = 0;
+  let hardcoreDebtsCount = 0;
+  let activeDebtsTotalAmount = 0;
+  let debtsTomorrowIncrease = 0;
+
+  for (const reward of rewards) {
+    if (!isDebtReward(reward)) continue;
+    activeDebtsCount += 1;
+    activeDebtsTotalAmount += reward.price ?? 0;
+    if (reward.hardcoreModeEnabled) {
+      hardcoreDebtsCount += 1;
+    }
+    const interest = reward.debtInterest;
+    if (interest && !interest.capped && !interest.inGracePeriod) {
+      debtsTomorrowIncrease += interest.nextIncrementAmount ?? 0;
+    }
+  }
+
+  return {
+    activeDebtsCount,
+    hardcoreDebtsCount,
+    activeDebtsTotalAmount: Math.round(activeDebtsTotalAmount * 100) / 100,
+    debtsTomorrowIncrease: Math.round(debtsTomorrowIncrease * 100) / 100,
+  };
+}
+
+/**
+ * Busca apenas o resumo de dívidas ativas a partir de `getRewardsData` (deduped via `'use cache: private'`).
+ */
+export async function getDashboardActiveDebtsSummary(): Promise<DashboardActiveDebtsSummary> {
+  const rewardsData = await getRewardsData();
+  return summarizeActiveDebts(rewardsData?.rewards ?? []);
+}
+
 /**
  * Busca os dados do widget de Economia (Recompensas + Mochila + barras de 4 semanas)
  * de forma isolada para streaming via `<Suspense>` no rail direito.
@@ -354,14 +397,11 @@ export async function getDashboardEconomyData({
   ]);
 
   const allRewards = rewardsData?.rewards ?? [];
-  let hardcoreDebtsCount = 0;
+  const debtSummary = summarizeActiveDebts(allRewards);
   let totalRewardsCount = 0;
   let redeemableCount = 0;
   for (const reward of allRewards) {
     if (isDebtReward(reward)) {
-      if (reward.hardcoreModeEnabled) {
-        hardcoreDebtsCount += 1;
-      }
       continue;
     }
     totalRewardsCount += 1;
@@ -369,7 +409,7 @@ export async function getDashboardEconomyData({
       redeemableCount += 1;
     }
   }
-  if (hardcoreDebtsCount > 0) {
+  if (debtSummary.hardcoreDebtsCount > 0) {
     redeemableCount = 0;
   }
 
@@ -384,7 +424,10 @@ export async function getDashboardEconomyData({
     redeemableCount,
     totalRewardsCount,
     inventoryAvailableCount,
-    hardcoreDebtsCount,
+    hardcoreDebtsCount: debtSummary.hardcoreDebtsCount,
+    activeDebtsCount: debtSummary.activeDebtsCount,
+    activeDebtsTotalAmount: debtSummary.activeDebtsTotalAmount,
+    debtsTomorrowIncrease: debtSummary.debtsTomorrowIncrease,
   };
 
   const { bars, currentWeekEarnings, currentWeekSpent } =

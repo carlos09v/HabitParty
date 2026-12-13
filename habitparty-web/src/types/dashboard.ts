@@ -9,7 +9,9 @@ import type { StreakRecoveryResponseDTO, UserResponseDTO } from "@/types/user";
 
 export type ColumnSummaryDTO = components["schemas"]["BoardColumnSummaryDTO"];
 export type TransactionHistoryDTO =
-  components["schemas"]["TransactionHistoryResponseDTO"];
+  components["schemas"]["TransactionHistoryResponseDTO"] & {
+    reversedAt?: string | null;
+  };
 
 export interface OptimisticTransactionDTO extends TransactionHistoryDTO {
   isReversal?: boolean;
@@ -55,6 +57,9 @@ export interface DashboardRewardsBridgeSummary {
   totalRewardsCount: number;
   inventoryAvailableCount: number;
   hardcoreDebtsCount?: number;
+  activeDebtsCount?: number;
+  activeDebtsTotalAmount?: number;
+  debtsTomorrowIncrease?: number;
 }
 
 export interface DashboardWorkspaceOption {
@@ -135,6 +140,7 @@ export interface DashboardMainProps {
   focusRecords?: DashboardFocusRecordSummary[];
   user?: DashboardUserSummary | null;
   timeZone?: string | null;
+  debtAlertSlot?: ReactNode;
 }
 
 export interface DashboardDailyBriefingProps {
@@ -149,6 +155,8 @@ export interface DashboardDailyBriefingProps {
   dailyFocusGoalMinutes?: number | null;
   userXp?: number;
   userCoins?: number;
+  debtAlertSlot?: ReactNode;
+  openRecoveryTrigger?: number;
 }
 
 export interface DashboardListSummaryProps {

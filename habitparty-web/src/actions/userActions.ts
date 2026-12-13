@@ -37,7 +37,10 @@ import {
 } from "@/utils/boardPreferences";
 import { VISIBLE_COLUMNS_MAP_COOKIE_NAME } from "@/utils/columnVisibility";
 import { isValidIanaTimeZone, TIMEZONE_COOKIE } from "@/utils/date";
-import { PREFERENCE_COOKIE_OPTIONS } from "@/utils/themeCookies";
+import {
+  clearUiStyleCookie,
+  PREFERENCE_COOKIE_OPTIONS,
+} from "@/utils/themeCookies";
 
 /**
  * Atualiza os dados de perfil do usuário (Nome, Data de Nascimento, Gênero, Modo de Experiência)
@@ -351,6 +354,7 @@ export async function deleteUserAccountAction(): Promise<ActionState<void>> {
 
     const cookieStore = await cookies();
     clearAuthCookiesFromStore(cookieStore);
+    clearUiStyleCookie(cookieStore);
     cookieStore.delete(TIMEZONE_COOKIE);
     cookieStore.delete("activeWorkspaceId");
     cookieStore.delete(VISIBLE_COLUMNS_MAP_COOKIE_NAME);

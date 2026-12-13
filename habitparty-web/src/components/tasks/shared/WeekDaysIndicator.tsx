@@ -1,9 +1,11 @@
 "use client";
 
 import { Calendar, Check, X } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useMemo } from "react";
 import { useCurrentDayKey } from "@/hooks/useCurrentDayKey";
+import { useDateFormat } from "@/hooks/useDateFormat";
+import type { AppLocale } from "@/i18n/config";
 import { useUserStore } from "@/store/userStore";
 import type { DailyDaysOfWeek, Task } from "@/types/task";
 import { cn } from "@/utils";
@@ -12,7 +14,12 @@ import {
   type DailyScheduleSummary,
   type DailyWeekDayStatus,
 } from "@/utils/dailySchedule";
-import { DEFAULT_TIMEZONE } from "@/utils/date";
+import {
+  DEFAULT_TIMEZONE,
+  formatShortMonthCalendarDate,
+  parseDateParts,
+  resolveEffectiveDateFormat,
+} from "@/utils/date";
 
 interface WeekDaysIndicatorProps {
   /** Tarefa Diária completa (preferencial: habilita histórico semanal, status de ontem e cadência real). */
@@ -83,6 +90,8 @@ export function WeekDaysIndicator({
   className,
 }: WeekDaysIndicatorProps) {
   const t = useTranslations("dashboard.taskShared.weekDays");
+  const locale = useLocale() as AppLocale;
+  const { dateFormat } = useDateFormat();
   const userTimeZone = useUserStore((s) => s.user?.timezone);
   const effectiveTimeZone =
     userTimeZone ??
@@ -119,18 +128,35 @@ export function WeekDaysIndicator({
     currentDayKey,
   ]);
 
-  // Diárias mensais ou anuais: exibe cadência real em vez de 7 bolinhas de semana
+  // Diárias mensais ou anuais: exibe regra/intervalo real em vez de 7 bolinhas de semana
   if (!summary.usesWeeklyStrip) {
     const repeatType = (task?.repeatType || "MONTHLY").toUpperCase();
     const repeatEvery = Math.max(1, task?.repeatEvery ?? 1);
+    const anchorParts = parseDateParts(
+      (task?.startDate || task?.dueDate)?.split("T")[0],
+    );
+    const resolvedDateFormat = resolveEffectiveDateFormat(dateFormat, locale);
     const cadenceLabel =
       repeatType === "YEARLY"
         ? repeatEvery > 1
           ? t("everyYearsLabel", { count: repeatEvery })
-          : t("yearlyLabel")
+          : anchorParts
+            ? formatShortMonthCalendarDate(
+                anchorParts.year,
+                anchorParts.month + 1,
+                anchorParts.day,
+                resolvedDateFormat,
+                locale,
+                false,
+              )
+            : t("yearlyLabel")
         : repeatEvery > 1
           ? t("everyMonthsLabel", { count: repeatEvery })
-          : t("monthlyLabel");
+          : task?.monthlyOption === "DAY_OF_THE_WEEK"
+            ? t("monthlyWeekdayLabel")
+            : anchorParts
+              ? t("monthlyDayLabel", { day: anchorParts.day })
+              : t("monthlyLabel");
 
     const isDoneToday = Boolean(completed ?? task?.completed);
 
@@ -180,8 +206,8 @@ export function WeekDaysIndicator({
         : "w-[18px] h-[18px]";
 
   const dayLabelClass = isCompact
-    ? "text-[8px] leading-none"
-    : "text-[9px] leading-none";
+    ? "text-label-s leading-none"
+    : "text-label-m leading-none";
 
   const iconSize =
     variant === "card" ? (isCompact ? 8 : 9) : isCompact ? 8 : 10;
@@ -233,7 +259,7 @@ export function WeekDaysIndicator({
             <span
               aria-hidden="true"
               className={cn(
-                "font-bold uppercase tracking-tight select-none transition-colors",
+                "font-bold select-none transition-colors",
                 dayLabelClass,
                 day.isToday
                   ? isDone
@@ -262,7 +288,7 @@ export function WeekDaysIndicator({
                 isMissed &&
                   "bg-danger-500/10 border border-danger-500/35 text-danger-300 dark:bg-danger-500/12 dark:border-danger-400/35",
                 isTodayPending &&
-                  "bg-primary dark:bg-magenta text-white dark:text-neutral-950 ring-2 ring-primary/25 dark:ring-magenta/35",
+                  "bg-primary dark:bg-magenta text-on-primary dark:text-neutral-950 ring-2 ring-primary/25 dark:ring-magenta/35",
                 isTodayOff &&
                   "bg-surface/80 border border-dashed border-neutral-500/75 text-neutral-400 dark:bg-white/[0.04] dark:border-white/25",
                 isFutureScheduled &&
@@ -320,8 +346,8 @@ export function WeekDaysIndicator({
           className={cn(
             "inline-flex items-center gap-0.5 rounded-md border font-semibold leading-none shrink-0 ml-0.5",
             isCompact
-              ? "px-1 h-[15px] text-[9px]"
-              : "px-1.5 h-[17px] text-[10px]",
+              ? "px-1 h-[15px] text-label-m"
+              : "px-1.5 h-[17px] text-tiny",
             summary.yesterdayStatus === "completed"
               ? "bg-emerald-500/12 border-emerald-500/35 text-success-300 dark:text-emerald-300"
               : "bg-danger-500/10 border-danger-500/30 text-danger-300",

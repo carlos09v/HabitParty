@@ -159,8 +159,8 @@
           "bullet2": "Clique 1x em qualquer card para abrir os detalhes rápidos (descrição, subtarefas e foco) ou use o botão direito / menu (⋯) para editar, duplicar, mover ou reabrir.",
           "bullet3Gamified": "Inicie sessões de Foco direto do card — se focar além da dificuldade, um ícone de elevação (⇈) aparece para atualizar XP e Moedas.",
           "bullet3Productivity": "Inicie sessões de Foco direto do card — se focar além do previsto, um ícone de elevação (⇈) aparece para ajustar o esforço registrado.",
-          "bullet4Gamified": "Em tarefas Difíceis, marque subtarefas como etapas recompensadas e ative o Modo Hardcore para desafios com risco real.",
-          "bullet4Productivity": "Em tarefas Difíceis, marque subtarefas como etapas de esforço e ative o Prazo Rígido para compromissos inegociáveis."
+          "bullet4Gamified": "Em entregas longas, ative o Modo Hardcore para compromisso real e conte com o checklist para quebrar passos menores.",
+          "bullet4Productivity": "Em entregas longas, ative o Prazo Rígido para compromissos inegociáveis e use o checklist para organizar subtarefas."
         },
         "inventory": {
           "title": "Sua Mochila!",
@@ -455,7 +455,22 @@
         "paidSoFarBadge": "Abatido {amount}",
         "paidSoFarTooltip": "Você já abateu {amount} desta dívida"
       },
-      "tierDetailsAriaProductivity": "Ver probabilidades do sorteio de pausa"
+      "tierDetailsAriaProductivity": "Ver probabilidades do sorteio de pausa",
+      "debtCreatedAtBadge": "Criada {date}",
+      "debtCreatedAtTooltip": "Dívida cadastrada em {date}",
+      "queuePendingBadge": "Lista {pending}/{total}",
+      "queueDoneBadge": "Lista {total} concl.",
+      "queueManageTooltip": "Lista de opções: {pending} pendente(s) de {total} itens",
+      "queueNextTooltip": "Próximo: {title}",
+      "queueEmptyCta": "Lista (0)",
+      "queueEmptyActionAria": "Gerenciar lista de opções de {title}",
+      "queueEmptyActionTooltip": "Lista de opções (jogos, vídeos, links)",
+      "queueActionAria": "Gerenciar lista de {title} ({pending} pendentes de {total})",
+      "queueNextLabel": "Próximo:",
+      "queueUnassignedHint": "Nenhum item específico selecionado",
+      "queueOpenLinkAria": "Abrir link de {title}",
+      "queueChangeBtn": "Trocar",
+      "queuePickBtn": "Escolher item"
     },
     "reorder": {
       "clearFiltersToReorder": "Limpe os filtros para reordenar os itens.",

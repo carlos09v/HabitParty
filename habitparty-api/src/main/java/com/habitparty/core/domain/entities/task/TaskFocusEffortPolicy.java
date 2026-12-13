@@ -40,7 +40,7 @@ public final class TaskFocusEffortPolicy {
   public static final int MIN_HARD_2X_MINUTES = 135;
   public static final int EXTRA_HARD_UNIT_STEP_MINUTES = 90;
   public static final int SOFT_CAP_HARD_UNIT_STEP_MINUTES = 180;
-  public static final int MAX_DAILY_EFFORT_UNITS = 1 + ChecklistItem.MAX_REWARDED_ITEMS_PER_TASK;
+  public static final int MAX_DAILY_EFFORT_UNITS = 5;
   public static final int TODO_FULL_EFFORT_UNITS = 6;
   public static final int MAX_TODO_EFFORT_UNITS = 8;
 
@@ -151,7 +151,7 @@ public final class TaskFocusEffortPolicy {
     if (tierOpt.isEmpty()) {
       return false;
     }
-    return isUpgradeAbove(task.getDifficulty(), task.getRewardMultiplierUnits(), tierOpt.get());
+    return isUpgradeAbove(task.getDifficulty(), 1, tierOpt.get());
   }
 
   private static TaskType resolveEffectiveTaskType(Task task) {

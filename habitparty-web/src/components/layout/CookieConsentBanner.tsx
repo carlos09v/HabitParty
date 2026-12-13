@@ -3,6 +3,11 @@
 import { Cookie, ShieldCheck, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
+import {
+  APP_ACTION_PRIMARY,
+  APP_ICON_BUTTON,
+} from "@/components/ui/appActionStyles";
+import { cn } from "@/utils";
 
 const COOKIE_CONSENT_KEY = "habitparty_cookie_consent";
 
@@ -44,26 +49,29 @@ export function CookieConsentBanner() {
       aria-label={t("ariaLabel")}
       className="cookie-consent-banner fixed bottom-4 left-4 right-4 sm:left-6 sm:right-auto xl:left-auto xl:right-6 sm:max-w-md z-50 pointer-events-auto animate-in fade-in slide-in-from-bottom-5 duration-300"
     >
-      <div className="relative p-4 sm:p-5 rounded-2xl bg-card dark:bg-surface border border-neutral-700 dark:border-primary/40 shadow-card-active dark:shadow-2xl flex flex-col gap-3.5 text-neutral-100">
+      <div className="relative p-4 sm:p-5 rounded-2xl bg-card dark:bg-popover border border-neutral-700/80 dark:border-white/14 shadow-xl flex flex-col gap-3.5 text-neutral-100">
         <button
           type="button"
           onClick={handleAccept}
-          className="absolute top-2.5 right-2.5 text-neutral-400 hover:text-neutral-200 transition-colors p-2 rounded-md hover:bg-surface-hover dark:hover:bg-white/5 outline-none focus-visible:ring-2 focus-visible:ring-focus-ring cursor-pointer"
+          className={cn(
+            APP_ICON_BUTTON,
+            "absolute top-2.5 right-2.5 border-transparent bg-transparent dark:bg-transparent hover:bg-neutral-50/6 dark:hover:bg-neutral-50/6",
+          )}
           aria-label={t("closeAriaLabel")}
         >
           <X size={16} aria-hidden="true" />
         </button>
 
-        <div className="flex items-start gap-3.5 pr-7">
-          <div className="p-2.5 rounded-xl bg-amber-500/15 dark:bg-gold/15 text-gold-ink dark:text-gold shrink-0 border border-amber-500/30 dark:border-gold/30 shadow-glow-gold-xs">
-            <Cookie size={22} aria-hidden="true" />
+        <div className="flex items-start gap-3.5 pr-8">
+          <div className="p-2.5 rounded-xl bg-amber-500/12 dark:bg-gold/12 text-gold-ink dark:text-gold shrink-0 border border-amber-500/35 dark:border-gold/30">
+            <Cookie size={20} aria-hidden="true" />
           </div>
           <div className="flex flex-col gap-1 min-w-0">
             <div className="flex items-center flex-wrap gap-1.5">
               <p className="text-body-s font-bold text-neutral-50">
                 {t("title")}
               </p>
-              <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-800 dark:text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-1.5 py-0.5 rounded-full">
+              <span className="inline-flex items-center gap-1 text-tiny font-semibold text-success-400 bg-success-500/10 border border-success-500/25 px-1.5 py-0.5 rounded-full">
                 <ShieldCheck size={11} aria-hidden="true" />
                 {t("badge")}
               </span>
@@ -74,11 +82,11 @@ export function CookieConsentBanner() {
           </div>
         </div>
 
-        <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-neutral-700 dark:border-white/10">
+        <div className="flex items-center justify-end gap-2.5 pt-2.5 border-t border-neutral-700/70 dark:border-white/10">
           <button
             type="button"
             onClick={handleAccept}
-            className="px-4 py-2 rounded-lg bg-gold hover:bg-gold-hover text-on-gold font-bold text-xs transition-colors outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card shadow-sm cursor-pointer"
+            className={cn(APP_ACTION_PRIMARY, "px-4 py-2")}
           >
             {t("acceptButton")}
           </button>

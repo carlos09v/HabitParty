@@ -120,10 +120,16 @@ class Phase2PersistenceAndJpaIntegrationTest {
           debt_principal_snapshot NUMERIC(10, 2),
           debt_interest_snapshot NUMERIC(10, 2),
           debt_remaining_snapshot NUMERIC(10, 2),
+          reversal_snapshot TEXT,
+          reversed_at TIMESTAMP,
           hidden_from_history BOOLEAN NOT NULL DEFAULT FALSE,
           created_at TIMESTAMP NOT NULL
         )
         """);
+    jdbcTemplate.execute(
+        "ALTER TABLE transaction_history ADD COLUMN IF NOT EXISTS reversal_snapshot TEXT");
+    jdbcTemplate.execute(
+        "ALTER TABLE transaction_history ADD COLUMN IF NOT EXISTS reversed_at TIMESTAMP");
   }
 
   @Test

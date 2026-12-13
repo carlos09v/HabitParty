@@ -253,7 +253,7 @@ export function SignUpForm({ selectedPlan }: SignUpFormProps = {}) {
     <form
       onSubmit={handleSubmit}
       noValidate
-      className="flex flex-col gap-4 w-full"
+      className="flex flex-col gap-3 w-full"
     >
       {/* Campo Honeypot fora de tela para proteção contra bots */}
       <input
@@ -268,148 +268,168 @@ export function SignUpForm({ selectedPlan }: SignUpFormProps = {}) {
 
       <AuthFormAlert message={formError} />
 
-      <Input
-        ref={fullNameRef}
-        label={t("fullNameLabel")}
-        id="fullName"
-        name="fullName"
-        type="text"
-        autoComplete="name"
-        enterKeyHint="next"
-        maxLength={FULL_NAME_MAX_LENGTH}
-        value={fullNameValue}
-        onChange={(e) => {
-          setFullNameValue(e.target.value);
-          if (formError) setFormError(null);
-        }}
-        onBlur={() => markTouched("fullName")}
-        error={fullNameError}
-        placeholder={t("fullNamePlaceholder")}
-        required
-        disabled={isPending}
-      />
+      <GoogleSignInButton disabled={isPending} className="py-2.5 text-sm" />
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
-        <Input
-          ref={emailRef}
-          label={t("emailLabel")}
-          id="email"
-          name="email"
-          type="email"
-          autoComplete="email"
-          autoCapitalize="none"
-          autoCorrect="off"
-          spellCheck={false}
-          enterKeyHint="next"
-          value={emailValue}
-          onChange={handleEmailChange}
-          onBlur={() => markTouched("email")}
-          error={emailError}
-          placeholder={t("emailPlaceholder")}
-          required
-          disabled={isPending}
-        />
+      <AuthDivider label={tOAuth("emailDivider")} />
 
-        <Input
-          ref={usernameRef}
-          label={t("usernameLabel")}
-          id="username"
-          name="username"
-          type="text"
-          autoComplete="username"
-          autoCapitalize="none"
-          autoCorrect="off"
-          spellCheck={false}
-          enterKeyHint="next"
-          value={usernameValue}
-          maxLength={USERNAME_MAX_LENGTH}
-          onChange={(e) => {
-            setUsernameValue(
-              e.target.value.toLowerCase().slice(0, USERNAME_MAX_LENGTH),
-            );
-            setHasManuallyEditedUsername(true);
-            if (formError) setFormError(null);
-          }}
-          onBlur={() => markTouched("username")}
-          error={usernameError}
-          placeholder={t("usernamePlaceholder")}
-          icon={<User size={18} aria-hidden="true" />}
-          required
-          disabled={isPending}
-        />
-      </div>
-
-      <div className="flex flex-col gap-2">
-        <Input
-          ref={passwordRef}
-          label={t("passwordLabel")}
-          id="password"
-          name="password"
-          type="password"
-          autoComplete="new-password"
-          enterKeyHint="next"
-          maxLength={PASSWORD_MAX_LENGTH}
-          value={passwordValue}
-          onChange={(e) => {
-            setPasswordValue(e.target.value);
-            if (formError) setFormError(null);
-          }}
-          onBlur={() => markTouched("password")}
-          error={passwordError}
-          placeholder={t("passwordPlaceholder")}
-          required
-          disabled={isPending}
-        />
-        <PasswordStrengthIndicator password={passwordValue} />
-      </div>
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 w-full items-start">
-        {/* Data de Nascimento (Componente leve, reutilizável e estilizado) */}
-        <BirthDateInput
-          ref={birthDateRef}
-          label={t("birthdayLabel")}
-          id="dob"
-          name="birthDate"
-          value={birthDateValue}
-          onChange={(val) => {
-            setBirthDateValue(val);
-            if (formError) setFormError(null);
-          }}
-          onBlur={() => markTouched("birthDate")}
-          error={birthDateError}
-          hint={t("birthdayHint", { minAge: MIN_USER_AGE })}
-          clearAriaLabel={t("birthdayClearAria")}
-          placeholder={t("birthdayPlaceholder")}
-          enterKeyHint="next"
-          required
-          disabled={isPending}
-        />
-
-        {/* Gênero (Opcional) */}
-        <div className="w-full min-w-0">
-          <Select
-            label={t("genderLabel")}
-            placeholder={t("genderPlaceholder")}
-            options={genderOptions}
-            value={gender}
-            onChange={setGender}
-            name="gender"
+      {/* 3 linhas 2×2 compactas (h-10) mantendo todos os 6 campos visíveis sem scroll */}
+      <div className="flex flex-col gap-3">
+        {/* Linha 1: Nome Completo + Nome de Usuário */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
+          <Input
+            ref={fullNameRef}
+            surface="auth"
+            compact
+            label={t("fullNameLabel")}
+            id="fullName"
+            name="fullName"
+            type="text"
+            autoComplete="name"
+            enterKeyHint="next"
+            maxLength={FULL_NAME_MAX_LENGTH}
+            value={fullNameValue}
+            onChange={(e) => {
+              setFullNameValue(e.target.value);
+              if (formError) setFormError(null);
+            }}
+            onBlur={() => markTouched("fullName")}
+            error={fullNameError}
+            placeholder={t("fullNamePlaceholder")}
+            required
             disabled={isPending}
           />
+
+          <Input
+            ref={usernameRef}
+            surface="auth"
+            compact
+            label={t("usernameLabel")}
+            id="username"
+            name="username"
+            type="text"
+            autoComplete="username"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            enterKeyHint="next"
+            value={usernameValue}
+            maxLength={USERNAME_MAX_LENGTH}
+            onChange={(e) => {
+              setUsernameValue(
+                e.target.value.toLowerCase().slice(0, USERNAME_MAX_LENGTH),
+              );
+              setHasManuallyEditedUsername(true);
+              if (formError) setFormError(null);
+            }}
+            onBlur={() => markTouched("username")}
+            error={usernameError}
+            placeholder={t("usernamePlaceholder")}
+            icon={<User size={16} aria-hidden="true" />}
+            required
+            disabled={isPending}
+          />
+        </div>
+
+        {/* Linha 2: Email + Senha (+ medidor de força sob demanda quando preenchida) */}
+        <div className="flex flex-col gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
+            <Input
+              ref={emailRef}
+              surface="auth"
+              compact
+              label={t("emailLabel")}
+              id="email"
+              name="email"
+              type="email"
+              autoComplete="email"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              enterKeyHint="next"
+              value={emailValue}
+              onChange={handleEmailChange}
+              onBlur={() => markTouched("email")}
+              error={emailError}
+              placeholder={t("emailPlaceholder")}
+              required
+              disabled={isPending}
+            />
+
+            <Input
+              ref={passwordRef}
+              surface="auth"
+              compact
+              label={t("passwordLabel")}
+              id="password"
+              name="password"
+              type="password"
+              autoComplete="new-password"
+              enterKeyHint="next"
+              maxLength={PASSWORD_MAX_LENGTH}
+              value={passwordValue}
+              onChange={(e) => {
+                setPasswordValue(e.target.value);
+                if (formError) setFormError(null);
+              }}
+              onBlur={() => markTouched("password")}
+              error={passwordError}
+              placeholder={t("passwordPlaceholder")}
+              required
+              disabled={isPending}
+            />
+          </div>
+          <PasswordStrengthIndicator password={passwordValue} />
+        </div>
+
+        {/* Linha 3: Data de Nascimento (12+) + Gênero (opcional) */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full items-start">
+          <BirthDateInput
+            ref={birthDateRef}
+            surface="auth"
+            compact
+            label={t("birthdayLabel")}
+            id="dob"
+            name="birthDate"
+            value={birthDateValue}
+            onChange={(val) => {
+              setBirthDateValue(val);
+              if (formError) setFormError(null);
+            }}
+            onBlur={() => markTouched("birthDate")}
+            error={birthDateError}
+            clearAriaLabel={t("birthdayClearAria")}
+            placeholder={t("birthdayPlaceholder")}
+            enterKeyHint="next"
+            required
+            disabled={isPending}
+          />
+
+          <div className="w-full min-w-0">
+            <Select
+              surface="auth"
+              compact
+              label={t("genderLabel")}
+              placeholder={t("genderPlaceholder")}
+              options={genderOptions}
+              value={gender}
+              onChange={setGender}
+              name="gender"
+              disabled={isPending}
+            />
+          </div>
         </div>
       </div>
 
       <TurnstileWidget {...turnstile.widgetProps} />
 
-      <div className="flex flex-col gap-3 mt-2">
-        <SubmitButton isPending={isPending} loadingText={t("submitting")}>
-          {t("submit")}
-        </SubmitButton>
-
-        <AuthDivider label={tOAuth("divider")} />
-
-        <GoogleSignInButton disabled={isPending} />
-      </div>
+      <SubmitButton
+        variant="gold"
+        isPending={isPending}
+        loadingText={t("submitting")}
+        className="py-3"
+      >
+        {t("submit")}
+      </SubmitButton>
     </form>
   );
 }

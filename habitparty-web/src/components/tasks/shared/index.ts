@@ -12,13 +12,6 @@ export {
   type ChecklistItemRowProps,
   useChecklistInlineEdit,
 } from "./ChecklistEditor";
-export {
-  ChecklistRewardCounter,
-  ChecklistRewardInfoTooltip,
-  getChecklistRewardStats,
-  RewardedStepToggleButton,
-  useChecklistRewardRowHelpers,
-} from "./ChecklistRewardInfoTooltip";
 export { ColumnCompletedSection } from "./ColumnCompletedSection";
 export { ColumnFocusBadge } from "./ColumnFocusBadge";
 export { DailyScheduleBadge } from "./DailyScheduleBadge";

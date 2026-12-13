@@ -7,9 +7,9 @@ import {
   Check,
   Copy,
   ExternalLink,
-  FileText,
   FolderKanban,
   HelpCircle,
+  RotateCcw,
   Tag,
   Timer,
   Trash2,
@@ -18,6 +18,7 @@ import {
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useId } from "react";
+import { APP_ACTION_SECONDARY } from "@/components/ui/appActionStyles";
 import { CoinIcon } from "@/components/ui/CoinIcon";
 import { CoinAmount } from "@/components/ui/reward/CoinAmount";
 import { XpAmount } from "@/components/ui/reward/XpAmount";
@@ -38,6 +39,7 @@ import {
   resolveTransactionMetadata,
   type TransactionMetadataLabels,
 } from "@/utils/historyUtils";
+import { TransactionNoteSection } from "./TransactionNoteSection";
 
 interface TransactionDetailPopoverProps {
   isOpen: boolean;
@@ -45,6 +47,13 @@ interface TransactionDetailPopoverProps {
   transaction: TransactionHistoryResponseDTO | null;
   /** Solicita exclusão (a confirmação é exibida pelo componente pai). */
   onRequestDelete?: (transaction: TransactionHistoryResponseDTO) => void;
+  /** Solicita estorno real (a confirmação é exibida pelo componente pai). */
+  onRequestReverse?: (transaction: TransactionHistoryResponseDTO) => void;
+  /** Persiste edição inline de descrição/anotação da transação. */
+  onUpdateNote?: (
+    transactionId: string,
+    note: string | null,
+  ) => Promise<boolean>;
   /** Suspende o fechamento por clique-fora/ESC (ex.: modal de confirmação aberto por cima). */
   suspendDismiss?: boolean;
   dateFormat?: DateFormat;
@@ -70,6 +79,8 @@ export function TransactionDetailPopover(props: TransactionDetailPopoverProps) {
       onClose={props.onClose}
       transaction={props.transaction}
       onRequestDelete={props.onRequestDelete}
+      onRequestReverse={props.onRequestReverse}
+      onUpdateNote={props.onUpdateNote}
       suspendDismiss={props.suspendDismiss}
       dateFormat={props.dateFormat}
       timeFormat={props.timeFormat}
@@ -83,6 +94,8 @@ function TransactionDetailPopoverContent({
   onClose,
   transaction,
   onRequestDelete,
+  onRequestReverse,
+  onUpdateNote,
   suspendDismiss = false,
   dateFormat: propDateFormat,
   timeFormat: propTimeFormat,
@@ -108,7 +121,7 @@ function TransactionDetailPopoverContent({
   } = useCopyFeedback();
 
   // Reseta estado visual de "copiado" ao trocar a transação exibida
-  // biome-ignore lint/correctness/useExhaustiveDependencies: Reseta copiedId ao mudar de registro
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Reseta estado visual ao mudar de registro
   useEffect(() => {
     resetCopiedId();
   }, [transaction.id, resetCopiedId]);
@@ -126,6 +139,16 @@ function TransactionDetailPopoverContent({
 
   const gold = transaction.goldAmount ?? 0;
   const xp = transaction.xpAmount ?? 0;
+  const isReversed = Boolean(transaction.reversedAt);
+  const canReverse = Boolean(
+    !isReversed && transaction.reversible && onRequestReverse && transaction.id,
+  );
+  const canEditNote = Boolean(
+    !isReversed &&
+      transaction.noteEditable !== false &&
+      onUpdateNote &&
+      transaction.id,
+  );
   const priceSnapshot = transaction.priceSnapshot;
   const isDebtPaid = transaction.transactionType === "DEBT_PAID";
   const debtPrincipal =
@@ -186,40 +209,46 @@ function TransactionDetailPopoverContent({
       {/* Indicador de alça mobile */}
       <div
         aria-hidden="true"
-        className="md:hidden flex justify-center pt-2 pb-1 bg-surface/50"
+        className="md:hidden flex justify-center pt-2 pb-1 bg-surface/65 dark:bg-white/[0.03]"
       >
         <span className="w-10 h-1 rounded-full bg-neutral-600/60" />
       </div>
 
       {/* CABEÇALHO DO DRAWER */}
-      <header className="p-4 sm:p-5 border-b border-neutral-700 dark:border-white/10 flex items-start justify-between gap-3 bg-surface/50">
+      <header className="p-4 sm:p-5 border-b border-neutral-700/75 dark:border-white/10 flex items-start justify-between gap-3 bg-surface/65 dark:bg-white/[0.02]">
         <div className="flex items-start gap-3 min-w-0">
           <div
             className={cn(
-              "w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border shadow-xs",
+              "size-10 rounded-xl flex items-center justify-center shrink-0 border",
               metadata.badgeClass,
             )}
           >
-            <IconComponent size={20} aria-hidden="true" />
+            <IconComponent size={19} aria-hidden="true" />
           </div>
 
           <div className="flex flex-col min-w-0">
             <div className="flex items-center gap-1.5 flex-wrap mb-1">
               <span
                 className={cn(
-                  "inline-flex items-center px-1.5 py-0.5 rounded-md border text-tiny font-bold",
+                  "inline-flex items-center px-1.5 py-0.5 rounded-md border text-tiny font-semibold",
                   metadata.badgeClass,
                 )}
               >
                 {metadata.label}
               </span>
 
+              {isReversed && (
+                <span className="inline-flex items-center px-1.5 py-0.5 rounded-md border border-neutral-600/70 bg-surface dark:border-white/15 dark:bg-white/10 text-neutral-200 text-tiny font-semibold">
+                  {t("reversedBadge")}
+                </span>
+              )}
+
               {transaction.id && (
                 <button
                   type="button"
                   onClick={handleCopyId}
                   title={t("copyIdTitle")}
-                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-tiny font-mono text-neutral-400 bg-surface dark:bg-white/5 hover:bg-surface-hover dark:hover:bg-white/10 hover:text-neutral-200 transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-tiny font-mono tabular-nums text-neutral-400 bg-surface dark:bg-white/5 hover:bg-surface-hover dark:hover:bg-white/10 hover:text-neutral-100 transition-colors cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
                 >
                   {copiedId ? (
                     <Check
@@ -237,7 +266,7 @@ function TransactionDetailPopoverContent({
 
             <h2
               id={titleId}
-              className="text-base font-bold text-neutral-100 leading-snug break-words"
+              className="text-base font-bold text-neutral-50 leading-snug break-words"
             >
               {transaction.name || t("defaultTransactionName")}
             </h2>
@@ -248,42 +277,44 @@ function TransactionDetailPopoverContent({
           type="button"
           onClick={onClose}
           aria-label={t("closeAria")}
-          className="p-1.5 rounded-lg text-neutral-400 hover:text-neutral-100 hover:bg-surface dark:hover:bg-white/10 transition-colors cursor-pointer shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+          className="min-w-8 min-h-8 pointer-coarse:min-w-10 pointer-coarse:min-h-10 p-1.5 rounded-lg flex items-center justify-center text-neutral-400 hover:text-neutral-50 hover:bg-neutral-50/[0.06] transition-colors cursor-pointer shrink-0 outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
         >
-          <X size={18} aria-hidden="true" />
+          <X size={16} aria-hidden="true" />
         </button>
       </header>
 
       {/* CORPO COM SCROLL */}
       <div className="p-4 sm:p-5 flex flex-col gap-4 overflow-y-auto overscroll-contain flex-1 custom-scrollbar">
-        {/* PAINEL DE IMPACTO FINANCEIRO / XP */}
-        <div className="grid grid-cols-2 gap-3 p-3.5 rounded-xl bg-surface/70 border border-neutral-700 dark:border-white/10">
-          <div className="flex flex-col gap-1">
-            <span className="text-label-g font-semibold text-neutral-400 flex items-center gap-1">
+        {/* PAINEL DE IMPACTO FINANCEIRO / XP (faixa única hairline) */}
+        <div className="app-card rounded-xl overflow-hidden grid grid-cols-2 divide-x divide-neutral-700/70 dark:divide-white/[0.09] shrink-0">
+          <div className="flex flex-col gap-1.5 px-3.5 py-3">
+            <span className="metric-label flex items-center gap-1">
               {gold > 0 ? (
                 <ArrowUpRight
                   size={12}
                   aria-hidden="true"
-                  className="text-success-500"
+                  className="text-success-300 dark:text-emerald-400 shrink-0"
                 />
               ) : gold < 0 ? (
                 <ArrowDownLeft
                   size={12}
                   aria-hidden="true"
-                  className="text-danger-500"
+                  className="text-danger-500 dark:text-rose-400 shrink-0"
                 />
               ) : null}
-              {isGamified
-                ? t("coinChangeLabel")
-                : t("coinChangeLabelProductivity")}
+              <span className="truncate">
+                {isGamified
+                  ? t("coinChangeLabel")
+                  : t("coinChangeLabelProductivity")}
+              </span>
             </span>
             <div className="flex items-center gap-1">
-              <CoinAmount amount={gold} size="lg" />
+              <CoinAmount amount={gold} size="lg" withGlow={false} />
             </div>
           </div>
 
-          <div className="flex flex-col gap-1">
-            <span className="text-label-g font-semibold text-neutral-400">
+          <div className="flex flex-col gap-1.5 px-3.5 py-3">
+            <span className="metric-label truncate">
               {isGamified ? t("xpLabel") : t("xpLabelProductivity")}
             </span>
             <div className="flex items-center gap-1">
@@ -292,44 +323,33 @@ function TransactionDetailPopoverContent({
           </div>
         </div>
 
-        {/* DESCRIÇÃO COMPLETA SEM TRUNCAMENTO */}
-        {description && (
-          <div className="flex items-start gap-2.5 p-3 rounded-xl bg-surface/50 border border-neutral-700/70 dark:bg-white/[0.03] dark:border-white/10">
-            <FileText
-              size={14}
-              className="text-neutral-400 shrink-0 mt-0.5"
-              aria-hidden="true"
-            />
-            <div className="flex flex-col gap-0.5 min-w-0">
-              <span className="text-tiny font-semibold text-neutral-400 uppercase tracking-wider">
-                {isSessionNotesBlock
-                  ? t("sessionNotesLabel")
-                  : t("descriptionLabel")}
-              </span>
-              <p className="text-xs text-neutral-200 leading-relaxed whitespace-pre-wrap break-words">
-                {description}
-              </p>
-            </div>
-          </div>
-        )}
+        <TransactionNoteSection
+          key={transaction.id ?? "tx-note"}
+          transactionId={transaction.id}
+          rawDescription={transaction.description}
+          description={description}
+          isSessionNotesBlock={isSessionNotesBlock}
+          canEditNote={canEditNote}
+          onUpdateNote={onUpdateNote}
+        />
 
         {/* DETALHES CONTEXTUAIS */}
-        <dl className="flex flex-col gap-2 text-xs text-neutral-300">
+        <dl className="flex flex-col gap-1.5 text-xs text-neutral-300">
           {debtPrincipal !== null && (
             <>
-              <div className="flex items-center justify-between py-1.5 border-b border-neutral-700/70 dark:border-white/5">
+              <div className="flex items-center justify-between py-1.5 border-b border-neutral-700/60 dark:border-white/[0.07]">
                 <dt className="text-neutral-400">
                   {isPartialDebtPayment
                     ? t("debtPrincipalPartialLabel")
                     : t("debtPrincipalLabel")}
                 </dt>
-                <dd className="font-semibold text-neutral-200 inline-flex items-center gap-1 tabular-nums">
+                <dd className="font-mono font-semibold text-neutral-100 inline-flex items-center gap-1 tabular-nums">
                   {formatCoins(debtPrincipal, { locale })}{" "}
-                  <CoinIcon size={12} />
+                  <CoinIcon size={12} withGlow={false} />
                 </dd>
               </div>
               {debtInterest !== null && (
-                <div className="flex items-center justify-between py-1.5 border-b border-neutral-700/70 dark:border-white/5">
+                <div className="flex items-center justify-between py-1.5 border-b border-neutral-700/60 dark:border-white/[0.07]">
                   <dt className="text-neutral-400">
                     {isGamified
                       ? t("debtInterestLabel")
@@ -337,19 +357,19 @@ function TransactionDetailPopoverContent({
                   </dt>
                   <dd
                     className={cn(
-                      "inline-flex items-center gap-1 tabular-nums",
+                      "inline-flex items-center gap-1 font-mono tabular-nums",
                       debtInterest > 0
-                        ? "font-bold text-rose-700 dark:text-rose-300"
+                        ? "font-semibold text-danger-500 dark:text-rose-300"
                         : "font-semibold text-success-300 dark:text-emerald-400",
                     )}
                   >
                     {debtInterest > 0 ? (
                       <>
                         +{formatCoins(debtInterest, { locale })}{" "}
-                        <CoinIcon size={12} />
+                        <CoinIcon size={12} withGlow={false} />
                       </>
                     ) : (
-                      <span>
+                      <span className="font-sans">
                         {isGamified
                           ? t("debtInterestZeroLabel")
                           : t("debtInterestZeroLabelProductivity")}
@@ -359,13 +379,13 @@ function TransactionDetailPopoverContent({
                 </div>
               )}
               {isPartialDebtPayment && debtRemaining !== null && (
-                <div className="flex items-center justify-between py-1.5 border-b border-neutral-700/70 dark:border-white/5">
+                <div className="flex items-center justify-between py-1.5 border-b border-neutral-700/60 dark:border-white/[0.07]">
                   <dt className="text-neutral-400">
                     {t("debtRemainingAfterLabel")}
                   </dt>
-                  <dd className="font-bold text-gold-ink dark:text-amber-300 inline-flex items-center gap-1 tabular-nums">
+                  <dd className="font-mono font-semibold text-gold-ink dark:text-amber-300 inline-flex items-center gap-1 tabular-nums">
                     {formatCoins(debtRemaining, { locale })}{" "}
-                    <CoinIcon size={12} />
+                    <CoinIcon size={12} withGlow={false} />
                   </dd>
                 </div>
               )}
@@ -373,7 +393,7 @@ function TransactionDetailPopoverContent({
           )}
 
           {priceSnapshot != null && priceSnapshot > 0 && (
-            <div className="flex items-center justify-between py-1.5 border-b border-neutral-700/70 dark:border-white/5">
+            <div className="flex items-center justify-between py-1.5 border-b border-neutral-700/60 dark:border-white/[0.07]">
               <dt className="text-neutral-400">
                 {debtPrincipal !== null
                   ? isPartialDebtPayment
@@ -381,17 +401,18 @@ function TransactionDetailPopoverContent({
                     : t("debtTotalPaidLabel")
                   : t("originalListPriceLabel")}
               </dt>
-              <dd className="font-semibold text-neutral-200 inline-flex items-center gap-1 tabular-nums">
-                {formatCoins(priceSnapshot, { locale })} <CoinIcon size={12} />
+              <dd className="font-mono font-semibold text-neutral-100 inline-flex items-center gap-1 tabular-nums">
+                {formatCoins(priceSnapshot, { locale })}{" "}
+                <CoinIcon size={12} withGlow={false} />
               </dd>
             </div>
           )}
 
           {transaction.columnName && (
-            <div className="flex items-center justify-between gap-3 py-1.5 border-b border-neutral-700/70 dark:border-white/5">
+            <div className="flex items-center justify-between gap-3 py-1.5 border-b border-neutral-700/60 dark:border-white/[0.07]">
               <dt className="text-neutral-400 shrink-0">{t("columnLabel")}</dt>
               <dd
-                className="inline-flex items-center gap-1 min-w-0 px-2 py-0.5 rounded-md border font-semibold text-label-g bg-surface border-neutral-700 dark:bg-white/10 dark:border-white/15 text-neutral-100"
+                className="inline-flex items-center gap-1 min-w-0 px-2 py-0.5 rounded-md border font-semibold text-label-g bg-surface border-neutral-700/75 dark:bg-white/10 dark:border-white/15 text-neutral-100"
                 title={transaction.columnName}
               >
                 <FolderKanban
@@ -405,7 +426,7 @@ function TransactionDetailPopoverContent({
           )}
 
           {metadata.difficultyLabel && (
-            <div className="flex items-center justify-between py-1.5 border-b border-neutral-700/70 dark:border-white/5">
+            <div className="flex items-center justify-between py-1.5 border-b border-neutral-700/60 dark:border-white/[0.07]">
               <dt className="text-neutral-400">
                 {isGamified
                   ? t("taskDifficultyLabel")
@@ -415,7 +436,7 @@ function TransactionDetailPopoverContent({
                 className={cn(
                   "inline-flex items-center px-2 py-0.5 rounded-md border font-semibold text-label-g",
                   metadata.secondaryBadgeClass ||
-                    "bg-surface border-neutral-700 dark:bg-white/10 dark:border-white/15 text-neutral-100",
+                    "bg-surface border-neutral-700/75 dark:bg-white/10 dark:border-white/15 text-neutral-100",
                 )}
               >
                 {metadata.difficultyLabel}
@@ -424,13 +445,13 @@ function TransactionDetailPopoverContent({
           )}
 
           {showRewardMeta && metadata.rewardTypeLabel && (
-            <div className="flex items-center justify-between py-1.5 border-b border-neutral-700/70 dark:border-white/5">
+            <div className="flex items-center justify-between py-1.5 border-b border-neutral-700/60 dark:border-white/[0.07]">
               <dt className="text-neutral-400">{t("rewardTypeLabel")}</dt>
               <dd
                 className={cn(
                   "inline-flex items-center px-2 py-0.5 rounded-md border font-semibold text-label-g",
                   metadata.rewardTypeBadgeClass ||
-                    "bg-surface border-neutral-700 dark:bg-white/10 dark:border-white/15 text-neutral-100",
+                    "bg-surface border-neutral-700/75 dark:bg-white/10 dark:border-white/15 text-neutral-100",
                 )}
               >
                 {metadata.rewardTypeLabel}
@@ -439,13 +460,13 @@ function TransactionDetailPopoverContent({
           )}
 
           {showRewardMeta && metadata.rewardCategoryLabel && (
-            <div className="flex items-center justify-between py-1.5 border-b border-neutral-700/70 dark:border-white/5">
+            <div className="flex items-center justify-between py-1.5 border-b border-neutral-700/60 dark:border-white/[0.07]">
               <dt className="text-neutral-400">{t("rewardCategoryLabel")}</dt>
               <dd
                 className={cn(
                   "inline-flex items-center px-2 py-0.5 rounded-md border font-semibold text-label-g",
                   metadata.rewardCategoryBadgeClass ||
-                    "bg-surface border-neutral-700 dark:bg-white/10 dark:border-white/15 text-neutral-100",
+                    "bg-surface border-neutral-700/75 dark:bg-white/10 dark:border-white/15 text-neutral-100",
                 )}
               >
                 {metadata.rewardCategoryLabel}
@@ -454,11 +475,11 @@ function TransactionDetailPopoverContent({
           )}
 
           {showRewardMeta && metadata.durationLabel && (
-            <div className="flex items-center justify-between py-1.5 border-b border-neutral-700/70 dark:border-white/5">
+            <div className="flex items-center justify-between py-1.5 border-b border-neutral-700/60 dark:border-white/[0.07]">
               <dt className="text-neutral-400">{t("rewardDurationLabel")}</dt>
               <dd
                 className={cn(
-                  "inline-flex items-center gap-1 font-bold px-2 py-0.5 rounded-md border text-label-g tabular-nums",
+                  "inline-flex items-center gap-1 font-mono font-semibold px-2 py-0.5 rounded-md border text-label-g tabular-nums",
                   metadata.rewardTypeBadgeClass ||
                     "bg-sky-500/12 border-sky-500/30 text-sky-700 dark:text-sky-300",
                 )}
@@ -470,13 +491,13 @@ function TransactionDetailPopoverContent({
           )}
 
           {metadata.packageLabel && (
-            <div className="flex items-center justify-between py-1.5 border-b border-neutral-700/70 dark:border-white/5">
+            <div className="flex items-center justify-between py-1.5 border-b border-neutral-700/60 dark:border-white/[0.07]">
               <dt className="text-neutral-400">{t("packageRarityLabel")}</dt>
               <dd
                 className={cn(
                   "inline-flex items-center px-2 py-0.5 rounded-md border font-semibold text-label-g",
                   metadata.secondaryBadgeClass ||
-                    "bg-surface border-neutral-700 dark:bg-white/10 dark:border-white/15 text-neutral-100",
+                    "bg-surface border-neutral-700/75 dark:bg-white/10 dark:border-white/15 text-neutral-100",
                 )}
               >
                 {metadata.packageLabel}
@@ -485,20 +506,20 @@ function TransactionDetailPopoverContent({
           )}
 
           {metadata.isFocus && tags.length > 0 && (
-            <div className="flex items-center justify-between py-1.5 border-b border-neutral-700/70 dark:border-white/5">
+            <div className="flex items-center justify-between py-1.5 border-b border-neutral-700/60 dark:border-white/[0.07]">
               <dt className="text-neutral-400">{t("sessionDurationLabel")}</dt>
-              <dd className="inline-flex items-center gap-1 font-bold text-amber-800 dark:text-gold bg-amber-500/15 dark:bg-gold/15 border-amber-500/35 dark:border-gold/30 px-2 py-0.5 rounded-md border text-label-g">
+              <dd className="inline-flex items-center gap-1 font-mono font-semibold text-gold-ink dark:text-gold bg-amber-500/12 dark:bg-gold/12 border-amber-500/35 dark:border-gold/30 px-2 py-0.5 rounded-md border text-label-g tabular-nums">
                 <Timer size={12} aria-hidden="true" />
                 {tags[0]}
               </dd>
             </div>
           )}
 
-          <div className="flex items-center justify-between py-1.5 border-b border-neutral-700/70 dark:border-white/5">
+          <div className="flex items-center justify-between py-1.5 border-b border-neutral-700/60 dark:border-white/[0.07]">
             <dt className="text-neutral-400 flex items-center gap-1.5">
               <Calendar size={12} aria-hidden="true" /> {t("recordedAtLabel")}
             </dt>
-            <dd className="font-medium text-neutral-200 text-label-g tabular-nums">
+            <dd className="font-mono font-medium text-neutral-200 text-label-g tabular-nums">
               {formatDateTime(transaction.createdAt, {
                 includeSeconds: true,
                 includeYearFull: true,
@@ -509,6 +530,25 @@ function TransactionDetailPopoverContent({
               })}
             </dd>
           </div>
+
+          {transaction.reversedAt && (
+            <div className="flex items-center justify-between py-1.5 border-b border-neutral-700/60 dark:border-white/[0.07]">
+              <dt className="text-neutral-400 flex items-center gap-1.5">
+                <RotateCcw size={12} aria-hidden="true" />{" "}
+                {t("reversedAtLabel")}
+              </dt>
+              <dd className="font-mono font-medium text-neutral-300 text-label-g tabular-nums">
+                {formatDateTime(transaction.reversedAt, {
+                  includeSeconds: true,
+                  includeYearFull: true,
+                  locale,
+                  dateFormat,
+                  timeFormat,
+                  timeZone: userTimeZone,
+                })}
+              </dd>
+            </div>
+          )}
         </dl>
 
         {tags.length > 0 && (!metadata.isFocus || tags.length > 1) && (
@@ -520,7 +560,7 @@ function TransactionDetailPopoverContent({
               {(metadata.isFocus ? tags.slice(1) : tags).map((tag) => (
                 <span
                   key={tag}
-                  className="inline-flex items-center px-2 py-0.5 rounded-md bg-surface border border-neutral-700 dark:bg-white/5 dark:border-white/10 text-neutral-200 font-medium text-tiny"
+                  className="inline-flex items-center px-2 py-0.5 rounded-md bg-surface border border-neutral-700/75 dark:bg-white/5 dark:border-white/10 text-neutral-200 font-medium text-tiny"
                 >
                   #{tag}
                 </span>
@@ -533,14 +573,17 @@ function TransactionDetailPopoverContent({
           <div className="pt-1">
             <Link
               href={routeConfig.href}
-              className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-surface dark:bg-primary-dark/40 border border-neutral-700 dark:border-primary/40 hover:bg-surface-hover dark:hover:bg-primary-dark/70 hover:border-amber-500/40 dark:hover:border-gold/40 text-neutral-200 dark:text-neutral-300 hover:text-amber-800 dark:hover:text-gold text-xs font-semibold transition-colors group"
+              className={cn(
+                APP_ACTION_SECONDARY,
+                "w-full justify-center py-2 group",
+              )}
               onClick={onClose}
             >
               <span>{contextualRouteLabel}</span>
               <ExternalLink
                 size={12}
                 aria-hidden="true"
-                className="group-hover:translate-x-0.5 transition-transform"
+                className="group-hover:translate-x-0.5 transition-transform motion-reduce:transform-none"
               />
             </Link>
           </div>
@@ -548,24 +591,34 @@ function TransactionDetailPopoverContent({
       </div>
 
       {/* RODAPÉ */}
-      <footer className="p-3.5 sm:p-4 border-t border-neutral-700 dark:border-white/10 flex items-center justify-between gap-2 bg-surface/40 shrink-0">
-        {onRequestDelete && transaction.id ? (
-          <button
-            type="button"
-            onClick={() => onRequestDelete(transaction)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300 hover:bg-red-500/10 border border-transparent hover:border-red-500/20 transition-colors cursor-pointer"
-          >
-            <Trash2 size={13} aria-hidden="true" />
-            {t("deleteButton")}
-          </button>
-        ) : (
-          <div />
-        )}
+      <footer className="p-3.5 sm:p-4 border-t border-neutral-700/75 dark:border-white/10 flex items-center justify-between gap-2 bg-surface/50 dark:bg-white/[0.02] shrink-0">
+        <div className="flex items-center gap-1.5">
+          {canReverse && (
+            <button
+              type="button"
+              onClick={() => onRequestReverse?.(transaction)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-gold-ink dark:text-amber-300 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/35 transition-colors cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+            >
+              <RotateCcw size={13} aria-hidden="true" />
+              <span>{t("reverseButton")}</span>
+            </button>
+          )}
+          {onRequestDelete && transaction.id && (
+            <button
+              type="button"
+              onClick={() => onRequestDelete(transaction)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-danger-500 dark:text-rose-400 hover:bg-danger-500/10 border border-transparent hover:border-danger-500/25 transition-colors cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+            >
+              <Trash2 size={13} aria-hidden="true" />
+              <span>{t("deleteButton")}</span>
+            </button>
+          )}
+        </div>
 
         <button
           type="button"
           onClick={onClose}
-          className="px-4 py-1.5 rounded-lg bg-surface border border-neutral-700 dark:border-white/15 text-neutral-200 hover:text-neutral-50 hover:bg-surface-hover dark:hover:text-white dark:hover:bg-white/10 transition-colors text-xs font-semibold cursor-pointer"
+          className={APP_ACTION_SECONDARY}
         >
           {t("closeButton")}
         </button>

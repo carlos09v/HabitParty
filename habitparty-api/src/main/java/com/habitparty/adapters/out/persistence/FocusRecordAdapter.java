@@ -6,11 +6,14 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -373,7 +376,7 @@ public class FocusRecordAdapter implements FocusRecordRepository {
     }
     List<Object[]> rows = repository.aggregateForRetrospective(
         userId, startInclusive, endExclusive, minActiveDayMinutes);
-    List<RetrospectiveFocusBucket> buckets = new java.util.ArrayList<>(rows.size());
+    List<RetrospectiveFocusBucket> buckets = new ArrayList<>(rows.size());
     for (Object[] row : rows) {
       buckets.add(new RetrospectiveFocusBucket(
           ((Number) row[0]).intValue(),
@@ -499,5 +502,13 @@ public class FocusRecordAdapter implements FocusRecordRepository {
             row[1] instanceof UUID actId ? actId : null,
             (LocalDateTime) row[2]))
         .toList();
+  }
+
+  @Override
+  public Set<UUID> findInventoryItemIdsWithFocusRecords(Collection<UUID> inventoryItemIds) {
+    if (inventoryItemIds == null || inventoryItemIds.isEmpty()) {
+      return Set.of();
+    }
+    return new HashSet<>(repository.findDistinctInventoryItemIdsIn(inventoryItemIds));
   }
 }

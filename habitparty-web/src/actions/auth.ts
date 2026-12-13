@@ -22,8 +22,10 @@ import { VISIBLE_COLUMNS_MAP_COOKIE_NAME } from "@/utils/columnVisibility";
 import { isValidIanaTimeZone, TIMEZONE_COOKIE } from "@/utils/date";
 import {
   clearCustomThemeCookies,
+  clearUiStyleCookie,
   PREFERENCE_COOKIE_OPTIONS,
   writeThemePreferenceCookies,
+  writeUiStylePreferenceCookie,
 } from "@/utils/themeCookies";
 
 /**
@@ -49,6 +51,8 @@ async function setThemeCookiesFromUser(user?: UserResponseDTO) {
   if (!applied) {
     clearCustomThemeCookies(cookieStore);
   }
+
+  writeUiStylePreferenceCookie(cookieStore, user.uiStyle);
 }
 
 /**
@@ -357,6 +361,7 @@ export async function signOut() {
 
   cookieStore.set("sitePolarity", polarityOnSignOut, PREFERENCE_COOKIE_OPTIONS);
   clearCustomThemeCookies(cookieStore);
+  clearUiStyleCookie(cookieStore);
   clearAuthCookiesFromStore(cookieStore);
   cookieStore.delete(TIMEZONE_COOKIE);
   cookieStore.delete("activeWorkspaceId");

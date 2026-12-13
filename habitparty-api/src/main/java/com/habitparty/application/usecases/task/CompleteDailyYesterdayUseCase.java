@@ -142,7 +142,7 @@ public class CompleteDailyYesterdayUseCase {
 
     // Calcula recompensa usando o streak anterior à quebra (caso aplicável) e credita XP/moedas
     TaskReward reward = daily.calculateYesterdayReward(yesterday, today);
-    int effortUnits = Math.max(1, daily.getRewardMultiplierUnits());
+    int effortUnits = 1;
     UserLevel levelBefore = user.getCurrentLevel();
     user.addXp(reward.xp());
     user.addCoins(reward.coins());

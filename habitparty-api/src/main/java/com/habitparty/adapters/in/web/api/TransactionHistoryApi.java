@@ -10,8 +10,11 @@ import org.springframework.web.bind.annotation.*;
 
 import com.habitparty.adapters.in.web.dtos.request.DeleteTransactionsBatchDTO;
 import com.habitparty.adapters.in.web.dtos.request.RestoreTransactionsBatchDTO;
+import com.habitparty.adapters.in.web.dtos.request.UpdateTransactionNoteDTO;
+import com.habitparty.adapters.in.web.dtos.response.ReverseTransactionResponseDTO;
 import com.habitparty.adapters.in.web.dtos.response.TransactionBatchResultDTO;
 import com.habitparty.adapters.in.web.dtos.response.TransactionHistoryPageResponseDTO;
+import com.habitparty.adapters.in.web.dtos.response.UpdateTransactionNoteResponseDTO;
 import com.habitparty.infrastructure.security.CurrentUserId;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -80,6 +83,21 @@ public interface TransactionHistoryApi {
     @PostMapping("/restore")
     ResponseEntity<TransactionBatchResultDTO> restoreTransactionsBatch(
         @RequestBody @Valid RestoreTransactionsBatchDTO dto,
+        @Parameter(hidden = true) @CurrentUserId UUID userId
+    );
+
+    @Operation(summary = "Estornar Transação", description = "Estorna operações elegíveis (pagamento de dívida, compra não utilizada, descarte ou consumo de uso único), revertendo saldo e estado operacional.")
+    @PostMapping("/{id}/reverse")
+    ResponseEntity<ReverseTransactionResponseDTO> reverseTransaction(
+        @PathVariable UUID id,
+        @Parameter(hidden = true) @CurrentUserId UUID userId
+    );
+
+    @Operation(summary = "Editar Descrição/Nota da Transação", description = "Atualiza a descrição ou anotação de uma transação do histórico.")
+    @PatchMapping("/{id}/note")
+    ResponseEntity<UpdateTransactionNoteResponseDTO> updateTransactionNote(
+        @PathVariable UUID id,
+        @RequestBody @Valid UpdateTransactionNoteDTO dto,
         @Parameter(hidden = true) @CurrentUserId UUID userId
     );
 }

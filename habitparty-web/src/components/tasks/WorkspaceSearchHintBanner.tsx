@@ -1,11 +1,13 @@
 "use client";
 
-import { ArrowRightLeft, Sparkles } from "lucide-react";
+import { ArrowRightLeft, Search } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { TaskSearchWorkspaceCountDTO } from "@/actions/taskActions";
+import { APP_ACTION_SECONDARY } from "@/components/ui/appActionStyles";
 import { useSwitchWorkspace } from "@/hooks/useSwitchWorkspace";
 import { useWorkspaceStore } from "@/store/workspaceStore";
+import { cn } from "@/utils";
 import { redirectToSessionExpiredSignIn } from "@/utils/authRedirect";
 
 const MAX_SEARCH_CACHE_ENTRIES = 30;
@@ -187,17 +189,15 @@ export function WorkspaceSearchHintBanner({
   };
 
   return (
-    <div className="shrink-0 flex flex-wrap items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-xl border border-primary/30 bg-surface/80 dark:border-gold/30 dark:bg-primary-dark/25 text-xs animate-in fade-in duration-150">
+    <div className="app-card shrink-0 flex flex-wrap items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-xl text-xs animate-in fade-in duration-150">
       <div className="flex items-center gap-2 text-neutral-200 min-w-0">
         {hasRemoteHits ? (
-          <Sparkles
-            size={14}
-            className="shrink-0 text-amber-800 dark:text-gold"
-          />
+          <Search size={14} aria-hidden="true" className="shrink-0 text-info" />
         ) : (
           <ArrowRightLeft
             size={14}
-            className="shrink-0 text-primary dark:text-gold"
+            aria-hidden="true"
+            className="shrink-0 text-neutral-300"
           />
         )}
         <span>
@@ -216,10 +216,10 @@ export function WorkspaceSearchHintBanner({
                 key={item.workspaceId}
                 type="button"
                 onClick={() => handleSwitchWorkspace(item.workspaceId)}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg font-semibold bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 text-amber-800 dark:bg-gold/15 dark:hover:bg-gold/25 dark:border-gold/40 dark:text-gold transition-colors cursor-pointer"
+                className={cn(APP_ACTION_SECONDARY, "px-2.5 py-1")}
               >
                 <span>{item.workspaceName}</span>
-                <span className="px-1.5 py-0.5 rounded-full text-tiny font-bold bg-amber-500/20 dark:bg-gold/20">
+                <span className="font-mono text-label-g font-semibold tabular-nums text-neutral-300">
                   {item.count}
                 </span>
               </button>
@@ -229,9 +229,13 @@ export function WorkspaceSearchHintBanner({
                 key={ws.id}
                 type="button"
                 onClick={() => handleSwitchWorkspace(ws.id)}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg font-semibold bg-primary/10 hover:bg-primary/20 border border-primary/30 text-primary dark:bg-white/8 dark:hover:bg-gold/20 dark:border-white/15 dark:hover:border-gold/40 dark:text-neutral-100 dark:hover:text-gold transition-colors cursor-pointer"
+                className={cn(APP_ACTION_SECONDARY, "px-2.5 py-1")}
               >
-                <ArrowRightLeft size={11} className="shrink-0" />
+                <ArrowRightLeft
+                  size={11}
+                  className="shrink-0"
+                  aria-hidden="true"
+                />
                 <span>
                   {t("switchToWorkspaceButton", {
                     workspace: ws.name || t("defaultWorkspaceName"),

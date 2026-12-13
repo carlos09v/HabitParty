@@ -8,6 +8,8 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
+import com.habitparty.adapters.in.web.dtos.request.ConsumeInventoryItemRequestDTO;
+import com.habitparty.adapters.in.web.dtos.request.SelectInventoryQueueItemDTO;
 import com.habitparty.adapters.in.web.dtos.request.UpdateInventoryOrderDTO;
 import com.habitparty.adapters.in.web.dtos.response.FocusRecordResponseDTO;
 import com.habitparty.adapters.in.web.dtos.response.InventoryItemResponseDTO;
@@ -38,10 +40,11 @@ public interface InventoryItemApi {
         @Parameter(hidden = true) @AuthenticationPrincipal AuthenticatedUser usuarioLogado
     );
 
-    @Operation(summary = "Consumir Item", description = "Consome um item do inventário.")
+    @Operation(summary = "Consumir Item", description = "Consome um item do inventário, permitindo vincular item da fila e nota opcional.")
     @PostMapping("/{itemId}/consume")
     ResponseEntity<Void> consumeItem(
         @PathVariable UUID itemId,
+        @RequestBody(required = false) @Valid ConsumeInventoryItemRequestDTO dto,
         @Parameter(hidden = true) @AuthenticationPrincipal AuthenticatedUser usuarioLogado
     );
 
@@ -49,6 +52,15 @@ public interface InventoryItemApi {
     @PostMapping("/{itemId}/use-now")
     ResponseEntity<FocusRecordResponseDTO> useInventoryItemNow(
         @PathVariable UUID itemId,
+        @RequestBody(required = false) @Valid ConsumeInventoryItemRequestDTO dto,
+        @Parameter(hidden = true) @AuthenticationPrincipal AuthenticatedUser usuarioLogado
+    );
+
+    @Operation(summary = "Vincular Item da Fila", description = "Seleciona ou limpa o item da fila vinculado a um item da mochila/foco.")
+    @PatchMapping("/{itemId}/queue-selection")
+    ResponseEntity<InventoryItemResponseDTO> selectQueueItem(
+        @PathVariable UUID itemId,
+        @RequestBody(required = false) @Valid SelectInventoryQueueItemDTO dto,
         @Parameter(hidden = true) @AuthenticationPrincipal AuthenticatedUser usuarioLogado
     );
 

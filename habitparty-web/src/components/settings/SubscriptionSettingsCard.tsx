@@ -3,11 +3,15 @@
 import {
   Calendar,
   CheckCircle2,
+  CreditCard,
   Crown,
   ExternalLink,
-  Sparkles,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
+import {
+  APP_ACTION_SECONDARY,
+  APP_ACTION_VIP,
+} from "@/components/ui/appActionStyles";
 import { FounderBadge } from "@/components/ui/FounderBadge";
 import { useCustomerPortal } from "@/hooks/useCustomerPortal";
 import { useDateFormat } from "@/hooks/useDateFormat";
@@ -62,10 +66,8 @@ export function SubscriptionSettingsCard({
       {/* BLOCO DE STATUS DO PLANO */}
       <div
         className={cn(
-          "rounded-xl border p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 transition-colors",
-          isPremium
-            ? "bg-linear-to-r from-gold/10 via-card dark:via-surface/60 to-gold/10 border-gold/40 shadow-glow-gold-xs"
-            : "bg-surface/40 border-neutral-700 dark:border-neutral-700/60",
+          "app-card rounded-xl p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 transition-colors",
+          isPremium && "border-amber-500/40 dark:border-gold/35",
         )}
       >
         <div className="flex items-start gap-3.5">
@@ -73,14 +75,14 @@ export function SubscriptionSettingsCard({
             className={cn(
               "w-11 h-11 rounded-xl flex items-center justify-center shrink-0 border",
               isPremium
-                ? "bg-gold/20 border-gold/40 text-gold shadow-glow-gold-xs"
-                : "bg-surface border-neutral-700 text-neutral-400",
+                ? "bg-amber-500/12 border-amber-500/35 text-gold-ink dark:bg-gold/15 dark:border-gold/35 dark:text-gold"
+                : "bg-surface border-neutral-700/75 dark:bg-white/[0.04] dark:border-white/10 text-neutral-300",
             )}
           >
             {isPremium ? (
-              <Crown size={22} className="fill-gold" />
+              <Crown size={20} aria-hidden="true" />
             ) : (
-              <Sparkles size={20} />
+              <CreditCard size={20} aria-hidden="true" />
             )}
           </div>
 
@@ -97,17 +99,17 @@ export function SubscriptionSettingsCard({
               </h3>
               {isFounder && <FounderBadge size="sm" />}
               {isPremium && !isFounder && (
-                <span className="px-2 py-0.5 rounded-full text-tiny font-bold uppercase tracking-wider bg-gold text-on-gold dark:text-neutral-950">
+                <span className="px-2 py-0.5 rounded-full text-tiny font-semibold bg-amber-500/15 text-gold-ink border border-amber-500/35 dark:bg-gold/20 dark:text-gold dark:border-gold/35">
                   {t("vipActiveBadge")}
                 </span>
               )}
               {isPremium && !hasRecurringStripe && !isCancelScheduled && (
-                <span className="px-2 py-0.5 rounded-full text-tiny font-bold uppercase tracking-wider bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/35">
+                <span className="px-2 py-0.5 rounded-full text-tiny font-semibold bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/35">
                   {t("oneTimePlanBadge")}
                 </span>
               )}
               {isCancelScheduled && (
-                <span className="px-2 py-0.5 rounded-full text-tiny font-bold uppercase tracking-wider bg-warning/20 text-warning border border-warning/30">
+                <span className="px-2 py-0.5 rounded-full text-tiny font-semibold bg-amber-500/15 text-gold-ink border border-amber-500/35 dark:bg-warning/20 dark:text-amber-300 dark:border-warning/30">
                   {t("cancelScheduledBadge")}
                 </span>
               )}
@@ -122,8 +124,12 @@ export function SubscriptionSettingsCard({
             </p>
 
             {endsAtFormatted && (
-              <div className="flex items-center gap-1.5 text-xs text-neutral-300 mt-2 font-medium">
-                <Calendar size={13} className="text-gold" />
+              <div className="flex items-center gap-1.5 text-xs text-neutral-300 mt-2 font-medium tabular-nums">
+                <Calendar
+                  size={13}
+                  className="text-gold-ink dark:text-gold shrink-0"
+                  aria-hidden="true"
+                />
                 <span>
                   {isCancelScheduled
                     ? t("cancelScheduledUntil", { date: endsAtFormatted })
@@ -144,8 +150,8 @@ export function SubscriptionSettingsCard({
                   disabled={isPendingPortal}
                   onClick={handleOpenPortal}
                   className={cn(
-                    "px-4 py-2.5 rounded-xl border border-gold/40 bg-gold/15 text-xs sm:text-sm font-bold text-amber-800 dark:text-gold hover:bg-gold/25 transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-xs",
-                    "disabled:opacity-60 disabled:cursor-not-allowed",
+                    APP_ACTION_SECONDARY,
+                    "py-2.5 px-4 justify-center border-amber-500/40 text-gold-ink hover:border-amber-500/60 dark:border-gold/35 dark:text-gold dark:hover:border-gold/55",
                   )}
                   title={t("portalTooltip")}
                 >
@@ -158,7 +164,10 @@ export function SubscriptionSettingsCard({
                 <button
                   type="button"
                   onClick={openUpgradeModal}
-                  className="px-4 py-2.5 rounded-xl border border-gold/40 bg-gold/15 text-xs sm:text-sm font-bold text-amber-800 dark:text-gold hover:bg-gold/25 transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-xs"
+                  className={cn(
+                    APP_ACTION_SECONDARY,
+                    "py-2.5 px-4 justify-center border-amber-500/40 text-gold-ink hover:border-amber-500/60 dark:border-gold/35 dark:text-gold dark:hover:border-gold/55",
+                  )}
                 >
                   <Crown size={14} aria-hidden="true" />
                   <span>{t("renewOrExtend")}</span>
@@ -168,7 +177,7 @@ export function SubscriptionSettingsCard({
               <button
                 type="button"
                 onClick={openUpgradeModal}
-                className="px-3.5 py-2.5 rounded-xl border border-neutral-700 bg-card hover:bg-surface-hover dark:border-white/10 dark:bg-surface text-xs font-semibold text-neutral-200 transition-colors text-center cursor-pointer"
+                className={cn(APP_ACTION_SECONDARY, "py-2.5 justify-center")}
               >
                 {t("viewPerks")}
               </button>
@@ -177,9 +186,12 @@ export function SubscriptionSettingsCard({
             <button
               type="button"
               onClick={openUpgradeModal}
-              className="px-5 py-2.5 rounded-xl bg-gold hover:bg-gold-hover text-on-gold dark:text-neutral-950 text-xs sm:text-sm font-extrabold uppercase tracking-wider transition-colors shadow-glow-gold flex items-center justify-center gap-2 cursor-pointer"
+              className={cn(
+                APP_ACTION_VIP,
+                "py-2.5 px-4 text-xs sm:text-sm justify-center",
+              )}
             >
-              <Crown size={15} className="fill-on-gold dark:fill-neutral-950" />
+              <Crown size={15} aria-hidden="true" />
               <span>{isFounder ? t("renewPlan") : t("upgradePlan")}</span>
             </button>
           )}
@@ -187,8 +199,12 @@ export function SubscriptionSettingsCard({
       </div>
 
       {/* NOTA TRANSPARENTE SOBRE PAGAMENTOS */}
-      <div className="p-3.5 rounded-xl bg-surface/45 border border-neutral-700 dark:bg-white/5 dark:border-white/10 text-tiny text-neutral-300 leading-relaxed flex items-start gap-2.5">
-        <CheckCircle2 size={15} className="text-gold shrink-0 mt-0.5" />
+      <div className="p-3.5 rounded-xl bg-surface/55 border border-neutral-700/75 dark:bg-white/[0.025] dark:border-white/[0.09] text-xs text-neutral-300 leading-relaxed flex items-start gap-2.5">
+        <CheckCircle2
+          size={15}
+          className="text-gold-ink dark:text-gold shrink-0 mt-0.5"
+          aria-hidden="true"
+        />
         <div>
           <span className="font-bold text-neutral-200">
             {t("transparentNoteTitle")}

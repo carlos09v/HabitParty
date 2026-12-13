@@ -5,6 +5,7 @@ import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
+import java.time.temporal.ChronoUnit;
 import java.time.temporal.TemporalAdjusters;
 import java.util.EnumSet;
 import java.util.List;
@@ -287,47 +288,67 @@ public non-sealed class Daily extends Task {
    * e {@code monthlyOpt}.
    */
   public boolean isScheduledOn(LocalDate date) {
-    if (date == null) {
-      return false;
-    }
-    if (this.startDate != null && date.isBefore(this.startDate)) {
-      return false;
-    }
-    LocalDate anchor = this.startDate != null ? this.startDate : date;
-    int safeEvery = Math.max(1, this.repeatEvery);
+    return isScheduledOn(
+        date,
+        this.startDate,
+        this.repeatType,
+        this.repeatEvery,
+        this.allowedDaysOfWeek,
+        this.monthlyOpt);
+  }
 
-    return switch (this.repeatType) {
+  /**
+   * Variante estática compartilhada com projeções de leitura enxutas (ex.: tarefas focáveis),
+   * mantendo fonte única de verdade da recorrência de Diárias no domínio.
+   */
+  public static boolean isScheduledOn(
+      LocalDate date,
+      LocalDate startDate,
+      DailyRepeatType repeatType,
+      int repeatEvery,
+      EnumSet<DayOfWeek> allowedDays,
+      DailyRepeatMonthlyOption monthlyOpt) {
+    if (date == null || repeatType == null) {
+      return false;
+    }
+    if (startDate != null && date.isBefore(startDate)) {
+      return false;
+    }
+    LocalDate anchor = startDate != null ? startDate : date;
+    int safeEvery = Math.max(1, repeatEvery);
+
+    return switch (repeatType) {
       case DAILY -> {
         if (safeEvery == 1) {
           yield true;
         }
-        long daysSinceStart = java.time.temporal.ChronoUnit.DAYS.between(anchor, date);
+        long daysSinceStart = ChronoUnit.DAYS.between(anchor, date);
         yield daysSinceStart >= 0 && daysSinceStart % safeEvery == 0;
       }
       case WEEKLY -> {
-        if (!matchesDayOfWeek(date)) {
+        if (allowedDays == null || !allowedDays.contains(date.getDayOfWeek())) {
           yield false;
         }
         if (safeEvery == 1) {
           yield true;
         }
-        LocalDate firstOccurrence = calculateNextOccurrence(anchor, true);
+        LocalDate firstOccurrence = findFirstWeeklyOccurrence(anchor, allowedDays);
         if (date.isBefore(firstOccurrence)) {
           yield false;
         }
         LocalDate startWeek = firstOccurrence.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
         LocalDate targetWeek = date.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
-        long weeksBetween = java.time.temporal.ChronoUnit.WEEKS.between(startWeek, targetWeek);
+        long weeksBetween = ChronoUnit.WEEKS.between(startWeek, targetWeek);
         yield weeksBetween >= 0 && weeksBetween % safeEvery == 0;
       }
       case MONTHLY -> {
         YearMonth startYm = YearMonth.from(anchor);
         YearMonth targetYm = YearMonth.from(date);
-        long monthsBetween = java.time.temporal.ChronoUnit.MONTHS.between(startYm, targetYm);
+        long monthsBetween = ChronoUnit.MONTHS.between(startYm, targetYm);
         if (monthsBetween < 0 || monthsBetween % safeEvery != 0) {
           yield false;
         }
-        if (this.monthlyOpt == DailyRepeatMonthlyOption.DAY_OF_THE_MONTH) {
+        if (monthlyOpt == DailyRepeatMonthlyOption.DAY_OF_THE_MONTH) {
           LocalDate expected = targetYm.atDay(Math.min(anchor.getDayOfMonth(), targetYm.lengthOfMonth()));
           yield date.equals(expected);
         }
@@ -353,6 +374,19 @@ public non-sealed class Daily extends Task {
         yield date.equals(expected);
       }
     };
+  }
+
+  private static LocalDate findFirstWeeklyOccurrence(LocalDate anchor, EnumSet<DayOfWeek> allowedDays) {
+    if (allowedDays == null || allowedDays.isEmpty()) {
+      return anchor;
+    }
+    for (int i = 0; i < 7; i++) {
+      LocalDate candidate = anchor.plusDays(i);
+      if (allowedDays.contains(candidate.getDayOfWeek())) {
+        return candidate;
+      }
+    }
+    return anchor;
   }
 
   public void shiftToNextOccurrence(LocalDate referenceDate) {
@@ -423,7 +457,7 @@ public non-sealed class Daily extends Task {
 
   @Override
   public TaskReward calculateReward(LocalDate referenceDate) {
-    return calculateRewardForUnits(referenceDate, getRewardMultiplierUnits(), true);
+    return calculateRewardForUnits(referenceDate, 1, true);
   }
 
   private boolean isStreakContinuousForDate(LocalDate targetDate) {
@@ -484,13 +518,13 @@ public non-sealed class Daily extends Task {
       restoredBaseStreak = 0;
     }
     boolean applyBonus = restoredBaseStreak >= CONSISTENCY_BONUS_THRESHOLD;
-    return calculateRewardForUnitsWithBonus(getRewardMultiplierUnits(), applyBonus);
+    return calculateRewardForUnitsWithBonus(1, applyBonus);
   }
 
   @Override
   public TaskReward calculatePenalty(LocalDate referenceDate) {
     // Penalidades não devem ser amplificadas pelo bônus de consistência de +10% (alinha com rollover e frontend)
-    TaskReward pendingBase = calculateDifficultyBaseReward(getPendingRewardPenaltyUnits());
+    TaskReward pendingBase = calculateDifficultyBaseReward(1);
     return calculateHalfPenalty(pendingBase);
   }
 
@@ -504,7 +538,7 @@ public non-sealed class Daily extends Task {
   }
 
   private TaskReward calculateRewardForUnitsWithBonus(int effortUnits, boolean applyConsistencyBonus) {
-    // 1. Base pela DIFICULDADE (Exclusivo de Daily/Todo) multiplicada pelas Etapas Recompensadas
+    // 1. Base pela DIFICULDADE (Exclusivo de Daily/Todo) escalada pelas unidades de esforço
     TaskReward unitScaledBase = calculateDifficultyBaseReward(effortUnits);
     int baseXp = unitScaledBase.xp();
     BigDecimal baseCoins = unitScaledBase.coins();

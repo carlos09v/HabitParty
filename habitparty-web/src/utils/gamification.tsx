@@ -1,5 +1,6 @@
 "use client";
 
+import { Award, Crown } from "lucide-react";
 import { toast } from "sonner";
 import type { AppLocale } from "@/i18n/config";
 import { useUserStore } from "@/store/userStore";
@@ -116,13 +117,25 @@ export function awardUserRewards(
 
     toast.success(
       <div className="flex flex-col gap-1 py-0.5">
-        <div className="flex items-center gap-1.5 font-bold text-gold-ink dark:text-gold">
-          <span className="text-base leading-none">👑</span>
-          <span className="tracking-wide uppercase text-xs">{titleText}</span>
+        <div
+          className={`flex items-center gap-1.5 font-bold ${
+            isGamified ? "text-gold-ink dark:text-gold" : "text-info"
+          }`}
+        >
+          {isGamified ? (
+            <Crown size={15} className="shrink-0" aria-hidden="true" />
+          ) : (
+            <Award size={15} className="shrink-0" aria-hidden="true" />
+          )}
+          <span className="text-xs font-bold">{titleText}</span>
         </div>
         <p className="text-body-s text-neutral-100">
           {prefixText}{" "}
-          <strong className="text-gold-ink dark:text-gold font-bold">
+          <strong
+            className={`font-bold ${
+              isGamified ? "text-gold-ink dark:text-gold" : "text-info"
+            }`}
+          >
             {localizedNewTitle}
           </strong>
           {suffixText}
@@ -130,8 +143,9 @@ export function awardUserRewards(
       </div>,
       {
         duration: 6000,
-        className:
-          "!border-amber-500/45 dark:!border-gold/50 !bg-card dark:!bg-none dark:!bg-surface shadow-card-active dark:shadow-xl",
+        className: isGamified
+          ? "!border-amber-500/45 dark:!border-gold/45 !bg-card dark:!bg-popover shadow-xl"
+          : "!border-info/45 !bg-card dark:!bg-popover shadow-xl",
       },
     );
   }

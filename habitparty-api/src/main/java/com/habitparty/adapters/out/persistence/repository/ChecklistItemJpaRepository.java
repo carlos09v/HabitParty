@@ -17,7 +17,7 @@ public interface ChecklistItemJpaRepository extends JpaRepository<ChecklistItemJ
 
   @Query("""
       SELECT new com.habitparty.adapters.out.persistence.repository.ChecklistItemProjection(
-        c.id, c.task.id, c.userId, c.name, c.isCompleted, c.isRewarded, c.orderIndex, c.autoCompleted
+        c.id, c.task.id, c.userId, c.name, c.isCompleted, c.orderIndex, c.autoCompleted
       )
       FROM ChecklistItemJpaEntity c
       WHERE c.id = :id AND c.userId = :userId
@@ -26,7 +26,7 @@ public interface ChecklistItemJpaRepository extends JpaRepository<ChecklistItemJ
 
   @Query("""
       SELECT new com.habitparty.adapters.out.persistence.repository.ChecklistItemProjection(
-        c.id, c.task.id, c.userId, c.name, c.isCompleted, c.isRewarded, c.orderIndex, c.autoCompleted
+        c.id, c.task.id, c.userId, c.name, c.isCompleted, c.orderIndex, c.autoCompleted
       )
       FROM ChecklistItemJpaEntity c
       WHERE c.task.id IN :taskIds
@@ -48,7 +48,6 @@ public interface ChecklistItemJpaRepository extends JpaRepository<ChecklistItemJ
       UPDATE ChecklistItemJpaEntity c
       SET c.name = :name,
           c.isCompleted = :isCompleted,
-          c.isRewarded = :isRewarded,
           c.orderIndex = :orderIndex,
           c.autoCompleted = :autoCompleted
       WHERE c.id = :id AND c.userId = :userId
@@ -58,7 +57,6 @@ public interface ChecklistItemJpaRepository extends JpaRepository<ChecklistItemJ
       @Param("userId") UUID userId,
       @Param("name") String name,
       @Param("isCompleted") boolean isCompleted,
-      @Param("isRewarded") boolean isRewarded,
       @Param("orderIndex") int orderIndex,
       @Param("autoCompleted") boolean autoCompleted);
 

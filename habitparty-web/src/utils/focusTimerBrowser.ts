@@ -103,17 +103,17 @@ const FALLBACK_BROWSER_TRANSLATIONS: Record<
 > = {
   en: {
     defaultDocumentTitle: "Focus & Pomodoro | HabitParty",
-    titlePausedPrefix: "⏸️ Paused",
-    titleBreakPrefix: "☕ Break",
-    titleFocusPrefix: "🔥 Focus",
-    titleOvertimePrefix: "⏱️ Overtime",
+    titlePausedPrefix: "❚❚ Paused",
+    titleBreakPrefix: "Break",
+    titleFocusPrefix: "▶ Focus",
+    titleOvertimePrefix: "+ Overtime",
   },
   "pt-BR": {
     defaultDocumentTitle: "Foco & Pomodoro | HabitParty",
-    titlePausedPrefix: "⏸️ Pausado",
-    titleBreakPrefix: "☕ Pausa",
-    titleFocusPrefix: "🔥 Foco",
-    titleOvertimePrefix: "⏱️ Excedente",
+    titlePausedPrefix: "❚❚ Pausado",
+    titleBreakPrefix: "Pausa",
+    titleFocusPrefix: "▶ Foco",
+    titleOvertimePrefix: "+ Excedente",
   },
 };
 

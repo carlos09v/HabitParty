@@ -161,7 +161,25 @@
       "undoAction": "Undo",
       "restoring": "Restoring records...",
       "restoreSuccess": "{count, plural, one {# record restored!} other {# records restored!}}",
-      "restoreError": "Could not restore the records."
+      "restoreError": "Could not restore the records.",
+      "reverseSuccess": "Transaction reversed and balance updated!",
+      "reverseError": "Could not reverse the transaction.",
+      "noteSaved": "Note updated in history!",
+      "noteSaveError": "Could not save note."
+    },
+    "reverseModal": {
+      "title": "Reverse transaction?",
+      "descriptionDebt": "Confirm reversal of <bold>\"{name}\"</bold> payment ({amount} coins)? The paid amount returns to your wallet and the debt card is restored to Rewards.",
+      "descriptionDebtProductivity": "Confirm reversal of <bold>\"{name}\"</bold> settlement ({amount} credits)? The paid amount returns to your balance and the debt card is restored to Rewards.",
+      "descriptionPurchase": "Confirm reversal of <bold>\"{name}\"</bold> purchase (+{amount} coins)? The item will be removed from your Backpack.",
+      "descriptionPurchaseProductivity": "Confirm reversal of <bold>\"{name}\"</bold> redemption (+{amount} credits)? The item will be removed from your Inventory.",
+      "descriptionDiscarded": "Restore <bold>\"{name}\"</bold> back to your Backpack? The discard record will remain marked as reversed.",
+      "descriptionDiscardedProductivity": "Restore <bold>\"{name}\"</bold> back to your Inventory? The discard record will remain marked as reversed.",
+      "descriptionConsumed": "Restore <bold>\"{name}\"</bold> back to your Backpack and mark this usage as reversed?",
+      "descriptionConsumedProductivity": "Restore <bold>\"{name}\"</bold> back to your Inventory and mark this usage as reversed?",
+      "reversing": "Reversing...",
+      "confirmText": "Yes, reverse",
+      "cancelText": "Cancel"
     },
     "deleteModal": {
       "title": "Remove statement record",
@@ -196,6 +214,9 @@
     "debtNoInterestLabel": "No interest",
     "debtNoInterestLabelProductivity": "No surcharge",
     "debtRemainingLabel": "Left:",
+    "reversedBadge": "Reversed",
+    "reverseRecordTitle": "Reverse transaction",
+    "reverseRecordAria": "Reverse transaction {name}",
     "deleteRecordTitle": "Remove statement record",
     "deleteRecordAria": "Remove record {name} from statement",
     "columnLabel": "List:",
@@ -229,12 +250,21 @@
     "rewardDurationLabel": "Duration:",
     "sessionDurationLabel": "Session Duration:",
     "recordedAtLabel": "Recorded on:",
+    "reversedAtLabel": "Reversed on:",
     "linkedTagsLabel": "Linked tags:",
+    "reversedBadge": "Reversed",
+    "reverseButton": "Reverse",
     "deleteButton": "Remove from statement",
     "closeButton": "Close",
     "columnLabel": "List:",
     "descriptionLabel": "Description",
-    "sessionNotesLabel": "Session Notes"
+    "sessionNotesLabel": "Session Notes",
+    "editNoteButton": "Edit note",
+    "addNoteButton": "Add note",
+    "notePlaceholder": "E.g., A library game, episode 4, or URL...",
+    "cancelNoteButton": "Cancel",
+    "saveNoteButton": "Save",
+    "emptyNoteHint": "No note recorded."
   },
   "utils": {
     "unknownDate": "Unknown date",
@@ -307,6 +337,10 @@
     "deleteUnexpectedError": "Error communicating with server for deletion.",
     "deleteBatchFailed": "Failed to remove the selected records.",
     "restoreFailed": "Failed to restore the selected records.",
-    "restoreUnexpectedError": "Error communicating with server for restore."
+    "restoreUnexpectedError": "Error communicating with server for restore.",
+    "reverseFailed": "Failed to reverse transaction.",
+    "reverseUnexpectedError": "Error communicating with server for reversal.",
+    "updateNoteFailed": "Failed to update transaction note.",
+    "updateNoteUnexpectedError": "Error communicating with server while saving note."
   }
 }

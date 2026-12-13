@@ -84,31 +84,62 @@ export function LandingNavbarClientShell({
 
   return (
     <>
-      {/* Sentinela invisível de 20px para alternar estado de rolagem sem scroll listener contínuo */}
+      {/* Sentinela invisível de 24px para alternar estado flutuante sem scroll listener contínuo */}
       <div
         ref={sentinelRef}
         aria-hidden="true"
-        className="pointer-events-none absolute top-0 left-0 h-5 w-px"
+        className="pointer-events-none absolute top-0 left-0 h-6 w-px"
       />
 
       <header
         ref={headerRef}
         className={cn(
-          "fixed top-0 left-0 right-0 z-50 transition-[background-color,border-color,padding,box-shadow] duration-300",
+          "fixed top-0 left-0 right-0 z-50 transition-[padding] duration-300",
           isScrolled
-            ? "bg-card/95 dark:bg-background/95 border-b border-neutral-700/80 dark:border-white/10 shadow-xs dark:shadow-lg dark:shadow-black/20 py-3"
-            : "bg-card/95 dark:bg-transparent border-b border-neutral-700/60 dark:border-transparent py-4 lg:py-5",
+            ? "px-3 sm:px-6 pt-2.5 sm:pt-3"
+            : "px-3 sm:px-6 pt-3 sm:pt-4",
         )}
       >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3">
+        <div
+          className={cn(
+            "mx-auto flex items-center justify-between gap-3 transition-[max-width,padding,border-radius,background-color,border-color,box-shadow] duration-300",
+            isScrolled
+              ? "max-w-5xl xl:max-w-6xl rounded-full liquid-glass-nav px-3.5 sm:px-5 py-2"
+              : "max-w-7xl rounded-2xl border border-transparent bg-transparent px-1 sm:px-2 lg:px-3 py-2",
+          )}
+        >
           {logoSlot}
 
           {desktopNavSlot}
 
           {/* Controles unificados (Idioma & Tema instanciados apenas uma vez) + Ações */}
-          <div className="flex items-center gap-1.5 sm:gap-2 xl:gap-2.5 shrink-0">
-            <LanguageToggleBtn variant="icon" />
-            <ThemeToggleBtn variant="icon" />
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <div
+              className={cn(
+                "inline-flex items-center gap-0.5 rounded-full p-0.5 transition-[background-color,border-color,box-shadow] duration-200",
+                !isScrolled && "liquid-glass-subtle",
+              )}
+            >
+              <LanguageToggleBtn
+                variant="icon"
+                className="h-8 rounded-full border-0 bg-transparent shadow-none hover:bg-surface-hover/80 dark:border-0 dark:bg-transparent dark:hover:bg-white/10"
+              />
+              <span
+                aria-hidden="true"
+                className="h-3.5 w-px bg-neutral-600/50 dark:bg-white/12"
+              />
+              <ThemeToggleBtn
+                variant="icon"
+                className="h-8 w-8 rounded-full border-0 bg-transparent shadow-none hover:bg-surface-hover/80 dark:border-0 dark:bg-transparent dark:hover:bg-white/10"
+              />
+            </div>
+
+            {desktopAuthActionsSlot && (
+              <span
+                aria-hidden="true"
+                className="hidden lg:inline-block h-4 w-px bg-neutral-600/45 dark:bg-white/12 mx-0.5"
+              />
+            )}
 
             {desktopAuthActionsSlot}
 
@@ -116,53 +147,53 @@ export function LandingNavbarClientShell({
               ref={menuButtonRef}
               type="button"
               onClick={() => setIsMobileMenuOpen((prev) => !prev)}
-              className="lg:hidden p-2 rounded-xl text-neutral-200 hover:text-neutral-50 hover:bg-surface-hover dark:hover:bg-white/10 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-focus-ring cursor-pointer"
+              className="lg:hidden inline-flex items-center justify-center h-9 w-9 rounded-full text-neutral-200 hover:text-neutral-50 hover:bg-surface-hover/80 dark:hover:bg-white/10 transition-colors outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring cursor-pointer"
               aria-label={isMobileMenuOpen ? labels.closeMenu : labels.openMenu}
               aria-expanded={isMobileMenuOpen}
               aria-controls="landing-mobile-menu"
             >
               {isMobileMenuOpen ? (
-                <X className="w-6 h-6" aria-hidden="true" />
+                <X className="w-5 h-5" aria-hidden="true" />
               ) : (
-                <Menu className="w-6 h-6" aria-hidden="true" />
+                <Menu className="w-5 h-5" aria-hidden="true" />
               )}
             </button>
           </div>
         </div>
 
-        {/* Mobile Dropdown */}
+        {/* Mobile Floating Glass Drawer */}
         {isMobileMenuOpen && (
           <div
             id="landing-mobile-menu"
-            className="lg:hidden bg-card dark:bg-surface border-b border-neutral-700 dark:border-white/10 px-6 py-6 space-y-4 max-h-[calc(100dvh-4.5rem)] overflow-y-auto custom-scrollbar animate-in fade-in slide-in-from-top-2 duration-200 shadow-xl"
+            className="lg:hidden mx-auto mt-2.5 max-w-5xl rounded-2xl liquid-glass-drawer px-5 py-5 space-y-4 max-h-[calc(100dvh-5.5rem)] overflow-y-auto custom-scrollbar animate-in fade-in slide-in-from-top-2 duration-200"
           >
             <nav
               aria-label={labels.mobileNavAria}
-              className="flex flex-col space-y-1 text-base font-medium text-neutral-200"
+              className="flex flex-col space-y-1 text-[15px] font-medium text-neutral-100"
             >
               {links.map((link) => (
                 <a
                   key={link.id}
                   href={link.href}
                   onClick={() => setIsMobileMenuOpen(false)}
-                  className="py-2.5 px-2 rounded-lg hover:text-primary dark:hover:text-gold hover:bg-surface/60 dark:hover:bg-white/5 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+                  className="py-2.5 px-3 rounded-xl hover:bg-surface/70 dark:hover:bg-white/[0.07] hover:text-neutral-50 transition-colors outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
                 >
                   {link.label}
                 </a>
               ))}
             </nav>
-            <div className="pt-4 border-t border-neutral-700 dark:border-white/10 flex flex-col gap-3">
+            <div className="pt-4 border-t border-neutral-600/40 dark:border-white/10 flex flex-col gap-2.5">
               <Link
                 href="/signIn"
                 onClick={() => setIsMobileMenuOpen(false)}
-                className="w-full py-2.5 text-center text-sm font-medium text-neutral-100 bg-surface hover:bg-surface-hover dark:text-neutral-200 dark:bg-white/5 dark:hover:bg-white/10 rounded-xl transition-colors border border-neutral-700 dark:border-transparent outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+                className="w-full py-2.5 text-center text-sm font-semibold text-neutral-100 bg-surface/80 hover:bg-surface-hover dark:bg-white/[0.06] dark:hover:bg-white/[0.11] rounded-xl transition-colors border border-neutral-600/50 dark:border-white/12 outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
               >
                 {labels.signInAccount}
               </Link>
               <Link
                 href="/signUp"
                 onClick={() => setIsMobileMenuOpen(false)}
-                className="w-full py-3 text-center text-sm font-bold text-on-gold bg-gold hover:bg-gold-hover rounded-xl shadow-glow-gold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+                className="w-full py-3 text-center text-sm font-bold text-on-gold bg-gold hover:bg-gold-hover active:bg-gold-pressed rounded-xl transition-colors outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
               >
                 {labels.startFreeAdventure}
               </Link>

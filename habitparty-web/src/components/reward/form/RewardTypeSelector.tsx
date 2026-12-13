@@ -1,4 +1,4 @@
-import { Dices, Receipt, Sparkles, Ticket, Zap } from "lucide-react";
+import { Dices, Package, Receipt, Ticket, Zap } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useId, useMemo } from "react";
 import {
@@ -56,7 +56,7 @@ export function RewardTypeSelector({
       ? {
           icon: Ticket,
           badgeClass:
-            "bg-emerald-500/15 text-success-300 border-emerald-500/30 dark:text-emerald-300",
+            "bg-emerald-500/15 text-emerald-700 border-emerald-500/30 dark:text-emerald-300",
           containerClass:
             "bg-emerald-500/[0.06] border-emerald-500/25 dark:bg-emerald-500/10 dark:border-emerald-500/25",
           title: t("typeGuides.TimeBased.title"),
@@ -66,7 +66,7 @@ export function RewardTypeSelector({
         }
       : resolvedTypeKey === "MysteryBox"
         ? {
-            icon: isGamified ? Sparkles : Dices,
+            icon: isGamified ? Package : Dices,
             badgeClass: isGamified
               ? "bg-amber-500/15 text-gold-ink border-amber-500/35 dark:text-gold"
               : "bg-sky-500/15 text-sky-700 border-sky-500/35 dark:text-sky-300",
@@ -114,7 +114,7 @@ export function RewardTypeSelector({
       className="border-0 p-0 m-0 min-w-0"
     >
       <legend className="text-body-s text-neutral-100 font-medium select-none mb-1.5 p-0">
-        {t("typeLabel")} <span className="text-gold">*</span>
+        {t("typeLabel")} <span className="text-gold-ink dark:text-gold">*</span>
       </legend>
       <div className="flex flex-col gap-1.5">
         <SegmentedControl<RewardType>

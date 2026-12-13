@@ -440,7 +440,7 @@ public class ChangeTaskStatusUseCase {
     List<ChecklistItem> checklistItemsToSave = todo.markAllChecklistItemsCompleted();
     // Todo.calculateReward(today) já respeita todo.hasMetOriginalDeadline() para não penalizar entregas no prazo
     TaskReward targetReward = todo.calculateReward(today);
-    int targetUnits = Math.max(1, todo.getRewardMultiplierUnits());
+    int targetUnits = 1;
     int prevXp = Math.max(0, todo.getClaimedXp());
     BigDecimal prevCoins = todo.getClaimedCoins();
     int prevUnits = Math.max(1, todo.getClaimedEffortUnits());

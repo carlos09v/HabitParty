@@ -28,19 +28,10 @@ public class AddChecklistItemUseCase {
 
   @Transactional
   public ChecklistItem execute(UUID taskId, UUID userIdLogado, String itemName) {
-    return execute(taskId, userIdLogado, itemName, false);
-  }
-
-  @Transactional
-  public ChecklistItem execute(UUID taskId, UUID userIdLogado, String itemName, boolean isRewarded) {
     Task task = ChecklistItemValidationHelper.loadOwnedWritableTask(
         taskPort, workspaceWriteGuard, taskId, userIdLogado);
 
     String sanitizedName = ChecklistItem.validateAndSanitizeName(itemName);
-
-    if (isRewarded) {
-      task.validateCanRewardChecklistItem(null);
-    }
 
     ChecklistItem newItem = new ChecklistItem(
         UUID.randomUUID(),
@@ -48,7 +39,6 @@ public class AddChecklistItemUseCase {
         userIdLogado,
         sanitizedName,
         false,
-        isRewarded,
         task.nextChecklistOrderIndex(),
         false
     );

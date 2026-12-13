@@ -3,6 +3,10 @@ import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { updateUserProfileAction } from "@/actions/userActions";
+import {
+  APP_SEGMENT_ACTIVE,
+  APP_SEGMENT_INACTIVE,
+} from "@/components/ui/appActionStyles";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { useUserStore } from "@/store/userStore";
 import { cn } from "@/utils";
@@ -124,11 +128,11 @@ export function FocusDailyGoalEditor({
   };
 
   return (
-    <div className="pt-2 border-t border-neutral-700/60 dark:border-white/10 flex flex-col gap-1.5">
+    <div className="pt-2.5 border-t border-neutral-700/70 dark:border-white/9 flex flex-col gap-1.5">
       {isEditingGoal ? (
         <div className="flex flex-col gap-1.5">
           <div className="flex items-center justify-between gap-1.5">
-            <span className="inline-flex items-center gap-1 text-[11px] font-bold text-gold-ink dark:text-gold">
+            <span className="inline-flex items-center gap-1 text-label-g font-semibold text-sky-700 dark:text-info">
               <Target size={11} aria-hidden="true" />
               {t("dailyGoalEditLabel")}
             </span>
@@ -155,21 +159,21 @@ export function FocusDailyGoalEditor({
                 }}
                 disabled={isSavingGoal}
                 aria-label={t("dailyGoalInputAria")}
-                className="w-14 min-h-7 px-1.5 py-0.5 rounded-md border border-gold/60 bg-surface text-xs font-bold text-neutral-100 text-center outline-none tabular-nums [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                className="w-14 min-h-7 px-1.5 py-0.5 rounded-md border border-neutral-600/85 dark:border-white/18 bg-card dark:bg-surface/55 font-mono text-xs font-semibold text-neutral-50 text-center outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring tabular-nums [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
               />
-              <span className="text-[11px] text-neutral-400">m</span>
+              <span className="text-label-g text-neutral-400">m</span>
               <button
                 type="button"
                 disabled={isSavingGoal}
                 onClick={handleSaveDailyGoal}
                 aria-label={t("dailyGoalSaveAria")}
-                className="min-w-7 min-h-7 pointer-coarse:min-w-9 pointer-coarse:min-h-9 rounded-md bg-gold text-on-gold hover:bg-gold-hover disabled:opacity-50 flex items-center justify-center cursor-pointer transition-colors"
+                className="min-w-7 min-h-7 pointer-coarse:min-w-9 pointer-coarse:min-h-9 rounded-md bg-primary text-on-primary hover:bg-primary-dark disabled:opacity-50 flex items-center justify-center cursor-pointer transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
               >
                 {isSavingGoal ? (
                   <Loader2
                     size={12}
                     aria-hidden="true"
-                    className="animate-spin"
+                    className="motion-safe:animate-spin"
                   />
                 ) : (
                   <Check size={12} aria-hidden="true" />
@@ -180,7 +184,7 @@ export function FocusDailyGoalEditor({
                 disabled={isSavingGoal}
                 onClick={() => closeGoalEditor(true)}
                 aria-label={t("dailyGoalCancelAria")}
-                className="min-w-7 min-h-7 pointer-coarse:min-w-9 pointer-coarse:min-h-9 rounded-md text-neutral-400 hover:text-neutral-100 hover:bg-white/10 flex items-center justify-center cursor-pointer transition-colors"
+                className="min-w-7 min-h-7 pointer-coarse:min-w-9 pointer-coarse:min-h-9 rounded-md text-neutral-400 hover:text-neutral-100 hover:bg-neutral-50/6 flex items-center justify-center cursor-pointer transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
               >
                 <X size={12} aria-hidden="true" />
               </button>
@@ -195,10 +199,13 @@ export function FocusDailyGoalEditor({
                   disabled={isSavingGoal}
                   onClick={() => setGoalDraft(String(mins))}
                   className={cn(
-                    "min-h-6 pointer-coarse:min-h-8 px-2 py-0.5 rounded text-[11px] font-semibold border transition-colors cursor-pointer",
+                    "font-mono tabular-nums min-h-6 pointer-coarse:min-h-8 px-2 py-0.5 rounded text-label-g border transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
                     goalDraft === String(mins)
-                      ? "border-gold bg-gold/20 text-amber-800 dark:text-gold"
-                      : "border-neutral-700 bg-surface/60 text-neutral-400 hover:text-neutral-100",
+                      ? APP_SEGMENT_ACTIVE
+                      : cn(
+                          APP_SEGMENT_INACTIVE,
+                          "bg-card dark:bg-surface/70 border-neutral-700/80 dark:border-white/14",
+                        ),
                   )}
                 >
                   {formatFocusMinutes(mins)}
@@ -211,7 +218,7 @@ export function FocusDailyGoalEditor({
                 disabled={isSavingGoal}
                 onClick={handleClearDailyGoal}
                 title={t("dailyGoalClearAria")}
-                className="inline-flex items-center gap-1 min-h-6 pointer-coarse:min-h-8 px-2 py-0.5 rounded text-[11px] font-semibold border border-rose-500/35 bg-rose-500/10 text-rose-700 dark:text-rose-300 hover:bg-rose-500/20 transition-colors cursor-pointer disabled:opacity-50"
+                className="inline-flex items-center gap-1 min-h-6 pointer-coarse:min-h-8 px-2 py-0.5 rounded text-label-g font-semibold border border-danger-500/40 bg-danger-500/12 text-danger-400 hover:bg-danger-500/20 transition-colors cursor-pointer disabled:opacity-50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
               >
                 <Trash2 size={11} aria-hidden="true" />
                 <span>{t("dailyGoalClearButton")}</span>
@@ -225,10 +232,10 @@ export function FocusDailyGoalEditor({
             <div className="flex items-center gap-1 min-w-0">
               <span
                 className={cn(
-                  "inline-flex items-center gap-1 text-[11px] font-bold leading-none",
+                  "inline-flex items-center gap-1 text-label-g font-semibold leading-none",
                   isDailyGoalReached
-                    ? "text-success-300 dark:text-emerald-300"
-                    : "text-gold-ink dark:text-gold",
+                    ? "text-success-300 dark:text-emerald-400"
+                    : "text-sky-700 dark:text-info",
                 )}
               >
                 <Target size={11} className="shrink-0" aria-hidden="true" />
@@ -241,7 +248,7 @@ export function FocusDailyGoalEditor({
               {isFilteredByActivity && (
                 <span
                   title={t("globalScopeTitle")}
-                  className="px-1.5 py-px rounded text-[10px] font-semibold bg-surface/80 border border-neutral-700/80 dark:border-white/10 text-neutral-400 shrink-0"
+                  className="px-1.5 py-px rounded text-tiny font-semibold bg-surface/80 dark:bg-white/6 border border-neutral-700/75 dark:border-white/10 text-neutral-300 shrink-0"
                 >
                   {t("globalScopeBadge")}
                 </span>
@@ -252,23 +259,23 @@ export function FocusDailyGoalEditor({
                 onClick={openGoalEditor}
                 aria-label={t("dailyGoalEditButtonAria")}
                 title={t("dailyGoalEditButtonAria")}
-                className="min-w-6 min-h-6 pointer-coarse:min-w-9 pointer-coarse:min-h-9 rounded flex items-center justify-center text-neutral-400 hover:text-gold-ink dark:hover:text-gold hover:bg-amber-500/10 dark:hover:bg-gold/10 transition-colors cursor-pointer shrink-0"
+                className="min-w-6 min-h-6 pointer-coarse:min-w-9 pointer-coarse:min-h-9 rounded flex items-center justify-center text-neutral-400 hover:text-neutral-50 hover:bg-neutral-50/6 transition-colors cursor-pointer shrink-0 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
               >
                 <Pencil size={11} aria-hidden="true" />
               </button>
             </div>
-            <span className="text-[11px] font-semibold text-neutral-300 tabular-nums shrink-0">
+            <span className="font-mono text-label-g font-semibold text-neutral-200 tabular-nums shrink-0">
               {`${formatFocusMinutes(todayMinutesForGoal)} / ${formatFocusMinutes(resolvedDailyGoalMinutes)} (${dailyGoalPercent}%)`}
             </span>
           </div>
           <ProgressBar
             percent={dailyGoalPercent}
-            className="h-2 bg-neutral-800/80 dark:bg-white/10"
+            className="h-1.5 bg-neutral-700/60 dark:bg-white/10"
             fillClassName={cn(
               "transition-transform duration-300",
               isDailyGoalReached
-                ? "bg-emerald-600 dark:bg-emerald-500"
-                : "bg-gold-graphic",
+                ? "bg-emerald-500 dark:bg-emerald-400"
+                : "bg-info",
             )}
             ariaValueNow={todayMinutesForGoal}
             ariaValueMin={0}
@@ -283,20 +290,20 @@ export function FocusDailyGoalEditor({
           ref={editTriggerRef}
           type="button"
           onClick={openGoalEditor}
-          className="flex items-center justify-between gap-2 min-h-7 text-xs font-semibold text-neutral-400 hover:text-gold-ink dark:hover:text-gold transition-colors cursor-pointer group"
+          className="flex items-center justify-between gap-2 min-h-7 text-xs font-semibold text-neutral-300 hover:text-neutral-50 transition-colors cursor-pointer group rounded focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
         >
           <span className="inline-flex items-center gap-1.5">
             <Target
               size={12}
               aria-hidden="true"
-              className="text-gold-ink dark:text-gold"
+              className="text-sky-700 dark:text-info"
             />
             <span>{t("dailyGoalSetCta")}</span>
           </span>
           <Pencil
             size={11}
             aria-hidden="true"
-            className="opacity-70 group-hover:opacity-100"
+            className="text-neutral-400 group-hover:text-neutral-100"
           />
         </button>
       )}

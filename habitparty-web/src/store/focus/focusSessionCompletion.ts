@@ -34,6 +34,7 @@ import {
   isBreakPhase,
   resolveLinkedTask,
 } from "@/utils/focusFormatters";
+import { buildAutoConsumedQueueToastOptions } from "@/utils/focusQueueCompletion";
 import {
   getBrowserDocumentLocale,
   tStoreMsg,
@@ -61,7 +62,13 @@ function notifyInventoryCompletion(
   resData: unknown,
 ) {
   soundEffects.playFocusSessionCompleteSound();
-  const recordData = resData as { inventoryItemConsumed?: boolean } | undefined;
+  const recordData = resData as
+    | {
+        inventoryItemConsumed?: boolean;
+        inventoryQueueItemId?: string | null;
+        inventoryQueueItemTitle?: string | null;
+      }
+    | undefined;
   const wasAutoConsumed = Boolean(recordData?.inventoryItemConsumed);
   const isFinished =
     wasAutoConsumed ||
@@ -69,7 +76,21 @@ function notifyInventoryCompletion(
     exactSeconds >= state.totalDurationSeconds;
   if (wasAutoConsumed) {
     triggerCelebrationConfetti();
-    toast.success(tStoreMsg("couponAutoConsumedToast"));
+    const queueTitle = recordData?.inventoryQueueItemTitle;
+    const queueToastOptions = queueTitle
+      ? buildAutoConsumedQueueToastOptions({
+          queueItemId: recordData?.inventoryQueueItemId,
+          queueItemTitle: queueTitle,
+          actionLabel: tStoreMsg("completeAutoConsumedQueueAction", {
+            title: queueTitle,
+          }),
+          successMessage: tStoreMsg("autoConsumedQueueCompletedToast", {
+            title: queueTitle,
+          }),
+          errorMessage: tStoreMsg("autoConsumedQueueCompleteError"),
+        })
+      : undefined;
+    toast.success(tStoreMsg("couponAutoConsumedToast"), queueToastOptions);
     useUserStore.getState().triggerAchievementCheck();
   } else if (isFinished) {
     triggerCelebrationConfetti();
@@ -285,6 +306,7 @@ export async function executeCompleteSession(
           durationMinutes: serverDurationMinutes,
           todayDurationMinutes: serverDurationMinutes,
           cycles: isCompletedPomo ? 1 : 0,
+          activityId: resolvedActivityId,
         });
       }
 

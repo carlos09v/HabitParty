@@ -1,5 +1,10 @@
 import { LayoutGrid, List } from "lucide-react";
 import { useTranslations } from "next-intl";
+import {
+  APP_SEGMENT_ACTIVE,
+  APP_SEGMENT_CONTAINER,
+  APP_SEGMENT_INACTIVE,
+} from "@/components/ui/appActionStyles";
 import { cn } from "@/utils";
 
 export type ViewMode = "card" | "list";
@@ -20,10 +25,7 @@ export function ViewModeSelector({
 
   return (
     <fieldset
-      className={cn(
-        "inline-flex items-center gap-0.5 rounded-lg bg-surface border border-white/15 p-0.5 m-0 shadow-xs shrink-0",
-        className,
-      )}
+      className={cn(APP_SEGMENT_CONTAINER, "m-0 shrink-0", className)}
       aria-label={t("groupAria")}
     >
       <button
@@ -33,10 +35,8 @@ export function ViewModeSelector({
         title={t("gridTitle")}
         aria-label={t("gridAria")}
         className={cn(
-          "rounded-md transition-colors cursor-pointer flex items-center justify-center gap-1.5 focus:outline-none focus:ring-2 focus:ring-focus-ring select-none px-2.5 py-1.5 text-xs",
-          activeMode === "card"
-            ? "bg-gold/20 border border-gold/50 text-gold font-bold shadow-glow-gold-xs"
-            : "border border-transparent text-neutral-400 font-medium hover:text-neutral-100 hover:bg-white/5",
+          "rounded-md transition-colors duration-150 cursor-pointer flex items-center justify-center gap-1.5 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring select-none px-2.5 py-1.5 text-xs font-medium",
+          activeMode === "card" ? APP_SEGMENT_ACTIVE : APP_SEGMENT_INACTIVE,
         )}
       >
         <LayoutGrid size={15} aria-hidden="true" />
@@ -50,10 +50,8 @@ export function ViewModeSelector({
         title={t("listTitle")}
         aria-label={t("listAria")}
         className={cn(
-          "rounded-md transition-colors cursor-pointer flex items-center justify-center gap-1.5 focus:outline-none focus:ring-2 focus:ring-focus-ring select-none px-2.5 py-1.5 text-xs",
-          activeMode === "list"
-            ? "bg-gold/20 border border-gold/50 text-gold font-bold shadow-glow-gold-xs"
-            : "border border-transparent text-neutral-400 font-medium hover:text-neutral-100 hover:bg-white/5",
+          "rounded-md transition-colors duration-150 cursor-pointer flex items-center justify-center gap-1.5 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring select-none px-2.5 py-1.5 text-xs font-medium",
+          activeMode === "list" ? APP_SEGMENT_ACTIVE : APP_SEGMENT_INACTIVE,
         )}
       >
         <List size={15} aria-hidden="true" />

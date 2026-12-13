@@ -4,7 +4,11 @@ import type { ArtifactItemResponseDTO } from "@/types/showcase";
 
 // 1. DTOs Base (Direto do backend)
 export type InventoryItemResponseDTO =
-  components["schemas"]["InventoryItemResponseDTO"];
+  components["schemas"]["InventoryItemResponseDTO"] & {
+    selectedQueueItemId?: string | null;
+    selectedQueueTitle?: string | null;
+    selectedQueueUrl?: string | null;
+  };
 export type UpdateInventoryOrderDTO =
   components["schemas"]["UpdateInventoryOrderDTO"];
 
@@ -48,6 +52,7 @@ export interface InventoryCardProps {
   onUseCouponNow?: (item: InventoryItem) => void;
   onSendToFocus?: (item: InventoryItem) => void;
   onOpenMysteryBox?: (item: InventoryItem) => void;
+  onSelectQueueItem?: (item: InventoryItem) => void;
   onContextMenu?: (e: React.MouseEvent, item: InventoryItem) => void;
   isUsing?: boolean;
   isSendingToFocus?: boolean;

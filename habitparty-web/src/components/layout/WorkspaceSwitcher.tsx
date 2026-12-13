@@ -19,6 +19,10 @@ import {
   deleteWorkspaceAction,
   updateWorkspaceAction,
 } from "@/actions/workspaceActions";
+import {
+  APP_ACTION_SECONDARY,
+  APP_ACTION_VIP,
+} from "@/components/ui/appActionStyles";
 import { useSwitchWorkspace } from "@/hooks/useSwitchWorkspace";
 import { useProgressStore } from "@/store/progressStore";
 import { useUIStore } from "@/store/uiStore";
@@ -266,14 +270,14 @@ export function WorkspaceSwitcher({
           aria-haspopup="listbox"
           aria-expanded={isOpen}
           onClick={() => setIsOpen(!isOpen)}
-          className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg border-gradient-switcher transition-colors focus:outline-none focus:ring-2 focus:ring-focus-ring cursor-pointer"
+          className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-surface/65 hover:bg-surface dark:bg-white/4 dark:hover:bg-white/8 border border-neutral-700/80 dark:border-white/12 hover:border-primary/45 dark:hover:border-white/25 colorful:bg-primary/8 colorful:hover:bg-primary/14 colorful:dark:bg-primary/14 colorful:dark:hover:bg-primary/22 colorful:border-primary/30 colorful:dark:border-primary-light/25 transition-colors outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring cursor-pointer"
         >
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-7 h-7 rounded-lg bg-primary/15 dark:bg-gold/20 border border-primary/25 dark:border-gold/40 flex items-center justify-center text-primary dark:text-gold font-bold text-xs shrink-0 shadow-xs">
+            <div className="w-7 h-7 rounded-lg bg-primary/12 dark:bg-primary/25 border border-primary/30 dark:border-primary-light/35 colorful:bg-primary colorful:text-on-primary colorful:border-transparent flex items-center justify-center text-primary dark:text-primary-light font-mono font-semibold text-xs shrink-0">
               {(activeWorkspace?.name || "W").charAt(0).toUpperCase()}
             </div>
             <div className="flex flex-col items-start min-w-0">
-              <span className="text-[10px] uppercase tracking-wider text-primary dark:text-gold font-bold leading-tight">
+              <span className="text-tiny font-semibold text-neutral-400 leading-tight">
                 {t("label")}
               </span>
               <span className="text-body-s text-neutral-50 font-bold truncate max-w-[130px]">
@@ -284,7 +288,7 @@ export function WorkspaceSwitcher({
           <ChevronsUpDown
             size={15}
             className={cn(
-              "text-neutral-300 transition-transform shrink-0",
+              "text-neutral-400 transition-transform shrink-0",
               isOpen && "rotate-180 text-neutral-100",
             )}
             aria-hidden="true"
@@ -292,11 +296,11 @@ export function WorkspaceSwitcher({
         </button>
 
         {isOpen && (
-          <div className="absolute top-full right-0 sm:left-0 mt-2 min-w-[210px] w-full bg-popover border border-neutral-700 dark:border-primary/40 rounded-xl shadow-popover-dark dark:shadow-2xl z-50 overflow-hidden flex flex-col animate-in fade-in zoom-in-95 duration-100">
+          <div className="absolute top-full right-0 sm:left-0 mt-2 min-w-[220px] w-full bg-popover border border-neutral-700/80 dark:border-white/14 rounded-xl shadow-xl z-50 overflow-hidden flex flex-col animate-in fade-in zoom-in-95 duration-100">
             {/* Cabeçalho com indicador de contagem */}
-            <div className="flex items-center justify-between px-3 py-1.5 border-b border-neutral-700 dark:border-primary/20 bg-surface/60 dark:bg-background/40 text-tiny text-neutral-400 font-semibold select-none">
+            <div className="flex items-center justify-between px-3 py-2 border-b border-neutral-700/70 dark:border-white/10 bg-surface/60 dark:bg-surface/45 text-tiny text-neutral-400 font-semibold select-none">
               <span>{t("yourWorkspaces")}</span>
-              <span className="text-gold-ink dark:text-gold font-bold font-mono">
+              <span className="text-neutral-200 font-semibold font-mono tabular-nums">
                 {t("counter", {
                   current: workspaces.length,
                   max: maxWorkspaces,
@@ -304,7 +308,7 @@ export function WorkspaceSwitcher({
               </span>
             </div>
 
-            <ul className="max-h-60 overflow-y-auto custom-scrollbar flex flex-col py-1">
+            <ul className="max-h-60 overflow-y-auto custom-scrollbar flex flex-col gap-0.5 p-1.5">
               {activeWorkspaces.map((ws) => {
                 const isActive = ws.id === activeWorkspaceId;
                 const canDelete = workspaces.length > 1 && !isActive;
@@ -313,22 +317,22 @@ export function WorkspaceSwitcher({
                   <li
                     key={ws.id}
                     className={cn(
-                      "flex items-center justify-between px-3 py-1.5 transition-colors hover:bg-primary/20",
+                      "flex items-center justify-between px-2.5 py-1.5 rounded-lg border transition-colors",
                       isActive
-                        ? "bg-primary/10 border-l-2 border-gold"
-                        : "border-l-2 border-transparent",
+                        ? "bg-primary/12 dark:bg-primary/20 border-primary/30 dark:border-primary-light/30"
+                        : "border-transparent hover:bg-neutral-50/6",
                     )}
                   >
                     <button
                       type="button"
                       onClick={() => handleSelect(ws.id as string)}
-                      className="flex-1 flex items-center gap-2 text-left truncate mr-2 cursor-pointer focus:outline-none focus:underline"
+                      className="flex-1 flex items-center gap-2 text-left truncate mr-2 cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring rounded"
                     >
                       <div
                         className={cn(
-                          "w-5 h-5 rounded flex items-center justify-center text-[10px] font-bold shrink-0",
+                          "w-5 h-5 rounded-md flex items-center justify-center font-mono text-tiny font-semibold shrink-0",
                           isActive
-                            ? "bg-gold text-on-gold"
+                            ? "bg-primary text-on-primary"
                             : "bg-surface dark:bg-white/10 text-neutral-300",
                         )}
                       >
@@ -338,8 +342,8 @@ export function WorkspaceSwitcher({
                         className={cn(
                           "text-body-s truncate",
                           isActive
-                            ? "text-gold-ink dark:text-gold font-bold"
-                            : "text-neutral-50",
+                            ? "text-primary dark:text-neutral-50 font-semibold"
+                            : "text-neutral-100",
                         )}
                       >
                         {ws.name}
@@ -351,12 +355,12 @@ export function WorkspaceSwitcher({
                         type="button"
                         onClick={(e) => handleOpenEditModal(e, ws)}
                         disabled={isPending}
-                        className="text-neutral-400 hover:text-gold p-1 rounded-md transition-colors focus:outline-none focus:ring-1 focus:ring-focus-ring disabled:opacity-50 cursor-pointer"
+                        className="text-neutral-400 hover:text-primary dark:hover:text-primary-light p-1 rounded-md transition-colors outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring disabled:opacity-50 cursor-pointer"
                         aria-label={t("editAria", {
                           name: ws.name || t("unnamed"),
                         })}
                       >
-                        <Pencil size={15} />
+                        <Pencil size={14} aria-hidden="true" />
                       </button>
 
                       {canDelete && (
@@ -364,12 +368,12 @@ export function WorkspaceSwitcher({
                           type="button"
                           onClick={(e) => handleOpenDeleteModal(e, ws)}
                           disabled={isPending}
-                          className="text-neutral-400 hover:text-red-400 p-1 rounded-md transition-colors focus:outline-none focus:ring-1 focus:ring-red-400/50 disabled:opacity-50 cursor-pointer"
+                          className="text-neutral-400 hover:text-danger-400 p-1 rounded-md transition-colors outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring disabled:opacity-50 cursor-pointer"
                           aria-label={t("deleteAria", {
                             name: ws.name || t("unnamed"),
                           })}
                         >
-                          <Trash2 size={16} />
+                          <Trash2 size={15} aria-hidden="true" />
                         </button>
                       )}
                     </div>
@@ -378,7 +382,7 @@ export function WorkspaceSwitcher({
               })}
 
               {blockedWorkspaces.length > 0 && (
-                <li className="px-2 py-1 border-t border-primary/20 mt-0.5">
+                <li className="pt-1.5 mt-1 border-t border-neutral-700/70 dark:border-white/10">
                   <button
                     type="button"
                     onClick={(e) => {
@@ -388,13 +392,14 @@ export function WorkspaceSwitcher({
                     title={t("lockedPreservedTitle", {
                       count: blockedWorkspaces.length,
                     })}
-                    className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-semibold text-gold-ink dark:text-gold/90 hover:text-amber-800 dark:hover:text-gold bg-amber-500/10 hover:bg-amber-500/15 dark:bg-gold/5 dark:hover:bg-gold/15 border border-amber-500/30 dark:border-gold/20 hover:border-amber-500/50 dark:hover:border-gold/40 transition-colors cursor-pointer group text-left"
+                    className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-semibold text-gold-ink dark:text-gold bg-amber-500/10 hover:bg-amber-500/15 dark:bg-gold/10 dark:hover:bg-gold/15 border border-amber-500/35 dark:border-gold/30 hover:border-amber-500/60 dark:hover:border-gold/50 transition-colors cursor-pointer group text-left outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
                     aria-expanded={isBlockedExpanded}
                   >
                     <div className="flex items-center gap-2 min-w-0">
                       <Lock
                         size={13}
-                        className="text-gold-ink dark:text-gold/70 group-hover:text-amber-800 dark:group-hover:text-gold shrink-0"
+                        className="text-gold-ink dark:text-gold shrink-0"
+                        aria-hidden="true"
                       />
                       <span className="truncate">
                         {t("lockedCount", {
@@ -403,15 +408,17 @@ export function WorkspaceSwitcher({
                       </span>
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0 ml-1">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-amber-800 dark:text-gold px-1.5 py-0.5 rounded bg-amber-500/15 dark:bg-gold/15 border border-amber-500/35 dark:border-gold/30">
-                        VIP 👑
+                      <span className="inline-flex items-center gap-1 text-tiny font-semibold text-gold-ink dark:text-gold px-1.5 py-0.5 rounded bg-amber-500/12 dark:bg-gold/15 border border-amber-500/35 dark:border-gold/30">
+                        <Crown size={10} aria-hidden="true" />
+                        <span>VIP</span>
                       </span>
                       <ChevronDown
                         size={13}
                         className={cn(
-                          "text-gold-ink dark:text-gold/70 transition-transform duration-200",
+                          "text-gold-ink dark:text-gold transition-transform duration-200",
                           isBlockedExpanded && "rotate-180",
                         )}
+                        aria-hidden="true"
                       />
                     </div>
                   </button>
@@ -426,25 +433,25 @@ export function WorkspaceSwitcher({
                           <li
                             key={ws.id}
                             className={cn(
-                              "flex items-center justify-between px-2.5 py-1.5 rounded-md transition-colors hover:bg-primary/20",
+                              "flex items-center justify-between px-2 py-1.5 rounded-lg border transition-colors",
                               isActive
-                                ? "bg-primary/10 border-l-2 border-gold"
-                                : "border-l-2 border-transparent",
+                                ? "bg-primary/12 dark:bg-primary/20 border-primary/30 dark:border-primary-light/30"
+                                : "border-transparent hover:bg-neutral-50/6",
                             )}
                           >
                             <button
                               type="button"
                               onClick={() => handleSelect(ws.id as string)}
-                              className="flex-1 flex items-center gap-2 text-left truncate mr-2 cursor-pointer focus:outline-none focus:underline"
+                              className="flex-1 flex items-center gap-2 text-left truncate mr-2 cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring rounded"
                               title={t("accessReadOnlyTitle", {
                                 name: ws.name || t("unnamed"),
                               })}
                             >
                               <div
                                 className={cn(
-                                  "w-5 h-5 rounded flex items-center justify-center text-[10px] font-bold shrink-0",
+                                  "w-5 h-5 rounded-md flex items-center justify-center font-mono text-tiny font-semibold shrink-0",
                                   isActive
-                                    ? "bg-gold text-on-gold"
+                                    ? "bg-primary text-on-primary"
                                     : "bg-surface dark:bg-white/10 text-neutral-300",
                                 )}
                               >
@@ -454,17 +461,17 @@ export function WorkspaceSwitcher({
                                 className={cn(
                                   "text-body-s truncate",
                                   isActive
-                                    ? "text-gold-ink dark:text-gold font-bold"
-                                    : "text-neutral-50",
+                                    ? "text-primary dark:text-neutral-50 font-semibold"
+                                    : "text-neutral-100",
                                 )}
                               >
                                 {ws.name}
                               </span>
                               <span
-                                className="text-[9px] px-1.5 py-0.5 rounded bg-gold/15 text-gold-ink dark:text-gold border border-gold/35 shrink-0 font-semibold flex items-center gap-1 ml-auto"
+                                className="text-tiny px-1.5 py-0.5 rounded bg-amber-500/12 dark:bg-gold/15 text-gold-ink dark:text-gold border border-amber-500/35 dark:border-gold/30 shrink-0 font-semibold flex items-center gap-1 ml-auto"
                                 title={t("readOnlyBadgeTitle")}
                               >
-                                <Lock size={9} />
+                                <Lock size={9} aria-hidden="true" />
                                 {t("readOnlyBadge")}
                               </span>
                             </button>
@@ -474,12 +481,12 @@ export function WorkspaceSwitcher({
                                 type="button"
                                 onClick={(e) => handleOpenEditModal(e, ws)}
                                 disabled={isPending}
-                                className="text-neutral-400 hover:text-gold p-1 rounded-md transition-colors focus:outline-none focus:ring-1 focus:ring-focus-ring disabled:opacity-50 cursor-pointer"
+                                className="text-neutral-400 hover:text-primary dark:hover:text-primary-light p-1 rounded-md transition-colors outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring disabled:opacity-50 cursor-pointer"
                                 aria-label={t("editAria", {
                                   name: ws.name || t("unnamed"),
                                 })}
                               >
-                                <Pencil size={15} />
+                                <Pencil size={14} aria-hidden="true" />
                               </button>
 
                               {canDelete && (
@@ -487,12 +494,12 @@ export function WorkspaceSwitcher({
                                   type="button"
                                   onClick={(e) => handleOpenDeleteModal(e, ws)}
                                   disabled={isPending}
-                                  className="text-neutral-400 hover:text-red-400 p-1 rounded-md transition-colors focus:outline-none focus:ring-1 focus:ring-red-400/50 disabled:opacity-50 cursor-pointer"
+                                  className="text-neutral-400 hover:text-danger-400 p-1 rounded-md transition-colors outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring disabled:opacity-50 cursor-pointer"
                                   aria-label={t("deleteAria", {
                                     name: ws.name || t("unnamed"),
                                   })}
                                 >
-                                  <Trash2 size={16} />
+                                  <Trash2 size={15} aria-hidden="true" />
                                 </button>
                               )}
                             </div>
@@ -510,7 +517,7 @@ export function WorkspaceSwitcher({
               )}
             </ul>
 
-            <div className="border-t border-neutral-700 dark:border-primary/30 p-2 bg-surface/50 dark:bg-background/30">
+            <div className="border-t border-neutral-700/70 dark:border-white/10 p-2 bg-surface/50 dark:bg-surface/35">
               <button
                 type="button"
                 onClick={() => {
@@ -524,20 +531,24 @@ export function WorkspaceSwitcher({
                 }}
                 disabled={(!canAddMore && is_Premium) || isPending}
                 className={cn(
-                  "w-full flex items-center justify-center gap-2 px-3 py-2 rounded-md text-body-s font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-focus-ring",
+                  "w-full justify-center py-2",
                   canAddMore
-                    ? "hover:bg-primary/20 text-neutral-300 hover:text-neutral-50 cursor-pointer"
+                    ? APP_ACTION_SECONDARY
                     : !is_Premium
-                      ? "bg-gold/10 hover:bg-gold/20 text-gold border border-gold/30 hover:border-gold shadow-xs cursor-pointer"
-                      : "disabled:opacity-50 disabled:cursor-not-allowed text-neutral-500",
+                      ? APP_ACTION_VIP
+                      : "inline-flex items-center justify-center gap-1.5 rounded-lg border border-neutral-700/60 dark:border-white/10 px-3 py-2 text-xs font-medium text-neutral-400 opacity-55 cursor-not-allowed",
                 )}
               >
                 {isPending ? (
-                  <Loader2 size={16} className="animate-spin" />
+                  <Loader2
+                    size={15}
+                    className="motion-safe:animate-spin"
+                    aria-hidden="true"
+                  />
                 ) : !canAddMore && !is_Premium ? (
-                  <Crown size={15} className="text-gold fill-gold/20" />
+                  <Crown size={14} aria-hidden="true" />
                 ) : (
-                  <Plus size={16} />
+                  <Plus size={15} aria-hidden="true" />
                 )}
                 {canAddMore
                   ? t("addWorkspace")

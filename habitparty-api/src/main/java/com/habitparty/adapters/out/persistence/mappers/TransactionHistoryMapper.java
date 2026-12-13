@@ -36,6 +36,8 @@ public class TransactionHistoryMapper {
         .debtPrincipalSnapshot(domain.getDebtPrincipalSnapshot().orElse(null))
         .debtInterestSnapshot(domain.getDebtInterestSnapshot().orElse(null))
         .debtRemainingSnapshot(domain.getDebtRemainingSnapshot().orElse(null))
+        .reversalSnapshot(domain.getReversalSnapshot().orElse(null))
+        .reversedAt(domain.getReversedAt().orElse(null))
         .hiddenFromHistory(false)
         .build();
   }
@@ -66,6 +68,8 @@ public class TransactionHistoryMapper {
         entity.getDebtPrincipalSnapshot(),
         entity.getDebtInterestSnapshot(),
         entity.getDebtRemainingSnapshot(),
-        entity.getCreatedAt());
+        entity.getCreatedAt(),
+        entity.getReversalSnapshot(),
+        entity.getReversedAt());
   }
 }

@@ -2,7 +2,9 @@
 
 import { AlertTriangle, Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { APP_ACTION_SECONDARY } from "@/components/ui/appActionStyles";
 import { BaseModal } from "@/components/ui/BaseModal";
+import { cn } from "@/utils";
 
 interface DeleteWorkspaceModalProps {
   isOpen: boolean;
@@ -26,13 +28,12 @@ export function DeleteWorkspaceModal({
       isOpen={isOpen}
       onClose={onClose}
       maxWidth="max-w-sm"
-      borderColor="border-red-500/30"
+      borderColor="border-neutral-700/80 dark:border-white/14"
       preventClose={isLoading}
-      headerExtra={
-        <AlertTriangle size={20} className="text-red-600 dark:text-red-400" />
-      }
+      headerIcon={<AlertTriangle size={18} aria-hidden="true" />}
+      headerIconClassName="size-10 rounded-xl bg-danger-500/12 border-danger-500/30 text-danger-400"
       title={
-        <span className="text-red-600 dark:text-red-400">{t("title")}</span>
+        <span className="text-danger-400 dark:text-rose-400">{t("title")}</span>
       }
     >
       <p className="text-body-s text-neutral-300 mb-6 leading-relaxed">
@@ -43,12 +44,15 @@ export function DeleteWorkspaceModal({
         {t("descriptionSuffix")}
       </p>
 
-      <div className="flex flex-col-reverse sm:flex-row justify-end gap-2.5 sm:gap-3">
+      <div className="flex flex-col-reverse sm:flex-row justify-end gap-2.5 sm:gap-3 pt-4 border-t border-neutral-700/70 dark:border-white/10">
         <button
           type="button"
           onClick={onClose}
           disabled={isLoading}
-          className="w-full sm:w-auto px-4 py-2 text-body-s text-neutral-300 hover:text-neutral-50 transition-colors focus:outline-none rounded-lg disabled:opacity-50 cursor-pointer text-center"
+          className={cn(
+            APP_ACTION_SECONDARY,
+            "w-full sm:w-auto justify-center px-4 py-2",
+          )}
         >
           {t("cancel")}
         </button>
@@ -56,11 +60,15 @@ export function DeleteWorkspaceModal({
           type="button"
           onClick={onConfirm}
           disabled={isLoading}
-          className="w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-2 bg-red-600 hover:bg-red-700 dark:bg-red-600/80 dark:hover:bg-red-600 border border-red-600 dark:border-red-500/50 rounded-lg text-white text-body-s font-bold transition-colors focus:outline-none focus:ring-2 focus:ring-red-400/50 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+          className="w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-2 bg-red-600 hover:bg-red-700 active:bg-red-800 rounded-lg text-white text-xs font-bold transition-colors outline-hidden focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-1 focus-visible:ring-offset-background disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
         >
           {isLoading ? (
             <>
-              <Loader2 size={16} className="animate-spin" />
+              <Loader2
+                size={14}
+                className="motion-safe:animate-spin"
+                aria-hidden="true"
+              />
               <span>{t("deleting")}</span>
             </>
           ) : (

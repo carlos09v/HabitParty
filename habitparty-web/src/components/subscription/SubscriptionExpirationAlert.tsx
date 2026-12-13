@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, Clock, Crown, Sparkles } from "lucide-react";
+import { AlertTriangle, Clock, Crown } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import type { components } from "@/api/schema";
 import type { AppLocale } from "@/i18n/config";
@@ -36,12 +36,12 @@ export function SubscriptionExpirationAlert({
     <aside
       aria-label={t("ariaLabel")}
       className={cn(
-        "rounded-xl p-2.5 border transition-colors duration-300 flex flex-col gap-1.5",
+        "rounded-xl p-2.5 border transition-colors duration-200 flex flex-col gap-1.5",
         isLastDay
-          ? "bg-danger-500/10 border-danger-500/40 shadow-glow-danger-xs"
+          ? "bg-danger-500/10 border-danger-500/40"
           : isUrgent
-            ? "bg-orange-500/10 border-orange-500/35 shadow-glow-gold-xs"
-            : "bg-gold/10 border-gold/30",
+            ? "bg-warning-500/10 border-warning-500/40"
+            : "bg-amber-500/10 dark:bg-gold/10 border-amber-500/35 dark:border-gold/30",
         className,
       )}
     >
@@ -50,18 +50,18 @@ export function SubscriptionExpirationAlert({
           className={cn(
             "w-6 h-6 rounded-lg flex items-center justify-center shrink-0 border",
             isLastDay
-              ? "bg-danger-500/20 border-danger-500/40 text-danger-400 animate-pulse"
+              ? "bg-danger-500/15 border-danger-500/35 text-danger-500 dark:text-rose-400"
               : isUrgent
-                ? "bg-orange-500/20 border-orange-500/40 text-orange-400"
-                : "bg-gold/20 border-gold/40 text-gold",
+                ? "bg-warning-500/15 border-warning-500/35 text-warning-400 dark:text-amber-300"
+                : "bg-amber-500/15 dark:bg-gold/15 border-amber-500/35 dark:border-gold/30 text-gold-ink dark:text-gold",
           )}
         >
           {isLastDay ? (
-            <AlertTriangle size={13} className="stroke-2" />
+            <AlertTriangle size={13} className="stroke-2" aria-hidden="true" />
           ) : isUrgent ? (
-            <Clock size={13} className="stroke-2" />
+            <Clock size={13} className="stroke-2" aria-hidden="true" />
           ) : (
-            <Sparkles size={13} className="stroke-2" />
+            <Crown size={13} className="stroke-2" aria-hidden="true" />
           )}
         </div>
 
@@ -70,19 +70,19 @@ export function SubscriptionExpirationAlert({
             className={cn(
               "text-xs font-bold leading-tight truncate",
               isLastDay
-                ? "text-danger-300"
+                ? "text-danger-500 dark:text-rose-300"
                 : isUrgent
-                  ? "text-orange-300"
-                  : "text-gold",
+                  ? "text-warning-400 dark:text-amber-300"
+                  : "text-gold-ink dark:text-gold",
             )}
           >
             {isLastDay
-              ? `🚨 ${info.formattedRemaining}`
+              ? info.formattedRemaining
               : t("remainingOfPremium", {
                   remaining: info.formattedRemaining,
                 })}
           </span>
-          <span className="text-[10px] text-neutral-400 leading-tight truncate">
+          <span className="text-tiny text-neutral-400 leading-tight truncate">
             {isLastDay ? t("lastDayHint") : t("normalHint")}
           </span>
         </div>
@@ -92,15 +92,15 @@ export function SubscriptionExpirationAlert({
         type="button"
         onClick={openUpgradeModal}
         className={cn(
-          "w-full py-1.5 px-2.5 rounded-lg text-xs font-bold transition-[transform,background-color,color] flex items-center justify-center gap-1.5 cursor-pointer shadow-xs active:scale-98",
+          "w-full py-1.5 px-2.5 rounded-lg text-xs font-bold transition-colors flex items-center justify-center gap-1.5 cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
           isLastDay
             ? "bg-danger-500 hover:bg-danger-hover text-white"
             : isUrgent
-              ? "bg-orange-500 hover:bg-orange-600 text-white"
-              : "bg-gold hover:bg-gold-hover text-on-gold",
+              ? "bg-amber-500 hover:bg-amber-400 text-on-gold"
+              : "bg-gold-warm hover:bg-gold-warm-hover active:bg-gold-warm-pressed text-on-gold",
         )}
       >
-        <Crown size={12} className="shrink-0 stroke-2" />
+        <Crown size={12} className="shrink-0 stroke-2" aria-hidden="true" />
         <span>{t("renewButton")}</span>
       </button>
     </aside>

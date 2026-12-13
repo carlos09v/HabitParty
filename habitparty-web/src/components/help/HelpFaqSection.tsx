@@ -1,13 +1,20 @@
 "use client";
 
-import { HelpCircle, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useDeferredValue, useState } from "react";
+import { useDeferredValue, useId, useState } from "react";
 import { HelpFaqCard } from "@/components/help/HelpFaqCard";
 import {
   filterHelpTables,
   HelpReferenceTables,
 } from "@/components/help/HelpReferenceTables";
+import { AppSectionHeader } from "@/components/ui/AppSectionHeader";
+import {
+  APP_ACTION_GHOST,
+  APP_ACTION_SECONDARY,
+  APP_SECTION_COUNT,
+} from "@/components/ui/appActionStyles";
+import { CatalogEmptyState } from "@/components/ui/CatalogEmptyState";
 import { FilterBar } from "@/components/ui/FilterBar";
 import { FilterTabStrip } from "@/components/ui/FilterTabStrip";
 import { HELP_CATEGORY_IDS } from "@/constants/helpConfig";
@@ -23,6 +30,7 @@ interface HelpFaqSectionProps {
 
 export function HelpFaqSection({ faqs, tables }: HelpFaqSectionProps) {
   const t = useTranslations("help.faq");
+  const faqHeadingId = useId();
   const [activeCategory, setActiveCategory] = useState<HelpCategory>("ALL");
   const [searchQuery, setSearchQuery] = useState("");
   const deferredSearchQuery = useDeferredValue(searchQuery);
@@ -119,27 +127,24 @@ export function HelpFaqSection({ faqs, tables }: HelpFaqSectionProps) {
           ESTADO VAZIO UNIFICADO (0 FAQs e 0 Tabelas)
           ========================================== */}
       {hasNoResults ? (
-        <output
-          aria-live="polite"
-          className="p-6 sm:p-12 rounded-2xl bg-card dark:bg-surface/20 border border-neutral-700 dark:border-primary/20 shadow-xs dark:shadow-none text-center flex flex-col items-center justify-center gap-3"
-        >
-          <Search className="text-neutral-400" size={32} aria-hidden="true" />
-          <p className="text-body-m font-bold text-neutral-200">
-            {t("emptyTitle", { query: searchQuery })}
-          </p>
-          <p className="text-body-s text-neutral-400 max-w-md">
-            {t("emptyDescription")}
-          </p>
-          <button
-            type="button"
-            onClick={() => {
-              setSearchQuery("");
-              setActiveCategory("ALL");
-            }}
-            className="mt-2 px-4 py-2 rounded-xl bg-gold text-on-gold font-bold text-xs hover:bg-gold-hover transition-colors cursor-pointer shadow-glow-gold-xs outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-          >
-            {t("viewAllTopics")}
-          </button>
+        <output aria-live="polite" className="block">
+          <CatalogEmptyState
+            icon={Search}
+            title={t("emptyTitle", { query: searchQuery })}
+            description={t("emptyDescription")}
+            action={
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchQuery("");
+                  setActiveCategory("ALL");
+                }}
+                className={APP_ACTION_SECONDARY}
+              >
+                {t("viewAllTopics")}
+              </button>
+            }
+          />
         </output>
       ) : (
         <>
@@ -147,50 +152,47 @@ export function HelpFaqSection({ faqs, tables }: HelpFaqSectionProps) {
               PERGUNTAS FREQUENTES & DETALHES
               ========================================== */}
           {filteredFaqs.length > 0 && (
-            <section className="flex flex-col gap-4">
-              <div className="flex items-center justify-between gap-4 flex-wrap">
-                <div className="flex items-center gap-2 flex-wrap min-w-0">
-                  <HelpCircle
-                    className="text-gold-ink dark:text-gold shrink-0"
-                    size={20}
-                    aria-hidden="true"
-                  />
-                  <h2 className="text-body-m sm:text-subtitle-s font-bold text-neutral-100">
-                    {t("sectionTitle")}
-                  </h2>
-                  <span className="text-xs px-2 py-0.5 rounded-full bg-surface dark:bg-white/10 text-neutral-300 border border-neutral-700 dark:border-white/10 shrink-0">
-                    {filteredFaqs.length}{" "}
-                    {filteredFaqs.length === 1
-                      ? t("topicSingular")
-                      : t("topicPlural")}
-                  </span>
-                </div>
+            <section
+              aria-labelledby={faqHeadingId}
+              className="flex flex-col gap-4"
+            >
+              <AppSectionHeader
+                title={t("sectionTitle")}
+                titleId={faqHeadingId}
+                actions={
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={handleExpandAll}
+                      className={APP_ACTION_GHOST}
+                    >
+                      {t("expandAll")}
+                    </button>
+                    <span
+                      aria-hidden="true"
+                      className="text-neutral-400 dark:text-neutral-600 select-none"
+                    >
+                      ·
+                    </span>
+                    <button
+                      type="button"
+                      onClick={handleCollapseAll}
+                      className={APP_ACTION_GHOST}
+                    >
+                      {t("collapseAll")}
+                    </button>
+                  </div>
+                }
+              >
+                <span className={APP_SECTION_COUNT}>
+                  {filteredFaqs.length}{" "}
+                  {filteredFaqs.length === 1
+                    ? t("topicSingular")
+                    : t("topicPlural")}
+                </span>
+              </AppSectionHeader>
 
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={handleExpandAll}
-                    className="text-xs text-neutral-400 hover:text-gold-ink dark:hover:text-gold transition-colors font-medium cursor-pointer rounded px-1 py-0.5 outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
-                  >
-                    {t("expandAll")}
-                  </button>
-                  <span
-                    aria-hidden="true"
-                    className="text-neutral-400 dark:text-neutral-600"
-                  >
-                    •
-                  </span>
-                  <button
-                    type="button"
-                    onClick={handleCollapseAll}
-                    className="text-xs text-neutral-400 hover:text-gold-ink dark:hover:text-gold transition-colors font-medium cursor-pointer rounded px-1 py-0.5 outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
-                  >
-                    {t("collapseAll")}
-                  </button>
-                </div>
-              </div>
-
-              <div className="flex flex-col gap-3">
+              <div className="flex flex-col gap-2.5">
                 {filteredFaqs.map((faq) => (
                   <HelpFaqCard
                     key={faq.id}

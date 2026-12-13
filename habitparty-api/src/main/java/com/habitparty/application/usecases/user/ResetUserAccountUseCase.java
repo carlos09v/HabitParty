@@ -12,6 +12,7 @@ import com.habitparty.application.ports.FocusActivityRepository;
 import com.habitparty.application.ports.FocusRecordRepository;
 import com.habitparty.application.ports.InventoryItemRepository;
 import com.habitparty.application.ports.ProfileHighlightRepository;
+import com.habitparty.application.ports.RewardQueueItemRepository;
 import com.habitparty.application.ports.RewardRepository;
 import com.habitparty.application.ports.SocialNotificationRepository;
 import com.habitparty.application.ports.TaskRepository;
@@ -43,6 +44,12 @@ public class ResetUserAccountUseCase {
   private final SocialNotificationRepository socialNotificationPort;
   private final EvaluateUserAchievementsUseCase evaluateUserAchievementsUseCase;
   private final UserArtifactRepository userArtifactPort;
+  private RewardQueueItemRepository rewardQueueItemPort;
+
+  @Autowired(required = false)
+  public void setRewardQueueItemPort(RewardQueueItemRepository rewardQueueItemPort) {
+    this.rewardQueueItemPort = rewardQueueItemPort;
+  }
 
   public ResetUserAccountUseCase(
       UserRepository userPort,
@@ -186,6 +193,9 @@ public class ResetUserAccountUseCase {
       workspacePort.deleteAllByUserId(userId);
       focusActivityPort.deleteAllByUserId(userId);
       inventoryItemPort.deleteAllByUserId(userId);
+      if (rewardQueueItemPort != null) {
+        rewardQueueItemPort.deleteAllByUserId(userId);
+      }
       rewardPort.deleteAllByUserId(userId);
       if (socialNotificationPort != null) {
         socialNotificationPort.deleteAllByUserId(userId);

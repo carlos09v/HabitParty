@@ -1,4 +1,4 @@
-import { Sparkles } from "lucide-react";
+import { Award } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import type { CSSProperties, Ref } from "react";
 import { CoinIcon } from "@/components/ui/CoinIcon";
@@ -81,7 +81,7 @@ export function MysteryBoxTierPopover({
           </div>
           <span
             className={cn(
-              "text-label-m font-bold px-1.5 py-0.5 rounded border leading-none",
+              "text-tiny font-bold px-1.5 py-0.5 rounded border leading-none",
               tier.badgeClass,
             )}
           >
@@ -96,7 +96,7 @@ export function MysteryBoxTierPopover({
 
         {/* Tabela de Chances / Probabilidades */}
         <div className="flex flex-col gap-1.5 pt-1">
-          <div className="flex items-center justify-between text-label-m text-neutral-400 font-semibold uppercase tracking-wider">
+          <div className="flex items-center justify-between text-tiny text-neutral-400 font-semibold">
             <span>
               {isGamified ? t("rngHeader") : t("rngHeaderProductivity")}
             </span>
@@ -132,14 +132,14 @@ export function MysteryBoxTierPopover({
               return (
                 <div
                   key={`${drop.label}-${index}`}
-                  className="flex flex-col gap-0.5 p-1.5 rounded-lg bg-surface/60 dark:bg-white/5 border border-neutral-700/70 dark:border-white/5"
+                  className="flex flex-col gap-0.5 p-1.5 rounded-lg bg-surface/60 dark:bg-white/[0.04] border border-neutral-700/75 dark:border-white/10"
                 >
                   <div className="flex items-center justify-between text-tiny font-bold gap-1.5">
                     <span className="text-neutral-200 truncate pr-1 inline-flex items-center gap-1 min-w-0">
                       {CustomSlotIcon && (
                         <CustomSlotIcon
                           size={11}
-                          className="text-amber-800 dark:text-gold shrink-0"
+                          className="text-gold-ink dark:text-gold shrink-0"
                           aria-hidden="true"
                         />
                       )}
@@ -147,14 +147,14 @@ export function MysteryBoxTierPopover({
                     </span>
                     <span
                       className={cn(
-                        "font-black shrink-0",
+                        "font-mono font-semibold tabular-nums shrink-0",
                         getMysteryBadgeTextClass(drop.badgeVariant),
                       )}
                     >
                       {drop.percentage}%
                     </span>
                   </div>
-                  <span className="text-[10px] text-neutral-400 leading-tight">
+                  <span className="text-tiny text-neutral-400 leading-tight">
                     {dropDescription}
                   </span>
                 </div>
@@ -164,15 +164,15 @@ export function MysteryBoxTierPopover({
 
           {/* Chance bônus de Artefato / Marco Colecionável (espelha MysteryBoxArtifactDropTable.java) */}
           <div className="flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg bg-amber-500/10 dark:bg-gold/10 border border-amber-500/30 dark:border-gold/25 text-tiny">
-            <span className="inline-flex items-center gap-1.5 font-semibold text-amber-800 dark:text-gold min-w-0">
-              <Sparkles size={11} className="shrink-0" aria-hidden="true" />
+            <span className="inline-flex items-center gap-1.5 font-semibold text-gold-ink dark:text-gold min-w-0">
+              <Award size={11} className="shrink-0" aria-hidden="true" />
               <span className="truncate">
                 {isGamified
                   ? t("bonusArtifactLabel")
                   : t("bonusArtifactLabelProductivity")}
               </span>
             </span>
-            <span className="font-black text-amber-800 dark:text-gold tabular-nums shrink-0">
+            <span className="font-mono font-semibold text-gold-ink dark:text-gold tabular-nums shrink-0">
               +{MYSTERY_BOX_ARTIFACT_DROP_CHANCE[tierKey] ?? 5}%
             </span>
           </div>
@@ -188,14 +188,14 @@ export function MysteryBoxTierPopover({
                   : t("priceInCredits")
                 : t("balancedPrice")}
             </span>
-            <span className="font-bold text-gold-ink dark:text-gold flex items-center gap-1 tabular-nums">
-              <CoinIcon size={12} withGlow={isGamified} />
+            <span className="font-mono font-semibold text-gold-ink dark:text-gold flex items-center gap-1 tabular-nums">
+              <CoinIcon size={12} withGlow={false} />
               <span>
                 {formatCoins(displayPrice, { locale })}{" "}
                 {isGamified ? t("coinsUnit") : t("creditsUnit")}
               </span>
               {!isGamified && displayPrice > 0 && (
-                <span className="text-[10px] font-medium text-neutral-400">
+                <span className="text-tiny font-normal text-neutral-400">
                   ({formatCreditsLeisureEquivalence(displayPrice)})
                 </span>
               )}

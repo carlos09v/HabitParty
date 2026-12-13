@@ -1,4 +1,5 @@
 import { Pin, PinOff } from "lucide-react";
+import { APP_ACTION_SECONDARY } from "@/components/ui/appActionStyles";
 import { cn } from "@/utils/cn";
 
 interface GalleryPinButtonProps {
@@ -38,10 +39,10 @@ export function GalleryPinButton({
         onClick={onPin}
         aria-label={resolvedPinAriaLabel}
         className={cn(
-          "inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-colors cursor-pointer whitespace-nowrap shrink-0",
-          isPinned
-            ? "bg-gold/20 border-gold text-gold-ink dark:text-gold"
-            : "bg-surface/70 border-neutral-700 text-neutral-200 hover:border-gold/50 hover:text-gold-ink dark:border-primary/25 dark:text-neutral-300 dark:hover:text-gold",
+          APP_ACTION_SECONDARY,
+          "px-2.5 py-1 text-label-g",
+          isPinned &&
+            "bg-primary/15 border-primary/50 text-primary dark:bg-primary/20 dark:border-primary-light/50 dark:text-primary-light hover:border-primary dark:hover:border-primary-light",
         )}
       >
         <Pin size={11} aria-hidden="true" />
@@ -53,7 +54,10 @@ export function GalleryPinButton({
           onClick={onUnpin}
           aria-label={resolvedUnpinAriaLabel}
           title={unpinLabel}
-          className="inline-flex items-center justify-center p-1 rounded-lg border border-neutral-700 bg-surface/70 text-neutral-300 hover:border-red-500/40 hover:text-red-600 dark:hover:text-red-400 transition-colors cursor-pointer"
+          className={cn(
+            APP_ACTION_SECONDARY,
+            "p-1.5 hover:border-danger-500/45 hover:text-danger-500 dark:hover:text-rose-400",
+          )}
         >
           <PinOff size={11} aria-hidden="true" />
         </button>

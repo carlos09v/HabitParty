@@ -136,8 +136,12 @@ export function PickerMetricsSection({
     <div className="flex flex-col gap-5">
       {/* SEÇÃO 1: MÉTRICAS DO PERFIL (INCLUINDO MAIOR STREAK DE TAREFA) */}
       <div className="flex flex-col gap-2.5">
-        <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-neutral-300">
-          <BarChart3 size={14} className="text-sky-400" aria-hidden="true" />
+        <div className="flex items-center gap-2 text-xs font-semibold text-neutral-200">
+          <BarChart3
+            size={14}
+            className="text-info shrink-0"
+            aria-hidden="true"
+          />
           <span>{t("metricsSectionTitle")}</span>
         </div>
 
@@ -152,15 +156,15 @@ export function PickerMetricsSection({
       {taskStreakItems.length > 0 && (
         <div className="flex flex-col gap-2.5">
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-neutral-300">
+            <div className="flex items-center gap-2 text-xs font-semibold text-neutral-200">
               <Flame
                 size={14}
-                className="text-warning-500"
+                className="text-warning-500 shrink-0"
                 aria-hidden="true"
               />
               <span>{t("tasksSectionTitle")}</span>
             </div>
-            <span className="text-[11px] font-semibold text-neutral-400 tabular-nums">
+            <span className="text-label-g font-mono font-semibold text-neutral-400 tabular-nums">
               {taskStreakItems.length}
             </span>
           </div>

@@ -56,7 +56,7 @@ export function DangerZoneCard({ initialUser = null }: DangerZoneCardProps) {
         <button
           type="button"
           onClick={() => setIsModalOpen(true)}
-          className="w-full sm:w-auto justify-center rounded-xl border border-red-500/30 bg-red-500/10 text-red-700 hover:bg-red-600 hover:text-white dark:border-red-500/50 dark:bg-red-600/20 dark:text-red-300 transition-colors font-bold cursor-pointer shrink-0 flex items-center gap-2 shadow-xs px-4 py-2.5 text-sm"
+          className="w-full sm:w-auto justify-center rounded-xl border border-danger-500/35 bg-danger-500/10 text-danger-500 hover:bg-danger-500 hover:text-white dark:border-danger-400/45 dark:bg-danger-500/15 dark:text-rose-300 transition-colors font-semibold cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring shrink-0 flex items-center gap-2 px-4 py-2.5 text-sm"
         >
           <Trash2 size={16} aria-hidden="true" />
           {t("deleteButton")}
@@ -69,20 +69,19 @@ export function DangerZoneCard({ initialUser = null }: DangerZoneCardProps) {
           onClose={() => !isPending && setIsModalOpen(false)}
           onConfirm={handleDelete}
           title={t("modalTitle")}
-          description={
-            <div className="flex flex-col gap-3">
-              <span>{t("modalDesc")}</span>
-              {hasActiveRecurringSubscription && (
-                <div className="flex items-start gap-2 rounded-xl border border-amber-500/35 bg-amber-500/10 px-3 py-2 text-xs font-medium text-amber-800 dark:text-amber-300">
-                  <CreditCard
-                    size={15}
-                    className="shrink-0 mt-0.5"
-                    aria-hidden="true"
-                  />
-                  <span>{t("activeSubscriptionAutoCancelNotice")}</span>
-                </div>
-              )}
-            </div>
+          icon={<Trash2 size={18} aria-hidden="true" />}
+          description={t("modalDesc")}
+          consequence={
+            hasActiveRecurringSubscription ? (
+              <div className="flex items-start gap-2 font-medium text-neutral-200">
+                <CreditCard
+                  size={15}
+                  className="shrink-0 mt-0.5 text-danger-400"
+                  aria-hidden="true"
+                />
+                <span>{t("activeSubscriptionAutoCancelNotice")}</span>
+              </div>
+            ) : undefined
           }
           confirmText={t("modalConfirm")}
           cancelText={t("modalCancel")}

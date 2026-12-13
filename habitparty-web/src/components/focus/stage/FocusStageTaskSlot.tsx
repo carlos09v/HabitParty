@@ -31,16 +31,23 @@ import { formatSuggestedTierLabel } from "@/utils/taskEffortToast";
 interface FocusStageTaskSlotProps {
   target: FocusActiveTarget | null;
   linkedTask?: FocusableTaskItem;
+  suggestedTask?: FocusableTaskItem | null;
+  continuityNextTask?: {
+    task: FocusableTaskItem;
+    completedTitle?: string;
+  } | null;
   isSessionIdle?: boolean;
   isCompletingLinkedTask?: boolean;
   onOpenLinkTask: () => void;
   onOpenLinkActivity: () => void;
+  onQuickSelectTask?: (task: { id: string; title: string }) => void;
+  onDismissContinuity?: () => void;
   onCompleteLinkedTask: (taskId: string, taskName?: string) => void;
   onUnlinkTask: () => void;
 }
 
 const ICON_ACTION_SIZE_CLASSES =
-  "min-w-8 min-h-8 pointer-coarse:min-w-11 pointer-coarse:min-h-11 rounded-md inline-flex items-center justify-center transition-colors";
+  "min-w-8 min-h-8 pointer-coarse:min-w-11 pointer-coarse:min-h-11 rounded-md inline-flex items-center justify-center transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring";
 
 interface LinkedTaskBarProps {
   taskTitle: string;
@@ -261,12 +268,15 @@ function LinkedTaskBar({
 
   return (
     <div
-      className={`relative overflow-hidden w-full min-h-[38px] rounded-lg border ${borderClassName} bg-surface/65 dark:bg-surface/60 px-2.5 py-1 flex items-center justify-between gap-2`}
+      className={cn(
+        "relative overflow-hidden w-full min-h-[38px] rounded-lg border bg-card dark:bg-surface/60 px-2.5 py-1 flex items-center justify-between gap-2",
+        borderClassName,
+      )}
     >
       <div className="flex items-center gap-1.5 min-w-0 flex-1">
         <ListTodo
           size={13}
-          className="text-primary dark:text-gold shrink-0"
+          className="text-primary dark:text-primary-light shrink-0"
           aria-hidden="true"
         />
         <span
@@ -305,7 +315,7 @@ function LinkedTaskBar({
               </>
             }
             triggerClassName={cn(
-              "inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md border text-[10px] font-bold leading-none tabular-nums whitespace-nowrap shrink-0 hover:opacity-90 focus-visible:ring-2 focus-visible:ring-focus-ring",
+              "inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md border font-mono text-tiny font-semibold leading-none tabular-nums whitespace-nowrap shrink-0 hover:opacity-90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
               effortMeta.pillStyle,
             )}
           >
@@ -324,12 +334,19 @@ function LinkedTaskBar({
             onClick={() => onCompleteLinkedTask(taskId, taskTitle)}
             title={completeLabel}
             aria-label={completeLabel}
-            className={`${ICON_ACTION_SIZE_CLASSES} bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-success-300 dark:text-emerald-300 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed`}
+            className={cn(
+              ICON_ACTION_SIZE_CLASSES,
+              "bg-emerald-500/12 hover:bg-emerald-500/20 border border-emerald-500/40 text-success-300 dark:text-emerald-300 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed",
+            )}
           >
             {isCompletingLinkedTask ? (
-              <Loader2 size={13} className="animate-spin" />
+              <Loader2
+                size={13}
+                aria-hidden="true"
+                className="motion-safe:animate-spin"
+              />
             ) : (
-              <CheckCircle2 size={13} />
+              <CheckCircle2 size={13} aria-hidden="true" />
             )}
           </button>
         )}
@@ -342,14 +359,17 @@ function LinkedTaskBar({
             onClick={onUnlinkTask}
             title={unlinkLabel}
             aria-label={unlinkLabel}
-            className={`${ICON_ACTION_SIZE_CLASSES} bg-card/80 dark:bg-surface hover:bg-red-500/20 border border-neutral-700 dark:border-primary/30 hover:border-red-500/40 text-neutral-400 hover:text-red-400 cursor-pointer`}
+            className={cn(
+              ICON_ACTION_SIZE_CLASSES,
+              "bg-card dark:bg-surface/80 hover:bg-danger-500/12 border border-neutral-700/80 dark:border-white/16 hover:border-danger-500/40 text-neutral-400 hover:text-danger-400 cursor-pointer",
+            )}
           >
             <X size={12} aria-hidden="true" />
           </button>
         )}
       </div>
 
-      {/* Micro-barra de progresso (2px) — no Modo Produtividade, exibida apenas ao atingir limite */}
+      {/* Micro-barra de progresso (2px) — no Modo Essencial, exibida apenas ao atingir limite */}
       {effortProgress && effortMeta?.showProgressBar && (
         <div
           role="progressbar"
@@ -358,7 +378,7 @@ function LinkedTaskBar({
           aria-valuemax={100}
           aria-valuenow={effortMeta.barPercent}
           aria-valuetext={effortMeta.tooltip}
-          className="absolute inset-x-0 bottom-0 h-[2px] bg-neutral-800/40 dark:bg-white/10 pointer-events-none"
+          className="absolute inset-x-0 bottom-0 h-[2px] bg-neutral-700/50 dark:bg-white/10 pointer-events-none"
         >
           <div
             className={cn(
@@ -375,6 +395,98 @@ function LinkedTaskBar({
   );
 }
 
+interface SuggestedTaskSlotBarProps {
+  task: FocusableTaskItem;
+  variant: "suggestion" | "continuity";
+  prefixLabel: string;
+  actionLabel: string;
+  tooltip: string;
+  onQuickSelect: () => void;
+  onChooseOther?: () => void;
+  chooseLabel?: string;
+  chooseTooltip?: string;
+  onDismiss?: () => void;
+  dismissLabel?: string;
+}
+
+function SuggestedTaskSlotBar({
+  task,
+  variant,
+  prefixLabel,
+  actionLabel,
+  tooltip,
+  onQuickSelect,
+  onChooseOther,
+  chooseLabel,
+  chooseTooltip,
+  onDismiss,
+  dismissLabel,
+}: SuggestedTaskSlotBarProps) {
+  return (
+    <div className="w-full min-h-[38px] p-1 pl-2 rounded-lg border border-neutral-600/75 dark:border-white/14 bg-surface/50 dark:bg-surface/35 flex items-center justify-between gap-1.5 min-w-0">
+      <button
+        type="button"
+        onClick={onQuickSelect}
+        title={tooltip}
+        className="flex-1 min-w-0 min-h-8 pointer-coarse:min-h-11 px-1.5 rounded-md flex items-center justify-between gap-2 text-left text-xs hover:bg-primary/10 dark:hover:bg-primary/16 transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+      >
+        <span className="flex items-center gap-1.5 min-w-0 flex-1">
+          {variant === "continuity" ? (
+            <CheckCircle2
+              size={14}
+              className="shrink-0 text-emerald-600 dark:text-emerald-400"
+              aria-hidden="true"
+            />
+          ) : (
+            <ListTodo
+              size={14}
+              className="shrink-0 text-primary dark:text-primary-light"
+              aria-hidden="true"
+            />
+          )}
+          <span className="truncate">
+            <span className="text-neutral-400 font-medium">{prefixLabel} </span>
+            <span className="text-neutral-100 font-semibold">{task.title}</span>
+          </span>
+        </span>
+        <span className="shrink-0 inline-flex items-center gap-1 text-tiny font-semibold text-primary dark:text-primary-light">
+          <span>{actionLabel}</span>
+          <Plus size={12} aria-hidden="true" />
+        </span>
+      </button>
+
+      {(onChooseOther || onDismiss) && (
+        <div className="flex items-center gap-1 shrink-0">
+          {onChooseOther && chooseLabel && (
+            <button
+              type="button"
+              onClick={onChooseOther}
+              title={chooseTooltip}
+              className="min-h-8 pointer-coarse:min-h-11 px-2 rounded-md bg-card hover:bg-card-hover dark:bg-surface/80 dark:hover:bg-surface border border-neutral-600/80 dark:border-white/20 text-neutral-200 hover:text-neutral-50 text-tiny font-semibold transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+            >
+              {chooseLabel}
+            </button>
+          )}
+          {onDismiss && dismissLabel && (
+            <button
+              type="button"
+              onClick={onDismiss}
+              title={dismissLabel}
+              aria-label={dismissLabel}
+              className={cn(
+                ICON_ACTION_SIZE_CLASSES,
+                "text-neutral-400 hover:text-neutral-100 hover:bg-surface/80 dark:hover:bg-white/5 cursor-pointer",
+              )}
+            >
+              <X size={13} aria-hidden="true" />
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 /**
  * Painel de tarefa vinculada posicionado na coluna principal de ações do Hero de Foco
  * (logo abaixo de Começar / Salvar Tempo Parcial) para alta visibilidade e acesso rápido.
@@ -382,10 +494,14 @@ function LinkedTaskBar({
 export const FocusStageTaskSlot = memo(function FocusStageTaskSlot({
   target,
   linkedTask,
+  suggestedTask = null,
+  continuityNextTask = null,
   isSessionIdle = true,
   isCompletingLinkedTask = false,
   onOpenLinkTask,
   onOpenLinkActivity,
+  onQuickSelectTask,
+  onDismissContinuity,
   onCompleteLinkedTask,
   onUnlinkTask,
 }: FocusStageTaskSlotProps) {
@@ -418,7 +534,28 @@ export const FocusStageTaskSlot = memo(function FocusStageTaskSlot({
     );
   }, [linkedTask, liveElapsedMinutes]);
 
-  if (!target || target.type === "inventory") {
+  if (target?.type === "inventory") {
+    return null;
+  }
+
+  if (!target) {
+    if (continuityNextTask && onQuickSelectTask) {
+      const { task } = continuityNextTask;
+      return (
+        <SuggestedTaskSlotBar
+          task={task}
+          variant="continuity"
+          prefixLabel={`${t("continuityCompletedLabel")} · ${t("nextSuggestedPrefix")}`}
+          actionLabel={t("focusNextTask")}
+          tooltip={t("quickLinkSuggestionTooltip", { title: task.title })}
+          onQuickSelect={() =>
+            onQuickSelectTask({ id: task.id, title: task.title })
+          }
+          onDismiss={onDismissContinuity}
+          dismissLabel={t("dismissContinuity")}
+        />
+      );
+    }
     return null;
   }
 
@@ -430,7 +567,7 @@ export const FocusStageTaskSlot = memo(function FocusStageTaskSlot({
         taskId={taskId}
         effortProgress={effortProgress}
         isGamified={isGamified}
-        borderClassName="border-primary/30 dark:border-primary/40"
+        borderClassName="border-neutral-700/80 dark:border-white/14"
         isCompletingLinkedTask={isCompletingLinkedTask}
         completeLabel={t("completeLinkedTask")}
         unlinkLabel={t("unlinkTask")}
@@ -443,7 +580,7 @@ export const FocusStageTaskSlot = memo(function FocusStageTaskSlot({
             onClick={onOpenLinkActivity}
             title={t("linkActivityTooltip")}
             aria-label={t("linkActivityButton")}
-            className="min-h-8 pointer-coarse:min-h-11 px-2.5 rounded-md inline-flex items-center gap-1 bg-amber-500/10 dark:bg-gold/15 hover:bg-amber-500/20 dark:hover:bg-gold/25 border border-amber-500/40 dark:border-gold/45 text-amber-800 dark:text-gold text-[11px] font-bold transition-colors cursor-pointer"
+            className="min-h-8 pointer-coarse:min-h-11 px-2.5 rounded-md inline-flex items-center gap-1 bg-primary/10 dark:bg-primary/18 hover:bg-primary/18 dark:hover:bg-primary/25 border border-primary/40 text-primary dark:text-primary-light text-label-g font-semibold transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
           >
             <Layers size={12} aria-hidden="true" />
             <span className="truncate max-w-[92px]">
@@ -463,7 +600,7 @@ export const FocusStageTaskSlot = memo(function FocusStageTaskSlot({
         taskId={taskId}
         effortProgress={effortProgress}
         isGamified={isGamified}
-        borderClassName="border-primary/35 dark:border-primary-light/40"
+        borderClassName="border-neutral-700/80 dark:border-white/14"
         isCompletingLinkedTask={isCompletingLinkedTask}
         completeLabel={t("completeLinkedTask")}
         unlinkLabel={t("unlinkTask")}
@@ -476,7 +613,10 @@ export const FocusStageTaskSlot = memo(function FocusStageTaskSlot({
             onClick={onOpenLinkTask}
             title={t("switchLinkedTask")}
             aria-label={t("switchLinkedTask")}
-            className={`${ICON_ACTION_SIZE_CLASSES} bg-card/80 dark:bg-surface hover:bg-amber-500/15 dark:hover:bg-gold/15 border border-neutral-700 dark:border-primary/30 hover:border-amber-500/45 dark:hover:border-gold/45 text-neutral-300 hover:text-gold-ink dark:hover:text-gold cursor-pointer`}
+            className={cn(
+              ICON_ACTION_SIZE_CLASSES,
+              "bg-card hover:bg-card-hover dark:bg-surface/80 dark:hover:bg-surface border border-neutral-600/80 dark:border-white/20 hover:border-neutral-500 dark:hover:border-white/35 text-neutral-200 hover:text-neutral-50 cursor-pointer",
+            )}
           >
             <ArrowRightLeft size={12} aria-hidden="true" />
           </button>
@@ -485,14 +625,58 @@ export const FocusStageTaskSlot = memo(function FocusStageTaskSlot({
     );
   }
 
-  // 3. Atividade sem Tarefa Vinculada (barra horizontal compacta)
+  // 3. Atividade sem Tarefa Vinculada (continuidade pós-conclusão, sugestão 1-clique ou picker)
   if (target.type === "activity") {
+    if (continuityNextTask && onQuickSelectTask) {
+      const { task } = continuityNextTask;
+      return (
+        <SuggestedTaskSlotBar
+          task={task}
+          variant="continuity"
+          prefixLabel={t("nextSuggestedPrefix")}
+          actionLabel={t("focusNextTask")}
+          tooltip={t("quickLinkSuggestionTooltip", { title: task.title })}
+          onQuickSelect={() =>
+            onQuickSelectTask({ id: task.id, title: task.title })
+          }
+          onChooseOther={onOpenLinkTask}
+          chooseLabel={t("chooseAnotherTask")}
+          chooseTooltip={t("linkTaskTooltip")}
+          onDismiss={onDismissContinuity}
+          dismissLabel={t("dismissContinuity")}
+        />
+      );
+    }
+
+    if (suggestedTask && onQuickSelectTask) {
+      return (
+        <SuggestedTaskSlotBar
+          task={suggestedTask}
+          variant="suggestion"
+          prefixLabel={`${t("suggestedTaskPrefix")}:`}
+          actionLabel={t("linkTarget")}
+          tooltip={t("quickLinkSuggestionTooltip", {
+            title: suggestedTask.title,
+          })}
+          onQuickSelect={() =>
+            onQuickSelectTask({
+              id: suggestedTask.id,
+              title: suggestedTask.title,
+            })
+          }
+          onChooseOther={onOpenLinkTask}
+          chooseLabel={t("chooseAnotherTask")}
+          chooseTooltip={t("linkTaskTooltip")}
+        />
+      );
+    }
+
     return (
       <button
         type="button"
         onClick={onOpenLinkTask}
         title={t("linkTaskTooltip")}
-        className="w-full min-h-[38px] py-1.5 px-2.5 rounded-lg border border-dashed border-amber-500/45 dark:border-gold/40 bg-amber-500/5 dark:bg-gold/5 hover:bg-amber-500/15 dark:hover:bg-gold/15 hover:border-amber-500/75 dark:hover:border-gold/70 text-amber-800 dark:text-gold text-xs font-bold flex items-center justify-between gap-2 transition-colors cursor-pointer"
+        className="w-full min-h-[38px] py-1.5 px-2.5 rounded-lg border border-dashed border-neutral-600/75 dark:border-white/16 bg-surface/50 dark:bg-surface/35 hover:bg-primary/8 dark:hover:bg-primary/14 hover:border-primary/50 text-neutral-200 hover:text-primary dark:hover:text-primary-light text-xs font-semibold flex items-center justify-between gap-2 transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
       >
         <span className="flex items-center gap-1.5 min-w-0">
           <ListTodo size={14} className="shrink-0" aria-hidden="true" />

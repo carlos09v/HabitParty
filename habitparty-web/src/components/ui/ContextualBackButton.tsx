@@ -4,6 +4,7 @@ import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { APP_ACTION_GHOST } from "@/components/ui/appActionStyles";
 import { cn } from "@/utils";
 
 interface ContextualBackButtonProps {
@@ -127,7 +128,8 @@ export function ContextualBackButton({
         }
       }}
       className={cn(
-        "inline-flex items-center gap-2 text-xs font-bold text-neutral-300 hover:text-amber-800 dark:hover:text-gold transition-colors w-fit",
+        APP_ACTION_GHOST,
+        "gap-1.5 text-neutral-300 w-fit",
         className,
       )}
     >

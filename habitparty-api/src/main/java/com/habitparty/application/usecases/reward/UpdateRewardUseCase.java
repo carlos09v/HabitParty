@@ -2,17 +2,20 @@ package com.habitparty.application.usecases.reward;
 
 import java.time.Clock;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.habitparty.application.ports.RewardQueueItemRepository;
 import com.habitparty.application.ports.RewardRepository;
 import com.habitparty.application.ports.UserRepository;
 import com.habitparty.core.domain.entities.User;
 import com.habitparty.core.domain.entities.reward.Reward;
 import com.habitparty.core.domain.entities.reward.RewardGrouping;
+import com.habitparty.core.domain.entities.reward.RewardQueueItem;
 import com.habitparty.core.domain.enums.RewardCategory;
 import com.habitparty.core.domain.enums.RewardPackageLevel;
 import com.habitparty.core.exceptions.ResourceNotFoundException;
@@ -23,12 +26,18 @@ public class UpdateRewardUseCase {
   private final RewardRepository port;
   private final UserRepository userPort;
   private final Clock clock;
+  private RewardQueueItemRepository queuePort;
 
   @Autowired
   public UpdateRewardUseCase(RewardRepository port, UserRepository userPort, Clock clock) {
     this.port = port;
     this.userPort = userPort;
     this.clock = clock != null ? clock : Clock.systemUTC();
+  }
+
+  @Autowired(required = false)
+  public void setQueuePort(RewardQueueItemRepository queuePort) {
+    this.queuePort = queuePort;
   }
 
   public UpdateRewardUseCase(RewardRepository port, UserRepository userPort) {
@@ -53,6 +62,7 @@ public class UpdateRewardUseCase {
     int previousGroupCount = RewardGrouping.countRegularDistinctGroups(userRewards);
     int previousDebtCount = RewardGrouping.countActiveDebts(userRewards);
     String previousGroupKey = RewardGrouping.groupKey(reward);
+    boolean previouslySupportedQueue = RewardQueueItem.supportsQueue(reward);
     RewardPackageLevel previousPackageLevel = reward.getPackageLevel().orElse(RewardPackageLevel.NONE);
 
     reward.updateDetails(
@@ -84,6 +94,26 @@ public class UpdateRewardUseCase {
       }
     }
 
-    return port.save(reward);
+    Reward saved = port.save(reward);
+
+    if (queuePort != null && previouslySupportedQueue) {
+      boolean nowSupportsQueue = RewardQueueItem.supportsQueue(saved);
+      boolean groupChanged = !Objects.equals(previousGroupKey, newGroupKey);
+      if (!nowSupportsQueue || groupChanged) {
+        Reward survivingOldSibling = userRewards.stream()
+            .filter(r -> !Objects.equals(r.getId(), saved.getId())
+                && RewardQueueItem.supportsQueue(r)
+                && Objects.equals(RewardGrouping.groupKey(r), previousGroupKey))
+            .findFirst()
+            .orElse(null);
+        if (survivingOldSibling != null) {
+          queuePort.reassignRewardIds(userIdLogado, List.of(saved.getId()), survivingOldSibling.getId());
+        } else if (!nowSupportsQueue) {
+          queuePort.deleteAllByUserIdAndRewardIds(userIdLogado, List.of(saved.getId()));
+        }
+      }
+    }
+
+    return saved;
   }
 }

@@ -112,7 +112,12 @@ export function RewardSingleUseSection({
             </span>
             <InfoTooltip
               title={t("singleUseTiersTooltipTitle")}
-              icon={<Info size={13} className="text-gold shrink-0" />}
+              icon={
+                <Info
+                  size={13}
+                  className="text-gold-ink dark:text-gold shrink-0"
+                />
+              }
               size={13}
               align="left"
               side="top"
@@ -125,7 +130,7 @@ export function RewardSingleUseSection({
               </p>
             </InfoTooltip>
           </div>
-          <span className="text-label-m text-neutral-400">
+          <span className="text-tiny text-neutral-400">
             {t("singleUseTiersHint")}
           </span>
         </div>
@@ -136,7 +141,7 @@ export function RewardSingleUseSection({
             disabled={isPending}
             onClick={() => onSingleUseTierSelect("Nenhum")}
             className={cn(
-              "flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-label-g font-semibold transition-[color,background-color,border-color,box-shadow,transform] cursor-pointer select-none active:scale-95",
+              "flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-label-g font-semibold transition-colors cursor-pointer select-none",
               toPackageMessageKey(packageLevel) === "NONE"
                 ? SINGLE_USE_NONE_OPTION.selectedClass
                 : SINGLE_USE_NONE_OPTION.unselectedClass,
@@ -172,11 +177,11 @@ export function RewardSingleUseSection({
                   onSingleUseTierSelect(tier.packageLevel, adjustedPrice);
                 }}
                 className={cn(
-                  "flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-label-g font-semibold transition-[color,background-color,border-color,box-shadow,transform] select-none tabular-nums",
+                  "flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-label-g font-semibold transition-colors select-none font-mono tabular-nums",
                   isTierDisabled
                     ? "opacity-70 cursor-not-allowed border-neutral-600 dark:border-white/15 bg-surface/70 dark:bg-surface/40 text-neutral-400 line-through"
                     : cn(
-                        "cursor-pointer active:scale-95",
+                        "cursor-pointer",
                         isSelected ? tier.selectedClass : tier.unselectedClass,
                       ),
                 )}

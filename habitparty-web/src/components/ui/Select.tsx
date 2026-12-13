@@ -25,7 +25,10 @@ export function Select({
   noResultsMessage,
   filterTabs,
   compact = false,
+  size,
+  active,
   variant = "default",
+  surface = "default",
   align,
   icon,
   value,
@@ -126,6 +129,8 @@ export function Select({
   const isInline = variant === "inline";
   const isFilter = variant === "filter";
   const isAutoWidth = isInline || isFilter;
+  const resolvedFilterSize = size ?? (compact ? "sm" : "md");
+  const isFilterActive = active ?? Boolean(currentValue);
   const hasExplicitWidth = Boolean(
     className && /\b(w-full|w-\S+|flex-1)\b/.test(className),
   );
@@ -338,7 +343,7 @@ export function Select({
       style={floatingStyle}
       className={cn(
         shouldRenderPortal ? "fixed z-[150]" : "absolute z-50",
-        "bg-card dark:bg-popover border border-neutral-700 dark:border-primary/40 rounded-xl shadow-2xl overflow-hidden flex flex-col animate-in fade-in zoom-in-95 duration-100",
+        "bg-card dark:bg-popover border border-neutral-700/75 dark:border-white/14 rounded-xl shadow-2xl overflow-hidden flex flex-col animate-in fade-in zoom-in-95 duration-100",
         coords?.placement === "top" ? "origin-bottom" : "origin-top",
         isInline
           ? cn(
@@ -367,7 +372,7 @@ export function Select({
       )}
     >
       {searchable && !isInline && (
-        <search className="p-2 border-b border-neutral-700/80 dark:border-white/10 bg-card dark:bg-popover shrink-0 flex flex-col gap-1.5">
+        <search className="p-2 border-b border-neutral-700/75 dark:border-white/10 bg-card dark:bg-popover shrink-0 flex flex-col gap-1.5">
           <div className="relative flex items-center">
             <Search
               size={13}
@@ -398,7 +403,7 @@ export function Select({
               autoCapitalize="none"
               spellCheck={false}
               aria-label={resolvedSearchPlaceholder}
-              className="w-full pl-8 pr-7 py-1.5 rounded-lg bg-surface border border-neutral-500 dark:bg-white/5 dark:border-neutral-500 text-xs text-neutral-100 placeholder:text-neutral-400 focus:outline-none focus:border-focus-ring"
+              className="w-full pl-8 pr-7 py-1.5 rounded-lg bg-surface dark:bg-surface/70 border border-neutral-600/85 dark:border-white/18 text-xs text-neutral-50 placeholder:text-neutral-400 focus:outline-hidden focus:border-primary focus:ring-2 focus:ring-primary/25 dark:focus:border-primary-light dark:focus:ring-primary-light/30"
             />
             {searchQuery && (
               <button
@@ -433,8 +438,8 @@ export function Select({
                     className={cn(
                       "px-2 py-0.5 rounded-md border text-tiny font-semibold transition-colors cursor-pointer",
                       isTabActive
-                        ? "bg-primary/15 border-primary/40 text-primary dark:bg-gold/15 dark:border-gold/40 dark:text-gold"
-                        : "bg-surface/60 border-neutral-700 text-neutral-400 hover:text-neutral-100 dark:bg-white/5 dark:border-white/10",
+                        ? "bg-primary/15 border-primary/45 text-primary dark:bg-primary/25 dark:border-primary-light/45 dark:text-neutral-50"
+                        : "bg-surface/60 border-neutral-700/75 text-neutral-400 hover:text-neutral-100 dark:bg-white/[0.04] dark:border-white/10",
                     )}
                   >
                     {tab.label}
@@ -503,10 +508,10 @@ export function Select({
                         : "py-2.5 px-4 text-body-s",
                   !isOptionDisabled &&
                     (isSelected
-                      ? "bg-primary/10 text-primary dark:bg-primary/20 dark:text-gold font-bold"
+                      ? "bg-primary/12 text-primary dark:bg-primary/25 dark:text-neutral-50 font-semibold"
                       : isHighlighted
-                        ? "bg-surface-hover text-neutral-50 dark:bg-primary/20 dark:text-neutral-50"
-                        : "text-neutral-200 hover:bg-surface-hover hover:text-neutral-50 dark:text-neutral-100 dark:hover:bg-primary/20 dark:hover:text-neutral-50"),
+                        ? "bg-surface-hover text-neutral-50 dark:bg-white/[0.08] dark:text-neutral-50"
+                        : "text-neutral-200 hover:bg-surface-hover hover:text-neutral-50 dark:text-neutral-100 dark:hover:bg-white/[0.06] dark:hover:text-neutral-50"),
                 )}
               >
                 <span className="flex items-center gap-2 min-w-0 flex-1">
@@ -520,12 +525,12 @@ export function Select({
                 {(opt.badge || opt.meta) && (
                   <span className="flex items-center gap-1.5 shrink-0">
                     {opt.badge && (
-                      <span className="px-1.5 py-0.5 rounded bg-surface border border-neutral-700/80 dark:bg-white/5 dark:border-white/10 text-[10px] font-medium text-neutral-300 max-w-[100px] truncate">
+                      <span className="px-1.5 py-0.5 rounded bg-surface border border-neutral-700/80 dark:bg-white/5 dark:border-white/10 text-tiny font-medium text-neutral-300 max-w-[100px] truncate">
                         {opt.badge}
                       </span>
                     )}
                     {opt.meta && (
-                      <span className="text-[10px] font-medium text-neutral-400 tabular-nums">
+                      <span className="text-tiny font-medium text-neutral-400 tabular-nums">
                         {opt.meta}
                       </span>
                     )}
@@ -596,28 +601,45 @@ export function Select({
             ? cn(
                 "px-2 py-0.5 rounded-md text-xs font-bold gap-1.5",
                 isOpen
-                  ? "bg-gold/15 text-gold border border-gold/40 shadow-glow-gold-xs"
-                  : "bg-transparent text-neutral-100 hover:text-gold hover:bg-white/10 border border-transparent hover:border-white/10",
+                  ? "bg-primary/12 text-primary border border-primary/45 dark:bg-primary/25 dark:text-neutral-50 dark:border-primary-light/45"
+                  : "bg-transparent text-neutral-100 hover:text-neutral-50 hover:bg-neutral-50/[0.08] border border-transparent hover:border-neutral-600/60 dark:hover:border-white/12",
               )
             : isFilter
               ? cn(
-                  "gap-2 rounded-lg bg-surface border font-medium focus:outline-none focus:ring-2 focus:ring-focus-ring",
+                  "rounded-lg bg-surface border font-medium focus:outline-hidden focus:ring-2 focus:ring-focus-ring",
                   hasExplicitWidth && "w-full justify-between",
-                  compact ? "px-2 py-1 text-xs" : "px-3 py-2 text-sm",
-                  currentValue
-                    ? "border-gold-graphic text-gold-ink dark:border-gold dark:text-gold font-bold"
-                    : "border-neutral-500 dark:border-white/25 text-neutral-200 hover:border-neutral-400 dark:hover:border-white/40",
+                  resolvedFilterSize === "xs"
+                    ? "px-2 py-0.5 rounded-md text-tiny font-semibold gap-1.5"
+                    : resolvedFilterSize === "sm"
+                      ? "px-2 py-1 text-xs gap-1.5"
+                      : "px-3 py-2 text-sm gap-2",
+                  isFilterActive
+                    ? "bg-primary/12 border-primary/45 text-primary dark:bg-primary/25 dark:border-primary-light/45 dark:text-neutral-50 font-semibold"
+                    : "border-neutral-700/75 dark:border-white/18 text-neutral-200 hover:border-neutral-500 dark:hover:border-white/30",
                 )
               : cn(
-                  "w-full rounded-lg text-left justify-between",
-                  compact ? "py-2 px-3 text-body-s" : "py-3 px-4 text-body-m",
-                  "bg-card border border-neutral-500 text-neutral-50 shadow-xs",
-                  "dark:bg-primary-dark/20 dark:border-primary-light/55 dark:shadow-none",
-                  "outline-none focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background dark:focus-visible:ring-offset-2",
+                  "w-full text-left justify-between",
+                  surface === "auth" ? "rounded-xl" : "rounded-lg",
+                  compact
+                    ? surface === "auth"
+                      ? "h-10 py-2 px-3 text-sm"
+                      : "py-2 px-3 text-body-s"
+                    : "py-3 px-4 text-body-m",
+                  surface === "auth"
+                    ? "bg-card border border-neutral-500 text-neutral-50 shadow-none"
+                    : "bg-card border border-neutral-600/85 text-neutral-50",
+                  surface === "auth"
+                    ? "dark:bg-surface/65 dark:border-neutral-300/45 dark:shadow-none"
+                    : "dark:bg-surface/55 dark:border-white/18",
+                  "outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background",
                   isOpen
-                    ? "border-primary ring-2 ring-primary/15 dark:ring-0 dark:border-primary-light bg-card dark:bg-primary-dark/30 dark:shadow-[0_0_8px_color-mix(in_srgb,var(--color-primary-light)_30%,transparent)]"
-                    : "hover:border-neutral-400 dark:hover:border-primary-light/60",
-                  error && "border-danger-500/80",
+                    ? surface === "auth"
+                      ? "border-primary ring-2 ring-primary/15 dark:ring-0 dark:border-gold bg-card dark:bg-surface/90"
+                      : "border-primary ring-2 ring-primary/25 bg-card dark:border-primary-light dark:ring-2 dark:ring-primary-light/30 dark:bg-surface/85"
+                    : surface === "auth"
+                      ? "hover:border-neutral-400 dark:hover:border-neutral-200/65"
+                      : "hover:border-neutral-500 dark:hover:border-white/30",
+                  error && "border-danger-500/80 dark:border-rose-400/80",
                   currentOption ? "text-neutral-50" : "text-neutral-400",
                 ),
           disabled && "opacity-50 cursor-not-allowed",
@@ -639,14 +661,21 @@ export function Select({
         </span>
         <ChevronDown
           size={
-            isInline ? 12 : isFilter ? (compact ? 12 : 14) : compact ? 16 : 18
+            isInline
+              ? 12
+              : isFilter
+                ? resolvedFilterSize === "xs"
+                  ? 11
+                  : resolvedFilterSize === "sm"
+                    ? 12
+                    : 14
+                : compact
+                  ? 16
+                  : 18
           }
           className={cn(
             "text-neutral-400 transition-transform duration-200 shrink-0",
-            isOpen &&
-              (isInline || isFilter
-                ? "rotate-180 text-gold"
-                : "rotate-180 text-primary-light"),
+            isOpen && "rotate-180 text-primary dark:text-primary-light",
           )}
         />
       </button>
@@ -663,7 +692,7 @@ export function Select({
         <span
           id={errorId}
           role="alert"
-          className="text-xs text-danger-500 font-semibold mt-0.5"
+          className="text-xs text-danger-500 dark:text-rose-400 font-semibold mt-0.5 leading-snug"
         >
           {error}
         </span>

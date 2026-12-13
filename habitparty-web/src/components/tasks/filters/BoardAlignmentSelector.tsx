@@ -1,4 +1,9 @@
 import { useTranslations } from "next-intl";
+import {
+  APP_SEGMENT_ACTIVE,
+  APP_SEGMENT_CONTAINER,
+  APP_SEGMENT_INACTIVE,
+} from "@/components/ui/appActionStyles";
 import { ALIGNMENT_OPTIONS } from "@/constants/routine";
 import type { BoardAlignmentSelectorProps } from "@/types/task-ui";
 import { cn } from "@/utils";
@@ -13,7 +18,9 @@ export function BoardAlignmentSelector({
   return (
     <fieldset
       className={cn(
-        "hidden md:inline-flex items-center gap-0.5 rounded-lg bg-card dark:bg-surface border border-neutral-700 dark:border-white/15 p-0.5 m-0 shadow-xs shrink-0",
+        "hidden md:inline-flex",
+        APP_SEGMENT_CONTAINER,
+        "m-0 shrink-0",
         className,
       )}
     >
@@ -35,10 +42,8 @@ export function BoardAlignmentSelector({
             aria-pressed={isActive}
             title={label}
             className={cn(
-              "rounded-md transition-colors cursor-pointer flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring p-1.5",
-              isActive
-                ? "bg-primary/10 border border-primary/35 text-primary dark:bg-gold/20 dark:border-gold/50 dark:text-gold dark:shadow-glow-gold-xs"
-                : "border border-transparent text-neutral-400 hover:text-neutral-100 hover:bg-surface dark:hover:bg-white/5",
+              "rounded-md transition-colors duration-150 cursor-pointer flex items-center justify-center focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring p-1.5",
+              isActive ? APP_SEGMENT_ACTIVE : APP_SEGMENT_INACTIVE,
             )}
           >
             <Icon size={15} aria-hidden="true" />

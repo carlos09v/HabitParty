@@ -146,30 +146,30 @@ export function FocusSidebarRight({
     <aside
       data-panel="sidebar-right"
       className={cn(
-        "shrink-0 bg-background dark:bg-primary-dark/25 border-t xl:border-t-0 xl:border-l border-neutral-700 dark:border-primary/30 h-full flex flex-col overflow-y-auto [@media(min-width:1280px)_and_(min-height:740px)]:overflow-hidden overscroll-contain [scrollbar-gutter:stable] custom-scrollbar w-full xl:w-[345px] p-4 gap-3.5",
+        "shrink-0 bg-surface/65 dark:bg-popover/45 border-t xl:border-t-0 xl:border-l border-neutral-700/75 dark:border-white/9 colorful:bg-surface/80 colorful:dark:bg-popover/65 colorful:border-primary/20 colorful:dark:border-primary-light/16 h-full flex flex-col overflow-y-auto [@media(min-width:1280px)_and_(min-height:740px)]:overflow-hidden overscroll-contain [scrollbar-gutter:stable] custom-scrollbar w-full xl:w-[345px] p-4 gap-3.5",
         className,
       )}
       aria-label={t("ariaLabel")}
     >
       {/* Indicador de Filtro Ativo */}
       {selectedActivityName && (
-        <div className="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-gold/10 border border-gold/40 text-xs shrink-0">
+        <div className="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-primary/10 dark:bg-primary/18 border border-primary/40 text-xs shrink-0">
           <div className="flex items-center gap-1.5 min-w-0">
-            <span className="text-label-g text-neutral-400">
+            <span className="text-label-g text-neutral-300">
               {t("activityFilterLabel")}
             </span>
-            <span className="font-bold text-gold truncate">
+            <span className="font-semibold text-primary dark:text-primary-light truncate">
               {selectedActivityName}
             </span>
           </div>
           <button
             type="button"
             onClick={onClearSelectedActivity}
-            className="flex items-center gap-1 text-neutral-400 hover:text-neutral-100 text-label-g font-semibold px-1.5 py-0.5 rounded hover:bg-white/10 transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1 text-neutral-300 hover:text-neutral-50 text-label-g font-semibold px-1.5 py-0.5 rounded hover:bg-primary/15 transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
             title={t("viewAllActivities")}
           >
             <span>{t("allActivities")}</span>
-            <X size={12} />
+            <X size={12} aria-hidden="true" />
           </button>
         </div>
       )}
@@ -210,7 +210,7 @@ export function FocusSidebarRight({
       {/* 2. Foco em Registro (exibido apenas nas abas operacionais Hoje e Total) */}
       {!isAnalysisTab && (
         <>
-          <div className="h-px w-full bg-neutral-700 dark:bg-white/10 shrink-0" />
+          <div className="h-px w-full bg-neutral-700/70 dark:bg-white/10 shrink-0" />
 
           <FocusRecentRecords
             records={recentRecords}

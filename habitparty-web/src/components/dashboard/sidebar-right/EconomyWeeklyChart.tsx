@@ -57,26 +57,37 @@ export function EconomyWeeklyChart({
 
   if (!hasAnyMovement) {
     return (
-      <div className="rounded-lg border border-dashed border-neutral-700 dark:border-primary/30 bg-card/70 dark:bg-primary-dark/15 p-3.5 text-center flex flex-col items-center gap-1">
+      <div className="rounded-xl border border-dashed border-neutral-600/70 dark:border-white/15 bg-card/50 dark:bg-surface/30 p-3.5 text-center flex flex-col items-center gap-1">
         <span className="text-xs font-semibold text-neutral-300">
           {t("emptyTitle")}
         </span>
-        <span className="text-tiny text-neutral-400 leading-relaxed">
+        <span className="text-label-g text-neutral-400 leading-relaxed">
           {isGamified ? t("emptyHintGamified") : t("emptyHintProductivity")}
         </span>
       </div>
     );
   }
 
+  const earningsTextClass = isGamified
+    ? "text-gold-ink dark:text-gold"
+    : "text-info";
+  const earningsTooltipTextClass = isGamified ? "text-gold" : "text-info";
+  const earningsBarActiveClass = isGamified
+    ? "bg-amber-500 dark:bg-gold colorful:bg-linear-to-t colorful:from-amber-600 colorful:to-gold"
+    : "bg-info colorful:bg-linear-to-t colorful:from-sky-700 colorful:to-info";
+  const earningsBarMutedClass = isGamified
+    ? "bg-amber-500/60 dark:bg-gold/60"
+    : "bg-info/60";
+
   return (
-    <div className="rounded-lg border border-neutral-700 dark:border-primary/30 bg-card dark:bg-primary-dark/20 shadow-2xs dark:shadow-none flex flex-col p-3 gap-3">
+    <div className="app-card rounded-xl flex flex-col p-3 gap-3">
       {/* Cabeçalho do Gráfico com Balanço Dinâmico */}
-      <div className="flex items-center justify-between text-label-g text-neutral-400">
+      <div className="flex items-center justify-between text-label-g text-neutral-300">
         <span>{t("earningsAndSpent")}</span>
-        <span className="font-semibold text-xs transition-colors">
+        <span className="font-mono font-semibold text-xs tabular-nums transition-colors">
           {activeHoveredBar ? (
             <span className="flex items-center gap-1.5">
-              <span className="text-gold-ink dark:text-gold">
+              <span className={earningsTextClass}>
                 +{formatCoins(activeHoveredBar.gold, { locale })}
               </span>
               <span className="text-neutral-400">/</span>
@@ -86,7 +97,7 @@ export function EconomyWeeklyChart({
             </span>
           ) : (
             <span className="flex items-center gap-1.5">
-              <span className="text-gold-ink dark:text-gold">
+              <span className={earningsTextClass}>
                 +{formatCoins(weeklyEarnings, { locale })}
               </span>
               <span className="text-neutral-400">/</span>
@@ -101,7 +112,7 @@ export function EconomyWeeklyChart({
       {/* Barras do gráfico com barras duplas (Ganhos vs Gastos) e tooltip flutuante */}
       <figure
         ref={chartContainerRef}
-        className="w-full m-0 flex items-end justify-between gap-2 sm:gap-3 px-2 border-b border-neutral-700 dark:border-white/10 relative h-16"
+        className="w-full m-0 flex items-end justify-between gap-2 sm:gap-3 px-2 border-b border-neutral-700/70 dark:border-white/[0.09] relative h-16"
         aria-label={
           isGamified
             ? t("chartAriaLabelGamified")
@@ -154,16 +165,21 @@ export function EconomyWeeklyChart({
                   <span className="font-bold text-neutral-300 border-b border-white/10 pb-0.5">
                     {fullLabel}
                   </span>
-                  <div className="flex items-center justify-between gap-3 text-gold font-semibold">
+                  <div
+                    className={cn(
+                      "flex items-center justify-between gap-3 font-semibold",
+                      earningsTooltipTextClass,
+                    )}
+                  >
                     <span>{t("inflows")}</span>
-                    <span className="flex items-center gap-1">
+                    <span className="flex items-center gap-1 font-mono tabular-nums">
                       +{formatCoins(bar.gold, { locale })}
                       <CoinIcon size={11} />
                     </span>
                   </div>
                   <div className="flex items-center justify-between gap-3 text-rose-400 font-semibold">
                     <span>{t("outflows")}</span>
-                    <span className="flex items-center gap-1">
+                    <span className="flex items-center gap-1 font-mono tabular-nums">
                       -{formatCoins(bar.spent ?? 0, { locale })}
                       <CoinIcon size={11} />
                     </span>
@@ -172,7 +188,7 @@ export function EconomyWeeklyChart({
                     <span>{t("netBalance")}</span>
                     <span
                       className={cn(
-                        "flex items-center gap-1",
+                        "flex items-center gap-1 font-mono tabular-nums",
                         netGold >= 0 ? "text-emerald-400" : "text-rose-400",
                       )}
                     >
@@ -197,25 +213,22 @@ export function EconomyWeeklyChart({
                 }}
                 onFocus={() => setHoveredIndex(index)}
                 onBlur={() => setHoveredIndex(null)}
-                className="w-full flex flex-col items-center gap-1.5 h-full justify-end group/bar cursor-pointer bg-transparent border-0 p-0 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring touch-manipulation"
+                className="w-full flex flex-col items-center gap-1.5 h-full justify-end group/bar cursor-pointer bg-transparent border-0 p-0 rounded-md focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring touch-manipulation"
                 title={barSummary}
                 aria-label={barSummary}
                 aria-describedby={isHovered ? tooltipId : undefined}
               >
-                {/* Par de Barras Verticais Lado a Lado: Ganhos (Dourado) e Gastos (Rose) */}
+                {/* Par de Barras Verticais Lado a Lado: Ganhos (Ouro no Aventura / Ciano no Essencial) e Gastos (Rose) */}
                 <div className="w-full flex items-end justify-center gap-1 h-full">
                   {/* Barra de Ganhos */}
                   <div
                     className={cn(
-                      "w-2 sm:w-2.5 rounded-t transition-[transform,scale,background-color,box-shadow] duration-300 ease-out origin-bottom",
+                      "w-2 sm:w-2.5 rounded-t transition-colors duration-150",
                       earnedHeight === 0
                         ? "h-[2px] bg-neutral-700/45 dark:bg-white/12"
-                        : bar.isHighlight
-                          ? "bg-gold-graphic shadow-glow-gold-xs"
-                          : "bg-gold-graphic/85",
-                      earnedHeight > 0 &&
-                        isHovered &&
-                        "scale-y-[1.05] bg-gold-ink dark:bg-gold shadow-glow-gold-sm",
+                        : bar.isHighlight || isHovered
+                          ? earningsBarActiveClass
+                          : earningsBarMutedClass,
                     )}
                     style={
                       earnedHeight > 0
@@ -227,15 +240,12 @@ export function EconomyWeeklyChart({
                   {/* Barra de Gastos */}
                   <div
                     className={cn(
-                      "w-2 sm:w-2.5 rounded-t transition-[transform,scale,background-color,box-shadow] duration-300 ease-out origin-bottom",
+                      "w-2 sm:w-2.5 rounded-t transition-colors duration-150",
                       spentHeight === 0
                         ? "h-[2px] bg-neutral-700/45 dark:bg-white/12"
-                        : bar.isHighlight
-                          ? "bg-rose-600 dark:bg-rose-400 dark:shadow-[0_0_8px_rgba(251,113,133,0.3)]"
-                          : "bg-rose-600/85 dark:bg-rose-400/80",
-                      spentHeight > 0 &&
-                        isHovered &&
-                        "scale-y-[1.05] bg-rose-700 dark:bg-rose-400",
+                        : bar.isHighlight || isHovered
+                          ? "bg-rose-600 dark:bg-rose-400 colorful:bg-linear-to-t colorful:from-rose-600 colorful:to-rose-400"
+                          : "bg-rose-600/65 dark:bg-rose-400/65",
                     )}
                     style={
                       spentHeight > 0
@@ -247,10 +257,12 @@ export function EconomyWeeklyChart({
 
                 <span
                   className={cn(
-                    "text-tiny leading-none transition-colors",
-                    bar.isHighlight || isHovered
-                      ? "text-gold-ink dark:text-gold font-bold"
-                      : "text-neutral-400 font-medium group-hover/bar:text-neutral-200",
+                    "font-mono text-tiny leading-none tabular-nums transition-colors",
+                    isHovered
+                      ? cn(earningsTextClass, "font-semibold")
+                      : bar.isHighlight
+                        ? "text-neutral-100 font-semibold"
+                        : "text-neutral-300 font-medium group-hover/bar:text-neutral-100",
                   )}
                 >
                   {bar.label}
@@ -262,10 +274,10 @@ export function EconomyWeeklyChart({
       </figure>
 
       {/* Legenda Informativa */}
-      <div className="flex items-center justify-center gap-4 pt-0.5 text-label-g text-neutral-400">
+      <div className="flex items-center justify-center gap-4 pt-0.5 text-label-g text-neutral-300">
         <div className="flex items-center gap-1.5">
           <div
-            className="w-2 h-2 rounded-xs bg-gold-graphic"
+            className={cn("w-2 h-2 rounded-xs", earningsBarActiveClass)}
             aria-hidden="true"
           />
           <span>{t("legendEarnings")}</span>

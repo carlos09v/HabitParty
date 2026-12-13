@@ -68,7 +68,7 @@ export default async function RewardsPage({ searchParams }: RewardsPageProps) {
 
   return (
     <ScopedIntlProvider scope="rewards">
-      <PageWrapper>
+      <PageWrapper className="p-3.5 sm:p-4 md:px-5 md:py-4 gap-3.5 sm:gap-4">
         <RewardsContainer
           initialRewards={initialRewards}
           initialOwnedCounts={initialOwnedCounts}

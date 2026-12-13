@@ -163,8 +163,8 @@ class UpdateTaskUseCaseTest {
   }
 
   @Test
-  @DisplayName("Rebaixar tarefa Difícil para Média limpa isRewarded das etapas mantendo os itens no checklist")
-  void downgradeFromHardClearsRewardedChecklistFlags() {
+  @DisplayName("Rebaixar tarefa Difícil para Média mantém todos os itens no checklist intactos")
+  void downgradeFromHardKeepsChecklistItemsIntact() {
     Clock fixedClock = Clock.fixed(Instant.parse("2026-11-14T12:00:00Z"), ZoneId.of("UTC"));
     TaskRepository taskPort = mock(TaskRepository.class);
     UserRepository userPort = mock(UserRepository.class);
@@ -173,14 +173,14 @@ class UpdateTaskUseCaseTest {
 
     UUID userId = UUID.randomUUID();
     UUID taskId = UUID.randomUUID();
-    ChecklistItem rewardedStep = new ChecklistItem(UUID.randomUUID(), taskId, userId, "Etapa 1", false, true);
-    ChecklistItem normalStep = new ChecklistItem(UUID.randomUUID(), taskId, userId, "Padrão", false, false);
+    ChecklistItem step1 = new ChecklistItem(UUID.randomUUID(), taskId, userId, "Etapa 1", false);
+    ChecklistItem step2 = new ChecklistItem(UUID.randomUUID(), taskId, userId, "Padrão", false);
 
     Todo hardTodo = new Todo(
         taskId, UUID.randomUUID(), userId, "Card Difícil", null, 0,
         TaskPriority.HIGH, List.of(), TaskDifficulty.HARD, TaskStatus.PENDING,
         TaskType.TODO, false, LocalDate.of(2026, 11, 20), LocalDateTime.of(2026, 11, 13, 10, 0),
-        List.of(rewardedStep, normalStep), TodoReminderType.NONE, null, null);
+        List.of(step1, step2), TodoReminderType.NONE, null, null);
 
     User user = buildUser(userId, "America/Sao_Paulo");
     when(taskPort.findById(taskId)).thenReturn(Optional.of(hardTodo));
@@ -194,9 +194,7 @@ class UpdateTaskUseCaseTest {
         TodoReminderType.NONE, null, false, null, null);
 
     Task updated = useCase.execute(taskId, userId, downgradeCommand);
-    assertFalse(rewardedStep.isRewarded());
     assertTrue(updated.getChecklist().size() == 2);
-    verify(taskPort).saveChecklistItems(List.of(rewardedStep));
   }
 
   @Test
@@ -269,40 +267,6 @@ class UpdateTaskUseCaseTest {
 
     assertThrows(DomainValidationException.class,
         () -> useCase.execute(taskId, userId, enableHardcoreOnCompleted));
-    verify(taskPort, never()).save(any());
-  }
-
-  @Test
-  @DisplayName("Bloqueia rebaixar dificuldade de HARD em tarefa concluída com etapas recompensadas")
-  void blocksDowngradingCompletedHardTaskWithRewardedChecklistItems() {
-    Clock fixedClock = Clock.fixed(Instant.parse("2026-11-14T12:00:00Z"), ZoneId.of("UTC"));
-    TaskRepository taskPort = mock(TaskRepository.class);
-    UserRepository userPort = mock(UserRepository.class);
-    EmailDispatchLogRepository emailLogPort = mock(EmailDispatchLogRepository.class);
-    UpdateTaskUseCase useCase = new UpdateTaskUseCase(taskPort, userPort, emailLogPort, fixedClock);
-
-    UUID userId = UUID.randomUUID();
-    UUID taskId = UUID.randomUUID();
-    ChecklistItem rewardedStep = new ChecklistItem(UUID.randomUUID(), taskId, userId, "Etapa 1", true, true);
-
-    Todo completedHardTodo = new Todo(
-        taskId, UUID.randomUUID(), userId, "Card Difícil Concluído", null, 0,
-        TaskPriority.HIGH, List.of(), TaskDifficulty.HARD, TaskStatus.COMPLETED,
-        TaskType.TODO, false, LocalDate.of(2026, 11, 20), LocalDateTime.of(2026, 11, 13, 10, 0),
-        List.of(rewardedStep), TodoReminderType.NONE, null, LocalDateTime.of(2026, 11, 14, 11, 0), false);
-
-    User user = buildUser(userId, "America/Sao_Paulo");
-    when(taskPort.findById(taskId)).thenReturn(Optional.of(completedHardTodo));
-    when(userPort.findById(userId)).thenReturn(Optional.of(user));
-
-    UpdateTaskCommand downgradeCommand = new UpdateTaskCommand(
-        "Card Difícil Concluído", null, TaskPriority.HIGH, List.of(),
-        TaskDifficulty.MEDIUM, false, LocalDate.of(2026, 11, 20),
-        null, null, null, null, null, null, null, null,
-        TodoReminderType.NONE, null, false, null, null);
-
-    assertThrows(DomainValidationException.class,
-        () -> useCase.execute(taskId, userId, downgradeCommand));
     verify(taskPort, never()).save(any());
   }
 }

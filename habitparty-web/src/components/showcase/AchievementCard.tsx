@@ -80,24 +80,14 @@ export const AchievementCard = memo(function AchievementCard({
   return (
     <article
       className={cn(
-        "relative overflow-hidden rounded-2xl border p-5 flex flex-col justify-between gap-3.5 transition-colors",
+        "app-card rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-3.5 transition-colors",
         achievement.unlocked
-          ? cn("bg-card dark:bg-surface/60", theme.cardBorder, theme.cardGlow)
-          : "border-neutral-700 bg-surface/55 dark:border-primary/15 dark:bg-surface/15 opacity-80 hover:opacity-100 dark:opacity-75 dark:hover:opacity-95",
+          ? theme.cardBorder
+          : "border-neutral-700/75 dark:border-white/[0.08] opacity-80 hover:opacity-100",
       )}
     >
-      {achievement.unlocked && (
-        <div
-          aria-hidden="true"
-          className={cn(
-            "pointer-events-none absolute inset-0 bg-gradient-to-br opacity-20 dark:opacity-50",
-            theme.accentGradient,
-          )}
-        />
-      )}
-
       {/* TOP ROW: ICON + RARITY + POINTS */}
-      <div className="relative z-10 flex items-start justify-between gap-3">
+      <div className="flex items-start justify-between gap-3">
         <AchievementMedallion
           iconKey={achievement.iconName}
           rarity={achievement.rarity}
@@ -110,7 +100,7 @@ export const AchievementCard = memo(function AchievementCard({
           <div className="flex items-center gap-1.5 flex-wrap justify-end">
             <span
               className={cn(
-                "px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider border",
+                "px-2 py-0.5 rounded-full text-tiny font-semibold border",
                 theme.badgeBg,
                 theme.badgeText,
                 theme.badgeBorder,
@@ -119,19 +109,19 @@ export const AchievementCard = memo(function AchievementCard({
               {tRarities(achievement.rarity)}
             </span>
 
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-gold/15 text-gold-ink dark:text-gold border border-gold/35">
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-tiny font-mono font-semibold tabular-nums bg-amber-500/12 dark:bg-gold/12 text-gold-ink dark:text-gold border border-amber-500/35 dark:border-gold/35">
               <Trophy size={10} aria-hidden="true" />
               {t("pointsBadge", { points: achievement.points })}
             </span>
           </div>
 
           {achievement.unlocked ? (
-            <span className="inline-flex items-center gap-1 text-[11px] font-bold text-success-300 dark:text-emerald-400">
+            <span className="inline-flex items-center gap-1 text-label-g font-semibold text-success-300 dark:text-emerald-400">
               <CheckCircle2 size={12} aria-hidden="true" />
               <span>{t("unlockedBadge")}</span>
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-neutral-400">
+            <span className="inline-flex items-center gap-1 text-label-g font-medium text-neutral-400">
               <Lock size={11} aria-hidden="true" />
               <span>{t("lockedBadge")}</span>
             </span>
@@ -140,11 +130,11 @@ export const AchievementCard = memo(function AchievementCard({
       </div>
 
       {/* MIDDLE: TITLE + DESCRIPTION + LINKED RELIC */}
-      <div className="relative z-10 flex-1 flex flex-col gap-2">
+      <div className="flex-1 flex flex-col gap-2">
         <div>
           <h3
             className={cn(
-              "text-body-m font-extrabold",
+              "text-body-m font-bold",
               achievement.unlocked ? "text-neutral-50" : "text-neutral-200",
             )}
           >
@@ -158,7 +148,7 @@ export const AchievementCard = memo(function AchievementCard({
         {grantedArtifact && grantedArtifactTheme && grantedArtifactCopy && (
           <div
             className={cn(
-              "inline-flex items-center gap-1.5 w-fit max-w-full px-2.5 py-1 rounded-lg border text-[11px] font-bold",
+              "inline-flex items-center gap-1.5 w-fit max-w-full px-2.5 py-1 rounded-lg border text-label-g font-semibold",
               grantedArtifactTheme.badgeBg,
               grantedArtifactTheme.badgeText,
               grantedArtifactTheme.badgeBorder,
@@ -176,11 +166,11 @@ export const AchievementCard = memo(function AchievementCard({
       </div>
 
       {/* BOTTOM: PROGRESS BAR OR UNLOCK DATE + PIN BUTTON */}
-      <div className="relative z-10 pt-2 border-t border-neutral-700 dark:border-primary/15 flex flex-col gap-2">
+      <div className="pt-2.5 border-t border-neutral-700/70 dark:border-white/[0.08] flex flex-col gap-2">
         {!isSecretLocked && (
           <div className="flex flex-col gap-1.5">
-            <div className="flex items-center justify-between text-[11px] font-semibold">
-              <span className="text-neutral-300 tabular-nums">
+            <div className="flex items-center justify-between text-label-g font-medium">
+              <span className="text-neutral-300 font-mono tabular-nums">
                 {t("progressLabel", {
                   current: achievement.currentValue,
                   target: achievement.targetValue,
@@ -188,7 +178,7 @@ export const AchievementCard = memo(function AchievementCard({
               </span>
               <span
                 className={cn(
-                  "font-bold tabular-nums",
+                  "font-mono font-semibold tabular-nums",
                   achievement.unlocked
                     ? "text-gold-ink dark:text-gold"
                     : "text-neutral-400",
@@ -200,9 +190,9 @@ export const AchievementCard = memo(function AchievementCard({
 
             <ProgressBar
               percent={achievement.progressPercent}
-              className="h-2 bg-neutral-700 dark:bg-neutral-900 border border-neutral-600/40 dark:border-primary/15"
+              className="h-1.5 bg-neutral-700/75 dark:bg-white/[0.08]"
               fillClassName={cn(
-                "transition-transform duration-500",
+                "rounded-full transition-transform duration-500",
                 achievement.unlocked ? theme.progressFill : "bg-primary",
               )}
               ariaLabel={t("progressLabel", {
@@ -214,9 +204,9 @@ export const AchievementCard = memo(function AchievementCard({
         )}
 
         {achievement.unlocked && (
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
             {formattedUnlockDate ? (
-              <span className="text-[11px] text-neutral-400">
+              <span className="text-label-g text-neutral-400 font-mono tabular-nums">
                 {t("unlockedOn", { date: formattedUnlockDate })}
               </span>
             ) : (

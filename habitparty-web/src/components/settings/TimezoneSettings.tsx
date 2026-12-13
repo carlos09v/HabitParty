@@ -1,6 +1,6 @@
 "use client";
 
-import { Info, Sparkles } from "lucide-react";
+import { Globe, Info } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useMemo } from "react";
 import { useRegisterSettingsDirty } from "@/components/settings/SettingsDirtyContext";
@@ -116,22 +116,25 @@ export function TimezoneSettings({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="rounded-xl border p-4 flex flex-col gap-1.5 bg-amber-500/10 dark:bg-gold/10 border-amber-500/30 dark:border-gold/30 text-amber-800 dark:text-gold">
+      <div className="app-card rounded-xl p-4 flex flex-col gap-1.5">
         <div className="flex items-center gap-2.5 flex-wrap">
-          <Sparkles
-            size={18}
-            className="shrink-0 text-amber-800 dark:text-gold"
+          <Globe
+            size={16}
+            className="shrink-0 text-primary dark:text-primary-light"
+            aria-hidden="true"
           />
-          <div className="text-body-s">
-            <span className="font-bold">{t("activeLabel")}</span>
-            <span className="font-mono font-semibold">{persistedTimezone}</span>
-            <span className="ml-1.5 opacity-85 font-mono text-xs">
+          <div className="text-body-s text-neutral-200">
+            <span className="font-semibold">{t("activeLabel")}</span>
+            <span className="font-mono font-semibold text-neutral-50">
+              {persistedTimezone}
+            </span>
+            <span className="ml-1.5 font-mono text-xs text-primary dark:text-primary-light tabular-nums">
               ({persistedOffset})
             </span>
           </div>
         </div>
         {hasBrowserMismatch && browserTimezone && browserOffset && (
-          <p className="text-xs text-neutral-300 pl-0 sm:pl-7">
+          <p className="text-xs text-neutral-300 pl-0 sm:pl-6.5">
             {t("browserDiffHint", {
               browserTz: browserTimezone,
               browserOffset,
@@ -153,7 +156,7 @@ export function TimezoneSettings({
           className={cn(
             "text-xs flex items-start gap-1.5 leading-relaxed",
             isCooldownActive
-              ? "text-amber-500 dark:text-amber-400 font-medium"
+              ? "text-gold-ink dark:text-amber-300 font-medium tabular-nums"
               : "text-neutral-400",
           )}
         >
@@ -162,9 +165,10 @@ export function TimezoneSettings({
             className={cn(
               "shrink-0 mt-0.5",
               isCooldownActive
-                ? "text-amber-500 dark:text-amber-400"
+                ? "text-gold-ink dark:text-amber-300"
                 : "text-neutral-400",
             )}
+            aria-hidden="true"
           />
           <span>
             {isCooldownActive

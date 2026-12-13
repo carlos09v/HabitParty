@@ -28,6 +28,7 @@ import {
 import {
   getDateFormat,
   getOptionalThemeCookie,
+  getOptionalUiStyleCookie,
   getTimeFormat,
 } from "@/utils/cookies";
 import { resolveExperienceMode } from "@/utils/experienceMode";
@@ -55,6 +56,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
 
   const [
     theme,
+    uiStyle,
     dateFormat,
     timeFormat,
     workspaces,
@@ -64,6 +66,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
     speculativeTasksCount,
   ] = await Promise.all([
     getOptionalThemeCookie(),
+    getOptionalUiStyleCookie(),
     getDateFormat(),
     getTimeFormat(),
     prefetchedWorkspaces
@@ -131,6 +134,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
 
         <StoreInitializer
           theme={theme}
+          uiStyle={uiStyle}
           dateFormat={dateFormat}
           timeFormat={timeFormat}
           experienceMode={resolveExperienceMode(user?.experienceMode)}

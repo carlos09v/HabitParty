@@ -11,6 +11,7 @@ import org.hibernate.type.SqlTypes;
 import com.habitparty.core.domain.entities.user.OnboardingGuideState;
 import com.habitparty.core.domain.entities.user.UserFocusPreferences;
 import com.habitparty.core.domain.enums.UserExperienceMode;
+import com.habitparty.core.domain.enums.UserUiStyle;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -53,6 +54,11 @@ public class UserPreferencesJpaEntity extends BaseUuidJpaEntity {
   @Builder.Default
   @Column(name = "theme", nullable = false, length = 40, columnDefinition = "varchar(40) default 'dark'")
   private String theme = "dark";
+
+  @Builder.Default
+  @Enumerated(EnumType.STRING)
+  @Column(name = "ui_style", nullable = false, length = 20, columnDefinition = "varchar(20) default 'CLEAN'")
+  private UserUiStyle uiStyle = UserUiStyle.CLEAN;
 
   @Builder.Default
   @Enumerated(EnumType.STRING)

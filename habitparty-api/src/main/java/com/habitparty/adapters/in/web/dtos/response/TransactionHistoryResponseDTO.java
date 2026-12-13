@@ -37,7 +37,10 @@ public record TransactionHistoryResponseDTO(
     BigDecimal debtRemainingSnapshot,
     List<String> tags,
     String columnName,
-    OffsetDateTime createdAt
+    OffsetDateTime createdAt,
+    OffsetDateTime reversedAt,
+    Boolean reversible,
+    Boolean noteEditable
 ) {
 
   public static TransactionHistoryResponseDTO fromDomain(TransactionHistory tx) {
@@ -45,7 +48,18 @@ public record TransactionHistoryResponseDTO(
   }
 
   public static TransactionHistoryResponseDTO fromDomain(TransactionHistory tx, ZoneId userZone) {
+    return fromDomain(tx, userZone, false, !tx.isReversed());
+  }
+
+  public static TransactionHistoryResponseDTO fromDomain(
+      TransactionHistory tx,
+      ZoneId userZone,
+      boolean reversible,
+      boolean noteEditable) {
     OffsetDateTime zonedCreatedAt = UtcDateTimeMapper.toUserOffsetDateTime(tx.getCreatedAt(), userZone);
+    OffsetDateTime zonedReversedAt = tx.getReversedAt()
+        .map(at -> UtcDateTimeMapper.toUserOffsetDateTime(at, userZone))
+        .orElse(null);
     return new TransactionHistoryResponseDTO(
         tx.getId(),
         tx.getReferenceId().orElse(null),
@@ -66,7 +80,10 @@ public record TransactionHistoryResponseDTO(
         tx.getDebtRemainingSnapshot().orElse(null),
         tx.getTagsSnapshot().orElse(null),
         tx.getColumnNameSnapshot().orElse(null),
-        zonedCreatedAt
+        zonedCreatedAt,
+        zonedReversedAt,
+        reversible,
+        noteEditable
     );
   }
 }

@@ -10,11 +10,12 @@ interface DailyScheduleBadgeProps {
   isDone: boolean;
   nextLabel?: string | null;
   isCompact?: boolean;
+  appearance?: "inline" | "pill";
   className?: string;
 }
 
 /**
- * Badge compartilhado de agenda do dia para tarefas Diárias ("Hoje" vs "Próx: ..." / "Folga hoje"),
+ * Indicador compartilhado de agenda do dia para tarefas Diárias ("Hoje" vs "Próx: ..." / "Folga hoje"),
  * unificando a exibição entre `RoutineTaskCard` e `TaskRow`.
  */
 export function DailyScheduleBadge({
@@ -23,26 +24,35 @@ export function DailyScheduleBadge({
   isDone,
   nextLabel,
   isCompact = false,
+  appearance = "inline",
   className,
 }: DailyScheduleBadgeProps) {
   const tWeekDays = useTranslations("dashboard.taskShared.weekDays");
+  const isInline = appearance === "inline";
 
   if (!isDone && isScheduledToday) {
     return (
       <span
         title={tWeekDays("dailyTodayTitle")}
         className={cn(
-          "inline-flex items-center gap-1 rounded font-bold border shrink-0 leading-none",
-          isCompact
-            ? "h-[18px] px-1.5 text-label-s"
-            : "h-[20px] px-1.5 text-label-m",
-          "bg-primary/12 text-primary border-primary/35 dark:bg-magenta/15 dark:text-fuchsia-200 dark:border-magenta/40",
+          "inline-flex items-center gap-1 shrink-0 leading-none",
+          isInline
+            ? cn(
+                "font-semibold text-primary dark:text-fuchsia-300",
+                isCompact ? "text-label-g" : "text-tiny",
+              )
+            : cn(
+                "rounded-sm font-bold border bg-primary/12 text-primary border-primary/35 dark:bg-magenta/15 dark:text-fuchsia-200 dark:border-magenta/40",
+                isCompact
+                  ? "h-4.5 px-1.5 text-label-s"
+                  : "h-5 px-1.5 text-label-m",
+              ),
           className,
         )}
       >
         <span
           aria-hidden="true"
-          className="w-1.5 h-1.5 rounded-full bg-primary dark:bg-magenta shrink-0"
+          className="size-1.5 rounded-full bg-primary dark:bg-magenta shrink-0"
         />
         <span>{tWeekDays("dailyTodayBadge")}</span>
       </span>
@@ -58,19 +68,28 @@ export function DailyScheduleBadge({
             : tWeekDays("dailyRestNoNextTitle")
         }
         className={cn(
-          "inline-flex items-center gap-1 rounded font-semibold border min-w-0 shrink leading-none",
-          isCompact
-            ? "h-[18px] px-1.5 text-label-s"
-            : "h-[20px] px-1.5 text-label-m",
-          "bg-surface/85 text-neutral-300 border-neutral-600/80 dark:bg-white/[0.06] dark:text-neutral-200 dark:border-white/15",
+          "inline-flex items-center gap-1 min-w-0 shrink leading-none",
+          isInline
+            ? cn(
+                "font-medium text-neutral-300",
+                isCompact ? "text-label-g" : "text-tiny",
+              )
+            : cn(
+                "rounded-sm font-semibold border bg-surface/85 text-neutral-300 border-neutral-600/80 dark:bg-white/6 dark:text-neutral-200 dark:border-white/15",
+                isCompact
+                  ? "h-4.5 px-1.5 text-label-s"
+                  : "h-5 px-1.5 text-label-m",
+              ),
           className,
         )}
       >
-        <Calendar
-          size={isCompact ? 9 : 10}
-          className="shrink-0 opacity-80"
-          aria-hidden="true"
-        />
+        {!isInline && (
+          <Calendar
+            size={isCompact ? 9 : 10}
+            className="shrink-0 opacity-80"
+            aria-hidden="true"
+          />
+        )}
         <span className="truncate">
           {nextLabel
             ? tWeekDays("dailyNextBadge", { next: nextLabel })

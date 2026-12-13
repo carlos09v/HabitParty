@@ -55,17 +55,17 @@ export function CatalogCapacityPill({
   return (
     <div
       className={cn(
-        "flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-medium tabular-nums",
+        "flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border font-mono text-xs font-medium tabular-nums",
         isWarning
-          ? "border-amber-500/45 bg-amber-500/12 text-amber-800 dark:text-amber-300"
-          : "border-neutral-700 bg-surface dark:border-white/15 dark:bg-surface/60 text-neutral-300",
+          ? "border-amber-500/45 bg-amber-500/12 text-gold-ink dark:text-amber-300"
+          : "border-neutral-700/75 bg-surface dark:border-white/15 dark:bg-surface/60 text-neutral-300",
       )}
       title={title}
     >
       {isPremium && (
         <Crown
           size={12}
-          className="text-gold-ink dark:text-gold fill-gold/20"
+          className="text-gold-ink dark:text-gold shrink-0"
           aria-hidden="true"
         />
       )}
@@ -75,7 +75,7 @@ export function CatalogCapacityPill({
       {planName && (
         <span
           aria-hidden="true"
-          className="text-tiny text-neutral-400 hidden sm:inline"
+          className="font-sans text-tiny text-neutral-400 hidden sm:inline"
         >
           ({planName})
         </span>
@@ -126,14 +126,15 @@ export function getCatalogItemIconBoxClass(
 ): string {
   if (packageIconTheme) return packageIconTheme;
   return typeKey === "TimeBased"
-    ? "bg-emerald-500/10 text-success-300 border-emerald-500/20 group-hover:border-emerald-500/40 dark:bg-white/10 dark:border-white/15 dark:text-primary-light dark:group-hover:text-gold dark:group-hover:border-gold/40"
-    : "bg-primary/10 text-primary border-primary/20 group-hover:border-primary/40 dark:bg-white/10 dark:border-white/15 dark:text-primary-light dark:group-hover:text-gold dark:group-hover:border-gold/40";
+    ? "bg-emerald-500/10 text-success-300 border-emerald-500/25 group-hover:border-emerald-500/45 dark:bg-white/6 dark:border-white/14 dark:text-primary-light dark:group-hover:border-white/25 colorful:dark:bg-emerald-500/15 colorful:dark:border-emerald-400/30 colorful:dark:text-emerald-300"
+    : "bg-primary/10 text-primary border-primary/25 group-hover:border-primary/45 dark:bg-white/6 dark:border-white/14 dark:text-primary-light dark:group-hover:border-white/25 colorful:dark:bg-primary/22 colorful:dark:border-primary-light/32 colorful:dark:text-primary-light";
 }
 
 interface CatalogStatusBadgeProps {
   variant: CatalogUtilityVariant;
   statusBadgeSlot?: ReactNode;
   inUse: boolean;
+  isGamified?: boolean;
 }
 
 /**
@@ -143,6 +144,7 @@ export function CatalogStatusBadge({
   variant,
   statusBadgeSlot,
   inUse,
+  isGamified = true,
 }: CatalogStatusBadgeProps) {
   const t = useTranslations("ui.itemCatalog");
   if (statusBadgeSlot) {
@@ -154,13 +156,22 @@ export function CatalogStatusBadge({
   return (
     <span
       className={cn(
-        "inline-flex items-center font-bold rounded-md border border-amber-500/40 bg-amber-500/15 text-amber-800 dark:text-amber-300 leading-none shrink-0",
+        "inline-flex items-center font-semibold rounded-md border leading-none shrink-0",
+        isGamified
+          ? "border-amber-500/40 bg-amber-500/12 text-gold-ink dark:border-gold/40 dark:bg-gold/15 dark:text-gold"
+          : "border-sky-600/40 bg-sky-500/12 text-sky-700 dark:border-info/40 dark:bg-info/15 dark:text-info",
         variant === "row"
-          ? "text-label-m gap-1.5 px-2 py-0.5 truncate"
+          ? "text-label-g gap-1.5 px-2 py-0.5 truncate"
           : "text-tiny gap-1 px-1.5 py-0.5 whitespace-nowrap",
       )}
     >
-      <span className="w-1.5 h-1.5 rounded-full bg-gold-ink dark:bg-amber-400 motion-safe:animate-pulse" />
+      <span
+        aria-hidden="true"
+        className={cn(
+          "size-1.5 rounded-full motion-safe:animate-pulse",
+          isGamified ? "bg-amber-500 dark:bg-gold" : "bg-info",
+        )}
+      />
       {t("inFocus")}
     </span>
   );
@@ -176,6 +187,7 @@ interface CatalogPrimaryActionButtonProps {
   isLocked?: boolean;
   inUse: boolean;
   isFocusNavigate: boolean;
+  isCompleteAction?: boolean;
   isDebtCategory: boolean;
   isPartialDebtAction?: boolean;
   isGamified: boolean;
@@ -186,6 +198,7 @@ interface CatalogPrimaryActionButtonProps {
 
 /**
  * Botão de ação principal compartilhado entre `GamifiedItemCard` e `ItemRow`.
+ * Usa a cor análoga do tema (`bg-primary text-on-primary`) para preservar a regra One CTA (`gold-warm` exclusivo do CTA principal da página).
  */
 export function CatalogPrimaryActionButton({
   variant,
@@ -197,6 +210,7 @@ export function CatalogPrimaryActionButton({
   isLocked = false,
   inUse,
   isFocusNavigate,
+  isCompleteAction = false,
   isDebtCategory,
   isPartialDebtAction = false,
   isGamified,
@@ -241,28 +255,34 @@ export function CatalogPrimaryActionButton({
               })
       }
       className={cn(
-        "inline-flex items-center justify-center gap-1.5 font-semibold dark:font-bold transition-[transform,background-color,border-color,color,opacity] duration-150 shadow-xs shrink-0 pointer-coarse:min-h-9 text-xs",
+        "inline-flex items-center justify-center gap-1.5 font-semibold transition-colors duration-150 shrink-0 pointer-coarse:min-h-9 text-xs border focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-offset-card",
         variant === "row"
           ? "rounded-md px-3 py-1.5 sm:py-1"
-          : "rounded-lg px-3 py-1",
+          : "rounded-lg px-3 py-1.5",
         !isActionLoading &&
           !isDisabled &&
           !isLocked &&
           (isFocusNavigate || (canAfford && !inUse))
           ? isPartialDebtAction
-            ? "bg-rose-500/15 hover:bg-rose-500/25 active:bg-rose-500/30 text-rose-800 dark:text-rose-200 border border-rose-500/45 cursor-pointer active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-1 focus-visible:ring-offset-card"
+            ? "bg-rose-500/12 hover:bg-rose-500/20 text-rose-800 dark:text-rose-200 border-rose-500/45 cursor-pointer focus-visible:ring-rose-500"
             : isDebtCategory
-              ? "bg-rose-700 hover:bg-rose-800 active:bg-rose-900 text-white border border-rose-600 dark:shadow-[0_0_10px_rgba(244,63,94,0.25)] cursor-pointer active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-1 focus-visible:ring-offset-card"
-              : "bg-gold hover:bg-gold-hover active:bg-gold-pressed text-on-gold border border-gold shadow-glow-gold-xs cursor-pointer active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-1 focus-visible:ring-offset-card"
+              ? "bg-rose-700 hover:bg-rose-800 active:bg-rose-900 text-white border-rose-600 cursor-pointer focus-visible:ring-rose-500"
+              : isCompleteAction
+                ? "bg-emerald-700 hover:bg-emerald-800 text-white border-emerald-700 dark:bg-emerald-500 dark:hover:bg-emerald-400 dark:text-neutral-950 dark:border-emerald-400 cursor-pointer focus-visible:ring-focus-ring"
+                : isFocusNavigate
+                  ? isGamified
+                    ? "bg-amber-500/12 hover:bg-amber-500/20 border-amber-500/50 text-gold-ink dark:bg-gold/15 dark:hover:bg-gold/25 dark:border-gold/45 dark:text-gold cursor-pointer focus-visible:ring-focus-ring"
+                    : "bg-sky-500/12 hover:bg-sky-500/20 border-sky-600/50 text-sky-700 dark:bg-info/15 dark:hover:bg-info/25 dark:border-info/45 dark:text-info cursor-pointer focus-visible:ring-focus-ring"
+                  : "bg-primary hover:bg-primary-hover active:bg-primary-dark text-on-primary border-transparent cursor-pointer focus-visible:ring-focus-ring colorful:bg-linear-to-r colorful:from-primary colorful:to-primary-dark colorful:shadow-xs"
           : isLocked
-            ? "bg-danger-500/12 text-danger-300 border border-danger-500/35 cursor-not-allowed"
-            : "bg-neutral-700/70 dark:bg-white/10 text-neutral-400 border border-neutral-600 dark:border-white/10 cursor-not-allowed opacity-75 dark:opacity-60",
+            ? "bg-danger-500/12 text-danger-500 dark:text-danger-300 border-danger-500/35 cursor-not-allowed"
+            : "bg-surface/80 dark:bg-white/10 text-neutral-400 border-neutral-700/75 dark:border-white/10 cursor-not-allowed opacity-75 dark:opacity-60",
       )}
     >
       {isActionLoading ? (
         <Loader2
           size={12}
-          className="animate-spin shrink-0"
+          className="motion-safe:animate-spin shrink-0"
           aria-hidden="true"
         />
       ) : isLocked ? (
@@ -318,19 +338,19 @@ export function CatalogSecondaryActionButton({
       }
       title={tooltip ? `${tooltip} — ${title}` : `${label} — ${title}`}
       className={cn(
-        "inline-flex items-center justify-center gap-1 font-semibold transition-[transform,background-color,border-color,color,opacity] duration-150 shrink-0 pointer-coarse:min-h-9 text-xs border cursor-pointer active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-offset-card disabled:opacity-50 disabled:cursor-not-allowed",
+        "inline-flex items-center justify-center gap-1 font-semibold transition-colors duration-150 shrink-0 pointer-coarse:min-h-9 text-xs border cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-offset-card disabled:opacity-50 disabled:cursor-not-allowed",
         tone === "subtle"
-          ? "border-neutral-600/80 dark:border-white/15 bg-surface/80 dark:bg-white/5 hover:bg-surface-hover dark:hover:bg-white/10 hover:border-amber-500/45 dark:hover:border-gold/40 text-neutral-200 hover:text-neutral-50 focus-visible:ring-focus-ring"
+          ? "border-neutral-600/80 dark:border-white/18 bg-card hover:bg-card-hover dark:bg-surface/80 dark:hover:bg-surface hover:border-neutral-500 dark:hover:border-white/30 text-neutral-100 hover:text-neutral-50 focus-visible:ring-focus-ring"
           : "border-rose-500/40 bg-rose-500/10 hover:bg-rose-500/20 text-rose-800 dark:text-rose-200 focus-visible:ring-rose-500",
         variant === "row"
           ? "rounded-md px-2.5 py-1.5 sm:py-1"
-          : "rounded-lg px-2 py-1",
+          : "rounded-lg px-2.5 py-1.5",
       )}
     >
       {isLoading ? (
         <Loader2
           size={12}
-          className="animate-spin shrink-0"
+          className="motion-safe:animate-spin shrink-0"
           aria-hidden="true"
         />
       ) : (
@@ -432,7 +452,7 @@ export function CatalogUtilityActions({
           aria-label={reorderAriaLabel}
           title={reorderAriaLabel}
           className={cn(
-            "inline-flex items-center justify-center rounded-md text-neutral-400 hover:text-neutral-200 hover:bg-surface-hover active:bg-surface-hover dark:hover:bg-white/10 dark:active:bg-white/15 transition-colors cursor-grab active:cursor-grabbing touch-none focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
+            "inline-flex items-center justify-center rounded-md text-neutral-400 hover:text-neutral-100 hover:bg-neutral-50/[0.06] transition-colors cursor-grab active:cursor-grabbing touch-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
             sizing.buttonSize,
           )}
         >
@@ -459,9 +479,9 @@ export function CatalogUtilityActions({
           aria-label={tierDetailsLabel}
           title={tierDetailsLabel}
           className={cn(
-            "inline-flex items-center justify-center rounded-md text-neutral-400 hover:text-gold-ink dark:hover:text-gold hover:bg-surface-hover active:bg-surface-hover dark:hover:bg-white/10 dark:active:bg-white/15 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
+            "inline-flex items-center justify-center rounded-md text-neutral-400 hover:text-primary dark:hover:text-primary-light hover:bg-neutral-50/[0.06] transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
             mysteryPopover.isPinned &&
-              "text-gold-ink bg-surface-hover dark:text-gold dark:bg-white/10",
+              "text-primary bg-primary/10 dark:text-primary-light dark:bg-primary/15",
             sizing.buttonSize,
           )}
         >
@@ -472,7 +492,7 @@ export function CatalogUtilityActions({
       {isDeleteChecking ? (
         <output
           className={cn(
-            "inline-flex items-center justify-center text-gold-ink dark:text-gold",
+            "inline-flex items-center justify-center text-primary dark:text-primary-light",
             sizing.buttonSize,
           )}
           title={t("checkingDeleteAria")}
@@ -480,7 +500,7 @@ export function CatalogUtilityActions({
         >
           <Loader2
             size={sizing.actionIconSize}
-            className="animate-spin"
+            className="motion-safe:animate-spin"
             aria-hidden="true"
           />
         </output>
@@ -494,7 +514,7 @@ export function CatalogUtilityActions({
             aria-label={t("moreActionsAria")}
             title={t("moreActionsAria")}
             className={cn(
-              "inline-flex items-center justify-center rounded-md text-neutral-400 hover:text-neutral-100 hover:bg-surface-hover active:bg-surface-hover dark:hover:bg-white/10 dark:active:bg-white/15 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
+              "inline-flex items-center justify-center rounded-md text-neutral-400 hover:text-neutral-100 hover:bg-neutral-50/[0.06] transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
               sizing.buttonSize,
             )}
           >

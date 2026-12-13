@@ -26,6 +26,7 @@ function useInventoryItemCardPresentation(
     onUseCouponNow,
     onSendToFocus,
     onOpenMysteryBox,
+    onSelectQueueItem,
     onContextMenu,
     isUsing = false,
     isSendingToFocus = false,
@@ -96,13 +97,23 @@ function useInventoryItemCardPresentation(
 
   const reward = item.reward;
   const isActivelyInFocus = meta.isInFocus && !meta.isDepletedCoupon;
+  const supportsQueuePicker = Boolean(
+    !meta.isMystery && !meta.isDepletedCoupon && onSelectQueueItem,
+  );
+  const handleSelectQueue = useCallback(() => {
+    onSelectQueueItem?.(item);
+  }, [item, onSelectQueueItem]);
 
   const statusBadgeSlot = useMemo(
     () =>
       isActivelyInFocus ? (
-        <InventoryLiveStatusBadge itemIds={stackIds} variant={variant} />
+        <InventoryLiveStatusBadge
+          itemIds={stackIds}
+          variant={variant}
+          isGamified={isGamified}
+        />
       ) : undefined,
-    [isActivelyInFocus, stackIds, variant],
+    [isActivelyInFocus, isGamified, stackIds, variant],
   );
 
   return {
@@ -120,6 +131,7 @@ function useInventoryItemCardPresentation(
     showMysteryPriceFooter: false,
     inUse: isActivelyInFocus,
     isActiveFocusSession: isActivelyInFocus,
+    isCompleteAction: meta.isDepletedCoupon,
     isActionLoading: isPrimaryLoading,
     isDragDisabled: isReorderDisabled,
     actionLabel: meta.actionLabel,
@@ -144,6 +156,10 @@ function useInventoryItemCardPresentation(
     dragData,
     lootItems: reward.lootItems,
     statusBadgeSlot,
+    hasQueueItems: (item.reward.queueItems?.length ?? 0) > 0,
+    selectedQueueTitle: !meta.isMystery ? item.selectedQueueTitle : undefined,
+    selectedQueueUrl: !meta.isMystery ? item.selectedQueueUrl : undefined,
+    onSelectQueueItem: supportsQueuePicker ? handleSelectQueue : undefined,
   };
 }
 

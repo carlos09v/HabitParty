@@ -6,10 +6,10 @@ import {
   Flame,
   Gift,
   HelpCircle,
+  PackageCheck,
   Receipt,
   ShieldCheck,
   ShoppingBag,
-  Sparkles,
   Timer,
   Trash2,
   XCircle,
@@ -184,36 +184,36 @@ export const TRANSACTION_TYPE_CONFIG: Record<string, TransactionTypeStyle> = {
     borderClass: "border-l-cyan-500",
     badgeClass:
       "bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 border-cyan-500/35",
-    icon: Sparkles,
+    icon: PackageCheck,
   },
   MYSTERY_BOX_OPENED: {
     borderClass: "border-l-amber-500",
     badgeClass:
-      "bg-amber-500/15 dark:bg-gold/15 text-amber-800 dark:text-gold border-amber-500/35 dark:border-gold/30",
+      "bg-amber-500/15 dark:bg-gold/15 text-gold-ink dark:text-gold border-amber-500/35 dark:border-gold/30",
     icon: Gift,
   },
   ITEM_DISCARDED: {
     borderClass: "border-l-neutral-500",
     badgeClass:
-      "bg-neutral-500/15 text-neutral-700 dark:text-neutral-300 border-neutral-500/35",
+      "bg-neutral-500/12 text-neutral-200 border-neutral-600/50 dark:border-white/15",
     icon: Trash2,
   },
   MANUAL_ADJUSTMENT: {
-    borderClass: "border-l-gold",
+    borderClass: "border-l-amber-500 dark:border-l-gold",
     badgeClass:
-      "bg-amber-500/15 dark:bg-gold/15 text-amber-800 dark:text-gold border-amber-500/35 dark:border-gold/30",
+      "bg-amber-500/15 dark:bg-gold/15 text-gold-ink dark:text-gold border-amber-500/35 dark:border-gold/30",
     icon: Coins,
   },
   FOCUS_COMPLETED: {
-    borderClass: "border-l-gold",
+    borderClass: "border-l-amber-500 dark:border-l-gold",
     badgeClass:
-      "bg-amber-500/15 dark:bg-gold/15 text-amber-800 dark:text-gold border-amber-500/35 dark:border-gold/30",
+      "bg-amber-500/15 dark:bg-gold/15 text-gold-ink dark:text-gold border-amber-500/35 dark:border-gold/30",
     icon: Timer,
   },
   STREAK_RECOVERED: {
     borderClass: "border-l-amber-500",
     badgeClass:
-      "bg-amber-500/15 dark:bg-gold/15 text-amber-800 dark:text-gold border-amber-500/35 dark:border-gold/30",
+      "bg-amber-500/15 dark:bg-gold/15 text-gold-ink dark:text-gold border-amber-500/35 dark:border-gold/30",
     icon: ShieldCheck,
   },
 };
@@ -221,7 +221,7 @@ export const TRANSACTION_TYPE_CONFIG: Record<string, TransactionTypeStyle> = {
 export const DEFAULT_TRANSACTION_STYLE: TransactionTypeStyle = {
   borderClass: "border-l-primary",
   badgeClass:
-    "bg-surface dark:bg-white/10 text-neutral-700 dark:text-neutral-300 border-neutral-600/40 dark:border-white/20",
+    "bg-surface dark:bg-white/10 text-neutral-200 border-neutral-600/50 dark:border-white/20",
   icon: HelpCircle,
 };
 

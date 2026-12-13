@@ -1,9 +1,14 @@
 import type {
   InventoryItem,
+  InventoryItemResponseDTO,
   InventoryItemType,
   MysteryBoxOpenResult,
 } from "@/types/inventory";
-import type { PackageLevel, RewardType } from "@/types/reward";
+import type {
+  PackageLevel,
+  RewardQueueItemDTO,
+  RewardType,
+} from "@/types/reward";
 import {
   type BuiltInDropDescriptionResolver,
   buildInventoryStackKey,
@@ -42,6 +47,7 @@ export function isSameInventoryStackTarget(
     packageLevel?: PackageLevel;
     normalizedTitle: string;
     remainingSeconds?: number | null;
+    selectedQueueItemId?: string | null;
   },
 ): boolean {
   return (
@@ -51,7 +57,10 @@ export function isSameInventoryStackTarget(
     (candidate.reward.packageLevel ?? "Nenhum") ===
       (target.packageLevel ?? "Nenhum") &&
     candidate.reward.title.trim().toLowerCase() === target.normalizedTitle &&
-    (candidate.remainingSeconds ?? null) === (target.remainingSeconds ?? null)
+    (candidate.remainingSeconds ?? null) ===
+      (target.remainingSeconds ?? null) &&
+    (candidate.selectedQueueItemId ?? null) ===
+      (target.selectedQueueItemId ?? null)
   );
 }
 
@@ -116,6 +125,7 @@ export function upsertPhysicalItemIntoStacks(
     packageLevel: sourceItem.reward.packageLevel,
     normalizedTitle: sourceItem.reward.title.trim().toLowerCase(),
     remainingSeconds: sourceItem.remainingSeconds,
+    selectedQueueItemId: sourceItem.selectedQueueItemId ?? null,
   };
 
   const existingTargetStack = items.find((i) =>
@@ -153,6 +163,7 @@ export function upsertPhysicalItemIntoStacks(
     title: sourceItem.reward.title,
     status: targetStatus,
     remainingSeconds: sourceItem.remainingSeconds,
+    selectedQueueItemId: sourceItem.selectedQueueItemId,
   });
 
   return sortStacksByOrderIndex([
@@ -169,6 +180,67 @@ export function upsertPhysicalItemIntoStacks(
       status: targetStatus,
     },
   ]);
+}
+
+/**
+ * Atualiza otimisticamente o vínculo da fila em uma unidade física específica,
+ * separando-a caso a pilha original possua `quantity > 1` (ou mesclando em pilha equivalente).
+ */
+export function applyQueueSelectionToInventoryStacks(
+  items: InventoryItem[],
+  updatedDto: InventoryItemResponseDTO,
+  latestQueue: RewardQueueItemDTO[],
+): InventoryItem[] {
+  const physicalItemId = updatedDto.inventoryItemId;
+  const targetRewardId = updatedDto.rewardId;
+
+  const syncedQueueItems = items.map((stack) => {
+    const stackRewardId = stack.rewardId || stack.reward.id;
+    return targetRewardId && stackRewardId === targetRewardId
+      ? { ...stack, reward: { ...stack.reward, queueItems: latestQueue } }
+      : stack;
+  });
+
+  if (!physicalItemId) {
+    return syncedQueueItems;
+  }
+
+  const sourceStack = syncedQueueItems.find(
+    (stack) =>
+      stack.id === physicalItemId ||
+      stack.inventoryItemId === physicalItemId ||
+      Boolean(stack.itemIds?.includes(physicalItemId)),
+  );
+  if (!sourceStack) {
+    return syncedQueueItems;
+  }
+
+  const physicalIdx = sourceStack.itemIds?.indexOf(physicalItemId) ?? 0;
+  const physicalOrderIndex =
+    sourceStack.itemOrderIndexes?.[physicalIdx >= 0 ? physicalIdx : 0] ??
+    sourceStack.orderIndex ??
+    0;
+
+  const decremented = removePhysicalItemFromStack(
+    syncedQueueItems,
+    sourceStack.id,
+    physicalItemId,
+  );
+
+  const updatedSource: InventoryItem = {
+    ...sourceStack,
+    selectedQueueItemId: updatedDto.selectedQueueItemId ?? null,
+    selectedQueueTitle: updatedDto.selectedQueueTitle ?? null,
+    selectedQueueUrl: updatedDto.selectedQueueUrl ?? null,
+  };
+
+  return upsertPhysicalItemIntoStacks(
+    decremented,
+    updatedSource,
+    physicalItemId,
+    physicalOrderIndex,
+    sourceStack.status === "IN_FOCUS" ? "IN_FOCUS" : "AVAILABLE",
+  );
 }
 
 export function movePhysicalItemToStatus(
@@ -222,6 +294,33 @@ export function restorePhysicalItemToAvailable(
     physicalOrderIndex,
     "AVAILABLE",
   );
+}
+
+/**
+ * Sincroniza o estado `completed` de um item específico da fila em todas as pilhas
+ * do inventário que carregam a cópia da lista da recompensa.
+ */
+export function updateQueueItemCompletedInStacks(
+  items: InventoryItem[],
+  queueItemId: string,
+  completed: boolean,
+): InventoryItem[] {
+  if (!queueItemId) return items;
+  return items.map((stack) => {
+    const queueItems = stack.reward.queueItems;
+    if (!queueItems || !queueItems.some((q) => q.id === queueItemId)) {
+      return stack;
+    }
+    return {
+      ...stack,
+      reward: {
+        ...stack.reward,
+        queueItems: queueItems.map((q) =>
+          q.id === queueItemId ? { ...q, completed } : q,
+        ),
+      },
+    };
+  });
 }
 
 export function resolveCouponTimerConflict(
@@ -335,6 +434,7 @@ export function buildOpenedMysteryBoxTransition(params: {
       sourceBox?.itemOrderIndexes?.[0] ?? sourceBox?.orderIndex ?? 0,
     ],
     inventoryItemId: physicalPrizeId,
+    rewardId: prizeRewardId,
     orderIndex: sourceBox?.itemOrderIndexes?.[0] ?? sourceBox?.orderIndex ?? 0,
     status: "AVAILABLE",
     quantity: 1,

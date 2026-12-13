@@ -49,24 +49,24 @@ export function Switch({
         isSm ? "h-5 w-9" : "h-6 w-11",
         checked
           ? isDanger
-            ? "bg-danger-500 border border-danger-500 dark:shadow-[0_0_10px_rgba(251,44,54,0.45)]"
-            : "bg-primary dark:bg-amber-500 border border-primary-dark dark:border-amber-400 shadow-xs dark:shadow-glow-gold-xs"
-          : "bg-neutral-500 border border-neutral-400 dark:bg-neutral-700 dark:border-neutral-400/70",
+            ? "bg-danger-500 border border-danger-hover dark:border-danger-300 colorful:shadow-xs"
+            : "bg-primary border border-primary-dark dark:border-primary-light/60 colorful:shadow-xs"
+          : "bg-neutral-500 border border-neutral-400 dark:bg-neutral-700 dark:border-neutral-400/75",
         className,
       )}
     >
       <span
         className={cn(
-          "inline-flex items-center justify-center transform rounded-full shadow-sm transition-transform duration-200",
+          "inline-flex items-center justify-center transform rounded-full transition-transform duration-200",
           isSm ? "h-3.5 w-3.5" : "h-4.5 w-4.5",
           checked
             ? cn(
                 isSm ? "translate-x-4.5" : "translate-x-5.5",
                 isDanger
-                  ? "bg-white text-danger-500"
-                  : "bg-white text-primary dark:bg-on-gold dark:text-white",
+                  ? "bg-white text-danger-500 ring-1 ring-black/10"
+                  : "bg-on-primary text-primary ring-1 ring-black/10 dark:ring-0",
               )
-            : "translate-x-1 bg-white text-neutral-400 dark:text-neutral-700",
+            : "translate-x-1 bg-white text-neutral-400 ring-1 ring-black/10 dark:text-neutral-700 dark:ring-0",
         )}
       >
         {thumbContent}

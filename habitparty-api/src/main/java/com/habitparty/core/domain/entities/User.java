@@ -34,6 +34,7 @@ import com.habitparty.core.domain.enums.UserExperienceMode;
 import com.habitparty.core.domain.enums.UserGender;
 import com.habitparty.core.domain.enums.UserLevel;
 import com.habitparty.core.domain.enums.UserRole;
+import com.habitparty.core.domain.enums.UserUiStyle;
 import com.habitparty.core.exceptions.DomainValidationException;
 
 public class User {
@@ -79,6 +80,7 @@ public class User {
   private String equippedTitle;
   private String avatarPreset;
   private String theme = DEFAULT_THEME;
+  private UserUiStyle uiStyle = UserUiStyle.CLEAN;
   private UserGender gender;
   private UserExperienceMode experienceMode = UserExperienceMode.PRODUCTIVITY;
   private String timezone = DEFAULT_TIMEZONE;
@@ -433,6 +435,10 @@ public class User {
 
   public void addCoins(BigDecimal amount) {
     stats.addCoins(amount);
+  }
+
+  public void refundCoins(BigDecimal amount) {
+    stats.refundCoins(amount);
   }
 
   public void removeCoins(BigDecimal penaltyAmount) {
@@ -868,6 +874,21 @@ public class User {
           "Temas atmosféricos VIP requerem o plano Guardião Cósmico (Premium).");
     }
     this.theme = cleanTheme;
+  }
+
+  public UserUiStyle getUiStyle() {
+    return uiStyle != null ? uiStyle : UserUiStyle.CLEAN;
+  }
+
+  public void setUiStyle(UserUiStyle uiStyle) {
+    this.uiStyle = uiStyle != null ? uiStyle : UserUiStyle.CLEAN;
+  }
+
+  public void updateUiStyle(UserUiStyle newUiStyle) {
+    if (newUiStyle == null) {
+      throw new DomainValidationException("O estilo visual da interface é obrigatório.");
+    }
+    this.uiStyle = newUiStyle;
   }
 
   public void updateShowcaseProfile(String bio, String avatarFrame) {

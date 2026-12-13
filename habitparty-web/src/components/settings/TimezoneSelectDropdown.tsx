@@ -10,6 +10,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { APP_ACTION_SECONDARY } from "@/components/ui/appActionStyles";
 import { useIsClient } from "@/hooks/useIsClient";
 import { cn } from "@/utils/cn";
 import {
@@ -279,9 +280,9 @@ export function TimezoneSelectDropdown({
             aria-label={t("searchPlaceholder")}
             className={cn(
               "w-full rounded-lg pl-9 pr-9 py-2.5 text-base sm:text-body-s transition-colors",
-              "bg-card border border-neutral-600 text-neutral-100 placeholder:text-neutral-400",
-              "dark:bg-primary-dark/20 dark:border-primary/30",
-              "focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/25 dark:focus-visible:border-primary-light",
+              "bg-card border border-neutral-600/85 text-neutral-50 placeholder:text-neutral-400",
+              "dark:bg-surface/55 dark:border-white/18",
+              "outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
               "disabled:opacity-55 disabled:cursor-not-allowed",
             )}
           />
@@ -293,7 +294,7 @@ export function TimezoneSelectDropdown({
                 setHighlightedIndex(-1);
                 resetListboxScroll();
               }}
-              className="absolute right-1.5 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-100 cursor-pointer p-1.5 rounded-md"
+              className="absolute right-1.5 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-100 cursor-pointer p-1.5 rounded-md outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
               aria-label={t("clearSearchAria")}
             >
               <X size={14} aria-hidden="true" />
@@ -306,16 +307,11 @@ export function TimezoneSelectDropdown({
             type="button"
             onClick={handleUseBrowserTimezone}
             disabled={disabled}
-            className={cn(
-              "shrink-0 inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-lg text-xs font-bold border transition-colors cursor-pointer",
-              "border-neutral-600 bg-surface text-neutral-100 hover:border-primary/60 hover:bg-surface-hover",
-              "dark:border-primary/30 dark:bg-primary-dark/25 dark:hover:bg-primary-dark/40",
-              "disabled:opacity-50 disabled:cursor-not-allowed",
-            )}
+            className={cn(APP_ACTION_SECONDARY, "shrink-0 py-2.5")}
           >
             <Compass
               size={14}
-              className="text-gold shrink-0"
+              className="text-neutral-300 shrink-0"
               aria-hidden="true"
             />
             <span>{t("detectBrowserButton")}</span>
@@ -341,7 +337,7 @@ export function TimezoneSelectDropdown({
         ref={listboxRef}
         role="listbox"
         aria-label={t("selectLabel")}
-        className="max-h-56 overflow-y-auto rounded-xl border border-neutral-600/70 dark:border-primary/25 bg-card dark:bg-surface/40 p-1.5 space-y-1"
+        className="app-card max-h-56 overflow-y-auto custom-scrollbar rounded-xl p-1.5 space-y-1"
       >
         {visibleZones.length === 0 ? (
           <div className="px-3 py-6 text-center text-xs text-neutral-400">
@@ -364,12 +360,12 @@ export function TimezoneSelectDropdown({
                   onClick={() => onSelectTimezone(zone.value)}
                   disabled={disabled}
                   className={cn(
-                    "w-full flex items-center justify-between gap-3 px-3 py-2 rounded-lg text-left text-xs sm:text-sm transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed",
+                    "w-full flex items-center justify-between gap-3 px-3 py-2 rounded-lg text-left text-xs sm:text-sm transition-colors cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring disabled:opacity-50 disabled:cursor-not-allowed",
                     isSelected
-                      ? "bg-amber-500/15 dark:bg-gold/15 text-amber-800 dark:text-gold font-bold border border-amber-500/35 dark:border-gold/35"
+                      ? "bg-primary/12 dark:bg-primary/20 text-primary dark:text-neutral-50 font-semibold border border-primary/40 dark:border-primary-light/45"
                       : isHighlighted
-                        ? "bg-surface-hover text-neutral-50 border border-primary/35"
-                        : "text-neutral-200 hover:bg-surface-hover/70 border border-transparent",
+                        ? "bg-surface-hover text-neutral-50 border border-neutral-600/70 dark:border-white/15"
+                        : "text-neutral-200 hover:bg-neutral-50/[0.04] border border-transparent",
                   )}
                 >
                   <span className="flex items-center gap-2 min-w-0 flex-1">
@@ -377,7 +373,7 @@ export function TimezoneSelectDropdown({
                       className={cn(
                         "w-4 h-4 rounded-full flex items-center justify-center shrink-0",
                         isSelected
-                          ? "bg-amber-600 dark:bg-gold text-white dark:text-on-gold"
+                          ? "bg-primary text-on-primary"
                           : "border border-neutral-500/60",
                       )}
                     >
@@ -389,14 +385,14 @@ export function TimezoneSelectDropdown({
                       {zone.value.replaceAll("_", " ")}
                     </span>
                   </span>
-                  <span className="shrink-0 font-mono text-label-g px-2 py-0.5 rounded bg-black/15 dark:bg-white/10 text-neutral-300">
+                  <span className="shrink-0 font-mono text-label-g px-2 py-0.5 rounded bg-surface dark:bg-white/10 text-neutral-300 tabular-nums">
                     {zone.offset}
                   </span>
                 </button>
               );
             })}
             {hasTruncatedResults && (
-              <p className="px-3 py-2 text-center text-[11px] text-neutral-400">
+              <p className="px-3 py-2 text-center text-label-g text-neutral-400">
                 {t("moreResultsHint", {
                   shown: visibleZones.length,
                   total: filteredZones.length,

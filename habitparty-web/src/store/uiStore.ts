@@ -9,6 +9,13 @@ import {
   resolveAllowedThemeForPolarity,
   toDefaultPolarityTheme,
 } from "@/constants/themes";
+import {
+  DEFAULT_UI_STYLE,
+  parseUiStyleValue,
+  resolveUiStyle,
+  toUiStyleAttribute,
+  UI_STYLE_COOKIE_NAME,
+} from "@/constants/uiStyle";
 import { useUserStore } from "@/store/userStore";
 import type { PlanType } from "@/types/payment";
 import type {
@@ -17,11 +24,13 @@ import type {
   ThemeMode,
   ThemePolarity,
   TimeFormat,
+  UiStyle,
 } from "@/types/ui";
 import { detectBrowserDateFormat, detectBrowserTimeFormat } from "@/utils/date";
 
 const ONE_YEAR_SECONDS = 60 * 60 * 24 * 365;
 let latestThemeSyncSeq = 0;
+let latestUiStyleSyncSeq = 0;
 
 export function setClientCookie(name: string, value: string) {
   if (typeof document === "undefined") return;
@@ -34,6 +43,7 @@ export function getThemePreferenceCookies(): {
   sitePolarity: ThemePolarity | null;
   lastDarkTheme: ThemeMode | null;
   lastLightTheme: ThemeMode | null;
+  uiStyle: UiStyle | null;
 } {
   if (typeof document === "undefined" || !document.cookie) {
     return {
@@ -41,6 +51,7 @@ export function getThemePreferenceCookies(): {
       sitePolarity: null,
       lastDarkTheme: null,
       lastLightTheme: null,
+      uiStyle: null,
     };
   }
 
@@ -48,6 +59,7 @@ export function getThemePreferenceCookies(): {
   let rawSitePolarity: string | null = null;
   let rawLastDark: string | null = null;
   let rawLastLight: string | null = null;
+  let rawUiStyle: string | null = null;
 
   for (const part of document.cookie.split(";")) {
     const trimmed = part.trim();
@@ -59,7 +71,8 @@ export function getThemePreferenceCookies(): {
       key !== "theme" &&
       key !== "sitePolarity" &&
       key !== "lastDarkTheme" &&
-      key !== "lastLightTheme"
+      key !== "lastLightTheme" &&
+      key !== UI_STYLE_COOKIE_NAME
     ) {
       continue;
     }
@@ -75,7 +88,8 @@ export function getThemePreferenceCookies(): {
     if (key === "theme") rawTheme = decoded;
     else if (key === "sitePolarity") rawSitePolarity = decoded;
     else if (key === "lastDarkTheme") rawLastDark = decoded;
-    else rawLastLight = decoded;
+    else if (key === "lastLightTheme") rawLastLight = decoded;
+    else rawUiStyle = decoded;
   }
 
   const theme = isValidThemeId(rawTheme) ? rawTheme : null;
@@ -91,8 +105,38 @@ export function getThemePreferenceCookies(): {
     isValidThemeId(rawLastLight) && getThemePolarity(rawLastLight) === "light"
       ? rawLastLight
       : null;
+  const uiStyle = parseUiStyleValue(rawUiStyle);
 
-  return { theme, sitePolarity, lastDarkTheme, lastLightTheme };
+  return { theme, sitePolarity, lastDarkTheme, lastLightTheme, uiStyle };
+}
+
+export function applyUiStyleToDocument(
+  uiStyle: UiStyle,
+  options?: {
+    persistCookie?: boolean;
+    allowCustomThemes?: boolean;
+  },
+) {
+  const allowCustomThemes = options?.allowCustomThemes ?? true;
+  const effectiveStyle = allowCustomThemes
+    ? resolveUiStyle(uiStyle)
+    : DEFAULT_UI_STYLE;
+  const attr = toUiStyleAttribute(effectiveStyle);
+
+  if (typeof document !== "undefined") {
+    const root = document.documentElement;
+    if (root.getAttribute("data-ui-style") !== attr) {
+      root.setAttribute("data-ui-style", attr);
+    }
+  }
+
+  if (!allowCustomThemes) {
+    return;
+  }
+
+  if (options?.persistCookie !== false) {
+    setClientCookie(UI_STYLE_COOKIE_NAME, attr);
+  }
 }
 
 export function applyThemeToDocument(
@@ -223,6 +267,11 @@ export interface UIState {
     lastLightTheme?: ThemeMode,
     allowCustomThemes?: boolean,
   ) => void;
+  uiStyle: UiStyle;
+  hydrateUiStyleState: (uiStyle: UiStyle, allowCustomThemes?: boolean) => void;
+  setUiStyle: (
+    uiStyle: UiStyle,
+  ) => Promise<{ success: boolean; error?: string }>;
   experienceMode: ExperienceMode;
   setExperienceMode: (
     mode: ExperienceMode,
@@ -396,6 +445,110 @@ export const useUIStore = create<UIState>()((set, get) => ({
     });
 
     scheduleBackgroundThemeSync(nextTheme);
+  },
+  uiStyle: DEFAULT_UI_STYLE,
+  hydrateUiStyleState: (uiStyle, allowCustomThemes) => {
+    const resolvedAllowCustom = allowCustomThemes ?? get().allowCustomThemes;
+    const effectiveStyle = resolvedAllowCustom
+      ? resolveUiStyle(uiStyle)
+      : DEFAULT_UI_STYLE;
+    set({
+      uiStyle: effectiveStyle,
+      allowCustomThemes: resolvedAllowCustom,
+      hydrated: true,
+    });
+  },
+  setUiStyle: async (nextUiStyle) => {
+    const resolvedStyle = resolveUiStyle(nextUiStyle);
+    const { allowCustomThemes, uiStyle: previousStyle } = get();
+
+    if (!allowCustomThemes) {
+      applyUiStyleToDocument(DEFAULT_UI_STYLE, {
+        persistCookie: false,
+        allowCustomThemes: false,
+      });
+      set({ uiStyle: DEFAULT_UI_STYLE, hydrated: true });
+      return { success: true };
+    }
+
+    const userState = useUserStore.getState();
+    const hasAuthenticatedUser = Boolean(userState.user);
+
+    applyUiStyleToDocument(resolvedStyle, {
+      persistCookie: true,
+      allowCustomThemes: true,
+    });
+    set({ uiStyle: resolvedStyle, hydrated: true });
+    if (hasAuthenticatedUser) {
+      userState.updateUserPartial({ uiStyle: resolvedStyle });
+    }
+
+    if (!hasAuthenticatedUser) {
+      return { success: true };
+    }
+
+    const seq = ++latestUiStyleSyncSeq;
+    try {
+      const res = await fetch("/api/users/ui-style", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ uiStyle: resolvedStyle }),
+        keepalive: true,
+      });
+
+      if (res.status === 401) {
+        const { redirectToSessionExpiredSignIn } = await import(
+          "@/utils/authRedirect"
+        );
+        redirectToSessionExpiredSignIn();
+        return { success: false };
+      }
+
+      if (!res.ok) {
+        let message: string | undefined;
+        try {
+          const body = (await res.json()) as { error?: unknown };
+          if (typeof body?.error === "string") {
+            message = body.error;
+          }
+        } catch {
+          // Ignora payload não-JSON
+        }
+        if (seq === latestUiStyleSyncSeq) {
+          applyUiStyleToDocument(previousStyle, {
+            persistCookie: true,
+            allowCustomThemes: true,
+          });
+          set({ uiStyle: previousStyle, hydrated: true });
+          useUserStore.getState().updateUserPartial({ uiStyle: previousStyle });
+        }
+        return { success: false, error: message };
+      }
+
+      const body = (await res.json().catch(() => null)) as {
+        uiStyle?: unknown;
+      } | null;
+      const persistedStyle = parseUiStyleValue(body?.uiStyle) ?? resolvedStyle;
+      if (seq === latestUiStyleSyncSeq && persistedStyle !== resolvedStyle) {
+        applyUiStyleToDocument(persistedStyle, {
+          persistCookie: true,
+          allowCustomThemes: true,
+        });
+        set({ uiStyle: persistedStyle, hydrated: true });
+        useUserStore.getState().updateUserPartial({ uiStyle: persistedStyle });
+      }
+      return { success: true };
+    } catch {
+      if (seq === latestUiStyleSyncSeq) {
+        applyUiStyleToDocument(previousStyle, {
+          persistCookie: true,
+          allowCustomThemes: true,
+        });
+        set({ uiStyle: previousStyle, hydrated: true });
+        useUserStore.getState().updateUserPartial({ uiStyle: previousStyle });
+      }
+      return { success: false };
+    }
   },
   experienceMode: "PRODUCTIVITY",
   setExperienceMode: async (experienceMode) => {

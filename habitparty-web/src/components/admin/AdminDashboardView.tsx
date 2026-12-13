@@ -10,8 +10,13 @@ import {
   updateUserRoleAction,
 } from "@/actions/adminActions";
 import { ConfirmationModal } from "@/components/ui/ConfirmationModal";
-import type { AdminUserDetailDTO, AdminUserSummaryDTO } from "@/types/admin";
+import type {
+  AdminOverviewDTO,
+  AdminUserDetailDTO,
+  AdminUserSummaryDTO,
+} from "@/types/admin";
 import { buildAdminUsersUrl } from "@/utils/adminUtils";
+import { AdminMaintenancePanel } from "./AdminMaintenancePanel";
 import { AdminUsersTable } from "./AdminUsersTable";
 
 const AdminUserDetailModal = dynamic(
@@ -23,6 +28,8 @@ const AdminUserDetailModal = dynamic(
 interface AdminDashboardViewProps {
   currentAdminId: string;
   overviewCards?: ReactNode;
+  overview?: AdminOverviewDTO | null;
+  hideUsersTable?: boolean;
   users: AdminUserSummaryDTO[];
   totalPages: number;
   totalElements: number;
@@ -34,6 +41,8 @@ interface AdminDashboardViewProps {
 export function AdminDashboardView({
   currentAdminId,
   overviewCards,
+  overview,
+  hideUsersTable = false,
   users,
   totalPages,
   totalElements,
@@ -151,27 +160,33 @@ export function AdminDashboardView({
   };
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-6">
       {/* CARDS COM MÉTRICAS PRINCIPAIS (RENDERIZADOS NO SERVIDOR) */}
       {overviewCards}
 
       {/* TABELA DE GESTÃO DE USUÁRIOS */}
-      <AdminUsersTable
-        currentAdminId={currentAdminId}
-        users={users}
-        totalPages={totalPages}
-        currentPage={currentPage}
-        totalElements={totalElements}
-        search={search}
-        filter={filter}
-        isLoading={isPendingNav}
-        loadingUserId={loadingUserId}
-        buildPageHref={buildPageHref}
-        onSearchChange={handleSearchChange}
-        onFilterChange={handleFilterChange}
-        onSelectUser={handleSelectUser}
-        onToggleRole={handleToggleRole}
-      />
+      {!hideUsersTable && (
+        <AdminUsersTable
+          currentAdminId={currentAdminId}
+          users={users}
+          overview={overview}
+          totalPages={totalPages}
+          currentPage={currentPage}
+          totalElements={totalElements}
+          search={search}
+          filter={filter}
+          isLoading={isPendingNav}
+          loadingUserId={loadingUserId}
+          buildPageHref={buildPageHref}
+          onSearchChange={handleSearchChange}
+          onFilterChange={handleFilterChange}
+          onSelectUser={handleSelectUser}
+          onToggleRole={handleToggleRole}
+        />
+      )}
+
+      {/* MANUTENÇÃO OPERACIONAL SEGURA (DRY-RUN -> CONFIRMAÇÃO) */}
+      <AdminMaintenancePanel />
 
       {/* MODAL DE DETALHES DE ARMAZENAMENTO E E-MAILS (CARREGADO SOB DEMANDA) */}
       {isDetailOpen && selectedUserDetail && (

@@ -60,29 +60,29 @@ export function ActivityWidgetRow({
           type: typeLabel,
         })}
         className={cn(
-          "group flex items-center justify-between rounded-lg border transition-colors p-2 pr-14 pointer-coarse:pr-24 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
+          "group flex items-center justify-between rounded-lg border transition-colors duration-150 px-2.5 py-2 pr-14 pointer-coarse:pr-24 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
           isRunning
-            ? "bg-amber-500/10 dark:bg-gold/12 border-amber-500/50 dark:border-gold/50 shadow-glow-gold-xs"
-            : "bg-card dark:bg-primary-dark/20 border-neutral-700 dark:border-primary/30 shadow-2xs dark:shadow-none hover:bg-card-hover dark:hover:bg-primary-dark/40 hover:border-primary/35 dark:hover:border-primary-light/50",
+            ? "bg-amber-500/[0.08] dark:bg-gold/[0.09] border-amber-500/45 dark:border-gold/45"
+            : "app-card hover:bg-card-hover dark:hover:bg-surface/80 hover:border-neutral-500/80 dark:hover:border-white/20",
         )}
       >
         <div className="flex items-center min-w-0 flex-1 gap-2">
-          <div
+          <Icon
+            size={14}
             className={cn(
-              "p-1 rounded transition-colors shrink-0",
+              "shrink-0 transition-colors",
               isRunning
-                ? "bg-gold/20 text-amber-800 dark:text-gold"
-                : "bg-primary/10 dark:bg-primary-dark/40 text-primary dark:text-neutral-300 group-hover:text-primary-dark dark:group-hover:text-gold",
+                ? "text-gold-ink dark:text-gold"
+                : "text-neutral-400 group-hover:text-neutral-200",
             )}
-          >
-            <Icon size={15} aria-hidden="true" />
-          </div>
-          <span className="font-medium text-neutral-100 truncate group-hover:text-primary dark:group-hover:text-gold transition-colors text-body-s">
+            aria-hidden="true"
+          />
+          <span className="font-medium text-neutral-100 truncate group-hover:text-neutral-50 transition-colors text-body-s">
             {activity.name}
           </span>
         </div>
 
-        <span className="text-xs font-bold text-neutral-200 group-hover:text-primary dark:group-hover:text-gold transition-colors tabular-nums shrink-0 ml-2">
+        <span className="font-mono text-xs font-semibold text-neutral-300 group-hover:text-neutral-100 transition-colors tabular-nums shrink-0 ml-2">
           {formatFocusMinutes(minutes)}
         </span>
       </Link>
@@ -108,12 +108,12 @@ export function ActivityWidgetRow({
                 : t("startFocusAria", { name: activity.name })
             }
             className={cn(
-              "flex items-center justify-center w-6 h-6 pointer-coarse:min-w-11 pointer-coarse:min-h-11 rounded-md transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
+              "flex items-center justify-center w-6 h-6 pointer-coarse:min-w-11 pointer-coarse:min-h-11 rounded-md transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
               isRunning
-                ? "bg-gold text-on-gold shadow-glow-gold-xs"
+                ? "bg-gold-warm text-on-gold"
                 : isTarget
-                  ? "bg-gold/20 text-amber-800 dark:text-gold hover:bg-gold hover:text-on-gold"
-                  : "text-neutral-400 hover:text-gold-ink dark:hover:text-gold hover:bg-amber-500/15 dark:hover:bg-gold/15",
+                  ? "bg-amber-500/15 dark:bg-gold/15 text-gold-ink dark:text-gold hover:bg-gold-warm hover:text-on-gold"
+                  : "text-neutral-400 hover:text-neutral-50 hover:bg-neutral-50/[0.06]",
             )}
           >
             {isRunning ? (
@@ -134,7 +134,7 @@ export function ActivityWidgetRow({
           className={cn(
             "flex items-center justify-center w-6 h-6 pointer-coarse:min-w-11 pointer-coarse:min-h-11 rounded-md transition-[opacity,background-color,color] cursor-pointer",
             "text-neutral-400 hover:text-neutral-100 hover:bg-surface-hover dark:hover:bg-white/10",
-            "opacity-85 sm:opacity-65 group-hover/act:opacity-100 pointer-coarse:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
+            "opacity-85 sm:opacity-65 group-hover/act:opacity-100 pointer-coarse:opacity-100 focus-visible:opacity-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
           )}
         >
           <MoreVertical size={13} aria-hidden="true" />

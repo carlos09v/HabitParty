@@ -9,7 +9,6 @@ import {
   Mail,
   MessageSquare,
   RotateCcw,
-  Swords,
   Zap,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
@@ -49,7 +48,7 @@ export function TaskHardcoreBadge({
       className={cn(
         "shrink-0 transition-colors",
         isHardcoreOverdue
-          ? "text-danger-500 animate-pulse"
+          ? "text-danger-500 motion-safe:animate-pulse"
           : "text-warning-500 hover:text-warning-hover",
       )}
     >
@@ -61,88 +60,82 @@ export function TaskHardcoreBadge({
 export function TaskChecklistBadge({
   checklistCompleted,
   checklistTotal,
-  checklistRewarded = 0,
   isChecklistAllDone,
   isCompact = false,
   variant = "row",
 }: {
   checklistCompleted: number;
   checklistTotal: number;
-  checklistRewarded?: number;
   isChecklistAllDone: boolean;
   isCompact?: boolean;
   variant?: "card" | "row";
 }) {
   const t = useTranslations("dashboard.taskShared.badges");
   const { isGamified } = useExperienceMode();
-  const RewardIcon = isGamified ? Swords : Zap;
   const progressPercent =
     checklistTotal > 0
       ? Math.round((checklistCompleted / checklistTotal) * 100)
       : 0;
 
+  const isCard = variant === "card";
+
   return (
     <span
       className={cn(
-        "inline-flex items-center font-medium rounded-md border shrink-0 transition-colors leading-none tabular-nums whitespace-nowrap",
-        variant === "card"
-          ? isCompact
-            ? "h-[17px] gap-1 px-1 text-label-s"
-            : "h-[19px] gap-1 px-1.5 text-tiny"
-          : isCompact
-            ? "gap-1.5 px-1.5 py-0.5 text-label-s"
-            : "gap-1.5 px-1.5 py-0.5 text-tiny",
-        isChecklistAllDone
-          ? "text-success-500 bg-success-500/12 border-success-500/35 font-semibold"
-          : checklistRewarded > 0
-            ? "text-amber-800 bg-amber-500/10 border-amber-500/35 dark:text-gold dark:bg-gold/10 dark:border-gold/30 font-semibold"
-            : "text-neutral-200 bg-surface border-neutral-700 dark:bg-white/5 dark:border-white/12",
-      )}
-      title={
-        checklistRewarded > 0
-          ? t(
-              isGamified
-                ? "checklistWithRewardedTitle"
-                : "checklistWithRewardedTitleProductivity",
-              {
-                completed: checklistCompleted,
-                total: checklistTotal,
-                rewarded: checklistRewarded,
-              },
+        "inline-flex items-center font-mono font-medium shrink-0 transition-colors leading-none tabular-nums whitespace-nowrap",
+        isCard
+          ? cn(
+              "gap-1",
+              isCompact ? "text-label-s" : "text-tiny",
+              isChecklistAllDone
+                ? "text-success-300 dark:text-emerald-400 font-semibold"
+                : "text-neutral-300",
             )
-          : t("checklistTitle", {
-              completed: checklistCompleted,
-              total: checklistTotal,
-            })
-      }
+          : cn(
+              "rounded-md border",
+              isCompact
+                ? "gap-1.5 px-1.5 py-0.5 text-label-s"
+                : "gap-1.5 px-1.5 py-0.5 text-tiny",
+              isChecklistAllDone
+                ? "text-success-300 dark:text-emerald-400 bg-emerald-500/12 border-emerald-500/35 font-semibold"
+                : "text-neutral-200 bg-surface border-neutral-700/75 dark:bg-white/5 dark:border-white/12",
+            ),
+      )}
+      title={t("checklistTitle", {
+        completed: checklistCompleted,
+        total: checklistTotal,
+      })}
     >
       <CheckSquare
-        size={isCompact ? 9 : 10}
-        className={isChecklistAllDone ? "text-success-500" : "text-gold"}
+        size={isCard ? (isCompact ? 10 : 11) : isCompact ? 9 : 10}
+        className={
+          isChecklistAllDone
+            ? "text-success-300 dark:text-emerald-400"
+            : "text-neutral-400"
+        }
       />
       <span>
         {checklistCompleted}/{checklistTotal}
       </span>
-      {checklistRewarded > 0 && (
-        <span className="inline-flex items-center gap-0.5 text-gold-ink dark:text-gold">
-          <RewardIcon size={isCompact ? 9 : 10} aria-hidden="true" />
-          <span>{checklistRewarded}</span>
-        </span>
+      {!isCard && (
+        <ProgressBar
+          as="span"
+          decorative
+          percent={progressPercent}
+          className={cn(
+            "bg-neutral-700/40 dark:bg-white/10 shrink-0",
+            isCompact ? "w-5 h-1" : "w-7 h-1",
+          )}
+          fillClassName={cn(
+            "rounded-full transition-transform duration-300",
+            isChecklistAllDone
+              ? "bg-emerald-500 dark:bg-emerald-400"
+              : isGamified
+                ? "bg-amber-500 dark:bg-gold"
+                : "bg-info",
+          )}
+        />
       )}
-      <ProgressBar
-        as="span"
-        decorative
-        percent={progressPercent}
-        className={cn(
-          "bg-neutral-700/40 dark:bg-white/10 shrink-0",
-          variant === "card" && "hidden @[280px]/card:inline-flex",
-          isCompact ? "w-5 h-1" : "w-7 h-1",
-        )}
-        fillClassName={cn(
-          "rounded-full transition-transform duration-300",
-          isChecklistAllDone ? "bg-success-500" : "bg-gold",
-        )}
-      />
     </span>
   );
 }
@@ -186,22 +179,23 @@ export function TaskPriorityBadge({
   }
   const meta = TASK_PRIORITY_META[priority];
   const priorityLabel = t(`priorities.${toPriorityMessageKey(priority)}`);
+  const isCard = sizeVariant === "card";
   return (
     <span
       title={t("badges.priorityTitle", { label: priorityLabel })}
       className={cn(
-        "flex items-center justify-center transition-colors select-none shrink-0 border",
-        sizeVariant === "card"
-          ? isCompact
-            ? "w-[18px] h-[18px] rounded"
-            : "w-5 h-5 rounded"
-          : "p-1 rounded-md",
-        meta?.badgeColor ||
-          "text-neutral-400 bg-surface border-neutral-700 dark:bg-white/5 dark:border-white/10",
+        "flex items-center justify-center transition-colors select-none shrink-0",
+        isCard
+          ? "p-0.5"
+          : cn(
+              "border p-1 rounded-md",
+              meta?.badgeColor ||
+                "text-neutral-400 bg-surface border-neutral-700 dark:bg-white/5 dark:border-white/10",
+            ),
       )}
     >
       <Flag
-        size={isCompact ? 9 : 11}
+        size={isCard ? (isCompact ? 10 : 12) : isCompact ? 9 : 11}
         className={meta?.color}
         aria-hidden="true"
       />
@@ -230,12 +224,12 @@ export function TaskHabitScoreBadge({
           "inline-flex items-center gap-1 font-bold px-1.5 rounded-md leading-none shrink-0",
           isCompact ? "h-[17px] text-label-s" : "h-[19px] text-tiny",
           habitScore >= 0
-            ? "text-success-500 bg-success-500/10"
-            : "text-danger-500 bg-danger-500/10",
+            ? "text-success-300 dark:text-emerald-300 bg-emerald-500/12"
+            : "text-danger-500 dark:text-rose-400 bg-danger-500/12",
         )}
         title={t("badges.habitScoreCardTitle", { score: formattedScore })}
       >
-        <span>{formattedScore}</span>
+        <span className="font-mono tabular-nums">{formattedScore}</span>
         <span className="font-normal">
           {resetCounter === "WEEKLY"
             ? t("habitCycles.WEEKLY")
@@ -250,10 +244,10 @@ export function TaskHabitScoreBadge({
   return (
     <span
       className={cn(
-        "font-bold text-label-m px-1.5 py-0.5 rounded",
+        "font-mono font-semibold tabular-nums text-tiny px-1.5 py-0.5 rounded",
         habitScore >= 0
-          ? "text-success-500 bg-success-500/10"
-          : "text-danger-500 bg-danger-500/10",
+          ? "text-success-300 dark:text-emerald-300 bg-emerald-500/12"
+          : "text-danger-500 dark:text-rose-400 bg-danger-500/12",
       )}
       title={t("badges.habitScoreRowTitle", { score: formattedScore })}
     >
@@ -288,20 +282,23 @@ export function TaskReminderBadge({
     : t("reminderScheduledTitle", { when: whenLabel });
 
   const iconSize = isCompact ? 10 : 11;
+  const isCard = variant === "card";
 
   return (
     <span
       title={title}
       className={cn(
-        "inline-flex items-center gap-1 rounded-md border shrink-0 transition-colors leading-none",
-        variant === "card"
-          ? isCompact
-            ? "h-[17px] px-1"
-            : "h-[19px] px-1.5"
-          : "px-1.5 py-0.5",
-        sendEmailReminder
-          ? "text-gold-ink bg-amber-500/10 border-amber-500/30 dark:text-gold dark:bg-gold/10 dark:border-gold/30"
-          : "text-sky-700 bg-sky-500/10 border-sky-500/30 dark:text-info dark:bg-info/10 dark:border-info/30",
+        "inline-flex items-center gap-0.5 shrink-0 transition-colors leading-none",
+        isCard
+          ? sendEmailReminder
+            ? "text-gold-ink dark:text-gold"
+            : "text-sky-700 dark:text-info"
+          : cn(
+              "rounded-md border px-1.5 py-0.5",
+              sendEmailReminder
+                ? "text-gold-ink bg-amber-500/10 border-amber-500/30 dark:text-gold dark:bg-gold/10 dark:border-gold/30"
+                : "text-sky-700 bg-sky-500/10 border-sky-500/30 dark:text-info dark:bg-info/10 dark:border-info/30",
+            ),
         emailReminderSent && "opacity-65",
       )}
     >
@@ -418,11 +415,15 @@ export const TaskEffortUpgradeBadge = memo(function TaskEffortUpgradeBadge({
       aria-label={label}
       title={label}
       className={cn(
-        "inline-flex items-center justify-center gap-0.5 rounded-md border shrink-0 select-none transition-colors leading-none font-bold tabular-nums",
+        "inline-flex items-center justify-center gap-0.5 rounded-md border shrink-0 select-none transition-colors leading-none font-mono font-bold tabular-nums",
         getResponsivePillSizeClass(variant, isCompact),
         isReady
-          ? "text-amber-800 bg-amber-500/18 border-amber-500/55 dark:text-gold dark:bg-gold/20 dark:border-gold/60 shadow-2xs"
-          : "text-amber-800 bg-amber-500/10 border-dashed border-amber-600/50 dark:text-gold/95 dark:bg-gold/10 dark:border-gold/50",
+          ? isGamified
+            ? "text-gold-ink bg-amber-500/15 border-amber-500/50 dark:text-gold dark:bg-gold/18 dark:border-gold/55"
+            : "text-info bg-info/15 border-info/50"
+          : isGamified
+            ? "text-gold-ink bg-amber-500/10 border-dashed border-amber-600/50 dark:text-gold/95 dark:bg-gold/10 dark:border-gold/50"
+            : "text-info bg-info/10 border-dashed border-info/45",
       )}
     >
       <ChevronsUp size={iconSize} strokeWidth={2.5} aria-hidden="true" />
@@ -511,7 +512,9 @@ export const TaskReopenedBadge = memo(function TaskReopenedBadge({
       className={cn(
         "inline-flex items-center justify-center gap-0.5 rounded-md border shrink-0 select-none transition-colors leading-none font-semibold",
         getResponsivePillSizeClass(variant, isCompact),
-        "text-primary bg-primary/10 border-primary/30 dark:text-gold/95 dark:bg-gold/10 dark:border-gold/35",
+        isGamified
+          ? "text-primary bg-primary/10 border-primary/30 dark:text-gold/95 dark:bg-gold/10 dark:border-gold/35"
+          : "text-info bg-info/10 border-info/35",
       )}
     >
       <RotateCcw size={iconSize} strokeWidth={2.2} aria-hidden="true" />

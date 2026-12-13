@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   ChevronsUp,
   ExternalLink,
+  EyeOff,
   History,
   Loader2,
   Pause,
@@ -17,6 +18,11 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useMemo, useState } from "react";
+import {
+  APP_ACTION_PRIMARY,
+  APP_ACTION_SECONDARY,
+  APP_ICON_BUTTON,
+} from "@/components/ui/appActionStyles";
 import { normalizeTaskType } from "@/constants/task";
 import { useExperienceMode } from "@/hooks/useExperienceMode";
 import { useFocusTimerActions } from "@/hooks/useFocusTimer";
@@ -42,6 +48,7 @@ interface TaskDetailsFocusSectionProps {
   currentTitle?: string;
   completed?: boolean;
   isReadOnly?: boolean;
+  isColumnExcludedFromFocus?: boolean;
   linkedFocusActivity?: FocusActivity;
   onOpenFocusHistory?: () => void;
 }
@@ -51,6 +58,7 @@ export function TaskDetailsFocusSection({
   currentTitle,
   completed = false,
   isReadOnly = false,
+  isColumnExcludedFromFocus = false,
   linkedFocusActivity,
   onOpenFocusHistory,
 }: TaskDetailsFocusSectionProps) {
@@ -264,24 +272,26 @@ export function TaskDetailsFocusSection({
   };
 
   return (
-    <div className="shrink-0 flex flex-col gap-2 rounded-xl border border-neutral-700/80 dark:border-primary/25 bg-surface/60 dark:bg-surface/40 p-2.5">
+    <div className="app-card shrink-0 flex flex-col gap-2 rounded-xl p-2.5">
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <div className="flex items-center gap-2 min-w-0">
-          <div
+          <Timer
+            size={15}
+            aria-hidden="true"
             className={cn(
-              "w-7 h-7 rounded-lg flex items-center justify-center shrink-0 border",
+              "shrink-0",
               isFocusingThisTask
-                ? "bg-gold/20 border-gold/50 text-gold-ink dark:text-gold motion-safe:animate-pulse"
-                : "bg-primary/10 dark:bg-primary-dark/40 border-primary/30 text-primary dark:text-primary-light",
+                ? isGamified
+                  ? "text-gold-ink dark:text-gold motion-safe:animate-pulse"
+                  : "text-info motion-safe:animate-pulse"
+                : "text-info",
             )}
-          >
-            <Timer size={14} aria-hidden="true" />
-          </div>
+          />
           <div className="flex flex-col min-w-0">
             <span className="text-xs font-bold text-neutral-100 leading-tight">
               {t("title")}
             </span>
-            <span className="text-tiny text-neutral-400 truncate">
+            <span className="font-mono text-tiny tabular-nums text-neutral-400 truncate">
               {summaryText}
             </span>
           </div>
@@ -295,17 +305,16 @@ export function TaskDetailsFocusSection({
                   type="button"
                   onClick={handleToggleTimer}
                   className={cn(
-                    "inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold transition-colors cursor-pointer",
                     isTimerRunning
-                      ? "bg-amber-500/20 hover:bg-amber-500/30 text-gold border border-gold/40"
-                      : "bg-gold hover:bg-gold-hover text-on-gold shadow-glow-gold-xs",
+                      ? cn(APP_ACTION_SECONDARY, "px-2.5 py-1")
+                      : cn(APP_ACTION_PRIMARY, "px-2.5 py-1"),
                   )}
                 >
                   {isTimerRunning ? (
                     <>
                       <Pause
                         size={12}
-                        className="fill-current"
+                        className="fill-current text-gold-ink dark:text-gold"
                         aria-hidden="true"
                       />
                       <span>{t("pauseButton")}</span>
@@ -326,7 +335,7 @@ export function TaskDetailsFocusSection({
                 href={focusHref}
                 title={t("openStageTooltip")}
                 aria-label={t("openStageTooltip")}
-                className="w-7 h-7 rounded-lg border border-neutral-700 dark:border-primary/30 bg-card hover:border-gold/40 text-neutral-300 hover:text-gold flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+                className={APP_ICON_BUTTON}
               >
                 <ExternalLink size={12} aria-hidden="true" />
               </Link>
@@ -335,7 +344,12 @@ export function TaskDetailsFocusSection({
             <button
               type="button"
               onClick={handleStartFocus}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-gold/15 hover:bg-gold text-gold hover:text-on-gold border border-gold/40 text-xs font-bold transition-colors cursor-pointer shadow-glow-gold-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+              className={cn(
+                isColumnExcludedFromFocus
+                  ? APP_ACTION_SECONDARY
+                  : APP_ACTION_PRIMARY,
+                "px-2.5 py-1",
+              )}
             >
               <Play size={11} className="fill-current" aria-hidden="true" />
               <span>{t("startFocusButton")}</span>
@@ -347,9 +361,13 @@ export function TaskDetailsFocusSection({
               type="button"
               onClick={onOpenFocusHistory}
               title={t("openHistoryTooltip")}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-neutral-700 dark:border-primary/30 bg-card/70 hover:bg-surface text-neutral-300 hover:text-neutral-100 text-tiny font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+              className={cn(APP_ACTION_SECONDARY, "px-2.5 py-1 text-tiny")}
             >
-              <History size={12} className="text-gold" aria-hidden="true" />
+              <History
+                size={12}
+                className="text-neutral-300 shrink-0"
+                aria-hidden="true"
+              />
               <span>{t("openHistoryButton")}</span>
             </button>
           )}
@@ -367,7 +385,14 @@ export function TaskDetailsFocusSection({
 
       {/* Sinalização preventiva quando o medidor não está exibido (ex.: Modo Produtividade abaixo do limite) */}
       {!showEffortMeter && pendingEffortHint && (
-        <div className="flex items-start gap-1.5 text-label-m text-amber-800 dark:text-gold/95 pt-1.5 border-t border-amber-500/25 dark:border-gold/20 leading-snug">
+        <div
+          className={cn(
+            "flex items-start gap-1.5 text-label-m pt-1.5 border-t leading-snug",
+            isGamified
+              ? "text-gold-ink dark:text-gold/95 border-amber-500/25 dark:border-gold/20"
+              : "text-info border-info/25",
+          )}
+        >
           <ChevronsUp
             size={12}
             className="shrink-0 mt-0.5"
@@ -405,13 +430,30 @@ export function TaskDetailsFocusSection({
         </div>
       )}
 
+      {/* Indicação discreta quando a coluna está marcada como "Fora do Foco" */}
+      {isColumnExcludedFromFocus && !completed && (
+        <div className="flex items-center gap-1.5 text-label-m pt-1.5 border-t border-neutral-700/60 dark:border-white/[0.08] text-neutral-400 min-w-0">
+          <EyeOff size={11} className="shrink-0" aria-hidden="true" />
+          <span className="truncate">{t("excludedFromFocusHint")}</span>
+        </div>
+      )}
+
       {/* Indicação discreta quando a lista possui atividade de foco vinculada automaticamente */}
       {linkedFocusActivity &&
         !completed &&
         !isReadOnly &&
         !(isTargetTask && isTimerActive) && (
-          <div className="flex items-center gap-1.5 text-label-m text-amber-800 dark:text-gold/90 pt-1.5 border-t border-neutral-700/50 dark:border-white/8 min-w-0">
-            <Target size={11} className="shrink-0" aria-hidden="true" />
+          <div className="flex items-center gap-1.5 text-label-m pt-1.5 border-t border-neutral-700/60 dark:border-white/[0.08] text-neutral-300 min-w-0">
+            <Target
+              size={11}
+              className={cn(
+                "shrink-0",
+                isGamified
+                  ? "text-primary dark:text-primary-light"
+                  : "text-info",
+              )}
+              aria-hidden="true"
+            />
             <span className="truncate">
               {t("linkedActivityHint", { activity: linkedFocusActivity.name })}
             </span>
@@ -420,7 +462,7 @@ export function TaskDetailsFocusSection({
 
       {/* Confirmação inline quando já existe outra sessão de foco com tempo decorrido */}
       {!isReadOnly && isConflictOpen && (
-        <div className="flex flex-col gap-2 pt-2 border-t border-neutral-700/60 dark:border-white/10">
+        <div className="flex flex-col gap-2 pt-2 border-t border-neutral-700/65 dark:border-white/10">
           <p className="text-tiny text-neutral-300 leading-relaxed">
             {t.rich("conflictDescription", {
               name: currentTargetName || t("conflictFallbackName"),
@@ -436,9 +478,16 @@ export function TaskDetailsFocusSection({
               <button
                 type="button"
                 onClick={handleAttachToCurrent}
-                className="w-full inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-gold/15 hover:bg-gold/25 text-gold border border-gold/40 text-xs font-bold transition-colors cursor-pointer"
+                className={cn(
+                  APP_ACTION_SECONDARY,
+                  "w-full px-2.5 py-1.5 justify-start",
+                )}
               >
-                <ArrowRightLeft size={12} />
+                <ArrowRightLeft
+                  size={12}
+                  className="text-primary dark:text-primary-light shrink-0"
+                  aria-hidden="true"
+                />
                 <span>
                   {currentTargetType === "activity"
                     ? t("conflictAttachToActivity")
@@ -453,10 +502,10 @@ export function TaskDetailsFocusSection({
               title={
                 canSaveCurrentSession ? undefined : t("conflictSaveMinHint")
               }
-              className="w-full inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-success-300 dark:text-emerald-300 border border-emerald-500/35 text-xs font-bold transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-full inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-success-300 dark:text-emerald-400 border border-emerald-500/35 text-xs font-bold transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {isSavingCurrent ? (
-                <Loader2 size={12} className="animate-spin" />
+                <Loader2 size={12} className="motion-safe:animate-spin" />
               ) : (
                 <CheckCircle2 size={12} />
               )}
@@ -466,7 +515,7 @@ export function TaskDetailsFocusSection({
               type="button"
               onClick={handleDiscardAndStart}
               disabled={isSavingCurrent}
-              className="w-full inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-card/70 hover:bg-red-500/15 text-neutral-300 hover:text-red-400 border border-neutral-700 dark:border-primary/30 hover:border-red-500/40 text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50"
+              className="w-full inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-card dark:bg-surface/70 hover:bg-danger-500/12 text-neutral-300 hover:text-danger-500 dark:hover:text-rose-400 border border-neutral-700/75 dark:border-white/12 hover:border-danger-500/40 text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50"
             >
               <RotateCcw size={12} />
               <span>{t("conflictDiscardAndStart")}</span>

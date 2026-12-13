@@ -6,7 +6,6 @@ import com.habitparty.core.domain.entities.OwnedByUser;
 import com.habitparty.core.exceptions.DomainValidationException;
 
 public class ChecklistItem implements OwnedByUser {
-  public static final int MAX_REWARDED_ITEMS_PER_TASK = 4;
   public static final int MAX_NAME_LENGTH = 40;
 
   private UUID id;
@@ -14,16 +13,11 @@ public class ChecklistItem implements OwnedByUser {
   private UUID userId;
   private String name;
   private boolean isCompleted;
-  private boolean isRewarded;
   private int orderIndex;
   private boolean autoCompleted;
 
   public ChecklistItem(UUID id, UUID taskId, UUID userId, String name, boolean isCompleted) {
-    this(id, taskId, userId, name, isCompleted, false, 0, false);
-  }
-
-  public ChecklistItem(UUID id, UUID taskId, UUID userId, String name, boolean isCompleted, boolean isRewarded) {
-    this(id, taskId, userId, name, isCompleted, isRewarded, 0, false);
+    this(id, taskId, userId, name, isCompleted, 0, false);
   }
 
   public ChecklistItem(
@@ -32,7 +26,6 @@ public class ChecklistItem implements OwnedByUser {
       UUID userId,
       String name,
       boolean isCompleted,
-      boolean isRewarded,
       int orderIndex,
       boolean autoCompleted) {
     this.id = id;
@@ -40,7 +33,6 @@ public class ChecklistItem implements OwnedByUser {
     this.userId = userId;
     this.name = name;
     this.isCompleted = isCompleted;
-    this.isRewarded = isRewarded;
     this.orderIndex = Math.max(0, orderIndex);
     this.autoCompleted = isCompleted && autoCompleted;
   }
@@ -67,14 +59,6 @@ public class ChecklistItem implements OwnedByUser {
       this.isCompleted = false;
       this.autoCompleted = false;
     }
-  }
-
-  public void toggleRewarded() {
-    this.isRewarded = !this.isRewarded;
-  }
-
-  public void setRewarded(boolean rewarded) {
-    this.isRewarded = rewarded;
   }
 
   public static String validateAndSanitizeName(String rawName) {
@@ -110,10 +94,6 @@ public class ChecklistItem implements OwnedByUser {
 
   public boolean isCompleted() {
     return isCompleted;
-  }
-
-  public boolean isRewarded() {
-    return isRewarded;
   }
 
   public int getOrderIndex() {

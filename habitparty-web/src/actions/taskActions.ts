@@ -37,7 +37,6 @@ export async function createTask(
   payload: CreateTaskDTO,
   checklistItems?: {
     name?: string;
-    isRewarded?: boolean;
     isCompleted?: boolean;
   }[],
 ): Promise<ActionState<TaskResponseDTO>> {
@@ -48,7 +47,6 @@ export async function createTask(
         ? checklistItems
             .map((item) => ({
               name: item.name?.trim() ?? "",
-              isRewarded: Boolean(item.isRewarded),
               isCompleted: Boolean(item.isCompleted),
             }))
             .filter((item) => item.name.length > 0)
@@ -60,7 +58,6 @@ export async function createTask(
             ...payload,
             checklistItems: validChecklistItems.map((item) => ({
               name: item.name,
-              ...(item.isRewarded ? { isRewarded: true } : {}),
             })),
           }
         : payload;
@@ -207,8 +204,6 @@ export async function saveTaskWithDetails(
             input.currentChecklist,
             {
               skipInvalidation: true,
-              skipRewardDemotionSync:
-                data.taskType === "HABIT" || data.difficulty !== "HARD",
             },
           )
         : Promise.resolve({

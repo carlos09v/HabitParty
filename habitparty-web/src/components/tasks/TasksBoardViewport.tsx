@@ -57,39 +57,41 @@ function RoutineColumnDragOverlay({
   return (
     <div
       className={cn(
-        "rounded-2xl border border-gold/70 bg-surface/95 dark:bg-primary-dark/90 shadow-card-deep scale-102 rotate-1 p-3.5 flex flex-col gap-2.5 select-none pointer-events-none",
+        "rounded-2xl border border-primary/60 dark:border-gold/65 bg-card dark:bg-surface shadow-xl p-3.5 flex flex-col gap-2.5 select-none pointer-events-none",
         widthClass,
       )}
     >
       <div className="flex items-center gap-2 min-w-0">
         <GripVertical
           size={15}
-          className="text-gold shrink-0"
+          className="text-neutral-300 shrink-0"
           aria-hidden="true"
         />
-        <div className="rounded-lg border border-gold/40 bg-gold/15 text-gold p-1.5 flex items-center justify-center shrink-0">
-          <ColumnIcon size={16} aria-hidden="true" />
-        </div>
+        <ColumnIcon
+          size={16}
+          className="text-neutral-300 shrink-0"
+          aria-hidden="true"
+        />
         <span className="font-bold text-neutral-50 truncate text-sm sm:text-base flex-1">
           {column.title}
         </span>
-        <span className="font-bold rounded-full border border-gold/35 bg-gold/15 text-gold text-xs px-2 py-0.5 shrink-0 tabular-nums">
+        <span className="font-mono font-semibold text-neutral-300 text-xs shrink-0 tabular-nums">
           {totalCount}
         </span>
       </div>
 
       {previewTasks.length > 0 && (
-        <div className="flex flex-col gap-1.5 pt-1 border-t border-neutral-700/50 dark:border-white/10">
+        <div className="flex flex-col gap-1.5 pt-1.5 border-t border-neutral-700/65 dark:border-white/[0.08]">
           {previewTasks.map((task) => (
             <div
               key={task.id}
-              className="px-2.5 py-2 rounded-lg bg-card/85 dark:bg-surface/65 border border-neutral-700/60 dark:border-white/10 text-xs font-medium text-neutral-200 truncate"
+              className="px-2.5 py-2 rounded-lg bg-surface/80 dark:bg-white/[0.04] border border-neutral-700/70 dark:border-white/[0.08] text-xs font-medium text-neutral-200 truncate"
             >
               {task.title}
             </div>
           ))}
           {remainingCount > 0 && (
-            <span className="text-tiny text-neutral-400 font-semibold text-center pt-0.5 tabular-nums">
+            <span className="font-mono text-tiny text-neutral-400 font-semibold text-center pt-0.5 tabular-nums">
               +{remainingCount}
             </span>
           )}
@@ -338,16 +340,16 @@ export function TasksBoardViewport({
               widthClass={getColumnWidthClass(boardDnd.activeColumn.id)}
             />
           ) : (
-            <div className="opacity-95 shadow-2xl p-3 rounded-xl bg-surface border border-gold/70 flex items-center gap-2.5">
+            <div className="opacity-95 shadow-xl p-3 rounded-xl bg-card dark:bg-surface border border-primary/60 dark:border-gold/65 flex items-center gap-2.5">
               <GripVertical
                 size={14}
-                className="text-gold"
+                className="text-neutral-300"
                 aria-hidden="true"
               />
-              <span className="font-bold text-neutral-100 text-sm">
+              <span className="font-bold text-neutral-50 text-sm">
                 {boardDnd.activeColumn.title}
               </span>
-              <span className="text-tiny font-bold px-1.5 py-0.5 rounded-full bg-surface dark:bg-white/10 text-neutral-300">
+              <span className="font-mono text-label-g font-semibold text-neutral-300 tabular-nums">
                 {tList("overlayTasksCount", {
                   count:
                     boardDnd.activeColumn.tasks.length +
@@ -367,7 +369,7 @@ export function TasksBoardViewport({
               isOverlay
             />
           ) : (
-            <ul className="@container opacity-95 shadow-2xl scale-102 list-none m-0 p-0">
+            <ul className="@container opacity-95 shadow-xl list-none m-0 p-0">
               <TaskRow
                 task={boardDnd.activeTask}
                 as="li"

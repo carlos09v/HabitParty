@@ -1050,26 +1050,6 @@ export interface paths {
     patch: operations["toggleItem"];
     trace?: never;
   };
-  "/tasks/checklists/{itemId}/reward": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    /**
-     * Alternar Recompensa do Item
-     * @description Define ou remove o status de etapa recompensada de um item de checklist (exclusivo para Daily e To-Do na dificuldade Difícil, limite de 4 por tarefa).
-     */
-    patch: operations["toggleItemReward"];
-    trace?: never;
-  };
   "/inventory/{itemId}/send-to-focus": {
     parameters: {
       query?: never;
@@ -1660,7 +1640,6 @@ export interface components {
       id?: string;
       name?: string;
       isCompleted?: boolean;
-      isRewarded?: boolean;
     };
     TaskResponseDTO: {
       /** Format: uuid */
@@ -1798,6 +1777,8 @@ export interface components {
       gender?: "MALE" | "FEMALE" | "NON_BINARY" | "PREFER_NOT_TO_SAY";
       /** @enum {string} */
       experienceMode?: "GAMIFIED" | "PRODUCTIVITY";
+      /** @enum {string} */
+      uiStyle?: "CLEAN" | "COLORFUL";
       timezone?: string;
       theme?: string;
       usageMode?: string;
@@ -1808,6 +1789,8 @@ export interface components {
       clearDailyFocusGoal?: boolean;
       peakPeriod?: string;
       disciplineStyle?: string;
+      /** @enum {string} */
+      uiStyle?: "CLEAN" | "COLORFUL";
     };
     UserFocusPreferencesResponseDTO: {
       /** Format: int32 */
@@ -1930,6 +1913,8 @@ export interface components {
       gender?: "MALE" | "FEMALE" | "NON_BINARY" | "PREFER_NOT_TO_SAY";
       /** @enum {string} */
       experienceMode?: "GAMIFIED" | "PRODUCTIVITY";
+      /** @enum {string} */
+      uiStyle?: "CLEAN" | "COLORFUL";
       timezone?: string;
       /** Format: date-time */
       timezoneUpdatedAt?: string;
@@ -2041,7 +2026,6 @@ export interface components {
     };
     CreateChecklistItemDTO: {
       name: string;
-      isRewarded?: boolean;
     };
     MysteryBoxLootItem: {
       name: string;
@@ -2438,6 +2422,7 @@ export interface components {
       difficulty?: string | null;
       /** Format: int32 */
       effortUnits?: number;
+      scheduledToday?: boolean;
     };
     UserLayoutSummaryResponseDTO: {
       /** Format: date-time */
@@ -4103,28 +4088,6 @@ export interface operations {
     };
   };
   toggleItem: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        itemId: string;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "*/*": components["schemas"]["ChecklistItemResponseDTO"];
-        };
-      };
-    };
-  };
-  toggleItemReward: {
     parameters: {
       query?: never;
       header?: never;

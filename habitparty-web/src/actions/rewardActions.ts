@@ -9,6 +9,7 @@ import type {
   CreateRewardDTO,
   DebtPaymentResponseDTO,
   PayDebtPartialDTO,
+  RewardQueueItemDTO,
   RewardResponseDTO,
   UpdateRewardDTO,
   UpdateRewardGroupDTO,
@@ -376,6 +377,193 @@ export async function deleteRewardGroup(
   } catch (err) {
     unstable_rethrow(err);
     console.error("[RewardAction:DeleteGroup]", err);
+    return {
+      success: false,
+      error: t("communicationError"),
+    };
+  }
+}
+
+export async function getRewardQueueAction(
+  rewardId: string,
+): Promise<ActionState<RewardQueueItemDTO[]>> {
+  const t = await getTranslations("rewards.actions");
+  try {
+    const { data, error } = await actionApi.GET("/rewards/{rewardId}/queue", {
+      params: { path: { rewardId } },
+      cache: "no-store",
+    });
+
+    if (error) {
+      return {
+        success: false,
+        error: getErrorMessage(error, t("queueLoadFailed")),
+      };
+    }
+
+    return { success: true, data: data ?? [] };
+  } catch (err) {
+    unstable_rethrow(err);
+    console.error("[RewardAction:GetQueue]", err);
+    return {
+      success: false,
+      error: t("communicationError"),
+    };
+  }
+}
+
+export async function addRewardQueueItemAction(
+  rewardId: string,
+  title: string,
+  url?: string | null,
+  options?: { skipInvalidation?: boolean },
+): Promise<ActionState<RewardQueueItemDTO>> {
+  const t = await getTranslations("rewards.actions");
+  try {
+    const { data, error } = await actionApi.POST("/rewards/{rewardId}/queue", {
+      params: { path: { rewardId } },
+      body: { title, url: url ?? null },
+    });
+
+    if (error || !data) {
+      return {
+        success: false,
+        error: getErrorMessage(error, t("queueSaveFailed")),
+      };
+    }
+
+    if (!options?.skipInvalidation) {
+      invalidateRewardDomainTags({ includeInventory: true });
+    }
+    return { success: true, data };
+  } catch (err) {
+    unstable_rethrow(err);
+    console.error("[RewardAction:AddQueueItem]", err);
+    return {
+      success: false,
+      error: t("communicationError"),
+    };
+  }
+}
+
+export async function updateRewardQueueItemAction(
+  queueItemId: string,
+  payload: { title?: string; url?: string | null; completed?: boolean },
+): Promise<ActionState<RewardQueueItemDTO>> {
+  const t = await getTranslations("rewards.actions");
+  try {
+    const { data, error } = await actionApi.PATCH(
+      "/rewards/queue/{queueItemId}",
+      {
+        params: { path: { queueItemId } },
+        body: payload,
+      },
+    );
+
+    if (error || !data) {
+      return {
+        success: false,
+        error: getErrorMessage(error, t("queueSaveFailed")),
+      };
+    }
+
+    invalidateRewardDomainTags({ includeInventory: true });
+    return { success: true, data };
+  } catch (err) {
+    unstable_rethrow(err);
+    console.error("[RewardAction:UpdateQueueItem]", err);
+    return {
+      success: false,
+      error: t("communicationError"),
+    };
+  }
+}
+
+export async function deleteRewardQueueItemAction(
+  queueItemId: string,
+): Promise<ActionState<void>> {
+  const t = await getTranslations("rewards.actions");
+  try {
+    const { error } = await actionApi.DELETE("/rewards/queue/{queueItemId}", {
+      params: { path: { queueItemId } },
+    });
+
+    if (error) {
+      return {
+        success: false,
+        error: getErrorMessage(error, t("queueDeleteFailed")),
+      };
+    }
+
+    invalidateRewardDomainTags({ includeInventory: true });
+    return { success: true, data: undefined };
+  } catch (err) {
+    unstable_rethrow(err);
+    console.error("[RewardAction:DeleteQueueItem]", err);
+    return {
+      success: false,
+      error: t("communicationError"),
+    };
+  }
+}
+
+export async function reorderRewardQueueAction(
+  rewardId: string,
+  orderedIds: string[],
+): Promise<ActionState<RewardQueueItemDTO[]>> {
+  const t = await getTranslations("rewards.actions");
+  try {
+    const { data, error } = await actionApi.PUT(
+      "/rewards/{rewardId}/queue/reorder",
+      {
+        params: { path: { rewardId } },
+        body: { orderedIds },
+      },
+    );
+
+    if (error) {
+      return {
+        success: false,
+        error: getErrorMessage(error, t("queueReorderFailed")),
+      };
+    }
+
+    invalidateRewardDomainTags({ includeInventory: true });
+    return { success: true, data: data ?? [] };
+  } catch (err) {
+    unstable_rethrow(err);
+    console.error("[RewardAction:ReorderQueue]", err);
+    return {
+      success: false,
+      error: t("communicationError"),
+    };
+  }
+}
+
+export async function clearCompletedRewardQueueAction(
+  rewardId: string,
+): Promise<ActionState<void>> {
+  const t = await getTranslations("rewards.actions");
+  try {
+    const { error } = await actionApi.DELETE(
+      "/rewards/{rewardId}/queue/completed",
+      {
+        params: { path: { rewardId } },
+      },
+    );
+
+    if (error) {
+      return {
+        success: false,
+        error: getErrorMessage(error, t("queueDeleteFailed")),
+      };
+    }
+
+    invalidateRewardDomainTags({ includeInventory: true });
+    return { success: true, data: undefined };
+  } catch (err) {
+    unstable_rethrow(err);
+    console.error("[RewardAction:ClearCompletedQueue]", err);
     return {
       success: false,
       error: t("communicationError"),

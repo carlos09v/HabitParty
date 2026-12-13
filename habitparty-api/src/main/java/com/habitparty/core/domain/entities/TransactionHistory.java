@@ -36,7 +36,9 @@ public record TransactionHistory(
     BigDecimal debtPrincipalSnapshot,
     BigDecimal debtInterestSnapshot,
     BigDecimal debtRemainingSnapshot,
-    LocalDateTime createdAt) implements OwnedByUser {
+    LocalDateTime createdAt,
+    String reversalSnapshot,
+    LocalDateTime reversedAt) implements OwnedByUser {
 
   public TransactionHistory {
     if (userId == null) {
@@ -68,6 +70,37 @@ public record TransactionHistory(
         ? debtRemainingSnapshot
         : null;
     createdAt = createdAt != null ? createdAt : LocalDateTime.now();
+  }
+
+  public TransactionHistory(
+      UUID id,
+      UUID userId,
+      UUID referenceId,
+      BigDecimal goldAmount,
+      int xpAmount,
+      BigDecimal priceSnapshot,
+      TransactionType transactionType,
+      String nameSnapshot,
+      String iconSnapshot,
+      RewardPackageLevel packageLevelSnapshot,
+      TaskDifficulty difficultySnapshot,
+      List<String> tagsSnapshot,
+      String columnNameSnapshot,
+      String descriptionSnapshot,
+      Boolean checklistCompletedSnapshot,
+      Integer effortUnitsSnapshot,
+      RewardType rewardTypeSnapshot,
+      String rewardCategorySnapshot,
+      Integer durationMinutesSnapshot,
+      BigDecimal debtPrincipalSnapshot,
+      BigDecimal debtInterestSnapshot,
+      BigDecimal debtRemainingSnapshot,
+      LocalDateTime createdAt) {
+    this(id, userId, referenceId, goldAmount, xpAmount, priceSnapshot, transactionType, nameSnapshot,
+        iconSnapshot, packageLevelSnapshot, difficultySnapshot, tagsSnapshot, columnNameSnapshot,
+        descriptionSnapshot, checklistCompletedSnapshot, effortUnitsSnapshot, rewardTypeSnapshot,
+        rewardCategorySnapshot, durationMinutesSnapshot, debtPrincipalSnapshot, debtInterestSnapshot,
+        debtRemainingSnapshot, createdAt, null, null);
   }
 
   public TransactionHistory(
@@ -279,5 +312,17 @@ public record TransactionHistory(
 
   public Optional<BigDecimal> getDebtRemainingSnapshot() {
     return Optional.ofNullable(debtRemainingSnapshot);
+  }
+
+  public boolean isReversed() {
+    return reversedAt != null;
+  }
+
+  public Optional<String> getReversalSnapshot() {
+    return Optional.ofNullable(reversalSnapshot);
+  }
+
+  public Optional<LocalDateTime> getReversedAt() {
+    return Optional.ofNullable(reversedAt);
   }
 }

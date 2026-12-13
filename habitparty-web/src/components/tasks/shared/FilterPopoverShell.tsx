@@ -59,7 +59,7 @@ export function FilterPopoverShell({
       tabIndex={-1}
       style={floatingStyle}
       className={cn(
-        "rounded-xl bg-popover border border-neutral-700 dark:border-primary/40 p-4 shadow-xl animate-in fade-in zoom-in-95 duration-150 overflow-hidden flex flex-col gap-3 focus:outline-none",
+        "rounded-xl bg-popover border border-neutral-700/75 dark:border-white/12 p-4 shadow-xl animate-in fade-in zoom-in-95 duration-150 overflow-hidden flex flex-col gap-3 focus:outline-hidden",
         placement === "top" ? "origin-bottom" : "origin-top",
         className,
       )}
@@ -77,7 +77,7 @@ export function FilterPopoverShell({
           <button
             type="button"
             onClick={onReset}
-            className="flex items-center gap-1 text-tiny text-neutral-400 hover:text-danger-500 dark:hover:text-danger-300 font-semibold transition-colors cursor-pointer rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger-500/60"
+            className="flex items-center gap-1 text-tiny text-neutral-400 hover:text-danger-500 dark:hover:text-danger-300 font-semibold transition-colors cursor-pointer rounded focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-danger-500/60"
           >
             <FilterX size={12} aria-hidden="true" />
             <span>{clearLabel}</span>

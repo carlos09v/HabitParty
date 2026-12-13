@@ -11,6 +11,11 @@ import { TaskFilters } from "@/components/dashboard/TaskFilters";
 import { TaskTable } from "@/components/dashboard/TaskTable";
 import { useResolvedReadOnlySets } from "@/components/dashboard/useResolvedReadOnlySets";
 import { TaskModalsHost } from "@/components/tasks/shared";
+import { AppSectionHeader } from "@/components/ui/AppSectionHeader";
+import {
+  APP_META_TEXT,
+  APP_SECTION_COUNT,
+} from "@/components/ui/appActionStyles";
 import { useDashboardTaskActions } from "@/hooks/useDashboardTaskActions";
 import { useDashboardTaskFilters } from "@/hooks/useDashboardTaskFilters";
 import {
@@ -33,6 +38,7 @@ import {
 import type { DashboardTasksPanelProps } from "@/types/dashboard";
 import type { CreateTaskDTO, Task, TaskTypeOption } from "@/types/task";
 import type { InitialTaskFormData } from "@/types/task-ui";
+import { cn } from "@/utils";
 import { redirectToSessionExpiredSignIn } from "@/utils/authRedirect";
 import {
   buildUnlockedFocusActivityMap,
@@ -872,32 +878,29 @@ export function DashboardTasksPanel({
       id="dashboard-tasks-panel"
       className="flex flex-col shrink-0 gap-2 scroll-mt-4"
     >
-      <header className="flex items-center justify-between gap-2 flex-wrap">
-        <div className="flex items-center gap-2.5 min-w-0 flex-wrap">
-          <h2 className="font-bold text-neutral-50 text-lg">{t("title")}</h2>
-          <output
-            aria-live="polite"
-            aria-label={t("tasksCountAria", { count: filteredTasks.length })}
-            className="px-2 py-0.5 rounded-md bg-surface/80 dark:bg-surface/60 border border-neutral-700/70 dark:border-primary/30 text-xs text-neutral-300 font-bold tabular-nums shrink-0"
+      <AppSectionHeader title={t("title")}>
+        <output
+          aria-live="polite"
+          aria-label={t("tasksCountAria", { count: filteredTasks.length })}
+          className={APP_SECTION_COUNT}
+        >
+          {filteredTasks.length}
+        </output>
+        {activeScopeLabel && (
+          <span
+            title={t("scopeWorkspaceAria", { scope: activeScopeLabel })}
+            className={cn(APP_META_TEXT, "max-w-[200px]")}
           >
-            {filteredTasks.length}
-          </output>
-          {activeScopeLabel && (
-            <span
-              title={t("scopeWorkspaceAria", { scope: activeScopeLabel })}
-              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-primary/10 dark:bg-white/6 border border-primary/25 dark:border-white/12 text-tiny font-semibold text-primary dark:text-neutral-300 max-w-[180px] truncate"
-            >
-              <Layers size={11} className="shrink-0" aria-hidden="true" />
-              <span className="sr-only">
-                {t("scopeWorkspaceAria", { scope: activeScopeLabel })}
-              </span>
-              <span aria-hidden="true" className="truncate">
-                {activeScopeLabel}
-              </span>
+            <Layers size={12} className="shrink-0" aria-hidden="true" />
+            <span className="sr-only">
+              {t("scopeWorkspaceAria", { scope: activeScopeLabel })}
             </span>
-          )}
-        </div>
-      </header>
+            <span aria-hidden="true" className="truncate">
+              {activeScopeLabel}
+            </span>
+          </span>
+        )}
+      </AppSectionHeader>
 
       <TaskFilters
         activeFilter={activeFilter}

@@ -1,4 +1,5 @@
 import { Loader2, Save } from "lucide-react";
+import { APP_ACTION_PRIMARY } from "@/components/ui/appActionStyles";
 import { cn } from "@/utils/cn";
 
 interface SettingsSaveButtonProps {
@@ -14,7 +15,7 @@ interface SettingsSaveButtonProps {
 
 /**
  * Botão primário padronizado para ações de salvamento em Settings,
- * eliminando 4 variações divergentes entre formulários.
+ * alinhado ao vocabulário único `APP_ACTION_PRIMARY` (`bg-gold-warm`).
  */
 export function SettingsSaveButton({
   label,
@@ -33,19 +34,24 @@ export function SettingsSaveButton({
       disabled={isPending || disabled}
       title={title}
       className={cn(
-        "w-full sm:w-auto shrink-0 rounded-xl font-bold flex items-center justify-center gap-2 cursor-pointer transition-colors shadow-xs dark:shadow-md px-5 py-2.5 text-sm",
-        "bg-gold text-on-gold hover:bg-gold-hover active:bg-gold-pressed",
-        "disabled:bg-neutral-700 disabled:text-neutral-400 disabled:border disabled:border-neutral-600 disabled:shadow-none disabled:opacity-100 dark:disabled:bg-gold dark:disabled:text-on-gold dark:disabled:border-transparent dark:disabled:opacity-40 disabled:cursor-not-allowed",
+        APP_ACTION_PRIMARY,
+        "w-full sm:w-auto shrink-0 justify-center px-4 py-2 text-xs sm:text-sm",
       )}
     >
       {isPending ? (
         <>
-          <Loader2 size={15} className="animate-spin" aria-hidden="true" />
+          <Loader2
+            size={15}
+            className="motion-safe:animate-spin shrink-0"
+            aria-hidden="true"
+          />
           <span>{savingLabel}</span>
         </>
       ) : (
         <>
-          {showSaveIcon && <Save size={15} aria-hidden="true" />}
+          {showSaveIcon && (
+            <Save size={15} className="shrink-0" aria-hidden="true" />
+          )}
           <span>{label}</span>
         </>
       )}

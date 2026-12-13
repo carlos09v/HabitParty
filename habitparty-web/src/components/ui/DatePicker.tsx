@@ -490,17 +490,17 @@ export function DatePicker({
             data-select-for={pickerId}
             style={floatingStyle}
             className={cn(
-              "p-3 rounded-xl border border-primary/40 bg-popover shadow-2xl relative overflow-y-auto custom-scrollbar",
+              "p-3 rounded-xl border border-neutral-700/75 dark:border-white/12 bg-popover shadow-2xl relative overflow-y-auto custom-scrollbar",
               "w-72 max-w-[calc(100vw-1rem)] animate-in fade-in zoom-in-95 duration-150 select-none",
               coords.placement === "top" ? "origin-bottom" : "origin-top",
             )}
           >
             {/* Header com Navegação Mensal e Seletores Rápidos de Mês/Ano */}
-            <div className="flex items-center justify-between pb-2 mb-2 border-b border-white/10 gap-1 relative z-20">
+            <div className="flex items-center justify-between pb-2 mb-2 border-b border-neutral-700/75 dark:border-white/10 gap-1 relative z-20">
               <button
                 type="button"
                 onClick={(e) => handleStepMonth(-1, e)}
-                className="p-1 rounded-md text-neutral-400 hover:text-gold hover:bg-white/10 transition-colors cursor-pointer shrink-0"
+                className="p-1 rounded-md text-neutral-400 hover:text-neutral-50 hover:bg-surface-hover dark:hover:bg-white/10 transition-colors cursor-pointer shrink-0"
                 aria-label={t("prevMonth")}
                 title={t("prevMonth")}
               >
@@ -530,7 +530,7 @@ export function DatePicker({
               <button
                 type="button"
                 onClick={(e) => handleStepMonth(1, e)}
-                className="p-1 rounded-md text-neutral-400 hover:text-gold hover:bg-white/10 transition-colors cursor-pointer shrink-0"
+                className="p-1 rounded-md text-neutral-400 hover:text-neutral-50 hover:bg-surface-hover dark:hover:bg-white/10 transition-colors cursor-pointer shrink-0"
                 aria-label={t("nextMonth")}
                 title={t("nextMonth")}
               >
@@ -543,7 +543,7 @@ export function DatePicker({
               {shortWeekDays.map((day) => (
                 <span
                   key={day}
-                  className="text-tiny font-semibold text-neutral-400 uppercase tracking-wider"
+                  className="text-label-g font-semibold text-neutral-400"
                 >
                   {day}
                 </span>
@@ -561,16 +561,16 @@ export function DatePicker({
                     handleSelectDay(cell.year, cell.month, cell.day)
                   }
                   className={cn(
-                    "h-8 w-8 sm:h-7 sm:w-7 mx-auto rounded-lg text-xs font-medium flex items-center justify-center transition-[color,background-color,border-color,opacity] duration-150 cursor-pointer relative",
+                    "h-8 w-8 sm:h-7 sm:w-7 mx-auto rounded-lg font-mono text-xs tabular-nums font-medium flex items-center justify-center transition-[color,background-color,border-color,opacity] duration-150 cursor-pointer relative focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
                     !cell.isCurrentMonth &&
                       "text-neutral-500 opacity-40 hover:opacity-100",
                     cell.isCurrentMonth && "text-neutral-100",
                     cell.isToday &&
                       !cell.isSelected &&
-                      "border border-gold/70 text-gold font-bold",
+                      "border border-primary/65 bg-primary/10 text-primary dark:border-primary-light/65 dark:bg-primary/20 dark:text-primary-light font-bold",
                     cell.isSelected
-                      ? "bg-gold text-on-gold font-bold shadow-glow-gold-xs"
-                      : "hover:bg-white/10 hover:text-gold",
+                      ? "bg-primary text-on-primary font-bold"
+                      : "hover:bg-neutral-50/[0.08] hover:text-neutral-50",
                     cell.isDisabled &&
                       "opacity-20 cursor-not-allowed hover:bg-transparent hover:text-neutral-500",
                   )}
@@ -593,7 +593,7 @@ export function DatePicker({
                     className={cn(
                       "flex items-center justify-between px-2.5 py-1.5 rounded-lg border transition-colors",
                       hourPopover.isOpen
-                        ? "border-gold/50 bg-gold/10"
+                        ? "border-primary/45 bg-primary/10 dark:border-primary-light/45 dark:bg-primary/20"
                         : "border-neutral-700/70 bg-surface/60 hover:bg-surface dark:border-white/8 dark:bg-white/[0.03] dark:hover:bg-white/[0.06]",
                     )}
                   >
@@ -624,13 +624,16 @@ export function DatePicker({
                         }
                         hourPopover.open();
                       }}
-                      className="flex items-center justify-between flex-1 text-left text-label-g font-semibold text-neutral-200 hover:text-gold-ink dark:hover:text-gold transition-colors cursor-pointer min-w-0"
+                      className="flex items-center justify-between flex-1 text-left text-label-g font-semibold text-neutral-200 hover:text-neutral-50 transition-colors cursor-pointer min-w-0"
                     >
                       <span className="flex items-center gap-1.5 truncate">
-                        <Clock size={12} className="text-gold shrink-0" />
+                        <Clock
+                          size={12}
+                          className="text-primary dark:text-primary-light shrink-0"
+                        />
                         <span>{t("timeLabel")}</span>
                         {formattedTime && (
-                          <span className="px-1.5 py-0.5 rounded bg-amber-500/15 text-gold-ink dark:bg-gold/15 dark:text-gold text-tiny font-bold tabular-nums">
+                          <span className="px-1.5 py-0.5 rounded bg-primary/12 text-primary dark:bg-primary/25 dark:text-primary-light font-mono text-tiny font-semibold tabular-nums">
                             {formattedTime}
                           </span>
                         )}
@@ -657,7 +660,8 @@ export function DatePicker({
                         size={13}
                         className={cn(
                           "text-neutral-500 shrink-0 ml-1 transition-transform",
-                          hourPopover.isOpen && "rotate-90 text-gold",
+                          hourPopover.isOpen &&
+                            "rotate-90 text-primary dark:text-primary-light",
                         )}
                       />
                     )}
@@ -677,16 +681,19 @@ export function DatePicker({
                         data-select-for={hourTriggerId}
                         style={hourPopover.floatingStyle}
                         className={cn(
-                          "bg-popover rounded-xl p-3 flex flex-col justify-between border border-primary/40 shadow-2xl max-w-[calc(100vw-1rem)] animate-in fade-in zoom-in-95 duration-150 select-none overflow-y-auto custom-scrollbar",
+                          "bg-popover rounded-xl p-3 flex flex-col justify-between border border-neutral-700/75 dark:border-white/12 shadow-2xl max-w-[calc(100vw-1rem)] animate-in fade-in zoom-in-95 duration-150 select-none overflow-y-auto custom-scrollbar",
                           hourPopover.coords.placement === "top"
                             ? "origin-bottom"
                             : "origin-top",
                         )}
                       >
                         {/* Header */}
-                        <div className="flex items-center justify-between pb-2 mb-2 border-b border-white/10">
+                        <div className="flex items-center justify-between pb-2 mb-2 border-b border-neutral-700/75 dark:border-white/10">
                           <div className="flex items-center gap-1.5">
-                            <Clock size={14} className="text-gold" />
+                            <Clock
+                              size={14}
+                              className="text-primary dark:text-primary-light"
+                            />
                             <span className="text-xs font-bold text-neutral-100">
                               {t("setTimeTitle")}
                             </span>
@@ -694,7 +701,7 @@ export function DatePicker({
                           <button
                             type="button"
                             onClick={hourPopover.close}
-                            className="p-1 rounded-md text-neutral-400 hover:text-neutral-200 hover:bg-white/10 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+                            className="p-1 rounded-md text-neutral-400 hover:text-neutral-200 hover:bg-white/10 transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
                             aria-label={t("close")}
                           >
                             <X size={14} aria-hidden="true" />
@@ -716,12 +723,12 @@ export function DatePicker({
                         />
 
                         {/* Footer do Overlay de Hora */}
-                        <div className="flex items-center justify-between pt-2 mt-2 border-t border-neutral-700 dark:border-white/10 text-label-g gap-1.5">
+                        <div className="flex items-center justify-between pt-2 mt-2 border-t border-neutral-700/75 dark:border-white/10 text-label-g gap-1.5">
                           <div className="flex items-center gap-1.5">
                             <button
                               type="button"
                               onClick={handleSetNow}
-                              className="px-2 py-0.5 rounded bg-white/5 border border-white/10 text-neutral-300 hover:text-gold hover:border-gold/30 transition-colors cursor-pointer text-tiny"
+                              className="px-2 py-0.5 rounded bg-surface/80 dark:bg-white/[0.05] border border-neutral-700/75 dark:border-white/12 text-neutral-300 hover:text-neutral-50 hover:border-neutral-500 dark:hover:border-white/25 transition-colors cursor-pointer text-tiny"
                             >
                               {tTime("now")}
                             </button>
@@ -747,7 +754,7 @@ export function DatePicker({
                           <button
                             type="button"
                             onClick={hourPopover.close}
-                            className="inline-flex items-center gap-1 px-3 py-1 rounded bg-gold hover:bg-gold-hover text-on-gold font-bold text-tiny shadow-glow-gold-xs transition-colors cursor-pointer"
+                            className="inline-flex items-center gap-1 px-3 py-1 rounded-md bg-primary hover:bg-primary-dark text-on-primary font-semibold text-tiny transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
                           >
                             <Check size={12} strokeWidth={2.5} />
                             <span>{t("confirm")}</span>
@@ -880,7 +887,7 @@ export function DatePicker({
                         data-select-for={eventTriggerId}
                         style={eventPopover.floatingStyle}
                         className={cn(
-                          "bg-popover rounded-xl p-3 flex flex-col justify-between border border-primary/40 shadow-2xl max-w-[calc(100vw-1rem)] animate-in fade-in zoom-in-95 duration-150 select-none overflow-y-auto custom-scrollbar",
+                          "bg-popover rounded-xl p-3 flex flex-col justify-between border border-neutral-700/75 dark:border-white/12 shadow-2xl max-w-[calc(100vw-1rem)] animate-in fade-in zoom-in-95 duration-150 select-none overflow-y-auto custom-scrollbar",
                           eventPopover.coords.placement === "top"
                             ? "origin-bottom"
                             : "origin-top",
@@ -901,7 +908,7 @@ export function DatePicker({
                           <button
                             type="button"
                             onClick={eventPopover.close}
-                            className="p-1 rounded-md text-neutral-400 hover:text-neutral-200 hover:bg-white/10 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+                            className="p-1 rounded-md text-neutral-400 hover:text-neutral-200 hover:bg-white/10 transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
                             aria-label={t("close")}
                           >
                             <X size={14} aria-hidden="true" />
@@ -1083,7 +1090,7 @@ export function DatePicker({
                           <button
                             type="button"
                             onClick={eventPopover.close}
-                            className="inline-flex items-center gap-1 px-3 py-1 rounded bg-gold hover:bg-gold-hover text-on-gold font-bold text-tiny shadow-glow-gold-xs transition-colors cursor-pointer"
+                            className="inline-flex items-center gap-1 px-3 py-1 rounded-md bg-primary hover:bg-primary-dark text-on-primary font-semibold text-tiny transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
                           >
                             <Check size={12} strokeWidth={2.5} />
                             <span>{t("confirm")}</span>
@@ -1097,14 +1104,14 @@ export function DatePicker({
             )}
 
             {/* Rodapé com Atalhos Rápidos */}
-            <div className="flex items-center justify-between pt-2.5 mt-2 border-t border-neutral-700 dark:border-white/10 text-label-g">
+            <div className="flex items-center justify-between pt-2.5 mt-2 border-t border-neutral-700/75 dark:border-white/10 text-label-g">
               {(!isTodayOutOfBounds || !isTomorrowOutOfBounds) && (
                 <div className="flex items-center gap-1.5">
                   <button
                     type="button"
                     disabled={isTodayOutOfBounds}
                     onClick={() => handleSetQuickDate(0)}
-                    className="px-2 py-0.5 rounded bg-white/5 border border-white/10 text-neutral-300 hover:text-gold hover:border-gold/30 transition-colors cursor-pointer text-tiny disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:text-neutral-300 disabled:hover:border-white/10"
+                    className="px-2 py-0.5 rounded bg-surface/80 dark:bg-white/[0.05] border border-neutral-700/75 dark:border-white/12 text-neutral-300 hover:text-neutral-50 hover:border-neutral-500 dark:hover:border-white/25 transition-colors cursor-pointer text-tiny disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:text-neutral-300"
                   >
                     {t("today")}
                   </button>
@@ -1112,7 +1119,7 @@ export function DatePicker({
                     type="button"
                     disabled={isTomorrowOutOfBounds}
                     onClick={() => handleSetQuickDate(1)}
-                    className="px-2 py-0.5 rounded bg-white/5 border border-white/10 text-neutral-300 hover:text-gold hover:border-gold/30 transition-colors cursor-pointer text-tiny disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:text-neutral-300 disabled:hover:border-white/10"
+                    className="px-2 py-0.5 rounded bg-surface/80 dark:bg-white/[0.05] border border-neutral-700/75 dark:border-white/12 text-neutral-300 hover:text-neutral-50 hover:border-neutral-500 dark:hover:border-white/25 transition-colors cursor-pointer text-tiny disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:text-neutral-300"
                   >
                     {t("tomorrow")}
                   </button>
@@ -1137,7 +1144,7 @@ export function DatePicker({
                   <button
                     type="button"
                     onClick={close}
-                    className="px-2.5 py-0.5 rounded bg-gold hover:bg-gold-hover text-on-gold font-bold text-tiny shadow-glow-gold-xs transition-colors cursor-pointer"
+                    className="px-2.5 py-0.5 rounded-md bg-primary hover:bg-primary-dark text-on-primary font-semibold text-tiny transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
                   >
                     {t("done")}
                   </button>
@@ -1196,7 +1203,7 @@ export function DatePicker({
             aria-haspopup="dialog"
             aria-expanded={isOpen}
             className={cn(
-              "flex items-center gap-1.5 transition-colors font-medium text-xs px-1.5 py-0.5 rounded hover:bg-white/5 cursor-pointer select-none",
+              "flex items-center gap-1.5 transition-colors font-medium text-xs px-1.5 py-0.5 rounded hover:bg-neutral-50/[0.06] cursor-pointer select-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
               isOverdue
                 ? "text-danger-500 hover:text-danger-400"
                 : "text-gold-ink hover:text-amber-900 dark:text-gold dark:hover:text-gold-hover",
@@ -1217,14 +1224,14 @@ export function DatePicker({
         ) : (
           <div
             className={cn(
-              "w-full flex items-center justify-between rounded-lg transition-colors select-none",
+              "w-full flex items-center justify-between rounded-lg transition-colors duration-150 select-none",
               compact ? "py-2 px-3 text-body-s" : "py-3 px-4 text-body-m",
-              "bg-card border border-neutral-600 text-neutral-50 shadow-xs",
-              "dark:bg-primary-dark/20 dark:border-primary/30 dark:text-neutral-50 dark:shadow-none",
+              "bg-card border border-neutral-600/85 text-neutral-50",
+              "dark:bg-surface/55 dark:border-white/18 dark:text-neutral-50",
               isOpen
-                ? "border-primary ring-2 ring-primary/15 dark:border-gold bg-card dark:bg-gold/10 text-primary dark:text-gold dark:ring-1 dark:ring-gold dark:shadow-glow-gold-xs"
-                : "hover:border-neutral-500 dark:hover:border-gold/40 dark:hover:bg-white/5",
-              error && "border-danger-500/80",
+                ? "border-primary ring-2 ring-primary/25 bg-card text-neutral-50 dark:border-primary-light dark:ring-2 dark:ring-primary-light/30 dark:bg-surface/85"
+                : "hover:border-neutral-500 dark:hover:border-white/30 dark:hover:bg-surface/75 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/25 dark:focus-within:border-primary-light dark:focus-within:ring-primary-light/30",
+              error && "border-danger-500/80 dark:border-rose-400/80",
               disabled && "opacity-50 cursor-not-allowed",
               className,
             )}
@@ -1238,16 +1245,16 @@ export function DatePicker({
               aria-expanded={isOpen}
               aria-invalid={Boolean(error)}
               aria-describedby={describedBy}
-              className="flex-1 flex items-center gap-2.5 min-w-0 text-left cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-focus-ring rounded-md"
+              className="flex-1 flex items-center gap-2.5 min-w-0 text-left cursor-pointer outline-hidden rounded-md"
             >
               <CalendarIcon
                 size={compact ? 16 : 18}
                 className={cn(
                   "shrink-0 transition-colors",
                   isOpen
-                    ? "text-primary dark:text-gold"
+                    ? "text-primary dark:text-primary-light"
                     : currentValue
-                      ? "text-gold"
+                      ? "text-primary dark:text-primary-light"
                       : "text-neutral-400",
                 )}
               />
@@ -1282,7 +1289,7 @@ export function DatePicker({
         <span
           id={errorId}
           role="alert"
-          className="text-xs text-danger-500 font-semibold mt-0.5"
+          className="text-xs text-danger-500 dark:text-rose-400 font-semibold mt-0.5"
         >
           {error}
         </span>

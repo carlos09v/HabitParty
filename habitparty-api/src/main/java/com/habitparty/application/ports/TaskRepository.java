@@ -128,6 +128,13 @@ public interface TaskRepository {
     return List.of();
   }
 
+  default List<FocusableTaskDTO> findFocusableTasksByWorkspaceIds(
+      UUID userId,
+      Collection<UUID> workspaceIds,
+      LocalDate referenceDate) {
+    return findFocusableTasksByWorkspaceIds(userId, workspaceIds);
+  }
+
   // ChecklistItem
   Optional<ChecklistItem> findChecklistItemByIdAndUserId(UUID itemId, UUID userId);
   ChecklistItem saveChecklistItem(ChecklistItem item);

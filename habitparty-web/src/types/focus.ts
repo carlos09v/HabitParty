@@ -15,7 +15,11 @@ export type UpdateFocusActivityOrderDTO =
   components["schemas"]["UpdateFocusActivityOrderDTO"];
 
 export type FocusRecordResponseDTO =
-  components["schemas"]["FocusRecordResponseDTO"];
+  components["schemas"]["FocusRecordResponseDTO"] & {
+    inventoryQueueItemId?: string | null;
+    inventoryQueueItemTitle?: string | null;
+    completedQueueItemId?: string | null;
+  };
 export type FocusSummaryResponseDTO =
   components["schemas"]["FocusSummaryResponseDTO"];
 export type CreateFocusRecordDTO =
@@ -101,6 +105,7 @@ export interface FocusableTaskItem {
   recentFocusedAtByActivityId?: Record<string, string> | null;
   difficulty?: string | null;
   effortUnits?: number;
+  scheduledToday?: boolean;
 }
 
 export type FocusPeriodTab = "HOJE" | "TOTAL" | "ANALISE";

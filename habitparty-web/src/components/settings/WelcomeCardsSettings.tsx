@@ -1,16 +1,10 @@
 "use client";
 
-import {
-  CheckCircle2,
-  Compass,
-  Eye,
-  EyeOff,
-  RotateCcw,
-  Sparkles,
-} from "lucide-react";
+import { CheckCircle2, Compass, Eye, EyeOff, RotateCcw } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useTransition } from "react";
 import { toast } from "sonner";
+import { APP_ACTION_SECONDARY } from "@/components/ui/appActionStyles";
 import { Switch } from "@/components/ui/Switch";
 import { CONFIGURABLE_WELCOME_CARDS } from "@/constants/welcomeCards";
 import { useExperienceMode } from "@/hooks/useExperienceMode";
@@ -125,10 +119,10 @@ export function WelcomeCardsSettings({
   return (
     <div className="@container flex flex-col gap-5">
       {/* Controle dedicado do Guia "Primeiros Passos" no Painel */}
-      <div className="rounded-xl border border-primary/30 dark:border-gold/25 bg-card dark:bg-surface/50 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-2xs dark:shadow-none">
+      <div className="app-card rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-start gap-3 min-w-0">
-          <div className="w-10 h-10 rounded-lg bg-primary/10 dark:bg-gold/15 border border-primary/25 dark:border-gold/30 text-primary dark:text-gold flex items-center justify-center shrink-0">
-            <Compass size={20} aria-hidden="true" />
+          <div className="size-9 rounded-lg bg-surface dark:bg-white/[0.05] border border-neutral-700/75 dark:border-white/10 text-neutral-300 flex items-center justify-center shrink-0">
+            <Compass size={18} aria-hidden="true" />
           </div>
           <div className="min-w-0 flex flex-col gap-1">
             <div className="flex items-center gap-2 flex-wrap">
@@ -138,12 +132,12 @@ export function WelcomeCardsSettings({
               {onboardingGuide && (
                 <span
                   className={cn(
-                    "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-tiny font-bold border",
+                    "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-tiny font-semibold font-mono tabular-nums border",
                     isGuideCompleted
-                      ? "bg-emerald-500/15 border-emerald-500/35 text-success-300 dark:text-emerald-300"
+                      ? "bg-emerald-500/12 border-emerald-500/30 text-success-300 dark:text-emerald-300"
                       : isGuideVisibleOnDashboard
-                        ? "bg-primary/10 dark:bg-gold/15 border-primary/25 dark:border-gold/30 text-primary-dark dark:text-gold"
-                        : "bg-amber-500/10 border-amber-500/30 text-gold-ink dark:text-amber-300",
+                        ? "bg-primary/12 dark:bg-primary/20 border-primary/30 dark:border-primary-light/30 text-primary dark:text-primary-light"
+                        : "bg-amber-500/12 border-amber-500/30 text-gold-ink dark:text-amber-300",
                   )}
                 >
                   {isGuideCompleted ? (
@@ -182,7 +176,10 @@ export function WelcomeCardsSettings({
                 type="button"
                 disabled={isUpdatingGuide}
                 onClick={() => handleGuideAction("hide")}
-                className="w-full sm:w-auto justify-center px-3 py-1.5 rounded-lg text-xs font-bold bg-surface hover:bg-neutral-800/80 dark:bg-white/5 dark:hover:bg-white/10 text-neutral-200 border border-neutral-700 dark:border-white/15 transition-colors cursor-pointer disabled:opacity-60 flex items-center gap-1.5"
+                className={cn(
+                  APP_ACTION_SECONDARY,
+                  "w-full sm:w-auto justify-center",
+                )}
               >
                 <EyeOff size={13} aria-hidden="true" />
                 <span>{t("onboardingGuide.hideBtn")}</span>
@@ -192,7 +189,10 @@ export function WelcomeCardsSettings({
                 type="button"
                 disabled={isUpdatingGuide}
                 onClick={() => handleGuideAction("reset")}
-                className="w-full sm:w-auto justify-center px-3 py-1.5 rounded-lg text-xs font-bold bg-primary/15 hover:bg-primary/25 text-primary-dark border border-primary/30 dark:bg-gold/20 dark:hover:bg-gold/30 dark:text-gold dark:border-gold/35 transition-colors cursor-pointer disabled:opacity-60 flex items-center gap-1.5"
+                className={cn(
+                  APP_ACTION_SECONDARY,
+                  "w-full sm:w-auto justify-center",
+                )}
               >
                 <RotateCcw size={13} aria-hidden="true" />
                 <span>{t("onboardingGuide.resetBtn")}</span>
@@ -202,7 +202,10 @@ export function WelcomeCardsSettings({
                 type="button"
                 disabled={isUpdatingGuide}
                 onClick={() => handleGuideAction("show")}
-                className="w-full sm:w-auto justify-center px-3 py-1.5 rounded-lg text-xs font-bold bg-primary/15 hover:bg-primary/25 text-primary-dark border border-primary/30 dark:bg-gold/20 dark:hover:bg-gold/30 dark:text-gold dark:border-gold/35 transition-colors cursor-pointer disabled:opacity-60 flex items-center gap-1.5"
+                className={cn(
+                  APP_ACTION_SECONDARY,
+                  "w-full sm:w-auto justify-center",
+                )}
               >
                 <RotateCcw size={13} aria-hidden="true" />
                 <span>{t("onboardingGuide.reactivateBtn")}</span>
@@ -214,30 +217,34 @@ export function WelcomeCardsSettings({
       {/* Barra de Status e Ação Rápida (reserva altura estável antes da hidratação para evitar CLS) */}
       <div
         className={cn(
-          "rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors p-4 min-h-14",
-          !mounted
-            ? "bg-surface/40 border-neutral-700/60 dark:border-white/10 text-neutral-400"
-            : hiddenCount > 0
-              ? "bg-amber-500/10 border-amber-500/30 text-gold-ink dark:text-amber-300"
-              : "bg-gold/10 border-gold/30 text-gold-ink dark:text-gold",
+          "app-card rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors p-3.5 sm:p-4 min-h-14",
+          mounted &&
+            hiddenCount > 0 &&
+            "border-amber-500/35 dark:border-amber-400/30",
         )}
       >
         <div className="flex items-center gap-3 min-w-0">
           {!mounted ? (
-            <Sparkles size={20} className="shrink-0 opacity-60" />
+            <Eye
+              size={18}
+              className="shrink-0 text-neutral-400"
+              aria-hidden="true"
+            />
           ) : hiddenCount > 0 ? (
             <EyeOff
-              size={20}
-              className="shrink-0 text-gold-ink dark:text-amber-400"
+              size={18}
+              className="shrink-0 text-gold-ink dark:text-amber-300"
+              aria-hidden="true"
             />
           ) : (
-            <Sparkles
-              size={20}
-              className="shrink-0 text-gold-ink dark:text-gold"
+            <Eye
+              size={18}
+              className="shrink-0 text-primary dark:text-primary-light"
+              aria-hidden="true"
             />
           )}
-          <div className="text-sm min-w-0">
-            <span className="font-bold">{t("statusLabel")}</span>
+          <div className="text-xs sm:text-sm text-neutral-200 min-w-0 tabular-nums">
+            <span className="font-semibold">{t("statusLabel")}</span>
             {!mounted
               ? "—"
               : hiddenCount === 0
@@ -253,9 +260,12 @@ export function WelcomeCardsSettings({
           <button
             type="button"
             onClick={handleRestoreAll}
-            className="w-full sm:w-auto justify-center px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-500/15 hover:bg-amber-500/25 text-gold-ink border-amber-500/35 dark:bg-amber-400/20 dark:hover:bg-amber-400/30 dark:text-amber-200 border dark:border-amber-400/30 transition-colors cursor-pointer flex items-center gap-1.5 shrink-0"
+            className={cn(
+              APP_ACTION_SECONDARY,
+              "w-full sm:w-auto justify-center shrink-0",
+            )}
           >
-            <RotateCcw size={13} />
+            <RotateCcw size={13} aria-hidden="true" />
             <span>{t("restoreAllBtn")}</span>
           </button>
         )}
@@ -271,10 +281,8 @@ export function WelcomeCardsSettings({
             <div
               key={card.key}
               className={cn(
-                "rounded-xl border transition-colors flex flex-col justify-between gap-3.5 p-4",
-                isHidden
-                  ? "bg-card dark:bg-surface/30 border-amber-500/40 dark:border-amber-500/30 shadow-xs dark:shadow-[0_0_12px_rgba(245,158,11,0.06)]"
-                  : "bg-card dark:bg-surface/50 border-neutral-700 dark:border-white/10 hover:border-primary/40 dark:hover:border-white/20 shadow-2xs dark:shadow-none",
+                "app-card rounded-xl transition-colors flex flex-col justify-between gap-3.5 p-4",
+                isHidden && "border-amber-500/40 dark:border-amber-400/35",
               )}
             >
               {/* Header do Mini Card: Ícone + Rota + Switch de Visibilidade */}
@@ -282,13 +290,13 @@ export function WelcomeCardsSettings({
                 <div className="flex items-center gap-2.5 min-w-0">
                   <div
                     className={cn(
-                      "w-9 h-9 rounded-lg flex items-center justify-center border shrink-0 transition-colors",
+                      "size-9 rounded-lg flex items-center justify-center border shrink-0 transition-colors",
                       isHidden
                         ? "bg-amber-500/10 border-amber-500/30 text-gold-ink dark:text-amber-400"
-                        : "bg-surface border-neutral-700 dark:border-white/10 text-amber-800 dark:text-gold",
+                        : "bg-surface border-neutral-700/75 dark:border-white/10 text-neutral-300",
                     )}
                   >
-                    <Icon size={18} />
+                    <Icon size={17} aria-hidden="true" />
                   </div>
 
                   <div className="flex flex-col min-w-0">
@@ -313,14 +321,14 @@ export function WelcomeCardsSettings({
                   >
                     {isHidden ? (
                       <>
-                        <EyeOff size={12} />
+                        <EyeOff size={12} aria-hidden="true" />
                         <span className="hidden sm:inline">
                           {t("hiddenBadge")}
                         </span>
                       </>
                     ) : (
                       <>
-                        <Eye size={12} />
+                        <Eye size={12} aria-hidden="true" />
                         <span className="hidden sm:inline">
                           {t("visibleBadge")}
                         </span>
@@ -340,10 +348,10 @@ export function WelcomeCardsSettings({
 
               {/* Informações do Banner */}
               <div className="flex flex-col gap-1">
-                <p className="text-xs font-semibold text-gold-ink dark:text-gold/90 truncate">
+                <p className="text-xs font-semibold text-neutral-100 truncate">
                   &ldquo;{getItemText(card.key, "title")}&rdquo;
                 </p>
-                <p className="text-xs text-neutral-300 leading-relaxed">
+                <p className="editorial-prose text-xs text-neutral-300 leading-relaxed">
                   {getItemText(card.key, "description")}
                 </p>
               </div>

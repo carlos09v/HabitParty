@@ -2,8 +2,22 @@ import type { LucideIcon } from "lucide-react";
 import type { components } from "@/api/schema";
 import type { IconOption } from "@/types/ui";
 
+export interface RewardQueueItemDTO {
+  id: string;
+  rewardId: string;
+  title: string;
+  url?: string | null;
+  completed: boolean;
+  completedAt?: string | null;
+  orderIndex: number;
+  createdAt?: string | null;
+}
+
 // 1. DTOs Base (Direto do backend)
-export type RewardResponseDTO = components["schemas"]["RewardResponseDTO"];
+export type RewardResponseDTO = components["schemas"]["RewardResponseDTO"] & {
+  createdAt?: string | null;
+  queueItems?: RewardQueueItemDTO[] | null;
+};
 export type DebtInterestResponseDTO =
   components["schemas"]["DebtInterestResponseDTO"];
 export type PayDebtPartialDTO = components["schemas"]["PayDebtPartialDTO"];
@@ -75,9 +89,7 @@ export interface MysteryBoxTier {
   bgClass: string;
   bgSelectedClass: string;
   textClass: string;
-  glowClass: string;
   ringClass: string;
-  accentGlow: string;
   slotMaxMinutes: readonly [number, number, number];
   dropRates: MysteryBoxDropRate[];
 }
@@ -211,6 +223,7 @@ export interface RewardCardProps {
   isReorderDisabled?: boolean;
   isStoreLocked?: boolean;
   storeLockReason?: string;
+  onOpenQueue?: (reward: Reward, groupContext?: RewardGroupContext) => void;
 }
 
 export interface RouletteItem {

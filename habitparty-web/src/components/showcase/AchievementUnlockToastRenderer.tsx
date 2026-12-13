@@ -1,4 +1,4 @@
-import { Sparkles, Trophy, X } from "lucide-react";
+import { Award, Trophy, X } from "lucide-react";
 import { toast } from "sonner";
 import { AchievementMedallion } from "@/components/showcase/AchievementMedallion";
 import { getRarityTheme } from "@/constants/achievements";
@@ -134,20 +134,12 @@ export async function renderAchievementUnlockToasts({
       (toastId) => (
         <article
           className={cn(
-            "relative overflow-hidden w-full max-w-md rounded-2xl border p-4 shadow-card-active dark:shadow-2xl transition-colors motion-reduce:transition-none",
-            "bg-card dark:bg-popover/95",
+            "w-full max-w-md rounded-xl border p-4 shadow-xl transition-colors motion-reduce:transition-none",
+            "bg-popover",
             theme.cardBorder,
-            theme.cardGlow,
           )}
         >
-          <div
-            aria-hidden="true"
-            className={cn(
-              "pointer-events-none absolute inset-0 bg-gradient-to-br opacity-25 dark:opacity-45",
-              theme.accentGradient,
-            )}
-          />
-          <div className="relative z-10 flex items-start gap-3.5">
+          <div className="flex items-start gap-3.5">
             <AchievementMedallion
               iconKey={achievement.iconName}
               rarity={achievement.rarity}
@@ -157,15 +149,15 @@ export async function renderAchievementUnlockToasts({
             <div className="flex-1 min-w-0">
               <div className="flex items-start justify-between gap-2">
                 <div className="flex items-center gap-1.5 flex-wrap min-w-0">
-                  <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider text-gold-ink dark:text-gold">
-                    <Sparkles size={11} aria-hidden="true" />
+                  <span className="inline-flex items-center gap-1 text-tiny font-semibold text-gold-ink dark:text-gold">
+                    <Award size={11} aria-hidden="true" />
                     {isGamified
                       ? tToast("headerGamified")
                       : tToast("headerEssential")}
                   </span>
                   <span
                     className={cn(
-                      "px-1.5 py-0.5 rounded-full text-[9px] font-extrabold uppercase border",
+                      "px-1.5 py-0.5 rounded-full text-label-m font-semibold border",
                       theme.badgeBg,
                       theme.badgeText,
                       theme.badgeBorder,
@@ -179,7 +171,7 @@ export async function renderAchievementUnlockToasts({
                   type="button"
                   onClick={() => toast.dismiss(toastId)}
                   aria-label={tToast("dismiss")}
-                  className="p-1 -mr-1 -mt-1 rounded-lg text-neutral-400 hover:text-neutral-50 hover:bg-surface-hover dark:hover:bg-white/10 transition-colors shrink-0 cursor-pointer"
+                  className="p-1 -mr-1 -mt-1 rounded-lg text-neutral-400 hover:text-neutral-50 hover:bg-neutral-50/[0.06] transition-colors shrink-0 cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
                 >
                   <X size={14} aria-hidden="true" />
                 </button>
@@ -196,24 +188,24 @@ export async function renderAchievementUnlockToasts({
                 <div
                   className={cn(
                     "mt-2.5 flex items-center gap-2.5 rounded-xl border px-2.5 py-2",
-                    "bg-surface/75 dark:bg-surface/70",
+                    "bg-surface/75 dark:bg-white/[0.03]",
                     artifactTheme.cardBorder,
                   )}
                 >
                   <AchievementMedallion
                     iconKey={grantedArtifact.iconName}
                     rarity={grantedArtifact.rarity}
-                    fallback="sparkles"
+                    fallback="gem"
                     size="xs"
                   />
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="text-[10px] font-extrabold uppercase tracking-wider text-gold-ink dark:text-gold break-words">
+                      <span className="text-tiny font-semibold text-gold-ink dark:text-gold break-words">
                         {tToast("artifactGrantedLabel")}
                       </span>
                       <span
                         className={cn(
-                          "px-1.5 py-0.5 rounded-full text-[9px] font-extrabold uppercase border",
+                          "px-1.5 py-0.5 rounded-full text-label-m font-semibold border",
                           artifactTheme.badgeBg,
                           artifactTheme.badgeText,
                           artifactTheme.badgeBorder,
@@ -225,15 +217,15 @@ export async function renderAchievementUnlockToasts({
                     <p className="text-tiny font-bold text-neutral-50 break-words">
                       {artifactCopy.name}
                     </p>
-                    <p className="text-[11px] text-neutral-300 break-words">
+                    <p className="text-label-g text-neutral-300 break-words">
                       {tToast("artifactAddedHint")}
                     </p>
                   </div>
                 </div>
               )}
 
-              <div className="flex flex-wrap items-center justify-between gap-2 mt-2.5 pt-2 border-t border-neutral-700 dark:border-primary/15">
-                <span className="inline-flex items-center gap-1 text-tiny font-bold text-gold-ink dark:text-gold">
+              <div className="flex flex-wrap items-center justify-between gap-2 mt-2.5 pt-2 border-t border-neutral-700/75 dark:border-white/[0.09]">
+                <span className="inline-flex items-center gap-1 text-tiny font-mono font-semibold tabular-nums text-gold-ink dark:text-gold">
                   <Trophy size={12} aria-hidden="true" />
                   {tToast("pointsEarned", { points: achievement.points })}
                 </span>
@@ -244,7 +236,7 @@ export async function renderAchievementUnlockToasts({
                     toast.dismiss(toastId);
                     onNavigateProfile();
                   }}
-                  className="text-tiny font-bold text-primary dark:text-gold hover:underline cursor-pointer"
+                  className="text-tiny font-semibold text-primary dark:text-primary-light hover:underline cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring rounded"
                 >
                   {tToast("viewShowcase")} →
                 </button>
@@ -265,12 +257,8 @@ export async function renderAchievementUnlockToasts({
     );
     toast.custom(
       (toastId) => (
-        <article className="relative overflow-hidden w-full max-w-md rounded-2xl border border-gold/45 p-4 shadow-card-active dark:shadow-2xl bg-card dark:bg-popover/95">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-gradient-to-br from-gold/20 via-primary/10 to-transparent opacity-30 dark:opacity-50"
-          />
-          <div className="relative z-10 flex items-start gap-3">
+        <article className="w-full max-w-md rounded-xl border border-amber-500/40 dark:border-gold/40 p-4 shadow-xl bg-popover">
+          <div className="flex items-start gap-3">
             <AchievementMedallion
               iconKey="trophy"
               rarity="LEGENDARY"
@@ -285,7 +273,7 @@ export async function renderAchievementUnlockToasts({
                   type="button"
                   onClick={() => toast.dismiss(toastId)}
                   aria-label={tToast("dismiss")}
-                  className="p-1 -mr-1 -mt-1 rounded-lg text-neutral-400 hover:text-neutral-50 hover:bg-surface-hover dark:hover:bg-white/10 transition-colors shrink-0 cursor-pointer"
+                  className="p-1 -mr-1 -mt-1 rounded-lg text-neutral-400 hover:text-neutral-50 hover:bg-neutral-50/[0.06] transition-colors shrink-0 cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
                 >
                   <X size={14} aria-hidden="true" />
                 </button>
@@ -293,8 +281,8 @@ export async function renderAchievementUnlockToasts({
               <p className="text-tiny text-neutral-300 mt-0.5 break-words">
                 {tToast("moreUnlockedDesc")}
               </p>
-              <div className="flex flex-wrap items-center justify-between gap-2 mt-2.5 pt-2 border-t border-neutral-700 dark:border-primary/15">
-                <span className="inline-flex items-center gap-1 text-tiny font-bold text-gold-ink dark:text-gold">
+              <div className="flex flex-wrap items-center justify-between gap-2 mt-2.5 pt-2 border-t border-neutral-700/75 dark:border-white/[0.09]">
+                <span className="inline-flex items-center gap-1 text-tiny font-mono font-semibold tabular-nums text-gold-ink dark:text-gold">
                   <Trophy size={12} aria-hidden="true" />
                   {tToast("pointsEarned", { points: remainingPoints })}
                 </span>
@@ -304,7 +292,7 @@ export async function renderAchievementUnlockToasts({
                     toast.dismiss(toastId);
                     onNavigateProfile();
                   }}
-                  className="text-tiny font-bold text-primary dark:text-gold hover:underline cursor-pointer"
+                  className="text-tiny font-semibold text-primary dark:text-primary-light hover:underline cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring rounded"
                 >
                   {tToast("viewShowcase")} →
                 </button>

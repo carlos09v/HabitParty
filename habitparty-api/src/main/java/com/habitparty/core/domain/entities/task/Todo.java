@@ -229,12 +229,12 @@ public non-sealed class Todo extends Task {
   }
 
   public TaskReward calculateBaseReward() {
-    return calculateDifficultyBaseReward(getRewardMultiplierUnits());
+    return calculateDifficultyBaseReward(1);
   }
 
   @Override
   public TaskReward calculatePenalty() {
-    TaskReward pendingBase = calculateDifficultyBaseReward(getPendingRewardPenaltyUnits());
+    TaskReward pendingBase = calculateDifficultyBaseReward(1);
     return calculateHalfPenalty(pendingBase);
   }
 

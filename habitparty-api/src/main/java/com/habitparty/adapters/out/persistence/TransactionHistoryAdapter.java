@@ -10,7 +10,6 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -22,17 +21,12 @@ import jakarta.persistence.Tuple;
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.CriteriaQuery;
 import jakarta.persistence.criteria.Expression;
-import jakarta.persistence.criteria.Nulls;
-import jakarta.persistence.criteria.Order;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
 
-import org.hibernate.query.criteria.HibernateCriteriaBuilder;
-import org.hibernate.query.criteria.JpaExpression;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -279,10 +273,12 @@ public class TransactionHistoryAdapter implements TransactionHistoryRepository {
     TransactionHistoryFilter safeFilter = filter != null
         ? filter
         : new TransactionHistoryFilter(null, null, null);
-    Specification<TransactionHistoryJpaEntity> spec = (root, query, cb) ->
-        cb.and(buildFilteredPredicates(userId, safeFilter, null, null, root, cb).toArray(new Predicate[0]));
+    Specification<TransactionHistoryJpaEntity> spec = (root, query, cb) -> cb.and(
+        TransactionHistoryCriteriaHelper.buildFilteredPredicates(
+            userId, safeFilter, null, null, root, cb).toArray(new Predicate[0]));
 
-    PageRequest pageRequest = PageRequest.of(page, size, resolveSort(safeFilter.sort()));
+    PageRequest pageRequest = PageRequest.of(
+        page, size, TransactionHistoryCriteriaHelper.resolveSort(safeFilter.sort()));
     return repository.findAll(spec, pageRequest).map(mapper::toDomain);
   }
 
@@ -307,10 +303,11 @@ public class TransactionHistoryAdapter implements TransactionHistoryRepository {
     CriteriaBuilder cb = entityManager.getCriteriaBuilder();
     CriteriaQuery<TransactionHistoryJpaEntity> cq = cb.createQuery(TransactionHistoryJpaEntity.class);
     Root<TransactionHistoryJpaEntity> root = cq.from(TransactionHistoryJpaEntity.class);
-    List<Predicate> predicates = buildFilteredPredicates(userId, safeFilter, null, null, root, cb);
+    List<Predicate> predicates = TransactionHistoryCriteriaHelper.buildFilteredPredicates(
+        userId, safeFilter, null, null, root, cb);
     cq.select(root)
         .where(predicates.toArray(new Predicate[0]))
-        .orderBy(resolveCriteriaOrders(safeFilter.sort(), root, cb));
+        .orderBy(TransactionHistoryCriteriaHelper.resolveCriteriaOrders(safeFilter.sort(), root, cb));
 
     return entityManager.createQuery(cq)
         .setFirstResult(safePage * safeSize)
@@ -349,10 +346,11 @@ public class TransactionHistoryAdapter implements TransactionHistoryRepository {
       CriteriaBuilder cb = entityManager.getCriteriaBuilder();
       CriteriaQuery<TransactionHistoryJpaEntity> cq = cb.createQuery(TransactionHistoryJpaEntity.class);
       Root<TransactionHistoryJpaEntity> root = cq.from(TransactionHistoryJpaEntity.class);
-      List<Predicate> predicates = buildFilteredPredicates(userId, safeFilter, cursor, root, cb);
+      List<Predicate> predicates = TransactionHistoryCriteriaHelper.buildFilteredPredicates(
+          userId, safeFilter, cursor, root, cb);
       cq.select(root)
           .where(predicates.toArray(new Predicate[0]))
-          .orderBy(resolveCriteriaOrders(safeFilter.sort(), root, cb));
+          .orderBy(TransactionHistoryCriteriaHelper.resolveCriteriaOrders(safeFilter.sort(), root, cb));
       return entityManager.createQuery(cq)
           .setMaxResults(safeLimit)
           .getResultList()
@@ -361,9 +359,11 @@ public class TransactionHistoryAdapter implements TransactionHistoryRepository {
           .toList();
     }
 
-    Specification<TransactionHistoryJpaEntity> spec = (root, query, cb) ->
-        cb.and(buildFilteredPredicates(userId, safeFilter, cursor, root, cb).toArray(new Predicate[0]));
-    PageRequest pageRequest = PageRequest.of(0, safeLimit, resolveSort(safeFilter.sort()));
+    Specification<TransactionHistoryJpaEntity> spec = (root, query, cb) -> cb.and(
+        TransactionHistoryCriteriaHelper.buildFilteredPredicates(
+            userId, safeFilter, cursor, root, cb).toArray(new Predicate[0]));
+    PageRequest pageRequest = PageRequest.of(
+        0, safeLimit, TransactionHistoryCriteriaHelper.resolveSort(safeFilter.sort()));
     return repository.findAll(spec, pageRequest).getContent().stream()
         .map(mapper::toDomain)
         .toList();
@@ -381,26 +381,28 @@ public class TransactionHistoryAdapter implements TransactionHistoryRepository {
     CriteriaBuilder cb = entityManager.getCriteriaBuilder();
     CriteriaQuery<Tuple> cq = cb.createTupleQuery();
     Root<TransactionHistoryJpaEntity> root = cq.from(TransactionHistoryJpaEntity.class);
-    List<Predicate> predicates = buildFilteredPredicates(userId, safeFilter, null, null, root, cb);
+    List<Predicate> predicates = TransactionHistoryCriteriaHelper.buildFilteredPredicates(
+        userId, safeFilter, null, null, root, cb);
 
     Expression<BigDecimal> goldPath = root.get("goldAmount");
     Expression<Integer> xpPath = root.get("xpAmount");
+    Predicate notReversed = cb.isNull(root.get("reversedAt"));
 
     Expression<BigDecimal> goldEarnedExpr = cb.sum(
         cb.<BigDecimal>selectCase()
-            .when(cb.greaterThan(goldPath, BigDecimal.ZERO), goldPath)
+            .when(cb.and(notReversed, cb.greaterThan(goldPath, BigDecimal.ZERO)), goldPath)
             .otherwise(BigDecimal.ZERO));
     Expression<BigDecimal> goldSpentExpr = cb.sum(
         cb.<BigDecimal>selectCase()
-            .when(cb.lessThan(goldPath, BigDecimal.ZERO), cb.neg(goldPath))
+            .when(cb.and(notReversed, cb.lessThan(goldPath, BigDecimal.ZERO)), cb.neg(goldPath))
             .otherwise(BigDecimal.ZERO));
     Expression<Long> xpEarnedExpr = cb.sumAsLong(
         cb.<Integer>selectCase()
-            .when(cb.greaterThan(xpPath, 0), xpPath)
+            .when(cb.and(notReversed, cb.greaterThan(xpPath, 0)), xpPath)
             .otherwise(0));
     Expression<Long> xpLostExpr = cb.sumAsLong(
         cb.<Integer>selectCase()
-            .when(cb.lessThan(xpPath, 0), cb.neg(xpPath))
+            .when(cb.and(notReversed, cb.lessThan(xpPath, 0)), cb.neg(xpPath))
             .otherwise(0));
     Expression<Long> totalCountExpr = cb.count(root.get("id"));
 
@@ -423,180 +425,6 @@ public class TransactionHistoryAdapter implements TransactionHistoryRepository {
         xpEarned != null ? xpEarned : 0L,
         xpLost != null ? xpLost : 0L,
         totalCount != null ? totalCount : 0L);
-  }
-
-  private List<Predicate> buildFilteredPredicates(
-      UUID userId,
-      TransactionHistoryFilter filter,
-      LocalDateTime cursorCreatedAt,
-      UUID cursorId,
-      Root<TransactionHistoryJpaEntity> root,
-      CriteriaBuilder cb) {
-    HistoryKeysetCursor cursor = (cursorCreatedAt != null && cursorId != null)
-        ? new HistoryKeysetCursor(null, cursorCreatedAt, cursorId)
-        : null;
-    return buildFilteredPredicates(userId, filter, cursor, root, cb);
-  }
-
-  private List<Predicate> buildFilteredPredicates(
-      UUID userId,
-      TransactionHistoryFilter filter,
-      HistoryKeysetCursor cursor,
-      Root<TransactionHistoryJpaEntity> root,
-      CriteriaBuilder cb) {
-    List<Predicate> predicates = new ArrayList<>();
-    predicates.add(cb.equal(root.get("userId"), userId));
-    predicates.add(cb.isFalse(root.get("hiddenFromHistory")));
-
-    if (filter.types() != null && !filter.types().isEmpty()) {
-      predicates.add(root.get("transactionType").in(filter.types()));
-    } else if (filter.excludedTypes() != null && !filter.excludedTypes().isEmpty()) {
-      predicates.add(cb.not(root.get("transactionType").in(filter.excludedTypes())));
-    }
-
-    if (filter.startDate() != null) {
-      predicates.add(cb.greaterThanOrEqualTo(root.get("createdAt"), filter.startDate()));
-    }
-
-    if (filter.endDate() != null) {
-      predicates.add(cb.lessThan(root.get("createdAt"), filter.endDate()));
-    }
-
-    if (filter.direction() != null && !filter.direction().isBlank()) {
-      String normalizedDirection = filter.direction().trim().toUpperCase(Locale.ROOT);
-      if ("IN".equals(normalizedDirection)) {
-        predicates.add(cb.or(
-            cb.greaterThan(root.get("goldAmount"), BigDecimal.ZERO),
-            cb.greaterThan(root.get("xpAmount"), 0)));
-      } else if ("OUT".equals(normalizedDirection)) {
-        predicates.add(cb.or(
-            cb.lessThan(root.get("goldAmount"), BigDecimal.ZERO),
-            cb.lessThan(root.get("xpAmount"), 0)));
-      }
-    }
-
-    if (filter.rewardType() != null) {
-      predicates.add(cb.equal(root.get("rewardTypeSnapshot"), filter.rewardType()));
-    }
-
-    if (filter.rewardCategory() != null && !filter.rewardCategory().isBlank()) {
-      String normalizedCategory = filter.rewardCategory().trim().toUpperCase(Locale.ROOT);
-      if (RewardHistoryCategory.isConstructiveGroup(normalizedCategory)) {
-        predicates.add(root.get("rewardCategorySnapshot").in(RewardHistoryCategory.CONSTRUCTIVE_GROUP));
-      } else {
-        predicates.add(cb.equal(root.get("rewardCategorySnapshot"), normalizedCategory));
-      }
-    }
-
-    if (filter.search() != null && !filter.search().trim().isEmpty()) {
-      String pattern = "%" + escapeLikePattern(filter.search().trim().toLowerCase(Locale.ROOT)) + "%";
-      Expression<?> tagsPath = root.get("tagsSnapshot");
-      Expression<String> tagsAsText = (cb instanceof HibernateCriteriaBuilder hcb
-          && tagsPath instanceof JpaExpression<?> jpaTags)
-          ? hcb.cast(jpaTags, String.class)
-          : tagsPath.as(String.class);
-      predicates.add(cb.or(
-          cb.like(cb.lower(root.get("nameSnapshot")), pattern, '\\'),
-          cb.like(cb.lower(cb.coalesce(root.get("columnNameSnapshot"), "")), pattern, '\\'),
-          cb.like(cb.lower(cb.coalesce(root.get("descriptionSnapshot"), "")), pattern, '\\'),
-          cb.like(cb.lower(cb.coalesce(tagsAsText, "")), pattern, '\\')));
-    }
-
-    Predicate cursorPredicate = buildKeysetCursorPredicate(filter.sort(), cursor, root, cb);
-    if (cursorPredicate != null) {
-      predicates.add(cursorPredicate);
-    }
-
-    return predicates;
-  }
-
-  private static Predicate buildKeysetCursorPredicate(
-      String sort,
-      HistoryKeysetCursor cursor,
-      Root<TransactionHistoryJpaEntity> root,
-      CriteriaBuilder cb) {
-    if (cursor == null || cursor.createdAt() == null || cursor.id() == null) {
-      return null;
-    }
-    String normalized = sort != null ? sort.trim().toUpperCase(Locale.ROOT) : "NEWEST";
-    LocalDateTime cursorCreatedAt = cursor.createdAt();
-    UUID cursorId = cursor.id();
-    BigDecimal cursorGold = cursor.goldAmount();
-
-    if ("HIGHEST_GOLD".equals(normalized) || "LOWEST_GOLD".equals(normalized)) {
-      boolean highest = "HIGHEST_GOLD".equals(normalized);
-      Predicate createdBefore = cb.or(
-          cb.lessThan(root.get("createdAt"), cursorCreatedAt),
-          cb.and(
-              cb.equal(root.get("createdAt"), cursorCreatedAt),
-              cb.lessThan(root.get("id"), cursorId)));
-      if (cursorGold == null) {
-        return cb.and(cb.isNull(root.get("goldAmount")), createdBefore);
-      }
-      Predicate goldAfter = highest
-          ? cb.lessThan(root.get("goldAmount"), cursorGold)
-          : cb.greaterThan(root.get("goldAmount"), cursorGold);
-      return cb.or(
-          cb.isNull(root.get("goldAmount")),
-          goldAfter,
-          cb.and(cb.equal(root.get("goldAmount"), cursorGold), createdBefore));
-    }
-
-    if ("OLDEST".equals(normalized)) {
-      return cb.or(
-          cb.greaterThan(root.get("createdAt"), cursorCreatedAt),
-          cb.and(
-              cb.equal(root.get("createdAt"), cursorCreatedAt),
-              cb.greaterThan(root.get("id"), cursorId)));
-    }
-
-    return cb.or(
-        cb.lessThan(root.get("createdAt"), cursorCreatedAt),
-        cb.and(
-            cb.equal(root.get("createdAt"), cursorCreatedAt),
-            cb.lessThan(root.get("id"), cursorId)));
-  }
-
-  private static List<Order> resolveCriteriaOrders(
-      String sort, Root<TransactionHistoryJpaEntity> root, CriteriaBuilder cb) {
-    String normalized = sort != null ? sort.trim().toUpperCase(Locale.ROOT) : "NEWEST";
-    return switch (normalized) {
-      case "OLDEST" -> List.of(cb.asc(root.get("createdAt")), cb.asc(root.get("id")));
-      case "HIGHEST_GOLD" -> List.of(
-          cb.desc(root.get("goldAmount"), Nulls.LAST),
-          cb.desc(root.get("createdAt")),
-          cb.desc(root.get("id")));
-      case "LOWEST_GOLD" -> List.of(
-          cb.asc(root.get("goldAmount"), Nulls.LAST),
-          cb.desc(root.get("createdAt")),
-          cb.desc(root.get("id")));
-      default -> List.of(cb.desc(root.get("createdAt")), cb.desc(root.get("id")));
-    };
-  }
-
-  private static Sort resolveSort(String sort) {
-    if (sort == null || sort.isBlank()) {
-      return Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id"));
-    }
-    return switch (sort.trim().toUpperCase(Locale.ROOT)) {
-      case "OLDEST" -> Sort.by(Sort.Order.asc("createdAt"), Sort.Order.asc("id"));
-      case "HIGHEST_GOLD" -> Sort.by(
-          Sort.Order.desc("goldAmount").nullsLast(),
-          Sort.Order.desc("createdAt"),
-          Sort.Order.desc("id"));
-      case "LOWEST_GOLD" -> Sort.by(
-          Sort.Order.asc("goldAmount").nullsLast(),
-          Sort.Order.desc("createdAt"),
-          Sort.Order.desc("id"));
-      default -> Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id"));
-    };
-  }
-
-  static String escapeLikePattern(String raw) {
-    return raw
-        .replace("\\", "\\\\")
-        .replace("%", "\\%")
-        .replace("_", "\\_");
   }
 
   @Override
@@ -877,5 +705,48 @@ public class TransactionHistoryAdapter implements TransactionHistoryRepository {
         goldAmount != null ? goldAmount : BigDecimal.ZERO,
         difficultySnapshot,
         Math.max(0, effortUnitsSnapshot));
+  }
+
+  @Override
+  public Optional<TransactionHistory> findByIdAndUserId(UUID id, UUID userId) {
+    if (id == null || userId == null) {
+      return Optional.empty();
+    }
+    return repository.findByIdAndUserIdAndHiddenFromHistoryFalse(id, userId).map(mapper::toDomain);
+  }
+
+  @Override
+  public int markReversed(UUID id, UUID userId, LocalDateTime reversedAt) {
+    if (id == null || userId == null || reversedAt == null) {
+      return 0;
+    }
+    return repository.markReversed(id, userId, reversedAt);
+  }
+
+  @Override
+  public int updateDescriptionSnapshotByIdAndUserId(UUID id, UUID userId, String descriptionSnapshot) {
+    if (id == null || userId == null) {
+      return 0;
+    }
+    String clean = (descriptionSnapshot != null && !descriptionSnapshot.trim().isEmpty())
+        ? descriptionSnapshot.trim()
+        : null;
+    return repository.updateDescriptionSnapshotByIdAndUserId(id, userId, clean);
+  }
+
+  @Override
+  public Map<UUID, UUID> findLatestNonReversedDebtPaymentIdByReferenceIds(
+      UUID userId, Collection<UUID> referenceIds) {
+    if (userId == null || referenceIds == null || referenceIds.isEmpty()) {
+      return Map.of();
+    }
+    Map<UUID, UUID> result = new HashMap<>();
+    for (Object[] row : repository.findActiveDebtPaymentsByUserIdAndReferenceIdsOrderByCreatedAtDesc(
+        userId, referenceIds)) {
+      if (row != null && row.length >= 2 && row[0] instanceof UUID refId && row[1] instanceof UUID txId) {
+        result.putIfAbsent(refId, txId);
+      }
+    }
+    return result;
   }
 }

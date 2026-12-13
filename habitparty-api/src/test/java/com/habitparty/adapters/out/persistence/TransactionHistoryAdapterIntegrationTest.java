@@ -72,10 +72,16 @@ class TransactionHistoryAdapterIntegrationTest {
           debt_principal_snapshot NUMERIC(10, 2),
           debt_interest_snapshot NUMERIC(10, 2),
           debt_remaining_snapshot NUMERIC(10, 2),
+          reversal_snapshot TEXT,
+          reversed_at TIMESTAMP,
           hidden_from_history BOOLEAN NOT NULL DEFAULT FALSE,
           created_at TIMESTAMP NOT NULL
         )
         """);
+    jdbcTemplate.execute(
+        "ALTER TABLE transaction_history ADD COLUMN IF NOT EXISTS reversal_snapshot TEXT");
+    jdbcTemplate.execute(
+        "ALTER TABLE transaction_history ADD COLUMN IF NOT EXISTS reversed_at TIMESTAMP");
   }
 
   @Test
@@ -315,5 +321,75 @@ class TransactionHistoryAdapterIntegrationTest {
     var lowBatch3 = txRepository.findFilteredSliceAfterKeyset(
         userId, lowFilter, new HistoryKeysetCursor(lowLast2.getGoldAmount().orElse(null), lowLast2.getCreatedAt(), lowLast2.getId()), 2);
     assertTrue(lowBatch3.isEmpty());
+  }
+
+  @Test
+  @DisplayName("Transações ocultadas (hiddenFromHistory=true) não podem ser consultadas para estorno, estornadas nem editadas")
+  void shouldRejectHiddenTransactionsForLookupReversalAndNoteUpdate() {
+    UUID userId = UUID.randomUUID();
+    User user = new User(
+        userId, UserRole.USER, false, false, null, null, SubscriptionStatus.FREE, null,
+        "Hidden Guard Tester", "hid_" + userId.toString().substring(0, 8),
+        "hid_" + userId.toString().substring(0, 8) + "@habitparty.test",
+        "hashed", true, LocalDateTime.now(), BigDecimal.ZERO, BigDecimal.ZERO,
+        LocalDate.of(1995, 1, 1), null, UserGender.PREFER_NOT_TO_SAY, 0, 0, 0, LocalDateTime.now());
+    user.initializeTimezone("America/Sao_Paulo", Clock.systemUTC());
+    userRepository.save(user);
+
+    UUID txId = UUID.randomUUID();
+    txRepository.save(new TransactionHistory(
+        txId, userId, UUID.randomUUID(), new BigDecimal("-10.00"), 0, new BigDecimal("10.00"),
+        TransactionType.REWARD_BOUGHT, "Cupom", null, null, null, List.of(), null, "Nota inicial",
+        LocalDateTime.of(2026, 12, 2, 10, 0)));
+
+    assertTrue(txRepository.findByIdAndUserId(txId, userId).isPresent());
+    assertEquals(1, txRepository.hideByIdAndUserId(txId, userId));
+
+    assertTrue(txRepository.findByIdAndUserId(txId, userId).isEmpty());
+    assertEquals(0, txRepository.updateDescriptionSnapshotByIdAndUserId(txId, userId, "Alterada"));
+    assertEquals(0, txRepository.markReversed(txId, userId, LocalDateTime.of(2026, 12, 2, 12, 0)));
+  }
+
+  @Test
+  @DisplayName("findLatestNonReversedDebtPaymentIdByReferenceIds retorna apenas o pagamento ativo mais recente por dívida")
+  void shouldReturnLatestActiveDebtPaymentPerReferenceId() {
+    UUID userId = UUID.randomUUID();
+    User user = new User(
+        userId, UserRole.USER, false, false, null, null, SubscriptionStatus.FREE, null,
+        "Debt Latest Tester", "dlat_" + userId.toString().substring(0, 8),
+        "dlat_" + userId.toString().substring(0, 8) + "@habitparty.test",
+        "hashed", true, LocalDateTime.now(), BigDecimal.ZERO, BigDecimal.ZERO,
+        LocalDate.of(1995, 1, 1), null, UserGender.PREFER_NOT_TO_SAY, 0, 0, 0, LocalDateTime.now());
+    user.initializeTimezone("America/Sao_Paulo", Clock.systemUTC());
+    userRepository.save(user);
+
+    UUID debtId = UUID.randomUUID();
+    UUID otherDebtId = UUID.randomUUID();
+    UUID tx1 = UUID.randomUUID();
+    UUID tx2 = UUID.randomUUID();
+    UUID tx3 = UUID.randomUUID();
+    UUID otherTx = UUID.randomUUID();
+    LocalDateTime base = LocalDateTime.of(2026, 12, 3, 10, 0);
+
+    txRepository.save(new TransactionHistory(
+        tx1, userId, debtId, new BigDecimal("-10.00"), 0, new BigDecimal("10.00"),
+        TransactionType.DEBT_PAID, "Pago #1", null, null, null, List.of(), null, null, base));
+    txRepository.save(new TransactionHistory(
+        tx2, userId, debtId, new BigDecimal("-10.00"), 0, new BigDecimal("10.00"),
+        TransactionType.DEBT_PAID, "Pago #2", null, null, null, List.of(), null, null, base.plusHours(1)));
+    txRepository.save(new TransactionHistory(
+        tx3, userId, debtId, new BigDecimal("-10.00"), 0, new BigDecimal("10.00"),
+        TransactionType.DEBT_PAID, "Pago #3", null, null, null, List.of(), null, null, base.plusHours(2)));
+    txRepository.save(new TransactionHistory(
+        otherTx, userId, otherDebtId, new BigDecimal("-5.00"), 0, new BigDecimal("5.00"),
+        TransactionType.DEBT_PAID, "Outra dívida", null, null, null, List.of(), null, null, base));
+
+    assertEquals(1, txRepository.markReversed(tx3, userId, base.plusHours(3)));
+
+    var latestByDebt = txRepository.findLatestNonReversedDebtPaymentIdByReferenceIds(
+        userId, List.of(debtId, otherDebtId));
+    assertEquals(2, latestByDebt.size());
+    assertEquals(tx2, latestByDebt.get(debtId));
+    assertEquals(otherTx, latestByDebt.get(otherDebtId));
   }
 }

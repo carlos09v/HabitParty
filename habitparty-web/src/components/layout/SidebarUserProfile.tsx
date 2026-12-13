@@ -56,10 +56,10 @@ function ProfileLinkContent({
   return (
     <div
       className={cn(
-        "flex items-center gap-2.5 rounded-lg p-1.5 -m-1.5 transition-colors",
+        "flex items-center gap-2.5 rounded-lg p-1.5 -m-1.5 border transition-colors",
         isHighlighted
-          ? "bg-primary/15 dark:bg-gold/10 ring-1 ring-primary/30 dark:ring-gold/30"
-          : "group-hover:bg-surface-hover/70 dark:group-hover:bg-white/5",
+          ? "bg-primary/12 dark:bg-primary/20 border-primary/30 dark:border-primary-light/30"
+          : "border-transparent group-hover:bg-neutral-50/6",
       )}
     >
       {children}
@@ -94,12 +94,12 @@ export function SidebarUserProfile({
   const formattedCoins = formatCoins(coins, { locale });
 
   return (
-    <footer className="px-3.5 pt-3.5 pb-4 border-t border-neutral-700 dark:border-primary/30 bg-surface/40 dark:bg-primary-dark/20 z-10">
+    <footer className="px-3.5 pt-3 pb-3.5 border-t border-neutral-700/80 dark:border-white/10 bg-surface/40 dark:bg-surface/30 colorful:border-primary/25 colorful:dark:border-primary-light/16 colorful:bg-primary/6 colorful:dark:bg-primary-dark/22 z-10">
       <Link
         href="/profile"
         onClick={onClose}
         aria-current={isProfileActive ? "page" : undefined}
-        className="block mb-2 group rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+        className="block mb-2 group rounded-lg outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
         title={t("showcaseTitle", { name: displayName })}
       >
         <ProfileLinkContent isActive={isProfileActive} label={displayName}>
@@ -110,19 +110,18 @@ export function SidebarUserProfile({
             hasRing={Boolean(user?.isPremium)}
             frameId={activeFrameId}
             presetId={user?.avatarPreset}
-            className="group-hover:scale-105 transition-transform"
           />
           <div className="flex flex-col min-w-0 flex-1">
             <div className="flex items-center gap-1.5 min-w-0">
               <span
-                className="text-body-s font-bold text-neutral-50 truncate group-hover:text-primary dark:group-hover:text-gold transition-colors"
+                className="text-body-s font-bold text-neutral-50 truncate group-hover:text-primary dark:group-hover:text-primary-light transition-colors"
                 title={displayName}
               >
                 {displayName}
               </span>
               {achievementPoints > 0 && (
                 <span
-                  className="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded-full bg-gold/15 border border-gold/35 text-[10px] font-bold text-amber-800 dark:text-gold shrink-0 ml-auto"
+                  className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-amber-500/12 dark:bg-gold/15 border border-amber-500/35 dark:border-gold/30 font-mono text-tiny font-semibold tabular-nums text-gold-ink dark:text-gold shrink-0 ml-auto"
                   title={t("achievementPointsTitle", {
                     points: achievementPoints,
                   })}
@@ -135,7 +134,7 @@ export function SidebarUserProfile({
                 size={14}
                 aria-hidden="true"
                 className={cn(
-                  "shrink-0 text-neutral-400 transition-transform group-hover:translate-x-0.5 group-hover:text-primary dark:group-hover:text-gold",
+                  "shrink-0 text-neutral-400 transition-transform group-hover:translate-x-0.5 group-hover:text-primary dark:group-hover:text-primary-light",
                   achievementPoints === 0 && "ml-auto",
                 )}
               />
@@ -148,10 +147,10 @@ export function SidebarUserProfile({
                 <span className="text-neutral-500 text-tiny shrink-0">•</span>
                 <span
                   className={cn(
-                    "inline-flex items-center gap-1 px-1.5 py-0.2 rounded border text-[10px] font-bold leading-tight shrink-0",
+                    "inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-tiny font-semibold leading-tight shrink-0",
                     isGamified
-                      ? "bg-amber-500/10 border-amber-500/30 text-amber-800 dark:bg-gold/10 dark:border-gold/30 dark:text-gold"
-                      : "bg-sky-500/10 border-sky-500/30 text-sky-700 dark:bg-cyan-500/10 dark:border-cyan-500/30 dark:text-cyan-400",
+                      ? "bg-amber-500/10 border-amber-500/35 text-gold-ink dark:bg-gold/10 dark:border-gold/30 dark:text-gold"
+                      : "bg-sky-500/10 border-sky-500/30 text-sky-700 dark:bg-info/12 dark:border-info/35 dark:text-info",
                   )}
                   title={
                     isGamified
@@ -160,9 +159,9 @@ export function SidebarUserProfile({
                   }
                 >
                   {isGamified ? (
-                    <Swords size={10} className="shrink-0" />
+                    <Swords size={10} className="shrink-0" aria-hidden="true" />
                   ) : (
-                    <Target size={10} className="shrink-0" />
+                    <Target size={10} className="shrink-0" aria-hidden="true" />
                   )}
                   <span>
                     {isGamified
@@ -182,7 +181,7 @@ export function SidebarUserProfile({
       <div className="flex flex-col gap-1.5 mt-2.5">
         <div className="flex items-center justify-between gap-2">
           <span
-            className="text-tiny font-semibold text-neutral-300 tabular-nums leading-none truncate"
+            className="text-tiny font-mono font-semibold text-neutral-300 tabular-nums leading-none truncate"
             title={
               !progress.isMaxLevel
                 ? isGamified
@@ -205,7 +204,12 @@ export function SidebarUserProfile({
           </span>
 
           <div
-            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-gold/10 border border-gold/25 shrink-0 max-w-[105px]"
+            className={cn(
+              "inline-flex items-center gap-1 px-2 py-0.5 rounded-full border shrink-0 max-w-[105px]",
+              isGamified
+                ? "bg-amber-500/10 border-amber-500/30 dark:bg-gold/10 dark:border-gold/25"
+                : "bg-sky-500/10 border-sky-500/30 dark:bg-info/10 dark:border-info/30",
+            )}
             title={
               isGamified
                 ? t("coinsTitle", { coins: formattedCoins })
@@ -217,8 +221,8 @@ export function SidebarUserProfile({
                   : t("creditsTitle", { coins: formattedCoins })
             }
           >
-            <CoinIcon size={13} withGlow className="shrink-0" />
-            <span className="text-xs font-bold text-neutral-50 leading-none tabular-nums truncate">
+            <CoinIcon size={13} className="shrink-0" />
+            <span className="metric-value text-xs text-neutral-50 truncate">
               {formatCoins(coins, { compact: true, locale })}
             </span>
           </div>
@@ -226,8 +230,13 @@ export function SidebarUserProfile({
 
         <ProgressBar
           percent={xpPercent}
-          className="h-2 bg-neutral-700 dark:bg-neutral-900 border border-neutral-600/70 dark:border-white/5"
-          fillClassName="bg-gold-graphic transition-transform duration-500 ease-out shadow-glow-gold-xs"
+          className="h-1.5 bg-neutral-700/75 dark:bg-white/[0.08]"
+          fillClassName={cn(
+            "transition-transform duration-500 ease-out",
+            isGamified
+              ? "bg-amber-500 dark:bg-gold colorful:bg-linear-to-r colorful:from-amber-500 colorful:to-gold"
+              : "bg-info colorful:bg-linear-to-r colorful:from-primary colorful:to-info",
+          )}
           ariaValueNow={currentXp}
           ariaValueMin={0}
           ariaValueMax={targetXp}

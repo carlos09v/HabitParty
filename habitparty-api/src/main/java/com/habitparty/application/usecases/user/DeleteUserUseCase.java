@@ -20,6 +20,7 @@ import com.habitparty.application.ports.InventoryItemRepository;
 import com.habitparty.application.ports.PaymentGatewayPort;
 import com.habitparty.application.ports.ProfileHighlightRepository;
 import com.habitparty.application.ports.RefreshTokenRepository;
+import com.habitparty.application.ports.RewardQueueItemRepository;
 import com.habitparty.application.ports.RewardRepository;
 import com.habitparty.application.ports.SocialNotificationRepository;
 import com.habitparty.application.ports.StoragePort;
@@ -57,6 +58,12 @@ public class DeleteUserUseCase {
     private final PaymentGatewayPort paymentGatewayPort;
     private UserArtifactRepository userArtifactPort;
     private TransactionOperations transactionOperations;
+    private RewardQueueItemRepository rewardQueueItemPort;
+
+    @Autowired(required = false)
+    public void setRewardQueueItemPort(RewardQueueItemRepository rewardQueueItemPort) {
+        this.rewardQueueItemPort = rewardQueueItemPort;
+    }
 
     @Autowired(required = false)
     public void setUserArtifactPort(UserArtifactRepository userArtifactPort) {
@@ -207,6 +214,9 @@ public class DeleteUserUseCase {
         focusRecordPort.deleteAllByUserId(id);
         focusActivityPort.deleteAllByUserId(id);
         inventoryItemPort.deleteAllByUserId(id);
+        if (rewardQueueItemPort != null) {
+            rewardQueueItemPort.deleteAllByUserId(id);
+        }
         rewardPort.deleteAllByUserId(id);
         transactionHistoryPort.deleteAllByUserId(id);
         refreshTokenPort.deleteAllByUserId(id);

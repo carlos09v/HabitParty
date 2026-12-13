@@ -90,7 +90,7 @@ public final class TaskGamificationHelper {
     ZoneId userZone = user.resolveZoneId(storageZone);
     LocalDate effectiveDate = referenceDate != null ? referenceDate : LocalDate.now(effectiveClock.withZone(userZone));
     TaskReward reward = task.calculateReward(effectiveDate);
-    int effortUnits = Math.max(1, task.getRewardMultiplierUnits());
+    int effortUnits = 1;
     user.addXp(reward.xp());
     user.addCoins(reward.coins());
     boolean checklistCompleted = user.getStats() != null && isChecklistFullyCompleted(task);

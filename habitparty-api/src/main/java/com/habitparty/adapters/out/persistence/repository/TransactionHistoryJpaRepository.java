@@ -326,4 +326,55 @@ public interface TransactionHistoryJpaRepository
       @Param("goldAmount") BigDecimal goldAmount,
       @Param("difficultySnapshot") TaskDifficulty difficultySnapshot,
       @Param("effortUnitsSnapshot") int effortUnitsSnapshot);
+
+  java.util.Optional<TransactionHistoryJpaEntity> findByIdAndUserIdAndHiddenFromHistoryFalse(UUID id, UUID userId);
+
+  @Modifying(clearAutomatically = true, flushAutomatically = true)
+  @Query("""
+      UPDATE TransactionHistoryJpaEntity t
+      SET t.reversedAt = :reversedAt
+      WHERE t.id = :id
+        AND t.userId = :userId
+        AND t.reversedAt IS NULL
+        AND t.hiddenFromHistory = false
+      """)
+  int markReversed(
+      @Param("id") UUID id,
+      @Param("userId") UUID userId,
+      @Param("reversedAt") LocalDateTime reversedAt);
+
+  @Modifying(clearAutomatically = true, flushAutomatically = true)
+  @Query("""
+      UPDATE TransactionHistoryJpaEntity t
+      SET t.descriptionSnapshot = :descriptionSnapshot
+      WHERE t.id = :id
+        AND t.userId = :userId
+        AND t.reversedAt IS NULL
+        AND t.hiddenFromHistory = false
+      """)
+  int updateDescriptionSnapshotByIdAndUserId(
+      @Param("id") UUID id,
+      @Param("userId") UUID userId,
+      @Param("descriptionSnapshot") String descriptionSnapshot);
+
+  @Query("""
+      SELECT t.referenceId, t.id
+      FROM TransactionHistoryJpaEntity t
+      WHERE t.userId = :userId
+        AND t.transactionType = com.habitparty.core.domain.enums.TransactionType.DEBT_PAID
+        AND t.referenceId IN :referenceIds
+        AND t.reversedAt IS NULL
+        AND NOT EXISTS (
+          SELECT 1
+          FROM TransactionHistoryJpaEntity t2
+          WHERE t2.userId = t.userId
+            AND t2.transactionType = t.transactionType
+            AND t2.referenceId = t.referenceId
+            AND t2.reversedAt IS NULL
+            AND (t2.createdAt > t.createdAt OR (t2.createdAt = t.createdAt AND t2.id > t.id))
+        )
+      """)
+  List<Object[]> findActiveDebtPaymentsByUserIdAndReferenceIdsOrderByCreatedAtDesc(
+      @Param("userId") UUID userId,
+      @Param("referenceIds") Collection<UUID> referenceIds);
 }

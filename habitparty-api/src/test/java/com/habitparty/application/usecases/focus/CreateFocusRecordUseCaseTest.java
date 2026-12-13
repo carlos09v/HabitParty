@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -38,6 +39,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import com.habitparty.application.ports.FocusActivityRepository;
 import com.habitparty.application.ports.FocusRecordRepository;
 import com.habitparty.application.ports.InventoryItemRepository;
+import com.habitparty.application.ports.RewardQueueItemRepository;
 import com.habitparty.application.ports.TaskRepository;
 import com.habitparty.application.ports.TransactionHistoryRepository;
 import com.habitparty.application.ports.UserRepository;
@@ -47,6 +49,7 @@ import com.habitparty.core.domain.entities.User;
 import com.habitparty.core.domain.entities.focus.FocusActivity;
 import com.habitparty.core.domain.entities.focus.FocusRecord;
 import com.habitparty.core.domain.entities.focus.FocusRewardCalculator;
+import com.habitparty.core.domain.entities.reward.RewardQueueItem;
 import com.habitparty.core.domain.entities.task.Habit;
 import com.habitparty.core.domain.entities.task.Todo;
 import com.habitparty.core.domain.enums.FocusRecordType;
@@ -925,5 +928,87 @@ class CreateFocusRecordUseCaseTest {
 
     assertThrows(DomainValidationException.class, () -> useCase.execute(userId, futureCommand));
     verify(port, never()).save(any());
+  }
+
+  @Test
+  @DisplayName("Timer ao vivo auto-consumido expõe metadados de item pendente da fila apenas quando não concluído")
+  void shouldExposePendingQueueMetadataWhenAutoConsumedCouponEnds() {
+    RewardQueueItemRepository queuePort = mock(RewardQueueItemRepository.class);
+    useCase.setQueuePort(queuePort);
+    try {
+      LocalDateTime start = LocalDateTime.of(2026, 10, 16, 10, 0);
+      LocalDateTime end = LocalDateTime.of(2026, 10, 16, 10, 30);
+      UUID queueItemId = UUID.randomUUID();
+      UUID rewardId = UUID.randomUUID();
+
+      InventoryItem pendingBoundCoupon = new InventoryItem(
+          inventoryItemId,
+          userId,
+          rewardId,
+          "Jogar Game",
+          new BigDecimal("10.00"),
+          RewardType.TIME_BASED,
+          InventoryItemStatus.IN_FOCUS,
+          0,
+          "gamepad",
+          null,
+          1800,
+          LocalDateTime.now(),
+          null,
+          queueItemId,
+          "Elden Ring",
+          null);
+      RewardQueueItem pendingQueueItem = new RewardQueueItem(
+          queueItemId, userId, rewardId, "Elden Ring", null, false, null, 0, LocalDateTime.now());
+
+      when(inventoryItemPort.findByIdForUpdate(inventoryItemId)).thenReturn(Optional.of(pendingBoundCoupon));
+      when(userPort.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
+      when(port.save(any(FocusRecord.class))).thenAnswer(inv -> inv.getArgument(0));
+      when(queuePort.findById(queueItemId)).thenReturn(Optional.of(pendingQueueItem));
+
+      CreateFocusRecordCommand command = new CreateFocusRecordCommand(
+          null, inventoryItemId, null, "Sessão completa", start, end,
+          FocusRecordType.STOPWATCH, null, null, true);
+
+      FocusRecord result = useCase.execute(userId, command);
+      FocusRecordResponseDTO pendingDto = FocusRecordResponseDTO.fromDomain(result);
+      assertEquals(queueItemId, pendingDto.inventoryQueueItemId());
+      assertEquals("Elden Ring", pendingDto.inventoryQueueItemTitle());
+
+      UUID completedItemId = UUID.randomUUID();
+      InventoryItem completedBoundCoupon = new InventoryItem(
+          completedItemId,
+          userId,
+          rewardId,
+          "Jogar Game",
+          new BigDecimal("10.00"),
+          RewardType.TIME_BASED,
+          InventoryItemStatus.IN_FOCUS,
+          1,
+          "gamepad",
+          null,
+          1800,
+          LocalDateTime.now(),
+          null,
+          queueItemId,
+          "Elden Ring",
+          null);
+      RewardQueueItem completedQueueItem = new RewardQueueItem(
+          queueItemId, userId, rewardId, "Elden Ring", null, true, LocalDateTime.now(), 0, LocalDateTime.now());
+
+      when(inventoryItemPort.findByIdForUpdate(completedItemId)).thenReturn(Optional.of(completedBoundCoupon));
+      when(queuePort.findById(queueItemId)).thenReturn(Optional.of(completedQueueItem));
+
+      CreateFocusRecordCommand completedCmd = new CreateFocusRecordCommand(
+          null, completedItemId, null, "Segunda sessão", start, end,
+          FocusRecordType.STOPWATCH, null, null, true);
+
+      FocusRecord completedResult = useCase.execute(userId, completedCmd);
+      FocusRecordResponseDTO completedDto = FocusRecordResponseDTO.fromDomain(completedResult);
+      assertNull(completedDto.inventoryQueueItemId());
+      assertNull(completedDto.inventoryQueueItemTitle());
+    } finally {
+      useCase.setQueuePort(null);
+    }
   }
 }

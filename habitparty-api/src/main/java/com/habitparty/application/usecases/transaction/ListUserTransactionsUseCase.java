@@ -6,6 +6,7 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -15,6 +16,9 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.habitparty.application.ports.FocusRecordRepository;
+import com.habitparty.application.ports.InventoryItemRepository;
+import com.habitparty.application.ports.RewardRepository;
 import com.habitparty.application.ports.TransactionHistoryRepository;
 import com.habitparty.application.ports.TransactionHistoryRepository.TransactionHistoryFilter;
 import com.habitparty.application.ports.TransactionHistoryRepository.TransactionHistorySummary;
@@ -30,13 +34,39 @@ public class ListUserTransactionsUseCase {
   private final TransactionHistoryRepository port;
   private final UserTimeResolver userTimeResolver;
   private final Clock clock;
+  private RewardRepository rewardPort;
+  private InventoryItemRepository inventoryItemPort;
+  private FocusRecordRepository focusRecordPort;
 
   public record DateRangeBounds(LocalDateTime startInclusive, LocalDateTime endExclusive) {}
 
   public record HistoryPageResult(
       Page<TransactionHistory> page,
       TransactionHistorySummary summary,
-      ZoneId userZone) {}
+      ZoneId userZone,
+      Map<UUID, Boolean> reversibleByTxId) {
+    public HistoryPageResult(
+        Page<TransactionHistory> page,
+        TransactionHistorySummary summary,
+        ZoneId userZone) {
+      this(page, summary, userZone, Map.of());
+    }
+  }
+
+  @Autowired(required = false)
+  public void setRewardPort(RewardRepository rewardPort) {
+    this.rewardPort = rewardPort;
+  }
+
+  @Autowired(required = false)
+  public void setInventoryItemPort(InventoryItemRepository inventoryItemPort) {
+    this.inventoryItemPort = inventoryItemPort;
+  }
+
+  @Autowired(required = false)
+  public void setFocusRecordPort(FocusRecordRepository focusRecordPort) {
+    this.focusRecordPort = focusRecordPort;
+  }
 
   @Autowired
   public ListUserTransactionsUseCase(
@@ -133,12 +163,20 @@ public class ListUserTransactionsUseCase {
       List<TransactionHistory> content = (summary.totalCount() > 0L && (long) safePage * safeSize < summary.totalCount())
           ? port.findFilteredPageContent(userId, filter, safePage, safeSize)
           : List.of();
-      return new HistoryPageResult(new PageImpl<>(content, pageable, summary.totalCount()), summary, userZone);
+      Map<UUID, Boolean> reversibleByTxId = TransactionReversibilityEvaluator.evaluateReversibility(
+          userId, content, port, rewardPort, inventoryItemPort, focusRecordPort);
+      return new HistoryPageResult(
+          new PageImpl<>(content, pageable, summary.totalCount()),
+          summary,
+          userZone,
+          reversibleByTxId);
     }
 
     Page<TransactionHistory> resultPage = port.findFiltered(userId, filter, safePage, safeSize);
     TransactionHistorySummary summary = port.summarizeFiltered(userId, filter);
-    return new HistoryPageResult(resultPage, summary, userZone);
+    Map<UUID, Boolean> reversibleByTxId = TransactionReversibilityEvaluator.evaluateReversibility(
+        userId, resultPage.getContent(), port, rewardPort, inventoryItemPort, focusRecordPort);
+    return new HistoryPageResult(resultPage, summary, userZone, reversibleByTxId);
   }
 
   public static TransactionHistoryFilter buildFilter(

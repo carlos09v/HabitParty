@@ -12,6 +12,5 @@ public record ChecklistItemProjection(
     UUID userId,
     String name,
     boolean isCompleted,
-    boolean isRewarded,
     int orderIndex,
     boolean autoCompleted) {}

@@ -4,6 +4,11 @@ import {
   getThemePolarity,
   isValidThemeId,
 } from "@/constants/themes";
+import {
+  DEFAULT_UI_STYLE,
+  parseUiStyleValue,
+  UI_STYLE_COOKIE_NAME,
+} from "@/constants/uiStyle";
 import type { AppLocale } from "@/i18n/config";
 import { getRequestLocale } from "@/i18n/request";
 import type {
@@ -12,6 +17,7 @@ import type {
   ThemeMode,
   ThemePolarity,
   TimeFormat,
+  UiStyle,
 } from "@/types/ui";
 import {
   BROWSER_TIMEZONE_COOKIE,
@@ -22,7 +28,14 @@ import {
   TIMEZONE_COOKIE,
 } from "@/utils/date";
 
-export type { AppLocale, DateFormat, ExperienceMode, ThemeMode, TimeFormat };
+export type {
+  AppLocale,
+  DateFormat,
+  ExperienceMode,
+  ThemeMode,
+  TimeFormat,
+  UiStyle,
+};
 export { BROWSER_TIMEZONE_COOKIE, TIMEZONE_COOKIE };
 
 export function isValidDateFormat(val?: string | null): val is DateFormat {
@@ -60,6 +73,18 @@ export async function getSitePolarity(): Promise<ThemePolarity> {
 
 export async function getThemeMode(): Promise<ThemeMode> {
   return (await getOptionalThemeCookie()) ?? DEFAULT_THEME_ID;
+}
+
+export async function getOptionalUiStyleCookie(): Promise<UiStyle | null> {
+  const cookieStore = await cookies();
+  const decoded = decodeCookieValue(
+    cookieStore.get(UI_STYLE_COOKIE_NAME)?.value,
+  );
+  return parseUiStyleValue(decoded);
+}
+
+export async function getUiStyleMode(): Promise<UiStyle> {
+  return (await getOptionalUiStyleCookie()) ?? DEFAULT_UI_STYLE;
 }
 
 export async function getLocaleMode(): Promise<AppLocale> {

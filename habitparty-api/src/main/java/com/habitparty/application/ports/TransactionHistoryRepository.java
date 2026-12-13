@@ -337,4 +337,21 @@ public interface TransactionHistoryRepository {
       int effortUnitsSnapshot) {
     return 0;
   }
+
+  default Optional<TransactionHistory> findByIdAndUserId(UUID id, UUID userId) {
+    return Optional.empty();
+  }
+
+  default int markReversed(UUID id, UUID userId, LocalDateTime reversedAt) {
+    return 0;
+  }
+
+  default int updateDescriptionSnapshotByIdAndUserId(UUID id, UUID userId, String descriptionSnapshot) {
+    return 0;
+  }
+
+  default Map<UUID, UUID> findLatestNonReversedDebtPaymentIdByReferenceIds(
+      UUID userId, Collection<UUID> referenceIds) {
+    return Map.of();
+  }
 }

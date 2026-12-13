@@ -22,10 +22,8 @@ export function LinkedAchievementCard({
   return (
     <section
       className={cn(
-        "rounded-2xl border p-5 flex flex-col gap-3",
-        theme
-          ? cn(theme.cardBorder, theme.cardGlow, "bg-card dark:bg-surface/65")
-          : "border-neutral-700 dark:border-primary/30 bg-card dark:bg-surface/65",
+        "app-card rounded-2xl p-4 sm:p-5 flex flex-col gap-3",
+        theme?.cardBorder,
       )}
     >
       <div className="flex items-center gap-2">
@@ -34,7 +32,7 @@ export function LinkedAchievementCard({
           className="text-gold-ink dark:text-gold shrink-0"
           aria-hidden="true"
         />
-        <h3 className="text-sm font-black text-neutral-100">{t("title")}</h3>
+        <h3 className="text-body-s font-bold text-neutral-50">{t("title")}</h3>
       </div>
 
       {achievement && theme && copy ? (
@@ -48,12 +46,12 @@ export function LinkedAchievementCard({
 
           <div className="min-w-0 flex-1">
             <div className="flex items-center justify-between gap-2 flex-wrap">
-              <span className="text-xs font-extrabold text-neutral-100 truncate">
+              <span className="text-xs font-bold text-neutral-100 truncate">
                 {copy.title}
               </span>
               <span
                 className={cn(
-                  "px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider border",
+                  "px-2 py-0.5 rounded-full text-tiny font-semibold border",
                   theme.badgeBg,
                   theme.badgeText,
                   theme.badgeBorder,
@@ -63,11 +61,11 @@ export function LinkedAchievementCard({
               </span>
             </div>
 
-            <p className="text-xs text-neutral-400 mt-1 leading-relaxed">
+            <p className="text-xs text-neutral-300 mt-1 leading-relaxed">
               {copy.description}
             </p>
 
-            <div className="flex items-center justify-between gap-2 mt-2 text-[11px] font-bold">
+            <div className="flex items-center justify-between gap-2 mt-2 text-label-g font-semibold">
               <span
                 className={
                   achievement.unlocked
@@ -77,7 +75,7 @@ export function LinkedAchievementCard({
               >
                 {achievement.unlocked ? t("unlockedStatus") : t("lockedStatus")}
               </span>
-              <span className="text-gold-ink dark:text-gold tabular-nums">
+              <span className="font-mono text-gold-ink dark:text-gold tabular-nums">
                 {t("pointsValue", {
                   points: achievement.points,
                 })}

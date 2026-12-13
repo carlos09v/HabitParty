@@ -24,20 +24,6 @@ import {
   toRewardTypeMessageKey,
 } from "./rewardMapper";
 
-const RARITY_TOP_BAR: Partial<Record<PackageMessageKey, string>> = {
-  LEGENDARY: "via-amber-500 dark:via-gold opacity-90",
-  EPIC: "via-magenta opacity-90",
-  PREMIUM: "via-sky-500 dark:via-info opacity-90",
-  BASIC: "via-emerald-500 dark:via-success-500 opacity-85",
-};
-
-const RARITY_LEFT_ACCENT: Partial<Record<PackageMessageKey, string>> = {
-  LEGENDARY: "border-l-4 border-l-gold",
-  EPIC: "border-l-4 border-l-magenta",
-  PREMIUM: "border-l-4 border-l-info",
-  BASIC: "border-l-4 border-l-success-500",
-};
-
 export interface CatalogItemVisualInput {
   type: string;
   iconName?: string | null;
@@ -59,10 +45,8 @@ export interface CatalogItemVisuals {
   packageMessageKey: PackageMessageKey;
   categoryMessageKey: CategoryMessageKey;
   packageBadgeColor: string;
-  packageGlow: string | undefined;
+  packageBorderClass: string | undefined;
   packageIconTheme: string | undefined;
-  topBarClass: string | undefined;
-  leftAccentClass: string;
   isFocusNavigate: boolean;
 }
 
@@ -105,18 +89,13 @@ export function resolveCatalogItemVisuals({
     categoryMessageKey,
     packageBadgeColor:
       PACKAGE_LEVEL_COLOR[packageMessageKey] ||
-      "text-neutral-300 bg-white/10 border-white/15",
-    packageGlow: isDebt ? undefined : PACKAGE_LEVEL_GLOW[packageMessageKey],
+      "text-neutral-300 bg-surface/80 border-neutral-700/75 dark:bg-white/10 dark:border-white/15",
+    packageBorderClass: isDebt
+      ? undefined
+      : PACKAGE_LEVEL_GLOW[packageMessageKey],
     packageIconTheme: isDebt
       ? "bg-rose-500/15 text-rose-700 border-rose-500/35 group-hover:border-rose-500/60 dark:bg-rose-500/15 dark:border-rose-400/35 dark:text-rose-300 dark:group-hover:border-rose-400/60"
       : PACKAGE_LEVEL_ICON_THEME[packageMessageKey],
-    topBarClass: isDebt
-      ? "via-rose-500 opacity-95"
-      : RARITY_TOP_BAR[packageMessageKey],
-    leftAccentClass: isDebt
-      ? "border-l-4 border-l-rose-500"
-      : RARITY_LEFT_ACCENT[packageMessageKey] ||
-        "border-l-4 border-l-transparent",
     isFocusNavigate: Boolean(isActiveFocusSession),
   };
 }

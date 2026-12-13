@@ -46,11 +46,11 @@ export function UpgradeColumnLimitCard({
       title={title}
       subtitle={subtitle}
       onClick={openUpgradeModal}
-      className="cursor-pointer group border-gold/40 bg-gold/5 hover:bg-gold/15 hover:border-gold transition-[border-color,background-color]"
+      className="cursor-pointer group border-amber-500/40 bg-amber-500/[0.06] hover:bg-amber-500/[0.12] hover:border-amber-500/70 dark:border-gold/40 dark:bg-gold/[0.06] dark:hover:bg-gold/[0.12] dark:hover:border-gold/70 transition-[border-color,background-color]"
       icon={
         <Crown
           size={18}
-          className="text-gold fill-gold/20 group-hover:scale-110 transition-transform"
+          className="text-gold-ink dark:text-gold"
           aria-hidden="true"
         />
       }

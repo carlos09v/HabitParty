@@ -37,7 +37,7 @@ export function ColumnCompletedSection({
   return (
     <div
       className={cn(
-        "flex flex-col gap-2 pt-1.5 border-t",
+        "flex flex-col shrink-0 gap-2 pt-1.5 border-t",
         isCard
           ? "mt-0.5 border-neutral-700/60 dark:border-white/8"
           : "border-neutral-700/50 dark:border-white/6",
@@ -48,7 +48,7 @@ export function ColumnCompletedSection({
         onClick={onToggleExpanded}
         aria-expanded={isExpanded}
         className={cn(
-          "flex items-center gap-1.5 rounded-lg text-neutral-400 hover:text-neutral-200 hover:bg-white/5 transition-colors cursor-pointer select-none text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
+          "flex items-center gap-1.5 rounded-lg text-neutral-400 hover:text-neutral-100 hover:bg-neutral-50/[0.05] transition-colors cursor-pointer select-none text-xs focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
           isCard ? "w-full px-2.5 py-1.5" : "w-fit px-2.5 py-1",
         )}
       >
@@ -65,7 +65,7 @@ export function ColumnCompletedSection({
         </span>
         <span
           className={cn(
-            "px-1.5 py-0.5 rounded-full bg-surface dark:bg-white/8 text-neutral-300 font-bold text-tiny leading-none tabular-nums",
+            "font-mono text-label-g font-semibold text-neutral-400 leading-none tabular-nums",
             isCard && "ml-auto",
           )}
         >

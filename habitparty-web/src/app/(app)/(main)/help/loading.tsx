@@ -1,5 +1,5 @@
-import { RouteLoading } from "@/components/layout/RouteLoading";
+import { HelpSkeleton } from "@/components/help/HelpSkeleton";
 
 export default function HelpLoading() {
-  return <RouteLoading route="help" />;
+  return <HelpSkeleton />;
 }

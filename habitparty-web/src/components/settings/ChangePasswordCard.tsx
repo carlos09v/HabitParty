@@ -15,6 +15,10 @@ import { updateUserPasswordAction } from "@/actions/userActions";
 import { PasswordStrengthIndicator } from "@/components/auth/PasswordStrengthIndicator";
 import { useRegisterSettingsDirty } from "@/components/settings/SettingsDirtyContext";
 import { SettingsSaveButton } from "@/components/settings/SettingsSaveButton";
+import {
+  APP_ACTION_PRIMARY,
+  APP_ACTION_SECONDARY,
+} from "@/components/ui/appActionStyles";
 import { GoogleLogoIcon } from "@/components/ui/GoogleLogoIcon";
 import { Input } from "@/components/ui/Input";
 import { useResolvedUser } from "@/hooks/useResolvedUser";
@@ -189,22 +193,17 @@ export function ChangePasswordCard({
       {/* Fluxo contextualizado: contas OAuth sem senha manual recebem destaque para definição da 1ª senha */}
       <div
         className={cn(
-          "flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3.5 p-3.5 sm:p-4 rounded-xl border",
-          !hasPassword
-            ? "bg-amber-500/[0.08] dark:bg-gold/10 border-amber-500/40 dark:border-gold/35"
-            : "bg-surface/60 border-neutral-700 dark:border-primary/25",
+          "app-card flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3.5 p-3.5 sm:p-4 rounded-xl",
+          !hasPassword &&
+            "border-amber-500/40 dark:border-amber-400/35 bg-amber-500/[0.05]",
         )}
       >
         <div className="flex items-start gap-3">
-          <div className="w-8 h-8 rounded-lg bg-card dark:bg-white/10 border border-neutral-700 dark:border-white/15 shadow-2xs dark:shadow-none flex items-center justify-center shrink-0 mt-0.5">
+          <div className="size-8 rounded-lg bg-surface dark:bg-white/[0.06] border border-neutral-700/75 dark:border-white/12 flex items-center justify-center shrink-0 mt-0.5">
             {!hasPassword ? (
               <GoogleLogoIcon />
             ) : (
-              <Mail
-                size={16}
-                className="text-gold-ink dark:text-gold"
-                aria-hidden="true"
-              />
+              <Mail size={16} className="text-neutral-300" aria-hidden="true" />
             )}
           </div>
           <div className="flex flex-col gap-0.5">
@@ -224,13 +223,17 @@ export function ChangePasswordCard({
           onClick={handleSendPasswordSetupEmail}
           disabled={isSendingReset || isCooldownActive || !user?.email}
           className={cn(
-            "w-full sm:w-auto justify-center shrink-0 rounded-xl border font-semibold transition-colors flex items-center gap-1.5 cursor-pointer",
             isCooldownActive
-              ? "border-emerald-500/40 bg-emerald-500/15 text-success-300 dark:text-emerald-300 cursor-default"
+              ? "w-full sm:w-auto justify-center shrink-0 rounded-xl border border-emerald-500/35 bg-emerald-500/12 text-success-300 dark:text-emerald-300 cursor-default inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-mono font-semibold tabular-nums"
               : !hasPassword
-                ? "border-gold bg-gold text-on-gold hover:bg-gold-hover shadow-glow-gold-xs"
-                : "border-gold/45 bg-gold/10 text-gold-ink dark:text-gold hover:bg-gold hover:text-on-gold dark:hover:text-neutral-950",
-            "disabled:opacity-55 disabled:cursor-not-allowed px-3.5 py-2 text-xs tabular-nums",
+                ? cn(
+                    APP_ACTION_PRIMARY,
+                    "w-full sm:w-auto justify-center shrink-0",
+                  )
+                : cn(
+                    APP_ACTION_SECONDARY,
+                    "w-full sm:w-auto justify-center shrink-0",
+                  ),
           )}
         >
           {isCooldownActive ? (
@@ -328,7 +331,7 @@ export function ChangePasswordCard({
             />
           </div>
 
-          <div className="flex items-center justify-end gap-3 pt-4 border-t border-neutral-700 dark:border-primary/20">
+          <div className="flex items-center justify-end gap-3 pt-4 border-t border-neutral-700/70 dark:border-white/[0.09]">
             <SettingsSaveButton
               type="submit"
               isPending={isPending}

@@ -28,19 +28,32 @@ public class InventoryItem implements OwnedByUser {
   private RewardPackageLevel packageLevelSnapshot;
   private Integer remainingSeconds;
   private List<MysteryBoxLootItem> lootItemsSnapshot;
+  private UUID selectedQueueItemId;
+  private String selectedQueueTitle;
+  private String selectedQueueUrl;
 
   public InventoryItem(UUID id, UUID userId, UUID rewardId, String nameSnapshot, BigDecimal priceSnapshot,
       RewardType rewardTypeSnapshot, InventoryItemStatus status, int orderIndex,
       String iconSnapshot, RewardPackageLevel packageLevelSnapshot, Integer remainingSeconds,
       LocalDateTime acquiredAt) {
     this(id, userId, rewardId, nameSnapshot, priceSnapshot, rewardTypeSnapshot, status, orderIndex,
-        iconSnapshot, packageLevelSnapshot, remainingSeconds, acquiredAt, null);
+        iconSnapshot, packageLevelSnapshot, remainingSeconds, acquiredAt, null, null, null, null);
   }
 
   public InventoryItem(UUID id, UUID userId, UUID rewardId, String nameSnapshot, BigDecimal priceSnapshot,
       RewardType rewardTypeSnapshot, InventoryItemStatus status, int orderIndex,
       String iconSnapshot, RewardPackageLevel packageLevelSnapshot, Integer remainingSeconds,
       LocalDateTime acquiredAt, List<MysteryBoxLootItem> lootItemsSnapshot) {
+    this(id, userId, rewardId, nameSnapshot, priceSnapshot, rewardTypeSnapshot, status, orderIndex,
+        iconSnapshot, packageLevelSnapshot, remainingSeconds, acquiredAt, lootItemsSnapshot,
+        null, null, null);
+  }
+
+  public InventoryItem(UUID id, UUID userId, UUID rewardId, String nameSnapshot, BigDecimal priceSnapshot,
+      RewardType rewardTypeSnapshot, InventoryItemStatus status, int orderIndex,
+      String iconSnapshot, RewardPackageLevel packageLevelSnapshot, Integer remainingSeconds,
+      LocalDateTime acquiredAt, List<MysteryBoxLootItem> lootItemsSnapshot,
+      UUID selectedQueueItemId, String selectedQueueTitle, String selectedQueueUrl) {
     this.id = id;
     this.userId = userId;
     this.rewardId = rewardId;
@@ -54,6 +67,9 @@ public class InventoryItem implements OwnedByUser {
     this.packageLevelSnapshot = packageLevelSnapshot;
     this.remainingSeconds = remainingSeconds;
     this.lootItemsSnapshot = lootItemsSnapshot;
+    this.selectedQueueItemId = selectedQueueItemId;
+    this.selectedQueueTitle = selectedQueueTitle;
+    this.selectedQueueUrl = selectedQueueUrl;
   }
 
   // Gastar um item de uso único direto do inventário
@@ -220,6 +236,40 @@ public class InventoryItem implements OwnedByUser {
     this.status = InventoryItemStatus.DISCARDED;
   }
 
+  public void restoreFromDiscarded() {
+    if (this.status != InventoryItemStatus.DISCARDED) {
+      throw new DomainValidationException("Apenas itens descartados podem ser restaurados para a mochila.");
+    }
+    this.status = InventoryItemStatus.AVAILABLE;
+  }
+
+  public void restoreFromConsumedSingleUse() {
+    if (this.status != InventoryItemStatus.CONSUMED) {
+      throw new DomainValidationException("Apenas itens já consumidos podem ser estornados.");
+    }
+    if (this.rewardTypeSnapshot != RewardType.SINGLE_USE) {
+      throw new DomainValidationException("Apenas itens de uso único suportam estorno direto do consumo.");
+    }
+    this.status = InventoryItemStatus.AVAILABLE;
+  }
+
+  public void bindQueueItem(UUID queueItemId, String queueTitle, String queueUrl) {
+    if (queueItemId == null || queueTitle == null || queueTitle.isBlank()) {
+      clearQueueItem();
+      return;
+    }
+    String trimmedTitle = queueTitle.trim();
+    this.selectedQueueItemId = queueItemId;
+    this.selectedQueueTitle = trimmedTitle.length() > 120 ? trimmedTitle.substring(0, 120) : trimmedTitle;
+    this.selectedQueueUrl = (queueUrl != null && !queueUrl.isBlank()) ? queueUrl.trim() : null;
+  }
+
+  public void clearQueueItem() {
+    this.selectedQueueItemId = null;
+    this.selectedQueueTitle = null;
+    this.selectedQueueUrl = null;
+  }
+
   // --- Getters and Setters ---
   public UUID getId() {
     return id;
@@ -333,5 +383,17 @@ public class InventoryItem implements OwnedByUser {
 
   public void setLootItemsSnapshot(List<MysteryBoxLootItem> lootItemsSnapshot) {
     this.lootItemsSnapshot = lootItemsSnapshot;
+  }
+
+  public Optional<UUID> getSelectedQueueItemId() {
+    return Optional.ofNullable(selectedQueueItemId);
+  }
+
+  public Optional<String> getSelectedQueueTitle() {
+    return Optional.ofNullable(selectedQueueTitle);
+  }
+
+  public Optional<String> getSelectedQueueUrl() {
+    return Optional.ofNullable(selectedQueueUrl);
   }
 }

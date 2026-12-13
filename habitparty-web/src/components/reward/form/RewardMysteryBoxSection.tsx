@@ -11,6 +11,11 @@ import {
 import { RewardPriceField } from "@/components/reward/form/RewardPriceField";
 import { MysteryBoxLootEditor } from "@/components/reward/MysteryBoxLootEditor";
 import { MysteryBoxSelector } from "@/components/reward/MysteryBoxSelector";
+import {
+  APP_SEGMENT_ACTIVE,
+  APP_SEGMENT_CONTAINER,
+  APP_SEGMENT_INACTIVE,
+} from "@/components/ui/appActionStyles";
 import { getMysteryBadgeVariantClass } from "@/constants/reward";
 import type {
   MysteryBoxLootItem,
@@ -144,7 +149,7 @@ export function RewardMysteryBoxSection({
         aria-label={
           isGamified ? t("mysteryTabsAria") : t("mysteryTabsAriaProductivity")
         }
-        className="grid grid-cols-2 border-b border-neutral-700 dark:border-white/10"
+        className={cn(APP_SEGMENT_CONTAINER, "grid grid-cols-2 w-full")}
       >
         {mysteryTabs.map((tab, index) => {
           const isSelected = activeMysteryTab === tab.id;
@@ -167,11 +172,9 @@ export function RewardMysteryBoxSection({
               onClick={() => onTabChange(tab.id)}
               onKeyDown={(e) => handleMysteryTabKeyDown(e, index)}
               className={cn(
-                "flex items-center justify-center gap-2 px-3 py-2 text-xs font-semibold transition-colors cursor-pointer select-none rounded-t-lg -mb-px border-b-2",
-                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background",
-                isSelected
-                  ? "border-primary text-primary bg-primary/10 dark:border-gold dark:text-gold dark:bg-gold/10 font-bold"
-                  : "border-transparent text-neutral-400 hover:text-neutral-100 hover:bg-surface/60 dark:hover:text-neutral-200 dark:hover:bg-white/5",
+                "flex items-center justify-center gap-2 px-3 py-1.5 rounded-lg text-xs transition-colors cursor-pointer select-none",
+                "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background",
+                isSelected ? APP_SEGMENT_ACTIVE : APP_SEGMENT_INACTIVE,
               )}
             >
               <TabIcon size={14} className="shrink-0" aria-hidden="true" />
@@ -179,10 +182,10 @@ export function RewardMysteryBoxSection({
               {tab.badge && (
                 <span
                   className={cn(
-                    "text-tiny px-1.5 py-0.5 rounded-full border leading-none tabular-nums shrink-0",
+                    "text-tiny font-mono px-1.5 py-0.5 rounded-full border leading-none tabular-nums shrink-0",
                     isSelected
-                      ? "bg-primary/15 border-primary/35 text-primary dark:bg-gold/20 dark:border-gold/40 dark:text-gold"
-                      : "bg-surface border-neutral-700 text-neutral-300 dark:bg-white/5 dark:border-white/10 dark:text-neutral-400",
+                      ? "bg-primary/15 border-primary/35 text-primary dark:text-primary-light"
+                      : "bg-surface/80 border-neutral-700/75 text-neutral-300 dark:bg-white/[0.04] dark:border-white/10 dark:text-neutral-400",
                   )}
                 >
                   {tab.badge}
@@ -258,7 +261,7 @@ export function RewardMysteryBoxSection({
                 <button
                   type="button"
                   onClick={() => onTabChange("loot")}
-                  className="inline-flex items-center gap-1 text-tiny font-bold text-primary dark:text-gold hover:underline cursor-pointer"
+                  className="inline-flex items-center gap-1 text-tiny font-semibold text-primary dark:text-primary-light hover:underline cursor-pointer"
                 >
                   <span>
                     {isGamified
@@ -277,11 +280,11 @@ export function RewardMysteryBoxSection({
                   return (
                     <span
                       key={`${idx}-${slot.name}`}
-                      className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-card dark:bg-white/5 border border-neutral-700/80 dark:border-white/10 text-[10px] text-neutral-200 max-w-full"
+                      className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-card dark:bg-white/[0.04] border border-neutral-700/75 dark:border-white/10 text-tiny text-neutral-200 max-w-full"
                     >
                       <span
                         className={cn(
-                          "px-1 py-px rounded border font-black tabular-nums leading-none",
+                          "px-1 py-px rounded border font-mono font-semibold tabular-nums leading-none",
                           badgeClass,
                         )}
                       >

@@ -110,8 +110,8 @@ export function TaskDetailsFooter({
   }, [task, locale, userTimeZone, isGamified]);
 
   return (
-    <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-neutral-700/60 dark:border-white/8 min-w-0">
-      <div className="flex items-center gap-2 min-w-0 flex-wrap">
+    <div className="shrink-0 flex items-start justify-between gap-2 pt-2.5 border-t border-neutral-700/60 dark:border-white/8 min-w-0">
+      <div className="flex items-center gap-2 min-w-0 flex-1 flex-wrap">
         {rewardEstimate && (
           <RewardPreview
             estimate={rewardEstimate}
@@ -124,7 +124,7 @@ export function TaskDetailsFooter({
       </div>
 
       {!isReadOnly && (
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="flex items-center gap-1.5 shrink-0 ml-auto">
           {/* Menu de Mais Opções */}
           <div ref={menuContainerRef} className="relative">
             <button
@@ -137,7 +137,7 @@ export function TaskDetailsFooter({
               aria-haspopup="menu"
               aria-expanded={isMenuOpen}
               aria-controls={menuId}
-              className="w-9 h-9 sm:w-7 sm:h-7 flex items-center justify-center rounded-lg text-neutral-300 hover:text-gold hover:bg-white/8 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+              className="w-9 h-9 sm:w-7 sm:h-7 flex items-center justify-center rounded-lg text-neutral-400 hover:text-neutral-50 hover:bg-neutral-50/[0.06] transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
             >
               <MoreHorizontal size={15} aria-hidden="true" />
             </button>
@@ -156,7 +156,7 @@ export function TaskDetailsFooter({
                   style={menuFloatingStyle}
                   onKeyDown={handleMenuKeyDown}
                   className={cn(
-                    "w-36 bg-popover border border-primary/40 rounded-lg shadow-xl py-1 animate-in fade-in zoom-in-95 duration-100",
+                    "w-36 bg-popover border border-neutral-700/75 dark:border-white/14 rounded-lg shadow-xl py-1 animate-in fade-in zoom-in-95 duration-100",
                     menuCoords.placement === "top"
                       ? "origin-bottom"
                       : "origin-top",
@@ -171,12 +171,12 @@ export function TaskDetailsFooter({
                         closeMenu();
                         onDuplicateTask();
                       }}
-                      className="w-full flex items-center gap-2 px-3 py-1.5 text-xs text-neutral-200 hover:text-gold-ink dark:hover:text-gold hover:bg-surface dark:hover:bg-white/10 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:bg-surface dark:focus-visible:bg-white/10 focus-visible:text-gold-ink dark:focus-visible:text-gold"
+                      className="w-full flex items-center gap-2 px-3 py-1.5 text-xs text-neutral-200 hover:text-neutral-50 hover:bg-neutral-50/[0.06] transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-hidden focus-visible:bg-neutral-50/[0.08] focus-visible:text-neutral-50"
                     >
                       {isDuplicating ? (
                         <Loader2
                           size={12}
-                          className="animate-spin"
+                          className="motion-safe:animate-spin"
                           aria-hidden="true"
                         />
                       ) : (
@@ -192,7 +192,7 @@ export function TaskDetailsFooter({
                       closeMenu();
                       onDeleteTask();
                     }}
-                    className="w-full flex items-center gap-2 px-3 py-1.5 text-xs text-danger-500 hover:bg-danger-500/10 cursor-pointer focus-visible:outline-none focus-visible:bg-danger-500/15"
+                    className="w-full flex items-center gap-2 px-3 py-1.5 text-xs text-danger-500 hover:bg-danger-500/10 cursor-pointer focus-visible:outline-hidden focus-visible:bg-danger-500/15"
                   >
                     <Trash2 size={12} aria-hidden="true" />
                     <span>{t("deleteTask")}</span>

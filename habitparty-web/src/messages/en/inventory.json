@@ -96,8 +96,8 @@
       "statusDiscarded": "Discarded"
     },
     "emptyState": {
-      "emptyTitleGamified": "Your backpack is empty! 🎒",
-      "emptyTitleProductivity": "Your inventory is empty! 📦",
+      "emptyTitleGamified": "Your backpack is empty",
+      "emptyTitleProductivity": "Your inventory is empty",
       "noResultsTitle": "No items found",
       "emptyDescriptionGamified": "You don't have any items or vouchers in your backpack yet. Earn coins by completing your daily tasks and redeem epic rewards in the Store!",
       "emptyDescriptionProductivity": "You don't have any items or vouchers in your inventory yet. Earn credits by completing your tasks and redeem rewards in the Showcase!",
@@ -117,14 +117,28 @@
       "useRemainingNow": "Use remaining now",
       "useItem": "Use Item",
       "discardItem": "Discard Item",
-      "openMysteryBoxProductivity": "Start Break Draw"
+      "openMysteryBoxProductivity": "Start Break Draw",
+      "selectQueueItem": "Pick list item"
     },
     "useConfirmModal": {
       "title": "Confirm using item?",
-      "description": "Mark 1x <strong>\"{title}\"</strong> as used? This permanently consumes the item and cannot be undone.",
+      "description": "Mark 1x <strong>\"{title}\"</strong> as used? You can still reverse eligible usages later in History.",
       "confirmText": "Yes, use item",
       "cancelText": "Cancel",
-      "remainingUnitsHint": "{remaining} {remaining, plural, one {unit} other {units}} will remain in the stack after using."
+      "titleUseNow": "Use voucher immediately?",
+      "descriptionUseNow": "Do you want to use <strong>\"{title}\"</strong> right now (without running the Focus timer) and record it in history?",
+      "confirmTextUseNow": "Yes, use now",
+      "titleCompleteCoupon": "Complete voucher?",
+      "descriptionCompleteCoupon": "Do you want to complete <strong>\"{title}\"</strong> and record its usage in history?",
+      "confirmTextCompleteCoupon": "Yes, complete",
+      "remainingUnitsHint": "{remaining} {remaining, plural, one {unit} other {units}} will remain in the stack after using.",
+      "queueSelectLabel": "Specific list item (optional)",
+      "queueNoneOption": "No specific item selected",
+      "useNextSuggestionBtn": "Use next: {title}",
+      "customNoteLabel": "What did you play / watch / use? (optional)",
+      "customNotePlaceholder": "E.g., A library game, episode 3, specialty coffee...",
+      "markQueueCompletedLabel": "Mark this list item as completed",
+      "markQueueCompletedHint": "Leave unchecked if you want to keep it active (e.g., an ongoing game)."
     },
     "discardModal": {
       "titleGamified": "Discard item from backpack?",
@@ -161,6 +175,8 @@
       "returnToBackpackSuccessProductivity": "\"{title}\" returned to inventory!",
       "discardSuccess": "Item \"{title}\" discarded.",
       "discardError": "Error discarding item.",
+      "queueSelectedSuccess": "\"{title}\" linked to this item!",
+      "queueClearedSuccess": "Cleared linked list item.",
       "serverError": "Server communication error."
     }
   },
@@ -257,11 +273,30 @@
     "batchArtifactsUnlockedGamified": "{count, plural, one {1 bonus relic unlocked!} other {# bonus relics unlocked!}}",
     "batchArtifactsUnlockedProductivity": "{count, plural, one {1 collectible milestone unlocked!} other {# collectible milestones unlocked!}}"
   },
+  "queuePicker": {
+    "title": "Pick item — {title}",
+    "description": "Bind the specific game, video, or activity you plan to enjoy with this unit.",
+    "selectError": "Could not bind the selected item.",
+    "invalidUrl": "Enter a valid URL (e.g., https://site.com or youtube.com/...).",
+    "addError": "Could not add item to the reward list.",
+    "quickAddTitlePlaceholder": "Quick add (e.g., A library game, video...)",
+    "quickAddButton": "Add & pick",
+    "quickAddUrlPlaceholder": "Optional link (https://... or youtube.com/...)",
+    "loading": "Loading list...",
+    "emptyState": "No items in this list yet. Add one above!",
+    "pendingSectionTitle": "Pending ({count})",
+    "completedSectionTitle": "Completed ({count})",
+    "nextPendingTag": "Next",
+    "pickNextPendingBtn": "Use next: {title}",
+    "completedTag": "Completed",
+    "clearSelection": "Clear current selection"
+  },
   "actions": {
     "communicationError": "Internal server communication error.",
     "reorderFailed": "Failed to reorder inventory.",
     "consumeFailed": "Failed to consume item.",
     "useCouponNowFailed": "Failed to use voucher immediately.",
+    "selectQueueFailed": "Failed to bind reward list item.",
     "discardFailed": "Failed to discard item.",
     "sendToFocusFailed": "Failed to send item to Focus.",
     "returnToBackpackFailed": "Failed to return item to backpack.",

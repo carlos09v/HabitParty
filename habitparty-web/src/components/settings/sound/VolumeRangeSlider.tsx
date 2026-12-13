@@ -18,7 +18,9 @@ export function VolumeRangeSlider({
 }: VolumeRangeSliderProps) {
   return (
     <div className="flex items-center gap-3">
-      <span className="text-xs text-neutral-400 font-semibold">0%</span>
+      <span className="font-mono text-xs text-neutral-400 font-semibold tabular-nums">
+        0%
+      </span>
       <input
         type="range"
         min="0"
@@ -29,11 +31,13 @@ export function VolumeRangeSlider({
         onChange={(e) => onChange(Number.parseFloat(e.target.value))}
         aria-label={ariaLabel}
         className={cn(
-          "w-full h-2 rounded-lg appearance-none cursor-pointer accent-gold disabled:cursor-not-allowed",
+          "w-full h-2 rounded-lg appearance-none cursor-pointer accent-primary focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring disabled:cursor-not-allowed",
           trackClassName,
         )}
       />
-      <span className="text-xs text-neutral-400 font-semibold">100%</span>
+      <span className="font-mono text-xs text-neutral-400 font-semibold tabular-nums">
+        100%
+      </span>
     </div>
   );
 }

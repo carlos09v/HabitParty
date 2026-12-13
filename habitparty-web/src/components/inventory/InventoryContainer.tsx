@@ -7,10 +7,9 @@ import {
   Backpack,
   Crown,
   History,
-  Loader2,
+  Package,
   Store,
 } from "lucide-react";
-import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useCallback, useMemo, useState } from "react";
@@ -19,9 +18,19 @@ import {
   reorderInventory,
 } from "@/actions/inventoryActions";
 import { InventoryCatalogView } from "@/components/inventory/InventoryCatalogView";
+import {
+  InventoryModalsHost,
+  preloadMysteryBoxRouletteChunk,
+} from "@/components/inventory/InventoryModalsHost";
 import { InventoryPastItemsView } from "@/components/inventory/InventoryPastItemsView";
+import {
+  APP_ACTION_SECONDARY,
+  APP_ACTION_VIP,
+  APP_SEGMENT_ACTIVE,
+  APP_SEGMENT_CONTAINER,
+  APP_SEGMENT_INACTIVE,
+} from "@/components/ui/appActionStyles";
 import { CatalogCapacityPill } from "@/components/ui/CatalogItemShared";
-import { ContextMenu } from "@/components/ui/ContextMenu";
 import { FilterBar } from "@/components/ui/FilterBar";
 import {
   type FilterTabOption,
@@ -75,43 +84,6 @@ function getRemainingSecondsForSort(item: InventoryItem): number {
     return item.remainingSeconds;
   }
   return (item.reward.baseDurationMinutes ?? 0) * 60;
-}
-
-const MysteryBoxRouletteModal = dynamic(
-  () =>
-    import("@/components/inventory/MysteryBoxRouletteModal").then((mod) => ({
-      default: mod.MysteryBoxRouletteModal,
-    })),
-  {
-    ssr: false,
-    loading: () => (
-      <output
-        aria-live="polite"
-        className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-950/60 backdrop-blur-xs"
-      >
-        <div className="flex items-center gap-2.5 rounded-xl border border-gold/40 bg-popover px-4 py-3 text-xs font-semibold text-neutral-100 shadow-2xl">
-          <Loader2
-            size={16}
-            className="animate-spin text-gold"
-            aria-hidden="true"
-          />
-          <span>...</span>
-        </div>
-      </output>
-    ),
-  },
-);
-
-const ConfirmationModal = dynamic(
-  () =>
-    import("@/components/ui/ConfirmationModal").then((mod) => ({
-      default: mod.ConfirmationModal,
-    })),
-  { ssr: false },
-);
-
-function preloadMysteryBoxRouletteChunk() {
-  void import("@/components/inventory/MysteryBoxRouletteModal");
 }
 
 interface InventoryContainerProps {
@@ -313,8 +285,13 @@ function InventoryContainerContent({
     handleConfirmDiscard,
     itemToUse,
     setItemToUse,
+    useConfirmMode,
     isConfirmingUse,
     handleConfirmUseItem,
+    itemForQueuePicker,
+    setItemForQueuePicker,
+    handleOpenQueuePicker,
+    handleQueuePickerSelected,
     activeReturnConfirm,
     setActiveReturnConfirm,
     isReturningActive,
@@ -509,7 +486,7 @@ function InventoryContainerContent({
           </div>
         </section>
       ) : (
-        <section className="flex-1 min-h-0 flex flex-col gap-4 sm:gap-6 w-full pb-10">
+        <section className="flex-1 min-h-0 flex flex-col gap-3.5 sm:gap-4 w-full pb-10">
           <FilterBar
             search={{
               value: filters.search,
@@ -570,7 +547,10 @@ function InventoryContainerContent({
 
                 <Link
                   href="/history?tab=BACKPACK"
-                  className="inline-flex items-center gap-1.5 px-2.5 py-2 pointer-coarse:min-h-10 rounded-lg border border-neutral-700 dark:border-white/15 bg-card dark:bg-surface/60 hover:border-gold/45 hover:text-gold text-neutral-300 text-xs font-semibold transition-colors"
+                  className={cn(
+                    APP_ACTION_SECONDARY,
+                    "pointer-coarse:min-h-10",
+                  )}
                 >
                   <History size={14} aria-hidden="true" />
                   <span>{t("quickLinks.history")}</span>
@@ -578,7 +558,10 @@ function InventoryContainerContent({
 
                 <Link
                   href="/rewards"
-                  className="inline-flex items-center gap-1.5 px-3 py-2 pointer-coarse:min-h-10 rounded-lg bg-gold/15 hover:bg-gold/25 border border-gold/40 text-amber-800 dark:text-gold text-xs font-bold transition-colors"
+                  className={cn(
+                    APP_ACTION_SECONDARY,
+                    "pointer-coarse:min-h-10",
+                  )}
                 >
                   <Store size={14} aria-hidden="true" />
                   <span>
@@ -592,13 +575,13 @@ function InventoryContainerContent({
           />
 
           {isFullCapacity && (
-            <output className="flex flex-wrap items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-xl border border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-300 text-xs">
+            <output className="app-card flex flex-wrap items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-xl border-amber-500/40 bg-amber-500/[0.08] text-gold-ink dark:text-amber-300 text-xs">
               <div className="flex items-center gap-2.5 min-w-0">
                 <span
-                  className="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-amber-500/15 border border-amber-500/30 shrink-0"
+                  className="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-amber-500/12 border border-amber-500/25 shrink-0"
                   aria-hidden="true"
                 >
-                  <Backpack size={13} />
+                  {isGamified ? <Backpack size={13} /> : <Package size={13} />}
                 </span>
                 <span className="font-medium leading-snug">
                   {t(
@@ -616,7 +599,7 @@ function InventoryContainerContent({
                 <button
                   type="button"
                   onClick={openUpgradeModal}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gold/50 bg-gold/15 text-amber-900 dark:text-gold hover:bg-gold/25 font-bold text-[11px] transition-colors cursor-pointer shrink-0"
+                  className={cn(APP_ACTION_VIP, "shrink-0")}
                 >
                   <Crown size={12} aria-hidden="true" />
                   <span>{t("fullBanner.upgradeCta")}</span>
@@ -639,20 +622,24 @@ function InventoryContainerContent({
 
             <fieldset
               aria-label={t("viewSwitch.ariaLabel")}
-              className="inline-flex items-center gap-1 p-1 m-0 rounded-xl bg-surface dark:bg-surface/70 border border-neutral-700 dark:border-white/10 shrink-0"
+              className={cn(APP_SEGMENT_CONTAINER, "m-0 shrink-0")}
             >
               <button
                 type="button"
                 aria-pressed={viewModeSection === "active"}
                 onClick={() => handleSwitchSection("active")}
                 className={cn(
-                  "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer",
+                  "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs transition-colors cursor-pointer",
                   viewModeSection === "active"
-                    ? "bg-gold text-on-gold font-bold shadow-sm"
-                    : "text-neutral-300 hover:text-neutral-50 hover:bg-card/70 dark:text-neutral-400 dark:hover:text-neutral-100 dark:hover:bg-white/8",
+                    ? APP_SEGMENT_ACTIVE
+                    : APP_SEGMENT_INACTIVE,
                 )}
               >
-                <Backpack size={13} aria-hidden="true" />
+                {isGamified ? (
+                  <Backpack size={13} aria-hidden="true" />
+                ) : (
+                  <Package size={13} aria-hidden="true" />
+                )}
                 <span>
                   {isGamified
                     ? t("viewSwitch.activeGamified")
@@ -664,10 +651,10 @@ function InventoryContainerContent({
                 aria-pressed={viewModeSection === "past"}
                 onClick={() => handleSwitchSection("past")}
                 className={cn(
-                  "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer",
+                  "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs transition-colors cursor-pointer",
                   viewModeSection === "past"
-                    ? "bg-gold text-on-gold font-bold shadow-sm"
-                    : "text-neutral-300 hover:text-neutral-50 hover:bg-card/70 dark:text-neutral-400 dark:hover:text-neutral-100 dark:hover:bg-white/8",
+                    ? APP_SEGMENT_ACTIVE
+                    : APP_SEGMENT_INACTIVE,
                 )}
               >
                 <Archive size={13} aria-hidden="true" />
@@ -702,6 +689,7 @@ function InventoryContainerContent({
               sendingItemIds={sendingItemIds}
               returningItemIds={returningItemIds}
               onOpenMysteryBox={handleOpenMysteryBox}
+              onSelectQueueItem={handleOpenQueuePicker}
               onContextMenu={handleItemContextMenu}
               onClearFilters={handleClearFilters}
             />
@@ -709,129 +697,38 @@ function InventoryContainerContent({
         </section>
       )}
 
-      <ContextMenu
-        isOpen={contextMenu.isOpen}
-        position={contextMenu.position}
-        onClose={closeContextMenu}
-        items={contextMenuItems}
+      <InventoryModalsHost
+        isGamified={isGamified}
+        contextMenu={contextMenu}
+        onCloseContextMenu={closeContextMenu}
+        contextMenuItems={contextMenuItems}
+        itemToUse={itemToUse}
+        useConfirmMode={useConfirmMode}
+        isConfirmingUse={isConfirmingUse}
+        onCloseUseConfirm={() => setItemToUse(null)}
+        onConfirmUseItem={handleConfirmUseItem}
+        itemToDiscard={itemToDiscard}
+        isDiscarding={isDiscarding}
+        onCloseDiscard={() => setItemToDiscard(null)}
+        onConfirmDiscard={handleConfirmDiscard}
+        activeReturnConfirm={activeReturnConfirm}
+        isReturningActive={isReturningActive}
+        onCloseReturnActive={() => setActiveReturnConfirm(null)}
+        onConfirmReturnActive={handleConfirmReturnActive}
+        openingBoxItem={openingBoxItem}
+        lastWonInventoryItem={lastWonInventoryItem}
+        remainingBoxesInOpeningStack={remainingBoxesInOpeningStack}
+        remainingBoxIdsInOpeningStack={remainingBoxIdsInOpeningStack}
+        onCloseMysteryBox={handleCloseMysteryBox}
+        onMysteryBoxOpened={handleMysteryBoxOpened}
+        onOpenNextMysteryBox={handleOpenNextMysteryBox}
+        onSendWonToFocus={handleSendToFocus}
+        onUseWonItem={handleUseItem}
+        onUseWonCouponNow={handleUseCouponNow}
+        itemForQueuePicker={itemForQueuePicker}
+        onCloseQueuePicker={() => setItemForQueuePicker(null)}
+        onQueuePickerSelected={handleQueuePickerSelected}
       />
-
-      {itemToUse && (
-        <ConfirmationModal
-          isOpen={Boolean(itemToUse)}
-          onClose={() => !isConfirmingUse && setItemToUse(null)}
-          onConfirm={handleConfirmUseItem}
-          title={t("useConfirmModal.title")}
-          description={
-            <div className="flex flex-col gap-1.5">
-              <span>
-                {t.rich("useConfirmModal.description", {
-                  title: itemToUse.reward.title,
-                  strong: (chunks) => (
-                    <strong className="text-neutral-100">{chunks}</strong>
-                  ),
-                })}
-              </span>
-              {itemToUse.quantity > 1 && (
-                <span className="text-xs text-neutral-400">
-                  {t("useConfirmModal.remainingUnitsHint", {
-                    remaining: itemToUse.quantity - 1,
-                  })}
-                </span>
-              )}
-            </div>
-          }
-          confirmText={t("useConfirmModal.confirmText")}
-          cancelText={t("useConfirmModal.cancelText")}
-          variant="default"
-          isLoading={isConfirmingUse}
-        />
-      )}
-
-      {itemToDiscard && (
-        <ConfirmationModal
-          isOpen={Boolean(itemToDiscard)}
-          onClose={() => !isDiscarding && setItemToDiscard(null)}
-          onConfirm={handleConfirmDiscard}
-          title={
-            isGamified
-              ? t("discardModal.titleGamified")
-              : t("discardModal.titleProductivity")
-          }
-          description={
-            <div className="flex flex-col gap-1.5">
-              <span>
-                {t.rich(
-                  isGamified
-                    ? "discardModal.description"
-                    : "discardModal.descriptionProductivity",
-                  {
-                    title: itemToDiscard.reward.title,
-                    strong: (chunks) => (
-                      <strong className="text-neutral-100">{chunks}</strong>
-                    ),
-                  },
-                )}
-              </span>
-              {itemToDiscard.quantity > 1 && (
-                <span className="text-xs text-neutral-400">
-                  {t("discardModal.remainingUnitsHint", {
-                    remaining: itemToDiscard.quantity - 1,
-                  })}
-                </span>
-              )}
-            </div>
-          }
-          confirmText={t("discardModal.confirmText")}
-          cancelText={t("discardModal.cancelText")}
-          variant="danger"
-          isLoading={isDiscarding}
-        />
-      )}
-
-      {activeReturnConfirm && (
-        <ConfirmationModal
-          isOpen={Boolean(activeReturnConfirm)}
-          onClose={() => !isReturningActive && setActiveReturnConfirm(null)}
-          onConfirm={handleConfirmReturnActive}
-          title={
-            isGamified
-              ? t("returnActiveModal.titleGamified")
-              : t("returnActiveModal.titleProductivity")
-          }
-          description={t.rich(
-            isGamified
-              ? "returnActiveModal.descriptionGamified"
-              : "returnActiveModal.descriptionProductivity",
-            {
-              title: activeReturnConfirm.item.reward.title,
-              strong: (chunks) => (
-                <strong className="text-neutral-100">{chunks}</strong>
-              ),
-            },
-          )}
-          confirmText={t("returnActiveModal.confirmText")}
-          cancelText={t("returnActiveModal.cancelText")}
-          variant="warning"
-          isLoading={isReturningActive}
-        />
-      )}
-
-      {openingBoxItem && (
-        <MysteryBoxRouletteModal
-          isOpen={Boolean(openingBoxItem)}
-          onClose={handleCloseMysteryBox}
-          item={openingBoxItem}
-          wonInventoryItem={lastWonInventoryItem}
-          remainingBoxesCount={remainingBoxesInOpeningStack}
-          remainingBoxIds={remainingBoxIdsInOpeningStack}
-          onSuccess={handleMysteryBoxOpened}
-          onSendWonToFocus={handleSendToFocus}
-          onUseWonItem={handleUseItem}
-          onUseWonCouponNow={handleUseCouponNow}
-          onOpenNextBox={handleOpenNextMysteryBox}
-        />
-      )}
     </>
   );
 }

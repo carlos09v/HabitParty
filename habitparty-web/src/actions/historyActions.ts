@@ -2,9 +2,17 @@
 
 import { unstable_rethrow } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { invalidateHistoryDomainTags } from "@/actions/cacheInvalidation";
+import {
+  invalidateHistoryDomainTags,
+  invalidateTransactionNoteTags,
+  invalidateTransactionReversalTags,
+} from "@/actions/cacheInvalidation";
 import { type ActionState, getErrorMessage } from "@/actions/types";
 import { actionApi } from "@/api/server";
+import type {
+  ReverseTransactionResponseDTO,
+  UpdateTransactionNoteResponseDTO,
+} from "@/types/history";
 
 export interface TransactionBatchMutationResult {
   affectedCount: number;
@@ -121,6 +129,71 @@ export async function restoreTransactionsBatchAction(
     return {
       success: false,
       error: t("restoreUnexpectedError"),
+    };
+  }
+}
+
+/**
+ * Estorna uma transação elegível (pagamento de dívida, compra intacta, descarte ou consumo de uso único),
+ * restaurando moedas e estado operacional no servidor.
+ */
+export async function reverseTransactionAction(
+  id: string,
+): Promise<ActionState<ReverseTransactionResponseDTO>> {
+  const t = await getTranslations("history.actions");
+  try {
+    const { data, error } = await actionApi.POST("/transactions/{id}/reverse", {
+      params: { path: { id } },
+    });
+
+    if (error || !data) {
+      return {
+        success: false,
+        error: getErrorMessage(error, t("reverseFailed")),
+      };
+    }
+
+    invalidateTransactionReversalTags();
+    return { success: true, data };
+  } catch (err) {
+    unstable_rethrow(err);
+    console.error("[HistoryAction:Reverse]", err);
+    return {
+      success: false,
+      error: t("reverseUnexpectedError"),
+    };
+  }
+}
+
+/**
+ * Edita ou limpa a descrição/anotação de uma transação não estornada no extrato.
+ */
+export async function updateTransactionNoteAction(
+  id: string,
+  note: string | null,
+): Promise<ActionState<UpdateTransactionNoteResponseDTO>> {
+  const t = await getTranslations("history.actions");
+  try {
+    const { data, error } = await actionApi.PATCH("/transactions/{id}/note", {
+      params: { path: { id } },
+      body: { note },
+    });
+
+    if (error || !data) {
+      return {
+        success: false,
+        error: getErrorMessage(error, t("updateNoteFailed")),
+      };
+    }
+
+    invalidateTransactionNoteTags();
+    return { success: true, data };
+  } catch (err) {
+    unstable_rethrow(err);
+    console.error("[HistoryAction:UpdateNote]", err);
+    return {
+      success: false,
+      error: t("updateNoteUnexpectedError"),
     };
   }
 }

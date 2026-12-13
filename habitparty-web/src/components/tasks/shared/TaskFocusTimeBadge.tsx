@@ -26,7 +26,6 @@ export const TaskFocusTimeBadge = memo(function TaskFocusTimeBadge({
   isDaily = false,
   completed = false,
   difficulty,
-  rewardedStepsCount = 0,
   claimedEffortUnits,
   claimedDifficulty,
   isCompact = false,
@@ -40,7 +39,6 @@ export const TaskFocusTimeBadge = memo(function TaskFocusTimeBadge({
   isDaily?: boolean;
   completed?: boolean;
   difficulty?: string;
-  rewardedStepsCount?: number;
   claimedEffortUnits?: number | null;
   claimedDifficulty?: string | null;
   isCompact?: boolean;
@@ -75,7 +73,6 @@ export const TaskFocusTimeBadge = memo(function TaskFocusTimeBadge({
     ? resolveTaskBaselineEffortTier({
         type: taskType,
         difficulty,
-        rewardedStepsCount,
         claimedEffortUnits: claimedEffortUnits ?? undefined,
         claimedDifficulty: claimedDifficulty
           ? normalizeTaskDifficulty(claimedDifficulty)
@@ -160,22 +157,47 @@ export const TaskFocusTimeBadge = memo(function TaskFocusTimeBadge({
     ? `${tooltipWithEffort} • ${t("focusTimeClickHint")}`
     : tooltipWithEffort;
 
+  const isCard = variant === "card";
+  const isIdleCard = isCard && focusState === "none";
+
   const badgeClass = cn(
-    "inline-flex items-center font-medium rounded-md border shrink-0 transition-colors leading-none tabular-nums whitespace-nowrap",
-    variant === "card"
-      ? isCompact
-        ? "h-[17px] gap-0.5 px-1 text-label-s"
-        : "h-[19px] gap-0.5 px-1.5 text-tiny"
-      : isCompact
-        ? "gap-1 px-1.5 py-0.5 text-label-s"
-        : "gap-1 px-1.5 py-0.5 text-tiny",
-    focusState === "running"
-      ? "text-amber-800 bg-amber-500/15 border-amber-500/45 dark:text-gold dark:bg-gold/15 dark:border-gold/50 animate-pulse font-semibold"
-      : focusState !== "none" || hasTodayOnDaily
-        ? "text-gold-ink bg-amber-500/10 border-amber-500/35 dark:text-gold/95 dark:bg-gold/10 dark:border-gold/35 font-semibold"
-        : "text-neutral-300 bg-surface border-neutral-700 dark:bg-white/5 dark:border-white/12",
-    onClick &&
-      "cursor-pointer hover:border-amber-500/60 dark:hover:border-gold/60 hover:bg-amber-500/15 dark:hover:bg-gold/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring pointer-coarse:min-h-7 pointer-coarse:px-2",
+    "inline-flex items-center font-mono font-medium shrink-0 transition-colors leading-none tabular-nums whitespace-nowrap",
+    isIdleCard
+      ? cn(
+          "rounded-sm gap-1 py-0.5",
+          onClick && "px-1",
+          isCompact ? "text-label-s" : "text-tiny",
+          hasTodayOnDaily
+            ? isGamified
+              ? "text-gold-ink dark:text-gold/95 font-semibold"
+              : "text-info font-semibold"
+            : "text-neutral-300",
+          onClick &&
+            "cursor-pointer hover:text-neutral-50 hover:bg-neutral-50/8 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring pointer-coarse:min-h-7 pointer-coarse:px-1.5",
+        )
+      : cn(
+          "rounded-md border",
+          isCard
+            ? isCompact
+              ? "h-4.5 gap-0.5 px-1 text-label-s"
+              : "h-5 gap-0.5 px-1.5 text-tiny"
+            : isCompact
+              ? "gap-1 px-1.5 py-0.5 text-label-s"
+              : "gap-1 px-1.5 py-0.5 text-tiny",
+          focusState === "running"
+            ? isGamified
+              ? "text-gold-ink bg-amber-500/15 border-amber-500/45 dark:text-gold dark:bg-gold/15 dark:border-gold/50 motion-safe:animate-pulse font-semibold"
+              : "text-info bg-info/15 border-info/45 motion-safe:animate-pulse font-semibold"
+            : focusState !== "none" || hasTodayOnDaily
+              ? isGamified
+                ? "text-gold-ink bg-amber-500/10 border-amber-500/35 dark:text-gold/95 dark:bg-gold/10 dark:border-gold/35 font-semibold"
+                : "text-info bg-info/10 border-info/35 font-semibold"
+              : "text-neutral-300 bg-surface border-neutral-700/75 dark:bg-white/5 dark:border-white/12",
+          onClick &&
+            (isGamified
+              ? "cursor-pointer hover:border-amber-500/60 dark:hover:border-gold/60 hover:bg-amber-500/15 dark:hover:bg-gold/15 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring pointer-coarse:min-h-7 pointer-coarse:px-2"
+              : "cursor-pointer hover:border-info/60 hover:bg-info/15 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring pointer-coarse:min-h-7 pointer-coarse:px-2"),
+        ),
   );
 
   const labelText =
@@ -191,8 +213,10 @@ export const TaskFocusTimeBadge = memo(function TaskFocusTimeBadge({
         className={cn(
           "shrink-0",
           focusState !== "none" || hasTodayOnDaily
-            ? "text-gold-ink dark:text-gold"
-            : "text-primary dark:text-primary-light",
+            ? isGamified
+              ? "text-gold-ink dark:text-gold"
+              : "text-info"
+            : "text-neutral-400",
         )}
       />
       <span>{labelText}</span>

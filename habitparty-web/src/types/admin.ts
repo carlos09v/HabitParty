@@ -84,3 +84,12 @@ export interface AdminUsersPageResponse {
   size: number;
   number: number;
 }
+
+export interface FocusRewardRecalculationResponseDTO {
+  dryRun: boolean;
+  recordsTimestampSynced: number;
+  recordsRewardUpgraded: number;
+  usersAffected: number;
+  totalXpAdded: number;
+  totalCoinsAdded: number;
+}

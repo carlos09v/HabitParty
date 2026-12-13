@@ -1,6 +1,8 @@
 package com.habitparty.adapters.out.persistence;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
@@ -9,6 +11,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -94,32 +97,47 @@ class TaskAdapterResetMetricsTest {
   }
 
   @Test
-  @DisplayName("findFocusableTasksByWorkspaceIds deve resolver piso efetivo (HARD + etapas e piso pago de Afazer reaberto)")
+  @DisplayName("findFocusableTasksByWorkspaceIds deve resolver piso efetivo (base HARD 1x e piso pago de Afazer reaberto) e folga em Diárias")
   void shouldResolveEffectiveBaselineEffortInFocusableTasks() {
     UUID userId = UUID.randomUUID();
     UUID wsId = UUID.randomUUID();
     UUID colId = UUID.randomUUID();
     UUID dailyId = UUID.randomUUID();
+    UUID restDayDailyId = UUID.randomUUID();
     UUID reopenedTodoId = UUID.randomUUID();
+    LocalDate tuesday = LocalDate.of(2026, 12, 8); // Terça-feira
 
     Object[] dailyRow = new Object[] {
         dailyId, "Estudar", TaskType.DAILY, "Hoje", "W1", 40, 2,
-        colId, wsId, null, null, TaskDifficulty.HARD, 3L, null, null
+        colId, wsId, null, null, TaskDifficulty.HARD, null, null
+    };
+    Object[] restDayDailyRow = new Object[] {
+        restDayDailyId, "Academia", TaskType.DAILY, "Rotina", "W1", 0, 0,
+        colId, wsId, null, null, TaskDifficulty.MEDIUM, null, null,
+        LocalDate.of(2026, 12, 1),
+        com.habitparty.core.domain.enums.task.DailyRepeatType.WEEKLY,
+        1,
+        new Object[] { com.habitparty.core.domain.enums.task.DailyDaysOfWeek.MONDAY,
+            com.habitparty.core.domain.enums.task.DailyDaysOfWeek.WEDNESDAY },
+        null
     };
     Object[] reopenedTodoRow = new Object[] {
         reopenedTodoId, "Projeto Longo", TaskType.TODO, "Sprint", "W1", 510, 10,
-        colId, wsId, null, null, TaskDifficulty.HARD, 1L, 6, TaskDifficulty.HARD
+        colId, wsId, null, null, TaskDifficulty.HARD, 6, TaskDifficulty.HARD
     };
 
     when(taskJpaRepository.findFocusableTaskProjections(userId, List.of(wsId)))
-        .thenReturn(List.of(dailyRow, reopenedTodoRow));
+        .thenReturn(List.of(dailyRow, restDayDailyRow, reopenedTodoRow));
 
-    List<FocusableTaskDTO> result = taskAdapter.findFocusableTasksByWorkspaceIds(userId, List.of(wsId));
+    List<FocusableTaskDTO> result = taskAdapter.findFocusableTasksByWorkspaceIds(userId, List.of(wsId), tuesday);
 
-    assertEquals(2, result.size());
+    assertEquals(3, result.size());
     assertEquals("HARD", result.get(0).difficulty());
-    assertEquals(4, result.get(0).effortUnits());
-    assertEquals("HARD", result.get(1).difficulty());
-    assertEquals(6, result.get(1).effortUnits());
+    assertEquals(1, result.get(0).effortUnits());
+    assertTrue(result.get(0).scheduledToday());
+    assertFalse(result.get(1).scheduledToday());
+    assertEquals("HARD", result.get(2).difficulty());
+    assertEquals(6, result.get(2).effortUnits());
+    assertTrue(result.get(2).scheduledToday());
   }
 }

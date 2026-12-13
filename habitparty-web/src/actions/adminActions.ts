@@ -2,10 +2,16 @@
 
 import { unstable_rethrow } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { invalidateAdminDomainTags } from "@/actions/cacheInvalidation";
+import {
+  invalidateAdminDomainTags,
+  invalidateFocusDomainTags,
+} from "@/actions/cacheInvalidation";
 import { type ActionState, getErrorMessage } from "@/actions/types";
 import { actionApi } from "@/api/server";
-import type { AdminUserDetailDTO } from "@/types/admin";
+import type {
+  AdminUserDetailDTO,
+  FocusRewardRecalculationResponseDTO,
+} from "@/types/admin";
 
 /**
  * Força a revalidação imediata dos dados do painel administrativo (overview + listagem de usuários).
@@ -85,6 +91,51 @@ export async function updateUserRoleAction(
     return {
       success: false,
       error: t("updateRoleConnectionError"),
+    };
+  }
+}
+
+/**
+ * Simula (dryRun=true) ou executa (dryRun=false) o recálculo administrativo de
+ * timestamps e recompensas retroativas de sessões de Foco.
+ */
+export async function recalculateFocusRewardsAction(
+  dryRun = true,
+): Promise<ActionState<FocusRewardRecalculationResponseDTO>> {
+  const t = await getTranslations("admin.actions");
+  try {
+    const { data, error } = await actionApi.POST(
+      "/api/v1/admin/focus/recalculate-rewards",
+      {
+        params: {
+          query: { dryRun },
+        },
+        cache: "no-store",
+      },
+    );
+
+    if (error || !data) {
+      return {
+        success: false,
+        error: getErrorMessage(error, t("recalculateFocusFailed")),
+      };
+    }
+
+    if (!dryRun) {
+      invalidateAdminDomainTags();
+      invalidateFocusDomainTags({
+        records: true,
+        rewardsAndInventory: true,
+      });
+    }
+
+    return { success: true, data };
+  } catch (err) {
+    unstable_rethrow(err);
+    console.error("[AdminAction:recalculateFocusRewards]", err);
+    return {
+      success: false,
+      error: t("recalculateFocusConnectionError"),
     };
   }
 }

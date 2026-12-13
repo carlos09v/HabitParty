@@ -339,7 +339,7 @@ export function RoutinePreferencesCard({
           disabled={isPending}
         />
 
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 rounded-xl border border-neutral-700/80 dark:border-primary/20 bg-surface/40 px-3.5 py-2.5">
+        <div className="app-card flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 rounded-xl px-3.5 py-2.5">
           <div className="flex items-center gap-2 flex-wrap">
             <SlidersHorizontal
               size={14}
@@ -363,13 +363,13 @@ export function RoutinePreferencesCard({
                 placeholder={t("customGoalPlaceholder")}
                 aria-invalid={isCustomGoalDraftInvalid || undefined}
                 className={cn(
-                  "w-20 rounded-lg border px-2.5 py-1 text-xs font-bold tabular-nums text-neutral-100 bg-card dark:bg-primary-dark/30 transition-colors",
-                  "focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
+                  "w-20 rounded-lg border px-2.5 py-1 font-mono text-xs font-semibold tabular-nums text-neutral-100 bg-card dark:bg-surface/65 transition-colors",
+                  "outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
                   isCustomGoalDraftInvalid
-                    ? "border-red-500/70"
+                    ? "border-danger-500"
                     : isCustomDailyGoal
-                      ? "border-gold ring-1 ring-gold/60"
-                      : "border-neutral-600 dark:border-primary/30",
+                      ? "border-primary dark:border-primary-light"
+                      : "border-neutral-600/80 dark:border-white/15",
                 )}
               />
               <span className="text-tiny text-neutral-400">
@@ -377,7 +377,7 @@ export function RoutinePreferencesCard({
               </span>
             </div>
             {isCustomDailyGoal && !isCustomGoalDraftInvalid && (
-              <span className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-amber-500/15 dark:bg-gold/15 text-gold-ink dark:text-gold border border-amber-500/30 dark:border-gold/30 tabular-nums">
+              <span className="text-label-g font-mono font-semibold px-2 py-0.5 rounded-md bg-primary/12 dark:bg-primary/20 text-primary dark:text-primary-light border border-primary/30 dark:border-primary-light/30 tabular-nums">
                 {t("customGoalActiveBadge", { minutes: dailyGoal })}
               </span>
             )}
@@ -392,10 +392,11 @@ export function RoutinePreferencesCard({
               setCustomGoalDraft("");
             }}
             className={cn(
-              "inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-bold transition-colors cursor-pointer disabled:opacity-60 shrink-0",
+              "inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition-colors cursor-pointer disabled:opacity-60 shrink-0",
+              "outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
               dailyGoal === null
-                ? "bg-amber-500/15 dark:bg-primary-dark/60 border-gold text-gold-ink dark:text-gold ring-1 ring-gold"
-                : "bg-surface/60 border-neutral-700 text-neutral-300 hover:text-neutral-100 hover:border-primary/40 dark:border-primary/20",
+                ? "bg-primary/12 dark:bg-primary/20 border-primary dark:border-primary-light/60 text-primary dark:text-primary-light"
+                : "bg-surface/60 border-neutral-700/75 dark:border-white/12 text-neutral-300 hover:text-neutral-50 hover:border-neutral-500 dark:hover:border-white/25",
             )}
           >
             <XCircle size={13} aria-hidden="true" />
@@ -404,7 +405,7 @@ export function RoutinePreferencesCard({
         </div>
 
         {isCustomGoalDraftInvalid && (
-          <p className="text-xs font-medium text-red-600 dark:text-red-400">
+          <p className="text-xs font-medium text-danger-500 dark:text-rose-400">
             {t("customGoalRangeError", {
               min: MIN_DAILY_FOCUS_GOAL_MINUTES,
               max: MAX_DAILY_FOCUS_GOAL_MINUTES,
@@ -465,11 +466,11 @@ export function RoutinePreferencesCard({
                 disabled={isPending}
                 onClick={() => handleToggleGoal(opt.id)}
                 className={cn(
-                  "inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-bold transition-colors cursor-pointer disabled:opacity-60",
-                  "focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
+                  "inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-semibold transition-colors cursor-pointer disabled:opacity-60",
+                  "outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
                   isSelected
-                    ? "bg-amber-500/[0.12] dark:bg-primary-dark/60 border-gold text-amber-800 dark:text-gold ring-1 ring-gold"
-                    : "bg-surface/45 border-neutral-700 text-neutral-300 hover:border-primary/40 hover:text-neutral-100 dark:bg-surface/40 dark:border-primary/20",
+                    ? "bg-primary/12 dark:bg-primary/20 border-primary dark:border-primary-light/60 text-primary dark:text-primary-light"
+                    : "bg-surface/55 border-neutral-700/75 text-neutral-300 hover:border-neutral-500 hover:text-neutral-50 dark:bg-white/[0.025] dark:border-white/10 dark:hover:border-white/25",
                 )}
               >
                 {Icon && <Icon size={13} aria-hidden="true" />}
@@ -479,7 +480,7 @@ export function RoutinePreferencesCard({
           })}
         </div>
         {primaryGoals.length >= MAX_PRIMARY_GOALS && (
-          <p className="text-[11px] text-neutral-400">
+          <p className="text-label-g text-neutral-400">
             {t("maxGoalsReplaceHint", { max: MAX_PRIMARY_GOALS })}
           </p>
         )}
@@ -496,7 +497,7 @@ export function RoutinePreferencesCard({
         disabled={isPending}
       />
 
-      <div className="flex items-center justify-end gap-3 pt-4 border-t border-neutral-700 dark:border-primary/20">
+      <div className="flex items-center justify-end gap-3 pt-4 border-t border-neutral-700/70 dark:border-white/[0.09]">
         <SettingsSaveButton
           type="button"
           onClick={handleSave}

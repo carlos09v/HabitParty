@@ -17,6 +17,7 @@ import com.habitparty.adapters.in.web.dtos.request.UpdateUserDTO;
 import com.habitparty.adapters.in.web.dtos.request.UpdateUserFocusPreferencesDTO;
 import com.habitparty.adapters.in.web.dtos.request.UpdateUserPasswordDTO;
 import com.habitparty.adapters.in.web.dtos.request.UpdateUserThemeDTO;
+import com.habitparty.adapters.in.web.dtos.request.UpdateUserUiStyleDTO;
 import com.habitparty.adapters.in.web.dtos.request.UpdateWelcomeCardsDTO;
 import com.habitparty.adapters.in.web.dtos.request.user.ResetAccountDTO;
 import com.habitparty.adapters.in.web.dtos.request.user.UpdatePrivacySettingsDTO;
@@ -148,7 +149,8 @@ public class UserController implements UserApi {
         dto.dailyFocusGoalMinutes(),
         Boolean.TRUE.equals(dto.clearDailyFocusGoal()),
         dto.peakPeriod(),
-        dto.disciplineStyle());
+        dto.disciplineStyle(),
+        dto.uiStyle());
     var updated = updateUserProfileUseCase.executeWithEffectiveStreak(userId, command);
     return ResponseEntity.ok(UserResponseDTO.fromDomain(updated));
   }
@@ -159,6 +161,15 @@ public class UserController implements UserApi {
       AuthenticatedUser usuarioLogado) {
     UUID userId = usuarioLogado.id();
     var updated = updateUserProfileUseCase.updateThemeWithEffectiveStreak(userId, dto.theme());
+    return ResponseEntity.ok(UserResponseDTO.fromDomain(updated));
+  }
+
+  @Override
+  public ResponseEntity<UserResponseDTO> updateUiStyle(
+      UpdateUserUiStyleDTO dto,
+      AuthenticatedUser usuarioLogado) {
+    UUID userId = usuarioLogado.id();
+    var updated = updateUserProfileUseCase.updateUiStyleWithEffectiveStreak(userId, dto.uiStyle());
     return ResponseEntity.ok(UserResponseDTO.fromDomain(updated));
   }
 

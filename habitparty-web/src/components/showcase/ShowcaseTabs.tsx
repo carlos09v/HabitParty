@@ -1,12 +1,27 @@
 import type { LucideIcon } from "lucide-react";
-import { Loading } from "@/components/ui/Loading";
+import {
+  APP_SEGMENT_ACTIVE,
+  APP_SEGMENT_CONTAINER,
+  APP_SEGMENT_INACTIVE,
+} from "@/components/ui/appActionStyles";
 import { cn } from "@/utils/cn";
 import { handleTabListKeyDown } from "@/utils/showcaseUtils";
 
 export function ShowcaseTabPanelFallback() {
   return (
-    <div className="flex items-center justify-center py-12">
-      <Loading size="lg" />
+    <div
+      aria-busy="true"
+      className="flex flex-col gap-4 motion-safe:animate-pulse"
+    >
+      <div className="app-card rounded-2xl p-5 flex flex-col gap-3">
+        <div className="h-5 w-48 rounded bg-neutral-700/60 dark:bg-white/12" />
+        <div className="h-3.5 w-80 max-w-full rounded bg-neutral-700/40 dark:bg-white/[0.06]" />
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
+          <div className="h-16 rounded-xl bg-neutral-700/35 dark:bg-white/[0.05]" />
+          <div className="h-16 rounded-xl bg-neutral-700/35 dark:bg-white/[0.05]" />
+          <div className="h-16 rounded-xl bg-neutral-700/35 dark:bg-white/[0.05]" />
+        </div>
+      </div>
     </div>
   );
 }
@@ -48,7 +63,8 @@ export function ShowcaseTabs<T extends string = string>({
       role="tablist"
       aria-label={ariaLabel}
       className={cn(
-        "flex items-center gap-2 p-1.5 rounded-2xl bg-surface dark:bg-surface/90 border border-neutral-700 dark:border-primary/20 overflow-x-auto custom-scrollbar",
+        APP_SEGMENT_CONTAINER,
+        "w-full sm:w-fit max-w-full overflow-x-auto custom-scrollbar p-1 rounded-xl gap-1",
         className,
       )}
     >
@@ -73,10 +89,8 @@ export function ShowcaseTabs<T extends string = string>({
             onMouseEnter={tab.onPreload}
             onFocus={tab.onPreload}
             className={cn(
-              "relative inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
-              isSelected
-                ? "bg-gold text-on-gold shadow-glow-gold-xs after:content-[''] after:absolute after:inset-x-3 after:bottom-1 after:h-0.5 after:rounded-full after:bg-on-gold/70 forced-colors:outline-2 forced-colors:outline-solid forced-colors:outline-[Highlight]"
-                : "text-neutral-300 hover:text-neutral-50 hover:bg-white/5",
+              "inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-body-s transition-colors whitespace-nowrap shrink-0 cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring forced-colors:outline-2 forced-colors:outline-solid forced-colors:outline-[Highlight]",
+              isSelected ? APP_SEGMENT_ACTIVE : APP_SEGMENT_INACTIVE,
             )}
           >
             <Icon size={15} aria-hidden="true" />
@@ -84,10 +98,10 @@ export function ShowcaseTabs<T extends string = string>({
             {tab.badge && (
               <span
                 className={cn(
-                  "px-2 py-0.5 rounded-full text-[10px] font-extrabold",
+                  "px-2 py-0.5 rounded-full text-tiny font-semibold font-mono tabular-nums",
                   isSelected
-                    ? "bg-black/20 text-on-gold"
-                    : "bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-500/40",
+                    ? "bg-white/20 text-on-primary"
+                    : "bg-amber-500/15 text-gold-ink dark:text-amber-300 border border-amber-500/35",
                 )}
               >
                 {tab.badge}

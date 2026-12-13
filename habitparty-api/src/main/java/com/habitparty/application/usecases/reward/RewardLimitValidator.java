@@ -14,12 +14,12 @@ import com.habitparty.core.exceptions.LimitExceededException;
  * e unicidade de tier de pacote entre {@link CreateRewardUseCase}, {@link UpdateRewardUseCase}
  * e {@link UpdateRewardGroupUseCase}.
  */
-final class RewardLimitValidator {
+public final class RewardLimitValidator {
 
   private RewardLimitValidator() {
   }
 
-  static void assertActiveDebtQuotaNotExceeded(int currentActiveDebts) {
+  public static void assertActiveDebtQuotaNotExceeded(int currentActiveDebts) {
     if (currentActiveDebts >= RewardGrouping.MAX_ACTIVE_DEBTS) {
       throw new LimitExceededException(
           "Limite máximo de " + RewardGrouping.MAX_ACTIVE_DEBTS
@@ -27,7 +27,7 @@ final class RewardLimitValidator {
     }
   }
 
-  static void assertNewDebtWithinLimit(int previousDebtCount, int newDebtCount) {
+  public static void assertNewDebtWithinLimit(int previousDebtCount, int newDebtCount) {
     if (newDebtCount > previousDebtCount && newDebtCount > RewardGrouping.MAX_ACTIVE_DEBTS) {
       throw new LimitExceededException(
           "Limite máximo de " + RewardGrouping.MAX_ACTIVE_DEBTS

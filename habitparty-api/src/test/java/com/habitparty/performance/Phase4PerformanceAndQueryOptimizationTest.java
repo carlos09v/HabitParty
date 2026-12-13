@@ -292,10 +292,16 @@ class Phase4PerformanceAndQueryOptimizationTest {
           debt_principal_snapshot NUMERIC(10, 2),
           debt_interest_snapshot NUMERIC(10, 2),
           debt_remaining_snapshot NUMERIC(10, 2),
+          reversal_snapshot TEXT,
+          reversed_at TIMESTAMP,
           hidden_from_history BOOLEAN NOT NULL DEFAULT FALSE,
           created_at TIMESTAMP NOT NULL
         )
         """);
+    jdbcTemplate.execute(
+        "ALTER TABLE transaction_history ADD COLUMN IF NOT EXISTS reversal_snapshot TEXT");
+    jdbcTemplate.execute(
+        "ALTER TABLE transaction_history ADD COLUMN IF NOT EXISTS reversed_at TIMESTAMP");
 
     jdbcTemplate.execute("""
         CREATE TABLE IF NOT EXISTS rewards (
@@ -649,7 +655,7 @@ class Phase4PerformanceAndQueryOptimizationTest {
   }
 
   @Test
-  @DisplayName("Benchmark RewardGroup: CheckHasHistory (2 queries) e DeleteRewardGroup (3 queries) em grupo de 4 pacotes")
+  @DisplayName("Benchmark RewardGroup: CheckHasHistory (2 queries) e DeleteRewardGroup (4 queries) em grupo de 4 pacotes")
   void rewardGroupCheckAndDeleteShouldAvoidNPlusOne() {
     User user = createAndSaveUser("rew_batch", UserRole.USER, false, false, true);
     List<UUID> rewardIds = new ArrayList<>();
@@ -675,8 +681,8 @@ class Phase4PerformanceAndQueryOptimizationTest {
 
     stats.clear();
     deleteRewardGroupUseCase.execute(rewardIds, user.getId(), true);
-    assertEquals(3L, stats.getPrepareStatementCount(),
-        "DeleteRewardGroupUseCase deve executar exatamente 3 queries (1 batch SELECT + 1 DELETE tx + 1 DELETE rewards)");
+    assertEquals(4L, stats.getPrepareStatementCount(),
+        "DeleteRewardGroupUseCase deve executar exatamente 4 queries (1 batch SELECT + 1 DELETE queue + 1 DELETE tx + 1 DELETE rewards)");
     assertTrue(rewardRepository.findAllByUserId(user.getId()).isEmpty());
   }
 

@@ -3,7 +3,6 @@ import { useTranslations } from "next-intl";
 import { ExperienceModeMiniPreview } from "@/components/ui/ExperienceModeMiniPreview";
 import { EXPERIENCE_MODES } from "@/constants/onboarding";
 import type { ExperienceMode } from "@/types/ui";
-import { cn } from "@/utils/cn";
 import { OnboardingSelectableCard } from "./OnboardingSelectableCard";
 
 interface ExperienceModeSelectorProps {
@@ -28,7 +27,7 @@ export function ExperienceModeSelector({
         >
           {t("sectionTitle")}
         </span>
-        <span className="text-tiny font-semibold text-gold-ink dark:text-gold">
+        <span className="text-label-g font-semibold text-primary dark:text-primary-light">
           {t("switchHint")}
         </span>
       </div>
@@ -56,12 +55,7 @@ export function ExperienceModeSelector({
                     <CheckCircle2
                       size={13}
                       aria-hidden="true"
-                      className={cn(
-                        "shrink-0",
-                        isSelected
-                          ? "text-gold-ink dark:text-gold"
-                          : "text-success-400",
-                      )}
+                      className="shrink-0 text-success-400"
                     />
                     <span>{item}</span>
                   </li>
@@ -87,7 +81,7 @@ export function ExperienceModeSelector({
             ? t("preview.gamifiedBadge")
             : t("preview.productivityBadge")
         }
-        className="px-3.5 py-2.5 bg-surface/80 dark:bg-surface/50 dark:border-primary/25"
+        className="px-3.5 py-2.5"
       />
     </fieldset>
   );

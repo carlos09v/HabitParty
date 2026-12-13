@@ -1,11 +1,20 @@
 "use client";
 
-import { Check, Gift, Info, Loader2, Receipt, X } from "lucide-react";
+import {
+  Check,
+  Gift,
+  Info,
+  ListChecks,
+  Loader2,
+  Receipt,
+  X,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { DebtHardcoreModeToggle } from "@/components/reward/form/DebtHardcoreModeToggle";
 import { RewardDebtModeToggle } from "@/components/reward/form/RewardDebtModeToggle";
 import { RewardGroupPackagesEditor } from "@/components/reward/form/RewardGroupPackagesEditor";
+import { RewardInitialQueueSection } from "@/components/reward/form/RewardInitialQueueSection";
 import {
   type MysteryBoxFormTab,
   RewardMysteryBoxSection,
@@ -13,6 +22,10 @@ import {
 import { RewardSingleUseSection } from "@/components/reward/form/RewardSingleUseSection";
 import { RewardTimeBasedSection } from "@/components/reward/form/RewardTimeBasedSection";
 import { RewardTypeSelector } from "@/components/reward/form/RewardTypeSelector";
+import {
+  APP_ACTION_PRIMARY,
+  APP_ACTION_SECONDARY,
+} from "@/components/ui/appActionStyles";
 import { BaseModal } from "@/components/ui/BaseModal";
 import { ConfirmationModal } from "@/components/ui/ConfirmationModal";
 import { DescriptionCharCounter } from "@/components/ui/DescriptionCharCounter";
@@ -54,6 +67,7 @@ interface RewardFormModalProps {
   isDebtLimitReached?: boolean;
   onSuccess?: (reward: Reward | Reward[]) => void;
   onGroupSuccess?: (sourceIds: string[], savedRewards: Reward[]) => void;
+  onOpenQueue?: () => void;
 }
 
 export function RewardFormModal({
@@ -67,6 +81,7 @@ export function RewardFormModal({
   isDebtLimitReached = false,
   onSuccess,
   onGroupSuccess,
+  onOpenQueue,
 }: RewardFormModalProps) {
   const t = useTranslations("rewards.formModal");
   const tOptions = useTranslations("rewards.options");
@@ -125,6 +140,9 @@ export function RewardFormModal({
     lootItems,
     handleLootSlotChange,
     handleApplyLootPreset,
+    initialQueueItems,
+    handleAddInitialQueueItem,
+    handleRemoveInitialQueueItem,
     handleSubmit,
   } = useRewardForm({
     isOpen,
@@ -165,7 +183,9 @@ export function RewardFormModal({
   const isMysteryBox = resolvedTypeKey === "MysteryBox";
   const [activeMysteryTab, setActiveMysteryTab] =
     useState<MysteryBoxFormTab>("identity");
-  const [isDiscardConfirmOpen, setIsDiscardConfirmOpen] = useState(false);
+  const [pendingDiscardAction, setPendingDiscardAction] = useState<
+    "close" | "openQueue" | null
+  >(null);
 
   const titleInputRef = useRef<HTMLInputElement | null>(null);
   const priceInputRef = useRef<HTMLInputElement | null>(null);
@@ -173,7 +193,7 @@ export function RewardFormModal({
 
   useEffect(() => {
     if (!isOpen) {
-      setIsDiscardConfirmOpen(false);
+      setPendingDiscardAction(null);
       return;
     }
     setActiveMysteryTab("identity");
@@ -186,10 +206,19 @@ export function RewardFormModal({
   const handleRequestClose = () => {
     if (isPending) return;
     if (isDirty) {
-      setIsDiscardConfirmOpen(true);
+      setPendingDiscardAction("close");
       return;
     }
     onClose();
+  };
+
+  const handleRequestOpenQueue = () => {
+    if (isPending || !onOpenQueue) return;
+    if (isDirty) {
+      setPendingDiscardAction("openQueue");
+      return;
+    }
+    onOpenQueue();
   };
 
   // Evita que campos obrigatórios na aba oculta bloqueiem o submit silenciosamente
@@ -259,13 +288,14 @@ export function RewardFormModal({
           htmlFor="rewardTitle"
           className="text-body-s text-neutral-100 font-medium select-none"
         >
-          {t("titleLabel")} <span className="text-gold">*</span>
+          {t("titleLabel")}{" "}
+          <span className="text-gold-ink dark:text-gold">*</span>
         </label>
         <span
           className={cn(
-            "text-tiny tabular-nums transition-colors",
+            "text-tiny font-mono tabular-nums transition-colors",
             title.length >= MAX_REWARD_TITLE_LENGTH
-              ? "text-gold font-semibold"
+              ? "text-gold-ink dark:text-gold font-semibold"
               : "text-neutral-400",
           )}
         >
@@ -320,11 +350,22 @@ export function RewardFormModal({
         onChange={(e) =>
           setDescription(e.target.value.slice(0, REWARD_DESCRIPTION_MAX_LENGTH))
         }
-        placeholder={t("descriptionPlaceholder")}
+        placeholder={
+          toCategoryMessageKey(category) === "DEBT" ||
+          resolvedTypeKey === "MysteryBox"
+            ? t("descriptionPlaceholder")
+            : t("descriptionPlaceholderWithQueue")
+        }
         compact
         maxLength={REWARD_DESCRIPTION_MAX_LENGTH}
         disabled={isPending}
       />
+      {toCategoryMessageKey(category) !== "DEBT" &&
+        resolvedTypeKey !== "MysteryBox" && (
+          <p className="text-tiny text-neutral-400 leading-snug">
+            {t("descriptionQueueHelper")}
+          </p>
+        )}
     </div>
   );
 
@@ -355,7 +396,7 @@ export function RewardFormModal({
           <ul className="flex flex-col gap-1.5 text-label-g text-neutral-200 leading-relaxed">
             <li>
               •{" "}
-              <strong className="text-success-300 dark:text-emerald-300">
+              <strong className="text-emerald-700 dark:text-emerald-300">
                 {t("categoryTooltipConstructiveTitle")}
               </strong>{" "}
               {t("categoryTooltipConstructiveDesc")}
@@ -399,14 +440,13 @@ export function RewardFormModal({
         isOpen={isOpen}
         onClose={handleRequestClose}
         headerIcon={isDebtCategory ? <Receipt size={20} /> : <Gift size={20} />}
+        headerIconVariant="plain"
         headerIconClassName={
-          isDebtCategory
-            ? "bg-rose-500/12 border-rose-500/35 text-rose-700 shadow-none dark:bg-rose-500/15 dark:border-rose-400/35 dark:text-rose-300"
-            : undefined
+          isDebtCategory ? "text-rose-700 dark:text-rose-300" : undefined
         }
         headerBadge={
           isDebtCategory ? (
-            <span className="text-tiny uppercase font-bold tracking-wider px-2 py-0.5 rounded-full border bg-rose-500/12 border-rose-500/35 text-rose-700 dark:bg-rose-500/15 dark:border-rose-400/35 dark:text-rose-300">
+            <span className="text-tiny font-bold px-2 py-0.5 rounded-full border bg-rose-500/12 border-rose-500/35 text-rose-700 dark:bg-rose-500/15 dark:border-rose-400/35 dark:text-rose-300">
               {tOptions("categories.DEBT")}
             </span>
           ) : undefined
@@ -598,44 +638,97 @@ export function RewardFormModal({
             </div>
           )}
 
-          {/* Botões de Ação */}
-          <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2.5 border-t border-neutral-700 dark:border-white/10 pt-3">
-            <button
-              type="button"
-              onClick={handleRequestClose}
+          {isOpen && !isEditing && !isDebtCategory && !isMysteryBox && (
+            <RewardInitialQueueSection
+              items={initialQueueItems}
+              onAdd={handleAddInitialQueueItem}
+              onRemove={handleRemoveInitialQueueItem}
               disabled={isPending}
-              className="w-full sm:w-auto px-4 py-2.5 sm:py-2 rounded-lg text-xs font-semibold text-neutral-300 hover:text-neutral-50 hover:bg-surface dark:hover:bg-white/10 transition-colors cursor-pointer disabled:opacity-50 flex items-center justify-center gap-1.5"
-            >
-              <X size={14} />
-              {t("cancel")}
-            </button>
-            <button
-              type="submit"
-              disabled={isPending || !title.trim()}
-              className="w-full sm:w-auto px-5 py-2.5 rounded-lg text-xs font-bold bg-gold text-on-gold hover:bg-gold-hover shadow-glow-gold-xs transition-colors cursor-pointer disabled:bg-neutral-700 disabled:text-neutral-300 disabled:border disabled:border-neutral-600 disabled:shadow-none disabled:opacity-100 dark:disabled:bg-white/10 dark:disabled:text-neutral-300 dark:disabled:border-white/15 dark:disabled:opacity-85 disabled:cursor-not-allowed flex items-center justify-center gap-1.5"
-            >
-              {isPending ? (
-                <>
-                  <Loader2 size={15} className="animate-spin text-on-gold" />
-                  <span>{t("saving")}</span>
-                </>
-              ) : (
-                <>
-                  <Check size={15} />
-                  <span>{isEditing ? t("saveChanges") : t("saveReward")}</span>
-                </>
-              )}
-            </button>
+            />
+          )}
+
+          {/* Botões de Ação */}
+          <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-2.5 border-t border-neutral-700 dark:border-white/10 pt-3">
+            {isEditing && !isDebtCategory && !isMysteryBox && onOpenQueue ? (
+              <button
+                type="button"
+                disabled={isPending}
+                onClick={handleRequestOpenQueue}
+                className={cn(
+                  APP_ACTION_SECONDARY,
+                  "w-full sm:w-auto justify-center px-3.5 py-2 border-primary/40 bg-primary/10 text-primary dark:text-primary-light hover:bg-primary/20",
+                )}
+              >
+                <ListChecks size={14} aria-hidden="true" />
+                <span>
+                  {t("manageQueueButton", {
+                    count:
+                      groupToEdit?.variants.find(
+                        (v) => (v.queueItems?.length ?? 0) > 0,
+                      )?.queueItems?.length ??
+                      rewardToEdit?.queueItems?.length ??
+                      0,
+                  })}
+                </span>
+              </button>
+            ) : (
+              <span className="hidden sm:inline" />
+            )}
+
+            <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2.5">
+              <button
+                type="button"
+                onClick={handleRequestClose}
+                disabled={isPending}
+                className={cn(
+                  APP_ACTION_SECONDARY,
+                  "w-full sm:w-auto justify-center px-4 py-2.5 sm:py-2",
+                )}
+              >
+                <X size={14} />
+                {t("cancel")}
+              </button>
+              <button
+                type="submit"
+                disabled={isPending || !title.trim()}
+                className={cn(
+                  APP_ACTION_PRIMARY,
+                  "w-full sm:w-auto justify-center px-5 py-2.5 disabled:bg-neutral-700 disabled:text-neutral-300 disabled:border disabled:border-neutral-600 disabled:shadow-none disabled:opacity-100 dark:disabled:bg-white/10 dark:disabled:text-neutral-300 dark:disabled:border-white/15 dark:disabled:opacity-85",
+                )}
+              >
+                {isPending ? (
+                  <>
+                    <Loader2
+                      size={15}
+                      className="motion-safe:animate-spin text-on-gold"
+                    />
+                    <span>{t("saving")}</span>
+                  </>
+                ) : (
+                  <>
+                    <Check size={15} />
+                    <span>
+                      {isEditing ? t("saveChanges") : t("saveReward")}
+                    </span>
+                  </>
+                )}
+              </button>
+            </div>
           </div>
         </form>
       </BaseModal>
 
       <ConfirmationModal
-        isOpen={isDiscardConfirmOpen}
-        onClose={() => setIsDiscardConfirmOpen(false)}
+        isOpen={pendingDiscardAction !== null}
+        onClose={() => setPendingDiscardAction(null)}
         onConfirm={() => {
-          setIsDiscardConfirmOpen(false);
-          onClose();
+          const action = pendingDiscardAction;
+          setPendingDiscardAction(null);
+          if (action === "openQueue") {
+            onOpenQueue?.();
+          } else {
+            onClose();
+          }
         }}
         title={t("discardChanges.title")}
         description={t("discardChanges.description")}

@@ -11,6 +11,11 @@ import {
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { type RefObject, useEffect, useMemo, useRef, useState } from "react";
+import {
+  APP_SEGMENT_ACTIVE,
+  APP_SEGMENT_CONTAINER,
+  APP_SEGMENT_INACTIVE,
+} from "@/components/ui/appActionStyles";
 import { Select } from "@/components/ui/Select";
 import { ALL_WEEK_DAYS, TASK_TITLE_MAX_LENGTH } from "@/constants/task";
 import { useDateFormat } from "@/hooks/useDateFormat";
@@ -268,14 +273,14 @@ export function DashboardQuickAddBar({
         handleSubmit();
       }}
       aria-label={t("formAria")}
-      className="flex flex-wrap items-center gap-2 rounded-xl border border-neutral-700/80 dark:border-primary/30 bg-card/85 dark:bg-surface/65 px-2.5 py-2 shadow-2xs transition-colors focus-within:border-primary/60 dark:focus-within:border-gold/60"
+      className="app-card flex flex-wrap items-center gap-2 rounded-xl px-3 py-2 transition-colors focus-within:border-neutral-500 dark:focus-within:border-white/25"
     >
       {/* Input de captura rápida */}
       <div className="flex items-center gap-2 flex-1 min-w-[200px]">
         <Plus
           size={15}
-          strokeWidth={2.5}
-          className="text-gold-ink dark:text-gold shrink-0"
+          strokeWidth={2.25}
+          className="text-neutral-400 shrink-0"
           aria-hidden="true"
         />
         <input
@@ -295,12 +300,12 @@ export function DashboardQuickAddBar({
           }}
           placeholder={placeholder}
           aria-label={t("inputAria")}
-          className="w-full min-w-0 bg-transparent text-xs sm:text-sm font-medium text-neutral-100 placeholder:text-neutral-400 outline-none"
+          className="w-full min-w-0 bg-transparent text-xs sm:text-sm font-medium text-neutral-100 placeholder:text-neutral-400 outline-hidden"
         />
         {title.length === 0 && (
           <kbd
             title={t("shortcutHintTitle")}
-            className="hidden sm:inline-flex items-center justify-center px-1.5 py-0.5 text-[10px] font-mono font-bold text-neutral-400 bg-surface dark:bg-white/8 border border-neutral-700/80 dark:border-white/10 rounded shrink-0 select-none"
+            className="hidden sm:inline-flex items-center justify-center px-1.5 py-0.5 text-tiny font-mono font-bold text-neutral-400 bg-surface dark:bg-white/8 border border-neutral-700/80 dark:border-white/10 rounded shrink-0 select-none"
           >
             N
           </kbd>
@@ -311,7 +316,7 @@ export function DashboardQuickAddBar({
       <div className="flex items-center gap-1.5 flex-wrap ml-auto">
         <fieldset
           aria-label={t("typeGroupAria")}
-          className="inline-flex items-center gap-0.5 p-0.5 rounded-lg bg-surface dark:bg-white/5 border border-neutral-700/80 dark:border-white/10 m-0"
+          className={cn(APP_SEGMENT_CONTAINER, "m-0")}
         >
           {QUICK_TYPES.map(({ id, icon: Icon, labelKey }) => {
             const isActive = taskType === id;
@@ -325,10 +330,8 @@ export function DashboardQuickAddBar({
                   inputRef.current?.focus();
                 }}
                 className={cn(
-                  "inline-flex items-center gap-1 px-2 py-1 rounded-md text-tiny font-bold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
-                  isActive
-                    ? "bg-gold text-on-gold shadow-2xs"
-                    : "text-neutral-300 hover:text-neutral-100 hover:bg-card/80 dark:hover:bg-white/8",
+                  "inline-flex items-center gap-1 px-2 py-1 rounded-md text-tiny font-semibold transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
+                  isActive ? APP_SEGMENT_ACTIVE : APP_SEGMENT_INACTIVE,
                 )}
               >
                 <Icon size={11} aria-hidden="true" className="shrink-0" />
@@ -352,14 +355,14 @@ export function DashboardQuickAddBar({
                 : t("dueDateInactiveTitle")
             }
             className={cn(
-              "inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-tiny font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
+              "inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-tiny font-semibold transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
               scheduleForContext
-                ? "bg-primary/12 border-primary/40 text-primary dark:bg-gold/15 dark:border-gold/45 dark:text-gold"
-                : "bg-surface border-neutral-700/80 text-neutral-400 hover:text-neutral-200 dark:bg-white/5 dark:border-white/10",
+                ? "bg-primary/12 border-primary/45 text-primary dark:bg-primary/25 dark:border-primary-light/45 dark:text-neutral-50"
+                : "bg-surface border-neutral-700/75 text-neutral-400 hover:text-neutral-200 dark:bg-white/[0.04] dark:border-white/[0.09]",
             )}
           >
             <CalendarDays size={11} aria-hidden="true" className="shrink-0" />
-            <span>
+            <span className="font-mono tabular-nums">
               {scheduleForContext ? contextDateLabel : t("noDateChip")}
             </span>
           </button>
@@ -368,7 +371,8 @@ export function DashboardQuickAddBar({
         {columns.length > 1 && (
           <Select
             variant="filter"
-            compact
+            size="sm"
+            active={false}
             usePortal
             align="right"
             icon={<FolderKanban size={12} aria-hidden="true" />}
@@ -380,7 +384,7 @@ export function DashboardQuickAddBar({
             }}
             className="max-w-[155px]"
             dropdownClassName="w-52"
-            triggerClassName="px-2! py-1! text-tiny! font-semibold bg-surface! dark:bg-white/5! border-neutral-700/80! dark:border-white/10! text-neutral-200!"
+            triggerClassName="text-tiny font-semibold bg-surface dark:bg-white/[0.04] border-neutral-700/75 dark:border-white/[0.09] text-neutral-200"
           />
         )}
 
@@ -391,7 +395,7 @@ export function DashboardQuickAddBar({
           onFocus={preloadCreateTaskModalChunk}
           title={t("moreOptionsTitle")}
           aria-label={t("moreOptionsTitle")}
-          className="inline-flex items-center justify-center p-1.5 rounded-lg border border-neutral-700/80 dark:border-white/10 bg-surface dark:bg-white/5 text-neutral-300 hover:text-primary dark:hover:text-gold hover:border-primary/40 dark:hover:border-gold/40 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+          className="inline-flex items-center justify-center p-1.5 rounded-lg border border-neutral-700/75 dark:border-white/[0.09] bg-surface dark:bg-white/[0.04] text-neutral-300 hover:text-neutral-50 hover:border-neutral-500 dark:hover:border-white/22 transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
         >
           <SlidersHorizontal size={13} aria-hidden="true" />
         </button>
@@ -399,7 +403,7 @@ export function DashboardQuickAddBar({
         <button
           type="submit"
           disabled={!title.trim()}
-          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-gold hover:bg-gold-hover text-on-gold font-bold text-xs shadow-2xs transition-[background-color,transform] active:scale-95 cursor-pointer disabled:bg-neutral-700 disabled:text-neutral-300 disabled:opacity-100 dark:disabled:bg-white/10 dark:disabled:text-neutral-400 dark:disabled:opacity-80 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-primary hover:bg-primary-dark text-on-primary font-semibold text-xs transition-colors duration-150 cursor-pointer disabled:bg-neutral-700 disabled:text-neutral-300 disabled:opacity-100 dark:disabled:bg-white/10 dark:disabled:text-neutral-400 dark:disabled:opacity-80 disabled:cursor-not-allowed focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
         >
           <span>{t("addButton")}</span>
         </button>

@@ -2,20 +2,24 @@ import {
   Backpack,
   Check,
   Columns3,
+  ExternalLink,
   Filter,
   GripVertical,
+  ListChecks,
   Loader2,
   Lock,
   MoreVertical,
+  Package,
   Pause,
   Play,
-  Sparkles,
+  Ticket,
   Timer,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { type CSSProperties, type HTMLAttributes, memo } from "react";
 import { getFocusIcon } from "@/constants/focusIcons";
 import { PACKAGE_LEVEL_COLOR } from "@/constants/reward";
+import { useExperienceMode } from "@/hooks/useExperienceMode";
 import type { AppLocale } from "@/i18n/config";
 import { useFocusTimerStore } from "@/store/focusTimerStore";
 import type { FocusActivity } from "@/types/focus";
@@ -35,6 +39,7 @@ import {
   getRewardIcon,
   toPackageMessageKey,
 } from "@/utils/rewardMapper";
+import { toSafeExternalUrl } from "@/utils/url";
 
 export interface FocusCardBaseProps {
   isActiveTarget?: boolean;
@@ -86,6 +91,7 @@ export type FocusCardProps =
 export const FocusCard = memo(function FocusCard(props: FocusCardProps) {
   const t = useTranslations("focus.card");
   const locale = useLocale() as AppLocale;
+  const { isGamified } = useExperienceMode();
   const {
     isActiveTarget = false,
     isTimerRunning = false,
@@ -117,7 +123,9 @@ export const FocusCard = memo(function FocusCard(props: FocusCardProps) {
     ? getFocusIcon(activity?.icon)
     : item?.rewardIcon
       ? getRewardIcon(item.rewardIcon, item.rewardType)
-      : Backpack;
+      : isGamified
+        ? Backpack
+        : Package;
 
   const uiPackageLevel = item?.rewardPackageLevel
     ? BACKEND_TO_UI_PACKAGE[item.rewardPackageLevel]
@@ -198,18 +206,20 @@ export const FocusCard = memo(function FocusCard(props: FocusCardProps) {
       data-selected={isSelected}
       onContextMenu={handleContextMenu}
       className={cn(
-        "group relative flex items-center justify-between rounded-xl border bg-card dark:bg-card/85 shadow-2xs dark:shadow-none transition-[border-color,background-color,opacity,transform] duration-150 select-none p-3.5 sm:p-4 gap-3 focus-within:ring-2 focus-within:ring-gold/40",
+        "app-card group relative flex items-center justify-between rounded-xl transition-[border-color,background-color,opacity,transform] duration-150 select-none p-3.5 sm:p-4 gap-3 focus-within:ring-2 focus-within:ring-focus-ring/45",
         isSelected
-          ? "ring-2 ring-gold border-gold/80 bg-gold/15 shadow-glow-gold-xs"
+          ? "bg-primary/8 dark:bg-primary/15 border-primary/65 dark:border-primary-light/60 colorful:bg-primary/14 colorful:dark:bg-primary/22 colorful:shadow-sm"
           : isActiveTarget
-            ? "border-gold/80 bg-gold/10 shadow-glow-gold-xs"
+            ? isGamified
+              ? "border-amber-500/55 dark:border-gold/50 bg-amber-500/6 dark:bg-gold/7 colorful:shadow-sm"
+              : "border-sky-600/55 dark:border-info/50 bg-sky-500/6 dark:bg-info/7 colorful:shadow-sm"
             : isStagedTarget
-              ? "border-primary/55 bg-primary/[0.06] dark:border-gold/45 dark:bg-gold/[0.06]"
+              ? "border-neutral-500/80 dark:border-white/24 bg-card-hover/65 dark:bg-surface/75 colorful:border-primary/40 colorful:dark:border-primary-light/35"
               : isLocked
-                ? "border-neutral-600/80 dark:border-white/10 bg-surface/60 dark:bg-surface/40 opacity-90 hover:opacity-100 hover:border-amber-500/45 dark:hover:border-gold/35"
-                : "border-neutral-700 dark:border-primary/30 hover:border-gold/40 hover:bg-card-hover dark:hover:bg-card-hover/90",
+                ? "bg-surface/65 dark:bg-surface/40 border-neutral-700/75 dark:border-white/10 opacity-90 hover:opacity-100 hover:border-amber-500/45 dark:hover:border-gold/40"
+                : "hover:bg-card-hover dark:hover:bg-surface/80 hover:border-neutral-500/80 dark:hover:border-white/20 colorful:hover:border-primary/45 colorful:dark:hover:border-primary-light/40",
         isDragging &&
-          "transition-none! opacity-60 ring-2 ring-gold shadow-glow-gold-md z-50 will-change-transform",
+          "transition-none! opacity-80 border-primary/60 dark:border-primary-light/60 shadow-xl z-50 will-change-transform",
       )}
     >
       {/* Esquerda: Alça de Drag dedicada + Botão Stretched de Seleção */}
@@ -221,7 +231,7 @@ export const FocusCard = memo(function FocusCard(props: FocusCardProps) {
             {...sortableAttributes}
             {...sortableListeners}
             aria-label={t("reorderActivityAria", { title })}
-            className="relative z-10 min-w-6 min-h-8 pointer-coarse:min-w-9 pointer-coarse:min-h-9 -ml-1.5 flex items-center justify-center rounded-md text-neutral-400 hover:text-neutral-200 hover:bg-surface-hover dark:hover:bg-white/5 cursor-grab active:cursor-grabbing shrink-0 touch-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring transition-colors"
+            className="relative z-10 min-w-6 min-h-8 pointer-coarse:min-w-9 pointer-coarse:min-h-9 -ml-1.5 flex items-center justify-center rounded-md text-neutral-400 hover:text-neutral-100 hover:bg-neutral-50/6 cursor-grab active:cursor-grabbing shrink-0 touch-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring transition-colors"
           >
             <GripVertical size={14} aria-hidden="true" />
           </button>
@@ -237,16 +247,20 @@ export const FocusCard = memo(function FocusCard(props: FocusCardProps) {
                 ? t("selectActivityAria", { title })
                 : t("selectItemAria", { title })
           }
-          className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1 text-left cursor-pointer rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring before:content-[''] before:absolute before:inset-0 before:rounded-xl"
+          className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1 text-left cursor-pointer rounded-lg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring before:content-[''] before:absolute before:inset-0 before:rounded-xl"
         >
           <div
             className={cn(
-              "rounded-lg flex items-center justify-center shrink-0 border transition-colors w-10 h-10",
+              "rounded-lg flex items-center justify-center shrink-0 border transition-colors size-10",
               isActiveTarget
-                ? "bg-amber-500/15 border-amber-500/50 text-gold-ink dark:bg-gold/20 dark:border-gold/60 dark:text-gold"
-                : isLocked
-                  ? "bg-neutral-800 border-neutral-600 text-neutral-400 group-hover:text-primary dark:bg-white/5 dark:border-white/15 dark:text-neutral-400 dark:group-hover:text-gold"
-                  : "bg-primary/10 border-primary/25 text-primary group-hover:text-primary-dark group-hover:border-primary/40 dark:bg-primary-dark/30 dark:border-primary/40 dark:text-primary-light dark:group-hover:text-gold dark:group-hover:border-gold/40",
+                ? isGamified
+                  ? "bg-amber-500/12 border-amber-500/45 text-gold-ink dark:bg-gold/15 dark:border-gold/45 dark:text-gold"
+                  : "bg-sky-500/12 border-sky-600/45 text-sky-700 dark:bg-info/15 dark:border-info/45 dark:text-info"
+                : isSelected
+                  ? "bg-primary/15 border-primary/45 text-primary dark:text-primary-light"
+                  : isLocked
+                    ? "bg-surface dark:bg-white/5 border-neutral-700/75 dark:border-white/12 text-neutral-400"
+                    : "bg-surface/80 dark:bg-white/6 border-neutral-700/75 dark:border-white/12 text-neutral-300 group-hover:text-neutral-50 group-hover:border-neutral-500 dark:group-hover:border-white/25 colorful:bg-primary/10 colorful:dark:bg-primary/18 colorful:border-primary/25 colorful:dark:border-primary-light/25 colorful:text-primary colorful:dark:text-primary-light",
             )}
           >
             <IconComponent size={20} aria-hidden="true" />
@@ -254,12 +268,12 @@ export const FocusCard = memo(function FocusCard(props: FocusCardProps) {
 
           <div className="flex flex-col min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
-              <h3 className="font-semibold text-neutral-100 group-hover:text-primary dark:group-hover:text-gold transition-colors truncate max-w-full text-body-m">
+              <h3 className="font-semibold text-neutral-50 truncate max-w-full text-body-s sm:text-body-m">
                 {title}
               </h3>
 
               {isLocked && (
-                <span className="flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-800 border border-amber-500/35 dark:bg-gold/15 dark:text-gold dark:border-gold/30 text-[11px] font-bold shrink-0">
+                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-500/12 text-gold-ink border border-amber-500/35 dark:bg-gold/15 dark:text-gold dark:border-gold/35 text-label-g font-semibold shrink-0">
                   <Lock size={10} aria-hidden="true" />
                   {t("pausedBadge")}
                 </span>
@@ -268,7 +282,7 @@ export const FocusCard = memo(function FocusCard(props: FocusCardProps) {
               {uiPackageLevel && packageBadgeColor && (
                 <span
                   className={cn(
-                    "px-1.5 py-0.5 rounded text-[11px] font-bold border shrink-0",
+                    "px-1.5 py-0.5 rounded text-label-g font-semibold border shrink-0",
                     packageBadgeColor,
                   )}
                 >
@@ -281,13 +295,19 @@ export const FocusCard = memo(function FocusCard(props: FocusCardProps) {
               {isActiveTarget && (
                 <span
                   className={cn(
-                    "flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-500/15 dark:bg-gold/20 text-amber-800 dark:text-gold border border-amber-500/40 dark:border-gold/40 text-[11px] font-bold shrink-0",
-                    isTimerRunning && "motion-safe:animate-pulse",
+                    "inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-label-g font-semibold shrink-0",
+                    isGamified
+                      ? "bg-amber-500/12 border-amber-500/40 text-gold-ink dark:bg-gold/15 dark:border-gold/40 dark:text-gold"
+                      : "bg-sky-500/12 border-sky-600/40 text-sky-700 dark:bg-info/15 dark:border-info/40 dark:text-info",
                   )}
                 >
                   <span
                     aria-hidden="true"
-                    className="w-1.5 h-1.5 rounded-full bg-gold-graphic"
+                    className={cn(
+                      "size-1.5 rounded-full",
+                      isGamified ? "bg-amber-500 dark:bg-gold" : "bg-info",
+                      isTimerRunning && "motion-safe:animate-pulse",
+                    )}
                   />
                   {t("inTimerBadge")}
                 </span>
@@ -300,11 +320,11 @@ export const FocusCard = memo(function FocusCard(props: FocusCardProps) {
                 className={cn(
                   "flex flex-wrap items-center gap-x-2 gap-y-0.5 text-tiny mt-0.5",
                   isSelected || isActiveTarget
-                    ? "text-neutral-300"
+                    ? "text-neutral-200"
                     : "text-neutral-400",
                 )}
               >
-                <span className="flex items-center gap-1">
+                <span className="inline-flex items-center gap-1 font-mono tabular-nums">
                   <Timer
                     size={12}
                     aria-hidden="true"
@@ -317,7 +337,7 @@ export const FocusCard = memo(function FocusCard(props: FocusCardProps) {
                     : t("freeStopwatch")}
                 </span>
                 {todayMinutes > 0 && (
-                  <span className="inline-flex items-center gap-1 px-1.5 py-px rounded bg-emerald-500/12 border border-emerald-500/30 text-success-300 dark:text-emerald-300 font-semibold tabular-nums">
+                  <span className="inline-flex items-center gap-1 px-1.5 py-px rounded bg-emerald-500/12 border border-emerald-500/30 text-success-300 dark:text-emerald-300 font-mono font-semibold tabular-nums">
                     {t("todayDurationBadge", {
                       duration: formatFocusMinutes(todayMinutes),
                     })}
@@ -332,7 +352,7 @@ export const FocusCard = memo(function FocusCard(props: FocusCardProps) {
                           })
                         : undefined
                     }
-                    className="inline-flex items-center gap-1 px-1.5 py-px rounded bg-primary/10 dark:bg-white/[0.06] border border-primary/25 dark:border-white/12 text-primary dark:text-neutral-200 font-medium"
+                    className="inline-flex items-center gap-1 px-1.5 py-px rounded bg-primary/10 dark:bg-white/6 border border-primary/25 dark:border-white/12 text-primary dark:text-neutral-200 font-medium"
                   >
                     <Columns3
                       size={10}
@@ -356,30 +376,51 @@ export const FocusCard = memo(function FocusCard(props: FocusCardProps) {
               </div>
             ) : item?.remainingSeconds !== undefined &&
               item?.remainingSeconds !== null ? (
-              <span
-                className={cn(
-                  "flex items-center gap-1 font-medium text-tiny leading-none mt-0.5",
-                  isTimeDepleted
-                    ? "text-success-300 dark:text-emerald-400"
-                    : "text-gold-ink dark:text-gold",
-                )}
-              >
-                <Timer
-                  size={11}
-                  aria-hidden="true"
-                  className={
+              <div className="flex flex-wrap items-center gap-2 mt-0.5">
+                <span
+                  className={cn(
+                    "inline-flex items-center gap-1 font-mono font-semibold text-tiny tabular-nums leading-none",
                     isTimeDepleted
                       ? "text-success-300 dark:text-emerald-400"
-                      : "text-gold-ink dark:text-gold"
-                  }
-                />
-                {formatBackpackItemRemainingTime(item.remainingSeconds, locale)}
-              </span>
+                      : isGamified
+                        ? "text-gold-ink dark:text-gold"
+                        : "text-sky-700 dark:text-info",
+                  )}
+                >
+                  <Timer size={11} aria-hidden="true" className="shrink-0" />
+                  {formatBackpackItemRemainingTime(
+                    item.remainingSeconds,
+                    locale,
+                  )}
+                </span>
+                {item.selectedQueueTitle && (
+                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-primary/10 border border-primary/25 text-primary dark:text-primary-light text-tiny font-semibold truncate max-w-44">
+                    <ListChecks
+                      size={10}
+                      className="shrink-0"
+                      aria-hidden="true"
+                    />
+                    <span className="truncate">{item.selectedQueueTitle}</span>
+                  </span>
+                )}
+              </div>
             ) : (
-              <span className="flex items-center gap-1 text-tiny text-neutral-400 leading-none mt-0.5">
-                <Sparkles size={11} aria-hidden="true" />
-                {t("activeCoupon")}
-              </span>
+              <div className="flex flex-wrap items-center gap-2 mt-0.5">
+                <span className="inline-flex items-center gap-1 text-tiny text-neutral-400 leading-none">
+                  <Ticket size={11} aria-hidden="true" />
+                  {t("activeCoupon")}
+                </span>
+                {item?.selectedQueueTitle && (
+                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-primary/10 border border-primary/25 text-primary dark:text-primary-light text-tiny font-semibold truncate max-w-44">
+                    <ListChecks
+                      size={10}
+                      className="shrink-0"
+                      aria-hidden="true"
+                    />
+                    <span className="truncate">{item.selectedQueueTitle}</span>
+                  </span>
+                )}
+              </div>
             )}
           </div>
         </button>
@@ -387,6 +428,22 @@ export const FocusCard = memo(function FocusCard(props: FocusCardProps) {
 
       {/* Direita: Ações elevadas acima do stretched button (z-10) */}
       <div className="relative z-10 flex items-center gap-1.5 shrink-0">
+        {!isActivity && toSafeExternalUrl(item?.selectedQueueUrl) && (
+          <a
+            href={toSafeExternalUrl(item?.selectedQueueUrl) ?? undefined}
+            target="_blank"
+            rel="noopener noreferrer"
+            {...STOP_DRAG_PROPAGATION_PROPS}
+            onClick={(e) => e.stopPropagation()}
+            title={item?.selectedQueueUrl ?? undefined}
+            aria-label={t("openQueueLinkAria", {
+              title: item?.selectedQueueTitle ?? title,
+            })}
+            className="flex items-center justify-center rounded-lg border border-transparent text-primary dark:text-primary-light hover:bg-primary/15 min-w-8 min-h-8 pointer-coarse:min-w-9 pointer-coarse:min-h-9 transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+          >
+            <ExternalLink size={14} aria-hidden="true" />
+          </a>
+        )}
         {isActivity && activity && props.onToggleFilter && (
           <button
             type="button"
@@ -407,10 +464,10 @@ export const FocusCard = memo(function FocusCard(props: FocusCardProps) {
                 : t("filterMetricsTitle")
             }
             className={cn(
-              "flex items-center justify-center rounded-lg border transition-colors cursor-pointer min-w-8 min-h-8 pointer-coarse:min-w-9 pointer-coarse:min-h-9",
+              "flex items-center justify-center rounded-lg border transition-colors cursor-pointer min-w-8 min-h-8 pointer-coarse:min-w-9 pointer-coarse:min-h-9 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
               isSelected
-                ? "bg-gold/20 border-gold/60 text-amber-800 dark:text-gold"
-                : "border-transparent text-neutral-400 hover:text-gold-ink dark:hover:text-gold hover:bg-surface dark:hover:bg-white/10",
+                ? "bg-primary text-on-primary border-primary"
+                : "border-transparent text-neutral-400 hover:text-neutral-50 hover:bg-neutral-50/6",
             )}
           >
             <Filter size={14} aria-hidden="true" />
@@ -431,15 +488,16 @@ export const FocusCard = memo(function FocusCard(props: FocusCardProps) {
             }}
             aria-label={t("completeItemAria", { title })}
             title={t("completeItemTitle")}
-            className={cn(
-              "flex items-center justify-center rounded-lg border transition-colors cursor-pointer bg-emerald-500 hover:bg-emerald-400 text-neutral-950 border-emerald-400 dark:shadow-[0_0_12px_rgba(16,185,129,0.5)] disabled:opacity-65 disabled:cursor-not-allowed min-w-9 min-h-9 pointer-coarse:min-w-10 pointer-coarse:min-h-10",
-              !isConsuming && "motion-safe:animate-pulse",
-            )}
+            className="flex items-center justify-center rounded-lg border transition-colors cursor-pointer bg-emerald-700 hover:bg-emerald-800 text-white border-emerald-700 dark:bg-emerald-500 dark:hover:bg-emerald-400 dark:text-neutral-950 dark:border-emerald-400 disabled:opacity-65 disabled:cursor-not-allowed min-w-9 min-h-9 pointer-coarse:min-w-10 pointer-coarse:min-h-10 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
           >
             {isConsuming ? (
-              <Loader2 size={18} aria-hidden="true" className="animate-spin" />
+              <Loader2
+                size={18}
+                aria-hidden="true"
+                className="motion-safe:animate-spin"
+              />
             ) : (
-              <Check size={18} aria-hidden="true" className="stroke-[3]" />
+              <Check size={18} aria-hidden="true" className="stroke-3" />
             )}
           </button>
         ) : isLocked ? (
@@ -452,7 +510,7 @@ export const FocusCard = memo(function FocusCard(props: FocusCardProps) {
             }}
             aria-label={t("lockedActivityAria", { title })}
             title={t("lockedActivityTitle")}
-            className="flex items-center justify-center rounded-lg border transition-[transform,background-color,border-color,color] duration-150 cursor-pointer bg-amber-500/10 dark:bg-gold/10 hover:bg-amber-500/20 dark:hover:bg-gold/20 text-amber-800 dark:text-gold border-amber-500/40 dark:border-gold/30 hover:border-amber-600 dark:hover:border-gold hover:shadow-glow-gold-xs active:scale-95 min-w-9 min-h-9 pointer-coarse:min-w-10 pointer-coarse:min-h-10"
+            className="flex items-center justify-center rounded-lg border transition-colors duration-150 cursor-pointer bg-amber-500/12 hover:bg-amber-500/20 text-gold-ink dark:text-gold border-amber-500/45 dark:border-gold/35 hover:border-amber-600 dark:hover:border-gold/65 min-w-9 min-h-9 pointer-coarse:min-w-10 pointer-coarse:min-h-10 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
           >
             <Lock size={16} aria-hidden="true" />
           </button>
@@ -476,21 +534,23 @@ export const FocusCard = memo(function FocusCard(props: FocusCardProps) {
                 : t("startFocusTitle")
             }
             className={cn(
-              "flex items-center justify-center rounded-lg border transition-colors cursor-pointer min-w-9 min-h-9 pointer-coarse:min-w-10 pointer-coarse:min-h-10",
-              isActiveTarget
-                ? "bg-gold text-on-gold border-gold font-bold shadow-glow-gold-xs hover:bg-gold-hover"
-                : "bg-primary/10 text-primary hover:bg-primary hover:text-white border-primary/20 hover:border-primary dark:bg-surface/80 dark:hover:bg-gold/20 dark:text-neutral-200 dark:hover:text-gold dark:border-primary/30 dark:hover:border-gold/50",
+              "flex items-center justify-center rounded-lg border transition-colors cursor-pointer min-w-9 min-h-9 pointer-coarse:min-w-10 pointer-coarse:min-h-10 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
+              isActiveTarget && isTimerRunning
+                ? "bg-gold-warm hover:bg-gold-warm-hover active:bg-gold-warm-pressed text-on-gold border-transparent"
+                : isActiveTarget
+                  ? isGamified
+                    ? "bg-amber-500/15 border-amber-500/50 text-gold-ink hover:bg-gold-warm hover:text-on-gold dark:bg-gold/15 dark:border-gold/45 dark:text-gold"
+                    : "bg-info/15 border-info/50 text-sky-700 dark:text-info hover:bg-info hover:text-white"
+                  : "bg-surface hover:bg-surface-hover dark:bg-white/6 dark:hover:bg-white/12 border-neutral-600/80 dark:border-white/18 text-neutral-200 hover:text-neutral-50",
             )}
           >
             {isActiveTarget && isTimerRunning ? (
-              <Pause size={16} aria-hidden="true" className="fill-on-gold" />
+              <Pause size={16} aria-hidden="true" className="fill-current" />
             ) : (
               <Play
                 size={16}
                 aria-hidden="true"
-                className={
-                  isActiveTarget ? "fill-on-gold ml-0.5" : "fill-current ml-0.5"
-                }
+                className="fill-current ml-0.5"
               />
             )}
           </button>
@@ -502,7 +562,7 @@ export const FocusCard = memo(function FocusCard(props: FocusCardProps) {
           onClick={(e) => openContextMenuFromButton(e, handleContextMenu)}
           aria-label={t("moreActionsAria", { title })}
           title={t("moreActionsAria", { title })}
-          className="flex items-center justify-center rounded-lg border border-transparent text-neutral-400 hover:text-neutral-100 hover:bg-surface-hover active:bg-surface-hover dark:hover:bg-white/10 dark:active:bg-white/15 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring min-w-9 min-h-9 pointer-coarse:min-w-10 pointer-coarse:min-h-10"
+          className="flex items-center justify-center rounded-lg border border-transparent text-neutral-400 hover:text-neutral-50 hover:bg-neutral-50/6 transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring min-w-9 min-h-9 pointer-coarse:min-w-10 pointer-coarse:min-h-10"
         >
           <MoreVertical size={16} aria-hidden="true" />
         </button>

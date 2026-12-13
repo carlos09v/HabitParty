@@ -32,7 +32,7 @@ export function WorkspaceSetupCard({
   const presets = t.raw(`presetsByMode.${usageMode}`) as string[];
 
   return (
-    <div className="flex flex-col gap-3 rounded-xl border border-neutral-700/80 dark:border-primary/25 bg-card/80 dark:bg-surface/45 p-4">
+    <div className="app-card flex flex-col gap-3 rounded-xl p-4">
       <div className="flex flex-col gap-1.5">
         <div className="flex items-center justify-between gap-2">
           <label
@@ -43,7 +43,7 @@ export function WorkspaceSetupCard({
           </label>
           <span
             className={cn(
-              "text-tiny tabular-nums transition-colors",
+              "font-mono text-tiny tabular-nums transition-colors",
               workspaceName.length >= MAX_WORKSPACE_NAME_LENGTH
                 ? "text-gold-ink dark:text-gold font-semibold"
                 : "text-neutral-400",

@@ -141,9 +141,9 @@ export function TaskBasicFields({
           </label>
           <span
             className={cn(
-              "text-tiny tabular-nums transition-colors",
+              "font-mono text-tiny tabular-nums transition-colors",
               name.length >= TASK_TITLE_MAX_LENGTH
-                ? "text-gold font-semibold"
+                ? "text-gold-ink dark:text-gold font-semibold"
                 : "text-neutral-400",
             )}
           >
@@ -159,7 +159,7 @@ export function TaskBasicFields({
             setName(e.target.value.slice(0, TASK_TITLE_MAX_LENGTH))
           }
           placeholder={t("titlePlaceholder")}
-          className="w-full bg-card border border-neutral-600 hover:border-neutral-500 rounded-lg px-3 py-2 text-neutral-50 placeholder:text-neutral-400 shadow-xs focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 dark:bg-primary-dark/20 dark:border-primary/30 dark:hover:border-primary/50 dark:shadow-none dark:focus:border-gold dark:focus:ring-1 dark:focus:ring-gold transition-colors text-body-s"
+          className="w-full bg-card border border-neutral-600/85 hover:border-neutral-500 rounded-lg px-3 py-2 text-neutral-50 placeholder:text-neutral-400 focus:outline-hidden focus:border-primary focus:ring-2 focus:ring-primary/25 dark:bg-surface/55 dark:border-white/18 dark:hover:border-white/30 dark:focus:border-gold dark:focus:ring-2 dark:focus:ring-gold/35 transition-colors text-body-s"
           required
           maxLength={TASK_TITLE_MAX_LENGTH}
           disabled={isPending}

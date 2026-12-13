@@ -5,6 +5,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -32,8 +33,11 @@ import com.habitparty.application.ports.projections.DashboardTaskDTO;
 import com.habitparty.application.ports.projections.FocusableTaskDTO;
 import com.habitparty.application.ports.projections.TaskSearchWorkspaceCountDTO;
 import com.habitparty.core.domain.entities.task.ChecklistItem;
+import com.habitparty.core.domain.entities.task.Daily;
 import com.habitparty.core.domain.entities.task.Task;
 import com.habitparty.core.domain.entities.task.TaskFocusEffortPolicy;
+import com.habitparty.core.domain.enums.task.DailyRepeatMonthlyOption;
+import com.habitparty.core.domain.enums.task.DailyRepeatType;
 import com.habitparty.core.domain.enums.task.TaskDifficulty;
 import com.habitparty.core.domain.enums.task.TaskType;
 
@@ -220,25 +224,29 @@ public class TaskAdapter implements TaskRepository {
 
   @Override
   public List<FocusableTaskDTO> findFocusableTasksByWorkspaceIds(UUID userId, Collection<UUID> workspaceIds) {
+    return findFocusableTasksByWorkspaceIds(userId, workspaceIds, LocalDate.now());
+  }
+
+  @Override
+  public List<FocusableTaskDTO> findFocusableTasksByWorkspaceIds(
+      UUID userId,
+      Collection<UUID> workspaceIds,
+      LocalDate referenceDate) {
     if (userId == null || workspaceIds == null || workspaceIds.isEmpty()) {
       return List.of();
     }
+    LocalDate effectiveDate = referenceDate != null ? referenceDate : LocalDate.now();
     return port.findFocusableTaskProjections(userId, workspaceIds).stream()
         .map(row -> {
           String taskType = row[2] != null ? row[2].toString().toLowerCase(Locale.ROOT) : "daily";
           TaskDifficulty configuredDifficulty = parseDifficulty(row.length > 11 ? row[11] : null);
-          int rewardedStepsCount = row.length > 12 && row[12] instanceof Number n
-              ? Math.max(0, Math.min(ChecklistItem.MAX_REWARDED_ITEMS_PER_TASK, n.intValue()))
-              : 0;
-          int configuredUnits = configuredDifficulty == TaskDifficulty.HARD
-              ? 1 + rewardedStepsCount
-              : 1;
+          int configuredUnits = 1;
 
           TaskDifficulty effectiveDifficulty = configuredDifficulty;
           int effectiveUnits = configuredUnits;
           if ("todo".equals(taskType)) {
-            int claimedUnits = row.length > 13 && row[13] instanceof Number n ? Math.max(0, n.intValue()) : 0;
-            TaskDifficulty claimedDifficulty = parseDifficulty(row.length > 14 ? row[14] : null);
+            int claimedUnits = row.length > 12 && row[12] instanceof Number n ? Math.max(0, n.intValue()) : 0;
+            TaskDifficulty claimedDifficulty = parseDifficulty(row.length > 13 ? row[13] : null);
             if (claimedUnits > 0) {
               TaskDifficulty resolvedClaimedDiff = claimedDifficulty != null
                   ? claimedDifficulty
@@ -252,6 +260,17 @@ public class TaskAdapter implements TaskRepository {
                 effectiveUnits = safeClaimedUnits;
               }
             }
+          }
+
+          boolean scheduledToday = true;
+          if ("daily".equals(taskType) && row.length > 15 && row[15] != null) {
+            LocalDate dailyStart = row.length > 14 && row[14] instanceof LocalDate ld ? ld : null;
+            DailyRepeatType repeatType = parseRepeatType(row[15]);
+            int repeatEvery = row.length > 16 && row[16] instanceof Number n ? n.intValue() : 1;
+            EnumSet<DayOfWeek> allowedDays = toAllowedDayOfWeekSet(row.length > 17 ? row[17] : null);
+            DailyRepeatMonthlyOption monthlyOpt = parseMonthlyOption(row.length > 18 ? row[18] : null);
+            scheduledToday = Daily.isScheduledOn(
+                effectiveDate, dailyStart, repeatType, repeatEvery, allowedDays, monthlyOpt);
           }
 
           return new FocusableTaskDTO(
@@ -274,9 +293,45 @@ public class TaskAdapter implements TaskRepository {
               null,
               0,
               effectiveDifficulty != null ? effectiveDifficulty.name() : null,
-              effectiveUnits);
+              effectiveUnits,
+              scheduledToday);
         })
         .toList();
+  }
+
+  private static DailyRepeatType parseRepeatType(Object raw) {
+    if (raw instanceof DailyRepeatType rt) {
+      return rt;
+    }
+    if (raw == null) {
+      return null;
+    }
+    try {
+      return DailyRepeatType.valueOf(raw.toString().toUpperCase(Locale.ROOT));
+    } catch (IllegalArgumentException ex) {
+      return null;
+    }
+  }
+
+  private static DailyRepeatMonthlyOption parseMonthlyOption(Object raw) {
+    if (raw instanceof DailyRepeatMonthlyOption mo) {
+      return mo;
+    }
+    if (raw == null) {
+      return null;
+    }
+    try {
+      return DailyRepeatMonthlyOption.valueOf(raw.toString().toUpperCase(Locale.ROOT));
+    } catch (IllegalArgumentException ex) {
+      return null;
+    }
+  }
+
+  private EnumSet<DayOfWeek> toAllowedDayOfWeekSet(Object raw) {
+    List<DayOfWeek> list = toDaysOfWeek(raw);
+    return (list == null || list.isEmpty())
+        ? EnumSet.noneOf(DayOfWeek.class)
+        : EnumSet.copyOf(list);
   }
 
   private static TaskDifficulty parseDifficulty(Object raw) {
@@ -422,7 +477,6 @@ public class TaskAdapter implements TaskRepository {
         item.getUserId(),
         item.getName(),
         item.isCompleted(),
-        item.isRewarded(),
         item.getOrderIndex(),
         item.isAutoCompleted());
     if (updated > 0) {

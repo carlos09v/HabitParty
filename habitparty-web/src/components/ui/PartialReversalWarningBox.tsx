@@ -76,20 +76,20 @@ export function PartialReversalWarningBox({
               <span className="font-semibold text-neutral-200">
                 {goldLabel}
               </span>
-              <span className="px-1.5 py-0.5 rounded bg-amber-500/15 text-gold-ink dark:text-amber-300 font-semibold tabular-nums">
+              <span className="px-1.5 py-0.5 rounded bg-amber-500/15 text-gold-ink dark:text-amber-300 font-mono font-semibold tabular-nums">
                 {t("missingBadge", { amount: formattedMissingCoins })}
               </span>
             </div>
             <div className="flex items-center justify-between gap-2 text-neutral-400 tabular-nums">
               <span>
                 {t("availableLabel")}:{" "}
-                <strong className="text-neutral-100">
+                <strong className="text-neutral-100 font-mono">
                   {formattedAvailableCoins}
                 </strong>
               </span>
               <span>
                 {t("requiredLabel")}:{" "}
-                <strong className="text-neutral-200">
+                <strong className="text-neutral-200 font-mono">
                   {formattedRequiredCoins}
                 </strong>
               </span>
@@ -105,20 +105,20 @@ export function PartialReversalWarningBox({
           <div className="flex flex-col gap-1">
             <div className="flex items-center justify-between gap-2">
               <span className="font-semibold text-neutral-200">{xpLabel}</span>
-              <span className="px-1.5 py-0.5 rounded bg-amber-500/15 text-gold-ink dark:text-amber-300 font-semibold tabular-nums">
+              <span className="px-1.5 py-0.5 rounded bg-amber-500/15 text-gold-ink dark:text-amber-300 font-mono font-semibold tabular-nums">
                 {t("missingBadge", { amount: String(details.missingXp) })}
               </span>
             </div>
             <div className="flex items-center justify-between gap-2 text-neutral-400 tabular-nums">
               <span>
                 {t("availableLabel")}:{" "}
-                <strong className="text-neutral-100">
+                <strong className="text-neutral-100 font-mono">
                   {details.availableXp}
                 </strong>
               </span>
               <span>
                 {t("requiredLabel")}:{" "}
-                <strong className="text-neutral-200">
+                <strong className="text-neutral-200 font-mono">
                   {details.requiredXp}
                 </strong>
               </span>
@@ -128,13 +128,13 @@ export function PartialReversalWarningBox({
       </div>
 
       {resolvedConsequence && (
-        <p className="text-[11px] text-neutral-300 dark:text-neutral-300 leading-relaxed">
+        <p className="text-label-g text-neutral-300 leading-relaxed">
           {resolvedConsequence}
         </p>
       )}
 
       {!hideExperienceNotice && resolvedExperienceNotice && (
-        <p className="text-[11px] text-amber-900 dark:text-amber-200 font-medium leading-relaxed">
+        <p className="text-label-g text-amber-900 dark:text-amber-200 font-medium leading-relaxed">
           {resolvedExperienceNotice}
         </p>
       )}

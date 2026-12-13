@@ -1,5 +1,5 @@
-import { RouteLoading } from "@/components/layout/RouteLoading";
+import { ProfileSkeleton } from "@/components/showcase/ProfileSkeleton";
 
 export default function ProfileShowcaseLoading() {
-  return <RouteLoading route="showcase" />;
+  return <ProfileSkeleton />;
 }

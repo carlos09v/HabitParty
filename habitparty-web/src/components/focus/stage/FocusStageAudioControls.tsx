@@ -17,6 +17,13 @@ import {
   useRef,
 } from "react";
 import { createPortal } from "react-dom";
+import {
+  APP_ACTION_SECONDARY,
+  APP_ACTION_VIP,
+  APP_SEGMENT_ACTIVE,
+  APP_SEGMENT_CONTAINER,
+  APP_SEGMENT_INACTIVE,
+} from "@/components/ui/appActionStyles";
 import { Switch } from "@/components/ui/Switch";
 import { AMBIENT_ICONS, AMBIENT_SOUND_OPTIONS } from "@/constants/settings";
 import { useFloatingPopover } from "@/hooks/useFloatingPopover";
@@ -176,12 +183,11 @@ export function FocusStageAudioControls({
         aria-label={`${triggerVisibleLabel} — ${t("menuButtonAria")}`}
         title={t("menuButtonTitle")}
         className={cn(
-          "relative flex items-center gap-1.5 min-h-8 pointer-coarse:min-h-9 px-2.5 py-1.5 rounded-xl border text-xs font-bold transition-colors cursor-pointer shadow-2xs dark:shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring",
+          APP_ACTION_SECONDARY,
+          "min-h-8 pointer-coarse:min-h-9 px-2.5 py-1.5",
           audioPopover.isOpen || isAmbientActive
-            ? "border-amber-500/45 dark:border-gold/50 bg-amber-500/10 dark:bg-gold/15 text-amber-800 dark:text-gold"
-            : isAllMuted
-              ? "border-neutral-700 dark:border-primary/30 bg-surface dark:bg-surface/90 text-neutral-400 hover:text-neutral-200 hover:border-neutral-500"
-              : "border-neutral-700 dark:border-primary/30 bg-surface dark:bg-surface/90 hover:bg-amber-500/15 dark:hover:bg-gold/15 hover:border-amber-500/45 dark:hover:border-gold/50 text-neutral-200 hover:text-gold-ink dark:hover:text-gold",
+            ? "bg-primary/12 hover:bg-primary/18 dark:bg-primary/20 dark:hover:bg-primary/25 border-primary/45 hover:border-primary/65 dark:border-primary-light/45 dark:hover:border-primary-light/65 text-primary hover:text-primary dark:text-primary-light dark:hover:text-primary-light"
+            : isAllMuted && "text-neutral-400 hover:text-neutral-100",
         )}
       >
         <TriggerIcon
@@ -190,10 +196,12 @@ export function FocusStageAudioControls({
           className={cn(
             "shrink-0",
             isAmbientActive
-              ? "motion-safe:animate-pulse text-gold-ink dark:text-gold"
-              : isAllMuted
-                ? "text-neutral-400"
-                : "text-amber-800 dark:text-gold",
+              ? "motion-safe:animate-pulse text-primary dark:text-primary-light"
+              : audioPopover.isOpen
+                ? "text-primary dark:text-primary-light"
+                : isAllMuted
+                  ? "text-neutral-400"
+                  : "text-neutral-300",
           )}
         />
         <span className="hidden sm:inline max-w-[96px] truncate">
@@ -202,7 +210,7 @@ export function FocusStageAudioControls({
         {(isAmbientActive || isNotificationsActive) && (
           <span
             aria-hidden="true"
-            className="w-1.5 h-1.5 rounded-full bg-amber-600 dark:bg-gold shrink-0"
+            className="size-1.5 rounded-full bg-primary dark:bg-primary-light shrink-0"
           />
         )}
       </button>
@@ -221,27 +229,27 @@ export function FocusStageAudioControls({
             aria-labelledby={headingId}
             tabIndex={-1}
             className={cn(
-              "p-3.5 rounded-2xl border border-neutral-700 dark:border-primary/40 bg-card dark:bg-popover shadow-2xl outline-none",
+              "p-3.5 rounded-2xl border border-neutral-700/80 dark:border-white/14 bg-card dark:bg-popover shadow-2xl outline-hidden",
               "w-80 max-w-[calc(100vw-24px)] overflow-x-hidden overflow-y-auto overscroll-contain custom-scrollbar animate-in fade-in zoom-in-95 duration-150",
             )}
           >
             {/* Cabeçalho */}
-            <div className="flex items-center justify-between gap-2 pb-2 mb-3 border-b border-neutral-700 dark:border-white/10 min-w-0">
+            <div className="flex items-center justify-between gap-2 pb-2 mb-3 border-b border-neutral-700/75 dark:border-white/10 min-w-0">
               <h2
                 id={headingId}
-                className="text-xs font-bold text-neutral-100 uppercase tracking-wider flex items-center gap-1.5 min-w-0"
+                className="text-xs font-bold text-neutral-50 flex items-center gap-1.5 min-w-0"
               >
                 <Volume2
                   size={13}
                   aria-hidden="true"
-                  className="text-amber-800 dark:text-gold shrink-0"
+                  className="text-neutral-300 shrink-0"
                 />
                 <span className="truncate">{t("menuHeaderTitle")}</span>
               </h2>
               <button
                 type="button"
                 onClick={closeAndRestoreFocus}
-                className="min-w-8 min-h-8 pointer-coarse:min-w-10 pointer-coarse:min-h-10 shrink-0 text-neutral-400 hover:text-neutral-200 p-1 rounded-md hover:bg-surface dark:hover:bg-white/5 transition-colors cursor-pointer flex items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
+                className="min-w-8 min-h-8 pointer-coarse:min-w-10 pointer-coarse:min-h-10 shrink-0 text-neutral-400 hover:text-neutral-100 p-1 rounded-md hover:bg-neutral-50/6 transition-colors cursor-pointer flex items-center justify-center focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
                 aria-label={t("closeAria")}
               >
                 <X size={14} aria-hidden="true" />
@@ -251,11 +259,11 @@ export function FocusStageAudioControls({
             <div className="flex flex-col gap-3 min-w-0">
               {/* Seção 1: Alertas do Timer (Som, Estilo e Notificações) */}
               <fieldset className="flex flex-col gap-2 border-0 p-0 m-0 min-w-0 w-full">
-                <legend className="text-[11px] font-bold uppercase tracking-wider text-neutral-400 mb-1.5 max-w-full">
+                <legend className="text-label-g font-semibold text-neutral-300 mb-1.5 max-w-full">
                   {t("alertsSectionTitle")}
                 </legend>
 
-                <div className="flex items-center justify-between gap-3 rounded-xl border border-neutral-700/80 dark:border-primary/20 bg-background/60 dark:bg-primary-dark/20 px-2.5 py-2 min-w-0">
+                <div className="flex items-center justify-between gap-3 rounded-xl border border-neutral-700/75 dark:border-white/10 bg-surface/60 dark:bg-white/4 px-2.5 py-2 min-w-0">
                   <label
                     htmlFor={soundSwitchId}
                     className="flex items-center gap-2 text-xs font-semibold text-neutral-100 cursor-pointer min-w-0 flex-1"
@@ -264,7 +272,7 @@ export function FocusStageAudioControls({
                       <Volume2
                         size={14}
                         aria-hidden="true"
-                        className="text-gold-ink dark:text-gold shrink-0"
+                        className="text-primary dark:text-primary-light shrink-0"
                       />
                     ) : (
                       <VolumeX
@@ -291,14 +299,17 @@ export function FocusStageAudioControls({
                 </div>
 
                 {isSoundEnabled && (
-                  <div className="flex flex-col gap-2 rounded-xl border border-neutral-700/80 dark:border-primary/20 bg-background/60 dark:bg-primary-dark/20 px-2.5 py-2 min-w-0">
-                    <span className="text-xs font-medium text-neutral-300 truncate">
+                  <div className="flex flex-col gap-2 rounded-xl border border-neutral-700/75 dark:border-white/10 bg-surface/60 dark:bg-white/4 px-2.5 py-2 min-w-0">
+                    <span className="text-xs font-medium text-neutral-200 truncate">
                       {t("alarmStyleLabel")}
                     </span>
                     <div
                       role="radiogroup"
                       aria-label={t("alarmStyleAria")}
-                      className="grid grid-cols-4 gap-1 rounded-lg bg-card dark:bg-primary-dark/40 p-0.5 border border-neutral-700 dark:border-primary/30"
+                      className={cn(
+                        APP_SEGMENT_CONTAINER,
+                        "grid grid-cols-4 w-full",
+                      )}
                     >
                       {ALARM_TONE_IDS.map((tone, index) => {
                         const isSelected = timerSoundType === tone;
@@ -317,10 +328,10 @@ export function FocusStageAudioControls({
                             onKeyDown={(e) => handleAlarmToneKeyDown(e, index)}
                             title={t(`${tone}SoundTitle`)}
                             className={cn(
-                              "min-h-7 pointer-coarse:min-h-9 px-1.5 py-0.5 text-[11px] font-semibold rounded-md transition-colors cursor-pointer truncate focus-visible:outline-2 focus-visible:outline-focus-ring",
+                              "min-h-7 pointer-coarse:min-h-9 px-1.5 py-0.5 text-label-g rounded-md transition-colors cursor-pointer truncate focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
                               isSelected
-                                ? "bg-gold text-on-gold shadow-glow-gold-xs font-bold"
-                                : "text-neutral-400 hover:text-neutral-200",
+                                ? APP_SEGMENT_ACTIVE
+                                : APP_SEGMENT_INACTIVE,
                             )}
                           >
                             {t(`${tone}SoundLabel`)}
@@ -330,7 +341,7 @@ export function FocusStageAudioControls({
                     </div>
 
                     <div className="pt-1.5 border-t border-neutral-700/60 dark:border-white/10 flex flex-col gap-1">
-                      <div className="flex items-center justify-between text-xs text-neutral-300">
+                      <div className="flex items-center justify-between text-xs text-neutral-200">
                         <label
                           htmlFor={timerVolumeSliderId}
                           className="flex items-center gap-1.5 font-medium cursor-pointer"
@@ -338,11 +349,11 @@ export function FocusStageAudioControls({
                           <Sliders
                             size={11}
                             aria-hidden="true"
-                            className="text-amber-800 dark:text-gold"
+                            className="text-neutral-300"
                           />
                           <span>{t("timerVolumeLabel")}</span>
                         </label>
-                        <span className="font-mono text-xs font-bold tabular-nums text-amber-800 dark:text-gold">
+                        <span className="font-mono text-xs font-semibold tabular-nums text-primary dark:text-primary-light">
                           {timerVolumePercent}%
                         </span>
                       </div>
@@ -363,13 +374,13 @@ export function FocusStageAudioControls({
                             resolvedTimerVolume,
                           )
                         }
-                        className="w-full h-1.5 bg-primary/40 rounded-lg appearance-none cursor-pointer accent-gold-graphic dark:accent-gold"
+                        className="w-full h-1.5 bg-neutral-700/60 dark:bg-white/15 rounded-lg appearance-none cursor-pointer accent-primary focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
                       />
                     </div>
                   </div>
                 )}
 
-                <div className="flex items-center justify-between gap-3 rounded-xl border border-neutral-700/80 dark:border-primary/20 bg-background/60 dark:bg-primary-dark/20 px-2.5 py-2 min-w-0">
+                <div className="flex items-center justify-between gap-3 rounded-xl border border-neutral-700/75 dark:border-white/10 bg-surface/60 dark:bg-white/4 px-2.5 py-2 min-w-0">
                   <label
                     htmlFor={notifSwitchId}
                     className="flex items-center gap-2 text-xs font-semibold text-neutral-100 cursor-pointer min-w-0 flex-1"
@@ -378,7 +389,7 @@ export function FocusStageAudioControls({
                       <Bell
                         size={14}
                         aria-hidden="true"
-                        className="text-gold-ink dark:text-gold shrink-0"
+                        className="text-primary dark:text-primary-light shrink-0"
                       />
                     ) : (
                       <BellOff
@@ -405,14 +416,14 @@ export function FocusStageAudioControls({
 
               {/* Seção 2: Sons de Ambiente (VIP) */}
               <fieldset className="flex flex-col gap-2 border-0 p-0 m-0 pt-2.5 border-t border-neutral-700/70 dark:border-white/10 min-w-0 w-full">
-                <legend className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-neutral-400 mb-1 max-w-full">
+                <legend className="flex items-center gap-1.5 text-label-g font-semibold text-neutral-300 mb-1 max-w-full">
                   <span>{t("ambientHeaderTitle")}</span>
-                  <span className="px-1.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-amber-500/15 text-amber-800 border border-amber-500/35 dark:bg-gold/20 dark:text-gold dark:border-gold/40">
+                  <span className="px-1.5 py-0.5 rounded-full text-tiny font-bold bg-amber-500/15 text-gold-ink border border-amber-500/35 dark:bg-gold/15 dark:text-gold dark:border-gold/40">
                     {t("vipBadge")}
                   </span>
                 </legend>
 
-                <p className="text-[11px] text-neutral-300 leading-snug mb-1">
+                <p className="text-label-g text-neutral-300 leading-snug mb-1">
                   {t("ambientSubtitle")}
                 </p>
 
@@ -429,12 +440,12 @@ export function FocusStageAudioControls({
                         aria-pressed={isSelected}
                         onClick={() => selectAmbientSound(sound.id)}
                         className={cn(
-                          "w-full min-w-0 flex items-center justify-between gap-2 p-2 rounded-xl border text-left transition-colors cursor-pointer",
+                          "w-full min-w-0 flex items-center justify-between gap-2 p-2 rounded-xl border text-left transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
                           isSelected
-                            ? "border-amber-500/50 bg-amber-500/10 text-amber-800 dark:border-gold dark:bg-gold/20 dark:text-gold font-bold shadow-glow-gold-xs"
+                            ? "border-primary/55 bg-primary/10 dark:bg-primary/18 text-neutral-50 font-semibold"
                             : isLocked
-                              ? "border-neutral-700 bg-background/60 dark:border-primary/20 dark:bg-primary-dark/20 text-neutral-300 hover:border-amber-500/40 dark:hover:border-gold/30 hover:bg-surface dark:hover:bg-white/5"
-                              : "border-neutral-700 bg-background/60 dark:border-primary/20 dark:bg-primary-dark/20 text-neutral-200 hover:border-primary/40 hover:bg-surface dark:hover:bg-white/5",
+                              ? "border-neutral-700/75 dark:border-white/10 bg-surface/60 dark:bg-white/4 text-neutral-300 hover:border-amber-500/45 dark:hover:border-gold/40 hover:bg-surface dark:hover:bg-white/6"
+                              : "border-neutral-700/75 dark:border-white/10 bg-surface/60 dark:bg-white/4 text-neutral-200 hover:border-primary/40 hover:bg-surface dark:hover:bg-white/6",
                         )}
                       >
                         <div className="flex items-center gap-2.5 min-w-0 flex-1">
@@ -442,8 +453,8 @@ export function FocusStageAudioControls({
                             className={cn(
                               "p-1.5 rounded-lg shrink-0",
                               isSelected
-                                ? "bg-gold text-on-gold"
-                                : "bg-surface text-neutral-300",
+                                ? "bg-primary text-on-primary"
+                                : "bg-card dark:bg-white/6 text-neutral-300",
                             )}
                           >
                             <Icon size={14} aria-hidden="true" />
@@ -454,7 +465,7 @@ export function FocusStageAudioControls({
                             </span>
                             <span
                               className={cn(
-                                "text-[11px] truncate",
+                                "text-label-g truncate",
                                 isSelected
                                   ? "text-neutral-200"
                                   : "text-neutral-400",
@@ -469,12 +480,12 @@ export function FocusStageAudioControls({
                           <Lock
                             size={13}
                             aria-hidden="true"
-                            className="text-amber-800 dark:text-gold shrink-0"
+                            className="text-gold-ink dark:text-gold shrink-0"
                           />
                         ) : isSelected ? (
                           <div
                             aria-hidden="true"
-                            className="w-2 h-2 rounded-full bg-gold-graphic shrink-0"
+                            className="size-2 rounded-full bg-primary dark:bg-primary-light shrink-0"
                           />
                         ) : null}
                       </button>
@@ -484,8 +495,8 @@ export function FocusStageAudioControls({
 
                 {/* Controle de volume com <label htmlFor> e aria-valuetext */}
                 {isPremium && ambientSoundType !== "none" && (
-                  <div className="pt-2 border-t border-neutral-700 dark:border-white/10 flex flex-col gap-1.5">
-                    <div className="flex items-center justify-between text-xs text-neutral-300">
+                  <div className="pt-2 border-t border-neutral-700/70 dark:border-white/10 flex flex-col gap-1.5">
+                    <div className="flex items-center justify-between text-xs text-neutral-200">
                       <label
                         htmlFor={volumeSliderId}
                         className="flex items-center gap-1.5 font-medium cursor-pointer"
@@ -493,11 +504,11 @@ export function FocusStageAudioControls({
                         <Sliders
                           size={12}
                           aria-hidden="true"
-                          className="text-amber-800 dark:text-gold"
+                          className="text-neutral-300"
                         />
                         <span>{t("ambientVolumeLabel")}</span>
                       </label>
-                      <span className="font-mono text-xs font-bold tabular-nums text-amber-800 dark:text-gold">
+                      <span className="font-mono text-xs font-semibold tabular-nums text-primary dark:text-primary-light">
                         {volumePercent}%
                       </span>
                     </div>
@@ -512,17 +523,20 @@ export function FocusStageAudioControls({
                       onChange={(e) =>
                         changeAmbientVolume(Number.parseFloat(e.target.value))
                       }
-                      className="w-full h-2 bg-primary/40 rounded-lg appearance-none cursor-pointer accent-gold-graphic dark:accent-gold"
+                      className="w-full h-1.5 bg-neutral-700/60 dark:bg-white/15 rounded-lg appearance-none cursor-pointer accent-primary focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
                     />
                   </div>
                 )}
 
                 {!isPremium && (
-                  <div className="pt-2 border-t border-neutral-700 dark:border-white/10">
+                  <div className="pt-2 border-t border-neutral-700/70 dark:border-white/10">
                     <button
                       type="button"
                       onClick={triggerUpgradeModal}
-                      className="w-full py-2 px-3 rounded-xl bg-gold text-on-gold font-bold text-xs flex items-center justify-center gap-1.5 shadow-glow-gold-xs hover:bg-gold-hover transition-colors cursor-pointer"
+                      className={cn(
+                        APP_ACTION_VIP,
+                        "w-full justify-center py-2 rounded-xl",
+                      )}
                     >
                       <Crown size={14} aria-hidden="true" />
                       <span>{t("unlockAmbientButton")}</span>

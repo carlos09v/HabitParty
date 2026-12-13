@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Loader2, Sparkles } from "lucide-react";
+import { Check, Info, Loader2 } from "lucide-react";
 import { type ReactNode, useId } from "react";
 import type { SettingsOptionItem } from "@/types/settings";
 import { cn } from "@/utils/cn";
@@ -52,7 +52,7 @@ export function SettingsOptionGrid<T extends string | boolean>({
     isCompact
       ? "grid grid-cols-1 sm:grid-cols-3 gap-2.5 border-0 p-0 m-0"
       : cn(
-          "grid grid-cols-1 gap-4 mt-1",
+          "grid grid-cols-1 gap-3.5 mt-1",
           options.length === 3
             ? "@lg:grid-cols-2 @3xl:grid-cols-3"
             : "@lg:grid-cols-2",
@@ -72,10 +72,10 @@ export function SettingsOptionGrid<T extends string | boolean>({
           className={cn(
             "relative flex flex-col gap-1.5 rounded-xl border p-3 text-left transition-colors",
             disabled ? "cursor-not-allowed opacity-60" : "cursor-pointer",
-            "has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-focus-ring has-[:focus-visible]:ring-offset-1 has-[:focus-visible]:ring-offset-surface",
+            "has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-focus-ring has-[:focus-visible]:ring-offset-1 has-[:focus-visible]:ring-offset-background",
             isSelected
-              ? "bg-amber-500/[0.08] dark:bg-primary-dark/60 border-gold shadow-glow-gold-xs ring-1 ring-gold"
-              : "bg-surface/45 border-neutral-700 hover:border-primary/40 dark:bg-surface/40 dark:border-primary/20",
+              ? "border-primary bg-primary/[0.07] dark:bg-primary/15 dark:border-primary-light/60"
+              : "bg-surface/55 dark:bg-white/[0.025] border-neutral-700/75 dark:border-white/[0.09] hover:border-neutral-500 dark:hover:border-white/25 hover:bg-surface/80 dark:hover:bg-white/[0.045]",
           )}
         >
           <input
@@ -88,14 +88,14 @@ export function SettingsOptionGrid<T extends string | boolean>({
             className="sr-only"
           />
           <div className="flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-neutral-100">
+            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-neutral-50">
               {Icon && (
                 <Icon
                   size={14}
                   className={cn(
                     "shrink-0",
                     isSelected
-                      ? "text-gold-ink dark:text-gold"
+                      ? "text-primary dark:text-primary-light"
                       : "text-neutral-400",
                   )}
                   aria-hidden="true"
@@ -106,20 +106,20 @@ export function SettingsOptionGrid<T extends string | boolean>({
             {isPending ? (
               <Loader2
                 size={14}
-                className="text-gold-ink dark:text-gold shrink-0 animate-spin"
+                className="text-primary dark:text-primary-light shrink-0 motion-safe:animate-spin"
                 aria-hidden="true"
               />
             ) : (
               isSelected && (
                 <Check
                   size={14}
-                  className="text-gold-ink dark:text-gold shrink-0"
+                  className="text-primary dark:text-primary-light shrink-0"
                   aria-hidden="true"
                 />
               )
             )}
           </div>
-          <span className="text-[11px] text-neutral-400 leading-snug">
+          <span className="text-label-g text-neutral-300 leading-snug">
             {option.description}
           </span>
         </label>
@@ -133,10 +133,10 @@ export function SettingsOptionGrid<T extends string | boolean>({
         className={cn(
           "relative rounded-xl border text-left flex items-start justify-between gap-4 transition-colors h-full p-4",
           disabled ? "cursor-wait" : "cursor-pointer",
-          "has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-focus-ring has-[:focus-visible]:ring-offset-1 has-[:focus-visible]:ring-offset-surface",
+          "has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-focus-ring has-[:focus-visible]:ring-offset-1 has-[:focus-visible]:ring-offset-background",
           isSelected
-            ? "bg-amber-500/[0.08] dark:bg-primary-dark/60 border-gold shadow-glow-gold-sm ring-1 ring-gold"
-            : "bg-surface/45 border-neutral-700 hover:border-primary/40 dark:bg-surface/40 dark:border-primary/20",
+            ? "border-primary bg-primary/[0.07] dark:bg-primary/15 dark:border-primary-light/60"
+            : "bg-surface/55 dark:bg-white/[0.025] border-neutral-700/75 dark:border-white/[0.09] hover:border-neutral-500 dark:hover:border-white/25 hover:bg-surface/80 dark:hover:bg-white/[0.045]",
           disabled && !isSelected && "opacity-60",
         )}
       >
@@ -152,33 +152,44 @@ export function SettingsOptionGrid<T extends string | boolean>({
         <div className="flex flex-col gap-2 min-w-0 flex-1">
           <div className="flex items-center gap-2 flex-wrap">
             {Icon && (
-              <div className="w-8 h-8 rounded-lg bg-surface flex items-center justify-center text-gold-ink dark:text-gold border border-neutral-700 dark:border-primary/20 shrink-0">
-                <Icon size={18} />
+              <div
+                className={cn(
+                  "size-8 rounded-lg flex items-center justify-center border shrink-0 transition-colors",
+                  isSelected
+                    ? "bg-primary/12 border-primary/35 text-primary dark:bg-primary/25 dark:border-primary-light/40 dark:text-primary-light"
+                    : "bg-surface border-neutral-700/75 dark:border-white/10 text-neutral-300",
+                )}
+              >
+                <Icon size={16} aria-hidden="true" />
               </div>
             )}
-            <span className="text-body-m font-bold text-neutral-100">
+            <span className="text-body-m font-bold text-neutral-50">
               {option.title}
             </span>
             {option.badge && (
-              <span className="text-tiny font-bold px-2 py-0.5 rounded bg-amber-500/15 dark:bg-gold/20 text-amber-800 dark:text-gold uppercase tracking-wider">
+              <span className="text-label-g font-semibold px-2 py-0.5 rounded-md bg-primary/12 dark:bg-primary/20 text-primary dark:text-primary-light border border-primary/25 dark:border-primary-light/30">
                 {option.badge}
               </span>
             )}
           </div>
 
-          <p className="text-body-s text-neutral-300 leading-relaxed">
+          <p className="editorial-prose text-body-s text-neutral-300 leading-relaxed">
             {option.description}
           </p>
         </div>
 
         {isPending ? (
-          <div className="w-6 h-6 rounded-full bg-gold/20 text-gold-ink dark:text-gold flex items-center justify-center shrink-0 mt-0.5">
-            <Loader2 size={14} className="animate-spin" aria-hidden="true" />
+          <div className="size-6 rounded-full bg-primary/15 text-primary dark:text-primary-light flex items-center justify-center shrink-0 mt-0.5">
+            <Loader2
+              size={14}
+              className="motion-safe:animate-spin"
+              aria-hidden="true"
+            />
           </div>
         ) : (
           isSelected && (
-            <div className="w-6 h-6 rounded-full bg-gold text-on-gold flex items-center justify-center shrink-0 mt-0.5">
-              <Check size={14} className="stroke-3" />
+            <div className="size-6 rounded-full bg-primary text-on-primary flex items-center justify-center shrink-0 mt-0.5">
+              <Check size={14} className="stroke-3" aria-hidden="true" />
             </div>
           )
         )}
@@ -189,13 +200,13 @@ export function SettingsOptionGrid<T extends string | boolean>({
   const statusAndGrid = (
     <>
       {statusMessage && (
-        <div className="rounded-xl border flex items-center gap-3 w-full sm:w-fit max-w-full transition-colors p-4 bg-amber-500/10 dark:bg-gold/10 border-amber-500/30 dark:border-gold/30 text-amber-800 dark:text-gold">
-          <Sparkles
-            size={20}
-            className="shrink-0 text-amber-800 dark:text-gold"
+        <div className="app-card rounded-xl flex items-center gap-2.5 w-full sm:w-fit max-w-full px-3.5 py-2.5 text-body-s text-neutral-200">
+          <Info
+            size={16}
+            className="shrink-0 text-primary dark:text-primary-light"
             aria-hidden="true"
           />
-          <div className="text-body-s min-w-0 flex-1">{statusMessage}</div>
+          <div className="min-w-0 flex-1">{statusMessage}</div>
         </div>
       )}
 
@@ -222,16 +233,18 @@ export function SettingsOptionGrid<T extends string | boolean>({
         {title && (
           <legend
             id={labelId}
-            className="text-body-s font-bold text-neutral-100 p-0 float-none w-full"
+            className="text-body-s font-bold text-neutral-50 p-0 float-none w-full"
           >
             {title}
           </legend>
         )}
         {description && (
-          <p className="text-tiny text-neutral-400 -mt-1.5">{description}</p>
+          <p className="text-xs text-neutral-400 -mt-1.5 leading-relaxed">
+            {description}
+          </p>
         )}
         {dependencyHint && (
-          <p className="text-[11px] font-medium text-amber-800 dark:text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-lg px-3 py-1.5">
+          <p className="text-label-g font-medium text-gold-ink dark:text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-lg px-3 py-1.5">
             {dependencyHint}
           </p>
         )}

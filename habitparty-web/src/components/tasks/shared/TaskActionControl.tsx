@@ -59,7 +59,7 @@ export function TaskActionControl({
             title={t("positiveHabitTitle")}
             aria-label={t("positiveHabitAria")}
             className={cn(
-              "rounded-md bg-success-500/20 border border-success-500/50 text-success-500 hover:bg-success-500 hover:border-success-500 hover:text-white dark:hover:text-on-gold dark:hover:shadow-[0_0_10px_rgba(0,201,80,0.35)] flex items-center justify-center font-bold transition-[transform,background-color,border-color,color] duration-150 cursor-pointer shadow-2xs active:scale-90 disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:bg-success-500/20 disabled:hover:text-success-500 disabled:hover:shadow-none",
+              "rounded-md bg-success-500/15 border border-success-500/45 text-success-500 hover:bg-success-500 hover:border-success-500 hover:text-white dark:hover:text-on-gold flex items-center justify-center font-bold transition-colors duration-150 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:bg-success-500/15 disabled:hover:text-success-500 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
               isCompact
                 ? "w-5 h-5 text-label-m"
                 : "w-7 h-7 sm:w-6 sm:h-6 text-tiny",
@@ -80,7 +80,7 @@ export function TaskActionControl({
             title={t("negativeHabitTitle")}
             aria-label={t("negativeHabitAria")}
             className={cn(
-              "rounded-md bg-danger-500/20 border border-danger-500/50 text-danger-500 hover:bg-danger-500 hover:border-danger-500 hover:text-white dark:hover:shadow-[0_0_10px_rgba(251,44,54,0.35)] flex items-center justify-center font-bold transition-[transform,background-color,border-color,color] duration-150 cursor-pointer shadow-2xs active:scale-90 disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:bg-danger-500/20 disabled:hover:text-danger-500 disabled:hover:shadow-none",
+              "rounded-md bg-danger-500/15 border border-danger-500/45 text-danger-500 hover:bg-danger-500 hover:border-danger-500 hover:text-white flex items-center justify-center font-bold transition-colors duration-150 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:bg-danger-500/15 disabled:hover:text-danger-500 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
               isCompact
                 ? "w-5 h-5 text-label-m"
                 : "w-7 h-7 sm:w-6 sm:h-6 text-tiny",
@@ -111,16 +111,16 @@ export function TaskActionControl({
       }
       aria-label={completed ? t("markPendingAria") : t("markCompletedAria")}
       className={cn(
-        "border-2 flex items-center justify-center transition-[transform,background-color,border-color,color] duration-150 cursor-pointer shrink-0 active:scale-90 disabled:opacity-45 disabled:cursor-not-allowed",
+        "border-2 flex items-center justify-center transition-colors duration-150 cursor-pointer shrink-0 disabled:opacity-45 disabled:cursor-not-allowed focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
         isDaily ? "rounded-full" : "rounded-md",
         isCompact ? "w-4 h-4" : "w-6 h-6 sm:w-5 sm:h-5",
         completed
-          ? "bg-gold border-gold text-on-gold shadow-glow-gold-xs"
+          ? "bg-gold border-gold text-on-gold"
           : isDaily
             ? isRestDay
               ? "border-dashed border-neutral-500/65 bg-surface/40 hover:border-solid hover:border-magenta/70 hover:bg-magenta/12"
-              : "border-magenta/60 bg-magenta/10 hover:border-magenta hover:bg-magenta/20 hover:shadow-glow-magenta"
-            : "border-primary-light/55 bg-primary-dark/40 hover:border-gold hover:bg-gold/15 hover:shadow-glow-gold-xs",
+              : "border-magenta/60 bg-magenta/10 hover:border-magenta hover:bg-magenta/20"
+            : "border-neutral-500/70 dark:border-white/30 bg-transparent hover:border-primary dark:hover:border-primary-light hover:bg-primary/10",
         className,
       )}
     >

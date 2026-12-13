@@ -91,6 +91,7 @@ export const SCOPE_CLIENT_PATHS: Record<MessageScope, readonly string[]> = {
     ...BASE_PATHS,
     "ui.input",
     "ui.select",
+    "auth.loading",
     "auth.signIn",
     "auth.signUp",
     "auth.oauth",
@@ -102,6 +103,7 @@ export const SCOPE_CLIENT_PATHS: Record<MessageScope, readonly string[]> = {
   onboarding: [
     ...BASE_PATHS,
     "ui.input",
+    "onboarding.loading",
     "onboarding.wizard",
     "onboarding.usageModes",
     "onboarding.profileContext",

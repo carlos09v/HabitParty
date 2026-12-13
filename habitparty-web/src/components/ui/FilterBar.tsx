@@ -3,6 +3,10 @@
 import { Search, SlidersHorizontal, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
+import {
+  APP_ACTION_PRIMARY,
+  APP_ACTION_SECONDARY,
+} from "@/components/ui/appActionStyles";
 import { BaseModal } from "@/components/ui/BaseModal";
 import { Select } from "@/components/ui/Select";
 import { ViewModeSelector } from "@/components/ui/ViewModeSelector";
@@ -57,7 +61,7 @@ export function FilterBar({
     >
       <div className="flex items-center gap-2 flex-wrap flex-1 min-w-0">
         {search && (
-          <div className="flex items-center gap-2 rounded-lg bg-card dark:bg-surface border border-neutral-500 dark:border-neutral-500 shadow-2xs dark:shadow-none w-full sm:w-auto sm:max-w-xs flex-1 transition-colors focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/15 dark:focus-within:ring-0 dark:focus-within:border-primary-light dark:focus-within:shadow-[0_0_8px_color-mix(in_srgb,var(--color-primary-light)_25%,transparent)] px-3 py-2.5 min-w-0 sm:min-w-44">
+          <div className="flex items-center gap-2 rounded-lg bg-card dark:bg-surface/55 border border-neutral-600/80 dark:border-white/16 hover:border-neutral-500 dark:hover:border-white/25 w-full sm:w-auto sm:max-w-xs flex-1 transition-colors duration-150 focus-within:border-primary dark:focus-within:border-gold focus-within:ring-2 focus-within:ring-primary/20 dark:focus-within:ring-gold/30 px-3 py-2.5 min-w-0 sm:min-w-44">
             <Search
               size={16}
               className="text-neutral-400 shrink-0"
@@ -73,7 +77,7 @@ export function FilterBar({
               autoCorrect="off"
               autoCapitalize="none"
               spellCheck={false}
-              className="w-full bg-transparent text-neutral-50 placeholder:text-neutral-400 focus:outline-none text-base sm:text-body-s min-w-0"
+              className="w-full bg-transparent text-neutral-50 placeholder:text-neutral-400 focus:outline-hidden text-base sm:text-body-s min-w-0"
             />
             {search.value.length === 0 ? (
               <kbd className="hidden sm:inline-flex items-center justify-center px-1.5 py-0.5 text-[10px] font-mono font-bold text-neutral-400 bg-surface dark:bg-white/8 border border-neutral-700/80 dark:border-white/10 rounded shrink-0 select-none">
@@ -84,7 +88,7 @@ export function FilterBar({
                 type="button"
                 onClick={() => search.onChange("")}
                 aria-label={t("clearSearchAria")}
-                className="p-0.5 rounded text-neutral-400 hover:text-neutral-100 hover:bg-surface-hover dark:hover:bg-white/10 transition-colors shrink-0 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+                className="p-0.5 rounded text-neutral-400 hover:text-neutral-100 hover:bg-surface-hover dark:hover:bg-white/10 transition-colors shrink-0 cursor-pointer focus:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
               >
                 <X size={14} aria-hidden="true" />
               </button>
@@ -124,7 +128,7 @@ export function FilterBar({
               <button
                 type="button"
                 onClick={onClearDropdowns}
-                className="font-medium text-neutral-300 hover:text-neutral-50 transition-colors cursor-pointer ml-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring rounded text-sm px-2 py-1"
+                className="font-medium text-neutral-300 hover:text-neutral-50 transition-colors cursor-pointer ml-1 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring rounded text-sm px-2 py-1"
               >
                 {t("clear")}
               </button>
@@ -141,17 +145,17 @@ export function FilterBar({
               aria-expanded={isMobileFiltersOpen}
               aria-haspopup="dialog"
               className={cn(
-                "flex items-center gap-1.5 rounded-lg border font-semibold transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring px-3 py-2 text-sm",
+                "flex items-center gap-1.5 rounded-lg border font-semibold transition-colors duration-150 cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring px-3 py-2 text-sm",
                 activeFiltersCount > 0
-                  ? "border-amber-500/45 bg-amber-500/15 text-gold-ink dark:border-gold/50 dark:bg-gold/15 dark:text-gold shadow-glow-gold-xs font-bold"
-                  : "border-neutral-700 dark:border-white/20 bg-card dark:bg-surface text-neutral-200 hover:border-neutral-600 dark:hover:border-white/30",
+                  ? "bg-amber-500/10 border-amber-500/45 text-gold-ink dark:bg-gold/12 dark:border-gold/45 dark:text-gold"
+                  : "bg-card dark:bg-surface/55 hover:bg-card-hover dark:hover:bg-surface/80 border-neutral-700/75 dark:border-white/[0.09] text-neutral-200 hover:text-neutral-50",
               )}
               aria-label={t("openFiltersAria")}
             >
               <SlidersHorizontal size={15} aria-hidden="true" />
               <span>{t("filters")}</span>
               {activeFiltersCount > 0 && (
-                <span className="w-5 h-5 rounded-full bg-gold text-on-gold text-[10px] font-black inline-flex items-center justify-center ml-0.5">
+                <span className="font-mono text-label-g font-semibold tabular-nums leading-none">
                   {activeFiltersCount}
                 </span>
               )}
@@ -161,7 +165,7 @@ export function FilterBar({
               <button
                 type="button"
                 onClick={onClearDropdowns}
-                className="font-medium text-neutral-300 hover:text-neutral-50 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring rounded text-sm px-2 py-1"
+                className="font-medium text-neutral-300 hover:text-neutral-50 transition-colors cursor-pointer focus:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring rounded text-sm px-2 py-1"
               >
                 {t("clear")}
               </button>
@@ -197,7 +201,7 @@ export function FilterBar({
         }
         headerBadge={
           activeFiltersCount > 0 ? (
-            <span className="text-xs normal-case tracking-normal bg-amber-500/15 dark:bg-gold/20 text-gold-ink dark:text-gold font-bold px-2 py-0.5 rounded-full border border-amber-500/35 dark:border-gold/30">
+            <span className="font-mono text-label-g font-semibold tabular-nums bg-amber-500/10 dark:bg-gold/12 text-gold-ink dark:text-gold px-2 py-0.5 rounded-md border border-amber-500/40 dark:border-gold/40">
               {activeFiltersCount === 1
                 ? t("activeCountSingular")
                 : t("activeCountPlural", { count: activeFiltersCount })}
@@ -207,7 +211,7 @@ export function FilterBar({
         ariaLabel={t("mobileDialogAria")}
         containerClassName="items-end sm:items-center p-0 sm:p-4"
         maxWidth="sm:max-w-md"
-        className="rounded-t-2xl sm:rounded-2xl rounded-b-none sm:rounded-b-2xl border-t sm:border border-neutral-700 dark:border-white/15 bg-card dark:bg-surface p-5 max-h-[85dvh]"
+        className="rounded-t-2xl sm:rounded-2xl rounded-b-none sm:rounded-b-2xl border-t sm:border border-neutral-700/75 dark:border-white/12 bg-popover p-5 max-h-[85dvh]"
       >
         <div className="flex flex-col gap-3.5 py-1">
           {dropdownFilters?.map((filter) => (
@@ -224,7 +228,7 @@ export function FilterBar({
           {mobileExtraFilters}
         </div>
 
-        <div className="flex items-center gap-3 pt-3 border-t border-neutral-700 dark:border-white/10 mt-3">
+        <div className="flex items-center gap-3 pt-3 border-t border-neutral-700/75 dark:border-white/10 mt-3">
           {hasActiveDropdowns && onClearDropdowns && (
             <button
               type="button"
@@ -232,7 +236,10 @@ export function FilterBar({
                 onClearDropdowns();
                 setIsMobileFiltersOpen(false);
               }}
-              className="flex-1 py-2.5 rounded-xl border border-neutral-700 dark:border-white/15 text-neutral-300 hover:text-neutral-100 text-sm font-semibold hover:bg-surface dark:hover:bg-white/5 transition-colors text-center cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+              className={cn(
+                APP_ACTION_SECONDARY,
+                "flex-1 justify-center py-2.5 text-sm",
+              )}
             >
               {t("clear")}
             </button>
@@ -240,7 +247,10 @@ export function FilterBar({
           <button
             type="button"
             onClick={() => setIsMobileFiltersOpen(false)}
-            className="flex-1 py-2.5 rounded-xl bg-gold text-on-gold font-bold text-sm hover:bg-gold-hover shadow-glow-gold-xs transition-colors text-center cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+            className={cn(
+              APP_ACTION_PRIMARY,
+              "flex-1 justify-center py-2.5 text-sm",
+            )}
           >
             {t("apply")}
           </button>

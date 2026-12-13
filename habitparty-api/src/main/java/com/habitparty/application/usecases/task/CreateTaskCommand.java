@@ -46,10 +46,7 @@ public record CreateTaskCommand(
     // --- Checklist inicial opcional (criação em lote em 1 requisição) ---
     List<ChecklistItemInput> checklistItems
 ) {
-  public record ChecklistItemInput(String name, Boolean isRewarded) {
-    public ChecklistItemInput(String name) {
-      this(name, null);
-    }
+  public record ChecklistItemInput(String name) {
   }
 
   public CreateTaskCommand(

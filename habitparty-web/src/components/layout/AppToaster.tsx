@@ -37,48 +37,52 @@ export function AppToaster() {
         position="top-right"
         icons={{
           success: (
-            <div className="w-6 h-6 rounded-lg bg-emerald-500/15 dark:bg-emerald-500/20 border border-emerald-500/35 dark:border-emerald-500/40 flex items-center justify-center text-emerald-800 dark:text-emerald-400 shrink-0 shadow-2xs dark:shadow-[0_0_10px_rgba(16,185,129,0.25)]">
-              <CheckCircle2 size={15} />
+            <div className="w-6 h-6 rounded-lg bg-success-500/12 border border-success-500/35 flex items-center justify-center text-success-400 shrink-0">
+              <CheckCircle2 size={15} aria-hidden="true" />
             </div>
           ),
           error: (
-            <div className="w-6 h-6 rounded-lg bg-red-500/15 dark:bg-red-500/20 border border-red-500/35 dark:border-red-500/40 flex items-center justify-center text-red-700 dark:text-red-400 shrink-0 shadow-2xs dark:shadow-[0_0_10px_rgba(239,68,68,0.25)]">
-              <XCircle size={15} />
+            <div className="w-6 h-6 rounded-lg bg-danger-500/12 border border-danger-500/35 flex items-center justify-center text-danger-400 shrink-0">
+              <XCircle size={15} aria-hidden="true" />
             </div>
           ),
           warning: (
-            <div className="w-6 h-6 rounded-lg bg-amber-500/15 dark:bg-amber-500/20 border border-amber-500/35 dark:border-amber-500/40 flex items-center justify-center text-amber-800 dark:text-amber-400 shrink-0 shadow-2xs dark:shadow-[0_0_10px_rgba(245,158,11,0.25)]">
-              <AlertTriangle size={15} />
+            <div className="w-6 h-6 rounded-lg bg-amber-500/12 dark:bg-warning-500/15 border border-amber-500/35 dark:border-warning-500/40 flex items-center justify-center text-gold-ink dark:text-warning-400 shrink-0">
+              <AlertTriangle size={15} aria-hidden="true" />
             </div>
           ),
           info: (
-            <div className="w-6 h-6 rounded-lg bg-sky-500/15 dark:bg-sky-500/20 border border-sky-500/35 dark:border-sky-500/40 flex items-center justify-center text-sky-700 dark:text-sky-400 shrink-0 shadow-2xs dark:shadow-[0_0_10px_rgba(56,189,248,0.25)]">
-              <Info size={15} />
+            <div className="w-6 h-6 rounded-lg bg-info/12 border border-info/35 flex items-center justify-center text-info shrink-0">
+              <Info size={15} aria-hidden="true" />
             </div>
           ),
           loading: (
-            <div className="w-6 h-6 rounded-lg bg-amber-500/15 dark:bg-gold/20 border border-amber-500/35 dark:border-gold/40 flex items-center justify-center text-amber-800 dark:text-gold shrink-0">
-              <Loader2 size={15} className="animate-spin" />
+            <div className="w-6 h-6 rounded-lg bg-amber-500/12 dark:bg-gold/15 border border-amber-500/35 dark:border-gold/35 flex items-center justify-center text-gold-ink dark:text-gold shrink-0">
+              <Loader2
+                size={15}
+                className="motion-safe:animate-spin"
+                aria-hidden="true"
+              />
             </div>
           ),
         }}
         toastOptions={{
           classNames: {
             toast:
-              "!bg-card dark:!bg-surface !border-neutral-700 dark:!border-primary/35 !text-neutral-50 shadow-card-active dark:shadow-2xl rounded-2xl border text-sm font-medium !py-3.5 !px-4 !gap-3",
+              "!bg-card dark:!bg-popover !border-neutral-700/80 dark:!border-white/14 !text-neutral-50 shadow-xl rounded-2xl border text-sm font-medium !py-3.5 !px-4 !gap-3",
             title: "!text-neutral-50 font-bold text-sm leading-tight",
             description: "!text-neutral-300 text-xs mt-0.5 leading-snug",
             actionButton:
-              "bg-gold hover:bg-gold-hover text-on-gold font-bold transition-colors rounded-lg",
+              "bg-gold-warm hover:bg-gold-warm-hover text-on-gold font-bold transition-colors rounded-lg",
             cancelButton:
               "bg-surface hover:bg-surface-hover dark:bg-white/10 dark:hover:bg-white/15 text-neutral-300 transition-colors rounded-lg",
             error:
-              "!bg-card dark:!bg-gradient-to-r dark:!from-surface/98 dark:!to-red-950/40 !border-danger-500/50 dark:!border-danger-500/60 !text-neutral-50 shadow-card-active dark:shadow-[0_0_24px_rgba(239,68,68,0.22)]",
+              "!bg-card dark:!bg-popover !border-danger-500/45 dark:!border-danger-500/50 !text-neutral-50 shadow-xl",
             success:
-              "!bg-card dark:!bg-gradient-to-r dark:!from-surface/98 dark:!to-emerald-950/35 !border-success-500/50 dark:!border-emerald-500/50 !text-neutral-50 shadow-card-active dark:shadow-[0_0_24px_rgba(16,185,129,0.2)]",
+              "!bg-card dark:!bg-popover !border-success-500/45 dark:!border-success-500/50 !text-neutral-50 shadow-xl",
             warning:
-              "!bg-card dark:!bg-gradient-to-r dark:!from-surface/98 dark:!to-amber-950/35 !border-warning-500/50 dark:!border-warning-500/60 !text-neutral-50 shadow-card-active dark:shadow-[0_0_24px_rgba(245,158,11,0.2)]",
-            info: "!bg-card dark:!bg-gradient-to-r dark:!from-surface/98 dark:!to-sky-950/35 !border-info/50 dark:!border-info/60 !text-neutral-50 shadow-card-active dark:shadow-[0_0_24px_rgba(56,189,248,0.2)]",
+              "!bg-card dark:!bg-popover !border-warning-500/45 dark:!border-warning-500/50 !text-neutral-50 shadow-xl",
+            info: "!bg-card dark:!bg-popover !border-info/45 dark:!border-info/50 !text-neutral-50 shadow-xl",
           },
         }}
       />

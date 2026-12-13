@@ -118,8 +118,8 @@ export default async function HistoryPage({ searchParams }: HistoryPageProps) {
       <ExperienceModeFallbackProvider
         mode={resolveExperienceMode(currentUser.experienceMode)}
       >
-        <PageWrapper className="md:py-4">
-          <div className="flex flex-col gap-3 sm:gap-3.5 w-full max-w-6xl mx-auto pb-4 lg:pb-1">
+        <PageWrapper className="p-3.5 sm:p-4 md:px-5 md:py-4 gap-3.5 sm:gap-4">
+          <div className="flex flex-col gap-3.5 sm:gap-4 w-full max-w-6xl mx-auto pb-4 lg:pb-1">
             {/* Welcome Card com totais reais do período filtrado (oculto quando há erro para não exibir KPIs zerados falsos) */}
             {!historyResult.error && (
               <HistoryWelcomeCard
@@ -143,7 +143,7 @@ export default async function HistoryPage({ searchParams }: HistoryPageProps) {
             {historyResult.error ? (
               <div
                 role="alert"
-                className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-red-500/35 bg-red-500/10 p-4 text-xs text-red-700 dark:text-red-300"
+                className="app-card flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border-danger-500/35 bg-danger-500/[0.06] p-4 text-xs text-danger-500 dark:text-rose-300"
               >
                 <div className="flex items-start gap-2.5">
                   <AlertTriangle
@@ -161,7 +161,7 @@ export default async function HistoryPage({ searchParams }: HistoryPageProps) {
                 <RetryRefreshButton
                   label={tPage("retryButton")}
                   iconSize={14}
-                  className="px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white font-bold shrink-0 transition-colors"
+                  className="px-3 py-1.5 rounded-lg bg-danger-500 hover:bg-danger-hover text-white font-semibold shrink-0 transition-colors outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
                 />
               </div>
             ) : (

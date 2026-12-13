@@ -80,6 +80,15 @@ public class InventoryItemJpaEntity extends BaseUuidJpaEntity {
   @Column(name = "loot_items_snapshot")
   private List<MysteryBoxLootItem> lootItemsSnapshot;
 
+  @Column(name = "selected_queue_item_id")
+  private UUID selectedQueueItemId;
+
+  @Column(name = "selected_queue_title", length = 120)
+  private String selectedQueueTitle;
+
+  @Column(name = "selected_queue_url", length = 500)
+  private String selectedQueueUrl;
+
   @Column(name = "acquired_at", nullable = false, updatable = false)
   private LocalDateTime acquiredAt;
 

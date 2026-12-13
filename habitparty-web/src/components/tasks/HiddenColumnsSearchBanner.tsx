@@ -2,7 +2,12 @@
 
 import { Columns3, Eye } from "lucide-react";
 import { useTranslations } from "next-intl";
+import {
+  APP_ACTION_GHOST,
+  APP_ACTION_SECONDARY,
+} from "@/components/ui/appActionStyles";
 import type { HiddenColumnMatch } from "@/hooks/useBoardFilters";
+import { cn } from "@/utils";
 
 interface HiddenColumnsSearchBannerProps {
   matches: ReadonlyArray<HiddenColumnMatch>;
@@ -26,13 +31,9 @@ export function HiddenColumnsSearchBanner({
   const totalMatches = matches.reduce((sum, item) => sum + item.count, 0);
 
   return (
-    <div className="shrink-0 flex flex-wrap items-center justify-between gap-2.5 px-3.5 py-2 rounded-xl border border-amber-500/35 bg-amber-500/[0.08] dark:border-gold/35 dark:bg-gold/[0.08] text-xs animate-in fade-in duration-150">
+    <div className="app-card shrink-0 flex flex-wrap items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-xl text-xs animate-in fade-in duration-150">
       <div className="flex items-center gap-2 text-neutral-100 min-w-0">
-        <Eye
-          size={14}
-          aria-hidden="true"
-          className="shrink-0 text-gold-ink dark:text-gold"
-        />
+        <Eye size={14} aria-hidden="true" className="shrink-0 text-info" />
         <output aria-live="polite" className="font-medium">
           {t("summary", {
             count: totalMatches,
@@ -48,10 +49,10 @@ export function HiddenColumnsSearchBanner({
             type="button"
             onClick={() => onRevealColumn?.(col.columnId)}
             title={t("revealColumnTitle", { column: col.title })}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg font-semibold bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-900 dark:bg-gold/15 dark:hover:bg-gold/25 dark:border-gold/40 dark:text-gold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+            className={cn(APP_ACTION_SECONDARY, "px-2.5 py-1")}
           >
             <span className="max-w-[140px] truncate">{col.title}</span>
-            <span className="px-1.5 py-0.5 rounded-full text-tiny font-bold bg-amber-500/20 dark:bg-gold/25 tabular-nums">
+            <span className="font-mono text-label-g font-semibold tabular-nums text-neutral-300">
               {col.count}
             </span>
           </button>
@@ -61,7 +62,7 @@ export function HiddenColumnsSearchBanner({
           <button
             type="button"
             onClick={onManageColumns}
-            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg font-semibold text-neutral-300 hover:text-neutral-50 hover:bg-surface-hover dark:hover:bg-white/10 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+            className={APP_ACTION_GHOST}
           >
             <Columns3 size={12} aria-hidden="true" />
             <span>{t("manageColumnsButton")}</span>

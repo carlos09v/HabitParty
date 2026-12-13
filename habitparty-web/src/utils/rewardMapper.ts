@@ -252,6 +252,8 @@ export function mapRewardDtoToReward(dto: RewardResponseDTO): Reward {
     icon,
     orderIndex: dto.orderIndex,
     lootItems: dto.lootItems,
+    createdAt: dto.createdAt ?? null,
+    queueItems: dto.queueItems ?? null,
   };
 }
 

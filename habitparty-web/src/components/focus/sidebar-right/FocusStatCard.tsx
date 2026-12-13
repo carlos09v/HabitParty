@@ -8,10 +8,11 @@ interface FocusStatCardProps {
   subtitle: string;
   tooltip?: string;
   valueClassName?: string;
+  className?: string;
 }
 
 /**
- * Cartão compacto reutilizável do grid 2×2 de indicadores da sidebar de foco.
+ * Célula compacta reutilizável da faixa 2×2 de indicadores da sidebar de foco.
  */
 export function FocusStatCard({
   label,
@@ -20,20 +21,24 @@ export function FocusStatCard({
   subtitle,
   tooltip,
   valueClassName,
+  className,
 }: FocusStatCardProps) {
   return (
     <div
-      className="rounded-xl border border-neutral-700 dark:border-primary/25 bg-card dark:bg-surface/50 shadow-2xs dark:shadow-none flex flex-col justify-between transition-colors hover:border-primary/40 dark:hover:border-gold/30 p-3 gap-2"
+      className={cn(
+        "flex flex-col justify-between p-3 gap-1.5 min-w-0",
+        className,
+      )}
       title={tooltip}
     >
-      <div className="flex items-center justify-between gap-1.5 text-neutral-400">
-        <span className="text-xs font-medium truncate">{label}</span>
+      <div className="flex items-center justify-between gap-1.5 min-w-0">
+        <span className="metric-label truncate">{label}</span>
         {icon}
       </div>
       <div className="flex flex-col gap-0.5 min-w-0">
         <div
           className={cn(
-            "text-subtitle-s font-bold text-neutral-50 dark:text-neutral-100 leading-tight tabular-nums truncate",
+            "metric-value text-lg sm:text-subtitle-s text-neutral-50 truncate",
             valueClassName,
           )}
         >

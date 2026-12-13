@@ -162,7 +162,7 @@ export function PrivacySettingsCard({ initialUser }: PrivacySettingsCardProps) {
   return (
     <div className="flex flex-col gap-6">
       {!user?.emailVerified && (
-        <aside className="flex items-center gap-2.5 rounded-xl border border-amber-500/35 bg-amber-500/10 px-3.5 py-2.5 text-xs font-medium text-amber-800 dark:text-amber-300">
+        <aside className="flex items-center gap-2.5 rounded-xl border border-amber-500/35 bg-amber-500/10 px-3.5 py-2.5 text-xs font-medium text-gold-ink dark:text-amber-300">
           <AlertTriangle size={15} className="shrink-0" aria-hidden="true" />
           <span>{t("unverifiedWarning")}</span>
         </aside>
@@ -249,7 +249,7 @@ export function PrivacySettingsCard({ initialUser }: PrivacySettingsCardProps) {
         disabled={isSavingPrivacy}
       />
 
-      <div className="flex justify-end pt-4 border-t border-neutral-700 dark:border-primary/20">
+      <div className="flex justify-end pt-4 border-t border-neutral-700/70 dark:border-white/[0.09]">
         <SettingsSaveButton
           type="button"
           onClick={handleSavePrivacy}

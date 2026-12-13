@@ -112,7 +112,7 @@ public class DeleteFocusRecordUseCase {
             inventoryItemPort.findById(itemId).ifPresent(item -> {
                 if (item.getStatus() == com.habitparty.core.domain.enums.InventoryItemStatus.CONSUMED) {
                     FocusRecordSupport.syncConsumedItemDescriptionSnapshot(
-                        userIdLogado, itemId, null, port, transactionPort);
+                        userIdLogado, itemId, item, null, port, transactionPort);
                 }
             });
         }

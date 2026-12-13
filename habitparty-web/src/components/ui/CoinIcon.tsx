@@ -10,7 +10,7 @@ export interface CoinIconProps {
   size?: number | "xs" | "sm" | "md" | "lg";
   /** Classes adicionais para o container/svg */
   className?: string;
-  /** Se deve exibir o brilho sutil (glow) em volta */
+  /** @deprecated Mantido apenas por compatibilidade; o padrão Operate proíbe halos neon. */
   withGlow?: boolean;
   /** Variante visual: automática pelo modo de experiência, moeda (Aventura) ou crédito (Essencial) */
   variant?: "auto" | "coin" | "credit";
@@ -34,7 +34,7 @@ const SIZE_MAP: Record<string, number> = {
 export function CoinIcon({
   size = "sm",
   className,
-  withGlow = false,
+  withGlow: _withGlow = false,
   variant = "auto",
   decorative = true,
   ariaLabel,
@@ -66,7 +66,6 @@ export function CoinIcon({
         xmlns="http://www.w3.org/2000/svg"
         className={cn(
           "shrink-0 inline-block align-middle select-none transition-transform",
-          withGlow && "filter drop-shadow-[0_0_4px_rgba(56,189,248,0.45)]",
           className,
         )}
         role={isDecorative ? undefined : "img"}
@@ -157,7 +156,6 @@ export function CoinIcon({
       xmlns="http://www.w3.org/2000/svg"
       className={cn(
         "shrink-0 inline-block align-middle select-none transition-transform",
-        withGlow && "filter drop-shadow-[0_0_4px_rgba(234,168,8,0.45)]",
         className,
       )}
       role={isDecorative ? undefined : "img"}

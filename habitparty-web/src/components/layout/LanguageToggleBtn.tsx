@@ -51,9 +51,9 @@ export function LanguageToggleBtn({
   const LeadingIcon = isSwitching ? Loader2 : Languages;
 
   const iconClasses = cn(
-    "relative inline-flex items-center justify-center gap-1.5 h-9 px-2.5 rounded-xl transition-colors duration-200 cursor-pointer select-none outline-none focus-visible:ring-2 focus-visible:ring-focus-ring group disabled:cursor-wait disabled:opacity-80",
-    "border border-neutral-700 bg-card hover:bg-surface-hover hover:border-primary/40 text-neutral-200 hover:text-neutral-50 shadow-2xs",
-    "dark:border-white/12 dark:bg-white/[0.04] dark:hover:bg-white/[0.09] dark:hover:border-gold/40 dark:text-neutral-200 dark:hover:text-white dark:shadow-none",
+    "relative inline-flex items-center justify-center gap-1.5 h-9 px-2.5 rounded-xl transition-colors duration-200 cursor-pointer select-none outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring group disabled:cursor-wait disabled:opacity-80",
+    "border border-neutral-700/80 bg-card hover:bg-surface-hover hover:border-primary/45 text-neutral-200 hover:text-neutral-50",
+    "dark:border-white/12 dark:bg-white/[0.04] dark:hover:bg-white/[0.09] dark:hover:border-primary-light/45 dark:text-neutral-200 dark:hover:text-white",
     className,
   );
 
@@ -61,12 +61,12 @@ export function LanguageToggleBtn({
     <>
       <LeadingIcon
         className={cn(
-          "w-4 h-4 text-primary dark:text-primary-light group-hover:text-gold-ink dark:group-hover:text-gold transition-colors shrink-0",
-          isSwitching && "animate-spin text-gold-ink dark:text-gold",
+          "w-4 h-4 text-primary dark:text-primary-light transition-colors shrink-0",
+          isSwitching && "motion-safe:animate-spin",
         )}
         aria-hidden="true"
       />
-      <span className="text-[11px] font-extrabold tracking-wider uppercase text-neutral-100 group-hover:text-gold-ink dark:group-hover:text-gold transition-colors">
+      <span className="font-mono text-label-g font-semibold text-neutral-100 transition-colors">
         {displayIsEnglish ? "EN" : "PT"}
       </span>
     </>
@@ -105,7 +105,7 @@ export function LanguageToggleBtn({
   }
 
   const rowClasses = cn(
-    "flex w-full items-center justify-between px-3 py-2 rounded-lg transition-colors text-body-s font-medium outline-none focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring text-neutral-200 hover:bg-surface-hover hover:text-neutral-50 dark:text-neutral-300 dark:hover:bg-neutral-500/10 dark:hover:text-neutral-50 border-r-2 border-transparent text-left cursor-pointer group select-none disabled:cursor-wait disabled:opacity-80",
+    "flex w-full items-center justify-between px-3 py-2 rounded-lg transition-colors text-body-s font-medium outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring text-neutral-200 hover:bg-neutral-50/6 hover:text-neutral-50 border border-transparent text-left cursor-pointer group select-none disabled:cursor-wait disabled:opacity-80",
     className,
   );
 
@@ -116,38 +116,38 @@ export function LanguageToggleBtn({
           <LeadingIcon
             size={18}
             className={cn(
-              "text-primary dark:text-primary-light group-hover:text-gold-ink dark:group-hover:text-gold transition-colors",
-              isSwitching && "animate-spin text-gold-ink dark:text-gold",
+              "text-primary dark:text-primary-light transition-colors",
+              isSwitching && "motion-safe:animate-spin",
             )}
             aria-hidden="true"
           />
         </span>
-        <span className="text-neutral-200 group-hover:text-neutral-50 dark:text-neutral-200 dark:group-hover:text-neutral-50 transition-colors">
+        <span className="text-neutral-200 group-hover:text-neutral-50 transition-colors">
           {t("label")}
         </span>
       </div>
 
       {/* Indicador de Idioma Ativo (ou de destino, durante a troca) */}
       <div
-        className="inline-flex shrink-0 items-center gap-1 rounded-full bg-surface border border-neutral-700 dark:bg-neutral-900/90 dark:border-white/15 px-1.5 py-0.5 text-[10px] font-extrabold tracking-wider"
+        className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-surface border border-neutral-700/80 dark:bg-black/25 dark:border-white/14 p-0.5 font-mono text-tiny font-semibold"
         aria-hidden="true"
       >
         <span
           className={cn(
-            "px-1 py-0.5 rounded-full transition-colors",
+            "px-1.5 py-0.5 rounded-full transition-colors",
             displayIsEnglish
-              ? "bg-gold text-on-gold"
-              : "text-neutral-400 group-hover:text-neutral-200 dark:text-neutral-400 dark:group-hover:text-neutral-300",
+              ? "bg-primary text-on-primary"
+              : "text-neutral-400 group-hover:text-neutral-200",
           )}
         >
           EN
         </span>
         <span
           className={cn(
-            "px-1 py-0.5 rounded-full transition-colors",
+            "px-1.5 py-0.5 rounded-full transition-colors",
             !displayIsEnglish
-              ? "bg-gold text-on-gold"
-              : "text-neutral-400 group-hover:text-neutral-200 dark:text-neutral-400 dark:group-hover:text-neutral-300",
+              ? "bg-primary text-on-primary"
+              : "text-neutral-400 group-hover:text-neutral-200",
           )}
         >
           PT

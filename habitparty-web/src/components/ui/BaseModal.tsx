@@ -16,6 +16,7 @@ export interface BaseModalProps {
   description?: React.ReactNode;
   headerIcon?: React.ReactNode;
   headerIconClassName?: string;
+  headerIconVariant?: "box" | "plain";
   headerBadge?: React.ReactNode;
   children: React.ReactNode;
   maxWidth?: string;
@@ -37,10 +38,11 @@ export function BaseModal({
   description,
   headerIcon,
   headerIconClassName,
+  headerIconVariant = "box",
   headerBadge,
   children,
   maxWidth = "max-w-md",
-  borderColor = "border-primary/40",
+  borderColor = "border-neutral-700/75 dark:border-white/12",
   showCloseButton = true,
   preventClose = false,
   className,
@@ -111,7 +113,7 @@ export function BaseModal({
             type="button"
             onClick={onClose}
             disabled={preventClose}
-            className="absolute top-3 right-3 sm:top-4 sm:right-4 p-1.5 sm:p-1 text-neutral-300 hover:text-gold-ink dark:hover:text-gold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring rounded-md disabled:opacity-50 cursor-pointer"
+            className="absolute top-3 right-3 sm:top-4 sm:right-4 p-1.5 sm:p-1 text-neutral-400 hover:text-neutral-50 hover:bg-neutral-50/[0.06] transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring rounded-md disabled:opacity-50 cursor-pointer"
             aria-label={tModal("close")}
           >
             <X size={20} aria-hidden="true" />
@@ -119,15 +121,27 @@ export function BaseModal({
         )}
 
         {headerIcon ? (
-          <div className="flex items-center gap-3 mb-4 pr-9">
-            <div
-              className={cn(
-                "w-10 h-10 rounded-xl bg-gold/15 border border-gold/30 flex items-center justify-center text-gold-ink dark:text-gold shadow-glow-gold-xs shrink-0 transition-colors",
-                headerIconClassName,
-              )}
-            >
-              {headerIcon}
-            </div>
+          <div className="flex items-center gap-2.5 sm:gap-3 mb-4 pr-9 shrink-0">
+            {headerIconVariant === "plain" ? (
+              <span
+                className={cn(
+                  "flex items-center justify-center text-neutral-300 shrink-0",
+                  headerIconClassName,
+                )}
+                aria-hidden="true"
+              >
+                {headerIcon}
+              </span>
+            ) : (
+              <div
+                className={cn(
+                  "w-9 h-9 rounded-lg bg-surface dark:bg-white/[0.06] border border-neutral-700/75 dark:border-white/12 flex items-center justify-center text-neutral-200 shrink-0 transition-colors",
+                  headerIconClassName,
+                )}
+              >
+                {headerIcon}
+              </div>
+            )}
             {headerExtra}
             <div className="flex flex-col min-w-0">
               {title && (
@@ -152,12 +166,12 @@ export function BaseModal({
         ) : (
           <>
             {(title || headerExtra) && (
-              <div className="flex items-center gap-2 mb-4 pr-9">
+              <div className="flex items-center gap-2 mb-4 pr-9 shrink-0">
                 {headerExtra}
                 {title && (
                   <h2
                     id={titleId}
-                    className="text-label-g uppercase tracking-wider text-gold-ink dark:text-gold font-bold flex items-center gap-2 flex-wrap"
+                    className="text-sm sm:text-base font-bold text-neutral-50 tracking-[-0.01em] flex items-center gap-2 flex-wrap"
                   >
                     <span>{title}</span>
                     {headerBadge}

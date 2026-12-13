@@ -35,6 +35,7 @@ import {
 import {
   PREFERENCE_COOKIE_OPTIONS,
   writeThemePreferenceCookies,
+  writeUiStylePreferenceCookie,
 } from "@/utils/themeCookies";
 
 /**
@@ -167,6 +168,7 @@ export async function completeFirstStepOnboardingAction(
   writeThemePreferenceCookies(cookieStore, candidateTheme, {
     isPremium: Boolean(updatedUser.isPremium),
   });
+  writeUiStylePreferenceCookie(cookieStore, updatedUser.uiStyle);
 
   let starterPackPartialWarning = false;
   let didSeedFocus = false;

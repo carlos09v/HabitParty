@@ -1,10 +1,7 @@
 import {
-  countRewardedChecklistItems,
   hasTodoIncrementalBaseline,
-  MAX_REWARDED_SUBTASKS,
   normalizeTaskDifficulty,
   normalizeTaskType,
-  supportsRewardedChecklistSteps,
 } from "@/constants/task";
 import type { AppLocale } from "@/i18n/config";
 import type { FocusableTaskItem } from "@/types/focus";
@@ -32,7 +29,7 @@ import {
  * no popover antes da conclusão da tarefa (margem de tolerância de +15 min acima do guia oficial).
  *
  * Curva calibrada (+90 min por unidade plena = 20 XP/h e 3,33 🪙/h na tarefa, em sintonia 3:1–4:1 com o Focus):
- * - Diárias: até 5x (6h45+, espelhando o limite manual de 4 etapas recompensadas)
+ * - Diárias: até 5x (6h45+ em Foco)
  * - Afazeres (To-Dos): até 6x pleno (8h15–11h14, 1 expediente ~8h–9h) + Soft Cap 50% (+3h) em 7x (11h15) e 8x (14h15+)
  */
 export const FOCUS_EFFORT_THRESHOLDS = {
@@ -42,7 +39,7 @@ export const FOCUS_EFFORT_THRESHOLDS = {
   MIN_HARD_2X_MINUTES: 135,
   EXTRA_HARD_UNIT_STEP_MINUTES: 90,
   SOFT_CAP_HARD_UNIT_STEP_MINUTES: 180,
-  MAX_DAILY_EFFORT_UNITS: 1 + MAX_REWARDED_SUBTASKS,
+  MAX_DAILY_EFFORT_UNITS: 5,
   TODO_FULL_EFFORT_UNITS: 6,
   MAX_TODO_EFFORT_UNITS: 8,
 } as const;
@@ -213,31 +210,17 @@ export function resolveTaskBaselineEffortTier(
     | "type"
     | "taskType"
     | "difficulty"
-    | "checklist"
     | "claimedXp"
     | "claimedCoins"
     | "claimedEffortUnits"
     | "claimedDifficulty"
-  > & { rewardedStepsCount?: number },
+  >,
 ): SuggestedEffortTier | null {
   const taskType = normalizeTaskType(task);
   if (taskType === "habit") return null;
 
   const currentDifficulty = normalizeTaskDifficulty(task.difficulty);
-  const resolvedStepsCount =
-    typeof task.rewardedStepsCount === "number" &&
-    Number.isFinite(task.rewardedStepsCount)
-      ? Math.max(
-          0,
-          Math.min(MAX_REWARDED_SUBTASKS, Math.floor(task.rewardedStepsCount)),
-        )
-      : countRewardedChecklistItems(task.checklist);
-  const currentUnits = supportsRewardedChecklistSteps(
-    taskType,
-    currentDifficulty,
-  )
-    ? 1 + resolvedStepsCount
-    : 1;
+  const currentUnits = 1;
 
   let baselineDifficulty: TaskDifficultyOption = currentDifficulty;
   let baselineUnits = currentUnits;

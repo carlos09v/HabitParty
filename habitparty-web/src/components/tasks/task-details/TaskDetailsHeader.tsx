@@ -42,16 +42,16 @@ function TaskHeaderStreakBadge({
 
   return (
     <span
-      className="flex items-center gap-1 text-tiny text-warning-500 font-bold shrink-0"
+      className="flex items-center gap-1 font-mono text-tiny tabular-nums text-warning-400 dark:text-warning-500 font-semibold shrink-0"
       title={title}
     >
-      <Flame size={12} className="fill-warning-500 text-warning-500" />
+      <Flame size={12} className="fill-current shrink-0" aria-hidden="true" />
       <span>
         {streak}
         {streakUnit}
       </span>
       {highestStreak > streak && (
-        <span className="text-[10px] font-semibold text-amber-800/95 dark:text-gold/85">
+        <span className="text-tiny font-semibold text-gold-ink dark:text-gold/85">
           (
           {t("recordShort", {
             count: highestStreak,
@@ -143,13 +143,14 @@ export function TaskDetailsHeader({
             {canMoveColumn ? (
               <Select
                 variant="filter"
-                compact
+                size="xs"
+                active={false}
                 usePortal
                 align="left"
                 icon={
                   <FolderKanban
                     size={11}
-                    className="text-gold-ink dark:text-gold/80 shrink-0"
+                    className="text-neutral-400 shrink-0"
                     aria-hidden="true"
                   />
                 }
@@ -163,7 +164,7 @@ export function TaskDetailsHeader({
                 }}
                 className="max-w-[138px]"
                 dropdownClassName="w-52"
-                triggerClassName="px-2! py-0.5! min-h-0! h-auto! rounded-md! text-tiny! font-semibold bg-surface! border-neutral-700/80! dark:bg-white/6! dark:border-white/10! text-neutral-300! hover:border-primary/45! dark:hover:border-gold/45!"
+                triggerClassName="bg-surface border-neutral-700/80 dark:bg-white/6 dark:border-white/10 text-neutral-300 hover:border-neutral-500 dark:hover:border-white/25"
               />
             ) : (
               columnTitle && (
@@ -173,7 +174,7 @@ export function TaskDetailsHeader({
                 >
                   <FolderKanban
                     size={11}
-                    className="text-gold-ink dark:text-gold/80 shrink-0"
+                    className="text-neutral-400 shrink-0"
                     aria-hidden="true"
                   />
                   <span className="truncate">{columnTitle}</span>
@@ -202,10 +203,10 @@ export function TaskDetailsHeader({
             {habitScore !== 0 && (
               <span
                 className={cn(
-                  "px-1.5 py-0.5 rounded text-tiny font-bold shrink-0",
+                  "px-1.5 py-0.5 rounded font-mono text-tiny font-bold tabular-nums shrink-0",
                   habitScore > 0
-                    ? "text-success-500 bg-success-500/10"
-                    : "text-danger-500 bg-danger-500/10",
+                    ? "text-success-300 dark:text-emerald-400 bg-emerald-500/10"
+                    : "text-danger-500 dark:text-rose-400 bg-danger-500/10",
                 )}
                 title={t("repetitionsTitle")}
               >
@@ -265,7 +266,7 @@ export function TaskDetailsHeader({
           <button
             type="button"
             onClick={onEdit}
-            className="w-9 h-9 sm:w-7 sm:h-7 rounded-lg flex items-center justify-center text-neutral-400 hover:text-gold hover:bg-white/10 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+            className="w-9 h-9 sm:w-7 sm:h-7 rounded-lg flex items-center justify-center text-neutral-400 hover:text-neutral-50 hover:bg-neutral-50/[0.06] transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
             aria-label={t("editFullAria")}
             title={t("editFullTitle")}
           >
@@ -276,7 +277,7 @@ export function TaskDetailsHeader({
           <button
             type="button"
             onClick={onClose}
-            className="w-9 h-9 sm:w-7 sm:h-7 rounded-lg flex items-center justify-center text-neutral-400 hover:text-neutral-100 hover:bg-white/10 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+            className="w-9 h-9 sm:w-7 sm:h-7 rounded-lg flex items-center justify-center text-neutral-400 hover:text-neutral-100 hover:bg-white/10 transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
             aria-label={t("closeAria")}
             title={t("closeTitle")}
           >

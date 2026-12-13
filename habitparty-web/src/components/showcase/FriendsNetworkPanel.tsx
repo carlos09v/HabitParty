@@ -17,6 +17,7 @@ import {
 } from "@/actions/socialActions";
 import { FriendActionConfirmationModal } from "@/components/showcase/FriendActionConfirmationModal";
 import { FriendCodeCard } from "@/components/social/FriendCodeCard";
+import { APP_ACTION_SECONDARY } from "@/components/ui/appActionStyles";
 import { useConfirmationDialog } from "@/hooks/useConfirmationDialog";
 import { useFriendshipMutations } from "@/hooks/useFriendshipMutations";
 import type { FriendsOverviewData, SearchSocialUserItem } from "@/types/social";
@@ -150,7 +151,7 @@ export function FriendsNetworkPanel({
   const blocked = overview?.blockedUsers ?? [];
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-5">
       <FriendCodeCard
         variant="card"
         friendCode={friendCode}
@@ -178,13 +179,13 @@ export function FriendsNetworkPanel({
           onOverviewUpdated?.(next);
         }}
         leadingIcon={
-          <div className="w-11 h-11 rounded-xl bg-gold/15 border border-gold/40 flex items-center justify-center text-amber-800 dark:text-gold shrink-0">
-            <KeyRound size={20} aria-hidden="true" />
+          <div className="w-10 h-10 rounded-xl bg-amber-500/12 dark:bg-gold/12 border border-amber-500/35 dark:border-gold/35 flex items-center justify-center text-gold-ink dark:text-gold shrink-0">
+            <KeyRound size={18} aria-hidden="true" />
           </div>
         }
         titleBadge={
           overview ? (
-            <span className="px-2 py-0.5 rounded-full bg-surface border border-neutral-700 dark:border-primary/25 text-[11px] font-bold text-neutral-300 tabular-nums">
+            <span className="px-2 py-0.5 rounded-full bg-surface dark:bg-white/[0.05] border border-neutral-700/75 dark:border-white/[0.1] text-label-g font-mono font-semibold text-neutral-300 tabular-nums">
               {t("networkCapacity", {
                 count: overview.friendsCount,
                 max: overview.maxFriends,
@@ -195,7 +196,7 @@ export function FriendsNetworkPanel({
         extraActions={
           <Link
             href="/settings?tab=privacy"
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border border-neutral-700 dark:border-primary/25 bg-surface/60 hover:bg-surface text-neutral-300 hover:text-neutral-50 transition-colors"
+            className={`${APP_ACTION_SECONDARY} py-2 rounded-xl`}
           >
             <Settings size={14} aria-hidden="true" />
             <span>{t("privacyShortcut")}</span>

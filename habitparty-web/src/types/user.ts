@@ -1,5 +1,6 @@
 import type { components } from "@/api/schema";
 import type { FriendRequestPolicy, PrivacyLevel } from "@/types/social";
+import type { UiStyle } from "@/types/ui";
 
 export type StreakRecoveryResponseDTO =
   components["schemas"]["StreakRecoveryResponseDTO"];
@@ -26,6 +27,7 @@ export type UserResponseDTO = components["schemas"]["UserResponseDTO"] & {
   theme?: string | null;
   equippedTitle?: string | null;
   avatarPreset?: string | null;
+  uiStyle?: UiStyle | null;
   friendCode?: string;
   profileVisibility?: PrivacyLevel;
   statsVisibility?: PrivacyLevel;
@@ -39,6 +41,7 @@ export type UserResponseDTO = components["schemas"]["UserResponseDTO"] & {
 export type CreateUserDTO = components["schemas"]["CreateUserDTO"];
 export type UpdateUserDTO = components["schemas"]["UpdateUserDTO"] & {
   theme?: string;
+  uiStyle?: UiStyle;
   clearDailyFocusGoal?: boolean;
 };
 export type UpdateUserPasswordDTO =

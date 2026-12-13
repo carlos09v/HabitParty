@@ -15,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.habitparty.application.ports.RewardRepository;
 import com.habitparty.application.ports.TransactionHistoryRepository;
 import com.habitparty.application.ports.UserRepository;
+import com.habitparty.application.usecases.transaction.TransactionReversalPayload;
 import com.habitparty.core.domain.entities.TransactionHistory;
 import com.habitparty.core.domain.entities.User;
 import com.habitparty.core.domain.entities.reward.DebtInterestPolicy;
@@ -103,6 +104,11 @@ public class PayDebtPartialUseCase {
     DebtInterestPolicy.PartialPaymentAllocation allocation =
         DebtInterestPolicy.simulatePartialPayment(beforeSnapshot, amountToApply);
 
+    String debtReversalSnapshot =
+        TransactionReversalPayload.toJson(
+            TransactionReversalPayload.forDebtPayment(
+                reward, allocation.fullyPaid()));
+
     // 3. Debita saldo efetivo (limitado ao saldo total da dívida)
     user.spendMoney(allocation.effectivePayment());
     userPort.save(user);
@@ -129,7 +135,8 @@ public class PayDebtPartialUseCase {
         allocation.principalPaid(),
         allocation.interestPaid(),
         remainingBalance,
-        nowLocal);
+        nowLocal,
+        debtReversalSnapshot);
 
     transactionHistoryRepositoryPort.save(transaction);
 

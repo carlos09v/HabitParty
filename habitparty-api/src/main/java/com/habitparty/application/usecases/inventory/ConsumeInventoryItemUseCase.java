@@ -16,10 +16,12 @@ import com.habitparty.application.ports.TransactionHistoryRepository;
 import com.habitparty.application.ports.UserRepository;
 import com.habitparty.application.usecases.achievement.EvaluateUserAchievementsUseCase;
 import com.habitparty.application.usecases.focus.FocusRecordSupport;
+import com.habitparty.application.usecases.reward.RewardQueueUseCase;
 import com.habitparty.core.domain.entities.InventoryItem;
 import com.habitparty.core.domain.entities.TransactionHistory;
 import com.habitparty.core.domain.entities.User;
 import com.habitparty.core.domain.entities.focus.FocusRecord;
+import com.habitparty.core.domain.entities.reward.RewardQueueItem;
 import com.habitparty.core.domain.enums.FocusRecordType;
 import com.habitparty.core.domain.enums.InventoryItemStatus;
 import com.habitparty.core.domain.enums.RewardType;
@@ -33,6 +35,7 @@ public class ConsumeInventoryItemUseCase {
   private FocusRecordRepository focusRecordPort;
   private UserRepository userPort;
   private EvaluateUserAchievementsUseCase evaluateUserAchievementsUseCase;
+  private RewardQueueUseCase rewardQueueUseCase;
   private Clock clock = Clock.systemUTC();
 
   public ConsumeInventoryItemUseCase(InventoryItemRepository port,
@@ -64,11 +67,39 @@ public class ConsumeInventoryItemUseCase {
     }
   }
 
+  @Autowired(required = false)
+  public void setRewardQueueUseCase(RewardQueueUseCase rewardQueueUseCase) {
+    this.rewardQueueUseCase = rewardQueueUseCase;
+  }
+
   @Transactional
   public void execute(UUID itemId, UUID userIdLogado) {
+    execute(itemId, userIdLogado, null, false, false, null);
+  }
+
+  @Transactional
+  public void execute(
+      UUID itemId,
+      UUID userIdLogado,
+      UUID queueItemId,
+      boolean markQueueItemCompleted,
+      String customNote) {
+    execute(itemId, userIdLogado, queueItemId, false, markQueueItemCompleted, customNote);
+  }
+
+  @Transactional
+  public void execute(
+      UUID itemId,
+      UUID userIdLogado,
+      UUID queueItemId,
+      boolean clearQueueItem,
+      boolean markQueueItemCompleted,
+      String customNote) {
     InventoryItem item = port.findByIdForUpdate(itemId)
         .orElseThrow(() -> new ResourceNotFoundException("Item não encontrado"));
     item.validateOwnership(userIdLogado);
+
+    bindQueueItemIfPresent(item, queueItemId, clearQueueItem, userIdLogado);
 
     // Funciona tanto para SINGLE_USE (botão Usar da mochila)
     // quanto para TIME_BASED esgotado (botão Concluir da tela de Foco ou mochila)
@@ -76,12 +107,16 @@ public class ConsumeInventoryItemUseCase {
 
     port.save(item);
 
-    String descriptionSnapshot = null;
+    markQueueItemCompletedIfRequested(item, markQueueItemCompleted, userIdLogado);
+
+    String cleanCustomNote = normalizeCustomNote(customNote);
+    String descriptionSnapshot = cleanCustomNote;
     Integer durationMinutesSnapshot = null;
     if (item.getRewardTypeSnapshot() == RewardType.TIME_BASED) {
       List<FocusRecord> itemRecords = FocusRecordSupport.collectInventoryRecordsIncluding(
           item.getId(), null, focusRecordPort);
-      descriptionSnapshot = FocusRecordSupport.consolidateInventoryNotes(itemRecords);
+      String sessionNotes = FocusRecordSupport.consolidateInventoryNotes(itemRecords);
+      descriptionSnapshot = mergeSessionNotesAndCustomNote(sessionNotes, cleanCustomNote);
       durationMinutesSnapshot = FocusRecordSupport.resolveConsumedDurationMinutes(item, itemRecords, 0);
     }
 
@@ -102,6 +137,27 @@ public class ConsumeInventoryItemUseCase {
    */
   @Transactional
   public FocusRecord executeUseNow(UUID itemId, UUID userIdLogado) {
+    return executeUseNow(itemId, userIdLogado, null, false, false, null);
+  }
+
+  @Transactional
+  public FocusRecord executeUseNow(
+      UUID itemId,
+      UUID userIdLogado,
+      UUID queueItemId,
+      boolean markQueueItemCompleted,
+      String customNote) {
+    return executeUseNow(itemId, userIdLogado, queueItemId, false, markQueueItemCompleted, customNote);
+  }
+
+  @Transactional
+  public FocusRecord executeUseNow(
+      UUID itemId,
+      UUID userIdLogado,
+      UUID queueItemId,
+      boolean clearQueueItem,
+      boolean markQueueItemCompleted,
+      String customNote) {
     if (focusRecordPort == null) {
       throw new IllegalStateException("Repositório de registros de foco não disponível.");
     }
@@ -122,6 +178,8 @@ public class ConsumeInventoryItemUseCase {
       throw new DomainValidationException("Este item não pode ser consumido no estado atual.");
     }
 
+    bindQueueItemIfPresent(item, queueItemId, clearQueueItem, userIdLogado);
+
     int secondsBefore = item.getRemainingSeconds().orElse(0);
     if (secondsBefore <= 1) {
       throw new DomainValidationException(
@@ -134,6 +192,11 @@ public class ConsumeInventoryItemUseCase {
     item.consumeImmediately();
     port.save(item);
 
+    UUID completedQueueItemId = markQueueItemCompletedIfRequested(item, markQueueItemCompleted, userIdLogado);
+
+    String cleanCustomNote = normalizeCustomNote(customNote);
+    String focusRecordNotes = FocusRecordSupport.enrichWithQueueSelection(item, cleanCustomNote);
+
     FocusRecord newRecord = new FocusRecord(
         null,
         userIdLogado,
@@ -141,7 +204,7 @@ public class ConsumeInventoryItemUseCase {
         item.getId(),
         null,
         null,
-        null,
+        focusRecordNotes,
         serverStartTime,
         serverEndTime,
         FocusRecordType.STOPWATCH,
@@ -173,11 +236,65 @@ public class ConsumeInventoryItemUseCase {
         userPort,
         evaluateUserAchievementsUseCase);
 
-    return savedRecord
+    FocusRecord enriched = savedRecord
         .withInventoryItemMetadata(
             item.getNameSnapshot(),
             item.getIconSnapshot().orElse(null),
             item.getStatus())
         .withInventoryItemConsumed(true);
+    return completedQueueItemId != null
+        ? enriched.withCompletedQueueItemId(completedQueueItemId)
+        : enriched;
+  }
+
+  private void bindQueueItemIfPresent(
+      InventoryItem item,
+      UUID queueItemId,
+      boolean clearQueueItem,
+      UUID userIdLogado) {
+    if (queueItemId != null && rewardQueueUseCase != null) {
+      RewardQueueItem queueItem = rewardQueueUseCase.resolveValidQueueItemForReward(
+          item.getRewardId(), queueItemId, userIdLogado);
+      item.bindQueueItem(queueItem.getId(), queueItem.getTitle(), queueItem.getUrl().orElse(null));
+    } else if (clearQueueItem) {
+      item.clearQueueItem();
+    }
+  }
+
+  private UUID markQueueItemCompletedIfRequested(
+      InventoryItem item, boolean markQueueItemCompleted, UUID userIdLogado) {
+    if (markQueueItemCompleted && rewardQueueUseCase != null && item.getSelectedQueueItemId().isPresent()) {
+      UUID qId = item.getSelectedQueueItemId().get();
+      if (rewardQueueUseCase.markItemCompletedIfOwned(qId, userIdLogado)) {
+        return qId;
+      }
+    }
+    return null;
+  }
+
+  private static String mergeSessionNotesAndCustomNote(String sessionNotes, String cleanCustomNote) {
+    if (sessionNotes == null) {
+      return cleanCustomNote;
+    }
+    if (cleanCustomNote == null) {
+      return sessionNotes;
+    }
+    for (String line : sessionNotes.split("\\R")) {
+      if (line.trim().equals(cleanCustomNote)) {
+        return sessionNotes;
+      }
+    }
+    return sessionNotes + "\n" + cleanCustomNote;
+  }
+
+  private static String normalizeCustomNote(String customNote) {
+    if (customNote == null) {
+      return null;
+    }
+    String trimmed = customNote.trim();
+    if (trimmed.isEmpty()) {
+      return null;
+    }
+    return trimmed.length() > 500 ? trimmed.substring(0, 500) : trimmed;
   }
 }

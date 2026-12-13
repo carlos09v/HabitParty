@@ -3,6 +3,7 @@ package com.habitparty.core.domain.entities.reward;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -42,6 +43,7 @@ public class Reward implements OwnedByUser {
   private BigDecimal debtOriginalPrincipal;
   private BigDecimal debtAccruedInterestCarry;
   private BigDecimal debtInterestPaidTotal;
+  private LocalDateTime createdAt;
 
   public Reward(UUID id, UUID userId, String name, BigDecimal price, List<String> tags, RewardType type,
       int orderIndex, String icon, String description, RewardCategory category, Integer baseDurationMinutes,
@@ -91,6 +93,25 @@ public class Reward implements OwnedByUser {
       BigDecimal debtOriginalPrincipal,
       BigDecimal debtAccruedInterestCarry,
       BigDecimal debtInterestPaidTotal) {
+    this(id, userId, name, price, tags, type, orderIndex, icon, description, category, baseDurationMinutes,
+        packageLevel, lootItems, debtReferenceProfile, debtInterestStartedOn, debtInterestDailyRate,
+        debtInterestCapRate, debtGraceDays, hardcoreModeEnabled, debtOriginalPrincipal,
+        debtAccruedInterestCarry, debtInterestPaidTotal, null);
+  }
+
+  public Reward(UUID id, UUID userId, String name, BigDecimal price, List<String> tags, RewardType type,
+      int orderIndex, String icon, String description, RewardCategory category, Integer baseDurationMinutes,
+      RewardPackageLevel packageLevel, List<MysteryBoxLootItem> lootItems,
+      DebtReferenceProfile debtReferenceProfile,
+      LocalDate debtInterestStartedOn,
+      BigDecimal debtInterestDailyRate,
+      BigDecimal debtInterestCapRate,
+      Integer debtGraceDays,
+      boolean hardcoreModeEnabled,
+      BigDecimal debtOriginalPrincipal,
+      BigDecimal debtAccruedInterestCarry,
+      BigDecimal debtInterestPaidTotal,
+      LocalDateTime createdAt) {
     this.id = id;
     this.userId = userId;
     this.name = name;
@@ -101,6 +122,7 @@ public class Reward implements OwnedByUser {
     this.icon = icon;
     this.description = description;
     this.category = category;
+    this.createdAt = createdAt;
     this.debtReferenceProfile = category == RewardCategory.DEBT ? debtReferenceProfile : null;
     this.baseDurationMinutes = category == RewardCategory.DEBT
         ? normalizeDebtDurationMinutes(category, this.debtReferenceProfile, baseDurationMinutes)
@@ -526,5 +548,9 @@ public class Reward implements OwnedByUser {
 
   public BigDecimal getDebtInterestPaidTotal() {
     return debtInterestPaidTotal != null ? debtInterestPaidTotal : ZERO_MONEY;
+  }
+
+  public Optional<LocalDateTime> getCreatedAt() {
+    return Optional.ofNullable(createdAt);
   }
 }

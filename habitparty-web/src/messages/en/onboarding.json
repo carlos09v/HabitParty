@@ -3,6 +3,7 @@
     "title": "First Steps",
     "description": "Tailor HabitParty to your routine, focus rhythm, and goals in under a minute."
   },
+  "loading": "Loading initial setup...",
   "layout": {
     "headerBadge": "Initial Setup",
     "quickSetupHint": "~45 sec • Editable anytime",

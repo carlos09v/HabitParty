@@ -8,6 +8,7 @@ import {
   Globe,
   KeyRound,
   Languages,
+  Paintbrush,
   Palette,
   RotateCcw,
   ShieldCheck,
@@ -37,17 +38,20 @@ import { SoundNotificationSettings } from "@/components/settings/SoundNotificati
 import { SubscriptionSettingsCard } from "@/components/settings/SubscriptionSettingsCard";
 import { ThemeSettings } from "@/components/settings/ThemeSettings";
 import { TimezoneSettings } from "@/components/settings/TimezoneSettings";
+import { UiStyleSettings } from "@/components/settings/UiStyleSettings";
 import { WelcomeCardsSettings } from "@/components/settings/WelcomeCardsSettings";
 import { resolveSettingsTab } from "@/constants/settings";
+import { resolveUiStyleSessionState } from "@/constants/uiStyle";
 import { ExperienceModeFallbackProvider } from "@/hooks/useExperienceMode";
 import { ScopedIntlProvider } from "@/i18n/ScopedIntlProvider";
 import { getCurrentUser } from "@/services/userService";
 import type { SettingsTabId } from "@/types/settings";
-import type { DateFormat, ThemeId, TimeFormat } from "@/types/ui";
+import type { DateFormat, ThemeId, TimeFormat, UiStyle } from "@/types/ui";
 import type { UserResponseDTO } from "@/types/user";
 import {
   getDateFormat,
   getOptionalThemeCookie,
+  getOptionalUiStyleCookie,
   getTimeFormat,
 } from "@/utils/cookies";
 import { resolveExperienceMode } from "@/utils/experienceMode";
@@ -67,6 +71,7 @@ function renderActiveSettingsPanel(
   initialDateFormat: DateFormat | undefined,
   initialTimeFormat: TimeFormat | undefined,
   initialTheme: ThemeId | null,
+  initialUiStyle: UiStyle,
   serverNowMs: number,
 ): ReactNode {
   switch (activeTab) {
@@ -78,7 +83,13 @@ function renderActiveSettingsPanel(
           <SettingsCard
             title={t("cards.subscription")}
             description={t("cards.subscriptionDesc")}
-            icon={<Crown size={18} className="text-gold fill-gold" />}
+            icon={
+              <Crown
+                size={18}
+                className="text-gold-ink dark:text-gold"
+                aria-hidden="true"
+              />
+            }
           >
             <SubscriptionSettingsCard initialUser={user} />
           </SettingsCard>
@@ -86,7 +97,13 @@ function renderActiveSettingsPanel(
           <SettingsCard
             title={t("cards.profile")}
             description={t("cards.profileDesc")}
-            icon={<UserIcon size={18} className="text-gold" />}
+            icon={
+              <UserIcon
+                size={18}
+                className="text-neutral-300"
+                aria-hidden="true"
+              />
+            }
           >
             <ProfileForm initialUser={user} />
           </SettingsCard>
@@ -98,7 +115,13 @@ function renderActiveSettingsPanel(
           <SettingsCard
             title={t("cards.experienceMode")}
             description={t("cards.experienceModeDesc")}
-            icon={<Swords size={18} className="text-gold" />}
+            icon={
+              <Swords
+                size={18}
+                className="text-neutral-300"
+                aria-hidden="true"
+              />
+            }
           >
             <ExperienceModeSettings initialMode={user.experienceMode} />
           </SettingsCard>
@@ -106,7 +129,13 @@ function renderActiveSettingsPanel(
           <SettingsCard
             title={t("cards.routine")}
             description={t("cards.routineDesc")}
-            icon={<Compass size={18} className="text-gold" />}
+            icon={
+              <Compass
+                size={18}
+                className="text-neutral-300"
+                aria-hidden="true"
+              />
+            }
           >
             <RoutinePreferencesCard initialUser={user} />
           </SettingsCard>
@@ -114,7 +143,13 @@ function renderActiveSettingsPanel(
           <SettingsCard
             title={t("cards.language")}
             description={t("cards.languageDesc")}
-            icon={<Languages size={18} className="text-gold" />}
+            icon={
+              <Languages
+                size={18}
+                className="text-neutral-300"
+                aria-hidden="true"
+              />
+            }
           >
             <LanguageSettings />
           </SettingsCard>
@@ -122,7 +157,13 @@ function renderActiveSettingsPanel(
           <SettingsCard
             title={t("cards.timezone")}
             description={t("cards.timezoneDesc")}
-            icon={<Globe size={18} className="text-gold" />}
+            icon={
+              <Globe
+                size={18}
+                className="text-neutral-300"
+                aria-hidden="true"
+              />
+            }
           >
             <TimezoneSettings
               initialTimezone={user.timezone}
@@ -134,7 +175,13 @@ function renderActiveSettingsPanel(
           <SettingsCard
             title={t("cards.dateFormat")}
             description={t("cards.dateFormatDesc")}
-            icon={<Calendar size={18} className="text-gold" />}
+            icon={
+              <Calendar
+                size={18}
+                className="text-neutral-300"
+                aria-hidden="true"
+              />
+            }
           >
             <FormatPreferenceSettings
               kind="date"
@@ -145,7 +192,13 @@ function renderActiveSettingsPanel(
           <SettingsCard
             title={t("cards.timeFormat")}
             description={t("cards.timeFormatDesc")}
-            icon={<Clock size={18} className="text-gold" />}
+            icon={
+              <Clock
+                size={18}
+                className="text-neutral-300"
+                aria-hidden="true"
+              />
+            }
           >
             <FormatPreferenceSettings
               kind="time"
@@ -160,7 +213,13 @@ function renderActiveSettingsPanel(
           <SettingsCard
             title={t("cards.appearanceTheme")}
             description={t("cards.appearanceThemeDesc")}
-            icon={<Palette size={18} className="text-gold" />}
+            icon={
+              <Palette
+                size={18}
+                className="text-neutral-300"
+                aria-hidden="true"
+              />
+            }
           >
             <ThemeSettings
               initialTheme={initialTheme}
@@ -169,9 +228,25 @@ function renderActiveSettingsPanel(
           </SettingsCard>
 
           <SettingsCard
+            title={t("cards.uiStyle")}
+            description={t("cards.uiStyleDesc")}
+            icon={
+              <Paintbrush
+                size={18}
+                className="text-neutral-300"
+                aria-hidden="true"
+              />
+            }
+          >
+            <UiStyleSettings initialUiStyle={initialUiStyle} />
+          </SettingsCard>
+
+          <SettingsCard
             title={t("cards.welcomeCards")}
             description={t("cards.welcomeCardsDesc")}
-            icon={<Eye size={18} className="text-gold" />}
+            icon={
+              <Eye size={18} className="text-neutral-300" aria-hidden="true" />
+            }
           >
             <WelcomeCardsSettings initialUser={user} />
           </SettingsCard>
@@ -182,7 +257,13 @@ function renderActiveSettingsPanel(
         <SettingsCard
           title={t("cards.audioTitle")}
           description={t("cards.audioDesc")}
-          icon={<Volume2 className="text-gold" size={20} />}
+          icon={
+            <Volume2
+              className="text-neutral-300"
+              size={18}
+              aria-hidden="true"
+            />
+          }
         >
           <SoundNotificationSettings
             initialIsPremium={Boolean(user.isPremium)}
@@ -194,7 +275,13 @@ function renderActiveSettingsPanel(
         <SettingsCard
           title={t("cards.privacy")}
           description={t("cards.privacyDesc")}
-          icon={<ShieldCheck size={18} className="text-gold" />}
+          icon={
+            <ShieldCheck
+              size={18}
+              className="text-neutral-300"
+              aria-hidden="true"
+            />
+          }
         >
           <PrivacySettingsCard initialUser={user} />
         </SettingsCard>
@@ -205,7 +292,13 @@ function renderActiveSettingsPanel(
           <SettingsCard
             title={t("cards.changePassword")}
             description={t("cards.changePasswordDesc")}
-            icon={<KeyRound size={18} className="text-gold" />}
+            icon={
+              <KeyRound
+                size={18}
+                className="text-neutral-300"
+                aria-hidden="true"
+              />
+            }
           >
             <ChangePasswordCard initialUser={user} />
           </SettingsCard>
@@ -213,7 +306,13 @@ function renderActiveSettingsPanel(
           <SettingsCard
             title={t("cards.accountReset")}
             description={t("cards.accountResetDesc")}
-            icon={<RotateCcw size={18} className="text-amber-400" />}
+            icon={
+              <RotateCcw
+                size={18}
+                className="text-gold-ink dark:text-amber-400"
+                aria-hidden="true"
+              />
+            }
           >
             <AccountResetCard />
           </SettingsCard>
@@ -221,7 +320,13 @@ function renderActiveSettingsPanel(
           <SettingsCard
             title={t("cards.dangerZone")}
             description={t("cards.dangerZoneDesc")}
-            icon={<AlertTriangle size={18} className="text-red-400" />}
+            icon={
+              <AlertTriangle
+                size={18}
+                className="text-danger-500 dark:text-rose-400"
+                aria-hidden="true"
+              />
+            }
             variant="danger"
           >
             <DangerZoneCard initialUser={user} />
@@ -249,7 +354,7 @@ export default async function SettingsPage({
   }
 
   const activeTab = resolveSettingsTab(resolvedParams.tab);
-  const [initialDateFormat, initialTimeFormat, initialTheme] =
+  const [initialDateFormat, initialTimeFormat, initialTheme, cookieUiStyle] =
     await Promise.all([
       activeTab === "preferences"
         ? getDateFormat()
@@ -260,7 +365,14 @@ export default async function SettingsPage({
       activeTab === "appearance"
         ? getOptionalThemeCookie()
         : Promise.resolve(null),
+      activeTab === "appearance"
+        ? getOptionalUiStyleCookie()
+        : Promise.resolve(null),
     ]);
+  const initialUiStyle = resolveUiStyleSessionState({
+    cookieUiStyle,
+    userUiStyle: user.uiStyle,
+  });
   const serverNowMs = Date.now();
 
   return (
@@ -268,15 +380,15 @@ export default async function SettingsPage({
       <ExperienceModeFallbackProvider
         mode={resolveExperienceMode(user.experienceMode)}
       >
-        <PageWrapper>
+        <PageWrapper className="p-3.5 sm:p-4 md:px-5 md:py-4 gap-3.5 sm:gap-4">
           <SettingsDirtyProvider>
-            <div className="flex flex-col gap-6 w-full max-w-4xl mx-auto pb-16">
+            <div className="flex flex-col gap-5 w-full max-w-4xl mx-auto pb-14">
               {/* HEADER */}
-              <header className="flex flex-col gap-1 border-b border-primary/20 pb-4">
-                <h1 className="text-2xl sm:text-headline-s font-bold text-neutral-50 dark:drop-shadow-md">
+              <header className="flex flex-col gap-1.5 border-b border-neutral-700/75 dark:border-white/[0.09] pb-4">
+                <h1 className="display-heading text-2xl sm:text-headline-s font-bold text-neutral-50 tracking-[-0.02em]">
                   {t("headerTitle")}
                 </h1>
-                <p className="text-body-m text-neutral-300">
+                <p className="editorial-prose text-body-s sm:text-body-m text-neutral-300 max-w-[68ch] leading-relaxed">
                   {t("headerSubtitle")}
                 </p>
               </header>
@@ -284,7 +396,7 @@ export default async function SettingsPage({
               {/* NAVEGAÇÃO E PAINEL ÚNICO ATIVO */}
               <SettingsNavTabs activeTab={activeTab} />
 
-              <div className="flex flex-col gap-6 mt-1">
+              <div className="flex flex-col gap-5">
                 {renderActiveSettingsPanel(
                   activeTab,
                   user,
@@ -292,6 +404,7 @@ export default async function SettingsPage({
                   initialDateFormat,
                   initialTimeFormat,
                   initialTheme,
+                  initialUiStyle,
                   serverNowMs,
                 )}
               </div>

@@ -1,4 +1,4 @@
-import { AlertTriangle, Check, Clock, Sparkles } from "lucide-react";
+import { AlertTriangle, Check, Clock, Scale } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useMemo } from "react";
 import { CoinIcon } from "@/components/ui/CoinIcon";
@@ -196,7 +196,7 @@ export function RewardPriceGuidance({
     analysis.categoryAdjustmentPercent < 0 ? (
       <span
         title={t("categoryDiscountHint")}
-        className="inline-flex items-center px-1.5 py-0.5 rounded bg-emerald-500/12 border border-emerald-500/30 text-emerald-800 dark:text-emerald-300 text-[10px] font-semibold leading-none shrink-0"
+        className="inline-flex items-center px-1.5 py-0.5 rounded bg-emerald-500/12 border border-emerald-500/30 text-emerald-800 dark:text-emerald-300 text-tiny font-semibold leading-none shrink-0"
       >
         {t("categoryDiscountBadge", {
           percent: Math.abs(analysis.categoryAdjustmentPercent),
@@ -206,7 +206,7 @@ export function RewardPriceGuidance({
       analysis.categoryAdjustmentPercent > 0 ? (
       <span
         title={t("categoryPremiumHint")}
-        className="inline-flex items-center px-1.5 py-0.5 rounded bg-amber-500/12 border border-amber-500/30 text-amber-800 dark:text-amber-300 text-[10px] font-semibold leading-none shrink-0"
+        className="inline-flex items-center px-1.5 py-0.5 rounded bg-amber-500/12 border border-amber-500/30 text-amber-800 dark:text-amber-300 text-tiny font-semibold leading-none shrink-0"
       >
         {t("categoryPremiumBadge", {
           percent: analysis.categoryAdjustmentPercent,
@@ -217,7 +217,7 @@ export function RewardPriceGuidance({
   const effortSummaryNode = (
     <span className="inline-flex items-center gap-1.5 text-neutral-300 min-w-0">
       {isGamified ? (
-        <Sparkles size={12} className="text-gold shrink-0" />
+        <Scale size={12} className="text-gold-ink dark:text-gold shrink-0" />
       ) : (
         <Clock size={12} className="text-sky-700 dark:text-sky-400 shrink-0" />
       )}
@@ -238,7 +238,7 @@ export function RewardPriceGuidance({
 
   if (analysis.suggestedPrice === null) {
     return (
-      <div className="flex flex-wrap items-center justify-between gap-2 min-h-[24px] text-label-m">
+      <div className="flex flex-wrap items-center justify-between gap-2 min-h-[24px] text-tiny">
         {effortSummaryNode}
         <div className="inline-flex items-center gap-1.5 shrink-0">
           {categoryHintBadge}
@@ -251,18 +251,18 @@ export function RewardPriceGuidance({
   return (
     <div className="flex flex-col gap-1">
       {/* Linha 1: Equivalência em esforço (e equivalência em lazer no Modo Essencial) */}
-      <div className="flex items-center justify-between gap-2 min-h-[20px] text-label-m text-neutral-300">
+      <div className="flex items-center justify-between gap-2 min-h-[20px] text-tiny text-neutral-300">
         {effortSummaryNode}
         {categoryHintBadge}
       </div>
 
       {/* Linha 2: Alerta em InfoTooltip + atalho de preço sugerido */}
-      <div className="flex flex-wrap items-center justify-between gap-2 min-h-[24px] text-label-m">
+      <div className="flex flex-wrap items-center justify-between gap-2 min-h-[24px] text-tiny">
         <div className="flex items-center min-w-0">
           {isWarning && warningMessage ? (
             renderWarningTooltip("left")
           ) : !hasSuggestedDiff ? (
-            <span className="inline-flex items-center gap-1 text-tiny text-success-300 dark:text-success-400 font-medium">
+            <span className="inline-flex items-center gap-1 text-tiny text-emerald-700 dark:text-emerald-300 font-medium">
               <Check size={11} className="shrink-0" />
               <span>{t("calibratedLabel")}</span>
             </span>
@@ -286,7 +286,7 @@ export function RewardPriceGuidance({
               onClick={() =>
                 onApplySuggestedPrice(analysis.suggestedPrice as number)
               }
-              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-500/10 dark:bg-gold/15 hover:bg-amber-500/20 dark:hover:bg-gold/25 border border-amber-500/35 dark:border-gold/40 text-amber-800 dark:text-gold font-bold text-tiny transition-colors cursor-pointer disabled:opacity-50"
+              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-primary/12 hover:bg-primary/20 border border-primary/35 text-primary dark:text-primary-light font-mono font-semibold tabular-nums text-tiny transition-colors cursor-pointer disabled:opacity-50"
             >
               <CoinIcon size={11} />
               <span>

@@ -1,9 +1,11 @@
 "use client";
 
-import { Plus, SlidersHorizontal, Sparkles } from "lucide-react";
+import { Plus, SlidersHorizontal } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useMemo } from "react";
 import { AchievementMedallion } from "@/components/showcase/AchievementMedallion";
+import { AppSectionHeader } from "@/components/ui/AppSectionHeader";
+import { APP_ACTION_SECONDARY } from "@/components/ui/appActionStyles";
 import {
   getRarityTheme,
   MAX_SHOWCASE_HIGHLIGHTS,
@@ -102,48 +104,42 @@ export function ShowcaseHighlightsSection({
   const hasAnyHighlight = visibleSlots.length > 0;
 
   return (
-    <section className="@container flex flex-col gap-4">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-        <div>
-          <h2 className="text-body-l font-extrabold text-neutral-50 flex items-center gap-2">
-            <Sparkles
-              size={18}
-              className="text-gold-ink dark:text-gold shrink-0"
-              aria-hidden="true"
-            />
-            <span>{isGamified ? t("titleGamified") : t("titleEssential")}</span>
-          </h2>
-          <p className="text-body-s text-neutral-300 mt-0.5">
-            {isVisitorMode
-              ? t("subtitleVisitor")
-              : isGamified
-                ? t("subtitleGamified")
-                : t("subtitleEssential")}
-          </p>
-        </div>
-
-        {!isVisitorMode && (
-          <button
-            type="button"
-            onClick={() => onOpenPicker(0)}
-            onMouseEnter={onPreloadPicker}
-            onFocus={onPreloadPicker}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-gold/15 text-gold-ink dark:text-gold border border-gold/40 hover:bg-gold/25 transition-colors cursor-pointer shrink-0 self-start sm:self-auto"
-          >
-            <SlidersHorizontal size={14} aria-hidden="true" />
-            <span>{t("customizeButton")}</span>
-          </button>
-        )}
+    <section className="@container flex flex-col gap-3">
+      <div className="flex flex-col gap-1">
+        <AppSectionHeader
+          title={isGamified ? t("titleGamified") : t("titleEssential")}
+          actions={
+            !isVisitorMode ? (
+              <button
+                type="button"
+                onClick={() => onOpenPicker(0)}
+                onMouseEnter={onPreloadPicker}
+                onFocus={onPreloadPicker}
+                className={APP_ACTION_SECONDARY}
+              >
+                <SlidersHorizontal size={14} aria-hidden="true" />
+                <span>{t("customizeButton")}</span>
+              </button>
+            ) : undefined
+          }
+        />
+        <p className="text-body-s text-neutral-300">
+          {isVisitorMode
+            ? t("subtitleVisitor")
+            : isGamified
+              ? t("subtitleGamified")
+              : t("subtitleEssential")}
+        </p>
       </div>
 
       {isVisitorMode && !hasAnyHighlight ? (
-        <div className="rounded-2xl border border-neutral-700 dark:border-primary/20 bg-card dark:bg-surface/40 shadow-2xs dark:shadow-none p-6 text-center text-body-s text-neutral-400">
+        <div className="app-card rounded-2xl p-6 text-center text-body-s text-neutral-400">
           {t("emptyVisitorText")}
         </div>
       ) : (
         <div
           className={cn(
-            "grid grid-cols-1 @xl:grid-cols-2 gap-4",
+            "grid grid-cols-1 @xl:grid-cols-2 gap-3.5",
             isVisitorMode
               ? visibleSlots.length === 1
                 ? "max-w-md"
@@ -164,16 +160,19 @@ export function ShowcaseHighlightsSection({
                   onClick={() => onOpenPicker(index)}
                   onMouseEnter={onPreloadPicker}
                   onFocus={onPreloadPicker}
-                  className="group relative rounded-2xl border-2 border-dashed border-neutral-600 hover:border-gold/60 bg-card/60 hover:bg-card dark:border-primary/25 dark:bg-surface/25 dark:hover:bg-gold/5 p-4 flex flex-col items-center justify-center text-center gap-2 min-h-[140px] transition-colors cursor-pointer"
+                  className="group rounded-2xl border border-dashed border-neutral-600/80 dark:border-white/18 hover:border-primary/55 dark:hover:border-primary-light/55 bg-card/60 hover:bg-card dark:bg-white/[0.02] dark:hover:bg-white/[0.04] p-4 flex flex-col items-center justify-center text-center gap-2 min-h-[136px] transition-colors cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
                 >
-                  <div className="w-10 h-10 rounded-xl bg-primary/15 group-hover:bg-gold/20 border border-primary/25 group-hover:border-gold/40 flex items-center justify-center text-neutral-400 group-hover:text-gold-ink dark:text-neutral-300 dark:group-hover:text-gold transition-colors">
-                    <Plus size={18} aria-hidden="true" />
+                  <div className="w-9 h-9 rounded-lg bg-surface dark:bg-white/[0.05] group-hover:bg-primary/15 border border-neutral-700/75 dark:border-white/12 group-hover:border-primary/40 flex items-center justify-center text-neutral-400 group-hover:text-primary dark:group-hover:text-primary-light transition-colors">
+                    <Plus size={17} aria-hidden="true" />
                   </div>
                   <div>
-                    <p className="text-xs font-bold text-neutral-200 group-hover:text-neutral-50">
-                      {t("emptySlotTitle")} #{index + 1}
+                    <p className="text-xs font-semibold text-neutral-200 group-hover:text-neutral-50">
+                      {t("emptySlotTitle")}{" "}
+                      <span className="font-mono tabular-nums">
+                        #{index + 1}
+                      </span>
                     </p>
-                    <p className="text-[11px] text-neutral-400 mt-0.5 max-w-[180px]">
+                    <p className="text-label-g text-neutral-400 mt-0.5 max-w-[180px]">
                       {t("emptySlotCta")}
                     </p>
                   </div>
@@ -185,30 +184,20 @@ export function ShowcaseHighlightsSection({
 
             const cardContent = (
               <>
-                <div
-                  aria-hidden="true"
-                  className={cn(
-                    "pointer-events-none absolute inset-0 bg-gradient-to-br opacity-20 dark:opacity-55",
-                    theme.accentGradient,
-                  )}
-                />
-
-                <div className="relative z-10 flex items-start justify-between gap-2 w-full min-w-0">
+                <div className="flex items-start justify-between gap-2 w-full min-w-0">
                   <AchievementMedallion
                     iconKey={resolved.iconKey}
                     rarity={resolved.rarity}
                     size="md"
                     fallback={
-                      highlight.highlightType === "ARTIFACT"
-                        ? "sparkles"
-                        : "trophy"
+                      highlight.highlightType === "ARTIFACT" ? "gem" : "trophy"
                     }
                   />
 
                   <div className="flex flex-col items-end gap-1 min-w-0">
                     <span
                       className={cn(
-                        "px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider border text-right max-w-full",
+                        "px-2 py-0.5 rounded-full text-tiny font-semibold border text-right max-w-full",
                         theme.badgeBg,
                         theme.badgeText,
                         theme.badgeBorder,
@@ -219,18 +208,18 @@ export function ShowcaseHighlightsSection({
                     </span>
 
                     {resolved.extraBadge && (
-                      <span className="text-[11px] font-bold text-gold-ink dark:text-gold">
+                      <span className="text-label-g font-mono font-semibold tabular-nums text-gold-ink dark:text-gold">
                         {resolved.extraBadge}
                       </span>
                     )}
                   </div>
                 </div>
 
-                <div className="relative z-10 w-full text-left">
-                  <h3 className="text-body-s font-extrabold text-neutral-50 line-clamp-1">
+                <div className="w-full text-left">
+                  <h3 className="text-body-s font-bold text-neutral-50 line-clamp-1">
                     {resolved.title}
                   </h3>
-                  <p className="text-tiny text-neutral-300 line-clamp-2 mt-0.5 leading-snug">
+                  <p className="text-label-g text-neutral-300 line-clamp-2 mt-0.5 leading-snug font-normal">
                     {resolved.subtitle}
                   </p>
                 </div>
@@ -242,9 +231,8 @@ export function ShowcaseHighlightsSection({
                 <article
                   key={`slot-${index}`}
                   className={cn(
-                    "group relative overflow-hidden rounded-2xl border p-4 flex flex-col justify-between gap-3 min-h-[140px] bg-card dark:bg-surface/60 transition-colors",
+                    "app-card rounded-2xl p-4 flex flex-col justify-between gap-3 min-h-[136px]",
                     theme.cardBorder,
-                    theme.cardGlow,
                   )}
                 >
                   {cardContent}
@@ -260,9 +248,8 @@ export function ShowcaseHighlightsSection({
                 onMouseEnter={onPreloadPicker}
                 onFocus={onPreloadPicker}
                 className={cn(
-                  "group relative overflow-hidden rounded-2xl border p-4 flex flex-col justify-between gap-3 min-h-[140px] bg-card dark:bg-surface/60 transition-[transform,border-color,background-color] duration-200 cursor-pointer hover:-translate-y-0.5 text-left",
+                  "app-card rounded-2xl p-4 flex flex-col justify-between gap-3 min-h-[136px] hover:border-primary/50 dark:hover:border-primary-light/50 transition-colors cursor-pointer text-left outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
                   theme.cardBorder,
-                  theme.cardGlow,
                 )}
               >
                 {cardContent}

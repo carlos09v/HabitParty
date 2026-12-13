@@ -1,17 +1,20 @@
 import {
-  BookOpen,
+  BarChart3,
   ChevronsUp,
   Coins,
+  Dices,
   Flame,
   type LucideIcon,
   Scale,
   SlidersHorizontal,
-  Sparkles,
   Timer,
   Trophy,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { useId } from "react";
 import { HelpReferenceTable } from "@/components/help/HelpReferenceTable";
+import { AppSectionHeader } from "@/components/ui/AppSectionHeader";
+import { APP_SECTION_COUNT } from "@/components/ui/appActionStyles";
 import type { HelpCategory, HelpTableEntry } from "@/types/help";
 import { normalizeSearchText } from "@/utils";
 
@@ -22,6 +25,7 @@ interface HelpTableMeta {
   highlightColumnIndex: number;
   highlightColorClass: string;
   secondaryBoldColumnIndex?: number;
+  monoColumnIndexes?: readonly number[];
 }
 
 export interface ResolvedHelpTable extends HelpTableMeta {
@@ -34,7 +38,7 @@ const HELP_TABLE_DEFINITIONS: readonly HelpTableMeta[] = [
     icon: SlidersHorizontal,
     iconClassName: "text-primary dark:text-primary-light",
     highlightColumnIndex: 3,
-    highlightColorClass: "text-gold-ink dark:text-gold",
+    highlightColorClass: "text-primary dark:text-primary-light",
     secondaryBoldColumnIndex: 0,
   },
   {
@@ -43,21 +47,26 @@ const HELP_TABLE_DEFINITIONS: readonly HelpTableMeta[] = [
     iconClassName: "text-gold-ink dark:text-gold",
     highlightColumnIndex: 2,
     highlightColorClass: "text-gold-ink dark:text-gold",
+    secondaryBoldColumnIndex: 1,
+    monoColumnIndexes: [0, 2],
   },
   {
     id: "taskFocusEffort",
     icon: ChevronsUp,
-    iconClassName: "text-purple-600 dark:text-purple-400",
+    iconClassName: "text-primary dark:text-primary-light",
     highlightColumnIndex: 2,
     highlightColorClass: "text-gold-ink dark:text-gold",
-    secondaryBoldColumnIndex: 0,
+    secondaryBoldColumnIndex: 1,
+    monoColumnIndexes: [0, 2],
   },
   {
     id: "habitImportance",
-    icon: Sparkles,
-    iconClassName: "text-success-400",
+    icon: BarChart3,
+    iconClassName: "text-success-300 dark:text-emerald-400",
     highlightColumnIndex: 2,
     highlightColorClass: "text-gold-ink dark:text-gold",
+    secondaryBoldColumnIndex: 1,
+    monoColumnIndexes: [0, 2],
   },
   {
     id: "habitDecay",
@@ -65,44 +74,50 @@ const HELP_TABLE_DEFINITIONS: readonly HelpTableMeta[] = [
     iconClassName: "text-warning-500",
     highlightColumnIndex: 2,
     highlightColorClass: "text-gold-ink dark:text-gold",
+    monoColumnIndexes: [2],
   },
   {
     id: "rewardPricing",
     icon: Scale,
-    iconClassName: "text-gold-ink dark:text-gold",
+    iconClassName: "text-neutral-300",
     highlightColumnIndex: 1,
     highlightColorClass: "text-gold-ink dark:text-gold",
     secondaryBoldColumnIndex: 0,
+    monoColumnIndexes: [1],
   },
   {
     id: "focusRewards",
     icon: Timer,
-    iconClassName: "text-primary dark:text-primary-light",
+    iconClassName: "text-info dark:text-sky-300",
     highlightColumnIndex: 2,
     highlightColorClass: "text-gold-ink dark:text-gold",
+    monoColumnIndexes: [1, 2],
   },
   {
     id: "mysteryBoxes",
-    icon: Sparkles,
+    icon: Dices,
     iconClassName: "text-magenta dark:text-fuchsia-300",
     highlightColumnIndex: 1,
     highlightColorClass: "text-gold-ink dark:text-gold",
+    monoColumnIndexes: [1],
   },
   {
     id: "userLevels",
     icon: Trophy,
-    iconClassName: "text-gold-ink dark:text-gold",
+    iconClassName: "text-neutral-300",
     highlightColumnIndex: 2,
     highlightColorClass: "text-magenta dark:text-fuchsia-300",
     secondaryBoldColumnIndex: 1,
+    monoColumnIndexes: [2],
   },
   {
     id: "achievementRarities",
     icon: Trophy,
-    iconClassName: "text-gold-ink dark:text-gold",
+    iconClassName: "text-neutral-300",
     highlightColumnIndex: 1,
     highlightColorClass: "text-gold-ink dark:text-gold",
     secondaryBoldColumnIndex: 0,
+    monoColumnIndexes: [1, 2],
   },
 ] as const;
 
@@ -168,27 +183,23 @@ interface HelpReferenceTablesProps {
 
 export function HelpReferenceTables({ tables }: HelpReferenceTablesProps) {
   const t = useTranslations("help.tables");
+  const headingId = useId();
 
   if (tables.length === 0) {
     return null;
   }
 
   return (
-    <section className="flex flex-col gap-5 pt-6 border-t border-primary/20">
-      <div className="flex items-center gap-2">
-        <BookOpen
-          className="text-gold-ink dark:text-gold shrink-0"
-          size={20}
-          aria-hidden="true"
-        />
-        <h2 className="text-body-m sm:text-subtitle-s font-bold text-neutral-100">
-          {t("sectionTitle")}
-        </h2>
-        <span className="text-xs px-2 py-0.5 rounded-full bg-surface dark:bg-white/10 text-neutral-300 border border-neutral-700 dark:border-white/10">
+    <section
+      aria-labelledby={headingId}
+      className="flex flex-col gap-5 pt-6 border-t border-neutral-700/75 dark:border-white/[0.09]"
+    >
+      <AppSectionHeader title={t("sectionTitle")} titleId={headingId}>
+        <span className={APP_SECTION_COUNT}>
           {tables.length}{" "}
           {tables.length === 1 ? t("tableSingular") : t("tablePlural")}
         </span>
-      </div>
+      </AppSectionHeader>
 
       {tables.map((table) => {
         const Icon = table.icon;
@@ -199,13 +210,14 @@ export function HelpReferenceTables({ tables }: HelpReferenceTablesProps) {
             icon={
               <Icon
                 className={table.iconClassName}
-                size={18}
+                size={16}
                 aria-hidden="true"
               />
             }
             highlightColumnIndex={table.highlightColumnIndex}
             highlightColorClass={table.highlightColorClass}
             secondaryBoldColumnIndex={table.secondaryBoldColumnIndex}
+            monoColumnIndexes={table.monoColumnIndexes}
           />
         );
       })}

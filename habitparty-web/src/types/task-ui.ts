@@ -112,6 +112,7 @@ export interface TaskDetailsPopoverProps {
   onDuplicate?: (task: Task) => void;
   isDuplicating?: boolean;
   isReadOnly?: boolean;
+  isColumnExcludedFromFocus?: boolean;
   linkedFocusActivity?: FocusActivity;
   onOpenFocusHistory?: (task: Task) => void;
 }

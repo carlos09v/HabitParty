@@ -8,9 +8,12 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.habitparty.application.ports.InventoryItemRepository;
+import com.habitparty.application.ports.RewardQueueItemRepository;
 import com.habitparty.application.ports.RewardRepository;
 import com.habitparty.application.ports.TransactionHistoryRepository;
 import com.habitparty.core.domain.entities.reward.Reward;
@@ -22,12 +25,24 @@ import com.habitparty.core.exceptions.ResourceNotFoundException;
 public class DeleteRewardGroupUseCase {
   private final RewardRepository port;
   private final TransactionHistoryRepository transactionPort;
+  private RewardQueueItemRepository queuePort;
+  private InventoryItemRepository inventoryItemPort;
 
   public DeleteRewardGroupUseCase(
       RewardRepository port,
       TransactionHistoryRepository transactionPort) {
     this.port = port;
     this.transactionPort = transactionPort;
+  }
+
+  @Autowired(required = false)
+  public void setQueuePort(RewardQueueItemRepository queuePort) {
+    this.queuePort = queuePort;
+  }
+
+  @Autowired(required = false)
+  public void setInventoryItemPort(InventoryItemRepository inventoryItemPort) {
+    this.inventoryItemPort = inventoryItemPort;
   }
 
   public void execute(List<UUID> rewardIds, UUID userIdLogado, boolean deleteHistory) {
@@ -50,6 +65,12 @@ public class DeleteRewardGroupUseCase {
     }
 
     List<UUID> idList = new ArrayList<>(uniqueIds);
+    if (queuePort != null) {
+      int deletedQueueCount = queuePort.deleteAllAndCountByUserIdAndRewardIds(userIdLogado, idList);
+      if (deletedQueueCount > 0 && inventoryItemPort != null) {
+        inventoryItemPort.clearQueueItemForActiveItemsByRewardIds(userIdLogado, idList);
+      }
+    }
     if (deleteHistory) {
       transactionPort.deleteAllByReferenceIdsAndUserId(idList, userIdLogado);
     }

@@ -17,11 +17,11 @@ export function getTierStatus(
 
 const PYRAMID_ROW_STATUS_CLASSES: Record<TierStatus, string> = {
   current:
-    "border-amber-500/70 dark:border-gold bg-amber-500/12 dark:bg-gold/12 shadow-glow-gold-xs",
+    "border-amber-500/60 dark:border-gold/60 bg-amber-500/[0.08] dark:bg-gold/[0.08]",
   unlocked:
-    "border-neutral-700/80 dark:border-primary/25 bg-surface/75 hover:border-neutral-500 dark:hover:border-primary/50",
+    "border-neutral-700/80 dark:border-white/[0.1] bg-surface/65 dark:bg-white/[0.03] hover:border-neutral-500 dark:hover:border-white/25",
   locked:
-    "border-neutral-700/50 dark:border-white/10 bg-surface/35 opacity-85 hover:opacity-100 hover:border-neutral-600 dark:hover:border-white/25",
+    "border-neutral-700/55 dark:border-white/[0.07] bg-surface/35 dark:bg-white/[0.015] opacity-85 hover:opacity-100 hover:border-neutral-600 dark:hover:border-white/20",
 };
 
 export function getPyramidRowClass(
@@ -31,13 +31,16 @@ export function getPyramidRowClass(
 ): string {
   const baseClass =
     status !== "current" && isSelected
-      ? cn("bg-primary/10 dark:bg-primary/20 shadow-sm", activeBorderClass)
+      ? cn("bg-primary/[0.08] dark:bg-primary/15", activeBorderClass)
       : PYRAMID_ROW_STATUS_CLASSES[status];
 
   return cn(
-    "w-[var(--mobile-w)] sm:w-[var(--desktop-w)] rounded-xl border transition-all duration-200 flex items-center justify-between gap-2 px-2.5 py-2 sm:px-3.5 sm:py-2.5",
+    "w-[var(--mobile-w)] sm:w-[var(--desktop-w)] rounded-xl border transition-colors duration-150 flex items-center justify-between gap-2 px-2.5 py-2 sm:px-3.5 sm:py-2.5",
     baseClass,
-    isSelected && "ring-2 ring-amber-500/45 dark:ring-gold/50",
+    isSelected &&
+      (status === "current"
+        ? "ring-2 ring-amber-500/45 dark:ring-gold/50"
+        : "ring-1 ring-primary/50 dark:ring-primary-light/45"),
   );
 }
 

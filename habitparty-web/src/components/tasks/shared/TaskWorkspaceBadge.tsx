@@ -32,7 +32,7 @@ export function TaskWorkspaceBadge({
         "inline-flex items-center gap-1 font-medium border truncate",
         isReadOnly
           ? "bg-amber-500/10 border-amber-500/40 text-amber-800 dark:bg-gold/15 dark:border-gold/45 dark:text-gold"
-          : "bg-primary/10 dark:bg-primary-dark/55 border-primary/30 dark:border-primary-light/45 text-primary dark:text-primary-light",
+          : "bg-neutral-50/[0.04] border-neutral-600/50 dark:border-white/12 text-neutral-300",
         isHeader
           ? "px-2 py-0.5 rounded-md text-tiny font-semibold max-w-[115px]"
           : isMini

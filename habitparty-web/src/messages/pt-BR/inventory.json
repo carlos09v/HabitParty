@@ -96,8 +96,8 @@
       "statusDiscarded": "Descartado"
     },
     "emptyState": {
-      "emptyTitleGamified": "Sua mochila está vazia! 🎒",
-      "emptyTitleProductivity": "Seu inventário está vazio! 📦",
+      "emptyTitleGamified": "Sua mochila está vazia",
+      "emptyTitleProductivity": "Seu inventário está vazio",
       "noResultsTitle": "Nenhum item encontrado",
       "emptyDescriptionGamified": "Você ainda não possui itens ou cupons na sua mochila. Conquiste moedas completando suas tarefas diárias e resgate recompensas épicas na Loja!",
       "emptyDescriptionProductivity": "Você ainda não possui itens ou cupons no seu inventário. Acumule créditos completando suas tarefas e resgate recompensas na Vitrine!",
@@ -117,14 +117,28 @@
       "useRemainingNow": "Usar restante agora",
       "useItem": "Usar Item",
       "discardItem": "Descartar Item",
-      "openMysteryBoxProductivity": "Iniciar Sorteio de Pausa"
+      "openMysteryBoxProductivity": "Iniciar Sorteio de Pausa",
+      "selectQueueItem": "Escolher item da lista"
     },
     "useConfirmModal": {
       "title": "Confirmar uso do item?",
-      "description": "Deseja marcar 1x <strong>\"{title}\"</strong> como usado? Esta ação consome o item permanentemente e não pode ser desfeita.",
+      "description": "Deseja marcar 1x <strong>\"{title}\"</strong> como usado? Esta ação consome o item permanentemente (ou até um eventual estorno).",
       "confirmText": "Sim, usar item",
       "cancelText": "Cancelar",
-      "remainingUnitsHint": "Restarão {remaining} {remaining, plural, one {unidade} other {unidades}} na pilha após usar."
+      "titleUseNow": "Usar cupom imediatamente?",
+      "descriptionUseNow": "Deseja usar <strong>\"{title}\"</strong> agora (sem timer no Foco) e registrar no histórico?",
+      "confirmTextUseNow": "Sim, usar agora",
+      "titleCompleteCoupon": "Concluir cupom?",
+      "descriptionCompleteCoupon": "Deseja concluir <strong>\"{title}\"</strong> e registrar o uso no histórico?",
+      "confirmTextCompleteCoupon": "Sim, concluir",
+      "remainingUnitsHint": "Restarão {remaining} {remaining, plural, one {unidade} other {unidades}} na pilha após usar.",
+      "queueSelectLabel": "Item específico da lista (opcional)",
+      "queueNoneOption": "Nenhum item específico selecionado",
+      "useNextSuggestionBtn": "Usar próximo: {title}",
+      "customNoteLabel": "O que você jogou / assistiu / usou? (opcional)",
+      "customNotePlaceholder": "Ex: Um jogo da biblioteca, episódio 3, café especial...",
+      "markQueueCompletedLabel": "Marcar este item da lista como concluído",
+      "markQueueCompletedHint": "Desmarque se quiser manter em andamento na lista (ex: jogo longo)."
     },
     "discardModal": {
       "titleGamified": "Descartar item da mochila?",
@@ -161,6 +175,8 @@
       "returnToBackpackSuccessProductivity": "\"{title}\" devolvido ao inventário!",
       "discardSuccess": "Item \"{title}\" descartado.",
       "discardError": "Erro ao descartar item.",
+      "queueSelectedSuccess": "Item \"{title}\" vinculado a este resgate!",
+      "queueClearedSuccess": "Vínculo com item específico removido.",
       "serverError": "Erro de comunicação com o servidor."
     }
   },
@@ -257,11 +273,30 @@
     "batchArtifactsUnlockedGamified": "{count, plural, one {1 relíquia bônus obtida!} other {# relíquias bônus obtidas!}}",
     "batchArtifactsUnlockedProductivity": "{count, plural, one {1 marco colecionável obtido!} other {# marcos colecionáveis obtidos!}}"
   },
+  "queuePicker": {
+    "title": "Escolher item — {title}",
+    "description": "Vincule o que você pretende jogar, assistir ou fazer nesta unidade.",
+    "selectError": "Não foi possível vincular o item selecionado.",
+    "invalidUrl": "Informe um link válido (ex.: https://site.com ou youtube.com/...).",
+    "addError": "Não foi possível adicionar o novo item na lista.",
+    "quickAddTitlePlaceholder": "Adicionar novo (ex: Um jogo da biblioteca, vídeo...)",
+    "quickAddButton": "Adicionar e usar",
+    "quickAddUrlPlaceholder": "Link opcional (https://... ou youtube.com/...)",
+    "loading": "Carregando lista...",
+    "emptyState": "Nenhum item cadastrado nesta lista ainda. Adicione um acima!",
+    "pendingSectionTitle": "Pendentes ({count})",
+    "completedSectionTitle": "Concluídos ({count})",
+    "nextPendingTag": "Próximo",
+    "pickNextPendingBtn": "Usar próximo: {title}",
+    "completedTag": "Concluído",
+    "clearSelection": "Limpar seleção atual"
+  },
   "actions": {
     "communicationError": "Erro interno de comunicação com o servidor.",
     "reorderFailed": "Falha ao reordenar inventário.",
     "consumeFailed": "Falha ao consumir item.",
     "useCouponNowFailed": "Falha ao usar cupom imediatamente.",
+    "selectQueueFailed": "Falha ao vincular item da lista.",
     "discardFailed": "Falha ao descartar item.",
     "sendToFocusFailed": "Falha ao enviar item para o Foco.",
     "returnToBackpackFailed": "Falha ao devolver item para a mochila.",

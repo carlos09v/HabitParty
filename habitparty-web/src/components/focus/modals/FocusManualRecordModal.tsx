@@ -132,6 +132,8 @@ function FocusManualRecordModalContent({
           Boolean(pendingPartialReversal) ||
           form.isConfirmingPartialReversalEdit
         }
+        headerIconVariant="plain"
+        headerIconClassName="text-neutral-300"
         headerIcon={
           form.isEditMode ? (
             <Pencil size={20} aria-hidden="true" />
@@ -141,7 +143,7 @@ function FocusManualRecordModalContent({
         }
         title={form.isEditMode ? t("editTitle") : t("title")}
         headerBadge={
-          <span className="text-tiny uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-800 border border-amber-500/30 dark:bg-gold/15 dark:text-gold dark:border-gold/30">
+          <span className="text-tiny font-semibold px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/30 dark:bg-primary/18 dark:text-primary-light dark:border-primary/35">
             {form.isEditMode ? t("editBadge") : t("manualBadge")}
           </span>
         }
@@ -220,7 +222,7 @@ function FocusManualRecordModalContent({
                       ? t("rewardLockedTitle")
                       : t("rewardLockedTitleProductivity")}
                   </span>
-                  <span className="text-[11px] opacity-90 leading-snug">
+                  <span className="text-label-g opacity-90 leading-snug">
                     {t(
                       isGamified
                         ? "rewardLockedDescription"
@@ -270,7 +272,7 @@ function FocusManualRecordModalContent({
                   <span className="font-bold">
                     {form.linkedTaskEffortNotice.title}
                   </span>
-                  <span className="text-[11px] opacity-90 leading-snug">
+                  <span className="text-label-g opacity-90 leading-snug">
                     {form.linkedTaskEffortNotice.message}
                   </span>
                 </div>

@@ -93,7 +93,7 @@ function StepProgressSegments({
               isDone
                 ? "bg-emerald-500 dark:bg-emerald-400"
                 : isCurrent
-                  ? "bg-primary/55 dark:bg-gold/65"
+                  ? "bg-primary dark:bg-primary-light"
                   : "bg-neutral-700/70 dark:bg-white/15",
             )}
           />
@@ -354,26 +354,28 @@ function DashboardOnboardingGuideContent({
     return (
       <section
         aria-label={t("ariaLabel")}
-        className="w-full shrink-0 rounded-2xl border border-neutral-700 dark:border-emerald-500/35 border-l-4 border-l-emerald-500 dark:border-l-emerald-400 bg-card shadow-xs dark:shadow-card-deep px-4 py-3.5"
+        className="app-card w-full shrink-0 rounded-2xl border-emerald-500/35 dark:border-emerald-400/30 bg-emerald-500/[0.05] dark:bg-emerald-500/[0.07] px-4 py-3.5"
       >
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-start sm:items-center gap-3 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-emerald-500/15 text-success-300 dark:text-emerald-400 flex items-center justify-center shrink-0">
-              <Trophy size={18} aria-hidden="true" />
-            </div>
+            <Trophy
+              size={18}
+              className="text-success-300 dark:text-emerald-400 shrink-0 mt-0.5 sm:mt-0"
+              aria-hidden="true"
+            />
             <div className="min-w-0">
-              <div className="flex items-center gap-2 flex-wrap">
-                <h2 className="text-sm sm:text-base font-extrabold text-neutral-50 leading-tight">
+              <div className="flex items-baseline gap-2 flex-wrap">
+                <h2 className="text-sm sm:text-base font-bold text-neutral-50 leading-tight">
                   {t("completedTitle")}
                 </h2>
-                <span className="text-xs font-bold text-success-300 dark:text-emerald-400 tabular-nums">
+                <span className="font-mono text-xs font-semibold text-success-300 dark:text-emerald-400 tabular-nums">
                   {t("progressPill", {
                     completed: totalRequired,
                     total: totalRequired,
                   })}
                 </span>
               </div>
-              <p className="text-xs text-neutral-300 mt-0.5 leading-snug">
+              <p className="editorial-prose text-xs text-neutral-300 mt-0.5 leading-snug">
                 {isGamified
                   ? t("completedSubtitleGamified")
                   : t("completedSubtitleProductivity")}
@@ -384,9 +386,9 @@ function DashboardOnboardingGuideContent({
           <button
             type="button"
             onClick={() => handleDismiss(false)}
-            className="shrink-0 inline-flex items-center justify-center gap-1.5 px-3.5 py-2 pointer-coarse:min-h-10 rounded-xl text-xs font-extrabold bg-emerald-700 hover:bg-emerald-800 text-white dark:bg-emerald-400 dark:hover:bg-emerald-300 dark:text-neutral-900 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+            className="shrink-0 inline-flex items-center justify-center gap-1.5 px-3.5 py-2 pointer-coarse:min-h-10 rounded-lg text-xs font-bold bg-emerald-700 hover:bg-emerald-800 text-white dark:bg-emerald-400 dark:hover:bg-emerald-300 dark:text-neutral-900 transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
           >
-            <Check size={14} strokeWidth={2.75} aria-hidden="true" />
+            <Check size={14} strokeWidth={2.5} aria-hidden="true" />
             <span>{t("completedCloseBtn")}</span>
           </button>
         </div>
@@ -399,7 +401,7 @@ function DashboardOnboardingGuideContent({
     return (
       <section
         aria-label={t("ariaLabel")}
-        className="w-full shrink-0 rounded-xl border border-neutral-700 dark:border-primary/35 bg-card shadow-xs dark:shadow-card-deep px-3 py-2"
+        className="app-card w-full shrink-0 rounded-xl px-3 py-2"
       >
         <div className="flex items-center justify-between gap-2">
           <button
@@ -407,17 +409,17 @@ function DashboardOnboardingGuideContent({
             onClick={handleToggleCollapse}
             aria-expanded={false}
             aria-label={t("expandAria")}
-            className="flex items-center justify-between gap-3 min-w-0 flex-1 min-h-9 pointer-coarse:min-h-10 px-1.5 py-1 rounded-lg text-left cursor-pointer hover:bg-surface/60 dark:hover:bg-card-hover/70 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring group"
+            className="flex items-center justify-between gap-3 min-w-0 flex-1 min-h-9 pointer-coarse:min-h-10 px-1.5 py-1 rounded-lg text-left cursor-pointer hover:bg-neutral-50/[0.04] transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring group"
           >
             <span className="flex items-center gap-2.5 min-w-0">
-              <span className="text-xs sm:text-sm font-extrabold text-neutral-50 shrink-0">
+              <span className="text-xs sm:text-sm font-bold text-neutral-50 shrink-0">
                 {t("title")}
               </span>
               <StepProgressSegments
                 completedCount={completedCount}
                 className="hidden @sm:inline-flex"
               />
-              <span className="text-xs font-bold text-neutral-400 tabular-nums shrink-0">
+              <span className="font-mono text-xs font-semibold text-neutral-400 tabular-nums shrink-0">
                 {t("progressPill", {
                   completed: completedCount,
                   total: totalRequired,
@@ -428,7 +430,7 @@ function DashboardOnboardingGuideContent({
                   <span className="text-neutral-500" aria-hidden="true">
                     ·
                   </span>
-                  <span className="font-semibold text-neutral-400 shrink-0">
+                  <span className="font-medium text-neutral-400 shrink-0">
                     {t("nextStepPrefix")}
                   </span>
                   <span className="truncate font-semibold text-neutral-100">
@@ -438,7 +440,7 @@ function DashboardOnboardingGuideContent({
               )}
             </span>
 
-            <span className="inline-flex items-center gap-1 text-xs font-semibold text-neutral-300 group-hover:text-primary dark:group-hover:text-gold shrink-0 transition-colors">
+            <span className="inline-flex items-center gap-1 text-xs font-semibold text-neutral-400 group-hover:text-neutral-100 shrink-0 transition-colors">
               <span className="hidden sm:inline">{t("expandBtn")}</span>
               <ChevronDown size={15} aria-hidden="true" />
             </span>
@@ -449,7 +451,7 @@ function DashboardOnboardingGuideContent({
             onClick={() => handleDismiss(true)}
             aria-label={t("dismissAria")}
             title={t("dismissBtn")}
-            className="w-8 h-8 pointer-coarse:min-w-10 pointer-coarse:min-h-10 rounded-lg inline-flex items-center justify-center text-neutral-400 hover:text-neutral-100 hover:bg-surface dark:hover:bg-white/10 transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+            className="w-8 h-8 pointer-coarse:min-w-10 pointer-coarse:min-h-10 rounded-lg inline-flex items-center justify-center text-neutral-400 hover:text-neutral-100 hover:bg-neutral-50/[0.06] transition-colors cursor-pointer shrink-0 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
           >
             <X size={15} aria-hidden="true" />
           </button>
@@ -461,12 +463,12 @@ function DashboardOnboardingGuideContent({
   return (
     <section
       aria-label={t("ariaLabel")}
-      className="w-full shrink-0 rounded-2xl border border-neutral-700 dark:border-primary/35 bg-card shadow-xs dark:shadow-card-deep overflow-hidden"
+      className="app-card w-full shrink-0 rounded-2xl overflow-hidden"
     >
       {/* Cabeçalho enxuto em 1 linha: Título + 4 segmentos de progresso + Controles */}
-      <div className="px-4 py-2.5 border-b border-neutral-700/70 dark:border-white/10 flex items-center justify-between gap-3">
+      <div className="px-4 py-2.5 border-b border-neutral-700/70 dark:border-white/[0.09] flex items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0 flex-wrap">
-          <h2 className="text-sm font-extrabold text-neutral-50 tracking-tight leading-none">
+          <h2 className="text-body-s sm:text-sm font-bold text-neutral-50 tracking-[-0.01em] leading-none">
             {t("title")}
           </h2>
 
@@ -482,7 +484,7 @@ function DashboardOnboardingGuideContent({
             className="inline-flex items-center gap-2 shrink-0"
           >
             <StepProgressSegments completedCount={completedCount} />
-            <span className="text-xs font-bold text-neutral-400 tabular-nums">
+            <span className="font-mono text-xs font-semibold text-neutral-400 tabular-nums">
               {t("progressPill", {
                 completed: completedCount,
                 total: totalRequired,
@@ -496,7 +498,7 @@ function DashboardOnboardingGuideContent({
             href="/help"
             aria-label={t("helpAria")}
             title={t("helpAria")}
-            className="w-8 h-8 pointer-coarse:min-w-10 pointer-coarse:min-h-10 rounded-lg inline-flex items-center justify-center text-neutral-400 hover:text-primary dark:hover:text-gold hover:bg-surface dark:hover:bg-white/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+            className="w-8 h-8 pointer-coarse:min-w-10 pointer-coarse:min-h-10 rounded-lg inline-flex items-center justify-center text-neutral-400 hover:text-neutral-100 hover:bg-neutral-50/[0.06] transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
           >
             <HelpCircle size={15} aria-hidden="true" />
           </Link>
@@ -506,7 +508,7 @@ function DashboardOnboardingGuideContent({
             aria-expanded={true}
             aria-label={t("collapseAria")}
             title={t("collapseBtn")}
-            className="w-8 h-8 pointer-coarse:min-w-10 pointer-coarse:min-h-10 rounded-lg inline-flex items-center justify-center text-neutral-400 hover:text-neutral-100 hover:bg-surface dark:hover:bg-white/10 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+            className="w-8 h-8 pointer-coarse:min-w-10 pointer-coarse:min-h-10 rounded-lg inline-flex items-center justify-center text-neutral-400 hover:text-neutral-100 hover:bg-neutral-50/[0.06] transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
           >
             <ChevronUp size={15} aria-hidden="true" />
           </button>
@@ -515,29 +517,30 @@ function DashboardOnboardingGuideContent({
             onClick={() => handleDismiss(true)}
             aria-label={t("dismissAria")}
             title={t("dismissBtn")}
-            className="w-8 h-8 pointer-coarse:min-w-10 pointer-coarse:min-h-10 rounded-lg inline-flex items-center justify-center text-neutral-400 hover:text-neutral-100 hover:bg-surface dark:hover:bg-white/10 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+            className="w-8 h-8 pointer-coarse:min-w-10 pointer-coarse:min-h-10 rounded-lg inline-flex items-center justify-center text-neutral-400 hover:text-neutral-100 hover:bg-neutral-50/[0.06] transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
           >
             <X size={15} aria-hidden="true" />
           </button>
         </div>
       </div>
 
-      {/* Checklist interativo de 4 etapas (linha inteira clicável + foco progressivo na próxima etapa) */}
-      <ol className="divide-y divide-neutral-700/60 dark:divide-white/8 m-0 p-0 list-none">
+      {/* Checklist interativo de 4 etapas com numerais mono (01–04) */}
+      <ol className="divide-y divide-neutral-700/60 dark:divide-white/[0.08] m-0 p-0 list-none">
         {steps.map((step) => {
           const done = completedSet.has(step.id);
           const isNext = !done && nextPendingStepId === step.id;
+          const stepNumeral = String(step.index).padStart(2, "0");
 
           if (done) {
             return (
               <li key={step.id} className="px-4 py-2.5 flex items-center gap-3">
                 <span
-                  className="w-5 h-5 rounded-full bg-emerald-500/15 dark:bg-emerald-500/20 text-success-300 dark:text-emerald-400 flex items-center justify-center shrink-0"
+                  className="w-5 text-center inline-flex items-center justify-center text-success-300 dark:text-emerald-400 shrink-0"
                   aria-hidden="true"
                 >
-                  <Check size={12} strokeWidth={3} />
+                  <Check size={14} strokeWidth={2.5} />
                 </span>
-                <span className="text-xs sm:text-body-s font-semibold text-neutral-400 line-through decoration-emerald-500/50 leading-snug">
+                <span className="text-xs sm:text-body-s font-medium text-neutral-400 line-through decoration-emerald-500/50 leading-snug">
                   {step.title}
                 </span>
                 <span className="sr-only"> ({t("stepDoneBadge")})</span>
@@ -546,32 +549,32 @@ function DashboardOnboardingGuideContent({
           }
 
           const rowClassName = cn(
-            "group w-full text-left transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring",
+            "group w-full text-left transition-colors duration-150 cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring",
             isNext
-              ? "flex flex-col @lg:flex-row @lg:items-center justify-between gap-3 px-4 py-3.5 bg-surface/60 hover:bg-surface dark:bg-card-hover/80 dark:hover:bg-card-hover border-l-[3px] border-l-primary dark:border-l-gold"
-              : "flex items-center justify-between gap-3 px-4 py-2.5 min-h-11 hover:bg-surface/50 dark:hover:bg-card-hover/55",
+              ? "flex flex-col @lg:flex-row @lg:items-center justify-between gap-3 px-4 py-3.5 bg-surface/65 hover:bg-surface dark:bg-white/4 dark:hover:bg-white/6 colorful:bg-primary/8 colorful:hover:bg-primary/14 colorful:dark:bg-primary/16 colorful:dark:hover:bg-primary/24"
+              : "flex items-center justify-between gap-3 px-4 py-2.5 min-h-11 hover:bg-neutral-50/4 colorful:hover:bg-primary/6 colorful:dark:hover:bg-primary/12",
           );
 
           const rowContent = isNext ? (
             <>
               <span className="flex items-start gap-3 min-w-0 flex-1">
                 <span
-                  className="w-6 h-6 rounded-full bg-primary text-white dark:bg-gold dark:text-on-gold flex items-center justify-center text-xs font-extrabold tabular-nums shrink-0 mt-0.5 shadow-2xs"
+                  className="font-mono text-xs font-semibold tabular-nums text-primary dark:text-primary-light shrink-0 mt-0.5 w-5"
                   aria-hidden="true"
                 >
-                  {step.index}
+                  {stepNumeral}
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block text-sm font-bold text-neutral-50 leading-snug">
                     {step.title}
                   </span>
-                  <span className="block text-xs text-neutral-300 leading-relaxed mt-0.5">
+                  <span className="editorial-prose block text-xs text-neutral-300 leading-relaxed mt-0.5">
                     {step.description}
                   </span>
                 </span>
               </span>
 
-              <span className="inline-flex items-center justify-center gap-1.5 self-start @lg:self-center shrink-0 px-3.5 py-2 pointer-coarse:min-h-10 rounded-xl text-xs font-extrabold bg-primary text-white group-hover:bg-primary-dark dark:bg-gold dark:text-on-gold dark:group-hover:bg-gold-hover transition-colors shadow-xs dark:shadow-glow-gold-xs ml-9 @lg:ml-0">
+              <span className="inline-flex items-center justify-center gap-1.5 self-start @lg:self-center shrink-0 px-3 py-1.5 pointer-coarse:min-h-10 rounded-lg text-xs font-semibold bg-primary text-on-primary group-hover:bg-primary-dark colorful:bg-linear-to-r colorful:from-primary colorful:to-primary-dark colorful:shadow-xs transition-colors ml-8 @lg:ml-0">
                 <span>{step.ctaLabel}</span>
                 <ArrowRight
                   size={13}
@@ -584,20 +587,20 @@ function DashboardOnboardingGuideContent({
             <>
               <span className="flex items-center gap-3 min-w-0 flex-1">
                 <span
-                  className="w-6 h-6 rounded-full border border-neutral-600 dark:border-white/20 text-neutral-300 group-hover:border-primary dark:group-hover:border-gold group-hover:text-primary dark:group-hover:text-gold flex items-center justify-center text-xs font-bold tabular-nums shrink-0 transition-colors"
+                  className="font-mono text-xs font-medium tabular-nums text-neutral-400 group-hover:text-neutral-200 shrink-0 w-5 transition-colors"
                   aria-hidden="true"
                 >
-                  {step.index}
+                  {stepNumeral}
                 </span>
-                <span className="text-xs sm:text-body-s font-semibold text-neutral-200 group-hover:text-neutral-50 transition-colors leading-snug">
+                <span className="text-xs sm:text-body-s font-medium text-neutral-200 group-hover:text-neutral-50 transition-colors leading-snug">
                   {step.title}
                 </span>
               </span>
 
-              <span className="inline-flex items-center gap-1.5 shrink-0 text-xs font-semibold text-neutral-400 group-hover:text-primary dark:group-hover:text-gold transition-colors">
+              <span className="inline-flex items-center gap-1.5 shrink-0 text-xs font-semibold text-neutral-400 group-hover:text-neutral-100 transition-colors">
                 <span className="hidden @md:inline">{step.ctaLabel}</span>
                 <ArrowRight
-                  size={14}
+                  size={13}
                   className="transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transform-none"
                   aria-hidden="true"
                 />

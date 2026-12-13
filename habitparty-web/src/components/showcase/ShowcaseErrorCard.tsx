@@ -1,5 +1,6 @@
 import { AlertTriangle } from "lucide-react";
 import type { ReactNode } from "react";
+import { APP_ACTION_PRIMARY } from "@/components/ui/appActionStyles";
 import { RetryRefreshButton } from "@/components/ui/RetryRefreshButton";
 
 interface ShowcaseErrorCardProps {
@@ -21,22 +22,21 @@ export function ShowcaseErrorCard({
   return (
     <div
       role="alert"
-      className="flex flex-col items-center justify-center max-w-lg mx-auto my-12 rounded-2xl border border-red-500/35 bg-card dark:bg-surface/60 p-8 text-center gap-4"
+      className="app-card flex flex-col items-center justify-center max-w-lg mx-auto my-12 rounded-2xl border-danger-500/35 p-6 sm:p-8 text-center gap-4"
     >
-      <div className="w-14 h-14 rounded-2xl bg-red-500/15 border border-red-500/35 flex items-center justify-center text-red-700 dark:text-red-400">
-        <AlertTriangle size={26} aria-hidden="true" />
+      <div className="w-12 h-12 rounded-xl bg-danger-500/12 border border-danger-500/30 flex items-center justify-center text-danger-500 dark:text-rose-400">
+        <AlertTriangle size={24} aria-hidden="true" />
       </div>
       <div>
-        <h1 className="text-xl font-extrabold text-neutral-100">{title}</h1>
-        <p className="text-xs text-neutral-400 mt-1 leading-relaxed">
+        <h1 className="display-heading text-subtitle-s font-bold text-neutral-50">
+          {title}
+        </h1>
+        <p className="editorial-prose text-xs text-neutral-300 mt-1 leading-relaxed">
           {description}
         </p>
       </div>
       <div className="flex flex-wrap items-center justify-center gap-2.5">
-        <RetryRefreshButton
-          label={retryLabel}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-extrabold bg-gold text-on-gold hover:bg-amber-300 shadow-glow-gold-xs transition-colors cursor-pointer disabled:opacity-60"
-        />
+        <RetryRefreshButton label={retryLabel} className={APP_ACTION_PRIMARY} />
         {extraAction}
       </div>
     </div>

@@ -9,6 +9,12 @@ import {
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useId } from "react";
 import { createPortal } from "react-dom";
+import {
+  APP_ACTION_GHOST,
+  APP_ACTION_SECONDARY,
+  APP_SEGMENT_ACTIVE,
+  APP_SEGMENT_INACTIVE,
+} from "@/components/ui/appActionStyles";
 import { Switch } from "@/components/ui/Switch";
 import { useFloatingPopover } from "@/hooks/useFloatingPopover";
 import { useIsClient } from "@/hooks/useIsClient";
@@ -59,7 +65,7 @@ function DurationStepperRow({
   const canIncrease = value < max;
 
   return (
-    <div className="flex flex-col gap-1.5 rounded-xl border border-neutral-700/80 dark:border-primary/20 bg-background/60 dark:bg-primary-dark/20 px-2.5 py-2">
+    <div className="flex flex-col gap-1.5 rounded-xl border border-neutral-700/75 dark:border-white/10 bg-surface/60 dark:bg-white/4 px-2.5 py-2">
       <div className="flex items-center justify-between gap-2">
         <div className="flex flex-col min-w-0">
           <span className="text-xs font-semibold text-neutral-100 truncate">
@@ -74,12 +80,12 @@ function DurationStepperRow({
             disabled={!canDecrease}
             onClick={() => onChange(value - step)}
             aria-label={decreaseAria}
-            className="min-w-7 min-h-7 pointer-coarse:min-w-10 pointer-coarse:min-h-10 rounded-lg border border-neutral-700 dark:border-primary/30 bg-surface dark:bg-surface/90 text-neutral-200 hover:text-gold-ink dark:hover:text-gold hover:border-amber-500/45 dark:hover:border-gold/50 disabled:opacity-35 disabled:cursor-not-allowed flex items-center justify-center transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
+            className="min-w-7 min-h-7 pointer-coarse:min-w-10 pointer-coarse:min-h-10 rounded-lg border border-neutral-600/80 dark:border-white/18 bg-card hover:bg-card-hover dark:bg-surface/80 dark:hover:bg-surface text-neutral-200 hover:text-neutral-50 hover:border-neutral-500 dark:hover:border-white/35 disabled:opacity-35 disabled:cursor-not-allowed flex items-center justify-center transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
           >
             <Minus size={13} aria-hidden="true" />
           </button>
 
-          <span className="min-w-16 text-center font-mono text-xs font-bold text-amber-800 dark:text-gold tabular-nums px-1 whitespace-nowrap">
+          <span className="min-w-16 text-center font-mono text-xs font-semibold text-neutral-50 tabular-nums px-1 whitespace-nowrap">
             {valueLabel}
           </span>
 
@@ -88,7 +94,7 @@ function DurationStepperRow({
             disabled={!canIncrease}
             onClick={() => onChange(value + step)}
             aria-label={increaseAria}
-            className="min-w-7 min-h-7 pointer-coarse:min-w-10 pointer-coarse:min-h-10 rounded-lg border border-neutral-700 dark:border-primary/30 bg-surface dark:bg-surface/90 text-neutral-200 hover:text-gold-ink dark:hover:text-gold hover:border-amber-500/45 dark:hover:border-gold/50 disabled:opacity-35 disabled:cursor-not-allowed flex items-center justify-center transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
+            className="min-w-7 min-h-7 pointer-coarse:min-w-10 pointer-coarse:min-h-10 rounded-lg border border-neutral-600/80 dark:border-white/18 bg-card hover:bg-card-hover dark:bg-surface/80 dark:hover:bg-surface text-neutral-200 hover:text-neutral-50 hover:border-neutral-500 dark:hover:border-white/35 disabled:opacity-35 disabled:cursor-not-allowed flex items-center justify-center transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
           >
             <Plus size={13} aria-hidden="true" />
           </button>
@@ -106,10 +112,13 @@ function DurationStepperRow({
                 aria-pressed={isSelected}
                 onClick={() => onChange(preset)}
                 className={cn(
-                  "min-h-6 pointer-coarse:min-h-8 px-2 py-0.5 rounded-md text-tiny font-bold transition-colors cursor-pointer border focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring",
+                  "font-mono tabular-nums min-h-6 pointer-coarse:min-h-8 px-2 py-0.5 rounded-md text-tiny transition-colors cursor-pointer border focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
                   isSelected
-                    ? "bg-amber-500/15 border-amber-500/45 text-amber-800 dark:bg-gold/20 dark:border-gold/50 dark:text-gold"
-                    : "bg-surface/80 border-neutral-700/70 dark:border-primary/20 text-neutral-400 hover:text-neutral-200 hover:border-neutral-600",
+                    ? APP_SEGMENT_ACTIVE
+                    : cn(
+                        APP_SEGMENT_INACTIVE,
+                        "bg-card dark:bg-surface/70 border-neutral-700/80 dark:border-white/14",
+                      ),
                 )}
               >
                 {preset}
@@ -141,7 +150,7 @@ function ToggleRow({
   onCheckedChange,
 }: ToggleRowProps) {
   return (
-    <div className="flex items-start justify-between gap-3 rounded-xl border border-neutral-700/80 dark:border-primary/20 bg-background/60 dark:bg-primary-dark/20 px-2.5 py-2">
+    <div className="flex items-start justify-between gap-3 rounded-xl border border-neutral-700/75 dark:border-white/10 bg-surface/60 dark:bg-white/4 px-2.5 py-2">
       <div className="flex flex-col gap-0.5 min-w-0">
         <label
           htmlFor={id}
@@ -299,22 +308,27 @@ export function FocusTimerSettingsPopover() {
         aria-label={t("buttonAria")}
         title={t("buttonTitle")}
         className={cn(
-          "relative flex items-center gap-1.5 min-h-8 pointer-coarse:min-h-10 px-2.5 py-1.5 rounded-xl border text-xs font-bold transition-colors cursor-pointer shadow-2xs dark:shadow-sm group focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring",
-          isOpen || isCustomized
-            ? "border-amber-500/45 dark:border-gold/50 bg-amber-500/10 dark:bg-gold/15 text-amber-800 dark:text-gold"
-            : "border-neutral-700 dark:border-primary/30 bg-surface dark:bg-surface/90 hover:bg-amber-500/15 dark:hover:bg-gold/15 hover:border-amber-500/45 dark:hover:border-gold/50 text-neutral-200 hover:text-gold-ink dark:hover:text-gold",
+          APP_ACTION_SECONDARY,
+          "min-h-8 pointer-coarse:min-h-10 px-2.5 py-1.5",
+          (isOpen || isCustomized) &&
+            "bg-primary/12 hover:bg-primary/18 dark:bg-primary/20 dark:hover:bg-primary/25 border-primary/45 hover:border-primary/65 dark:border-primary-light/45 dark:hover:border-primary-light/65 text-primary hover:text-primary dark:text-primary-light dark:hover:text-primary-light",
         )}
       >
         <SlidersHorizontal
           size={14}
           aria-hidden="true"
-          className="text-amber-800 dark:text-gold shrink-0"
+          className={cn(
+            "shrink-0",
+            isOpen || isCustomized
+              ? "text-primary dark:text-primary-light"
+              : "text-neutral-300",
+          )}
         />
         <span className="hidden xl:inline">{t("buttonLabel")}</span>
         {isCustomized && (
           <span
             aria-hidden="true"
-            className="w-1.5 h-1.5 rounded-full bg-amber-600 dark:bg-gold shrink-0"
+            className="size-1.5 rounded-full bg-primary dark:bg-primary-light shrink-0"
           />
         )}
       </button>
@@ -333,20 +347,20 @@ export function FocusTimerSettingsPopover() {
             aria-labelledby={headingId}
             tabIndex={-1}
             className={cn(
-              "p-3.5 rounded-2xl border border-neutral-700 dark:border-primary/40 bg-card dark:bg-popover shadow-2xl outline-none",
+              "p-3.5 rounded-2xl border border-neutral-700/80 dark:border-white/14 bg-card dark:bg-popover shadow-2xl outline-hidden",
               "w-80 sm:w-[344px] max-w-[calc(100vw-24px)] overflow-y-auto overscroll-contain custom-scrollbar animate-in fade-in zoom-in-95 duration-150",
             )}
           >
             {/* Cabeçalho */}
-            <div className="flex items-center justify-between gap-2 pb-2 mb-3 border-b border-neutral-700 dark:border-white/10">
+            <div className="flex items-center justify-between gap-2 pb-2 mb-3 border-b border-neutral-700/75 dark:border-white/10">
               <h2
                 id={headingId}
-                className="text-label-m font-bold text-neutral-100 uppercase tracking-wider flex items-center gap-1.5"
+                className="text-xs font-bold text-neutral-50 flex items-center gap-1.5"
               >
                 <SlidersHorizontal
                   size={13}
                   aria-hidden="true"
-                  className="text-amber-800 dark:text-gold shrink-0"
+                  className="text-neutral-300 shrink-0"
                 />
                 <span>{t("headerTitle")}</span>
               </h2>
@@ -357,7 +371,10 @@ export function FocusTimerSettingsPopover() {
                     type="button"
                     onClick={handleResetDefaults}
                     title={t("resetDefaultsTitle")}
-                    className="inline-flex items-center gap-1 px-2 py-1 min-h-7 pointer-coarse:min-h-9 rounded-lg text-tiny font-semibold text-neutral-300 hover:text-amber-800 dark:hover:text-gold hover:bg-surface dark:hover:bg-white/5 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
+                    className={cn(
+                      APP_ACTION_GHOST,
+                      "px-2 py-1 min-h-7 pointer-coarse:min-h-9 text-tiny text-neutral-300",
+                    )}
                   >
                     <RotateCcw size={11} aria-hidden="true" />
                     <span>{t("resetDefaults")}</span>
@@ -367,7 +384,7 @@ export function FocusTimerSettingsPopover() {
                 <button
                   type="button"
                   onClick={closeAndRestoreFocus}
-                  className="min-w-8 min-h-8 pointer-coarse:min-w-10 pointer-coarse:min-h-10 text-neutral-400 hover:text-neutral-200 p-1 rounded-md hover:bg-surface dark:hover:bg-white/5 transition-colors cursor-pointer flex items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
+                  className="min-w-8 min-h-8 pointer-coarse:min-w-10 pointer-coarse:min-h-10 text-neutral-400 hover:text-neutral-100 p-1 rounded-md hover:bg-neutral-50/6 transition-colors cursor-pointer flex items-center justify-center focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
                   aria-label={t("closeAria")}
                 >
                   <X size={14} aria-hidden="true" />
@@ -378,7 +395,7 @@ export function FocusTimerSettingsPopover() {
             <div className="flex flex-col gap-3">
               {/* Seção 1: Pausas e Ciclos */}
               <fieldset className="flex flex-col gap-2 border-0 p-0 m-0">
-                <legend className="text-tiny font-bold uppercase tracking-wider text-neutral-400 mb-1.5">
+                <legend className="text-label-g font-semibold text-neutral-300 mb-1.5">
                   {t("breaksSectionTitle")}
                 </legend>
 
@@ -424,7 +441,7 @@ export function FocusTimerSettingsPopover() {
                         (slot) => (
                           <span
                             key={slot}
-                            className="w-1.5 h-1.5 rounded-full bg-amber-600/80 dark:bg-gold/80"
+                            className="size-1.5 rounded-full bg-primary/80 dark:bg-primary-light/85"
                           />
                         ),
                       )}
@@ -435,7 +452,7 @@ export function FocusTimerSettingsPopover() {
 
               {/* Seção 2: Automação e Áudio */}
               <fieldset className="flex flex-col gap-2 border-0 p-0 m-0 pt-2 border-t border-neutral-700/70 dark:border-white/10">
-                <legend className="text-tiny font-bold uppercase tracking-wider text-neutral-400 mb-1.5">
+                <legend className="text-label-g font-semibold text-neutral-300 mb-1.5">
                   {t("automationSectionTitle")}
                 </legend>
 

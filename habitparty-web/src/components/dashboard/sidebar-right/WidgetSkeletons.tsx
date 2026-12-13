@@ -21,7 +21,7 @@ export function PartyWidgetSkeleton() {
   return (
     <div
       aria-hidden="true"
-      className="w-full flex flex-col gap-2.5 rounded-xl border border-neutral-700/60 dark:border-primary/20 bg-card/60 dark:bg-surface/35 p-3 animate-pulse motion-reduce:animate-none"
+      className="app-card w-full flex flex-col gap-2.5 rounded-xl p-3 animate-pulse motion-reduce:animate-none"
     >
       <div className="flex items-center justify-between gap-2">
         <div className="h-4 w-28 rounded bg-neutral-700/55 dark:bg-white/10" />
@@ -36,7 +36,7 @@ export function DashboardRightRailSkeleton() {
   return (
     <div
       aria-hidden="true"
-      className="flex flex-col gap-4 w-full animate-pulse motion-reduce:animate-none"
+      className="flex flex-col gap-5 w-full animate-pulse motion-reduce:animate-none"
     >
       <div className="flex flex-col gap-2.5">
         <div className="h-5 w-32 rounded bg-neutral-700/60 dark:bg-white/10" />

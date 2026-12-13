@@ -12,7 +12,7 @@ export function ItemRowHeader({ mode = "reward" }: ItemRowHeaderProps) {
   return (
     <div
       className={cn(
-        "hidden text-xs font-semibold text-neutral-400 border-b border-white/10 select-none py-2",
+        "hidden text-xs font-semibold text-neutral-400 border-b border-neutral-700/75 dark:border-white/10 select-none py-2",
         CATALOG_ROW_GRID_CLASS,
       )}
       aria-hidden="true"

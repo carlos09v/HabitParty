@@ -131,7 +131,7 @@ public class ReopenTodoUseCase {
         TransactionHistory latestTx = latestTxs.get(0);
         int txXp = Math.max(0, latestTx.getXpAmount());
         BigDecimal txCoins = latestTx.getGoldAmount().orElse(BigDecimal.ZERO).max(BigDecimal.ZERO);
-        int txUnits = Math.max(1, latestTx.getEffortUnitsSnapshot().orElse(todo.getRewardMultiplierUnits()));
+        int txUnits = Math.max(1, latestTx.getEffortUnitsSnapshot().orElse(1));
         TaskDifficulty txDifficulty = latestTx.getDifficultySnapshot().orElse(todo.getDifficulty());
         todo.recordClaimedReward(txXp, txCoins, txUnits, txDifficulty);
       } else {
@@ -140,7 +140,7 @@ public class ReopenTodoUseCase {
         todo.recordClaimedReward(
             fallback.xp(),
             fallback.coins(),
-            Math.max(1, todo.getRewardMultiplierUnits()),
+            1,
             todo.getDifficulty());
       }
     }

@@ -13,6 +13,11 @@ import {
   useRef,
   useState,
 } from "react";
+import {
+  APP_SEGMENT_ACTIVE,
+  APP_SEGMENT_CONTAINER,
+  APP_SEGMENT_INACTIVE,
+} from "@/components/ui/appActionStyles";
 import { useResolvedIsPremium } from "@/components/ui/CatalogItemShared";
 import { useBoardStaleRefresh } from "@/hooks/useBoardStaleRefresh";
 import {
@@ -332,11 +337,13 @@ function FocusContainerContent({
       durationMinutes: number,
       cycles: number,
       todayDurationMinutes?: number,
+      activityId?: string,
     ) => {
       if (
         durationMinutes === 0 &&
         cycles === 0 &&
-        (todayDurationMinutes ?? 0) === 0
+        (todayDurationMinutes ?? 0) === 0 &&
+        !activityId
       ) {
         return;
       }
@@ -344,6 +351,7 @@ function FocusContainerContent({
         todayDurationMinutes !== undefined
           ? todayDurationMinutes
           : durationMinutes;
+      const recordedAtIso = activityId ? new Date().toISOString() : undefined;
       setFocusableTasks((prev) =>
         prev.map((task) =>
           task.id === taskId
@@ -361,6 +369,16 @@ function FocusContainerContent({
                   0,
                   (task.focusCyclesCount ?? 0) + cycles,
                 ),
+                ...(activityId && recordedAtIso
+                  ? {
+                      lastFocusActivityId: activityId,
+                      lastFocusedAt: recordedAtIso,
+                      recentFocusedAtByActivityId: {
+                        ...task.recentFocusedAtByActivityId,
+                        [activityId]: recordedAtIso,
+                      },
+                    }
+                  : {}),
               }
             : task,
         ),
@@ -559,14 +577,14 @@ function FocusContainerContent({
   );
 
   return (
-    <div className="flex flex-col xl:flex-row h-full w-full overflow-hidden bg-background">
+    <div className="flex flex-col xl:flex-row h-full w-full overflow-hidden">
       {/* Abas Mobile (< xl) */}
-      <div className="xl:hidden flex items-center justify-center p-2.5 bg-surface/60 border-b border-primary/20 shrink-0 z-20">
+      <div className="xl:hidden flex items-center justify-center p-2.5 bg-surface/65 dark:bg-popover/45 border-b border-neutral-700/75 dark:border-white/9 shrink-0 z-20">
         <div
           role="tablist"
           aria-label={t("tabs.ariaLabel")}
           onKeyDown={handleMobileTabKeyDown}
-          className="flex items-center p-1 rounded-xl bg-primary-dark/40 border border-white/10 w-full max-w-sm"
+          className={cn(APP_SEGMENT_CONTAINER, "w-full max-w-sm")}
         >
           <button
             ref={(el) => {
@@ -580,10 +598,8 @@ function FocusContainerContent({
             tabIndex={mobileTab === "timer" ? 0 : -1}
             onClick={() => setMobileTab("timer")}
             className={cn(
-              "relative flex-1 flex items-center justify-center gap-2 min-h-9 py-1.5 px-3 rounded-lg text-xs font-semibold transition-colors cursor-pointer",
-              mobileTab === "timer"
-                ? "bg-primary text-white shadow-sm after:content-[''] after:absolute after:inset-x-3 after:bottom-0.5 after:border-b-2 after:border-gold"
-                : "text-neutral-400 hover:text-white hover:bg-white/5",
+              "flex-1 flex items-center justify-center gap-2 min-h-9 py-1.5 px-3 rounded-md text-xs transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background",
+              mobileTab === "timer" ? APP_SEGMENT_ACTIVE : APP_SEGMENT_INACTIVE,
             )}
           >
             <Timer size={14} aria-hidden="true" />
@@ -591,7 +607,14 @@ function FocusContainerContent({
             {timer.isActive && (
               <span
                 aria-hidden="true"
-                className="w-2 h-2 rounded-full bg-gold motion-safe:animate-pulse ml-0.5"
+                className={cn(
+                  "size-2 rounded-full motion-safe:animate-pulse shrink-0",
+                  mobileTab === "timer"
+                    ? "bg-on-primary"
+                    : isGamified
+                      ? "bg-amber-500 dark:bg-gold"
+                      : "bg-info",
+                )}
               />
             )}
           </button>
@@ -607,10 +630,10 @@ function FocusContainerContent({
             tabIndex={mobileTab === "metrics" ? 0 : -1}
             onClick={() => setMobileTab("metrics")}
             className={cn(
-              "relative flex-1 flex items-center justify-center gap-2 min-h-9 py-1.5 px-3 rounded-lg text-xs font-semibold transition-colors cursor-pointer",
+              "flex-1 flex items-center justify-center gap-2 min-h-9 py-1.5 px-3 rounded-md text-xs transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background",
               mobileTab === "metrics"
-                ? "bg-primary text-white shadow-sm after:content-[''] after:absolute after:inset-x-3 after:bottom-0.5 after:border-b-2 after:border-gold"
-                : "text-neutral-400 hover:text-white hover:bg-white/5",
+                ? APP_SEGMENT_ACTIVE
+                : APP_SEGMENT_INACTIVE,
             )}
           >
             <BarChart2 size={14} aria-hidden="true" />

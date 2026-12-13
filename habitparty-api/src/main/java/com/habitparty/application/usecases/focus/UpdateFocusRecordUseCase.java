@@ -18,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.habitparty.application.ports.FocusActivityRepository;
 import com.habitparty.application.ports.FocusRecordRepository;
 import com.habitparty.application.ports.InventoryItemRepository;
+import com.habitparty.application.ports.RewardQueueItemRepository;
 import com.habitparty.application.ports.TaskRepository;
 import com.habitparty.application.ports.TransactionHistoryRepository;
 import com.habitparty.application.ports.UserRepository;
@@ -52,6 +53,7 @@ public class UpdateFocusRecordUseCase {
   private final TransactionHistoryRepository transactionHistoryPort;
   private final UserRepository userPort;
   private TaskRepository taskPort;
+  private RewardQueueItemRepository queuePort;
   private EvaluateUserAchievementsUseCase evaluateUserAchievementsUseCase;
   private DailyResetUseCase dailyResetUseCase;
   private WorkspaceWriteGuard workspaceWriteGuard;
@@ -99,6 +101,11 @@ public class UpdateFocusRecordUseCase {
   }
 
   @Autowired(required = false)
+  public void setQueuePort(RewardQueueItemRepository queuePort) {
+    this.queuePort = queuePort;
+  }
+
+  @Autowired(required = false)
   public void setEvaluateUserAchievementsUseCase(
       EvaluateUserAchievementsUseCase evaluateUserAchievementsUseCase) {
     this.evaluateUserAchievementsUseCase = evaluateUserAchievementsUseCase;
@@ -137,7 +144,7 @@ public class UpdateFocusRecordUseCase {
             : null;
         if (item == null || item.getStatus() == InventoryItemStatus.CONSUMED) {
           FocusRecordSupport.syncConsumedItemDescriptionSnapshot(
-              userIdLogado, itemId, saved, port, transactionHistoryPort);
+              userIdLogado, itemId, item, saved, port, transactionHistoryPort);
         }
         if (item != null) {
           return saved.withInventoryItemMetadata(
@@ -234,6 +241,7 @@ public class UpdateFocusRecordUseCase {
     UUID oldItemId = existing.getInventoryItemId().get();
     UUID newItemId = command.inventoryItemId();
     InventoryItem targetItem;
+    InventoryItem oldItemForSync = null;
     int targetSecondsBefore;
     int targetSecondsAfter;
     boolean reactivatedCoupon = false;
@@ -308,6 +316,7 @@ public class UpdateFocusRecordUseCase {
         }
       } else if (oldWasConsumed && oldItem.getStatus() == InventoryItemStatus.CONSUMED) {
         shouldSyncOldItemNotes = true;
+        oldItemForSync = oldItem;
       }
 
       newItem.deductSeconds(newSeconds);
@@ -351,7 +360,7 @@ public class UpdateFocusRecordUseCase {
 
     if (shouldSyncOldItemNotes && transactionHistoryPort != null) {
       FocusRecordSupport.syncConsumedItemDescriptionSnapshot(
-          userIdLogado, oldItemId, null, port, transactionHistoryPort);
+          userIdLogado, oldItemId, oldItemForSync, null, port, transactionHistoryPort);
     }
 
     if (autoConsumed && transactionHistoryPort != null) {
@@ -369,7 +378,7 @@ public class UpdateFocusRecordUseCase {
       transactionHistoryPort.save(consumedTransaction);
     } else if (targetItem.getStatus() == InventoryItemStatus.CONSUMED && transactionHistoryPort != null) {
       FocusRecordSupport.syncConsumedItemDescriptionSnapshot(
-          userIdLogado, newItemId, saved, port, transactionHistoryPort);
+          userIdLogado, newItemId, targetItem, saved, port, transactionHistoryPort);
     }
 
     if (reactivatedCoupon) {
@@ -391,7 +400,12 @@ public class UpdateFocusRecordUseCase {
         targetItem.getStatus());
 
     if (autoConsumed) {
-      enriched = enriched.withInventoryItemConsumed(true);
+      enriched = FocusRecordSupport.attachPendingQueueMetadataIfAutoConsumed(
+          enriched.withInventoryItemConsumed(true),
+          true,
+          targetItem,
+          userIdLogado,
+          queuePort);
     }
     if (reactivatedCoupon) {
       enriched = enriched.withInventoryItemReactivated(true);

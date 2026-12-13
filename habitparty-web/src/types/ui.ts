@@ -18,6 +18,8 @@ export type ThemeId =
 export type ThemePolarity = "dark" | "light";
 
 export type ThemeMode = ThemeId;
+export type UiStyle = "CLEAN" | "COLORFUL";
+export type UiStyleAttr = "clean" | "colorful";
 export type ExperienceMode = "GAMIFIED" | "PRODUCTIVITY";
 export type AppLocale = "en" | "pt-BR";
 export type DateFormat = "DD/MM/YYYY" | "MM/DD/YYYY" | "YYYY-MM-DD";
@@ -27,7 +29,9 @@ export type ViewMode = "card" | "list";
 export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   ref?: Ref<HTMLInputElement>;
   compact?: boolean;
+  surface?: "default" | "auth";
   label?: ReactNode;
+  labelAction?: ReactNode;
   icon?: ReactNode;
   endAdornment?: ReactNode;
   error?: string;
@@ -122,7 +126,10 @@ export interface SelectFilterTab {
 
 export interface SelectProps {
   compact?: boolean;
+  size?: "xs" | "sm" | "md";
+  active?: boolean;
   variant?: "default" | "inline" | "filter";
+  surface?: "default" | "auth";
   align?: "left" | "right" | "center";
   label?: ReactNode;
   icon?: ReactNode;

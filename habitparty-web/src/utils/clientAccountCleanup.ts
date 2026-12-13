@@ -1,11 +1,13 @@
 import { resetResendVerificationCooldown } from "@/components/auth/ResendVerificationButton";
-import { clearAlertedNotificationsCache } from "@/components/layout/SidebarNotificationsPopover";
+import { DEFAULT_UI_STYLE, UI_STYLE_COOKIE_NAME } from "@/constants/uiStyle";
 import { resetMidnightRolloverCache } from "@/hooks/useMidnightRollover";
+import { clearNotificationsClientState } from "@/hooks/useSidebarNotifications";
 import { useDashboardFilterStore } from "@/store/dashboardFilterStore";
 import { useFocusPreferencesStore } from "@/store/focusPreferencesStore";
 import { useFocusTimerStore } from "@/store/focusTimerStore";
 import { useOptimisticDashboardStore } from "@/store/optimisticDashboardStore";
 import { useSoundPreferencesStore } from "@/store/soundPreferencesStore";
+import { applyUiStyleToDocument, useUIStore } from "@/store/uiStore";
 import { useUserStore } from "@/store/userStore";
 import { useWelcomeCardsStore } from "@/store/welcomeCardsStore";
 import { useWorkspaceStore } from "@/store/workspaceStore";
@@ -113,6 +115,8 @@ function clearAccountStorageKeys(options: {
     document.cookie = `${VIEW_MODE_MAP_COOKIE_NAME}=; path=/; max-age=0; SameSite=Lax`;
     // biome-ignore lint/suspicious/noDocumentCookie: Expira cookie de layout do quadro ao encerrar sessão/excluir conta
     document.cookie = `${BOARD_LAYOUT_MAP_COOKIE_NAME}=; path=/; max-age=0; SameSite=Lax`;
+    // biome-ignore lint/suspicious/noDocumentCookie: Expira cookie de estilo visual ao encerrar sessão/excluir/trocar conta
+    document.cookie = `${UI_STYLE_COOKIE_NAME}=; path=/; max-age=0; SameSite=Lax`;
     for (const part of document.cookie.split(";")) {
       const name = part.trim().split("=")[0];
       if (name?.startsWith(LEGACY_VISIBLE_COLS_COOKIE_PREFIX)) {
@@ -139,7 +143,7 @@ export function clearClientAccountState(mode: ClientAccountCleanupMode): void {
     mode.kind === "account-switch"
   ) {
     discardPendingFocusStorage();
-    clearAlertedNotificationsCache();
+    clearNotificationsClientState();
     resetMidnightRolloverCache();
     resetResendVerificationCooldown();
 
@@ -161,6 +165,11 @@ export function clearClientAccountState(mode: ClientAccountCleanupMode): void {
       isAmbientPlaying: false,
     });
     useWelcomeCardsStore.getState().showAllCards();
+    useUIStore.setState({ uiStyle: DEFAULT_UI_STYLE });
+    applyUiStyleToDocument(DEFAULT_UI_STYLE, {
+      persistCookie: false,
+      allowCustomThemes: useUIStore.getState().allowCustomThemes,
+    });
 
     try {
       useFocusTimerStore.persist.clearStorage();

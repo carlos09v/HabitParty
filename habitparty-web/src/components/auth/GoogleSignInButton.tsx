@@ -126,11 +126,11 @@ export function GoogleSignInButton({
       disabled={isPending || disabled}
       onClick={handleClick}
       className={cn(
-        "w-full py-3.5 px-4 rounded-lg text-base font-semibold",
-        "bg-card hover:bg-surface-hover text-neutral-100 border border-neutral-700",
-        "dark:bg-neutral-100 dark:hover:bg-neutral-200 dark:text-neutral-900 dark:border-transparent",
-        "flex items-center justify-center gap-3 transition-colors cursor-pointer shadow-sm active:scale-[0.99]",
-        "outline-none focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+        "w-full py-3 px-4 rounded-xl text-[15px] font-semibold",
+        "bg-card hover:bg-surface text-neutral-50 border border-neutral-600 hover:border-neutral-500 shadow-2xs",
+        "dark:bg-white/[0.06] dark:hover:bg-white/[0.11] dark:text-neutral-50 dark:border-white/15 dark:hover:border-white/25 dark:shadow-none",
+        "flex items-center justify-center gap-3 transition-[background-color,border-color,transform] duration-150 cursor-pointer active:scale-[0.99]",
+        "outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
         "disabled:opacity-50 disabled:cursor-not-allowed select-none",
         className,
       )}
@@ -138,11 +138,11 @@ export function GoogleSignInButton({
     >
       {isPending ? (
         <Loader2
-          className="w-5 h-5 shrink-0 animate-spin text-neutral-300 dark:text-neutral-700"
+          className="w-5 h-5 shrink-0 animate-spin text-neutral-300"
           aria-hidden="true"
         />
       ) : (
-        <GoogleLogoIcon className="w-5 h-5" aria-hidden="true" />
+        <GoogleLogoIcon className="w-5 h-5 shrink-0" aria-hidden="true" />
       )}
       <span>{isPending ? t("googleConnecting") : resolvedLabel}</span>
     </button>

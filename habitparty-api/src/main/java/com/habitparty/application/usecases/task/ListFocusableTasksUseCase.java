@@ -70,13 +70,14 @@ public class ListFocusableTasksUseCase {
       return List.of();
     }
 
-    List<FocusableTaskDTO> rawTasks = taskRepository.findFocusableTasksByWorkspaceIds(userId, allowedWorkspaceIds);
+    ZoneId userZone = user.resolveZoneId(clock.getZone());
+    LocalDate userToday = LocalDate.now(clock.withZone(userZone));
+
+    List<FocusableTaskDTO> rawTasks = taskRepository.findFocusableTasksByWorkspaceIds(
+        userId, allowedWorkspaceIds, userToday);
     if (rawTasks == null || rawTasks.isEmpty()) {
       return List.of();
     }
-
-    ZoneId userZone = user.resolveZoneId(clock.getZone());
-    LocalDate userToday = LocalDate.now(clock.withZone(userZone));
 
     Map<UUID, TaskRecentFocusMeta> latestByTaskId = new HashMap<>();
     Map<UUID, Map<UUID, java.time.LocalDateTime>> recentByTaskAndActivity = new HashMap<>();
@@ -143,7 +144,8 @@ public class ListFocusableTasksUseCase {
               perActivityRecent != null ? Map.copyOf(perActivityRecent) : task.recentFocusedAtByActivityId(),
               todayMinutes,
               task.difficulty(),
-              Math.max(1, task.effortUnits()));
+              Math.max(1, task.effortUnits()),
+              task.scheduledToday());
         })
         .toList();
   }

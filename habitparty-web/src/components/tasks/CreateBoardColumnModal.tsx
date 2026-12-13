@@ -16,6 +16,10 @@ import {
   updateBoardColumn,
 } from "@/actions/boardColumnActions";
 import { listFocusActivities } from "@/actions/focusActions";
+import {
+  APP_ACTION_PRIMARY,
+  APP_ACTION_SECONDARY,
+} from "@/components/ui/appActionStyles";
 import { BaseModal } from "@/components/ui/BaseModal";
 import { IconPickerPopover } from "@/components/ui/IconPickerPopover";
 import { Select } from "@/components/ui/Select";
@@ -241,7 +245,8 @@ export function CreateBoardColumnModal({
       isOpen={isOpen}
       onClose={onClose}
       onOpenAnimationEnd={() => inputRef.current?.focus()}
-      headerIcon={<Columns3 size={20} />}
+      headerIcon={<Columns3 size={18} />}
+      headerIconVariant="plain"
       title={isEditing ? t("editTitle") : t("createTitle")}
       description={isEditing ? t("editDescription") : t("createDescription")}
       maxWidth="max-w-md"
@@ -259,9 +264,9 @@ export function CreateBoardColumnModal({
             </label>
             <span
               className={cn(
-                "text-tiny tabular-nums transition-colors",
+                "font-mono text-tiny tabular-nums transition-colors",
                 name.length >= MAX_COLUMN_NAME_LENGTH
-                  ? "text-gold font-semibold"
+                  ? "text-gold-ink dark:text-gold font-semibold"
                   : "text-neutral-400",
               )}
             >
@@ -286,7 +291,7 @@ export function CreateBoardColumnModal({
               value={name}
               onChange={handleNameChange}
               placeholder={t("namePlaceholder")}
-              className="w-full bg-card border border-neutral-600 hover:border-neutral-500 rounded-lg px-3 py-2 text-neutral-50 placeholder:text-neutral-400 shadow-xs focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 dark:bg-background/50 dark:border-primary/40 dark:hover:border-primary/60 dark:shadow-none dark:focus:border-gold dark:focus:ring-1 dark:focus:ring-gold transition-colors text-body-s h-[42px]"
+              className="w-full bg-card border border-neutral-600/85 hover:border-neutral-500 rounded-lg px-3 py-2 text-neutral-50 placeholder:text-neutral-400 focus:outline-hidden focus:border-primary focus:ring-2 focus:ring-primary/25 dark:bg-surface/55 dark:border-white/18 dark:hover:border-white/30 dark:focus:border-gold dark:focus:ring-2 dark:focus:ring-gold/35 transition-colors text-body-s h-[42px]"
               required
               maxLength={MAX_COLUMN_NAME_LENGTH}
               disabled={isPending}
@@ -299,9 +304,7 @@ export function CreateBoardColumnModal({
           {/* Sugestões rápidas de colunas na criação */}
           {!isEditing && (
             <div className="flex flex-col gap-1.5 pt-1.5">
-              <span className="text-tiny font-semibold text-neutral-400 uppercase tracking-wider">
-                {t("quickSuggestionsLabel")}
-              </span>
+              <span className="metric-label">{t("quickSuggestionsLabel")}</span>
               <div className="flex items-center gap-1.5 flex-wrap">
                 {QUICK_COLUMN_TEMPLATES.map((tpl) => {
                   const TplIcon = tpl.icon;
@@ -328,13 +331,17 @@ export function CreateBoardColumnModal({
                         inputRef.current?.focus();
                       }}
                       className={cn(
-                        "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-medium transition-[transform,color,background-color,border-color] cursor-pointer active:scale-95",
+                        "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-medium transition-colors duration-150 cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
                         isActive
-                          ? "bg-amber-500/15 border-amber-500 text-amber-800 font-bold dark:bg-gold/15 dark:border-gold dark:text-gold dark:shadow-glow-gold-xs"
-                          : "bg-surface border-neutral-700 text-neutral-200 hover:border-primary/40 hover:text-primary hover:bg-surface-hover dark:bg-surface/60 dark:border-white/10 dark:text-neutral-300 dark:hover:border-gold/50 dark:hover:text-gold dark:hover:bg-surface",
+                          ? "bg-primary border-transparent text-on-primary font-semibold"
+                          : "bg-card dark:bg-surface/55 border-neutral-700/75 dark:border-white/12 text-neutral-200 hover:border-neutral-500 dark:hover:border-white/25 hover:text-neutral-50",
                       )}
                     >
-                      <TplIcon size={13} className="shrink-0" />
+                      <TplIcon
+                        size={13}
+                        className="shrink-0"
+                        aria-hidden="true"
+                      />
                       <span>{localizedLabel}</span>
                     </button>
                   );
@@ -345,12 +352,12 @@ export function CreateBoardColumnModal({
         </div>
 
         {/* Integração com o Modo Foco */}
-        <fieldset className="flex flex-col gap-3 rounded-xl border border-neutral-700/75 dark:border-white/10 bg-surface/55 dark:bg-white/[0.03] p-3.5 m-0">
+        <fieldset className="flex flex-col gap-3 rounded-xl border border-neutral-700/75 dark:border-white/[0.09] bg-surface/55 dark:bg-white/[0.03] p-3.5 m-0">
           <legend className="sr-only">{t("focusSectionTitle")}</legend>
-          <div className="flex items-center gap-1.5 text-tiny font-bold uppercase tracking-wider text-neutral-300">
+          <div className="flex items-center gap-1.5 metric-label">
             <Timer
               size={13}
-              className="text-gold shrink-0"
+              className="text-info shrink-0"
               aria-hidden="true"
             />
             <span>{t("focusSectionTitle")}</span>
@@ -393,7 +400,7 @@ export function CreateBoardColumnModal({
                 <div className="flex items-center gap-2 text-xs text-neutral-400 py-1">
                   <Loader2
                     size={13}
-                    className="animate-spin text-gold"
+                    className="motion-safe:animate-spin text-primary dark:text-primary-light"
                     aria-hidden="true"
                   />
                   <span>{t("linkedActivityLoading")}</span>
@@ -421,29 +428,33 @@ export function CreateBoardColumnModal({
         </fieldset>
 
         {/* Rodapé com botões de ação */}
-        <div className="flex items-center justify-end gap-2.5 pt-3.5 border-t border-neutral-700 dark:border-white/10 mt-1">
+        <div className="flex items-center justify-end gap-2.5 pt-3.5 border-t border-neutral-700/75 dark:border-white/[0.09] mt-1">
           <button
             type="button"
             onClick={onClose}
             disabled={isPending}
-            className="px-4 py-2 rounded-lg text-xs font-semibold text-neutral-300 hover:text-neutral-50 hover:bg-surface dark:hover:bg-white/10 transition-colors cursor-pointer disabled:opacity-50 flex items-center gap-1.5"
+            className={cn(APP_ACTION_SECONDARY, "px-4 py-2")}
           >
-            <X size={14} />
+            <X size={14} aria-hidden="true" />
             {t("cancel")}
           </button>
           <button
             type="submit"
             disabled={isPending || !name.trim()}
-            className="px-5 py-2.5 rounded-lg text-xs font-bold bg-gold text-on-gold hover:bg-gold-hover shadow-xs dark:shadow-glow-gold-xs transition-colors cursor-pointer disabled:bg-neutral-700 disabled:text-neutral-400 disabled:border disabled:border-neutral-600 disabled:shadow-none disabled:opacity-100 dark:disabled:bg-gold dark:disabled:text-on-gold dark:disabled:border-transparent dark:disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-1.5"
+            className={cn(APP_ACTION_PRIMARY, "px-5 py-2.5 justify-center")}
           >
             {isPending ? (
               <>
-                <Loader2 size={15} className="animate-spin text-on-gold" />
+                <Loader2
+                  size={15}
+                  className="motion-safe:animate-spin text-on-gold"
+                  aria-hidden="true"
+                />
                 <span>{isEditing ? t("saving") : t("creating")}</span>
               </>
             ) : (
               <>
-                <Check size={15} />
+                <Check size={15} aria-hidden="true" />
                 <span>{isEditing ? t("saveChanges") : t("createButton")}</span>
               </>
             )}

@@ -1,20 +1,20 @@
 "use client";
 
 import {
-  AlertTriangle,
-  Calendar,
+  ArrowRight,
   Flame,
   RotateCcw,
   ShieldAlert,
   ShieldCheck,
-  Sparkles,
   Target,
   Timer,
+  Trophy,
+  Zap,
 } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { BriefingLiveFocusCardStatus } from "@/components/dashboard/BriefingLiveFocusStatus";
 import { CoinIcon } from "@/components/ui/CoinIcon";
 import { InfoTooltip } from "@/components/ui/InfoTooltip";
@@ -91,35 +91,42 @@ function MobileProgressionMicroStrip({
   const levelProgress = useMemo(() => getLevelProgress(userXp), [userXp]);
 
   return (
-    <div className="flex lg:hidden items-center justify-between gap-3 px-2.5 py-1.5 rounded-xl bg-surface/70 dark:bg-white/5 border border-neutral-700/70 dark:border-white/10">
+    <div className="flex lg:hidden items-center justify-between gap-4 px-4 py-2.5 border-t border-neutral-700/70 dark:border-white/9 colorful:border-primary/20 colorful:dark:border-primary-light/16">
       <Link
         href="/profile"
-        className="flex items-center gap-2 min-w-0 flex-1 group rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+        className="flex items-center gap-2.5 min-w-0 flex-1 rounded-md focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
       >
-        <span className="px-1.5 py-0.5 rounded-md bg-primary/10 dark:bg-gold/15 border border-primary/25 dark:border-gold/30 text-tiny font-extrabold text-primary-dark dark:text-gold shrink-0 tabular-nums">
+        <span
+          className={cn(
+            "metric-value text-label-g shrink-0",
+            isGamified ? "text-gold-ink dark:text-gold" : "text-neutral-100",
+          )}
+        >
           {isGamified
             ? t("levelShort", { level: levelProgress.currentLevel.tier })
             : `${userXp} pts`}
         </span>
-        <div className="flex-1 min-w-0 flex items-center gap-1.5">
-          <ProgressBar
-            decorative
-            percent={levelProgress.percent}
-            className="h-1.5 flex-1 bg-neutral-700 dark:bg-white/10"
-            fillClassName="bg-linear-to-r from-primary to-gold-graphic"
-          />
-          <span className="text-tiny font-bold text-neutral-400 tabular-nums shrink-0">
-            {levelProgress.percent}%
-          </span>
-        </div>
+        <ProgressBar
+          decorative
+          percent={levelProgress.percent}
+          className="h-1 flex-1 bg-neutral-700/70 dark:bg-white/10"
+          fillClassName={
+            isGamified
+              ? "bg-gold colorful:bg-linear-to-r colorful:from-amber-500 colorful:to-gold"
+              : "bg-primary dark:bg-primary-light colorful:bg-linear-to-r colorful:from-primary colorful:to-info"
+          }
+        />
+        <span className="metric-value text-label-g text-neutral-400 shrink-0">
+          {levelProgress.percent}%
+        </span>
       </Link>
 
       <Link
         href="/history"
-        className="flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-500/12 dark:bg-gold/15 border border-amber-500/30 dark:border-gold/30 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+        className="flex items-center gap-1.5 shrink-0 rounded-md focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
       >
-        <CoinIcon size={12} withGlow={isGamified} />
-        <span className="text-tiny font-bold text-amber-800 dark:text-gold tabular-nums">
+        <CoinIcon size={13} />
+        <span className="metric-value text-body-s text-neutral-100">
           {formatCoins(userCoins, { locale })}
         </span>
       </Link>
@@ -146,6 +153,8 @@ export function DashboardDailyBriefing({
   dailyFocusGoalMinutes: initialDailyFocusGoalMinutes = null,
   userXp: initialUserXp = 0,
   userCoins: initialUserCoins = 0,
+  debtAlertSlot,
+  openRecoveryTrigger = 0,
 }: DashboardDailyBriefingProps) {
   const t = useTranslations("dashboard.dailyBriefing");
   const tRecovery = useTranslations("dashboard.streakRecovery");
@@ -194,6 +203,31 @@ export function DashboardDailyBriefing({
   const isRecoveryAvailable = Boolean(
     streakRecovery?.available && recoverableStreak > 0,
   );
+
+  useEffect(() => {
+    if (openRecoveryTrigger > 0 && isRecoveryAvailable) {
+      setIsRecoveryModalOpen(true);
+    }
+  }, [openRecoveryTrigger, isRecoveryAvailable]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const handleOpenRecovery = () => {
+      if (isRecoveryAvailable) {
+        setIsRecoveryModalOpen(true);
+      }
+    };
+    window.addEventListener(
+      "habitparty:open-streak-recovery",
+      handleOpenRecovery,
+    );
+    return () => {
+      window.removeEventListener(
+        "habitparty:open-streak-recovery",
+        handleOpenRecovery,
+      );
+    };
+  }, [isRecoveryAvailable]);
   const storeCoinsForRecovery = useUserStore((s) =>
     isRecoveryAvailable ? s.user?.currentCoins : undefined,
   );
@@ -328,16 +362,16 @@ export function DashboardDailyBriefing({
     [nextEligibleRecoveryDate, locale],
   );
 
+  // Honesty Pact: a contagem regressiva fica em tom neutro legível (sem urgência artificial);
+  // só o estado garantido ganha a cor semântica de sucesso.
   let streakBadgeText: string;
-  let streakBadgeClass =
-    "text-xs font-semibold text-orange-700 dark:text-orange-400 truncate";
+  let streakBadgeClass = "text-neutral-300";
 
   if (isStreakSecuredToday) {
     streakBadgeText = t("streakSecuredBadge");
+    streakBadgeClass = "text-success-300 dark:text-emerald-400";
   } else if (isHydrated && isAfterNoon) {
     streakBadgeText = t("streakRemainingHours", { hours: hoursLeft });
-    streakBadgeClass =
-      "text-xs font-semibold text-gold-ink dark:text-amber-400 truncate";
   } else {
     streakBadgeText =
       streak > 0 ? t("streakActiveBadge") : t("streakStartBadge");
@@ -420,62 +454,67 @@ export function DashboardDailyBriefing({
     return baseTitle;
   })();
 
+  const kpiCellBase =
+    "relative min-w-0 border-neutral-700/70 dark:border-white/9 colorful:border-primary/20 colorful:dark:border-primary-light/16";
+  const kpiActionBase =
+    "group flex h-full w-full min-w-0 flex-col text-left px-4 py-3 @lg:px-5 @lg:py-3.5 transition-colors duration-150 cursor-pointer hover:bg-neutral-50/4 colorful:hover:bg-primary/6 colorful:dark:hover:bg-primary/12 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring";
+  const kpiTrackClass = "h-1.5 flex-1 bg-neutral-700/80 dark:bg-white/20";
+  const XpIcon = isGamified ? Trophy : Zap;
+
   return (
     <section
       aria-label={
         isGamified ? t("ariaLabelGamified") : t("ariaLabelProductivity")
       }
-      className="w-full shrink-0 min-h-fit rounded-2xl border border-neutral-700 dark:border-primary/35 bg-linear-to-br from-primary/[0.05] via-card to-amber-500/[0.03] dark:from-primary-dark/50 dark:via-surface/80 dark:to-primary-dark/35 shadow-xs dark:shadow-[0_0_20px_color-mix(in_srgb,var(--color-primary)_14%,transparent)] relative overflow-hidden flex flex-col p-3 @lg:px-4 @lg:py-3 gap-2.5"
+      className="app-card w-full shrink-0 min-h-fit rounded-2xl overflow-hidden flex flex-col"
     >
-      {/* Bloco Superior: Saudação e Alerta Crítico */}
-      <div className="flex flex-col gap-1 min-w-0">
-        <div className="flex items-center gap-2 text-xs font-semibold text-neutral-400 flex-wrap">
-          <span className="inline-flex items-center gap-1.5">
-            <Calendar
-              size={14}
-              className="text-primary dark:text-gold shrink-0"
-              aria-hidden="true"
-            />
-            <span
-              key={`day-${tzRenderKey}`}
-              className="capitalize"
-              suppressHydrationWarning
-            >
-              {capitalizedDay}
-            </span>
+      {/* Cabeçalho editorial: data em mono, saudação em Bricolage, contexto em prosa calma */}
+      <div className="app-briefing-header flex flex-col gap-1 min-w-0 px-4 pt-3.5 pb-3 @lg:px-5 @lg:pt-4">
+        <div className="flex items-center gap-x-3 gap-y-1 flex-wrap">
+          <span
+            key={`day-${tzRenderKey}`}
+            className="font-mono text-xs font-medium text-neutral-200"
+            suppressHydrationWarning
+          >
+            {capitalizedDay}
           </span>
 
           {overdueCount > 0 && (
             <button
               type="button"
               onClick={handleJumpToOverdue}
-              className="inline-flex items-center gap-1 px-2 py-0.5 pointer-coarse:min-h-9 rounded-full bg-danger-500/15 hover:bg-danger-500/25 border border-danger-500/35 text-danger-300 text-tiny font-bold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger-500"
+              className="group/overdue inline-flex items-center gap-1.5 pointer-coarse:min-h-9 rounded-md text-label-g font-semibold text-danger-500 dark:text-rose-400 cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
               title={t("overdueAlertTitle", { count: overdueCount })}
             >
-              <AlertTriangle size={11} aria-hidden="true" />
-              <span>{t("overdueAlertBadge", { count: overdueCount })}</span>
+              <span
+                aria-hidden="true"
+                className="h-1.5 w-1.5 rounded-full bg-danger-500 dark:bg-rose-400 shrink-0"
+              />
+              <span className="font-mono tabular-nums underline-offset-2 group-hover/overdue:underline">
+                {t("overdueAlertBadge", { count: overdueCount })}
+              </span>
+              <ArrowRight
+                size={12}
+                aria-hidden="true"
+                className="transition-transform duration-150 group-hover/overdue:translate-x-0.5"
+              />
             </button>
           )}
+
+          {debtAlertSlot}
         </div>
 
         <h1
           key={`greeting-${tzRenderKey}`}
-          className="font-extrabold text-neutral-50 tracking-tight text-xl sm:text-[22px] sm:leading-7"
+          className="display-heading font-bold text-neutral-50 tracking-[-0.025em] leading-tight text-[1.35rem] sm:text-subtitle-m"
           suppressHydrationWarning
         >
-          {greeting},{" "}
-          <span className="text-primary dark:text-gold">{firstName}</span>!{" "}
-          <span
-            className="font-normal not-italic inline-block"
-            aria-hidden="true"
-          >
-            👋
-          </span>
+          {greeting}, {firstName}
         </h1>
 
         <p
           key={`motivation-${tzRenderKey}`}
-          className="text-body-s text-neutral-300 font-medium leading-snug"
+          className="editorial-prose text-body-s text-neutral-200 leading-snug max-w-[64ch]"
           suppressHydrationWarning
         >
           {motivationalMessage}
@@ -489,117 +528,112 @@ export function DashboardDailyBriefing({
         initialUserCoins={initialUserCoins}
       />
 
-      {/* Bloco Inferior: 4 Cards de Indicadores Chave Interativos */}
-      <div className="grid grid-cols-1 @md:grid-cols-2 @3xl:grid-cols-4 gap-2.5 w-full">
-        {/* Card 1: Ofensiva (estado normal → calendário semanal; recuperação disponível → modal de resgate com moedas) */}
+      {/* Faixa única de indicadores com divisores reais (1 col → 2x2 → 4 col) */}
+      <div className="grid grid-cols-1 @md:grid-cols-2 @3xl:grid-cols-4 border-t border-neutral-700/70 dark:border-white/9 colorful:border-primary/20 colorful:dark:border-primary-light/16">
+        {/* Ofensiva (normal → calendário semanal; recuperável → modal de resgate) */}
         <div
           className={cn(
-            "flex items-center gap-2 p-2.5 rounded-xl border transition-colors min-w-0",
-            isRecoveryAvailable
-              ? "bg-amber-500/[0.07] dark:bg-gold/[0.08] border-amber-500/45 dark:border-gold/45 shadow-xs dark:shadow-[0_0_16px_color-mix(in_srgb,var(--color-gold)_16%,transparent)]"
-              : "bg-card dark:bg-white/5 border-neutral-700 dark:border-white/10 shadow-xs dark:shadow-none hover:border-orange-500/40",
+            kpiCellBase,
+            isRecoveryAvailable && "bg-amber-500/[0.07] dark:bg-gold/[0.07]",
           )}
         >
           {isRecoveryAvailable ? (
             <button
               type="button"
               onClick={() => setIsRecoveryModalOpen(true)}
-              className="flex items-center gap-3 min-w-0 flex-1 text-left cursor-pointer rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+              className={cn(kpiActionBase, "pr-11")}
               title={tRecovery("cardActionTitle", {
                 count: recoverableStreak,
                 cost: formatCoins(recoveryCost, { locale }),
                 currency: currencyLabel,
               })}
             >
-              <div className="w-10 h-10 rounded-lg bg-amber-500/15 dark:bg-gold/15 border border-amber-500/35 dark:border-gold/35 flex items-center justify-center text-gold-ink dark:text-gold shrink-0">
-                <ShieldAlert size={20} aria-hidden="true" />
-              </div>
-              <div className="flex flex-col min-w-0 flex-1 gap-0.5">
-                <div className="flex items-center gap-1.5 min-w-0">
-                  <span className="text-tiny font-bold text-amber-800 dark:text-gold uppercase tracking-wider truncate">
-                    {t("streakLabel")}
-                  </span>
-                  {isHydrated && (
-                    <span
-                      className="text-tiny font-bold text-gold-ink dark:text-amber-300 tabular-nums shrink-0"
-                      suppressHydrationWarning
-                    >
-                      · {tRecovery("hoursLeftShort", { hours: hoursLeft })}
-                    </span>
-                  )}
-                </div>
-
-                <div className="flex items-baseline gap-1.5 min-w-0">
-                  <span className="text-base sm:text-lg font-extrabold truncate leading-tight text-neutral-100 tabular-nums">
-                    {streak > 0
-                      ? t("streakCount", { count: streak })
-                      : t("streakCount", { count: recoverableStreak })}
-                  </span>
-                  <span className="text-tiny font-bold text-gold-ink dark:text-amber-300 truncate">
-                    {streak > 0
-                      ? tRecovery("pausedInline", { count: recoverableStreak })
-                      : tRecovery("atRiskTag")}
-                  </span>
-                </div>
-
-                <span
-                  className={cn(
-                    "mt-0.5 inline-flex items-center gap-1 self-start max-w-full min-h-6 px-2 py-0.5 rounded-full border text-tiny font-bold transition-colors",
-                    hasEnoughCoinsForRecovery
-                      ? "bg-gold/20 border-gold/50 text-amber-900 dark:text-gold"
-                      : "bg-amber-500/12 border-amber-500/35 text-amber-800 dark:text-amber-300",
-                  )}
-                >
-                  <RotateCcw
-                    size={11}
-                    className="shrink-0"
-                    aria-hidden="true"
-                  />
-                  <span className="truncate">
-                    {restoredStreakPreview > recoverableStreak
-                      ? tRecovery("recoverLabelToNext", {
-                          target: restoredStreakPreview,
-                        })
-                      : tRecovery("recoverLabel", {
-                          count: recoverableStreak,
-                        })}
-                  </span>
-                  <span aria-hidden="true">·</span>
-                  <CoinIcon size={12} withGlow={isGamified} />
-                  <span className="tabular-nums shrink-0">
-                    {formatCoins(recoveryCost, { locale })}
-                  </span>
+              <span className="metric-label inline-flex items-center gap-1.5 text-gold-ink dark:text-gold">
+                <ShieldAlert size={13} aria-hidden="true" />
+                {t("streakLabel")}
+              </span>
+              <span className="mt-2 flex items-baseline gap-1.5 min-w-0">
+                <span className="metric-value text-[1.35rem] text-gold-ink dark:text-gold">
+                  {streak > 0 ? streak : recoverableStreak}
                 </span>
-              </div>
+                <span className="text-body-s text-neutral-300 truncate">
+                  {streak > 0
+                    ? tRecovery("pausedInline", { count: recoverableStreak })
+                    : tRecovery("atRiskTag")}
+                </span>
+              </span>
+              <span
+                className={cn(
+                  "mt-2.5 inline-flex items-center gap-1.5 self-start max-w-full rounded-lg px-2.5 py-1.5 text-label-g font-bold transition-colors duration-150",
+                  hasEnoughCoinsForRecovery
+                    ? "bg-gold-warm group-hover:bg-gold-warm-hover text-on-gold"
+                    : "border border-neutral-600/60 dark:border-white/15 text-neutral-200 group-hover:bg-neutral-50/[0.05]",
+                )}
+              >
+                <RotateCcw size={12} className="shrink-0" aria-hidden="true" />
+                <span className="truncate">
+                  {restoredStreakPreview > recoverableStreak
+                    ? tRecovery("recoverLabelToNext", {
+                        target: restoredStreakPreview,
+                      })
+                    : tRecovery("recoverLabel", {
+                        count: recoverableStreak,
+                      })}
+                </span>
+                <span aria-hidden="true">·</span>
+                <CoinIcon size={12} />
+                <span className="font-mono tabular-nums shrink-0">
+                  {formatCoins(recoveryCost, { locale })}
+                </span>
+              </span>
+              {isHydrated && (
+                <span
+                  className="mt-1.5 text-xs text-neutral-300 truncate"
+                  suppressHydrationWarning
+                >
+                  {tRecovery("hoursLeftShort", { hours: hoursLeft })}
+                </span>
+              )}
             </button>
           ) : (
             <button
               type="button"
               onClick={handleJumpToWeeklyCalendar}
-              className="flex items-center gap-3 min-w-0 flex-1 text-left cursor-pointer rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+              className={cn(kpiActionBase, showProtectionTooltip && "pr-11")}
               title={`${streakBadgeTitle} • ${t("streakCardJumpTitle")}`}
             >
-              <div className="w-10 h-10 rounded-lg bg-orange-500/10 dark:bg-orange-500/15 border border-orange-500/20 dark:border-orange-500/30 flex items-center justify-center text-orange-700 dark:text-orange-400 shrink-0">
-                <Flame size={20} aria-hidden="true" />
-              </div>
-              <div className="flex flex-col min-w-0 flex-1">
-                <span className="text-tiny font-bold text-neutral-400 uppercase tracking-wider">
-                  {t("streakLabel")}
-                </span>
-                <span
-                  className={cn(
-                    "font-extrabold truncate leading-tight",
-                    streak > 0
-                      ? "text-base sm:text-lg text-neutral-100"
-                      : "text-sm sm:text-base text-neutral-200",
-                  )}
-                >
-                  {streak > 0
-                    ? t("streakCount", { count: streak })
-                    : t("streakEmptyValue")}
-                </span>
-                <span className={streakBadgeClass}>{streakBadgeText}</span>
-              </div>
+              <span className="metric-label inline-flex items-center gap-1.5">
+                <Flame
+                  size={14}
+                  className="text-orange-600 dark:text-orange-400 shrink-0"
+                  aria-hidden="true"
+                />
+                {t("streakLabel")}
+              </span>
+              <span className="mt-2 flex items-baseline gap-1.5 min-w-0">
+                {streak > 0 ? (
+                  <>
+                    <span className="metric-value text-[1.35rem] text-neutral-50">
+                      {streak}
+                    </span>
+                    <span className="text-body-s text-neutral-200">
+                      {t("streakUnit", { count: streak })}
+                    </span>
+                  </>
+                ) : (
+                  <span className="text-body-m font-semibold leading-none text-neutral-200">
+                    {t("streakEmptyValue")}
+                  </span>
+                )}
+              </span>
+              <span
+                className={cn(
+                  "mt-2.5 text-xs font-medium truncate",
+                  streakBadgeClass,
+                )}
+              >
+                {streakBadgeText}
+              </span>
             </button>
           )}
 
@@ -631,13 +665,13 @@ export function DashboardDailyBriefing({
               }
               align="right"
               side="bottom"
-              className="self-start shrink-0"
+              className="absolute top-2 right-2.5 @lg:right-3.5"
               triggerClassName={cn(
-                "min-w-6 min-h-6 justify-center rounded-md",
+                "min-w-7 min-h-7 justify-center rounded-md",
                 isRecoveryAvailable
                   ? "text-gold-ink dark:text-gold hover:bg-amber-500/15 dark:hover:bg-gold/15"
                   : nextEligibleRecoveryDate
-                    ? "text-neutral-400 hover:text-gold-ink dark:hover:text-amber-400 hover:bg-white/5"
+                    ? "text-neutral-400 hover:text-neutral-100 hover:bg-neutral-50/[0.06]"
                     : "text-success-300 dark:text-emerald-400 hover:bg-emerald-500/10",
               )}
             >
@@ -651,14 +685,14 @@ export function DashboardDailyBriefing({
               <p className="text-tiny text-neutral-400 leading-snug">
                 {tRecovery("tooltipTiers", { currency: currencyLabel })}
               </p>
-              <div
+              <p
                 className={cn(
-                  "px-2.5 py-1.5 rounded-lg border text-tiny font-semibold leading-snug",
+                  "pt-2 border-t border-neutral-700/70 dark:border-white/[0.09] text-tiny font-semibold leading-snug",
                   isRecoveryAvailable
-                    ? "bg-amber-500/10 border-amber-500/30 text-amber-800 dark:text-gold"
+                    ? "text-gold-ink dark:text-gold"
                     : nextEligibleRecoveryDate
-                      ? "bg-white/5 border-white/10 text-neutral-300"
-                      : "bg-emerald-500/10 border-emerald-500/30 text-success-300 dark:text-emerald-300",
+                      ? "text-neutral-300"
+                      : "text-success-300 dark:text-emerald-300",
                 )}
               >
                 {isRecoveryAvailable
@@ -671,45 +705,42 @@ export function DashboardDailyBriefing({
                         date: formattedNextEligibleDate,
                       })
                     : tRecovery("tooltipStatusUnlocked")}
-              </div>
+              </p>
             </InfoTooltip>
           )}
         </div>
 
-        {/* Card 2: Meta Diária (clicável → filtra "Hoje" e rola até tarefas) */}
-        <button
-          type="button"
-          onClick={handleJumpToToday}
-          className={cn(
-            "flex items-center gap-3 p-2.5 rounded-xl bg-card dark:bg-white/5 border border-neutral-700 dark:border-white/10 shadow-xs dark:shadow-none transition-colors min-w-0 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
-            isAllCompleted
-              ? "hover:border-emerald-500/45"
-              : "hover:border-primary/45 dark:hover:border-blue-400/45",
-          )}
-          title={dailyTasksCardTitle}
+        {/* Tarefas de hoje (clicável → filtra "Hoje" e rola até tarefas) */}
+        <div
+          className={cn(kpiCellBase, "border-t @md:border-t-0 @md:border-l")}
         >
-          <div
-            className={cn(
-              "w-10 h-10 rounded-lg flex items-center justify-center shrink-0 border",
-              isAllCompleted
-                ? "bg-emerald-500/10 dark:bg-emerald-500/15 border-emerald-500/20 dark:border-emerald-500/30 text-success-300 dark:text-emerald-400"
-                : "bg-primary/10 dark:bg-blue-500/15 border-primary/25 dark:border-blue-500/30 text-primary dark:text-blue-400",
-            )}
+          <button
+            type="button"
+            onClick={handleJumpToToday}
+            className={kpiActionBase}
+            title={dailyTasksCardTitle}
           >
-            <Target size={20} aria-hidden="true" />
-          </div>
-          <div className="flex flex-col min-w-0 flex-1">
-            <div className="flex items-center justify-between gap-1.5 min-w-0">
-              <span className="text-tiny font-bold text-neutral-400 uppercase tracking-wider truncate">
+            <span className="flex items-center justify-between gap-2 min-w-0">
+              <span className="metric-label inline-flex items-center gap-1.5 truncate">
+                <Target
+                  size={14}
+                  className={cn(
+                    "shrink-0",
+                    isAllCompleted
+                      ? "text-success-300 dark:text-emerald-400"
+                      : "text-primary dark:text-info",
+                  )}
+                  aria-hidden="true"
+                />
                 {t("dailyTasksLabel")}
               </span>
               {totalTodayTasks > 0 && totalTodayHabits > 0 && (
                 <span
                   className={cn(
-                    "text-tiny font-bold tabular-nums shrink-0",
+                    "font-mono text-xs font-medium tabular-nums shrink-0",
                     completedTodayHabits > 0
                       ? "text-success-300 dark:text-emerald-400"
-                      : "text-neutral-400",
+                      : "text-neutral-300",
                   )}
                   suppressHydrationWarning
                 >
@@ -719,38 +750,54 @@ export function DashboardDailyBriefing({
                   })}
                 </span>
               )}
-            </div>
+            </span>
+
             <span
-              className={cn(
-                "text-base sm:text-lg font-extrabold truncate leading-tight",
-                totalTodayTasks > 0 || totalTodayHabits > 0
-                  ? "text-neutral-100"
-                  : "text-neutral-400",
-              )}
+              className="mt-2 flex items-baseline gap-1.5 min-w-0"
               suppressHydrationWarning
             >
-              {totalTodayTasks > 0
-                ? t("completedCount", {
-                    completed: completedTodayTasks,
-                    total: totalTodayTasks,
-                  })
-                : totalTodayHabits > 0
-                  ? t("habitsOnlyCount", {
-                      completed: completedTodayHabits,
-                      total: totalTodayHabits,
-                    })
-                  : "—"}
+              {totalTodayTasks > 0 ? (
+                <>
+                  <span className="metric-value text-[1.35rem] text-neutral-50">
+                    {completedTodayTasks}
+                    <span className="text-neutral-300">/{totalTodayTasks}</span>
+                  </span>
+                  <span className="text-body-s text-neutral-200">
+                    {t("tasksDoneSuffix")}
+                  </span>
+                </>
+              ) : totalTodayHabits > 0 ? (
+                <>
+                  <span className="metric-value text-[1.35rem] text-neutral-50">
+                    {completedTodayHabits}
+                    <span className="text-neutral-300">
+                      /{totalTodayHabits}
+                    </span>
+                  </span>
+                  <span className="text-body-s text-neutral-200">
+                    {t("habitsSuffix", { total: totalTodayHabits })}
+                  </span>
+                </>
+              ) : (
+                <span className="metric-value text-[1.35rem] text-neutral-300">
+                  —
+                </span>
+              )}
             </span>
+
             {totalTodayTasks > 0 ? (
-              <div className="flex items-center gap-2 mt-1 min-w-0">
+              <span className="mt-3 flex items-center gap-2.5 min-w-0">
                 <ProgressBar
+                  as="span"
                   percent={completionPercent}
-                  className="h-1.5 flex-1 bg-neutral-700 dark:bg-white/10"
+                  className={kpiTrackClass}
                   fillClassName={cn(
                     "transition-transform duration-500 ease-out",
                     isAllCompleted
-                      ? "bg-linear-to-r from-emerald-600 to-emerald-500 dark:from-emerald-500 dark:to-emerald-400 dark:shadow-[0_0_10px_rgba(16,185,129,0.5)]"
-                      : "bg-linear-to-r from-gold-graphic to-amber-600 dark:from-gold dark:to-amber-400 shadow-glow-gold-xs",
+                      ? "bg-emerald-500 dark:bg-emerald-400 colorful:bg-linear-to-r colorful:from-emerald-500 colorful:to-emerald-400"
+                      : isGamified
+                        ? "bg-amber-500 dark:bg-gold colorful:bg-linear-to-r colorful:from-amber-500 colorful:to-gold"
+                        : "bg-info colorful:bg-linear-to-r colorful:from-primary colorful:to-info",
                   )}
                   ariaValueNow={completedTodayTasks}
                   ariaValueMin={0}
@@ -762,83 +809,97 @@ export function DashboardDailyBriefing({
                 <span
                   key={`goal-${tzRenderKey}`}
                   className={cn(
-                    "text-tiny font-bold tabular-nums shrink-0",
+                    "font-mono text-xs font-semibold tabular-nums shrink-0",
                     isAllCompleted
                       ? "text-success-300 dark:text-emerald-400"
-                      : "text-gold-ink dark:text-gold",
+                      : completionPercent > 0
+                        ? isGamified
+                          ? "text-gold-ink dark:text-gold"
+                          : "text-info"
+                        : "text-neutral-200",
                   )}
                   suppressHydrationWarning
                 >
                   {completionPercent}%
                 </span>
-              </div>
+              </span>
             ) : (
-              <span className="text-xs font-semibold truncate text-neutral-400">
+              <span className="mt-2.5 text-xs font-medium text-neutral-300 truncate">
                 {totalTodayHabits > 0
                   ? t("habitsOnlyBadge")
                   : t("noTasksTodayBadge")}
               </span>
             )}
-          </div>
-        </button>
+          </button>
+        </div>
 
-        {/* Card 3: Foco Hoje vs Meta Diária (clicável → /focus) */}
-        <Link
-          href="/focus?from=dashboard"
-          className="flex items-center gap-3 p-2.5 rounded-xl bg-card dark:bg-white/5 border border-neutral-700 dark:border-white/10 shadow-xs dark:shadow-none hover:border-sky-500/40 dark:hover:border-sky-400/40 transition-colors min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
-          title={
-            effectiveFocusGoal
-              ? t("focusGoalProgressTitle", {
-                  current: formatFocusMinutes(focusMinutesToday),
-                  goal: formatFocusMinutes(effectiveFocusGoal),
-                })
-              : t("focusCardTitle")
-          }
+        {/* Foco de hoje vs meta diária (clicável → /focus) */}
+        <div
+          className={cn(kpiCellBase, "border-t @3xl:border-t-0 @3xl:border-l")}
         >
-          <div
-            className={cn(
-              "w-10 h-10 rounded-lg flex items-center justify-center shrink-0 border",
-              isFocusGoalMet
-                ? "bg-emerald-500/10 dark:bg-emerald-500/15 border-emerald-500/20 dark:border-emerald-500/30 text-success-300 dark:text-emerald-400"
-                : "bg-sky-500/10 dark:bg-sky-500/15 border-sky-500/20 dark:border-sky-400/30 text-sky-700 dark:text-sky-300",
-            )}
+          <Link
+            href="/focus?from=dashboard"
+            className={kpiActionBase}
+            title={
+              effectiveFocusGoal
+                ? t("focusGoalProgressTitle", {
+                    current: formatFocusMinutes(focusMinutesToday),
+                    goal: formatFocusMinutes(effectiveFocusGoal),
+                  })
+                : t("focusCardTitle")
+            }
           >
-            <Timer size={20} aria-hidden="true" />
-          </div>
-          <div className="flex flex-col min-w-0 flex-1">
-            <div className="flex items-center justify-between gap-1.5 min-w-0">
-              <span className="text-tiny font-bold text-neutral-400 uppercase tracking-wider shrink-0">
+            <span className="flex items-center justify-between gap-2 min-w-0">
+              <span className="metric-label inline-flex items-center gap-1.5 shrink-0">
+                <Timer
+                  size={14}
+                  className={cn(
+                    "shrink-0",
+                    isFocusGoalMet
+                      ? "text-success-300 dark:text-emerald-400"
+                      : "text-sky-700 dark:text-sky-400",
+                  )}
+                  aria-hidden="true"
+                />
                 {t("focusTodayLabel")}
               </span>
               <BriefingLiveFocusCardStatus />
-            </div>
+            </span>
+
             <span
-              className={cn(
-                "text-base sm:text-lg font-extrabold truncate leading-tight tabular-nums",
-                focusMinutesToday > 0 ? "text-neutral-100" : "text-neutral-400",
-              )}
+              className="mt-2 flex items-baseline gap-1.5 min-w-0"
               suppressHydrationWarning
             >
-              {focusMinutesToday > 0
-                ? formatFocusMinutes(focusMinutesToday)
-                : "0m"}
+              <span
+                className={cn(
+                  "metric-value text-[1.35rem]",
+                  focusMinutesToday > 0
+                    ? "text-neutral-50"
+                    : "text-neutral-200",
+                )}
+              >
+                {focusMinutesToday > 0
+                  ? formatFocusMinutes(focusMinutesToday)
+                  : "0m"}
+              </span>
               {effectiveFocusGoal && (
-                <span className="text-xs font-semibold text-neutral-400">
-                  {" "}
+                <span className="font-mono text-body-s tabular-nums text-neutral-300">
                   / {formatFocusMinutes(effectiveFocusGoal)}
                 </span>
               )}
             </span>
+
             {effectiveFocusGoal ? (
-              <div className="flex items-center gap-2 mt-1 min-w-0">
+              <span className="mt-3 flex items-center gap-2.5 min-w-0">
                 <ProgressBar
+                  as="span"
                   percent={focusGoalPercent}
-                  className="h-1.5 flex-1 bg-neutral-700 dark:bg-white/10"
+                  className={kpiTrackClass}
                   fillClassName={cn(
                     "transition-transform duration-500 ease-out",
                     isFocusGoalMet
-                      ? "bg-linear-to-r from-emerald-600 to-emerald-500 dark:from-emerald-500 dark:to-emerald-400"
-                      : "bg-linear-to-r from-info to-sky-600 dark:from-sky-500 dark:to-cyan-400",
+                      ? "bg-emerald-500 dark:bg-emerald-400 colorful:bg-linear-to-r colorful:from-emerald-500 colorful:to-emerald-400"
+                      : "bg-info colorful:bg-linear-to-r colorful:from-primary colorful:to-info",
                   )}
                   ariaValueNow={focusMinutesToday}
                   ariaValueMin={0}
@@ -849,62 +910,87 @@ export function DashboardDailyBriefing({
                 />
                 <span
                   className={cn(
-                    "text-tiny font-bold tabular-nums shrink-0",
+                    "font-mono text-xs font-semibold tabular-nums shrink-0",
                     isFocusGoalMet
                       ? "text-success-300 dark:text-emerald-400"
-                      : "text-sky-700 dark:text-sky-300",
+                      : focusGoalPercent > 0
+                        ? "text-info"
+                        : "text-neutral-200",
                   )}
                 >
                   {focusGoalPercent}%
                 </span>
-              </div>
+              </span>
             ) : (
-              <span className="text-xs font-semibold text-neutral-400 truncate">
+              <span className="mt-2.5 text-xs font-medium text-neutral-300 truncate">
                 {focusMinutesToday > 0
                   ? t("focusActiveBadge")
                   : t("focusStartBadge")}
               </span>
             )}
-          </div>
-        </Link>
+          </Link>
+        </div>
 
-        {/* Card 4: XP / Pontos Acumulados Hoje (clicável → /history) */}
-        <Link
-          href="/history"
-          className="flex items-center gap-3 p-2.5 rounded-xl bg-card dark:bg-white/5 border border-neutral-700 dark:border-white/10 shadow-xs dark:shadow-none hover:border-amber-500/40 dark:hover:border-gold/40 transition-colors min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
-          title={
-            isGamified
-              ? t("todayGainsTitleGamified")
-              : t("todayGainsTitleProductivity")
-          }
+        {/* XP / Pontos de hoje (clicável → /history) */}
+        <div
+          className={cn(kpiCellBase, "border-t @md:border-l @3xl:border-t-0")}
         >
-          <div className="w-10 h-10 rounded-lg bg-amber-500/10 dark:bg-gold/15 border border-amber-500/20 dark:border-gold/30 flex items-center justify-center text-gold-ink dark:text-gold shrink-0">
-            <Sparkles size={20} aria-hidden="true" />
-          </div>
-          <div className="flex flex-col min-w-0 flex-1">
-            <span className="text-tiny font-bold text-neutral-400 uppercase tracking-wider">
+          <Link
+            href="/history"
+            className={kpiActionBase}
+            title={
+              isGamified
+                ? t("todayGainsTitleGamified")
+                : t("todayGainsTitleProductivity")
+            }
+          >
+            <span className="metric-label inline-flex items-center gap-1.5">
+              <XpIcon
+                size={14}
+                className={cn(
+                  "shrink-0",
+                  isGamified ? "text-gold-ink dark:text-gold" : "text-info",
+                )}
+                aria-hidden="true"
+              />
               {isGamified
                 ? t("xpEarnedLabelGamified")
                 : t("xpEarnedLabelProductivity")}
             </span>
             <span
-              className={cn(
-                "text-base sm:text-lg font-extrabold truncate leading-tight tabular-nums",
-                todayXp > 0
-                  ? "text-gold-ink dark:text-gold"
-                  : "text-neutral-400",
-              )}
+              className="mt-2 flex items-baseline gap-1.5 min-w-0"
               suppressHydrationWarning
             >
-              {todayXp > 0 ? `+${todayXp} ${isGamified ? "XP" : "pts"}` : "—"}
+              <span
+                className={cn(
+                  "metric-value text-[1.35rem]",
+                  todayXp > 0
+                    ? isGamified
+                      ? "text-gold-ink dark:text-gold"
+                      : "text-info"
+                    : "text-neutral-200",
+                )}
+              >
+                {todayXp > 0 ? `+${todayXp}` : "—"}
+              </span>
+              {todayXp > 0 && (
+                <span className="font-mono text-body-s text-neutral-300">
+                  {isGamified ? "XP" : "pts"}
+                </span>
+              )}
             </span>
-            <span className="text-xs font-semibold text-neutral-300 truncate">
+            <span className="mt-2.5 inline-flex items-center gap-1 text-xs font-medium text-neutral-300 group-hover:text-neutral-50 transition-colors truncate">
               {isGamified
                 ? t("todayGainsBadgeGamified")
                 : t("todayGainsBadgeProductivity")}
+              <ArrowRight
+                size={12}
+                aria-hidden="true"
+                className="shrink-0 transition-transform duration-150 group-hover:translate-x-0.5"
+              />
             </span>
-          </div>
-        </Link>
+          </Link>
+        </div>
       </div>
 
       {isRecoveryModalOpen && isRecoveryAvailable && streakRecovery && (

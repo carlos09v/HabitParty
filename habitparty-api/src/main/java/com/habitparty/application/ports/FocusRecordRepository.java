@@ -32,6 +32,10 @@ public interface FocusRecordRepository {
     return List.of();
   }
 
+  default java.util.Set<UUID> findInventoryItemIdsWithFocusRecords(Collection<UUID> inventoryItemIds) {
+    return java.util.Set.of();
+  }
+
   void deleteById(UUID id);
 
   default void deleteAllByIds(List<UUID> ids) {

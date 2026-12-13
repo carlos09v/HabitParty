@@ -25,18 +25,18 @@ export function ProgressionHeader({
   const t = useTranslations("showcase.progression");
 
   return (
-    <section className="rounded-2xl border border-neutral-700 dark:border-primary/30 bg-card dark:bg-surface/60 p-5 sm:p-6 shadow-card-deep dark:shadow-xl">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <section className="app-card rounded-2xl p-4 sm:p-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <div className="w-9 h-9 rounded-xl bg-amber-500/15 dark:bg-gold/15 border border-amber-500/35 dark:border-gold/40 flex items-center justify-center text-gold-ink dark:text-gold shrink-0">
+          <div className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-lg bg-amber-500/12 dark:bg-gold/12 border border-amber-500/35 dark:border-gold/35 flex items-center justify-center text-gold-ink dark:text-gold shrink-0">
               <Mountain size={18} aria-hidden="true" />
             </div>
-            <h2 className="text-title-m font-black text-neutral-100">
+            <h2 className="text-subtitle-s font-bold tracking-[-0.01em] text-neutral-50">
               {t(isGamified ? "titleGamified" : "titleEssential")}
             </h2>
           </div>
-          <p className="text-xs sm:text-sm text-neutral-400 mt-1.5">
+          <p className="editorial-prose text-xs sm:text-body-s text-neutral-300 mt-1.5">
             {t(isGamified ? "subtitleGamified" : "subtitleEssential")}
           </p>
         </div>

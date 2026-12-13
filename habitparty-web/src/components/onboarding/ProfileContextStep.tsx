@@ -48,7 +48,7 @@ export function ProfileContextStep({
           <span
             className={
               isAtMaxGoals
-                ? "text-xs font-medium text-gold-ink dark:text-gold"
+                ? "text-xs font-medium text-primary dark:text-primary-light"
                 : "text-xs text-neutral-300"
             }
           >

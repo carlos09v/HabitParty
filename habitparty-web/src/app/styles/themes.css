@@ -28,6 +28,8 @@ html.light .zen-dimmed-dark {
 
 :root,
 html[data-theme="dark"] {
+  --color-on-primary: rgb(255 255 255);
+
   /* Ambient Mesh Orbs (.cosmic-ambient-*) */
   --ambient-glow-1: rgba(237, 43, 229, 0.08);
   --ambient-glow-2: rgba(64, 57, 237, 0.1);
@@ -70,6 +72,7 @@ html.light {
   --color-primary-dark: rgb(91 33 182);
   --color-primary: rgb(109 40 217);
   --color-primary-light: rgb(116 46 226);
+  --color-on-primary: rgb(255 255 255);
 
   /* Gamificação */
   --color-gold: rgb(245 184 21);
@@ -185,6 +188,7 @@ html[data-theme="dark-knight"] {
   --color-primary-dark: rgb(30 58 138);
   --color-primary: rgb(37 99 235);
   --color-primary-light: rgb(96 165 250);
+  --color-on-primary: rgb(255 255 255);
 
   --color-gold: rgb(245 197 24);
   --color-gold-hover: rgb(221 169 11);
@@ -251,6 +255,7 @@ html[data-theme="solar-parchment"] {
   --color-primary-dark: rgb(17 94 89);
   --color-primary: rgb(13 107 99);
   --color-primary-light: rgb(14 112 104);
+  --color-on-primary: rgb(255 255 255);
 
   --color-gold: rgb(245 184 21);
   --color-gold-hover: rgb(224 163 11);
@@ -346,6 +351,7 @@ html[data-theme="cyberpunk-neon"] {
   --color-primary-dark: rgb(16 85 112);
   --color-primary: rgb(14 116 144);
   --color-primary-light: rgb(34 211 238);
+  --color-on-primary: rgb(255 255 255);
 
   --color-gold: rgb(250 235 55);
   --color-gold-hover: rgb(230 214 38);
@@ -412,6 +418,7 @@ html[data-theme="forest-ranger"] {
   --color-primary-dark: rgb(6 78 59);
   --color-primary: rgb(4 120 87);
   --color-primary-light: rgb(52 211 153);
+  --color-on-primary: rgb(255 255 255);
 
   --color-gold: rgb(251 191 36);
   --color-gold-hover: rgb(234 172 22);
@@ -478,6 +485,7 @@ html[data-theme="royal-gold"] {
   --color-primary-dark: rgb(92 48 0);
   --color-primary: rgb(114 62 0);
   --color-primary-light: rgb(142 82 2);
+  --color-on-primary: rgb(255 255 255);
 
   --color-gold: rgb(234 179 8);
   --color-gold-hover: rgb(212 156 4);

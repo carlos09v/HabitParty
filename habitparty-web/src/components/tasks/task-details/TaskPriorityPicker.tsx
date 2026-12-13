@@ -112,10 +112,8 @@ export function TaskPriorityPicker({
         aria-expanded={isOpen}
         aria-controls={listboxId}
         className={cn(
-          "p-1.5 rounded-md border flex items-center justify-center transition-[transform,color,background-color,border-color] shadow-2xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
-          disabled
-            ? "opacity-60 cursor-not-allowed"
-            : "cursor-pointer hover:scale-105",
+          "p-1.5 rounded-md border flex items-center justify-center transition-colors duration-150 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
+          disabled ? "opacity-60 cursor-not-allowed" : "cursor-pointer",
           priorityMeta.badgeColor,
         )}
         title={t("priorityButtonTitle", {
@@ -145,11 +143,11 @@ export function TaskPriorityPicker({
             data-select-for={pickerId}
             style={floatingStyle}
             className={cn(
-              "bg-popover border border-neutral-700 dark:border-primary/40 rounded-lg p-1.5 shadow-xl flex flex-col gap-1 w-32 animate-in fade-in zoom-in-95 duration-100",
+              "bg-popover border border-neutral-700/75 dark:border-white/14 rounded-lg p-1.5 shadow-xl flex flex-col gap-1 w-32 animate-in fade-in zoom-in-95 duration-100",
               coords.placement === "top" ? "origin-bottom" : "origin-top",
             )}
           >
-            <span className="text-tiny uppercase font-bold text-neutral-400 px-2 py-0.5 select-none">
+            <span className="text-label-g font-semibold text-neutral-400 px-2 py-0.5 select-none">
               {t("priorityHeader")}
             </span>
             {TODO_PRIORITY_OPTIONS.map((opt, index) => (
@@ -164,7 +162,7 @@ export function TaskPriorityPicker({
                 onClick={() => handleSelect(opt.id)}
                 onKeyDown={(e) => handleOptionKeyDown(e, index)}
                 className={cn(
-                  "flex items-center justify-between px-2 py-1 rounded text-xs transition-colors cursor-pointer text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
+                  "flex items-center justify-between px-2 py-1 rounded text-xs transition-colors cursor-pointer text-left focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
                   priority === opt.id
                     ? "bg-primary/10 font-bold text-primary dark:bg-white/15 dark:text-neutral-50"
                     : "text-neutral-200 dark:text-neutral-300 hover:bg-surface dark:hover:bg-white/8 hover:text-neutral-50 dark:hover:text-neutral-100",

@@ -119,42 +119,6 @@ export async function toggleChecklistItem(
 }
 
 /**
- * Alterna o status de etapa recompensada de um item de checklist
- * (exclusivo para Daily/To-Do na dificuldade Difícil, máximo 4 por tarefa).
- */
-export async function toggleChecklistItemReward(
-  itemId: string,
-): Promise<ActionState<ChecklistItemResponseDTO>> {
-  const t = await getTranslations("tasks.actions");
-  try {
-    const { data, error } = await actionApi.PATCH(
-      "/tasks/checklists/{itemId}/reward",
-      {
-        params: { path: { itemId } },
-      },
-    );
-
-    if (error) {
-      return {
-        success: false,
-        error: getErrorMessage(error, t("toggleChecklistRewardFailed")),
-      };
-    }
-
-    invalidateChecklistTags();
-
-    return { success: true, data: data as ChecklistItemResponseDTO };
-  } catch (err) {
-    unstable_rethrow(err);
-    console.error("[ChecklistAction:ToggleReward]", err);
-    return {
-      success: false,
-      error: t("communicationError"),
-    };
-  }
-}
-
-/**
  * Remove um item do checklist
  */
 export async function deleteChecklistItem(
@@ -192,7 +156,7 @@ export async function deleteChecklistItem(
  */
 export async function cloneTaskChecklistItems(
   newTaskId: string,
-  items?: { name?: string; isRewarded?: boolean; isCompleted?: boolean }[],
+  items?: { name?: string; isCompleted?: boolean }[],
   options?: { skipInvalidation?: boolean },
 ): Promise<ChecklistItemResponseDTO[]> {
   if (!items || items.length === 0) return [];
@@ -209,7 +173,6 @@ export async function cloneTaskChecklistItems(
         params: { path: { taskId: newTaskId } },
         body: {
           name: item.name as string,
-          isRewarded: Boolean(item.isRewarded),
         },
       });
       if (data) {
@@ -260,7 +223,6 @@ export type ChecklistSnapshotItem = {
   id?: string;
   name?: string;
   isCompleted?: boolean;
-  isRewarded?: boolean;
 };
 
 /**
@@ -272,7 +234,7 @@ export async function syncTaskChecklistChanges(
   taskId: string,
   initialItems: ChecklistSnapshotItem[],
   currentItems: ChecklistSnapshotItem[],
-  options?: { skipInvalidation?: boolean; skipRewardDemotionSync?: boolean },
+  options?: { skipInvalidation?: boolean },
 ): Promise<{ items: ChecklistItemResponseDTO[]; failedCount: number }> {
   const isPersisted = (item: ChecklistSnapshotItem) =>
     Boolean(item.id) && !item.id?.startsWith("temp-");
@@ -313,22 +275,12 @@ export async function syncTaskChecklistChanges(
   ): Promise<ChecklistItemResponseDTO> => {
     const itemId = item.id as string;
     let resolved: ChecklistItemResponseDTO = item as ChecklistItemResponseDTO;
-    const rewardChanged =
-      Boolean(original?.isRewarded) !== Boolean(item.isRewarded);
-    const shouldSkipRewardDemotion =
-      Boolean(options?.skipRewardDemotionSync) &&
-      original?.name === name &&
-      Boolean(original?.isRewarded) &&
-      !item.isRewarded;
 
-    if (
-      original &&
-      (original.name !== name || (rewardChanged && !shouldSkipRewardDemotion))
-    ) {
+    if (original && original.name !== name) {
       const updated = await call(() =>
         actionApi.PUT("/tasks/checklists/{itemId}", {
           params: { path: { itemId } },
-          body: { name, isRewarded: Boolean(item.isRewarded) },
+          body: { name },
         }),
       );
       if (updated) resolved = updated as ChecklistItemResponseDTO;
@@ -347,15 +299,8 @@ export async function syncTaskChecklistChanges(
     return resolved;
   };
 
-  // Fase 1: Remoções + atualizações que NÃO promovem etapas a recompensadas (inclui rebaixamentos true -> false).
-  // Garante liberação de vagas do limite 4/4 antes de promoções ou criações com isRewarded: true.
   const persistedResults = new Map<string, ChecklistItemResponseDTO>();
-  const phase1Updates: Array<Promise<void>> = [];
-  const phase2Promotions: Array<{
-    item: ChecklistSnapshotItem;
-    original?: ChecklistSnapshotItem;
-    name: string;
-  }> = [];
+  const persistedUpdates: Array<Promise<void>> = [];
 
   for (const item of currentItems) {
     const name = item.name?.trim();
@@ -363,17 +308,11 @@ export async function syncTaskChecklistChanges(
 
     const itemId = item.id as string;
     const original = initialById.get(itemId);
-    const isRewardPromotion = Boolean(item.isRewarded) && !original?.isRewarded;
-
-    if (isRewardPromotion) {
-      phase2Promotions.push({ item, original, name });
-    } else {
-      phase1Updates.push(
-        syncPersistedItem(item, original, name).then((resolved) => {
-          persistedResults.set(itemId, resolved);
-        }),
-      );
-    }
+    persistedUpdates.push(
+      syncPersistedItem(item, original, name).then((resolved) => {
+        persistedResults.set(itemId, resolved);
+      }),
+    );
   }
 
   await Promise.all([
@@ -386,18 +325,8 @@ export async function syncTaskChecklistChanges(
           }),
         ),
       ),
-    ...phase1Updates,
+    ...persistedUpdates,
   ]);
-
-  // Fase 2: Promoções de isRewarded (false -> true) após vagas já liberadas na Fase 1
-  if (phase2Promotions.length > 0) {
-    await Promise.all(
-      phase2Promotions.map(async ({ item, original, name }) => {
-        const resolved = await syncPersistedItem(item, original, name);
-        persistedResults.set(item.id as string, resolved);
-      }),
-    );
-  }
 
   const finalItems: ChecklistItemResponseDTO[] = [];
   const pendingNewToggles: Array<{ index: number; itemId: string }> = [];
@@ -416,7 +345,7 @@ export async function syncTaskChecklistChanges(
     const created = (await call(() =>
       actionApi.POST("/tasks/{taskId}/checklists", {
         params: { path: { taskId } },
-        body: { name, isRewarded: Boolean(item.isRewarded) },
+        body: { name },
       }),
     )) as ChecklistItemResponseDTO | undefined;
     if (!created) continue;

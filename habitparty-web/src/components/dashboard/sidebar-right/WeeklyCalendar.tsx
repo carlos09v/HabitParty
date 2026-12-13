@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  Calendar as CalendarIcon,
   ChevronLeft,
   ChevronRight,
   Flame,
@@ -171,18 +170,13 @@ export function WeeklyCalendar({
       className="flex flex-col gap-2.5 w-full scroll-mt-4"
     >
       {/* Header do Widget com Intervalo da Semana e Ação "Hoje" */}
-      <div className="flex flex-wrap items-center justify-between gap-2 w-full">
-        <div className="flex items-center gap-2 min-w-0">
-          <h3 className="text-subtitle-s font-bold text-neutral-100 truncate">
+      <div className="flex flex-wrap items-baseline justify-between gap-2 w-full">
+        <div className="flex items-baseline gap-2 min-w-0">
+          <h3 className="text-body-m font-bold text-neutral-100 truncate">
             {t("title")}
           </h3>
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-card dark:bg-white/5 border border-neutral-700 dark:border-white/10 shadow-2xs dark:shadow-none text-tiny font-semibold text-neutral-300 shrink-0">
-            <CalendarIcon
-              size={11}
-              className="text-primary dark:text-gold shrink-0"
-              aria-hidden="true"
-            />
-            <span>{weekRangeLabel}</span>
+          <span className="font-mono text-label-g font-medium tabular-nums text-neutral-400 shrink-0">
+            {weekRangeLabel}
           </span>
         </div>
 
@@ -190,10 +184,10 @@ export function WeeklyCalendar({
           <button
             type="button"
             onClick={handleResetToToday}
-            className="inline-flex items-center gap-1 px-2 py-0.5 pointer-coarse:min-h-11 pointer-coarse:px-3 rounded-md bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 text-amber-800 dark:bg-gold/15 dark:hover:bg-gold/25 dark:border-gold/30 dark:text-gold text-tiny font-bold transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+            className="inline-flex items-center gap-1 px-1.5 py-0.5 pointer-coarse:min-h-11 pointer-coarse:px-3 rounded-md text-primary dark:text-primary-light hover:bg-primary/10 dark:hover:bg-primary/20 text-label-g font-semibold transition-colors cursor-pointer shrink-0 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
             title={t("todayButtonTitle")}
           >
-            <RotateCcw size={10} aria-hidden="true" />
+            <RotateCcw size={11} aria-hidden="true" />
             <span>{t("todayButton")}</span>
           </button>
         )}
@@ -204,7 +198,7 @@ export function WeeklyCalendar({
         <button
           type="button"
           onClick={() => setWeekOffset((prev) => prev - 1)}
-          className="w-8 h-10 sm:w-7 sm:h-8 pointer-coarse:min-w-11 pointer-coarse:min-h-11 flex items-center justify-center rounded hover:bg-surface dark:hover:bg-white/10 text-neutral-400 hover:text-neutral-100 transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+          className="w-8 h-10 sm:w-7 sm:h-8 pointer-coarse:min-w-11 pointer-coarse:min-h-11 flex items-center justify-center rounded hover:bg-surface dark:hover:bg-white/10 text-neutral-400 hover:text-neutral-100 transition-colors cursor-pointer shrink-0 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
           title={t("prevWeek")}
           aria-label={t("prevWeek")}
         >
@@ -222,25 +216,25 @@ export function WeeklyCalendar({
                 aria-pressed={isSelected}
                 title={day.tooltipText}
                 className={cn(
-                  "flex flex-col items-center justify-between rounded-lg transition-colors flex-1 min-w-0 cursor-pointer relative group/day h-14 py-1.5 px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
+                  "flex flex-col items-center justify-between rounded-lg transition-colors flex-1 min-w-0 cursor-pointer relative group/day h-14 py-1.5 px-1 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
                   isSelected
-                    ? "bg-gold text-on-gold font-bold shadow-glow-gold-xs"
+                    ? "bg-primary text-on-primary font-semibold colorful:bg-linear-to-b colorful:from-primary colorful:to-primary-dark colorful:shadow-xs"
                     : day.isToday
-                      ? "border border-amber-500/50 bg-amber-500/10 text-amber-800 hover:bg-amber-500/15 dark:border-gold/60 dark:bg-gold/10 dark:text-gold dark:hover:bg-gold/15"
+                      ? "border border-primary/50 bg-primary/12 text-primary hover:bg-primary/18 dark:border-primary-light/55 dark:bg-primary/25 dark:text-primary-light dark:hover:bg-primary/35"
                       : day.hasStreak
-                        ? "bg-emerald-500/10 border border-emerald-500/30 text-neutral-100 hover:border-emerald-600/50 dark:hover:border-emerald-400/50"
+                        ? "bg-emerald-500/[0.08] border border-emerald-500/25 text-neutral-100 hover:border-emerald-600/45 dark:hover:border-emerald-400/45"
                         : day.isRecovered
-                          ? "bg-amber-500/10 border border-amber-500/35 text-neutral-100 hover:border-amber-500/55 dark:border-gold/35 dark:hover:border-gold/55"
-                          : "text-neutral-100 hover:bg-surface dark:hover:bg-white/5 border border-transparent hover:border-neutral-700 dark:hover:border-white/10",
+                          ? "bg-sky-500/[0.08] border border-sky-500/30 text-neutral-100 hover:border-sky-500/50 dark:border-info/30 dark:hover:border-info/50"
+                          : "text-neutral-100 hover:bg-neutral-50/[0.05] border border-transparent hover:border-neutral-700/75 dark:hover:border-white/[0.09]",
                 )}
               >
                 <span
                   className={cn(
                     "text-label-g font-medium leading-none",
                     isSelected
-                      ? "text-on-gold font-semibold"
+                      ? "text-on-primary font-semibold"
                       : day.isToday
-                        ? "text-gold-ink dark:text-gold font-semibold"
+                        ? "text-primary dark:text-primary-light font-semibold"
                         : "text-neutral-400",
                   )}
                 >
@@ -249,26 +243,26 @@ export function WeeklyCalendar({
 
                 <span
                   className={cn(
-                    "font-bold leading-none my-auto text-body-s",
+                    "font-mono font-semibold tabular-nums leading-none my-auto text-body-s",
                     isSelected
-                      ? "text-on-gold"
+                      ? "text-on-primary"
                       : day.isToday
-                        ? "text-gold-ink dark:text-gold"
+                        ? "text-primary dark:text-primary-light"
                         : "text-neutral-100",
                   )}
                 >
                   {day.dayNumber}
                 </span>
 
-                {/* Indicadores Gamificados: Ofensiva (Chama/Esmeralda) e Prazo To-Do ( Ponto Magenta/Âmbar) */}
+                {/* Indicadores: Ofensiva (Chama/Esmeralda) e Prazo To-Do (Ponto Magenta) */}
                 <div className="h-2.5 flex items-center justify-center gap-1">
                   {day.hasStreak && (
                     <Flame
                       size={10}
                       className={cn(
-                        "shrink-0 transition-transform group-hover/day:scale-110",
+                        "shrink-0",
                         isSelected
-                          ? "text-on-gold fill-on-gold"
+                          ? "text-on-primary fill-on-primary"
                           : "text-success-300 fill-success-300 dark:text-emerald-400 dark:fill-emerald-400",
                       )}
                       aria-hidden="true"
@@ -278,10 +272,8 @@ export function WeeklyCalendar({
                     <ShieldCheck
                       size={10}
                       className={cn(
-                        "shrink-0 transition-transform group-hover/day:scale-110",
-                        isSelected
-                          ? "text-on-gold"
-                          : "text-gold-ink dark:text-gold",
+                        "shrink-0",
+                        isSelected ? "text-on-primary" : "text-info",
                       )}
                       aria-hidden="true"
                     />
@@ -289,10 +281,8 @@ export function WeeklyCalendar({
                   {day.dueTodosCount > 0 && (
                     <span
                       className={cn(
-                        "w-1.5 h-1.5 rounded-full shrink-0 transition-transform group-hover/day:scale-125",
-                        isSelected
-                          ? "bg-on-gold"
-                          : "bg-magenta dark:shadow-[0_0_6px_var(--color-magenta)]",
+                        "w-1.5 h-1.5 rounded-full shrink-0",
+                        isSelected ? "bg-on-primary" : "bg-magenta",
                       )}
                       aria-hidden="true"
                     />
@@ -306,7 +296,7 @@ export function WeeklyCalendar({
         <button
           type="button"
           onClick={() => setWeekOffset((prev) => prev + 1)}
-          className="w-8 h-10 sm:w-7 sm:h-8 pointer-coarse:min-w-11 pointer-coarse:min-h-11 flex items-center justify-center rounded hover:bg-surface dark:hover:bg-white/10 text-neutral-400 hover:text-neutral-100 transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+          className="w-8 h-10 sm:w-7 sm:h-8 pointer-coarse:min-w-11 pointer-coarse:min-h-11 flex items-center justify-center rounded hover:bg-surface dark:hover:bg-white/10 text-neutral-400 hover:text-neutral-100 transition-colors cursor-pointer shrink-0 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
           title={t("nextWeek")}
           aria-label={t("nextWeek")}
         >

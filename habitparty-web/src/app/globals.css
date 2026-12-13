@@ -8,6 +8,11 @@
     .zen-dimmed-dark *
   ));
 
+@custom-variant colorful (&:where(
+    [data-ui-style="colorful"],
+    [data-ui-style="colorful"] *
+  ));
+
 @theme {
   /* ==========================================
      CORES (Mapeadas do Figma para o Tailwind)
@@ -18,6 +23,7 @@
   --color-primary: rgb(124 58 237);
   --color-primary-dark: rgb(73 22 166);
   --color-primary-light: rgb(202 166 255);
+  --color-on-primary: rgb(255 255 255);
 
   /* Fundo Principal do App */
   --color-background: rgb(33 4 89); /* Seu decorativa-roxo-fundo */
@@ -98,6 +104,10 @@
   /* Peso de fonte padrão do seu design (Medium) */
   --font-weight-normal: 500;
   --font-sans: var(--font-plus-jakarta), sans-serif;
+  --font-display: var(--font-bricolage), var(--font-plus-jakarta), sans-serif;
+  --font-mono:
+    var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, Monaco,
+    Consolas, monospace;
 }
 
 /* Sombras Semânticas (inlined em utilitários via referência dinâmica a --theme-shadow-* de themes.css) */
@@ -120,6 +130,11 @@
     background-color: var(--color-background);
     color: var(--color-neutral-50);
     font-weight: var(--font-weight-normal);
+    caret-color: var(--color-gold);
+  }
+
+  :where(html.light) body {
+    caret-color: var(--color-primary);
   }
 
   ::selection {
@@ -475,6 +490,33 @@ html.light .zen-dimmed-dark .timer-display-shadow {
 html.light .cosmic-orb,
 html.light .cosmic-ambient-main {
   opacity: 0.05;
+}
+
+html.light[data-ui-style="colorful"] .cosmic-ambient-main {
+  opacity: 0.28;
+}
+
+[data-ui-style="colorful"] .cosmic-ambient-main {
+  background:
+    radial-gradient(
+      920px circle at 92% 4%,
+      color-mix(in srgb, var(--color-magenta) 15%, var(--ambient-glow-1)),
+      transparent 68%
+    ),
+    radial-gradient(
+      960px circle at 6% 94%,
+      color-mix(in srgb, var(--color-primary-light) 14%, var(--ambient-glow-2)),
+      transparent 70%
+    ),
+    radial-gradient(
+      840px circle at 26% 6%,
+      color-mix(in srgb, var(--color-primary) 22%, var(--ambient-glow-3)),
+      transparent 70%
+    );
+}
+
+html.light[data-ui-style="colorful"] .cosmic-ambient-onboarding {
+  opacity: 0.34;
 }
 
 html.light .cosmic-ambient-onboarding {
@@ -833,6 +875,7 @@ html.light select option {
           .zen-dimmed-dark,
           .zen-dimmed-dark *,
           .hover\:bg-primary,
+          .hover\:bg-success-500,
           .hover\:bg-danger-500,
           .hover\:bg-red-600
         )
@@ -1005,7 +1048,6 @@ html.light select option {
         )
     ) {
     background-color: var(--color-card);
-    box-shadow: var(--theme-shadow-glow-gold-sm);
   }
   /* Caixas de ícones internas, badges, cabeçalhos de tabela e controles */
   :where(html.light)
@@ -1512,44 +1554,6 @@ html.light select option {
       background: var(--scrollbar-thumb-hover);
     }
   }
-
-  /* Borda sutil com gradiente para o Workspace Switcher */
-  .border-gradient-switcher {
-    position: relative;
-    background: linear-gradient(
-      to right,
-      var(--switcher-bg-start),
-      var(--switcher-bg-end)
-    );
-  }
-
-  .border-gradient-switcher::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    padding: 1px;
-    background: linear-gradient(
-      to right,
-      var(--switcher-border-start),
-      var(--switcher-border-end)
-    );
-    -webkit-mask:
-      linear-gradient(#fff 0 0) content-box,
-      linear-gradient(#fff 0 0);
-    -webkit-mask-composite: xor;
-    mask-composite: exclude;
-    pointer-events: none;
-    transition: background 0.2s ease;
-  }
-
-  .border-gradient-switcher:hover::before {
-    background: linear-gradient(
-      to right,
-      var(--switcher-border-hover-start),
-      var(--switcher-border-hover-end)
-    );
-  }
 }
 
 /* ========================================================
@@ -1863,7 +1867,6 @@ html.light select option {
   &:hover:not(:disabled):not(:checked):not(:indeterminate) {
     border-color: var(--color-gold);
     background-color: color-mix(in srgb, var(--color-gold) 15%, transparent);
-    box-shadow: var(--theme-shadow-glow-gold-xs);
   }
 
   &:active:not(:disabled) {
@@ -1882,7 +1885,6 @@ html.light select option {
     background-color: var(--color-gold);
     border-color: var(--color-gold);
     color: var(--color-on-gold);
-    box-shadow: var(--theme-shadow-glow-gold-xs);
   }
 
   &:is(:checked, :indeterminate)::before {
@@ -2286,5 +2288,427 @@ html.light select option {
   body:has(#app-shell) .cookie-consent-banner {
     left: 17.5rem;
     right: auto;
+  }
+}
+
+/* ========================================================
+   SISTEMA TIPOGRAFIA EDITORIAL & LIQUID GLASS (LANDING / AUTH)
+   Usa exclusivamente color-mix() sobre os tokens existentes,
+   com calibração dedicada para Modo Escuro e Modo Claro (html.light)
+   e fallbacks para prefers-reduced-transparency / browsers sem blur.
+   Em @layer components para que utilitários Tailwind possam sobrescrever.
+   ======================================================== */
+
+/* Revelação sutil do sublinhado orgânico do H1 (visível por padrão sem animação forçada) */
+@keyframes hero-underline-reveal {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@layer components {
+  /* Texto corrido em peso 400 (contorna --font-weight-normal: 500 do app sem afetar telas internas) */
+  .editorial-prose {
+    font-weight: 400;
+    text-wrap: pretty;
+    letter-spacing: 0.005em;
+  }
+
+  :where(html.light) .editorial-prose {
+    letter-spacing: 0;
+  }
+
+  .display-heading {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  /* Numerais vazados gigantes (01 / 02 / 03) da seção Como Funciona */
+  .step-numeral-outline {
+    font-family: var(--font-display);
+    color: transparent;
+    -webkit-text-stroke: 1.5px
+      color-mix(in srgb, var(--color-primary-light) 58%, transparent);
+    paint-order: stroke fill;
+    user-select: none;
+  }
+
+  :where(html.light) .step-numeral-outline {
+    -webkit-text-stroke: 1.5px
+      color-mix(in srgb, var(--color-primary) 42%, transparent);
+  }
+
+  @media (forced-colors: active) {
+    .step-numeral-outline {
+      color: CanvasText;
+      -webkit-text-stroke: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .hero-underline-stroke {
+      animation: hero-underline-reveal 620ms cubic-bezier(0.22, 1, 0.36, 1)
+        120ms both;
+    }
+  }
+
+  /* Superfície Liquid Glass principal (Preview Hero, Manifesto, Palco Auth) */
+  .liquid-glass {
+    background: linear-gradient(
+      145deg,
+      color-mix(in srgb, var(--color-surface) 58%, rgb(255 255 255 / 0.1)) 0%,
+      color-mix(in srgb, var(--color-popover) 66%, transparent) 55%,
+      color-mix(in srgb, var(--color-background) 74%, transparent) 100%
+    );
+    border: 1px solid rgb(255 255 255 / 0.14);
+    box-shadow:
+      inset 0 1px 0.5px rgb(255 255 255 / 0.28),
+      inset 1px 0 0.5px rgb(255 255 255 / 0.12),
+      inset 0 -1px 1px rgb(255 255 255 / 0.06),
+      0 20px 44px -16px rgb(8 2 24 / 0.58),
+      0 4px 12px -2px rgb(8 2 24 / 0.34);
+    backdrop-filter: blur(20px) saturate(165%);
+    -webkit-backdrop-filter: blur(20px) saturate(165%);
+  }
+
+  /* Cápsula Liquid Glass da Navbar flutuante durante scroll:
+     maior opacidade de fosco (~78% Dark / ~86% Light) + blur reforçado (32px)
+     para impedir vazamento de H2 grandes por trás do logo e links */
+  .liquid-glass-nav {
+    background: linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--color-popover) 80%, rgb(255 255 255 / 0.08)) 0%,
+      color-mix(in srgb, var(--color-background) 78%, transparent) 100%
+    );
+    border: 1px solid rgb(255 255 255 / 0.16);
+    box-shadow:
+      inset 0 1px 0.5px rgb(255 255 255 / 0.26),
+      inset 1px 0 0 rgb(255 255 255 / 0.12),
+      inset 0 -1px 0.5px rgb(255 255 255 / 0.06),
+      0 14px 32px -10px rgb(8 2 24 / 0.62),
+      0 2px 8px -1px rgb(8 2 24 / 0.34);
+    backdrop-filter: blur(32px) saturate(180%);
+    -webkit-backdrop-filter: blur(32px) saturate(180%);
+  }
+
+  /* Drawer mobile da Navbar e Right Rail: fundo quase opaco/sólido com borda especular Liquid Glass
+     para impedir qualquer vazamento de H1/H2 por trás dos links em qualquer GPU/navegador */
+  .liquid-glass-drawer {
+    background: color-mix(
+      in srgb,
+      var(--color-popover) 98%,
+      var(--color-background)
+    );
+    border: 1px solid rgb(255 255 255 / 0.16);
+    box-shadow:
+      inset 0 1px 0.5px rgb(255 255 255 / 0.24),
+      inset 0 -1px 0.5px rgb(255 255 255 / 0.06),
+      0 24px 48px -12px rgb(8 2 24 / 0.72),
+      0 4px 12px -2px rgb(8 2 24 / 0.4);
+    backdrop-filter: blur(24px) saturate(160%);
+    -webkit-backdrop-filter: blur(24px) saturate(160%);
+  }
+
+  /* Cápsula Liquid Glass tátil (Switcher, Chips, Toast, Widgets Auth) */
+  .liquid-glass-pill {
+    background: linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--color-surface) 54%, rgb(255 255 255 / 0.12)) 0%,
+      color-mix(in srgb, var(--color-popover) 64%, transparent) 100%
+    );
+    border: 1px solid rgb(255 255 255 / 0.16);
+    box-shadow:
+      inset 0 1px 0.5px rgb(255 255 255 / 0.32),
+      inset 1px 0 0 rgb(255 255 255 / 0.14),
+      inset 0 -1px 0.5px rgb(255 255 255 / 0.07),
+      0 12px 28px -10px rgb(8 2 24 / 0.52),
+      0 2px 6px -1px rgb(8 2 24 / 0.28);
+    backdrop-filter: blur(22px) saturate(175%);
+    -webkit-backdrop-filter: blur(22px) saturate(175%);
+  }
+
+  /* Vidro sutil de controle secundário (barra de comando da Demo, botão secundário) */
+  .liquid-glass-subtle {
+    background: color-mix(in srgb, var(--color-popover) 62%, transparent);
+    border: 1px solid rgb(255 255 255 / 0.12);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.2),
+      inset 0 -1px 0 rgb(255 255 255 / 0.05);
+    backdrop-filter: blur(16px) saturate(150%);
+    -webkit-backdrop-filter: blur(16px) saturate(150%);
+  }
+
+  /* Calibração explícita para Modo Claro (usa --color-neutral-50 para adaptar a todos os temas claros):
+     Borda nítida + catchlight interno branco + sombra difusa limpa
+     para o vidro nunca "sumir" sobre seções claras ou brancas. */
+  :where(html.light) .liquid-glass {
+    background: linear-gradient(
+      145deg,
+      color-mix(in srgb, var(--color-card) 82%, transparent) 0%,
+      color-mix(in srgb, var(--color-background) 74%, transparent) 100%
+    );
+    border: 1px solid
+      color-mix(in srgb, var(--color-neutral-50) 9%, transparent);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.95),
+      inset 1px 0 0 rgb(255 255 255 / 0.65),
+      inset 0 -1px 0 color-mix(in srgb, var(--color-neutral-50) 4%, transparent),
+      0 12px 32px -10px
+      color-mix(in srgb, var(--color-neutral-50) 11%, transparent),
+      0 2px 6px -1px color-mix(in srgb, var(--color-neutral-50) 6%, transparent);
+    backdrop-filter: blur(20px) saturate(180%);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+  }
+
+  :where(html.light) .liquid-glass-nav {
+    background: linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--color-card) 88%, transparent) 0%,
+      color-mix(in srgb, var(--color-surface) 84%, transparent) 100%
+    );
+    border: 1px solid
+      color-mix(in srgb, var(--color-neutral-50) 10%, transparent);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.96),
+      inset 0 -1px 0 color-mix(in srgb, var(--color-neutral-50) 5%, transparent),
+      0 10px 30px -8px
+      color-mix(in srgb, var(--color-neutral-50) 12%, transparent),
+      0 1px 3px color-mix(in srgb, var(--color-neutral-50) 6%, transparent);
+    backdrop-filter: blur(32px) saturate(190%);
+    -webkit-backdrop-filter: blur(32px) saturate(190%);
+  }
+
+  :where(html.light) .liquid-glass-drawer {
+    background: var(--color-card);
+    border: 1px solid
+      color-mix(in srgb, var(--color-neutral-50) 10%, transparent);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.96),
+      0 18px 40px -10px
+      color-mix(in srgb, var(--color-neutral-50) 16%, transparent),
+      0 2px 6px -1px color-mix(in srgb, var(--color-neutral-50) 7%, transparent);
+  }
+
+  :where(html.light) .liquid-glass-pill {
+    background: linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--color-card) 84%, transparent) 0%,
+      color-mix(in srgb, var(--color-surface) 74%, transparent) 100%
+    );
+    border: 1px solid
+      color-mix(in srgb, var(--color-neutral-50) 9%, transparent);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.96),
+      inset 0 -1px 0 color-mix(in srgb, var(--color-neutral-50) 5%, transparent),
+      0 8px 28px -8px
+      color-mix(in srgb, var(--color-neutral-50) 10%, transparent),
+      0 1px 3px color-mix(in srgb, var(--color-neutral-50) 5%, transparent);
+    backdrop-filter: blur(22px) saturate(185%);
+    -webkit-backdrop-filter: blur(22px) saturate(185%);
+  }
+
+  :where(html.light) .liquid-glass-subtle {
+    background: color-mix(in srgb, var(--color-card) 80%, transparent);
+    border: 1px solid
+      color-mix(in srgb, var(--color-neutral-50) 9%, transparent);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.92),
+      0 2px 8px -2px color-mix(in srgb, var(--color-neutral-50) 7%, transparent);
+    backdrop-filter: blur(16px) saturate(170%);
+    -webkit-backdrop-filter: blur(16px) saturate(170%);
+  }
+
+  /* Lastro tonal suave atrás da placa Liquid Glass do Manifesto (dá profundidade óptica real no light e dark) */
+  .liquid-glass-manifesto-backdrop {
+    background:
+      radial-gradient(
+        620px 260px at 22% 24%,
+        var(--hero-glow-top),
+        transparent 72%
+      ),
+      radial-gradient(
+        620px 280px at 80% 78%,
+        var(--hero-glow-bottom),
+        transparent 72%
+      );
+  }
+
+  /* Fallbacks seguros quando backdrop-filter não está disponível ou o usuário reduz transparência */
+  @supports not (backdrop-filter: blur(1px)) {
+    .liquid-glass,
+    .liquid-glass-nav,
+    .liquid-glass-drawer,
+    .liquid-glass-pill,
+    .liquid-glass-subtle {
+      background: color-mix(
+        in srgb,
+        var(--color-surface) 94%,
+        var(--color-background)
+      );
+    }
+
+    :where(html.light) .liquid-glass,
+    :where(html.light) .liquid-glass-nav,
+    :where(html.light) .liquid-glass-drawer,
+    :where(html.light) .liquid-glass-pill,
+    :where(html.light) .liquid-glass-subtle {
+      background: var(--color-card);
+    }
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    .liquid-glass,
+    .liquid-glass-nav,
+    .liquid-glass-drawer,
+    .liquid-glass-pill,
+    .liquid-glass-subtle {
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+      background: color-mix(
+        in srgb,
+        var(--color-surface) 96%,
+        var(--color-background)
+      );
+    }
+
+    :where(html.light) .liquid-glass,
+    :where(html.light) .liquid-glass-nav,
+    :where(html.light) .liquid-glass-drawer,
+    :where(html.light) .liquid-glass-pill,
+    :where(html.light) .liquid-glass-subtle {
+      background: var(--color-card);
+    }
+  }
+}
+
+/* ========================================================
+   VOCABULÁRIO OPERATE (APP AUTENTICADO / DASHBOARD)
+   Mesma gramática editorial da Landing/Auth aplicada com contenção:
+   superfície padrão única, números em mono tabular e labels calmos.
+   Em @layer components para que utilitários Tailwind possam sobrescrever.
+   ======================================================== */
+@layer components {
+  /* Standard Card Surface (DESIGN.md §5): uma única elevação (borda), sem glow */
+  .app-card {
+    background-color: var(--color-card);
+    border: 1px solid
+      color-mix(in srgb, var(--color-neutral-700) 75%, transparent);
+  }
+
+  :where(.dark, .zen-dimmed-dark) .app-card {
+    background-color: color-mix(in srgb, var(--color-surface) 55%, transparent);
+    border-color: rgb(255 255 255 / 0.09);
+  }
+
+  /* Modo Colorido (Intermediário): profundidade sutil e borda tingida pelos tokens do tema ativo */
+  :where([data-ui-style="colorful"]) .app-card {
+    border-color: color-mix(
+      in srgb,
+      var(--color-primary) 22%,
+      var(--color-neutral-700)
+    );
+    box-shadow: var(--theme-shadow-card-deep);
+  }
+
+  :where([data-ui-style="colorful"])
+    .app-card:not(
+      [class*="bg-emerald-"],
+      [class*="bg-danger-"],
+      [class*="bg-rose-"],
+      [class*="bg-amber-"],
+      [class*="bg-gold"],
+      [class*="bg-sky-"],
+      [class*="bg-cyan-"],
+      [class*="bg-info"]
+    ) {
+    background-image: linear-gradient(
+      160deg,
+      color-mix(in srgb, var(--color-card) 95%, var(--color-primary) 5%) 0%,
+      var(--color-card) 100%
+    );
+  }
+
+  :where(
+      html.dark[data-ui-style="colorful"],
+      html.light[data-ui-style="colorful"] .zen-dimmed-dark
+    )
+    .app-card {
+    background-color: color-mix(
+      in srgb,
+      var(--color-card) 72%,
+      var(--color-surface) 28%
+    );
+    border-color: color-mix(
+      in srgb,
+      var(--color-primary-light) 22%,
+      rgb(255 255 255 / 0.08)
+    );
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.08),
+      0 8px 20px -12px rgb(0 0 0 / 0.45);
+  }
+
+  :where(
+      html.dark[data-ui-style="colorful"],
+      html.light[data-ui-style="colorful"] .zen-dimmed-dark
+    )
+    .app-card:not(
+      [class*="bg-emerald-"],
+      [class*="bg-danger-"],
+      [class*="bg-rose-"],
+      [class*="bg-amber-"],
+      [class*="bg-gold"],
+      [class*="bg-sky-"],
+      [class*="bg-cyan-"],
+      [class*="bg-info"]
+    ) {
+    background-image: linear-gradient(
+      155deg,
+      color-mix(in srgb, var(--color-primary) 14%, transparent) 0%,
+      color-mix(in srgb, var(--color-magenta) 4%, transparent) 100%
+    );
+  }
+
+  /* Wash temático sutil no cabeçalho do Briefing no modo Colorido */
+  :where([data-ui-style="colorful"]) .app-briefing-header {
+    background-image: linear-gradient(
+      125deg,
+      color-mix(in srgb, var(--color-primary) 8%, transparent) 0%,
+      color-mix(in srgb, var(--color-gold) 7%, transparent) 55%,
+      transparent 100%
+    );
+  }
+
+  :where(
+      html.dark[data-ui-style="colorful"],
+      html.light[data-ui-style="colorful"] .zen-dimmed-dark
+    )
+    .app-briefing-header {
+    background-image: linear-gradient(
+      125deg,
+      color-mix(in srgb, var(--color-primary) 22%, transparent) 0%,
+      color-mix(in srgb, var(--color-magenta) 9%, transparent) 58%,
+      color-mix(in srgb, var(--color-gold) 5%, transparent) 100%
+    );
+  }
+
+  /* Valor numérico de telemetria (XP, moedas, x/y, %, minutos) */
+  .metric-value {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: -0.01em;
+  }
+
+  /* Label legível de métrica (contraste confortável sobre dark surface/55 e light card) */
+  .metric-label {
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.25;
+    color: var(--color-neutral-200);
   }
 }

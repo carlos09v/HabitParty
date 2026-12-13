@@ -393,4 +393,42 @@ class UpdateRewardUseCaseTest {
     assertEquals(new BigDecimal("25.00"), updated.getPrice());
     org.junit.jupiter.api.Assertions.assertTrue(updated.isHardcoreModeEnabled());
   }
+
+  @Test
+  @DisplayName("Deve limpar fila ao converter card solo para Mystery Box e reatribuir fila ao irmão sobrevivente ao separar grupo")
+  void shouldCleanOrReassignQueueItemsWhenRewardTypeOrGroupChanges() {
+    com.habitparty.application.ports.RewardQueueItemRepository queuePort =
+        org.mockito.Mockito.mock(com.habitparty.application.ports.RewardQueueItemRepository.class);
+    UpdateRewardUseCase queueAwareUseCase = new UpdateRewardUseCase(
+        rewardRepository, userRepository, java.time.Clock.systemUTC());
+    queueAwareUseCase.setQueuePort(queuePort);
+
+    Reward solo = buildReward(
+        "Jogar Game", RewardType.SINGLE_USE, RewardCategory.ENTERTAINMENT, RewardPackageLevel.NONE, null);
+    when(userRepository.findById(userId)).thenReturn(Optional.of(freeUser));
+    when(rewardRepository.findAllByUserId(userId)).thenReturn(List.of(solo));
+    when(rewardRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+    UpdateRewardCommand toBoxCmd = new UpdateRewardCommand(
+        "Baú Surpresa", "gift", null, new BigDecimal("15"), RewardCategory.LUCK,
+        List.of(), RewardType.MISTERY_BOX, RewardPackageLevel.BASIC, null,
+        List.of(
+            new com.habitparty.core.domain.entities.reward.MysteryBoxLootItem("Café", "coffee", null),
+            new com.habitparty.core.domain.entities.reward.MysteryBoxLootItem("Vídeo", "clapperboard", 25),
+            new com.habitparty.core.domain.entities.reward.MysteryBoxLootItem("Jogo", "gamepad", 45)));
+    queueAwareUseCase.execute(solo.getId(), toBoxCmd, userId);
+    verify(queuePort).deleteAllByUserIdAndRewardIds(userId, List.of(solo.getId()));
+
+    Reward v1 = buildReward(
+        "Videogame (30m)", RewardType.TIME_BASED, RewardCategory.ENTERTAINMENT, RewardPackageLevel.BASIC, 30);
+    Reward v2 = buildReward(
+        "Videogame (1h)", RewardType.TIME_BASED, RewardCategory.ENTERTAINMENT, RewardPackageLevel.PREMIUM, 60);
+    when(rewardRepository.findAllByUserId(userId)).thenReturn(List.of(v1, v2));
+
+    UpdateRewardCommand splitCmd = new UpdateRewardCommand(
+        "Série (30m)", "tv", null, new BigDecimal("10"), RewardCategory.ENTERTAINMENT,
+        List.of(), RewardType.TIME_BASED, RewardPackageLevel.BASIC, 30);
+    queueAwareUseCase.execute(v1.getId(), splitCmd, userId);
+    verify(queuePort).reassignRewardIds(userId, List.of(v1.getId()), v2.getId());
+  }
 }

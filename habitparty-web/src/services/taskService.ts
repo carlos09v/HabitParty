@@ -221,6 +221,26 @@ export async function fetchAllWorkspacesBoards(): Promise<
   }
 }
 
+/**
+ * Versão não-bloqueante de `fetchAllWorkspacesBoards` para agregadores em background
+ * (como notificações da sidebar), retornando `null` em vez de redirecionar em 401/erro.
+ */
+export async function fetchAllWorkspacesBoardsSafe(): Promise<
+  WorkspaceBoardWithSummaries[] | null
+> {
+  const token = await getServerAuthToken();
+  if (!token) {
+    return null;
+  }
+
+  try {
+    return await fetchAllWorkspacesBoardsCached();
+  } catch (err) {
+    console.error("[TaskService:fetchAllWorkspacesBoardsSafe]", err);
+    return null;
+  }
+}
+
 async function fetchPendingTasksCountCached(
   workspaceId: string,
 ): Promise<number> {

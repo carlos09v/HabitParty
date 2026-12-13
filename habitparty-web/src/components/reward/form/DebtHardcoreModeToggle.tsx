@@ -64,7 +64,7 @@ export function DebtHardcoreModeToggle({
               icon={
                 <Zap
                   size={14}
-                  className="fill-gold text-gold"
+                  className="text-gold-ink dark:text-gold shrink-0"
                   aria-hidden="true"
                 />
               }
@@ -106,14 +106,14 @@ export function DebtHardcoreModeToggle({
                   </span>
                 </li>
                 <li className="flex items-start gap-1.5">
-                  <span className="text-gold font-bold shrink-0 flex items-center gap-1">
+                  <span className="text-gold-ink dark:text-gold font-bold shrink-0 flex items-center gap-1">
                     <Flame size={12} className="shrink-0" aria-hidden="true" />{" "}
                     {t("priorityTitle")}
                   </span>
                   <span className="text-neutral-300">{t("priorityDesc")}</span>
                 </li>
                 <li className="flex items-start gap-1.5">
-                  <span className="text-amber-400 font-bold shrink-0 flex items-center gap-1">
+                  <span className="text-gold-ink dark:text-amber-400 font-bold shrink-0 flex items-center gap-1">
                     <AlertTriangle
                       size={12}
                       className="shrink-0"
@@ -131,16 +131,16 @@ export function DebtHardcoreModeToggle({
                 </li>
               </ul>
 
-              <div className="text-tiny text-neutral-300 bg-white/5 rounded-md p-2 border border-white/10 flex flex-col gap-1">
+              <div className="text-tiny text-neutral-300 bg-surface/70 dark:bg-white/[0.05] rounded-md p-2 border border-neutral-700/75 dark:border-white/10 flex flex-col gap-1">
                 <div>
-                  <strong className="text-gold block mb-0.5">
+                  <strong className="text-gold-ink dark:text-gold block mb-0.5">
                     {t("whenToActivateTitle")}
                   </strong>
                   {isGamified
                     ? t("whenToActivateDesc")
                     : t("whenToActivateDescProductivity")}
                 </div>
-                <div className="pt-1 border-t border-white/10 text-success-300 dark:text-emerald-300">
+                <div className="pt-1 border-t border-neutral-700/75 dark:border-white/10 text-emerald-700 dark:text-emerald-300">
                   <strong>{t("streakRecoveryExemptTitle")}</strong>{" "}
                   {t("streakRecoveryExemptDesc")}
                 </div>

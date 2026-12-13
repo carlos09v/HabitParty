@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.io.Writer;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.Locale;
 import java.util.UUID;
 
@@ -16,11 +17,18 @@ import org.springframework.web.bind.annotation.RestController;
 import com.habitparty.adapters.in.web.api.TransactionHistoryApi;
 import com.habitparty.adapters.in.web.dtos.request.DeleteTransactionsBatchDTO;
 import com.habitparty.adapters.in.web.dtos.request.RestoreTransactionsBatchDTO;
+import com.habitparty.adapters.in.web.dtos.request.UpdateTransactionNoteDTO;
+import com.habitparty.adapters.in.web.dtos.response.ReverseTransactionResponseDTO;
 import com.habitparty.adapters.in.web.dtos.response.TransactionBatchResultDTO;
 import com.habitparty.adapters.in.web.dtos.response.TransactionHistoryPageResponseDTO;
+import com.habitparty.adapters.in.web.dtos.response.UpdateTransactionNoteResponseDTO;
+import com.habitparty.application.usecases.common.UtcDateTimeMapper;
 import com.habitparty.application.usecases.transaction.DeleteTransactionHistoryUseCase;
 import com.habitparty.application.usecases.transaction.ExportTransactionsCsvUseCase;
 import com.habitparty.application.usecases.transaction.ListUserTransactionsUseCase;
+import com.habitparty.application.usecases.transaction.ReverseTransactionUseCase;
+import com.habitparty.application.usecases.transaction.UpdateTransactionNoteUseCase;
+import com.habitparty.application.usecases.user.UserTimeResolver;
 
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
@@ -33,6 +41,9 @@ public class TransactionHistoryController implements TransactionHistoryApi {
     private final ListUserTransactionsUseCase listUseCase;
     private final DeleteTransactionHistoryUseCase deleteTransactionHistoryUseCase;
     private final ExportTransactionsCsvUseCase exportTransactionsCsvUseCase;
+    private final ReverseTransactionUseCase reverseTransactionUseCase;
+    private final UpdateTransactionNoteUseCase updateTransactionNoteUseCase;
+    private final UserTimeResolver userTimeResolver;
 
     @Override
     public ResponseEntity<TransactionHistoryPageResponseDTO> getMyHistory(
@@ -53,7 +64,8 @@ public class TransactionHistoryController implements TransactionHistoryApi {
         var result = listUseCase.executeWithSummary(
                 userId, tab, period, from, to, search, direction, sort, rewardType, rewardCategory, includeOperational, page, size);
         return ResponseEntity.ok(
-                TransactionHistoryPageResponseDTO.fromDomain(result.page(), result.summary(), result.userZone()));
+                TransactionHistoryPageResponseDTO.fromDomain(
+                        result.page(), result.summary(), result.userZone(), result.reversibleByTxId()));
     }
 
     @Override
@@ -154,6 +166,28 @@ public class TransactionHistoryController implements TransactionHistoryApi {
             UUID userId) {
         int restored = deleteTransactionHistoryUseCase.restoreBatch(dto.ids(), userId);
         return ResponseEntity.ok(new TransactionBatchResultDTO(restored));
+    }
+
+    @Override
+    public ResponseEntity<ReverseTransactionResponseDTO> reverseTransaction(UUID id, UUID userId) {
+        var result = reverseTransactionUseCase.execute(id, userId);
+        var userZone = userTimeResolver != null ? userTimeResolver.resolveZone(userId) : ZoneId.systemDefault();
+        return ResponseEntity.ok(new ReverseTransactionResponseDTO(
+                result.transactionId(),
+                result.transactionType(),
+                result.currentCoins(),
+                UtcDateTimeMapper.toUserOffsetDateTime(result.reversedAt(), userZone),
+                result.restoredRewardId(),
+                result.affectedInventoryItemId()));
+    }
+
+    @Override
+    public ResponseEntity<UpdateTransactionNoteResponseDTO> updateTransactionNote(
+            UUID id,
+            UpdateTransactionNoteDTO dto,
+            UUID userId) {
+        String updatedDescription = updateTransactionNoteUseCase.execute(id, dto != null ? dto.note() : null, userId);
+        return ResponseEntity.ok(new UpdateTransactionNoteResponseDTO(id, updatedDescription));
     }
 
     private static Locale resolveLocale(String acceptLanguage) {

@@ -7,12 +7,9 @@ import { completeDailyYesterday } from "@/actions/taskActions";
 import type { DescriptionSaveStatus } from "@/components/tasks/shared/RichTextDescriptionEditor";
 import {
   CHECKLIST_ITEM_MAX_LENGTH,
-  countRewardedChecklistItems,
   hasTodoIncrementalBaseline,
-  MAX_REWARDED_SUBTASKS,
   MAX_TASK_TAGS,
   normalizeTaskType,
-  supportsRewardedChecklistSteps,
   TASK_DETAILS_POPOVER_OPTIONS,
   TASK_TITLE_MAX_LENGTH,
 } from "@/constants/task";
@@ -94,7 +91,6 @@ export function useTaskDetailsPopover({
   const newTagTextRef = useRef("");
   const tagsRef = useRef<string[]>(task?.tags || []);
   const newItemRef = useRef("");
-  const newItemRewardedRef = useRef(false);
   const checklistRef = useRef<ChecklistItem[]>(task?.checklist || []);
   const syncChecklistRef = useRef<(nextList: ChecklistItem[]) => void>(
     () => {},
@@ -123,22 +119,17 @@ export function useTaskDetailsPopover({
     syncChecklistRef.current(nextList);
   }, []);
 
-  const canRewardChecklistItems = supportsRewardedChecklistSteps(task);
-
   const {
     checklist,
     resetChecklist,
     addItem: addChecklistItem,
     toggleItem: toggleChecklistItem,
-    toggleItemReward: toggleChecklistItemReward,
     updateItem: updateChecklistItem,
     deleteItem: deleteChecklistItem,
   } = useChecklist({
     initialItems: task?.checklist,
     taskId: task?.id,
     onChecklistChanged: handleChecklistChanged,
-    canRewardItems: canRewardChecklistItems,
-    isRewardLocked: completed,
   });
 
   // Estados de controle da interface
@@ -146,7 +137,6 @@ export function useTaskDetailsPopover({
   const [newTagText, setNewTagText] = useState("");
   const [isAddingItem, setIsAddingItem] = useState(false);
   const [newItemText, setNewItemText] = useState("");
-  const [isNewItemRewarded, setIsNewItemRewarded] = useState(false);
   const [descriptionSaveStatus, setDescriptionSaveStatus] =
     useState<DescriptionSaveStatus>("idle");
   const [isCompletingYesterday, setIsCompletingYesterday] = useState(false);
@@ -264,8 +254,6 @@ export function useTaskDetailsPopover({
       setIsAddingItem(false);
       setNewItemText("");
       newItemRef.current = "";
-      setIsNewItemRewarded(false);
-      newItemRewardedRef.current = false;
       clearDescriptionAutoSaveTimer();
       clearDescriptionSavedTimer();
       setDescriptionSaveStatus("idle");
@@ -415,22 +403,13 @@ export function useTaskDetailsPopover({
       .trim()
       .slice(0, CHECKLIST_ITEM_MAX_LENGTH);
     if (pendingItem) {
-      const currentTaskForItem = getCurrentTask();
-      const canMarkRewarded =
-        supportsRewardedChecklistSteps(currentTaskForItem) &&
-        !currentTaskForItem?.completed &&
-        newItemRewardedRef.current &&
-        countRewardedChecklistItems(checklistRef.current) <
-          MAX_REWARDED_SUBTASKS;
       newItemRef.current = "";
-      newItemRewardedRef.current = false;
-      addChecklistItem(pendingItem, canMarkRewarded);
+      addChecklistItem(pendingItem);
     }
   }, [
     isReadOnly,
     clearDescriptionAutoSaveTimer,
     readPendingTextChanges,
-    getCurrentTask,
     saveTaskField,
     addChecklistItem,
   ]);
@@ -897,16 +876,9 @@ export function useTaskDetailsPopover({
     if (isReadOnly) return;
     const trimmed = newItemText.trim().slice(0, CHECKLIST_ITEM_MAX_LENGTH);
     if (!trimmed) return;
-    const shouldReward =
-      canRewardChecklistItems &&
-      !completed &&
-      isNewItemRewarded &&
-      countRewardedChecklistItems(checklist) < MAX_REWARDED_SUBTASKS;
     setNewItemText("");
     newItemRef.current = "";
-    setIsNewItemRewarded(false);
-    newItemRewardedRef.current = false;
-    await addChecklistItem(trimmed, shouldReward);
+    await addChecklistItem(trimmed);
   };
 
   const handleToggleCheckItem = useCallback(
@@ -915,14 +887,6 @@ export function useTaskDetailsPopover({
       void toggleChecklistItem(itemId);
     },
     [isReadOnly, toggleChecklistItem],
-  );
-
-  const handleToggleCheckItemReward = useCallback(
-    (itemId?: string) => {
-      if (isReadOnly) return;
-      void toggleChecklistItemReward(itemId);
-    },
-    [isReadOnly, toggleChecklistItemReward],
   );
 
   const handleUpdateCheckItem = useCallback(
@@ -1158,21 +1122,13 @@ export function useTaskDetailsPopover({
       setNewItemText(clamped);
       newItemRef.current = clamped;
     },
-    isNewItemRewarded,
-    setIsNewItemRewarded: (val: boolean) => {
-      setIsNewItemRewarded(val);
-      newItemRewardedRef.current = val;
-    },
     cancelAddItem: () => {
       setIsAddingItem(false);
-      setIsNewItemRewarded(false);
       newItemRef.current = "";
-      newItemRewardedRef.current = false;
     },
     isHabit,
     isDaily,
     isTodo,
-    canRewardChecklistItems,
     handleCloseWithSave,
     handleToggleTask,
     handleHabitDelta,
@@ -1188,7 +1144,6 @@ export function useTaskDetailsPopover({
     handleUpdateTag,
     handleAddCheckItem,
     handleToggleCheckItem,
-    handleToggleCheckItemReward,
     handleUpdateCheckItem,
     handleDeleteCheckItem,
     handleDeleteTask,

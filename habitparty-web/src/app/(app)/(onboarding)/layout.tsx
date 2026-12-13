@@ -10,8 +10,13 @@ import { OnboardingSignOutButton } from "@/components/onboarding/OnboardingSignO
 import { BrandLogo } from "@/components/ui/BrandLogo";
 import { SkipLink } from "@/components/ui/SkipLink";
 import { getDefaultThemeForPolarity } from "@/constants/themes";
+import { DEFAULT_UI_STYLE } from "@/constants/uiStyle";
 import { ScopedIntlProvider } from "@/i18n/ScopedIntlProvider";
-import { getOptionalThemeCookie, getSitePolarity } from "@/utils/cookies";
+import {
+  getOptionalThemeCookie,
+  getOptionalUiStyleCookie,
+  getSitePolarity,
+} from "@/utils/cookies";
 
 export const instant = false;
 
@@ -20,21 +25,28 @@ export default async function OnboardingLayout({
 }: {
   children: ReactNode;
 }) {
-  const [cookieStore, t, tUi, cookieTheme, sitePolarity] = await Promise.all([
-    cookies(),
-    getTranslations("onboarding.layout"),
-    getTranslations("ui"),
-    getOptionalThemeCookie(),
-    getSitePolarity(),
-  ]);
+  const [cookieStore, t, tUi, cookieTheme, sitePolarity, cookieUiStyle] =
+    await Promise.all([
+      cookies(),
+      getTranslations("onboarding.layout"),
+      getTranslations("ui"),
+      getOptionalThemeCookie(),
+      getSitePolarity(),
+      getOptionalUiStyleCookie(),
+    ]);
   const initialTheme = cookieTheme ?? getDefaultThemeForPolarity(sitePolarity);
+  const initialUiStyle = cookieUiStyle ?? DEFAULT_UI_STYLE;
   const sessionExpiresAt = readJwtExpirationMs(
     cookieStore.get(ACCESS_COOKIE_NAME)?.value,
   );
 
   return (
     <ScopedIntlProvider scope="onboarding">
-      <ThemeInitializer theme={initialTheme} allowCustomThemes={true} />
+      <ThemeInitializer
+        theme={initialTheme}
+        uiStyle={initialUiStyle}
+        allowCustomThemes={true}
+      />
       <SessionKeepAlive initialExpiresAt={sessionExpiresAt} />
       <SkipLink label={tUi("skipToContent")} />
 
@@ -58,12 +70,8 @@ export default async function OnboardingLayout({
           </div>
 
           <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
-            <div className="hidden md:flex items-center gap-2 px-3 py-1 rounded-full bg-card/95 border border-neutral-700 text-neutral-300 dark:bg-surface/90 dark:border-primary/30 dark:text-neutral-300 text-xs shadow-xs whitespace-nowrap">
-              <span
-                aria-hidden="true"
-                className="w-2 h-2 rounded-full bg-primary dark:bg-gold motion-safe:animate-pulse shrink-0"
-              />
-              <span className="font-medium text-neutral-100 dark:text-neutral-200">
+            <div className="hidden md:flex items-center gap-2 px-3 py-1 rounded-full bg-surface/75 dark:bg-white/[0.04] border border-neutral-700/75 dark:border-white/12 text-label-g text-neutral-300 whitespace-nowrap">
+              <span className="font-semibold text-neutral-100 dark:text-neutral-200">
                 {t("headerBadge")}
               </span>
               <span aria-hidden="true" className="text-neutral-400">
@@ -87,7 +95,7 @@ export default async function OnboardingLayout({
         <main
           id="main-content"
           tabIndex={-1}
-          className="relative z-10 flex-1 min-h-0 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-12 flex flex-col py-2 outline-none"
+          className="relative z-10 flex-1 min-h-0 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-12 flex flex-col py-2 outline-hidden"
         >
           {children}
         </main>

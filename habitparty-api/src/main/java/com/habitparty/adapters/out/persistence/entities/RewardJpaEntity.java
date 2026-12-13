@@ -8,7 +8,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
@@ -23,6 +22,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
+import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 import lombok.AccessLevel;
 import lombok.Builder;
@@ -121,6 +121,12 @@ public class RewardJpaEntity extends BaseUuidJpaEntity {
   private List<MysteryBoxLootItem> lootItems;
 
   @Column(name = "created_at", nullable = false, updatable = false)
-  @CreationTimestamp
   private LocalDateTime createdAt;
+
+  @PrePersist
+  void ensureCreatedAt() {
+    if (this.createdAt == null) {
+      this.createdAt = LocalDateTime.now();
+    }
+  }
 }

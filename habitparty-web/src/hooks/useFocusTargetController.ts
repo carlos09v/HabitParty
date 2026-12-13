@@ -495,9 +495,11 @@ export function useFocusTargetController({
   const resolveLinkedActivityForTask = useCallback(
     (taskId: string) => {
       const fullTask = focusableTasks.find((item) => item.id === taskId);
+      const preferredActivityId =
+        fullTask?.linkedFocusActivityId || fullTask?.lastFocusActivityId;
       return resolveUnlockedFocusActivity(
         initialActivities,
-        fullTask?.linkedFocusActivityId,
+        preferredActivityId,
         isPremium,
       );
     },

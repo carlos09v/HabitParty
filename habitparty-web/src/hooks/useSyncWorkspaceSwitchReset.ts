@@ -10,7 +10,7 @@ const WORKSPACE_SWITCH_TIMEOUT_MS = 6000;
  * Sincroniza o fim da transição visual de troca de workspace assim que o servidor
  * confirma a renderização do workspace solicitado (ou aplica fallback válido).
  * Inclui salvaguarda contra popstate, remount durante navegação e timeout máximo
- * para nunca prender `<RouteLoading />`.
+ * para nunca prender o skeleton de troca de ambiente.
  */
 export function useSyncWorkspaceSwitchReset(
   renderedWorkspaceId?: string | null,

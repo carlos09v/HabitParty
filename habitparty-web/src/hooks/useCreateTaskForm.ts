@@ -7,11 +7,8 @@ import { createTask, saveTaskWithDetails } from "@/actions/taskActions";
 import {
   ALL_WEEK_DAYS,
   CHECKLIST_ITEM_MAX_LENGTH,
-  countRewardedChecklistItems,
-  MAX_REWARDED_SUBTASKS,
   MAX_TASK_TAGS,
   normalizeTaskDifficulty,
-  supportsRewardedChecklistSteps,
 } from "@/constants/task";
 import { useChecklist } from "@/hooks/useChecklist";
 import { useExperienceMode } from "@/hooks/useExperienceMode";
@@ -279,10 +276,6 @@ export function useCreateTaskForm({
     initialForm.monthlyOption,
   );
 
-  const canRewardChecklistItems = supportsRewardedChecklistSteps(
-    taskType,
-    difficulty,
-  );
   const isTaskCompleted = Boolean(taskToEdit?.completed);
   const isSubmittingRef = useRef(false);
 
@@ -291,8 +284,6 @@ export function useCreateTaskForm({
     checklist,
     addItem: addChecklistItem,
     toggleItem: toggleChecklistItem,
-    toggleItemReward: toggleChecklistItemReward,
-    clearRewardedItems,
     updateItem: updateChecklistItem,
     deleteItem: deleteChecklistItem,
   } = useChecklist({
@@ -300,28 +291,17 @@ export function useCreateTaskForm({
     taskId: taskToEdit?.id,
     // Subtarefas só são persistidas ao clicar em Salvar (cancelar descarta as alterações)
     deferPersistence: true,
-    canRewardItems: canRewardChecklistItems,
-    isRewardLocked: isTaskCompleted,
   });
   const [newChecklistText, setNewChecklistText] = useState("");
-  const [isNewChecklistRewarded, setIsNewChecklistRewarded] = useState(false);
 
   const nameInputRef = useRef<HTMLInputElement>(null);
 
   const handleDifficultyChange = (nextDifficulty: TaskDifficultyOption) => {
     setDifficulty(nextDifficulty);
-    if (nextDifficulty !== "HARD") {
-      clearRewardedItems();
-      setIsNewChecklistRewarded(false);
-    }
   };
 
   const handleTaskTypeChange = (type: TaskTypeOption) => {
     setTaskType(type);
-    if (type === "HABIT") {
-      clearRewardedItems();
-      setIsNewChecklistRewarded(false);
-    }
     if (type === "TODO" && !dueDate) {
       setIsHardcore(false);
     } else if (type === "HABIT" && habitType === "NEGATIVE") {
@@ -344,14 +324,8 @@ export function useCreateTaskForm({
   const handleAddChecklistItem = async () => {
     const trimmed = newChecklistText.trim().slice(0, CHECKLIST_ITEM_MAX_LENGTH);
     if (!trimmed) return;
-    const shouldReward =
-      canRewardChecklistItems &&
-      !isTaskCompleted &&
-      isNewChecklistRewarded &&
-      countRewardedChecklistItems(checklist) < MAX_REWARDED_SUBTASKS;
-    await addChecklistItem(trimmed, shouldReward);
+    await addChecklistItem(trimmed);
     setNewChecklistText("");
-    setIsNewChecklistRewarded(false);
   };
 
   const toggleDayOfWeek = (day: DailyDaysOfWeek) => {
@@ -424,11 +398,6 @@ export function useCreateTaskForm({
             id: `temp-chk-${Date.now()}`,
             name: pendingChecklistName,
             isCompleted: false,
-            isRewarded:
-              canRewardChecklistItems &&
-              !isTaskCompleted &&
-              isNewChecklistRewarded &&
-              countRewardedChecklistItems(checklist) < MAX_REWARDED_SUBTASKS,
           },
         ]
       : checklist;
@@ -569,7 +538,6 @@ export function useCreateTaskForm({
               };
           if (pendingChecklistName) {
             setNewChecklistText("");
-            setIsNewChecklistRewarded(false);
           }
           if (checklistFailedCount > 0) {
             toast.error(t("checklistSyncError"));
@@ -618,7 +586,6 @@ export function useCreateTaskForm({
         }
         if (pendingChecklistName) {
           setNewChecklistText("");
-          setIsNewChecklistRewarded(false);
         }
         const finalChecklist = serverChecklist;
 
@@ -701,7 +668,6 @@ export function useCreateTaskForm({
     setImportanceType,
     difficulty,
     setDifficulty: handleDifficultyChange,
-    canRewardChecklistItems,
     priority,
     setPriority,
     dueDate,
@@ -728,14 +694,11 @@ export function useCreateTaskForm({
     checklist,
     newChecklistText,
     setNewChecklistText,
-    isNewChecklistRewarded,
-    setIsNewChecklistRewarded,
     nameInputRef,
     handleModalAnimationEnd,
     handleAddChecklistItem,
     handleRemoveChecklistItem: deleteChecklistItem,
     handleToggleChecklistItem: toggleChecklistItem,
-    handleToggleChecklistItemReward: toggleChecklistItemReward,
     handleUpdateChecklistItem: updateChecklistItem,
     taskToEdit,
     handleSubmit,

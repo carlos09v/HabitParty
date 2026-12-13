@@ -13,7 +13,7 @@ interface SettingsCardProps {
 
 /**
  * Componente Servidor (RSC) reutilizável para padronizar os cartões e seções da tela de configurações.
- * Elimina duplicações de classes e regras visuais do Tailwind em todas as opções de configurações.
+ * Segue a superfície plana `.app-card` com divisor hairline e tipografia editorial calma.
  */
 export function SettingsCard({
   title,
@@ -29,27 +29,39 @@ export function SettingsCard({
   return (
     <section
       className={cn(
-        "rounded-2xl flex flex-col p-4 sm:p-6 gap-4 sm:gap-5",
-        isDanger
-          ? "border border-red-500/25 dark:border-red-500/30 bg-red-500/[0.04] dark:bg-red-950/15"
-          : "border border-neutral-700 dark:border-primary/20 bg-card dark:bg-surface/45 shadow-xs dark:shadow-none",
+        "app-card rounded-2xl flex flex-col p-4 sm:p-6 gap-4 sm:gap-5",
+        isDanger &&
+          "border-danger-500/35 dark:border-danger-400/30 bg-danger-500/[0.04] dark:bg-danger-500/[0.05]",
         className,
       )}
     >
       {/* Cabeçalho do Card */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-neutral-700 dark:border-white/10 pb-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-neutral-700/70 dark:border-white/9 colorful:border-primary/20 colorful:dark:border-primary-light/16 pb-4">
         <div className="flex flex-col gap-1 min-w-0 flex-1">
           <h2
             className={cn(
-              "text-subtitle-s font-bold flex items-center gap-2 flex-wrap",
-              isDanger ? "text-red-600 dark:text-red-400" : "text-neutral-50",
+              "text-subtitle-s font-bold flex items-center gap-2 flex-wrap leading-snug",
+              isDanger
+                ? "text-danger-500 dark:text-rose-400"
+                : "text-neutral-50",
             )}
           >
-            {icon && <span className="shrink-0 flex items-center">{icon}</span>}
+            {icon && (
+              <span
+                className={cn(
+                  "shrink-0 flex items-center",
+                  isDanger
+                    ? "colorful:size-8 colorful:rounded-lg colorful:justify-center colorful:bg-danger-500/12 colorful:border colorful:border-danger-500/30"
+                    : "colorful:size-8 colorful:rounded-lg colorful:justify-center colorful:bg-primary/12 colorful:dark:bg-primary/22 colorful:border colorful:border-primary/25 colorful:dark:border-primary-light/25",
+                )}
+              >
+                {icon}
+              </span>
+            )}
             <span>{title}</span>
           </h2>
           {description && (
-            <p className="text-body-s text-neutral-300 leading-relaxed">
+            <p className="editorial-prose text-body-s text-neutral-300 leading-relaxed max-w-[70ch]">
               {description}
             </p>
           )}

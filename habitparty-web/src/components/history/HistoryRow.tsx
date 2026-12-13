@@ -1,4 +1,10 @@
-import { FolderKanban, MessageSquare, Timer, Trash2 } from "lucide-react";
+import {
+  FolderKanban,
+  MessageSquare,
+  RotateCcw,
+  Timer,
+  Trash2,
+} from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { memo } from "react";
 import { CoinIcon } from "@/components/ui/CoinIcon";
@@ -31,6 +37,7 @@ interface HistoryRowProps {
   showTimeOnly?: boolean;
   onSelectTransaction?: (tx: TransactionHistoryResponseDTO) => void;
   onRequestDelete?: (transaction: TransactionHistoryResponseDTO) => void;
+  onRequestReverse?: (transaction: TransactionHistoryResponseDTO) => void;
   selectable?: boolean;
   isSelected?: boolean;
   onToggleSelect?: (transaction: TransactionHistoryResponseDTO) => void;
@@ -82,13 +89,13 @@ function TransactionSubtext({
     const hasRemaining =
       typeof debtRemainingSnapshot === "number" && debtRemainingSnapshot > 0;
     return (
-      <span className="text-tiny leading-tight text-neutral-400 font-normal inline-flex items-center gap-1 tabular-nums flex-wrap">
+      <span className="text-tiny leading-tight text-neutral-400 font-normal inline-flex items-center gap-1 font-mono tabular-nums flex-wrap">
         <span>
           {debtBaseLabel} {formatCoins(debtPrincipalSnapshot, { locale })}
         </span>
         <span aria-hidden="true">•</span>
         {hasInterest ? (
-          <span className="text-rose-700 dark:text-rose-300 font-semibold">
+          <span className="text-danger-500 dark:text-rose-300 font-semibold">
             {debtInterestLabel} +{formatCoins(debtInterestSnapshot, { locale })}
           </span>
         ) : (
@@ -105,15 +112,15 @@ function TransactionSubtext({
             </span>
           </>
         )}
-        <CoinIcon size={10} />
+        <CoinIcon size={10} withGlow={false} />
       </span>
     );
   }
   if (priceSnapshot != null && priceSnapshot > 0) {
     return (
-      <span className="text-tiny leading-tight text-neutral-400 font-normal inline-flex items-center gap-1">
+      <span className="text-tiny leading-tight text-neutral-400 font-normal inline-flex items-center gap-1 font-mono tabular-nums">
         {listPriceLabel} {formatCoins(priceSnapshot, { locale })}{" "}
-        <CoinIcon size={10} />
+        <CoinIcon size={10} withGlow={false} />
       </span>
     );
   }
@@ -133,12 +140,12 @@ function TransactionMetaBadges({
     const extraFocusTags = tags.length - 1;
     return (
       <>
-        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-amber-500/15 dark:bg-gold/15 border border-amber-500/35 dark:border-gold/30 text-amber-800 dark:text-gold text-label-g font-bold">
+        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-amber-500/12 dark:bg-gold/12 border border-amber-500/35 dark:border-gold/30 text-gold-ink dark:text-gold text-label-g font-mono font-semibold tabular-nums">
           <Timer size={11} className="shrink-0" aria-hidden="true" />
           {tags[0]}
         </span>
         {extraFocusTags > 0 && (
-          <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-surface/80 dark:bg-white/10 border border-neutral-700/70 dark:border-white/15 text-neutral-300 text-tiny font-semibold">
+          <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-surface/80 dark:bg-white/10 border border-neutral-700/70 dark:border-white/15 text-neutral-300 text-tiny font-mono font-semibold tabular-nums">
             +{extraFocusTags}
           </span>
         )}
@@ -170,7 +177,7 @@ function TransactionMetaBadges({
           <span
             title={metadata.rewardTypeLabel ?? undefined}
             className={cn(
-              "inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border text-label-g font-semibold tabular-nums",
+              "inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border text-label-g font-mono font-semibold tabular-nums",
               metadata.rewardTypeBadgeClass ||
                 "bg-sky-500/12 border-sky-500/30 text-sky-700 dark:text-sky-300",
             )}
@@ -183,7 +190,7 @@ function TransactionMetaBadges({
             className={cn(
               "inline-flex items-center px-1.5 py-0.5 rounded-md border text-label-g font-semibold",
               metadata.rewardTypeBadgeClass ||
-                "bg-surface dark:bg-white/10 border-neutral-600/40 dark:border-white/15 text-neutral-700 dark:text-neutral-200",
+                "bg-surface dark:bg-white/10 border-neutral-600/50 dark:border-white/15 text-neutral-200",
             )}
           >
             {metadata.rewardTypeLabel}
@@ -195,7 +202,7 @@ function TransactionMetaBadges({
           className={cn(
             "inline-flex items-center px-1.5 py-0.5 rounded-md border text-label-g font-semibold",
             metadata.rewardCategoryBadgeClass ||
-              "bg-surface dark:bg-white/10 border-neutral-600/40 dark:border-white/15 text-neutral-700 dark:text-neutral-200",
+              "bg-surface dark:bg-white/10 border-neutral-600/50 dark:border-white/15 text-neutral-200",
           )}
         >
           {metadata.rewardCategoryLabel}
@@ -207,7 +214,7 @@ function TransactionMetaBadges({
           className={cn(
             "inline-flex items-center px-1.5 py-0.5 rounded-md border text-label-g font-semibold",
             metadata.secondaryBadgeClass ||
-              "bg-surface dark:bg-white/10 border-neutral-600/40 dark:border-white/15 text-neutral-700 dark:text-neutral-200",
+              "bg-surface dark:bg-white/10 border-neutral-600/50 dark:border-white/15 text-neutral-200",
           )}
         >
           {secondaryBadge}
@@ -224,7 +231,7 @@ function TransactionMetaBadges({
       ))}
 
       {overflowTags.length > 0 && (
-        <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-surface/80 dark:bg-white/10 border border-neutral-700/70 dark:border-white/15 text-neutral-300 text-tiny font-semibold">
+        <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-surface/80 dark:bg-white/10 border border-neutral-700/70 dark:border-white/15 text-neutral-300 text-tiny font-mono font-semibold tabular-nums">
           +{overflowTags.length}
         </span>
       )}
@@ -241,6 +248,7 @@ export const HistoryRow = memo(function HistoryRow({
   showTimeOnly = false,
   onSelectTransaction,
   onRequestDelete,
+  onRequestReverse,
   selectable = false,
   isSelected = false,
   onToggleSelect,
@@ -268,6 +276,10 @@ export const HistoryRow = memo(function HistoryRow({
   const priceSnapshot = transaction.priceSnapshot;
   const tags = transaction.tags || [];
   const canDelete = Boolean(onRequestDelete && transaction.id);
+  const isReversed = Boolean(transaction.reversedAt);
+  const canReverse = Boolean(
+    !isReversed && transaction.reversible && onRequestReverse && transaction.id,
+  );
   const displayDateText = showTimeOnly
     ? metadata.formattedTime
     : metadata.formattedDate;
@@ -316,11 +328,12 @@ export const HistoryRow = memo(function HistoryRow({
   return (
     <article
       className={cn(
-        "group relative w-full rounded-xl border border-l-4 transition-colors select-none text-left",
-        "bg-card dark:bg-primary-dark/20 border-y-neutral-700 border-r-neutral-700 dark:border-y-primary/25 dark:border-r-primary/25 hover:border-y-primary/35 hover:border-r-primary/35 dark:hover:border-y-primary-light/40 dark:hover:border-r-primary-light/40 hover:bg-card-hover dark:hover:bg-primary-dark/35 shadow-2xs dark:shadow-none hover:shadow-xs",
+        "app-card group relative w-full rounded-xl border-l-[3px] transition-colors select-none text-left",
+        "hover:border-y-neutral-500/80 hover:border-r-neutral-500/80 dark:hover:border-y-white/18 dark:hover:border-r-white/18 colorful:hover:border-y-primary/45 colorful:hover:border-r-primary/45 colorful:dark:hover:border-y-primary-light/40 colorful:dark:hover:border-r-primary-light/40 hover:bg-card-hover dark:hover:bg-surface/70",
         metadata.borderClass,
+        isReversed && "opacity-75",
         isSelected &&
-          "bg-gold/10 dark:bg-gold/8 border-y-gold/50 border-r-gold/50 dark:border-y-gold/45 dark:border-r-gold/45",
+          "bg-primary/7 dark:bg-primary/15 border-y-primary/45 border-r-primary/45 dark:border-y-primary-light/45 dark:border-r-primary-light/45 colorful:bg-primary/12 colorful:dark:bg-primary/22",
         "grid grid-cols-[minmax(0,1fr)_auto] gap-x-2.5 gap-y-1.5 p-2.5",
         "md:grid md:items-center",
         canSelect
@@ -351,20 +364,20 @@ export const HistoryRow = memo(function HistoryRow({
           type="button"
           onClick={openDetails}
           aria-label={t("rowTitle", { name: rowName })}
-          className="flex items-center gap-2 min-w-0 text-left cursor-pointer rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring after:content-[''] after:absolute after:inset-0 after:z-10"
+          className="flex items-center gap-2 min-w-0 text-left cursor-pointer rounded-md outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring after:content-[''] after:absolute after:inset-0 after:z-10"
         >
-          <div className="w-7 h-7 md:w-6 md:h-6 rounded-lg md:rounded-md bg-surface border border-neutral-700/60 dark:border-white/10 flex items-center justify-center shrink-0 text-neutral-300 shadow-xs md:group-hover:border-primary/40 dark:md:group-hover:border-white/20 transition-colors">
+          <div className="w-7 h-7 md:w-6 md:h-6 rounded-lg md:rounded-md bg-surface dark:bg-white/6 border border-neutral-700/75 dark:border-white/10 colorful:bg-primary/10 colorful:dark:bg-primary/20 colorful:border-primary/25 colorful:dark:border-primary-light/25 colorful:text-primary colorful:dark:text-primary-light flex items-center justify-center shrink-0 text-neutral-300 md:group-hover:border-primary/40 dark:md:group-hover:border-white/20 transition-colors">
             <IconComponent size={13} aria-hidden="true" />
           </div>
           <div className="flex flex-col min-w-0">
             <div className="flex items-center gap-1.5 min-w-0">
-              <span className="font-bold text-neutral-100 max-md:text-xs leading-tight truncate md:group-hover:text-primary dark:md:group-hover:text-gold transition-colors">
+              <span className="font-semibold text-neutral-50 max-md:text-xs leading-tight truncate md:group-hover:text-primary dark:md:group-hover:text-primary-light transition-colors">
                 {rowName}
               </span>
               {trimmedDescription && (
                 <span
                   title={trimmedDescription}
-                  className="relative z-20 text-neutral-400 md:group-hover:text-primary dark:md:group-hover:text-gold transition-colors shrink-0 inline-flex items-center"
+                  className="relative z-20 text-neutral-400 md:group-hover:text-primary dark:md:group-hover:text-primary-light transition-colors shrink-0 inline-flex items-center"
                 >
                   <MessageSquare size={11} aria-hidden="true" />
                 </span>
@@ -377,7 +390,7 @@ export const HistoryRow = memo(function HistoryRow({
 
       {/* Tipo & Metadados (Row 2 col 1 on mobile, Cols 3-4 on desktop) */}
       <div className="max-md:col-start-1 max-md:row-start-2 flex items-center gap-1 flex-wrap text-xs md:contents pointer-events-none">
-        <div className="min-w-0">
+        <div className="min-w-0 flex items-center gap-1 flex-wrap">
           <span
             className={cn(
               "inline-flex items-center px-1.5 py-0.5 rounded-md border font-semibold text-label-g leading-tight truncate",
@@ -386,6 +399,11 @@ export const HistoryRow = memo(function HistoryRow({
           >
             {metadata.label}
           </span>
+          {isReversed && (
+            <span className="inline-flex items-center px-1.5 py-0.5 rounded-md border border-neutral-600/70 bg-surface dark:border-white/15 dark:bg-white/10 text-neutral-200 font-semibold text-tiny leading-none shrink-0">
+              {t("reversedBadge")}
+            </span>
+          )}
         </div>
 
         <div className="flex items-center gap-1 flex-wrap min-w-0">
@@ -403,32 +421,48 @@ export const HistoryRow = memo(function HistoryRow({
           className={cn(
             "md:flex md:items-center",
             gold === 0 && xp !== 0 && "max-md:hidden",
+            isReversed && gold !== 0 && "line-through opacity-65",
           )}
         >
-          <CoinAmount amount={gold} size="sm" showZeroAsDash />
+          <CoinAmount amount={gold} size="sm" showZeroAsDash withGlow={false} />
         </div>
 
         <div
-          className={cn("md:flex md:items-center", xp === 0 && "max-md:hidden")}
+          className={cn(
+            "md:flex md:items-center",
+            xp === 0 && "max-md:hidden",
+            isReversed && xp !== 0 && "line-through opacity-65",
+          )}
         >
           <XpAmount amount={xp} size="sm" showZeroAsDash />
         </div>
       </div>
 
-      {/* Horário & Exclusão (Col 2 row 2 on mobile, Cols 7-8 on desktop) */}
+      {/* Horário & Exclusão / Estorno (Col 2 row 2 on mobile, Cols 7-8 on desktop) */}
       <div className="max-md:col-start-2 max-md:row-start-2 flex items-center justify-end gap-1.5 md:contents">
-        <span className="text-neutral-400 text-label-g md:text-xs font-medium md:text-right md:whitespace-nowrap tabular-nums pointer-events-none">
+        <span className="font-mono text-neutral-400 text-label-g md:text-xs font-medium md:text-right md:whitespace-nowrap tabular-nums pointer-events-none">
           {displayDateText}
         </span>
 
-        <div className="relative z-20 md:flex md:items-center md:justify-end">
+        <div className="relative z-20 flex items-center justify-end gap-0.5">
+          {canReverse && (
+            <button
+              type="button"
+              onClick={() => onRequestReverse?.(transaction)}
+              title={t("reverseRecordTitle")}
+              aria-label={t("reverseRecordAria", { name: rowName })}
+              className="inline-flex items-center justify-center text-neutral-400 hover:text-gold-ink dark:hover:text-amber-300 p-1 pointer-coarse:min-w-10 pointer-coarse:min-h-10 rounded-md hover:bg-amber-500/10 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 focus-visible:opacity-100 transition-[opacity,color,background-color] duration-150 cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+            >
+              <RotateCcw size={13} aria-hidden="true" />
+            </button>
+          )}
           {canDelete && (
             <button
               type="button"
               onClick={() => onRequestDelete?.(transaction)}
               title={t("deleteRecordTitle")}
               aria-label={t("deleteRecordAria", { name: rowName })}
-              className="inline-flex items-center justify-center text-neutral-400 md:text-neutral-500 hover:text-red-600 dark:hover:text-red-400 p-1 pointer-coarse:min-w-10 pointer-coarse:min-h-10 rounded-md hover:bg-red-500/10 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 focus-visible:opacity-100 transition-[opacity,color,background-color] duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500/50"
+              className="inline-flex items-center justify-center text-neutral-400 hover:text-danger-500 dark:hover:text-rose-400 p-1 pointer-coarse:min-w-10 pointer-coarse:min-h-10 rounded-md hover:bg-danger-500/10 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 focus-visible:opacity-100 transition-[opacity,color,background-color] duration-150 cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
             >
               <Trash2 size={13} aria-hidden="true" />
             </button>

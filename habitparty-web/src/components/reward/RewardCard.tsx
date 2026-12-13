@@ -26,6 +26,7 @@ function useRewardItemPresentation({
   onPayPartial,
   onEdit,
   onContextMenu,
+  onOpenQueue,
 }: RewardCardProps) {
   const t = useTranslations("rewards.container");
 
@@ -89,6 +90,16 @@ function useRewardItemPresentation({
     [onSelectVariant, groupId, reward.id],
   );
 
+  const canOpenQueue =
+    !isDebt &&
+    reward.type !== "MysteryBox" &&
+    reward.type !== "MISTERY_BOX" &&
+    Boolean(onOpenQueue);
+
+  const handleOpenQueue = useCallback(() => {
+    onOpenQueue?.(reward, groupContext);
+  }, [onOpenQueue, reward, groupContext]);
+
   const dragData = useMemo(
     () => ({ type: "Reward" as const, reward }),
     [reward],
@@ -129,11 +140,14 @@ function useRewardItemPresentation({
     onSecondaryAction: showSecondaryPartial ? handlePayPartial : undefined,
     onDoubleClick: onEdit ? handleDoubleClick : undefined,
     onContextMenu: handleContextMenu,
+    onOpenQueue: canOpenQueue ? handleOpenQueue : undefined,
     isDeleteChecking,
     isActionLoading: isRedeeming,
     isDragDisabled: isReorderDisabled ?? isDebt,
     dragData,
     lootItems: reward.lootItems,
+    createdAt: isDebt ? reward.createdAt : undefined,
+    queueItems: !isDebt ? reward.queueItems : undefined,
     debtInterest: isDebt ? reward.debtInterest : undefined,
     isHardcoreDebt: isDebt ? Boolean(reward.hardcoreModeEnabled) : false,
     isStoreLocked: effectiveLocked,

@@ -4,17 +4,23 @@ import {
   ChevronDown,
   ChevronUp,
   Columns3,
+  Compass,
   Crown,
   Eye,
   EyeOff,
   Lock,
   Pencil,
   Plus,
-  Sparkles,
   Trash2,
   X,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
+import {
+  APP_ACTION_GHOST,
+  APP_ACTION_PRIMARY,
+  APP_ACTION_SECONDARY,
+  APP_ACTION_VIP,
+} from "@/components/ui/appActionStyles";
 import { SlideOverDrawer } from "@/components/ui/SlideOverDrawer";
 import { Switch } from "@/components/ui/Switch";
 import { getColumnIcon } from "@/constants/routine";
@@ -50,6 +56,7 @@ export function RoutineColumnsDrawer({
   };
 
   const canCreateMore = !isReadOnly && columns.length < maxColumns;
+  const hasArchivedSurplus = !isPremium && columns.length > maxColumns;
   const allVisible =
     columns.length > 0 &&
     visibleColumnIds.length >= Math.min(columns.length, maxColumns);
@@ -63,31 +70,33 @@ export function RoutineColumnsDrawer({
       panelClassName="w-full sm:w-[420px]"
     >
       {/* Header */}
-      <header className="p-5 border-b border-neutral-700 dark:border-white/10 flex items-start justify-between gap-3 bg-surface/60 dark:bg-surface-hover/30">
-        <div className="flex flex-col gap-1.5">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-primary/10 border border-primary/25 text-primary dark:bg-primary-light/15 dark:border-primary-light/30 flex items-center justify-center dark:text-primary-light shrink-0">
-              <Columns3 size={17} />
-            </div>
-            <div>
+      <header className="p-5 border-b border-neutral-700/75 dark:border-white/[0.09] flex items-start justify-between gap-3 bg-surface/60 dark:bg-surface/40">
+        <div className="flex flex-col gap-1.5 min-w-0">
+          <div className="flex items-center gap-2.5">
+            <Columns3
+              size={18}
+              aria-hidden="true"
+              className="text-neutral-300 shrink-0"
+            />
+            <div className="min-w-0">
               <h2 className="text-body-m font-bold text-neutral-50 leading-tight">
                 {t("title")}
               </h2>
-              <div className="flex items-center gap-2 mt-0.5">
-                <span className="text-tiny font-bold text-gold-ink dark:text-gold">
+              <div className="flex items-center gap-2 mt-0.5 font-mono text-label-g tabular-nums">
+                <span className="font-semibold text-neutral-200">
                   {t("activeCount", {
                     visible: visibleColumnIds.length,
                     max: maxColumns,
                   })}
                 </span>
-                <span className="text-neutral-400">•</span>
-                <span className="text-tiny text-neutral-400">
+                <span className="text-neutral-500">•</span>
+                <span className="text-neutral-400">
                   {t("createdCount", { total: columns.length })}
                 </span>
               </div>
             </div>
           </div>
-          <p className="text-label-s text-neutral-400 mt-1 leading-snug">
+          <p className="editorial-prose text-xs text-neutral-400 mt-1 leading-relaxed">
             {t("description", {
               plan: isPremium ? "Premium" : "Free",
               max: maxColumns,
@@ -99,21 +108,21 @@ export function RoutineColumnsDrawer({
           type="button"
           onClick={onClose}
           aria-label={t("closeAria")}
-          className="p-1.5 pointer-coarse:min-w-11 pointer-coarse:min-h-11 inline-flex items-center justify-center rounded-lg text-neutral-400 hover:text-neutral-100 hover:bg-surface-hover dark:hover:bg-white/10 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+          className="p-1.5 pointer-coarse:min-w-11 pointer-coarse:min-h-11 inline-flex items-center justify-center rounded-lg text-neutral-400 hover:text-neutral-50 hover:bg-neutral-50/[0.06] transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
         >
           <X size={18} aria-hidden="true" />
         </button>
       </header>
 
       {/* Toolbar de Ações Rápidas */}
-      <div className="px-5 py-3 border-b border-neutral-700 dark:border-white/8 bg-surface/80 dark:bg-surface/50 flex items-center justify-between gap-2">
+      <div className="px-5 py-3 border-b border-neutral-700/75 dark:border-white/[0.08] bg-surface/50 dark:bg-surface/30 flex items-center justify-between gap-2">
         {!allVisible && columns.length > 0 && (
           <button
             type="button"
             onClick={onShowAll}
-            className="text-xs font-semibold text-primary hover:text-primary-dark dark:text-primary-light dark:hover:text-white transition-colors cursor-pointer flex items-center gap-1.5"
+            className={APP_ACTION_GHOST}
           >
-            <Eye size={13} />
+            <Eye size={13} aria-hidden="true" />
             <span>
               {t("showAllCountButton", {
                 count: Math.min(columns.length, maxColumns),
@@ -127,9 +136,9 @@ export function RoutineColumnsDrawer({
             <button
               type="button"
               onClick={handleOpenUpgrade}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-800 dark:bg-gold/15 dark:hover:bg-gold/25 dark:border-gold/40 dark:text-gold shadow-xs dark:shadow-glow-gold-xs transition-[transform,background-color,color,border-color] active:scale-98 cursor-pointer"
+              className={APP_ACTION_VIP}
             >
-              <Lock size={13} className="shrink-0" />
+              <Lock size={13} className="shrink-0" aria-hidden="true" />
               <span>{t("readOnlyUnlockButton")}</span>
             </button>
           ) : !canCreateMore && !isPremium ? (
@@ -137,9 +146,13 @@ export function RoutineColumnsDrawer({
               type="button"
               onClick={handleOpenUpgrade}
               title={t("maxColumnsReachedTitle", { max: maxColumns })}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-800 dark:bg-gold/15 dark:hover:bg-gold/25 dark:border-gold/40 dark:text-gold shadow-xs dark:shadow-glow-gold-xs transition-[transform,background-color,color,border-color] active:scale-98 cursor-pointer"
+              className={APP_ACTION_SECONDARY}
             >
-              <Crown size={14} className="shrink-0" />
+              <Crown
+                size={14}
+                className="shrink-0 text-gold-ink dark:text-gold"
+                aria-hidden="true"
+              />
               <span>{t("unlockMoreColumnsButton")}</span>
             </button>
           ) : (
@@ -155,14 +168,9 @@ export function RoutineColumnsDrawer({
                   ? t("createNewListTitle")
                   : t("maxColumnsReachedTitle", { max: maxColumns })
               }
-              className={cn(
-                "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-[transform,background-color,color,border-color] cursor-pointer",
-                canCreateMore
-                  ? "bg-gold hover:bg-gold-hover text-on-gold shadow-xs dark:shadow-glow-gold-xs active:scale-98"
-                  : "bg-neutral-700 text-neutral-400 cursor-not-allowed border border-neutral-600 dark:bg-white/5 dark:border-white/10",
-              )}
+              className={APP_ACTION_PRIMARY}
             >
-              <Plus size={14} className="stroke-3" />
+              <Plus size={14} className="stroke-3" aria-hidden="true" />
               <span>{t("newColumnButton")}</span>
             </button>
           )}
@@ -173,7 +181,11 @@ export function RoutineColumnsDrawer({
       <div className="flex-1 overflow-y-auto custom-scrollbar p-5 flex flex-col gap-2.5">
         {columns.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-12 text-center text-neutral-400 gap-2">
-            <Columns3 size={32} className="opacity-40 text-neutral-400" />
+            <Columns3
+              size={28}
+              className="opacity-50 text-neutral-400"
+              aria-hidden="true"
+            />
             <p className="text-body-s font-medium">{t("emptyState")}</p>
             {!isReadOnly && (
               <button
@@ -182,7 +194,7 @@ export function RoutineColumnsDrawer({
                   onOpenCreateColumn();
                   onClose();
                 }}
-                className="mt-2 px-3 py-1.5 rounded-lg bg-gold text-on-gold font-bold text-xs cursor-pointer"
+                className={cn(APP_ACTION_PRIMARY, "mt-2")}
               >
                 {t("createFirstColumnButton")}
               </button>
@@ -208,36 +220,32 @@ export function RoutineColumnsDrawer({
                   }
                 }}
                 className={cn(
-                  "p-3 rounded-xl border transition-[transform,background-color,border-color,opacity] flex items-center justify-between gap-3 select-none",
-                  isOnlyVisible
-                    ? "cursor-not-allowed"
-                    : "cursor-pointer hover:border-primary/40 dark:hover:border-gold/50 hover:bg-card-hover dark:hover:bg-surface-hover/70 active:scale-[0.99]",
+                  "p-3 rounded-xl border transition-colors duration-150 flex items-center justify-between gap-3 select-none",
+                  isOnlyVisible ? "cursor-not-allowed" : "cursor-pointer",
                   isVisible
-                    ? "bg-card border-neutral-700 dark:border-white/15 shadow-xs dark:shadow-sm"
-                    : "bg-surface/60 dark:bg-surface/40 border-neutral-700/60 dark:border-white/5 opacity-75 hover:opacity-100",
+                    ? "app-card hover:bg-card-hover dark:hover:bg-surface/80 hover:border-neutral-500/80 dark:hover:border-white/22"
+                    : "bg-surface/45 dark:bg-surface/25 border-neutral-700/60 dark:border-white/[0.06] opacity-75 hover:opacity-100",
                 )}
               >
                 {/* Ícone e Título da Coluna */}
-                <div className="flex items-center gap-3 min-w-0 flex-1">
-                  <div
+                <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                  <ColumnIconComponent
+                    size={17}
+                    aria-hidden="true"
                     className={cn(
-                      "w-9 h-9 rounded-lg flex items-center justify-center shrink-0 border transition-colors",
-                      isVisible
-                        ? "bg-primary/10 border-primary/25 text-primary dark:bg-primary-light/15 dark:border-primary-light/30 dark:text-gold"
-                        : "bg-surface border-neutral-700/60 text-neutral-400 dark:bg-white/5 dark:border-white/10",
+                      "shrink-0 transition-colors",
+                      isVisible ? "text-neutral-200" : "text-neutral-400",
                     )}
-                  >
-                    <ColumnIconComponent size={18} />
-                  </div>
+                  />
 
                   <div className="flex flex-col min-w-0">
                     <div className="flex items-center gap-1.5">
-                      <span className="text-body-s font-bold text-neutral-100 truncate">
+                      <span className="text-body-s font-bold text-neutral-50 truncate">
                         {col.title}
                       </span>
                     </div>
-                    <span className="text-tiny text-neutral-400 flex items-center gap-1 mt-0.5">
-                      <span>
+                    <span className="text-label-g text-neutral-400 flex items-center gap-1.5 mt-0.5">
+                      <span className="font-mono tabular-nums">
                         {taskCount}{" "}
                         {taskCount === 1 ? t("taskSingular") : t("taskPlural")}
                       </span>
@@ -245,7 +253,7 @@ export function RoutineColumnsDrawer({
                       <span
                         className={
                           isVisible
-                            ? "text-success-500 font-medium"
+                            ? "text-success-300 dark:text-emerald-400 font-semibold"
                             : "text-neutral-400"
                         }
                       >
@@ -268,7 +276,7 @@ export function RoutineColumnsDrawer({
                         }}
                         aria-label={t("moveColumnUpAria", { title: col.title })}
                         title={t("moveColumnUpTitle")}
-                        className="p-1 rounded-md text-neutral-400 hover:text-neutral-100 hover:bg-white/10 disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+                        className="p-1 rounded-md text-neutral-400 hover:text-neutral-100 hover:bg-white/10 disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
                       >
                         <ChevronUp size={14} aria-hidden="true" />
                       </button>
@@ -283,7 +291,7 @@ export function RoutineColumnsDrawer({
                           title: col.title,
                         })}
                         title={t("moveColumnDownTitle")}
-                        className="p-1 rounded-md text-neutral-400 hover:text-neutral-100 hover:bg-white/10 disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+                        className="p-1 rounded-md text-neutral-400 hover:text-neutral-100 hover:bg-white/10 disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
                       >
                         <ChevronDown size={14} aria-hidden="true" />
                       </button>
@@ -300,7 +308,7 @@ export function RoutineColumnsDrawer({
                         }}
                         aria-label={t("editColumnTitle")}
                         title={t("editColumnTitle")}
-                        className="p-1.5 pointer-coarse:min-w-10 pointer-coarse:min-h-10 inline-flex items-center justify-center rounded-lg text-neutral-400 hover:text-neutral-100 hover:bg-surface-hover dark:hover:bg-white/10 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+                        className="p-1.5 pointer-coarse:min-w-10 pointer-coarse:min-h-10 inline-flex items-center justify-center rounded-lg text-neutral-400 hover:text-neutral-100 hover:bg-surface-hover dark:hover:bg-white/10 transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
                       >
                         <Pencil size={14} aria-hidden="true" />
                       </button>
@@ -313,7 +321,7 @@ export function RoutineColumnsDrawer({
                         }}
                         aria-label={t("deleteColumnTitle")}
                         title={t("deleteColumnTitle")}
-                        className="p-1.5 pointer-coarse:min-w-10 pointer-coarse:min-h-10 inline-flex items-center justify-center rounded-lg text-neutral-400 hover:text-danger-500 hover:bg-danger-500/10 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger-500"
+                        className="p-1.5 pointer-coarse:min-w-10 pointer-coarse:min-h-10 inline-flex items-center justify-center rounded-lg text-neutral-400 hover:text-danger-500 hover:bg-danger-500/10 transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-danger-500"
                       >
                         <Trash2 size={14} aria-hidden="true" />
                       </button>
@@ -348,16 +356,17 @@ export function RoutineColumnsDrawer({
       </div>
 
       {/* Rodapé Informativo */}
-      <footer className="p-4 border-t border-neutral-700 dark:border-white/10 bg-surface/60 dark:bg-surface-hover/20 flex flex-col gap-3">
-        {!isPremium && columns.length > maxColumns && (
-          <div className="rounded-xl bg-amber-500/10 border border-amber-500/30 dark:bg-gold/10 dark:border-gold/30 p-3 flex flex-col gap-2">
+      <footer className="p-4 border-t border-neutral-700/75 dark:border-white/[0.09] bg-surface/50 dark:bg-surface/30 flex flex-col gap-3">
+        {hasArchivedSurplus ? (
+          <div className="app-card rounded-xl p-3 flex flex-col gap-2.5">
             <div className="flex items-start gap-2">
               <Crown
-                size={16}
+                size={15}
+                aria-hidden="true"
                 className="text-gold-ink dark:text-gold shrink-0 mt-0.5"
               />
               <div className="flex flex-col gap-0.5">
-                <span className="text-xs font-bold text-amber-800 dark:text-gold">
+                <span className="text-xs font-bold text-neutral-50">
                   {columns.length - maxColumns === 1
                     ? isGamified
                       ? t("storedInBackpackSingular", {
@@ -374,7 +383,7 @@ export function RoutineColumnsDrawer({
                           count: columns.length - maxColumns,
                         })}
                 </span>
-                <p className="text-neutral-400 text-tiny leading-relaxed">
+                <p className="editorial-prose text-neutral-300 text-label-g leading-relaxed">
                   {isGamified
                     ? t("storedInBackpackDesc", { max: maxColumns })
                     : t("storedInBackpackDescProductivity", {
@@ -386,25 +395,29 @@ export function RoutineColumnsDrawer({
             <button
               type="button"
               onClick={handleOpenUpgrade}
-              className="w-full py-1.5 px-3 rounded-lg bg-gold hover:bg-gold-hover text-on-gold font-bold text-xs flex items-center justify-center gap-1.5 transition-[transform,background-color] shadow-xs cursor-pointer active:scale-98"
+              className={cn(APP_ACTION_PRIMARY, "w-full justify-center py-2")}
             >
-              <Crown size={13} className="shrink-0 stroke-2" />
+              <Crown size={13} className="shrink-0" aria-hidden="true" />
               <span>{t("showAllWithPremium")}</span>
             </button>
           </div>
-        )}
-
-        <div className="rounded-xl bg-card border border-neutral-700 dark:border-white/10 p-3 flex items-start gap-2.5">
-          <Sparkles size={16} className="text-gold shrink-0 mt-0.5" />
-          <div className="flex flex-col gap-0.5 text-neutral-300">
-            <span className="text-xs font-bold text-neutral-100">
-              {isPremium ? t("premiumBenefitTitle") : t("routineBoardTitle")}
-            </span>
-            <p className="text-neutral-400 text-tiny leading-relaxed">
-              {isPremium ? t("premiumBenefitDesc") : t("freeBenefitDesc")}
-            </p>
+        ) : (
+          <div className="app-card rounded-xl p-3 flex items-start gap-2.5">
+            <Compass
+              size={15}
+              aria-hidden="true"
+              className="text-neutral-300 shrink-0 mt-0.5"
+            />
+            <div className="flex flex-col gap-0.5 text-neutral-300">
+              <span className="text-xs font-bold text-neutral-50">
+                {isPremium ? t("premiumBenefitTitle") : t("routineBoardTitle")}
+              </span>
+              <p className="editorial-prose text-neutral-400 text-label-g leading-relaxed">
+                {isPremium ? t("premiumBenefitDesc") : t("freeBenefitDesc")}
+              </p>
+            </div>
           </div>
-        </div>
+        )}
       </footer>
     </SlideOverDrawer>
   );

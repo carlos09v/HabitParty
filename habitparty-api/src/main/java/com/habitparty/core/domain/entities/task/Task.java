@@ -165,77 +165,6 @@ public abstract sealed class Task implements OwnedByUser permits Habit, Daily, T
     }
   }
 
-  public boolean supportsRewardedChecklistSteps() {
-    return this.taskType != TaskType.HABIT && this.difficulty == TaskDifficulty.HARD;
-  }
-
-  public void validateCanModifyRewardedChecklistSteps() {
-    if (this.status == TaskStatus.COMPLETED) {
-      throw new DomainValidationException(
-          "Desmarque ou reabra a tarefa antes de alterar etapas recompensadas.");
-    }
-  }
-
-  public void validateCanRewardChecklistItem(UUID excludedItemId) {
-    validateCanModifyRewardedChecklistSteps();
-    if (!supportsRewardedChecklistSteps()) {
-      throw new DomainValidationException(
-          "Etapas recompensadas estão disponíveis apenas para tarefas diárias e to-dos na dificuldade difícil.");
-    }
-    if (countRewardedChecklistItemsExcluding(excludedItemId) >= ChecklistItem.MAX_REWARDED_ITEMS_PER_TASK) {
-      throw new DomainValidationException(
-          "Uma tarefa pode ter no máximo " + ChecklistItem.MAX_REWARDED_ITEMS_PER_TASK + " etapas recompensadas.");
-    }
-  }
-
-  public int countRewardedChecklistItems() {
-    return countRewardedChecklistItemsExcluding(null);
-  }
-
-  public int countRewardedChecklistItemsExcluding(UUID excludedItemId) {
-    if (!supportsRewardedChecklistSteps() || this.checklist == null || this.checklist.isEmpty()) {
-      return 0;
-    }
-    int count = 0;
-    for (ChecklistItem item : this.checklist) {
-      if (item != null && item.isRewarded() && !Objects.equals(item.getId(), excludedItemId)) {
-        count++;
-        if (count >= ChecklistItem.MAX_REWARDED_ITEMS_PER_TASK) {
-          return ChecklistItem.MAX_REWARDED_ITEMS_PER_TASK;
-        }
-      }
-    }
-    return count;
-  }
-
-  public int countPendingRewardedChecklistItems() {
-    if (!supportsRewardedChecklistSteps() || this.checklist == null || this.checklist.isEmpty()) {
-      return 0;
-    }
-    int rewardedSeen = 0;
-    int pendingCount = 0;
-    for (ChecklistItem item : this.checklist) {
-      if (item != null && item.isRewarded()) {
-        rewardedSeen++;
-        if (!item.isCompleted()) {
-          pendingCount++;
-        }
-        if (rewardedSeen >= ChecklistItem.MAX_REWARDED_ITEMS_PER_TASK) {
-          break;
-        }
-      }
-    }
-    return pendingCount;
-  }
-
-  public int getRewardMultiplierUnits() {
-    return 1 + countRewardedChecklistItems();
-  }
-
-  public int getPendingRewardPenaltyUnits() {
-    return 1 + countPendingRewardedChecklistItems();
-  }
-
   public int nextChecklistOrderIndex() {
     if (this.checklist == null || this.checklist.isEmpty()) {
       return 0;
@@ -285,20 +214,6 @@ public abstract sealed class Task implements OwnedByUser permits Habit, Daily, T
     for (ChecklistItem item : this.checklist) {
       if (item != null && item.isCompleted()) {
         item.setCompleted(false);
-        updated.add(item);
-      }
-    }
-    return updated;
-  }
-
-  public List<ChecklistItem> clearRewardedChecklistItemsIfNotHard() {
-    if (supportsRewardedChecklistSteps() || this.checklist == null || this.checklist.isEmpty()) {
-      return List.of();
-    }
-    List<ChecklistItem> updated = new ArrayList<>();
-    for (ChecklistItem item : this.checklist) {
-      if (item != null && item.isRewarded()) {
-        item.setRewarded(false);
         updated.add(item);
       }
     }

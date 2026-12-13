@@ -1,6 +1,7 @@
 import { useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { DEFAULT_CYCLES_UNTIL_LONG_BREAK } from "@/constants/focusRules";
+import { useExperienceMode } from "@/hooks/useExperienceMode";
 import { useFocusTimerLiveTick } from "@/hooks/useFocusTimer";
 import { useIsClient } from "@/hooks/useIsClient";
 import { useFocusPreferencesStore } from "@/store/focusPreferencesStore";
@@ -28,6 +29,7 @@ function FocusTimerLiveRingAndClock({
   size: "sm" | "md" | "lg" | "zen";
   statusSlot: ReactNode;
 }) {
+  const { isGamified } = useExperienceMode();
   const { formattedTime, progressPercent, isBreak, isOvertime } =
     useFocusTimerLiveTick();
 
@@ -54,7 +56,7 @@ function FocusTimerLiveRingAndClock({
   return (
     <>
       <svg
-        className="w-full h-full -rotate-90 transform"
+        className="w-full h-full -rotate-90"
         viewBox="0 0 280 280"
         aria-hidden="true"
       >
@@ -62,62 +64,44 @@ function FocusTimerLiveRingAndClock({
           cx="140"
           cy="140"
           r={RADIUS}
-          strokeWidth="10"
+          strokeWidth="9"
           fill="transparent"
           className={cn(
-            "transition-colors duration-500",
+            "transition-colors duration-300",
             isBreak
-              ? "stroke-emerald-500/20 dark:stroke-emerald-950/40"
+              ? "stroke-emerald-500/20 dark:stroke-emerald-400/18"
               : isOvertime
-                ? "stroke-cyan-500/25 dark:stroke-cyan-950/45"
-                : "stroke-neutral-500/45 dark:stroke-white/12",
+                ? "stroke-cyan-500/22 dark:stroke-cyan-400/18"
+                : "stroke-neutral-700/80 dark:stroke-white/10",
           )}
         />
         {hasVisibleProgress && (
-          <>
-            <circle
-              cx="140"
-              cy="140"
-              r={RADIUS}
-              strokeWidth="16"
-              strokeDasharray={CIRCUMFERENCE}
-              strokeDashoffset={strokeDashoffset}
-              strokeLinecap="round"
-              fill="transparent"
-              className={cn(
-                "transition-colors duration-300",
-                isBreak
-                  ? "stroke-emerald-600/25 dark:stroke-emerald-400/20"
-                  : isOvertime
-                    ? "stroke-cyan-600/25 dark:stroke-cyan-400/25"
-                    : "stroke-gold-graphic/25 dark:stroke-gold/18",
-              )}
-            />
-            <circle
-              cx="140"
-              cy="140"
-              r={RADIUS}
-              strokeWidth="10"
-              strokeDasharray={CIRCUMFERENCE}
-              strokeDashoffset={strokeDashoffset}
-              strokeLinecap="round"
-              fill="transparent"
-              className={cn(
-                "transition-colors duration-300",
-                isBreak
-                  ? "stroke-emerald-600 dark:stroke-emerald-400"
-                  : isOvertime
-                    ? "stroke-cyan-600 dark:stroke-cyan-400"
-                    : "stroke-gold-graphic",
-              )}
-            />
-          </>
+          <circle
+            cx="140"
+            cy="140"
+            r={RADIUS}
+            strokeWidth="9"
+            strokeDasharray={CIRCUMFERENCE}
+            strokeDashoffset={strokeDashoffset}
+            strokeLinecap="round"
+            fill="transparent"
+            className={cn(
+              "transition-colors duration-300",
+              isBreak
+                ? "stroke-emerald-600 dark:stroke-emerald-400"
+                : isOvertime
+                  ? "stroke-cyan-600 dark:stroke-cyan-400"
+                  : isGamified
+                    ? "stroke-amber-500 dark:stroke-gold"
+                    : "stroke-info",
+            )}
+          />
         )}
       </svg>
 
       <div
         className={cn(
-          "absolute inset-0 flex flex-col items-center justify-center transition-transform duration-200",
+          "absolute inset-0 flex flex-col items-center justify-center",
           size === "sm" ? "gap-1" : "gap-1.5",
         )}
       >
@@ -125,7 +109,7 @@ function FocusTimerLiveRingAndClock({
           role="timer"
           aria-live="off"
           className={cn(
-            "font-mono font-black tracking-tight tabular-nums timer-display-shadow transition-colors duration-500",
+            "font-mono font-semibold tracking-tight tabular-nums timer-display-shadow transition-colors duration-300",
             fontClasses,
             isBreak
               ? "text-success-300 dark:text-emerald-300"
@@ -152,6 +136,7 @@ function FocusTimerStatusAndCycles({
   size: "sm" | "md" | "lg" | "zen";
 }) {
   const t = useTranslations("focus.timer");
+  const { isGamified } = useExperienceMode();
   const isClient = useIsClient();
 
   const rawMode = useFocusTimerStore((s) => s.mode);
@@ -226,15 +211,13 @@ function FocusTimerStatusAndCycles({
 
       <span
         className={cn(
-          "font-bold uppercase rounded-full border transition-colors duration-300",
-          size === "sm"
-            ? "text-[11px] px-2.5 py-0.5 tracking-wider"
-            : "text-xs px-3 py-0.5 tracking-wider",
+          "font-semibold rounded-full border transition-colors duration-200",
+          size === "sm" ? "text-label-g px-2.5 py-0.5" : "text-xs px-3 py-0.5",
           isBreak
-            ? "bg-emerald-500/15 dark:bg-emerald-950/70 border-emerald-500/40 text-success-300 dark:text-emerald-300 shadow-2xs dark:shadow-[0_0_12px_rgba(16,185,129,0.25)]"
+            ? "bg-emerald-500/12 border-emerald-500/40 text-success-300 dark:text-emerald-300"
             : isOvertime
-              ? "bg-cyan-500/15 dark:bg-cyan-500/20 border-cyan-600/45 dark:border-cyan-400/45 text-cyan-800 dark:text-cyan-200 shadow-2xs dark:shadow-[0_0_12px_rgba(34,211,238,0.25)]"
-              : "bg-card border-neutral-600 dark:bg-white/10 dark:border-white/15 text-neutral-300",
+              ? "bg-cyan-500/12 border-cyan-600/40 dark:border-cyan-400/45 text-cyan-800 dark:text-cyan-200"
+              : "bg-surface/85 dark:bg-white/8 border-neutral-700/75 dark:border-white/14 text-neutral-200",
         )}
       >
         {statusLabel}
@@ -255,15 +238,15 @@ function FocusTimerStatusAndCycles({
                 key={cycle}
                 className={cn(
                   "rounded-full border transition-colors",
-                  cyclesPerBlock > 6 && size === "sm"
-                    ? "w-2 h-2"
-                    : "w-2.5 h-2.5",
+                  cyclesPerBlock > 6 && size === "sm" ? "size-2" : "size-2.5",
                   cycle <= dotsFilledInBlock
                     ? isBreak
-                      ? "bg-emerald-600 border-emerald-600 dark:bg-emerald-400 dark:border-emerald-400 dark:shadow-[0_0_8px_rgba(52,211,153,0.6)]"
-                      : "bg-gold-graphic border-gold-graphic shadow-glow-gold-xs"
+                      ? "bg-emerald-600 border-emerald-600 dark:bg-emerald-400 dark:border-emerald-400"
+                      : isGamified
+                        ? "bg-amber-500 border-amber-500 dark:bg-gold dark:border-gold"
+                        : "bg-info border-info"
                     : isBreak
-                      ? "bg-transparent border-emerald-600/45 dark:border-emerald-500/30"
+                      ? "bg-transparent border-emerald-600/45 dark:border-emerald-400/30"
                       : "bg-transparent border-neutral-500/70 dark:border-white/25",
                 )}
                 title={
@@ -276,7 +259,12 @@ function FocusTimerStatusAndCycles({
           })}
           {completedCycles >= cyclesPerBlock && (
             <span
-              className="text-[11px] font-bold text-amber-800 dark:text-gold tabular-nums ml-0.5"
+              className={cn(
+                "font-mono text-label-g font-semibold tabular-nums ml-0.5",
+                isGamified
+                  ? "text-gold-ink dark:text-gold"
+                  : "text-sky-700 dark:text-info",
+              )}
               title={t("completedCyclesTotal", { count: completedCycles })}
             >
               ×{completedCycles}
@@ -323,7 +311,7 @@ export function FocusStageTimerCircle({
         title={isRunning ? t("clickToPause") : t("clickToStart")}
         aria-label={isRunning ? t("clickToPause") : t("clickToStart")}
         className={cn(
-          "group relative flex items-center justify-center select-none transition-transform duration-200 cursor-pointer hover:scale-[1.02] focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:rounded-full bg-transparent border-none p-0",
+          "group relative flex items-center justify-center select-none cursor-pointer transition-colors duration-150 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:rounded-full bg-transparent border-0 p-0",
           sizeClasses,
         )}
       >

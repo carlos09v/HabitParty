@@ -1,5 +1,5 @@
-import { RouteLoading } from "@/components/layout/RouteLoading";
+import { OnboardingSkeleton } from "@/components/onboarding/OnboardingSkeleton";
 
 export default function OnboardingLoading() {
-  return <RouteLoading />;
+  return <OnboardingSkeleton />;
 }

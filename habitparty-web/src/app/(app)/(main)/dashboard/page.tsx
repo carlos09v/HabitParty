@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { getTranslations } from "next-intl/server";
+import { Suspense } from "react";
+import { DashboardDebtBriefingBadgeServer } from "@/components/dashboard/DashboardDebtBriefingBadgeServer";
 import { DashboardEmptyWorkspace } from "@/components/dashboard/DashboardEmptyWorkspace";
 import { DashboardMain } from "@/components/dashboard/DashboardMain";
 import { DashboardSharedDataProvider } from "@/components/dashboard/DashboardSharedDataProvider";
@@ -98,6 +100,11 @@ export default async function DashboardPage({ searchParams }: PageProps) {
             initialVisibleColumnIds={initialVisibleColumnIds}
             user={user}
             timeZone={timeZone}
+            debtAlertSlot={
+              <Suspense fallback={null}>
+                <DashboardDebtBriefingBadgeServer />
+              </Suspense>
+            }
           />
 
           <DashboardSidebarRight

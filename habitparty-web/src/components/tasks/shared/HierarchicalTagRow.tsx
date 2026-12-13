@@ -29,10 +29,10 @@ export function HierarchicalTagRow({
       title={tag}
       style={{ paddingLeft: `${8 + depth * 14}px` }}
       className={cn(
-        "w-full text-left pr-2 py-1 rounded-md text-tiny font-medium transition-colors cursor-pointer flex items-center justify-between gap-2 min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
+        "w-full text-left pr-2 py-1 rounded-md text-tiny font-medium transition-colors cursor-pointer flex items-center justify-between gap-2 min-w-0 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
         isSelected
-          ? "bg-gold text-on-gold font-bold"
-          : "bg-surface border border-neutral-700/70 text-neutral-200 hover:bg-surface-hover dark:border-transparent dark:bg-white/5 dark:text-neutral-300 dark:hover:bg-white/10",
+          ? "bg-primary text-on-primary font-semibold"
+          : "bg-surface border border-neutral-700/70 text-neutral-200 hover:bg-surface-hover dark:border-transparent dark:bg-white/[0.05] dark:text-neutral-300 dark:hover:bg-white/[0.09]",
       )}
     >
       <span className="flex items-center gap-1.5 min-w-0">
@@ -40,7 +40,7 @@ export function HierarchicalTagRow({
           aria-hidden="true"
           className={cn(
             "shrink-0",
-            isSelected ? "text-on-gold/80" : "text-neutral-400",
+            isSelected ? "text-on-primary/80" : "text-neutral-400",
           )}
         >
           {depth > 0 ? "↳" : "#"}
@@ -50,10 +50,10 @@ export function HierarchicalTagRow({
       {count !== undefined && (
         <span
           className={cn(
-            "shrink-0 tabular-nums text-tiny px-1.5 py-0.5 rounded-full",
+            "shrink-0 font-mono tabular-nums text-tiny px-1.5 py-0.5 rounded-full",
             isSelected
-              ? "bg-on-gold/15 text-on-gold font-bold"
-              : "bg-neutral-700/60 dark:bg-white/8 text-neutral-300 dark:text-neutral-400",
+              ? "bg-on-primary/18 text-on-primary font-semibold"
+              : "bg-neutral-700/60 dark:bg-white/[0.08] text-neutral-300 dark:text-neutral-400",
           )}
         >
           {count}

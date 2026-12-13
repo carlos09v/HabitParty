@@ -33,15 +33,15 @@ export function TierInspectorCard({
   const progressLabelId = useId();
 
   return (
-    <section className="rounded-2xl border border-neutral-700 dark:border-primary/30 bg-card dark:bg-surface/65 p-5 flex flex-col gap-4">
+    <section className="app-card rounded-2xl p-4 sm:p-5 flex flex-col gap-3.5">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-neutral-400">
+          <span className="text-label-g font-semibold text-neutral-400">
             {t("inspector.headerTitle")}
           </span>
           <h3
             className={cn(
-              "text-lg font-black mt-0.5 truncate",
+              "text-subtitle-s font-bold mt-0.5 truncate",
               tierView.meta.accentTextClass,
             )}
           >
@@ -59,7 +59,7 @@ export function TierInspectorCard({
 
         <span
           className={cn(
-            "px-2.5 py-1 rounded-full text-[11px] font-extrabold border shrink-0",
+            "px-2.5 py-0.5 rounded-full text-label-g font-semibold border shrink-0",
             INSPECTOR_STATUS_BADGE_CLASS[status],
           )}
         >
@@ -67,11 +67,11 @@ export function TierInspectorCard({
         </span>
       </div>
 
-      <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-surface/70 border border-neutral-700/70 dark:border-white/10 text-xs">
+      <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-surface/65 dark:bg-white/[0.03] border border-neutral-700/70 dark:border-white/[0.09] text-xs">
         <span className="font-semibold text-neutral-300">
           {t(`eras.${tierView.meta.era}`)}
         </span>
-        <span className="font-bold text-neutral-100 tabular-nums">
+        <span className="font-mono font-semibold text-neutral-100 tabular-nums">
           {tierView.nextMinXp !== null
             ? t(
                 isGamified
@@ -107,16 +107,16 @@ export function TierInspectorCard({
               >
                 {t("inspector.tierProgressLabel")}
               </span>
-              <span className="font-black text-gold-ink dark:text-gold tabular-nums">
+              <span className="font-mono font-semibold text-gold-ink dark:text-gold tabular-nums">
                 {progress.percent}%
               </span>
             </div>
             <ProgressBar
               percent={progress.percent}
-              className="h-2 bg-neutral-700 dark:bg-neutral-900 border border-neutral-600/50 dark:border-primary/20"
+              className="h-1.5 bg-neutral-700/75 dark:bg-white/[0.08]"
               fillClassName={cn(
-                "bg-gradient-to-r transition-transform duration-500",
-                tierView.meta.barGradientClass,
+                "rounded-full transition-transform duration-500",
+                tierView.meta.barFillClass,
               )}
               ariaLabelledBy={progressLabelId}
             />

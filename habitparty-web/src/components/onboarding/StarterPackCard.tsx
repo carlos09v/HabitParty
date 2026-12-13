@@ -6,7 +6,7 @@ import {
   Layers,
   type LucideIcon,
   ShieldAlert,
-  Sparkles,
+  SlidersHorizontal,
   Timer,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -55,8 +55,8 @@ function StarterPackToggleItem({
       className={cn(
         "flex flex-col gap-1.5 p-3 min-h-[56px] rounded-xl border cursor-pointer transition-colors",
         checked
-          ? "bg-surface/80 border-primary/45 dark:bg-surface/65 dark:border-primary/45"
-          : "bg-surface/40 border-neutral-700/60 hover:border-primary/40",
+          ? "bg-surface/80 border-primary/50 dark:bg-primary/[0.08] dark:border-primary-light/35"
+          : "bg-surface/40 border-neutral-700/70 dark:bg-white/[0.02] dark:border-white/[0.08] hover:border-primary/40",
       )}
     >
       <div className="flex items-center justify-between gap-2 flex-wrap">
@@ -83,7 +83,7 @@ function StarterPackToggleItem({
           </span>
         </div>
         {helperNote && (
-          <span className="text-[11px] font-medium text-neutral-400 pl-7 sm:pl-0">
+          <span className="text-label-g font-medium text-neutral-400 pl-7 sm:pl-0">
             {helperNote}
           </span>
         )}
@@ -155,7 +155,7 @@ export function StarterPackCard({
     );
 
   return (
-    <fieldset className="flex flex-col gap-3 rounded-xl border border-neutral-700/80 dark:border-primary/25 bg-card/80 dark:bg-surface/45 p-4 m-0">
+    <fieldset className="app-card flex flex-col gap-3 rounded-xl p-4 m-0">
       <legend className="text-body-s font-bold text-neutral-100 px-1">
         {t("legend")}
       </legend>
@@ -185,7 +185,7 @@ export function StarterPackCard({
       {startBlank ? (
         <div
           aria-live="polite"
-          className="flex items-start gap-2.5 p-3.5 rounded-xl bg-surface/65 border border-neutral-700/70 dark:border-primary/20 text-xs text-neutral-300"
+          className="flex items-start gap-2.5 p-3.5 rounded-xl bg-surface/65 border border-neutral-700/75 dark:border-white/10 text-xs text-neutral-300"
         >
           <Info
             size={16}
@@ -202,15 +202,15 @@ export function StarterPackCard({
       ) : (
         <div className="flex flex-col gap-2.5 pt-1">
           {/* Resumo visual dos critérios aplicados ao Starter Pack */}
-          <div className="flex flex-wrap items-center gap-1.5 px-2.5 py-2 rounded-lg bg-surface/65 border border-neutral-700/60 dark:border-primary/20 text-[11px]">
-            <span className="inline-flex items-center gap-1 font-bold text-gold-ink dark:text-gold shrink-0">
-              <Sparkles size={12} aria-hidden="true" />
+          <div className="flex flex-wrap items-center gap-1.5 px-2.5 py-2 rounded-lg bg-surface/65 border border-neutral-700/70 dark:border-white/10 text-label-g">
+            <span className="inline-flex items-center gap-1.5 font-semibold text-primary dark:text-primary-light shrink-0">
+              <SlidersHorizontal size={12} aria-hidden="true" />
               {t("calibratedPrefix")}
             </span>
             {calibrationPills.map((pill) => (
               <span
                 key={pill}
-                className="px-2 py-0.5 rounded-md bg-card border border-neutral-700/70 dark:border-primary/25 text-neutral-200 font-medium"
+                className="px-2 py-0.5 rounded-md bg-card border border-neutral-700/75 dark:border-white/12 text-neutral-200 font-medium"
               >
                 {pill}
               </span>
@@ -220,7 +220,7 @@ export function StarterPackCard({
           {!hasAnySelected && (
             <div
               aria-live="polite"
-              className="flex items-center gap-2 px-3 py-2 rounded-lg bg-surface/60 border border-neutral-700/70 text-xs text-neutral-300"
+              className="flex items-center gap-2 px-3 py-2 rounded-lg bg-surface/60 border border-neutral-700/70 dark:border-white/10 text-xs text-neutral-300"
             >
               <Info
                 size={14}
@@ -237,14 +237,14 @@ export function StarterPackCard({
             checked={selections.createColumns}
             onToggle={() => onToggleSelection("createColumns")}
             icon={Kanban}
-            iconClassName="text-gold-ink dark:text-gold"
+            iconClassName="text-primary dark:text-primary-light"
             title={t("toggles.columnsTitle")}
           >
             <div className="flex flex-wrap gap-1.5 pl-7">
               {plan.columns.map((col) => (
                 <span
                   key={col.key}
-                  className="px-2 py-0.5 rounded-md bg-card border border-neutral-700/70 dark:border-primary/25 text-[11px] font-medium text-neutral-200"
+                  className="px-2 py-0.5 rounded-md bg-card border border-neutral-700/75 dark:border-white/12 text-label-g font-medium text-neutral-200"
                 >
                   {t(`presets.columns.${col.key}`)}
                 </span>
@@ -266,7 +266,7 @@ export function StarterPackCard({
                 : undefined
             }
           >
-            <ul className="flex flex-col gap-1 pl-7 text-[11px] text-neutral-300">
+            <ul className="flex flex-col gap-1 pl-7 text-label-g text-neutral-300">
               {plan.tasks.map((task) => {
                 const showHardcoreBadge =
                   task.isHardcoreIfStrict && disciplineStyle === "strict";
@@ -315,11 +315,11 @@ export function StarterPackCard({
               iconClassName="text-info"
               title={t("toggles.focusTitle")}
             >
-              <div className="flex items-center flex-wrap gap-2 pl-7 text-[11px] text-neutral-300">
+              <div className="flex items-center flex-wrap gap-2 pl-7 text-label-g text-neutral-300">
                 <span className="font-semibold text-neutral-100">
                   {t(`presets.focus.${plan.focusActivity.key}`)}
                 </span>
-                <span className="px-1.5 py-0.5 rounded bg-info/15 text-info font-semibold">
+                <span className="px-1.5 py-0.5 rounded bg-info/12 text-info font-mono font-semibold tabular-nums">
                   {t("badgeDailyFocus", {
                     minutes: plan.focusActivity.targetTimeMinutes,
                   })}
@@ -332,19 +332,28 @@ export function StarterPackCard({
               checked={selections.createRewards}
               onToggle={() => onToggleSelection("createRewards")}
               icon={Gift}
-              iconClassName="text-gold-ink dark:text-gold"
+              iconClassName={
+                isGamified ? "text-gold-ink dark:text-gold" : "text-info"
+              }
               title={t("toggles.rewardsTitle", { count: plan.rewards.length })}
             >
-              <div className="flex flex-col gap-0.5 pl-7 text-[11px] text-neutral-300">
+              <div className="flex flex-col gap-0.5 pl-7 text-label-g text-neutral-300">
                 {plan.rewards.map((reward) => (
                   <span key={reward.key}>
                     • {t(`presets.rewards.${reward.key}`)} —{" "}
-                    <strong className="text-gold-ink dark:text-gold">
+                    <strong
+                      className={cn(
+                        "font-mono font-semibold tabular-nums",
+                        isGamified
+                          ? "text-gold-ink dark:text-gold"
+                          : "text-info",
+                      )}
+                    >
                       {reward.price} {currencyLabel}
                     </strong>
                   </span>
                 ))}
-                <span className="text-[10px] text-neutral-400 mt-0.5">
+                <span className="text-tiny text-neutral-400 mt-0.5">
                   {t("ratioHint")}
                 </span>
               </div>

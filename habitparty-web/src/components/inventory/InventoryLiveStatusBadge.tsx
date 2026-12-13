@@ -9,6 +9,7 @@ import { formatFocusTime } from "@/utils/focusFormatters";
 interface InventoryLiveStatusBadgeProps {
   itemIds: string[];
   variant?: "card" | "row";
+  isGamified?: boolean;
 }
 
 /**
@@ -19,6 +20,7 @@ interface InventoryLiveStatusBadgeProps {
 export const InventoryLiveStatusBadge = memo(function InventoryLiveStatusBadge({
   itemIds,
   variant = "card",
+  isGamified = true,
 }: InventoryLiveStatusBadgeProps) {
   const t = useTranslations("inventory.card");
   const isClient = useIsClient();
@@ -48,16 +50,18 @@ export const InventoryLiveStatusBadge = memo(function InventoryLiveStatusBadge({
   if (parsedStatus) {
     const { isRunning, liveSeconds } = parsedStatus;
     return (
-      <span className="inline-flex items-center gap-1 shrink-0">
+      <span className="inline-flex items-center gap-1 shrink-0 max-w-full min-w-0">
         <span
           className={cn(
-            "inline-flex items-center gap-1 font-bold rounded-md border leading-none shrink-0 whitespace-nowrap tabular-nums",
+            "inline-flex items-center gap-1 font-semibold rounded-md border leading-none min-w-0 font-mono tabular-nums",
             variant === "row"
-              ? "text-label-m px-2 py-0.5"
+              ? "text-label-g px-2 py-0.5"
               : "text-tiny px-1.5 py-0.5",
             isRunning
-              ? "border-emerald-500/45 bg-emerald-500/15 text-success-300 dark:text-emerald-300"
-              : "border-amber-500/45 bg-amber-500/15 text-amber-800 dark:text-amber-300",
+              ? "border-emerald-500/40 bg-emerald-500/12 text-emerald-700 dark:text-emerald-300"
+              : isGamified
+                ? "border-amber-500/40 bg-amber-500/12 text-gold-ink dark:border-gold/40 dark:text-amber-300"
+                : "border-sky-500/40 bg-sky-500/12 text-sky-700 dark:border-sky-400/40 dark:text-sky-300",
           )}
         >
           <Radio
@@ -65,7 +69,7 @@ export const InventoryLiveStatusBadge = memo(function InventoryLiveStatusBadge({
             className={cn("shrink-0", isRunning && "motion-safe:animate-pulse")}
             aria-hidden="true"
           />
-          <span>
+          <span className="truncate">
             {isRunning ? t("runningNow") : t("pausedInFocus")}
             {Number.isFinite(liveSeconds)
               ? ` · ${formatFocusTime(liveSeconds)}`
@@ -81,11 +85,13 @@ export const InventoryLiveStatusBadge = memo(function InventoryLiveStatusBadge({
           aria-label={isRunning ? t("pauseTimerAria") : t("resumeTimerAria")}
           title={isRunning ? t("pauseTimerAria") : t("resumeTimerAria")}
           className={cn(
-            "inline-flex items-center justify-center rounded-md border transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
+            "inline-flex items-center justify-center rounded-md border transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
             variant === "row" ? "w-5 h-5" : "w-4.5 h-4.5",
             isRunning
-              ? "border-emerald-500/45 bg-emerald-500/15 text-success-300 dark:text-emerald-300 hover:bg-emerald-500/25"
-              : "border-amber-500/45 bg-amber-500/15 text-amber-800 dark:text-amber-300 hover:bg-amber-500/25",
+              ? "border-emerald-500/40 bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/20"
+              : isGamified
+                ? "border-amber-500/40 bg-amber-500/12 text-gold-ink dark:text-amber-300 hover:bg-amber-500/20"
+                : "border-sky-500/40 bg-sky-500/12 text-sky-700 dark:text-sky-300 hover:bg-sky-500/20",
           )}
         >
           {isRunning ? (
@@ -101,13 +107,23 @@ export const InventoryLiveStatusBadge = memo(function InventoryLiveStatusBadge({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 font-bold rounded-md border border-amber-500/40 bg-amber-500/15 text-amber-800 dark:text-amber-300 leading-none shrink-0 whitespace-nowrap",
+        "inline-flex items-center gap-1 font-semibold rounded-md border leading-none shrink-0 whitespace-nowrap",
+        isGamified
+          ? "border-amber-500/40 bg-amber-500/12 text-gold-ink dark:border-gold/40 dark:text-amber-300"
+          : "border-sky-500/40 bg-sky-500/12 text-sky-700 dark:border-sky-400/40 dark:text-sky-300",
         variant === "row"
-          ? "text-label-m px-2 py-0.5"
+          ? "text-label-g px-2 py-0.5"
           : "text-tiny px-1.5 py-0.5",
       )}
     >
-      <span className="w-1.5 h-1.5 rounded-full bg-gold-ink dark:bg-amber-400" />
+      <span
+        className={cn(
+          "w-1.5 h-1.5 rounded-full",
+          isGamified
+            ? "bg-gold-ink dark:bg-amber-400"
+            : "bg-sky-600 dark:bg-sky-400",
+        )}
+      />
       <span>{t("stagedInFocus")}</span>
     </span>
   );

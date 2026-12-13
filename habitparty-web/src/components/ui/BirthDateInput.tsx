@@ -23,9 +23,11 @@ export interface BirthDateInputProps {
   placeholder?: string;
   required?: boolean;
   disabled?: boolean;
+  compact?: boolean;
   error?: string;
   hint?: string;
   clearAriaLabel?: string;
+  surface?: "default" | "auth";
   enterKeyHint?:
     | "enter"
     | "done"
@@ -120,9 +122,11 @@ export function BirthDateInput({
   placeholder,
   required = false,
   disabled = false,
+  compact = false,
   error,
   hint,
   clearAriaLabel,
+  surface = "default",
   enterKeyHint,
   ref,
   className,
@@ -194,8 +198,10 @@ export function BirthDateInput({
         placeholder={resolvedPlaceholder}
         required={required}
         disabled={disabled}
+        compact={compact}
         error={error}
         hint={hint}
+        surface={surface}
         enterKeyHint={enterKeyHint}
         icon={<Calendar size={18} aria-hidden="true" />}
         endAdornment={
@@ -204,7 +210,7 @@ export function BirthDateInput({
               type="button"
               onClick={handleClear}
               aria-label={clearAriaLabel ?? "Clear date"}
-              className="p-1.5 rounded-md text-neutral-400 hover:text-neutral-100 transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+              className="p-1.5 rounded-md text-neutral-400 hover:text-neutral-100 transition-colors cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
             >
               <X size={15} aria-hidden="true" />
             </button>

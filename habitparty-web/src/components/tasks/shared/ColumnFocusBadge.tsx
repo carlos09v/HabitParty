@@ -42,7 +42,7 @@ export function ColumnFocusBadge({
         className={cn(
           "inline-flex items-center gap-1 rounded-md border border-neutral-700/75 dark:border-white/10 bg-surface/80 dark:bg-white/[0.04] font-medium text-neutral-400 leading-none",
           variant === "compact"
-            ? "px-1 py-0.5 text-[10px] shrink-0"
+            ? "px-1 py-0.5 text-tiny shrink-0"
             : variant === "list"
               ? "px-1.5 py-0.5 text-label-m shrink-0"
               : "px-1.5 py-0.5 text-label-m max-w-full min-w-0",
@@ -73,16 +73,20 @@ export function ColumnFocusBadge({
     <span
       title={linkedTitle}
       className={cn(
-        "inline-flex items-center gap-1 rounded-md border border-amber-500/35 dark:border-gold/30 bg-amber-500/10 dark:bg-gold/10 font-semibold text-amber-800 dark:text-gold leading-none min-w-0",
+        "inline-flex items-center gap-1 rounded-md border border-neutral-700/75 dark:border-white/12 bg-surface/80 dark:bg-white/[0.05] font-medium text-neutral-300 leading-none min-w-0",
         variant === "compact"
-          ? "px-1 py-0.5 text-[10px] max-w-[96px]"
+          ? "px-1 py-0.5 text-tiny max-w-[96px]"
           : variant === "list"
             ? "px-1.5 py-0.5 text-label-m shrink max-w-[96px] sm:max-w-[140px]"
             : "px-1.5 py-0.5 text-label-m max-w-full",
         className,
       )}
     >
-      <Target size={10} className="shrink-0" aria-hidden="true" />
+      <Target
+        size={10}
+        className="shrink-0 text-primary dark:text-primary-light"
+        aria-hidden="true"
+      />
       <span className="sr-only">{linkedTitle}</span>
       <span aria-hidden="true" className="truncate">
         {linkedFocusActivity.name}

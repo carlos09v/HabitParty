@@ -435,6 +435,16 @@ public class UserStats {
     }
   }
 
+  /**
+   * Devolve moedas gastas em compras/dívidas estornadas sem inflar {@code totalGoldEarned}.
+   */
+  public void refundCoins(BigDecimal amount) {
+    if (amount != null && amount.compareTo(BigDecimal.ZERO) > 0) {
+      this.currentCoins = this.currentCoins.add(amount);
+      touch();
+    }
+  }
+
   public void removeCoins(BigDecimal penaltyAmount) {
     if (penaltyAmount != null && penaltyAmount.compareTo(BigDecimal.ZERO) > 0) {
       this.currentCoins = this.currentCoins.subtract(penaltyAmount);
@@ -836,6 +846,13 @@ public class UserStats {
   public void recordRewardRedeemed() {
     this.totalRewardsRedeemed += 1;
     touch();
+  }
+
+  public void revertRewardRedeemed() {
+    if (this.totalRewardsRedeemed > 0) {
+      this.totalRewardsRedeemed -= 1;
+      touch();
+    }
   }
 
   public void recordMysteryBoxOpened() {

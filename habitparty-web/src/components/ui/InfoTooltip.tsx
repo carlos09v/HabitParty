@@ -258,9 +258,9 @@ export function InfoTooltip({
         aria-label={ariaLabel}
         aria-expanded={isOpen}
         className={cn(
-          "inline-flex items-center gap-1 rounded text-neutral-400 hover:text-gold-ink dark:hover:text-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:text-gold-ink dark:focus-visible:text-gold transition-colors cursor-pointer",
+          "inline-flex items-center gap-1 rounded text-neutral-400 hover:text-neutral-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:text-neutral-100 transition-colors cursor-pointer",
           triggerLabel
-            ? "text-tiny font-medium px-1.5 py-0.5 rounded-md bg-white/5 hover:bg-gold/10 border border-white/10 hover:border-gold/30"
+            ? "text-tiny font-medium px-1.5 py-0.5 rounded-md bg-surface/80 dark:bg-white/[0.05] hover:bg-surface-hover dark:hover:bg-white/[0.09] border border-neutral-700/75 dark:border-white/12"
             : "p-0.5",
           triggerClassName,
         )}
@@ -287,12 +287,12 @@ export function InfoTooltip({
               transformOrigin: coords.placement === "top" ? "bottom" : "top",
             }}
             className={cn(
-              "fixed z-[130] p-3.5 rounded-xl bg-surface dark:bg-popover border border-neutral-600 dark:border-gold/40 shadow-2xl animate-in fade-in zoom-in-95 duration-150 transition-none text-neutral-200 text-xs flex flex-col gap-2 pointer-events-auto",
+              "fixed z-[130] p-3.5 rounded-xl bg-popover border border-neutral-700/75 dark:border-white/14 shadow-2xl animate-in fade-in zoom-in-95 duration-150 transition-none text-neutral-200 text-xs flex flex-col gap-2 pointer-events-auto",
               popoverClassName,
             )}
           >
             {(title || icon) && (
-              <div className="flex items-center gap-1.5 font-bold text-gold text-xs border-b border-white/10 pb-1.5">
+              <div className="flex items-center gap-1.5 font-bold text-neutral-50 text-xs border-b border-neutral-700/75 dark:border-white/10 pb-1.5">
                 {icon}
                 {title && <span>{title}</span>}
               </div>

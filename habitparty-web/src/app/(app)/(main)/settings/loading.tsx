@@ -1,5 +1,5 @@
-import { RouteLoading } from "@/components/layout/RouteLoading";
+import { SettingsSkeleton } from "@/components/settings/SettingsSkeleton";
 
 export default function SettingsLoading() {
-  return <RouteLoading route="settings" />;
+  return <SettingsSkeleton />;
 }

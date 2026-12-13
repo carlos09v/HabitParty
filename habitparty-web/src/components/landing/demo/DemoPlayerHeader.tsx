@@ -22,30 +22,29 @@ export function DemoPlayerHeader({
     : t("xpProgressLabel");
 
   return (
-    <div className="p-4 sm:p-6 bg-surface/50 dark:bg-card/60 border-b border-neutral-700 dark:border-white/10 flex flex-col sm:flex-row items-center justify-between gap-4">
+    <div className="px-4 sm:px-6 py-4 bg-surface/40 dark:bg-background/35 border-b border-neutral-700/70 dark:border-white/[0.08] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
       <div className="flex items-center gap-3.5 w-full sm:w-auto">
-        <div className="relative">
-          <div className="w-12 h-12 rounded-full bg-gradient-to-tr from-primary to-magenta p-0.5 shadow-glow-magenta">
-            <div className="w-full h-full rounded-full bg-card dark:bg-surface flex items-center justify-center text-primary dark:text-gold">
-              {isEssential ? (
-                <Compass className="w-5 h-5" aria-hidden="true" />
-              ) : (
-                <Swords className="w-5 h-5" aria-hidden="true" />
-              )}
-            </div>
+        <div className="relative shrink-0">
+          <div className="w-11 h-11 rounded-full bg-surface dark:bg-white/[0.07] border border-neutral-600/60 dark:border-white/15 flex items-center justify-center text-primary dark:text-gold">
+            {isEssential ? (
+              <Compass className="w-5 h-5" aria-hidden="true" />
+            ) : (
+              <Swords className="w-5 h-5" aria-hidden="true" />
+            )}
           </div>
-          <div className="absolute -bottom-1 -right-1 px-1.5 py-0.5 rounded-full bg-gold text-on-gold text-[10px] font-extrabold shadow-sm tabular-nums">
+          <div className="absolute -bottom-1 -right-1 px-1.5 py-0.5 rounded-full bg-gold text-on-gold font-mono text-tiny font-bold leading-none tabular-nums">
             {t("levelBadge", { level })}
           </div>
         </div>
+
         <div className="min-w-0">
-          <h3 className="text-sm font-bold text-neutral-50 flex items-center flex-wrap gap-1.5 sm:gap-2">
-            {isEssential ? t("nameEssential") : t("name")}
-            <span className="text-[10px] font-semibold text-primary-dark dark:text-primary-light px-2 py-0.5 rounded bg-primary/10 dark:bg-primary/20 border border-primary/20 dark:border-primary/30 whitespace-nowrap">
+          <h3 className="text-sm font-bold text-neutral-50 flex items-center flex-wrap gap-2">
+            <span>{isEssential ? t("nameEssential") : t("name")}</span>
+            <span className="text-label-g font-medium text-neutral-300 px-2 py-0.5 rounded-md bg-surface dark:bg-white/[0.06] border border-neutral-700/70 dark:border-white/10 whitespace-nowrap">
               {isEssential ? t("titleBadgeEssential") : t("titleBadge")}
             </span>
           </h3>
-          <p className="text-xs text-neutral-400 tabular-nums">
+          <p className="text-xs text-neutral-400 font-mono tabular-nums mt-0.5">
             {isEssential
               ? t("xpNextLevelEssential", { xp, maxXp })
               : t("xpNextLevel", { xp, maxXp })}
@@ -55,16 +54,20 @@ export function DemoPlayerHeader({
 
       {/* Barra de Progresso Dinâmica */}
       <div className="w-full sm:w-72">
-        <div className="flex justify-between text-xs font-semibold mb-1">
-          <span className="text-neutral-400">{progressLabel}</span>
-          <span className="text-gold-ink dark:text-gold font-bold tabular-nums">
+        <div className="flex justify-between text-xs font-medium mb-1.5">
+          <span className="text-neutral-300">{progressLabel}</span>
+          <span className="font-mono text-gold-ink dark:text-gold font-semibold tabular-nums">
             {xpPercent}%
           </span>
         </div>
         <ProgressBar
           percent={xpPercent}
-          className="h-3 bg-neutral-700/60 dark:bg-neutral-900/80 border border-neutral-700 dark:border-white/10 relative"
-          fillClassName="rounded-full bg-gradient-to-r from-primary via-primary-light to-gold transition-transform duration-500 dark:shadow-glow-gold-sm"
+          className="h-2 bg-neutral-700/60 dark:bg-white/[0.08] border-0"
+          fillClassName={
+            isEssential
+              ? "rounded-full bg-info transition-transform duration-500"
+              : "rounded-full bg-amber-500 dark:bg-gold transition-transform duration-500"
+          }
           ariaLabel={progressLabel}
         />
       </div>

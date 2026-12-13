@@ -1,6 +1,6 @@
 "use client";
 
-import { Flame, Sparkles, Sword, Swords } from "lucide-react";
+import { Flame, Sword, Swords, Zap } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { CoinIcon } from "@/components/ui/CoinIcon";
 import {
@@ -22,6 +22,7 @@ interface TaskRewardBadgesProps {
   isCompact?: boolean;
   showStreak?: boolean;
   showRewards?: boolean;
+  showDifficulty?: boolean;
   className?: string;
 }
 
@@ -35,6 +36,7 @@ export function TaskRewardBadges({
   isCompact = false,
   showStreak = true,
   showRewards = false,
+  showDifficulty = true,
   className,
 }: TaskRewardBadgesProps) {
   const t = useTranslations("dashboard.taskShared");
@@ -45,6 +47,9 @@ export function TaskRewardBadges({
   const isHabit = taskType === "habit";
   const hasStreak =
     showStreak && !isTodo && typeof task.streak === "number" && task.streak > 0;
+  if (!hasStreak && !showDifficulty && !showRewards) {
+    return null;
+  }
   const isCycleBasedStreak = isTaskCycleBasedStreak(task);
 
   const rawImportance = (
@@ -109,33 +114,34 @@ export function TaskRewardBadges({
       )}
     >
       {/* Indicador de Dificuldade/Importância: Espada no modo Gamificado ou Ponto Luminoso no modo Produtividade */}
-      {isGamified ? (
-        <span
-          className={cn(
-            "flex items-center gap-0.5 font-medium",
-            DIFFICULTY_SWORD_COLORS[normalizedDiff] || diffMeta.color,
-          )}
-          title={gamifiedIndicatorTitle}
-        >
-          <DifficultySwordIcon
-            size={isCompact ? 10 : 12}
-            className="shrink-0"
-          />
-        </span>
-      ) : (
-        <span
-          className="flex items-center gap-1 font-medium text-neutral-400"
-          title={t("badges.effortTitle", { label: diffLabel })}
-        >
+      {showDifficulty &&
+        (isGamified ? (
           <span
             className={cn(
-              "rounded-full shrink-0",
-              isCompact ? "w-1.5 h-1.5" : "w-2 h-2",
-              DIFFICULTY_DOT_COLORS[normalizedDiff],
+              "flex items-center gap-0.5 font-medium",
+              DIFFICULTY_SWORD_COLORS[normalizedDiff] || diffMeta.color,
             )}
-          />
-        </span>
-      )}
+            title={gamifiedIndicatorTitle}
+          >
+            <DifficultySwordIcon
+              size={isCompact ? 10 : 12}
+              className="shrink-0"
+            />
+          </span>
+        ) : (
+          <span
+            className="flex items-center gap-1 font-medium text-neutral-400"
+            title={t("badges.effortTitle", { label: diffLabel })}
+          >
+            <span
+              className={cn(
+                "rounded-full shrink-0",
+                isCompact ? "w-1.5 h-1.5" : "w-2 h-2",
+                DIFFICULTY_DOT_COLORS[normalizedDiff],
+              )}
+            />
+          </span>
+        ))}
 
       {/* Streak (Chama - Exibido para Diárias e Hábitos) */}
       {hasStreak &&
@@ -152,12 +158,12 @@ export function TaskRewardBadges({
                 : "badges.streakTitle";
           return (
             <span
-              className="flex items-center gap-0.5 text-warning-500 font-bold leading-none tabular-nums whitespace-nowrap"
+              className="flex items-center gap-0.5 font-mono text-warning-400 dark:text-warning-500 font-semibold leading-none tabular-nums whitespace-nowrap"
               title={t(titleKey, { count: current, highest })}
             >
               <Flame
                 size={isCompact ? 9 : 11}
-                className="fill-warning-500 text-warning-500 shrink-0"
+                className="fill-current shrink-0"
               />
               <span>
                 {task.streak}
@@ -189,7 +195,7 @@ export function TaskRewardBadges({
         <>
           {showRewards && displayedXp !== undefined && (
             <span
-              className="flex items-center gap-0.5 text-magenta dark:text-fuchsia-300 font-medium"
+              className="flex items-center gap-0.5 font-mono tabular-nums text-magenta dark:text-fuchsia-300 font-medium"
               title={
                 incrementalDelta
                   ? t(
@@ -207,7 +213,11 @@ export function TaskRewardBadges({
               }
             >
               {isGamified && (
-                <Sparkles size={isCompact ? 8 : 10} className="shrink-0" />
+                <Zap
+                  size={isCompact ? 8 : 10}
+                  className="shrink-0"
+                  aria-hidden="true"
+                />
               )}
               +{displayedXp}
               {!isCompact && (isGamified ? " XP" : " pts")}
@@ -216,7 +226,10 @@ export function TaskRewardBadges({
 
           {showRewards && displayedGold !== undefined && (
             <span
-              className="flex items-center gap-0.5 text-gold-ink dark:text-gold font-medium"
+              className={cn(
+                "flex items-center gap-0.5 font-mono tabular-nums font-medium",
+                isGamified ? "text-gold-ink dark:text-gold" : "text-info",
+              )}
               title={
                 incrementalDelta
                   ? t(

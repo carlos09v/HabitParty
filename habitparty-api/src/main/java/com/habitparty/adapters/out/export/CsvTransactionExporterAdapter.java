@@ -94,7 +94,12 @@ public class CsvTransactionExporterAdapter implements TransactionCsvExporterPort
                   .format(dateFormatter)
               : "";
 
-          String formattedGold = formatAmount(tx.getGoldAmount().orElse(BigDecimal.ZERO), decimalFormat);
+          BigDecimal effectiveGold = tx.isReversed()
+              ? BigDecimal.ZERO
+              : tx.getGoldAmount().orElse(BigDecimal.ZERO);
+          int effectiveXp = tx.isReversed() ? 0 : tx.getXpAmount();
+
+          String formattedGold = formatAmount(effectiveGold, decimalFormat);
           String formattedPrice = tx.getPriceSnapshot()
               .map(price -> formatAmount(price, decimalFormat))
               .orElse("");
@@ -112,11 +117,16 @@ public class CsvTransactionExporterAdapter implements TransactionCsvExporterPort
               .map(tags -> String.join(", ", tags))
               .orElse("");
 
+          String typeLabel = localizeTransactionType(tx.getTransactionType(), isEnglish, isProductivity);
+          if (tx.isReversed()) {
+            typeLabel = typeLabel + (isEnglish ? " (Reversed)" : " (Estornado)");
+          }
+
           printer.printRecord(
               sanitizeCsvCell(tx.getNameSnapshot()),
               formattedGold,
-              tx.getXpAmount(),
-              localizeTransactionType(tx.getTransactionType(), isEnglish, isProductivity),
+              effectiveXp,
+              typeLabel,
               tx.getDifficultySnapshot()
                   .map(diff -> localizeDifficulty(diff, isEnglish))
                   .orElse("-"),

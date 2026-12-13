@@ -1,5 +1,5 @@
-import { RouteLoading } from "@/components/layout/RouteLoading";
+import { FocusSkeleton } from "@/components/focus/FocusSkeleton";
 
 export default function FocusLoading() {
-  return <RouteLoading route="focus" />;
+  return <FocusSkeleton />;
 }

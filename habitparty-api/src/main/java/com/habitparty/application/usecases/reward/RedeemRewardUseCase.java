@@ -17,6 +17,7 @@ import com.habitparty.application.ports.RewardRepository;
 import com.habitparty.application.ports.TransactionHistoryRepository;
 import com.habitparty.application.ports.UserRepository;
 import com.habitparty.application.usecases.achievement.EvaluateUserAchievementsUseCase;
+import com.habitparty.application.usecases.transaction.TransactionReversalPayload;
 import com.habitparty.core.domain.entities.InventoryItem;
 import com.habitparty.core.domain.entities.TransactionHistory;
 import com.habitparty.core.domain.entities.User;
@@ -91,6 +92,7 @@ public class RedeemRewardUseCase {
     BigDecimal debtPrincipalSnapshot = null;
     BigDecimal debtInterestSnapshot = null;
     BigDecimal debtRemainingSnapshot = null;
+    String debtReversalSnapshot = null;
     if (isImmediateDebtSettlement) {
       LocalDate userToday = user.resolveLocalDate(clock);
       DebtInterestPolicy.DebtInterestSnapshot debtSnapshot =
@@ -99,6 +101,8 @@ public class RedeemRewardUseCase {
       debtPrincipalSnapshot = debtSnapshot.principalPrice();
       debtInterestSnapshot = debtSnapshot.accruedInterest();
       debtRemainingSnapshot = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+      debtReversalSnapshot = TransactionReversalPayload.toJson(
+          TransactionReversalPayload.forDebtPayment(reward, true));
     }
 
     // Limite de itens no inventário (20 Free / 100 Premium) - apenas para itens que vão para a mochila
@@ -122,6 +126,7 @@ public class RedeemRewardUseCase {
     userPort.save(user); // update no price
 
     // Dívida é descontada e liquidada imediatamente, sem ir para a mochila
+    String purchaseReversalSnapshot = null;
     if (!isImmediateDebtSettlement) {
       int maxIndex = inventoryItemRepositoryPort.getMaxOrderIndex(userIdLogado);
       int newIndex = maxIndex + 1;
@@ -161,7 +166,12 @@ public class RedeemRewardUseCase {
           reward.getLootItems()); // acquiredAt puro no domínio + snapshot dos prêmios da Mystery Box
 
       // -> Inventory_Item -> cria o item na mochila
-      inventoryItemRepositoryPort.save(newItem);
+      InventoryItem savedItem = inventoryItemRepositoryPort.save(newItem);
+      UUID savedItemId = (savedItem != null && savedItem.getId() != null)
+          ? savedItem.getId()
+          : newItem.getId();
+      purchaseReversalSnapshot = TransactionReversalPayload.toJson(
+          TransactionReversalPayload.forRewardPurchase(savedItemId));
     }
 
     // -> Transaction_History -> Cria o recibo da compra / quitação da dívida
@@ -175,7 +185,8 @@ public class RedeemRewardUseCase {
           debtPrincipalSnapshot,
           debtInterestSnapshot,
           debtRemainingSnapshot,
-          nowLocal);
+          nowLocal,
+          debtReversalSnapshot);
     } else {
       String rewardDescriptionSnapshot = reward.getDescription()
           .map(String::trim)
@@ -213,7 +224,9 @@ public class RedeemRewardUseCase {
           null,
           null,
           null,
-          nowLocal);
+          nowLocal,
+          purchaseReversalSnapshot,
+          null);
     }
 
     transactionHistoryRepositoryPort.save(transaction);

@@ -61,7 +61,7 @@ export default async function ProfileShowcasePage({
     const tError = await getTranslations("showcase.errorState");
     return (
       <ExperienceModeFallbackProvider mode={resolvedMode}>
-        <PageWrapper>
+        <PageWrapper className="p-3.5 sm:p-4 md:px-5 md:py-4 gap-3.5 sm:gap-4">
           <ShowcaseErrorCard
             title={tError("title")}
             description={tError("description")}
@@ -77,7 +77,7 @@ export default async function ProfileShowcasePage({
   return (
     <ScopedIntlProvider scope="showcase">
       <ExperienceModeFallbackProvider mode={resolvedMode}>
-        <PageWrapper>
+        <PageWrapper className="p-3.5 sm:p-4 md:px-5 md:py-4 gap-3.5 sm:gap-4">
           <ShowcaseContainer
             initialShowcase={resolvedShowcase}
             initialFriendsOverview={friendsOverview}

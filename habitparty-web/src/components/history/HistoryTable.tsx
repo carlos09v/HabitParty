@@ -3,19 +3,18 @@
 import {
   Calendar,
   History as HistoryIcon,
+  ReceiptText,
   RotateCcw,
-  Sparkles,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { toast } from "sonner";
+import { useCallback, useMemo, useState } from "react";
 import {
-  deleteTransactionAction,
-  deleteTransactionsBatchAction,
-  restoreTransactionsBatchAction,
-} from "@/actions/historyActions";
+  APP_ACTION_PRIMARY,
+  APP_ACTION_SECONDARY,
+} from "@/components/ui/appActionStyles";
+import { CatalogEmptyState } from "@/components/ui/CatalogEmptyState";
 import { LazyConfirmationModal } from "@/components/ui/LazyConfirmationModal";
 import {
   HISTORY_GRID_COLS,
@@ -25,6 +24,7 @@ import {
 } from "@/constants/history";
 import { useDateFormat } from "@/hooks/useDateFormat";
 import { useExperienceMode } from "@/hooks/useExperienceMode";
+import { useHistoryMutations } from "@/hooks/useHistoryMutations";
 import { useTimeFormat } from "@/hooks/useTimeFormat";
 import type { AppLocale } from "@/i18n/config";
 import { useUIStore } from "@/store/uiStore";
@@ -44,6 +44,7 @@ import {
 } from "@/utils/historyUtils";
 import { HistoryBulkActionBar } from "./HistoryBulkActionBar";
 import { HistoryRow } from "./HistoryRow";
+import { ReverseTransactionConfirmModal } from "./ReverseTransactionConfirmModal";
 import { TransactionDetailPopover } from "./TransactionDetailPopover";
 
 interface HistoryTableProps {
@@ -93,16 +94,6 @@ export function HistoryTable({
 
   const [selectedTransaction, setSelectedTransaction] =
     useState<TransactionHistoryResponseDTO | null>(null);
-  const [pendingDelete, setPendingDelete] =
-    useState<TransactionHistoryResponseDTO | null>(null);
-  const [isDeleting, setIsDeleting] = useState(false);
-
-  // ===== Seleção múltipla =====
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
-  const [isBulkModalOpen, setIsBulkModalOpen] = useState(false);
-  const [isBulkDeleting, setIsBulkDeleting] = useState(false);
-  const desktopSelectAllRef = useRef<HTMLInputElement>(null);
-  const mobileSelectAllRef = useRef<HTMLInputElement>(null);
 
   const selectableIds = useMemo(
     () =>
@@ -114,132 +105,50 @@ export function HistoryTable({
     [selectableIds],
   );
 
-  // Limpa seleções obsoletas ao mudar de página ou filtros (evita reaparecimento fantasma ao voltar para a página anterior)
-  // biome-ignore lint/correctness/useExhaustiveDependencies: Limpa seleção sempre que o conjunto visível de IDs muda
-  useEffect(() => {
-    setSelectedIds((prev) => (prev.size === 0 ? prev : new Set()));
-  }, [selectableIdsSignature]);
+  const handleCloseDrawer = useCallback(() => {
+    setSelectedTransaction(null);
+  }, []);
 
-  // Interseção derivada diretamente no render: evita 1 frame com seleção obsoleta ou `isAllSelected` falso ao trocar página/filtro
-  const visibleSelectedIds = useMemo(() => {
-    if (selectedIds.size === 0) return selectedIds;
-    const visible = new Set(selectableIds);
-    const filtered = new Set<string>();
-    for (const id of selectedIds) {
-      if (visible.has(id)) filtered.add(id);
-    }
-    return filtered;
-  }, [selectedIds, selectableIds]);
-
-  const selectedCount = visibleSelectedIds.size;
-  const isAllSelected =
-    selectableIds.length > 0 && selectedCount === selectableIds.length;
-  const isPartiallySelected = selectedCount > 0 && !isAllSelected;
-  const showSelection = selectable && selectableIds.length > 0;
-
-  useEffect(() => {
-    if (desktopSelectAllRef.current) {
-      desktopSelectAllRef.current.indeterminate = isPartiallySelected;
-    }
-    if (mobileSelectAllRef.current) {
-      mobileSelectAllRef.current.indeterminate = isPartiallySelected;
-    }
-  }, [isPartiallySelected]);
-
-  const handleToggleSelect = useCallback(
+  const handleSelectTransaction = useCallback(
     (tx: TransactionHistoryResponseDTO) => {
-      const id = tx.id;
-      if (!id) return;
-      setSelectedIds((prev) => {
-        const visible = new Set(selectableIds);
-        const next = new Set([...prev].filter((item) => visible.has(item)));
-        if (next.has(id)) next.delete(id);
-        else next.add(id);
-        return next;
-      });
+      setSelectedTransaction(tx);
     },
-    [selectableIds],
+    [],
   );
 
-  const handleToggleSelectAll = useCallback(() => {
-    setSelectedIds(isAllSelected ? new Set() : new Set(selectableIds));
-  }, [isAllSelected, selectableIds]);
+  const {
+    pendingDelete,
+    setPendingDelete,
+    isDeleting,
+    pendingReverse,
+    setPendingReverse,
+    isReversing,
+    visibleSelectedIds,
+    selectedCount,
+    isAllSelected,
+    isBulkModalOpen,
+    setIsBulkModalOpen,
+    isBulkDeleting,
+    desktopSelectAllRef,
+    mobileSelectAllRef,
+    handleToggleSelect,
+    handleToggleSelectAll,
+    handleClearSelection,
+    handleConfirmBulkDelete,
+    handleRequestDelete,
+    handleRequestReverse,
+    handleConfirmReverse,
+    handleUpdateNote,
+    handleConfirmDelete,
+  } = useHistoryMutations({
+    selectableIds,
+    selectableIdsSignature,
+    selectedTransaction,
+    setSelectedTransaction,
+    onCloseDrawer: handleCloseDrawer,
+  });
 
-  const handleClearSelection = useCallback(() => setSelectedIds(new Set()), []);
-
-  const showUndoRestoreToast = useCallback(
-    (message: string, idsToRestore: string[]) => {
-      let restoring = false;
-      toast.success(message, {
-        duration: 7000,
-        action: {
-          label: t("toasts.undoAction"),
-          onClick: () => {
-            if (restoring) return;
-            restoring = true;
-            const loadingToastId = toast.loading(t("toasts.restoring"));
-            void (async () => {
-              try {
-                const restoreRes =
-                  await restoreTransactionsBatchAction(idsToRestore);
-                if (!restoreRes.success) {
-                  restoring = false;
-                  toast.error(restoreRes.error || t("toasts.restoreError"), {
-                    id: loadingToastId,
-                  });
-                  return;
-                }
-                const restoredCount =
-                  restoreRes.data?.affectedCount ?? idsToRestore.length;
-                toast.success(
-                  t("toasts.restoreSuccess", { count: restoredCount }),
-                  { id: loadingToastId },
-                );
-              } catch {
-                restoring = false;
-                toast.error(t("toasts.restoreError"), { id: loadingToastId });
-              }
-            })();
-          },
-        },
-      });
-    },
-    [t],
-  );
-
-  const handleConfirmBulkDelete = async () => {
-    const ids = [...visibleSelectedIds];
-    if (ids.length === 0) return;
-    setIsBulkDeleting(true);
-    try {
-      const res = await deleteTransactionsBatchAction(ids);
-      if (!res.success) {
-        toast.error(res.error || t("bulk.deleteError"));
-        return;
-      }
-      const affectedCount = res.data?.affectedCount ?? ids.length;
-      if (affectedCount === 0) {
-        toast.info(t("bulk.nothingDeleted"));
-      } else {
-        showUndoRestoreToast(
-          t("bulk.deleteSuccess", { count: affectedCount }),
-          ids,
-        );
-      }
-      if (
-        selectedTransaction?.id &&
-        visibleSelectedIds.has(selectedTransaction.id)
-      ) {
-        setSelectedTransaction(null);
-      }
-      setSelectedIds(new Set());
-      setIsBulkModalOpen(false);
-    } catch {
-      toast.error(t("bulk.deleteError"));
-    } finally {
-      setIsBulkDeleting(false);
-    }
-  };
+  const showSelection = selectable && selectableIds.length > 0;
 
   const dayLabels = useMemo<TransactionDayLabels>(
     () => ({
@@ -355,51 +264,6 @@ export function HistoryTable({
     dayLabels,
   ]);
 
-  const handleSelectTransaction = useCallback(
-    (tx: TransactionHistoryResponseDTO) => {
-      setSelectedTransaction(tx);
-    },
-    [],
-  );
-
-  const handleCloseDrawer = useCallback(() => {
-    setSelectedTransaction(null);
-  }, []);
-
-  const handleRequestDelete = useCallback(
-    (tx: TransactionHistoryResponseDTO) => setPendingDelete(tx),
-    [],
-  );
-
-  const handleConfirmDelete = async () => {
-    if (!pendingDelete?.id) return;
-    const deletedId = pendingDelete.id;
-    setIsDeleting(true);
-    try {
-      const res = await deleteTransactionAction(deletedId);
-      if (!res.success) {
-        toast.error(res.error || t("toasts.deleteError"));
-        return;
-      }
-      showUndoRestoreToast(t("toasts.deleteSuccess"), [deletedId]);
-
-      setSelectedIds((prev) => {
-        if (!prev.has(deletedId)) return prev;
-        const next = new Set(prev);
-        next.delete(deletedId);
-        return next;
-      });
-      if (selectedTransaction?.id === deletedId) {
-        handleCloseDrawer();
-      }
-      setPendingDelete(null);
-    } catch {
-      toast.error(t("toasts.deleteError"));
-    } finally {
-      setIsDeleting(false);
-    }
-  };
-
   return (
     <section
       className="flex flex-col gap-2 w-full"
@@ -429,7 +293,7 @@ export function HistoryTable({
           {transactions.length > 0 && (
             <div
               className={cn(
-                "hidden md:grid items-center border-l-4 border-r border-transparent text-xs font-semibold text-neutral-400 select-none gap-3 px-3.5 py-1.5",
+                "hidden md:grid items-center border-l-[3px] border-r border-transparent text-label-g font-semibold text-neutral-400 select-none gap-3 px-3.5 py-1.5",
                 showSelection
                   ? isChronological
                     ? HISTORY_GRID_COLS_SELECTABLE
@@ -475,46 +339,37 @@ export function HistoryTable({
 
           {/* LISTA AGRUPADA POR DIA OU ESTADO VAZIO DIFERENCIADO */}
           {transactions.length === 0 ? (
-            <div className="w-full flex flex-col items-center justify-center text-center rounded-2xl border border-dashed border-primary/30 bg-card/50 dark:bg-primary-dark/20 py-14 px-6 gap-3.5">
-              <div className="w-12 h-12 rounded-full bg-primary/15 dark:bg-primary/20 border border-primary/35 flex items-center justify-center text-amber-800 dark:text-gold shadow-xs">
-                {hasActiveFilters ? (
-                  <HistoryIcon size={24} aria-hidden="true" />
+            <CatalogEmptyState
+              icon={hasActiveFilters ? HistoryIcon : ReceiptText}
+              title={
+                hasActiveFilters ? t("emptyFilteredTitle") : t("emptyTitle")
+              }
+              description={
+                hasActiveFilters
+                  ? isGamified
+                    ? t("emptyFilteredDescription")
+                    : t("emptyFilteredDescriptionProductivity")
+                  : isGamified
+                    ? t("emptyDescription")
+                    : t("emptyDescriptionProductivity")
+              }
+              action={
+                hasActiveFilters ? (
+                  <button
+                    type="button"
+                    onClick={() => router.replace(pathname, { scroll: false })}
+                    className={APP_ACTION_SECONDARY}
+                  >
+                    <RotateCcw size={13} aria-hidden="true" />
+                    <span>{t("emptyFilteredClear")}</span>
+                  </button>
                 ) : (
-                  <Sparkles size={24} aria-hidden="true" />
-                )}
-              </div>
-              <div className="flex flex-col gap-1 max-w-sm">
-                <h2 className="text-body-m font-bold text-neutral-100">
-                  {hasActiveFilters ? t("emptyFilteredTitle") : t("emptyTitle")}
-                </h2>
-                <p className="text-body-s text-neutral-400">
-                  {hasActiveFilters
-                    ? isGamified
-                      ? t("emptyFilteredDescription")
-                      : t("emptyFilteredDescriptionProductivity")
-                    : isGamified
-                      ? t("emptyDescription")
-                      : t("emptyDescriptionProductivity")}
-                </p>
-              </div>
-              {hasActiveFilters ? (
-                <button
-                  type="button"
-                  onClick={() => router.replace(pathname, { scroll: false })}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-surface hover:bg-surface-hover border border-neutral-600 dark:border-white/15 text-xs font-bold text-neutral-100 transition-colors cursor-pointer"
-                >
-                  <RotateCcw size={13} aria-hidden="true" />
-                  {t("emptyFilteredClear")}
-                </button>
-              ) : (
-                <Link
-                  href="/tasks"
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gold hover:bg-gold-hover text-on-gold text-xs font-bold shadow-glow-gold-xs transition-colors"
-                >
-                  {t("emptyCtaTasks")}
-                </Link>
-              )}
-            </div>
+                  <Link href="/tasks" className={APP_ACTION_PRIMARY}>
+                    {t("emptyCtaTasks")}
+                  </Link>
+                )
+              }
+            />
           ) : !isChronological ? (
             <div className="flex flex-col gap-1.5">
               {transactions.map((tx) => (
@@ -524,6 +379,7 @@ export function HistoryTable({
                   showTimeOnly={false}
                   onSelectTransaction={handleSelectTransaction}
                   onRequestDelete={handleRequestDelete}
+                  onRequestReverse={handleRequestReverse}
                   selectable={showSelection}
                   isSelected={Boolean(tx.id && visibleSelectedIds.has(tx.id))}
                   onToggleSelect={handleToggleSelect}
@@ -545,16 +401,16 @@ export function HistoryTable({
                   )}
                 >
                   <div className="flex items-center gap-2 px-1">
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-surface/80 border border-neutral-700/80 dark:border-primary/30 text-label-g font-bold text-neutral-200 shadow-2xs">
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-surface dark:bg-popover border border-neutral-700/75 dark:border-white/12 text-label-g font-semibold text-neutral-200">
                       <Calendar
                         size={11}
                         aria-hidden="true"
-                        className="text-amber-800 dark:text-gold shrink-0"
+                        className="text-neutral-400 shrink-0"
                       />
                       <span>{group.label}</span>
                     </span>
-                    <div className="h-px flex-1 bg-neutral-700/60 dark:bg-white/10" />
-                    <span className="text-tiny text-neutral-400 font-medium tabular-nums">
+                    <div className="h-px flex-1 bg-neutral-700/60 dark:bg-white/[0.08]" />
+                    <span className="font-mono text-label-g text-neutral-400 font-medium tabular-nums">
                       {group.items.length}{" "}
                       {group.items.length === 1
                         ? t("recordSingular")
@@ -570,6 +426,7 @@ export function HistoryTable({
                         showTimeOnly
                         onSelectTransaction={handleSelectTransaction}
                         onRequestDelete={handleRequestDelete}
+                        onRequestReverse={handleRequestReverse}
                         selectable={showSelection}
                         isSelected={Boolean(
                           tx.id && visibleSelectedIds.has(tx.id),
@@ -604,11 +461,23 @@ export function HistoryTable({
         onClose={handleCloseDrawer}
         transaction={selectedTransaction}
         onRequestDelete={handleRequestDelete}
-        suspendDismiss={Boolean(pendingDelete)}
+        onRequestReverse={handleRequestReverse}
+        onUpdateNote={handleUpdateNote}
+        suspendDismiss={Boolean(pendingDelete || pendingReverse)}
         dateFormat={dateFormat}
         timeFormat={timeFormat}
         userTimeZone={userTimeZone}
         metadataLabels={metadataLabels}
+      />
+
+      {/* CONFIRMAÇÃO DE ESTORNO REAL */}
+      <ReverseTransactionConfirmModal
+        transaction={pendingReverse}
+        isGamified={isGamified}
+        locale={locale}
+        isReversing={isReversing}
+        onClose={() => setPendingReverse(null)}
+        onConfirm={handleConfirmReverse}
       />
 
       {/* CONFIRMAÇÃO DE REMOÇÃO UNITÁRIA */}

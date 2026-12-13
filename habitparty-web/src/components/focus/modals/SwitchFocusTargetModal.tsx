@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
+import { APP_ACTION_SECONDARY } from "@/components/ui/appActionStyles";
 import { BaseModal } from "@/components/ui/BaseModal";
 import { useExperienceMode } from "@/hooks/useExperienceMode";
 import { useFocusTimerStore } from "@/store/focusTimerStore";
@@ -22,12 +23,19 @@ import {
 /**
  * Folha isolada para o tempo decorrido na comparação de sessão (evita 1Hz no modal inteiro).
  */
-function SwitchTargetElapsedBadge() {
+function SwitchTargetElapsedBadge({ isGamified }: { isGamified: boolean }) {
   const t = useTranslations("focus.switchTargetModal");
   const elapsedSeconds = useFocusTimerStore((s) => s.elapsedSeconds);
   return (
-    <span className="flex items-center gap-1 text-label-g font-semibold text-gold-ink dark:text-gold mt-0.5">
-      <Timer size={12} />
+    <span
+      className={cn(
+        "flex items-center gap-1 text-label-g font-mono tabular-nums font-semibold mt-0.5",
+        isGamified
+          ? "text-gold-ink dark:text-gold"
+          : "text-sky-700 dark:text-info",
+      )}
+    >
+      <Timer size={12} aria-hidden="true" />
       {t("elapsed", { time: formatDurationMinSec(elapsedSeconds) })}
     </span>
   );
@@ -86,24 +94,28 @@ function SwitchTargetSaveOption({
       onClick={onSave}
       disabled={!canSaveCurrent || isSaving}
       className={cn(
-        "w-full text-left p-3.5 rounded-xl border transition-colors flex items-start gap-3 group",
+        "w-full text-left p-3.5 rounded-xl border transition-colors flex items-start gap-3 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
         canSaveCurrent
-          ? "border-emerald-500/35 bg-emerald-500/10 hover:bg-emerald-500/15 hover:border-emerald-500/60 dark:border-emerald-500/30 dark:hover:bg-emerald-500/20 cursor-pointer disabled:opacity-50"
-          : "border-neutral-700 bg-surface/60 dark:border-primary/20 dark:bg-surface/40 opacity-60 cursor-not-allowed",
+          ? "border-emerald-500/35 bg-emerald-500/8 hover:bg-emerald-500/14 hover:border-emerald-500/55 dark:border-emerald-500/30 dark:hover:bg-emerald-500/18 cursor-pointer disabled:opacity-50"
+          : "border-neutral-700/75 bg-surface/60 dark:border-white/10 dark:bg-white/3 opacity-60 cursor-not-allowed",
       )}
     >
       <div
         className={cn(
-          "w-9 h-9 rounded-lg flex items-center justify-center shrink-0 mt-0.5 transition-transform",
+          "size-9 rounded-lg flex items-center justify-center shrink-0 mt-0.5 border",
           canSaveCurrent
-            ? "bg-emerald-500/15 text-success-300 dark:bg-emerald-500/20 dark:text-emerald-400 group-hover:scale-105"
-            : "bg-surface-hover dark:bg-neutral-800 text-neutral-400",
+            ? "bg-emerald-500/12 border-emerald-500/30 text-success-300 dark:bg-emerald-500/18 dark:text-emerald-400"
+            : "bg-surface dark:bg-white/6 border-neutral-700/75 dark:border-white/10 text-neutral-400",
         )}
       >
         {isSaving ? (
-          <Loader2 size={18} className="animate-spin" />
+          <Loader2
+            size={18}
+            aria-hidden="true"
+            className="motion-safe:animate-spin"
+          />
         ) : (
-          <CheckCircle2 size={18} />
+          <CheckCircle2 size={18} aria-hidden="true" />
         )}
       </div>
       <div className="flex-1 min-w-0">
@@ -145,7 +157,7 @@ function SwitchTargetMinOneMinBadge() {
   const elapsedSeconds = useFocusTimerStore((s) => s.elapsedSeconds);
   const secondsUntilCanSave = Math.max(0, 60 - elapsedSeconds);
   return (
-    <span className="px-1.5 py-0.5 rounded text-tiny font-semibold bg-surface dark:bg-neutral-800 text-neutral-400 border border-neutral-700 tabular-nums">
+    <span className="px-1.5 py-0.5 rounded text-tiny font-mono font-semibold bg-surface dark:bg-white/6 text-neutral-400 border border-neutral-700/75 dark:border-white/12 tabular-nums">
       {t("minOneMinBadge", { seconds: secondsUntilCanSave })}
     </span>
   );
@@ -248,12 +260,15 @@ export function SwitchFocusTargetModal({
       onClose={onClose}
       preventClose={isSaving}
       maxWidth="max-w-lg"
+      headerIconVariant="plain"
+      headerIconClassName="text-neutral-300"
+      headerIcon={<ArrowRightLeft size={20} aria-hidden="true" />}
       title={t("title")}
       description={t("description")}
     >
       <div className="flex flex-col gap-4 mt-2">
         {/* Banner de Comparação Visual */}
-        <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-surface/70 border border-neutral-700 dark:border-primary/30">
+        <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-surface/65 dark:bg-white/4 border border-neutral-700/75 dark:border-white/10">
           <div className="flex flex-col min-w-0 flex-1">
             <span className="text-label-g text-neutral-400 font-medium">
               {t("currentSessionLabel")}
@@ -264,7 +279,7 @@ export function SwitchFocusTargetModal({
             >
               {currentName}
             </span>
-            <SwitchTargetElapsedBadge />
+            <SwitchTargetElapsedBadge isGamified={isGamified} />
             <span className="text-label-g text-neutral-400 mt-0.5">
               {isCurrentInventory
                 ? isGamified
@@ -276,16 +291,16 @@ export function SwitchFocusTargetModal({
             </span>
           </div>
 
-          <div className="w-8 h-8 rounded-full bg-primary/15 border border-primary/25 text-primary dark:bg-primary/20 dark:border-primary/30 flex items-center justify-center shrink-0 dark:text-gold shadow-glow-gold-xs">
-            <ArrowRight size={15} />
+          <div className="size-8 rounded-full bg-surface dark:bg-white/8 border border-neutral-700/75 dark:border-white/12 text-neutral-300 flex items-center justify-center shrink-0">
+            <ArrowRight size={15} aria-hidden="true" />
           </div>
 
           <div className="flex flex-col min-w-0 flex-1 text-right">
-            <span className="text-label-g text-gold-ink dark:text-gold/90 font-medium">
+            <span className="text-label-g text-primary dark:text-primary-light font-medium">
               {t("newTargetLabel")}
             </span>
             <span
-              className="text-body-s font-bold text-gold-ink dark:text-gold truncate"
+              className="text-body-s font-bold text-neutral-100 truncate"
               title={newTargetName}
             >
               {newTargetName}
@@ -310,17 +325,17 @@ export function SwitchFocusTargetModal({
               type="button"
               onClick={handleTransfer}
               disabled={isSaving}
-              className="w-full text-left p-3.5 rounded-xl border border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 hover:border-amber-500 dark:border-gold/40 dark:bg-gold/10 dark:hover:bg-gold/20 dark:hover:border-gold transition-colors flex items-start gap-3 group cursor-pointer shadow-glow-gold-xs disabled:opacity-50"
+              className="w-full text-left p-3.5 rounded-xl border border-primary/45 bg-primary/8 hover:bg-primary/14 hover:border-primary/65 dark:bg-primary/12 dark:hover:bg-primary/18 transition-colors flex items-start gap-3 cursor-pointer disabled:opacity-50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
             >
-              <div className="w-9 h-9 rounded-lg bg-amber-500/20 text-gold-ink dark:bg-gold/20 dark:text-gold flex items-center justify-center shrink-0 mt-0.5 group-hover:scale-105 transition-transform">
-                <ArrowRightLeft size={18} />
+              <div className="size-9 rounded-lg bg-primary/15 border border-primary/30 text-primary dark:bg-primary/20 dark:text-primary-light flex items-center justify-center shrink-0 mt-0.5">
+                <ArrowRightLeft size={18} aria-hidden="true" />
               </div>
               <div className="flex-1 min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-body-s font-bold text-neutral-100">
                     {t("transferTitle")}
                   </span>
-                  <span className="px-1.5 py-0.5 rounded text-tiny font-bold bg-gold text-on-gold">
+                  <span className="px-1.5 py-0.5 rounded text-tiny font-semibold bg-primary text-on-primary">
                     {t("recommendedBadge")}
                   </span>
                 </div>
@@ -330,9 +345,9 @@ export function SwitchFocusTargetModal({
               </div>
             </button>
           ) : (
-            <div className="w-full text-left p-3 rounded-xl border border-neutral-700 bg-surface/60 dark:border-primary/20 dark:bg-surface/40 opacity-60 flex items-start gap-3">
-              <div className="w-8 h-8 rounded-lg bg-surface-hover dark:bg-neutral-800 text-neutral-400 flex items-center justify-center shrink-0 mt-0.5">
-                <ArrowRightLeft size={16} />
+            <div className="w-full text-left p-3 rounded-xl border border-neutral-700/75 bg-surface/60 dark:border-white/10 dark:bg-white/3 opacity-60 flex items-start gap-3">
+              <div className="size-8 rounded-lg bg-surface dark:bg-white/6 border border-neutral-700/75 dark:border-white/10 text-neutral-400 flex items-center justify-center shrink-0 mt-0.5">
+                <ArrowRightLeft size={16} aria-hidden="true" />
               </div>
               <div className="flex-1 min-w-0">
                 <span className="text-xs font-semibold text-neutral-300">
@@ -359,10 +374,10 @@ export function SwitchFocusTargetModal({
             type="button"
             onClick={handleDiscard}
             disabled={isSaving}
-            className="w-full text-left p-3.5 rounded-xl border border-rose-500/25 bg-rose-500/5 hover:bg-rose-500/15 hover:border-rose-500/45 transition-colors flex items-start gap-3 group cursor-pointer disabled:opacity-50"
+            className="w-full text-left p-3.5 rounded-xl border border-rose-500/25 bg-rose-500/6 hover:bg-rose-500/12 hover:border-rose-500/45 transition-colors flex items-start gap-3 cursor-pointer disabled:opacity-50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
           >
-            <div className="w-9 h-9 rounded-lg bg-rose-500/15 text-rose-700 dark:text-rose-400 flex items-center justify-center shrink-0 mt-0.5 group-hover:scale-105 transition-transform">
-              <RotateCcw size={18} />
+            <div className="size-9 rounded-lg bg-rose-500/12 border border-rose-500/30 text-rose-700 dark:text-rose-400 flex items-center justify-center shrink-0 mt-0.5">
+              <RotateCcw size={18} aria-hidden="true" />
             </div>
             <div className="flex-1 min-w-0">
               <span className="text-body-s font-bold text-neutral-100">
@@ -383,14 +398,14 @@ export function SwitchFocusTargetModal({
         </div>
 
         {/* Rodapé com botão de Cancelar / Manter Atual */}
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-end pt-3 border-t border-neutral-700 dark:border-primary/20">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-end pt-3 border-t border-neutral-700/75 dark:border-white/10">
           <button
             type="button"
             onClick={onClose}
             disabled={isSaving}
             className={cn(
-              "w-full sm:w-auto px-4 py-2.5 sm:py-2 rounded-lg text-xs font-semibold text-neutral-400 hover:text-neutral-100 hover:bg-surface dark:hover:bg-white/10 transition-colors cursor-pointer",
-              isSaving && "opacity-50 cursor-not-allowed",
+              APP_ACTION_SECONDARY,
+              "w-full sm:w-auto px-4 py-2.5 sm:py-2 rounded-lg text-xs",
             )}
           >
             {t("keepCurrentSession")}

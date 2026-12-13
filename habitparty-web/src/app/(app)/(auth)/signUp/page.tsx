@@ -1,4 +1,4 @@
-import { Crown, Sparkles } from "lucide-react";
+import { Crown, Shield } from "lucide-react";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { AuthPageShell } from "@/components/auth/AuthPageShell";
@@ -51,7 +51,7 @@ export default async function SignUpPage({ searchParams }: SignUpPageProps) {
               aria-hidden="true"
             />
           ) : (
-            <Sparkles
+            <Shield
               className="w-4 h-4 text-primary dark:text-primary-light shrink-0 mt-0.5"
               aria-hidden="true"
             />

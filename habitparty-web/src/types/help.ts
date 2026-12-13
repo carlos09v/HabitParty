@@ -35,5 +35,4 @@ export interface HelpTableEntry {
 
 export interface HelpProductivityStep {
   step: 1 | 2 | 3 | 4;
-  badgeClassName: string;
 }

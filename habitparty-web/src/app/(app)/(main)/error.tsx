@@ -1,8 +1,14 @@
 "use client";
 
+import { AlertTriangle, ArrowLeft, RotateCcw } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useEffect } from "react";
+import {
+  APP_ACTION_PRIMARY,
+  APP_ACTION_SECONDARY,
+} from "@/components/ui/appActionStyles";
+import { cn } from "@/utils";
 
 export default function MainError({
   error,
@@ -19,47 +25,46 @@ export default function MainError({
   }, [error]);
 
   return (
-    <div className="flex flex-col items-center justify-center min-h-[80vh] px-4 w-full">
-      <div className="bg-card border border-neutral-700 dark:border-surface-hover p-8 rounded-xl shadow-lg max-w-md w-full text-center flex flex-col items-center gap-6 animate-in fade-in zoom-in-95 duration-300">
-        {/* Ícone Contextual de Erro (Vermelho Danger) */}
-        <div className="w-16 h-16 rounded-full bg-danger-500/20 flex items-center justify-center mb-2">
-          <svg
-            className="w-8 h-8 text-danger-500"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-            strokeWidth={2}
-            aria-hidden="true"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
-            />
-          </svg>
+    <div className="flex flex-1 flex-col items-center justify-center min-h-[75dvh] px-4 py-8 w-full">
+      <div
+        role="alert"
+        className="app-card rounded-2xl p-6 sm:p-8 max-w-md w-full text-center flex flex-col items-center gap-5"
+      >
+        <div className="size-12 rounded-xl bg-danger-500/12 border border-danger-500/30 flex items-center justify-center text-danger-500 dark:text-rose-400 shrink-0">
+          <AlertTriangle size={22} aria-hidden="true" />
         </div>
 
-        <div>
-          <h2 className="text-2xl font-bold text-neutral-50 mb-2">
+        <div className="flex flex-col gap-1.5">
+          <h1 className="display-heading text-subtitle-s sm:text-subtitle-m font-bold text-neutral-50">
             {t("title")}
-          </h2>
-          <p className="text-neutral-300 text-sm">{t("description")}</p>
+          </h1>
+          <p className="editorial-prose text-body-s text-neutral-300 leading-relaxed">
+            {t("description")}
+          </p>
         </div>
 
-        <div className="flex flex-col w-full gap-3 mt-4">
+        <div className="flex flex-col w-full gap-2.5 pt-2">
           <button
             type="button"
             onClick={() => reset()}
-            className="w-full py-3.5 rounded-lg bg-primary hover:bg-primary-dark text-white font-bold transition-colors shadow-sm dark:shadow-[0_0_15px_color-mix(in_srgb,var(--color-primary)_20%,transparent)] focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 focus:ring-offset-background cursor-pointer"
+            className={cn(
+              APP_ACTION_PRIMARY,
+              "w-full justify-center py-3 px-4 rounded-xl text-sm",
+            )}
           >
-            {t("retryButton")}
+            <RotateCcw size={15} aria-hidden="true" className="shrink-0" />
+            <span>{t("retryButton")}</span>
           </button>
 
           <Link
             href="/dashboard"
-            className="w-full py-3.5 rounded-lg border border-neutral-700 dark:border-surface hover:border-neutral-600 dark:hover:border-surface-hover bg-surface hover:bg-surface-hover text-neutral-100 font-semibold transition-colors flex items-center justify-center focus:outline-none focus:ring-2 focus:ring-surface focus:ring-offset-2 focus:ring-offset-background"
+            className={cn(
+              APP_ACTION_SECONDARY,
+              "w-full justify-center py-3 px-4 rounded-xl text-sm",
+            )}
           >
-            {t("backButton")}
+            <ArrowLeft size={15} aria-hidden="true" className="shrink-0" />
+            <span>{t("backButton")}</span>
           </Link>
         </div>
       </div>

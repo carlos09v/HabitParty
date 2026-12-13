@@ -24,7 +24,6 @@ import { cn } from "@/utils";
 import { CATALOG_CARD_GRID_CLASS } from "@/utils/catalogLayout";
 
 const DND_MODIFIERS = [restrictToParentElement, restrictToWindowEdges];
-const EMPTY_SENSORS: SensorDescriptor<SensorOptions>[] = [];
 
 export interface CatalogGridListShellProps {
   dndContextId?: string;
@@ -90,9 +89,9 @@ export function CatalogGridListShell({
   return (
     <DndContext
       id={dndContextId}
-      sensors={isDndDisabled ? EMPTY_SENSORS : sensors}
+      sensors={sensors}
       collisionDetection={closestCenter}
-      onDragEnd={onDragEnd}
+      onDragEnd={isDndDisabled ? undefined : onDragEnd}
       modifiers={DND_MODIFIERS}
     >
       <SortableContext

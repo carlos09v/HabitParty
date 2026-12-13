@@ -1,8 +1,14 @@
 "use client";
 
-import { CheckCircle2, Compass, History, Rocket, Sparkles } from "lucide-react";
+import { CheckCircle2, CircleDot, History, Rocket } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type KeyboardEvent, useId, useRef, useState } from "react";
+import { AppSectionHeader } from "@/components/ui/AppSectionHeader";
+import {
+  APP_SEGMENT_ACTIVE,
+  APP_SEGMENT_CONTAINER,
+  APP_SEGMENT_INACTIVE,
+} from "@/components/ui/appActionStyles";
 import {
   RELEASED_APP_VERSIONS_DESC,
   UPCOMING_APP_VERSIONS,
@@ -23,6 +29,7 @@ const HELP_UPDATES_TABS: readonly HelpUpdatesTab[] = [
 export function HelpChangelogSection() {
   const t = useTranslations("help.changelog");
   const baseId = useId();
+  const headingId = `${baseId}-heading`;
   const [activeTab, setActiveTab] = useState<HelpUpdatesTab>("changelog");
   const tabRefs = useRef<Record<HelpUpdatesTab, HTMLButtonElement | null>>({
     changelog: null,
@@ -65,72 +72,67 @@ export function HelpChangelogSection() {
   return (
     <section
       id="novidades"
-      className="flex flex-col gap-5 pt-6 border-t border-primary/20 scroll-mt-24"
+      aria-labelledby={headingId}
+      className="flex flex-col gap-4 pt-6 border-t border-neutral-700/75 dark:border-white/[0.09] scroll-mt-24"
     >
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <div className="min-w-0">
-          <div className="flex items-center gap-2 mb-1">
-            {activeTab === "changelog" ? (
-              <History
-                className="text-success-400 shrink-0"
-                size={20}
-                aria-hidden="true"
-              />
-            ) : (
-              <Compass
-                className="text-gold-ink dark:text-gold shrink-0"
-                size={20}
-                aria-hidden="true"
-              />
-            )}
-            <h2 className="text-body-m sm:text-subtitle-s font-bold text-neutral-100">
-              {t("sectionTitle")}
-            </h2>
-          </div>
-          <p className="text-body-s text-neutral-300">{t("sectionSubtitle")}</p>
-        </div>
+      <div className="flex flex-col gap-1.5">
+        <AppSectionHeader
+          title={t("sectionTitle")}
+          titleId={headingId}
+          actions={
+            <div
+              role="tablist"
+              aria-label={t("tabsAriaLabel")}
+              className={cn(
+                APP_SEGMENT_CONTAINER,
+                "shrink-0 self-start sm:self-auto overflow-x-auto max-w-full custom-scrollbar",
+              )}
+            >
+              {HELP_UPDATES_TABS.map((tab, index) => {
+                const isSelected = activeTab === tab;
+                const isChangelog = tab === "changelog";
 
-        <div
-          role="tablist"
-          aria-label={t("tabsAriaLabel")}
-          className="inline-flex items-center p-1 rounded-xl bg-surface/80 dark:bg-card/80 border border-neutral-700 dark:border-primary/25 shrink-0 self-start sm:self-auto"
-        >
-          {HELP_UPDATES_TABS.map((tab, index) => {
-            const isSelected = activeTab === tab;
-            const isChangelog = tab === "changelog";
-
-            return (
-              <button
-                key={tab}
-                ref={(el) => {
-                  tabRefs.current[tab] = el;
-                }}
-                id={getTabId(tab)}
-                type="button"
-                role="tab"
-                aria-selected={isSelected}
-                tabIndex={isSelected ? 0 : -1}
-                onClick={() => setActiveTab(tab)}
-                onKeyDown={(e) => handleTabKeyDown(e, index)}
-                className={cn(
-                  "relative inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer border outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
-                  isSelected
-                    ? isChangelog
-                      ? "bg-success-500/15 text-success-400 border-success-500/40 after:content-[''] after:absolute after:inset-x-2.5 after:bottom-0 after:border-b-2 after:border-current"
-                      : "bg-amber-500/15 dark:bg-gold/15 text-gold-ink dark:text-gold border-amber-500/40 dark:border-gold/40 after:content-[''] after:absolute after:inset-x-2.5 after:bottom-0 after:border-b-2 after:border-current"
-                    : "text-neutral-300 hover:text-neutral-100 border-transparent",
-                )}
-              >
-                {isChangelog ? (
-                  <History size={14} className="shrink-0" aria-hidden="true" />
-                ) : (
-                  <Rocket size={14} className="shrink-0" aria-hidden="true" />
-                )}
-                <span>{t(`tabs.${tab}`)}</span>
-              </button>
-            );
-          })}
-        </div>
+                return (
+                  <button
+                    key={tab}
+                    ref={(el) => {
+                      tabRefs.current[tab] = el;
+                    }}
+                    id={getTabId(tab)}
+                    type="button"
+                    role="tab"
+                    aria-selected={isSelected}
+                    tabIndex={isSelected ? 0 : -1}
+                    onClick={() => setActiveTab(tab)}
+                    onKeyDown={(e) => handleTabKeyDown(e, index)}
+                    className={cn(
+                      "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer select-none outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
+                      isSelected ? APP_SEGMENT_ACTIVE : APP_SEGMENT_INACTIVE,
+                    )}
+                  >
+                    {isChangelog ? (
+                      <History
+                        size={13}
+                        className="shrink-0"
+                        aria-hidden="true"
+                      />
+                    ) : (
+                      <Rocket
+                        size={13}
+                        className="shrink-0"
+                        aria-hidden="true"
+                      />
+                    )}
+                    <span>{t(`tabs.${tab}`)}</span>
+                  </button>
+                );
+              })}
+            </div>
+          }
+        />
+        <p className="editorial-prose text-body-s text-neutral-300 max-w-[70ch] leading-relaxed">
+          {t("sectionSubtitle")}
+        </p>
       </div>
 
       <div
@@ -138,7 +140,7 @@ export function HelpChangelogSection() {
         aria-labelledby={activeTabId}
         // biome-ignore lint/a11y/noNoninteractiveTabindex: Painel de aba focável conforme padrão WAI-ARIA quando não contém controles interativos
         tabIndex={0}
-        className="grid grid-cols-1 md:grid-cols-2 gap-4 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+        className="grid grid-cols-1 md:grid-cols-2 gap-3.5 rounded-xl outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
       >
         {items.map((item, idx) => {
           const highlights = t.raw(
@@ -150,10 +152,9 @@ export function HelpChangelogSection() {
             <article
               key={item.helpId}
               className={cn(
-                "rounded-xl border p-5 flex flex-col gap-3",
-                item.isReleased
-                  ? "bg-card dark:bg-surface/50 border-success-500/30 dark:border-success-500/25 shadow-xs dark:shadow-none"
-                  : "bg-card dark:bg-surface/40 border-neutral-700 dark:border-primary/25 shadow-xs dark:shadow-none",
+                "app-card rounded-xl p-5 flex flex-col gap-3",
+                item.isCurrent &&
+                  "border-emerald-500/40 dark:border-emerald-400/35",
                 isLastOdd && "md:col-span-2",
               )}
             >
@@ -161,38 +162,38 @@ export function HelpChangelogSection() {
                 <div className="flex items-center gap-2">
                   <span
                     className={cn(
-                      "px-2.5 py-0.5 rounded-md text-xs font-extrabold tracking-wide font-mono",
+                      "px-2.5 py-0.5 rounded-md text-xs font-mono font-semibold tabular-nums border",
                       item.isReleased
-                        ? "bg-success-500/15 text-success-400"
-                        : "bg-amber-500/15 dark:bg-gold/15 text-gold-ink dark:text-gold",
+                        ? "bg-emerald-500/12 border-emerald-500/30 text-success-300 dark:text-emerald-300"
+                        : "bg-primary/10 border-primary/25 text-primary dark:bg-primary/20 dark:border-primary-light/30 dark:text-primary-light",
                     )}
                   >
                     {item.version}
                   </span>
-                  <span className="text-tiny font-semibold text-neutral-400">
+                  <span className="text-label-g font-semibold text-neutral-400">
                     {t(`items.${item.helpId}.statusLabel`)}
                   </span>
                 </div>
 
                 {item.isCurrent && (
-                  <span className="px-2 py-0.5 rounded-md text-[11px] font-bold bg-primary/15 border border-primary/25 text-primary dark:text-neutral-100 dark:border-primary-light/35">
+                  <span className="px-2 py-0.5 rounded-md text-label-g font-semibold bg-emerald-500/12 border border-emerald-500/30 text-success-300 dark:text-emerald-300">
                     {t("currentBadge")}
                   </span>
                 )}
               </div>
 
               <div>
-                <h3 className="text-body-m font-bold text-neutral-50">
+                <h3 className="text-body-m font-bold text-neutral-50 leading-snug">
                   {t(`items.${item.helpId}.title`)}
                 </h3>
-                <p className="text-tiny text-neutral-300 mt-1 leading-relaxed">
+                <p className="editorial-prose text-xs text-neutral-300 mt-1 leading-relaxed">
                   {t(`items.${item.helpId}.summary`)}
                 </p>
               </div>
 
               <ul
                 className={cn(
-                  "space-y-2 pt-3 border-t border-neutral-700/60 dark:border-white/10",
+                  "editorial-prose space-y-2 pt-3 border-t border-neutral-700/60 dark:border-white/[0.08]",
                   isLastOdd &&
                     "md:grid md:grid-cols-2 md:gap-x-6 md:gap-y-2 md:space-y-0",
                 )}
@@ -206,13 +207,13 @@ export function HelpChangelogSection() {
                       <CheckCircle2
                         size={14}
                         aria-hidden="true"
-                        className="text-success-400 shrink-0 mt-0.5"
+                        className="text-success-300 dark:text-emerald-400 shrink-0 mt-0.5"
                       />
                     ) : (
-                      <Sparkles
+                      <CircleDot
                         size={14}
                         aria-hidden="true"
-                        className="text-gold-ink dark:text-gold shrink-0 mt-0.5"
+                        className="text-primary dark:text-primary-light shrink-0 mt-0.5"
                       />
                     )}
                     <span>{point}</span>

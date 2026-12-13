@@ -1,0 +1,852 @@
+"use client";
+
+import { closestCenter, DndContext, type DragEndEvent } from "@dnd-kit/core";
+import {
+  restrictToParentElement,
+  restrictToVerticalAxis,
+} from "@dnd-kit/modifiers";
+import {
+  arrayMove,
+  SortableContext,
+  verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
+import {
+  ChevronDown,
+  ChevronRight,
+  Link2,
+  ListChecks,
+  Loader2,
+  Plus,
+  Search,
+  Trash2,
+  X,
+} from "lucide-react";
+import { useTranslations } from "next-intl";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import { toast } from "sonner";
+import {
+  addRewardQueueItemAction,
+  clearCompletedRewardQueueAction,
+  deleteRewardQueueItemAction,
+  getRewardQueueAction,
+  reorderRewardQueueAction,
+  updateRewardQueueItemAction,
+} from "@/actions/rewardActions";
+import { RewardQueueItemRow } from "@/components/reward/RewardQueueItemRow";
+import { APP_ACTION_SECONDARY } from "@/components/ui/appActionStyles";
+import { BaseModal } from "@/components/ui/BaseModal";
+import { Input } from "@/components/ui/Input";
+import { useDndSensors } from "@/hooks/useDndSensors";
+import { useInFlightSet } from "@/hooks/useInFlightSet";
+import { useLatestRef } from "@/hooks/useLatestRef";
+import type { RewardQueueItemDTO } from "@/types/reward";
+import { cn } from "@/utils";
+import { partitionQueueItems, REWARD_QUEUE_LIMITS } from "@/utils/rewardQueue";
+import { normalizeSafeExternalUrl } from "@/utils/url";
+
+interface RewardQueueModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  rewardId: string;
+  rewardTitle: string;
+  initialItems?: RewardQueueItemDTO[] | null;
+  onQueueChanged?: (rewardId: string, nextItems: RewardQueueItemDTO[]) => void;
+}
+
+const REORDER_DEBOUNCE_MS = 350;
+const SEARCH_THRESHOLD = 8;
+const DND_MODIFIERS = [restrictToVerticalAxis, restrictToParentElement];
+
+function areQueueListsEqual(
+  a?: RewardQueueItemDTO[] | null,
+  b?: RewardQueueItemDTO[] | null,
+): boolean {
+  const listA = a ?? [];
+  const listB = b ?? [];
+  if (listA.length !== listB.length) return false;
+  return listA.every((item, idx) => {
+    const other = listB[idx];
+    return (
+      Boolean(other) &&
+      item.id === other.id &&
+      item.title === other.title &&
+      (item.url ?? null) === (other.url ?? null) &&
+      Boolean(item.completed) === Boolean(other.completed) &&
+      item.orderIndex === other.orderIndex
+    );
+  });
+}
+
+export function RewardQueueModal({
+  isOpen,
+  onClose,
+  rewardId,
+  rewardTitle,
+  initialItems,
+  onQueueChanged,
+}: RewardQueueModalProps) {
+  const t = useTranslations("rewards.queueModal");
+  const addErrorId = useId();
+  const urlWrapperId = useId();
+  const sensors = useDndSensors();
+
+  const [items, setItems] = useState<RewardQueueItemDTO[]>(
+    () => initialItems ?? [],
+  );
+  const [isLoading, setIsLoading] = useState(false);
+  const [newTitle, setNewTitle] = useState("");
+  const [newUrl, setNewUrl] = useState("");
+  const [showUrlInput, setShowUrlInput] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [isAdding, setIsAdding] = useState(false);
+  const [isClearingCompleted, setIsClearingCompleted] = useState(false);
+  const [isConfirmingClearCompleted, setIsConfirmingClearCompleted] =
+    useState(false);
+  const [showCompleted, setShowCompleted] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [addError, setAddError] = useState<string | null>(null);
+
+  const {
+    activeIds: busyItemIds,
+    has: isItemBusy,
+    setPending: setItemBusy,
+  } = useInFlightSet();
+
+  const titleInputRef = useRef<HTMLInputElement | null>(null);
+  const urlInputRef = useRef<HTMLInputElement | null>(null);
+  const initialItemsRef = useLatestRef(initialItems);
+  const onQueueChangedRef = useLatestRef(onQueueChanged);
+  const itemsRef = useRef<RewardQueueItemDTO[]>(initialItems ?? []);
+  const hasLocalMutationRef = useRef(false);
+  const reorderTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const reorderBaselineRef = useRef<RewardQueueItemDTO[] | null>(null);
+  const reorderSeqRef = useRef(0);
+
+  const isLimitReached =
+    items.length >= REWARD_QUEUE_LIMITS.MAX_ITEMS_PER_GROUP;
+  const isUrlFieldOpen = showUrlInput || newUrl.length > 0;
+
+  const commitItems = useCallback(
+    (updater: (prev: RewardQueueItemDTO[]) => RewardQueueItemDTO[]) => {
+      const next = updater(itemsRef.current);
+      itemsRef.current = next;
+      setItems(next);
+      onQueueChangedRef.current?.(rewardId, next);
+    },
+    [onQueueChangedRef, rewardId],
+  );
+
+  const flushReorder = useCallback(async () => {
+    if (reorderTimerRef.current) {
+      clearTimeout(reorderTimerRef.current);
+      reorderTimerRef.current = null;
+    }
+    const baseline = reorderBaselineRef.current;
+    if (!baseline) return;
+    const orderedIds = itemsRef.current.map((item) => item.id);
+    const reqSeq = ++reorderSeqRef.current;
+    try {
+      const res = await reorderRewardQueueAction(rewardId, orderedIds);
+      if (reqSeq !== reorderSeqRef.current) return;
+      reorderBaselineRef.current = null;
+      if (!res.success) {
+        commitItems(() => baseline);
+        toast.error(res.error || t("saveError"));
+      } else if (res.data) {
+        const synced = res.data;
+        commitItems(() => synced);
+      }
+    } catch {
+      if (reqSeq === reorderSeqRef.current) {
+        reorderBaselineRef.current = null;
+        commitItems(() => baseline);
+        toast.error(t("saveError"));
+      }
+    }
+  }, [commitItems, rewardId, t]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const seed = initialItemsRef.current ?? [];
+    hasLocalMutationRef.current = false;
+    if (reorderTimerRef.current) {
+      clearTimeout(reorderTimerRef.current);
+      reorderTimerRef.current = null;
+    }
+    reorderBaselineRef.current = null;
+    reorderSeqRef.current += 1;
+    itemsRef.current = seed;
+    setItems(seed);
+    setNewTitle("");
+    setNewUrl("");
+    setShowUrlInput(false);
+    setSearchQuery("");
+    setEditingId(null);
+    setConfirmDeleteId(null);
+    setAddError(null);
+    setIsAdding(false);
+    setIsClearingCompleted(false);
+    setIsConfirmingClearCompleted(false);
+    setShowCompleted(false);
+    let cancelled = false;
+    setIsLoading(true);
+    void getRewardQueueAction(rewardId)
+      .then((res) => {
+        if (cancelled || hasLocalMutationRef.current) return;
+        if (res.success && res.data) {
+          itemsRef.current = res.data;
+          setItems(res.data);
+          if (!areQueueListsEqual(seed, res.data)) {
+            onQueueChangedRef.current?.(rewardId, res.data);
+          }
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoading(false);
+      });
+    return () => {
+      cancelled = true;
+      if (reorderTimerRef.current) {
+        clearTimeout(reorderTimerRef.current);
+        reorderTimerRef.current = null;
+        void reorderRewardQueueAction(
+          rewardId,
+          itemsRef.current.map((item) => item.id),
+        );
+      }
+    };
+  }, [isOpen, rewardId, initialItemsRef, onQueueChangedRef]);
+
+  const handleToggleUrlInput = () => {
+    if (isUrlFieldOpen) {
+      setShowUrlInput(false);
+      setNewUrl("");
+      setAddError(null);
+      return;
+    }
+    setShowUrlInput(true);
+    window.requestAnimationFrame(() => {
+      urlInputRef.current?.focus();
+    });
+  };
+
+  const handleAdd = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (
+      isAdding ||
+      isClearingCompleted ||
+      itemsRef.current.length >= REWARD_QUEUE_LIMITS.MAX_ITEMS_PER_GROUP
+    ) {
+      return;
+    }
+    const trimmedTitle = newTitle.trim();
+    const rawUrl = newUrl.trim();
+    if (!trimmedTitle) {
+      setAddError(t("titleRequired"));
+      titleInputRef.current?.focus();
+      return;
+    }
+    const normalizedUrl = rawUrl ? normalizeSafeExternalUrl(rawUrl) : null;
+    if (
+      rawUrl &&
+      (!normalizedUrl ||
+        normalizedUrl.length > REWARD_QUEUE_LIMITS.MAX_URL_LENGTH)
+    ) {
+      setAddError(t("invalidUrl"));
+      setShowUrlInput(true);
+      window.requestAnimationFrame(() => {
+        urlInputRef.current?.focus();
+      });
+      return;
+    }
+    setAddError(null);
+    if (reorderTimerRef.current) {
+      await flushReorder();
+    }
+    hasLocalMutationRef.current = true;
+    setIsAdding(true);
+    try {
+      const res = await addRewardQueueItemAction(
+        rewardId,
+        trimmedTitle,
+        normalizedUrl,
+      );
+      if (!res.success || !res.data) {
+        toast.error((!res.success && res.error) || t("saveError"));
+        return;
+      }
+      const createdItem = res.data;
+      commitItems((prev) => [...prev, createdItem]);
+      setNewTitle("");
+      setNewUrl("");
+      setShowUrlInput(false);
+      window.requestAnimationFrame(() => {
+        titleInputRef.current?.focus();
+      });
+    } finally {
+      setIsAdding(false);
+    }
+  };
+
+  const handleToggleCompleted = async (item: RewardQueueItemDTO) => {
+    if (isClearingCompleted || isItemBusy(item.id)) return;
+    if (reorderTimerRef.current) {
+      await flushReorder();
+    }
+    hasLocalMutationRef.current = true;
+    setConfirmDeleteId((prev) => (prev === item.id ? null : prev));
+    setIsConfirmingClearCompleted(false);
+    const nextCompleted = !item.completed;
+
+    // Atualização otimista imediata com rollback cirúrgico em falha
+    commitItems((prev) =>
+      prev.map((curr) =>
+        curr.id === item.id ? { ...curr, completed: nextCompleted } : curr,
+      ),
+    );
+    setItemBusy(item.id, true);
+    try {
+      const res = await updateRewardQueueItemAction(item.id, {
+        completed: nextCompleted,
+      });
+      if (!res.success || !res.data) {
+        commitItems((prev) =>
+          prev.map((curr) => (curr.id === item.id ? item : curr)),
+        );
+        toast.error((!res.success && res.error) || t("saveError"));
+        return;
+      }
+      const updatedItem = res.data;
+      commitItems((prev) =>
+        prev.map((curr) => (curr.id === item.id ? updatedItem : curr)),
+      );
+    } catch {
+      commitItems((prev) =>
+        prev.map((curr) => (curr.id === item.id ? item : curr)),
+      );
+      toast.error(t("saveError"));
+    } finally {
+      setItemBusy(item.id, false);
+    }
+  };
+
+  const handleSaveEdit = async (
+    item: RewardQueueItemDTO,
+    trimmedTitle: string,
+    normalizedUrl: string,
+  ) => {
+    if (isClearingCompleted || isItemBusy(item.id)) return;
+    hasLocalMutationRef.current = true;
+    setItemBusy(item.id, true);
+    try {
+      const res = await updateRewardQueueItemAction(item.id, {
+        title: trimmedTitle,
+        url: normalizedUrl,
+      });
+      if (!res.success || !res.data) {
+        toast.error((!res.success && res.error) || t("saveError"));
+        return;
+      }
+      const updatedItem = res.data;
+      commitItems((prev) =>
+        prev.map((curr) => (curr.id === item.id ? updatedItem : curr)),
+      );
+      setEditingId(null);
+    } finally {
+      setItemBusy(item.id, false);
+    }
+  };
+
+  const handleDelete = async (itemId: string) => {
+    if (isClearingCompleted || isItemBusy(itemId)) return;
+    if (reorderTimerRef.current) {
+      await flushReorder();
+    }
+    hasLocalMutationRef.current = true;
+    setItemBusy(itemId, true);
+    try {
+      const res = await deleteRewardQueueItemAction(itemId);
+      if (!res.success) {
+        toast.error(res.error || t("deleteError"));
+        return;
+      }
+      setConfirmDeleteId((prev) => (prev === itemId ? null : prev));
+      commitItems((prev) => prev.filter((curr) => curr.id !== itemId));
+    } finally {
+      setItemBusy(itemId, false);
+    }
+  };
+
+  const handleClearCompleted = async () => {
+    if (isClearingCompleted || busyItemIds.size > 0) return;
+    const snapshot = itemsRef.current;
+    const remainingPending = snapshot.filter((item) => !item.completed);
+    if (remainingPending.length === snapshot.length) {
+      setIsConfirmingClearCompleted(false);
+      return;
+    }
+    if (reorderTimerRef.current) {
+      await flushReorder();
+    }
+    hasLocalMutationRef.current = true;
+    setIsConfirmingClearCompleted(false);
+    setIsClearingCompleted(true);
+    commitItems(() => remainingPending);
+    try {
+      const res = await clearCompletedRewardQueueAction(rewardId);
+      if (!res.success) {
+        commitItems(() => snapshot);
+        toast.error(res.error || t("clearCompletedError"));
+        return;
+      }
+      toast.success(t("clearCompletedSuccess"));
+    } catch {
+      commitItems(() => snapshot);
+      toast.error(t("clearCompletedError"));
+    } finally {
+      setIsClearingCompleted(false);
+    }
+  };
+
+  const commitPendingOrder = useCallback(
+    (reorderedPending: RewardQueueItemDTO[]) => {
+      const current = itemsRef.current;
+      const { completed } = partitionQueueItems(current);
+      const nextAll = [...reorderedPending, ...completed];
+
+      if (!reorderBaselineRef.current) {
+        reorderBaselineRef.current = current;
+      }
+      hasLocalMutationRef.current = true;
+      commitItems(() => nextAll);
+
+      if (reorderTimerRef.current) {
+        clearTimeout(reorderTimerRef.current);
+      }
+      reorderTimerRef.current = setTimeout(() => {
+        void flushReorder();
+      }, REORDER_DEBOUNCE_MS);
+    },
+    [commitItems, flushReorder],
+  );
+
+  const handleMovePending = (pendingIndex: number, delta: -1 | 1) => {
+    if (isClearingCompleted || searchQuery.trim() !== "") return;
+    const { pending } = partitionQueueItems(itemsRef.current);
+    const targetIdx = pendingIndex + delta;
+    if (targetIdx < 0 || targetIdx >= pending.length) return;
+
+    const reorderedPending = [...pending];
+    const [moved] = reorderedPending.splice(pendingIndex, 1);
+    if (!moved) return;
+    reorderedPending.splice(targetIdx, 0, moved);
+    commitPendingOrder(reorderedPending);
+  };
+
+  const handlePendingDragEnd = (event: DragEndEvent) => {
+    if (isClearingCompleted || searchQuery.trim() !== "") return;
+    const { active, over } = event;
+    if (!over || active.id === over.id) return;
+    const { pending } = partitionQueueItems(itemsRef.current);
+    const oldIdx = pending.findIndex((i) => i.id === String(active.id));
+    const newIdx = pending.findIndex((i) => i.id === String(over.id));
+    if (oldIdx === -1 || newIdx === -1) return;
+    commitPendingOrder(arrayMove(pending, oldIdx, newIdx));
+  };
+
+  const { pending: pendingItems, completed: completedItems } = useMemo(
+    () => partitionQueueItems(items),
+    [items],
+  );
+
+  const normalizedSearch = searchQuery.trim().toLowerCase();
+  const isFilteringSearch = normalizedSearch.length > 0;
+
+  const filteredPendingItems = useMemo(() => {
+    if (!isFilteringSearch) return pendingItems;
+    return pendingItems.filter(
+      (item) =>
+        item.title.toLowerCase().includes(normalizedSearch) ||
+        (item.url?.toLowerCase().includes(normalizedSearch) ?? false),
+    );
+  }, [isFilteringSearch, normalizedSearch, pendingItems]);
+
+  const filteredCompletedItems = useMemo(() => {
+    if (!isFilteringSearch) return completedItems;
+    return completedItems.filter(
+      (item) =>
+        item.title.toLowerCase().includes(normalizedSearch) ||
+        (item.url?.toLowerCase().includes(normalizedSearch) ?? false),
+    );
+  }, [completedItems, isFilteringSearch, normalizedSearch]);
+
+  const firstPendingId = pendingItems[0]?.id ?? null;
+  const completedCount = completedItems.length;
+  const effectiveShowCompleted =
+    showCompleted ||
+    completedItems.some((item) => item.id === editingId) ||
+    (isFilteringSearch && filteredCompletedItems.length > 0);
+  const canReorderPending = !isFilteringSearch && pendingItems.length > 1;
+  const showSearchBar = items.length >= SEARCH_THRESHOLD || isFilteringSearch;
+
+  return (
+    <BaseModal
+      isOpen={isOpen}
+      onClose={onClose}
+      headerIcon={<ListChecks size={20} />}
+      headerIconVariant="plain"
+      title={t("title", { title: rewardTitle })}
+      description={t("description")}
+      maxWidth="max-w-xl"
+      className="flex flex-col overflow-y-hidden sm:p-5"
+    >
+      <div className="flex flex-col gap-3 flex-1 min-h-0">
+        <form
+          onSubmit={handleAdd}
+          className="shrink-0 flex flex-col gap-2 p-3 rounded-xl border border-neutral-700/80 dark:border-white/10 bg-surface/50 dark:bg-white/3"
+        >
+          <div className="flex items-center gap-2">
+            <Input
+              ref={titleInputRef}
+              type="text"
+              value={newTitle}
+              onChange={(e) => {
+                setAddError(null);
+                setNewTitle(
+                  e.target.value.slice(0, REWARD_QUEUE_LIMITS.MAX_TITLE_LENGTH),
+                );
+              }}
+              placeholder={t("titlePlaceholder")}
+              maxLength={REWARD_QUEUE_LIMITS.MAX_TITLE_LENGTH}
+              compact
+              autoFocus
+              readOnly={isAdding}
+              disabled={isClearingCompleted || isLimitReached}
+              aria-label={t("titleInputAria")}
+              aria-invalid={Boolean(addError) || undefined}
+              aria-describedby={addError ? addErrorId : undefined}
+              className="flex-1 min-w-0"
+            />
+            <button
+              type="button"
+              onClick={handleToggleUrlInput}
+              disabled={isClearingCompleted || isLimitReached}
+              aria-expanded={isUrlFieldOpen}
+              aria-controls={urlWrapperId}
+              aria-label={t(
+                isUrlFieldOpen ? "hideLinkFieldAria" : "showLinkFieldAria",
+              )}
+              title={t(
+                isUrlFieldOpen ? "hideLinkFieldAria" : "showLinkFieldAria",
+              )}
+              className={cn(
+                "inline-flex items-center justify-center size-8 sm:size-9 rounded-lg border transition-colors cursor-pointer shrink-0 disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
+                isUrlFieldOpen
+                  ? "border-primary/45 bg-primary/15 text-primary dark:text-primary-light"
+                  : "border-neutral-600/80 dark:border-white/18 bg-card hover:bg-card-hover dark:bg-surface/80 text-neutral-300 hover:text-neutral-50",
+              )}
+            >
+              <Link2 size={14} aria-hidden="true" />
+            </button>
+            <button
+              type="submit"
+              disabled={isAdding || isClearingCompleted || isLimitReached}
+              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg bg-primary text-on-primary text-xs font-bold hover:bg-primary-hover transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shrink-0 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+            >
+              {isAdding ? (
+                <Loader2
+                  size={13}
+                  className="motion-safe:animate-spin"
+                  aria-hidden="true"
+                />
+              ) : (
+                <Plus size={13} aria-hidden="true" />
+              )}
+              <span className="hidden min-[420px]:inline">
+                {t("addButton")}
+              </span>
+            </button>
+          </div>
+
+          {isUrlFieldOpen && (
+            <div id={urlWrapperId} className="flex items-center gap-2">
+              <Link2
+                size={13}
+                className="text-neutral-400 shrink-0"
+                aria-hidden="true"
+              />
+              <Input
+                ref={urlInputRef}
+                type="text"
+                inputMode="url"
+                autoCorrect="off"
+                autoCapitalize="none"
+                spellCheck={false}
+                value={newUrl}
+                onChange={(e) => {
+                  setAddError(null);
+                  setNewUrl(
+                    e.target.value.slice(0, REWARD_QUEUE_LIMITS.MAX_URL_LENGTH),
+                  );
+                }}
+                placeholder={t("urlPlaceholder")}
+                maxLength={REWARD_QUEUE_LIMITS.MAX_URL_LENGTH}
+                compact
+                readOnly={isAdding}
+                disabled={isClearingCompleted || isLimitReached}
+                aria-label={t("urlInputAria")}
+                className="flex-1 text-xs"
+              />
+            </div>
+          )}
+
+          {addError && (
+            <p
+              id={addErrorId}
+              role="alert"
+              className="text-tiny text-danger-400 font-medium"
+            >
+              {addError}
+            </p>
+          )}
+
+          <div className="flex items-center justify-between gap-2 text-tiny text-neutral-400">
+            <span>{t("quickAddHint")}</span>
+            <span className="tabular-nums font-mono">
+              {items.length}/{REWARD_QUEUE_LIMITS.MAX_ITEMS_PER_GROUP}
+            </span>
+          </div>
+        </form>
+
+        {showSearchBar && (
+          <search className="shrink-0 relative flex items-center">
+            <Search
+              size={13}
+              className="absolute left-3 text-neutral-400 pointer-events-none"
+              aria-hidden="true"
+            />
+            <Input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder={t("searchPlaceholder")}
+              aria-label={t("searchAria")}
+              compact
+              className="pl-8 pr-8 text-xs"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery("")}
+                aria-label={t("clearSearchAria")}
+                className="absolute right-2 p-1 rounded text-neutral-400 hover:text-neutral-100 cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+              >
+                <X size={12} aria-hidden="true" />
+              </button>
+            )}
+          </search>
+        )}
+
+        {isLoading && items.length === 0 ? (
+          <div className="min-h-40 flex items-center justify-center text-neutral-400 text-xs gap-2 py-8">
+            <Loader2
+              size={15}
+              className="motion-safe:animate-spin"
+              aria-hidden="true"
+            />
+            <span>{t("loading")}</span>
+          </div>
+        ) : items.length === 0 ? (
+          <div className="min-h-40 flex items-center justify-center px-4 py-8">
+            <p className="text-center text-xs text-neutral-400">
+              {t("emptyState")}
+            </p>
+          </div>
+        ) : filteredPendingItems.length === 0 &&
+          filteredCompletedItems.length === 0 ? (
+          <div className="min-h-36 flex flex-col items-center justify-center gap-2 px-4 py-6">
+            <p className="text-center text-xs text-neutral-400">
+              {t("noSearchResults")}
+            </p>
+            <button
+              type="button"
+              onClick={() => setSearchQuery("")}
+              className={cn(APP_ACTION_SECONDARY, "px-3 py-1 text-tiny")}
+            >
+              {t("clearSearchBtn")}
+            </button>
+          </div>
+        ) : (
+          <div className="flex-1 min-h-40 max-h-[min(24rem,52dvh)] flex flex-col gap-3 overflow-y-auto custom-scrollbar pr-1">
+            {filteredPendingItems.length > 0 && (
+              <div className="flex flex-col gap-1.5">
+                <span className="text-tiny font-semibold text-neutral-400 px-1">
+                  {t("pendingSectionTitle", {
+                    count: filteredPendingItems.length,
+                  })}
+                </span>
+                <DndContext
+                  sensors={sensors}
+                  collisionDetection={closestCenter}
+                  modifiers={DND_MODIFIERS}
+                  onDragEnd={
+                    canReorderPending ? handlePendingDragEnd : undefined
+                  }
+                >
+                  <SortableContext
+                    items={filteredPendingItems.map((i) => i.id)}
+                    strategy={verticalListSortingStrategy}
+                    disabled={!canReorderPending || isClearingCompleted}
+                  >
+                    <div className="flex flex-col gap-1.5">
+                      {filteredPendingItems.map((item, idx) => (
+                        <RewardQueueItemRow
+                          key={item.id}
+                          item={item}
+                          pendingIndex={idx}
+                          pendingCount={filteredPendingItems.length}
+                          isNextPending={item.id === firstPendingId}
+                          isSortable={canReorderPending}
+                          reorderDisabledHint={
+                            isFilteringSearch
+                              ? t("clearSearchToReorder")
+                              : undefined
+                          }
+                          isBusy={isItemBusy(item.id)}
+                          isRowDisabled={isClearingCompleted}
+                          isEditing={editingId === item.id}
+                          isConfirmingDelete={confirmDeleteId === item.id}
+                          onStartEdit={(id) => {
+                            setConfirmDeleteId(null);
+                            setEditingId(id);
+                          }}
+                          onCancelEdit={() => setEditingId(null)}
+                          onSaveEdit={handleSaveEdit}
+                          onToggleCompleted={handleToggleCompleted}
+                          onMovePending={handleMovePending}
+                          onRequestDelete={(id) => {
+                            setEditingId(null);
+                            setConfirmDeleteId(id);
+                          }}
+                          onCancelDelete={() => setConfirmDeleteId(null)}
+                          onDelete={handleDelete}
+                        />
+                      ))}
+                    </div>
+                  </SortableContext>
+                </DndContext>
+              </div>
+            )}
+
+            {filteredCompletedItems.length > 0 && (
+              <div className="flex flex-col gap-1.5">
+                <div className="flex items-center justify-between gap-2 px-1">
+                  <button
+                    type="button"
+                    onClick={() => setShowCompleted((prev) => !prev)}
+                    className="inline-flex items-center gap-1.5 text-tiny font-semibold text-neutral-400 hover:text-neutral-200 py-0.5 cursor-pointer rounded focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+                  >
+                    {effectiveShowCompleted ? (
+                      <ChevronDown size={12} aria-hidden="true" />
+                    ) : (
+                      <ChevronRight size={12} aria-hidden="true" />
+                    )}
+                    <span>
+                      {t("completedSectionTitle", {
+                        count: filteredCompletedItems.length,
+                      })}
+                    </span>
+                  </button>
+
+                  {!isFilteringSearch &&
+                    (isConfirmingClearCompleted ? (
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          disabled={isClearingCompleted}
+                          onClick={() => void handleClearCompleted()}
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-red-600 hover:bg-red-700 text-white text-tiny font-semibold transition-colors cursor-pointer disabled:opacity-50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-red-500"
+                        >
+                          {t("confirmClearCompletedBtn", {
+                            count: completedCount,
+                          })}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={isClearingCompleted}
+                          onClick={() => setIsConfirmingClearCompleted(false)}
+                          className="px-2 py-0.5 rounded text-tiny font-semibold text-neutral-300 hover:text-neutral-50 hover:bg-neutral-50/8 transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+                        >
+                          {t("cancelClearCompletedBtn")}
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={isClearingCompleted || busyItemIds.size > 0}
+                        onClick={() => setIsConfirmingClearCompleted(true)}
+                        className="inline-flex items-center gap-1 text-tiny font-semibold text-neutral-400 hover:text-danger-500 dark:hover:text-rose-400 transition-colors cursor-pointer disabled:opacity-50 rounded focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+                      >
+                        {isClearingCompleted ? (
+                          <Loader2
+                            size={11}
+                            className="motion-safe:animate-spin"
+                            aria-hidden="true"
+                          />
+                        ) : (
+                          <Trash2 size={11} aria-hidden="true" />
+                        )}
+                        <span>{t("clearCompletedBtn")}</span>
+                      </button>
+                    ))}
+                </div>
+                {effectiveShowCompleted &&
+                  filteredCompletedItems.map((item) => (
+                    <RewardQueueItemRow
+                      key={item.id}
+                      item={item}
+                      pendingIndex={null}
+                      pendingCount={pendingItems.length}
+                      isBusy={isItemBusy(item.id)}
+                      isRowDisabled={isClearingCompleted}
+                      isEditing={editingId === item.id}
+                      isConfirmingDelete={confirmDeleteId === item.id}
+                      onStartEdit={(id) => {
+                        setConfirmDeleteId(null);
+                        setEditingId(id);
+                      }}
+                      onCancelEdit={() => setEditingId(null)}
+                      onSaveEdit={handleSaveEdit}
+                      onToggleCompleted={handleToggleCompleted}
+                      onMovePending={handleMovePending}
+                      onRequestDelete={(id) => {
+                        setEditingId(null);
+                        setConfirmDeleteId(id);
+                      }}
+                      onCancelDelete={() => setConfirmDeleteId(null)}
+                      onDelete={handleDelete}
+                    />
+                  ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {items.length > 0 && (
+          <div className="shrink-0 flex items-center justify-between pt-2 border-t border-neutral-700/70 dark:border-white/10 text-tiny text-neutral-400 font-mono tabular-nums">
+            <span>{t("pendingSummary", { count: pendingItems.length })}</span>
+            <span>{t("completedSummary", { count: completedCount })}</span>
+          </div>
+        )}
+      </div>
+    </BaseModal>
+  );
+}

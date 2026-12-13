@@ -188,8 +188,8 @@ export function TaskTagSelector({
               className={cn(
                 "flex items-center gap-1 px-1.5 py-0.5 rounded border text-tiny transition-colors cursor-pointer",
                 isOpen
-                  ? "bg-gold/15 border-gold/50 text-gold"
-                  : "bg-white/5 border-white/10 text-neutral-400 hover:text-gold hover:border-gold/40",
+                  ? "bg-primary/12 border-primary/45 text-primary dark:bg-gold/15 dark:border-gold/50 dark:text-gold"
+                  : "bg-surface/70 border-neutral-700/75 text-neutral-400 hover:text-neutral-50 hover:border-neutral-600 dark:bg-white/[0.04] dark:border-white/12 dark:hover:text-gold dark:hover:border-gold/40",
               )}
             >
               <Plus size={10} />
@@ -214,10 +214,10 @@ export function TaskTagSelector({
         }}
         className={cn(
           "w-full rounded-lg text-left transition-colors py-1.5 pl-8 pr-8 min-h-[38px] relative flex items-center flex-wrap gap-1",
-          "bg-card border border-neutral-600 hover:border-neutral-500 text-neutral-50 shadow-xs",
-          "dark:bg-primary-dark/20 dark:border-primary/30 dark:hover:border-primary/50 dark:shadow-none",
+          "bg-card border border-neutral-700/75 hover:border-neutral-600 text-neutral-50",
+          "dark:bg-surface/55 dark:border-white/14 dark:hover:border-white/24",
           isOpen &&
-            "border-primary ring-2 ring-primary/15 dark:border-gold dark:ring-1 dark:ring-gold",
+            "border-primary ring-2 ring-primary/25 dark:border-gold dark:ring-2 dark:ring-gold/35",
           disabled ? "opacity-50 cursor-not-allowed" : "cursor-pointer",
         )}
       >
@@ -259,7 +259,7 @@ export function TaskTagSelector({
           }}
           onKeyDown={handleTriggerKeyDown}
           className={cn(
-            "flex-1 min-w-[24px] text-left text-body-s text-neutral-400 truncate select-none bg-transparent border-0 p-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring rounded",
+            "flex-1 min-w-[24px] text-left text-body-s text-neutral-400 truncate select-none bg-transparent border-0 p-0 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring rounded",
             disabled ? "cursor-not-allowed" : "cursor-pointer",
           )}
         >
@@ -275,7 +275,7 @@ export function TaskTagSelector({
           aria-hidden="true"
           className={cn(
             "absolute right-2.5 top-2.5 text-neutral-400 pointer-events-none transition-transform duration-150",
-            isOpen && "rotate-180 text-gold",
+            isOpen && "rotate-180 text-primary dark:text-gold",
           )}
         />
       </div>

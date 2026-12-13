@@ -3,6 +3,10 @@
 import { Crown } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
+import {
+  APP_ACTION_PRIMARY,
+  APP_ACTION_VIP,
+} from "@/components/ui/appActionStyles";
 import { cn } from "@/utils";
 import { LazyUpgradePremiumModal } from "./LazyUpgradePremiumModal";
 
@@ -26,19 +30,23 @@ export function SubscribeButton({
         type="button"
         onClick={() => setIsOpen(true)}
         className={cn(
-          "inline-flex items-center justify-center gap-2 font-bold rounded-xl transition-[transform,background-color,border-color,color] cursor-pointer active:scale-95",
+          "inline-flex items-center justify-center",
           variant === "primary" &&
-            "bg-gold hover:bg-gold-hover text-neutral-950 px-4 py-2 text-sm shadow-glow-gold",
-          variant === "outline" &&
-            "border border-gold/40 text-gold hover:bg-gold/10 px-3 py-1.5 text-xs shadow-xs",
-          variant === "compact" &&
-            "bg-gold/20 hover:bg-gold/30 text-gold border border-gold/40 px-2.5 py-1 text-tiny rounded-lg",
+            cn(APP_ACTION_PRIMARY, "px-4 py-2 text-sm rounded-xl"),
+          variant === "outline" && APP_ACTION_VIP,
+          variant === "compact" && cn(APP_ACTION_VIP, "px-2.5 py-1 text-tiny"),
           className,
         )}
       >
         <Crown
           size={14}
-          className="stroke-2 shrink-0 fill-gold text-neutral-950"
+          aria-hidden="true"
+          className={cn(
+            "stroke-2 shrink-0",
+            variant === "primary"
+              ? "text-on-gold"
+              : "text-gold-ink dark:text-gold",
+          )}
         />
         <span>{children || t("defaultLabel")}</span>
       </button>

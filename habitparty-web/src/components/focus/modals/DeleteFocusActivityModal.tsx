@@ -5,8 +5,9 @@ import {
   Loader2,
   RefreshCw,
   ShieldCheck,
-  Sparkles,
   Timer,
+  Trophy,
+  Zap,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
@@ -165,10 +166,10 @@ export function DeleteFocusActivityModal({
           </p>
 
           {isLoadingSummary ? (
-            <div className="flex items-center gap-2 rounded-xl border border-neutral-700/80 dark:border-primary/25 bg-surface/60 px-3 py-2.5 text-xs text-neutral-400">
+            <div className="flex items-center gap-2 rounded-xl border border-neutral-700/75 dark:border-white/12 bg-surface/60 px-3 py-2.5 text-xs text-neutral-400">
               <Loader2
                 size={14}
-                className="animate-spin shrink-0 text-gold"
+                className="motion-safe:animate-spin shrink-0 text-primary dark:text-primary-light"
                 aria-hidden="true"
               />
               <span>{t("summaryLoading")}</span>
@@ -189,7 +190,7 @@ export function DeleteFocusActivityModal({
               <button
                 type="button"
                 onClick={() => setRetryToken((prev) => prev + 1)}
-                className="min-h-7 pointer-coarse:min-h-9 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-rose-500/40 bg-rose-500/15 hover:bg-rose-500/25 font-semibold text-rose-700 dark:text-rose-200 transition-colors cursor-pointer"
+                className="min-h-7 pointer-coarse:min-h-9 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-rose-500/40 bg-rose-500/15 hover:bg-rose-500/25 font-semibold text-rose-700 dark:text-rose-200 transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
               >
                 <RefreshCw size={12} aria-hidden="true" />
                 {t("summaryRetry")}
@@ -201,7 +202,7 @@ export function DeleteFocusActivityModal({
                 "flex flex-col gap-2 rounded-xl border p-3 text-xs transition-colors",
                 deleteHistory
                   ? "border-rose-500/40 bg-rose-500/10 text-neutral-200"
-                  : "border-neutral-700/80 dark:border-primary/25 bg-surface/60 text-neutral-300",
+                  : "border-neutral-700/75 dark:border-white/12 bg-surface/60 text-neutral-300",
               )}
             >
               <div className="flex items-center justify-between gap-2">
@@ -212,7 +213,9 @@ export function DeleteFocusActivityModal({
                     className={
                       deleteHistory
                         ? "text-rose-700 dark:text-rose-400"
-                        : "text-amber-800 dark:text-gold"
+                        : isGamified
+                          ? "text-gold-ink dark:text-gold"
+                          : "text-sky-700 dark:text-info"
                     }
                   />
                   <span>
@@ -224,18 +227,22 @@ export function DeleteFocusActivityModal({
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
-                <span className="px-2 py-1 rounded-md bg-surface dark:bg-black/25 border border-neutral-700/70 dark:border-white/10 font-medium text-neutral-200">
+                <span className="px-2 py-1 rounded-md bg-surface dark:bg-black/25 border border-neutral-700/75 dark:border-white/10 font-mono tabular-nums font-medium text-neutral-200">
                   {t("summarySessions", { count: totalRecordsCount })}
                 </span>
                 <span
                   className={cn(
-                    "inline-flex items-center gap-1 px-2 py-1 rounded-md border font-bold",
+                    "inline-flex items-center gap-1 px-2 py-1 rounded-md border font-mono tabular-nums font-semibold",
                     deleteHistory
                       ? "bg-rose-500/15 border-rose-500/35 text-rose-700 dark:text-rose-300"
                       : "bg-primary/10 border-primary/25 text-primary dark:text-primary-light",
                   )}
                 >
-                  <Sparkles size={12} aria-hidden="true" />
+                  {isGamified ? (
+                    <Trophy size={12} aria-hidden="true" />
+                  ) : (
+                    <Zap size={12} aria-hidden="true" />
+                  )}
                   {deleteHistory ? `-${totalXp}` : `+${totalXp}`} {xpUnit}
                   {deleteHistory && actualXpLoss < totalXp
                     ? ` (-${actualXpLoss})`
@@ -243,10 +250,12 @@ export function DeleteFocusActivityModal({
                 </span>
                 <span
                   className={cn(
-                    "inline-flex items-center gap-1 px-2 py-1 rounded-md border font-bold",
+                    "inline-flex items-center gap-1 px-2 py-1 rounded-md border font-mono tabular-nums font-semibold",
                     deleteHistory
                       ? "bg-rose-500/15 border-rose-500/35 text-rose-700 dark:text-rose-300"
-                      : "bg-amber-500/15 border-amber-500/35 text-amber-800 dark:text-gold",
+                      : isGamified
+                        ? "bg-amber-500/12 border-amber-500/35 text-gold-ink dark:text-gold"
+                        : "bg-sky-500/12 border-sky-600/35 text-sky-700 dark:text-info",
                   )}
                 >
                   <CoinIcon size={12} />
@@ -259,7 +268,7 @@ export function DeleteFocusActivityModal({
               </div>
 
               {deleteHistory && !activePartialReversal && (
-                <p className="text-[11px] leading-relaxed text-neutral-400 flex items-start gap-1.5 pt-0.5">
+                <p className="text-label-g leading-relaxed text-neutral-400 flex items-start gap-1.5 pt-0.5">
                   <ShieldCheck
                     size={13}
                     aria-hidden="true"

@@ -21,6 +21,10 @@ import {
   TaskTypeTabs,
   TodoFields,
 } from "@/components/tasks/task-form";
+import {
+  APP_ACTION_PRIMARY,
+  APP_ACTION_SECONDARY,
+} from "@/components/ui/appActionStyles";
 import { BaseModal } from "@/components/ui/BaseModal";
 import { RewardPreview } from "@/components/ui/reward/RewardPreview";
 import { TASK_TYPE_META } from "@/constants/task";
@@ -122,10 +126,10 @@ export function CreateTaskModal({
   const typeMeta = TASK_TYPE_META[form.taskType] || TASK_TYPE_META.TODO;
   const headerIconClassName =
     form.taskType === "HABIT"
-      ? "bg-sky-500/10 border-sky-500/30 text-sky-700 shadow-none dark:bg-info/15 dark:border-info/30 dark:text-info"
+      ? "text-sky-700 dark:text-info"
       : form.taskType === "DAILY"
-        ? "bg-magenta/10 border-magenta/35 text-magenta shadow-none dark:bg-magenta/15 dark:border-magenta/30 dark:text-fuchsia-300"
-        : "bg-amber-500/10 border-amber-500/30 text-amber-800 shadow-none dark:bg-gold/15 dark:border-gold/30 dark:text-gold dark:shadow-glow-gold-xs";
+        ? "text-magenta dark:text-fuchsia-300"
+        : "text-gold-ink dark:text-gold";
 
   return (
     <BaseModal
@@ -133,12 +137,13 @@ export function CreateTaskModal({
       onClose={onClose}
       onOpenAnimationEnd={form.handleModalAnimationEnd}
       title={isEditing ? t("editTitle") : t("createTitle")}
-      headerIcon={<TypeHeaderIcon size={20} />}
+      headerIcon={<TypeHeaderIcon size={18} />}
       headerIconClassName={headerIconClassName}
+      headerIconVariant="plain"
       headerBadge={
         <span
           className={cn(
-            "text-tiny uppercase font-bold tracking-wider px-2 py-0.5 rounded-full border",
+            "text-label-g font-semibold px-2 py-0.5 rounded-md border leading-none",
             typeMeta.color,
           )}
         >
@@ -165,8 +170,12 @@ export function CreateTaskModal({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-start">
           {/* COLUNA 1 (ESQUERDA): DADOS BÁSICOS */}
           <div className="flex flex-col gap-3.5">
-            <div className="text-xs font-bold text-neutral-300 uppercase tracking-wider flex items-center gap-1.5 pb-1 border-b border-neutral-700 dark:border-white/10">
-              <FileText size={14} className="text-gold" />
+            <div className="metric-label flex items-center gap-1.5 pb-1.5 border-b border-neutral-700/75 dark:border-white/[0.09]">
+              <FileText
+                size={13}
+                className="text-neutral-400 shrink-0"
+                aria-hidden="true"
+              />
               <span>{t("section1Title")}</span>
             </div>
 
@@ -179,12 +188,16 @@ export function CreateTaskModal({
 
           {/* COLUNA 2 (DIREITA): CONFIGURAÇÕES ESPECÍFICAS DO TIPO & RECOMPENSA */}
           <div className="flex flex-col gap-3.5">
-            <div className="text-xs font-bold text-neutral-300 uppercase tracking-wider flex items-center gap-1.5 pb-1 border-b border-neutral-700 dark:border-white/10">
-              <SlidersHorizontal size={14} className="text-gold" />
+            <div className="metric-label flex items-center gap-1.5 pb-1.5 border-b border-neutral-700/75 dark:border-white/[0.09]">
+              <SlidersHorizontal
+                size={13}
+                className="text-neutral-400 shrink-0"
+                aria-hidden="true"
+              />
               <span>{t("section2Title")}</span>
             </div>
 
-            <div className="flex flex-col justify-between gap-3.5 bg-primary-dark/15 border border-primary/25 rounded-xl p-3.5">
+            <div className="app-card flex flex-col justify-between gap-3.5 rounded-xl p-3.5">
               <div className="flex flex-col gap-3.5">
                 <div>
                   {form.taskType === "HABIT" && <HabitFields form={form} />}
@@ -194,17 +207,7 @@ export function CreateTaskModal({
 
                 {/* CHECKLIST / SUBTAREFAS (Para ToDo e Daily) */}
                 {(form.taskType === "TODO" || form.taskType === "DAILY") && (
-                  <TaskChecklistSection
-                    form={form}
-                    claimedEffortUnits={
-                      isEditing &&
-                      taskToEdit &&
-                      !taskToEdit.completed &&
-                      form.taskType === "TODO"
-                        ? taskToEdit.claimedEffortUnits
-                        : undefined
-                    }
-                  />
+                  <TaskChecklistSection form={form} />
                 )}
               </div>
 
@@ -243,29 +246,39 @@ export function CreateTaskModal({
         </div>
 
         {/* RODAPÉ DE AÇÕES PADRONIZADO */}
-        <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2 sm:gap-2.5 pt-3.5 border-t border-neutral-700 dark:border-white/10 mt-1">
+        <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2 sm:gap-2.5 pt-3.5 border-t border-neutral-700/75 dark:border-white/[0.09] mt-1">
           <button
             type="button"
             onClick={onClose}
             disabled={form.isPending}
-            className="w-full sm:w-auto px-4 py-2 rounded-lg text-xs font-semibold text-neutral-300 hover:text-neutral-50 hover:bg-white/10 transition-colors cursor-pointer disabled:opacity-50 flex items-center justify-center gap-1.5"
+            className={cn(
+              APP_ACTION_SECONDARY,
+              "w-full sm:w-auto px-4 py-2 justify-center",
+            )}
           >
-            <X size={14} />
+            <X size={14} aria-hidden="true" />
             {t("cancel")}
           </button>
           <button
             type="submit"
             disabled={form.isPending || !form.name.trim() || !form.columnId}
-            className="w-full sm:w-auto px-5 py-2.5 rounded-lg text-xs font-bold bg-gold text-on-gold hover:bg-gold-hover shadow-glow-gold-xs transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-1.5"
+            className={cn(
+              APP_ACTION_PRIMARY,
+              "w-full sm:w-auto px-5 py-2.5 justify-center",
+            )}
           >
             {form.isPending ? (
               <>
-                <Loader2 size={15} className="animate-spin text-on-gold" />
+                <Loader2
+                  size={15}
+                  className="motion-safe:animate-spin text-on-gold"
+                  aria-hidden="true"
+                />
                 <span>{t("saving")}</span>
               </>
             ) : (
               <>
-                <Check size={15} />
+                <Check size={15} aria-hidden="true" />
                 <span>{isEditing ? t("saveChanges") : t("createButton")}</span>
               </>
             )}

@@ -47,7 +47,7 @@ export function TierFriendsPopover({
         aria-expanded={popover.isOpen}
         aria-controls={popover.isOpen ? popoverId : undefined}
         aria-label={t("friendsHereAria", { count: friends.length })}
-        className="inline-flex items-center gap-1 px-2 py-1 rounded-full border border-neutral-600/80 dark:border-primary/35 bg-surface/90 hover:border-amber-500/60 dark:hover:border-gold/60 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+        className="inline-flex items-center gap-1 px-2 py-1 rounded-full border border-neutral-600/80 dark:border-white/[0.15] bg-surface/90 hover:border-primary/55 dark:hover:border-primary-light/55 transition-colors cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
       >
         <span className="flex -space-x-2">
           {previewFriends.map((conn) => (
@@ -66,13 +66,13 @@ export function TierFriendsPopover({
                 )}
                 presetId={conn.user.avatarPreset}
                 animateFrame={false}
-                className="w-6 h-6 text-[10px]"
+                className="w-6 h-6 text-tiny"
               />
             </span>
           ))}
         </span>
         {extraCount > 0 ? (
-          <span className="text-[11px] font-bold text-neutral-300 pl-0.5 tabular-nums">
+          <span className="text-label-g font-mono font-semibold text-neutral-300 pl-0.5 tabular-nums">
             +{extraCount}
           </span>
         ) : (
@@ -93,10 +93,10 @@ export function TierFriendsPopover({
             ref={popover.popoverRef}
             id={popoverId}
             style={popover.floatingStyle}
-            className="z-[9999] w-68 rounded-2xl border border-neutral-700 dark:border-primary/40 bg-card dark:bg-surface p-3 shadow-card-deep dark:shadow-2xl animate-in fade-in zoom-in-95 duration-150"
+            className="z-[9999] w-68 rounded-xl border border-neutral-700/75 dark:border-white/14 bg-popover p-3 shadow-2xl animate-in fade-in zoom-in-95 duration-150"
           >
             <div className="flex items-center justify-between gap-2 pb-2 mb-2 border-b border-neutral-700/70 dark:border-white/10">
-              <span className="text-xs font-extrabold text-neutral-100">
+              <span className="text-xs font-bold text-neutral-50">
                 {t("friendsHereTitle", { count: friends.length })}
               </span>
               <Users

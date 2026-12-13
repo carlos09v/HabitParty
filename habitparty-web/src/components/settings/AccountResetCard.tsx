@@ -66,13 +66,13 @@ export function AccountResetCard() {
     <>
       <div className="flex flex-col gap-3">
         {/* Opção 1: Reset de Métricas e Gamificação */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-xl border border-amber-500/25 bg-amber-500/[0.04] dark:border-amber-500/25 dark:bg-amber-950/15 p-4">
+        <div className="app-card flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-xl border-amber-500/30 bg-amber-500/[0.04] p-4">
           <div className="flex flex-col gap-1 min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               <h3 className="text-body font-bold text-neutral-50">
                 {t("metricsTitle")}
               </h3>
-              <span className="inline-flex items-center rounded-md border border-amber-500/30 bg-amber-500/15 px-2 py-0.5 text-[11px] font-semibold text-gold-ink dark:text-amber-300">
+              <span className="inline-flex items-center rounded-md border border-amber-500/30 bg-amber-500/15 px-2 py-0.5 text-label-g font-semibold text-gold-ink dark:text-amber-300">
                 {t("metricsBadge")}
               </span>
             </div>
@@ -88,7 +88,7 @@ export function AccountResetCard() {
               setDeleteHistory(false);
               setPendingScope("METRICS");
             }}
-            className="w-full sm:w-auto justify-center rounded-xl border border-amber-500/35 bg-amber-500/10 text-gold-ink hover:bg-amber-600 hover:text-white dark:border-amber-500/45 dark:bg-amber-500/15 dark:text-amber-300 transition-colors font-bold cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 shrink-0 flex items-center gap-2 shadow-xs px-4 py-2.5 text-sm"
+            className="w-full sm:w-auto justify-center rounded-xl border border-amber-500/35 bg-amber-500/10 text-gold-ink hover:bg-amber-600 hover:text-white dark:border-amber-500/45 dark:bg-amber-500/15 dark:text-amber-300 transition-colors font-semibold cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring disabled:cursor-not-allowed disabled:opacity-60 shrink-0 flex items-center gap-2 px-4 py-2.5 text-sm"
           >
             <RotateCcw size={16} aria-hidden="true" />
             {t("metricsButton")}
@@ -96,13 +96,13 @@ export function AccountResetCard() {
         </div>
 
         {/* Opção 2: Reset Completo sem excluir a conta */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-xl border border-red-500/25 bg-red-500/[0.04] dark:border-red-500/30 dark:bg-red-950/15 p-4">
+        <div className="app-card flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-xl border-danger-500/30 bg-danger-500/[0.04] p-4">
           <div className="flex flex-col gap-1 min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               <h3 className="text-body font-bold text-neutral-50">
                 {t("completeTitle")}
               </h3>
-              <span className="inline-flex items-center rounded-md border border-red-500/30 bg-red-500/15 px-2 py-0.5 text-[11px] font-semibold text-red-700 dark:text-red-300">
+              <span className="inline-flex items-center rounded-md border border-danger-500/30 bg-danger-500/12 px-2 py-0.5 text-label-g font-semibold text-danger-500 dark:text-rose-300">
                 {t("completeBadge")}
               </span>
             </div>
@@ -115,7 +115,7 @@ export function AccountResetCard() {
             type="button"
             disabled={isPending}
             onClick={() => setPendingScope("COMPLETE")}
-            className="w-full sm:w-auto justify-center rounded-xl border border-red-500/30 bg-red-500/10 text-red-600 hover:bg-red-600 hover:text-white dark:border-red-500/50 dark:bg-red-600/20 dark:text-red-300 transition-colors font-bold cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 shrink-0 flex items-center gap-2 shadow-xs px-4 py-2.5 text-sm"
+            className="w-full sm:w-auto justify-center rounded-xl border border-danger-500/35 bg-danger-500/10 text-danger-500 hover:bg-danger-500 hover:text-white dark:border-danger-400/45 dark:bg-danger-500/15 dark:text-rose-300 transition-colors font-semibold cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring disabled:cursor-not-allowed disabled:opacity-60 shrink-0 flex items-center gap-2 px-4 py-2.5 text-sm"
           >
             <Eraser size={16} aria-hidden="true" />
             {t("completeButton")}

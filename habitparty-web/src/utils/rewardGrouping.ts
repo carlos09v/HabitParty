@@ -359,6 +359,16 @@ export function sortRewardsWithDebtsFirst<T extends Pick<Reward, "category">>(
   return [...debts, ...regulars];
 }
 
+export function getRewardQueueGroupKey(reward: Reward): string {
+  if (!canGroupReward(reward)) {
+    return `solo:${reward.id}`;
+  }
+  const typeKey = toRewardTypeMessageKey(reward.type);
+  const categoryKey = toCategoryMessageKey(reward.category);
+  const baseTitle = extractRewardGroupBaseTitle(reward.title);
+  return `group:${typeKey}::${categoryKey}::${normalizeRewardTitleKey(baseTitle)}`;
+}
+
 /**
  * Verifica se dois ou mais itens formam um grupo legítimo de pacotes
  * (mesmo tipo/categoria/nome-base para TimeBased ou SingleUse comum, nunca Dívida ou Caixa).
@@ -437,7 +447,18 @@ export function groupRewardsForShowcase(
     }
 
     const sortedVariants = [...bucket.items].sort(compareRewardVariants);
-    const primaryReward = sortedVariants[0];
+    const sharedQueueItems =
+      sortedVariants.find((variant) => (variant.queueItems?.length ?? 0) > 0)
+        ?.queueItems ?? null;
+    const normalizedVariants =
+      sharedQueueItems && sharedQueueItems.length > 0
+        ? sortedVariants.map((variant) =>
+            variant.queueItems && variant.queueItems.length > 0
+              ? variant
+              : { ...variant, queueItems: sharedQueueItems },
+          )
+        : sortedVariants;
+    const primaryReward = normalizedVariants[0];
 
     entries.push({
       firstIndex: bucket.firstIndex,
@@ -445,7 +466,7 @@ export function groupRewardsForShowcase(
         groupId: bucket.groupId,
         displayTitle: bucket.displayTitle,
         primaryReward,
-        variants: sortedVariants,
+        variants: normalizedVariants,
       },
     });
   }

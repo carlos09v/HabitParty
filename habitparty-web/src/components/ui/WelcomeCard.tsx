@@ -1,68 +1,26 @@
 "use client";
 
-import { HelpCircle, Sparkles, X } from "lucide-react";
-import Image from "next/image";
+import { Check, Compass, HelpCircle, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useId, useState } from "react";
 import { createPortal } from "react-dom";
 import { toast } from "sonner";
 import { LazyConfirmationModal } from "@/components/ui/LazyConfirmationModal";
-import {
-  CONFIGURABLE_WELCOME_CARDS,
-  WELCOME_CARD_DETAILS,
-} from "@/constants/welcomeCards";
+import { CONFIGURABLE_WELCOME_CARDS } from "@/constants/welcomeCards";
 import { useExperienceMode } from "@/hooks/useExperienceMode";
 import { useFloatingPopover } from "@/hooks/useFloatingPopover";
 import { useWelcomeCards } from "@/store/welcomeCardsStore";
 import type { WelcomeCardProps, WelcomeCardStat } from "@/types/ui";
 import { cn } from "@/utils";
 
-function getStatCardVariantClasses(
-  variant: WelcomeCardStat["variant"],
-  isInteractive: boolean,
-  isActive: boolean,
-): string {
-  const baseByVariant =
-    variant === "gold"
-      ? "bg-card dark:bg-gold/10 border-neutral-700 dark:border-gold/30"
-      : variant === "success"
-        ? "bg-card dark:bg-emerald-500/10 border-neutral-700 dark:border-emerald-500/30"
-        : variant === "info"
-          ? "bg-card dark:bg-sky-500/15 border-neutral-700 dark:border-sky-400/40"
-          : variant === "primary"
-            ? "bg-card dark:bg-white/5 border-neutral-700 dark:border-primary-light/35"
-            : variant === "warning"
-              ? "bg-card dark:bg-amber-500/10 border-neutral-700 dark:border-amber-500/30"
-              : "bg-card dark:bg-white/5 border-neutral-700 dark:border-white/10";
-
-  const interactiveClasses = isInteractive
-    ? "cursor-pointer hover:border-amber-500/50 dark:hover:border-gold/55 hover:bg-surface/70 dark:hover:bg-white/[0.08] focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring active:scale-[0.99]"
-    : "";
-
-  const activeClasses = isActive
-    ? "ring-2 ring-amber-500/60 dark:ring-gold/75 border-amber-500/60 dark:border-gold/70 shadow-glow-gold-xs"
-    : "";
-
-  return cn(baseByVariant, interactiveClasses, activeClasses);
-}
-
-function getStatIconClasses(variant: WelcomeCardStat["variant"]): string {
-  if (variant === "gold") {
-    return "bg-amber-500/10 dark:bg-gold/20 border-amber-500/25 dark:border-gold/30 text-gold-ink dark:text-gold";
-  }
-  if (variant === "success") {
-    return "bg-emerald-500/10 dark:bg-emerald-500/20 border-emerald-500/25 dark:border-emerald-500/30 text-success-300 dark:text-emerald-400";
-  }
-  if (variant === "info") {
-    return "bg-info/10 dark:bg-sky-500/25 border-info/25 dark:border-sky-400/30 text-info dark:text-sky-300";
-  }
-  if (variant === "primary") {
-    return "bg-primary/10 dark:bg-primary/30 border-primary/25 dark:border-primary-light/30 text-primary dark:text-white";
-  }
-  if (variant === "warning") {
-    return "bg-orange-500/10 dark:bg-amber-500/20 border-orange-500/25 dark:border-amber-500/30 text-orange-800 dark:text-amber-400";
-  }
-  return "bg-surface dark:bg-white/10 border-neutral-700 dark:border-white/15 text-neutral-200";
+function getStatCellClasses(isInteractive: boolean, isActive: boolean): string {
+  return cn(
+    "flex flex-col justify-center min-w-0 text-left px-3.5 py-2 transition-colors duration-150",
+    isInteractive &&
+      "cursor-pointer hover:bg-neutral-50/4 colorful:hover:bg-primary/8 colorful:dark:hover:bg-primary/16 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring",
+    isActive &&
+      "bg-primary/8 dark:bg-primary/20 colorful:bg-primary/14 colorful:dark:bg-primary/28",
+  );
 }
 
 function getStatValueClasses(variant: WelcomeCardStat["variant"]): string {
@@ -114,10 +72,10 @@ function WelcomeCardQuickActions({
           title={quickGuideTitle}
           aria-label={quickGuideAria}
           className={cn(
-            "w-8 h-8 rounded-lg border flex items-center justify-center transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
+            "w-8 h-8 rounded-lg border flex items-center justify-center transition-colors cursor-pointer focus:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
             isGuideOpen
-              ? "bg-primary/15 dark:bg-gold/20 border-primary/40 dark:border-gold/50 text-primary dark:text-gold"
-              : "bg-surface/80 dark:bg-white/5 border-neutral-700 dark:border-white/10 text-neutral-300 hover:text-primary dark:hover:text-gold hover:border-primary/35 dark:hover:border-gold/35",
+              ? "bg-primary/12 dark:bg-primary/25 border-primary/45 dark:border-primary-light/45 text-primary dark:text-primary-light"
+              : "border-neutral-700/75 dark:border-white/10 text-neutral-400 hover:text-neutral-100 hover:border-neutral-500 dark:hover:border-white/20 hover:bg-neutral-50/[0.05]",
           )}
         >
           <HelpCircle size={15} />
@@ -127,7 +85,7 @@ function WelcomeCardQuickActions({
         <button
           type="button"
           onClick={onRequestDismiss}
-          className="w-8 h-8 rounded-lg border border-transparent text-neutral-400 hover:text-red-400 hover:bg-white/10 transition-colors cursor-pointer flex items-center justify-center focus:outline-none focus-visible:ring-2 focus-visible:ring-red-400/40"
+          className="size-8 rounded-lg border border-transparent text-neutral-400 hover:text-danger-500 dark:hover:text-rose-400 hover:bg-danger-500/10 transition-colors cursor-pointer flex items-center justify-center focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-danger-500/40"
           title={hideForeverTitle}
           aria-label={hideForeverAria}
         >
@@ -142,13 +100,10 @@ export function WelcomeCard({
   title,
   subtitle,
   bullets,
-  imageSrc,
   icon,
   stats,
   headingLevel = "h1",
   className,
-  imageWidth,
-  imageHeight,
   storageKey,
   dismissible,
   onDismiss,
@@ -192,15 +147,9 @@ export function WelcomeCard({
     return fallback;
   };
 
-  const defaultDetail = storageKey
-    ? WELCOME_CARD_DETAILS[storageKey]
-    : undefined;
   const fallbackTitle = title ?? "";
   const fallbackSubtitle = subtitle;
   const fallbackBullets = bullets ?? [];
-  const resolvedImageSrc = imageSrc ?? defaultDetail?.imageSrc;
-  const resolvedImageWidth = imageWidth ?? defaultDetail?.normalWidth ?? 120;
-  const resolvedImageHeight = imageHeight ?? defaultDetail?.normalHeight ?? 72;
 
   const resolvedTitle = getCardText("title", fallbackTitle) || fallbackTitle;
   const resolvedSubtitle =
@@ -232,7 +181,7 @@ export function WelcomeCard({
   const HeaderIcon =
     icon ??
     CONFIGURABLE_WELCOME_CARDS.find((card) => card.key === storageKey)?.icon ??
-    Sparkles;
+    Compass;
 
   // Mantem respeito a ocultacao configurada em WelcomeCardsSettings,
   // preservando um <h1> semantico invisivel para leitores de tela quando headingLevel === "h1"
@@ -247,7 +196,7 @@ export function WelcomeCard({
       ? dismissible
       : Boolean(storageKey && storageKey !== "dashboard");
 
-  const hasQuickGuide = resolvedBullets.length > 0 || Boolean(resolvedImageSrc);
+  const hasQuickGuide = resolvedBullets.length > 0;
 
   const handleConfirmDismiss = () => {
     if (storageKey) {
@@ -266,7 +215,7 @@ export function WelcomeCard({
       <section
         ref={guidePopover.containerRef}
         className={cn(
-          "w-full shrink-0 bg-linear-to-r from-primary/[0.05] via-card to-amber-500/[0.03] dark:from-primary-dark/45 dark:via-surface/85 dark:to-primary-dark/30 border border-neutral-700 dark:border-primary/35 shadow-xs dark:shadow-[0_0_16px_color-mix(in_srgb,var(--color-primary)_10%,transparent)] relative rounded-2xl px-4 py-3 sm:px-5 sm:py-3.5",
+          "app-card w-full shrink-0 relative rounded-2xl px-4 py-3.5 sm:px-5 sm:py-4",
           className,
         )}
         aria-label={t("sectionAria", { title: resolvedTitle })}
@@ -276,18 +225,18 @@ export function WelcomeCard({
           <div className="flex items-start sm:items-center justify-between gap-3 min-w-0 flex-1">
             <div className="flex items-center gap-3 min-w-0 flex-1">
               <div
-                className="rounded-xl bg-primary/10 dark:bg-gold/15 border border-primary/25 dark:border-gold/30 flex items-center justify-center text-primary dark:text-gold shrink-0 w-10 h-10"
+                className="rounded-full bg-surface dark:bg-white/6 colorful:bg-primary/12 colorful:dark:bg-primary/22 colorful:border colorful:border-primary/25 colorful:dark:border-primary-light/30 flex items-center justify-center text-neutral-300 colorful:text-primary colorful:dark:text-primary-light shrink-0 size-9"
                 aria-hidden="true"
               >
-                <HeaderIcon size={19} />
+                <HeaderIcon size={17} />
               </div>
 
               <div className="min-w-0 flex-1">
-                <HeadingTag className="font-extrabold text-neutral-50 tracking-tight truncate text-lg sm:text-xl">
+                <HeadingTag className="display-heading font-bold text-neutral-50 tracking-[-0.02em] truncate text-lg sm:text-subtitle-s">
                   {resolvedTitle}
                 </HeadingTag>
                 {resolvedSubtitle && (
-                  <p className="text-xs sm:text-body-s text-neutral-300 leading-snug line-clamp-2 xl:line-clamp-1 mt-0.5">
+                  <p className="editorial-prose text-xs sm:text-body-s text-neutral-300 leading-snug line-clamp-2 xl:line-clamp-1 mt-0.5">
                     {resolvedSubtitle}
                   </p>
                 )}
@@ -313,54 +262,44 @@ export function WelcomeCard({
             />
           </div>
 
-          {/* Direita: 3 KPIs vivos/clicaveis + controles desktop */}
-          <div className="flex items-center gap-2 sm:gap-2.5 shrink-0 min-w-0">
+          {/* Direita: Faixa hairline de KPIs + controles desktop */}
+          <div className="flex items-center gap-2.5 shrink-0 min-w-0">
             {stats && stats.length > 0 && (
-              <div className="grid grid-cols-1 sm:grid-cols-3 xl:flex xl:items-center gap-2 w-full xl:w-auto min-w-0">
+              <div className="grid grid-cols-1 sm:grid-cols-3 xl:flex xl:items-stretch w-full xl:w-auto min-w-0 rounded-xl border border-neutral-700/70 dark:border-white/9 colorful:border-primary/20 colorful:dark:border-primary-light/18 divide-y sm:divide-y-0 sm:divide-x divide-neutral-700/70 dark:divide-white/9 colorful:divide-primary/18 colorful:dark:divide-primary-light/16 overflow-hidden">
                 {stats.map((stat) => {
                   const Icon = stat.icon;
                   const isInteractive = typeof stat.onClick === "function";
                   const isActive = Boolean(stat.active);
-                  const pillClasses = cn(
-                    "flex items-center gap-2.5 rounded-xl border transition-[border-color,background-color,box-shadow,transform] duration-150 min-w-0 text-left px-3 py-1.5 sm:px-3.5 sm:py-2",
-                    getStatCardVariantClasses(
-                      stat.variant,
-                      isInteractive,
-                      isActive,
-                    ),
+                  const pillClasses = getStatCellClasses(
+                    isInteractive,
+                    isActive,
                   );
 
                   const pillContent = (
                     <>
-                      {Icon && (
-                        <div
-                          className={cn(
-                            "rounded-lg shrink-0 flex items-center justify-center border w-8 h-8",
-                            getStatIconClasses(stat.variant),
-                          )}
-                          aria-hidden="true"
-                        >
-                          <Icon size={16} />
-                        </div>
-                      )}
-                      <div className="flex flex-col min-w-0">
-                        <span className="text-[10px] font-bold text-neutral-400 uppercase tracking-wider truncate">
-                          {stat.label}
-                        </span>
-                        <span
-                          className={cn(
-                            "font-extrabold truncate leading-tight text-sm",
-                            getStatValueClasses(stat.variant),
-                          )}
-                        >
-                          {stat.value}
-                        </span>
-                        {stat.hint && (
-                          <span className="text-[11px] text-neutral-400 truncate max-w-[175px]">
-                            {stat.hint}
-                          </span>
+                      <span className="metric-label inline-flex items-center gap-1.5 truncate">
+                        {Icon && (
+                          <Icon
+                            size={12}
+                            className="text-neutral-400 shrink-0"
+                            aria-hidden="true"
+                          />
                         )}
-                      </div>
+                        <span className="truncate">{stat.label}</span>
+                      </span>
+                      <span
+                        className={cn(
+                          "metric-value mt-1 truncate text-sm",
+                          getStatValueClasses(stat.variant),
+                        )}
+                      >
+                        {stat.value}
+                      </span>
+                      {stat.hint && (
+                        <span className="mt-0.5 text-label-g text-neutral-400 truncate max-w-[175px]">
+                          {stat.hint}
+                        </span>
+                      )}
                     </>
                   );
 
@@ -437,18 +376,20 @@ export function WelcomeCard({
             id={guidePopoverId}
             aria-label={t("quickGuideTitle")}
             style={guidePopover.floatingStyle}
-            className="w-[min(calc(100vw-24px),24rem)] max-h-[calc(100dvh-24px)] overflow-y-auto custom-scrollbar rounded-2xl border border-neutral-700 dark:border-primary/40 bg-card dark:bg-surface p-4 shadow-2xl animate-in fade-in zoom-in-95 duration-150"
+            className="w-[min(calc(100vw-24px),24rem)] max-h-[calc(100dvh-24px)] overflow-y-auto custom-scrollbar rounded-2xl border border-neutral-700/75 dark:border-white/12 bg-popover p-4 shadow-2xl animate-in fade-in zoom-in-95 duration-150"
           >
             <div className="flex items-start justify-between gap-3 mb-2.5">
               <div className="flex items-center gap-2 min-w-0">
-                <div className="w-7 h-7 rounded-lg bg-primary/15 dark:bg-gold/15 border border-primary/25 dark:border-gold/30 flex items-center justify-center text-primary dark:text-gold shrink-0">
-                  <HeaderIcon size={14} />
-                </div>
+                <HeaderIcon
+                  size={15}
+                  className="text-neutral-300 shrink-0"
+                  aria-hidden="true"
+                />
                 <div className="min-w-0">
-                  <p className="text-xs font-extrabold text-neutral-50 truncate">
+                  <p className="text-xs font-bold text-neutral-50 truncate">
                     {t("quickGuideTitle")}
                   </p>
-                  <p className="text-[11px] text-neutral-400 truncate">
+                  <p className="text-label-g text-neutral-400 truncate">
                     {resolvedTitle}
                   </p>
                 </div>
@@ -463,30 +404,19 @@ export function WelcomeCard({
               </button>
             </div>
 
-            {resolvedImageSrc && (
-              <div className="mb-3 rounded-xl bg-card dark:bg-white/[0.03] border border-neutral-700 dark:border-white/10 p-2.5 flex items-center justify-center h-24 overflow-hidden">
-                <Image
-                  src={resolvedImageSrc}
-                  alt={t("illustrationAlt", { title: resolvedTitle })}
-                  width={resolvedImageWidth}
-                  height={resolvedImageHeight}
-                  className="object-contain max-h-full w-auto"
-                />
-              </div>
-            )}
-
             {resolvedBullets.length > 0 && (
-              <ul className="flex flex-col gap-2 text-xs text-neutral-200 list-none p-0 m-0">
+              <ul className="flex flex-col gap-2 text-xs text-neutral-200 list-none p-0 m-0 pt-2 border-t border-neutral-700/70 dark:border-white/[0.08]">
                 {resolvedBullets.map((bullet) => (
                   <li
                     key={bullet}
                     className="flex items-start gap-2 leading-relaxed"
                   >
-                    <span
-                      className="w-1.5 h-1.5 rounded-full bg-primary/70 dark:bg-gold/80 mt-1.5 shrink-0"
+                    <Check
+                      size={13}
+                      className="text-neutral-400 mt-0.5 shrink-0"
                       aria-hidden="true"
                     />
-                    <span>{bullet}</span>
+                    <span className="editorial-prose">{bullet}</span>
                   </li>
                 ))}
               </ul>
@@ -516,7 +446,9 @@ export function WelcomeCard({
               <p className="text-neutral-400 text-xs">
                 {t.rich("confirmModalBody2", {
                   gold: (chunks) => (
-                    <span className="text-gold font-medium">{chunks}</span>
+                    <span className="text-gold-ink dark:text-gold font-medium">
+                      {chunks}
+                    </span>
                   ),
                 })}
               </p>

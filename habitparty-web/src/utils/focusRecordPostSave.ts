@@ -7,6 +7,7 @@ import { useUserStore } from "@/store/userStore";
 import type { FocusRecord, FocusRecordResponseDTO } from "@/types/focus";
 import { triggerCelebrationConfetti } from "@/utils/confetti";
 import { formatCoins } from "@/utils/economy";
+import { buildAutoConsumedQueueToastOptions } from "@/utils/focusQueueCompletion";
 import type { ParsedRecordDateParts } from "@/utils/focusRecordTimeWindow";
 import { awardUserRewards, deductUserPenalty } from "@/utils/gamification";
 import { soundEffects } from "@/utils/soundEffects";
@@ -194,7 +195,23 @@ export function applyUpdatedFocusRecordSideEffects(params: {
     );
     soundEffects.playFocusSessionCompleteSound();
     triggerCelebrationConfetti();
-    toast.success(t("toasts.itemCompletedAndLogged"));
+    const queueTitle = resData.inventoryQueueItemTitle;
+    toast.success(
+      t("toasts.itemCompletedAndLogged"),
+      queueTitle
+        ? buildAutoConsumedQueueToastOptions({
+            queueItemId: resData.inventoryQueueItemId,
+            queueItemTitle: queueTitle,
+            actionLabel: t("toasts.completeAutoConsumedQueueAction", {
+              title: queueTitle,
+            }),
+            successMessage: t("toasts.autoConsumedQueueCompletedToast", {
+              title: queueTitle,
+            }),
+            errorMessage: t("toasts.autoConsumedQueueCompleteError"),
+          })
+        : undefined,
+    );
   } else {
     soundEffects.playCreateSound();
     if (resData.inventoryItemReactivated) {
@@ -296,7 +313,23 @@ export function applyCreatedFocusRecordSideEffects(params: {
     resetTimerIfTargetItemConsumed(selectedItemId);
     soundEffects.playFocusSessionCompleteSound();
     triggerCelebrationConfetti();
-    toast.success(t("toasts.itemCompletedAndLogged"));
+    const queueTitle = resData.inventoryQueueItemTitle;
+    toast.success(
+      t("toasts.itemCompletedAndLogged"),
+      queueTitle
+        ? buildAutoConsumedQueueToastOptions({
+            queueItemId: resData.inventoryQueueItemId,
+            queueItemTitle: queueTitle,
+            actionLabel: t("toasts.completeAutoConsumedQueueAction", {
+              title: queueTitle,
+            }),
+            successMessage: t("toasts.autoConsumedQueueCompletedToast", {
+              title: queueTitle,
+            }),
+            errorMessage: t("toasts.autoConsumedQueueCompleteError"),
+          })
+        : undefined,
+    );
   } else {
     soundEffects.playCreateSound();
     toast.success(t("toasts.itemTimeLogged"));

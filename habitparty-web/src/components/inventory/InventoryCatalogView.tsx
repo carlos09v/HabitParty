@@ -3,14 +3,7 @@ import type {
   SensorDescriptor,
   SensorOptions,
 } from "@dnd-kit/core";
-import {
-  Backpack,
-  Flame,
-  Package,
-  SearchX,
-  Sparkles,
-  Store,
-} from "lucide-react";
+import { Backpack, Package, SearchX, Store } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -19,6 +12,12 @@ import {
   InventoryCard,
   InventoryItemRow,
 } from "@/components/inventory/InventoryCard";
+import { AppSectionHeader } from "@/components/ui/AppSectionHeader";
+import {
+  APP_ACTION_PRIMARY,
+  APP_ACTION_SECONDARY,
+  APP_SECTION_COUNT,
+} from "@/components/ui/appActionStyles";
 import { CatalogEmptyState } from "@/components/ui/CatalogEmptyState";
 import { CatalogGridListShell } from "@/components/ui/CatalogGridListShell";
 import type { InventoryItem } from "@/types/inventory";
@@ -40,6 +39,7 @@ interface InventoryCatalogViewProps {
   onUseCouponNow: (item: InventoryItem) => void;
   onSendToFocus: (item: InventoryItem) => void;
   onOpenMysteryBox: (item: InventoryItem) => void;
+  onSelectQueueItem?: (item: InventoryItem) => void;
   onContextMenu: (e: MouseEvent, item: InventoryItem) => void;
   onClearFilters: () => void;
 }
@@ -59,6 +59,7 @@ export function InventoryCatalogView({
   onUseCouponNow,
   onSendToFocus,
   onOpenMysteryBox,
+  onSelectQueueItem,
   onContextMenu,
   onClearFilters,
 }: InventoryCatalogViewProps) {
@@ -90,9 +91,6 @@ export function InventoryCatalogView({
     const activeSections: Array<{
       id: "in-focus" | "boxes" | "available";
       title: string;
-      icon: typeof Flame;
-      accentClass: string;
-      badgeClass: string;
       items: InventoryItem[];
       itemIds: string[];
     }> = [];
@@ -101,11 +99,6 @@ export function InventoryCatalogView({
       activeSections.push({
         id: "in-focus",
         title: t("sections.inFocusTitle"),
-        icon: Flame,
-        accentClass:
-          "bg-amber-500/12 border-amber-500/25 text-gold-ink dark:text-gold",
-        badgeClass:
-          "bg-amber-500/12 text-amber-800 dark:text-gold border-amber-500/25",
         items: inFocus,
         itemIds: inFocus.map((i) => i.id),
       });
@@ -116,11 +109,6 @@ export function InventoryCatalogView({
         title: isGamified
           ? t("sections.boxesTitleGamified")
           : t("sections.boxesTitleProductivity"),
-        icon: Sparkles,
-        accentClass:
-          "bg-purple-500/12 border-purple-500/25 text-purple-700 dark:text-purple-300",
-        badgeClass:
-          "bg-purple-500/12 text-purple-700 dark:text-purple-300 border-purple-500/25",
         items: mysteryBoxes,
         itemIds: mysteryBoxes.map((i) => i.id),
       });
@@ -129,11 +117,6 @@ export function InventoryCatalogView({
       activeSections.push({
         id: "available",
         title: t("sections.availableTitle"),
-        icon: isGamified ? Backpack : Package,
-        accentClass:
-          "bg-surface/80 dark:bg-white/8 border-neutral-700/80 dark:border-white/10 text-neutral-300",
-        badgeClass:
-          "bg-surface/80 dark:bg-white/8 text-neutral-300 border-neutral-700/80 dark:border-white/10",
         items: available,
         itemIds: available.map((i) => i.id),
       });
@@ -164,10 +147,7 @@ export function InventoryCatalogView({
           }
           action={
             isInventoryEmpty ? (
-              <Link
-                href="/rewards"
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-gold text-on-gold font-bold text-xs hover:bg-gold-hover shadow-glow-gold-xs transition-colors cursor-pointer"
-              >
+              <Link href="/rewards" className={APP_ACTION_PRIMARY}>
                 <Store size={15} />
                 <span>
                   {isGamified
@@ -179,7 +159,7 @@ export function InventoryCatalogView({
               <button
                 type="button"
                 onClick={onClearFilters}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg border border-primary/40 bg-surface/80 text-xs font-semibold text-gold hover:border-gold hover:bg-gold/10 transition-colors cursor-pointer"
+                className={APP_ACTION_SECONDARY}
               >
                 <span>{t("emptyState.clearFilters")}</span>
               </button>
@@ -204,6 +184,7 @@ export function InventoryCatalogView({
       onUseCouponNow,
       onSendToFocus,
       onOpenMysteryBox,
+      onSelectQueueItem,
       onContextMenu,
       isUsing,
       isSendingToFocus,
@@ -240,7 +221,6 @@ export function InventoryCatalogView({
   return (
     <div className="flex flex-col gap-5 w-full">
       {sections.map((section, sectionIdx) => {
-        const SectionIcon = section.icon;
         const sectionDragDisabled =
           isReorderDisabled || section.items.length <= 1;
         const totalUnits = section.items.reduce(
@@ -255,25 +235,9 @@ export function InventoryCatalogView({
             aria-labelledby={headingId}
             className="flex flex-col gap-2.5 w-full"
           >
-            <div className="flex items-center gap-2 px-0.5">
-              <span
-                className={`inline-flex items-center justify-center w-6 h-6 rounded-lg border shrink-0 ${section.accentClass}`}
-                aria-hidden="true"
-              >
-                <SectionIcon size={13} />
-              </span>
-              <h2
-                id={headingId}
-                className="text-xs font-bold uppercase tracking-wider text-neutral-300"
-              >
-                {section.title}
-              </h2>
-              <span
-                className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold tabular-nums border ${section.badgeClass}`}
-              >
-                {totalUnits}
-              </span>
-            </div>
+            <AppSectionHeader title={section.title} titleId={headingId}>
+              <span className={APP_SECTION_COUNT}>{totalUnits}</span>
+            </AppSectionHeader>
 
             <CatalogGridListShell
               dndContextId={`inventory-dnd-${section.id}`}
