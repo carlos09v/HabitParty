@@ -109,7 +109,7 @@ export async function consumeInventoryCouponNow(
       includeTransactions: true,
       includeUserAndShowcase: true,
       includeSocialAndRetrospective: true,
-      includeRewards: Boolean(options?.markQueueItemCompleted),
+      includeRewards: true,
     });
     return { success: true, data: data as FocusRecordResponseDTO };
   } catch (err) {
@@ -125,6 +125,7 @@ export async function consumeInventoryCouponNow(
 export async function selectInventoryQueueItemAction(
   itemId: string,
   queueItemId: string | null,
+  options?: { includeRewards?: boolean },
 ): Promise<ActionState<InventoryItemResponseDTO>> {
   const t = await getTranslations("inventory.actions");
   try {
@@ -145,6 +146,7 @@ export async function selectInventoryQueueItemAction(
 
     invalidateInventoryDomainTags({
       includeFocusRecords: true,
+      includeRewards: Boolean(options?.includeRewards),
     });
     return { success: true, data };
   } catch (err) {

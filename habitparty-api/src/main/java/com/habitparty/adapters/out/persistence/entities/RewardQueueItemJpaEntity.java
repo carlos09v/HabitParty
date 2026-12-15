@@ -47,6 +47,10 @@ public class RewardQueueItemJpaEntity extends BaseUuidJpaEntity {
   @Column(name = "completed", nullable = false, columnDefinition = "boolean default false")
   private boolean completed = false;
 
+  @Builder.Default
+  @Column(name = "track_time", nullable = false, columnDefinition = "boolean default false")
+  private boolean trackTime = false;
+
   @Column(name = "completed_at")
   private LocalDateTime completedAt;
 

@@ -5,12 +5,17 @@ import { LazyConfirmationModal } from "@/components/ui/LazyConfirmationModal";
 import type { AppLocale } from "@/i18n/config";
 import type { TransactionHistoryResponseDTO } from "@/types/history";
 import { formatCoins } from "@/utils/economy";
+import {
+  resolveLocalizedTransactionName,
+  type TransactionMetadataLabels,
+} from "@/utils/historyUtils";
 
 interface ReverseTransactionConfirmModalProps {
   transaction: TransactionHistoryResponseDTO | null;
   isGamified: boolean;
   locale: AppLocale;
   isReversing: boolean;
+  metadataLabels?: TransactionMetadataLabels;
   onClose: () => void;
   onConfirm: () => Promise<void>;
 }
@@ -20,6 +25,7 @@ export function ReverseTransactionConfirmModal({
   isGamified,
   locale,
   isReversing,
+  metadataLabels,
   onClose,
   onConfirm,
 }: ReverseTransactionConfirmModalProps) {
@@ -27,7 +33,12 @@ export function ReverseTransactionConfirmModal({
 
   if (!transaction) return null;
 
-  const name = transaction.name || t("deleteModal.defaultItemName");
+  const name =
+    resolveLocalizedTransactionName(
+      transaction.name,
+      transaction.transactionType || "TASK_COMPLETED",
+      metadataLabels,
+    ) || t("deleteModal.defaultItemName");
   const amount = formatCoins(
     Math.abs(transaction.goldAmount ?? transaction.priceSnapshot ?? 0),
     { locale },

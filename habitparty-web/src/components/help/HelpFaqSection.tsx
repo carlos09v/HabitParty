@@ -37,6 +37,7 @@ export function HelpFaqSection({ faqs, tables }: HelpFaqSectionProps) {
   const [expandedFaqIds, setExpandedFaqIds] = useState<Set<string>>(
     () => new Set(["philosophy", "task-types"]),
   );
+  const [showReferenceTables, setShowReferenceTables] = useState(false);
 
   const toggleFaq = (id: string) => {
     setExpandedFaqIds((prev) => {
@@ -50,14 +51,6 @@ export function HelpFaqSection({ faqs, tables }: HelpFaqSectionProps) {
     });
   };
 
-  const handleExpandAll = () => {
-    setExpandedFaqIds(new Set(faqs.map((f) => f.id)));
-  };
-
-  const handleCollapseAll = () => {
-    setExpandedFaqIds(new Set());
-  };
-
   const handleSelectTag = (tag: string) => {
     setActiveCategory("ALL");
     setSearchQuery(tag);
@@ -68,7 +61,9 @@ export function HelpFaqSection({ faqs, tables }: HelpFaqSectionProps) {
     label: t(`categories.${tabId}`),
   }));
 
-  const normalizedQuery = normalizeSearchText(deferredSearchQuery);
+  const trimmedDeferredQuery = deferredSearchQuery.trim();
+  const normalizedQuery = normalizeSearchText(trimmedDeferredQuery);
+  const isSearching = normalizedQuery.length > 0;
 
   // Filtragem normalizada (sem acentos) unificada entre FAQs e Tabelas de Referência
   const filteredFaqs = faqs.filter((faq) => {
@@ -92,6 +87,26 @@ export function HelpFaqSection({ faqs, tables }: HelpFaqSectionProps) {
     return inQuestion || inAnswer || inTags || inBullets;
   });
 
+  const handleExpandAll = () => {
+    setExpandedFaqIds((prev) => {
+      const next = new Set(prev);
+      for (const faq of filteredFaqs) {
+        next.add(faq.id);
+      }
+      return next;
+    });
+  };
+
+  const handleCollapseAll = () => {
+    setExpandedFaqIds((prev) => {
+      const next = new Set(prev);
+      for (const faq of filteredFaqs) {
+        next.delete(faq.id);
+      }
+      return next;
+    });
+  };
+
   const filteredTables = filterHelpTables(
     tables,
     activeCategory,
@@ -102,35 +117,33 @@ export function HelpFaqSection({ faqs, tables }: HelpFaqSectionProps) {
 
   return (
     <div className="flex flex-col gap-6">
-      {/* ==========================================
-          BARRA DE FILTROS & BUSCA
-          ========================================== */}
-      <section className="flex flex-col gap-4">
-        <FilterBar
-          search={{
-            value: searchQuery,
-            onChange: setSearchQuery,
-            placeholder: t("searchPlaceholder"),
-          }}
-          leftActions={
-            <FilterTabStrip
-              options={categoryOptions}
-              value={activeCategory}
-              onChange={setActiveCategory}
-              ariaLabel={t("categoriesAriaLabel")}
-            />
-          }
-        />
-      </section>
+      {/* BARRA DE FILTROS & BUSCA */}
+      <FilterBar
+        search={{
+          value: searchQuery,
+          onChange: setSearchQuery,
+          placeholder: t("searchPlaceholder"),
+        }}
+        leftActions={
+          <FilterTabStrip
+            options={categoryOptions}
+            value={activeCategory}
+            onChange={setActiveCategory}
+            ariaLabel={t("categoriesAriaLabel")}
+          />
+        }
+      />
 
-      {/* ==========================================
-          ESTADO VAZIO UNIFICADO (0 FAQs e 0 Tabelas)
-          ========================================== */}
+      {/* ESTADO VAZIO UNIFICADO (0 FAQs e 0 Tabelas) */}
       {hasNoResults ? (
         <output aria-live="polite" className="block">
           <CatalogEmptyState
             icon={Search}
-            title={t("emptyTitle", { query: searchQuery })}
+            title={
+              trimmedDeferredQuery
+                ? t("emptyTitle", { query: trimmedDeferredQuery })
+                : t("emptyCategoryTitle")
+            }
             description={t("emptyDescription")}
             action={
               <button
@@ -148,9 +161,7 @@ export function HelpFaqSection({ faqs, tables }: HelpFaqSectionProps) {
         </output>
       ) : (
         <>
-          {/* ==========================================
-              PERGUNTAS FREQUENTES & DETALHES
-              ========================================== */}
+          {/* PERGUNTAS FREQUENTES */}
           {filteredFaqs.length > 0 && (
             <section
               aria-labelledby={faqHeadingId}
@@ -209,10 +220,13 @@ export function HelpFaqSection({ faqs, tables }: HelpFaqSectionProps) {
             </section>
           )}
 
-          {/* ==========================================
-              TABELAS DE ECONOMIA MATEMÁTICA (Integradas à Busca e Categoria)
-              ========================================== */}
-          <HelpReferenceTables tables={filteredTables} />
+          {/* TABELAS DETALHADAS (recolhidas por padrão; abrem automaticamente na busca) */}
+          <HelpReferenceTables
+            tables={filteredTables}
+            isExpanded={isSearching || showReferenceTables}
+            hideToggle={isSearching}
+            onToggleExpanded={() => setShowReferenceTables((prev) => !prev)}
+          />
         </>
       )}
     </div>

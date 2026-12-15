@@ -18,14 +18,22 @@ import { selectInventoryQueueItemAction } from "@/actions/inventoryActions";
 import {
   addRewardQueueItemAction,
   getRewardQueueAction,
+  revalidateRewardsCacheAction,
+  updateRewardQueueItemAction,
 } from "@/actions/rewardActions";
+import {
+  RewardQueueTrackTimeBadge,
+  RewardTrackTimeToggleButton,
+} from "@/components/reward/RewardQueueTrackTimeControls";
 import { APP_ACTION_SECONDARY } from "@/components/ui/appActionStyles";
 import { BaseModal } from "@/components/ui/BaseModal";
 import { Input } from "@/components/ui/Input";
+import { useInFlightSet } from "@/hooks/useInFlightSet";
 import { useLatestRef } from "@/hooks/useLatestRef";
 import type { InventoryItemResponseDTO } from "@/types/inventory";
 import type { RewardQueueItemDTO } from "@/types/reward";
 import { cn } from "@/utils";
+import { formatDurationMinSec } from "@/utils/focusFormatters";
 import { partitionQueueItems, REWARD_QUEUE_LIMITS } from "@/utils/rewardQueue";
 import { normalizeSafeExternalUrl, toSafeExternalUrl } from "@/utils/url";
 
@@ -35,8 +43,10 @@ interface InventoryQueuePickerModalProps {
   inventoryItemId: string;
   rewardId: string;
   itemTitle: string;
+  supportsTrackTime?: boolean;
   selectedQueueItemId?: string | null;
   initialQueueItems?: RewardQueueItemDTO[] | null;
+  onQueueChanged?: (latestQueue: RewardQueueItemDTO[]) => void;
   onSelected: (
     updated: InventoryItemResponseDTO,
     latestQueue: RewardQueueItemDTO[],
@@ -49,8 +59,10 @@ export function InventoryQueuePickerModal({
   inventoryItemId,
   rewardId,
   itemTitle,
+  supportsTrackTime = true,
   selectedQueueItemId,
   initialQueueItems,
+  onQueueChanged,
   onSelected,
 }: InventoryQueuePickerModalProps) {
   const t = useTranslations("inventory.queuePicker");
@@ -61,8 +73,10 @@ export function InventoryQueuePickerModal({
   const [isSaving, setIsSaving] = useState(false);
   const [quickTitle, setQuickTitle] = useState("");
   const [quickUrl, setQuickUrl] = useState("");
+  const [quickTrackTime, setQuickTrackTime] = useState(false);
   const [isAdding, setIsAdding] = useState(false);
   const [showCompleted, setShowCompleted] = useState(false);
+  const { has: isItemToggling, setPending: setItemToggling } = useInFlightSet();
   const initialQueueItemsRef = useLatestRef(initialQueueItems);
   const queueItemsRef = useRef<RewardQueueItemDTO[]>(initialQueueItems ?? []);
   const hasLocalMutationRef = useRef(false);
@@ -85,6 +99,7 @@ export function InventoryQueuePickerModal({
     setQueueItems(seed);
     setQuickTitle("");
     setQuickUrl("");
+    setQuickTrackTime(false);
     let cancelled = false;
     setIsLoading(true);
     void getRewardQueueAction(rewardId)
@@ -154,7 +169,10 @@ export function InventoryQueuePickerModal({
         rewardId,
         title,
         normalizedUrl,
-        { skipInvalidation: true },
+        {
+          skipInvalidation: true,
+          trackTime: supportsTrackTime && quickTrackTime,
+        },
       );
       if (!addRes.success) {
         toast.error(addRes.error || t("addError"));
@@ -168,25 +186,71 @@ export function InventoryQueuePickerModal({
       const nextQueue = [...queueItemsRef.current, createdQueueItem];
       queueItemsRef.current = nextQueue;
       setQueueItems(nextQueue);
+      onQueueChanged?.(nextQueue);
       setQuickTitle("");
       setQuickUrl("");
+      setQuickTrackTime(false);
 
       const selectRes = await selectInventoryQueueItemAction(
         inventoryItemId,
         createdQueueItem.id,
+        { includeRewards: true },
       );
-      if (!selectRes.success) {
-        toast.error(selectRes.error || t("selectError"));
-        return;
-      }
-      if (!selectRes.data) {
-        toast.error(t("selectError"));
+      if (!selectRes.success || !selectRes.data) {
+        void revalidateRewardsCacheAction();
+        toast.error(
+          (!selectRes.success && selectRes.error) || t("selectError"),
+        );
         return;
       }
       onSelected(selectRes.data, nextQueue);
       onClose();
     } finally {
       setIsAdding(false);
+    }
+  };
+
+  const handleToggleTrackTime = async (item: RewardQueueItemDTO) => {
+    if (!supportsTrackTime || isItemToggling(item.id) || isSaving || isAdding) {
+      return;
+    }
+    hasLocalMutationRef.current = true;
+    const nextTrackTime = !item.trackTime;
+    const optimisticQueue = queueItemsRef.current.map((curr) =>
+      curr.id === item.id ? { ...curr, trackTime: nextTrackTime } : curr,
+    );
+    queueItemsRef.current = optimisticQueue;
+    setQueueItems(optimisticQueue);
+    setItemToggling(item.id, true);
+    try {
+      const res = await updateRewardQueueItemAction(item.id, {
+        trackTime: nextTrackTime,
+      });
+      if (!res.success || !res.data) {
+        const rollbackQueue = queueItemsRef.current.map((curr) =>
+          curr.id === item.id ? item : curr,
+        );
+        queueItemsRef.current = rollbackQueue;
+        setQueueItems(rollbackQueue);
+        toast.error((!res.success && res.error) || t("trackTimeSaveError"));
+        return;
+      }
+      const updatedItem = res.data;
+      const committedQueue = queueItemsRef.current.map((curr) =>
+        curr.id === item.id ? updatedItem : curr,
+      );
+      queueItemsRef.current = committedQueue;
+      setQueueItems(committedQueue);
+      onQueueChanged?.(committedQueue);
+    } catch {
+      const rollbackQueue = queueItemsRef.current.map((curr) =>
+        curr.id === item.id ? item : curr,
+      );
+      queueItemsRef.current = rollbackQueue;
+      setQueueItems(rollbackQueue);
+      toast.error(t("trackTimeSaveError"));
+    } finally {
+      setItemToggling(item.id, false);
     }
   };
 
@@ -225,27 +289,44 @@ export function InventoryQueuePickerModal({
               }
               className="flex-1"
             />
-            <button
-              type="submit"
-              disabled={
-                isAdding ||
-                isSaving ||
-                !quickTitle.trim() ||
-                queueItems.length >= REWARD_QUEUE_LIMITS.MAX_ITEMS_PER_GROUP
-              }
-              className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-primary text-on-primary text-xs font-bold hover:bg-primary-hover transition-colors cursor-pointer disabled:opacity-50 shrink-0"
-            >
-              {isAdding ? (
-                <Loader2
-                  size={13}
-                  className="motion-safe:animate-spin"
-                  aria-hidden="true"
+            <div className="flex items-center gap-1.5 shrink-0 flex-wrap justify-end">
+              {supportsTrackTime && (
+                <RewardTrackTimeToggleButton
+                  variant="pill"
+                  pressed={quickTrackTime}
+                  onToggle={() => setQuickTrackTime((prev) => !prev)}
+                  disabled={
+                    isAdding ||
+                    isSaving ||
+                    queueItems.length >= REWARD_QUEUE_LIMITS.MAX_ITEMS_PER_GROUP
+                  }
+                  label={t("quickAddTrackTimeLabel")}
+                  ariaLabel={t("quickAddTrackTimeAria")}
+                  title={t("quickAddTrackTimeTitle")}
                 />
-              ) : (
-                <Plus size={13} aria-hidden="true" />
               )}
-              <span>{t("quickAddButton")}</span>
-            </button>
+              <button
+                type="submit"
+                disabled={
+                  isAdding ||
+                  isSaving ||
+                  !quickTitle.trim() ||
+                  queueItems.length >= REWARD_QUEUE_LIMITS.MAX_ITEMS_PER_GROUP
+                }
+                className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-primary text-on-primary text-xs font-bold hover:bg-primary-hover transition-colors cursor-pointer disabled:opacity-50 shrink-0"
+              >
+                {isAdding ? (
+                  <Loader2
+                    size={13}
+                    className="motion-safe:animate-spin"
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <Plus size={13} aria-hidden="true" />
+                )}
+                <span>{t("quickAddButton")}</span>
+              </button>
+            </div>
           </div>
           <Input
             type="text"
@@ -337,7 +418,7 @@ export function InventoryQueuePickerModal({
                           <Check size={10} aria-hidden="true" />
                         </span>
                         <div className="flex flex-col min-w-0 flex-1">
-                          <div className="flex items-center gap-1.5 min-w-0">
+                          <div className="flex items-center gap-1.5 flex-wrap min-w-0">
                             <span className="text-xs font-semibold text-neutral-100 break-words">
                               {q.title}
                             </span>
@@ -346,20 +427,62 @@ export function InventoryQueuePickerModal({
                                 {t("nextPendingTag")}
                               </span>
                             )}
+                            <RewardQueueTrackTimeBadge
+                              trackTime={q.trackTime}
+                              trackedSeconds={q.trackedSeconds}
+                              completed={q.completed}
+                              supportsTrackTime={supportsTrackTime}
+                              activeLabel={t("trackingEnabledTag")}
+                              activeTitle={t("trackingEnabledBadgeTitle")}
+                              trackedTitle={
+                                (q.trackedSeconds ?? 0) > 0
+                                  ? t("trackedTimeBadgeTitle", {
+                                      duration: formatDurationMinSec(
+                                        q.trackedSeconds ?? 0,
+                                      ),
+                                    })
+                                  : undefined
+                              }
+                            />
                           </div>
                         </div>
                       </button>
-                      {safeUrl && (
-                        <a
-                          href={safeUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="p-1.5 rounded-md text-primary dark:text-primary-light hover:bg-primary/15 shrink-0"
-                          title={q.url ?? undefined}
-                        >
-                          <ExternalLink size={12} aria-hidden="true" />
-                        </a>
-                      )}
+                      <div className="flex items-center gap-1 shrink-0">
+                        {supportsTrackTime && (
+                          <RewardTrackTimeToggleButton
+                            variant="icon"
+                            pressed={Boolean(q.trackTime)}
+                            disabled={
+                              isItemToggling(q.id) || isSaving || isAdding
+                            }
+                            onToggle={() => void handleToggleTrackTime(q)}
+                            ariaLabel={t(
+                              q.trackTime
+                                ? "trackTimeDisableAria"
+                                : "trackTimeEnableAria",
+                              { title: q.title },
+                            )}
+                            title={t(
+                              q.trackTime
+                                ? "trackTimeDisableAria"
+                                : "trackTimeEnableAria",
+                              { title: q.title },
+                            )}
+                          />
+                        )}
+                        {safeUrl && (
+                          <a
+                            href={safeUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="min-w-7 min-h-7 pointer-coarse:min-w-9 pointer-coarse:min-h-9 rounded-md inline-flex items-center justify-center text-primary dark:text-primary-light hover:bg-primary/15 shrink-0 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+                            title={q.url ?? undefined}
+                            aria-label={q.url ?? q.title}
+                          >
+                            <ExternalLink size={12} aria-hidden="true" />
+                          </a>
+                        )}
+                      </div>
                     </div>
                   );
                 })}
@@ -413,9 +536,27 @@ export function InventoryQueuePickerModal({
                             <Check size={10} aria-hidden="true" />
                           </span>
                           <div className="flex flex-col min-w-0 flex-1">
-                            <span className="text-xs font-semibold line-through text-neutral-400 break-words">
-                              {q.title}
-                            </span>
+                            <div className="flex items-center gap-1.5 flex-wrap min-w-0">
+                              <span className="text-xs font-semibold line-through text-neutral-400 break-words">
+                                {q.title}
+                              </span>
+                              <RewardQueueTrackTimeBadge
+                                trackTime={q.trackTime}
+                                trackedSeconds={q.trackedSeconds}
+                                completed={true}
+                                supportsTrackTime={supportsTrackTime}
+                                activeLabel={t("trackingEnabledTag")}
+                                trackedTitle={
+                                  (q.trackedSeconds ?? 0) > 0
+                                    ? t("trackedTimeBadgeTitle", {
+                                        duration: formatDurationMinSec(
+                                          q.trackedSeconds ?? 0,
+                                        ),
+                                      })
+                                    : undefined
+                                }
+                              />
+                            </div>
                             <span className="text-tiny text-emerald-700 dark:text-emerald-400">
                               {t("completedTag")}
                             </span>

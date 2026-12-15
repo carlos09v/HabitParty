@@ -1,5 +1,5 @@
 import {
-  DEFAULT_THEME_ID,
+  DARK_THEME_ID,
   getThemePolarity,
   isValidThemeId,
   LIGHT_THEME_ID,
@@ -55,7 +55,7 @@ export function writeThemePreferenceCookies(
   if (options.resetOppositePolarity) {
     cookieStore.set(
       "lastDarkTheme",
-      polarity === "dark" ? resolvedTheme : DEFAULT_THEME_ID,
+      polarity === "dark" ? resolvedTheme : DARK_THEME_ID,
       PREFERENCE_COOKIE_OPTIONS,
     );
     cookieStore.set(

@@ -25,6 +25,9 @@ export async function GET(request: Request) {
         incomingUrl.searchParams.get("rewardCategory") ?? undefined,
       includeOperational:
         incomingUrl.searchParams.get("includeOperational") ?? undefined,
+      tag: incomingUrl.searchParams.get("tag") ?? undefined,
+      eventType: incomingUrl.searchParams.get("eventType") ?? undefined,
+      status: incomingUrl.searchParams.get("status") ?? undefined,
     });
 
     const upstreamParams = buildHistoryBackendParams(normalizedQuery);

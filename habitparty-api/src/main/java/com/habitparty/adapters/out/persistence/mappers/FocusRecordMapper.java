@@ -19,6 +19,8 @@ public class FocusRecordMapper {
         .userId(domain.getUserId())
         .focusActivityId(domain.getFocusActivityId().orElse(null))
         .inventoryItemId(domain.getInventoryItemId().orElse(null))
+        .rewardQueueItemId(domain.getRewardQueueItemId().orElse(null))
+        .queueItemTitleSnapshot(domain.getQueueItemTitleSnapshot().orElse(null))
         .taskId(domain.getTaskId().orElse(null))
         .taskNameSnapshot(domain.getTaskNameSnapshot().orElse(null))
         .notes(domain.getNotes().orElse(null))
@@ -38,6 +40,8 @@ public class FocusRecordMapper {
   public void updateEntityFromDomain(FocusRecordJpaEntity entity, FocusRecord domain) {
     entity.setFocusActivityId(domain.getFocusActivityId().orElse(null));
     entity.setInventoryItemId(domain.getInventoryItemId().orElse(null));
+    entity.setRewardQueueItemId(domain.getRewardQueueItemId().orElse(null));
+    entity.setQueueItemTitleSnapshot(domain.getQueueItemTitleSnapshot().orElse(null));
     entity.setTaskId(domain.getTaskId().orElse(null));
     entity.setTaskNameSnapshot(domain.getTaskNameSnapshot().orElse(null));
     entity.setNotes(domain.getNotes().orElse(null));
@@ -73,6 +77,7 @@ public class FocusRecordMapper {
         entity.getXpEarned() != null ? entity.getXpEarned() : 0,
         entity.getCoinsEarned() != null ? entity.getCoinsEarned() : BigDecimal.ZERO,
         entity.isRewardLocked(),
-        entity.isTaskLinkLocked());
+        entity.isTaskLinkLocked())
+        .withTrackedQueueItem(entity.getRewardQueueItemId(), entity.getQueueItemTitleSnapshot());
   }
 }

@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -339,5 +340,108 @@ class RewardQueueUseCaseTest {
     assertTrue(queueUseCase.markItemCompletedIfOwned(pendingId, userId));
     assertTrue(pendingItem.isCompleted());
     assertFalse(queueUseCase.markItemCompletedIfOwned(completedId, userId));
+  }
+
+  @Test
+  @DisplayName("addItem e updateItem persistem trackTime opcional e getTrackedSecondsByItemIds agrega tempo")
+  void shouldPersistTrackTimeAndAggregateTrackedSeconds() {
+    var focusRecordPort = mock(com.habitparty.application.ports.FocusRecordRepository.class);
+    queueUseCase.setFocusRecordPort(focusRecordPort);
+
+    UUID rewardId = UUID.randomUUID();
+    Reward reward = new Reward(
+        rewardId, userId, "Jogar Game", BigDecimal.TEN, List.of(),
+        RewardType.TIME_BASED, 0, "gamepad", null, RewardCategory.ENTERTAINMENT,
+        30, RewardPackageLevel.BASIC);
+
+    when(rewardPort.findAllByUserId(userId)).thenReturn(List.of(reward));
+    when(rewardPort.findById(rewardId)).thenReturn(Optional.of(reward));
+    when(queuePort.countByUserIdAndRewardIds(any(), anyCollection())).thenReturn(0);
+    when(queuePort.getMaxOrderIndexForRewardIds(any(), anyCollection())).thenReturn(0);
+    when(queuePort.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+    RewardQueueItem untracked = queueUseCase.addItem(rewardId, "Vídeo curto", null, userId);
+    assertFalse(untracked.isTrackTime());
+
+    RewardQueueItem tracked = queueUseCase.addItem(rewardId, "Hades", null, true, userId);
+    assertTrue(tracked.isTrackTime());
+
+    when(queuePort.findById(untracked.getId())).thenReturn(Optional.of(untracked));
+    RewardQueueItem toggled = queueUseCase.updateItem(untracked.getId(), null, null, null, true, userId);
+    assertTrue(toggled.isTrackTime());
+
+    UUID singleUseRewardId = UUID.randomUUID();
+    Reward singleUseReward = new Reward(
+        singleUseRewardId, userId, "Sobremesa", BigDecimal.TEN, List.of(),
+        RewardType.SINGLE_USE, 0, "cookie", null, RewardCategory.ENTERTAINMENT,
+        null, null);
+    when(rewardPort.findAllByUserId(userId)).thenReturn(List.of(reward, singleUseReward));
+    when(rewardPort.findById(singleUseRewardId)).thenReturn(Optional.of(singleUseReward));
+
+    assertThrows(
+        DomainValidationException.class,
+        () -> queueUseCase.addItem(singleUseRewardId, "Sorvete", null, true, userId));
+
+    RewardQueueItem singleUseItem = new RewardQueueItem(
+        UUID.randomUUID(), userId, singleUseRewardId, "Sorvete", null, false, false, null, 0, LocalDateTime.now());
+    when(queuePort.findById(singleUseItem.getId())).thenReturn(Optional.of(singleUseItem));
+    assertThrows(
+        DomainValidationException.class,
+        () -> queueUseCase.updateItem(singleUseItem.getId(), null, null, null, true, userId));
+
+    when(focusRecordPort.sumTrackedSecondsByQueueItemIds(eq(userId), anyCollection()))
+        .thenReturn(java.util.Map.of(tracked.getId(), 5400L));
+
+    var trackedMap = queueUseCase.getTrackedSecondsByItemIds(userId, List.of(tracked, untracked));
+    assertEquals(5400L, trackedMap.get(tracked.getId()));
+  }
+
+  @Test
+  @DisplayName("ConsumeInventoryItemUseCase grava vínculo de foco apenas quando trackTime = true")
+  void shouldRecordTrackedQueueLinkOnImmediateUseOnlyWhenTrackTimeEnabled() {
+    var focusPort = mock(com.habitparty.application.ports.FocusRecordRepository.class);
+    var isolatedConsume = new ConsumeInventoryItemUseCase(inventoryItemPort, transactionHistoryPort);
+    isolatedConsume.setRewardQueueUseCase(queueUseCase);
+    isolatedConsume.setFocusRecordPort(focusPort);
+    isolatedConsume.setClock(fixedClock);
+
+    UUID rewardId = UUID.randomUUID();
+    UUID untrackedQueueId = UUID.randomUUID();
+    UUID trackedQueueId = UUID.randomUUID();
+
+    InventoryItem untrackedCoupon = new InventoryItem(
+        UUID.randomUUID(), userId, rewardId, "Cupom", new BigDecimal("10.00"),
+        RewardType.TIME_BASED, InventoryItemStatus.AVAILABLE, 0, "gamepad",
+        null, 1800, LocalDateTime.now(), null, untrackedQueueId, "Vídeo 5 min", null);
+    RewardQueueItem untrackedItem = new RewardQueueItem(
+        untrackedQueueId, userId, rewardId, "Vídeo 5 min", null, false, false, null, 0, LocalDateTime.now());
+
+    when(inventoryItemPort.findByIdForUpdate(untrackedCoupon.getId())).thenReturn(Optional.of(untrackedCoupon));
+    when(queuePort.findById(untrackedQueueId)).thenReturn(Optional.of(untrackedItem));
+    when(focusPort.findAllByInventoryItemIdOrderByStartTimeAsc(untrackedCoupon.getId())).thenReturn(List.of());
+    when(focusPort.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+    var untrackedResult = isolatedConsume.executeUseNow(
+        untrackedCoupon.getId(), userId, null, false, false, null);
+    assertTrue(untrackedResult.getRewardQueueItemId().isEmpty());
+    assertTrue(untrackedResult.getQueueItemTitleSnapshot().isEmpty());
+    assertEquals(Optional.of("Vídeo 5 min"), untrackedResult.getNotes());
+
+    InventoryItem trackedCoupon = new InventoryItem(
+        UUID.randomUUID(), userId, rewardId, "Cupom", new BigDecimal("10.00"),
+        RewardType.TIME_BASED, InventoryItemStatus.AVAILABLE, 1, "gamepad",
+        null, 1800, LocalDateTime.now(), null, trackedQueueId, "Balatro", null);
+    RewardQueueItem trackedItem = new RewardQueueItem(
+        trackedQueueId, userId, rewardId, "Balatro", null, false, true, null, 1, LocalDateTime.now());
+
+    when(inventoryItemPort.findByIdForUpdate(trackedCoupon.getId())).thenReturn(Optional.of(trackedCoupon));
+    when(queuePort.findById(trackedQueueId)).thenReturn(Optional.of(trackedItem));
+    when(focusPort.findAllByInventoryItemIdOrderByStartTimeAsc(trackedCoupon.getId())).thenReturn(List.of());
+
+    var trackedResult = isolatedConsume.executeUseNow(
+        trackedCoupon.getId(), userId, null, false, false, "Run de ouro");
+    assertEquals(trackedQueueId, trackedResult.getRewardQueueItemId().orElse(null));
+    assertEquals("Balatro", trackedResult.getQueueItemTitleSnapshot().orElse(null));
+    assertEquals(Optional.of("Run de ouro"), trackedResult.getNotes());
   }
 }

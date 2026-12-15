@@ -305,8 +305,11 @@ class UpdateFocusRecordUseCaseTest {
         eq("book"),
         eq(new BigDecimal("0.75")),
         eq(12),
-        eq(List.of("60 min")),
+        eq(List.of()),
         eq("Estudo ampliado"),
+        eq(60),
+        org.mockito.ArgumentMatchers.isNull(),
+        org.mockito.ArgumentMatchers.isNull(),
         eq(targetDate.atTime(10, 0)));
   }
 
@@ -582,7 +585,7 @@ class UpdateFocusRecordUseCaseTest {
     verify(transactionHistoryPort).deleteAllByReferenceIdAndUserIdAndType(
         itemId, userId, TransactionType.ITEM_CONSUMED);
     verify(transactionHistoryPort, never()).updateFocusCompletedSnapshot(
-        any(), any(), any(), any(), any(), any(Integer.class), any(), any(), any());
+        any(), any(), any(), any(), any(), any(Integer.class), any(), any(), any(), any(), any(), any());
 
     // Tentar aumentar acima do saldo restaurado (35m > 30m disponíveis) deve falhar
     when(port.findById(recordId)).thenReturn(Optional.of(updated));
@@ -784,7 +787,8 @@ class UpdateFocusRecordUseCaseTest {
     when(port.sumProductiveFocusMinutesOnDateExcludingRecord(userId, targetDate, UTC_ZONE, recordId)).thenReturn(0);
     when(port.save(any(FocusRecord.class))).thenAnswer(inv -> inv.getArgument(0));
     when(transactionHistoryPort.updateFocusCompletedSnapshot(
-        eq(recordId), eq(userId), any(), any(), any(), org.mockito.ArgumentMatchers.anyInt(), any(), any(), any())).thenReturn(0);
+        eq(recordId), eq(userId), any(), any(), any(), org.mockito.ArgumentMatchers.anyInt(),
+        any(), any(), any(), any(), any(), any())).thenReturn(0);
 
     FocusRecord upgraded = useCase.execute(userId, recordId, new UpdateFocusRecordCommand(
         activityId, null, null, "Nota",
@@ -1068,5 +1072,67 @@ class UpdateFocusRecordUseCaseTest {
 
     assertEquals(120, expanded.getDurationMinutes());
     assertTrue(expanded.isTaskLinkLocked());
+  }
+
+  @Test
+  @DisplayName("Editar sessão do mesmo cupom não sequestra vínculo retroativo de outro item da fila")
+  void shouldNotRetroactivelyHijackTrackedQueueItemWhenEditingSameInventoryItemRecord() {
+    var queuePort = org.mockito.Mockito.mock(com.habitparty.application.ports.RewardQueueItemRepository.class);
+    useCase.setQueuePort(queuePort);
+    try {
+      UUID itemId = UUID.randomUUID();
+      UUID otherItemId = UUID.randomUUID();
+      UUID rewardId = UUID.randomUUID();
+      UUID eldenRingQueueId = UUID.randomUUID();
+
+      User user = createUser(200, BigDecimal.ONE, BigDecimal.ONE);
+      InventoryItem coupon = new InventoryItem(
+          itemId, userId, rewardId, "Jogar Game", new BigDecimal("10.00"),
+          RewardType.TIME_BASED, InventoryItemStatus.IN_FOCUS, 0, "gamepad", null, 1800,
+          LocalDateTime.of(2026, 10, 15, 10, 0), null, eldenRingQueueId, "Elden Ring", null);
+      InventoryItem otherCoupon = new InventoryItem(
+          otherItemId, userId, rewardId, "Jogar Game", new BigDecimal("10.00"),
+          RewardType.TIME_BASED, InventoryItemStatus.IN_FOCUS, 1, "gamepad", null, 3600,
+          LocalDateTime.of(2026, 10, 15, 11, 0), null, eldenRingQueueId, "Elden Ring", null);
+
+      com.habitparty.core.domain.entities.reward.RewardQueueItem eldenRing =
+          new com.habitparty.core.domain.entities.reward.RewardQueueItem(
+              eldenRingQueueId, userId, rewardId, "Elden Ring", null, false, true, null, 0,
+              LocalDateTime.of(2026, 10, 15, 9, 0));
+
+      // Sessão antiga criada antes de selecionar Elden Ring (sem vínculo de fila)
+      FocusRecord existingUnlinked = new FocusRecord(
+          recordId, userId, null, itemId, "Vídeo curto anterior",
+          LocalDateTime.of(2026, 10, 16, 10, 0, 0), LocalDateTime.of(2026, 10, 16, 10, 20, 0),
+          FocusRecordType.STOPWATCH, null);
+
+      when(port.findById(recordId)).thenReturn(Optional.of(existingUnlinked));
+      when(userPort.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
+      when(inventoryItemPort.findByIdForUpdate(itemId)).thenReturn(Optional.of(coupon));
+      when(inventoryItemPort.findByIdForUpdate(otherItemId)).thenReturn(Optional.of(otherCoupon));
+      when(queuePort.findById(eldenRingQueueId)).thenReturn(Optional.of(eldenRing));
+      when(port.save(any(FocusRecord.class))).thenAnswer(inv -> inv.getArgument(0));
+
+      // Editar o mesmo cupom NÃO pode sequestrar a sessão antiga para Elden Ring
+      FocusRecord editedSameItem = useCase.execute(userId, recordId, new UpdateFocusRecordCommand(
+          null, itemId, null, "Vídeo editado",
+          LocalDateTime.of(2026, 10, 16, 10, 0, 0),
+          LocalDateTime.of(2026, 10, 16, 10, 25, 0),
+          FocusRecordType.STOPWATCH, null, null, false));
+      assertTrue(editedSameItem.getRewardQueueItemId().isEmpty());
+      assertTrue(editedSameItem.getQueueItemTitleSnapshot().isEmpty());
+
+      // Transferir o registro para OUTRO cupom com Elden Ring selecionado deve vincular Elden Ring
+      when(port.findById(recordId)).thenReturn(Optional.of(editedSameItem));
+      FocusRecord transferred = useCase.execute(userId, recordId, new UpdateFocusRecordCommand(
+          null, otherItemId, null, "Transferido",
+          LocalDateTime.of(2026, 10, 16, 10, 0, 0),
+          LocalDateTime.of(2026, 10, 16, 10, 25, 0),
+          FocusRecordType.STOPWATCH, null, null, false));
+      assertEquals(Optional.of(eldenRingQueueId), transferred.getRewardQueueItemId());
+      assertEquals(Optional.of("Elden Ring"), transferred.getQueueItemTitleSnapshot());
+    } finally {
+      useCase.setQueuePort(null);
+    }
   }
 }

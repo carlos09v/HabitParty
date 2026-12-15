@@ -7,6 +7,7 @@ import {
   getFocusInitialHistoryBundle,
 } from "@/services/focusService";
 import { getCurrentUser } from "@/services/userService";
+import type { FocusRecordsScope } from "@/types/focus";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("focus.metadata");
@@ -23,6 +24,8 @@ type PageProps = {
     createActivity?: string;
     linkActivity?: string;
     from?: string;
+    scope?: string;
+    q?: string;
   }>;
 };
 
@@ -39,6 +42,13 @@ export default async function FocusPage({ searchParams }: PageProps) {
   ]);
 
   const initialActivityId = resolvedSearchParams.activityId || null;
+  const initialRecordsScope: FocusRecordsScope =
+    resolvedSearchParams.scope === "INVENTORY"
+      ? "INVENTORY"
+      : resolvedSearchParams.scope === "PRODUCTIVE"
+        ? "PRODUCTIVE"
+        : "ALL";
+  const initialSearchQuery = resolvedSearchParams.q?.trim() || "";
   const userTimeZone = user?.timezone ?? null;
 
   // Não aguarda o histórico/resumo antes de entregar o HTML inicial do Palco de Foco
@@ -47,6 +57,11 @@ export default async function FocusPage({ searchParams }: PageProps) {
     criticalData.allInventoryItems,
     {
       initialActivityId,
+      initialRecordsScope:
+        !initialActivityId && initialRecordsScope !== "ALL"
+          ? initialRecordsScope
+          : undefined,
+      initialSearchQuery,
       timeZone: userTimeZone,
     },
   );
@@ -65,6 +80,8 @@ export default async function FocusPage({ searchParams }: PageProps) {
         initialCreateActivity={resolvedSearchParams.createActivity === "true"}
         initialLinkActivity={resolvedSearchParams.linkActivity === "true"}
         initialFromSource={resolvedSearchParams.from || null}
+        initialRecordsScope={initialRecordsScope}
+        initialSearchQuery={initialSearchQuery}
         initialDailyFocusGoalMinutes={user?.dailyFocusGoalMinutes ?? null}
         initialTimeZone={userTimeZone}
         initialIsPremium={Boolean(user?.isPremium)}

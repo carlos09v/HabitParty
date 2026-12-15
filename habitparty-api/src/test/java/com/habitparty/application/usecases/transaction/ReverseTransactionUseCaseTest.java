@@ -33,6 +33,7 @@ import com.habitparty.application.ports.FocusRecordRepository;
 import com.habitparty.application.ports.InventoryItemRepository;
 import com.habitparty.application.ports.RewardRepository;
 import com.habitparty.application.ports.TransactionHistoryRepository;
+import com.habitparty.application.ports.TransactionHistoryRepository.ActiveDebtPayment;
 import com.habitparty.application.ports.UserRepository;
 import com.habitparty.core.domain.entities.InventoryItem;
 import com.habitparty.core.domain.entities.TransactionHistory;
@@ -131,8 +132,8 @@ class ReverseTransactionUseCaseTest {
 
     when(userPort.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
     when(txPort.findByIdAndUserId(txId, userId)).thenReturn(Optional.of(debtPaidTx));
-    when(txPort.findLatestNonReversedDebtPaymentIdByReferenceIds(userId, List.of(debtId)))
-        .thenReturn(Map.of(debtId, txId));
+    when(txPort.findLatestNonReversedDebtPaymentStatusByReferenceIds(userId, List.of(debtId)))
+        .thenReturn(Map.of(debtId, new ActiveDebtPayment(txId, false)));
     when(rewardPort.findById(debtId)).thenReturn(Optional.empty());
     when(rewardPort.findAllByUserId(userId)).thenReturn(List.of());
     when(txPort.markReversed(txId, userId, LocalDateTime.of(2026, 10, 20, 14, 0))).thenReturn(1);
@@ -182,10 +183,19 @@ class ReverseTransactionUseCaseTest {
 
     when(userPort.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
     when(txPort.findByIdAndUserId(olderTxId, userId)).thenReturn(Optional.of(olderTx));
-    when(txPort.findLatestNonReversedDebtPaymentIdByReferenceIds(userId, List.of(debtId)))
-        .thenReturn(Map.of(debtId, newerTxId));
+    when(txPort.findLatestNonReversedDebtPaymentStatusByReferenceIds(userId, List.of(debtId)))
+        .thenReturn(Map.of(debtId, new ActiveDebtPayment(newerTxId, false)));
 
-    assertThrows(DomainValidationException.class, () -> reverseUseCase.execute(olderTxId, userId));
+    DomainValidationException visibleErr = assertThrows(
+        DomainValidationException.class, () -> reverseUseCase.execute(olderTxId, userId));
+    assertTrue(visibleErr.getMessage().contains("Estorne primeiro o pagamento mais recente"));
+
+    when(txPort.findLatestNonReversedDebtPaymentStatusByReferenceIds(userId, List.of(debtId)))
+        .thenReturn(Map.of(debtId, new ActiveDebtPayment(newerTxId, true)));
+
+    DomainValidationException hiddenErr = assertThrows(
+        DomainValidationException.class, () -> reverseUseCase.execute(olderTxId, userId));
+    assertTrue(hiddenErr.getMessage().contains("oculto no extrato"));
     verify(rewardPort, never()).save(any());
   }
 
@@ -387,7 +397,7 @@ class ReverseTransactionUseCaseTest {
     when(focusRecordPort.findInventoryItemIdsWithFocusRecords(Set.of(boughtCleanItemId, boughtOpenedBoxId)))
         .thenReturn(Set.of());
 
-    Map<UUID, Boolean> map = ReverseTransactionUseCase.evaluateReversibility(
+    Map<UUID, Boolean> map = TransactionReversibilityEvaluator.evaluateReversibility(
         userId,
         List.of(oldDebtTx, latestDebtTx, boughtCleanTx, boughtOpenedBoxTx),
         txPort, rewardPort, inventoryItemPort, focusRecordPort);
@@ -431,5 +441,20 @@ class ReverseTransactionUseCaseTest {
         null, null, null, LocalDateTime.now(), null, LocalDateTime.now());
     when(txPort.findByIdAndUserId(reversedTx.getId(), userId)).thenReturn(Optional.of(reversedTx));
     assertThrows(DomainValidationException.class, () -> noteUseCase.execute(reversedTx.getId(), "ok", userId));
+
+    TransactionHistory artifactTx = TransactionHistory.builder()
+        .id(UUID.randomUUID())
+        .userId(userId)
+        .referenceId(UUID.randomUUID())
+        .goldAmount(BigDecimal.ZERO)
+        .xpAmount(0)
+        .transactionType(TransactionType.MYSTERY_BOX_OPENED)
+        .nameSnapshot("Caixa Aberta: Relíquia")
+        .descriptionSnapshot("ARTIFACT_DROP:QUARTZ_HOURGLASS")
+        .createdAt(LocalDateTime.now())
+        .build();
+    when(txPort.findByIdAndUserId(artifactTx.getId(), userId)).thenReturn(Optional.of(artifactTx));
+    assertEquals(false, artifactTx.isNoteEditable());
+    assertThrows(DomainValidationException.class, () -> noteUseCase.execute(artifactTx.getId(), "nota manual", userId));
   }
 }

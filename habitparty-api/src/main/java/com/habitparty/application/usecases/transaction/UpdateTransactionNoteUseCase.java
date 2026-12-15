@@ -38,8 +38,11 @@ public class UpdateTransactionNoteUseCase {
     TransactionHistory tx = transactionHistoryPort.findByIdAndUserId(transactionId, userId)
         .orElseThrow(() -> new ResourceNotFoundException("Transação não encontrada no histórico."));
 
-    if (tx.isReversed()) {
-      throw new DomainValidationException("Não é possível editar a descrição de uma transação estornada.");
+    if (!tx.isNoteEditable()) {
+      if (tx.isReversed()) {
+        throw new DomainValidationException("Não é possível editar a descrição de uma transação estornada.");
+      }
+      throw new DomainValidationException("Não é possível editar a descrição de um registro automático de relíquia bônus.");
     }
 
     String normalizedNote = normalizeNote(rawNote);

@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import {
   type Dispatch,
@@ -40,7 +39,6 @@ export function useHistoryMutations({
   onCloseDrawer,
 }: UseHistoryMutationsParams) {
   const t = useTranslations("history.table");
-  const router = useRouter();
   const updateUserPartial = useUserStore((s) => s.updateUserPartial);
 
   const [pendingDelete, setPendingDelete] =
@@ -53,8 +51,27 @@ export function useHistoryMutations({
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
   const [isBulkModalOpen, setIsBulkModalOpen] = useState(false);
   const [isBulkDeleting, setIsBulkDeleting] = useState(false);
+  const [isBulkRestoring, setIsBulkRestoring] = useState(false);
+  const [restoringId, setRestoringId] = useState<string | null>(null);
   const desktopSelectAllRef = useRef<HTMLInputElement>(null);
   const mobileSelectAllRef = useRef<HTMLInputElement>(null);
+  const selectedTransactionIdRef = useRef<string | null>(
+    selectedTransaction?.id ?? null,
+  );
+  const restoringIdRef = useRef<string | null>(null);
+  const isBulkRestoringRef = useRef(false);
+
+  useEffect(() => {
+    selectedTransactionIdRef.current = selectedTransaction?.id ?? null;
+  }, [selectedTransaction?.id]);
+
+  useEffect(() => {
+    restoringIdRef.current = restoringId;
+  }, [restoringId]);
+
+  useEffect(() => {
+    isBulkRestoringRef.current = isBulkRestoring;
+  }, [isBulkRestoring]);
 
   // Limpa seleções obsoletas ao mudar de página ou filtros (evita reaparecimento fantasma ao voltar para a página anterior)
   // biome-ignore lint/correctness/useExhaustiveDependencies: Limpa seleção sempre que o conjunto visível de IDs muda
@@ -171,7 +188,7 @@ export function useHistoryMutations({
         selectedTransaction?.id &&
         visibleSelectedIds.has(selectedTransaction.id)
       ) {
-        setSelectedTransaction(null);
+        onCloseDrawer();
       }
       setSelectedIds(new Set());
       setIsBulkModalOpen(false);
@@ -181,12 +198,79 @@ export function useHistoryMutations({
       setIsBulkDeleting(false);
     }
   }, [
+    onCloseDrawer,
     selectedTransaction?.id,
-    setSelectedTransaction,
     showUndoRestoreToast,
     t,
     visibleSelectedIds,
   ]);
+
+  const handleRequestRestore = useCallback(
+    async (tx: TransactionHistoryResponseDTO) => {
+      const id = tx.id;
+      if (!id || restoringIdRef.current || isBulkRestoringRef.current) return;
+      restoringIdRef.current = id;
+      setRestoringId(id);
+      try {
+        const res = await restoreTransactionsBatchAction([id]);
+        if (!res.success) {
+          toast.error(res.error || t("toasts.restoreError"));
+          return;
+        }
+        const restoredCount = res.data?.affectedCount ?? 1;
+        toast.success(t("toasts.restoreSuccess", { count: restoredCount }));
+        setSelectedIds((prev) => {
+          if (!prev.has(id)) return prev;
+          const next = new Set(prev);
+          next.delete(id);
+          return next;
+        });
+        if (selectedTransactionIdRef.current === id) {
+          onCloseDrawer();
+        }
+      } catch {
+        toast.error(t("toasts.restoreError"));
+      } finally {
+        restoringIdRef.current = null;
+        setRestoringId(null);
+      }
+    },
+    [onCloseDrawer, t],
+  );
+
+  const handleConfirmBulkRestore = useCallback(async () => {
+    const ids = [...visibleSelectedIds];
+    if (
+      ids.length === 0 ||
+      isBulkRestoringRef.current ||
+      restoringIdRef.current
+    ) {
+      return;
+    }
+    isBulkRestoringRef.current = true;
+    setIsBulkRestoring(true);
+    try {
+      const res = await restoreTransactionsBatchAction(ids);
+      if (!res.success) {
+        toast.error(res.error || t("toasts.restoreError"));
+        return;
+      }
+      const restoredCount = res.data?.affectedCount ?? ids.length;
+      toast.success(t("toasts.restoreSuccess", { count: restoredCount }));
+      if (
+        selectedTransactionIdRef.current &&
+        visibleSelectedIds.has(selectedTransactionIdRef.current)
+      ) {
+        onCloseDrawer();
+      }
+      setSelectedIds(new Set());
+    } catch {
+      toast.error(t("toasts.restoreError"));
+    } finally {
+      isBulkRestoringRef.current = false;
+      setIsBulkRestoring(false);
+    }
+  }, [onCloseDrawer, t, visibleSelectedIds]);
 
   const handleRequestDelete = useCallback(
     (tx: TransactionHistoryResponseDTO) => setPendingDelete(tx),
@@ -228,19 +312,12 @@ export function useHistoryMutations({
       );
       setPendingReverse(null);
       toast.success(t("toasts.reverseSuccess"));
-      router.refresh();
     } catch {
       toast.error(t("toasts.reverseError"));
     } finally {
       setIsReversing(false);
     }
-  }, [
-    pendingReverse?.id,
-    router,
-    setSelectedTransaction,
-    t,
-    updateUserPartial,
-  ]);
+  }, [pendingReverse?.id, setSelectedTransaction, t, updateUserPartial]);
 
   const handleUpdateNote = useCallback(
     async (txId: string, note: string | null): Promise<boolean> => {
@@ -260,14 +337,13 @@ export function useHistoryMutations({
             : prev,
         );
         toast.success(t("toasts.noteSaved"));
-        router.refresh();
         return true;
       } catch {
         toast.error(t("toasts.noteSaveError"));
         return false;
       }
     },
-    [router, setSelectedTransaction, t],
+    [setSelectedTransaction, t],
   );
 
   const handleConfirmDelete = useCallback(async () => {
@@ -318,12 +394,16 @@ export function useHistoryMutations({
     isBulkModalOpen,
     setIsBulkModalOpen,
     isBulkDeleting,
+    isBulkRestoring,
+    restoringId,
     desktopSelectAllRef,
     mobileSelectAllRef,
     handleToggleSelect,
     handleToggleSelectAll,
     handleClearSelection,
     handleConfirmBulkDelete,
+    handleConfirmBulkRestore,
+    handleRequestRestore,
     handleRequestDelete,
     handleRequestReverse,
     handleConfirmReverse,

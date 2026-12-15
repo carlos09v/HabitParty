@@ -117,25 +117,21 @@ public final class TaskGamificationHelper {
 
     userPort.save(user);
 
-    TransactionHistory transaction = new TransactionHistory(
-        null,
-        user.getId(),
-        task.getId(),
-        reward.coins(),
-        reward.xp(),
-        null,
-        txType,
-        task.getName(),
-        null,
-        null,
-        task.getDifficulty(),
-        task.getTags(),
-        columnName,
-        null,
-        task instanceof Habit ? null : checklistCompleted,
-        effortUnits,
-        LocalDateTime.ofInstant(effectiveClock.instant(), storageZone)
-    );
+    TransactionHistory transaction = TransactionHistory.builder()
+        .userId(user.getId())
+        .referenceId(task.getId())
+        .goldAmount(reward.coins())
+        .xpAmount(reward.xp())
+        .transactionType(txType)
+        .nameSnapshot(task.getName())
+        .difficultySnapshot(task.getDifficulty())
+        .tagsSnapshot(task.getTags())
+        .columnNameSnapshot(columnName)
+        .descriptionSnapshot(TransactionHistory.truncateDescription(task.getDescription().orElse(null)))
+        .checklistCompletedSnapshot(task instanceof Habit ? null : checklistCompleted)
+        .effortUnitsSnapshot(effortUnits)
+        .createdAt(LocalDateTime.ofInstant(effectiveClock.instant(), storageZone))
+        .build();
     transactionPort.save(transaction);
     return new AwardResult(reward, effortUnits);
   }
@@ -174,24 +170,21 @@ public final class TaskGamificationHelper {
       String columnName,
       Clock clock) {
     Clock effectiveClock = clock != null ? clock : Clock.systemUTC();
-    return new TransactionHistory(
-        null,
-        userId,
-        todo.getId(),
-        deltaCoins != null ? deltaCoins : java.math.BigDecimal.ZERO,
-        Math.max(0, deltaXp),
-        null,
-        TransactionType.TODO_COMPLETED,
-        todo.getName(),
-        null,
-        null,
-        difficultySnapshot != null ? difficultySnapshot : todo.getDifficulty(),
-        todo.getTags(),
-        columnName,
-        null,
-        isChecklistFullyCompleted(todo),
-        Math.max(0, deltaEffortUnits),
-        LocalDateTime.ofInstant(effectiveClock.instant(), effectiveClock.getZone()));
+    return TransactionHistory.builder()
+        .userId(userId)
+        .referenceId(todo.getId())
+        .goldAmount(deltaCoins != null ? deltaCoins : java.math.BigDecimal.ZERO)
+        .xpAmount(Math.max(0, deltaXp))
+        .transactionType(TransactionType.TODO_COMPLETED)
+        .nameSnapshot(todo.getName())
+        .difficultySnapshot(difficultySnapshot != null ? difficultySnapshot : todo.getDifficulty())
+        .tagsSnapshot(todo.getTags())
+        .columnNameSnapshot(columnName)
+        .descriptionSnapshot(TransactionHistory.truncateDescription(todo.getDescription().orElse(null)))
+        .checklistCompletedSnapshot(isChecklistFullyCompleted(todo))
+        .effortUnitsSnapshot(Math.max(0, deltaEffortUnits))
+        .createdAt(LocalDateTime.ofInstant(effectiveClock.instant(), effectiveClock.getZone()))
+        .build();
   }
 
   public static TransactionHistory buildPenaltyTransaction(
@@ -200,7 +193,7 @@ public final class TaskGamificationHelper {
       TaskReward penalty,
       TransactionType txType,
       String descriptionPrefix) {
-    return buildPenaltyTransaction(userId, task, penalty, txType, descriptionPrefix, null);
+    return buildPenaltyTransaction(userId, task, penalty, txType, descriptionPrefix, null, Clock.systemUTC());
   }
 
   public static TransactionHistory buildPenaltyTransaction(
@@ -210,21 +203,30 @@ public final class TaskGamificationHelper {
       TransactionType txType,
       String descriptionPrefix,
       String columnName) {
-    return new TransactionHistory(
-        null,
-        userId,
-        task.getId(),
-        penalty.coins().negate(),
-        -penalty.xp(),
-        null,
-        txType,
-        descriptionPrefix + task.getName(),
-        null,
-        null,
-        task.getDifficulty(),
-        task.getTags(),
-        columnName,
-        null
-    );
+    return buildPenaltyTransaction(userId, task, penalty, txType, descriptionPrefix, columnName, Clock.systemUTC());
+  }
+
+  public static TransactionHistory buildPenaltyTransaction(
+      UUID userId,
+      Task task,
+      TaskReward penalty,
+      TransactionType txType,
+      String descriptionPrefix,
+      String columnName,
+      Clock clock) {
+    Clock effectiveClock = clock != null ? clock : Clock.systemUTC();
+    return TransactionHistory.builder()
+        .userId(userId)
+        .referenceId(task.getId())
+        .goldAmount(penalty.coins().negate())
+        .xpAmount(-penalty.xp())
+        .transactionType(txType)
+        .nameSnapshot(descriptionPrefix + task.getName())
+        .difficultySnapshot(task.getDifficulty())
+        .tagsSnapshot(task.getTags())
+        .columnNameSnapshot(columnName)
+        .descriptionSnapshot(TransactionHistory.truncateDescription(task.getDescription().orElse(null)))
+        .createdAt(LocalDateTime.ofInstant(effectiveClock.instant(), effectiveClock.getZone()))
+        .build();
   }
 }

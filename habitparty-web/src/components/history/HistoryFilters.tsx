@@ -2,6 +2,7 @@
 
 import {
   Download,
+  EyeOff,
   Loader2,
   Package,
   RotateCcw,
@@ -32,12 +33,14 @@ import { Select } from "@/components/ui/Select";
 import {
   DEFAULT_HISTORY_PAGE_SIZE,
   DIRECTION_OPTIONS,
+  EVENT_TYPE_FILTER_OPTIONS,
   HISTORY_PAGE_SIZE_OPTIONS,
   HISTORY_TABS,
   PERIOD_OPTIONS,
   REWARD_CATEGORY_FILTER_OPTIONS,
   REWARD_TYPE_FILTER_OPTIONS,
   SORT_OPTIONS,
+  STATUS_FILTER_OPTIONS,
 } from "@/constants/history";
 import { useDebouncedUrlSearch } from "@/hooks/useDebouncedUrlSearch";
 import { useExperienceMode } from "@/hooks/useExperienceMode";
@@ -45,10 +48,12 @@ import type { AppLocale } from "@/i18n/config";
 import { useUserStore } from "@/store/userStore";
 import type {
   HistoryDirectionFilter,
+  HistoryEventTypeFilter,
   HistoryPeriodFilter,
   HistoryRewardCategoryFilter,
   HistoryRewardTypeFilter,
   HistorySortOption,
+  HistoryStatusFilter,
   HistoryTabId,
 } from "@/types/history";
 import { cn } from "@/utils/cn";
@@ -104,8 +109,14 @@ export function HistoryFilters({ query, totalElements }: HistoryFiltersProps) {
   const { searchInput, setSearchInput, cancel, reset } = useDebouncedUrlSearch({
     currentSearch: query.search,
     onDebouncedChange: (trimmed) => {
+      const rawLiveTag =
+        typeof window !== "undefined"
+          ? new URLSearchParams(window.location.search).get("tag")
+          : null;
+      const liveTag = rawLiveTag?.trim() ?? "";
       const next: NormalizedHistoryQuery = {
         ...latestQueryRef.current,
+        tag: liveTag,
         search: trimmed,
         page: 1,
       };
@@ -198,9 +209,45 @@ export function HistoryFilters({ query, totalElements }: HistoryFiltersProps) {
     [t, tUtils],
   );
 
+  const localizedEventTypeOptions = useMemo(
+    () =>
+      EVENT_TYPE_FILTER_OPTIONS.map((opt) => {
+        if (opt.value === "ALL" || opt.value === "PENALTIES") {
+          return { value: opt.value, label: t(`eventTypes.${opt.value}`) };
+        }
+        const prodKey =
+          `transactionTypes.${opt.value}_PRODUCTIVITY` as Parameters<
+            typeof tUtils.has
+          >[0];
+        const baseKey = `transactionTypes.${opt.value}` as Parameters<
+          typeof tUtils.has
+        >[0];
+        const label =
+          !isGamified && tUtils.has(prodKey)
+            ? tUtils(prodKey as Parameters<typeof tUtils>[0])
+            : tUtils.has(baseKey)
+              ? tUtils(baseKey as Parameters<typeof tUtils>[0])
+              : opt.value;
+        return { value: opt.value, label };
+      }),
+    [t, tUtils, isGamified],
+  );
+
+  const localizedStatusOptions = useMemo(
+    () =>
+      STATUS_FILTER_OPTIONS.map((opt) => ({
+        value: opt.value,
+        label: t(`statuses.${opt.value}`),
+      })),
+    [t],
+  );
+
+  const isHiddenView = optimisticQuery.visibility === "HIDDEN";
   const isBackpackTab = optimisticQuery.tab === "BACKPACK";
-  const showRewardFiltersInContextRow = optimisticQuery.tab === "SHOPPING";
-  const showRewardFiltersInAdvanced = optimisticQuery.tab === "ALL";
+  const showRewardFiltersInContextRow =
+    optimisticQuery.tab === "SHOPPING" && optimisticQuery.eventType === "ALL";
+  const showRewardFiltersInAdvanced =
+    optimisticQuery.tab === "ALL" && optimisticQuery.eventType === "ALL";
   const showCustomRangePickers =
     isCustomPeriodDraft || optimisticQuery.period === "CUSTOM";
   const displayedPeriodValue: HistoryPeriodFilter = isCustomPeriodDraft
@@ -248,6 +295,7 @@ export function HistoryFilters({ query, totalElements }: HistoryFiltersProps) {
     const allowRewardFilters = tabId === "ALL" || tabId === "SHOPPING";
     applyFilterPatch({
       tab: tabId,
+      ...(optimisticQuery.eventType !== "ALL" ? { eventType: "ALL" } : {}),
       ...(tabId !== "ALL" ? { includeOperational: false } : {}),
       ...(tabId === "BACKPACK" ? { direction: "ALL" } : {}),
       ...(!allowRewardFilters
@@ -306,8 +354,19 @@ export function HistoryFilters({ query, totalElements }: HistoryFiltersProps) {
       rewardType: "ALL",
       rewardCategory: "ALL",
       includeOperational: false,
+      tag: "",
+      eventType: "ALL",
+      status: "ALL",
+      visibility: isHiddenView ? "HIDDEN" : "VISIBLE",
       page: 1,
       size: DEFAULT_HISTORY_PAGE_SIZE,
+    });
+  };
+
+  const handleToggleVisibility = () => {
+    applyFilterPatch({
+      visibility: isHiddenView ? "VISIBLE" : "HIDDEN",
+      includeOperational: false,
     });
   };
 
@@ -326,6 +385,9 @@ export function HistoryFilters({ query, totalElements }: HistoryFiltersProps) {
             ...(optimisticQuery.rewardCategory !== "ALL"
               ? { rewardCategory: "ALL" as const }
               : {}),
+            ...(optimisticQuery.eventType !== "ALL"
+              ? { eventType: "ALL" as const }
+              : {}),
           }
         : {}),
     });
@@ -339,7 +401,9 @@ export function HistoryFilters({ query, totalElements }: HistoryFiltersProps) {
         ...optimisticQuery,
         search: searchInput.trim(),
       };
-      const params = buildHistoryBackendParams(current);
+      const params = buildHistoryBackendParams(current, {
+        omitVisibility: true,
+      });
 
       const qs = params.toString();
       const response = await fetch(
@@ -412,7 +476,7 @@ export function HistoryFilters({ query, totalElements }: HistoryFiltersProps) {
     search: searchInput,
   };
   const activeFilters =
-    hasActiveHistoryFilters(effectiveQuery) ||
+    hasActiveHistoryFilters({ ...effectiveQuery, visibility: "VISIBLE" }) ||
     optimisticQuery.sort !== "NEWEST" ||
     optimisticQuery.size !== DEFAULT_HISTORY_PAGE_SIZE;
 
@@ -447,6 +511,26 @@ export function HistoryFilters({ query, totalElements }: HistoryFiltersProps) {
       });
     }
 
+    if (optimisticQuery.eventType !== "ALL") {
+      const etLabel =
+        localizedEventTypeOptions.find(
+          (o) => o.value === optimisticQuery.eventType,
+        )?.label ?? optimisticQuery.eventType;
+      collapsedAdvancedChips.push({
+        key: "eventType",
+        label: `${t("eventTypeLabel")}: ${etLabel}`,
+        onRemove: () => applyFilterPatch({ eventType: "ALL" }),
+      });
+    }
+
+    if (optimisticQuery.status !== "ALL") {
+      collapsedAdvancedChips.push({
+        key: "status",
+        label: `${t("statusLabel")}: ${t(`statuses.${optimisticQuery.status}`)}`,
+        onRemove: () => applyFilterPatch({ status: "ALL" }),
+      });
+    }
+
     if (optimisticQuery.sort !== "NEWEST") {
       collapsedAdvancedChips.push({
         key: "sort",
@@ -460,33 +544,6 @@ export function HistoryFilters({ query, totalElements }: HistoryFiltersProps) {
         key: "size",
         label: t("pageSizeOption", { size: optimisticQuery.size }),
         onRemove: () => applyFilterPatch({ size: DEFAULT_HISTORY_PAGE_SIZE }),
-      });
-    }
-
-    if (optimisticQuery.tab === "ALL" && optimisticQuery.rewardType !== "ALL") {
-      const rtLabel =
-        localizedRewardTypeOptions.find(
-          (o) => o.value === optimisticQuery.rewardType,
-        )?.label ?? optimisticQuery.rewardType;
-      collapsedAdvancedChips.push({
-        key: "rewardType",
-        label: `${t("rewardTypeLabel")}: ${rtLabel}`,
-        onRemove: () => applyFilterPatch({ rewardType: "ALL" }),
-      });
-    }
-
-    if (
-      optimisticQuery.tab === "ALL" &&
-      optimisticQuery.rewardCategory !== "ALL"
-    ) {
-      const rcLabel =
-        localizedRewardCategoryOptions.find(
-          (o) => o.value === optimisticQuery.rewardCategory,
-        )?.label ?? optimisticQuery.rewardCategory;
-      collapsedAdvancedChips.push({
-        key: "rewardCategory",
-        label: `${t("rewardCategoryLabel")}: ${rcLabel}`,
-        onRemove: () => applyFilterPatch({ rewardCategory: "ALL" }),
       });
     }
   }
@@ -507,10 +564,8 @@ export function HistoryFilters({ query, totalElements }: HistoryFiltersProps) {
             const nextRewardType = (val as HistoryRewardTypeFilter) || "ALL";
             applyFilterPatch({
               rewardType: nextRewardType,
-              ...(optimisticQuery.tab === "ALL" &&
-              nextRewardType !== "ALL" &&
-              optimisticQuery.includeOperational
-                ? { includeOperational: false }
+              ...(optimisticQuery.tab === "ALL" && nextRewardType !== "ALL"
+                ? { tab: "SHOPPING" as const, includeOperational: false }
                 : {}),
             });
           }}
@@ -534,10 +589,8 @@ export function HistoryFilters({ query, totalElements }: HistoryFiltersProps) {
               (val as HistoryRewardCategoryFilter) || "ALL";
             applyFilterPatch({
               rewardCategory: nextRewardCategory,
-              ...(optimisticQuery.tab === "ALL" &&
-              nextRewardCategory !== "ALL" &&
-              optimisticQuery.includeOperational
-                ? { includeOperational: false }
+              ...(optimisticQuery.tab === "ALL" && nextRewardCategory !== "ALL"
+                ? { tab: "SHOPPING" as const, includeOperational: false }
                 : {}),
             });
           }}
@@ -619,7 +672,7 @@ export function HistoryFilters({ query, totalElements }: HistoryFiltersProps) {
               />
             </div>
 
-            {optimisticQuery.tab === "ALL" && (
+            {optimisticQuery.tab === "ALL" && !isHiddenView && (
               <button
                 type="button"
                 role="switch"
@@ -713,29 +766,61 @@ export function HistoryFilters({ query, totalElements }: HistoryFiltersProps) {
           </div>
         }
         rightActions={
-          <button
-            type="button"
-            onClick={handleExportCsv}
-            disabled={isExporting}
-            className={cn(APP_ACTION_SECONDARY, "whitespace-nowrap shrink-0")}
-            title={t("exportButtonTitle")}
-          >
-            {isExporting ? (
-              <Loader2
-                size={14}
-                className="motion-safe:animate-spin"
-                aria-hidden="true"
-              />
-            ) : (
-              <Download size={14} aria-hidden="true" />
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={handleToggleVisibility}
+              aria-pressed={isHiddenView}
+              title={
+                isHiddenView ? t("backToStatementTitle") : t("viewHiddenTitle")
+              }
+              className={cn(
+                "inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs transition-colors cursor-pointer whitespace-nowrap shrink-0 outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
+                isHiddenView
+                  ? "border-primary/45 bg-primary/12 text-primary dark:border-primary-light/45 dark:bg-primary/25 dark:text-primary-light font-semibold"
+                  : "border-neutral-700/75 dark:border-white/15 bg-card dark:bg-surface/60 text-neutral-200 hover:text-neutral-50 hover:border-neutral-500 dark:hover:border-white/30 font-medium",
+              )}
+            >
+              <EyeOff size={13} aria-hidden="true" />
+              <span className="hidden sm:inline">
+                {isHiddenView ? t("backToStatement") : t("viewHiddenButton")}
+              </span>
+              <span className="sm:hidden">
+                {isHiddenView
+                  ? t("backToStatementShort")
+                  : t("viewHiddenShort")}
+              </span>
+            </button>
+
+            {!isHiddenView && (
+              <button
+                type="button"
+                onClick={handleExportCsv}
+                disabled={isExporting}
+                className={cn(
+                  APP_ACTION_SECONDARY,
+                  "whitespace-nowrap shrink-0",
+                )}
+                title={t("exportButtonTitle")}
+              >
+                {isExporting ? (
+                  <Loader2
+                    size={14}
+                    className="motion-safe:animate-spin"
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <Download size={14} aria-hidden="true" />
+                )}
+                <span className="hidden sm:inline">
+                  {isExporting ? t("exporting") : t("exportCsvButton")}
+                </span>
+                <span className="sm:hidden">
+                  {isExporting ? t("exporting") : t("exportCsvShort")}
+                </span>
+              </button>
             )}
-            <span className="hidden sm:inline">
-              {isExporting ? t("exporting") : t("exportCsvButton")}
-            </span>
-            <span className="sm:hidden">
-              {isExporting ? t("exporting") : t("exportCsvShort")}
-            </span>
-          </button>
+          </div>
         }
       />
 
@@ -745,8 +830,23 @@ export function HistoryFilters({ query, totalElements }: HistoryFiltersProps) {
         </div>
       )}
 
-      {collapsedAdvancedChips.length > 0 && (
+      {(optimisticQuery.tag || collapsedAdvancedChips.length > 0) && (
         <div className="flex flex-wrap items-center gap-1.5">
+          {optimisticQuery.tag && (
+            <span className="inline-flex items-center gap-1.5 pl-2.5 pr-1.5 py-1 rounded-lg bg-primary/10 dark:bg-primary/18 border border-primary/30 dark:border-primary-light/30 text-xs font-semibold text-primary dark:text-primary-light">
+              <span>#{optimisticQuery.tag}</span>
+              <button
+                type="button"
+                onClick={() => applyFilterPatch({ tag: "" })}
+                aria-label={t("removeFilterAria", {
+                  label: `#${optimisticQuery.tag}`,
+                })}
+                className="p-0.5 rounded hover:bg-primary/15 dark:hover:bg-primary/30 transition-colors cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+              >
+                <X size={12} aria-hidden="true" />
+              </button>
+            </span>
+          )}
           {collapsedAdvancedChips.map((chip) => (
             <span
               key={chip.key}
@@ -803,6 +903,55 @@ export function HistoryFilters({ query, totalElements }: HistoryFiltersProps) {
           )}
 
           {showRewardFiltersInAdvanced && rewardFilterControls}
+
+          <div className="flex flex-col gap-1 min-w-44">
+            <span className="text-label-g font-semibold text-neutral-300">
+              {t("eventTypeLabel")}
+            </span>
+            <Select
+              variant="filter"
+              size="md"
+              active={optimisticQuery.eventType !== "ALL"}
+              options={localizedEventTypeOptions}
+              value={optimisticQuery.eventType}
+              onChange={(val) => {
+                const nextEventType = (val as HistoryEventTypeFilter) || "ALL";
+                applyFilterPatch({
+                  eventType: nextEventType,
+                  ...(nextEventType !== "ALL"
+                    ? {
+                        tab: "ALL" as const,
+                        includeOperational: false,
+                        rewardType: "ALL",
+                        rewardCategory: "ALL",
+                      }
+                    : {}),
+                });
+              }}
+              aria-label={t("eventTypeAria")}
+              className="w-full"
+            />
+          </div>
+
+          <div className="flex flex-col gap-1 min-w-36">
+            <span className="text-label-g font-semibold text-neutral-300">
+              {t("statusLabel")}
+            </span>
+            <Select
+              variant="filter"
+              size="md"
+              active={optimisticQuery.status !== "ALL"}
+              options={localizedStatusOptions}
+              value={optimisticQuery.status}
+              onChange={(val) =>
+                applyFilterPatch({
+                  status: (val as HistoryStatusFilter) || "ALL",
+                })
+              }
+              aria-label={t("statusAria")}
+              className="w-full"
+            />
+          </div>
 
           <div className="flex flex-col gap-1 min-w-36">
             <span className="text-label-g font-semibold text-neutral-300">

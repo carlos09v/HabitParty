@@ -19,6 +19,10 @@ export interface GetHistoryParams {
   rewardType?: string;
   rewardCategory?: string;
   includeOperational?: boolean;
+  tag?: string;
+  eventType?: string;
+  status?: string;
+  visibility?: string;
   page?: number;
   size?: number;
 }
@@ -55,25 +59,35 @@ async function fetchHistoryDataCached(
   const sort = backendParams.get("sort") ?? undefined;
   const rewardType = backendParams.get("rewardType") ?? undefined;
   const rewardCategory = backendParams.get("rewardCategory") ?? undefined;
+  const tag = backendParams.get("tag") ?? undefined;
+  const eventType = backendParams.get("eventType") ?? undefined;
+  const status = backendParams.get("status") ?? undefined;
+  const visibility = backendParams.get("visibility") ?? undefined;
   const includeOperational =
     backendParams.get("includeOperational") === "true" ? true : undefined;
 
+  const queryParams = {
+    page: pageIndex,
+    size: pageSize,
+    ...(tab ? { tab } : {}),
+    ...(period ? { period } : {}),
+    ...(from ? { from } : {}),
+    ...(to ? { to } : {}),
+    ...(search ? { search } : {}),
+    ...(direction ? { direction } : {}),
+    ...(sort ? { sort } : {}),
+    ...(rewardType ? { rewardType } : {}),
+    ...(rewardCategory ? { rewardCategory } : {}),
+    ...(tag ? { tag } : {}),
+    ...(eventType ? { eventType } : {}),
+    ...(status ? { status } : {}),
+    ...(visibility ? { visibility } : {}),
+    ...(includeOperational ? { includeOperational } : {}),
+  } as Record<string, string | number | boolean | undefined>;
+
   const { data, error } = await serverApi.GET("/transactions", {
     params: {
-      query: {
-        page: pageIndex,
-        size: pageSize,
-        ...(tab ? { tab } : {}),
-        ...(period ? { period } : {}),
-        ...(from ? { from } : {}),
-        ...(to ? { to } : {}),
-        ...(search ? { search } : {}),
-        ...(direction ? { direction } : {}),
-        ...(sort ? { sort } : {}),
-        ...(rewardType ? { rewardType } : {}),
-        ...(rewardCategory ? { rewardCategory } : {}),
-        ...(includeOperational ? { includeOperational } : {}),
-      },
+      query: queryParams,
     },
   });
 
@@ -102,6 +116,10 @@ function toNormalizedQuery(
     rewardType: params?.rewardType,
     rewardCategory: params?.rewardCategory,
     includeOperational: params?.includeOperational ? "true" : undefined,
+    tag: params?.tag,
+    eventType: params?.eventType,
+    status: params?.status,
+    visibility: params?.visibility,
     page: params?.page !== undefined ? String(params.page) : undefined,
     size: params?.size !== undefined ? String(params.size) : undefined,
   });

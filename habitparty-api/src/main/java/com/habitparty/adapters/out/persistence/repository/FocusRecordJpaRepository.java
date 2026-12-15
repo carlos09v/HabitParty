@@ -444,4 +444,38 @@ public interface FocusRecordJpaRepository extends JpaRepository<FocusRecordJpaEn
       WHERE f.inventoryItemId IN :inventoryItemIds
       """)
   List<UUID> findDistinctInventoryItemIdsIn(@Param("inventoryItemIds") Collection<UUID> inventoryItemIds);
+
+  @Query("""
+      SELECT f.rewardQueueItemId,
+             COALESCE(SUM(
+               CASE
+                 WHEN f.startTime IS NOT NULL AND f.endTime IS NOT NULL AND f.endTime >= f.startTime
+                   THEN CAST(TIMESTAMPDIFF(SECOND, f.startTime, f.endTime) AS long)
+                 ELSE COALESCE(f.durationMinutes, 0) * 60L
+               END
+             ), 0L)
+      FROM FocusRecordJpaEntity f
+      WHERE f.userId = :userId
+        AND f.rewardQueueItemId IS NOT NULL
+      GROUP BY f.rewardQueueItemId
+      """)
+  List<Object[]> sumTrackedQueueSecondsByUserId(@Param("userId") UUID userId);
+
+  @Query("""
+      SELECT f.rewardQueueItemId,
+             COALESCE(SUM(
+               CASE
+                 WHEN f.startTime IS NOT NULL AND f.endTime IS NOT NULL AND f.endTime >= f.startTime
+                   THEN CAST(TIMESTAMPDIFF(SECOND, f.startTime, f.endTime) AS long)
+                 ELSE COALESCE(f.durationMinutes, 0) * 60L
+               END
+             ), 0L)
+      FROM FocusRecordJpaEntity f
+      WHERE f.userId = :userId
+        AND f.rewardQueueItemId IN :queueItemIds
+      GROUP BY f.rewardQueueItemId
+      """)
+  List<Object[]> sumTrackedQueueSecondsByUserIdAndQueueItemIds(
+      @Param("userId") UUID userId,
+      @Param("queueItemIds") Collection<UUID> queueItemIds);
 }

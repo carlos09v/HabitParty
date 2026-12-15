@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import {
+  DARK_THEME_ID,
   DEFAULT_THEME_ID,
   getThemePolarity,
   isValidThemeId,
@@ -23,6 +24,7 @@ export function useThemeMode() {
     const state = useUIStore.getState();
     if (!state.hydrated && typeof document !== "undefined") {
       const dataTheme = document.documentElement.getAttribute("data-theme");
+      const isHtmlDark = document.documentElement.classList.contains("dark");
       const isHtmlLight = document.documentElement.classList.contains("light");
       const {
         theme: cookieTheme,
@@ -32,7 +34,12 @@ export function useThemeMode() {
 
       const currentDomTheme: ThemeMode = isValidThemeId(dataTheme)
         ? dataTheme
-        : (cookieTheme ?? (isHtmlLight ? LIGHT_THEME_ID : DEFAULT_THEME_ID));
+        : (cookieTheme ??
+          (isHtmlDark
+            ? DARK_THEME_ID
+            : isHtmlLight
+              ? LIGHT_THEME_ID
+              : DEFAULT_THEME_ID));
 
       const resolvedLastDark: ThemeMode =
         cookieLastDark ??

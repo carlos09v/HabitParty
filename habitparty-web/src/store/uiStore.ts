@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { updateUserExperienceModeAction } from "@/actions/userActions";
 import {
+  DARK_THEME_ID,
   DEFAULT_THEME_ID,
   getThemePolarity,
   isValidThemeId,
@@ -291,7 +292,7 @@ export const useUIStore = create<UIState>()((set, get) => ({
   hydrated: false,
   allowCustomThemes: true,
   theme: DEFAULT_THEME_ID,
-  lastDarkTheme: DEFAULT_THEME_ID,
+  lastDarkTheme: DARK_THEME_ID,
   lastLightTheme: LIGHT_THEME_ID,
   hydrateThemeState: (
     theme,
@@ -375,7 +376,7 @@ export const useUIStore = create<UIState>()((set, get) => ({
     const isCurrentlyLight = getThemePolarity(state.theme) === "light";
 
     if (!state.allowCustomThemes) {
-      const nextTheme = isCurrentlyLight ? DEFAULT_THEME_ID : LIGHT_THEME_ID;
+      const nextTheme = isCurrentlyLight ? DARK_THEME_ID : LIGHT_THEME_ID;
       applyThemeToDocument(nextTheme, {
         persistCookie: true,
         updateLastPolarityCookie: false,
@@ -398,7 +399,7 @@ export const useUIStore = create<UIState>()((set, get) => ({
       const candidateDark =
         getThemePolarity(state.lastDarkTheme) === "dark"
           ? state.lastDarkTheme
-          : (getThemePreferenceCookies().lastDarkTheme ?? DEFAULT_THEME_ID);
+          : (getThemePreferenceCookies().lastDarkTheme ?? DARK_THEME_ID);
       nextTheme = userState.user
         ? resolveAllowedThemeForPolarity(
             candidateDark,
@@ -408,7 +409,7 @@ export const useUIStore = create<UIState>()((set, get) => ({
         : isValidThemeId(candidateDark) &&
             getThemePolarity(candidateDark) === "dark"
           ? candidateDark
-          : DEFAULT_THEME_ID;
+          : DARK_THEME_ID;
       nextLastDark = nextTheme;
     } else {
       nextLastDark = state.theme;

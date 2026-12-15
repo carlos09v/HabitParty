@@ -193,6 +193,31 @@ public class ExportTransactionsCsvUseCase {
       String timeFormat,
       Writer writer,
       Runnable onBeforeWriteFirstByte) {
+    execute(
+        userId, tab, period, fromDate, toDate, search, direction, sort, rewardType, rewardCategory,
+        includeOperational, null, null, null, locale, dateFormat, timeFormat, writer, onBeforeWriteFirstByte);
+  }
+
+  public void execute(
+      UUID userId,
+      String tab,
+      String period,
+      LocalDate fromDate,
+      LocalDate toDate,
+      String search,
+      String direction,
+      String sort,
+      String rewardType,
+      String rewardCategory,
+      boolean includeOperational,
+      String tag,
+      String eventType,
+      String status,
+      Locale locale,
+      String dateFormat,
+      String timeFormat,
+      Writer writer,
+      Runnable onBeforeWriteFirstByte) {
     Clock effectiveClock = userTimeResolver != null ? userTimeResolver.clock() : Clock.systemDefaultZone();
     ExportUserContext userContext = executeReadOnly(() -> {
       User user = userRepository != null ? userRepository.findById(userId).orElse(null) : null;
@@ -207,7 +232,8 @@ public class ExportTransactionsCsvUseCase {
     UserExperienceMode experienceMode = userContext.experienceMode();
 
     TransactionHistoryFilter filter = ListUserTransactionsUseCase.buildFilter(
-        tab, period, fromDate, toDate, search, direction, sort, rewardType, rewardCategory, includeOperational, effectiveClock, userZone);
+        tab, period, fromDate, toDate, search, direction, sort, rewardType, rewardCategory,
+        includeOperational, tag, eventType, status, "VISIBLE", effectiveClock, userZone);
 
     CsvExportOptions options = new CsvExportOptions(
         userZone,

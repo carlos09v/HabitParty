@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -178,7 +179,8 @@ public class ConsumeInventoryItemUseCase {
       throw new DomainValidationException("Este item não pode ser consumido no estado atual.");
     }
 
-    bindQueueItemIfPresent(item, queueItemId, clearQueueItem, userIdLogado);
+    Optional<RewardQueueItem> resolvedQueueItem = bindQueueItemIfPresent(
+        item, queueItemId, clearQueueItem, userIdLogado);
 
     int secondsBefore = item.getRemainingSeconds().orElse(0);
     if (secondsBefore <= 1) {
@@ -194,10 +196,16 @@ public class ConsumeInventoryItemUseCase {
 
     UUID completedQueueItemId = markQueueItemCompletedIfRequested(item, markQueueItemCompleted, userIdLogado);
 
-    String cleanCustomNote = normalizeCustomNote(customNote);
-    String focusRecordNotes = FocusRecordSupport.enrichWithQueueSelection(item, cleanCustomNote);
+    RewardQueueItem trackableQueueItem = resolveTrackableQueueItemOnce(
+        item, resolvedQueueItem.orElse(null), userIdLogado);
+    boolean isTrackedQueue = FocusRecordSupport.isTrackableOwnedQueueItem(trackableQueueItem, userIdLogado);
 
-    FocusRecord newRecord = new FocusRecord(
+    String cleanCustomNote = normalizeCustomNote(customNote);
+    String focusRecordNotes = isTrackedQueue
+        ? cleanCustomNote
+        : FocusRecordSupport.enrichWithQueueSelection(item, cleanCustomNote);
+
+    FocusRecord rawRecord = new FocusRecord(
         null,
         userIdLogado,
         null,
@@ -211,6 +219,8 @@ public class ConsumeInventoryItemUseCase {
         null,
         0,
         BigDecimal.ZERO);
+    FocusRecord newRecord = FocusRecordSupport.attachTrackableQueueSnapshot(
+        rawRecord, trackableQueueItem, userIdLogado);
     FocusRecord savedRecord = focusRecordPort.save(newRecord);
 
     List<FocusRecord> itemRecords = FocusRecordSupport.collectInventoryRecordsIncluding(
@@ -247,7 +257,7 @@ public class ConsumeInventoryItemUseCase {
         : enriched;
   }
 
-  private void bindQueueItemIfPresent(
+  private Optional<RewardQueueItem> bindQueueItemIfPresent(
       InventoryItem item,
       UUID queueItemId,
       boolean clearQueueItem,
@@ -256,9 +266,28 @@ public class ConsumeInventoryItemUseCase {
       RewardQueueItem queueItem = rewardQueueUseCase.resolveValidQueueItemForReward(
           item.getRewardId(), queueItemId, userIdLogado);
       item.bindQueueItem(queueItem.getId(), queueItem.getTitle(), queueItem.getUrl().orElse(null));
-    } else if (clearQueueItem) {
+      return Optional.of(queueItem);
+    }
+    if (clearQueueItem) {
       item.clearQueueItem();
     }
+    return Optional.empty();
+  }
+
+  private RewardQueueItem resolveTrackableQueueItemOnce(
+      InventoryItem item,
+      RewardQueueItem preloadedQueueItem,
+      UUID userIdLogado) {
+    if (preloadedQueueItem != null) {
+      return preloadedQueueItem;
+    }
+    if (rewardQueueUseCase == null || item.getSelectedQueueItemId().isEmpty()) {
+      return null;
+    }
+    UUID selectedQueueId = item.getSelectedQueueItemId().get();
+    return rewardQueueUseCase.findOwnedQueueItem(selectedQueueId, userIdLogado)
+        .or(() -> rewardQueueUseCase.resolveTrackableQueueItem(selectedQueueId, userIdLogado))
+        .orElse(null);
   }
 
   private UUID markQueueItemCompletedIfRequested(

@@ -1,15 +1,14 @@
 import { HELP_FAQS_EN } from "@/constants/help.en";
-import { getHelpTablesByLocale } from "@/constants/helpTables";
 import type { AppLocale } from "@/i18n/config";
-import type { HelpFaqItem, HelpTableEntry } from "@/types/help";
+import type { HelpFaqItem } from "@/types/help";
 
 export const HELP_FAQS: HelpFaqItem[] = [
   {
     id: "philosophy",
     category: "OVERVIEW",
-    question: "O que é o HabitParty e qual a sua filosofia?",
+    question: "O que é o HabitParty e como ele funciona?",
     answer:
-      "O HabitParty é um motor de produtividade gamificado de economia fechada. Ao contrário de apps tradicionais de to-do, ele converte o esforço real do usuário em Moedas de Ouro e Experiência (XP) no Modo Aventura — ou em Créditos e Pontos (pts) no Modo Essencial — com regras matemáticas rígidas. O saldo conquistado é usado para 'comprar' momentos reais de lazer na Loja (jogar videogame, assistir séries, pausas sem culpa), transformando o descanso em algo merecido e sem procrastinação.",
+      "O HabitParty transforma suas tarefas em progresso real e momentos de descanso sem culpa. Cada tarefa concluída ou sessão de foco gera Moedas e XP no Modo Aventura — ou Créditos e Pontos (pts) no Modo Essencial. Depois, você usa esse saldo na Loja para resgatar pausas e recompensas reais que você mesmo definiu (jogar, ver séries, pedir um lanche ou tirar uma folga).",
     tags: [
       "visão geral",
       "gamificação",
@@ -19,20 +18,19 @@ export const HELP_FAQS: HelpFaqItem[] = [
       "créditos",
       "pontos",
     ],
-    highlightBadge: "Fundamental",
-    actionLink: { label: "Ir para o Dashboard", href: "/dashboard" },
+    highlightBadge: "Comece aqui",
+    actionLink: { label: "Ir para o Painel", href: "/dashboard" },
   },
   {
     id: "experience-modes",
     category: "OVERVIEW",
-    question:
-      "Qual a diferença entre o Modo Essencial (Foco & Produtividade) e o Modo Aventura (Imersão RPG)?",
+    question: "Qual a diferença entre o Modo Essencial e o Modo Aventura?",
     answer:
-      "O HabitParty oferece dois modos com 100% de paridade funcional — ambos rodam sobre exatamente o mesmo motor matemático, projeções de rendimento, regra 3:1–4:1, quadros Kanban, Pomodoro/Foco (com teto de 2h por sessão e sustentabilidade diária de 8h) e sorteios na Loja — adaptando apenas a estética, a nomenclatura e a calibração sonora:",
+      "Os dois modos têm exatamente os mesmos recursos, regras, quadros, Foco e recompensas — muda apenas o visual, os nomes e o estilo dos sons:",
     bullets: [
-      "Modo Essencial (Foco & Produtividade Limpa): Estética executiva, sóbria e direta ao ponto. Usa Créditos com equivalência prática em tempo livre (4 min/Crédito • 15 Créditos = 1h de lazer) e Pontos (pts), exibe patentes profissionais (Iniciante a Alta Performance), indicadores discretos de Esforço (sem espadas), 'Prazo Rígido' / 'Compromisso Diário', Inventário, Sorteio de Pausa (roleta de intervalos/pausas na Loja) e alarme sonoro Zen suave.",
-      "Modo Aventura (Imersão RPG): Experiência temática de jogo com feedback visual de recompensa e fantasia. Converte suas entregas em Moedas de Ouro e XP, exibe patentes de aventureiro (Novato a Lenda), ícones de espadas para dificuldade, Modo Hardcore, Caixas Misteriosas (sorteios RNG por raridade) na Loja, Mochila e efeitos sonoros Arcade comemorativos.",
-      "Conversão 1:1 e Alternância Livre: 1 Moeda de Ouro = 1 Crédito (≈ 4 min de lazer) e 1 XP = 1 Ponto (pts). Você escolhe seu modo no onboarding e pode alternar quando quiser em Configurações > Aparência > Estilo de Experiência em 1 clique, sem perder histórico, nível nem saldo.",
+      "Modo Essencial (Produtividade Limpa): Visual sóbrio e direto. Usa Créditos (1 Crédito ≈ 4 min de lazer; 15 Créditos = 1h livre) e Pontos (pts), patentes profissionais (Iniciante a Alta Performance), níveis discretos de esforço, 'Prazo Rígido' / 'Compromisso Diário', Inventário, Sorteio de Pausa na Loja e sons suaves.",
+      "Modo Aventura (Imersão RPG): Visual de jogo com feedback comemorativo. Usa Moedas de Ouro e XP, patentes de aventureiro (Novato a Lenda), espadas de dificuldade, Modo Hardcore, Caixas Misteriosas na Loja, Mochila e sons estilo arcade.",
+      "Troca livre a qualquer momento: 1 Moeda = 1 Crédito e 1 XP = 1 Ponto. Você escolhe seu estilo no início e pode alternar em Configurações > Aparência > Estilo de Experiência sem perder histórico, nível nem saldo.",
     ],
     tags: [
       "experiência",
@@ -57,20 +55,21 @@ export const HELP_FAQS: HelpFaqItem[] = [
     category: "TASKS",
     question: "Qual a diferença entre Hábitos, Diárias e Afazeres?",
     answer:
-      "O HabitParty divide sua rotina em três modalidades complementares e permite organizá-las com Tags Hierárquicas (ex: 'Estudos > Inglês' usando '>') para filtrar do macro ao detalhe:",
+      "Sua rotina é dividida em três tipos complementares, e você pode organizá-los com etiquetas em níveis (ex: 'Estudos > Inglês' usando '>') para filtrar do geral ao específico:",
     bullets: [
-      "Hábitos: Ações contínuas que podem ser positivas (+), negativas (-) ou mistas. Não possuem data fixa, usam Importância (Baixa, Normal, Alta) e contam com botão de Foco Rápido na própria linha.",
-      "Diárias (Dailies): Rotinas recorrentes programadas para dias específicos da semana (ex: segundas e quartas). Renovam automaticamente na virada do dia no seu fuso horário (incluindo seus checklists), mantêm 100% do valor base sem decaimento e desbloqueiam +10% de bônus de consistência após 14 execuções seguidas nos dias agendados.",
-      "Afazeres (To-Dos): Tarefas pontuais com prazo de entrega (data e horário limite gratuitos), lembretes programados, checklists de subtarefas e descrições em Rich-Text (listas, negrito e links) de até 2.000 caracteres. Assinantes Premium também podem agendar Afazeres como Eventos (com horário de início e término ou dia inteiro) e acompanhar o selo pulsante 'Em andamento' no quadro.",
+      "Hábitos: Ações contínuas que podem ser positivas (+), negativas (-) ou mistas. Não têm data fixa, usam Importância (Baixa, Normal, Alta) e oferecem início rápido de Foco direto na linha.",
+      "Diárias: Rotinas que se repetem nos dias da semana escolhidos (ex: segundas e quartas). Renovam automaticamente à meia-noite no seu fuso horário (junto com o checklist), mantêm 100% do valor base e liberam +10% de bônus de consistência após 14 execuções seguidas.",
+      "Afazeres: Tarefas pontuais com prazo de entrega (data e horário gratuitos), lembretes programados, checklists de subtarefas e descrições com texto formatado (listas, negrito e links) de até 2.000 caracteres. No plano Premium, Afazeres também podem ser agendados como Eventos (com início e término ou dia inteiro) e exibem o aviso 'Em andamento' ao vivo.",
     ],
     tags: [
       "tarefas",
       "hábitos",
       "diárias",
-      "to-do",
+      "afazeres",
       "rotina",
       "tags",
-      "rich-text",
+      "etiquetas",
+      "formatação",
       "subtarefas",
       "checklist",
     ],
@@ -81,14 +80,14 @@ export const HELP_FAQS: HelpFaqItem[] = [
     id: "focus-effort-upgrade",
     category: "TASKS",
     question:
-      "Como funciona a Elevação de Esforço por Foco e o Soft Cap em tarefas longas?",
+      "O que acontece quando foco mais tempo do que a dificuldade da tarefa?",
     answer:
-      "Quando o tempo real cronometrado no Modo Foco vinculado a uma Diária (foco de hoje) ou Afazer (foco total acumulado) supera a dificuldade configurada no card, o HabitParty detecta automaticamente e permite elevar a recompensa recebendo apenas a diferença (delta) — em total sintonia com a proporção 3:1–4:1:",
+      "Se o tempo cronometrado no Foco em uma Diária (foco de hoje) ou em um Afazer (tempo acumulado) passar da dificuldade marcada no card, o app detecta automaticamente e permite resgatar a diferença extra — sem você precisar dividir a tarefa em vários cards:",
     bullets: [
-      "Curva Calibrada de +1h30 (20 XP/h e 3,33 Moedas/h): A partir de 1h15 (Difícil 1x) e 2h15 (Difícil 2x), cada nova unidade plena exige +1h30 (90 min) — mantendo exatamente a mesma taxa horária das tarefas Médias e Difíceis base. Somada ao rendimento do Focus (~1 Moeda/h), a proporção permanece constante em ~3,5:1, sem vantagem nem prejuízo entre manter 1 card grande ou dividir em vários cards.",
-      "Diárias (teto 5x sem alterar a rotina): Avaliam somente o foco do dia atual e sobem até Difícil 5x (6h45+), respeitando o bônus de consistência (+10%) quando ativo e preservando intacta a dificuldade original da rotina para os próximos dias.",
-      "Afazeres / To-Dos (teto pleno 6x + Soft Cap 7x–8x): Avaliam o foco total acumulado (inclusive ao longo de vários dias ou após reabertura incremental sem estorno). Escalam a 100% até Difícil 6x (8h15–11h14, cobrindo um expediente completo de ~8h–9h). Acima disso, entra o Soft Cap de 50% (+3h por unidade): 7x em 11h15 e 8x em 14h15+ (teto absoluto do card: 240 XP e 40 Moedas).",
-      "Integridade Anti-Abuso: As sessões contabilizadas na elevação ficam travadas naquela tarefa (impedindo transferir o mesmo tempo para outro card) e toda evolução acima de 1x depende exclusivamente de tempo cronometrado em Foco.",
+      "Progressão justa por tempo: A partir de 1h15 (Difícil 1x) e 2h15 (Difícil 2x), cada nível extra pede +1h30 de foco, mantendo a mesma recompensa por hora das tarefas Médias e Difíceis.",
+      "Diárias (até 5x sem alterar sua rotina): Consideram só o foco de hoje e vão até Difícil 5x (6h45+), mantendo o bônus de consistência (+10%) quando ativo e deixando a dificuldade dos próximos dias intacta.",
+      "Afazeres (até 6x completo, com bônus reduzido até 8x): Somam o foco acumulado ao longo de vários dias (inclusive se você reabrir um Afazer). Rendem 100% até Difícil 6x (8h15–11h14). Acima disso, cada nível extra exige +3h até o teto de 8x em 14h15+ (máximo de 240 XP/pts e 40 moedas/créditos).",
+      "Sem contagem dupla: As sessões usadas para elevar a recompensa ficam vinculadas àquela tarefa e não podem ser reaproveitadas em outro card.",
     ],
     tags: [
       "elevação",
@@ -99,10 +98,9 @@ export const HELP_FAQS: HelpFaqItem[] = [
       "6x",
       "8x",
       "reabrir",
-      "delta",
       "economia",
     ],
-    highlightBadge: "Sincronia 3:1–4:1",
+    highlightBadge: "Foco & Tarefas",
     actionLink: { label: "Ver Minhas Tarefas", href: "/tasks" },
   },
   {
@@ -111,12 +109,12 @@ export const HELP_FAQS: HelpFaqItem[] = [
     question:
       "O que é o Prazo Rígido / Compromisso Diário / Modo Hardcore nas tarefas?",
     answer:
-      "É um compromisso de alta responsabilidade disponível para Hábitos, Diárias e Afazeres (To-dos). A nomenclatura se adapta ao seu Modo de Experiência e ao tipo da atividade: chama-se 'Prazo Rígido' (em Afazeres) ou 'Compromisso Diário' (em Hábitos/Diárias) no Modo Essencial (Produtividade), e 'Modo Hardcore' no Modo Aventura (RPG). Ao ativá-lo:",
+      "É uma trava opcional de responsabilidade para Hábitos, Diárias e Afazeres. O nome acompanha seu modo: 'Prazo Rígido' (em Afazeres) ou 'Compromisso Diário' (em Hábitos e Diárias) no Modo Essencial, e 'Modo Hardcore' no Modo Aventura. Quando ativado:",
     bullets: [
-      "Afazeres (To-Dos): A data de entrega torna-se obrigatória e fica bloqueada contra adiamentos após o vencimento. Se atrasar, a entrega tardia rende apenas 50% da recompensa.",
-      "Penalidade Noturna: Se a atividade não for cumprida até as 23:59 do dia/prazo, o sistema deduz 50% do valor da tarefa em Moedas/XP (Aventura) ou Créditos/Pontos (Essencial).",
-      "Hábitos e Diárias: Falhar na rotina marcada como inegociável reseta a ofensiva (Streak) para o Dia 1 e cobra a multa disciplinar.",
-      "Quando usar: Reserve exclusivamente para os seus 1 ou 2 compromissos inegociáveis do dia ou da semana, evitando a autossabotagem.",
+      "Afazeres: A data de entrega vira obrigatória e não pode ser adiada depois de vencer. Entregar atrasado rende só 50% da recompensa.",
+      "Penalidade à meia-noite: Se a atividade não for concluída até as 23:59 do dia ou prazo, o app desconta 50% do valor da tarefa em Moedas/XP (Aventura) ou Créditos/Pontos (Essencial).",
+      "Hábitos e Diárias: Falhar na rotina marcada reinicia a ofensiva para o Dia 1 e aplica a penalidade.",
+      "Quando usar: Reserve para 1 ou 2 compromissos inegociáveis do dia ou da semana.",
     ],
     tags: [
       "prazo rígido",
@@ -126,7 +124,7 @@ export const HELP_FAQS: HelpFaqItem[] = [
       "disciplina",
       "autossabotagem",
       "prazo fatal",
-      "to-do",
+      "afazeres",
     ],
     highlightBadge: "Disciplina",
   },
@@ -134,22 +132,21 @@ export const HELP_FAQS: HelpFaqItem[] = [
     id: "email-reminders-quota",
     category: "TASKS",
     question:
-      "Como funcionam os lembretes por e-mail para afazeres e quais os limites?",
+      "Como funcionam os lembretes por e-mail para Afazeres e quais são os limites?",
     answer:
-      "Ao cadastrar ou editar um Afazer (To-do) com prazo de entrega, você pode configurar alarmes de lembrete (1 dia antes, 2 dias antes, 3 dias antes, 1 semana antes ou data e hora personalizadas). Se você marcar 'Receber lembrete por e-mail', o HabitParty enviará um alerta diretamente na sua caixa de entrada no horário programado. Para garantir a estabilidade do serviço, os limites são:",
+      "Ao criar ou editar um Afazer com prazo, você pode programar alertas (1 dia antes, 2 dias antes, 3 dias antes, 1 semana antes ou data e hora personalizadas). Marcando 'Receber lembrete por e-mail', enviamos o aviso para a sua caixa de entrada no horário escolhido:",
     bullets: [
-      "Plano Aventureiro (Gratuito): Até 5 afazeres com lembretes por e-mail ativos simultaneamente e cota de até 20 disparos mensais. Ao concluir a tarefa ou disparar o alerta, a vaga simultânea é liberada automaticamente.",
-      "Plano Guardião Cósmico (Premium): Até 30 afazeres com lembretes por e-mail ativos simultaneamente e cota expandida de até 100 disparos mensais (Política de Uso Justo).",
+      "Plano Gratuito: Até 5 Afazeres com lembrete por e-mail ativo ao mesmo tempo e até 20 envios por mês. Ao concluir a tarefa ou enviar o alerta, a vaga é liberada.",
+      "Plano Guardião Cósmico (Premium): Até 30 Afazeres ativos ao mesmo tempo e até 100 envios por mês.",
     ],
     tags: [
       "lembretes",
       "e-mail",
-      "resend",
       "notificação",
-      "to-do",
+      "afazeres",
       "limites",
       "premium",
-      "free",
+      "gratuito",
     ],
     highlightBadge: "Importante",
   },
@@ -157,13 +154,13 @@ export const HELP_FAQS: HelpFaqItem[] = [
     id: "economy-inflation",
     category: "ECONOMY",
     question:
-      "Por que os valores de moedas são rigorosos? Como funciona a proporção 3:1 a 4:1 (Dever vs. Recompensa)?",
+      "Por que os valores de moedas são contidos? Como funciona o equilíbrio entre esforço e lazer?",
     answer:
-      "A economia fechada do HabitParty segue a proporção real de 3:1 a 4:1 entre dever produtivo e recompensa de lazer. Um dia produtivo padrão rende cerca de 15 a 20 moedas (com referência oficial de 15 Moedas/dia):",
+      "A ideia do HabitParty é manter o descanso com valor real. Por isso, um dia produtivo padrão rende cerca de 15 a 20 moedas ou créditos (referência oficial de 15 por dia) — o mesmo valor sugerido para 1 hora de lazer livre na Loja:",
     bullets: [
-      "Proporção 3:1 a 4:1 (Esforço vs. Lazer): Cerca de 3 a 4 horas de produtividade real (combinando tarefas médias/difíceis, hábitos e blocos de foco) geram ~15 Moedas — exatamente o preço sugerido para 1 hora de lazer livre na Loja (15 Moedas). Já ~1h30 a 2h de esforço rendem ~8 Moedas, suficientes para 30 minutos de pausa sem culpa.",
-      "Prevenção de Inflação Artificial: Se tarefas triviais ou fáceis pagassem dezenas de moedas, 1 hora de descanso ficaria artificialmente barata e o app perderia o efeito psicológico de recompensa merecida.",
-      "Mesma Proporção no Modo Essencial: No Modo Essencial, o mesmo cálculo aparece como Créditos e Pontos (1 Moeda = 1 Crédito), preservando intacta a relação 3:1 a 4:1. A honestidade ao pontuar cada entrega é o motor central da sua evolução.",
+      "Proporção 3:1 a 4:1: Cerca de 3 a 4 horas de produtividade real (combinando tarefas, hábitos e foco) rendem ~15 moedas/créditos, suficientes para 1 hora de pausa sem culpa. Já ~1h30 a 2h rendem ~8, o suficiente para 30 minutos livres.",
+      "Por que não pagar mais? Se tarefas rápidas dessem dezenas de moedas, 1 hora de lazer ficaria barata demais e perderia o sentido de recompensa merecida.",
+      "Vale igual nos dois modos: No Modo Essencial, os mesmos valores aparecem como Créditos e Pontos (1 Moeda = 1 Crédito). Ser sincero ao escolher o esforço de cada tarefa é o que faz o sistema funcionar bem.",
     ],
     tags: [
       "economia",
@@ -177,14 +174,14 @@ export const HELP_FAQS: HelpFaqItem[] = [
       "inflação",
       "regras",
     ],
-    highlightBadge: "Proporção 3:1–4:1",
+    highlightBadge: "Equilíbrio",
   },
   {
     id: "habit-reset",
     category: "ECONOMY",
-    question: "O que acontece se eu quebrar o Streak de um hábito?",
+    question: "O que acontece se eu quebrar a ofensiva de um hábito?",
     answer:
-      "Se você quebrar a sequência de um hábito, a ofensiva reseta para o Dia 1. O aspecto positivo é que a recompensa em moedas volta para 100% da sua capacidade máxima, oferecendo um impulso de incentivo renovado para você reconstruir a disciplina.",
+      "A ofensiva daquele hábito volta para o Dia 1. O lado positivo é que a recompensa também volta para 100% do valor base, dando um incentivo novo para retomar o ritmo.",
     tags: ["streak", "ofensiva", "reset", "decaimento", "hábitos"],
   },
   {
@@ -192,12 +189,12 @@ export const HELP_FAQS: HelpFaqItem[] = [
     category: "ECONOMY",
     question: "Posso recuperar minha Ofensiva Global se eu perder um dia?",
     answer:
-      "Sim! Ao atingir 14 dias consecutivos de Ofensiva Global, você desbloqueia a Proteção de Ofensiva. Caso perca exatamente 1 dia (ontem), uma opção de recuperação aparece no card de Ofensiva do Painel até a meia-noite do dia seguinte:",
+      "Sim! Ao chegar a 14 dias seguidos de Ofensiva Global, você libera a Proteção de Ofensiva. Se perder exatamente 1 dia (ontem), aparece uma opção para recuperá-la no card de Ofensiva do Painel até a meia-noite de hoje:",
     bullets: [
-      "Faixas de custo: 14–29 dias (25 moedas), 30–59 dias (40 moedas), 60–119 dias (60 moedas) e 120+ dias (80 moedas).",
-      "Janela de 1 dia: cobre apenas 1 dia perdido. Se passar 2 dias seguidos sem atividade, a ofensiva zera normalmente.",
-      "Cooldown anti-abuso: é possível usar a proteção 1 vez a cada 14 dias.",
-      "Se você já concluiu uma tarefa ou 30 min de foco hoje antes de recuperar, sua ofensiva sobe direto para o valor restaurado + 1.",
+      "Custos por faixa: 14–29 dias (25 moedas/créditos), 30–59 dias (40 moedas/créditos), 60–119 dias (60 moedas/créditos) e 120+ dias (80 moedas/créditos).",
+      "Cobre só 1 dia perdido: Se passar 2 dias seguidos sem atividade, a ofensiva zera normalmente.",
+      "Intervalo entre usos: A proteção pode ser usada 1 vez a cada 14 dias.",
+      "Se você já completou 1 tarefa ou 30 min de foco hoje antes de recuperar, sua ofensiva sobe direto para o valor restaurado + 1.",
     ],
     tags: [
       "streak",
@@ -217,11 +214,11 @@ export const HELP_FAQS: HelpFaqItem[] = [
     category: "REWARDS",
     question: "Como funciona a Loja de Recompensas?",
     answer:
-      "Você cria seus próprios produtos, pausas e pacotes de lazer da vida real. O HabitParty disponibiliza três modelos de recompensa:",
+      "Você cadastra seus próprios mimos, pausas e momentos de lazer da vida real. Há três tipos de recompensa:",
     bullets: [
-      "Uso Único: Itens diretos para consumir uma vez (ex: pedir uma pizza, comprar um livro, tomar um café especial).",
-      "Baseado em Tempo: Pacotes com tempo pré-definido (ex: 30 minutos de videogame, 1 hora de pausa livre).",
-      "Caixa Misteriosa (Aventura) / Sorteio de Pausa (Essencial): Recompensas com roleta aleatória ponderada para sortear um item ou pausa dentre suas opções cadastradas.",
+      "Uso Único: Itens para aproveitar uma vez (ex: pedir pizza, comprar um livro, tomar um café especial).",
+      "Baseado em Tempo: Blocos de tempo livre (ex: 30 minutos de videogame, 1 hora de descanso).",
+      "Caixa Misteriosa (Aventura) / Sorteio de Pausa (Essencial): Um sorteio equilibrado que escolhe uma recompensa entre as opções que você cadastrou.",
     ],
     tags: ["loja", "recompensas", "produtos", "tempo", "compras", "sorteio"],
     actionLink: { label: "Explorar a Loja", href: "/rewards" },
@@ -229,16 +226,14 @@ export const HELP_FAQS: HelpFaqItem[] = [
   {
     id: "mystery-box-system",
     category: "REWARDS",
-    question:
-      "Como funcionam as Caixas Misteriosas (Modo Aventura) e os Sorteios de Pausa (Modo Essencial)?",
+    question: "Como funcionam as Caixas Misteriosas e os Sorteios de Pausa?",
     answer:
-      "Ao cadastrar ou comprar um pacote de sorteio na Loja (Caixa Misteriosa no Modo Aventura ou Sorteio de Pausa no Modo Essencial), você escolhe entre 4 faixas de custo e probabilidade equilibradas: Básica/Essencial (5), Premium/Moderado (15), Épica/Avançado (35) e Lendária/Executivo (80). A roleta segue a tabela de probabilidades daquele nível e o item sorteado vai direto para a sua Mochila (ou Inventário)!",
+      "Ao criar ou comprar um sorteio na Loja (Caixa Misteriosa no Modo Aventura ou Sorteio de Pausa no Modo Essencial), você escolhe entre 4 faixas de preço e chances: Básica (5 moedas/créditos), Premium (15 moedas/créditos), Épica (35 moedas/créditos) e Lendária (80 moedas/créditos). O prêmio sorteado vai direto para a sua Mochila ou Inventário.",
     tags: [
       "caixa misteriosa",
       "sorteio de pausa",
       "sorteio",
-      "rng",
-      "loot table",
+      "roleta",
       "prêmios",
     ],
     actionLink: { label: "Ver na Loja", href: "/rewards" },
@@ -247,14 +242,14 @@ export const HELP_FAQS: HelpFaqItem[] = [
     id: "reward-debts-and-hardcore",
     category: "REWARDS",
     question:
-      "Como funcionam as Dívidas na Loja, juros diários, abatimento parcial e Modo Hardcore?",
+      "Como funcionam as Dívidas na Loja, juros diários, abatimento parcial e trava?",
     answer:
-      "As Dívidas permitem registrar um lazer ou consumo fora do planejado quando você ainda não tinha saldo suficiente — sem consumir sua cota regular de cards da vitrine. Elas ficam fixadas no topo até a quitação e somem automaticamente ao serem pagas:",
+      "As Dívidas permitem anotar um lazer ou gasto fora do planejado quando você ainda não tinha saldo — sem ocupar seus espaços normais da vitrine. Elas ficam fixadas no topo até serem pagas e somem automaticamente ao quitar:",
     bullets: [
-      "Carência e Juros Diários: Toda dívida tem 1 dia completo de carência (0% de juros no dia em que foi criada). A partir do 2º dia no seu fuso horário, incide acréscimo diário simples de +5%/dia (Entretenimento/Uso Único) ou +2,5%/dia (Construtivo), sempre limitado ao teto máximo de +50% sobre o valor principal original.",
-      "Abatimento Parcial: Você não precisa esperar juntar o valor inteiro — pode clicar em 'Abater' para pagar qualquer quantia. O pagamento quita primeiro os juros acumulados e depois reduz o valor principal, diminuindo o juros diário dos dias seguintes.",
-      "Modo Hardcore / Compromisso Estrito (Trava Rígida): Ao ativar o Modo Hardcore em uma dívida, novas compras na Loja ficam travadas até você quitá-la. Depois de salva, o compromisso é irreversível: não é possível desativar o Hardcore, reduzir o valor base, diminuir a taxa de juros nem excluir o card até quitar 100%.",
-      "Exceção da Ofensiva Global: Mesmo com a Loja travada por uma dívida Hardcore, a Recuperação de Ofensiva Global no Painel continua liberada normalmente.",
+      "Carência e juros diários: No dia em que a dívida é criada não há juros (0%). A partir do 2º dia no seu fuso horário, entram juros simples diários de +5%/dia (Entretenimento/Uso Único) ou +2,5%/dia (Construtivo), limitados a no máximo +50% do valor original.",
+      "Abatimento parcial: Você não precisa juntar tudo de uma vez — clique em 'Abater' para pagar qualquer valor. O pagamento quita primeiro os juros acumulados e depois reduz o valor principal, diminuindo os juros diários dos dias seguintes.",
+      "Modo Hardcore / Compromisso Estrito: Ao ativar essa opção em uma dívida, novas compras na Loja ficam travadas até a quitação total. Depois de salva, a trava é definitiva: não dá para desligar, reduzir o valor, baixar os juros nem excluir o card até pagar 100%.",
+      "Exceção da Ofensiva Global: Mesmo com a Loja travada por uma dívida, a Recuperação de Ofensiva no Painel continua disponível.",
     ],
     tags: [
       "dívida",
@@ -272,22 +267,22 @@ export const HELP_FAQS: HelpFaqItem[] = [
   {
     id: "inventory-usage",
     category: "INVENTORY",
-    question: "Para onde vão os itens após serem comprados na Loja?",
+    question: "Para onde vão os itens depois que eu compro na Loja?",
     answer:
-      "Todos os produtos comprados vão imediatamente para a sua Mochila (Modo Aventura) ou Inventário (Modo Essencial). Lá você pode visualizar o estoque disponível, consumir quando for usufruir da recompensa no mundo real, ou iniciar uma sessão de foco atrelada àquele item.",
+      "Tudo o que você compra vai direto para a sua Mochila (Modo Aventura) ou Inventário (Modo Essencial). Lá você acompanha o que tem guardado, marca como usado quando aproveitar no mundo real ou inicia uma sessão de Foco ligada àquele tempo de pausa.",
     tags: ["mochila", "inventário", "consumo", "itens"],
     actionLink: { label: "Abrir Mochila / Inventário", href: "/inventory" },
   },
   {
     id: "focus-sessions",
     category: "FOCUS",
-    question: "Como funcionam as ferramentas de Foco (Pomodoro & Cronômetro)?",
+    question: "Como funcionam o Pomodoro e o Cronômetro no Modo Foco?",
     answer:
-      "O HabitParty traz um cronômetro e pomodoro nativos integrados. Você pode iniciar sessões de foco dedicadas a atividades de estudo ou trabalho, registrando os minutos concluídos diretamente no seu histórico e recebendo recompensas calibradas em XP/Pontos (pts) e Moedas/Créditos.",
+      "O HabitParty já vem com Pomodoro e cronômetro integrados. Você escolhe a atividade ou tarefa em que vai se concentrar, registra os minutos concluídos no histórico e ganha XP/pontos e moedas/créditos:",
     bullets: [
-      "Pomodoro: Ciclos pré-definidos de foco (15 a 50 min) intercalados por pausas. Ao concluir o ciclo, você ganha a bonificação completa do bloco.",
-      "Cronômetro Livre (Stopwatch): Para quem trabalha em fluxo contínuo. Bonifica proporcionalmente ao tempo focado até o teto de 120 minutos (2h) por sessão.",
-      "Mochila / Inventário no Foco: Você pode ativar cupons de tempo comprados na Loja (ex: descanso ou lazer). O timer deduz seu saldo de pausa, consome o item automaticamente ao zerar o cronômetro e não gera novos rendimentos.",
+      "Pomodoro: Ciclos prontos de 15 a 50 min com pausas. Ao terminar o ciclo, você recebe o bônus completo daquele bloco.",
+      "Cronômetro livre: Ideal para trabalhar sem ciclos fixos. Recompensa proporcionalmente ao tempo focado, até o limite de 2h por sessão.",
+      "Usar itens da Mochila / Inventário: Você pode ativar cupons de tempo comprados na Loja. O timer desconta o tempo disponível, consome o item ao zerar e não gera novos ganhos.",
     ],
     tags: ["foco", "pomodoro", "cronômetro", "estudo", "timer"],
     highlightBadge: "Foco",
@@ -296,48 +291,55 @@ export const HELP_FAQS: HelpFaqItem[] = [
   {
     id: "focus-economy",
     category: "FOCUS",
-    question: "Como funciona a economia do Foco e as travas anti-abuso?",
+    question: "Quais são os limites de ganho nas sessões de Foco?",
     answer:
-      "Para manter a produtividade justa, sustentável e protegida contra esquecimento do timer ligado ou mineração ociosa (em ambos os modos):",
+      "Para evitar ganhos por timer esquecido ligado e incentivar um ritmo saudável nos dois modos:",
     bullets: [
-      "Tempo Mínimo: Sessões com menos de 10 minutos são descartadas e geram 0 pontos e 0 moedas/créditos.",
-      "Teto Anti-AFK por Sessão (2h): Se o timer ficar rodando por horas, a remuneração é limitada ao máximo de 120 minutos (2h) contínuos por sessão.",
-      "Teto Diário & Sustentabilidade Anti-Burnout (Soft Cap de 8h): As primeiras 4 horas diárias de foco pagam 100%. Entre 4h e 6h pagam 50%, e entre 6h e 8h pagam 25% (fadiga natural). Acima de 8h de foco diário, novas sessões não geram moedas/créditos nem XP/pts para evitar burnout e hiperinflação (o tempo continua registrado nas métricas).",
-      "Lazer Não Gera Renda: Sessões de itens da Mochila / Inventário têm rendimento fixo de 0.",
+      "Tempo mínimo: Sessões com menos de 10 minutos não geram pontos nem moedas/créditos.",
+      "Limite por sessão (2h): Se o cronômetro ficar rodando por mais tempo, os ganhos contam no máximo até 120 minutos contínuos por sessão.",
+      "Limite diário para evitar cansaço (8h): As primeiras 4h de foco do dia pagam 100%; entre 4h e 6h pagam 50%; entre 6h e 8h pagam 25%. Acima de 8h no mesmo dia, o tempo continua registrado nas métricas, mas não gera novos ganhos.",
+      "Tempo de lazer não paga: Sessões com cupons da Mochila ou Inventário têm ganho zero.",
     ],
     tags: [
       "foco",
       "economia",
-      "anti-afk",
       "teto diário",
       "teto 2h",
+      "limite",
       "recompensas",
     ],
   },
   {
     id: "workspaces-concept",
     category: "OVERVIEW",
-    question: "O que são Workspaces e como devo organizá-los?",
+    question: "O que são Ambientes e como devo organizá-los?",
     answer:
-      "Workspaces permitem segregar completamente seus fluxos de vida. Você pode manter um workspace para 'Trabalho / Carreira', outro para 'Faculdade / Concursos' e um para 'Vida Pessoal'. Cada workspace possui seu próprio quadro Kanban com colunas personalizadas e conta com busca inteligente entre ambientes: ao pesquisar uma tarefa, o sistema avisa automaticamente se houver resultados em outros workspaces e permite alternar com 1 clique.",
-    tags: ["workspaces", "áreas", "kanban", "organização", "busca"],
+      "Ambientes servem para separar diferentes áreas da sua vida. Você pode ter um para 'Trabalho', outro para 'Estudos' e outro para 'Vida Pessoal'. Cada ambiente tem seu próprio quadro com colunas personalizadas e busca inteligente: ao procurar uma tarefa, avisamos se houver resultados em outro ambiente para você alternar em 1 clique.",
+    tags: [
+      "ambientes",
+      "workspaces",
+      "áreas",
+      "kanban",
+      "organização",
+      "busca",
+    ],
     actionLink: { label: "Gerenciar Quadro", href: "/tasks" },
   },
   {
     id: "user-plans",
     category: "OVERVIEW",
-    question: "Qual a diferença entre a conta Gratuita e a assinatura Premium?",
+    question: "Qual a diferença entre a conta Gratuita e o plano Premium?",
     answer:
-      "A conta Gratuita oferece acesso completo a todas as ferramentas essenciais de tarefas, hábitos, economia matemática, loja e mochila. O plano Guardião Cósmico (Premium) foi desenhado para quem gerencia rotinas avançadas e deseja máxima personalização estética e imersão:",
+      "A conta Gratuita já inclui tudo o que você precisa para tarefas, hábitos, saldo, loja e mochila. O plano Guardião Cósmico (Premium) expande limites e libera mais personalização:",
     bullets: [
-      "Afazeres como Eventos: Agende tarefas com horário de início e término ou dia inteiro, contando com badge pulsante 'Em andamento' em tempo real no quadro.",
-      "Molduras Cósmicas de Avatar: 5 molduras animadas exclusivas com aura e pulso de luz radiante para seu perfil.",
-      "Sons Ambientes de Foco: Sons relaxantes sintetizados nativamente no Pomodoro (Chuva Suave, Cafeteria, Lofi Zen e Fogueira).",
-      "Pacote de Ícones VIP: Coleção exclusiva de ícones dourados para colunas, rotinas, foco e itens da loja.",
-      "Capacidade Expandida: Até 4 Ambientes/Workspaces (o dobro do free), até 6 colunas por quadro, até 6 atividades personalizadas no Modo Foco, mochila expandida para 100 itens e até 50 cards de recompensas na loja (contra 12 no plano gratuito, com até 4 pacotes por card).",
-      "7 Temas Visuais Atmosféricos: A conta gratuita já inclui 4 temas completos (Dark Cósmico, Cosmic Daylight, Cavaleiro das Trevas e Pergaminho Solar). O plano Premium desbloqueia mais 3 temas exclusivos VIP: Cyberpunk Neon, Guardião da Floresta e Ouro Real.",
-      "Destaque no Perfil: Emblema VIP de Guardião Cósmico e anel dourado estelar no avatar.",
-      "Planos e Pagamento: R$ 9,90/mês ou R$ 99,00/ano (economia de ~17%), com suporte a Cartão de Crédito recorrente ou Pix Avulso de 30/365 dias sem renovação automática.",
+      "Afazeres como Eventos: Agende tarefas com horário de início e término ou dia inteiro, com aviso 'Em andamento' ao vivo no quadro.",
+      "Molduras de avatar: 5 molduras animadas exclusivas para o seu perfil.",
+      "Sons ambientes de Foco: Chuva Suave, Cafeteria, Lofi Zen e Fogueira integrados ao timer.",
+      "Pacote de ícones VIP: Ícones dourados para colunas, rotinas, foco e loja.",
+      "Mais espaço: Até 4 Ambientes (o dobro do gratuito), até 6 colunas por quadro, até 6 atividades de Foco, 100 itens na Mochila/Inventário e até 50 cards na Loja (contra 12 no gratuito, com até 4 pacotes por card).",
+      "7 temas visuais: 4 gratuitos (Dark Cósmico, Cosmic Daylight, Cavaleiro das Trevas e Pergaminho Solar) + 3 VIP (Cyberpunk Neon, Guardião da Floresta e Ouro Real).",
+      "Destaque no perfil: Selo VIP de Guardião Cósmico e anel dourado no avatar.",
+      "Valores e pagamento: R$ 9,90/mês ou R$ 99,00/ano (~17% de economia), com Cartão de Crédito recorrente ou Pix avulso de 30/365 dias sem renovação automática.",
     ],
     tags: [
       "plano",
@@ -359,9 +361,9 @@ export const HELP_FAQS: HelpFaqItem[] = [
     id: "avatar-frames",
     category: "OVERVIEW",
     question:
-      "Como funcionam as Molduras de Avatar e a personalização de perfil?",
+      "Como funcionam as molduras de avatar e a personalização do perfil?",
     answer:
-      "Na sua Vitrine do Perfil (/profile), ao clicar no ícone de moldura sobre o avatar, você pode escolher molduras circulares animadas que envolvem sua foto com efeitos de luz cósmica e gradientes estelares. Usuários gratuitos contam com a moldura clássica limpa, enquanto assinantes Guardião Cósmico têm acesso irrestrito às 5 molduras animadas: Guardião Cósmico (ouro estelar), Cyberpunk Neon (pulso ciano e magenta), Fogo da Fênix (chamas ardentes), Aura Esmeralda (místico verde) e Vácuo Ametista (arcano violeta).",
+      "Na sua Vitrine do Perfil, clique no ícone de moldura sobre o avatar para escolher uma moldura circular para sua foto. Contas gratuitas têm a moldura clássica, e assinantes Premium liberam 5 molduras animadas: Guardião Cósmico (dourada), Cyberpunk Neon (ciano e magenta), Fogo da Fênix (chamas), Aura Esmeralda (verde) e Vácuo Ametista (violeta).",
     tags: [
       "molduras",
       "avatar",
@@ -376,15 +378,15 @@ export const HELP_FAQS: HelpFaqItem[] = [
   {
     id: "ambient-sounds",
     category: "FOCUS",
-    question: "Como funcionam os Sons Ambientes no Modo Foco?",
+    question: "Como funcionam os sons ambientes no Modo Foco?",
     answer:
-      "Os sons ambientes do HabitParty foram gerados usando a Web Audio API nativa do navegador, garantindo latência zero, consumo mínimo de memória e funcionamento 100% offline. Assinantes Premium podem alternar entre quatro paisagens sonoras relaxantes para silenciar distrações e entrar em estado de fluxo:",
+      "Os sons ambientes são gerados direto no navegador — são leves, não têm atraso e funcionam mesmo offline. Assinantes Premium podem escolher entre quatro opções para manter a concentração:",
     bullets: [
-      "Chuva Suave: Ruído rosa com filtragem contínua para simular chuva suave e constante.",
-      "Cafeteria: Filtragem acolhedora de frequências médias simulando o murmúrio calmo de um café.",
-      "Lofi Zen: Acorde harmônico e contínuo (C3, G3, C4, E4) em ondas senoidais filtradas para foco profundo.",
-      "Fogueira: Fundo acústico quente com estalidos aleatórios de brasas e lenha estalando.",
-      "Controles: O som pode ser ativado e ajustado tanto no menu Configurações > Áudio quanto diretamente no popover de áudio durante o timer de Foco/Pomodoro.",
+      "Chuva Suave: Som contínuo e leve de chuva para abafar ruídos externos.",
+      "Cafeteria: Murmúrio acolhedor que lembra uma cafeteria tranquila.",
+      "Lofi Zen: Harmonia suave e constante pensada para foco profundo.",
+      "Fogueira: Fundo quente com estalidos sutis de lenha.",
+      "Onde ajustar: Ligue e controle o volume em Configurações > Áudio ou direto nos controles de som dentro do Modo Foco.",
     ],
     tags: [
       "sons ambiente",
@@ -402,12 +404,12 @@ export const HELP_FAQS: HelpFaqItem[] = [
   {
     id: "payment-cancellation",
     category: "OVERVIEW",
-    question: "Como funciona o pagamento da assinatura e o cancelamento?",
+    question: "Como funcionam o pagamento da assinatura e o cancelamento?",
     answer:
-      "O HabitParty utiliza a infraestrutura de pagamentos global e segura da Stripe. Você pode escolher entre duas modalidades transparentes:",
+      "Os pagamentos são processados com segurança pela Stripe, em duas opções transparentes:",
     bullets: [
-      "Cartão de Crédito (Recorrente): Renovação automática mensal ou anual. Você pode cancelar quando quiser com 1 clique acessando Configurações > Perfil > Gerenciar Assinatura (Portal Stripe). Ao cancelar, seu acesso Premium permanece ativo até o fim do período já pago.",
-      "Pix Avulso (Sem Recorrência): Pagamento único via QR Code que credita instantaneamente 30 dias (Mensal) ou 365 dias (Anual) de acesso. Não gera cobranças futuras automáticas no seu banco.",
+      "Cartão de crédito (recorrente): Renova automaticamente todo mês ou ano. Você cancela quando quiser em Configurações > Perfil > Gerenciar Assinatura, mantendo o acesso até o fim do período pago.",
+      "Pix avulso (sem renovação automática): Pagamento único por QR Code que libera 30 dias (mensal) ou 365 dias (anual) de acesso, sem cobranças futuras.",
     ],
     tags: [
       "pagamento",
@@ -423,17 +425,17 @@ export const HELP_FAQS: HelpFaqItem[] = [
     id: "premium-expiration-data",
     category: "OVERVIEW",
     question:
-      "O que acontece com as minhas colunas, ambientes e dados quando o Premium expira?",
+      "O que acontece com minhas colunas, ambientes e dados se o Premium expirar?",
     answer:
-      "Nenhum dado ou tarefa é excluído! O HabitParty tem compromisso absoluto de zero perda de dados. Quando seu período Premium expirar (ou voltar para o plano Free), todas as suas estruturas permanecem intactas no banco de dados e o sistema adota uma degradação suave e transparente:",
+      "Nada é apagado. Quando o período Premium termina, todos os seus dados permanecem salvos e o app apenas pausa temporariamente os recursos extras:",
     bullets: [
-      "Colunas do Quadro (Até 6 criadas): O quadro de rotinas passa a exibir até 4 colunas ativas ao mesmo tempo (limite Free). As outras colunas ficam preservadas e ocultas do quadro. Você pode abrir o gerenciador de colunas a qualquer momento e alternar livremente quais 4 colunas quer ativas no dia a dia.",
-      "Atividades de Foco (Até 6 criadas): As 4 primeiras atividades permanecem ativas e ordenáveis; as últimas 2 ficam preservadas e pausadas até a renovação.",
-      "Ambientes (Workspaces): Todos os ambientes criados continuam salvos e acessíveis em modo somente leitura (Bloqueado — VIP), permitindo consultar tarefas a qualquer momento.",
-      "Tarefas e Histórico: Todas as tarefas dentro das colunas ou ambientes continuam preservadas, permitindo concluí-las, movê-las ou editá-las.",
-      "Mochila de Itens e Loja: Itens já comprados na sua mochila nunca são perdidos (direito adquirido). Você pode consumi-los normalmente.",
-      "Aviso Prévio na Sidebar: Para que você nunca seja pego de surpresa, uma contagem regressiva aparece no rodapé da Sidebar avisando quando restam 7, 3 e 1 dia para renovar com 1 clique.",
-      "Reativação Imediata: Ao renovar o Premium a qualquer momento, todos os seus recursos extras (6 colunas juntas com scroll, molduras animadas, sons ambiente e 4 ambientes) voltam instantaneamente sem você precisar reconfigurar nada.",
+      "Colunas do quadro (até 6 criadas): O quadro volta a exibir até 4 colunas ativas ao mesmo tempo. As demais ficam guardadas e você pode escolher livremente quais 4 ficam visíveis.",
+      "Atividades de Foco (até 6 criadas): As 4 primeiras continuam ativas; as 2 últimas ficam guardadas até a renovação.",
+      "Ambientes: Todos continuam salvos e acessíveis em modo somente leitura para consulta.",
+      "Tarefas e Histórico: Tudo permanece preservado para consultar, concluir, mover ou editar.",
+      "Mochila / Inventário: Itens já comprados continuam seus e podem ser usados normalmente.",
+      "Aviso prévio: Quando restam 7, 3 e 1 dia de assinatura, um aviso aparece no rodapé da barra lateral para renovar com 1 clique.",
+      "Volta imediata: Ao renovar, todos os recursos extras voltam automaticamente sem precisar reconfigurar nada.",
     ],
     tags: [
       "expiração",
@@ -442,9 +444,9 @@ export const HELP_FAQS: HelpFaqItem[] = [
       "mochila",
       "dados",
       "segurança",
+      "ambientes",
       "workspaces",
-      "downgrade",
-      "free",
+      "gratuito",
       "aviso",
     ],
     highlightBadge: "Transparência",
@@ -452,40 +454,37 @@ export const HELP_FAQS: HelpFaqItem[] = [
   {
     id: "profile-showcase",
     category: "LEVELS",
-    question:
-      "Como funciona a Vitrine do Perfil (/profile) e os 4 Espaços de Destaque?",
+    question: "Como funcionam a Vitrine do Perfil e os 4 espaços de destaque?",
     answer:
-      "Ao clicar no seu cartão de perfil no rodapé da barra lateral (Sidebar), você acessa sua Vitrine de Aventureiro (/profile). Ela funciona como seu cartão de visitas oficial, reunindo sua identidade visual, estatísticas vitalícias e uma estante personalizável no topo:",
+      "Clicando no seu cartão no rodapé da barra lateral, você abre sua Vitrine do Perfil — seu resumo pessoal com identidade visual, estatísticas de longo prazo e uma estante de destaques:",
     bullets: [
-      "Identidade & Bio: Exiba seu Avatar com Moldura Animada, selo de Fundador Pioneiro ou VIP, patente de nível atual, pontuação total de conquistas (pts) e uma frase/bio personalizada de até 160 caracteres.",
-      "4 Espaços de Destaque (Trophy Shelf): Escolha livremente até 4 itens para fixar no topo da sua vitrine — combinando Conquistas Desbloqueadas e Insígnias da Conta (Fundador, Guardião VIP, Conta Verificada e Patente de Nível). As estatísticas vitalícias (Ofensiva, Horas de Foco, Tarefas e XP) já ficam exibidas nos painéis dedicados logo abaixo.",
-      "Modo Visão de Visitante: Alterne com 1 clique no botão 'Visão de Visitante' no topo da vitrine para pré-visualizar exatamente como seu perfil é exibido sem os botões de edição.",
+      "Identidade e bio: Mostra seu avatar com moldura, selos de Fundador ou VIP, nível atual, total de pontos de conquista e uma bio curta de até 160 caracteres.",
+      "4 espaços de destaque: Fixe até 4 itens no topo combinando conquistas desbloqueadas e insígnias da conta (Fundador, VIP, Conta Verificada e Patente de Nível). Suas estatísticas gerais aparecem logo abaixo.",
+      "Visão de Visitante: Clique em 'Visão de Visitante' para conferir em 1 clique como outras pessoas enxergam seu perfil.",
     ],
     tags: [
       "vitrine",
       "perfil",
-      "showcase",
       "destaques",
       "badges",
       "insígnias",
       "bio",
       "fundador",
     ],
-    highlightBadge: "Novo • 1.2",
     actionLink: { label: "Abrir Minha Vitrine", href: "/profile" },
   },
   {
     id: "achievements-system",
     category: "LEVELS",
     question:
-      "Como funcionam as 63 Conquistas, os Pontos de Conquista e as Medalhas Secretas?",
+      "Como funcionam as 63 conquistas, os pontos e as medalhas secretas?",
     answer:
-      "O sistema de Conquistas do HabitParty conta com 63 medalhas permanentes (4.170 pts no total) distribuídas em 6 categorias (Missões & Execução, Ofensiva, Foco, Economia & Loja, Evolução e Especiais) e 5 graus de raridade (Comum a Lendária):",
+      "São 63 medalhas permanentes (4.170 pontos no total) divididas em 6 categorias (Missões & Execução, Ofensiva, Foco, Economia & Loja, Evolução e Especiais) e 5 raridades (Comum a Lendária):",
     bullets: [
-      "Desbloqueio Automático em Tempo Real: Sempre que você conclui uma tarefa, faz check-in em hábito, registra uma sessão de foco, resgata uma recompensa, abre uma Caixa Misteriosa ou cria um novo Workspace, o servidor avalia seu progresso e desbloqueia novas medalhas automaticamente com efeito sonoro cristalino de troféu.",
-      "Pontos de Conquista (Trophy Score): Cada medalha concede de +10 pts (Comum) a +250 pts (Lendária), compondo seu placar de prestígio exibido na Sidebar e na Vitrine (sem alterar o equilíbrio de moedas da loja). Ao somar 1.000 pts você ainda desbloqueia a medalha 'Colecionador de Glórias'.",
-      "Conquistas Comportamentais & Etapas Recompensadas: Além de volume, algumas medalhas premiam como você trabalha — entregar 20 Afazeres antes do prazo (Pontualidade Real), concluir 7 ciclos de Hábitos Negativos/Mistos sem recaídas (Domínio do Impulso), bater 10 metas de tempo de Atividades no Focus (Mira Certeira), concluir 50 tarefas com 100% do checklist marcado (Checklist Impecável), esgotar cupons de tempo da Mochila, manter 500 moedas na carteira, preencher os 4 espaços da Vitrine ou criar 2 Workspaces. Em tarefas Difíceis, cada Etapa Recompensada marcada também conta proporcionalmente (+1 unidade de entrega) nos marcos de tarefas, difíceis, Hardcore e na Retrospectiva.",
-      "Conquistas Secretas (???): 8 medalhas especiais (Hardcore, Caixas Misteriosas, Coruja da Meia-Noite e Madrugador) permanecem ocultas com título e descrição mascarados até que você descubra e cumpra seu requisito especial na jornada. Os horários das sessões de foco usam o relógio local do seu dispositivo.",
+      "Desbloqueio automático: Concluindo tarefas, mantendo hábitos, focando, resgatando recompensas, abrindo sorteios ou criando Ambientes, o app libera as medalhas automaticamente com som comemorativo.",
+      "Pontos de conquista: Cada medalha vale de +10 pts (Comum) a +250 pts (Lendária) e soma no seu placar de prestígio (sem interferir no saldo da Loja). Com 1.000 pts você libera 'Colecionador de Glórias'.",
+      "Marcos variados: Há medalhas para quem entrega Afazeres no prazo, completa checklists inteiros, bate metas de Foco, mantém hábitos sem recaídas, junta moedas na carteira, personaliza a Vitrine ou cria novos Ambientes. Em tarefas Difíceis, cada etapa recompensada do checklist também conta (+1) nos marcos de entrega.",
+      "8 conquistas secretas (???): Algumas medalhas ficam escondidas até você cumprir o desafio delas (ligadas a Hardcore, Caixas Misteriosas e horários de foco, usando o relógio local do seu dispositivo).",
     ],
     tags: [
       "conquistas",
@@ -496,21 +495,20 @@ export const HELP_FAQS: HelpFaqItem[] = [
       "raridade",
       "som",
     ],
-    highlightBadge: "Novo • 1.2",
     actionLink: { label: "Ver Galeria de Conquistas", href: "/profile" },
   },
   {
     id: "history-batch-and-time-format",
     category: "ECONOMY",
     question:
-      "Como funcionam a Exclusão em Lote no Histórico, os Snapshots de Coluna e o Formato de Horário (12h/24h)?",
+      "Como funcionam a exclusão em lote no Histórico e o formato de horário (12h/24h)?",
     answer:
-      "Para manter seu extrato financeiro e sua visualização temporal sempre organizados ao seu gosto, o HabitParty oferece controles avançados de auditoria e exibição:",
+      "Você tem controles práticos para manter seu histórico limpo e ajustar a exibição de horários ao seu gosto:",
     bullets: [
-      "Seleção Múltipla e Exclusão em Lote: Na tela de Histórico (/history), selecione múltiplos registros (ou clique em 'Selecionar tudo') para remover transações indesejadas de uma só vez pela barra flutuante de ações.",
-      "Exclusão Sincronizada: Ao excluir uma tarefa ou sessão de foco, você pode marcar a opção de também apagar do Histórico as transações de moedas e XP vinculadas a ela.",
-      "Snapshot de Lista/Coluna: Cada transação de tarefa preserva o nome da coluna Kanban original no momento da conclusão, mantendo o contexto histórico mesmo se a coluna for renomeada ou removida depois.",
-      "Formato de Horário (12h AM/PM ou 24h): Em Configurações > Aparência, alterne entre o relógio de 24 horas (ex: 14:30) e o formato de 12 horas (ex: 2:30 PM), sincronizando instantaneamente cards, popovers de detalhes, seletores de hora, histórico e sessões de foco.",
+      "Exclusão em lote: No Histórico, marque vários registros (ou clique em 'Selecionar tudo') para apagar tudo de uma vez.",
+      "Exclusão sincronizada: Ao apagar uma tarefa ou sessão de Foco, você pode optar por remover também os registros ligados a ela no Histórico.",
+      "Nome original da lista: Cada registro guarda o nome da lista em que a tarefa estava ao ser concluída, mesmo se você renomear ou apagar a coluna depois.",
+      "Relógio 12h ou 24h: Em Configurações > Aparência, escolha entre 24h (14:30) ou 12h (2:30 PM) — a mudança vale em todo o app.",
     ],
     tags: [
       "histórico",
@@ -521,22 +519,20 @@ export const HELP_FAQS: HelpFaqItem[] = [
       "12h",
       "24h",
       "am/pm",
-      "snapshot",
     ],
-    highlightBadge: "Novo • 1.3",
     actionLink: { label: "Abrir Histórico", href: "/history" },
   },
   {
     id: "friends-privacy-network",
     category: "OVERVIEW",
     question:
-      "Como funcionam a Rede de Amigos (/profile?tab=friends), o Código HP-XXXXXX e a Privacidade?",
+      "Como funcionam a Rede de Amigos, o código HP-XXXXXX e a privacidade?",
     answer:
-      "Na aba Amigos do seu Perfil (/profile?tab=friends), você pode se conectar com amigos mantendo total controle sobre o que compartilha e sem expor suas listas privadas de tarefas ou financeiro:",
+      "Na aba Amigos do seu Perfil, você se conecta com outras pessoas mantendo total controle do que aparece — suas listas de tarefas e seu histórico continuam sempre privados:",
     bullets: [
-      "Busca & Código Único: Encontre pessoas por @username, nome ou pelo Código de Amigo exclusivo (HP-XXXXXX). Você também define nas Configurações quem pode enviar solicitações (Todos, Apenas por Código de Amigo ou Ninguém).",
-      "Alertas Sociais em Tempo Real: Pedidos de amizade recebidos, aceites e marcos de amigos aparecem no sino de notificações da Sidebar.",
-      "Vitrine Pública & Privacidade Granular: Ao visitar o perfil de um amigo, você vê apenas os destaques públicos permitidos por ele. Em Configurações > Privacidade, é possível ocultar separadamente XP/nível, ofensivas, horas de foco ou até remover seu perfil das buscas.",
+      "Busca e código único: Encontre amigos por @username, nome ou código HP-XXXXXX. Nas Configurações você define quem pode enviar pedidos (Todos, Apenas por código ou Ninguém).",
+      "Avisos em tempo real: Pedidos recebidos, aceites e marcos de amigos chegam no botão Notificações da barra lateral.",
+      "Privacidade por item: Em Configurações > Privacidade, dá para ocultar separadamente nível/XP, ofensivas, horas de foco ou tirar seu perfil das buscas.",
     ],
     tags: [
       "amigos",
@@ -555,13 +551,13 @@ export const HELP_FAQS: HelpFaqItem[] = [
     id: "retrospective-and-customization",
     category: "OVERVIEW",
     question:
-      "Como funcionam a Retrospectiva Anual, os Cards PNG, os 7 Temas e o Fuso Horário?",
+      "Como funcionam a Retrospectiva Anual, os cards PNG, os 7 temas e o fuso horário?",
     answer:
-      "Além do controle de rotina diário, a v1.4 trouxe recursos sazonais e de personalização profunda para refletir sua jornada no seu próprio ritmo e horário:",
+      "Além do dia a dia, você pode acompanhar resumos anuais e deixar o app com a sua cara e no horário da sua região:",
     bullets: [
-      "Retrospectiva Anual & Cards PNG: Entre 20 de dezembro e 31 de janeiro, um banner sazonal no seu Perfil (/profile) gera seu resumo do ano com 1 de 5 arquétipos comportamentais (baseados em consistência, foco e execução). Você pode baixar Cards PNG colecionáveis da Retrospectiva e do seu Perfil a qualquer momento.",
-      "Fuso Horário & Virada de Dia Local: O app sincroniza seu fuso horário automaticamente para que a virada da meia-noite (renovação de Diárias, ofensivas e alertas) respeite sempre o relógio da sua região.",
-      "7 Temas & Foco Rápido nas Tarefas: Alterne entre 4 temas gratuitos (2 escuros e 2 claros) e 3 temas VIP em Configurações > Aparência, e inicie um Pomodoro/Cronômetro diretamente pelo ícone de play nas linhas de Hábitos, Diárias e Afazeres.",
+      "Retrospectiva Anual e cards PNG: Entre 20 de dezembro e 31 de janeiro, um banner no Perfil gera seu resumo do ano com 1 de 5 perfis comportamentais. Você pode baixar cards PNG da Retrospectiva e do Perfil a qualquer momento.",
+      "Fuso horário automático: O app acompanha o horário da sua região para que a virada da meia-noite (Diárias, ofensivas e alertas) aconteça na hora certa.",
+      "7 temas e Foco rápido: Escolha entre 4 temas gratuitos (2 escuros e 2 claros) e 3 temas VIP em Configurações > Aparência, e inicie um Pomodoro ou cronômetro direto pela linha de qualquer tarefa.",
     ],
     tags: [
       "retrospectiva",
@@ -581,11 +577,4 @@ export const HELP_FAQS: HelpFaqItem[] = [
 /** Retorna as perguntas frequentes no idioma solicitado. */
 export function getHelpFaqs(locale: AppLocale): HelpFaqItem[] {
   return locale === "en" ? HELP_FAQS_EN : HELP_FAQS;
-}
-
-/** Retorna as tabelas de referência da economia no idioma solicitado. */
-export function getHelpTables(
-  locale: AppLocale,
-): Record<string, HelpTableEntry> {
-  return getHelpTablesByLocale(locale);
 }

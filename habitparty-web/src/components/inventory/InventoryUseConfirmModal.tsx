@@ -10,6 +10,7 @@ import { Select } from "@/components/ui/Select";
 import type { InventoryUseConfirmMode } from "@/hooks/useInventoryCatalogActions";
 import type { InventoryItem } from "@/types/inventory";
 import type { RewardQueueItemDTO } from "@/types/reward";
+import { formatDurationMinSec } from "@/utils/focusFormatters";
 import { getNextPendingQueueItem } from "@/utils/rewardQueue";
 
 const ConfirmationModal = dynamic(
@@ -168,10 +169,16 @@ export function InventoryUseConfirmModal({
                     value: "",
                     label: t("useConfirmModal.queueNoneOption"),
                   },
-                  ...queueOptions.map((q) => ({
-                    value: q.id,
-                    label: q.completed ? `✓ ${q.title}` : q.title,
-                  })),
+                  ...queueOptions.map((q) => {
+                    const durationSuffix =
+                      (q.trackedSeconds ?? 0) > 0
+                        ? ` (${formatDurationMinSec(q.trackedSeconds ?? 0)})`
+                        : "";
+                    return {
+                      value: q.id,
+                      label: `${q.completed ? "✓ " : ""}${q.title}${durationSuffix}`,
+                    };
+                  }),
                   ...(itemToUse.selectedQueueItemId &&
                   !queueOptions.some(
                     (q) => q.id === itemToUse.selectedQueueItemId,

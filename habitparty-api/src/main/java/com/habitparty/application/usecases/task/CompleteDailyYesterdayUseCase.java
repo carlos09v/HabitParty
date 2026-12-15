@@ -164,24 +164,20 @@ public class CompleteDailyYesterdayUseCase {
         .toLocalDateTime();
     String columnName = TaskGamificationHelper.resolveColumnName(boardColumnPort, daily);
 
-    TransactionHistory transaction = new TransactionHistory(
-        null,
-        userIdLogado,
-        daily.getId(),
-        reward.coins(),
-        reward.xp(),
-        null,
-        TransactionType.DAILY_COMPLETED,
-        daily.getName(),
-        null,
-        null,
-        daily.getDifficulty(),
-        daily.getTags(),
-        columnName,
-        null,
-        null,
-        effortUnits,
-        yesterdayCreatedAtInStorage);
+    TransactionHistory transaction = TransactionHistory.builder()
+        .userId(userIdLogado)
+        .referenceId(daily.getId())
+        .goldAmount(reward.coins())
+        .xpAmount(reward.xp())
+        .transactionType(TransactionType.DAILY_COMPLETED)
+        .nameSnapshot(daily.getName())
+        .difficultySnapshot(daily.getDifficulty())
+        .tagsSnapshot(daily.getTags())
+        .columnNameSnapshot(columnName)
+        .descriptionSnapshot(TransactionHistory.truncateDescription(daily.getDescription().orElse(null)))
+        .effortUnitsSnapshot(effortUnits)
+        .createdAt(yesterdayCreatedAtInStorage)
+        .build();
     transactionPort.save(transaction);
 
     daily.registerYesterdayCompletion(yesterday, today);

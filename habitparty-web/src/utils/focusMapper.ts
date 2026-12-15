@@ -143,6 +143,8 @@ export function mapFocusRecordDtoToRecord(
     itemName: dto.inventoryItemName || inventoryItem?.rewardName,
     itemIcon: dto.inventoryItemIcon || inventoryItem?.rewardIcon,
     itemStatus: dto.inventoryItemStatus ?? inventoryItem?.status,
+    rewardQueueItemId: dto.rewardQueueItemId ?? undefined,
+    queueItemTitleSnapshot: dto.queueItemTitleSnapshot ?? undefined,
     taskId: dto.taskId,
     taskNameSnapshot: dto.taskNameSnapshot,
     notes: dto.notes,

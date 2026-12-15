@@ -8,6 +8,8 @@ export interface RewardQueueItemDTO {
   title: string;
   url?: string | null;
   completed: boolean;
+  trackTime?: boolean;
+  trackedSeconds?: number | null;
   completedAt?: string | null;
   orderIndex: number;
   createdAt?: string | null;

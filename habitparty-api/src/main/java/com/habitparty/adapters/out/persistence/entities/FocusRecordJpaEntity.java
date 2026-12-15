@@ -43,6 +43,12 @@ public class FocusRecordJpaEntity extends BaseUuidJpaEntity {
   @Column(name = "inventory_item_id")
   private UUID inventoryItemId;
 
+  @Column(name = "reward_queue_item_id")
+  private UUID rewardQueueItemId;
+
+  @Column(name = "queue_item_title_snapshot", length = 120)
+  private String queueItemTitleSnapshot;
+
   @Column(name = "task_id")
   private UUID taskId;
 

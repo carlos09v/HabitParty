@@ -110,7 +110,11 @@ public class UpdateRewardUseCase {
           queuePort.reassignRewardIds(userIdLogado, List.of(saved.getId()), survivingOldSibling.getId());
         } else if (!nowSupportsQueue) {
           queuePort.deleteAllByUserIdAndRewardIds(userIdLogado, List.of(saved.getId()));
+        } else if (!RewardQueueItem.supportsTrackTime(saved)) {
+          queuePort.disableTrackTimeByUserIdAndRewardIds(userIdLogado, List.of(saved.getId()));
         }
+      } else if (!RewardQueueItem.supportsTrackTime(saved)) {
+        queuePort.disableTrackTimeByUserIdAndRewardIds(userIdLogado, List.of(saved.getId()));
       }
     }
 

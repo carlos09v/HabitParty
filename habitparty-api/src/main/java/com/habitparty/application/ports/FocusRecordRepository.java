@@ -247,4 +247,12 @@ public interface FocusRecordRepository {
             r.getCoinsEarned().orElse(BigDecimal.ZERO)))
         .toList();
   }
+
+  default Map<UUID, Long> sumTrackedSecondsByUserId(UUID userId) {
+    return Map.of();
+  }
+
+  default Map<UUID, Long> sumTrackedSecondsByQueueItemIds(UUID userId, Collection<UUID> queueItemIds) {
+    return Map.of();
+  }
 }

@@ -1,5 +1,6 @@
 import {
   BarChart3,
+  ChevronDown,
   ChevronsUp,
   Coins,
   Dices,
@@ -14,9 +15,12 @@ import { useTranslations } from "next-intl";
 import { useId } from "react";
 import { HelpReferenceTable } from "@/components/help/HelpReferenceTable";
 import { AppSectionHeader } from "@/components/ui/AppSectionHeader";
-import { APP_SECTION_COUNT } from "@/components/ui/appActionStyles";
+import {
+  APP_ACTION_SECONDARY,
+  APP_SECTION_COUNT,
+} from "@/components/ui/appActionStyles";
 import type { HelpCategory, HelpTableEntry } from "@/types/help";
-import { normalizeSearchText } from "@/utils";
+import { cn, normalizeSearchText } from "@/utils";
 
 interface HelpTableMeta {
   id: string;
@@ -45,10 +49,9 @@ const HELP_TABLE_DEFINITIONS: readonly HelpTableMeta[] = [
     id: "difficulties",
     icon: Coins,
     iconClassName: "text-gold-ink dark:text-gold",
-    highlightColumnIndex: 2,
+    highlightColumnIndex: 1,
     highlightColorClass: "text-gold-ink dark:text-gold",
-    secondaryBoldColumnIndex: 1,
-    monoColumnIndexes: [0, 2],
+    monoColumnIndexes: [1],
   },
   {
     id: "taskFocusEffort",
@@ -63,10 +66,9 @@ const HELP_TABLE_DEFINITIONS: readonly HelpTableMeta[] = [
     id: "habitImportance",
     icon: BarChart3,
     iconClassName: "text-success-300 dark:text-emerald-400",
-    highlightColumnIndex: 2,
+    highlightColumnIndex: 1,
     highlightColorClass: "text-gold-ink dark:text-gold",
-    secondaryBoldColumnIndex: 1,
-    monoColumnIndexes: [0, 2],
+    monoColumnIndexes: [1],
   },
   {
     id: "habitDecay",
@@ -136,9 +138,7 @@ export function filterHelpTables(
     if (!entry) continue;
 
     const matchesCategory =
-      activeCategory === "ALL" ||
-      entry.category === activeCategory ||
-      (entry.categories?.includes(activeCategory) ?? false);
+      activeCategory === "ALL" || entry.categories.includes(activeCategory);
 
     if (!matchesCategory) continue;
 
@@ -179,48 +179,102 @@ export function filterHelpTables(
 interface HelpReferenceTablesProps {
   /** Tabelas já filtradas conforme busca e categoria ativas. */
   tables: readonly ResolvedHelpTable[];
+  isExpanded: boolean;
+  hideToggle?: boolean;
+  onToggleExpanded: () => void;
 }
 
-export function HelpReferenceTables({ tables }: HelpReferenceTablesProps) {
+export function HelpReferenceTables({
+  tables,
+  isExpanded,
+  hideToggle = false,
+  onToggleExpanded,
+}: HelpReferenceTablesProps) {
   const t = useTranslations("help.tables");
   const headingId = useId();
+  const panelId = useId();
 
   if (tables.length === 0) {
     return null;
   }
 
+  const toggleButton = !hideToggle ? (
+    <button
+      type="button"
+      onClick={onToggleExpanded}
+      aria-expanded={isExpanded}
+      aria-controls={panelId}
+      className={cn(APP_ACTION_SECONDARY, "whitespace-nowrap shrink-0")}
+    >
+      <span>
+        {isExpanded
+          ? t("hideButton")
+          : t("showButton", { count: tables.length })}
+      </span>
+      <ChevronDown
+        size={14}
+        aria-hidden="true"
+        className={cn(
+          "transition-transform duration-150 motion-reduce:transition-none shrink-0",
+          isExpanded && "rotate-180",
+        )}
+      />
+    </button>
+  ) : null;
+
   return (
     <section
       aria-labelledby={headingId}
-      className="flex flex-col gap-5 pt-6 border-t border-neutral-700/75 dark:border-white/[0.09]"
+      className="flex flex-col gap-4 pt-6 border-t border-neutral-700/75 dark:border-white/9"
     >
-      <AppSectionHeader title={t("sectionTitle")} titleId={headingId}>
-        <span className={APP_SECTION_COUNT}>
-          {tables.length}{" "}
-          {tables.length === 1 ? t("tableSingular") : t("tablePlural")}
-        </span>
-      </AppSectionHeader>
+      <div
+        className={cn(
+          "flex flex-col gap-1.5",
+          !isExpanded && "app-card rounded-2xl p-4 sm:p-5",
+        )}
+      >
+        <AppSectionHeader
+          title={t("sectionTitle")}
+          titleId={headingId}
+          actions={toggleButton}
+        >
+          <span className={APP_SECTION_COUNT}>
+            {tables.length}{" "}
+            {tables.length === 1 ? t("tableSingular") : t("tablePlural")}
+          </span>
+        </AppSectionHeader>
+        <p className="editorial-prose text-body-s text-neutral-300 leading-relaxed">
+          {t("sectionSubtitle")}
+        </p>
+      </div>
 
-      {tables.map((table) => {
-        const Icon = table.icon;
-        return (
-          <HelpReferenceTable
-            key={table.id}
-            entry={table.entry}
-            icon={
-              <Icon
-                className={table.iconClassName}
-                size={16}
-                aria-hidden="true"
+      {isExpanded && (
+        <div
+          id={panelId}
+          className="flex flex-col gap-5 animate-in fade-in duration-150 motion-reduce:animate-none"
+        >
+          {tables.map((table) => {
+            const Icon = table.icon;
+            return (
+              <HelpReferenceTable
+                key={table.id}
+                entry={table.entry}
+                icon={
+                  <Icon
+                    className={table.iconClassName}
+                    size={16}
+                    aria-hidden="true"
+                  />
+                }
+                highlightColumnIndex={table.highlightColumnIndex}
+                highlightColorClass={table.highlightColorClass}
+                secondaryBoldColumnIndex={table.secondaryBoldColumnIndex}
+                monoColumnIndexes={table.monoColumnIndexes}
               />
-            }
-            highlightColumnIndex={table.highlightColumnIndex}
-            highlightColorClass={table.highlightColorClass}
-            secondaryBoldColumnIndex={table.secondaryBoldColumnIndex}
-            monoColumnIndexes={table.monoColumnIndexes}
-          />
-        );
-      })}
+            );
+          })}
+        </div>
+      )}
     </section>
   );
 }

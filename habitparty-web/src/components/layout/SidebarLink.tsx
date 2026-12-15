@@ -13,6 +13,9 @@ interface SidebarLinkProps {
   children: ReactNode;
   badge?: number | string;
   badgeVariant?: "default" | "gold";
+  compact?: boolean;
+  prominent?: boolean;
+  isMobile?: boolean;
   onClick?: () => void;
 }
 
@@ -24,6 +27,9 @@ interface SidebarLinkContentProps {
   showBadge: boolean;
   badge?: number | string;
   badgeVariant: "default" | "gold";
+  compact: boolean;
+  prominent: boolean;
+  isMobile: boolean;
 }
 
 function SidebarLinkContent({
@@ -34,9 +40,13 @@ function SidebarLinkContent({
   showBadge,
   badge,
   badgeVariant,
+  compact,
+  prominent,
+  isMobile,
 }: SidebarLinkContentProps) {
   const { pending } = useLinkStatus();
   const isHighlighted = isActive || pending;
+  const useCompact = compact && !isMobile;
 
   useEffect(() => {
     if (!pending) return;
@@ -55,25 +65,46 @@ function SidebarLinkContent({
   return (
     <div
       className={cn(
-        "flex items-center justify-between px-3 py-2 rounded-lg border transition-colors text-body-s",
+        "flex items-center justify-between rounded-lg border transition-colors",
+        prominent
+          ? cn("px-3 text-body-s", isMobile ? "min-h-11 py-2.5" : "py-2.5")
+          : useCompact
+            ? "px-3 py-1.5 text-xs"
+            : cn("px-3 text-body-s", isMobile ? "min-h-11 py-2.5" : "py-2"),
         isHighlighted
-          ? "bg-primary/12 dark:bg-primary/20 text-primary dark:text-neutral-50 border-primary/30 dark:border-primary-light/30 font-semibold colorful:bg-linear-to-r colorful:from-primary/18 colorful:to-primary/6 colorful:dark:from-primary/32 colorful:dark:to-primary/10 colorful:border-primary/40 colorful:dark:border-primary-light/40 colorful:shadow-2xs"
-          : "border-transparent text-neutral-300 group-hover:bg-neutral-50/6 group-hover:text-neutral-50 colorful:group-hover:bg-primary/8 colorful:dark:group-hover:bg-primary/16 font-medium",
+          ? "bg-primary/12 dark:bg-primary/26 text-primary dark:text-neutral-50 border-primary/30 dark:border-primary-light/40 font-semibold colorful:bg-linear-to-r colorful:from-primary/18 colorful:to-primary/6 colorful:dark:from-primary/36 colorful:dark:to-primary/14 colorful:border-primary/40 colorful:dark:border-primary-light/45 colorful:shadow-2xs"
+          : cn(
+              "border-transparent group-hover:bg-neutral-50/6 group-hover:text-neutral-50 colorful:group-hover:bg-primary/8 colorful:dark:group-hover:bg-primary/16",
+              prominent
+                ? "text-neutral-100 font-semibold"
+                : useCompact
+                  ? "text-neutral-400 font-medium"
+                  : "text-neutral-200 font-medium",
+            ),
       )}
     >
-      <div className="flex items-center gap-3 min-w-0 flex-1 truncate">
+      <div
+        className={cn(
+          "flex items-center min-w-0 flex-1 truncate",
+          useCompact ? "gap-2.5" : "gap-3",
+        )}
+      >
         <span
           className={cn(
             "transition-colors shrink-0",
             isHighlighted
               ? "text-primary dark:text-primary-light"
-              : "text-neutral-400 dark:text-neutral-300 group-hover:text-primary dark:group-hover:text-primary-light",
+              : prominent
+                ? "text-neutral-200 group-hover:text-primary dark:group-hover:text-primary-light"
+                : useCompact
+                  ? "text-neutral-400 group-hover:text-primary dark:group-hover:text-primary-light"
+                  : "text-neutral-400 dark:text-neutral-300 group-hover:text-primary dark:group-hover:text-primary-light",
           )}
           aria-hidden="true"
         >
           {pending && !isActive ? (
             <Loader2
-              size={18}
+              size={useCompact ? 16 : 18}
               className="motion-safe:animate-spin text-primary dark:text-primary-light"
             />
           ) : (
@@ -105,6 +136,9 @@ export function SidebarLink({
   children,
   badge,
   badgeVariant = "default",
+  compact = false,
+  prominent = false,
+  isMobile = false,
   onClick,
 }: SidebarLinkProps) {
   const pathname = usePathname();
@@ -129,6 +163,9 @@ export function SidebarLink({
           showBadge={showBadge}
           badge={badge}
           badgeVariant={badgeVariant}
+          compact={compact}
+          prominent={prominent}
+          isMobile={isMobile}
         >
           {children}
         </SidebarLinkContent>

@@ -35,6 +35,8 @@ public record TransactionHistoryResponseDTO(
     BigDecimal debtPrincipalSnapshot,
     BigDecimal debtInterestSnapshot,
     BigDecimal debtRemainingSnapshot,
+    Integer effortUnits,
+    Boolean checklistCompleted,
     List<String> tags,
     String columnName,
     OffsetDateTime createdAt,
@@ -48,7 +50,7 @@ public record TransactionHistoryResponseDTO(
   }
 
   public static TransactionHistoryResponseDTO fromDomain(TransactionHistory tx, ZoneId userZone) {
-    return fromDomain(tx, userZone, false, !tx.isReversed());
+    return fromDomain(tx, userZone, false, tx.isNoteEditable());
   }
 
   public static TransactionHistoryResponseDTO fromDomain(
@@ -78,6 +80,8 @@ public record TransactionHistoryResponseDTO(
         tx.getDebtPrincipalSnapshot().orElse(null),
         tx.getDebtInterestSnapshot().orElse(null),
         tx.getDebtRemainingSnapshot().orElse(null),
+        tx.getEffortUnitsSnapshot().orElse(null),
+        tx.getChecklistCompletedSnapshot().orElse(null),
         tx.getTagsSnapshot().orElse(null),
         tx.getColumnNameSnapshot().orElse(null),
         zonedCreatedAt,

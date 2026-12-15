@@ -16,7 +16,8 @@ import {
   APP_ACTION_PRIMARY,
   APP_ACTION_SECONDARY,
 } from "@/components/ui/appActionStyles";
-import { getHelpFaqs, getHelpTables } from "@/constants/help";
+import { getHelpFaqs } from "@/constants/help";
+import { buildHelpTables } from "@/constants/helpTables";
 import { SUPPORT_LINKS } from "@/constants/links";
 import type { AppLocale } from "@/i18n/config";
 import { setStaticLocale } from "@/i18n/request";
@@ -39,18 +40,18 @@ async function HelpStaticContent({ locale }: { locale: AppLocale }) {
   setStaticLocale(locale);
   const t = await getTranslations({ locale, namespace: "help.page" });
   const faqs = getHelpFaqs(locale);
-  const tables = getHelpTables(locale);
+  const tables = buildHelpTables(locale);
 
   return (
     <PageWrapper className="p-3.5 sm:p-4 md:px-5 md:py-4 gap-3.5 sm:gap-4">
-      <div className="flex flex-col gap-7 w-full max-w-6xl mx-auto pb-14">
+      <div className="flex flex-col gap-7 w-full max-w-5xl mx-auto pb-14">
         {/* CABEÇALHO DA PÁGINA */}
-        <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-neutral-700/75 dark:border-white/[0.09] pb-4">
+        <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-neutral-700/75 dark:border-white/9 pb-4">
           <div className="min-w-0">
             <h1 className="display-heading text-2xl sm:text-headline-s font-bold text-neutral-50 tracking-[-0.02em]">
               {t("title")}
             </h1>
-            <p className="editorial-prose text-body-s sm:text-body-m text-neutral-300 mt-1.5 max-w-[68ch] leading-relaxed">
+            <p className="editorial-prose text-body-s sm:text-body-m text-neutral-300 mt-1.5 leading-relaxed">
               {t("subtitle")}
             </p>
           </div>
@@ -71,9 +72,9 @@ async function HelpStaticContent({ locale }: { locale: AppLocale }) {
         </header>
 
         {/* CICLO DE PRODUTIVIDADE (Server Component) */}
-        <HelpProductivityCycle />
+        <HelpProductivityCycle locale={locale} />
 
-        {/* FAQ INTERATIVO + TABELAS DE ECONOMIA INTEGRADAS À BUSCA */}
+        {/* FAQ INTERATIVO + TABELAS DETALHADAS RECOLHÍVEIS */}
         <HelpFaqSection faqs={faqs} tables={tables} />
 
         {/* CHANGELOG & ROADMAP DO ECOSSISTEMA */}
@@ -81,15 +82,15 @@ async function HelpStaticContent({ locale }: { locale: AppLocale }) {
 
         {/* CARD DE SUPORTE, CONTATO E REPORT DE BUGS */}
         <section className="app-card rounded-2xl p-5 sm:p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-5 sm:gap-6">
-          <div className="flex items-start gap-3.5 max-w-2xl min-w-0">
-            <div className="size-9 rounded-full bg-surface dark:bg-white/[0.06] border border-neutral-700/75 dark:border-white/10 flex items-center justify-center text-neutral-300 shrink-0 mt-0.5">
+          <div className="flex items-start gap-3.5 flex-1 min-w-0">
+            <div className="size-9 rounded-full bg-surface dark:bg-white/6 border border-neutral-700/75 dark:border-white/10 flex items-center justify-center text-neutral-300 shrink-0 mt-0.5">
               <MessageSquareHeart size={18} aria-hidden="true" />
             </div>
             <div className="min-w-0">
               <h2 className="text-subtitle-s font-bold text-neutral-50 leading-snug">
                 {t("support.title")}
               </h2>
-              <p className="editorial-prose text-body-s text-neutral-300 mt-1 leading-relaxed max-w-[65ch] break-words">
+              <p className="editorial-prose text-body-s text-neutral-300 mt-1 leading-relaxed wrap-break-word">
                 {t("support.descriptionBeforeIssue")}
                 <strong className="font-semibold text-neutral-100">
                   {t("support.githubIssueHighlight")}

@@ -74,7 +74,10 @@ class TransactionHistoryAdapterIntegrationTest {
           debt_remaining_snapshot NUMERIC(10, 2),
           reversal_snapshot TEXT,
           reversed_at TIMESTAMP,
+          search_text TEXT,
+          tags_search TEXT,
           hidden_from_history BOOLEAN NOT NULL DEFAULT FALSE,
+          hidden_at TIMESTAMP,
           created_at TIMESTAMP NOT NULL
         )
         """);
@@ -82,6 +85,39 @@ class TransactionHistoryAdapterIntegrationTest {
         "ALTER TABLE transaction_history ADD COLUMN IF NOT EXISTS reversal_snapshot TEXT");
     jdbcTemplate.execute(
         "ALTER TABLE transaction_history ADD COLUMN IF NOT EXISTS reversed_at TIMESTAMP");
+    jdbcTemplate.execute(
+        "ALTER TABLE transaction_history ADD COLUMN IF NOT EXISTS search_text TEXT");
+    jdbcTemplate.execute(
+        "ALTER TABLE transaction_history ADD COLUMN IF NOT EXISTS tags_search TEXT");
+    jdbcTemplate.execute(
+        "ALTER TABLE transaction_history ADD COLUMN IF NOT EXISTS hidden_at TIMESTAMP");
+    jdbcTemplate.execute("""
+        CREATE TABLE IF NOT EXISTS rewards (
+          reward_id UUID PRIMARY KEY,
+          user_id UUID NOT NULL,
+          name VARCHAR(30) NOT NULL,
+          icon VARCHAR(20),
+          description VARCHAR(140),
+          order_index INTEGER NOT NULL,
+          price NUMERIC(10, 2) NOT NULL,
+          tags VARCHAR ARRAY,
+          reward_type VARCHAR(50) NOT NULL,
+          category VARCHAR(50),
+          package_level VARCHAR(50),
+          base_duration_minutes INTEGER,
+          debt_reference_profile VARCHAR(30),
+          debt_interest_started_on DATE,
+          debt_interest_daily_rate NUMERIC(5, 4),
+          debt_interest_cap_rate NUMERIC(5, 4),
+          debt_grace_days INTEGER,
+          is_hardcore_mode_enabled BOOLEAN NOT NULL DEFAULT FALSE,
+          debt_original_principal NUMERIC(10, 2),
+          debt_accrued_interest_carry NUMERIC(10, 2) NOT NULL DEFAULT 0.00,
+          debt_interest_paid_total NUMERIC(10, 2) NOT NULL DEFAULT 0.00,
+          loot_items JSON,
+          created_at TIMESTAMP NOT NULL
+        )
+        """);
   }
 
   @Test
@@ -391,5 +427,226 @@ class TransactionHistoryAdapterIntegrationTest {
     assertEquals(2, latestByDebt.size());
     assertEquals(tx2, latestByDebt.get(debtId));
     assertEquals(otherTx, latestByDebt.get(otherDebtId));
+
+    // Ocultar tx2 preserva o bloqueio de segurança e expõe hiddenFromHistory = true
+    assertEquals(1, txRepository.hideByIdAndUserId(tx2, userId));
+    var statuses = txRepository.findLatestNonReversedDebtPaymentStatusByReferenceIds(
+        userId, List.of(debtId));
+    assertEquals(tx2, statuses.get(debtId).transactionId());
+    assertTrue(statuses.get(debtId).hiddenFromHistory());
+
+    // Filtro exato por #tag, status REVERSED e hiddenOnly + totalDurationMinutes
+    UUID txTagExact = UUID.randomUUID();
+    UUID txTagPrefix = UUID.randomUUID();
+    txRepository.save(TransactionHistory.builder()
+        .id(txTagExact).userId(userId).referenceId(UUID.randomUUID())
+        .goldAmount(new BigDecimal("5.00")).xpAmount(10)
+        .transactionType(TransactionType.FOCUS_COMPLETED)
+        .nameSnapshot("Sessão Foco").tagsSnapshot(List.of("foco"))
+        .durationMinutesSnapshot(25).createdAt(base.plusHours(4)).build());
+    txRepository.save(TransactionHistory.builder()
+        .id(txTagPrefix).userId(userId).referenceId(UUID.randomUUID())
+        .goldAmount(new BigDecimal("6.00")).xpAmount(12)
+        .transactionType(TransactionType.FOCUS_COMPLETED)
+        .nameSnapshot("Sessão Total").tagsSnapshot(List.of("foco-total"))
+        .durationMinutesSnapshot(40).createdAt(base.plusHours(5)).build());
+    txRepository.save(TransactionHistory.builder()
+        .id(UUID.randomUUID()).userId(userId).referenceId(UUID.randomUUID())
+        .goldAmount(new BigDecimal("-15.00")).xpAmount(0)
+        .transactionType(TransactionType.REWARD_BOUGHT)
+        .nameSnapshot("Cupom TV").durationMinutesSnapshot(90)
+        .createdAt(base.plusHours(6)).build());
+
+    var exactTagPage = txRepository.findFiltered(
+        userId,
+        new TransactionHistoryFilter(null, null, null, null, null, "NEWEST", null, null, null, "foco", null, false),
+        0, 10);
+    assertEquals(List.of(txTagExact), exactTagPage.getContent().stream().map(TransactionHistory::getId).toList());
+
+    var reversedOnlyPage = txRepository.findFiltered(
+        userId,
+        new TransactionHistoryFilter(null, null, null, null, null, "NEWEST", null, null, null, null, "REVERSED", false),
+        0, 10);
+    assertEquals(List.of(tx3), reversedOnlyPage.getContent().stream().map(TransactionHistory::getId).toList());
+
+    var hiddenOnlyPage = txRepository.findFiltered(
+        userId,
+        new TransactionHistoryFilter(null, null, null, null, null, "NEWEST", null, null, null, null, null, true),
+        0, 10);
+    assertEquals(List.of(tx2), hiddenOnlyPage.getContent().stream().map(TransactionHistory::getId).toList());
+
+    var focusSummary = txRepository.summarizeFiltered(
+        userId,
+        new TransactionHistoryFilter(List.of(TransactionType.FOCUS_COMPLETED), null, null, null, null, "NEWEST", null, null, null, null, null, false));
+    assertEquals(65L, focusSummary.totalDurationMinutes());
+
+    // totalDurationMinutes deve somar apenas FOCUS_COMPLETED (ignora duração de REWARD_BOUGHT)
+    var allSummary = txRepository.summarizeFiltered(
+        userId,
+        new TransactionHistoryFilter(null, null, null, null, null, "NEWEST", null, null, null, null, null, false));
+    assertEquals(65L, allSummary.totalDurationMinutes());
+
+    // Preserva hiddenFromHistory ao mapear domínio -> entidade (evita desocultar silenciosamente)
+    TransactionHistory hiddenDomain = hiddenOnlyPage.getContent().get(0);
+    assertTrue(hiddenDomain.isHiddenFromHistory());
+    var mappedEntity = new com.habitparty.adapters.out.persistence.mappers.TransactionHistoryMapper()
+        .toEntity(hiddenDomain);
+    assertTrue(mappedEntity.isHiddenFromHistory());
+
+    // existsByReferenceIdAndUserId deve ignorar registros ocultos
+    assertTrue(txRepository.existsByReferenceIdAndUserId(debtId, userId));
+    assertEquals(1, txRepository.hideByIdAndUserId(tx1, userId));
+    assertEquals(1, txRepository.hideByIdAndUserId(tx3, userId));
+    assertTrue(!txRepository.existsByReferenceIdAndUserId(debtId, userId));
+  }
+
+  @Test
+  @DisplayName("Queries de retenção purgam apenas ocultos antigos seguros, enxugam retrospectiva e preservam dívidas ativas")
+  void shouldExecuteCleanupQueriesSafelyAgainstH2() {
+    UUID userId = UUID.randomUUID();
+    User user = new User(
+        userId, UserRole.USER, false, false, null, null, SubscriptionStatus.FREE, null,
+        "Cleanup Tester", "cln_" + userId.toString().substring(0, 8),
+        "cln_" + userId.toString().substring(0, 8) + "@habitparty.test",
+        "hashed", true, LocalDateTime.now(), BigDecimal.ZERO, BigDecimal.ZERO,
+        LocalDate.of(1995, 1, 1), null, UserGender.PREFER_NOT_TO_SAY, 0, 0, 0, LocalDateTime.now());
+    user.initializeTimezone("America/Sao_Paulo", Clock.systemUTC());
+    userRepository.save(user);
+
+    UUID activeDebtId = UUID.randomUUID();
+    UUID deletedDebtId = UUID.randomUUID();
+    jdbcTemplate.update("""
+        INSERT INTO rewards (reward_id, user_id, name, price, reward_type, category, order_index, is_hardcore_mode_enabled, created_at)
+        VALUES (?, ?, 'Dívida Ativa', 50.00, 'SINGLE_USE', 'DEBT', 0, FALSE, ?)
+        """, activeDebtId, userId, LocalDateTime.of(2026, 1, 1, 10, 0));
+
+    LocalDateTime oldCreatedAt = LocalDateTime.now().minusDays(90);
+    LocalDateTime oldHiddenAt = LocalDateTime.now().minusDays(40);
+    LocalDateTime recentHiddenAt = LocalDateTime.now().minusDays(5);
+
+    UUID purgeRewardTx = UUID.randomUUID();
+    UUID purgeOrphanDebtTx = UUID.randomUUID();
+    UUID keepActiveDebtTx = UUID.randomUUID();
+    UUID keepRecentHiddenTx = UUID.randomUUID();
+    UUID scrubHabitTx = UUID.randomUUID();
+    UUID reversedSnapshotTx = UUID.randomUUID();
+    UUID activeBoughtSnapshotTx = UUID.randomUUID();
+
+    txRepository.save(TransactionHistory.builder()
+        .id(purgeRewardTx).userId(userId).referenceId(UUID.randomUUID())
+        .goldAmount(new BigDecimal("-10.00")).xpAmount(0)
+        .transactionType(TransactionType.REWARD_BOUGHT).nameSnapshot("Café")
+        .createdAt(oldCreatedAt).build());
+    txRepository.save(TransactionHistory.builder()
+        .id(purgeOrphanDebtTx).userId(userId).referenceId(deletedDebtId)
+        .goldAmount(new BigDecimal("-20.00")).xpAmount(0)
+        .transactionType(TransactionType.DEBT_PAID).nameSnapshot("Dívida Quitada")
+        .createdAt(oldCreatedAt).build());
+    txRepository.save(TransactionHistory.builder()
+        .id(keepActiveDebtTx).userId(userId).referenceId(activeDebtId)
+        .goldAmount(new BigDecimal("-15.00")).xpAmount(0)
+        .transactionType(TransactionType.DEBT_PAID).nameSnapshot("Parcela Dívida Ativa")
+        .createdAt(oldCreatedAt).build());
+    txRepository.save(TransactionHistory.builder()
+        .id(keepRecentHiddenTx).userId(userId).referenceId(UUID.randomUUID())
+        .goldAmount(new BigDecimal("-5.00")).xpAmount(0)
+        .transactionType(TransactionType.REWARD_BOUGHT).nameSnapshot("Compra Recente")
+        .createdAt(oldCreatedAt).build());
+    txRepository.save(TransactionHistory.builder()
+        .id(scrubHabitTx).userId(userId).referenceId(UUID.randomUUID())
+        .goldAmount(new BigDecimal("8.00")).xpAmount(20)
+        .transactionType(TransactionType.HABIT_COMPLETED).nameSnapshot("Ler")
+        .iconSnapshot("book").columnNameSnapshot("Manhã").descriptionSnapshot("Capítulo 4")
+        .tagsSnapshot(List.of("estudos")).reversalSnapshot("{\"kind\":\"x\"}")
+        .createdAt(oldCreatedAt).build());
+    txRepository.save(TransactionHistory.builder()
+        .id(reversedSnapshotTx).userId(userId).referenceId(UUID.randomUUID())
+        .goldAmount(new BigDecimal("-12.00")).xpAmount(0)
+        .transactionType(TransactionType.REWARD_BOUGHT).nameSnapshot("Estornada")
+        .reversalSnapshot("{\"kind\":\"REWARD_BOUGHT\"}")
+        .reversedAt(oldCreatedAt.plusHours(1)).createdAt(oldCreatedAt).build());
+    txRepository.save(TransactionHistory.builder()
+        .id(activeBoughtSnapshotTx).userId(userId).referenceId(UUID.randomUUID())
+        .goldAmount(new BigDecimal("-30.00")).xpAmount(0)
+        .transactionType(TransactionType.REWARD_BOUGHT).nameSnapshot("Compra Ativa")
+        .reversalSnapshot("{\"kind\":\"REWARD_BOUGHT\"}")
+        .createdAt(oldCreatedAt).build());
+
+    // Oculta via repositório (grava hidden_at) e ajusta datas para simular 40d vs 5d atrás
+    assertEquals(1, txRepository.hideByIdAndUserId(purgeRewardTx, userId));
+    assertEquals(1, txRepository.hideByIdAndUserId(purgeOrphanDebtTx, userId));
+    assertEquals(1, txRepository.hideByIdAndUserId(keepActiveDebtTx, userId));
+    assertEquals(1, txRepository.hideByIdAndUserId(keepRecentHiddenTx, userId));
+    assertEquals(1, txRepository.hideByIdAndUserId(scrubHabitTx, userId));
+
+    // Garante que hide grava hidden_at e restore limpa hidden_at
+    assertTrue(jdbcTemplate.queryForObject(
+        "SELECT hidden_at FROM transaction_history WHERE transaction_history_id = ?",
+        LocalDateTime.class, keepRecentHiddenTx) != null);
+    assertEquals(1, txRepository.restoreAllByIdsAndUserId(List.of(keepRecentHiddenTx), userId));
+    assertEquals(null, jdbcTemplate.queryForObject(
+        "SELECT hidden_at FROM transaction_history WHERE transaction_history_id = ?",
+        LocalDateTime.class, keepRecentHiddenTx));
+    assertEquals(1, txRepository.hideByIdAndUserId(keepRecentHiddenTx, userId));
+
+    jdbcTemplate.update(
+        "UPDATE transaction_history SET hidden_at = ? WHERE transaction_history_id IN (?, ?, ?, ?)",
+        oldHiddenAt, purgeRewardTx, purgeOrphanDebtTx, keepActiveDebtTx, scrubHabitTx);
+    jdbcTemplate.update(
+        "UPDATE transaction_history SET hidden_at = ? WHERE transaction_history_id = ?",
+        recentHiddenAt, keepRecentHiddenTx);
+
+    LocalDateTime cutoff = LocalDateTime.now().minusDays(30);
+
+    // 1. Purga física: remove apenas REWARD_BOUGHT antigo e DEBT_PAID órfão; preserva dívida ativa e oculto recente
+    var purgeIds = txRepository.findPurgeableHiddenIds(
+        com.habitparty.application.usecases.transaction.CleanupTransactionHistoryUseCase.PURGEABLE_HIDDEN_TYPES,
+        cutoff, 50);
+    assertTrue(purgeIds.contains(purgeRewardTx));
+    assertTrue(purgeIds.contains(purgeOrphanDebtTx));
+    assertTrue(!purgeIds.contains(keepActiveDebtTx));
+    assertTrue(!purgeIds.contains(keepRecentHiddenTx));
+    assertTrue(!purgeIds.contains(scrubHabitTx));
+    // Revalida hiddenFromHistory = true (ignora ativo se passado no lote por corrida)
+    assertEquals(2, txRepository.deleteAllByIds(List.of(purgeRewardTx, purgeOrphanDebtTx, activeBoughtSnapshotTx)));
+    assertTrue(txRepository.findById(activeBoughtSnapshotTx).isPresent());
+
+    // 2. Scrubbing: zera campos pesados e hidden_at da linha de retrospectiva preservando XP/moedas
+    var scrubIds = txRepository.findScrubbableHiddenIds(
+        com.habitparty.application.usecases.transaction.CleanupTransactionHistoryUseCase.RETROSPECTIVE_RETENTION_TYPES,
+        cutoff, 50);
+    assertTrue(scrubIds.contains(scrubHabitTx));
+    assertEquals(1, txRepository.scrubHiddenRecordsByIds(List.of(scrubHabitTx, activeBoughtSnapshotTx)));
+    assertEquals(null, jdbcTemplate.queryForObject(
+        "SELECT description_snapshot FROM transaction_history WHERE transaction_history_id = ?",
+        String.class, scrubHabitTx));
+    assertEquals(null, jdbcTemplate.queryForObject(
+        "SELECT tags_search FROM transaction_history WHERE transaction_history_id = ?",
+        String.class, scrubHabitTx));
+    assertEquals(null, jdbcTemplate.queryForObject(
+        "SELECT hidden_at FROM transaction_history WHERE transaction_history_id = ?",
+        LocalDateTime.class, scrubHabitTx));
+    assertEquals(Integer.valueOf(20), jdbcTemplate.queryForObject(
+        "SELECT xp_amount FROM transaction_history WHERE transaction_history_id = ?",
+        Integer.class, scrubHabitTx));
+    // Busca textual em Ocultos deve continuar encontrando linha enxugada (search_text NULL) pelo name_snapshot
+    var hiddenScrubbedSearch = txRepository.findFiltered(
+        userId,
+        new TransactionHistoryFilter(null, null, null, "ler", null, "NEWEST", null, null, null, null, null, true),
+        0, 20);
+    assertEquals(List.of(scrubHabitTx),
+        hiddenScrubbedSearch.getContent().stream().map(TransactionHistory::getId).toList());
+
+    // 3. reversal_snapshot: identifica apenas transações estornadas ou candidatas REWARD_BOUGHT ativas
+    var reversedIds = txRepository.findReversedIdsWithReversalSnapshot(cutoff, 50);
+    assertTrue(reversedIds.contains(reversedSnapshotTx));
+    assertTrue(!reversedIds.contains(activeBoughtSnapshotTx));
+    assertEquals(1, txRepository.clearReversalSnapshotByIds(List.of(reversedSnapshotTx)));
+    assertEquals(null, jdbcTemplate.queryForObject(
+        "SELECT reversal_snapshot FROM transaction_history WHERE transaction_history_id = ?",
+        String.class, reversedSnapshotTx));
+
+    var candidates = txRepository.findActiveRewardBoughtReversalCandidates(cutoff, null, null, 50);
+    assertTrue(candidates.stream().anyMatch(c -> c.id().equals(activeBoughtSnapshotTx)));
   }
 }

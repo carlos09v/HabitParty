@@ -8,7 +8,7 @@ import { type AppLocale, isValidLocale, LOCALES } from "@/i18n/config";
 import { setStaticLocale } from "@/i18n/request";
 
 export const viewport: Viewport = {
-  colorScheme: "dark light",
+  colorScheme: "light dark",
 };
 
 export function generateStaticParams(): Array<{ locale: AppLocale }> {

@@ -14,7 +14,15 @@ import {
 } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useLocale, useTranslations } from "next-intl";
-import { memo, useCallback, useId, useMemo, useRef, useState } from "react";
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   APP_ACTION_GHOST,
   APP_ACTION_SECONDARY,
@@ -34,7 +42,7 @@ import { useUserStore } from "@/store/userStore";
 import type { FocusRecord, FocusRecordsScope } from "@/types/focus";
 import type { PartialReversalConfirmationData } from "@/types/task";
 import type { TimeFormat } from "@/types/ui";
-import { cn, formatCoins } from "@/utils";
+import { cn, formatCoins, removeBrowserQueryParam } from "@/utils";
 import {
   groupItemsByDay,
   type RelativeDayLabels,
@@ -308,6 +316,7 @@ interface FocusRecentRecordsProps {
   onClearSelectedActivity?: () => void;
   selectedDateKey?: string | null;
   onClearSelectedDateKey?: () => void;
+  initialSearchQuery?: string;
 }
 
 export function FocusRecentRecords({
@@ -330,6 +339,7 @@ export function FocusRecentRecords({
   onClearSelectedActivity,
   selectedDateKey = null,
   onClearSelectedDateKey,
+  initialSearchQuery = "",
 }: FocusRecentRecordsProps) {
   // 6 assinaturas lidas uma única vez no container (em vez de 6N por linha)
   const t = useTranslations("focus.records");
@@ -344,7 +354,13 @@ export function FocusRecentRecords({
   >({});
 
   // Filtros rápidos locais (busca textual + filtro por tarefa vinculada + filtro de dia do gráfico)
-  const [searchQuery, setSearchQuery] = useState("");
+  const [searchQuery, setSearchQuery] = useState(initialSearchQuery);
+  const prevInitialSearchQueryRef = useRef(initialSearchQuery);
+  useEffect(() => {
+    if (prevInitialSearchQueryRef.current === initialSearchQuery) return;
+    prevInitialSearchQueryRef.current = initialSearchQuery;
+    setSearchQuery(initialSearchQuery);
+  }, [initialSearchQuery]);
   const [selectedTaskId, setSelectedTaskId] = useState("");
 
   const sourcePool = searchableRecords ?? records;
@@ -402,6 +418,7 @@ export function FocusRecentRecords({
           rec.activityName,
           rec.taskNameSnapshot,
           rec.itemName,
+          rec.queueItemTitleSnapshot,
           rec.notes,
         ]
           .filter(Boolean)
@@ -423,9 +440,15 @@ export function FocusRecentRecords({
     normalizedSearch,
   ]);
 
+  const handleClearSearchQuery = useCallback(() => {
+    setSearchQuery("");
+    removeBrowserQueryParam("q");
+  }, []);
+
   const handleClearLocalFilters = useCallback(() => {
     setSearchQuery("");
     setSelectedTaskId("");
+    removeBrowserQueryParam("q");
     onClearSelectedDateKey?.();
   }, [onClearSelectedDateKey]);
 
@@ -888,7 +911,10 @@ export function FocusRecentRecords({
                 role="tab"
                 aria-selected={isSelected}
                 tabIndex={isSelected ? 0 : -1}
-                onClick={() => onRecordsScopeChange?.(scope)}
+                onClick={() => {
+                  removeBrowserQueryParam("scope");
+                  onRecordsScopeChange?.(scope);
+                }}
                 onKeyDown={(e) => handleScopeTabKeyDown(e, scope)}
                 className={cn(
                   "flex-1 min-w-0 min-h-7 pointer-coarse:min-h-9 px-2 py-1 text-xs rounded-md transition-colors cursor-pointer truncate focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
@@ -915,7 +941,13 @@ export function FocusRecentRecords({
               <input
                 type="text"
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                onChange={(e) => {
+                  const nextVal = e.target.value;
+                  setSearchQuery(nextVal);
+                  if (!nextVal) {
+                    removeBrowserQueryParam("q");
+                  }
+                }}
                 placeholder={t("searchPlaceholder")}
                 aria-label={t("searchPlaceholder")}
                 className="w-full bg-transparent text-xs text-neutral-100 placeholder:text-neutral-400 focus:outline-hidden min-w-0"
@@ -923,7 +955,7 @@ export function FocusRecentRecords({
               {searchQuery && (
                 <button
                   type="button"
-                  onClick={() => setSearchQuery("")}
+                  onClick={handleClearSearchQuery}
                   aria-label={t("clearSearchAria")}
                   className="text-neutral-400 hover:text-neutral-100 cursor-pointer shrink-0 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring rounded"
                 >

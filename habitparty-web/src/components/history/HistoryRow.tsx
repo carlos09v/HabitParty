@@ -1,5 +1,7 @@
 import {
+  ArchiveRestore,
   FolderKanban,
+  ListChecks,
   MessageSquare,
   RotateCcw,
   Timer,
@@ -35,9 +37,13 @@ const MAX_VISIBLE_ROW_TAGS = 2;
 interface HistoryRowProps {
   transaction: TransactionHistoryResponseDTO;
   showTimeOnly?: boolean;
+  isHiddenView?: boolean;
   onSelectTransaction?: (tx: TransactionHistoryResponseDTO) => void;
   onRequestDelete?: (transaction: TransactionHistoryResponseDTO) => void;
   onRequestReverse?: (transaction: TransactionHistoryResponseDTO) => void;
+  onRequestRestore?: (transaction: TransactionHistoryResponseDTO) => void;
+  onFilterByTag?: (tag: string) => void;
+  isRestoring?: boolean;
   selectable?: boolean;
   isSelected?: boolean;
   onToggleSelect?: (transaction: TransactionHistoryResponseDTO) => void;
@@ -129,30 +135,22 @@ function TransactionSubtext({
 
 function TransactionMetaBadges({
   metadata,
-  tags,
+  effortUnits,
+  checklistCompleted,
+  checklistCompletedTitle,
+  filterByTagAria,
+  onFilterByTag,
   showEmptyDash = false,
 }: {
   metadata: TransactionMetadata;
-  tags: string[];
+  effortUnits?: number | null;
+  checklistCompleted?: boolean | null;
+  checklistCompletedTitle: string;
+  filterByTagAria: (tag: string) => string;
+  onFilterByTag?: (tag: string) => void;
   showEmptyDash?: boolean;
 }) {
-  if (metadata.isFocus && tags.length > 0) {
-    const extraFocusTags = tags.length - 1;
-    return (
-      <>
-        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-amber-500/12 dark:bg-gold/12 border border-amber-500/35 dark:border-gold/30 text-gold-ink dark:text-gold text-label-g font-mono font-semibold tabular-nums">
-          <Timer size={11} className="shrink-0" aria-hidden="true" />
-          {tags[0]}
-        </span>
-        {extraFocusTags > 0 && (
-          <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-surface/80 dark:bg-white/10 border border-neutral-700/70 dark:border-white/15 text-neutral-300 text-tiny font-mono font-semibold tabular-nums">
-            +{extraFocusTags}
-          </span>
-        )}
-      </>
-    );
-  }
-
+  const tags = metadata.displayTags;
   const showRewardMeta = metadata.hasRewardMetadata;
   const hasRewardMeta =
     showRewardMeta &&
@@ -161,17 +159,31 @@ function TransactionMetaBadges({
         metadata.rewardTypeLabel ||
         metadata.rewardCategoryLabel,
     );
+  const showEffortBadge = typeof effortUnits === "number" && effortUnits > 1;
+  const showChecklistBadge = checklistCompleted === true;
 
   const secondaryBadge = metadata.difficultyLabel || metadata.packageLabel;
   const visibleTags = tags.slice(0, MAX_VISIBLE_ROW_TAGS);
   const overflowTags = tags.slice(MAX_VISIBLE_ROW_TAGS);
 
   const hasAnyBadge = Boolean(
-    hasRewardMeta || secondaryBadge || tags.length > 0,
+    metadata.focusDurationLabel ||
+      hasRewardMeta ||
+      secondaryBadge ||
+      showEffortBadge ||
+      showChecklistBadge ||
+      tags.length > 0,
   );
 
   return (
     <>
+      {metadata.focusDurationLabel && (
+        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-amber-500/12 dark:bg-gold/12 border border-amber-500/35 dark:border-gold/30 text-gold-ink dark:text-gold text-label-g font-mono font-semibold tabular-nums">
+          <Timer size={11} className="shrink-0" aria-hidden="true" />
+          {metadata.focusDurationLabel}
+        </span>
+      )}
+
       {showRewardMeta &&
         (metadata.durationLabel ? (
           <span
@@ -221,14 +233,41 @@ function TransactionMetaBadges({
         </span>
       )}
 
-      {visibleTags.map((tag) => (
-        <span
-          key={tag}
-          className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-surface/80 dark:bg-white/5 border border-neutral-700/70 dark:border-white/10 text-neutral-300 text-tiny truncate max-w-[90px]"
-        >
-          #{tag}
+      {showEffortBadge && (
+        <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-amber-500/12 dark:bg-gold/12 border border-amber-500/35 dark:border-gold/30 text-gold-ink dark:text-gold text-tiny font-mono font-semibold tabular-nums">
+          {effortUnits}x
         </span>
-      ))}
+      )}
+
+      {showChecklistBadge && (
+        <span
+          title={checklistCompletedTitle}
+          className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-emerald-500/12 border border-emerald-500/30 text-success-300 dark:text-emerald-300 text-tiny font-semibold"
+        >
+          <ListChecks size={10} aria-hidden="true" />
+        </span>
+      )}
+
+      {visibleTags.map((tag) =>
+        onFilterByTag ? (
+          <button
+            key={tag}
+            type="button"
+            onClick={() => onFilterByTag(tag)}
+            aria-label={filterByTagAria(tag)}
+            className="relative z-20 pointer-events-auto inline-flex items-center px-1.5 py-0.5 rounded-md bg-surface/80 dark:bg-white/5 border border-neutral-700/70 dark:border-white/10 text-neutral-300 hover:text-primary dark:hover:text-primary-light hover:border-primary/40 dark:hover:border-primary-light/40 text-tiny truncate max-w-24 transition-colors cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+          >
+            #{tag}
+          </button>
+        ) : (
+          <span
+            key={tag}
+            className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-surface/80 dark:bg-white/5 border border-neutral-700/70 dark:border-white/10 text-neutral-300 text-tiny truncate max-w-24"
+          >
+            #{tag}
+          </span>
+        ),
+      )}
 
       {overflowTags.length > 0 && (
         <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-surface/80 dark:bg-white/10 border border-neutral-700/70 dark:border-white/15 text-neutral-300 text-tiny font-mono font-semibold tabular-nums">
@@ -246,9 +285,13 @@ function TransactionMetaBadges({
 export const HistoryRow = memo(function HistoryRow({
   transaction,
   showTimeOnly = false,
+  isHiddenView = false,
   onSelectTransaction,
   onRequestDelete,
   onRequestReverse,
+  onRequestRestore,
+  onFilterByTag,
+  isRestoring = false,
   selectable = false,
   isSelected = false,
   onToggleSelect,
@@ -274,19 +317,25 @@ export const HistoryRow = memo(function HistoryRow({
   const gold = transaction.goldAmount ?? 0;
   const xp = transaction.xpAmount ?? 0;
   const priceSnapshot = transaction.priceSnapshot;
-  const tags = transaction.tags || [];
-  const canDelete = Boolean(onRequestDelete && transaction.id);
+  const canDelete = Boolean(!isHiddenView && onRequestDelete && transaction.id);
+  const canRestore = Boolean(
+    isHiddenView && onRequestRestore && transaction.id,
+  );
   const isReversed = Boolean(transaction.reversedAt);
   const canReverse = Boolean(
-    !isReversed && transaction.reversible && onRequestReverse && transaction.id,
+    !isHiddenView &&
+      !isReversed &&
+      transaction.reversible &&
+      onRequestReverse &&
+      transaction.id,
   );
   const displayDateText = showTimeOnly
     ? metadata.formattedTime
     : metadata.formattedDate;
 
   const canSelect = Boolean(selectable && onToggleSelect && transaction.id);
-  const rowName = transaction.name || t("defaultTransactionName");
-  const trimmedDescription = transaction.description?.trim();
+  const rowName = metadata.displayName || t("defaultTransactionName");
+  const trimmedDescription = metadata.displayDescription;
 
   const subtext = (
     <TransactionSubtext
@@ -409,7 +458,11 @@ export const HistoryRow = memo(function HistoryRow({
         <div className="flex items-center gap-1 flex-wrap min-w-0">
           <TransactionMetaBadges
             metadata={metadata}
-            tags={tags}
+            effortUnits={transaction.effortUnits}
+            checklistCompleted={transaction.checklistCompleted}
+            checklistCompletedTitle={t("checklistCompletedTitle")}
+            filterByTagAria={(tag) => t("filterByTagAria", { tag })}
+            onFilterByTag={onFilterByTag}
             showEmptyDash
           />
         </div>
@@ -445,6 +498,18 @@ export const HistoryRow = memo(function HistoryRow({
         </span>
 
         <div className="relative z-20 flex items-center justify-end gap-0.5">
+          {canRestore && (
+            <button
+              type="button"
+              onClick={() => onRequestRestore?.(transaction)}
+              disabled={isRestoring}
+              title={t("restoreRecordTitle")}
+              aria-label={t("restoreRecordAria", { name: rowName })}
+              className="inline-flex items-center justify-center text-primary dark:text-primary-light hover:bg-primary/12 p-1 pointer-coarse:min-w-10 pointer-coarse:min-h-10 rounded-md transition-colors duration-150 cursor-pointer disabled:opacity-50 outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+            >
+              <ArchiveRestore size={13} aria-hidden="true" />
+            </button>
+          )}
           {canReverse && (
             <button
               type="button"

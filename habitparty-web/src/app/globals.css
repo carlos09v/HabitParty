@@ -2591,7 +2591,7 @@ html.light select option {
    Em @layer components para que utilitários Tailwind possam sobrescrever.
    ======================================================== */
 @layer components {
-  /* Standard Card Surface (DESIGN.md §5): uma única elevação (borda), sem glow */
+  /* Standard Card Surface (docs/DESIGN.md §5): uma única elevação (borda), sem glow */
   .app-card {
     background-color: var(--color-card);
     border: 1px solid

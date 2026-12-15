@@ -6,6 +6,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Modifying;
@@ -58,16 +59,120 @@ public interface TransactionHistoryJpaRepository
       UUID userId, UUID referenceId, TransactionType transactionType);
 
   @Modifying(clearAutomatically = true, flushAutomatically = true)
-  @Query("UPDATE TransactionHistoryJpaEntity t SET t.hiddenFromHistory = true WHERE t.id = :id AND t.userId = :userId AND t.hiddenFromHistory = false")
-  int hideByIdAndUserId(@Param("id") UUID id, @Param("userId") UUID userId);
+  @Query("UPDATE TransactionHistoryJpaEntity t SET t.hiddenFromHistory = true, t.hiddenAt = :hiddenAt WHERE t.id = :id AND t.userId = :userId AND t.hiddenFromHistory = false")
+  int hideByIdAndUserId(@Param("id") UUID id, @Param("userId") UUID userId, @Param("hiddenAt") LocalDateTime hiddenAt);
 
   @Modifying(clearAutomatically = true, flushAutomatically = true)
-  @Query("UPDATE TransactionHistoryJpaEntity t SET t.hiddenFromHistory = true WHERE t.id IN :ids AND t.userId = :userId AND t.hiddenFromHistory = false")
-  int hideAllByIdInAndUserId(@Param("ids") List<UUID> ids, @Param("userId") UUID userId);
+  @Query("UPDATE TransactionHistoryJpaEntity t SET t.hiddenFromHistory = true, t.hiddenAt = :hiddenAt WHERE t.id IN :ids AND t.userId = :userId AND t.hiddenFromHistory = false")
+  int hideAllByIdInAndUserId(@Param("ids") List<UUID> ids, @Param("userId") UUID userId, @Param("hiddenAt") LocalDateTime hiddenAt);
 
   @Modifying(clearAutomatically = true, flushAutomatically = true)
-  @Query("UPDATE TransactionHistoryJpaEntity t SET t.hiddenFromHistory = false WHERE t.id IN :ids AND t.userId = :userId AND t.hiddenFromHistory = true")
+  @Query("UPDATE TransactionHistoryJpaEntity t SET t.hiddenFromHistory = false, t.hiddenAt = null, t.nameSnapshot = t.nameSnapshot WHERE t.id IN :ids AND t.userId = :userId AND t.hiddenFromHistory = true")
   int restoreAllByIdInAndUserId(@Param("ids") List<UUID> ids, @Param("userId") UUID userId);
+
+  @Query("""
+      SELECT t.id
+      FROM TransactionHistoryJpaEntity t
+      WHERE t.hiddenFromHistory = true
+        AND t.hiddenAt IS NOT NULL
+        AND t.hiddenAt < :hiddenBefore
+        AND (
+          t.transactionType IN :purgeableTypes
+          OR (
+            t.transactionType = com.habitparty.core.domain.enums.TransactionType.DEBT_PAID
+            AND (
+              t.reversedAt IS NOT NULL
+              OR t.referenceId IS NULL
+              OR NOT EXISTS (SELECT 1 FROM RewardJpaEntity r WHERE r.id = t.referenceId)
+            )
+          )
+        )
+      ORDER BY t.hiddenAt ASC, t.id ASC
+      """)
+  List<UUID> findPurgeableHiddenIds(
+      @Param("purgeableTypes") Collection<TransactionType> purgeableTypes,
+      @Param("hiddenBefore") LocalDateTime hiddenBefore,
+      Pageable pageable);
+
+  @Modifying(clearAutomatically = true, flushAutomatically = true)
+  @Query("DELETE FROM TransactionHistoryJpaEntity t WHERE t.id IN :ids AND t.hiddenFromHistory = true AND t.hiddenAt IS NOT NULL")
+  int deleteAllByIds(@Param("ids") Collection<UUID> ids);
+
+  @Query("""
+      SELECT t.id
+      FROM TransactionHistoryJpaEntity t
+      WHERE t.hiddenFromHistory = true
+        AND t.hiddenAt IS NOT NULL
+        AND t.hiddenAt < :hiddenBefore
+        AND t.transactionType IN :retentionTypes
+        AND (
+          t.descriptionSnapshot IS NOT NULL
+          OR t.tagsSnapshot IS NOT NULL
+          OR t.searchText IS NOT NULL
+          OR t.tagsSearch IS NOT NULL
+          OR t.reversalSnapshot IS NOT NULL
+          OR t.columnNameSnapshot IS NOT NULL
+          OR t.iconSnapshot IS NOT NULL
+        )
+      ORDER BY t.hiddenAt ASC, t.id ASC
+      """)
+  List<UUID> findScrubbableHiddenIds(
+      @Param("retentionTypes") Collection<TransactionType> retentionTypes,
+      @Param("hiddenBefore") LocalDateTime hiddenBefore,
+      Pageable pageable);
+
+  @Modifying(clearAutomatically = true, flushAutomatically = true)
+  @Query("""
+      UPDATE TransactionHistoryJpaEntity t
+      SET t.descriptionSnapshot = null,
+          t.tagsSnapshot = null,
+          t.searchText = null,
+          t.tagsSearch = null,
+          t.reversalSnapshot = null,
+          t.columnNameSnapshot = null,
+          t.iconSnapshot = null,
+          t.hiddenAt = null
+      WHERE t.id IN :ids
+        AND t.hiddenFromHistory = true
+        AND t.hiddenAt IS NOT NULL
+      """)
+  int scrubHiddenRecordsByIds(@Param("ids") Collection<UUID> ids);
+
+  @Query("""
+      SELECT t.id
+      FROM TransactionHistoryJpaEntity t
+      WHERE t.reversalSnapshot IS NOT NULL
+        AND t.reversedAt IS NOT NULL
+        AND t.createdAt < :createdBefore
+      ORDER BY t.createdAt ASC, t.id ASC
+      """)
+  List<UUID> findReversedIdsWithReversalSnapshot(
+      @Param("createdBefore") LocalDateTime createdBefore,
+      Pageable pageable);
+
+  @Query("""
+      SELECT t.id, t.reversalSnapshot, t.createdAt
+      FROM TransactionHistoryJpaEntity t
+      WHERE t.reversalSnapshot IS NOT NULL
+        AND t.reversedAt IS NULL
+        AND t.transactionType = com.habitparty.core.domain.enums.TransactionType.REWARD_BOUGHT
+        AND t.createdAt < :createdBefore
+        AND (
+          :cursorCreatedAt IS NULL
+          OR t.createdAt > :cursorCreatedAt
+          OR (t.createdAt = :cursorCreatedAt AND t.id > :cursorId)
+        )
+      ORDER BY t.createdAt ASC, t.id ASC
+      """)
+  List<Object[]> findActiveRewardBoughtReversalCandidates(
+      @Param("createdBefore") LocalDateTime createdBefore,
+      @Param("cursorCreatedAt") LocalDateTime cursorCreatedAt,
+      @Param("cursorId") UUID cursorId,
+      Pageable pageable);
+
+  @Modifying(clearAutomatically = true, flushAutomatically = true)
+  @Query("UPDATE TransactionHistoryJpaEntity t SET t.reversalSnapshot = null WHERE t.id IN :ids AND t.reversalSnapshot IS NOT NULL")
+  int clearReversalSnapshotByIds(@Param("ids") Collection<UUID> ids);
 
   @Modifying(clearAutomatically = true, flushAutomatically = true)
   @Query("DELETE FROM TransactionHistoryJpaEntity t WHERE t.userId = :userId")
@@ -93,9 +198,9 @@ public interface TransactionHistoryJpaRepository
       @Param("userId") UUID userId,
       @Param("transactionType") TransactionType transactionType);
 
-  boolean existsByReferenceIdAndUserId(UUID referenceId, UUID userId);
+  boolean existsByReferenceIdAndUserIdAndHiddenFromHistoryFalse(UUID referenceId, UUID userId);
 
-  boolean existsByReferenceIdInAndUserId(Collection<UUID> referenceIds, UUID userId);
+  boolean existsByReferenceIdInAndUserIdAndHiddenFromHistoryFalse(Collection<UUID> referenceIds, UUID userId);
 
   @Query("""
       SELECT EXTRACT(YEAR FROM t.createdAt),
@@ -358,7 +463,7 @@ public interface TransactionHistoryJpaRepository
       @Param("descriptionSnapshot") String descriptionSnapshot);
 
   @Query("""
-      SELECT t.referenceId, t.id
+      SELECT t.referenceId, t.id, t.hiddenFromHistory
       FROM TransactionHistoryJpaEntity t
       WHERE t.userId = :userId
         AND t.transactionType = com.habitparty.core.domain.enums.TransactionType.DEBT_PAID

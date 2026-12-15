@@ -41,11 +41,20 @@ export interface FocusFilteredActivityInitialPage {
   totalElements: number;
 }
 
+export interface FocusScopedInitialPage {
+  scope: Exclude<FocusRecordsScope, "ALL">;
+  records: FocusRecord[];
+  currentPage: number;
+  hasMore: boolean;
+  totalElements: number;
+}
+
 export interface FocusInitialHistoryBundle {
   initialSummary: FocusSummaryData | null;
   initialSummaryActivityId: string | null;
   initialRecords: FocusRecord[];
   initialFilteredActivityPage?: FocusFilteredActivityInitialPage | null;
+  initialScopedPage?: FocusScopedInitialPage | null;
   totalRecordsCount: number;
   hasMoreRecords: boolean;
   initialLoadedRecordsPage: number;
@@ -412,6 +421,8 @@ export async function getFocusInitialHistoryBundle(
   allInventoryItems: InventoryItemResponseDTO[],
   options?: {
     initialActivityId?: string | null;
+    initialRecordsScope?: Exclude<FocusRecordsScope, "ALL">;
+    initialSearchQuery?: string | null;
     timeZone?: string | null;
   },
 ): Promise<FocusInitialHistoryBundle> {
@@ -423,15 +434,70 @@ export async function getFocusInitialHistoryBundle(
   const effectiveActivityId = hasValidActivityFilter
     ? requestedActivityId
     : null;
+  const effectiveScopedPrefetch =
+    !effectiveActivityId && options?.initialRecordsScope
+      ? options.initialRecordsScope
+      : null;
 
-  const [initialSummary, firstRecordsPage, filteredFirstPage] =
+  const [initialSummary, firstRecordsPage, filteredFirstPage, scopedFirstPage] =
     await Promise.all([
       fetchFocusSummary(effectiveActivityId),
       fetchUserFocusRecordsPage(0, INITIAL_FOCUS_RECORDS_PAGE_SIZE),
       effectiveActivityId
         ? fetchFocusActivityRecordsPage(effectiveActivityId, 0)
         : Promise.resolve(null),
+      effectiveScopedPrefetch
+        ? fetchUserFocusRecordsPage(
+            0,
+            INITIAL_FOCUS_RECORDS_PAGE_SIZE,
+            effectiveScopedPrefetch,
+          )
+        : Promise.resolve(null),
     ]);
+
+  let initialScopedPage: FocusScopedInitialPage | null = null;
+  if (effectiveScopedPrefetch && scopedFirstPage) {
+    const scopedRawRecords: FocusRecordResponseDTO[] = [
+      ...scopedFirstPage.records,
+    ];
+    let lastPage = scopedFirstPage;
+    if (options?.initialSearchQuery?.trim() && scopedFirstPage.hasMore) {
+      const extraPages = await Promise.all(
+        [1, 2, 3, 4].map((pageNum) =>
+          fetchUserFocusRecordsPage(
+            pageNum,
+            INITIAL_FOCUS_RECORDS_PAGE_SIZE,
+            effectiveScopedPrefetch,
+          ),
+        ),
+      );
+      for (const page of extraPages) {
+        if (!page) break;
+        scopedRawRecords.push(...page.records);
+        lastPage = page;
+        if (!page.hasMore) break;
+      }
+    }
+    const seenScopedIds = new Set<string>();
+    const dedupedScopedRaw = scopedRawRecords.filter((rec) => {
+      if (!rec.id) return true;
+      if (seenScopedIds.has(rec.id)) return false;
+      seenScopedIds.add(rec.id);
+      return true;
+    });
+    initialScopedPage = {
+      scope: effectiveScopedPrefetch,
+      records: await getFocusInitialRecords(
+        activities,
+        dedupedScopedRaw,
+        allInventoryItems,
+        options?.timeZone,
+      ),
+      currentPage: lastPage.currentPage,
+      hasMore: lastPage.hasMore,
+      totalElements: scopedFirstPage.totalElements,
+    };
+  }
 
   const combinedRawRecords: FocusRecordResponseDTO[] = [];
   const seenIds = new Set<string>();
@@ -474,6 +540,7 @@ export async function getFocusInitialHistoryBundle(
     initialSummaryActivityId: effectiveActivityId,
     initialRecords,
     initialFilteredActivityPage,
+    initialScopedPage,
     totalRecordsCount: firstRecordsPage
       ? firstRecordsPage.totalElements
       : initialRecords.length,

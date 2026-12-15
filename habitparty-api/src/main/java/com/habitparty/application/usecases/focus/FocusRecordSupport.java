@@ -359,35 +359,62 @@ public final class FocusRecordSupport {
     transactionHistoryPort.updateItemConsumedDescriptionSnapshot(itemId, userId, enrichedNotes);
   }
 
+  public static Optional<RewardQueueItem> loadOwnedQueueItem(
+      @Nullable InventoryItem item,
+      @Nullable UUID userId,
+      @Nullable RewardQueueItemRepository queuePort) {
+    if (item == null || item.getSelectedQueueItemId().isEmpty() || queuePort == null || userId == null) {
+      return Optional.empty();
+    }
+    return queuePort.findById(item.getSelectedQueueItemId().get())
+        .filter(q -> Objects.equals(q.getUserId(), userId));
+  }
+
+  public static boolean isTrackableOwnedQueueItem(
+      @Nullable RewardQueueItem queueItem,
+      @Nullable UUID userId) {
+    return queueItem != null
+        && userId != null
+        && Objects.equals(queueItem.getUserId(), userId)
+        && queueItem.isTrackTime();
+  }
+
   public static FocusRecord attachPendingQueueMetadataIfAutoConsumed(
       FocusRecord record,
       boolean autoConsumed,
       @Nullable InventoryItem item,
-      UUID userId,
-      @Nullable RewardQueueItemRepository queuePort) {
+      @Nullable RewardQueueItem preloadedQueueItem,
+      boolean hasQueuePort) {
     if (!autoConsumed || item == null || item.getSelectedQueueItemId().isEmpty()) {
       return record;
     }
     UUID queueItemId = item.getSelectedQueueItemId().get();
-    String queueTitle = item.getSelectedQueueTitle()
-        .map(String::trim)
-        .filter(s -> !s.isEmpty())
-        .orElse(null);
-    if (queuePort != null) {
-      Optional<RewardQueueItem> queueItemOpt = queuePort.findById(queueItemId);
-      if (queueItemOpt.isEmpty()) {
+    String queueTitle;
+    if (hasQueuePort) {
+      if (preloadedQueueItem == null || preloadedQueueItem.isCompleted()) {
         return record;
       }
-      RewardQueueItem queueItem = queueItemOpt.get();
-      if (!Objects.equals(queueItem.getUserId(), userId) || queueItem.isCompleted()) {
-        return record;
-      }
-      queueTitle = queueItem.getTitle();
+      queueTitle = preloadedQueueItem.getTitle();
+    } else {
+      queueTitle = item.getSelectedQueueTitle()
+          .map(String::trim)
+          .filter(s -> !s.isEmpty())
+          .orElse(null);
     }
     if (queueTitle == null) {
       return record;
     }
     return record.withInventoryQueuePendingItem(queueItemId, queueTitle);
+  }
+
+  public static FocusRecord attachTrackableQueueSnapshot(
+      FocusRecord record,
+      @Nullable RewardQueueItem queueItem,
+      @Nullable UUID userId) {
+    if (record == null || !isTrackableOwnedQueueItem(queueItem, userId)) {
+      return record;
+    }
+    return record.withTrackedQueueItem(queueItem.getId(), queueItem.getTitle());
   }
 
   static ZoneId resolveUserZone(@Nullable User user) {

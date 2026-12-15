@@ -56,7 +56,7 @@ export function HelpReferenceTable({
     <div className="app-card @container flex flex-col gap-3 p-4 sm:p-5 rounded-2xl">
       <div className="flex items-center gap-2.5 min-w-0">
         <span
-          className="size-7 rounded-lg bg-surface dark:bg-white/[0.05] border border-neutral-700/75 dark:border-white/10 shrink-0 flex items-center justify-center"
+          className="size-7 rounded-lg bg-surface dark:bg-white/5 border border-neutral-700/75 dark:border-white/10 shrink-0 flex items-center justify-center"
           aria-hidden="true"
         >
           {icon}
@@ -68,7 +68,7 @@ export function HelpReferenceTable({
           {entry.title}
         </h3>
       </div>
-      <p className="editorial-prose text-body-s text-neutral-300 leading-relaxed max-w-[75ch]">
+      <p className="editorial-prose text-body-s text-neutral-300 leading-relaxed">
         {entry.description}
       </p>
 
@@ -85,7 +85,7 @@ export function HelpReferenceTable({
           )}
         >
           <thead>
-            <tr className="bg-surface/85 dark:bg-white/[0.04] border-b border-neutral-700/75 dark:border-white/10 text-neutral-300 font-semibold text-xs">
+            <tr className="bg-surface/85 dark:bg-white/4 border-b border-neutral-700/75 dark:border-white/10 text-neutral-300 font-semibold text-xs">
               {entry.columns.map((col) => (
                 <th key={col} scope="col" className="p-3">
                   {col}
@@ -93,15 +93,15 @@ export function HelpReferenceTable({
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-neutral-700/60 dark:divide-white/[0.07] @max-2xl:divide-y-0 text-neutral-200">
+          <tbody className="divide-y divide-neutral-700/60 dark:divide-white/7 @max-2xl:divide-y-0 text-neutral-200">
             {entry.rows.map((row, rowIndex) => (
               <tr
                 key={`${row[0]}-${rowIndex}`}
-                className="hover:bg-neutral-50/[0.03] transition-colors"
+                className="hover:bg-neutral-50/3 transition-colors"
               >
                 {row.map((cell, colIndex) => {
                   const cellClass = cn(
-                    "p-3 break-words",
+                    "p-3 wrap-break-word",
                     resolveCellTextClass(
                       colIndex,
                       highlightColumnIndex,

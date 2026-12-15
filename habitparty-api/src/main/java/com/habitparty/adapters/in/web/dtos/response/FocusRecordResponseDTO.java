@@ -37,7 +37,9 @@ public record FocusRecordResponseDTO(
     Boolean inventoryItemReactivated,
     UUID inventoryQueueItemId,
     String inventoryQueueItemTitle,
-    UUID completedQueueItemId) {
+    UUID completedQueueItemId,
+    UUID rewardQueueItemId,
+    String queueItemTitleSnapshot) {
   public static FocusRecordResponseDTO fromDomain(FocusRecord record) {
     return fromDomain(record, ZoneId.systemDefault());
   }
@@ -69,6 +71,8 @@ public record FocusRecordResponseDTO(
         record.isInventoryItemReactivated() ? Boolean.TRUE : null,
         record.getInventoryQueueItemId().orElse(null),
         record.getInventoryQueueItemTitle().orElse(null),
-        record.getCompletedQueueItemId().orElse(null));
+        record.getCompletedQueueItemId().orElse(null),
+        record.getRewardQueueItemId().orElse(null),
+        record.getQueueItemTitleSnapshot().orElse(null));
   }
 }

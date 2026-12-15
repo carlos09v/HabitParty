@@ -273,6 +273,13 @@ class SettingsProfileHistoryBackendRefactorTest {
     assertEquals(List.of(TransactionType.FOCUS_COMPLETED), focusWithRewardFilter.types());
     assertNull(focusWithRewardFilter.rewardType());
     assertNull(focusWithRewardFilter.rewardCategory());
+
+    // Filtro explícito de eventType prevalece sobre a aba (alinhado com normalizeHistoryQuery no frontend)
+    var focusWithEventType = ListUserTransactionsUseCase.buildFilter(
+        "FOCUS", null, null, null, null, null, "NEWEST", null, null,
+        false, null, "REWARD_BOUGHT", null, "VISIBLE", fixed, sp);
+    assertEquals(List.of(TransactionType.REWARD_BOUGHT), focusWithEventType.types());
+    assertNull(focusWithEventType.excludedTypes());
   }
 
   @Test

@@ -3,13 +3,16 @@ import type { components } from "@/api/schema";
 
 export type PageTransactionHistoryResponseDTO = Omit<
   components["schemas"]["PageTransactionHistoryResponseDTO"],
-  "content"
+  "content" | "summary"
 > & {
   content?: TransactionHistoryResponseDTO[];
+  summary?: TransactionHistorySummaryDTO;
 };
 
 export type TransactionHistoryResponseDTO =
   components["schemas"]["TransactionHistoryResponseDTO"] & {
+    effortUnits?: number | null;
+    checklistCompleted?: boolean | null;
     reversedAt?: string | null;
     reversible?: boolean;
     noteEditable?: boolean;
@@ -30,7 +33,9 @@ export interface UpdateTransactionNoteResponseDTO {
 }
 
 export type TransactionHistorySummaryDTO =
-  components["schemas"]["TransactionHistorySummaryDTO"];
+  components["schemas"]["TransactionHistorySummaryDTO"] & {
+    totalDurationMinutes?: number;
+  };
 
 export type HistoryTabId = "ALL" | "TASKS" | "SHOPPING" | "BACKPACK" | "FOCUS";
 
@@ -67,6 +72,26 @@ export type HistoryRewardCategoryFilter =
   | "SHOPPING"
   | "LUCK";
 
+export type HistoryEventTypeFilter =
+  | "ALL"
+  | "PENALTIES"
+  | "HABIT_COMPLETED"
+  | "DAILY_COMPLETED"
+  | "TODO_COMPLETED"
+  | "TASK_FAILED"
+  | "BAD_HABIT_PENALTY"
+  | "REWARD_BOUGHT"
+  | "DEBT_PAID"
+  | "ITEM_CONSUMED"
+  | "ITEM_DISCARDED"
+  | "MYSTERY_BOX_OPENED"
+  | "FOCUS_COMPLETED"
+  | "STREAK_RECOVERED";
+
+export type HistoryStatusFilter = "ALL" | "ACTIVE" | "REVERSED";
+
+export type HistoryVisibilityFilter = "VISIBLE" | "HIDDEN";
+
 export interface HistoryTab {
   id: HistoryTabId;
 }
@@ -79,6 +104,8 @@ export interface TransactionTypeStyle {
 
 export interface TransactionMetadata {
   label: string;
+  displayName: string;
+  displayDescription?: string;
   badgeClass: string;
   borderClass: string;
   secondaryBadgeClass?: string;
@@ -96,6 +123,8 @@ export interface TransactionMetadata {
   rewardCategoryLabel: string | null;
   rewardCategoryBadgeClass: string | null;
   durationLabel: string | null;
+  focusDurationLabel: string | null;
+  displayTags: string[];
   formattedDate: string;
   formattedTime: string;
 }
@@ -112,4 +141,5 @@ export interface HistoryPageSummary {
   xpEarned: number;
   xpLost: number;
   totalCount: number;
+  totalDurationMinutes: number;
 }

@@ -1,11 +1,13 @@
-import { Trash2, X } from "lucide-react";
+import { ArchiveRestore, Loader2, Trash2, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { APP_ACTION_GHOST } from "@/components/ui/appActionStyles";
 
 interface HistoryBulkActionBarProps {
   selectedCount: number;
+  mode?: "delete" | "restore";
+  isProcessing?: boolean;
   onClearSelection: () => void;
-  onOpenBulkDeleteModal: () => void;
+  onPrimaryAction: () => void;
 }
 
 /**
@@ -14,10 +16,13 @@ interface HistoryBulkActionBarProps {
  */
 export function HistoryBulkActionBar({
   selectedCount,
+  mode = "delete",
+  isProcessing = false,
   onClearSelection,
-  onOpenBulkDeleteModal,
+  onPrimaryAction,
 }: HistoryBulkActionBarProps) {
   const t = useTranslations("history.table");
+  const isRestore = mode === "restore";
 
   return (
     <>
@@ -40,6 +45,7 @@ export function HistoryBulkActionBar({
             <button
               type="button"
               onClick={onClearSelection}
+              disabled={isProcessing}
               className={APP_ACTION_GHOST}
             >
               <X size={13} aria-hidden="true" />
@@ -47,11 +53,30 @@ export function HistoryBulkActionBar({
             </button>
             <button
               type="button"
-              onClick={onOpenBulkDeleteModal}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-danger-500 hover:bg-danger-hover text-white transition-colors cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+              onClick={onPrimaryAction}
+              disabled={isProcessing}
+              className={
+                isRestore
+                  ? "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-primary hover:bg-primary-dark text-on-primary transition-colors cursor-pointer disabled:opacity-60 outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+                  : "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-danger-500 hover:bg-danger-hover text-white transition-colors cursor-pointer disabled:opacity-60 outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+              }
             >
-              <Trash2 size={13} aria-hidden="true" />
-              <span>{t("bulk.deleteSelected", { count: selectedCount })}</span>
+              {isProcessing ? (
+                <Loader2
+                  size={13}
+                  aria-hidden="true"
+                  className="motion-safe:animate-spin"
+                />
+              ) : isRestore ? (
+                <ArchiveRestore size={13} aria-hidden="true" />
+              ) : (
+                <Trash2 size={13} aria-hidden="true" />
+              )}
+              <span>
+                {isRestore
+                  ? t("bulk.restoreSelected", { count: selectedCount })
+                  : t("bulk.deleteSelected", { count: selectedCount })}
+              </span>
             </button>
           </div>
         </section>

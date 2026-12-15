@@ -5,6 +5,7 @@ import {
   Calendar,
   Check,
   Clock,
+  ListChecks,
   ListTodo,
   Loader2,
   Pencil,
@@ -215,6 +216,12 @@ export function FocusRecordDetailsPopover({
           itemName: res.data?.inventoryItemName || record.itemName,
           itemIcon: res.data?.inventoryItemIcon || record.itemIcon,
           itemStatus: res.data?.inventoryItemStatus ?? record.itemStatus,
+          rewardQueueItemId: res.data
+            ? (res.data.rewardQueueItemId ?? undefined)
+            : record.rewardQueueItemId,
+          queueItemTitleSnapshot: res.data
+            ? (res.data.queueItemTitleSnapshot ?? undefined)
+            : record.queueItemTitleSnapshot,
         });
         toast.success(t("toasts.notesUpdated"));
         onClose();
@@ -256,12 +263,22 @@ export function FocusRecordDetailsPopover({
               <span
                 className={cn(
                   "text-tiny font-medium truncate inline-flex items-center gap-1",
-                  isGamified
-                    ? "text-gold-ink dark:text-gold"
-                    : "text-sky-700 dark:text-info",
+                  isInventory
+                    ? "text-cyan-700 dark:text-cyan-300"
+                    : isGamified
+                      ? "text-gold-ink dark:text-gold"
+                      : "text-sky-700 dark:text-info",
                 )}
               >
-                <ListTodo size={11} className="shrink-0" aria-hidden="true" />
+                {isInventory ? (
+                  <ListChecks
+                    size={11}
+                    className="shrink-0"
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <ListTodo size={11} className="shrink-0" aria-hidden="true" />
+                )}
                 <span className="truncate">{displaySubtitle}</span>
               </span>
             )}

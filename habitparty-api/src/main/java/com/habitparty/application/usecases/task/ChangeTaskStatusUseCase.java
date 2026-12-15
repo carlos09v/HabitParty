@@ -293,7 +293,7 @@ public class ChangeTaskStatusUseCase {
             penaltyAppliedCoins = penalty.coins();
 
             TransactionHistory negativeTransaction = TaskGamificationHelper.buildPenaltyTransaction(
-                userIdLogado, todo, penalty, TransactionType.TASK_FAILED, "Falhou no prazo: ", columnName);
+                userIdLogado, todo, penalty, TransactionType.TASK_FAILED, "Falhou no prazo: ", columnName, clock);
             transactionPort.save(negativeTransaction);
           }
         }

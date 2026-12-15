@@ -16,10 +16,12 @@ import {
 } from "lucide-react";
 import type {
   HistoryDirectionFilter,
+  HistoryEventTypeFilter,
   HistoryPeriodFilter,
   HistoryRewardCategoryFilter,
   HistoryRewardTypeFilter,
   HistorySortOption,
+  HistoryStatusFilter,
   HistoryTab,
   TransactionTypeStyle,
 } from "@/types/history";
@@ -78,6 +80,29 @@ export const REWARD_CATEGORY_FILTER_OPTIONS: readonly {
   { value: "SHOPPING" },
   { value: "LUCK" },
 ] as const;
+
+export const EVENT_TYPE_FILTER_OPTIONS: readonly {
+  value: HistoryEventTypeFilter;
+}[] = [
+  { value: "ALL" },
+  { value: "PENALTIES" },
+  { value: "HABIT_COMPLETED" },
+  { value: "DAILY_COMPLETED" },
+  { value: "TODO_COMPLETED" },
+  { value: "TASK_FAILED" },
+  { value: "BAD_HABIT_PENALTY" },
+  { value: "REWARD_BOUGHT" },
+  { value: "DEBT_PAID" },
+  { value: "ITEM_CONSUMED" },
+  { value: "ITEM_DISCARDED" },
+  { value: "MYSTERY_BOX_OPENED" },
+  { value: "FOCUS_COMPLETED" },
+  { value: "STREAK_RECOVERED" },
+] as const;
+
+export const STATUS_FILTER_OPTIONS: readonly {
+  value: HistoryStatusFilter;
+}[] = [{ value: "ALL" }, { value: "ACTIVE" }, { value: "REVERSED" }] as const;
 
 export const HISTORY_REWARD_TYPE_BADGE_CLASS: Record<string, string> = {
   TIME_BASED: "bg-sky-500/12 text-sky-700 dark:text-sky-300 border-sky-500/30",

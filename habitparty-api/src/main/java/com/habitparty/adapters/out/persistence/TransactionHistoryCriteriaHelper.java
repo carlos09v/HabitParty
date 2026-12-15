@@ -8,14 +8,11 @@ import java.util.Locale;
 import java.util.UUID;
 
 import jakarta.persistence.criteria.CriteriaBuilder;
-import jakarta.persistence.criteria.Expression;
 import jakarta.persistence.criteria.Nulls;
 import jakarta.persistence.criteria.Order;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
 
-import org.hibernate.query.criteria.HibernateCriteriaBuilder;
-import org.hibernate.query.criteria.JpaExpression;
 import org.springframework.data.domain.Sort;
 
 import com.habitparty.adapters.out.persistence.entities.TransactionHistoryJpaEntity;
@@ -29,6 +26,25 @@ import com.habitparty.core.domain.enums.RewardHistoryCategory;
  */
 final class TransactionHistoryCriteriaHelper {
   private TransactionHistoryCriteriaHelper() {}
+
+  private enum SortMode {
+    NEWEST,
+    OLDEST,
+    HIGHEST_GOLD,
+    LOWEST_GOLD;
+
+    static SortMode parse(String raw) {
+      if (raw == null || raw.isBlank()) {
+        return NEWEST;
+      }
+      return switch (raw.trim().toUpperCase(Locale.ROOT)) {
+        case "OLDEST" -> OLDEST;
+        case "HIGHEST_GOLD" -> HIGHEST_GOLD;
+        case "LOWEST_GOLD" -> LOWEST_GOLD;
+        default -> NEWEST;
+      };
+    }
+  }
 
   static List<Predicate> buildFilteredPredicates(
       UUID userId,
@@ -51,7 +67,9 @@ final class TransactionHistoryCriteriaHelper {
       CriteriaBuilder cb) {
     List<Predicate> predicates = new ArrayList<>();
     predicates.add(cb.equal(root.get("userId"), userId));
-    predicates.add(cb.isFalse(root.get("hiddenFromHistory")));
+    predicates.add(filter.hiddenOnly()
+        ? cb.isTrue(root.get("hiddenFromHistory"))
+        : cb.isFalse(root.get("hiddenFromHistory")));
 
     if (filter.types() != null && !filter.types().isEmpty()) {
       predicates.add(root.get("transactionType").in(filter.types()));
@@ -80,6 +98,15 @@ final class TransactionHistoryCriteriaHelper {
       }
     }
 
+    if (filter.status() != null && !filter.status().isBlank()) {
+      String normalizedStatus = filter.status().trim().toUpperCase(Locale.ROOT);
+      if ("REVERSED".equals(normalizedStatus)) {
+        predicates.add(cb.isNotNull(root.get("reversedAt")));
+      } else if ("ACTIVE".equals(normalizedStatus)) {
+        predicates.add(cb.isNull(root.get("reversedAt")));
+      }
+    }
+
     if (filter.rewardType() != null) {
       predicates.add(cb.equal(root.get("rewardTypeSnapshot"), filter.rewardType()));
     }
@@ -93,18 +120,25 @@ final class TransactionHistoryCriteriaHelper {
       }
     }
 
+    if (filter.tag() != null && !filter.tag().trim().isEmpty()) {
+      String cleanTag = filter.tag().replace('\r', ' ').replace('\n', ' ').trim().toLowerCase(Locale.ROOT);
+      if (!cleanTag.isEmpty()) {
+        String tagPattern = "%\n" + escapeLikePattern(cleanTag) + "\n%";
+        predicates.add(cb.like(root.get("tagsSearch"), tagPattern, '\\'));
+      }
+    }
+
     if (filter.search() != null && !filter.search().trim().isEmpty()) {
       String pattern = "%" + escapeLikePattern(filter.search().trim().toLowerCase(Locale.ROOT)) + "%";
-      Expression<?> tagsPath = root.get("tagsSnapshot");
-      Expression<String> tagsAsText = (cb instanceof HibernateCriteriaBuilder hcb
-          && tagsPath instanceof JpaExpression<?> jpaTags)
-          ? hcb.cast(jpaTags, String.class)
-          : tagsPath.as(String.class);
-      predicates.add(cb.or(
-          cb.like(cb.lower(root.get("nameSnapshot")), pattern, '\\'),
-          cb.like(cb.lower(cb.coalesce(root.get("columnNameSnapshot"), "")), pattern, '\\'),
-          cb.like(cb.lower(cb.coalesce(root.get("descriptionSnapshot"), "")), pattern, '\\'),
-          cb.like(cb.lower(cb.coalesce(tagsAsText, "")), pattern, '\\')));
+      if (filter.hiddenOnly()) {
+        predicates.add(cb.or(
+            cb.like(root.get("searchText"), pattern, '\\'),
+            cb.and(
+                cb.isNull(root.get("searchText")),
+                cb.like(cb.lower(root.get("nameSnapshot")), pattern, '\\'))));
+      } else {
+        predicates.add(cb.like(root.get("searchText"), pattern, '\\'));
+      }
     }
 
     Predicate cursorPredicate = buildKeysetCursorPredicate(filter.sort(), cursor, root, cb);
@@ -123,13 +157,13 @@ final class TransactionHistoryCriteriaHelper {
     if (cursor == null || cursor.createdAt() == null || cursor.id() == null) {
       return null;
     }
-    String normalized = sort != null ? sort.trim().toUpperCase(Locale.ROOT) : "NEWEST";
+    SortMode mode = SortMode.parse(sort);
     LocalDateTime cursorCreatedAt = cursor.createdAt();
     UUID cursorId = cursor.id();
     BigDecimal cursorGold = cursor.goldAmount();
 
-    if ("HIGHEST_GOLD".equals(normalized) || "LOWEST_GOLD".equals(normalized)) {
-      boolean highest = "HIGHEST_GOLD".equals(normalized);
+    if (mode == SortMode.HIGHEST_GOLD || mode == SortMode.LOWEST_GOLD) {
+      boolean highest = mode == SortMode.HIGHEST_GOLD;
       Predicate createdBefore = cb.or(
           cb.lessThan(root.get("createdAt"), cursorCreatedAt),
           cb.and(
@@ -147,7 +181,7 @@ final class TransactionHistoryCriteriaHelper {
           cb.and(cb.equal(root.get("goldAmount"), cursorGold), createdBefore));
     }
 
-    if ("OLDEST".equals(normalized)) {
+    if (mode == SortMode.OLDEST) {
       return cb.or(
           cb.greaterThan(root.get("createdAt"), cursorCreatedAt),
           cb.and(
@@ -164,36 +198,32 @@ final class TransactionHistoryCriteriaHelper {
 
   static List<Order> resolveCriteriaOrders(
       String sort, Root<TransactionHistoryJpaEntity> root, CriteriaBuilder cb) {
-    String normalized = sort != null ? sort.trim().toUpperCase(Locale.ROOT) : "NEWEST";
-    return switch (normalized) {
-      case "OLDEST" -> List.of(cb.asc(root.get("createdAt")), cb.asc(root.get("id")));
-      case "HIGHEST_GOLD" -> List.of(
+    return switch (SortMode.parse(sort)) {
+      case OLDEST -> List.of(cb.asc(root.get("createdAt")), cb.asc(root.get("id")));
+      case HIGHEST_GOLD -> List.of(
           cb.desc(root.get("goldAmount"), Nulls.LAST),
           cb.desc(root.get("createdAt")),
           cb.desc(root.get("id")));
-      case "LOWEST_GOLD" -> List.of(
+      case LOWEST_GOLD -> List.of(
           cb.asc(root.get("goldAmount"), Nulls.LAST),
           cb.desc(root.get("createdAt")),
           cb.desc(root.get("id")));
-      default -> List.of(cb.desc(root.get("createdAt")), cb.desc(root.get("id")));
+      case NEWEST -> List.of(cb.desc(root.get("createdAt")), cb.desc(root.get("id")));
     };
   }
 
   static Sort resolveSort(String sort) {
-    if (sort == null || sort.isBlank()) {
-      return Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id"));
-    }
-    return switch (sort.trim().toUpperCase(Locale.ROOT)) {
-      case "OLDEST" -> Sort.by(Sort.Order.asc("createdAt"), Sort.Order.asc("id"));
-      case "HIGHEST_GOLD" -> Sort.by(
+    return switch (SortMode.parse(sort)) {
+      case OLDEST -> Sort.by(Sort.Order.asc("createdAt"), Sort.Order.asc("id"));
+      case HIGHEST_GOLD -> Sort.by(
           Sort.Order.desc("goldAmount").nullsLast(),
           Sort.Order.desc("createdAt"),
           Sort.Order.desc("id"));
-      case "LOWEST_GOLD" -> Sort.by(
+      case LOWEST_GOLD -> Sort.by(
           Sort.Order.asc("goldAmount").nullsLast(),
           Sort.Order.desc("createdAt"),
           Sort.Order.desc("id"));
-      default -> Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id"));
+      case NEWEST -> Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id"));
     };
   }
 

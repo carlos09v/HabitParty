@@ -25,6 +25,7 @@ public class RewardQueueItem implements OwnedByUser {
   private String title;
   private String url;
   private boolean completed;
+  private boolean trackTime;
   private LocalDateTime completedAt;
   private int orderIndex;
   private final LocalDateTime createdAt;
@@ -36,6 +37,20 @@ public class RewardQueueItem implements OwnedByUser {
       String title,
       String url,
       boolean completed,
+      LocalDateTime completedAt,
+      int orderIndex,
+      LocalDateTime createdAt) {
+    this(id, userId, rewardId, title, url, completed, false, completedAt, orderIndex, createdAt);
+  }
+
+  public RewardQueueItem(
+      UUID id,
+      UUID userId,
+      UUID rewardId,
+      String title,
+      String url,
+      boolean completed,
+      boolean trackTime,
       LocalDateTime completedAt,
       int orderIndex,
       LocalDateTime createdAt) {
@@ -51,6 +66,7 @@ public class RewardQueueItem implements OwnedByUser {
     this.title = validateTitle(title);
     this.url = validateUrl(url);
     this.completed = completed;
+    this.trackTime = trackTime;
     this.completedAt = completed ? (completedAt != null ? completedAt : LocalDateTime.now()) : null;
     this.orderIndex = Math.max(0, orderIndex);
     this.createdAt = createdAt != null ? createdAt : LocalDateTime.now();
@@ -61,6 +77,10 @@ public class RewardQueueItem implements OwnedByUser {
       return false;
     }
     return reward.getType() == RewardType.SINGLE_USE || reward.getType() == RewardType.TIME_BASED;
+  }
+
+  public static boolean supportsTrackTime(Reward reward) {
+    return supportsQueue(reward) && reward.getType() == RewardType.TIME_BASED;
   }
 
   public static String validateTitle(String rawTitle) {
@@ -186,6 +206,14 @@ public class RewardQueueItem implements OwnedByUser {
 
   public boolean isCompleted() {
     return completed;
+  }
+
+  public boolean isTrackTime() {
+    return trackTime;
+  }
+
+  public void setTrackTime(boolean trackTime) {
+    this.trackTime = trackTime;
   }
 
   public Optional<LocalDateTime> getCompletedAt() {

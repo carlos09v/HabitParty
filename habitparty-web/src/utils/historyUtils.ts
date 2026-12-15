@@ -4,6 +4,7 @@ import {
   DEFAULT_HISTORY_PAGE_SIZE,
   DEFAULT_TRANSACTION_STYLE,
   DIRECTION_OPTIONS,
+  EVENT_TYPE_FILTER_OPTIONS,
   HISTORY_PAGE_SIZE_OPTIONS,
   HISTORY_REWARD_CATEGORY_BADGE_CLASS,
   HISTORY_REWARD_TYPE_BADGE_CLASS,
@@ -13,6 +14,7 @@ import {
   REWARD_CATEGORY_FILTER_OPTIONS,
   REWARD_TYPE_FILTER_OPTIONS,
   SORT_OPTIONS,
+  STATUS_FILTER_OPTIONS,
   TRANSACTION_TYPE_CONFIG,
 } from "@/constants/history";
 import { PACKAGE_LEVEL_COLOR } from "@/constants/reward";
@@ -21,12 +23,15 @@ import { DIFFICULTY_BORDER, TASK_DIFFICULTY_META } from "@/constants/task";
 import type { AppLocale } from "@/i18n/config";
 import type {
   HistoryDirectionFilter,
+  HistoryEventTypeFilter,
   HistoryPageSummary,
   HistoryPeriodFilter,
   HistoryRewardCategoryFilter,
   HistoryRewardTypeFilter,
   HistorySortOption,
+  HistoryStatusFilter,
   HistoryTabId,
+  HistoryVisibilityFilter,
   TransactionDayGroup,
   TransactionHistoryResponseDTO,
   TransactionHistorySummaryDTO,
@@ -52,7 +57,14 @@ const VALID_REWARD_TYPES = new Set<string>(
 const VALID_REWARD_CATEGORIES = new Set<string>(
   REWARD_CATEGORY_FILTER_OPTIONS.map((rc) => rc.value),
 );
+const VALID_EVENT_TYPES = new Set<string>(
+  EVENT_TYPE_FILTER_OPTIONS.map((et) => et.value),
+);
+const VALID_STATUSES = new Set<string>(
+  STATUS_FILTER_OPTIONS.map((st) => st.value),
+);
 const VALID_PAGE_SIZES = new Set<number>(HISTORY_PAGE_SIZE_OPTIONS);
+const LEGACY_FOCUS_DURATION_RE = /^\d+(?:\s*min|s|m\s+\d+s)$/i;
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const MAX_HISTORY_PAGE = 100_000;
 
@@ -91,6 +103,10 @@ export interface NormalizedHistoryQuery {
   rewardType: HistoryRewardTypeFilter;
   rewardCategory: HistoryRewardCategoryFilter;
   includeOperational: boolean;
+  tag: string;
+  eventType: HistoryEventTypeFilter;
+  status: HistoryStatusFilter;
+  visibility: HistoryVisibilityFilter;
   page: number;
   size: number;
 }
@@ -106,6 +122,10 @@ export interface RawHistorySearchParams {
   rewardType?: RawParamValue;
   rewardCategory?: RawParamValue;
   includeOperational?: RawParamValue;
+  tag?: RawParamValue;
+  eventType?: RawParamValue;
+  status?: RawParamValue;
+  visibility?: RawParamValue;
   page?: RawParamValue;
   size?: RawParamValue;
 }
@@ -114,7 +134,7 @@ export function normalizeHistoryQuery(
   raw: RawHistorySearchParams,
 ): NormalizedHistoryQuery {
   const upperTab = firstParam(raw.tab)?.trim().toUpperCase() ?? "ALL";
-  const tab: HistoryTabId = VALID_TABS.has(upperTab)
+  let tab: HistoryTabId = VALID_TABS.has(upperTab)
     ? (upperTab as HistoryTabId)
     : "ALL";
 
@@ -134,6 +154,24 @@ export function normalizeHistoryQuery(
     period = "CUSTOM";
   }
 
+  const upperEventType =
+    firstParam(raw.eventType)?.trim().toUpperCase() ?? "ALL";
+  const eventType: HistoryEventTypeFilter = VALID_EVENT_TYPES.has(
+    upperEventType,
+  )
+    ? (upperEventType as HistoryEventTypeFilter)
+    : "ALL";
+
+  const upperStatus = firstParam(raw.status)?.trim().toUpperCase() ?? "ALL";
+  const status: HistoryStatusFilter = VALID_STATUSES.has(upperStatus)
+    ? (upperStatus as HistoryStatusFilter)
+    : "ALL";
+
+  const upperVisibility =
+    firstParam(raw.visibility)?.trim().toUpperCase() ?? "VISIBLE";
+  const visibility: HistoryVisibilityFilter =
+    upperVisibility === "HIDDEN" ? "HIDDEN" : "VISIBLE";
+
   const upperDirection =
     firstParam(raw.direction)?.trim().toUpperCase() ?? "ALL";
   const direction: HistoryDirectionFilter =
@@ -146,7 +184,8 @@ export function normalizeHistoryQuery(
     ? (upperSort as HistorySortOption)
     : "NEWEST";
 
-  const allowRewardFilters = tab === "ALL" || tab === "SHOPPING";
+  const allowRewardFilters =
+    eventType === "ALL" && (tab === "ALL" || tab === "SHOPPING");
   const upperRewardType =
     firstParam(raw.rewardType)?.trim().toUpperCase() ?? "ALL";
   const rewardType: HistoryRewardTypeFilter =
@@ -160,6 +199,16 @@ export function normalizeHistoryQuery(
     allowRewardFilters && VALID_REWARD_CATEGORIES.has(upperRewardCategory)
       ? (upperRewardCategory as HistoryRewardCategoryFilter)
       : "ALL";
+
+  // Mantém a aba sincronizada com o recorte real do backend ao filtrar por evento ou metadados de recompensa
+  if (eventType !== "ALL" && tab !== "ALL") {
+    tab = "ALL";
+  } else if (
+    tab === "ALL" &&
+    (rewardType !== "ALL" || rewardCategory !== "ALL")
+  ) {
+    tab = "SHOPPING";
+  }
 
   const rawPage = firstParam(raw.page);
   const parsedPage = rawPage ? Number.parseInt(rawPage, 10) : 1;
@@ -177,13 +226,18 @@ export function normalizeHistoryQuery(
     : DEFAULT_HISTORY_PAGE_SIZE;
 
   const search = firstParam(raw.search)?.trim() ?? "";
+  const tag = firstParam(raw.tag)?.trim() ?? "";
 
   const rawIncludeOperational = firstParam(raw.includeOperational)
     ?.trim()
     .toLowerCase();
   const hasConflictingOperationalFilter =
-    direction !== "ALL" || rewardType !== "ALL" || rewardCategory !== "ALL";
+    direction !== "ALL" ||
+    rewardType !== "ALL" ||
+    rewardCategory !== "ALL" ||
+    eventType !== "ALL";
   const includeOperational =
+    visibility === "VISIBLE" &&
     tab === "ALL" &&
     !hasConflictingOperationalFilter &&
     (rawIncludeOperational === "true" || rawIncludeOperational === "1");
@@ -199,6 +253,10 @@ export function normalizeHistoryQuery(
     rewardType,
     rewardCategory,
     includeOperational,
+    tag,
+    eventType,
+    status,
+    visibility,
     page,
     size,
   };
@@ -223,6 +281,10 @@ export function hasActiveHistoryFilters(
     | "rewardType"
     | "rewardCategory"
     | "includeOperational"
+    | "tag"
+    | "eventType"
+    | "status"
+    | "visibility"
   >,
 ): boolean {
   return (
@@ -232,9 +294,13 @@ export function hasActiveHistoryFilters(
     Boolean(query.from) ||
     Boolean(query.to) ||
     Boolean(query.search.trim()) ||
+    Boolean(query.tag.trim()) ||
     query.direction !== "ALL" ||
+    query.eventType !== "ALL" ||
+    query.status !== "ALL" ||
     query.rewardType !== "ALL" ||
     query.rewardCategory !== "ALL" ||
+    query.visibility === "HIDDEN" ||
     Boolean(query.includeOperational)
   );
 }
@@ -245,29 +311,23 @@ export function hasActiveHistoryFilters(
 export function countActiveAdvancedFilters(
   query: Pick<
     NormalizedHistoryQuery,
-    | "tab"
     | "direction"
     | "sort"
     | "period"
     | "from"
     | "to"
     | "size"
-    | "rewardType"
-    | "rewardCategory"
+    | "eventType"
+    | "status"
   >,
 ): number {
-  const hiddenRewardFiltersCount =
-    query.tab === "SHOPPING"
-      ? 0
-      : (query.rewardType !== "ALL" ? 1 : 0) +
-        (query.rewardCategory !== "ALL" ? 1 : 0);
-
   return (
     (query.direction !== "ALL" ? 1 : 0) +
+    (query.eventType !== "ALL" ? 1 : 0) +
+    (query.status !== "ALL" ? 1 : 0) +
     (query.sort !== "NEWEST" ? 1 : 0) +
     (query.period === "CUSTOM" && Boolean(query.from || query.to) ? 1 : 0) +
-    (query.size !== DEFAULT_HISTORY_PAGE_SIZE ? 1 : 0) +
-    hiddenRewardFiltersCount
+    (query.size !== DEFAULT_HISTORY_PAGE_SIZE ? 1 : 0)
   );
 }
 
@@ -276,6 +336,8 @@ export interface SerializeHistorySearchParamsOptions {
   forBackend?: boolean;
   /** Incluir `size` e `page` para URLs de navegação da UI. */
   includePagination?: boolean;
+  /** Omitir `visibility=HIDDEN` (ex.: exportação CSV sempre do extrato visível). */
+  omitVisibility?: boolean;
 }
 
 /**
@@ -285,7 +347,11 @@ export function serializeHistorySearchParams(
   query: Partial<NormalizedHistoryQuery>,
   options: SerializeHistorySearchParamsOptions = {},
 ): URLSearchParams {
-  const { forBackend = false, includePagination = false } = options;
+  const {
+    forBackend = false,
+    includePagination = false,
+    omitVisibility = false,
+  } = options;
   const params = new URLSearchParams();
 
   if (query.tab && query.tab !== "ALL") {
@@ -308,8 +374,18 @@ export function serializeHistorySearchParams(
   if (trimmedSearch) {
     params.set("search", trimmedSearch);
   }
+  const trimmedTag = query.tag?.trim();
+  if (trimmedTag) {
+    params.set("tag", trimmedTag);
+  }
   if (query.direction && query.direction !== "ALL") {
     params.set("direction", query.direction);
+  }
+  if (query.eventType && query.eventType !== "ALL") {
+    params.set("eventType", query.eventType);
+  }
+  if (query.status && query.status !== "ALL") {
+    params.set("status", query.status);
   }
   if (query.sort && query.sort !== "NEWEST") {
     params.set("sort", query.sort);
@@ -320,8 +396,15 @@ export function serializeHistorySearchParams(
   if (query.rewardCategory && query.rewardCategory !== "ALL") {
     params.set("rewardCategory", query.rewardCategory);
   }
-  if (query.includeOperational && (!query.tab || query.tab === "ALL")) {
+  if (
+    query.includeOperational &&
+    query.visibility !== "HIDDEN" &&
+    (!query.tab || query.tab === "ALL")
+  ) {
     params.set("includeOperational", "true");
+  }
+  if (!omitVisibility && query.visibility === "HIDDEN") {
+    params.set("visibility", "HIDDEN");
   }
   if (includePagination) {
     if (query.size && query.size !== DEFAULT_HISTORY_PAGE_SIZE) {
@@ -340,8 +423,12 @@ export function serializeHistorySearchParams(
  */
 export function buildHistoryBackendParams(
   query: Partial<NormalizedHistoryQuery>,
+  options: { omitVisibility?: boolean } = {},
 ): URLSearchParams {
-  return serializeHistorySearchParams(query, { forBackend: true });
+  return serializeHistorySearchParams(query, {
+    forBackend: true,
+    omitVisibility: options.omitVisibility,
+  });
 }
 
 export function buildHistoryHref(
@@ -416,6 +503,101 @@ export interface TransactionMetadataLabels {
   getPackageLabel: (packageLevel: string) => string;
   getRewardTypeLabel?: (rewardType: string, resolvedType?: string) => string;
   getRewardCategoryLabel?: (rewardCategory: string) => string;
+  formatBoxOpenedName?: (itemName: string) => string;
+  formatBadHabitPenaltyName?: (taskName: string) => string;
+  formatMissedDeadlineName?: (taskName: string) => string;
+  formatFailedTaskName?: (taskName: string) => string;
+  freeFocusSessionLabel?: string;
+  formatStreakProtectionName?: (days: string) => string;
+  formatArtifactDropDescription?: (code: string) => string;
+  formatProtectedDayDescription?: (date: string, days: string) => string;
+}
+
+export function resolveLocalizedTransactionName(
+  rawName: string | undefined | null,
+  resolvedType: string,
+  labels?: TransactionMetadataLabels,
+): string {
+  const base = rawName?.trim() || labels?.defaultTransactionLabel || "";
+  if (!base || !labels) return base;
+
+  if (
+    resolvedType === "MYSTERY_BOX_OPENED" &&
+    base.startsWith("Caixa Aberta: ") &&
+    labels.formatBoxOpenedName
+  ) {
+    return labels.formatBoxOpenedName(base.slice("Caixa Aberta: ".length));
+  }
+  if (
+    resolvedType === "BAD_HABIT_PENALTY" &&
+    base.startsWith("Penalidade de hábito: ") &&
+    labels.formatBadHabitPenaltyName
+  ) {
+    return labels.formatBadHabitPenaltyName(
+      base.slice("Penalidade de hábito: ".length),
+    );
+  }
+  if (
+    resolvedType === "TASK_FAILED" &&
+    base.startsWith("Falhou no prazo: ") &&
+    labels.formatMissedDeadlineName
+  ) {
+    return labels.formatMissedDeadlineName(
+      base.slice("Falhou no prazo: ".length),
+    );
+  }
+  if (
+    resolvedType === "TASK_FAILED" &&
+    base.startsWith("Falhou: ") &&
+    labels.formatFailedTaskName
+  ) {
+    return labels.formatFailedTaskName(base.slice("Falhou: ".length));
+  }
+  if (
+    resolvedType === "FOCUS_COMPLETED" &&
+    base === "Sessão de Foco Livre" &&
+    labels.freeFocusSessionLabel
+  ) {
+    return labels.freeFocusSessionLabel;
+  }
+  if (
+    resolvedType === "STREAK_RECOVERED" &&
+    base.startsWith("Proteção de Ofensiva (") &&
+    base.endsWith(" dias)") &&
+    labels.formatStreakProtectionName
+  ) {
+    const days = base.slice("Proteção de Ofensiva (".length, -" dias)".length);
+    return labels.formatStreakProtectionName(days);
+  }
+  return base;
+}
+
+function resolveLocalizedTransactionDescription(
+  rawDescription: string | undefined | null,
+  labels?: TransactionMetadataLabels,
+): string | undefined {
+  const trimmed = rawDescription?.trim();
+  if (!trimmed) return undefined;
+  if (
+    trimmed.startsWith("ARTIFACT_DROP:") &&
+    labels?.formatArtifactDropDescription
+  ) {
+    return labels.formatArtifactDropDescription(
+      trimmed.slice("ARTIFACT_DROP:".length).trim(),
+    );
+  }
+  if (
+    trimmed.startsWith("Dia protegido: ") &&
+    labels?.formatProtectedDayDescription
+  ) {
+    const match = trimmed.match(
+      /^Dia protegido:\s*([^\s•]+)\s*•\s*Ofensiva restaurada para\s*(\d+)\s*dias?$/i,
+    );
+    if (match) {
+      return labels.formatProtectedDayDescription(match[1], match[2]);
+    }
+  }
+  return trimmed;
 }
 
 /**
@@ -437,7 +619,11 @@ export function resolveTransactionMetadata(
     rawType === "TASK_COMPLETED" ? resolveLegacyTaskType(transaction) : rawType;
   const isRewardOrDebt =
     resolvedType === "REWARD_BOUGHT" || resolvedType === "DEBT_PAID";
-  const hasRewardMetadata = isRewardOrDebt || resolvedType === "ITEM_CONSUMED";
+  const hasRewardMetadata =
+    isRewardOrDebt ||
+    resolvedType === "ITEM_CONSUMED" ||
+    resolvedType === "ITEM_DISCARDED" ||
+    resolvedType === "MYSTERY_BOX_OPENED";
 
   const typeConfig =
     TRANSACTION_TYPE_CONFIG[resolvedType] || DEFAULT_TRANSACTION_STYLE;
@@ -491,13 +677,29 @@ export function resolveTransactionMetadata(
       "bg-surface dark:bg-white/10 border-neutral-600/50 dark:border-white/15 text-neutral-200")
     : null;
 
-  const durationLabel =
-    hasRewardMetadata &&
+  const hasPositiveDuration =
     typeof transaction.durationMinutes === "number" &&
     Number.isFinite(transaction.durationMinutes) &&
-    transaction.durationMinutes > 0
-      ? formatFocusMinutes(transaction.durationMinutes)
+    transaction.durationMinutes > 0;
+  const durationLabel =
+    hasRewardMetadata && hasPositiveDuration
+      ? formatFocusMinutes(transaction.durationMinutes as number)
       : null;
+
+  const rawTags = transaction.tags ?? [];
+  const legacyFocusTag =
+    isFocus &&
+    !hasPositiveDuration &&
+    rawTags.length > 0 &&
+    LEGACY_FOCUS_DURATION_RE.test(rawTags[0].trim())
+      ? rawTags[0].trim()
+      : null;
+  const focusDurationLabel = isFocus
+    ? hasPositiveDuration
+      ? formatFocusMinutes(transaction.durationMinutes as number)
+      : legacyFocusTag
+    : null;
+  const displayTags = legacyFocusTag ? rawTags.slice(1) : rawTags;
 
   const borderClass =
     NEGATIVE_TRANSACTION_TYPES.has(resolvedType) || resolvedType === "DEBT_PAID"
@@ -519,6 +721,15 @@ export function resolveTransactionMetadata(
 
   return {
     label,
+    displayName: resolveLocalizedTransactionName(
+      transaction.name,
+      resolvedType,
+      labels,
+    ),
+    displayDescription: resolveLocalizedTransactionDescription(
+      transaction.description,
+      labels,
+    ),
     badgeClass: typeConfig.badgeClass,
     borderClass,
     secondaryBadgeClass,
@@ -536,6 +747,8 @@ export function resolveTransactionMetadata(
     rewardCategoryLabel,
     rewardCategoryBadgeClass,
     durationLabel,
+    focusDurationLabel,
+    displayTags,
     formattedDate:
       timeDisplay === "time"
         ? ""
@@ -618,6 +831,7 @@ export function summarizeHistoryPage(
       xpLost: serverSummary.xpLost ?? 0,
       totalCount:
         serverSummary.totalCount ?? totalElements ?? transactions.length,
+      totalDurationMinutes: serverSummary.totalDurationMinutes ?? 0,
     };
   }
 
@@ -625,8 +839,11 @@ export function summarizeHistoryPage(
   let goldSpent = 0;
   let xpEarned = 0;
   let xpLost = 0;
+  let totalDurationMinutes = 0;
 
   for (const tx of transactions) {
+    if (tx.reversedAt) continue;
+
     const gold = tx.goldAmount ?? 0;
     if (gold > 0) goldEarned += gold;
     else if (gold < 0) goldSpent += Math.abs(gold);
@@ -634,6 +851,14 @@ export function summarizeHistoryPage(
     const xp = tx.xpAmount ?? 0;
     if (xp > 0) xpEarned += xp;
     else if (xp < 0) xpLost += Math.abs(xp);
+
+    if (
+      tx.transactionType === "FOCUS_COMPLETED" &&
+      typeof tx.durationMinutes === "number" &&
+      tx.durationMinutes > 0
+    ) {
+      totalDurationMinutes += tx.durationMinutes;
+    }
   }
 
   return {
@@ -642,5 +867,6 @@ export function summarizeHistoryPage(
     xpEarned,
     xpLost,
     totalCount: totalElements ?? transactions.length,
+    totalDurationMinutes,
   };
 }

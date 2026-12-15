@@ -43,8 +43,8 @@ export function ThemeToggleBtn({
         aria-hidden="true"
       >
         <div className="flex items-center gap-3">
-          <Moon size={18} aria-hidden="true" />
-          <span>{t("labelDark")}</span>
+          <Sun size={18} aria-hidden="true" />
+          <span>{t("labelLight")}</span>
         </div>
         <div className="h-5 w-9 rounded-full bg-surface border border-neutral-700 dark:bg-neutral-800 dark:border-white/15" />
       </div>

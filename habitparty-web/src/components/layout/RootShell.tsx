@@ -14,6 +14,7 @@ import { ThemeInitScript } from "@/components/layout/ThemeInitScript";
 import { TopProgressBar } from "@/components/layout/TopProgressBar";
 import {
   APP_THEMES,
+  DEFAULT_THEME_ID,
   getThemePolarity,
   toDefaultPolarityTheme,
 } from "@/constants/themes";
@@ -80,7 +81,7 @@ interface RootShellProps {
 
 export async function RootShell({
   locale,
-  theme = "dark",
+  theme = DEFAULT_THEME_ID,
   uiStyle = DEFAULT_UI_STYLE,
   allowCustomThemes = true,
   scope = "base",

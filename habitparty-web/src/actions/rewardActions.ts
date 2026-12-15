@@ -416,13 +416,17 @@ export async function addRewardQueueItemAction(
   rewardId: string,
   title: string,
   url?: string | null,
-  options?: { skipInvalidation?: boolean },
+  options?: { skipInvalidation?: boolean; trackTime?: boolean },
 ): Promise<ActionState<RewardQueueItemDTO>> {
   const t = await getTranslations("rewards.actions");
   try {
     const { data, error } = await actionApi.POST("/rewards/{rewardId}/queue", {
       params: { path: { rewardId } },
-      body: { title, url: url ?? null },
+      body: {
+        title,
+        url: url ?? null,
+        trackTime: Boolean(options?.trackTime),
+      },
     });
 
     if (error || !data) {
@@ -448,7 +452,12 @@ export async function addRewardQueueItemAction(
 
 export async function updateRewardQueueItemAction(
   queueItemId: string,
-  payload: { title?: string; url?: string | null; completed?: boolean },
+  payload: {
+    title?: string;
+    url?: string | null;
+    completed?: boolean;
+    trackTime?: boolean;
+  },
 ): Promise<ActionState<RewardQueueItemDTO>> {
   const t = await getTranslations("rewards.actions");
   try {

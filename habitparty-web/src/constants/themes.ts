@@ -16,8 +16,10 @@ export interface ThemeDefinition {
   swatches: ThemeSwatches;
 }
 
-export const DEFAULT_THEME_ID: ThemeId = "dark";
 export const LIGHT_THEME_ID: ThemeId = "light";
+export const DARK_THEME_ID: ThemeId = "dark";
+export const DEFAULT_THEME_ID: ThemeId = LIGHT_THEME_ID;
+export const DEFAULT_POLARITY: ThemePolarity = "light";
 
 export const APP_THEMES: readonly ThemeDefinition[] = [
   {
@@ -137,7 +139,7 @@ export function isPremiumTheme(themeId: ThemeId): boolean {
 }
 
 export function getDefaultThemeForPolarity(polarity: ThemePolarity): ThemeId {
-  return polarity === "light" ? LIGHT_THEME_ID : DEFAULT_THEME_ID;
+  return polarity === "light" ? LIGHT_THEME_ID : DARK_THEME_ID;
 }
 
 export function toDefaultPolarityTheme(themeId: ThemeId): ThemePolarity {

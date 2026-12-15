@@ -151,6 +151,14 @@ public class RewardQueueItemAdapter implements RewardQueueItemRepository {
   }
 
   @Override
+  public void disableTrackTimeByUserIdAndRewardIds(UUID userId, Collection<UUID> rewardIds) {
+    if (userId == null || rewardIds == null || rewardIds.isEmpty()) {
+      return;
+    }
+    repository.disableTrackTimeByUserIdAndRewardIdIn(userId, rewardIds);
+  }
+
+  @Override
   public void deleteAllByUserId(UUID userId) {
     if (userId != null) {
       repository.deleteAllByUserId(userId);

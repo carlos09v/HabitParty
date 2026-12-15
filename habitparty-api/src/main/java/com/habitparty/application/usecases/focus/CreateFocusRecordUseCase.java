@@ -13,6 +13,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.habitparty.application.ports.BoardColumnRepository;
 import com.habitparty.application.ports.FocusActivityRepository;
 import com.habitparty.application.ports.FocusRecordRepository;
 import com.habitparty.application.ports.InventoryItemRepository;
@@ -45,6 +46,7 @@ public class CreateFocusRecordUseCase {
   private final TransactionHistoryRepository transactionHistoryPort;
   private final UserRepository userPort;
   private TaskRepository taskPort;
+  private BoardColumnRepository boardColumnPort;
   private RewardQueueItemRepository queuePort;
   private EvaluateUserAchievementsUseCase evaluateUserAchievementsUseCase;
   private Clock clock = Clock.systemUTC();
@@ -79,6 +81,11 @@ public class CreateFocusRecordUseCase {
   @Autowired(required = false)
   public void setTaskPort(TaskRepository taskPort) {
     this.taskPort = taskPort;
+  }
+
+  @Autowired(required = false)
+  public void setBoardColumnPort(BoardColumnRepository boardColumnPort) {
+    this.boardColumnPort = boardColumnPort;
   }
 
   @Autowired(required = false)
@@ -190,20 +197,25 @@ public class CreateFocusRecordUseCase {
       }
 
       inventoryItemPort.save(item);
-      FocusRecord serverInventoryRecord = new FocusRecord(
-          record.getId(),
-          record.getUserId(),
-          null,
-          itemId,
-          command.taskId(),
-          taskNameSnapshot,
-          record.getNotes().orElse(null),
-          serverStartTime,
-          serverEndTime,
-          record.getRecordType().orElse(null),
-          record.getCompletedPomos().orElse(null),
-          0,
-          BigDecimal.ZERO);
+      com.habitparty.core.domain.entities.reward.RewardQueueItem ownedQueueItem =
+          FocusRecordSupport.loadOwnedQueueItem(item, userIdLogado, queuePort).orElse(null);
+      FocusRecord serverInventoryRecord = FocusRecordSupport.attachTrackableQueueSnapshot(
+          new FocusRecord(
+              record.getId(),
+              record.getUserId(),
+              null,
+              itemId,
+              command.taskId(),
+              taskNameSnapshot,
+              record.getNotes().orElse(null),
+              serverStartTime,
+              serverEndTime,
+              record.getRecordType().orElse(null),
+              record.getCompletedPomos().orElse(null),
+              0,
+              BigDecimal.ZERO),
+          ownedQueueItem,
+          userIdLogado);
       FocusRecord savedInventoryRecord = port.save(serverInventoryRecord);
 
       if (autoConsumed && transactionHistoryPort != null) {
@@ -243,8 +255,8 @@ public class CreateFocusRecordUseCase {
           enrichedInventoryRecord.withInventoryItemConsumed(true),
           true,
           item,
-          userIdLogado,
-          queuePort);
+          ownedQueueItem,
+          queuePort != null);
     }
 
     // 4. Atividade produtiva ou foco livre: calcula recompensas matemáticas calibradas
@@ -381,24 +393,23 @@ public class CreateFocusRecordUseCase {
       }
 
       FocusRecordTransactionSupport.FocusTransactionSnapshot snapshot =
-          FocusRecordTransactionSupport.buildSnapshot(savedRecord, transactionActivity, loadedTask);
+          FocusRecordTransactionSupport.buildSnapshot(savedRecord, transactionActivity, loadedTask, boardColumnPort);
 
-      TransactionHistory transaction = new TransactionHistory(
-          null,
-          userIdLogado,
-          savedRecord.getId(),
-          reward.coins(),
-          reward.xp(),
-          null,
-          TransactionType.FOCUS_COMPLETED,
-          snapshot.nameSnapshot(),
-          snapshot.iconSnapshot(),
-          null,
-          null,
-          java.util.List.of(snapshot.durationLabel()),
-          null,
-          snapshot.descriptionSnapshot(),
-          savedRecord.getEndTime());
+      TransactionHistory transaction = TransactionHistory.builder()
+          .userId(userIdLogado)
+          .referenceId(savedRecord.getId())
+          .goldAmount(reward.coins())
+          .xpAmount(reward.xp())
+          .transactionType(TransactionType.FOCUS_COMPLETED)
+          .nameSnapshot(snapshot.nameSnapshot())
+          .iconSnapshot(snapshot.iconSnapshot())
+          .difficultySnapshot(snapshot.difficultySnapshot())
+          .tagsSnapshot(snapshot.tagsSnapshot())
+          .columnNameSnapshot(snapshot.columnNameSnapshot())
+          .descriptionSnapshot(snapshot.descriptionSnapshot())
+          .durationMinutesSnapshot(snapshot.durationMinutesSnapshot())
+          .createdAt(savedRecord.getEndTime())
+          .build();
 
       transactionHistoryPort.save(transaction);
     }

@@ -234,7 +234,7 @@ public class TransactionHistoryAdapter implements TransactionHistoryRepository {
     if (referenceId == null || userId == null) {
       return false;
     }
-    return repository.existsByReferenceIdAndUserId(referenceId, userId);
+    return repository.existsByReferenceIdAndUserIdAndHiddenFromHistoryFalse(referenceId, userId);
   }
 
   @Override
@@ -242,7 +242,7 @@ public class TransactionHistoryAdapter implements TransactionHistoryRepository {
     if (id == null || userId == null) {
       return 0;
     }
-    return repository.hideByIdAndUserId(id, userId);
+    return repository.hideByIdAndUserId(id, userId, LocalDateTime.now(clock));
   }
 
   @Override
@@ -250,7 +250,7 @@ public class TransactionHistoryAdapter implements TransactionHistoryRepository {
     if (ids == null || ids.isEmpty() || userId == null) {
       return 0;
     }
-    return repository.hideAllByIdInAndUserId(ids, userId);
+    return repository.hideAllByIdInAndUserId(ids, userId, LocalDateTime.now(clock));
   }
 
   @Override
@@ -386,6 +386,7 @@ public class TransactionHistoryAdapter implements TransactionHistoryRepository {
 
     Expression<BigDecimal> goldPath = root.get("goldAmount");
     Expression<Integer> xpPath = root.get("xpAmount");
+    Expression<Integer> durationPath = root.get("durationMinutesSnapshot");
     Predicate notReversed = cb.isNull(root.get("reversedAt"));
 
     Expression<BigDecimal> goldEarnedExpr = cb.sum(
@@ -405,8 +406,17 @@ public class TransactionHistoryAdapter implements TransactionHistoryRepository {
             .when(cb.and(notReversed, cb.lessThan(xpPath, 0)), cb.neg(xpPath))
             .otherwise(0));
     Expression<Long> totalCountExpr = cb.count(root.get("id"));
+    Expression<Long> totalDurationExpr = cb.sumAsLong(
+        cb.<Integer>selectCase()
+            .when(
+                cb.and(
+                    notReversed,
+                    cb.equal(root.get("transactionType"), TransactionType.FOCUS_COMPLETED),
+                    cb.greaterThan(durationPath, 0)),
+                durationPath)
+            .otherwise(0));
 
-    cq.multiselect(goldEarnedExpr, goldSpentExpr, xpEarnedExpr, xpLostExpr, totalCountExpr)
+    cq.multiselect(goldEarnedExpr, goldSpentExpr, xpEarnedExpr, xpLostExpr, totalCountExpr, totalDurationExpr)
         .where(predicates.toArray(new Predicate[0]));
 
     Tuple result = entityManager.createQuery(cq).getSingleResult();
@@ -418,13 +428,15 @@ public class TransactionHistoryAdapter implements TransactionHistoryRepository {
     Long xpEarned = result.get(2, Long.class);
     Long xpLost = result.get(3, Long.class);
     Long totalCount = result.get(4, Long.class);
+    Long totalDuration = result.get(5, Long.class);
 
     return new TransactionHistorySummary(
         goldEarned != null ? goldEarned : BigDecimal.ZERO,
         goldSpent != null ? goldSpent : BigDecimal.ZERO,
         xpEarned != null ? xpEarned : 0L,
         xpLost != null ? xpLost : 0L,
-        totalCount != null ? totalCount : 0L);
+        totalCount != null ? totalCount : 0L,
+        totalDuration != null ? totalDuration : 0L);
   }
 
   @Override
@@ -432,7 +444,7 @@ public class TransactionHistoryAdapter implements TransactionHistoryRepository {
     if (referenceIds == null || referenceIds.isEmpty() || userId == null) {
       return Optional.of(false);
     }
-    return Optional.of(repository.existsByReferenceIdInAndUserId(referenceIds, userId));
+    return Optional.of(repository.existsByReferenceIdInAndUserIdAndHiddenFromHistoryFalse(referenceIds, userId));
   }
 
   @Override
@@ -604,6 +616,9 @@ public class TransactionHistoryAdapter implements TransactionHistoryRepository {
       int xpAmount,
       List<String> tagsSnapshot,
       String descriptionSnapshot,
+      Integer durationMinutesSnapshot,
+      TaskDifficulty difficultySnapshot,
+      String columnNameSnapshot,
       LocalDateTime createdAt) {
     if (referenceId == null || userId == null) {
       return 0;
@@ -622,6 +637,9 @@ public class TransactionHistoryAdapter implements TransactionHistoryRepository {
     BigDecimal safeGold = goldAmount != null ? goldAmount : BigDecimal.ZERO;
     int safeXp = Math.max(0, xpAmount);
     List<String> safeTags = tagsSnapshot != null ? new ArrayList<>(tagsSnapshot) : new ArrayList<>();
+    Integer safeDuration = (durationMinutesSnapshot != null && durationMinutesSnapshot > 0)
+        ? durationMinutesSnapshot
+        : null;
     for (TransactionHistoryJpaEntity entity : entities) {
       if (nameSnapshot != null && !nameSnapshot.isBlank()) {
         entity.setNameSnapshot(nameSnapshot);
@@ -631,6 +649,9 @@ public class TransactionHistoryAdapter implements TransactionHistoryRepository {
       entity.setXpAmount(safeXp);
       entity.setTagsSnapshot(new ArrayList<>(safeTags));
       entity.setDescriptionSnapshot(cleanDescription);
+      entity.setDurationMinutesSnapshot(safeDuration);
+      entity.setDifficultySnapshot(difficultySnapshot);
+      entity.setColumnNameSnapshot(columnNameSnapshot);
     }
     repository.saveAll(entities);
     if (createdAtChanged) {
@@ -737,16 +758,101 @@ public class TransactionHistoryAdapter implements TransactionHistoryRepository {
   @Override
   public Map<UUID, UUID> findLatestNonReversedDebtPaymentIdByReferenceIds(
       UUID userId, Collection<UUID> referenceIds) {
+    Map<UUID, ActiveDebtPayment> statuses =
+        findLatestNonReversedDebtPaymentStatusByReferenceIds(userId, referenceIds);
+    if (statuses.isEmpty()) {
+      return Map.of();
+    }
+    Map<UUID, UUID> result = new HashMap<>(statuses.size());
+    statuses.forEach((refId, status) -> result.put(refId, status.transactionId()));
+    return result;
+  }
+
+  @Override
+  public Map<UUID, ActiveDebtPayment> findLatestNonReversedDebtPaymentStatusByReferenceIds(
+      UUID userId, Collection<UUID> referenceIds) {
     if (userId == null || referenceIds == null || referenceIds.isEmpty()) {
       return Map.of();
     }
-    Map<UUID, UUID> result = new HashMap<>();
+    Map<UUID, ActiveDebtPayment> result = new HashMap<>();
     for (Object[] row : repository.findActiveDebtPaymentsByUserIdAndReferenceIdsOrderByCreatedAtDesc(
         userId, referenceIds)) {
       if (row != null && row.length >= 2 && row[0] instanceof UUID refId && row[1] instanceof UUID txId) {
-        result.putIfAbsent(refId, txId);
+        boolean hidden = row.length >= 3 && Boolean.TRUE.equals(row[2]);
+        result.putIfAbsent(refId, new ActiveDebtPayment(txId, hidden));
       }
     }
     return result;
+  }
+
+  @Override
+  public List<UUID> findPurgeableHiddenIds(
+      Collection<TransactionType> purgeableTypes, LocalDateTime hiddenBefore, int batchSize) {
+    if (purgeableTypes == null || purgeableTypes.isEmpty() || hiddenBefore == null || batchSize <= 0) {
+      return List.of();
+    }
+    return repository.findPurgeableHiddenIds(purgeableTypes, hiddenBefore, PageRequest.of(0, batchSize));
+  }
+
+  @Override
+  public int deleteAllByIds(Collection<UUID> ids) {
+    if (ids == null || ids.isEmpty()) {
+      return 0;
+    }
+    return repository.deleteAllByIds(ids);
+  }
+
+  @Override
+  public List<UUID> findScrubbableHiddenIds(
+      Collection<TransactionType> retentionTypes, LocalDateTime hiddenBefore, int batchSize) {
+    if (retentionTypes == null || retentionTypes.isEmpty() || hiddenBefore == null || batchSize <= 0) {
+      return List.of();
+    }
+    return repository.findScrubbableHiddenIds(retentionTypes, hiddenBefore, PageRequest.of(0, batchSize));
+  }
+
+  @Override
+  public int scrubHiddenRecordsByIds(Collection<UUID> ids) {
+    if (ids == null || ids.isEmpty()) {
+      return 0;
+    }
+    return repository.scrubHiddenRecordsByIds(ids);
+  }
+
+  @Override
+  public List<UUID> findReversedIdsWithReversalSnapshot(LocalDateTime createdBefore, int batchSize) {
+    if (createdBefore == null || batchSize <= 0) {
+      return List.of();
+    }
+    return repository.findReversedIdsWithReversalSnapshot(createdBefore, PageRequest.of(0, batchSize));
+  }
+
+  @Override
+  public List<ReversalSnapshotCandidate> findActiveRewardBoughtReversalCandidates(
+      LocalDateTime createdBefore, LocalDateTime cursorCreatedAt, UUID cursorId, int batchSize) {
+    if (createdBefore == null || batchSize <= 0) {
+      return List.of();
+    }
+    List<Object[]> rows = repository.findActiveRewardBoughtReversalCandidates(
+        createdBefore, cursorCreatedAt, cursorId, PageRequest.of(0, batchSize));
+    List<ReversalSnapshotCandidate> result = new ArrayList<>(rows.size());
+    for (Object[] row : rows) {
+      if (row != null
+          && row.length >= 3
+          && row[0] instanceof UUID id
+          && row[1] instanceof String snapshot
+          && row[2] instanceof LocalDateTime createdAt) {
+        result.add(new ReversalSnapshotCandidate(id, snapshot, createdAt));
+      }
+    }
+    return result;
+  }
+
+  @Override
+  public int clearReversalSnapshotByIds(Collection<UUID> ids) {
+    if (ids == null || ids.isEmpty()) {
+      return 0;
+    }
+    return repository.clearReversalSnapshotByIds(ids);
   }
 }

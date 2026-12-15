@@ -13,5 +13,12 @@ public record RewardQueueItemRequestDTO(
     String url,
 
     @Schema(description = "Indica se o item da fila foi concluído")
-    Boolean completed
-) {}
+    Boolean completed,
+
+    @Schema(description = "Indica se o tempo de foco gasto com este item deve ser acumulado")
+    Boolean trackTime
+) {
+  public RewardQueueItemRequestDTO(String title, String url, Boolean completed) {
+    this(title, url, completed, null);
+  }
+}

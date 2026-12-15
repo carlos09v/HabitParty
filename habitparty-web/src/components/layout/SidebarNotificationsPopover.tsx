@@ -49,6 +49,7 @@ const POPOVER_OPTIONS = {
 
 export interface SidebarNotificationsPopoverProps {
   className?: string;
+  isMobile?: boolean;
   onNavigate?: () => void;
 }
 
@@ -143,6 +144,7 @@ function NotificationTypeIcon({ type }: { type: SidebarNotification["type"] }) {
 
 export function SidebarNotificationsPopover({
   className,
+  isMobile = false,
   onNavigate,
 }: SidebarNotificationsPopoverProps = {}) {
   const pathname = usePathname();
@@ -227,6 +229,7 @@ export function SidebarNotificationsPopover({
   const hasCritical = unreadNotifications.some(
     (n) => n.severity === "danger" || n.severity === "warning",
   );
+  const showUnreadHighlight = unreadCount > 0 && !isFocusWorkRunning;
 
   const handleNotificationNavigate = (n: SidebarNotification) => {
     markSeenOnNavigate(n);
@@ -274,23 +277,37 @@ export function SidebarNotificationsPopover({
         aria-expanded={isOpen}
         aria-label={t("triggerAria", { count: unreadCount })}
         className={cn(
-          "flex w-full h-9 items-center justify-between px-3 py-2 rounded-lg transition-colors text-body-s outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring border text-left cursor-pointer group select-none",
+          "flex w-full items-center justify-between px-3 rounded-lg transition-colors outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring border text-left cursor-pointer group select-none",
+          isMobile ? "h-11 py-2.5 text-body-s" : "h-8 py-1.5 text-xs",
           isOpen
-            ? "bg-primary/12 dark:bg-primary/20 text-primary dark:text-neutral-50 border-primary/30 dark:border-primary-light/30 font-semibold"
-            : "border-transparent text-neutral-300 hover:bg-neutral-50/6 hover:text-neutral-50 font-medium",
+            ? "bg-primary/12 dark:bg-primary/26 text-primary dark:text-neutral-50 border-primary/30 dark:border-primary-light/40 font-semibold"
+            : showUnreadHighlight
+              ? hasCritical
+                ? "border-danger-500/40 dark:border-danger-400/40 bg-danger-500/8 dark:bg-danger-500/14 text-neutral-50 hover:bg-danger-500/12 dark:hover:bg-danger-500/20 hover:border-danger-500/60 font-semibold"
+                : "border-primary/35 dark:border-primary-light/35 bg-primary/10 dark:bg-primary/18 text-neutral-50 hover:bg-primary/14 dark:hover:bg-primary/24 hover:border-primary/55 font-semibold"
+              : "border-neutral-700/75 dark:border-white/10 bg-surface/40 dark:bg-white/3 text-neutral-300 hover:bg-neutral-50/6 hover:border-neutral-600 dark:hover:bg-white/6 dark:hover:border-white/20 hover:text-neutral-50 font-medium",
         )}
       >
-        <div className="flex items-center gap-3 min-w-0">
+        <div
+          className={cn(
+            "flex items-center min-w-0",
+            isMobile ? "gap-3" : "gap-2.5",
+          )}
+        >
           <span
             className={cn(
               "transition-colors shrink-0",
               isOpen
                 ? "text-primary dark:text-primary-light"
-                : "text-neutral-300 group-hover:text-primary dark:group-hover:text-primary-light",
+                : showUnreadHighlight
+                  ? hasCritical
+                    ? "text-danger-400"
+                    : "text-primary dark:text-primary-light"
+                  : "text-neutral-400 group-hover:text-primary dark:group-hover:text-primary-light",
             )}
             aria-hidden="true"
           >
-            <Bell size={18} />
+            <Bell size={isMobile ? 18 : 16} />
           </span>
           <span className="transition-colors truncate">{t("label")}</span>
         </div>

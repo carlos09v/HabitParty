@@ -190,6 +190,12 @@ class Phase3ConcurrencyTransactionsAndJobsTest {
         "ALTER TABLE transaction_history ADD COLUMN IF NOT EXISTS reversal_snapshot TEXT");
     jdbcTemplate.execute(
         "ALTER TABLE transaction_history ADD COLUMN IF NOT EXISTS reversed_at TIMESTAMP");
+    jdbcTemplate.execute(
+        "ALTER TABLE transaction_history ADD COLUMN IF NOT EXISTS search_text TEXT");
+    jdbcTemplate.execute(
+        "ALTER TABLE transaction_history ADD COLUMN IF NOT EXISTS tags_search TEXT");
+    jdbcTemplate.execute(
+        "ALTER TABLE transaction_history ADD COLUMN IF NOT EXISTS hidden_at TIMESTAMP");
 
     jdbcTemplate.execute("""
         CREATE TABLE IF NOT EXISTS rewards (

@@ -42,6 +42,7 @@ export function resolveFocusRecordDisplay(
     | "itemName"
     | "itemIcon"
     | "inventoryItemId"
+    | "queueItemTitleSnapshot"
     | "taskId"
   >,
   fallbackTitle: string,

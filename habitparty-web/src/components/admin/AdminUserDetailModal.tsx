@@ -7,6 +7,7 @@ import {
   Crown,
   Database,
   ExternalLink,
+  EyeOff,
   Mail,
   ShieldCheck,
   X,
@@ -219,9 +220,20 @@ export function AdminUserDetailModal({
       : normalizedStatus
     : null;
 
+  const hiddenHistoryCount = Math.max(0, storage.hiddenHistoryCount ?? 0);
+  const visibleHistoryCount = Math.max(
+    0,
+    storage.historyCount - hiddenHistoryCount,
+  );
+
   const storageMetricsByKey: Record<
     AdminStorageBreakdownKey,
-    { bytes: number; count: number }
+    {
+      bytes: number;
+      count: number;
+      subLabel?: string;
+      subTooltip?: string;
+    }
   > = {
     tasks: { bytes: storage.tasksBytes, count: storage.tasksCount },
     checklists: {
@@ -232,7 +244,19 @@ export function AdminUserDetailModal({
       bytes: storage.workspacesBytes,
       count: storage.workspacesCount,
     },
-    history: { bytes: storage.historyBytes, count: storage.historyCount },
+    history: {
+      bytes: storage.historyBytes,
+      count: storage.historyCount,
+      ...(hiddenHistoryCount > 0
+        ? {
+            subLabel: t("storage.historyVisibility", {
+              visible: visibleHistoryCount,
+              hidden: hiddenHistoryCount,
+            }),
+            subTooltip: t("storage.historyHiddenTooltip"),
+          }
+        : {}),
+    },
     inventory: { bytes: storage.inventoryBytes, count: storage.inventoryCount },
     focus: { bytes: storage.focusBytes, count: storage.focusCount },
     userRow: { bytes: storage.userRowBytes, count: 1 },
@@ -544,6 +568,18 @@ export function AdminUserDetailModal({
                           count: item.count.toLocaleString(locale),
                         })}
                       </p>
+                      {item.subLabel && (
+                        <p
+                          title={item.subTooltip}
+                          className="mt-0.5 flex items-center gap-1 text-tiny text-gold-ink dark:text-gold font-mono tabular-nums leading-tight"
+                        >
+                          <EyeOff
+                            className="size-3 shrink-0"
+                            aria-hidden="true"
+                          />
+                          <span>{item.subLabel}</span>
+                        </p>
+                      )}
                     </div>
                   </div>
                   <span className="metric-value text-xs font-bold text-neutral-200 dark:text-neutral-300 shrink-0 whitespace-nowrap">

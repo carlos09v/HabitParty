@@ -12,7 +12,11 @@ export interface ResolvedFocusRecordText {
 export function resolveFocusRecordTitle(
   record: Pick<
     FocusRecord,
-    "activityName" | "taskNameSnapshot" | "itemName" | "inventoryItemId"
+    | "activityName"
+    | "taskNameSnapshot"
+    | "itemName"
+    | "inventoryItemId"
+    | "queueItemTitleSnapshot"
   >,
   fallbackTitle: string,
   inventoryFallbackTitle?: string,
@@ -23,12 +27,14 @@ export function resolveFocusRecordTitle(
     record.itemName ||
     (record.inventoryItemId && inventoryFallbackTitle
       ? inventoryFallbackTitle
-      : fallbackTitle);
+      : record.queueItemTitleSnapshot || fallbackTitle);
 
   const subtitle =
     record.activityName && record.taskNameSnapshot
       ? record.taskNameSnapshot
-      : undefined;
+      : record.queueItemTitleSnapshot && title !== record.queueItemTitleSnapshot
+        ? record.queueItemTitleSnapshot
+        : undefined;
 
   return { title, subtitle };
 }

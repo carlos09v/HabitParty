@@ -38,7 +38,7 @@ public class TransactionHistoryMapper {
         .debtRemainingSnapshot(domain.getDebtRemainingSnapshot().orElse(null))
         .reversalSnapshot(domain.getReversalSnapshot().orElse(null))
         .reversedAt(domain.getReversedAt().orElse(null))
-        .hiddenFromHistory(false)
+        .hiddenFromHistory(domain.isHiddenFromHistory())
         .build();
   }
 
@@ -70,6 +70,7 @@ public class TransactionHistoryMapper {
         entity.getDebtRemainingSnapshot(),
         entity.getCreatedAt(),
         entity.getReversalSnapshot(),
-        entity.getReversedAt());
+        entity.getReversedAt(),
+        entity.isHiddenFromHistory());
   }
 }

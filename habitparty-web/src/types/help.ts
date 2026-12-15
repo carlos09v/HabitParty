@@ -27,8 +27,7 @@ export interface HelpFaqItem {
 export interface HelpTableEntry {
   title: string;
   description: string;
-  category?: HelpCategory;
-  categories?: HelpCategory[];
+  categories: HelpCategory[];
   columns: string[];
   rows: Array<Array<string | number>>;
 }

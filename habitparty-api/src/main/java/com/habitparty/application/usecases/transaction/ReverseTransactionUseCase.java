@@ -16,6 +16,7 @@ import com.habitparty.application.ports.FocusRecordRepository;
 import com.habitparty.application.ports.InventoryItemRepository;
 import com.habitparty.application.ports.RewardRepository;
 import com.habitparty.application.ports.TransactionHistoryRepository;
+import com.habitparty.application.ports.TransactionHistoryRepository.ActiveDebtPayment;
 import com.habitparty.application.ports.UserRepository;
 import com.habitparty.application.usecases.reward.RewardLimitValidator;
 import com.habitparty.core.domain.entities.InventoryItem;
@@ -117,10 +118,15 @@ public class ReverseTransactionUseCase {
             "Este pagamento antigo não possui dados de snapshot para estorno automático."));
 
     UUID debtRefId = tx.getReferenceId().orElse(payload.rewardId());
-    Map<UUID, UUID> latestMap = transactionHistoryPort.findLatestNonReversedDebtPaymentIdByReferenceIds(
-        userId, List.of(debtRefId));
-    UUID latestActiveTxId = latestMap.get(debtRefId);
-    if (latestActiveTxId == null || !latestActiveTxId.equals(tx.getId())) {
+    Map<UUID, ActiveDebtPayment> latestMap =
+        transactionHistoryPort.findLatestNonReversedDebtPaymentStatusByReferenceIds(
+            userId, List.of(debtRefId));
+    ActiveDebtPayment latestActive = latestMap.get(debtRefId);
+    if (latestActive == null || !latestActive.transactionId().equals(tx.getId())) {
+      if (latestActive != null && latestActive.hiddenFromHistory()) {
+        throw new DomainValidationException(
+            "Existe um pagamento mais recente desta dívida oculto no extrato. Restaure-o na visualização de registros ocultos para estornar em ordem.");
+      }
       throw new DomainValidationException(
           "Estorne primeiro o pagamento mais recente desta dívida para manter o saldo consistente.");
     }
@@ -217,16 +223,5 @@ public class ReverseTransactionUseCase {
           ? "Sua mochila está lotada com 100 itens! Libere um espaço antes de estornar este item."
           : "Sua mochila atingiu o limite de 20 itens do plano gratuito! Libere um espaço ou assine o Premium para restaurar este item.");
     }
-  }
-
-  public static Map<UUID, Boolean> evaluateReversibility(
-      UUID userId,
-      List<TransactionHistory> pageItems,
-      TransactionHistoryRepository txPort,
-      RewardRepository rewardPort,
-      InventoryItemRepository inventoryItemPort,
-      FocusRecordRepository focusRecordPort) {
-    return TransactionReversibilityEvaluator.evaluateReversibility(
-        userId, pageItems, txPort, rewardPort, inventoryItemPort, focusRecordPort);
   }
 }

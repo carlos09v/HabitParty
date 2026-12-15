@@ -10,6 +10,10 @@ import {
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
+import {
+  RewardQueueTrackTimeBadge,
+  RewardTrackTimeToggleButton,
+} from "@/components/reward/RewardQueueTrackTimeControls";
 import { Input } from "@/components/ui/Input";
 import { REWARD_QUEUE_LIMITS } from "@/utils/rewardQueue";
 import { normalizeSafeExternalUrl, toSafeExternalUrl } from "@/utils/url";
@@ -18,17 +22,20 @@ export interface DraftInitialQueueItem {
   tempId: string;
   title: string;
   url: string | null;
+  trackTime: boolean;
 }
 
 interface RewardInitialQueueSectionProps {
   items: DraftInitialQueueItem[];
-  onAdd: (title: string, url: string | null) => void;
+  supportsTrackTime?: boolean;
+  onAdd: (title: string, url: string | null, trackTime: boolean) => void;
   onRemove: (tempId: string) => void;
   disabled?: boolean;
 }
 
 export function RewardInitialQueueSection({
   items,
+  supportsTrackTime = true,
   onAdd,
   onRemove,
   disabled = false,
@@ -37,7 +44,10 @@ export function RewardInitialQueueSection({
   const [isExpanded, setIsExpanded] = useState(items.length > 0);
   const [draftTitle, setDraftTitle] = useState("");
   const [draftUrl, setDraftUrl] = useState("");
+  const [draftTrackTime, setDraftTrackTime] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const effectiveDraftTrackTime = supportsTrackTime && draftTrackTime;
 
   const isLimitReached =
     items.length >= REWARD_QUEUE_LIMITS.MAX_ITEMS_PER_GROUP;
@@ -71,7 +81,7 @@ export function RewardInitialQueueSection({
     }
 
     setError(null);
-    onAdd(trimmedTitle, normalizedUrl);
+    onAdd(trimmedTitle, normalizedUrl, effectiveDraftTrackTime);
     setDraftTitle("");
     setDraftUrl("");
   };
@@ -143,15 +153,29 @@ export function RewardInitialQueueSection({
               disabled={disabled || isLimitReached}
               className="flex-1 text-xs"
             />
-            <button
-              type="button"
-              onClick={handleAddDraft}
-              disabled={disabled || isLimitReached || !draftTitle.trim()}
-              className="inline-flex items-center justify-center gap-1 px-3 py-1.5 rounded-lg border border-primary/40 bg-primary/12 text-primary dark:text-primary-light text-xs font-semibold hover:bg-primary/20 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
-            >
-              <Plus size={13} aria-hidden="true" />
-              <span>{t("initialQueueAddBtn")}</span>
-            </button>
+            <div className="flex items-center gap-1.5 shrink-0 flex-wrap justify-end">
+              {supportsTrackTime && (
+                <RewardTrackTimeToggleButton
+                  variant="pill"
+                  compact
+                  pressed={effectiveDraftTrackTime}
+                  onToggle={() => setDraftTrackTime((prev) => !prev)}
+                  disabled={disabled || isLimitReached}
+                  label={t("initialQueueTrackTimeTag")}
+                  ariaLabel={t("initialQueueTrackTimeAria")}
+                  title={t("initialQueueTrackTimeTitle")}
+                />
+              )}
+              <button
+                type="button"
+                onClick={handleAddDraft}
+                disabled={disabled || isLimitReached || !draftTitle.trim()}
+                className="inline-flex items-center justify-center gap-1 px-3 py-1.5 rounded-lg border border-primary/40 bg-primary/12 text-primary dark:text-primary-light text-xs font-semibold hover:bg-primary/20 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
+              >
+                <Plus size={13} aria-hidden="true" />
+                <span>{t("initialQueueAddBtn")}</span>
+              </button>
+            </div>
           </div>
 
           <div className="flex items-center gap-2">
@@ -193,9 +217,17 @@ export function RewardInitialQueueSection({
                     className="flex items-center justify-between gap-2 rounded-lg border border-neutral-700/70 dark:border-white/10 bg-card/70 dark:bg-white/[0.03] px-2.5 py-1.5 text-xs"
                   >
                     <div className="flex flex-col min-w-0 flex-1">
-                      <span className="font-medium text-neutral-100 truncate">
-                        {item.title}
-                      </span>
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <span className="font-medium text-neutral-100 truncate">
+                          {item.title}
+                        </span>
+                        <RewardQueueTrackTimeBadge
+                          trackTime={item.trackTime}
+                          supportsTrackTime={supportsTrackTime}
+                          activeLabel={t("initialQueueTrackTimeTag")}
+                          activeTitle={t("initialQueueTrackTimeTitle")}
+                        />
+                      </div>
                       {safeUrl && (
                         <span className="text-tiny text-primary dark:text-primary-light truncate">
                           {safeUrl}

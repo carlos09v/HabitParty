@@ -31,6 +31,9 @@ class FocusRecordJpaRepositoryYieldTest {
   private FocusRecordJpaRepository focusRecordJpaRepository;
 
   @Autowired
+  private com.habitparty.application.ports.FocusRecordRepository focusRecordRepository;
+
+  @Autowired
   private UserRepository userRepository;
 
   @Test
@@ -159,6 +162,69 @@ class FocusRecordJpaRepositoryYieldTest {
     var byActivityOnDay = focusRecordJpaRepository.findAllByUserIdAndFocusActivityIdInEndTimeRange(
         userId, activityId, dayStart, nextDayStart, PageRequest.of(0, 100));
     assertEquals(4, byActivityOnDay.getTotalElements());
+  }
+
+  @Test
+  @DisplayName("Deve somar segundos rastreados por item da fila sem afetar estatísticas produtivas")
+  void shouldSumTrackedSecondsForRewardQueueItems() {
+    User user = createAndSaveUser("queuetrack");
+    UUID userId = user.getId();
+    UUID queueA = UUID.randomUUID();
+    UUID queueB = UUID.randomUUID();
+
+    focusRecordJpaRepository.save(FocusRecordJpaEntity.builder()
+        .id(UUID.randomUUID())
+        .userId(userId)
+        .inventoryItemId(UUID.randomUUID())
+        .rewardQueueItemId(queueA)
+        .queueItemTitleSnapshot("Elden Ring")
+        .startTime(LocalDateTime.of(2026, 11, 20, 18, 0))
+        .endTime(LocalDateTime.of(2026, 11, 20, 18, 45, 30))
+        .recordType(FocusRecordType.STOPWATCH)
+        .durationMinutes(45)
+        .xpEarned(0)
+        .coinsEarned(BigDecimal.ZERO)
+        .build());
+
+    focusRecordJpaRepository.save(FocusRecordJpaEntity.builder()
+        .id(UUID.randomUUID())
+        .userId(userId)
+        .inventoryItemId(UUID.randomUUID())
+        .rewardQueueItemId(queueA)
+        .queueItemTitleSnapshot("Elden Ring")
+        .startTime(LocalDateTime.of(2026, 11, 21, 19, 0))
+        .endTime(LocalDateTime.of(2026, 11, 21, 19, 30))
+        .recordType(FocusRecordType.STOPWATCH)
+        .durationMinutes(30)
+        .xpEarned(0)
+        .coinsEarned(BigDecimal.ZERO)
+        .build());
+
+    focusRecordJpaRepository.save(FocusRecordJpaEntity.builder()
+        .id(UUID.randomUUID())
+        .userId(userId)
+        .inventoryItemId(UUID.randomUUID())
+        .rewardQueueItemId(queueB)
+        .queueItemTitleSnapshot("Hades")
+        .startTime(LocalDateTime.of(2026, 11, 21, 20, 0))
+        .endTime(LocalDateTime.of(2026, 11, 21, 20, 10))
+        .recordType(FocusRecordType.STOPWATCH)
+        .durationMinutes(10)
+        .xpEarned(0)
+        .coinsEarned(BigDecimal.ZERO)
+        .build());
+
+    focusRecordJpaRepository.flush();
+
+    var totals = focusRecordRepository.sumTrackedSecondsByQueueItemIds(
+        userId, java.util.List.of(queueA, queueB));
+    assertEquals(45 * 60 + 30 + 30 * 60, totals.get(queueA));
+    assertEquals(600L, totals.get(queueB));
+
+    var totalsByUser = focusRecordRepository.sumTrackedSecondsByUserId(userId);
+    assertEquals(45 * 60 + 30 + 30 * 60, totalsByUser.get(queueA));
+    assertEquals(600L, totalsByUser.get(queueB));
+    assertEquals(0, focusRecordJpaRepository.findProductiveAnalyticsByUserId(userId).size());
   }
 
   private User createAndSaveUser(String prefix) {

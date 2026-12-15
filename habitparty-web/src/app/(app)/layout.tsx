@@ -14,7 +14,7 @@ import {
 export const instant = false;
 
 export const viewport: Viewport = {
-  colorScheme: "dark light",
+  colorScheme: "light dark",
 };
 
 export async function generateMetadata(): Promise<Metadata> {

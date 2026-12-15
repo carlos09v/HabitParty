@@ -12,7 +12,10 @@ import { useExperienceMode } from "@/hooks/useExperienceMode";
 import { useFocusAnalytics } from "@/hooks/useFocusAnalytics";
 import { dispatchTaskFocusRecorded } from "@/hooks/useFocusTaskSync";
 import { useMidnightRollover } from "@/hooks/useMidnightRollover";
-import type { FocusFilteredActivityInitialPage } from "@/services/focusService";
+import type {
+  FocusFilteredActivityInitialPage,
+  FocusScopedInitialPage,
+} from "@/services/focusService";
 import { useUserStore } from "@/store/userStore";
 import type {
   FocusActivity,
@@ -55,6 +58,8 @@ interface UseFocusRecordsStateParams {
   initialAllInventoryItems: InventoryItemResponseDTO[];
   initialRecords: FocusRecord[];
   initialFilteredActivityPage?: FocusFilteredActivityInitialPage | null;
+  initialScopedPage?: FocusScopedInitialPage | null;
+  initialRecordsScope?: FocusRecordsScope;
   initialSummary?: FocusSummaryData | null;
   initialSummaryActivityId?: string | null;
   initialTotalRecordsCount?: number;
@@ -74,6 +79,8 @@ export function useFocusRecordsState({
   initialAllInventoryItems,
   initialRecords,
   initialFilteredActivityPage = null,
+  initialScopedPage = null,
+  initialRecordsScope = "ALL",
   initialSummary = null,
   initialSummaryActivityId = null,
   initialTotalRecordsCount,
@@ -89,7 +96,14 @@ export function useFocusRecordsState({
   const effectiveTimeZone = storeTimeZone ?? initialTimeZone;
   const todayIso = useMidnightRollover(effectiveTimeZone);
 
-  const [recordsScope, setRecordsScope] = useState<FocusRecordsScope>("ALL");
+  const [recordsScope, setRecordsScope] =
+    useState<FocusRecordsScope>(initialRecordsScope);
+  const prevInitialRecordsScopeRef = useRef(initialRecordsScope);
+  useEffect(() => {
+    if (prevInitialRecordsScopeRef.current === initialRecordsScope) return;
+    prevInitialRecordsScopeRef.current = initialRecordsScope;
+    setRecordsScope(initialRecordsScope);
+  }, [initialRecordsScope]);
 
   const initialScopeKey = initialSummaryActivityId ?? GLOBAL_SUMMARY_KEY;
   const activeScopeKey = selectedActivityId ?? GLOBAL_SUMMARY_KEY;
@@ -105,7 +119,11 @@ export function useFocusRecordsState({
   const [extraRecords, setExtraRecords] = useState<FocusRecord[]>([]);
   const [scopedRecordsByFilter, setScopedRecordsByFilter] = useState<
     Partial<Record<ScopedRecordsFilter, FocusRecord[]>>
-  >({});
+  >(() =>
+    initialScopedPage
+      ? { [initialScopedPage.scope]: initialScopedPage.records }
+      : {},
+  );
   const scopedRecordsByFilterRef = useRef(scopedRecordsByFilter);
   useEffect(() => {
     scopedRecordsByFilterRef.current = scopedRecordsByFilter;
@@ -168,7 +186,13 @@ export function useFocusRecordsState({
 
   const [scopePagination, setScopePagination] = useState<
     Partial<Record<ScopedRecordsFilter, PaginationBucket>>
-  >({});
+  >(() =>
+    initialScopedPage
+      ? {
+          [initialScopedPage.scope]: buildPaginationBucket(initialScopedPage),
+        }
+      : {},
+  );
   const scopePaginationRef = useRef(scopePagination);
   useEffect(() => {
     scopePaginationRef.current = scopePagination;
@@ -292,6 +316,26 @@ export function useFocusRecordsState({
     initialLoadedRecordsPage,
     initialTotalRecordsCount,
   ]);
+
+  const prevInitialScopedPageRef = useRef(initialScopedPage);
+  useEffect(() => {
+    if (
+      !initialScopedPage ||
+      prevInitialScopedPageRef.current === initialScopedPage
+    ) {
+      return;
+    }
+    prevInitialScopedPageRef.current = initialScopedPage;
+    scopePaginationRef.current = {
+      ...scopePaginationRef.current,
+      [initialScopedPage.scope]: buildPaginationBucket(initialScopedPage),
+    };
+    setScopedRecordsByFilter((prev) => ({
+      ...prev,
+      [initialScopedPage.scope]: initialScopedPage.records,
+    }));
+    setScopePagination(scopePaginationRef.current);
+  }, [initialScopedPage]);
 
   const refreshSummaryForScope = useCallback(
     async (activityId: string | null) => {

@@ -39,7 +39,7 @@ public record TransactionHistoryPageResponseDTO(
             tx,
             userZone,
             Boolean.TRUE.equals(reversibleByTxId != null ? reversibleByTxId.get(tx.getId()) : null),
-            !tx.isReversed()))
+            tx.isNoteEditable()))
         .toList();
     return new TransactionHistoryPageResponseDTO(
         items,

@@ -21,6 +21,21 @@ const HELP_UPDATES_TABS: readonly HelpUpdatesTab[] = [
   "roadmap",
 ] as const;
 
+function formatVersionRange(first?: string, last?: string): string {
+  if (!first) return "";
+  if (!last || first === last) return first;
+  return `${first} – ${last}`;
+}
+
+const RELEASED_RANGE = formatVersionRange(
+  RELEASED_APP_VERSIONS_DESC.at(-1)?.version,
+  RELEASED_APP_VERSIONS_DESC[0]?.version,
+);
+const UPCOMING_RANGE = formatVersionRange(
+  UPCOMING_APP_VERSIONS[0]?.version,
+  UPCOMING_APP_VERSIONS.at(-1)?.version,
+);
+
 /**
  * Seção de Novidades, Changelog e Roadmap na Central de Ajuda.
  * Implementa o padrão WAI-ARIA Tabs (com navegação por setas e foco sincronizado)
@@ -42,7 +57,9 @@ export function HelpChangelogSection() {
       : UPCOMING_APP_VERSIONS;
 
   const getTabId = (tab: HelpUpdatesTab) => `${baseId}-tab-${tab}`;
+  const getPanelId = (tab: HelpUpdatesTab) => `${baseId}-panel-${tab}`;
   const activeTabId = getTabId(activeTab);
+  const activePanelId = getPanelId(activeTab);
 
   const handleTabKeyDown = (
     e: KeyboardEvent<HTMLButtonElement>,
@@ -73,7 +90,7 @@ export function HelpChangelogSection() {
     <section
       id="novidades"
       aria-labelledby={headingId}
-      className="flex flex-col gap-4 pt-6 border-t border-neutral-700/75 dark:border-white/[0.09] scroll-mt-24"
+      className="flex flex-col gap-4 pt-6 border-t border-neutral-700/75 dark:border-white/9 scroll-mt-24"
     >
       <div className="flex flex-col gap-1.5">
         <AppSectionHeader
@@ -102,6 +119,7 @@ export function HelpChangelogSection() {
                     type="button"
                     role="tab"
                     aria-selected={isSelected}
+                    aria-controls={getPanelId(tab)}
                     tabIndex={isSelected ? 0 : -1}
                     onClick={() => setActiveTab(tab)}
                     onKeyDown={(e) => handleTabKeyDown(e, index)}
@@ -123,19 +141,24 @@ export function HelpChangelogSection() {
                         aria-hidden="true"
                       />
                     )}
-                    <span>{t(`tabs.${tab}`)}</span>
+                    <span>
+                      {t(`tabs.${tab}`, {
+                        range: isChangelog ? RELEASED_RANGE : UPCOMING_RANGE,
+                      })}
+                    </span>
                   </button>
                 );
               })}
             </div>
           }
         />
-        <p className="editorial-prose text-body-s text-neutral-300 max-w-[70ch] leading-relaxed">
+        <p className="editorial-prose text-body-s text-neutral-300 leading-relaxed">
           {t("sectionSubtitle")}
         </p>
       </div>
 
       <div
+        id={activePanelId}
         role="tabpanel"
         aria-labelledby={activeTabId}
         // biome-ignore lint/a11y/noNoninteractiveTabindex: Painel de aba focável conforme padrão WAI-ARIA quando não contém controles interativos
@@ -193,7 +216,7 @@ export function HelpChangelogSection() {
 
               <ul
                 className={cn(
-                  "editorial-prose space-y-2 pt-3 border-t border-neutral-700/60 dark:border-white/[0.08]",
+                  "editorial-prose space-y-2 pt-3 border-t border-neutral-700/60 dark:border-white/8",
                   isLastOdd &&
                     "md:grid md:grid-cols-2 md:gap-x-6 md:gap-y-2 md:space-y-0",
                 )}

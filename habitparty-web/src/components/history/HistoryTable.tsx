@@ -37,8 +37,12 @@ import type {
 import type { DateFormat, TimeFormat } from "@/types/ui";
 import { cn } from "@/utils/cn";
 import {
+  buildHistoryHref,
   groupTransactionsByDay,
+  hasActiveHistoryFilters,
   isChronologicalHistorySort,
+  type NormalizedHistoryQuery,
+  resolveLocalizedTransactionName,
   type TransactionDayLabels,
   type TransactionMetadataLabels,
 } from "@/utils/historyUtils";
@@ -55,7 +59,9 @@ interface HistoryTableProps {
   initialTimeZone?: string | null;
   sort?: HistorySortOption;
   hasActiveFilters?: boolean;
-  /** Habilita seleção múltipla com "Selecionar tudo" e exclusão em lote. */
+  isHiddenView?: boolean;
+  query?: NormalizedHistoryQuery;
+  /** Habilita seleção múltipla com "Selecionar tudo" e exclusão/restauração em lote. */
   selectable?: boolean;
 }
 
@@ -67,9 +73,12 @@ export function HistoryTable({
   initialTimeZone,
   sort = "NEWEST",
   hasActiveFilters = false,
+  isHiddenView = false,
+  query,
   selectable = false,
 }: HistoryTableProps) {
   const t = useTranslations("history.table");
+  const tRow = useTranslations("history.row");
   const tUtils = useTranslations("history.utils");
   const { isGamified } = useExperienceMode();
   const locale = useLocale() as AppLocale;
@@ -116,6 +125,26 @@ export function HistoryTable({
     [],
   );
 
+  const handleFilterByTag = useCallback(
+    (tag: string) => {
+      const baseQuery: Partial<NormalizedHistoryQuery> = query
+        ? { ...query, tag, page: 1 }
+        : { tag, page: 1 };
+      setSelectedTransaction(null);
+      router.replace(buildHistoryHref(pathname, baseQuery), { scroll: false });
+    },
+    [pathname, query, router],
+  );
+
+  const getFilterByTagAria = useCallback(
+    (tag: string) => tRow("filterByTagAria", { tag }),
+    [tRow],
+  );
+
+  const hasNonVisibilityFilters = query
+    ? hasActiveHistoryFilters({ ...query, visibility: "VISIBLE" })
+    : hasActiveFilters && !isHiddenView;
+
   const {
     pendingDelete,
     setPendingDelete,
@@ -129,12 +158,16 @@ export function HistoryTable({
     isBulkModalOpen,
     setIsBulkModalOpen,
     isBulkDeleting,
+    isBulkRestoring,
+    restoringId,
     desktopSelectAllRef,
     mobileSelectAllRef,
     handleToggleSelect,
     handleToggleSelectAll,
     handleClearSelection,
     handleConfirmBulkDelete,
+    handleConfirmBulkRestore,
+    handleRequestRestore,
     handleRequestDelete,
     handleRequestReverse,
     handleConfirmReverse,
@@ -223,6 +256,33 @@ export function HistoryTable({
               >[0],
             )
           : rewardCategory,
+      formatBoxOpenedName: (itemName: string) =>
+        isGamified
+          ? tUtils("localizedNames.boxOpenedGamified", { name: itemName })
+          : tUtils("localizedNames.boxOpenedProductivity", { name: itemName }),
+      formatBadHabitPenaltyName: (taskName: string) =>
+        isGamified
+          ? tUtils("localizedNames.badHabitPenaltyGamified", { name: taskName })
+          : tUtils("localizedNames.badHabitPenaltyProductivity", {
+              name: taskName,
+            }),
+      formatMissedDeadlineName: (taskName: string) =>
+        isGamified
+          ? tUtils("localizedNames.missedDeadlineGamified", { name: taskName })
+          : tUtils("localizedNames.missedDeadlineProductivity", {
+              name: taskName,
+            }),
+      formatFailedTaskName: (taskName: string) =>
+        isGamified
+          ? tUtils("localizedNames.failedTaskGamified", { name: taskName })
+          : tUtils("localizedNames.failedTaskProductivity", { name: taskName }),
+      freeFocusSessionLabel: tUtils("localizedNames.freeFocusSession"),
+      formatStreakProtectionName: (days: string) =>
+        tUtils("localizedNames.streakProtection", { days }),
+      formatArtifactDropDescription: (code: string) =>
+        tUtils("localizedNames.artifactDrop", { code }),
+      formatProtectedDayDescription: (date: string, days: string) =>
+        tUtils("localizedNames.protectedDay", { date, days }),
     }),
     [tUtils, isGamified],
   );
@@ -340,28 +400,49 @@ export function HistoryTable({
           {/* LISTA AGRUPADA POR DIA OU ESTADO VAZIO DIFERENCIADO */}
           {transactions.length === 0 ? (
             <CatalogEmptyState
-              icon={hasActiveFilters ? HistoryIcon : ReceiptText}
+              icon={hasNonVisibilityFilters ? HistoryIcon : ReceiptText}
               title={
-                hasActiveFilters ? t("emptyFilteredTitle") : t("emptyTitle")
+                isHiddenView && !hasNonVisibilityFilters
+                  ? t("emptyHiddenTitle")
+                  : hasNonVisibilityFilters
+                    ? t("emptyFilteredTitle")
+                    : t("emptyTitle")
               }
               description={
-                hasActiveFilters
-                  ? isGamified
-                    ? t("emptyFilteredDescription")
-                    : t("emptyFilteredDescriptionProductivity")
-                  : isGamified
-                    ? t("emptyDescription")
-                    : t("emptyDescriptionProductivity")
+                isHiddenView && !hasNonVisibilityFilters
+                  ? t("emptyHiddenDescription")
+                  : hasNonVisibilityFilters
+                    ? isGamified
+                      ? t("emptyFilteredDescription")
+                      : t("emptyFilteredDescriptionProductivity")
+                    : isGamified
+                      ? t("emptyDescription")
+                      : t("emptyDescriptionProductivity")
               }
               action={
-                hasActiveFilters ? (
+                hasNonVisibilityFilters ? (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      router.replace(
+                        isHiddenView
+                          ? buildHistoryHref(pathname, { visibility: "HIDDEN" })
+                          : pathname,
+                        { scroll: false },
+                      )
+                    }
+                    className={APP_ACTION_SECONDARY}
+                  >
+                    <RotateCcw size={13} aria-hidden="true" />
+                    <span>{t("emptyFilteredClear")}</span>
+                  </button>
+                ) : isHiddenView ? (
                   <button
                     type="button"
                     onClick={() => router.replace(pathname, { scroll: false })}
                     className={APP_ACTION_SECONDARY}
                   >
-                    <RotateCcw size={13} aria-hidden="true" />
-                    <span>{t("emptyFilteredClear")}</span>
+                    <span>{t("emptyHiddenBackToStatement")}</span>
                   </button>
                 ) : (
                   <Link href="/tasks" className={APP_ACTION_PRIMARY}>
@@ -377,9 +458,13 @@ export function HistoryTable({
                   key={tx.id || `${tx.createdAt}-${tx.name}`}
                   transaction={tx}
                   showTimeOnly={false}
+                  isHiddenView={isHiddenView}
                   onSelectTransaction={handleSelectTransaction}
                   onRequestDelete={handleRequestDelete}
                   onRequestReverse={handleRequestReverse}
+                  onRequestRestore={handleRequestRestore}
+                  onFilterByTag={handleFilterByTag}
+                  isRestoring={Boolean(tx.id && restoringId === tx.id)}
                   selectable={showSelection}
                   isSelected={Boolean(tx.id && visibleSelectedIds.has(tx.id))}
                   onToggleSelect={handleToggleSelect}
@@ -424,9 +509,13 @@ export function HistoryTable({
                         key={tx.id || `${tx.createdAt}-${tx.name}`}
                         transaction={tx}
                         showTimeOnly
+                        isHiddenView={isHiddenView}
                         onSelectTransaction={handleSelectTransaction}
                         onRequestDelete={handleRequestDelete}
                         onRequestReverse={handleRequestReverse}
+                        onRequestRestore={handleRequestRestore}
+                        onFilterByTag={handleFilterByTag}
+                        isRestoring={Boolean(tx.id && restoringId === tx.id)}
                         selectable={showSelection}
                         isSelected={Boolean(
                           tx.id && visibleSelectedIds.has(tx.id),
@@ -450,8 +539,16 @@ export function HistoryTable({
       {showSelection && (
         <HistoryBulkActionBar
           selectedCount={selectedCount}
+          mode={isHiddenView ? "restore" : "delete"}
+          isProcessing={isHiddenView ? isBulkRestoring : isBulkDeleting}
           onClearSelection={handleClearSelection}
-          onOpenBulkDeleteModal={() => setIsBulkModalOpen(true)}
+          onPrimaryAction={
+            isHiddenView
+              ? () => {
+                  void handleConfirmBulkRestore();
+                }
+              : () => setIsBulkModalOpen(true)
+          }
         />
       )}
 
@@ -460,8 +557,15 @@ export function HistoryTable({
         isOpen={Boolean(selectedTransaction)}
         onClose={handleCloseDrawer}
         transaction={selectedTransaction}
+        isHiddenView={isHiddenView}
+        isRestoring={Boolean(
+          selectedTransaction?.id && restoringId === selectedTransaction.id,
+        )}
         onRequestDelete={handleRequestDelete}
         onRequestReverse={handleRequestReverse}
+        onRequestRestore={handleRequestRestore}
+        onFilterByTag={handleFilterByTag}
+        getFilterByTagAria={getFilterByTagAria}
         onUpdateNote={handleUpdateNote}
         suspendDismiss={Boolean(pendingDelete || pendingReverse)}
         dateFormat={dateFormat}
@@ -476,6 +580,7 @@ export function HistoryTable({
         isGamified={isGamified}
         locale={locale}
         isReversing={isReversing}
+        metadataLabels={metadataLabels}
         onClose={() => setPendingReverse(null)}
         onConfirm={handleConfirmReverse}
       />
@@ -492,7 +597,12 @@ export function HistoryTable({
               ? "deleteModal.description"
               : "deleteModal.descriptionProductivity",
             {
-              name: pendingDelete.name || t("deleteModal.defaultItemName"),
+              name:
+                resolveLocalizedTransactionName(
+                  pendingDelete.name,
+                  pendingDelete.transactionType || "TASK_COMPLETED",
+                  metadataLabels,
+                ) || t("deleteModal.defaultItemName"),
               bold: (chunks) => <strong>{chunks}</strong>,
             },
           )}

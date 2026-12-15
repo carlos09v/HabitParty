@@ -12,11 +12,13 @@ import type {
   RewardQueueItemDTO,
 } from "@/types/reward";
 import { groupRewardsForShowcase, isDebtReward } from "@/utils/rewardGrouping";
+import { toRewardTypeMessageKey } from "@/utils/rewardMapper";
 
 export interface RewardQueueModalTarget {
   rewardId: string;
   rewardIds: Set<string>;
   title: string;
+  supportsTrackTime: boolean;
   initialItems: RewardQueueItemDTO[];
 }
 
@@ -42,6 +44,7 @@ export function useRewardQueueModal({ setRewards }: UseRewardQueueModalParams) {
         rewardId: reward.id,
         rewardIds: new Set(variantIds),
         title: groupContext?.displayTitle || reward.title,
+        supportsTrackTime: toRewardTypeMessageKey(reward.type) === "TimeBased",
         initialItems: mergedItems,
       });
     },

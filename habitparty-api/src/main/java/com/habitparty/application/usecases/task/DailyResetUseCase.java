@@ -587,7 +587,7 @@ public class DailyResetUseCase {
           : columnNamesById.computeIfAbsent(task.getBoardColumnId(),
               id -> TaskGamificationHelper.resolveColumnName(boardColumnPort, task));
       penaltyTransactions.add(TaskGamificationHelper.buildPenaltyTransaction(
-          task.getUserId(), task, penalty, TransactionType.TASK_FAILED, namePrefix, columnName));
+          task.getUserId(), task, penalty, TransactionType.TASK_FAILED, namePrefix, columnName, clock));
     }
     if (penaltyTransactions.size() == 1) {
       transactionPort.save(penaltyTransactions.get(0));

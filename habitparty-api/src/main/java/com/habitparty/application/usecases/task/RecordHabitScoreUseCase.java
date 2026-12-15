@@ -185,7 +185,7 @@ public class RecordHabitScoreUseCase {
       userPort.save(user);
 
       TransactionHistory negativeTransaction = TaskGamificationHelper.buildPenaltyTransaction(
-          userIdLogado, habit, penalty, TransactionType.BAD_HABIT_PENALTY, "Penalidade de hábito: ", columnName);
+          userIdLogado, habit, penalty, TransactionType.BAD_HABIT_PENALTY, "Penalidade de hábito: ", columnName, clock);
       transactionPort.save(negativeTransaction);
 
       return new HabitScoreResult(taskPort.save(habit), false, null, null, penalty.xp(), penalty.coins());

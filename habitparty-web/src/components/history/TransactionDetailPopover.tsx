@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  ArchiveRestore,
   ArrowDownLeft,
   ArrowUpRight,
   Calendar,
@@ -9,6 +10,7 @@ import {
   ExternalLink,
   FolderKanban,
   HelpCircle,
+  ListChecks,
   RotateCcw,
   Tag,
   Timer,
@@ -25,11 +27,8 @@ import { XpAmount } from "@/components/ui/reward/XpAmount";
 import { SlideOverDrawer } from "@/components/ui/SlideOverDrawer";
 import { TRANSACTION_CONTEXT_ROUTE_MAP } from "@/constants/history";
 import { useCopyFeedback } from "@/hooks/useCopyFeedback";
-import { useDateFormat } from "@/hooks/useDateFormat";
 import { useExperienceMode } from "@/hooks/useExperienceMode";
-import { useTimeFormat } from "@/hooks/useTimeFormat";
 import type { AppLocale } from "@/i18n/config";
-import { useUserStore } from "@/store/userStore";
 import type { TransactionHistoryResponseDTO } from "@/types/history";
 import type { DateFormat, TimeFormat } from "@/types/ui";
 import { cn } from "@/utils/cn";
@@ -45,10 +44,18 @@ interface TransactionDetailPopoverProps {
   isOpen: boolean;
   onClose: () => void;
   transaction: TransactionHistoryResponseDTO | null;
+  isHiddenView?: boolean;
+  isRestoring?: boolean;
   /** Solicita exclusão (a confirmação é exibida pelo componente pai). */
   onRequestDelete?: (transaction: TransactionHistoryResponseDTO) => void;
   /** Solicita estorno real (a confirmação é exibida pelo componente pai). */
   onRequestReverse?: (transaction: TransactionHistoryResponseDTO) => void;
+  /** Restaura registro oculto no extrato. */
+  onRequestRestore?: (transaction: TransactionHistoryResponseDTO) => void;
+  /** Aplica filtro exato por tag e fecha o drawer. */
+  onFilterByTag?: (tag: string) => void;
+  /** Rótulo acessível para botões de filtro por tag. */
+  getFilterByTagAria?: (tag: string) => string;
   /** Persiste edição inline de descrição/anotação da transação. */
   onUpdateNote?: (
     transactionId: string,
@@ -56,8 +63,8 @@ interface TransactionDetailPopoverProps {
   ) => Promise<boolean>;
   /** Suspende o fechamento por clique-fora/ESC (ex.: modal de confirmação aberto por cima). */
   suspendDismiss?: boolean;
-  dateFormat?: DateFormat;
-  timeFormat?: TimeFormat;
+  dateFormat: DateFormat;
+  timeFormat: TimeFormat;
   userTimeZone?: string | null;
   metadataLabels?: TransactionMetadataLabels;
 }
@@ -78,8 +85,13 @@ export function TransactionDetailPopover(props: TransactionDetailPopoverProps) {
     <TransactionDetailPopoverContent
       onClose={props.onClose}
       transaction={props.transaction}
+      isHiddenView={props.isHiddenView}
+      isRestoring={props.isRestoring}
       onRequestDelete={props.onRequestDelete}
       onRequestReverse={props.onRequestReverse}
+      onRequestRestore={props.onRequestRestore}
+      onFilterByTag={props.onFilterByTag}
+      getFilterByTagAria={props.getFilterByTagAria}
       onUpdateNote={props.onUpdateNote}
       suspendDismiss={props.suspendDismiss}
       dateFormat={props.dateFormat}
@@ -93,25 +105,24 @@ export function TransactionDetailPopover(props: TransactionDetailPopoverProps) {
 function TransactionDetailPopoverContent({
   onClose,
   transaction,
+  isHiddenView = false,
+  isRestoring = false,
   onRequestDelete,
   onRequestReverse,
+  onRequestRestore,
+  onFilterByTag,
+  getFilterByTagAria,
   onUpdateNote,
   suspendDismiss = false,
-  dateFormat: propDateFormat,
-  timeFormat: propTimeFormat,
-  userTimeZone: propUserTimeZone,
+  dateFormat,
+  timeFormat,
+  userTimeZone,
   metadataLabels,
 }: TransactionDetailPopoverContentProps) {
   const t = useTranslations("history.detailPopover");
   const tUtils = useTranslations("history.utils");
   const { isGamified } = useExperienceMode();
   const locale = useLocale() as AppLocale;
-  const { dateFormat: hookDateFormat } = useDateFormat();
-  const { timeFormat: hookTimeFormat } = useTimeFormat();
-  const storeUserTimeZone = useUserStore((s) => s.user?.timezone);
-  const dateFormat = propDateFormat ?? hookDateFormat;
-  const timeFormat = propTimeFormat ?? hookTimeFormat;
-  const userTimeZone = propUserTimeZone ?? storeUserTimeZone;
 
   const titleId = useId();
   const {
@@ -141,10 +152,18 @@ function TransactionDetailPopoverContent({
   const xp = transaction.xpAmount ?? 0;
   const isReversed = Boolean(transaction.reversedAt);
   const canReverse = Boolean(
-    !isReversed && transaction.reversible && onRequestReverse && transaction.id,
+    !isHiddenView &&
+      !isReversed &&
+      transaction.reversible &&
+      onRequestReverse &&
+      transaction.id,
+  );
+  const canRestore = Boolean(
+    isHiddenView && onRequestRestore && transaction.id,
   );
   const canEditNote = Boolean(
-    !isReversed &&
+    !isHiddenView &&
+      !isReversed &&
       transaction.noteEditable !== false &&
       onUpdateNote &&
       transaction.id,
@@ -164,8 +183,11 @@ function TransactionDetailPopoverContent({
       ? transaction.debtRemainingSnapshot
       : null;
   const isPartialDebtPayment = debtRemaining !== null && debtRemaining > 0;
-  const tags = transaction.tags || [];
-  const description = transaction.description?.trim();
+  const tags = metadata.displayTags;
+  const description = metadata.displayDescription;
+  const showEffortRow =
+    typeof transaction.effortUnits === "number" && transaction.effortUnits > 1;
+  const showChecklistRow = transaction.checklistCompleted === true;
 
   const handleCopyId = () => {
     void copyId(transaction.id, {
@@ -180,10 +202,28 @@ function TransactionDetailPopoverContent({
   const showRewardMeta = metadata.hasRewardMetadata;
   const isSessionNotesBlock = metadata.isFocus || isTimeCouponConsumed;
 
+  const focusSearchTerm = transaction.name?.trim();
+  const rawFocusQuery = focusSearchTerm?.split(" • ")[0]?.trim();
+  const focusQuery =
+    rawFocusQuery && rawFocusQuery !== "Sessão de Foco Livre"
+      ? rawFocusQuery
+      : "";
   const routeConfig = transaction.referenceId
     ? isTimeCouponConsumed
-      ? { href: "/focus", routeKey: "focus" as const }
-      : TRANSACTION_CONTEXT_ROUTE_MAP[metadata.resolvedType]
+      ? {
+          href: focusSearchTerm
+            ? `/focus?scope=INVENTORY&q=${encodeURIComponent(focusSearchTerm)}`
+            : "/focus?scope=INVENTORY",
+          routeKey: "focus" as const,
+        }
+      : metadata.resolvedType === "FOCUS_COMPLETED"
+        ? {
+            href: focusQuery
+              ? `/focus?q=${encodeURIComponent(focusQuery)}`
+              : "/focus",
+            routeKey: "focus" as const,
+          }
+        : TRANSACTION_CONTEXT_ROUTE_MAP[metadata.resolvedType]
     : undefined;
   const contextualRouteLabel = routeConfig
     ? routeConfig.routeKey === "inventory"
@@ -266,9 +306,9 @@ function TransactionDetailPopoverContent({
 
             <h2
               id={titleId}
-              className="text-base font-bold text-neutral-50 leading-snug break-words"
+              className="text-base font-bold text-neutral-50 leading-snug wrap-break-word"
             >
-              {transaction.name || t("defaultTransactionName")}
+              {metadata.displayName || t("defaultTransactionName")}
             </h2>
           </div>
         </div>
@@ -308,7 +348,12 @@ function TransactionDetailPopoverContent({
                   : t("coinChangeLabelProductivity")}
               </span>
             </span>
-            <div className="flex items-center gap-1">
+            <div
+              className={cn(
+                "flex items-center gap-1",
+                isReversed && gold !== 0 && "line-through opacity-65",
+              )}
+            >
               <CoinAmount amount={gold} size="lg" withGlow={false} />
             </div>
           </div>
@@ -317,7 +362,12 @@ function TransactionDetailPopoverContent({
             <span className="metric-label truncate">
               {isGamified ? t("xpLabel") : t("xpLabelProductivity")}
             </span>
-            <div className="flex items-center gap-1">
+            <div
+              className={cn(
+                "flex items-center gap-1",
+                isReversed && xp !== 0 && "line-through opacity-65",
+              )}
+            >
               <XpAmount amount={xp} size="lg" withIcon />
             </div>
           </div>
@@ -505,12 +555,31 @@ function TransactionDetailPopoverContent({
             </div>
           )}
 
-          {metadata.isFocus && tags.length > 0 && (
-            <div className="flex items-center justify-between py-1.5 border-b border-neutral-700/60 dark:border-white/[0.07]">
+          {showEffortRow && (
+            <div className="flex items-center justify-between py-1.5 border-b border-neutral-700/60 dark:border-white/7">
+              <dt className="text-neutral-400">{t("effortUnitsLabel")}</dt>
+              <dd className="inline-flex items-center px-2 py-0.5 rounded-md border border-amber-500/35 dark:border-gold/30 bg-amber-500/12 dark:bg-gold/12 text-gold-ink dark:text-gold font-mono font-semibold text-label-g tabular-nums">
+                {transaction.effortUnits}x
+              </dd>
+            </div>
+          )}
+
+          {showChecklistRow && (
+            <div className="flex items-center justify-between py-1.5 border-b border-neutral-700/60 dark:border-white/7">
+              <dt className="text-neutral-400">{t("checklistLabel")}</dt>
+              <dd className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-emerald-500/30 bg-emerald-500/12 text-success-300 dark:text-emerald-300 font-semibold text-label-g">
+                <ListChecks size={12} aria-hidden="true" />
+                <span>{t("checklistCompletedValue")}</span>
+              </dd>
+            </div>
+          )}
+
+          {metadata.focusDurationLabel && (
+            <div className="flex items-center justify-between py-1.5 border-b border-neutral-700/60 dark:border-white/7">
               <dt className="text-neutral-400">{t("sessionDurationLabel")}</dt>
               <dd className="inline-flex items-center gap-1 font-mono font-semibold text-gold-ink dark:text-gold bg-amber-500/12 dark:bg-gold/12 border-amber-500/35 dark:border-gold/30 px-2 py-0.5 rounded-md border text-label-g tabular-nums">
                 <Timer size={12} aria-hidden="true" />
-                {tags[0]}
+                {metadata.focusDurationLabel}
               </dd>
             </div>
           )}
@@ -551,20 +620,32 @@ function TransactionDetailPopoverContent({
           )}
         </dl>
 
-        {tags.length > 0 && (!metadata.isFocus || tags.length > 1) && (
+        {tags.length > 0 && (
           <div className="flex flex-col gap-1.5">
             <span className="text-neutral-400 flex items-center gap-1 text-label-g font-semibold">
               <Tag size={12} aria-hidden="true" /> {t("linkedTagsLabel")}
             </span>
             <div className="flex items-center gap-1.5 flex-wrap">
-              {(metadata.isFocus ? tags.slice(1) : tags).map((tag) => (
-                <span
-                  key={tag}
-                  className="inline-flex items-center px-2 py-0.5 rounded-md bg-surface border border-neutral-700/75 dark:bg-white/5 dark:border-white/10 text-neutral-200 font-medium text-tiny"
-                >
-                  #{tag}
-                </span>
-              ))}
+              {tags.map((tag) =>
+                onFilterByTag ? (
+                  <button
+                    key={tag}
+                    type="button"
+                    onClick={() => onFilterByTag(tag)}
+                    aria-label={getFilterByTagAria?.(tag)}
+                    className="inline-flex items-center px-2 py-0.5 rounded-md bg-surface border border-neutral-700/75 dark:bg-white/5 dark:border-white/10 text-neutral-200 hover:text-primary dark:hover:text-primary-light hover:border-primary/40 dark:hover:border-primary-light/40 font-medium text-tiny transition-colors cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+                  >
+                    #{tag}
+                  </button>
+                ) : (
+                  <span
+                    key={tag}
+                    className="inline-flex items-center px-2 py-0.5 rounded-md bg-surface border border-neutral-700/75 dark:bg-white/5 dark:border-white/10 text-neutral-200 font-medium text-tiny"
+                  >
+                    #{tag}
+                  </span>
+                ),
+              )}
             </div>
           </div>
         )}
@@ -591,8 +672,19 @@ function TransactionDetailPopoverContent({
       </div>
 
       {/* RODAPÉ */}
-      <footer className="p-3.5 sm:p-4 border-t border-neutral-700/75 dark:border-white/10 flex items-center justify-between gap-2 bg-surface/50 dark:bg-white/[0.02] shrink-0">
+      <footer className="p-3.5 sm:p-4 border-t border-neutral-700/75 dark:border-white/10 flex items-center justify-between gap-2 bg-surface/50 dark:bg-white/2 shrink-0">
         <div className="flex items-center gap-1.5">
+          {canRestore && (
+            <button
+              type="button"
+              disabled={isRestoring}
+              onClick={() => onRequestRestore?.(transaction)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-primary hover:bg-primary-dark text-on-primary transition-colors cursor-pointer disabled:opacity-60 outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+            >
+              <ArchiveRestore size={13} aria-hidden="true" />
+              <span>{t("restoreButton")}</span>
+            </button>
+          )}
           {canReverse && (
             <button
               type="button"
@@ -603,7 +695,7 @@ function TransactionDetailPopoverContent({
               <span>{t("reverseButton")}</span>
             </button>
           )}
-          {onRequestDelete && transaction.id && (
+          {!isHiddenView && onRequestDelete && transaction.id && (
             <button
               type="button"
               onClick={() => onRequestDelete(transaction)}

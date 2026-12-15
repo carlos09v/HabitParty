@@ -58,6 +58,7 @@ interface FocusSidebarRightProps {
   onClearSelectedActivity?: () => void;
   selectedDateKey?: string | null;
   onSelectDateKey?: (dateKey: string | null) => void;
+  initialSearchQuery?: string;
   className?: string;
 }
 
@@ -100,6 +101,7 @@ export function FocusSidebarRight({
   onClearSelectedActivity,
   selectedDateKey: controlledSelectedDateKey,
   onSelectDateKey,
+  initialSearchQuery = "",
   className,
 }: FocusSidebarRightProps) {
   const t = useTranslations("focus.sidebar");
@@ -232,6 +234,7 @@ export function FocusSidebarRight({
             onClearSelectedActivity={onClearSelectedActivity}
             selectedDateKey={selectedDateKey}
             onClearSelectedDateKey={() => handleSelectDateKey(null)}
+            initialSearchQuery={initialSearchQuery}
           />
         </>
       )}

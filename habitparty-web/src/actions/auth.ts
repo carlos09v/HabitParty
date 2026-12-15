@@ -12,7 +12,13 @@ import {
   ONBOARDING_PENDING_COOKIE_NAME,
 } from "@/api/jwtUtils";
 import { actionApi, getMutableServerAuthToken, serverApi } from "@/api/server";
-import { getThemePolarity, isValidThemeId } from "@/constants/themes";
+import {
+  DARK_THEME_ID,
+  DEFAULT_POLARITY,
+  DEFAULT_THEME_ID,
+  getThemePolarity,
+  isValidThemeId,
+} from "@/constants/themes";
 import type { CreateUserDTO, UserResponseDTO } from "@/types/user";
 import {
   BOARD_LAYOUT_MAP_COOKIE_NAME,
@@ -53,6 +59,44 @@ async function setThemeCookiesFromUser(user?: UserResponseDTO) {
   }
 
   writeUiStylePreferenceCookie(cookieStore, user.uiStyle);
+}
+
+function shouldApplyPreSignupDarkTheme(
+  cookieStore: Awaited<ReturnType<typeof cookies>>,
+  user: UserResponseDTO,
+): boolean {
+  const hasExplicitTheme = Boolean(cookieStore.get("theme")?.value);
+  const rawSitePolarity = cookieStore.get("sitePolarity")?.value;
+  return Boolean(
+    !hasExplicitTheme &&
+      rawSitePolarity === "dark" &&
+      (!user.theme || user.theme === DEFAULT_THEME_ID),
+  );
+}
+
+async function resolvePreSignupDarkThemeIfSelected(
+  accessToken: string,
+  user: UserResponseDTO,
+): Promise<UserResponseDTO> {
+  const cookieStore = await cookies();
+  if (!shouldApplyPreSignupDarkTheme(cookieStore, user)) {
+    return user;
+  }
+
+  try {
+    const res = await serverApi.PUT("/users", {
+      headers: { Authorization: `Bearer ${accessToken}` },
+      body: { theme: DARK_THEME_ID },
+      cache: "no-store",
+    });
+    if (!res.error && res.data) {
+      return res.data as UserResponseDTO;
+    }
+  } catch {
+    // Fallback silencioso: preserva a escolha escura pré-cadastro ao menos localmente
+  }
+
+  return { ...user, theme: DARK_THEME_ID };
 }
 
 /**
@@ -115,26 +159,6 @@ async function finalizeAuthenticatedSession(
     return { verified: false, isNewUser: false };
   }
 
-  if (
-    meData &&
-    validBrowserTimezone &&
-    (isNewUser || !meData.timezone) &&
-    meData.timezone !== validBrowserTimezone
-  ) {
-    try {
-      const tzRes = await serverApi.PUT("/users", {
-        headers: authHeaders,
-        body: { timezone: validBrowserTimezone },
-        cache: "no-store",
-      });
-      if (!tzRes.error && tzRes.data) {
-        meData = tzRes.data as UserResponseDTO;
-      }
-    } catch {
-      // Fallback silencioso: mantém o cookie de fuso e o banner de ajuste caso falhe
-    }
-  }
-
   await setAuthCookies(accessToken, refreshToken);
   const cookieStore = await cookies();
   if (isNewUser) {
@@ -149,6 +173,36 @@ async function finalizeAuthenticatedSession(
   }
 
   if (meData) {
+    const needsTimezoneSync = Boolean(
+      validBrowserTimezone &&
+        (isNewUser || !meData.timezone) &&
+        meData.timezone !== validBrowserTimezone,
+    );
+    const needsPreSignupDarkTheme =
+      isNewUser && shouldApplyPreSignupDarkTheme(cookieStore, meData);
+
+    if (needsTimezoneSync || needsPreSignupDarkTheme) {
+      try {
+        const updateRes = await serverApi.PUT("/users", {
+          headers: authHeaders,
+          body: {
+            ...(needsTimezoneSync ? { timezone: validBrowserTimezone } : {}),
+            ...(needsPreSignupDarkTheme ? { theme: DARK_THEME_ID } : {}),
+          },
+          cache: "no-store",
+        });
+        if (!updateRes.error && updateRes.data) {
+          meData = updateRes.data as UserResponseDTO;
+        } else if (needsPreSignupDarkTheme) {
+          meData = { ...meData, theme: DARK_THEME_ID };
+        }
+      } catch {
+        if (needsPreSignupDarkTheme) {
+          meData = { ...meData, theme: DARK_THEME_ID };
+        }
+      }
+    }
+
     try {
       await Promise.all([
         setTimezoneCookieIfValid(meData.timezone || validBrowserTimezone),
@@ -283,6 +337,10 @@ export async function signUpAction(
     const autoSignedIn = Boolean(accessToken && refreshToken);
     if (accessToken && refreshToken) {
       await setAuthCookies(accessToken, refreshToken);
+      const effectiveUser = await resolvePreSignupDarkThemeIfSelected(
+        accessToken,
+        newUser,
+      );
       const cookieStore = await cookies();
       cookieStore.set(
         ONBOARDING_PENDING_COOKIE_NAME,
@@ -293,7 +351,7 @@ export async function signUpAction(
       cookieStore.delete(VISIBLE_COLUMNS_MAP_COOKIE_NAME);
       cookieStore.delete(VIEW_MODE_MAP_COOKIE_NAME);
       cookieStore.delete(BOARD_LAYOUT_MAP_COOKIE_NAME);
-      await setThemeCookiesFromUser(newUser);
+      await setThemeCookiesFromUser(effectiveUser);
     }
 
     const userTimezone = newUser.timezone || payload.timezone;
@@ -357,7 +415,7 @@ export async function signOut() {
     ? getThemePolarity(decodedTheme)
     : rawSitePolarity === "light" || rawSitePolarity === "dark"
       ? rawSitePolarity
-      : "dark";
+      : DEFAULT_POLARITY;
 
   cookieStore.set("sitePolarity", polarityOnSignOut, PREFERENCE_COOKIE_OPTIONS);
   clearCustomThemeCookies(cookieStore);

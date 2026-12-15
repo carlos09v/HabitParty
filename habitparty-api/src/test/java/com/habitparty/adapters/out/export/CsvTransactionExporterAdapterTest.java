@@ -336,4 +336,117 @@ class CsvTransactionExporterAdapterTest {
     assertTrue(ptCsv.contains("Jogo;0;0;Gasto da loja (Estornado);"), () -> "CSV inesperado:\n" + ptCsv);
     assertTrue(ptCsv.contains(";25;Uso Único;"));
   }
+
+  @Test
+  @DisplayName("CSV deve localizar prefixos legados em PT-BR e exportar esforço/checklist e relíquia bônus")
+  void localizesLegacyPtPrefixesAndExportsEffortChecklistAndArtifactDrop() {
+    CsvTransactionExporterAdapter adapter = new CsvTransactionExporterAdapter();
+    TransactionHistory taskTx = TransactionHistory.builder()
+        .userId(UUID.randomUUID())
+        .referenceId(UUID.randomUUID())
+        .goldAmount(new BigDecimal("12.00"))
+        .xpAmount(30)
+        .transactionType(TransactionType.TODO_COMPLETED)
+        .nameSnapshot("Estudar SQL")
+        .effortUnitsSnapshot(3)
+        .checklistCompletedSnapshot(true)
+        .createdAt(LocalDateTime.of(2026, 12, 1, 14, 0, 0))
+        .build();
+    TransactionHistory boxTx = TransactionHistory.builder()
+        .userId(UUID.randomUUID())
+        .referenceId(UUID.randomUUID())
+        .goldAmount(BigDecimal.ZERO)
+        .xpAmount(0)
+        .priceSnapshot(new BigDecimal("50.00"))
+        .transactionType(TransactionType.MYSTERY_BOX_OPENED)
+        .nameSnapshot("Caixa Aberta: Voucher 1h")
+        .descriptionSnapshot("ARTIFACT_DROP:QUARTZ_HOURGLASS")
+        .rewardTypeSnapshot(RewardType.TIME_BASED)
+        .durationMinutesSnapshot(60)
+        .createdAt(LocalDateTime.of(2026, 12, 1, 15, 0, 0))
+        .build();
+
+    StringWriter enWriter = new StringWriter();
+    adapter.exportTransactionsByLastItem(
+        last -> last == null ? List.of(taskTx, boxTx) : List.of(),
+        500,
+        new TransactionCsvExporterPort.CsvExportOptions(
+            ZoneId.of("UTC"),
+            java.util.Locale.US,
+            com.habitparty.core.domain.enums.UserExperienceMode.PRODUCTIVITY,
+            "MM/DD/YYYY",
+            "24h",
+            ZoneId.of("UTC"),
+            500),
+        enWriter,
+        null);
+    String enCsv = enWriter.toString();
+    assertTrue(enCsv.contains("Date,Effort,Checklist Completed"), () -> enCsv);
+    assertTrue(enCsv.contains(",3x,Yes"), () -> enCsv);
+    assertTrue(enCsv.contains("Pack Opened: Voucher 1h"), () -> enCsv);
+    assertTrue(enCsv.contains("Bonus relic unlocked: QUARTZ_HOURGLASS"), () -> enCsv);
+    assertTrue(enCsv.contains(",60,"), () -> enCsv);
+
+    TransactionHistory deadlineTx = TransactionHistory.builder()
+        .userId(UUID.randomUUID())
+        .referenceId(UUID.randomUUID())
+        .goldAmount(new BigDecimal("-5.00"))
+        .xpAmount(-10)
+        .transactionType(TransactionType.TASK_FAILED)
+        .nameSnapshot("Falhou no prazo: Entregar relatório")
+        .createdAt(LocalDateTime.of(2026, 12, 1, 16, 0, 0))
+        .build();
+    TransactionHistory protectedDayTx = TransactionHistory.builder()
+        .userId(UUID.randomUUID())
+        .goldAmount(new BigDecimal("-10.00"))
+        .xpAmount(0)
+        .transactionType(TransactionType.STREAK_RECOVERED)
+        .nameSnapshot("Proteção de Ofensiva (1 dias)")
+        .descriptionSnapshot("Dia protegido: 01/12/2026 • Ofensiva restaurada para 1 dia")
+        .createdAt(LocalDateTime.of(2026, 12, 1, 17, 0, 0))
+        .build();
+    TransactionHistory customDayNoteTx = TransactionHistory.builder()
+        .userId(UUID.randomUUID())
+        .goldAmount(new BigDecimal("-10.00"))
+        .xpAmount(0)
+        .transactionType(TransactionType.STREAK_RECOVERED)
+        .nameSnapshot("Proteção de Ofensiva (3 dias)")
+        .descriptionSnapshot("Dia protegido: diário")
+        .createdAt(LocalDateTime.of(2026, 12, 1, 18, 0, 0))
+        .build();
+
+    StringWriter ptProdWriter = new StringWriter();
+    adapter.exportTransactionsByLastItem(
+        last -> last == null ? List.of(deadlineTx) : List.of(),
+        500,
+        new TransactionCsvExporterPort.CsvExportOptions(
+            ZoneId.of("UTC"),
+            java.util.Locale.forLanguageTag("pt-BR"),
+            com.habitparty.core.domain.enums.UserExperienceMode.PRODUCTIVITY,
+            "DD/MM/YYYY",
+            "24h",
+            ZoneId.of("UTC"),
+            500),
+        ptProdWriter,
+        null);
+    assertTrue(ptProdWriter.toString().contains("Prazo não cumprido: Entregar relatório"), ptProdWriter::toString);
+
+    StringWriter enStreakWriter = new StringWriter();
+    adapter.exportTransactionsByLastItem(
+        last -> last == null ? List.of(protectedDayTx, customDayNoteTx) : List.of(),
+        500,
+        new TransactionCsvExporterPort.CsvExportOptions(
+            ZoneId.of("UTC"),
+            java.util.Locale.US,
+            com.habitparty.core.domain.enums.UserExperienceMode.PRODUCTIVITY,
+            "MM/DD/YYYY",
+            "24h",
+            ZoneId.of("UTC"),
+            500),
+        enStreakWriter,
+        null);
+    String enStreakCsv = enStreakWriter.toString();
+    assertTrue(enStreakCsv.contains("Protected day: 01/12/2026 • Streak restored to 1 day"), () -> enStreakCsv);
+    assertTrue(enStreakCsv.contains("Dia protegido: diário"), () -> enStreakCsv);
+  }
 }

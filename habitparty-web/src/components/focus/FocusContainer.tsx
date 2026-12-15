@@ -88,6 +88,8 @@ interface FocusSidebarStreamProps {
   initialAllInventoryItems: InventoryItemResponseDTO[];
   initialDailyFocusGoalMinutes: number | null;
   initialTimeZone: string | null;
+  initialRecordsScope: FocusRecordsScope;
+  initialSearchQuery: string;
   filterActivityId: string | null;
   hasAvailableBackpackItems: boolean;
   className: string;
@@ -111,6 +113,8 @@ function FocusSidebarStreamSection({
   initialAllInventoryItems,
   initialDailyFocusGoalMinutes,
   initialTimeZone,
+  initialRecordsScope,
+  initialSearchQuery,
   filterActivityId,
   hasAvailableBackpackItems,
   className,
@@ -130,6 +134,8 @@ function FocusSidebarStreamSection({
     initialAllInventoryItems,
     initialRecords: bundle.initialRecords,
     initialFilteredActivityPage: bundle.initialFilteredActivityPage,
+    initialScopedPage: bundle.initialScopedPage,
+    initialRecordsScope,
     initialSummary: bundle.initialSummary,
     initialSummaryActivityId: bundle.initialSummaryActivityId,
     initialTotalRecordsCount: bundle.totalRecordsCount,
@@ -222,6 +228,7 @@ function FocusSidebarStreamSection({
       }
       selectedDateKey={recordsState.selectedDateKey}
       onSelectDateKey={recordsState.setSelectedDateKey}
+      initialSearchQuery={initialSearchQuery}
       isPartialTotalWindow={recordsState.isPartialTotalWindow}
       hasMoreRecords={recordsState.hasMoreRecordsToShow}
       isLoadingMoreRecords={recordsState.isLoadingMoreRecords}
@@ -259,6 +266,8 @@ interface FocusContainerProps {
   initialCreateActivity?: boolean;
   initialLinkActivity?: boolean;
   initialFromSource?: string | null;
+  initialRecordsScope?: FocusRecordsScope;
+  initialSearchQuery?: string;
   initialDailyFocusGoalMinutes?: number | null;
   initialTimeZone?: string | null;
   initialIsPremium?: boolean;
@@ -290,6 +299,8 @@ function FocusContainerContent({
   initialCreateActivity = false,
   initialLinkActivity = false,
   initialFromSource = null,
+  initialRecordsScope = "ALL",
+  initialSearchQuery = "",
   initialDailyFocusGoalMinutes = null,
   initialTimeZone = null,
   initialIsPremium = false,
@@ -405,7 +416,17 @@ function FocusContainerContent({
   );
 
   // Aba mobile ativa (< xl): "timer" para Timer & Sessão, "metrics" para Métricas & Histórico
-  const [mobileTab, setMobileTab] = useState<"timer" | "metrics">("timer");
+  const [mobileTab, setMobileTab] = useState<"timer" | "metrics">(() =>
+    initialSearchQuery.trim() ? "metrics" : "timer",
+  );
+  const prevInitialSearchQueryRef = useRef(initialSearchQuery);
+  useEffect(() => {
+    if (prevInitialSearchQueryRef.current === initialSearchQuery) return;
+    prevInitialSearchQueryRef.current = initialSearchQuery;
+    if (initialSearchQuery.trim()) {
+      setMobileTab("metrics");
+    }
+  }, [initialSearchQuery]);
   const mobileTabRefs = useRef<
     Partial<Record<"timer" | "metrics", HTMLButtonElement | null>>
   >({});
@@ -698,6 +719,8 @@ function FocusContainerContent({
             initialAllInventoryItems={initialAllInventoryItems}
             initialDailyFocusGoalMinutes={initialDailyFocusGoalMinutes}
             initialTimeZone={initialTimeZone}
+            initialRecordsScope={initialRecordsScope}
+            initialSearchQuery={initialSearchQuery}
             filterActivityId={filterActivityId}
             hasAvailableBackpackItems={Boolean(firstAvailableBackpackItemId)}
             className="flex flex-1 w-full xl:flex-none"

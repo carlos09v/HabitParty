@@ -99,7 +99,7 @@ public class RecoverGlobalStreakUseCase {
         null,
         null,
         null,
-        LocalDateTime.ofInstant(clock.instant(), ZoneId.systemDefault()));
+        LocalDateTime.ofInstant(clock.instant(), clock.getZone()));
     transactionPort.save(transaction);
 
     if (evaluateUserAchievementsUseCase != null) {

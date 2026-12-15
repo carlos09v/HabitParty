@@ -15,10 +15,16 @@ import {
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
+import {
+  buildFocusQueueDrillDownHref,
+  RewardQueueTrackTimeBadge,
+  RewardTrackTimeToggleButton,
+} from "@/components/reward/RewardQueueTrackTimeControls";
 import { APP_ACTION_SECONDARY } from "@/components/ui/appActionStyles";
 import { Input } from "@/components/ui/Input";
 import type { RewardQueueItemDTO } from "@/types/reward";
 import { cn } from "@/utils";
+import { formatDurationMinSec } from "@/utils/focusFormatters";
 import { REWARD_QUEUE_LIMITS } from "@/utils/rewardQueue";
 import { normalizeSafeExternalUrl, toSafeExternalUrl } from "@/utils/url";
 
@@ -26,6 +32,7 @@ interface RewardQueueItemRowProps {
   item: RewardQueueItemDTO;
   pendingIndex: number | null;
   pendingCount: number;
+  supportsTrackTime?: boolean;
   isNextPending?: boolean;
   isSortable?: boolean;
   reorderDisabledHint?: string;
@@ -39,8 +46,11 @@ interface RewardQueueItemRowProps {
     item: RewardQueueItemDTO,
     nextTitle: string,
     nextUrl: string,
+    nextTrackTime: boolean,
   ) => Promise<void>;
   onToggleCompleted: (item: RewardQueueItemDTO) => Promise<void>;
+  onToggleTrackTime?: (item: RewardQueueItemDTO) => Promise<void>;
+  onDrillDownFocus?: () => void;
   onMovePending: (pendingIndex: number, delta: -1 | 1) => void;
   onRequestDelete: (itemId: string) => void;
   onCancelDelete: () => void;
@@ -51,6 +61,7 @@ export function RewardQueueItemRow({
   item,
   pendingIndex,
   pendingCount,
+  supportsTrackTime = true,
   isNextPending = false,
   isSortable = false,
   reorderDisabledHint,
@@ -62,6 +73,8 @@ export function RewardQueueItemRow({
   onCancelEdit,
   onSaveEdit,
   onToggleCompleted,
+  onToggleTrackTime,
+  onDrillDownFocus,
   onMovePending,
   onRequestDelete,
   onCancelDelete,
@@ -70,6 +83,7 @@ export function RewardQueueItemRow({
   const t = useTranslations("rewards.queueModal");
   const [editTitle, setEditTitle] = useState(item.title);
   const [editUrl, setEditUrl] = useState(item.url ?? "");
+  const [editTrackTime, setEditTrackTime] = useState(Boolean(item.trackTime));
   const [editError, setEditError] = useState<string | null>(null);
   const cancelDeleteBtnRef = useRef<HTMLButtonElement>(null);
 
@@ -112,6 +126,7 @@ export function RewardQueueItemRow({
   const handleBeginEdit = () => {
     setEditTitle(item.title);
     setEditUrl(item.url ?? "");
+    setEditTrackTime(Boolean(item.trackTime));
     setEditError(null);
     onStartEdit(item.id);
   };
@@ -135,7 +150,7 @@ export function RewardQueueItemRow({
       return;
     }
     setEditError(null);
-    await onSaveEdit(item, trimmedTitle, normalizedUrl ?? "");
+    await onSaveEdit(item, trimmedTitle, normalizedUrl ?? "", editTrackTime);
   };
 
   return (
@@ -207,34 +222,46 @@ export function RewardQueueItemRow({
               {editError}
             </p>
           )}
-          <div className="flex items-center justify-end gap-1.5">
-            <button
-              type="button"
-              onClick={() => {
-                setEditError(null);
-                onCancelEdit();
-              }}
-              className={cn(APP_ACTION_SECONDARY, "px-2.5 py-1 text-tiny")}
-            >
-              <X size={11} aria-hidden="true" />
-              {t("cancelEdit")}
-            </button>
-            <button
-              type="submit"
-              disabled={isBusy}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-primary text-on-primary text-tiny font-semibold hover:bg-primary-hover cursor-pointer disabled:opacity-50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
-            >
-              {isBusy ? (
-                <Loader2
-                  size={11}
-                  className="motion-safe:animate-spin"
-                  aria-hidden="true"
-                />
-              ) : (
-                <Check size={11} aria-hidden="true" />
-              )}
-              {t("saveEdit")}
-            </button>
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            {(supportsTrackTime || item.trackTime) && (
+              <RewardTrackTimeToggleButton
+                variant="pill"
+                compact
+                pressed={editTrackTime}
+                disabled={isBusy}
+                onToggle={() => setEditTrackTime((prev) => !prev)}
+                label={t("trackTimeEditLabel")}
+              />
+            )}
+            <div className="flex items-center justify-end gap-1.5 ml-auto">
+              <button
+                type="button"
+                onClick={() => {
+                  setEditError(null);
+                  onCancelEdit();
+                }}
+                className={cn(APP_ACTION_SECONDARY, "px-2.5 py-1 text-tiny")}
+              >
+                <X size={11} aria-hidden="true" />
+                {t("cancelEdit")}
+              </button>
+              <button
+                type="submit"
+                disabled={isBusy}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-primary text-on-primary text-tiny font-semibold hover:bg-primary-hover cursor-pointer disabled:opacity-50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+              >
+                {isBusy ? (
+                  <Loader2
+                    size={11}
+                    className="motion-safe:animate-spin"
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <Check size={11} aria-hidden="true" />
+                )}
+                {t("saveEdit")}
+              </button>
+            </div>
           </div>
         </form>
       ) : (
@@ -294,6 +321,35 @@ export function RewardQueueItemRow({
                     {t("nextPendingTag")}
                   </span>
                 )}
+                <RewardQueueTrackTimeBadge
+                  trackTime={item.trackTime}
+                  trackedSeconds={item.trackedSeconds}
+                  completed={item.completed}
+                  supportsTrackTime={supportsTrackTime}
+                  activeLabel={t("trackingEnabledTag")}
+                  activeTitle={t("trackingEnabledBadgeTitle")}
+                  trackedTitle={
+                    (item.trackedSeconds ?? 0) > 0
+                      ? t("drillDownFocusTitle", { title: item.title })
+                      : undefined
+                  }
+                  drillDownHref={
+                    (item.trackedSeconds ?? 0) > 0
+                      ? buildFocusQueueDrillDownHref(item.title)
+                      : undefined
+                  }
+                  drillDownAriaLabel={
+                    (item.trackedSeconds ?? 0) > 0
+                      ? t("drillDownFocusAria", {
+                          title: item.title,
+                          duration: formatDurationMinSec(
+                            item.trackedSeconds ?? 0,
+                          ),
+                        })
+                      : undefined
+                  }
+                  onDrillDown={onDrillDownFocus}
+                />
               </div>
               {safeUrl && (
                 <a
@@ -385,6 +441,27 @@ export function RewardQueueItemRow({
                     </button>
                   </>
                 )}
+                {pendingIndex !== null &&
+                  supportsTrackTime &&
+                  onToggleTrackTime && (
+                    <RewardTrackTimeToggleButton
+                      variant="icon"
+                      pressed={Boolean(item.trackTime)}
+                      disabled={isLocked}
+                      onToggle={() => void onToggleTrackTime(item)}
+                      ariaLabel={t(
+                        item.trackTime
+                          ? "trackTimeDisableAria"
+                          : "trackTimeEnableAria",
+                        { title: item.title },
+                      )}
+                      title={t(
+                        item.trackTime
+                          ? "trackTimeDisableTitle"
+                          : "trackTimeEnableTitle",
+                      )}
+                    />
+                  )}
                 <button
                   type="button"
                   disabled={isLocked}

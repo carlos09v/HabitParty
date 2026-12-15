@@ -31,6 +31,14 @@ import tools.jackson.databind.json.JsonMapper;
 @EnableWebSecurity
 @EnableMethodSecurity
 public class SecurityConfig {
+  private static final String[] SWAGGER_PATHS = {
+      "/v3/api-docs",
+      "/v3/api-docs/**",
+      "/v3/api-docs.yaml",
+      "/swagger-ui/**",
+      "/swagger-ui.html"
+  };
+
   private final SecurityFilter securityFilter;
   private final BotProtectionFilter botProtectionFilter;
   private final JsonMapper jsonMapper = JsonMapper.builder().build();
@@ -127,9 +135,9 @@ public class SecurityConfig {
 
           // Documentação OpenAPI / Swagger (pública somente se explicitamente habilitada; em produção restrita a ADMIN)
           if (swaggerPublic) {
-            auth.requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll();
+            auth.requestMatchers(SWAGGER_PATHS).permitAll();
           } else {
-            auth.requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").hasRole("ADMIN");
+            auth.requestMatchers(SWAGGER_PATHS).hasRole("ADMIN");
           }
 
           // Arquivos públicos de upload (avatares)

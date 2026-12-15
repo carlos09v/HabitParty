@@ -1,15 +1,15 @@
 {
   "metadata": {
     "title": "Help Center & Guide | HabitParty",
-    "description": "Learn how the productivity cycle, XP, gold coins, streaks, focus mode, and rewards work in HabitParty."
+    "description": "Learn how to organize your routine, earn coins or credits, redeem rewards, and use Focus Mode in HabitParty."
   },
   "loading": {
     "label": "Loading help center..."
   },
   "page": {
     "title": "Help Center & Guide",
-    "subtitle": "Find clear answers about the 3:1–4:1 economy, experience modes, habit rules, rewards, and platform updates in HabitParty.",
-    "changelogJump": "Changelog & Roadmap",
+    "subtitle": "Learn how to turn everyday tasks into real rewards, track your progress, and find answers to common questions about HabitParty.",
+    "changelogJump": "Updates & Roadmap",
     "support": {
       "title": "Need to reach us or found a bug?",
       "descriptionBeforeIssue": "To report technical issues or suggest improvements, open a ",
@@ -21,41 +21,44 @@
     }
   },
   "cycle": {
-    "title": "How HabitParty's dynamics work",
+    "title": "How HabitParty works",
     "steps": {
       "1": {
-        "title": "Plan Your Routine",
-        "description": "Organize your workflow into ongoing Habits, recurring Dailies, and one-off To-Dos with checklists, hierarchical tags, and deadlines."
+        "title": "Organize your routine",
+        "description": "Bring together ongoing habits, repeating routines, and one-off tasks with checklists, tags, and deadlines in one place."
       },
       "2": {
-        "title": "Execute on the 3:1 to 4:1 Ratio",
-        "description": "Every deliverable and focus session follows a 3:1 to 4:1 balance: ~3–4 productive hours (~15 Coins) earn 1h of rest. Choose Coins/XP (Adventure) or Credits/Points (Essential)."
+        "title": "Complete and earn balance",
+        "description": "Every finished task and focus session adds coins and XP in Adventure Mode — or credits and points in Essential Mode."
       },
       "3": {
-        "title": "Reward Your Dedication",
-        "description": "Price your personal rewards fairly in the Store (e.g., 30m = 8 Coins, 1h = 15 Coins) or open Mystery Boxes in Adventure Mode."
+        "title": "Pick your rewards",
+        "description": "Add the treats and breaks that matter to you in the Store, or try a surprise draw."
       },
       "4": {
-        "title": "Enjoy Guilt-Free",
-        "description": "Use your redeemed items from Inventory/Backpack, enjoy well-earned leisure with peace of mind, and sustain long-term discipline."
+        "title": "Rest guilt-free",
+        "description": "Redeem what you earned from your Backpack or Inventory and enjoy your free time with peace of mind."
       }
     }
   },
   "tables": {
-    "sectionTitle": "Reference Tables & Mathematical Economy",
+    "sectionTitle": "Detailed value & rule tables",
+    "sectionSubtitle": "Optional: check exact reward values, levels, draw odds, and app limits here.",
+    "showButton": "Show tables ({count})",
+    "hideButton": "Hide tables",
     "tableSingular": "table",
     "tablePlural": "tables"
   },
   "faq": {
-    "searchPlaceholder": "Search by question, term, or rule (e.g., decay, mystery box, hardcore)...",
+    "searchPlaceholder": "Search a question or topic (e.g., streak, focus, rewards, plans)...",
     "categoriesAriaLabel": "Filter topics by category",
-    "clearSearch": "Clear search",
-    "sectionTitle": "Frequently Asked Questions",
+    "sectionTitle": "Frequently asked questions",
     "topicSingular": "topic",
     "topicPlural": "topics",
     "expandAll": "Expand all",
     "collapseAll": "Collapse all",
     "emptyTitle": "No topics found for \"{query}\"",
+    "emptyCategoryTitle": "No topics found in this category",
     "emptyDescription": "Try searching with different terms or change the selected category above.",
     "viewAllTopics": "View all topics",
     "tagsLabel": "Tags:",
@@ -63,44 +66,44 @@
       "ALL": "All",
       "OVERVIEW": "Overview",
       "TASKS": "Tasks & Habits",
-      "ECONOMY": "Economy & Gold",
-      "REWARDS": "Store & Boxes",
-      "INVENTORY": "Backpack",
+      "ECONOMY": "Balance & Rules",
+      "REWARDS": "Store & Draws",
+      "INVENTORY": "Backpack & Inventory",
       "FOCUS": "Focus & Pomodoro",
-      "LEVELS": "Levels & XP"
+      "LEVELS": "Levels & Achievements"
     }
   },
   "changelog": {
-    "sectionTitle": "What's New, Changelog & Roadmap",
-    "sectionSubtitle": "See everything recently shipped in HabitParty and explore the upcoming chapters on our roadmap.",
+    "sectionTitle": "Updates, changelog & roadmap",
+    "sectionSubtitle": "See what has shipped in HabitParty and what is coming next.",
     "tabsAriaLabel": "Switch between release changelog and upcoming roadmap",
     "currentBadge": "Current Release",
     "tabs": {
-      "changelog": "Changelog (v1.1 – v1.4)",
-      "roadmap": "Roadmap (v1.5 – v2.0+)"
+      "changelog": "Changelog ({range})",
+      "roadmap": "Roadmap ({range})"
     },
     "items": {
       "v14": {
         "statusLabel": "Released",
-        "title": "Atmospheric Themes, Friend Network, Privacy & Retrospective",
+        "title": "Visual Themes, Friend Network, Privacy & Retrospective",
         "summary": "Customize your workspace across 7 themes, connect with friends using granular privacy controls, and export collectible PNG journey cards.",
         "highlights": [
-          "7 Visual Themes: 4 Free (Cosmic Dark, Cosmic Daylight, Dark Knight, and Solar Parchment) + 3 VIP (Cyberpunk Neon, Forest Ranger, and Royal Gold)",
-          "Friend Network (/profile?tab=friends) by @username or unique HP-XXXXXX code, Public Showcases, and social activity bell notifications",
-          "Granular Privacy Controls (Public, Friends Only, or Private) for profile visibility, stats, streaks, and request permissions",
-          "Seasonal Annual Retrospective (Dec 20 – Jan 31) with 5 behavioral archetypes and downloadable PNG Profile & Retrospective cards",
-          "Rich-Text task descriptions, Hierarchical Tags (>), inline Quick Focus on task rows, and unified 'All Workspaces' Dashboard view",
+          "7 visual themes: 4 Free (Cosmic Dark, Cosmic Daylight, Dark Knight, and Solar Parchment) + 3 VIP (Cyberpunk Neon, Forest Ranger, and Royal Gold)",
+          "Friend Network in the Profile Friends tab by @username or unique HP-XXXXXX code, public showcases, and social activity notifications",
+          "Granular privacy controls (Public, Friends Only, or Private) for profile visibility, stats, streaks, and request permissions",
+          "Seasonal Annual Retrospective (Dec 20 – Jan 31) with 5 behavioral profiles and downloadable PNG Profile & Retrospective cards",
+          "Formatted task descriptions, nested tags (>), inline Quick Focus on task rows, and unified 'All Workspaces' Dashboard view",
           "Automatic timezone sync so daily rollovers, streak checks, and reminders align with midnight in your local region"
         ]
       },
       "v13": {
         "statusLabel": "Released",
-        "title": "Task-Linked Focus, Kanban Events & Bulk Ledger Control",
-        "summary": "Link Pomodoro timers directly to tasks, schedule timed events on your board, and manage transaction history in bulk.",
+        "title": "Task-Linked Focus, Board Events & Bulk History Control",
+        "summary": "Link Pomodoro timers directly to tasks, schedule timed events on your board, and manage your history in bulk.",
         "highlights": [
           "Task-linked Focus timer with 1-click start, per-card time history, and optional auto-completion",
-          "To-Dos as Events (VIP) with start/end times or all-day schedules and a live 'In progress' board badge",
-          "Bulk History deletion with original Kanban column snapshots preserved even if boards change later",
+          "To-Dos as Events (VIP) with start/end times or all-day schedules and a live 'In progress' label on the board",
+          "Bulk History deletion that keeps the original list name even if your board changes later",
           "Cross-Workspace Search and global 12h AM/PM or 24h time format synchronization"
         ]
       },
@@ -110,16 +113,16 @@
         "summary": "Crisp daytime reading theme, complete trophy progression, and a customizable profile showcase.",
         "highlights": [
           "High-contrast Cosmic Daylight light theme with quick toggle in the sidebar",
-          "63 permanent Achievements across 5 rarity tiers (including 8 secret medals) with prestige points",
-          "Profile Showcase (/profile) with custom bio, 4 trophy highlight slots, and Visitor View preview"
+          "63 permanent achievements across 5 rarity tiers (including 8 secret medals) with prestige points",
+          "Profile Showcase with custom bio, 4 highlight slots, and Visitor View preview"
         ]
       },
       "v11": {
         "statusLabel": "Released",
         "title": "Essential vs. Adventure Modes & Bilingual Support",
-        "summary": "Switch between executive productivity or RPG immersion and change languages anytime.",
+        "summary": "Switch between clean productivity or RPG immersion and change languages anytime.",
         "highlights": [
-          "Two Experience Modes: Essential Mode (Credits, Points & clean UI) or Adventure Mode (Gold Coins, XP & Mystery Boxes)",
+          "Two experience modes: Essential Mode (credits, points & clean visuals) or Adventure Mode (coins, XP & mystery boxes)",
           "Full English (EN) and Portuguese (PT-BR) support across the entire application",
           "Configurable email deadline reminders for To-Dos"
         ]

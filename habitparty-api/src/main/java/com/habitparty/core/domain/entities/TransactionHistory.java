@@ -2,6 +2,7 @@ package com.habitparty.core.domain.entities;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -38,7 +39,8 @@ public record TransactionHistory(
     BigDecimal debtRemainingSnapshot,
     LocalDateTime createdAt,
     String reversalSnapshot,
-    LocalDateTime reversedAt) implements OwnedByUser {
+    LocalDateTime reversedAt,
+    boolean hiddenFromHistory) implements OwnedByUser {
 
   public TransactionHistory {
     if (userId == null) {
@@ -69,7 +71,40 @@ public record TransactionHistory(
     debtRemainingSnapshot = (debtRemainingSnapshot != null && debtRemainingSnapshot.compareTo(BigDecimal.ZERO) >= 0)
         ? debtRemainingSnapshot
         : null;
-    createdAt = createdAt != null ? createdAt : LocalDateTime.now();
+    createdAt = createdAt != null ? createdAt : LocalDateTime.now(ZoneOffset.UTC);
+  }
+
+  public TransactionHistory(
+      UUID id,
+      UUID userId,
+      UUID referenceId,
+      BigDecimal goldAmount,
+      int xpAmount,
+      BigDecimal priceSnapshot,
+      TransactionType transactionType,
+      String nameSnapshot,
+      String iconSnapshot,
+      RewardPackageLevel packageLevelSnapshot,
+      TaskDifficulty difficultySnapshot,
+      List<String> tagsSnapshot,
+      String columnNameSnapshot,
+      String descriptionSnapshot,
+      Boolean checklistCompletedSnapshot,
+      Integer effortUnitsSnapshot,
+      RewardType rewardTypeSnapshot,
+      String rewardCategorySnapshot,
+      Integer durationMinutesSnapshot,
+      BigDecimal debtPrincipalSnapshot,
+      BigDecimal debtInterestSnapshot,
+      BigDecimal debtRemainingSnapshot,
+      LocalDateTime createdAt,
+      String reversalSnapshot,
+      LocalDateTime reversedAt) {
+    this(id, userId, referenceId, goldAmount, xpAmount, priceSnapshot, transactionType, nameSnapshot,
+        iconSnapshot, packageLevelSnapshot, difficultySnapshot, tagsSnapshot, columnNameSnapshot,
+        descriptionSnapshot, checklistCompletedSnapshot, effortUnitsSnapshot, rewardTypeSnapshot,
+        rewardCategorySnapshot, durationMinutesSnapshot, debtPrincipalSnapshot, debtInterestSnapshot,
+        debtRemainingSnapshot, createdAt, reversalSnapshot, reversedAt, false);
   }
 
   public TransactionHistory(
@@ -100,7 +135,7 @@ public record TransactionHistory(
         iconSnapshot, packageLevelSnapshot, difficultySnapshot, tagsSnapshot, columnNameSnapshot,
         descriptionSnapshot, checklistCompletedSnapshot, effortUnitsSnapshot, rewardTypeSnapshot,
         rewardCategorySnapshot, durationMinutesSnapshot, debtPrincipalSnapshot, debtInterestSnapshot,
-        debtRemainingSnapshot, createdAt, null, null);
+        debtRemainingSnapshot, createdAt, null, null, false);
   }
 
   public TransactionHistory(
@@ -215,6 +250,190 @@ public record TransactionHistory(
         descriptionSnapshot, checklistCompletedSnapshot, effortUnitsSnapshot, null, null, null, createdAt);
   }
 
+  public static Builder builder() {
+    return new Builder();
+  }
+
+  public static String truncateDescription(String raw) {
+    if (raw == null) {
+      return null;
+    }
+    String trimmed = raw.trim();
+    if (trimmed.isEmpty()) {
+      return null;
+    }
+    return trimmed.length() > 500 ? trimmed.substring(0, 500) : trimmed;
+  }
+
+  public static final class Builder {
+    private UUID id;
+    private UUID userId;
+    private UUID referenceId;
+    private BigDecimal goldAmount;
+    private int xpAmount;
+    private BigDecimal priceSnapshot;
+    private TransactionType transactionType;
+    private String nameSnapshot;
+    private String iconSnapshot;
+    private RewardPackageLevel packageLevelSnapshot;
+    private TaskDifficulty difficultySnapshot;
+    private List<String> tagsSnapshot;
+    private String columnNameSnapshot;
+    private String descriptionSnapshot;
+    private Boolean checklistCompletedSnapshot;
+    private Integer effortUnitsSnapshot;
+    private RewardType rewardTypeSnapshot;
+    private String rewardCategorySnapshot;
+    private Integer durationMinutesSnapshot;
+    private BigDecimal debtPrincipalSnapshot;
+    private BigDecimal debtInterestSnapshot;
+    private BigDecimal debtRemainingSnapshot;
+    private LocalDateTime createdAt;
+    private String reversalSnapshot;
+    private LocalDateTime reversedAt;
+    private boolean hiddenFromHistory;
+
+    public Builder id(UUID id) {
+      this.id = id;
+      return this;
+    }
+
+    public Builder userId(UUID userId) {
+      this.userId = userId;
+      return this;
+    }
+
+    public Builder referenceId(UUID referenceId) {
+      this.referenceId = referenceId;
+      return this;
+    }
+
+    public Builder goldAmount(BigDecimal goldAmount) {
+      this.goldAmount = goldAmount;
+      return this;
+    }
+
+    public Builder xpAmount(int xpAmount) {
+      this.xpAmount = xpAmount;
+      return this;
+    }
+
+    public Builder priceSnapshot(BigDecimal priceSnapshot) {
+      this.priceSnapshot = priceSnapshot;
+      return this;
+    }
+
+    public Builder transactionType(TransactionType transactionType) {
+      this.transactionType = transactionType;
+      return this;
+    }
+
+    public Builder nameSnapshot(String nameSnapshot) {
+      this.nameSnapshot = nameSnapshot;
+      return this;
+    }
+
+    public Builder iconSnapshot(String iconSnapshot) {
+      this.iconSnapshot = iconSnapshot;
+      return this;
+    }
+
+    public Builder packageLevelSnapshot(RewardPackageLevel packageLevelSnapshot) {
+      this.packageLevelSnapshot = packageLevelSnapshot;
+      return this;
+    }
+
+    public Builder difficultySnapshot(TaskDifficulty difficultySnapshot) {
+      this.difficultySnapshot = difficultySnapshot;
+      return this;
+    }
+
+    public Builder tagsSnapshot(List<String> tagsSnapshot) {
+      this.tagsSnapshot = tagsSnapshot;
+      return this;
+    }
+
+    public Builder columnNameSnapshot(String columnNameSnapshot) {
+      this.columnNameSnapshot = columnNameSnapshot;
+      return this;
+    }
+
+    public Builder descriptionSnapshot(String descriptionSnapshot) {
+      this.descriptionSnapshot = descriptionSnapshot;
+      return this;
+    }
+
+    public Builder checklistCompletedSnapshot(Boolean checklistCompletedSnapshot) {
+      this.checklistCompletedSnapshot = checklistCompletedSnapshot;
+      return this;
+    }
+
+    public Builder effortUnitsSnapshot(Integer effortUnitsSnapshot) {
+      this.effortUnitsSnapshot = effortUnitsSnapshot;
+      return this;
+    }
+
+    public Builder rewardTypeSnapshot(RewardType rewardTypeSnapshot) {
+      this.rewardTypeSnapshot = rewardTypeSnapshot;
+      return this;
+    }
+
+    public Builder rewardCategorySnapshot(String rewardCategorySnapshot) {
+      this.rewardCategorySnapshot = rewardCategorySnapshot;
+      return this;
+    }
+
+    public Builder durationMinutesSnapshot(Integer durationMinutesSnapshot) {
+      this.durationMinutesSnapshot = durationMinutesSnapshot;
+      return this;
+    }
+
+    public Builder debtPrincipalSnapshot(BigDecimal debtPrincipalSnapshot) {
+      this.debtPrincipalSnapshot = debtPrincipalSnapshot;
+      return this;
+    }
+
+    public Builder debtInterestSnapshot(BigDecimal debtInterestSnapshot) {
+      this.debtInterestSnapshot = debtInterestSnapshot;
+      return this;
+    }
+
+    public Builder debtRemainingSnapshot(BigDecimal debtRemainingSnapshot) {
+      this.debtRemainingSnapshot = debtRemainingSnapshot;
+      return this;
+    }
+
+    public Builder createdAt(LocalDateTime createdAt) {
+      this.createdAt = createdAt;
+      return this;
+    }
+
+    public Builder reversalSnapshot(String reversalSnapshot) {
+      this.reversalSnapshot = reversalSnapshot;
+      return this;
+    }
+
+    public Builder reversedAt(LocalDateTime reversedAt) {
+      this.reversedAt = reversedAt;
+      return this;
+    }
+
+    public Builder hiddenFromHistory(boolean hiddenFromHistory) {
+      this.hiddenFromHistory = hiddenFromHistory;
+      return this;
+    }
+
+    public TransactionHistory build() {
+      return new TransactionHistory(
+          id, userId, referenceId, goldAmount, xpAmount, priceSnapshot, transactionType,
+          nameSnapshot, iconSnapshot, packageLevelSnapshot, difficultySnapshot, tagsSnapshot,
+          columnNameSnapshot, descriptionSnapshot, checklistCompletedSnapshot, effortUnitsSnapshot,
+          rewardTypeSnapshot, rewardCategorySnapshot, durationMinutesSnapshot,
+          debtPrincipalSnapshot, debtInterestSnapshot, debtRemainingSnapshot,
+          createdAt, reversalSnapshot, reversedAt, hiddenFromHistory);
+    }
+  }
+
   @Override
   public String ownershipDeniedMessage() {
     return "Você não tem permissão para acessar esta transação.";
@@ -318,11 +537,20 @@ public record TransactionHistory(
     return reversedAt != null;
   }
 
+  public boolean isNoteEditable() {
+    return !isReversed()
+        && (descriptionSnapshot == null || !descriptionSnapshot.trim().startsWith("ARTIFACT_DROP:"));
+  }
+
   public Optional<String> getReversalSnapshot() {
     return Optional.ofNullable(reversalSnapshot);
   }
 
   public Optional<LocalDateTime> getReversedAt() {
     return Optional.ofNullable(reversedAt);
+  }
+
+  public boolean isHiddenFromHistory() {
+    return hiddenFromHistory;
   }
 }

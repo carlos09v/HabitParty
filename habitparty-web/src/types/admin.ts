@@ -47,6 +47,7 @@ export interface UserStorageBreakdownDTO {
   workspacesCount: number;
   historyBytes: number;
   historyCount: number;
+  hiddenHistoryCount?: number;
   inventoryBytes: number;
   inventoryCount: number;
   focusBytes: number;

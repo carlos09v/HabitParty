@@ -16,6 +16,7 @@ public class RewardQueueItemMapper {
         .title(domain.getTitle())
         .url(domain.getUrl().orElse(null))
         .completed(domain.isCompleted())
+        .trackTime(domain.isTrackTime())
         .completedAt(domain.getCompletedAt().orElse(null))
         .orderIndex(domain.getOrderIndex())
         .createdAt(domain.getCreatedAt())
@@ -27,6 +28,7 @@ public class RewardQueueItemMapper {
     entity.setTitle(domain.getTitle());
     entity.setUrl(domain.getUrl().orElse(null));
     entity.setCompleted(domain.isCompleted());
+    entity.setTrackTime(domain.isTrackTime());
     entity.setCompletedAt(domain.getCompletedAt().orElse(null));
     entity.setOrderIndex(domain.getOrderIndex());
   }
@@ -39,6 +41,7 @@ public class RewardQueueItemMapper {
         entity.getTitle(),
         entity.getUrl(),
         entity.isCompleted(),
+        entity.isTrackTime(),
         entity.getCompletedAt(),
         entity.getOrderIndex(),
         entity.getCreatedAt());

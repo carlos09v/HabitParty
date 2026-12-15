@@ -13,6 +13,7 @@ import type {
   MysteryBoxOpenResult,
 } from "@/types/inventory";
 import type { RewardQueueItemDTO } from "@/types/reward";
+import { toRewardTypeMessageKey } from "@/utils/rewardMapper";
 
 const MysteryBoxRouletteModal = dynamic(
   () =>
@@ -252,6 +253,10 @@ export function InventoryModalsHost({
           rewardId={itemForQueuePicker.rewardId || itemForQueuePicker.reward.id}
           itemTitle={itemForQueuePicker.reward.title}
           selectedQueueItemId={itemForQueuePicker.selectedQueueItemId}
+          supportsTrackTime={
+            toRewardTypeMessageKey(itemForQueuePicker.reward.type) ===
+            "TimeBased"
+          }
           initialQueueItems={itemForQueuePicker.reward.queueItems}
           onSelected={onQueuePickerSelected}
         />

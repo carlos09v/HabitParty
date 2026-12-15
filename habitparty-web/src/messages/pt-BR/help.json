@@ -1,15 +1,15 @@
 {
   "metadata": {
     "title": "Central de Ajuda & Guia | HabitParty",
-    "description": "Entenda como funcionam o ciclo de produtividade, XP, moedas de ouro, ofensivas, modo foco e recompensas no HabitParty."
+    "description": "Entenda como organizar sua rotina, acumular moedas ou créditos, resgatar recompensas e usar o Modo Foco no HabitParty."
   },
   "loading": {
     "label": "Carregando central de ajuda..."
   },
   "page": {
     "title": "Central de Ajuda & Guia",
-    "subtitle": "Tire todas as suas dúvidas sobre economia matemática (3:1 a 4:1), modos de experiência, regras de hábitos e novidades do HabitParty.",
-    "changelogJump": "Changelog & Roadmap",
+    "subtitle": "Entenda como transformar suas tarefas em recompensas reais, acompanhar sua evolução e tirar dúvidas sobre o HabitParty.",
+    "changelogJump": "Novidades & Roadmap",
     "support": {
       "title": "Precisa falar conosco ou encontrou algum bug?",
       "descriptionBeforeIssue": "Para reportar problemas técnicos ou sugerir melhorias, abra uma ",
@@ -21,41 +21,44 @@
     }
   },
   "cycle": {
-    "title": "Como funciona a dinâmica do HabitParty",
+    "title": "Como funciona o HabitParty",
     "steps": {
       "1": {
-        "title": "Planeje sua Rotina",
-        "description": "Organize seus afazeres em Hábitos contínuos, Diárias recorrentes e Afazeres pontuais com checklists, tags hierárquicas e prazos."
+        "title": "Organize sua rotina",
+        "description": "Reúna hábitos contínuos, rotinas que se repetem e tarefas pontuais com checklists, etiquetas e prazos em um só lugar."
       },
       "2": {
-        "title": "Execute na Proporção 3:1 a 4:1",
-        "description": "Cada entrega e sessão de foco segue o equilíbrio 3:1 a 4:1: ~3 a 4h produtivas (~15 Moedas) financiam 1h de lazer. Escolha entre Moedas/XP (Aventura) ou Créditos/Pontos (Essencial)."
+        "title": "Conclua e acumule saldo",
+        "description": "Cada tarefa entregue e sessão de foco soma moedas e XP no Modo Aventura — ou créditos e pontos no Modo Essencial."
       },
       "3": {
-        "title": "Recompense sua Dedicação",
-        "description": "Defina seus próprios prêmios na Loja com preços justos (ex: 30 min = 8 Moedas, 1h = 15 Moedas) ou abra Caixas Misteriosas no Modo Aventura."
+        "title": "Escolha suas recompensas",
+        "description": "Cadastre na Loja os prêmios e pausas que fazem sentido para você ou experimente um sorteio surpresa."
       },
       "4": {
-        "title": "Desfrute sem Culpa",
-        "description": "Use seus itens no Inventário/Mochila, aproveite o descanso que você realmente conquistou e mantenha sua disciplina sustentável."
+        "title": "Descanse sem culpa",
+        "description": "Resgate o que você conquistou na Mochila ou Inventário e aproveite seu tempo livre com leveza."
       }
     }
   },
   "tables": {
-    "sectionTitle": "Tabelas de Referência & Economia Matemática",
+    "sectionTitle": "Tabelas detalhadas de valores e regras",
+    "sectionSubtitle": "Opcional: consulte aqui os valores exatos de recompensas, níveis, sorteios e limites do app.",
+    "showButton": "Ver tabelas ({count})",
+    "hideButton": "Ocultar tabelas",
     "tableSingular": "tabela",
     "tablePlural": "tabelas"
   },
   "faq": {
-    "searchPlaceholder": "Pesquisar por dúvida, termo ou regra (ex: decaimento, caixa misteriosa, hardcore)...",
+    "searchPlaceholder": "Pesquisar dúvida ou assunto (ex: ofensiva, foco, recompensas, plano)...",
     "categoriesAriaLabel": "Filtrar tópicos por categoria",
-    "clearSearch": "Limpar busca",
-    "sectionTitle": "Perguntas & Respostas Frequentes",
+    "sectionTitle": "Perguntas frequentes",
     "topicSingular": "tópico",
     "topicPlural": "tópicos",
     "expandAll": "Expandir todos",
     "collapseAll": "Recolher todos",
     "emptyTitle": "Nenhum tópico encontrado para \"{query}\"",
+    "emptyCategoryTitle": "Nenhum tópico encontrado nesta categoria",
     "emptyDescription": "Tente pesquisar com outros termos ou altere a categoria selecionada acima.",
     "viewAllTopics": "Ver todos os tópicos",
     "tagsLabel": "Tags:",
@@ -63,44 +66,44 @@
       "ALL": "Tudo",
       "OVERVIEW": "Visão Geral",
       "TASKS": "Tarefas & Hábitos",
-      "ECONOMY": "Economia & Ouro",
-      "REWARDS": "Loja & Caixas",
-      "INVENTORY": "Mochila",
+      "ECONOMY": "Saldo & Regras",
+      "REWARDS": "Loja & Sorteios",
+      "INVENTORY": "Mochila & Inventário",
       "FOCUS": "Foco & Pomodoro",
-      "LEVELS": "Níveis & XP"
+      "LEVELS": "Níveis & Conquistas"
     }
   },
   "changelog": {
-    "sectionTitle": "Novidades, Changelog & Roadmap",
-    "sectionSubtitle": "Acompanhe tudo o que já foi entregue no ecossistema e o que vem a seguir na evolução do HabitParty.",
+    "sectionTitle": "Novidades, histórico & roadmap",
+    "sectionSubtitle": "Acompanhe o que já foi entregue no HabitParty e o que vem a seguir.",
     "tabsAriaLabel": "Alternar entre histórico de versões e próximos marcos",
     "currentBadge": "Versão Atual",
     "tabs": {
-      "changelog": "Changelog (v1.1 – v1.4)",
-      "roadmap": "Roadmap (v1.5 – v2.0+)"
+      "changelog": "Novidades ({range})",
+      "roadmap": "Roadmap ({range})"
     },
     "items": {
       "v14": {
         "statusLabel": "Lançado",
-        "title": "Temas Atmosféricos, Rede de Amigos, Privacidade & Retrospectiva",
+        "title": "Temas Visuais, Rede de Amigos, Privacidade & Retrospectiva",
         "summary": "Personalize sua experiência com 7 temas, conecte-se com amigos com privacidade granular e gere cards colecionáveis da sua jornada.",
         "highlights": [
-          "7 Temas Visuais: 4 gratuitos (Dark Cósmico, Cosmic Daylight, Cavaleiro das Trevas e Pergaminho Solar) + 3 VIP (Cyberpunk Neon, Guardião da Floresta e Ouro Real)",
-          "Rede de Amigos (/profile?tab=friends) por @username ou código exclusivo HP-XXXXXX, Perfis Públicos e notificações de atividade social",
-          "Privacidade Granular (Público, Apenas Amigos ou Privado) para perfil, estatísticas, ofensivas e política de convites",
-          "Retrospectiva Anual sazonal (20/dez a 31/jan) com 5 arquétipos e download de Cards PNG de Perfil e Retrospectiva",
-          "Descrições com formatação Rich-Text, Tags Hierárquicas (>), Foco Rápido nas linhas e modo 'Todos os Ambientes' no Dashboard",
+          "7 temas visuais: 4 gratuitos (Dark Cósmico, Cosmic Daylight, Cavaleiro das Trevas e Pergaminho Solar) + 3 VIP (Cyberpunk Neon, Guardião da Floresta e Ouro Real)",
+          "Rede de amigos na aba Amigos do Perfil por @username ou código exclusivo HP-XXXXXX, perfis públicos e notificações de atividade social",
+          "Privacidade granular (Público, Apenas Amigos ou Privado) para perfil, estatísticas, ofensivas e política de convites",
+          "Retrospectiva Anual sazonal (20/dez a 31/jan) com 5 perfis comportamentais e download de cards PNG de Perfil e Retrospectiva",
+          "Descrições com formatação de texto, etiquetas organizadas em níveis (>), foco rápido nas linhas e visão 'Todos os Ambientes' no Painel",
           "Sincronização de fuso horário local garantindo virada das rotinas e ofensivas à meia-noite da sua região"
         ]
       },
       "v13": {
         "statusLabel": "Lançado",
-        "title": "Foco Ligado a Tarefas, Eventos no Kanban & Gestão de Histórico",
-        "summary": "Integre sessões Pomodoro diretamente às suas tarefas, agende eventos com hora marcada e audite seu extrato em lote.",
+        "title": "Foco Ligado a Tarefas, Eventos no Quadro & Gestão de Histórico",
+        "summary": "Integre sessões Pomodoro diretamente às suas tarefas, agende eventos com hora marcada e organize seu histórico em lote.",
         "highlights": [
           "Timer de Foco ligado a qualquer tarefa com acompanhamento de tempo dedicado e conclusão automática",
-          "Afazeres como Eventos (VIP) com horário de início/término ou dia inteiro e selo 'Em andamento' ao vivo",
-          "Exclusão em lote no Histórico com preservação do nome da coluna original mesmo se o quadro mudar",
+          "Afazeres como Eventos (VIP) com horário de início/término ou dia inteiro e aviso 'Em andamento' ao vivo",
+          "Exclusão em lote no Histórico preservando o nome original da lista mesmo se o quadro mudar",
           "Busca inteligente entre múltiplos ambientes e escolha global de relógio (12h AM/PM ou 24h)"
         ]
       },
@@ -109,9 +112,9 @@
         "title": "Modo Claro, 63 Conquistas & Vitrine do Perfil",
         "summary": "Novo tema diurno de alto contraste, sistema completo de medalhas e perfil personalizável.",
         "highlights": [
-          "Tema Claro Cosmic Daylight de alto conforto visual com alternância rápida na barra lateral",
-          "63 Conquistas em 5 raridades (incluindo 8 medalhas secretas) com pontuação de prestígio",
-          "Vitrine do Perfil (/profile) com frase/bio, 4 espaços de destaque e Modo Visão de Visitante"
+          "Tema claro Cosmic Daylight de alto conforto visual com alternância rápida na barra lateral",
+          "63 conquistas em 5 raridades (incluindo 8 medalhas secretas) com pontuação de prestígio",
+          "Vitrine do Perfil com frase/bio, 4 espaços de destaque e prévia de como visitantes veem seu perfil"
         ]
       },
       "v11": {
@@ -119,7 +122,7 @@
         "title": "Modos Essencial vs. Aventura & Idioma Bilíngue",
         "summary": "Escolha como prefere enxergar sua produtividade e alterne idiomas instantaneamente.",
         "highlights": [
-          "Dois Estilos de Experiência: Modo Essencial (Créditos, Pontos e estética limpa) ou Modo Aventura (Moedas, XP e Caixas Misteriosas)",
+          "Dois estilos de experiência: Modo Essencial (créditos, pontos e visual limpo) ou Modo Aventura (moedas, XP e caixas misteriosas)",
           "Suporte completo em Português (PT-BR) e Inglês (EN) em todas as telas",
           "Alertas por e-mail configuráveis para prazos de afazeres"
         ]
@@ -127,10 +130,10 @@
       "v15": {
         "statusLabel": "Próximo Marco",
         "title": "Parties & Missões Diárias Cooperativas",
-        "summary": "Monte esquadrões de 4 a 6 amigos para manter a consistência em grupo e conquistar bônus coletivos.",
+        "summary": "Monte grupos de 4 a 6 amigos para manter a consistência juntos e conquistar bônus coletivos.",
         "highlights": [
           "Criação de Parties por código de convite com painel de acompanhamento diário da equipe",
-          "Missões Diárias Cooperativas com bônus compartilhados quando todo o grupo cumpre a meta",
+          "Missões diárias cooperativas com bônus compartilhados quando todo o grupo cumpre a meta",
           "Cofre compartilhado e insígnias exclusivas de trabalho em equipe"
         ]
       },

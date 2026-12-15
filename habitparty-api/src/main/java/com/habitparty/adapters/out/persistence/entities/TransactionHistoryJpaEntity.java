@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 
 import org.hibernate.annotations.JdbcTypeCode;
@@ -19,6 +20,8 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 import lombok.AccessLevel;
 import lombok.Builder;
@@ -116,12 +119,73 @@ public class TransactionHistoryJpaEntity extends BaseUuidJpaEntity {
   @Column(name = "hidden_from_history", nullable = false, columnDefinition = "boolean default false")
   private boolean hiddenFromHistory = false;
 
+  @Column(name = "hidden_at")
+  private LocalDateTime hiddenAt;
+
   @Column(name = "reversal_snapshot", columnDefinition = "text")
   private String reversalSnapshot;
 
   @Column(name = "reversed_at")
   private LocalDateTime reversedAt;
 
+  @Column(name = "search_text", columnDefinition = "text")
+  private String searchText;
+
+  @Column(name = "tags_search", columnDefinition = "text")
+  private String tagsSearch;
+
   @Column(name = "created_at", nullable = false, updatable = false)
   private LocalDateTime createdAt;
+
+  @PrePersist
+  @PreUpdate
+  public void syncSearchColumns() {
+    this.searchText = computeSearchText(nameSnapshot, columnNameSnapshot, descriptionSnapshot, tagsSnapshot);
+    this.tagsSearch = computeTagsSearch(tagsSnapshot);
+  }
+
+  public static String computeSearchText(
+      String nameSnapshot,
+      String columnNameSnapshot,
+      String descriptionSnapshot,
+      List<String> tagsSnapshot) {
+    StringBuilder sb = new StringBuilder();
+    if (nameSnapshot != null && !nameSnapshot.isBlank()) {
+      sb.append(nameSnapshot.trim());
+    }
+    if (columnNameSnapshot != null && !columnNameSnapshot.isBlank()) {
+      if (!sb.isEmpty()) sb.append(' ');
+      sb.append(columnNameSnapshot.trim());
+    }
+    if (descriptionSnapshot != null && !descriptionSnapshot.isBlank()) {
+      if (!sb.isEmpty()) sb.append(' ');
+      sb.append(descriptionSnapshot.trim());
+    }
+    if (tagsSnapshot != null && !tagsSnapshot.isEmpty()) {
+      for (String tag : tagsSnapshot) {
+        if (tag != null && !tag.isBlank()) {
+          if (!sb.isEmpty()) sb.append(' ');
+          sb.append(tag.trim());
+        }
+      }
+    }
+    return sb.toString().toLowerCase(Locale.ROOT);
+  }
+
+  public static String computeTagsSearch(List<String> tagsSnapshot) {
+    if (tagsSnapshot == null || tagsSnapshot.isEmpty()) {
+      return null;
+    }
+    StringBuilder sb = new StringBuilder();
+    for (String tag : tagsSnapshot) {
+      if (tag == null) continue;
+      String clean = tag.replace('\r', ' ').replace('\n', ' ').trim().toLowerCase(Locale.ROOT);
+      if (clean.isEmpty()) continue;
+      if (sb.isEmpty()) {
+        sb.append('\n');
+      }
+      sb.append(clean).append('\n');
+    }
+    return sb.isEmpty() ? null : sb.toString();
+  }
 }

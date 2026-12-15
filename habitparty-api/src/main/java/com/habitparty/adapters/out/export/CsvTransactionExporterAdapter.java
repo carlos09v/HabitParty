@@ -13,6 +13,8 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.function.BiFunction;
 import java.util.function.Function;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import org.apache.commons.csv.CSVFormat;
 import org.apache.commons.csv.CSVPrinter;
@@ -28,6 +30,9 @@ import com.habitparty.core.domain.enums.task.TaskDifficulty;
 
 @Component
 public class CsvTransactionExporterAdapter implements TransactionCsvExporterPort {
+  private static final Pattern PROTECTED_DAY_PATTERN = Pattern.compile(
+      "^Dia protegido:\\s*([^\\s•]+)\\s*•\\s*Ofensiva restaurada para\\s*(\\d+)\\s*dias?$",
+      Pattern.CASE_INSENSITIVE);
 
   @Override
   public void exportTransactionsKeyset(
@@ -122,8 +127,16 @@ public class CsvTransactionExporterAdapter implements TransactionCsvExporterPort
             typeLabel = typeLabel + (isEnglish ? " (Reversed)" : " (Estornado)");
           }
 
+          String effortLabel = tx.getEffortUnitsSnapshot()
+              .filter(u -> u > 1)
+              .map(u -> u + "x")
+              .orElse("");
+          String checklistLabel = tx.getChecklistCompletedSnapshot()
+              .map(completed -> completed ? (isEnglish ? "Yes" : "Sim") : (isEnglish ? "No" : "Não"))
+              .orElse("");
+
           printer.printRecord(
-              sanitizeCsvCell(tx.getNameSnapshot()),
+              sanitizeCsvCell(localizeNameSnapshot(tx.getNameSnapshot(), tx.getTransactionType(), isEnglish, isProductivity)),
               formattedGold,
               effectiveXp,
               typeLabel,
@@ -132,7 +145,7 @@ public class CsvTransactionExporterAdapter implements TransactionCsvExporterPort
                   .orElse("-"),
               sanitizeCsvCell(tx.getColumnNameSnapshot().orElse("")),
               sanitizeCsvCell(tagsJoined),
-              sanitizeCsvCell(tx.getDescriptionSnapshot().orElse("")),
+              sanitizeCsvCell(localizeDescriptionSnapshot(tx.getDescriptionSnapshot().orElse(""), isEnglish)),
               formattedPrice,
               tx.getRewardTypeSnapshot()
                   .map(rt -> localizeRewardType(rt, tx.getTransactionType(), isEnglish, isProductivity))
@@ -146,7 +159,9 @@ public class CsvTransactionExporterAdapter implements TransactionCsvExporterPort
               formattedDebtPrincipal,
               formattedDebtInterest,
               formattedDebtRemaining,
-              formattedCreatedAt
+              formattedCreatedAt,
+              effortLabel,
+              checklistLabel
           );
           writtenRows++;
         }
@@ -167,12 +182,79 @@ public class CsvTransactionExporterAdapter implements TransactionCsvExporterPort
   private static String[] buildHeaders(boolean isEnglish, boolean isProductivity) {
     if (isEnglish) {
       return isProductivity
-          ? new String[]{"Name", "Credits", "Points", "Type", "Complexity", "List", "Tags", "Description", "Original Price", "Reward Type", "Category", "Duration (min)", "Base Amount", "Surcharge", "Remaining Balance", "Date"}
-          : new String[]{"Name", "Coins", "XP", "Type", "Difficulty", "List", "Tags", "Description", "Original Price", "Reward Type", "Category", "Duration (min)", "Base Amount", "Interest", "Remaining Balance", "Date"};
+          ? new String[]{"Name", "Credits", "Points", "Type", "Complexity", "List", "Tags", "Description", "Original Price", "Reward Type", "Category", "Duration (min)", "Base Amount", "Surcharge", "Remaining Balance", "Date", "Effort", "Checklist Completed"}
+          : new String[]{"Name", "Coins", "XP", "Type", "Difficulty", "List", "Tags", "Description", "Original Price", "Reward Type", "Category", "Duration (min)", "Base Amount", "Interest", "Remaining Balance", "Date", "Effort", "Checklist Completed"};
     }
     return isProductivity
-        ? new String[]{"Nome", "Créditos", "Pontos", "Tipo", "Complexidade", "Lista", "Tags", "Descrição", "Preço Original", "Tipo de Recompensa", "Categoria", "Duração (min)", "Valor Base", "Acréscimo", "Saldo Restante", "Data"}
-        : new String[]{"Nome", "Moedas", "XP", "Tipo", "Dificuldade", "Lista", "Tags", "Descrição", "Preço Original", "Tipo de Recompensa", "Categoria", "Duração (min)", "Valor Base", "Juros", "Saldo Restante", "Data"};
+        ? new String[]{"Nome", "Créditos", "Pontos", "Tipo", "Complexidade", "Lista", "Tags", "Descrição", "Preço Original", "Tipo de Recompensa", "Categoria", "Duração (min)", "Valor Base", "Acréscimo", "Saldo Restante", "Data", "Esforço", "Checklist Completo"}
+        : new String[]{"Nome", "Moedas", "XP", "Tipo", "Dificuldade", "Lista", "Tags", "Descrição", "Preço Original", "Tipo de Recompensa", "Categoria", "Duração (min)", "Valor Base", "Juros", "Saldo Restante", "Data", "Esforço", "Checklist Completo"};
+  }
+
+  private static String localizeNameSnapshot(
+      String name, TransactionType type, boolean isEnglish, boolean isProductivity) {
+    if (name == null || name.isBlank()) {
+      return "";
+    }
+    if (type == TransactionType.MYSTERY_BOX_OPENED && name.startsWith("Caixa Aberta: ")) {
+      String inner = name.substring("Caixa Aberta: ".length());
+      String prefix = isEnglish
+          ? (isProductivity ? "Pack Opened: " : "Mystery Box Opened: ")
+          : (isProductivity ? "Pacote Aberto: " : "Caixa Aberta: ");
+      return prefix + inner;
+    }
+    if (type == TransactionType.BAD_HABIT_PENALTY && name.startsWith("Penalidade de hábito: ")) {
+      String inner = name.substring("Penalidade de hábito: ".length());
+      String prefix = isEnglish
+          ? (isProductivity ? "Negative habit: " : "Bad habit penalty: ")
+          : (isProductivity ? "Hábito negativo: " : "Penalidade de hábito: ");
+      return prefix + inner;
+    }
+    if (type == TransactionType.TASK_FAILED && name.startsWith("Falhou no prazo: ")) {
+      String inner = name.substring("Falhou no prazo: ".length());
+      String prefix = isEnglish
+          ? (isProductivity ? "Missed deadline: " : "Failed deadline: ")
+          : (isProductivity ? "Prazo não cumprido: " : "Falhou no prazo: ");
+      return prefix + inner;
+    }
+    if (type == TransactionType.TASK_FAILED && name.startsWith("Falhou: ")) {
+      String inner = name.substring("Falhou: ".length());
+      String prefix = isEnglish
+          ? (isProductivity ? "Missed: " : "Failed: ")
+          : (isProductivity ? "Não cumprida: " : "Falhou: ");
+      return prefix + inner;
+    }
+    if (type == TransactionType.FOCUS_COMPLETED && "Sessão de Foco Livre".equals(name)) {
+      return isEnglish ? "Free Focus Session" : "Sessão de Foco Livre";
+    }
+    if (type == TransactionType.STREAK_RECOVERED
+        && name.startsWith("Proteção de Ofensiva (")
+        && name.endsWith(" dias)")) {
+      String days = name.substring("Proteção de Ofensiva (".length(), name.length() - " dias)".length());
+      return isEnglish
+          ? "Streak Protection (" + days + " days)"
+          : "Proteção de Ofensiva (" + days + " dias)";
+    }
+    return name;
+  }
+
+  private static String localizeDescriptionSnapshot(String description, boolean isEnglish) {
+    if (description == null || description.isBlank()) {
+      return "";
+    }
+    if (description.startsWith("ARTIFACT_DROP:")) {
+      String code = description.substring("ARTIFACT_DROP:".length()).trim();
+      return isEnglish ? "Bonus relic unlocked: " + code : "Relíquia bônus desbloqueada: " + code;
+    }
+    if (isEnglish && description.startsWith("Dia protegido: ")) {
+      Matcher matcher = PROTECTED_DAY_PATTERN.matcher(description.trim());
+      if (matcher.matches()) {
+        String date = matcher.group(1);
+        String days = matcher.group(2);
+        String unit = "1".equals(days) ? " day" : " days";
+        return "Protected day: " + date + " • Streak restored to " + days + unit;
+      }
+    }
+    return description;
   }
 
   private static DateTimeFormatter buildDateTimeFormatter(boolean isEnglish, String dateFormat, String timeFormat) {

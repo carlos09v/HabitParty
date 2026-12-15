@@ -363,7 +363,12 @@ export function useRewardForm({
     setDeleteRemovedHistory,
   ]);
 
-  const handleAddInitialQueueItem = (itemTitle: string, url: string | null) => {
+  const handleAddInitialQueueItem = (
+    itemTitle: string,
+    url: string | null,
+    trackTime = false,
+  ) => {
+    const canTrackTime = toRewardTypeMessageKey(type) === "TimeBased";
     setInitialQueueItems((prev) => {
       if (prev.length >= REWARD_QUEUE_LIMITS.MAX_ITEMS_PER_GROUP) return prev;
       return [
@@ -372,6 +377,7 @@ export function useRewardForm({
           tempId: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
           title: itemTitle,
           url,
+          trackTime: canTrackTime && trackTime,
         },
       ];
     });
@@ -388,6 +394,7 @@ export function useRewardForm({
     drafts: DraftInitialQueueItem[],
   ): Promise<RewardQueueItemDTO[]> => {
     if (!targetRewardId || drafts.length === 0) return [];
+    const canTrackTime = toRewardTypeMessageKey(type) === "TimeBased";
     const createdItems: RewardQueueItemDTO[] = [];
     let failedCount = 0;
     for (let i = 0; i < drafts.length; i += 1) {
@@ -396,7 +403,10 @@ export function useRewardForm({
         targetRewardId,
         draft.title,
         draft.url,
-        { skipInvalidation: i < drafts.length - 1 },
+        {
+          skipInvalidation: i < drafts.length - 1,
+          trackTime: canTrackTime && draft.trackTime,
+        },
       );
       if (res.success && res.data) {
         createdItems.push(res.data);
@@ -672,6 +682,13 @@ export function useRewardForm({
     }
     if (newTypeKey !== "TimeBased") {
       setCreateMultiplePackages(false);
+      setInitialQueueItems((prev) =>
+        prev.some((item) => item.trackTime)
+          ? prev.map((item) =>
+              item.trackTime ? { ...item, trackTime: false } : item,
+            )
+          : prev,
+      );
     }
     setHasManuallyEditedPrice(false);
 

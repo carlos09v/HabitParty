@@ -183,6 +183,8 @@
       "title": "Database Storage",
       "totalBadge": "Total: {used} / {limit} ({percentage}%)",
       "recordsCount": "{count} record(s)",
+      "historyVisibility": "{visible, plural, one {# visible} other {# visible}} • {hidden, plural, one {# hidden} other {# hidden}}",
+      "historyHiddenTooltip": "Entries deleted from the statement by the user are soft-hidden in the database to preserve operational metrics, daily limits, and retrospective data.",
       "items": {
         "tasks": "To-Dos & Tasks",
         "checklists": "Checklist Items",

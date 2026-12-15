@@ -712,6 +712,7 @@ export type ExtendedApiPaths = Omit<
           "application/json": {
             title: string;
             url?: string | null;
+            trackTime?: boolean;
           };
         };
       };
@@ -737,6 +738,7 @@ export type ExtendedApiPaths = Omit<
             title?: string;
             url?: string | null;
             completed?: boolean;
+            trackTime?: boolean;
           };
         };
       };

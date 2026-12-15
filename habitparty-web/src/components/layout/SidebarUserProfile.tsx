@@ -7,7 +7,6 @@ import { useLocale, useTranslations } from "next-intl";
 import { type ReactNode, useEffect } from "react";
 import { SubscriptionExpirationAlert } from "@/components/subscription/SubscriptionExpirationAlert";
 import { CoinIcon } from "@/components/ui/CoinIcon";
-import { FounderBadge } from "@/components/ui/FounderBadge";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import { useExperienceMode } from "@/hooks/useExperienceMode";
@@ -94,7 +93,7 @@ export function SidebarUserProfile({
   const formattedCoins = formatCoins(coins, { locale });
 
   return (
-    <footer className="px-3.5 pt-3 pb-3.5 border-t border-neutral-700/80 dark:border-white/10 bg-surface/40 dark:bg-surface/30 colorful:border-primary/25 colorful:dark:border-primary-light/16 colorful:bg-primary/6 colorful:dark:bg-primary-dark/22 z-10">
+    <footer className="px-3.5 pt-3.5 pb-5 border-t border-neutral-700/80 dark:border-white/10 bg-surface/40 dark:bg-surface/30 colorful:border-primary/25 colorful:dark:border-primary-light/16 colorful:bg-primary/6 colorful:dark:bg-primary-dark/22 z-10">
       <Link
         href="/profile"
         onClick={onClose}
@@ -139,40 +138,40 @@ export function SidebarUserProfile({
                 )}
               />
             </div>
-            <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 min-w-0 mt-0.5">
-              <div className="flex items-center gap-1.5 min-w-0 max-w-full shrink-0">
-                <span className="text-tiny text-neutral-300 truncate">
-                  {levelTitle}
+            <div className="flex items-center gap-1.5 min-w-0 mt-0.5">
+              <span className="text-tiny text-neutral-300 truncate">
+                {levelTitle}
+              </span>
+              <span
+                className="text-neutral-500 text-tiny shrink-0"
+                aria-hidden="true"
+              >
+                •
+              </span>
+              <span
+                className={cn(
+                  "inline-flex items-center gap-1 px-1.5 py-0.5 rounded-sm border text-tiny font-semibold leading-tight shrink-0",
+                  isGamified
+                    ? "bg-amber-500/10 border-amber-500/35 text-gold-ink dark:bg-gold/10 dark:border-gold/30 dark:text-gold"
+                    : "bg-sky-500/10 border-sky-500/30 text-sky-700 dark:bg-info/12 dark:border-info/35 dark:text-info",
+                )}
+                title={
+                  isGamified
+                    ? t("modeGamifiedTitle")
+                    : t("modeProductivityTitle")
+                }
+              >
+                {isGamified ? (
+                  <Swords size={10} className="shrink-0" aria-hidden="true" />
+                ) : (
+                  <Target size={10} className="shrink-0" aria-hidden="true" />
+                )}
+                <span>
+                  {isGamified
+                    ? t("modeGamifiedBadge")
+                    : t("modeProductivityBadge")}
                 </span>
-                <span className="text-neutral-500 text-tiny shrink-0">•</span>
-                <span
-                  className={cn(
-                    "inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-tiny font-semibold leading-tight shrink-0",
-                    isGamified
-                      ? "bg-amber-500/10 border-amber-500/35 text-gold-ink dark:bg-gold/10 dark:border-gold/30 dark:text-gold"
-                      : "bg-sky-500/10 border-sky-500/30 text-sky-700 dark:bg-info/12 dark:border-info/35 dark:text-info",
-                  )}
-                  title={
-                    isGamified
-                      ? t("modeGamifiedTitle")
-                      : t("modeProductivityTitle")
-                  }
-                >
-                  {isGamified ? (
-                    <Swords size={10} className="shrink-0" aria-hidden="true" />
-                  ) : (
-                    <Target size={10} className="shrink-0" aria-hidden="true" />
-                  )}
-                  <span>
-                    {isGamified
-                      ? t("modeGamifiedBadge")
-                      : t("modeProductivityBadge")}
-                  </span>
-                </span>
-              </div>
-              {user?.isFounder && (
-                <FounderBadge size="sm" className="shrink-0" />
-              )}
+              </span>
             </div>
           </div>
         </ProfileLinkContent>

@@ -64,6 +64,18 @@ public interface RewardQueueItemJpaRepository extends JpaRepository<RewardQueueI
       @Param("rewardIds") Collection<UUID> rewardIds);
 
   @Modifying(clearAutomatically = true, flushAutomatically = true)
+  @Query("""
+      UPDATE RewardQueueItemJpaEntity q
+      SET q.trackTime = false
+      WHERE q.userId = :userId
+        AND q.rewardId IN :rewardIds
+        AND q.trackTime = true
+      """)
+  int disableTrackTimeByUserIdAndRewardIdIn(
+      @Param("userId") UUID userId,
+      @Param("rewardIds") Collection<UUID> rewardIds);
+
+  @Modifying(clearAutomatically = true, flushAutomatically = true)
   @Query("DELETE FROM RewardQueueItemJpaEntity q WHERE q.userId = :userId")
   void deleteAllByUserId(@Param("userId") UUID userId);
 }

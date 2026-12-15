@@ -15,6 +15,7 @@ import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.habitparty.application.ports.BoardColumnRepository;
 import com.habitparty.application.ports.FocusActivityRepository;
 import com.habitparty.application.ports.FocusRecordRepository;
 import com.habitparty.application.ports.InventoryItemRepository;
@@ -53,6 +54,7 @@ public class UpdateFocusRecordUseCase {
   private final TransactionHistoryRepository transactionHistoryPort;
   private final UserRepository userPort;
   private TaskRepository taskPort;
+  private BoardColumnRepository boardColumnPort;
   private RewardQueueItemRepository queuePort;
   private EvaluateUserAchievementsUseCase evaluateUserAchievementsUseCase;
   private DailyResetUseCase dailyResetUseCase;
@@ -88,6 +90,11 @@ public class UpdateFocusRecordUseCase {
     if (clock != null) {
       this.clock = clock;
     }
+  }
+
+  @Autowired(required = false)
+  public void setBoardColumnPort(BoardColumnRepository boardColumnPort) {
+    this.boardColumnPort = boardColumnPort;
   }
 
   @Autowired(required = false)
@@ -356,6 +363,25 @@ public class UpdateFocusRecordUseCase {
         0,
         BigDecimal.ZERO);
 
+    boolean sameInventoryItem = oldItemId.equals(newItemId);
+    com.habitparty.core.domain.entities.reward.RewardQueueItem preloadedTargetQueueItem = null;
+    if (sameInventoryItem) {
+      updatedRecord = updatedRecord.withTrackedQueueItem(
+          existing.getRewardQueueItemId().orElse(null),
+          existing.getQueueItemTitleSnapshot().orElse(null));
+      if (autoConsumed) {
+        preloadedTargetQueueItem = FocusRecordSupport.loadOwnedQueueItem(targetItem, userIdLogado, queuePort)
+            .orElse(null);
+      }
+    } else {
+      preloadedTargetQueueItem = FocusRecordSupport.loadOwnedQueueItem(targetItem, userIdLogado, queuePort)
+          .orElse(null);
+      updatedRecord = FocusRecordSupport.attachTrackableQueueSnapshot(
+          updatedRecord,
+          preloadedTargetQueueItem,
+          userIdLogado);
+    }
+
     FocusRecord saved = port.save(updatedRecord);
 
     if (shouldSyncOldItemNotes && transactionHistoryPort != null) {
@@ -404,8 +430,8 @@ public class UpdateFocusRecordUseCase {
           enriched.withInventoryItemConsumed(true),
           true,
           targetItem,
-          userIdLogado,
-          queuePort);
+          preloadedTargetQueueItem,
+          queuePort != null);
     }
     if (reactivatedCoupon) {
       enriched = enriched.withInventoryItemReactivated(true);
@@ -611,7 +637,7 @@ public class UpdateFocusRecordUseCase {
 
       if (hasNewReward) {
         FocusRecordTransactionSupport.FocusTransactionSnapshot snapshot =
-            FocusRecordTransactionSupport.buildSnapshot(savedRecord, loadedActivity, loadedTask);
+            FocusRecordTransactionSupport.buildSnapshot(savedRecord, loadedActivity, loadedTask, boardColumnPort);
         int updatedRows = transactionHistoryPort.updateFocusCompletedSnapshot(
             existing.getId(),
             userIdLogado,
@@ -619,26 +645,28 @@ public class UpdateFocusRecordUseCase {
             snapshot.iconSnapshot(),
             effectiveReward.coins(),
             effectiveReward.xp(),
-            List.of(snapshot.durationLabel()),
+            snapshot.tagsSnapshot(),
             snapshot.descriptionSnapshot(),
+            snapshot.durationMinutesSnapshot(),
+            snapshot.difficultySnapshot(),
+            snapshot.columnNameSnapshot(),
             savedRecord.getEndTime());
         if (updatedRows == 0 && !hadPriorReward) {
-          TransactionHistory newTransaction = new TransactionHistory(
-              null,
-              userIdLogado,
-              savedRecord.getId(),
-              effectiveReward.coins(),
-              effectiveReward.xp(),
-              null,
-              TransactionType.FOCUS_COMPLETED,
-              snapshot.nameSnapshot(),
-              snapshot.iconSnapshot(),
-              null,
-              null,
-              List.of(snapshot.durationLabel()),
-              null,
-              snapshot.descriptionSnapshot(),
-              savedRecord.getEndTime());
+          TransactionHistory newTransaction = TransactionHistory.builder()
+              .userId(userIdLogado)
+              .referenceId(savedRecord.getId())
+              .goldAmount(effectiveReward.coins())
+              .xpAmount(effectiveReward.xp())
+              .transactionType(TransactionType.FOCUS_COMPLETED)
+              .nameSnapshot(snapshot.nameSnapshot())
+              .iconSnapshot(snapshot.iconSnapshot())
+              .difficultySnapshot(snapshot.difficultySnapshot())
+              .tagsSnapshot(snapshot.tagsSnapshot())
+              .columnNameSnapshot(snapshot.columnNameSnapshot())
+              .descriptionSnapshot(snapshot.descriptionSnapshot())
+              .durationMinutesSnapshot(snapshot.durationMinutesSnapshot())
+              .createdAt(savedRecord.getEndTime())
+              .build();
           transactionHistoryPort.save(newTransaction);
         }
       } else {

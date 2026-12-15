@@ -511,4 +511,37 @@ public class FocusRecordAdapter implements FocusRecordRepository {
     }
     return new HashSet<>(repository.findDistinctInventoryItemIdsIn(inventoryItemIds));
   }
+
+  @Override
+  public Map<UUID, Long> sumTrackedSecondsByUserId(UUID userId) {
+    if (userId == null) {
+      return Map.of();
+    }
+    return toTrackedSecondsMap(repository.sumTrackedQueueSecondsByUserId(userId));
+  }
+
+  @Override
+  public Map<UUID, Long> sumTrackedSecondsByQueueItemIds(UUID userId, Collection<UUID> queueItemIds) {
+    if (userId == null || queueItemIds == null || queueItemIds.isEmpty()) {
+      return Map.of();
+    }
+    return toTrackedSecondsMap(repository.sumTrackedQueueSecondsByUserIdAndQueueItemIds(userId, queueItemIds));
+  }
+
+  private static Map<UUID, Long> toTrackedSecondsMap(List<Object[]> rows) {
+    if (rows == null || rows.isEmpty()) {
+      return Map.of();
+    }
+    Map<UUID, Long> totals = new HashMap<>(rows.size());
+    for (Object[] row : rows) {
+      if (row == null || row.length < 2 || !(row[0] instanceof UUID queueItemId)) {
+        continue;
+      }
+      long seconds = row[1] instanceof Number num ? Math.max(0L, num.longValue()) : 0L;
+      if (seconds > 0L) {
+        totals.merge(queueItemId, seconds, Long::sum);
+      }
+    }
+    return totals;
+  }
 }

@@ -3,11 +3,13 @@ package com.habitparty.application.usecases.reward;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -16,12 +18,14 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.habitparty.application.ports.FocusRecordRepository;
 import com.habitparty.application.ports.InventoryItemRepository;
 import com.habitparty.application.ports.RewardQueueItemRepository;
 import com.habitparty.application.ports.RewardRepository;
 import com.habitparty.core.domain.entities.reward.Reward;
 import com.habitparty.core.domain.entities.reward.RewardGrouping;
 import com.habitparty.core.domain.entities.reward.RewardQueueItem;
+import com.habitparty.core.domain.enums.RewardType;
 import com.habitparty.core.exceptions.DomainValidationException;
 import com.habitparty.core.exceptions.LimitExceededException;
 import com.habitparty.core.exceptions.ResourceNotFoundException;
@@ -32,6 +36,7 @@ public class RewardQueueUseCase {
   private final RewardRepository rewardPort;
   private final Clock clock;
   private InventoryItemRepository inventoryItemPort;
+  private FocusRecordRepository focusRecordPort;
 
   @Autowired
   public RewardQueueUseCase(
@@ -50,6 +55,11 @@ public class RewardQueueUseCase {
   @Autowired(required = false)
   public void setInventoryItemPort(InventoryItemRepository inventoryItemPort) {
     this.inventoryItemPort = inventoryItemPort;
+  }
+
+  @Autowired(required = false)
+  public void setFocusRecordPort(FocusRecordRepository focusRecordPort) {
+    this.focusRecordPort = focusRecordPort;
   }
 
   @Transactional(readOnly = true)
@@ -105,7 +115,21 @@ public class RewardQueueUseCase {
 
   @Transactional
   public RewardQueueItem addItem(UUID rewardId, String title, String url, UUID userId) {
+    return addItem(rewardId, title, url, null, userId);
+  }
+
+  @Transactional
+  public RewardQueueItem addItem(
+      UUID rewardId,
+      String title,
+      String url,
+      Boolean trackTime,
+      UUID userId) {
     RewardScope scope = resolveRewardScope(rewardId, userId, true);
+    if (Boolean.TRUE.equals(trackTime) && scope.rewardType() != RewardType.TIME_BASED) {
+      throw new DomainValidationException(
+          "O registro de tempo no Foco está disponível apenas para recompensas do tipo Cupom de Tempo.");
+    }
     int existingCount = queuePort.countByUserIdAndRewardIds(userId, scope.groupRewardIds());
     if (existingCount >= RewardQueueItem.MAX_ITEMS_PER_REWARD_GROUP) {
       throw new LimitExceededException(
@@ -119,6 +143,7 @@ public class RewardQueueUseCase {
         title,
         url,
         false,
+        Boolean.TRUE.equals(trackTime),
         null,
         maxOrder + 1,
         LocalDateTime.now(clock));
@@ -131,6 +156,17 @@ public class RewardQueueUseCase {
       String title,
       String url,
       Boolean completed,
+      UUID userId) {
+    return updateItem(queueItemId, title, url, completed, null, userId);
+  }
+
+  @Transactional
+  public RewardQueueItem updateItem(
+      UUID queueItemId,
+      String title,
+      String url,
+      Boolean completed,
+      Boolean trackTime,
       UUID userId) {
     RewardQueueItem item = queuePort.findById(queueItemId)
         .orElseThrow(() -> new ResourceNotFoundException("Item da fila não encontrado."));
@@ -146,12 +182,63 @@ public class RewardQueueUseCase {
       item.markCompleted(completed, LocalDateTime.now(clock));
     }
 
+    if (trackTime != null) {
+      if (Boolean.TRUE.equals(trackTime)) {
+        rewardPort.findById(item.getRewardId()).ifPresent(reward -> {
+          if (!RewardQueueItem.supportsTrackTime(reward)) {
+            throw new DomainValidationException(
+                "O registro de tempo no Foco está disponível apenas para recompensas do tipo Cupom de Tempo.");
+          }
+        });
+      }
+      item.setTrackTime(trackTime);
+    }
+
     RewardQueueItem saved = queuePort.save(item);
     if (inventoryItemPort != null && (title != null || url != null)) {
       inventoryItemPort.syncQueueItemDetailsForActiveItems(
           userId, saved.getId(), saved.getTitle(), saved.getUrl().orElse(null));
     }
     return saved;
+  }
+
+  @Transactional(readOnly = true)
+  public Map<UUID, Long> getTrackedSecondsByUserId(UUID userId) {
+    if (focusRecordPort == null || userId == null) {
+      return Map.of();
+    }
+    return focusRecordPort.sumTrackedSecondsByUserId(userId);
+  }
+
+  @Transactional(readOnly = true)
+  public Map<UUID, Long> getTrackedSecondsByItemIds(UUID userId, Collection<RewardQueueItem> items) {
+    if (focusRecordPort == null || userId == null || items == null || items.isEmpty()) {
+      return Map.of();
+    }
+    List<UUID> ids = items.stream()
+        .map(RewardQueueItem::getId)
+        .filter(Objects::nonNull)
+        .distinct()
+        .toList();
+    if (ids.isEmpty()) {
+      return Map.of();
+    }
+    return focusRecordPort.sumTrackedSecondsByQueueItemIds(userId, ids);
+  }
+
+  @Transactional(readOnly = true)
+  public Optional<RewardQueueItem> findOwnedQueueItem(UUID queueItemId, UUID userId) {
+    if (queueItemId == null || userId == null) {
+      return Optional.empty();
+    }
+    return queuePort.findById(queueItemId)
+        .filter(item -> Objects.equals(item.getUserId(), userId));
+  }
+
+  @Transactional(readOnly = true)
+  public Optional<RewardQueueItem> resolveTrackableQueueItem(UUID queueItemId, UUID userId) {
+    return findOwnedQueueItem(queueItemId, userId)
+        .filter(RewardQueueItem::isTrackTime);
   }
 
   @Transactional
@@ -263,7 +350,7 @@ public class RewardQueueUseCase {
         .orElse(false);
   }
 
-  private record RewardScope(UUID canonicalRewardId, Set<UUID> groupRewardIds) {}
+  private record RewardScope(UUID canonicalRewardId, Set<UUID> groupRewardIds, RewardType rewardType) {}
 
   private RewardScope resolveRewardScope(UUID rewardId, UUID userId, boolean requireQueueSupport) {
     List<Reward> userRewards = rewardPort.findAllByUserId(userId);
@@ -294,6 +381,6 @@ public class RewardQueueUseCase {
       }
     }
     groupIds.add(target.getId());
-    return new RewardScope(canonicalId, groupIds);
+    return new RewardScope(canonicalId, groupIds, target.getType());
   }
 }

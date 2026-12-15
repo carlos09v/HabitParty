@@ -151,11 +151,35 @@ public class ListUserTransactionsUseCase {
       boolean includeOperational,
       int page,
       int requestedSize) {
+    return executeWithSummary(
+        userId, tab, period, fromDate, toDate, search, direction, sort, rewardType, rewardCategory,
+        includeOperational, null, null, null, "VISIBLE", page, requestedSize);
+  }
+
+  public HistoryPageResult executeWithSummary(
+      UUID userId,
+      String tab,
+      String period,
+      LocalDate fromDate,
+      LocalDate toDate,
+      String search,
+      String direction,
+      String sort,
+      String rewardType,
+      String rewardCategory,
+      boolean includeOperational,
+      String tag,
+      String eventType,
+      String status,
+      String visibility,
+      int page,
+      int requestedSize) {
     int safePage = Math.max(page, 0);
     int safeSize = Math.min(Math.max(requestedSize, 1), 100);
     ZoneId userZone = userTimeResolver != null ? userTimeResolver.resolveZone(userId) : clock.getZone();
     TransactionHistoryFilter filter = buildFilter(
-        tab, period, fromDate, toDate, search, direction, sort, rewardType, rewardCategory, includeOperational, clock, userZone);
+        tab, period, fromDate, toDate, search, direction, sort, rewardType, rewardCategory,
+        includeOperational, tag, eventType, status, visibility, clock, userZone);
 
     if (port.supportsDirectPageContent()) {
       TransactionHistorySummary summary = port.summarizeFiltered(userId, filter);
@@ -163,8 +187,10 @@ public class ListUserTransactionsUseCase {
       List<TransactionHistory> content = (summary.totalCount() > 0L && (long) safePage * safeSize < summary.totalCount())
           ? port.findFilteredPageContent(userId, filter, safePage, safeSize)
           : List.of();
-      Map<UUID, Boolean> reversibleByTxId = TransactionReversibilityEvaluator.evaluateReversibility(
-          userId, content, port, rewardPort, inventoryItemPort, focusRecordPort);
+      Map<UUID, Boolean> reversibleByTxId = filter.hiddenOnly()
+          ? Map.of()
+          : TransactionReversibilityEvaluator.evaluateReversibility(
+              userId, content, port, rewardPort, inventoryItemPort, focusRecordPort);
       return new HistoryPageResult(
           new PageImpl<>(content, pageable, summary.totalCount()),
           summary,
@@ -174,8 +200,10 @@ public class ListUserTransactionsUseCase {
 
     Page<TransactionHistory> resultPage = port.findFiltered(userId, filter, safePage, safeSize);
     TransactionHistorySummary summary = port.summarizeFiltered(userId, filter);
-    Map<UUID, Boolean> reversibleByTxId = TransactionReversibilityEvaluator.evaluateReversibility(
-        userId, resultPage.getContent(), port, rewardPort, inventoryItemPort, focusRecordPort);
+    Map<UUID, Boolean> reversibleByTxId = filter.hiddenOnly()
+        ? Map.of()
+        : TransactionReversibilityEvaluator.evaluateReversibility(
+            userId, resultPage.getContent(), port, rewardPort, inventoryItemPort, focusRecordPort);
     return new HistoryPageResult(resultPage, summary, userZone, reversibleByTxId);
   }
 
@@ -221,25 +249,58 @@ public class ListUserTransactionsUseCase {
       boolean includeOperational,
       Clock clock,
       ZoneId userZone) {
+    return buildFilter(
+        tab, period, fromDate, toDate, search, direction, sort, rewardType, rewardCategory,
+        includeOperational, null, null, null, "VISIBLE", clock, userZone);
+  }
+
+  public static TransactionHistoryFilter buildFilter(
+      String tab,
+      String period,
+      LocalDate fromDate,
+      LocalDate toDate,
+      String search,
+      String direction,
+      String sort,
+      String rewardType,
+      String rewardCategory,
+      boolean includeOperational,
+      String tag,
+      String eventType,
+      String status,
+      String visibility,
+      Clock clock,
+      ZoneId userZone) {
     String trimmedTab = tab != null ? tab.trim() : "";
     List<TransactionType> explicitTabTypes = (trimmedTab.isEmpty() || trimmedTab.equalsIgnoreCase("ALL"))
         ? null
         : getTypesForTab(trimmedTab);
     boolean isAllTab = explicitTabTypes == null;
+    boolean hiddenOnly = visibility != null && "HIDDEN".equalsIgnoreCase(visibility.trim());
     List<TransactionType> typesToFilter = explicitTabTypes;
-    List<TransactionType> excludedTypes = (isAllTab && !includeOperational)
+    List<TransactionType> excludedTypes = (isAllTab && !includeOperational && !hiddenOnly)
         ? BACKPACK_OPERATIONAL_TYPES
         : null;
+
+    List<TransactionType> explicitEventTypes = resolveEventTypeFilter(eventType);
+    if (explicitEventTypes != null) {
+      typesToFilter = explicitEventTypes;
+      excludedTypes = null;
+    }
+
     DateRangeBounds bounds = resolveDateBounds(period, fromDate, toDate, clock, userZone);
     String safeSearch = (search != null && !search.trim().isEmpty()) ? search.trim() : null;
+    String safeTag = (tag != null && !tag.trim().isEmpty()) ? tag.trim() : null;
     String safeDirection = normalizeDirection(direction);
     String safeSort = normalizeSort(sort);
-    boolean allowsRewardFilters = isAllTab || SHOPPING_TRANSACTION_TYPES.equals(typesToFilter);
+    String safeStatus = normalizeStatus(status);
+    boolean allowsRewardFilters = (isAllTab && explicitEventTypes == null)
+        || SHOPPING_TRANSACTION_TYPES.equals(typesToFilter);
     RewardType safeRewardType = allowsRewardFilters ? normalizeRewardType(rewardType) : null;
     String safeRewardCategory = allowsRewardFilters ? RewardHistoryCategory.normalizeFilter(rewardCategory) : null;
     // Ao filtrar por metadados de recompensa na aba ALL, restringe explicitamente a REWARD_BOUGHT/DEBT_PAID
     // para que o planejador do PostgreSQL aproveite os índices parciais da V26.
-    if (isAllTab && (safeRewardType != null || safeRewardCategory != null)) {
+    if (isAllTab && explicitEventTypes == null && (safeRewardType != null || safeRewardCategory != null)) {
       typesToFilter = SHOPPING_TRANSACTION_TYPES;
       excludedTypes = null;
     }
@@ -252,7 +313,10 @@ public class ListUserTransactionsUseCase {
         safeSort,
         safeRewardType,
         safeRewardCategory,
-        excludedTypes);
+        excludedTypes,
+        safeTag,
+        safeStatus,
+        hiddenOnly);
   }
 
   public static List<TransactionType> resolveTypesForTab(String tab) {
@@ -346,6 +410,32 @@ public class ListUserTransactionsUseCase {
     }
     String upper = direction.trim().toUpperCase(Locale.ROOT);
     return ("IN".equals(upper) || "OUT".equals(upper)) ? upper : null;
+  }
+
+  private static String normalizeStatus(String status) {
+    if (status == null || status.isBlank()) {
+      return null;
+    }
+    String upper = status.trim().toUpperCase(Locale.ROOT);
+    return ("ACTIVE".equals(upper) || "REVERSED".equals(upper)) ? upper : null;
+  }
+
+  private static List<TransactionType> resolveEventTypeFilter(String eventType) {
+    if (eventType == null || eventType.isBlank()) {
+      return null;
+    }
+    String upper = eventType.trim().toUpperCase(Locale.ROOT);
+    if ("ALL".equals(upper)) {
+      return null;
+    }
+    if ("PENALTIES".equals(upper)) {
+      return List.of(TransactionType.TASK_FAILED, TransactionType.BAD_HABIT_PENALTY);
+    }
+    try {
+      return List.of(TransactionType.valueOf(upper));
+    } catch (IllegalArgumentException ignored) {
+      return null;
+    }
   }
 
   private static String normalizeSort(String sort) {

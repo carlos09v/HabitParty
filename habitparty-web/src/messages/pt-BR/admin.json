@@ -183,6 +183,8 @@
       "title": "Armazenamento no Banco de Dados",
       "totalBadge": "Total: {used} / {limit} ({percentage}%)",
       "recordsCount": "{count} registro(s)",
+      "historyVisibility": "{visible, plural, =0 {0 visíveis} one {# visível} other {# visíveis}} • {hidden, plural, one {# oculto} other {# ocultos}}",
+      "historyHiddenTooltip": "Registros excluídos do extrato pelo usuário são mantidos ocultos no banco para preservar métricas operacionais, limite diário e retrospectiva.",
       "items": {
         "tasks": "Afazeres e Tarefas",
         "checklists": "Itens de Checklist",

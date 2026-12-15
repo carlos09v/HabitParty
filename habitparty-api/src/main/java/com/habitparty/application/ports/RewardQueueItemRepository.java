@@ -37,5 +37,7 @@ public interface RewardQueueItemRepository {
     return 0;
   }
 
+  default void disableTrackTimeByUserIdAndRewardIds(UUID userId, Collection<UUID> rewardIds) {}
+
   void deleteAllByUserId(UUID userId);
 }

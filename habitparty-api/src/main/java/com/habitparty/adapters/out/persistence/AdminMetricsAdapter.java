@@ -1,5 +1,6 @@
 package com.habitparty.adapters.out.persistence;
 
+import java.nio.ByteBuffer;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
@@ -51,6 +52,7 @@ public class AdminMetricsAdapter implements AdminMetricsRepository {
           COALESCE(w.workspaces_count, 0),
           COALESCE(h.history_bytes, 0),
           COALESCE(h.history_count, 0),
+          COALESCE(h.hidden_history_count, 0),
           COALESCE(i.inventory_bytes, 0),
           COALESCE(i.inventory_count, 0),
           COALESCE(f.focus_bytes, 0),
@@ -80,7 +82,8 @@ public class AdminMetricsAdapter implements AdminMetricsRepository {
         LEFT JOIN (
           SELECT user_id,
                  SUM(OCTET_LENGTH(name_snapshot) + 150) AS history_bytes,
-                 COUNT(*) AS history_count
+                 COUNT(*) AS history_count,
+                 SUM(CASE WHEN hidden_from_history = TRUE THEN 1 ELSE 0 END) AS hidden_history_count
           FROM transaction_history WHERE user_id IN (:userIds) GROUP BY user_id
         ) h ON h.user_id = u.user_id
         LEFT JOIN (
@@ -110,7 +113,7 @@ public class AdminMetricsAdapter implements AdminMetricsRepository {
     Map<UUID, UserStorageBreakdownProjection> result = new HashMap<>(rows.size());
 
     for (Object[] row : rows) {
-      UUID uid = row[0] instanceof UUID u ? u : UUID.fromString(row[0].toString());
+      UUID uid = toUuid(row[0]);
       long tasksBytes = toLong(row[1]);
       long tasksCount = toLong(row[2]);
       long activeTasksCount = toLong(row[3]);
@@ -120,12 +123,13 @@ public class AdminMetricsAdapter implements AdminMetricsRepository {
       long workspacesCount = toLong(row[7]);
       long historyBytes = toLong(row[8]);
       long historyCount = toLong(row[9]);
-      long inventoryBytes = toLong(row[10]);
-      long inventoryCount = toLong(row[11]);
-      long focusBytes = toLong(row[12]);
-      long focusCount = toLong(row[13]);
-      long userRowBytes = toLong(row[14]);
-      long artifactsBytes = toLong(row[15]);
+      long hiddenHistoryCount = toLong(row[10]);
+      long inventoryBytes = toLong(row[11]);
+      long inventoryCount = toLong(row[12]);
+      long focusBytes = toLong(row[13]);
+      long focusCount = toLong(row[14]);
+      long userRowBytes = toLong(row[15]);
+      long artifactsBytes = toLong(row[16]);
 
       long totalBytes = tasksBytes + checklistsBytes + workspacesBytes + historyBytes
           + inventoryBytes + focusBytes + userRowBytes + artifactsBytes;
@@ -140,6 +144,7 @@ public class AdminMetricsAdapter implements AdminMetricsRepository {
           workspacesCount,
           historyBytes,
           historyCount,
+          hiddenHistoryCount,
           inventoryBytes,
           inventoryCount,
           focusBytes,
@@ -151,6 +156,17 @@ public class AdminMetricsAdapter implements AdminMetricsRepository {
     }
 
     return result;
+  }
+
+  private static UUID toUuid(Object val) {
+    if (val instanceof UUID u) {
+      return u;
+    }
+    if (val instanceof byte[] bytes && bytes.length == 16) {
+      ByteBuffer buf = ByteBuffer.wrap(bytes);
+      return new UUID(buf.getLong(), buf.getLong());
+    }
+    return UUID.fromString(val.toString());
   }
 
   private static long toLong(Object val) {

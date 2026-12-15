@@ -3,6 +3,7 @@ package com.habitparty.adapters.in.web;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import org.springframework.http.HttpStatus;
@@ -109,8 +110,14 @@ public class RewardController implements RewardApi {
     Reward createdReward = createRewardUseCase.execute(command, userId);
     LocalDate userToday = createdReward.isDebt() ? userTimeResolver.resolveDate(userId) : null;
     ZoneId userZone = userTimeResolver.resolveZone(userId);
-    List<RewardQueueItemResponseDTO> queueDtos = RewardQueueItem.supportsQueue(createdReward)
-        ? toNullableQueueDtoList(rewardQueueUseCase.listForReward(createdReward.getId(), userId), userZone)
+    List<RewardQueueItem> createdQueueItems = RewardQueueItem.supportsQueue(createdReward)
+        ? rewardQueueUseCase.listForReward(createdReward.getId(), userId)
+        : List.of();
+    List<RewardQueueItemResponseDTO> queueDtos = !createdQueueItems.isEmpty()
+        ? toNullableQueueDtoList(
+            createdQueueItems,
+            userZone,
+            rewardQueueUseCase.getTrackedSecondsByItemIds(userId, createdQueueItems))
         : null;
 
     return ResponseEntity.status(HttpStatus.CREATED)
@@ -199,12 +206,15 @@ public class RewardController implements RewardApi {
     ZoneId userZone = userTimeResolver.resolveZone(userId);
     List<Reward> updatedRewards = updateRewardGroupUseCase.execute(command, userId);
     var queueByRewardId = rewardQueueUseCase.listByRewardIdForUser(userId, updatedRewards);
+    Map<UUID, Long> trackedById = queueByRewardId.isEmpty()
+        ? Map.of()
+        : rewardQueueUseCase.getTrackedSecondsByUserId(userId);
     List<RewardResponseDTO> responseList = updatedRewards.stream()
         .map(reward -> RewardResponseDTO.fromDomain(
             reward,
             null,
             userZone,
-            toNullableQueueDtoList(queueByRewardId.get(reward.getId()), userZone)))
+            toNullableQueueDtoList(queueByRewardId.get(reward.getId()), userZone, trackedById)))
         .toList();
 
     return ResponseEntity.ok(responseList);
@@ -233,8 +243,14 @@ public class RewardController implements RewardApi {
     Reward updatedReward = updateRewardUseCase.execute(rewardId, command, userId);
     LocalDate userToday = updatedReward.isDebt() ? userTimeResolver.resolveDate(userId) : null;
     ZoneId userZone = userTimeResolver.resolveZone(userId);
-    List<RewardQueueItemResponseDTO> queueDtos = RewardQueueItem.supportsQueue(updatedReward)
-        ? toNullableQueueDtoList(rewardQueueUseCase.listForReward(updatedReward.getId(), userId), userZone)
+    List<RewardQueueItem> queueItems = RewardQueueItem.supportsQueue(updatedReward)
+        ? rewardQueueUseCase.listForReward(updatedReward.getId(), userId)
+        : List.of();
+    List<RewardQueueItemResponseDTO> queueDtos = !queueItems.isEmpty()
+        ? toNullableQueueDtoList(
+            queueItems,
+            userZone,
+            rewardQueueUseCase.getTrackedSecondsByItemIds(userId, queueItems))
         : null;
     return ResponseEntity.ok(RewardResponseDTO.fromDomain(updatedReward, userToday, userZone, queueDtos));
   }
@@ -248,13 +264,16 @@ public class RewardController implements RewardApi {
     LocalDate userToday = hasDebts ? userTimeResolver.resolveDate(userId) : null;
     ZoneId userZone = userTimeResolver.resolveZone(userId);
     var queueByRewardId = rewardQueueUseCase.listByRewardIdForUser(userId, rewards);
+    Map<UUID, Long> trackedById = queueByRewardId.isEmpty()
+        ? Map.of()
+        : rewardQueueUseCase.getTrackedSecondsByUserId(userId);
 
     List<RewardResponseDTO> responseList = rewards.stream()
         .map(reward -> RewardResponseDTO.fromDomain(
             reward,
             userToday,
             userZone,
-            toNullableQueueDtoList(queueByRewardId.get(reward.getId()), userZone)))
+            toNullableQueueDtoList(queueByRewardId.get(reward.getId()), userZone, trackedById)))
         .toList();
 
     return ResponseEntity.ok(responseList);
@@ -266,7 +285,9 @@ public class RewardController implements RewardApi {
       AuthenticatedUser usuarioLogado) {
     UUID userId = usuarioLogado.id();
     ZoneId userZone = userTimeResolver.resolveZone(userId);
-    return ResponseEntity.ok(toQueueDtoList(rewardQueueUseCase.listForReward(rewardId, userId), userZone));
+    List<RewardQueueItem> items = rewardQueueUseCase.listForReward(rewardId, userId);
+    Map<UUID, Long> trackedById = rewardQueueUseCase.getTrackedSecondsByItemIds(userId, items);
+    return ResponseEntity.ok(toQueueDtoList(items, userZone, trackedById));
   }
 
   @Override
@@ -280,9 +301,10 @@ public class RewardController implements RewardApi {
         rewardId,
         dto != null ? dto.title() : null,
         dto != null ? dto.url() : null,
+        dto != null ? dto.trackTime() : null,
         userId);
     return ResponseEntity.status(HttpStatus.CREATED)
-        .body(RewardQueueItemResponseDTO.fromDomain(created, userZone));
+        .body(RewardQueueItemResponseDTO.fromDomain(created, userZone, 0L));
   }
 
   @Override
@@ -297,8 +319,11 @@ public class RewardController implements RewardApi {
         dto != null ? dto.title() : null,
         dto != null ? dto.url() : null,
         dto != null ? dto.completed() : null,
+        dto != null ? dto.trackTime() : null,
         userId);
-    return ResponseEntity.ok(RewardQueueItemResponseDTO.fromDomain(updated, userZone));
+    long trackedSeconds = rewardQueueUseCase.getTrackedSecondsByItemIds(userId, List.of(updated))
+        .getOrDefault(updated.getId(), 0L);
+    return ResponseEntity.ok(RewardQueueItemResponseDTO.fromDomain(updated, userZone, trackedSeconds));
   }
 
   @Override
@@ -317,7 +342,8 @@ public class RewardController implements RewardApi {
     UUID userId = usuarioLogado.id();
     ZoneId userZone = userTimeResolver.resolveZone(userId);
     var reordered = rewardQueueUseCase.reorderItems(rewardId, dto != null ? dto.orderedIds() : List.of(), userId);
-    return ResponseEntity.ok(toQueueDtoList(reordered, userZone));
+    Map<UUID, Long> trackedById = rewardQueueUseCase.getTrackedSecondsByItemIds(userId, reordered);
+    return ResponseEntity.ok(toQueueDtoList(reordered, userZone, trackedById));
   }
 
   @Override
@@ -330,21 +356,27 @@ public class RewardController implements RewardApi {
 
   private List<RewardQueueItemResponseDTO> toNullableQueueDtoList(
       List<RewardQueueItem> queueList,
-      ZoneId userZone) {
+      ZoneId userZone,
+      Map<UUID, Long> trackedById) {
     if (queueList == null || queueList.isEmpty()) {
       return null;
     }
-    return toQueueDtoList(queueList, userZone);
+    return toQueueDtoList(queueList, userZone, trackedById);
   }
 
   private List<RewardQueueItemResponseDTO> toQueueDtoList(
       List<RewardQueueItem> queueList,
-      ZoneId userZone) {
+      ZoneId userZone,
+      Map<UUID, Long> trackedById) {
     if (queueList == null || queueList.isEmpty()) {
       return List.of();
     }
+    Map<UUID, Long> safeTracked = trackedById != null ? trackedById : Map.of();
     return queueList.stream()
-        .map(item -> RewardQueueItemResponseDTO.fromDomain(item, userZone))
+        .map(item -> RewardQueueItemResponseDTO.fromDomain(
+            item,
+            userZone,
+            safeTracked.getOrDefault(item.getId(), 0L)))
         .toList();
   }
 }

@@ -40,6 +40,19 @@ interface WorkspaceSwitcherProps {
   className?: string;
 }
 
+const WORKSPACE_BADGE_TONES = [
+  "bg-primary/12 dark:bg-primary/25 border-primary/30 dark:border-primary-light/35 text-primary dark:text-primary-light colorful:bg-primary colorful:text-on-primary colorful:border-transparent",
+  "bg-sky-500/12 dark:bg-sky-400/20 border-sky-500/30 dark:border-sky-400/35 text-sky-700 dark:text-sky-300 colorful:bg-sky-600 colorful:text-white colorful:border-transparent",
+  "bg-emerald-500/12 dark:bg-emerald-400/20 border-emerald-500/30 dark:border-emerald-400/35 text-emerald-700 dark:text-emerald-300 colorful:bg-emerald-600 colorful:text-white colorful:border-transparent",
+  "bg-amber-500/14 dark:bg-amber-400/20 border-amber-500/35 dark:border-amber-400/35 text-amber-800 dark:text-amber-300 colorful:bg-amber-600 colorful:text-white colorful:border-transparent",
+  "bg-rose-500/12 dark:bg-rose-400/20 border-rose-500/30 dark:border-rose-400/35 text-rose-700 dark:text-rose-300 colorful:bg-rose-600 colorful:text-white colorful:border-transparent",
+] as const;
+
+function getWorkspaceBadgeTone(index: number): string {
+  const safeIndex = index >= 0 ? index : 0;
+  return WORKSPACE_BADGE_TONES[safeIndex % WORKSPACE_BADGE_TONES.length];
+}
+
 export function WorkspaceSwitcher({
   onDeleteWorkspace,
   onCreateWorkspace,
@@ -72,9 +85,11 @@ export function WorkspaceSwitcher({
   const activeWorkspace =
     workspaces.find((w) => w.id === activeWorkspaceId) || workspaces[0];
 
+  const activeWorkspaceIndex = workspaces.findIndex(
+    (w) => w.id === activeWorkspace?.id,
+  );
   const isCurrentWorkspaceBlocked =
-    !is_Premium &&
-    workspaces.findIndex((w) => w.id === activeWorkspace?.id) >= maxWorkspaces;
+    !is_Premium && activeWorkspaceIndex >= maxWorkspaces;
 
   const activeWorkspaces = is_Premium
     ? workspaces
@@ -273,7 +288,12 @@ export function WorkspaceSwitcher({
           className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-surface/65 hover:bg-surface dark:bg-white/4 dark:hover:bg-white/8 border border-neutral-700/80 dark:border-white/12 hover:border-primary/45 dark:hover:border-white/25 colorful:bg-primary/8 colorful:hover:bg-primary/14 colorful:dark:bg-primary/14 colorful:dark:hover:bg-primary/22 colorful:border-primary/30 colorful:dark:border-primary-light/25 transition-colors outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring cursor-pointer"
         >
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-7 h-7 rounded-lg bg-primary/12 dark:bg-primary/25 border border-primary/30 dark:border-primary-light/35 colorful:bg-primary colorful:text-on-primary colorful:border-transparent flex items-center justify-center text-primary dark:text-primary-light font-mono font-semibold text-xs shrink-0">
+            <div
+              className={cn(
+                "w-7 h-7 rounded-lg border flex items-center justify-center font-mono font-semibold text-xs shrink-0 transition-colors",
+                getWorkspaceBadgeTone(activeWorkspaceIndex),
+              )}
+            >
               {(activeWorkspace?.name || "W").charAt(0).toUpperCase()}
             </div>
             <div className="flex flex-col items-start min-w-0">
@@ -309,7 +329,7 @@ export function WorkspaceSwitcher({
             </div>
 
             <ul className="max-h-60 overflow-y-auto custom-scrollbar flex flex-col gap-0.5 p-1.5">
-              {activeWorkspaces.map((ws) => {
+              {activeWorkspaces.map((ws, idx) => {
                 const isActive = ws.id === activeWorkspaceId;
                 const canDelete = workspaces.length > 1 && !isActive;
 
@@ -330,10 +350,8 @@ export function WorkspaceSwitcher({
                     >
                       <div
                         className={cn(
-                          "w-5 h-5 rounded-md flex items-center justify-center font-mono text-tiny font-semibold shrink-0",
-                          isActive
-                            ? "bg-primary text-on-primary"
-                            : "bg-surface dark:bg-white/10 text-neutral-300",
+                          "w-5 h-5 rounded-md border flex items-center justify-center font-mono text-tiny font-semibold shrink-0",
+                          getWorkspaceBadgeTone(idx),
                         )}
                       >
                         {(ws.name || "W").charAt(0).toUpperCase()}

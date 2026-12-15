@@ -55,6 +55,7 @@ export function invalidateFocusDomainTags(
     tags.add("showcase");
   }
   if (options.rewardsAndInventory) {
+    tags.add("rewards");
     tags.add("inventory");
     tags.add("user");
     tags.add("transactions");

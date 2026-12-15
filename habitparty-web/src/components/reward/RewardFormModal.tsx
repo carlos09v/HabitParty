@@ -641,6 +641,7 @@ export function RewardFormModal({
           {isOpen && !isEditing && !isDebtCategory && !isMysteryBox && (
             <RewardInitialQueueSection
               items={initialQueueItems}
+              supportsTrackTime={resolvedTypeKey === "TimeBased"}
               onAdd={handleAddInitialQueueItem}
               onRemove={handleRemoveInitialQueueItem}
               disabled={isPending}

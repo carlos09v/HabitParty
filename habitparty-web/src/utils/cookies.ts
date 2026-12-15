@@ -1,6 +1,7 @@
 import { cookies, headers } from "next/headers";
 import {
-  DEFAULT_THEME_ID,
+  DEFAULT_POLARITY,
+  getDefaultThemeForPolarity,
   getThemePolarity,
   isValidThemeId,
 } from "@/constants/themes";
@@ -68,11 +69,16 @@ export async function getSitePolarity(): Promise<ThemePolarity> {
     return rawPolarity;
   }
   const cookieTheme = await getOptionalThemeCookie();
-  return cookieTheme ? getThemePolarity(cookieTheme) : "dark";
+  return cookieTheme ? getThemePolarity(cookieTheme) : DEFAULT_POLARITY;
 }
 
 export async function getThemeMode(): Promise<ThemeMode> {
-  return (await getOptionalThemeCookie()) ?? DEFAULT_THEME_ID;
+  const cookieTheme = await getOptionalThemeCookie();
+  if (cookieTheme) {
+    return cookieTheme;
+  }
+  const sitePolarity = await getSitePolarity();
+  return getDefaultThemeForPolarity(sitePolarity);
 }
 
 export async function getOptionalUiStyleCookie(): Promise<UiStyle | null> {

@@ -1,10 +1,17 @@
 import { getTranslations } from "next-intl/server";
 import { AppSectionHeader } from "@/components/ui/AppSectionHeader";
 import { HELP_PRODUCTIVITY_STEPS } from "@/constants/helpConfig";
+import type { AppLocale } from "@/i18n/config";
 import { cn } from "@/utils";
 
-export async function HelpProductivityCycle() {
-  const t = await getTranslations("help.cycle");
+interface HelpProductivityCycleProps {
+  locale: AppLocale;
+}
+
+export async function HelpProductivityCycle({
+  locale,
+}: HelpProductivityCycleProps) {
+  const t = await getTranslations({ locale, namespace: "help.cycle" });
 
   return (
     <section
@@ -19,7 +26,7 @@ export async function HelpProductivityCycle() {
             <li
               key={stepItem.step}
               className={cn(
-                "p-4 sm:p-5 flex flex-col gap-1.5 border-neutral-700/70 dark:border-white/[0.08]",
+                "p-4 sm:p-5 flex flex-col gap-1.5 border-neutral-700/70 dark:border-white/8",
                 index > 0 && "border-t",
                 index === 1 && "sm:border-t-0 sm:border-l",
                 index === 2 && "sm:border-t lg:border-t-0 lg:border-l",

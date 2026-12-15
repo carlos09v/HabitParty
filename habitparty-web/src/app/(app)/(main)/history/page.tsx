@@ -109,6 +109,7 @@ export default async function HistoryPage({ searchParams }: HistoryPageProps) {
       : undefined;
 
   const activeFilters = hasActiveHistoryFilters(query);
+  const isHiddenView = query.visibility === "HIDDEN";
   const initialWelcomeCardHidden = Boolean(
     currentUser.hiddenWelcomeCards?.includes("history"),
   );
@@ -126,9 +127,11 @@ export default async function HistoryPage({ searchParams }: HistoryPageProps) {
                 summary={summary}
                 currentTab={query.tab}
                 currentDirection={query.direction}
+                currentEventType={query.eventType}
                 hasRewardFilter={
                   query.rewardType !== "ALL" || query.rewardCategory !== "ALL"
                 }
+                isHiddenView={isHiddenView}
                 initialHidden={initialWelcomeCardHidden}
               />
             )}
@@ -175,6 +178,8 @@ export default async function HistoryPage({ searchParams }: HistoryPageProps) {
                   initialTimeZone={userTimeZone}
                   sort={query.sort}
                   hasActiveFilters={activeFilters}
+                  isHiddenView={isHiddenView}
+                  query={query}
                   selectable
                 />
 

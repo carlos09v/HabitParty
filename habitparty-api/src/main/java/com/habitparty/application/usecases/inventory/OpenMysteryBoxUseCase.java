@@ -1,6 +1,8 @@
 package com.habitparty.application.usecases.inventory;
 
 import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -41,6 +43,7 @@ public class OpenMysteryBoxUseCase {
   private EvaluateUserAchievementsUseCase evaluateUserAchievementsUseCase;
   private ArtifactRepository artifactPort;
   private UserArtifactRepository userArtifactPort;
+  private Clock clock = Clock.systemUTC();
 
   public record OpenMysteryBoxResult(
       InventoryItem item,
@@ -71,6 +74,13 @@ public class OpenMysteryBoxUseCase {
   @Autowired(required = false)
   public void setUserArtifactPort(UserArtifactRepository userArtifactPort) {
     this.userArtifactPort = userArtifactPort;
+  }
+
+  @Autowired(required = false)
+  public void setClock(Clock clock) {
+    if (clock != null) {
+      this.clock = clock;
+    }
   }
 
   @Transactional
@@ -116,23 +126,6 @@ public class OpenMysteryBoxUseCase {
 
     port.save(item);
 
-    TransactionHistory transaction = new TransactionHistory(
-        null,
-        userIdLogado,
-        item.getId(),
-        BigDecimal.ZERO,
-        0,
-        item.getPriceSnapshot(),
-        TransactionType.MYSTERY_BOX_OPENED,
-        "Caixa Aberta: " + result.name(),
-        result.icon(),
-        level,
-        null,
-        null,
-        null);
-
-    transactionHistoryRepositoryPort.save(transaction);
-
     Artifact droppedArtifact = null;
     UserArtifact droppedUserArtifact = null;
 
@@ -154,6 +147,31 @@ public class OpenMysteryBoxUseCase {
         }
       }
     }
+
+    Integer rolledDurationMinutes = (result.minutes() != null && result.minutes() > 0)
+        ? result.minutes()
+        : null;
+    String artifactDescription = droppedArtifact != null
+        ? "ARTIFACT_DROP:" + droppedArtifact.getCode()
+        : null;
+
+    TransactionHistory transaction = TransactionHistory.builder()
+        .userId(userIdLogado)
+        .referenceId(item.getId())
+        .goldAmount(BigDecimal.ZERO)
+        .xpAmount(0)
+        .priceSnapshot(item.getPriceSnapshot())
+        .transactionType(TransactionType.MYSTERY_BOX_OPENED)
+        .nameSnapshot("Caixa Aberta: " + result.name())
+        .iconSnapshot(result.icon())
+        .packageLevelSnapshot(level)
+        .rewardTypeSnapshot(item.getRewardTypeSnapshot())
+        .durationMinutesSnapshot(rolledDurationMinutes)
+        .descriptionSnapshot(artifactDescription)
+        .createdAt(LocalDateTime.now(clock))
+        .build();
+
+    transactionHistoryRepositoryPort.save(transaction);
 
     if (lockedUser != null) {
       if (lockedUser.getStats() != null) {

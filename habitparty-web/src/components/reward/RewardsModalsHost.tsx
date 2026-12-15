@@ -224,6 +224,7 @@ export function RewardsModalsHost({
           onClose={onCloseQueueModal}
           rewardId={queueModalTarget.rewardId}
           rewardTitle={queueModalTarget.title}
+          supportsTrackTime={queueModalTarget.supportsTrackTime}
           initialItems={queueModalTarget.initialItems}
           onQueueChanged={onQueueChanged}
         />

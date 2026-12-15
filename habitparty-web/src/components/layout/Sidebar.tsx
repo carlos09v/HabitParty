@@ -109,22 +109,27 @@ export function Sidebar({
 
       {/* ÁREA DE NAVEGAÇÃO PRINCIPAL */}
       <nav
-        className="flex-1 min-h-0 overflow-y-auto px-3 pt-2 flex flex-col gap-2.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden z-10"
+        className="flex-1 min-h-0 overflow-y-auto px-3 pt-2 flex flex-col gap-3 custom-scrollbar z-10"
         aria-label={t("mainNavAria")}
       >
         {NAV_SECTION_CONFIGS.map((section, idx) => (
           <div
             key={section.titleKey || `nav-sec-${idx}`}
-            className="flex flex-col gap-0.5"
+            className={cn(
+              "flex flex-col gap-1",
+              idx === 0 &&
+                "pb-3 border-b border-neutral-700/70 dark:border-white/8",
+            )}
           >
             {section.titleKey && (
-              <h2 className="px-3 text-label-g text-neutral-400 font-semibold mb-0.5">
+              <h2 className="px-3 text-tiny uppercase tracking-wider text-neutral-400/80 dark:text-neutral-400/75 font-semibold mb-0.5">
                 {t(section.titleKey)}
               </h2>
             )}
             <ul className="flex flex-col gap-0.5">
               {section.items.map((item) => {
                 const isInventory = item.href === "/inventory";
+                const isDashboard = item.href === "/dashboard";
                 const Icon = isInventory && !isGamified ? Package : item.icon;
                 const label = isInventory
                   ? isGamified
@@ -140,8 +145,7 @@ export function Sidebar({
                       : undefined;
 
                 const resolvedHref =
-                  (item.href === "/dashboard" || item.href === "/tasks") &&
-                  activeWorkspaceId
+                  (isDashboard || item.href === "/tasks") && activeWorkspaceId
                     ? `${item.href}?workspaceId=${encodeURIComponent(activeWorkspaceId)}`
                     : item.href;
 
@@ -151,9 +155,11 @@ export function Sidebar({
                     href={resolvedHref}
                     label={label}
                     badge={badge}
+                    prominent={isDashboard}
+                    isMobile={isMobile}
                     onClick={onClose}
                   >
-                    <Icon size={18} />
+                    <Icon size={isDashboard ? 19 : 18} />
                   </SidebarLink>
                 );
               })}
@@ -162,36 +168,37 @@ export function Sidebar({
         ))}
 
         {/* ÁREA INFERIOR: UTILIDADES, SISTEMA E SUPORTE */}
-        <div className="mt-auto flex flex-col gap-1.5 pb-2.5 shrink-0 pt-2 border-t border-neutral-700 dark:border-white/10">
+        <div className="mt-auto flex flex-col gap-1.5 pb-2.5 shrink-0 pt-2.5 border-t border-neutral-700/80 dark:border-white/10">
           {/* Widget de Foco Ativo */}
           <SidebarFocusWidget onNavigate={onClose} isMobile={isMobile} />
 
-          {/* Notificações e Troca de Tema na mesma linha */}
+          {/* Notificações e Troca de Tema com peso visual equivalente */}
           <div className="flex items-center gap-1.5">
             <SidebarNotificationsPopover
               className="flex-1 min-w-0 w-auto"
+              isMobile={isMobile}
               onNavigate={onClose}
             />
             <ThemeToggleBtn
               variant="icon"
-              className="shrink-0 rounded-lg border-neutral-700/80 dark:border-white/10"
+              className={cn(
+                "shrink-0 rounded-lg border-neutral-700/75 dark:border-white/10 bg-surface/40 dark:bg-white/3 shadow-none hover:bg-neutral-50/6 hover:border-neutral-600 dark:hover:bg-white/6 dark:hover:border-white/20",
+                isMobile ? "h-11 w-11" : "h-8 w-8",
+              )}
             />
           </div>
 
-          <div className="h-px w-full bg-neutral-700/70 dark:bg-white/5" />
-
-          {/* Links de Suporte, Histórico e Conta */}
+          {/* Links de Sistema, Histórico e Suporte */}
           <ul className="flex flex-col gap-0.5">
             {user?.role === "ADMIN" && (
               <SidebarLink
                 href="/admin"
                 label={t("adminPanel")}
+                compact
+                isMobile={isMobile}
                 onClick={onClose}
               >
-                <Shield
-                  size={18}
-                  className="text-primary dark:text-primary-light"
-                />
+                <Shield size={isMobile ? 18 : 16} />
               </SidebarLink>
             )}
 
@@ -209,38 +216,46 @@ export function Sidebar({
                   key={item.href}
                   href={item.href}
                   label={label}
+                  compact
+                  isMobile={isMobile}
                   onClick={onClose}
                 >
-                  <Icon size={18} />
+                  <Icon size={isMobile ? 18 : 16} />
                 </SidebarLink>
               );
             })}
-
-            <li>
-              <button
-                type="button"
-                onClick={handleSignOut}
-                disabled={isSigningOut}
-                aria-busy={isSigningOut}
-                className="flex w-full items-center gap-3 px-3 py-2 rounded-lg transition-colors text-body-s font-medium outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring text-neutral-400 hover:text-danger-400 hover:bg-danger-500/10 disabled:opacity-60 disabled:pointer-events-none border border-transparent text-left cursor-pointer group"
-              >
-                {isSigningOut ? (
-                  <Loader2
-                    size={18}
-                    className="motion-safe:animate-spin text-danger-400 shrink-0"
-                    aria-hidden="true"
-                  />
-                ) : (
-                  <LogOut
-                    size={18}
-                    className="group-hover:translate-x-0.5 transition-transform shrink-0"
-                    aria-hidden="true"
-                  />
-                )}
-                <span>{isSigningOut ? t("signingOut") : t("signOut")}</span>
-              </button>
-            </li>
           </ul>
+
+          {/* Ação de saída separada para evitar clique acidental */}
+          <div className="pt-1.5 border-t border-neutral-700/60 dark:border-white/8">
+            <button
+              type="button"
+              onClick={handleSignOut}
+              disabled={isSigningOut}
+              aria-busy={isSigningOut}
+              className={cn(
+                "flex w-full items-center px-3 rounded-lg transition-colors font-medium outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring text-neutral-400 hover:text-danger-400 hover:bg-danger-500/10 disabled:opacity-60 disabled:pointer-events-none border border-transparent text-left cursor-pointer group",
+                isMobile
+                  ? "min-h-11 py-2.5 text-body-s gap-3"
+                  : "py-1.5 text-xs gap-2.5",
+              )}
+            >
+              {isSigningOut ? (
+                <Loader2
+                  size={isMobile ? 18 : 16}
+                  className="motion-safe:animate-spin text-danger-400 shrink-0"
+                  aria-hidden="true"
+                />
+              ) : (
+                <LogOut
+                  size={isMobile ? 18 : 16}
+                  className="group-hover:translate-x-0.5 transition-transform shrink-0"
+                  aria-hidden="true"
+                />
+              )}
+              <span>{isSigningOut ? t("signingOut") : t("signOut")}</span>
+            </button>
+          </div>
         </div>
       </nav>
 

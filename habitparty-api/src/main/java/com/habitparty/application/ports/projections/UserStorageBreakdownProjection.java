@@ -12,6 +12,7 @@ public record UserStorageBreakdownProjection(
     long workspacesCount,
     long historyBytes,
     long historyCount,
+    long hiddenHistoryCount,
     long inventoryBytes,
     long inventoryCount,
     long focusBytes,
@@ -28,6 +29,6 @@ public record UserStorageBreakdownProjection(
   }
 
   public static UserStorageBreakdownProjection empty() {
-    return new UserStorageBreakdownProjection(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, "0 B");
+    return new UserStorageBreakdownProjection(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, "0 B");
   }
 }

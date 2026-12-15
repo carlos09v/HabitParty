@@ -15,17 +15,31 @@ public record RewardQueueItemResponseDTO(
     String title,
     String url,
     boolean completed,
+    boolean trackTime,
+    Long trackedSeconds,
     OffsetDateTime completedAt,
     int orderIndex,
     OffsetDateTime createdAt
 ) {
   public static RewardQueueItemResponseDTO fromDomain(RewardQueueItem item, ZoneId userZone) {
+    return fromDomain(item, userZone, 0L);
+  }
+
+  public static RewardQueueItemResponseDTO fromDomain(
+      RewardQueueItem item,
+      ZoneId userZone,
+      long trackedSeconds) {
+    Long normalizedTrackedSeconds = (item.isTrackTime() || trackedSeconds > 0L)
+        ? Math.max(0L, trackedSeconds)
+        : null;
     return new RewardQueueItemResponseDTO(
         item.getId(),
         item.getRewardId(),
         item.getTitle(),
         item.getUrl().orElse(null),
         item.isCompleted(),
+        item.isTrackTime(),
+        normalizedTrackedSeconds,
         item.getCompletedAt().map(at -> UtcDateTimeMapper.toUserOffsetDateTime(at, userZone)).orElse(null),
         item.getOrderIndex(),
         UtcDateTimeMapper.toUserOffsetDateTime(item.getCreatedAt(), userZone));

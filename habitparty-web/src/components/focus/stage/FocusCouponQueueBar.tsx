@@ -4,15 +4,22 @@ import { Check, ExternalLink, ListChecks, SkipForward } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { selectInventoryQueueItemAction } from "@/actions/inventoryActions";
 import {
   getRewardQueueAction,
   updateRewardQueueItemAction,
 } from "@/actions/rewardActions";
+import {
+  buildFocusQueueDrillDownHref,
+  RewardQueueTrackTimeBadge,
+  RewardTrackTimeToggleButton,
+} from "@/components/reward/RewardQueueTrackTimeControls";
+import { registerFocusSessionSavedCallback } from "@/store/focus/focusTimerState";
 import type { InventoryItemResponseDTO } from "@/types/inventory";
 import type { RewardQueueItemDTO } from "@/types/reward";
+import { formatDurationMinSec } from "@/utils/focusFormatters";
 import { getNextPendingQueueItem } from "@/utils/rewardQueue";
 import { toSafeExternalUrl } from "@/utils/url";
 
@@ -57,6 +64,7 @@ export function FocusCouponQueueBar({
   const [isCompletingQueueItem, setIsCompletingQueueItem] = useState(false);
   const [isSelectingNextQueueItem, setIsSelectingNextQueueItem] =
     useState(false);
+  const [isEnablingTrackTime, setIsEnablingTrackTime] = useState(false);
 
   const activeBackpackItem = useMemo(() => {
     if (!targetId) return null;
@@ -84,19 +92,26 @@ export function FocusCouponQueueBar({
         : [],
     [activeRewardId, activeRewardQueueState],
   );
+  const activeQueueItem = useMemo(
+    () =>
+      activeQueueItemId
+        ? (activeRewardQueue.find((item) => item.id === activeQueueItemId) ??
+          null)
+        : null,
+    [activeQueueItemId, activeRewardQueue],
+  );
+  const supportsTrackTime =
+    !activeBackpackItem?.rewardType ||
+    activeBackpackItem.rewardType === "TIME_BASED";
   const nextPendingQueueItem = useMemo(
     () => getNextPendingQueueItem(activeRewardQueue),
     [activeRewardQueue],
   );
 
-  useEffect(() => {
-    if (!activeRewardId) return;
-    let cancelled = false;
-    void getRewardQueueAction(activeRewardId).then((res) => {
-      if (cancelled || !res.success || !res.data) return;
-      const queueItems = res.data;
+  const syncQueueState = useCallback(
+    (rewardIdToSync: string, queueItems: RewardQueueItemDTO[]) => {
       setActiveRewardQueueState({
-        rewardId: activeRewardId,
+        rewardId: rewardIdToSync,
         items: queueItems,
       });
       setCompletedQueueIds((prev) => {
@@ -111,11 +126,26 @@ export function FocusCouponQueueBar({
         }
         return changed ? next : prev;
       });
-    });
+    },
+    [],
+  );
+
+  useEffect(() => {
+    if (!activeRewardId) return;
+    let cancelled = false;
+    const refreshQueue = () => {
+      void getRewardQueueAction(activeRewardId).then((res) => {
+        if (cancelled || !res.success || !res.data) return;
+        syncQueueState(activeRewardId, res.data);
+      });
+    };
+    refreshQueue();
+    const unsubscribe = registerFocusSessionSavedCallback(refreshQueue);
     return () => {
       cancelled = true;
+      unsubscribe();
     };
-  }, [activeRewardId]);
+  }, [activeRewardId, syncQueueState]);
 
   if (!activeBackpackItem?.rewardId) {
     return null;
@@ -133,6 +163,9 @@ export function FocusCouponQueueBar({
           toast.error(res.error || t("couponQueueCompleteError"));
           return;
         }
+        const updatedItem = res.data;
+        const trackedSeconds =
+          updatedItem?.trackedSeconds ?? activeQueueItem?.trackedSeconds ?? 0;
         setCompletedQueueIds((prev) => ({
           ...prev,
           [activeQueueItemId]: true,
@@ -143,16 +176,65 @@ export function FocusCouponQueueBar({
                 ...prev,
                 items: prev.items.map((item) =>
                   item.id === activeQueueItemId
-                    ? { ...item, completed: true }
+                    ? (updatedItem ?? { ...item, completed: true })
                     : item,
                 ),
               }
             : prev,
         );
-        toast.success(t("couponQueueCompletedToast"));
+        toast.success(
+          trackedSeconds > 0
+            ? t("couponQueueCompletedTrackedToast", {
+                duration: formatDurationMinSec(trackedSeconds),
+              })
+            : t("couponQueueCompletedToast"),
+        );
         router.refresh();
       } finally {
         setIsCompletingQueueItem(false);
+      }
+    })();
+  };
+
+  const handleEnableTrackTime = () => {
+    if (
+      !activeQueueItem ||
+      activeQueueItem.trackTime ||
+      activeQueueItem.completed ||
+      !supportsTrackTime ||
+      isEnablingTrackTime
+    ) {
+      return;
+    }
+    void (async () => {
+      setIsEnablingTrackTime(true);
+      try {
+        const res = await updateRewardQueueItemAction(activeQueueItem.id, {
+          trackTime: true,
+        });
+        if (!res.success || !res.data) {
+          toast.error(
+            (!res.success && res.error) || t("couponQueueTrackTimeError"),
+          );
+          return;
+        }
+        const updatedItem = res.data;
+        setActiveRewardQueueState((prev) =>
+          prev && prev.rewardId === activeRewardId
+            ? {
+                ...prev,
+                items: prev.items.map((item) =>
+                  item.id === updatedItem.id ? updatedItem : item,
+                ),
+              }
+            : prev,
+        );
+        toast.success(
+          t("couponQueueTrackTimeEnabledToast", { title: updatedItem.title }),
+        );
+        router.refresh();
+      } finally {
+        setIsEnablingTrackTime(false);
       }
     })();
   };
@@ -196,7 +278,7 @@ export function FocusCouponQueueBar({
 
   return (
     <>
-      <div className="flex items-center justify-between gap-2 min-h-[38px] px-2.5 py-1.5 rounded-lg border border-primary/30 bg-primary/[0.06] dark:bg-primary/10 min-w-0 lg:col-span-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 min-h-[38px] px-2.5 py-1.5 rounded-lg border border-primary/30 bg-primary/[0.06] dark:bg-primary/10 min-w-0 lg:col-span-2">
         <div className="flex items-center gap-2 min-w-0 flex-1">
           <ListChecks
             size={13}
@@ -204,9 +286,62 @@ export function FocusCouponQueueBar({
             aria-hidden="true"
           />
           {activeBackpackItem.selectedQueueTitle ? (
-            <span className="text-xs font-semibold text-neutral-100 truncate">
-              {activeBackpackItem.selectedQueueTitle}
-            </span>
+            <>
+              <span className="text-xs font-semibold text-neutral-100 truncate">
+                {activeBackpackItem.selectedQueueTitle}
+              </span>
+              {activeQueueItem && (
+                <RewardQueueTrackTimeBadge
+                  trackTime={activeQueueItem.trackTime}
+                  trackedSeconds={activeQueueItem.trackedSeconds}
+                  completed={activeQueueCompleted}
+                  supportsTrackTime={supportsTrackTime}
+                  activeLabel={t("couponQueueActiveTag")}
+                  activeTitle={t("couponQueueActiveTitle")}
+                  trackedTitle={
+                    (activeQueueItem.trackedSeconds ?? 0) > 0
+                      ? t("couponQueueTrackedTitle", {
+                          duration: formatDurationMinSec(
+                            activeQueueItem.trackedSeconds ?? 0,
+                          ),
+                        })
+                      : undefined
+                  }
+                  drillDownHref={
+                    (activeQueueItem.trackedSeconds ?? 0) > 0
+                      ? buildFocusQueueDrillDownHref(activeQueueItem.title)
+                      : undefined
+                  }
+                  drillDownAriaLabel={
+                    (activeQueueItem.trackedSeconds ?? 0) > 0
+                      ? t("couponQueueDrillDownAria", {
+                          title: activeQueueItem.title,
+                          duration: formatDurationMinSec(
+                            activeQueueItem.trackedSeconds ?? 0,
+                          ),
+                        })
+                      : undefined
+                  }
+                />
+              )}
+              {activeQueueItem &&
+                !activeQueueItem.trackTime &&
+                !activeQueueCompleted &&
+                supportsTrackTime && (
+                  <RewardTrackTimeToggleButton
+                    variant="pill"
+                    compact
+                    pressed={false}
+                    disabled={isEnablingTrackTime || isCompletingQueueItem}
+                    onToggle={handleEnableTrackTime}
+                    label={t("couponQueueTrackTimeLabel")}
+                    ariaLabel={t("couponQueueTrackTimeAria", {
+                      title: activeQueueItem.title,
+                    })}
+                    title={t("couponQueueTrackTimeTitle")}
+                  />
+                )}
+            </>
           ) : (
             <span className="text-xs text-neutral-400 truncate">
               {t("couponQueueEmpty")}
@@ -271,49 +406,50 @@ export function FocusCouponQueueBar({
         </div>
       </div>
 
-      {activeBackpackItem.inventoryItemId && activeBackpackItem.rewardId && (
-        <InventoryQueuePickerModal
-          isOpen={isQueuePickerOpen}
-          onClose={() => setIsQueuePickerOpen(false)}
-          inventoryItemId={activeBackpackItem.inventoryItemId}
-          rewardId={activeBackpackItem.rewardId}
-          itemTitle={activeBackpackItem.rewardName || targetName || ""}
-          selectedQueueItemId={activeBackpackItem.selectedQueueItemId}
-          onSelected={(updatedDto, latestQueue) => {
-            if (activeBackpackItem.rewardId) {
-              setActiveRewardQueueState({
-                rewardId: activeBackpackItem.rewardId,
-                items: latestQueue,
-              });
+      {isQueuePickerOpen &&
+        activeBackpackItem.inventoryItemId &&
+        activeBackpackItem.rewardId && (
+          <InventoryQueuePickerModal
+            isOpen={isQueuePickerOpen}
+            onClose={() => setIsQueuePickerOpen(false)}
+            inventoryItemId={activeBackpackItem.inventoryItemId}
+            rewardId={activeBackpackItem.rewardId}
+            itemTitle={activeBackpackItem.rewardName || targetName || ""}
+            supportsTrackTime={supportsTrackTime}
+            selectedQueueItemId={activeBackpackItem.selectedQueueItemId}
+            initialQueueItems={
+              activeRewardQueue.length > 0 ? activeRewardQueue : undefined
             }
-            setCompletedQueueIds((prev) => {
-              const next = { ...prev };
-              for (const q of latestQueue) {
-                next[q.id] = Boolean(q.completed);
+            onQueueChanged={(latestQueue) => {
+              if (activeBackpackItem.rewardId) {
+                syncQueueState(activeBackpackItem.rewardId, latestQueue);
               }
-              return next;
-            });
-            if (updatedDto.inventoryItemId) {
-              setQueueOverrideByItemId((prev) => ({
-                ...prev,
-                [updatedDto.inventoryItemId as string]: {
-                  selectedQueueItemId: updatedDto.selectedQueueItemId ?? null,
-                  selectedQueueTitle: updatedDto.selectedQueueTitle ?? null,
-                  selectedQueueUrl: updatedDto.selectedQueueUrl ?? null,
-                },
-              }));
-            }
-            toast.success(
-              updatedDto.selectedQueueTitle
-                ? t("couponQueueSelectedToast", {
-                    title: updatedDto.selectedQueueTitle,
-                  })
-                : t("couponQueueClearedToast"),
-            );
-            router.refresh();
-          }}
-        />
-      )}
+            }}
+            onSelected={(updatedDto, latestQueue) => {
+              if (activeBackpackItem.rewardId) {
+                syncQueueState(activeBackpackItem.rewardId, latestQueue);
+              }
+              if (updatedDto.inventoryItemId) {
+                setQueueOverrideByItemId((prev) => ({
+                  ...prev,
+                  [updatedDto.inventoryItemId as string]: {
+                    selectedQueueItemId: updatedDto.selectedQueueItemId ?? null,
+                    selectedQueueTitle: updatedDto.selectedQueueTitle ?? null,
+                    selectedQueueUrl: updatedDto.selectedQueueUrl ?? null,
+                  },
+                }));
+              }
+              toast.success(
+                updatedDto.selectedQueueTitle
+                  ? t("couponQueueSelectedToast", {
+                      title: updatedDto.selectedQueueTitle,
+                    })
+                  : t("couponQueueClearedToast"),
+              );
+              router.refresh();
+            }}
+          />
+        )}
     </>
   );
 }

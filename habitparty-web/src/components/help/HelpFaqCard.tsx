@@ -1,5 +1,6 @@
 import { ArrowUpRight, ChevronDown } from "lucide-react";
 import Link from "next/link";
+import { useId } from "react";
 import { APP_ACTION_SECONDARY } from "@/components/ui/appActionStyles";
 import type { HelpFaqItem } from "@/types/help";
 import { cn } from "@/utils";
@@ -23,6 +24,10 @@ export function HelpFaqCard({
   onToggle,
   onSelectTag,
 }: HelpFaqCardProps) {
+  const baseId = useId();
+  const buttonId = `${baseId}-trigger`;
+  const panelId = `${baseId}-panel`;
+
   return (
     <article
       className={cn(
@@ -32,10 +37,12 @@ export function HelpFaqCard({
     >
       <h3 className="m-0">
         <button
+          id={buttonId}
           type="button"
           onClick={() => onToggle(faq.id)}
-          className="w-full text-left p-4 sm:p-5 flex items-start justify-between gap-4 cursor-pointer hover:bg-neutral-50/[0.035] transition-colors select-none outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring"
+          className="w-full text-left p-4 sm:p-5 flex items-start justify-between gap-4 cursor-pointer hover:bg-neutral-50/4 transition-colors select-none outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring"
           aria-expanded={isExpanded}
+          aria-controls={panelId}
         >
           <span className="flex items-start gap-3 min-w-0 flex-1">
             <span
@@ -67,13 +74,15 @@ export function HelpFaqCard({
       </h3>
 
       {isExpanded && (
-        <div className="px-4 pb-5 sm:px-5 sm:pb-5 pt-3.5 text-neutral-300 text-body-s flex flex-col gap-3.5 border-t border-neutral-700/70 dark:border-white/[0.08] animate-in fade-in duration-150">
-          <p className="editorial-prose leading-relaxed max-w-[75ch]">
-            {faq.answer}
-          </p>
+        <section
+          id={panelId}
+          aria-labelledby={buttonId}
+          className="px-4 pb-5 sm:px-5 sm:pb-5 pt-3.5 text-neutral-300 text-body-s flex flex-col gap-3.5 border-t border-neutral-700/70 dark:border-white/8 animate-in fade-in duration-150 motion-reduce:animate-none"
+        >
+          <p className="editorial-prose leading-relaxed">{faq.answer}</p>
 
           {faq.bullets && faq.bullets.length > 0 && (
-            <ul className="editorial-prose flex flex-col gap-2 list-disc list-inside bg-surface/65 dark:bg-white/[0.03] p-3.5 rounded-lg border border-neutral-700/65 dark:border-white/[0.08] text-neutral-200 max-w-[75ch]">
+            <ul className="editorial-prose flex flex-col gap-2 list-disc list-inside bg-surface/65 dark:bg-white/3 p-4 rounded-lg border border-neutral-700/65 dark:border-white/8 text-neutral-200">
               {faq.bullets.map((bullet) => (
                 <li key={bullet} className="leading-relaxed">
                   {bullet}
@@ -82,7 +91,7 @@ export function HelpFaqCard({
             </ul>
           )}
 
-          <div className="flex items-center justify-between gap-3 flex-wrap pt-2.5 border-t border-neutral-700/60 dark:border-white/[0.07]">
+          <div className="flex items-center justify-between gap-3 flex-wrap pt-2.5 border-t border-neutral-700/60 dark:border-white/7">
             {faq.tags && faq.tags.length > 0 ? (
               <div className="flex items-center gap-1.5 flex-wrap">
                 <span className="text-label-g font-semibold text-neutral-400 mr-0.5">
@@ -93,7 +102,7 @@ export function HelpFaqCard({
                     key={tag}
                     type="button"
                     onClick={() => onSelectTag(tag)}
-                    className="text-label-g px-2 py-0.5 rounded-md bg-surface/80 dark:bg-white/[0.05] hover:bg-primary/12 dark:hover:bg-primary/20 hover:text-primary dark:hover:text-primary-light text-neutral-300 border border-neutral-700/75 dark:border-white/10 transition-colors cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+                    className="text-label-g px-2 py-0.5 rounded-md bg-surface/80 dark:bg-white/5 hover:bg-primary/12 dark:hover:bg-primary/20 hover:text-primary dark:hover:text-primary-light text-neutral-300 border border-neutral-700/75 dark:border-white/10 transition-colors cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
                   >
                     #{tag}
                   </button>
@@ -117,7 +126,7 @@ export function HelpFaqCard({
               </Link>
             )}
           </div>
-        </div>
+        </section>
       )}
     </article>
   );

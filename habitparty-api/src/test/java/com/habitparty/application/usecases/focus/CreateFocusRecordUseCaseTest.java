@@ -1007,6 +1007,42 @@ class CreateFocusRecordUseCaseTest {
       FocusRecordResponseDTO completedDto = FocusRecordResponseDTO.fromDomain(completedResult);
       assertNull(completedDto.inventoryQueueItemId());
       assertNull(completedDto.inventoryQueueItemTitle());
+      assertNull(completedDto.rewardQueueItemId());
+      assertNull(completedDto.queueItemTitleSnapshot());
+
+      // Item com trackTime = true deve gravar rewardQueueItemId e queueItemTitleSnapshot no registro de foco
+      UUID trackedItemId = UUID.randomUUID();
+      InventoryItem trackedBoundCoupon = new InventoryItem(
+          trackedItemId,
+          userId,
+          rewardId,
+          "Jogar Game",
+          new BigDecimal("10.00"),
+          RewardType.TIME_BASED,
+          InventoryItemStatus.IN_FOCUS,
+          2,
+          "gamepad",
+          null,
+          3600,
+          LocalDateTime.now(),
+          null,
+          queueItemId,
+          "Elden Ring",
+          null);
+      RewardQueueItem trackedQueueItem = new RewardQueueItem(
+          queueItemId, userId, rewardId, "Elden Ring", null, false, true, null, 0, LocalDateTime.now());
+
+      when(inventoryItemPort.findByIdForUpdate(trackedItemId)).thenReturn(Optional.of(trackedBoundCoupon));
+      when(queuePort.findById(queueItemId)).thenReturn(Optional.of(trackedQueueItem));
+
+      CreateFocusRecordCommand trackedCmd = new CreateFocusRecordCommand(
+          null, trackedItemId, null, "Sessão rastreada", start, end,
+          FocusRecordType.STOPWATCH, null, null, false);
+
+      FocusRecord trackedResult = useCase.execute(userId, trackedCmd);
+      FocusRecordResponseDTO trackedDto = FocusRecordResponseDTO.fromDomain(trackedResult);
+      assertEquals(queueItemId, trackedDto.rewardQueueItemId());
+      assertEquals("Elden Ring", trackedDto.queueItemTitleSnapshot());
     } finally {
       useCase.setQueuePort(null);
     }

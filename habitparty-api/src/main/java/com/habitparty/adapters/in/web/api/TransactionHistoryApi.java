@@ -41,6 +41,10 @@ public interface TransactionHistoryApi {
         @RequestParam(required = false) String rewardType,
         @RequestParam(required = false) String rewardCategory,
         @RequestParam(required = false, defaultValue = "false") boolean includeOperational,
+        @RequestParam(required = false) String tag,
+        @RequestParam(required = false) String eventType,
+        @RequestParam(required = false) String status,
+        @RequestParam(required = false, defaultValue = "VISIBLE") String visibility,
         @RequestParam(defaultValue = "0") int page,
         @RequestParam(defaultValue = "20") int size
     );
@@ -59,6 +63,9 @@ public interface TransactionHistoryApi {
         @RequestParam(required = false) String rewardType,
         @RequestParam(required = false) String rewardCategory,
         @RequestParam(required = false, defaultValue = "false") boolean includeOperational,
+        @RequestParam(required = false) String tag,
+        @RequestParam(required = false) String eventType,
+        @RequestParam(required = false) String status,
         @RequestParam(required = false) String dateFormat,
         @RequestParam(required = false) String timeFormat,
         @RequestHeader(value = "Accept-Language", required = false) String acceptLanguage,

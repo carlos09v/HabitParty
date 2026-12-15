@@ -19,6 +19,8 @@ export type FocusRecordResponseDTO =
     inventoryQueueItemId?: string | null;
     inventoryQueueItemTitle?: string | null;
     completedQueueItemId?: string | null;
+    rewardQueueItemId?: string | null;
+    queueItemTitleSnapshot?: string | null;
   };
 export type FocusSummaryResponseDTO =
   components["schemas"]["FocusSummaryResponseDTO"];
@@ -69,6 +71,8 @@ export interface FocusRecord {
   itemName?: string;
   itemIcon?: string;
   itemStatus?: FocusInventoryItemStatus;
+  rewardQueueItemId?: string;
+  queueItemTitleSnapshot?: string;
   taskId?: string;
   taskNameSnapshot?: string;
   notes?: string;

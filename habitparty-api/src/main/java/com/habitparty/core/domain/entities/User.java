@@ -40,8 +40,9 @@ import com.habitparty.core.exceptions.DomainValidationException;
 public class User {
   public static final String DEFAULT_TIMEZONE = UserTimezonePolicy.DEFAULT_TIMEZONE;
   public static final long TIMEZONE_CHANGE_COOLDOWN_HOURS = UserTimezonePolicy.TIMEZONE_CHANGE_COOLDOWN_HOURS;
-  public static final String DEFAULT_THEME = "dark";
   public static final String DEFAULT_LIGHT_THEME = "light";
+  public static final String DEFAULT_DARK_THEME = "dark";
+  public static final String DEFAULT_THEME = DEFAULT_LIGHT_THEME;
   public static final Set<String> LIGHT_THEMES = Set.of(
       "light",
       "solar-parchment",
@@ -839,7 +840,7 @@ public class User {
     if (themeId != null && LIGHT_THEMES.contains(themeId.trim().toLowerCase(Locale.ROOT))) {
       return DEFAULT_LIGHT_THEME;
     }
-    return DEFAULT_THEME;
+    return DEFAULT_DARK_THEME;
   }
 
   public String getTheme() {

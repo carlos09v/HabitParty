@@ -52,8 +52,8 @@ public class UserPreferencesJpaEntity extends BaseUuidJpaEntity {
   private UserJpaEntity user;
 
   @Builder.Default
-  @Column(name = "theme", nullable = false, length = 40, columnDefinition = "varchar(40) default 'dark'")
-  private String theme = "dark";
+  @Column(name = "theme", nullable = false, length = 40, columnDefinition = "varchar(40) default 'light'")
+  private String theme = "light";
 
   @Builder.Default
   @Enumerated(EnumType.STRING)

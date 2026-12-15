@@ -430,5 +430,14 @@ class UpdateRewardUseCaseTest {
         List.of(), RewardType.TIME_BASED, RewardPackageLevel.BASIC, 30);
     queueAwareUseCase.execute(v1.getId(), splitCmd, userId);
     verify(queuePort).reassignRewardIds(userId, List.of(v1.getId()), v2.getId());
+
+    Reward soloTimeBased = buildReward(
+        "Videogame Solo", RewardType.TIME_BASED, RewardCategory.ENTERTAINMENT, RewardPackageLevel.BASIC, 30);
+    when(rewardRepository.findAllByUserId(userId)).thenReturn(List.of(soloTimeBased));
+    UpdateRewardCommand toSingleUseCmd = new UpdateRewardCommand(
+        "Videogame Solo", "gamepad", null, new BigDecimal("10"), RewardCategory.ENTERTAINMENT,
+        List.of(), RewardType.SINGLE_USE, RewardPackageLevel.NONE, null);
+    queueAwareUseCase.execute(soloTimeBased.getId(), toSingleUseCmd, userId);
+    verify(queuePort).disableTrackTimeByUserIdAndRewardIds(userId, List.of(soloTimeBased.getId()));
   }
 }

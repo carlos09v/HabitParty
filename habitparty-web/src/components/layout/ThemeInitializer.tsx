@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  DARK_THEME_ID,
   DEFAULT_THEME_ID,
   getDefaultThemeForPolarity,
   getThemePolarity,
@@ -58,9 +59,11 @@ function resolveDomOrCookieState(
       sitePolarity ??
       (cookieTheme
         ? getThemePolarity(cookieTheme)
-        : document.documentElement.classList.contains("light")
-          ? "light"
-          : getThemePolarity(fallbackTheme ?? DEFAULT_THEME_ID));
+        : document.documentElement.classList.contains("dark")
+          ? "dark"
+          : document.documentElement.classList.contains("light")
+            ? "light"
+            : getThemePolarity(fallbackTheme ?? DEFAULT_THEME_ID));
 
     return {
       theme: getDefaultThemeForPolarity(resolvedPolarity),
@@ -104,9 +107,11 @@ function resolveDomOrCookieState(
   }
 
   return {
-    theme: document.documentElement.classList.contains("light")
-      ? LIGHT_THEME_ID
-      : (fallbackTheme ?? DEFAULT_THEME_ID),
+    theme: document.documentElement.classList.contains("dark")
+      ? DARK_THEME_ID
+      : document.documentElement.classList.contains("light")
+        ? LIGHT_THEME_ID
+        : (fallbackTheme ?? DEFAULT_THEME_ID),
     uiStyle: resolvedUiStyle,
     lastDarkTheme: lastDarkTheme ?? undefined,
     lastLightTheme: lastLightTheme ?? undefined,

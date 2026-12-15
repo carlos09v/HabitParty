@@ -13,6 +13,7 @@ import {
 import {
   ChevronDown,
   ChevronRight,
+  Clock,
   Link2,
   ListChecks,
   Loader2,
@@ -40,6 +41,7 @@ import {
   updateRewardQueueItemAction,
 } from "@/actions/rewardActions";
 import { RewardQueueItemRow } from "@/components/reward/RewardQueueItemRow";
+import { RewardTrackTimeToggleButton } from "@/components/reward/RewardQueueTrackTimeControls";
 import { APP_ACTION_SECONDARY } from "@/components/ui/appActionStyles";
 import { BaseModal } from "@/components/ui/BaseModal";
 import { Input } from "@/components/ui/Input";
@@ -48,6 +50,7 @@ import { useInFlightSet } from "@/hooks/useInFlightSet";
 import { useLatestRef } from "@/hooks/useLatestRef";
 import type { RewardQueueItemDTO } from "@/types/reward";
 import { cn } from "@/utils";
+import { formatDurationMinSec } from "@/utils/focusFormatters";
 import { partitionQueueItems, REWARD_QUEUE_LIMITS } from "@/utils/rewardQueue";
 import { normalizeSafeExternalUrl } from "@/utils/url";
 
@@ -56,6 +59,7 @@ interface RewardQueueModalProps {
   onClose: () => void;
   rewardId: string;
   rewardTitle: string;
+  supportsTrackTime?: boolean;
   initialItems?: RewardQueueItemDTO[] | null;
   onQueueChanged?: (rewardId: string, nextItems: RewardQueueItemDTO[]) => void;
 }
@@ -79,6 +83,8 @@ function areQueueListsEqual(
       item.title === other.title &&
       (item.url ?? null) === (other.url ?? null) &&
       Boolean(item.completed) === Boolean(other.completed) &&
+      Boolean(item.trackTime) === Boolean(other.trackTime) &&
+      (item.trackedSeconds ?? 0) === (other.trackedSeconds ?? 0) &&
       item.orderIndex === other.orderIndex
     );
   });
@@ -89,6 +95,7 @@ export function RewardQueueModal({
   onClose,
   rewardId,
   rewardTitle,
+  supportsTrackTime = true,
   initialItems,
   onQueueChanged,
 }: RewardQueueModalProps) {
@@ -103,6 +110,7 @@ export function RewardQueueModal({
   const [isLoading, setIsLoading] = useState(false);
   const [newTitle, setNewTitle] = useState("");
   const [newUrl, setNewUrl] = useState("");
+  const [newTrackTime, setNewTrackTime] = useState(false);
   const [showUrlInput, setShowUrlInput] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [isAdding, setIsAdding] = useState(false);
@@ -187,6 +195,7 @@ export function RewardQueueModal({
     setItems(seed);
     setNewTitle("");
     setNewUrl("");
+    setNewTrackTime(false);
     setShowUrlInput(false);
     setSearchQuery("");
     setEditingId(null);
@@ -278,6 +287,7 @@ export function RewardQueueModal({
         rewardId,
         trimmedTitle,
         normalizedUrl,
+        { trackTime: supportsTrackTime && newTrackTime },
       );
       if (!res.success || !res.data) {
         toast.error((!res.success && res.error) || t("saveError"));
@@ -328,6 +338,56 @@ export function RewardQueueModal({
       commitItems((prev) =>
         prev.map((curr) => (curr.id === item.id ? updatedItem : curr)),
       );
+      const trackedSeconds =
+        updatedItem.trackedSeconds ?? item.trackedSeconds ?? 0;
+      if (nextCompleted && trackedSeconds > 0) {
+        toast.success(
+          t("completedTrackedToast", {
+            title: updatedItem.title,
+            duration: formatDurationMinSec(trackedSeconds),
+          }),
+        );
+      }
+    } catch {
+      commitItems((prev) =>
+        prev.map((curr) => (curr.id === item.id ? item : curr)),
+      );
+      toast.error(t("saveError"));
+    } finally {
+      setItemBusy(item.id, false);
+    }
+  };
+
+  const handleToggleTrackTime = async (item: RewardQueueItemDTO) => {
+    if (!supportsTrackTime || isClearingCompleted || isItemBusy(item.id)) {
+      return;
+    }
+    if (reorderTimerRef.current) {
+      await flushReorder();
+    }
+    hasLocalMutationRef.current = true;
+    const nextTrackTime = !item.trackTime;
+    commitItems((prev) =>
+      prev.map((curr) =>
+        curr.id === item.id ? { ...curr, trackTime: nextTrackTime } : curr,
+      ),
+    );
+    setItemBusy(item.id, true);
+    try {
+      const res = await updateRewardQueueItemAction(item.id, {
+        trackTime: nextTrackTime,
+      });
+      if (!res.success || !res.data) {
+        commitItems((prev) =>
+          prev.map((curr) => (curr.id === item.id ? item : curr)),
+        );
+        toast.error((!res.success && res.error) || t("saveError"));
+        return;
+      }
+      const updatedItem = res.data;
+      commitItems((prev) =>
+        prev.map((curr) => (curr.id === item.id ? updatedItem : curr)),
+      );
     } catch {
       commitItems((prev) =>
         prev.map((curr) => (curr.id === item.id ? item : curr)),
@@ -342,6 +402,7 @@ export function RewardQueueModal({
     item: RewardQueueItemDTO,
     trimmedTitle: string,
     normalizedUrl: string,
+    nextTrackTime: boolean,
   ) => {
     if (isClearingCompleted || isItemBusy(item.id)) return;
     hasLocalMutationRef.current = true;
@@ -350,6 +411,7 @@ export function RewardQueueModal({
       const res = await updateRewardQueueItemAction(item.id, {
         title: trimmedTitle,
         url: normalizedUrl,
+        trackTime: nextTrackTime,
       });
       if (!res.success || !res.data) {
         toast.error((!res.success && res.error) || t("saveError"));
@@ -490,6 +552,14 @@ export function RewardQueueModal({
 
   const firstPendingId = pendingItems[0]?.id ?? null;
   const completedCount = completedItems.length;
+  const totalTrackedSeconds = useMemo(
+    () =>
+      items.reduce(
+        (sum, item) => sum + Math.max(0, item.trackedSeconds ?? 0),
+        0,
+      ),
+    [items],
+  );
   const effectiveShowCompleted =
     showCompleted ||
     completedItems.some((item) => item.id === editingId) ||
@@ -513,7 +583,7 @@ export function RewardQueueModal({
           onSubmit={handleAdd}
           className="shrink-0 flex flex-col gap-2 p-3 rounded-xl border border-neutral-700/80 dark:border-white/10 bg-surface/50 dark:bg-white/3"
         >
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
             <Input
               ref={titleInputRef}
               type="text"
@@ -533,47 +603,60 @@ export function RewardQueueModal({
               aria-label={t("titleInputAria")}
               aria-invalid={Boolean(addError) || undefined}
               aria-describedby={addError ? addErrorId : undefined}
-              className="flex-1 min-w-0"
+              className="flex-1 min-w-[160px]"
             />
-            <button
-              type="button"
-              onClick={handleToggleUrlInput}
-              disabled={isClearingCompleted || isLimitReached}
-              aria-expanded={isUrlFieldOpen}
-              aria-controls={urlWrapperId}
-              aria-label={t(
-                isUrlFieldOpen ? "hideLinkFieldAria" : "showLinkFieldAria",
-              )}
-              title={t(
-                isUrlFieldOpen ? "hideLinkFieldAria" : "showLinkFieldAria",
-              )}
-              className={cn(
-                "inline-flex items-center justify-center size-8 sm:size-9 rounded-lg border transition-colors cursor-pointer shrink-0 disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
-                isUrlFieldOpen
-                  ? "border-primary/45 bg-primary/15 text-primary dark:text-primary-light"
-                  : "border-neutral-600/80 dark:border-white/18 bg-card hover:bg-card-hover dark:bg-surface/80 text-neutral-300 hover:text-neutral-50",
-              )}
-            >
-              <Link2 size={14} aria-hidden="true" />
-            </button>
-            <button
-              type="submit"
-              disabled={isAdding || isClearingCompleted || isLimitReached}
-              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg bg-primary text-on-primary text-xs font-bold hover:bg-primary-hover transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shrink-0 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
-            >
-              {isAdding ? (
-                <Loader2
-                  size={13}
-                  className="motion-safe:animate-spin"
-                  aria-hidden="true"
+            <div className="flex items-center gap-1.5 shrink-0 ml-auto">
+              {supportsTrackTime && (
+                <RewardTrackTimeToggleButton
+                  variant="pill"
+                  pressed={newTrackTime}
+                  onToggle={() => setNewTrackTime((prev) => !prev)}
+                  disabled={isClearingCompleted || isLimitReached}
+                  label={t("trackTimeToggleLabel")}
+                  ariaLabel={t("trackTimeToggleAria")}
+                  title={t("trackTimeToggleTitle")}
                 />
-              ) : (
-                <Plus size={13} aria-hidden="true" />
               )}
-              <span className="hidden min-[420px]:inline">
-                {t("addButton")}
-              </span>
-            </button>
+              <button
+                type="button"
+                onClick={handleToggleUrlInput}
+                disabled={isClearingCompleted || isLimitReached}
+                aria-expanded={isUrlFieldOpen}
+                aria-controls={urlWrapperId}
+                aria-label={t(
+                  isUrlFieldOpen ? "hideLinkFieldAria" : "showLinkFieldAria",
+                )}
+                title={t(
+                  isUrlFieldOpen ? "hideLinkFieldAria" : "showLinkFieldAria",
+                )}
+                className={cn(
+                  "inline-flex items-center justify-center size-8 sm:size-9 rounded-lg border transition-colors cursor-pointer shrink-0 disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
+                  isUrlFieldOpen
+                    ? "border-primary/45 bg-primary/15 text-primary dark:text-primary-light"
+                    : "border-neutral-600/80 dark:border-white/18 bg-card hover:bg-card-hover dark:bg-surface/80 text-neutral-300 hover:text-neutral-50",
+                )}
+              >
+                <Link2 size={14} aria-hidden="true" />
+              </button>
+              <button
+                type="submit"
+                disabled={isAdding || isClearingCompleted || isLimitReached}
+                className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg bg-primary text-on-primary text-xs font-bold hover:bg-primary-hover transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shrink-0 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+              >
+                {isAdding ? (
+                  <Loader2
+                    size={13}
+                    className="motion-safe:animate-spin"
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <Plus size={13} aria-hidden="true" />
+                )}
+                <span className="hidden min-[420px]:inline">
+                  {t("addButton")}
+                </span>
+              </button>
+            </div>
           </div>
 
           {isUrlFieldOpen && (
@@ -713,6 +796,7 @@ export function RewardQueueModal({
                           item={item}
                           pendingIndex={idx}
                           pendingCount={filteredPendingItems.length}
+                          supportsTrackTime={supportsTrackTime}
                           isNextPending={item.id === firstPendingId}
                           isSortable={canReorderPending}
                           reorderDisabledHint={
@@ -731,6 +815,12 @@ export function RewardQueueModal({
                           onCancelEdit={() => setEditingId(null)}
                           onSaveEdit={handleSaveEdit}
                           onToggleCompleted={handleToggleCompleted}
+                          onToggleTrackTime={
+                            supportsTrackTime
+                              ? handleToggleTrackTime
+                              : undefined
+                          }
+                          onDrillDownFocus={onClose}
                           onMovePending={handleMovePending}
                           onRequestDelete={(id) => {
                             setEditingId(null);
@@ -815,6 +905,7 @@ export function RewardQueueModal({
                       item={item}
                       pendingIndex={null}
                       pendingCount={pendingItems.length}
+                      supportsTrackTime={supportsTrackTime}
                       isBusy={isItemBusy(item.id)}
                       isRowDisabled={isClearingCompleted}
                       isEditing={editingId === item.id}
@@ -826,6 +917,7 @@ export function RewardQueueModal({
                       onCancelEdit={() => setEditingId(null)}
                       onSaveEdit={handleSaveEdit}
                       onToggleCompleted={handleToggleCompleted}
+                      onDrillDownFocus={onClose}
                       onMovePending={handleMovePending}
                       onRequestDelete={(id) => {
                         setEditingId(null);
@@ -841,8 +933,18 @@ export function RewardQueueModal({
         )}
 
         {items.length > 0 && (
-          <div className="shrink-0 flex items-center justify-between pt-2 border-t border-neutral-700/70 dark:border-white/10 text-tiny text-neutral-400 font-mono tabular-nums">
+          <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-neutral-700/70 dark:border-white/10 text-tiny text-neutral-400 font-mono tabular-nums">
             <span>{t("pendingSummary", { count: pendingItems.length })}</span>
+            {totalTrackedSeconds > 0 && (
+              <span className="inline-flex items-center gap-1 text-cyan-700 dark:text-cyan-300 font-semibold">
+                <Clock size={11} aria-hidden="true" />
+                <span>
+                  {t("trackedSummary", {
+                    duration: formatDurationMinSec(totalTrackedSeconds),
+                  })}
+                </span>
+              </span>
+            )}
             <span>{t("completedSummary", { count: completedCount })}</span>
           </div>
         )}

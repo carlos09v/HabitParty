@@ -140,7 +140,7 @@ export function TransactionNoteSection({
             </div>
           </div>
         ) : description ? (
-          <p className="editorial-prose text-xs text-neutral-200 leading-relaxed whitespace-pre-wrap break-words">
+          <p className="editorial-prose text-xs text-neutral-200 leading-relaxed whitespace-pre-wrap wrap-break-word">
             {splitTextWithSafeLinks(description).map((segment) =>
               segment.type === "link" && segment.href ? (
                 <a

@@ -36,9 +36,12 @@ public interface TransactionHistoryRepository {
       String sort,
       RewardType rewardType,
       String rewardCategory,
-      List<TransactionType> excludedTypes) {
+      List<TransactionType> excludedTypes,
+      String tag,
+      String status,
+      boolean hiddenOnly) {
     public TransactionHistoryFilter(List<TransactionType> types, LocalDateTime startDate, String search) {
-      this(types, startDate, null, search, null, null, null, null, null);
+      this(types, startDate, null, search, null, null, null, null, null, null, null, false);
     }
 
     public TransactionHistoryFilter(
@@ -48,7 +51,7 @@ public interface TransactionHistoryRepository {
         String search,
         String direction,
         String sort) {
-      this(types, startDate, endDate, search, direction, sort, null, null, null);
+      this(types, startDate, endDate, search, direction, sort, null, null, null, null, null, false);
     }
 
     public TransactionHistoryFilter(
@@ -60,7 +63,20 @@ public interface TransactionHistoryRepository {
         String sort,
         RewardType rewardType,
         String rewardCategory) {
-      this(types, startDate, endDate, search, direction, sort, rewardType, rewardCategory, null);
+      this(types, startDate, endDate, search, direction, sort, rewardType, rewardCategory, null, null, null, false);
+    }
+
+    public TransactionHistoryFilter(
+        List<TransactionType> types,
+        LocalDateTime startDate,
+        LocalDateTime endDate,
+        String search,
+        String direction,
+        String sort,
+        RewardType rewardType,
+        String rewardCategory,
+        List<TransactionType> excludedTypes) {
+      this(types, startDate, endDate, search, direction, sort, rewardType, rewardCategory, excludedTypes, null, null, false);
     }
   }
 
@@ -69,9 +85,19 @@ public interface TransactionHistoryRepository {
       BigDecimal goldSpent,
       long xpEarned,
       long xpLost,
-      long totalCount) {
+      long totalCount,
+      long totalDurationMinutes) {
+    public TransactionHistorySummary(
+        BigDecimal goldEarned,
+        BigDecimal goldSpent,
+        long xpEarned,
+        long xpLost,
+        long totalCount) {
+      this(goldEarned, goldSpent, xpEarned, xpLost, totalCount, 0L);
+    }
+
     public static TransactionHistorySummary empty() {
-      return new TransactionHistorySummary(BigDecimal.ZERO, BigDecimal.ZERO, 0L, 0L, 0L);
+      return new TransactionHistorySummary(BigDecimal.ZERO, BigDecimal.ZERO, 0L, 0L, 0L, 0L);
     }
   }
 
@@ -299,6 +325,9 @@ public interface TransactionHistoryRepository {
       int xpAmount,
       List<String> tagsSnapshot,
       String descriptionSnapshot,
+      Integer durationMinutesSnapshot,
+      TaskDifficulty difficultySnapshot,
+      String columnNameSnapshot,
       LocalDateTime createdAt) {
     return 0;
   }
@@ -350,8 +379,54 @@ public interface TransactionHistoryRepository {
     return 0;
   }
 
+  record ActiveDebtPayment(UUID transactionId, boolean hiddenFromHistory) {}
+
   default Map<UUID, UUID> findLatestNonReversedDebtPaymentIdByReferenceIds(
       UUID userId, Collection<UUID> referenceIds) {
     return Map.of();
+  }
+
+  default Map<UUID, ActiveDebtPayment> findLatestNonReversedDebtPaymentStatusByReferenceIds(
+      UUID userId, Collection<UUID> referenceIds) {
+    Map<UUID, UUID> ids = findLatestNonReversedDebtPaymentIdByReferenceIds(userId, referenceIds);
+    if (ids == null || ids.isEmpty()) {
+      return Map.of();
+    }
+    Map<UUID, ActiveDebtPayment> result = new java.util.HashMap<>(ids.size());
+    ids.forEach((refId, txId) -> result.put(refId, new ActiveDebtPayment(txId, false)));
+    return result;
+  }
+
+  record ReversalSnapshotCandidate(UUID id, String reversalSnapshot, LocalDateTime createdAt) {}
+
+  default List<UUID> findPurgeableHiddenIds(
+      Collection<TransactionType> purgeableTypes, LocalDateTime hiddenBefore, int batchSize) {
+    return List.of();
+  }
+
+  default int deleteAllByIds(Collection<UUID> ids) {
+    return 0;
+  }
+
+  default List<UUID> findScrubbableHiddenIds(
+      Collection<TransactionType> retentionTypes, LocalDateTime hiddenBefore, int batchSize) {
+    return List.of();
+  }
+
+  default int scrubHiddenRecordsByIds(Collection<UUID> ids) {
+    return 0;
+  }
+
+  default List<UUID> findReversedIdsWithReversalSnapshot(LocalDateTime createdBefore, int batchSize) {
+    return List.of();
+  }
+
+  default List<ReversalSnapshotCandidate> findActiveRewardBoughtReversalCandidates(
+      LocalDateTime createdBefore, LocalDateTime cursorCreatedAt, UUID cursorId, int batchSize) {
+    return List.of();
+  }
+
+  default int clearReversalSnapshotByIds(Collection<UUID> ids) {
+    return 0;
   }
 }

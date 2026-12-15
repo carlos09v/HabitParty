@@ -38,12 +38,12 @@ class UserThemeDomainTest {
   }
 
   @Test
-  @DisplayName("Usuário deve iniciar com tema padrão 'dark'")
-  void defaultThemeShouldBeDark() {
+  @DisplayName("Usuário deve iniciar com tema padrão 'light'")
+  void defaultThemeShouldBeLight() {
     User user = createUser(false);
 
-    assertEquals("dark", user.getTheme());
-    assertEquals("dark", user.getEffectiveTheme());
+    assertEquals("light", user.getTheme());
+    assertEquals("light", user.getEffectiveTheme());
   }
 
   @Test
@@ -81,7 +81,7 @@ class UserThemeDomainTest {
 
       assertTrue(exception.getMessage().contains("Premium"));
     }
-    assertEquals("dark", user.getTheme());
+    assertEquals("light", user.getTheme());
   }
 
   @Test
