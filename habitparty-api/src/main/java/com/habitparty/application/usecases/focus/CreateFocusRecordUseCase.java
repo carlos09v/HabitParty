@@ -193,10 +193,14 @@ public class CreateFocusRecordUseCase {
           && item.getStatus() == InventoryItemStatus.IN_FOCUS;
       if (autoConsumed) {
         item.consume();
+        item.setResolvedAt(serverEndTime);
         secondsAfter = 0;
       }
 
-      inventoryItemPort.save(item);
+      boolean needsOriginalDurationBackfill = autoConsumed && item.getOriginalDurationSeconds().isEmpty();
+      if (!needsOriginalDurationBackfill) {
+        inventoryItemPort.save(item);
+      }
       com.habitparty.core.domain.entities.reward.RewardQueueItem ownedQueueItem =
           FocusRecordSupport.loadOwnedQueueItem(item, userIdLogado, queuePort).orElse(null);
       FocusRecord serverInventoryRecord = FocusRecordSupport.attachTrackableQueueSnapshot(
@@ -218,19 +222,26 @@ public class CreateFocusRecordUseCase {
           userIdLogado);
       FocusRecord savedInventoryRecord = port.save(serverInventoryRecord);
 
-      if (autoConsumed && transactionHistoryPort != null) {
+      if (autoConsumed && (transactionHistoryPort != null || needsOriginalDurationBackfill)) {
         java.util.List<FocusRecord> itemRecords = FocusRecordSupport.collectInventoryRecordsIncluding(
             item.getId(), savedInventoryRecord, port);
-        String consolidatedNotes = FocusRecordSupport.consolidateInventoryNotes(itemRecords);
-        Integer consumedDurationMinutes = FocusRecordSupport.resolveConsumedDurationMinutes(
-            item, itemRecords, (int) Math.max(0L, secondsSpent));
-        TransactionHistory consumedTransaction = FocusRecordSupport.buildItemConsumedTransaction(
-            userIdLogado,
-            item,
-            consolidatedNotes,
-            consumedDurationMinutes,
-            serverEndTime);
-        transactionHistoryPort.save(consumedTransaction);
+        if (needsOriginalDurationBackfill) {
+          FocusRecordSupport.ensureOriginalDurationSeconds(
+              item, itemRecords, (int) Math.max(0L, secondsBefore));
+          inventoryItemPort.save(item);
+        }
+        if (transactionHistoryPort != null) {
+          String consolidatedNotes = FocusRecordSupport.consolidateInventoryNotes(itemRecords);
+          Integer consumedDurationMinutes = FocusRecordSupport.resolveConsumedDurationMinutes(
+              item, itemRecords, (int) Math.max(0L, secondsSpent));
+          TransactionHistory consumedTransaction = FocusRecordSupport.buildItemConsumedTransaction(
+              userIdLogado,
+              item,
+              consolidatedNotes,
+              consumedDurationMinutes,
+              serverEndTime);
+          transactionHistoryPort.save(consumedTransaction);
+        }
       }
 
       // Cupom de tempo esgotado nesta sessão (saldo cruzou para <= 1s): conta para a conquista "Alquimista do Tempo"

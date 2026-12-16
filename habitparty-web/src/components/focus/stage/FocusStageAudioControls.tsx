@@ -9,13 +9,7 @@ import {
   X,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import {
-  type KeyboardEvent,
-  useCallback,
-  useEffect,
-  useId,
-  useRef,
-} from "react";
+import { useCallback, useEffect, useId } from "react";
 import { createPortal } from "react-dom";
 import {
   APP_ACTION_SECONDARY,
@@ -28,12 +22,15 @@ import { Switch } from "@/components/ui/Switch";
 import { AMBIENT_ICONS, AMBIENT_SOUND_OPTIONS } from "@/constants/settings";
 import { useFloatingPopover } from "@/hooks/useFloatingPopover";
 import { useFocusAudioControls } from "@/hooks/useFocusAudioControls";
+import { useRovingTabIndex } from "@/hooks/useRovingTabIndex";
 import { ALARM_TONE_IDS, type TimerSoundType } from "@/types/settings";
 import { cn } from "@/utils";
 import { soundEffects } from "@/utils/soundEffects";
 
 export interface FocusStageAudioControlsProps {
   initialIsPremium?: boolean;
+  hidden?: boolean;
+  restoreAmbientOnMount?: boolean;
   onOpenUpgradeModal?: () => void;
 }
 
@@ -44,6 +41,8 @@ export interface FocusStageAudioControlsProps {
  */
 export function FocusStageAudioControls({
   initialIsPremium = false,
+  hidden = false,
+  restoreAmbientOnMount = true,
   onOpenUpgradeModal,
 }: FocusStageAudioControlsProps) {
   const t = useTranslations("focus.audio");
@@ -56,7 +55,6 @@ export function FocusStageAudioControls({
   const notifSwitchId = `${baseId}-notif-switch`;
   const timerVolumeSliderId = `${baseId}-timer-volume`;
   const volumeSliderId = `${baseId}-ambient-volume`;
-  const alarmToneRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   const audioPopover = useFloatingPopover<
     HTMLDivElement,
@@ -105,8 +103,14 @@ export function FocusStageAudioControls({
   } = useFocusAudioControls({
     initialIsPremium,
     onRequirePremiumUpgrade: triggerUpgradeModal,
-    restoreAmbientOnMount: true,
+    restoreAmbientOnMount,
   });
+
+  useEffect(() => {
+    if (hidden && audioPopover.isOpen) {
+      audioPopover.close();
+    }
+  }, [hidden, audioPopover.isOpen, audioPopover.close]);
 
   useEffect(() => {
     if (!audioPopover.isOpen) return;
@@ -127,31 +131,21 @@ export function FocusStageAudioControls({
   const isAllMuted =
     !isSoundEnabled && !isNotificationsActive && !isAmbientActive;
 
-  const handleSelectSoundType = (type: TimerSoundType) => {
-    setTimerSoundType(type);
-    soundEffects.playTimerStartSound(type, timerVolume ?? 0.8);
-  };
+  const handleSelectSoundType = useCallback(
+    (type: TimerSoundType) => {
+      setTimerSoundType(type);
+      soundEffects.playTimerStartSound(type, timerVolume ?? 0.8);
+    },
+    [setTimerSoundType, timerVolume],
+  );
 
-  const handleAlarmToneKeyDown = (
-    e: KeyboardEvent<HTMLButtonElement>,
-    index: number,
-  ) => {
-    let nextIdx = -1;
-    if (e.key === "ArrowRight" || e.key === "ArrowDown") {
-      nextIdx = (index + 1) % ALARM_TONE_IDS.length;
-    } else if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
-      nextIdx = (index - 1 + ALARM_TONE_IDS.length) % ALARM_TONE_IDS.length;
-    } else if (e.key === "Home") {
-      nextIdx = 0;
-    } else if (e.key === "End") {
-      nextIdx = ALARM_TONE_IDS.length - 1;
-    }
-    if (nextIdx === -1) return;
-    e.preventDefault();
-    const nextTone = ALARM_TONE_IDS[nextIdx];
-    handleSelectSoundType(nextTone);
-    alarmToneRefs.current[nextIdx]?.focus();
-  };
+  const { setItemRef: setAlarmToneRef, handleKeyDown: handleAlarmToneKeyDown } =
+    useRovingTabIndex<TimerSoundType>({
+      items: ALARM_TONE_IDS,
+      activeKey: timerSoundType,
+      onActivate: handleSelectSoundType,
+      includeVerticalArrows: true,
+    });
 
   const resolvedTimerVolume = mounted ? (timerVolume ?? 0.8) : 0.8;
   const timerVolumePercent = Math.round(resolvedTimerVolume * 100);
@@ -172,7 +166,12 @@ export function FocusStageAudioControls({
   const volumePercent = Math.round(ambientVolume * 100);
 
   return (
-    <div className="relative" ref={audioPopover.containerRef}>
+    <div
+      className={cn("relative", hidden && "invisible pointer-events-none")}
+      aria-hidden={hidden || undefined}
+      inert={hidden || undefined}
+      ref={audioPopover.containerRef}
+    >
       <button
         ref={audioPopover.triggerRef}
         type="button"
@@ -311,21 +310,19 @@ export function FocusStageAudioControls({
                         "grid grid-cols-4 w-full",
                       )}
                     >
-                      {ALARM_TONE_IDS.map((tone, index) => {
+                      {ALARM_TONE_IDS.map((tone) => {
                         const isSelected = timerSoundType === tone;
                         return (
                           // biome-ignore lint/a11y/useSemanticElements: Segmented buttons in radiogroup toolbar pattern
                           <button
                             key={tone}
-                            ref={(el) => {
-                              alarmToneRefs.current[index] = el;
-                            }}
+                            ref={setAlarmToneRef(tone)}
                             type="button"
                             role="radio"
                             aria-checked={isSelected}
                             tabIndex={isSelected ? 0 : -1}
                             onClick={() => handleSelectSoundType(tone)}
-                            onKeyDown={(e) => handleAlarmToneKeyDown(e, index)}
+                            onKeyDown={(e) => handleAlarmToneKeyDown(e, tone)}
                             title={t(`${tone}SoundTitle`)}
                             className={cn(
                               "min-h-7 pointer-coarse:min-h-9 px-1.5 py-0.5 text-label-g rounded-md transition-colors cursor-pointer truncate focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",

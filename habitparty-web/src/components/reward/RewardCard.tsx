@@ -21,12 +21,15 @@ function useRewardItemPresentation({
   isReorderDisabled,
   isStoreLocked = false,
   storeLockReason,
+  hasGoalVariant = false,
   onSelectVariant,
   onBuy,
   onPayPartial,
   onEdit,
   onContextMenu,
   onOpenQueue,
+  onSetGoal,
+  onClearGoal,
 }: RewardCardProps) {
   const t = useTranslations("rewards.container");
 
@@ -67,6 +70,15 @@ function useRewardItemPresentation({
   const handleBuy = useCallback(() => {
     onBuy?.(reward);
   }, [onBuy, reward]);
+
+  const handleToggleGoal = useCallback(() => {
+    if (isDebt) return;
+    if (reward.isGoal) {
+      onClearGoal?.();
+    } else {
+      onSetGoal?.(reward);
+    }
+  }, [isDebt, onClearGoal, onSetGoal, reward]);
 
   const handlePayPartial = useCallback(() => {
     onPayPartial?.(reward);
@@ -151,6 +163,12 @@ function useRewardItemPresentation({
     debtInterest: isDebt ? reward.debtInterest : undefined,
     isHardcoreDebt: isDebt ? Boolean(reward.hardcoreModeEnabled) : false,
     isStoreLocked: effectiveLocked,
+    isGoal: !isDebt && Boolean(reward.isGoal),
+    hasGoalVariant: !isDebt && (hasGoalVariant || Boolean(reward.isGoal)),
+    onToggleGoal:
+      !isDebt && (reward.isGoal ? Boolean(onClearGoal) : Boolean(onSetGoal))
+        ? handleToggleGoal
+        : undefined,
   };
 
   return {

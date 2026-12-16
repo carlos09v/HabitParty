@@ -285,7 +285,7 @@ export function RewardGroupPackagesEditor({
                       type="number"
                       min={5}
                       max={1440}
-                      step={5}
+                      step={1}
                       value={variant.durationMinutes}
                       onChange={(e) =>
                         onUpdateVariant(variant.localKey, {

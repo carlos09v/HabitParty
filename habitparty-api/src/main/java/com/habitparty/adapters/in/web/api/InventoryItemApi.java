@@ -13,6 +13,7 @@ import com.habitparty.adapters.in.web.dtos.request.SelectInventoryQueueItemDTO;
 import com.habitparty.adapters.in.web.dtos.request.UpdateInventoryOrderDTO;
 import com.habitparty.adapters.in.web.dtos.response.FocusRecordResponseDTO;
 import com.habitparty.adapters.in.web.dtos.response.InventoryItemResponseDTO;
+import com.habitparty.adapters.in.web.dtos.response.InventoryPastPageResponseDTO;
 import com.habitparty.infrastructure.security.AuthenticatedUser;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -30,6 +31,16 @@ public interface InventoryItemApi {
     @GetMapping
     ResponseEntity<List<InventoryItemResponseDTO>> getMyInventory(
         @RequestParam(required = false) String status,
+        @Parameter(hidden = true) @AuthenticationPrincipal AuthenticatedUser usuarioLogado
+    );
+
+    @Operation(summary = "Listar Itens Passados (Paginado)", description = "Retorna itens consumidos e descartados ordenados por data de encerramento.")
+    @GetMapping("/past")
+    ResponseEntity<InventoryPastPageResponseDTO> getMyPastInventory(
+        @RequestParam(defaultValue = "ALL") String status,
+        @RequestParam(required = false) @Size(max = 120, message = "A busca deve ter no máximo 120 caracteres.") String search,
+        @RequestParam(defaultValue = "0") int page,
+        @RequestParam(defaultValue = "24") int size,
         @Parameter(hidden = true) @AuthenticationPrincipal AuthenticatedUser usuarioLogado
     );
 

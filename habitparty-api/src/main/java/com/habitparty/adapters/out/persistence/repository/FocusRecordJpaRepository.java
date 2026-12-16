@@ -478,4 +478,31 @@ public interface FocusRecordJpaRepository extends JpaRepository<FocusRecordJpaEn
   List<Object[]> sumTrackedQueueSecondsByUserIdAndQueueItemIds(
       @Param("userId") UUID userId,
       @Param("queueItemIds") Collection<UUID> queueItemIds);
+
+  @Modifying(clearAutomatically = true, flushAutomatically = true)
+  @Query("""
+      UPDATE FocusRecordJpaEntity f
+      SET f.queueItemTitleSnapshot = :title
+      WHERE f.userId = :userId
+        AND f.rewardQueueItemId = :queueItemId
+      """)
+  int syncQueueItemTitleSnapshot(
+      @Param("userId") UUID userId,
+      @Param("queueItemId") UUID queueItemId,
+      @Param("title") String title);
+
+  @Modifying(clearAutomatically = true, flushAutomatically = true)
+  @Query("""
+      UPDATE FocusRecordJpaEntity f
+      SET f.rewardQueueItemId = :queueItemId,
+          f.queueItemTitleSnapshot = :title
+      WHERE f.userId = :userId
+        AND f.inventoryItemId = :inventoryItemId
+        AND f.rewardQueueItemId IS NULL
+      """)
+  int attachTrackableQueueItemToInventoryRecords(
+      @Param("userId") UUID userId,
+      @Param("inventoryItemId") UUID inventoryItemId,
+      @Param("queueItemId") UUID queueItemId,
+      @Param("title") String title);
 }

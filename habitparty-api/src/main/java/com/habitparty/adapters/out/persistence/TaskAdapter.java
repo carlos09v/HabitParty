@@ -38,7 +38,9 @@ import com.habitparty.core.domain.entities.task.Task;
 import com.habitparty.core.domain.entities.task.TaskFocusEffortPolicy;
 import com.habitparty.core.domain.enums.task.DailyRepeatMonthlyOption;
 import com.habitparty.core.domain.enums.task.DailyRepeatType;
+import com.habitparty.application.usecases.common.UtcDateTimeMapper;
 import com.habitparty.core.domain.enums.task.TaskDifficulty;
+import com.habitparty.core.domain.enums.task.TaskStatus;
 import com.habitparty.core.domain.enums.task.TaskType;
 
 @Component
@@ -297,6 +299,62 @@ public class TaskAdapter implements TaskRepository {
               scheduledToday);
         })
         .toList();
+  }
+
+  @Override
+  public TodayTasksProgress countTodayTasksProgress(UUID userId, LocalDate today, java.time.ZoneId userZone) {
+    if (userId == null || today == null) {
+      return new TodayTasksProgress(0, 0);
+    }
+    List<Object[]> rows = port.findTodayTaskProgressProjections(userId, today);
+    if (rows == null || rows.isEmpty()) {
+      return new TodayTasksProgress(0, 0);
+    }
+    int total = 0;
+    int completed = 0;
+    for (Object[] row : rows) {
+      if (row == null || row.length < 2) {
+        continue;
+      }
+      TaskType taskType = row[0] instanceof TaskType tt ? tt : null;
+      TaskStatus status = row[1] instanceof TaskStatus ts ? ts : null;
+      if (taskType == TaskType.TODO) {
+        LocalDate dueDate = row.length > 2 && row[2] instanceof LocalDate ld ? ld : null;
+        if (!today.equals(dueDate)) {
+          continue;
+        }
+        total += 1;
+        if (status == TaskStatus.COMPLETED) {
+          completed += 1;
+        }
+      } else if (taskType == TaskType.DAILY) {
+        LocalDate startDate = row.length > 3 && row[3] instanceof LocalDate ld ? ld : null;
+        DailyRepeatType repeatType = row.length > 4 ? parseRepeatType(row[4]) : null;
+        int repeatEvery = row.length > 5 && row[5] instanceof Number n ? n.intValue() : 1;
+        EnumSet<DayOfWeek> allowedDays = row.length > 6 ? toAllowedDayOfWeekSet(row[6]) : EnumSet.noneOf(DayOfWeek.class);
+        DailyRepeatMonthlyOption monthlyOption = row.length > 7 ? parseMonthlyOption(row[7]) : null;
+        boolean scheduledToday = Daily.isScheduledOn(
+            today, startDate, repeatType, repeatEvery, allowedDays, monthlyOption);
+        if (!scheduledToday) {
+          continue;
+        }
+        total += 1;
+        if (status == TaskStatus.COMPLETED) {
+          LocalDateTime lastCompletedAt = row.length > 8 && row[8] instanceof LocalDateTime ldt ? ldt : null;
+          if (lastCompletedAt == null) {
+            completed += 1;
+          } else {
+            LocalDate completedLocalDate = UtcDateTimeMapper
+                .toUserOffsetDateTime(lastCompletedAt, userZone)
+                .toLocalDate();
+            if (today.equals(completedLocalDate)) {
+              completed += 1;
+            }
+          }
+        }
+      }
+    }
+    return new TodayTasksProgress(completed, total);
   }
 
   private static DailyRepeatType parseRepeatType(Object raw) {

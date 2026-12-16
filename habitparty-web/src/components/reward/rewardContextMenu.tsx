@@ -4,6 +4,7 @@ import {
   Lock,
   Pencil,
   Plus,
+  Target,
   Trash2,
   TrendingDown,
 } from "lucide-react";
@@ -31,6 +32,8 @@ export interface BuildRewardContextMenuParams {
   onAddPackage: () => void;
   onPayPartial: () => void;
   onOpenQueue?: () => void;
+  onSetGoal?: () => void;
+  onClearGoal?: () => void;
   onDelete: () => void;
   onDeleteGroup: () => void;
 }
@@ -48,6 +51,8 @@ export function buildRewardContextMenuItems({
   onAddPackage,
   onPayPartial,
   onOpenQueue,
+  onSetGoal,
+  onClearGoal,
   onDelete,
   onDeleteGroup,
 }: BuildRewardContextMenuParams): ContextMenuItem[] {
@@ -67,6 +72,18 @@ export function buildRewardContextMenuItems({
       (typeKey === "TimeBased" || typeKey === "SingleUse") &&
       onOpenQueue,
   );
+  const isGoal = Boolean(!isDebt && reward.isGoal);
+  const goalMenuItem: ContextMenuItem[] =
+    !isDebt && (isGoal ? onClearGoal : onSetGoal)
+      ? [
+          {
+            label: t(isGoal ? "contextMenu.clearGoal" : "contextMenu.setGoal"),
+            icon: <Target size={14} />,
+            active: isGoal,
+            onClick: isGoal ? onClearGoal : onSetGoal,
+          },
+        ]
+      : [];
   const queueMenuItem: ContextMenuItem[] =
     canManageQueue && onOpenQueue
       ? [
@@ -97,6 +114,7 @@ export function buildRewardContextMenuItems({
         icon: <Pencil size={14} />,
         onClick: onEdit,
       },
+      ...goalMenuItem,
       ...queueMenuItem,
       ...(canAddPackage
         ? [
@@ -150,6 +168,7 @@ export function buildRewardContextMenuItems({
         ]
       : []),
     ...duplicateItem,
+    ...goalMenuItem,
     ...queueMenuItem,
     {
       label: t("contextMenu.edit"),

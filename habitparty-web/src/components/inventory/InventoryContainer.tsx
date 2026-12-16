@@ -12,17 +12,21 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   listPastInventoryItems,
   reorderInventory,
 } from "@/actions/inventoryActions";
+import { InventoryActiveCouponBanner } from "@/components/inventory/InventoryActiveCouponBanner";
 import { InventoryCatalogView } from "@/components/inventory/InventoryCatalogView";
 import {
   InventoryModalsHost,
   preloadMysteryBoxRouletteChunk,
 } from "@/components/inventory/InventoryModalsHost";
-import { InventoryPastItemsView } from "@/components/inventory/InventoryPastItemsView";
+import {
+  InventoryPastItemsView,
+  type PastStatusFilter,
+} from "@/components/inventory/InventoryPastItemsView";
 import {
   APP_ACTION_SECONDARY,
   APP_ACTION_VIP,
@@ -50,7 +54,7 @@ import { useReorderableList } from "@/hooks/useReorderableList";
 import { useUIStore } from "@/store/uiStore";
 import type {
   InventoryItem,
-  InventoryItemResponseDTO,
+  InventoryPastPageResponseDTO,
 } from "@/types/inventory";
 import type { ExperienceMode, SelectOption, ViewMode } from "@/types/ui";
 import { cn } from "@/utils";
@@ -148,33 +152,80 @@ function InventoryContainerContent({
   const [viewModeSection, setViewModeSection] = useState<"active" | "past">(
     "active",
   );
-  const [pastItems, setPastItems] = useState<InventoryItemResponseDTO[]>([]);
-  const [hasLoadedPastItems, setHasLoadedPastItems] = useState(false);
+  const [pastStatusFilter, setPastStatusFilter] =
+    useState<PastStatusFilter>("ALL");
+  const [pastSearchQuery, setPastSearchQuery] = useState("");
+  const [pastPage, setPastPage] = useState(0);
+  const [pastPageData, setPastPageData] =
+    useState<InventoryPastPageResponseDTO | null>(null);
   const [isLoadingPastItems, setIsLoadingPastItems] = useState(false);
   const [pastItemsError, setPastItemsError] = useState<string | null>(null);
+  const pastRequestSeqRef = useRef(0);
 
-  const loadPastItems = useCallback(async () => {
-    setIsLoadingPastItems(true);
-    setPastItemsError(null);
-    const res = await listPastInventoryItems();
-    if (!res.success) {
-      setPastItemsError(res.error || t("loadErrorDescription"));
-    } else {
-      setPastItems(res.data ?? []);
-      setHasLoadedPastItems(true);
-    }
-    setIsLoadingPastItems(false);
-  }, [t]);
+  const loadPastItems = useCallback(
+    async (opts?: {
+      status?: PastStatusFilter;
+      search?: string;
+      page?: number;
+    }) => {
+      const targetStatus = opts?.status ?? pastStatusFilter;
+      const targetSearch = opts?.search ?? pastSearchQuery;
+      const targetPage = opts?.page ?? pastPage;
+      const reqSeq = ++pastRequestSeqRef.current;
 
-  const handleSwitchSection = useCallback(
-    (next: "active" | "past") => {
-      setViewModeSection(next);
-      if (next === "past" && !hasLoadedPastItems && !isLoadingPastItems) {
-        void loadPastItems();
+      setIsLoadingPastItems(true);
+      setPastItemsError(null);
+      try {
+        const res = await listPastInventoryItems({
+          status: targetStatus,
+          search: targetSearch,
+          page: targetPage,
+          size: 24,
+        });
+        if (reqSeq !== pastRequestSeqRef.current) return;
+        if (!res.success || !res.data) {
+          setPastItemsError(
+            (!res.success && res.error) || t("loadErrorDescription"),
+          );
+        } else {
+          setPastPageData(res.data);
+        }
+      } catch {
+        if (reqSeq !== pastRequestSeqRef.current) return;
+        setPastItemsError(t("loadErrorDescription"));
+      } finally {
+        if (reqSeq === pastRequestSeqRef.current) {
+          setIsLoadingPastItems(false);
+        }
       }
     },
-    [hasLoadedPastItems, isLoadingPastItems, loadPastItems],
+    [pastPage, pastSearchQuery, pastStatusFilter, t],
   );
+
+  useEffect(() => {
+    if (viewModeSection !== "past") return;
+    const timer = window.setTimeout(
+      () => {
+        void loadPastItems({
+          status: pastStatusFilter,
+          search: pastSearchQuery,
+          page: pastPage,
+        });
+      },
+      pastSearchQuery ? 250 : 0,
+    );
+    return () => window.clearTimeout(timer);
+  }, [
+    viewModeSection,
+    pastStatusFilter,
+    pastSearchQuery,
+    pastPage,
+    loadPastItems,
+  ]);
+
+  const handleSwitchSection = useCallback((next: "active" | "past") => {
+    setViewModeSection(next);
+  }, []);
 
   const hasMysteryBox = initialItems.some(
     (item) => toRewardTypeMessageKey(item.reward.type) === "MysteryBox",
@@ -246,6 +297,7 @@ function InventoryContainerContent({
       initialItems,
       onReorderServerAction: handleReorderInventory,
       isFiltering,
+      onlyChangedOrderIndex: false,
       resolveDragReorder: resolveInventoryStackOrder,
     });
 
@@ -291,6 +343,7 @@ function InventoryContainerContent({
     itemForQueuePicker,
     setItemForQueuePicker,
     handleOpenQueuePicker,
+    handleQueueItemsUpdated,
     handleQueuePickerSelected,
     activeReturnConfirm,
     setActiveReturnConfirm,
@@ -306,7 +359,10 @@ function InventoryContainerContent({
     closeContextMenu,
     handleItemContextMenu,
     contextMenuItems,
-  } = useInventoryCatalogActions({ items, setItems });
+  } = useInventoryCatalogActions({
+    items,
+    setItems,
+  });
 
   const filteredItems = useMemo(() => {
     if (!isEffectiveFiltering) {
@@ -314,7 +370,16 @@ function InventoryContainerContent({
     }
 
     let result = items.filter((item) => {
-      if (!matchesCatalogSearchAndMeta(item.reward, effectiveFilters)) {
+      const extraSearchTexts = [
+        item.selectedQueueTitle,
+        ...(item.reward.queueItems?.map((q) => q.title) ?? []),
+      ];
+      if (
+        !matchesCatalogSearchAndMeta(
+          { ...item.reward, extraSearchTexts },
+          effectiveFilters,
+        )
+      ) {
         return false;
       }
 
@@ -359,37 +424,61 @@ function InventoryContainerContent({
   }, [items, isEffectiveFiltering, effectiveFilters, locale]);
 
   const { welcomeStats, totalPhysicalItems } = useMemo(() => {
-    const { stats, totalQuantity, primaryTypeFilter } =
+    const { stats, totalQuantity, inFocusCount, depletedCount } =
       calculateInventoryWelcomeStats(items, locale, isGamified);
+    const shouldShowDepletedCoupons = depletedCount > 0 && inFocusCount === 0;
     const mappedStats = stats.map((stat) => {
-      if (stat.id === "total") {
+      if (stat.id === "leisure_time") {
         return {
           ...stat,
-          onClick: isFiltering ? handleClearFilters : undefined,
+          active: filters.type === "TimeBased" && !shouldShowDepletedCoupons,
+          onClick: () => {
+            setViewModeSection("active");
+            handleFilterChange({
+              type: filters.type === "TimeBased" ? "" : "TimeBased",
+            });
+          },
         };
       }
       if (stat.id === "in_focus") {
+        const isActive = shouldShowDepletedCoupons
+          ? filters.status === "AVAILABLE" && filters.type === "TimeBased"
+          : filters.status === "IN_FOCUS";
         return {
           ...stat,
-          active: filters.status === "IN_FOCUS",
+          active: isActive,
           onClick: () => {
             setViewModeSection("active");
+            if (shouldShowDepletedCoupons) {
+              handleFilterChange(
+                isActive
+                  ? { status: "", type: "" }
+                  : { status: "AVAILABLE", type: "TimeBased" },
+              );
+              return;
+            }
             handleFilterChange({
               status: filters.status === "IN_FOCUS" ? "" : "IN_FOCUS",
             });
           },
         };
       }
-      if (stat.id === "types") {
+      if (stat.id === "mystery") {
         return {
           ...stat,
-          active: filters.type === primaryTypeFilter,
+          active: filters.type === "MysteryBox",
           onClick: () => {
             setViewModeSection("active");
             handleFilterChange({
-              type: filters.type === primaryTypeFilter ? "" : primaryTypeFilter,
+              type: filters.type === "MysteryBox" ? "" : "MysteryBox",
             });
           },
+        };
+      }
+      if (stat.id === "value") {
+        return {
+          ...stat,
+          onClick: isFiltering ? handleClearFilters : undefined,
         };
       }
       return stat;
@@ -458,7 +547,17 @@ function InventoryContainerContent({
   return (
     <>
       {!initialLoadError && (
-        <WelcomeCard storageKey="inventory" stats={welcomeStats} />
+        <WelcomeCard
+          storageKey="inventory"
+          stats={welcomeStats}
+          bottomSlot={
+            <InventoryActiveCouponBanner
+              items={items}
+              isGamified={isGamified}
+              onCompleteCoupon={handleUseItem}
+            />
+          }
+        />
       )}
 
       {initialLoadError ? (
@@ -487,92 +586,94 @@ function InventoryContainerContent({
         </section>
       ) : (
         <section className="flex-1 min-h-0 flex flex-col gap-3.5 sm:gap-4 w-full pb-10">
-          <FilterBar
-            search={{
-              value: filters.search,
-              onChange: (v) => handleFilterChange({ search: v }),
-            }}
-            viewMode={{
-              value: viewMode,
-              onChange: setViewMode,
-            }}
-            dropdownFilters={[
-              {
-                id: "status",
-                label: t("filters.statusLabel"),
-                options: statusOptions,
-                value: filters.status || "",
-              },
-              {
-                id: "category",
-                label: t("filters.categoryLabel"),
-                options: categoryOptions,
-                value: filters.category || "",
-              },
-              {
-                id: "type",
-                label: t("filters.typeLabel"),
-                options: typeOptions,
-                value: filters.type,
-              },
-              {
-                id: "packageLevel",
-                label: t("filters.packageLabel"),
-                options: packageOptions,
-                value: filters.packageLevel || "",
-              },
-              {
-                id: "sortBy",
-                label: t("filters.sortLabel"),
-                options: sortOptions,
-                value: filters.sortBy || "",
-              },
-            ]}
-            onDropdownChange={(id, value) =>
-              handleFilterChange({ [id]: value })
-            }
-            onClearDropdowns={handleClearFilters}
-            rightActions={
-              <div className="flex items-center gap-2 flex-wrap">
-                <CatalogCapacityPill
-                  current={totalPhysicalItems}
-                  max={maxCapacity}
-                  isPremium={isPremium}
-                  isWarning={isNearCapacity}
-                  title={t("capacityTitle", {
-                    current: totalPhysicalItems,
-                    max: maxCapacity,
-                  })}
-                />
+          {viewModeSection === "active" && (
+            <FilterBar
+              search={{
+                value: filters.search,
+                onChange: (v) => handleFilterChange({ search: v }),
+              }}
+              viewMode={{
+                value: viewMode,
+                onChange: setViewMode,
+              }}
+              dropdownFilters={[
+                {
+                  id: "status",
+                  label: t("filters.statusLabel"),
+                  options: statusOptions,
+                  value: filters.status || "",
+                },
+                {
+                  id: "category",
+                  label: t("filters.categoryLabel"),
+                  options: categoryOptions,
+                  value: filters.category || "",
+                },
+                {
+                  id: "type",
+                  label: t("filters.typeLabel"),
+                  options: typeOptions,
+                  value: filters.type,
+                },
+                {
+                  id: "packageLevel",
+                  label: t("filters.packageLabel"),
+                  options: packageOptions,
+                  value: filters.packageLevel || "",
+                },
+                {
+                  id: "sortBy",
+                  label: t("filters.sortLabel"),
+                  options: sortOptions,
+                  value: filters.sortBy || "",
+                },
+              ]}
+              onDropdownChange={(id, value) =>
+                handleFilterChange({ [id]: value })
+              }
+              onClearDropdowns={handleClearFilters}
+              rightActions={
+                <div className="flex items-center gap-2 flex-wrap">
+                  <CatalogCapacityPill
+                    current={totalPhysicalItems}
+                    max={maxCapacity}
+                    isPremium={isPremium}
+                    isWarning={isNearCapacity}
+                    title={t("capacityTitle", {
+                      current: totalPhysicalItems,
+                      max: maxCapacity,
+                    })}
+                  />
 
-                <Link
-                  href="/history?tab=BACKPACK"
-                  className={cn(
-                    APP_ACTION_SECONDARY,
-                    "pointer-coarse:min-h-10",
-                  )}
-                >
-                  <History size={14} aria-hidden="true" />
-                  <span>{t("quickLinks.history")}</span>
-                </Link>
+                  <Link
+                    href="/history?tab=BACKPACK"
+                    className={cn(
+                      APP_ACTION_SECONDARY,
+                      "pointer-coarse:min-h-10",
+                    )}
+                  >
+                    <History size={14} aria-hidden="true" />
+                    <span>{t("quickLinks.history")}</span>
+                  </Link>
 
-                <Link
-                  href="/rewards"
-                  className={cn(
-                    APP_ACTION_SECONDARY,
-                    "pointer-coarse:min-h-10",
-                  )}
-                >
-                  <Store size={14} aria-hidden="true" />
-                  <span>
-                    {isGamified
-                      ? t("quickLinks.storeGamified")
-                      : t("quickLinks.storeProductivity")}
-                  </span>
-                </Link>
-              </div>
-            }
-          />
+                  <Link
+                    href="/rewards"
+                    className={cn(
+                      APP_ACTION_SECONDARY,
+                      "pointer-coarse:min-h-10",
+                    )}
+                  >
+                    <Store size={14} aria-hidden="true" />
+                    <span>
+                      {isGamified
+                        ? t("quickLinks.storeGamified")
+                        : t("quickLinks.storeProductivity")}
+                    </span>
+                  </Link>
+                </div>
+              }
+            />
+          )}
 
           {isFullCapacity && (
             <output className="app-card flex flex-wrap items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-xl border-amber-500/40 bg-amber-500/[0.08] text-gold-ink dark:text-amber-300 text-xs">
@@ -665,10 +766,27 @@ function InventoryContainerContent({
 
           {viewModeSection === "past" ? (
             <InventoryPastItemsView
-              items={pastItems}
+              items={pastPageData?.items ?? []}
               isLoading={isLoadingPastItems}
               error={pastItemsError}
               isGamified={isGamified}
+              viewMode={viewMode}
+              statusFilter={pastStatusFilter}
+              onStatusFilterChange={(next) => {
+                setPastStatusFilter(next);
+                setPastPage(0);
+              }}
+              searchQuery={pastSearchQuery}
+              onSearchQueryChange={(next) => {
+                setPastSearchQuery(next);
+                setPastPage(0);
+              }}
+              page={pastPageData?.page ?? pastPage}
+              totalPages={pastPageData?.totalPages ?? 0}
+              totalElements={pastPageData?.totalElements ?? 0}
+              consumedCount={pastPageData?.consumedCount ?? 0}
+              discardedCount={pastPageData?.discardedCount ?? 0}
+              onPageChange={setPastPage}
               onRefresh={() => {
                 void loadPastItems();
               }}
@@ -727,6 +845,7 @@ function InventoryContainerContent({
         onUseWonCouponNow={handleUseCouponNow}
         itemForQueuePicker={itemForQueuePicker}
         onCloseQueuePicker={() => setItemForQueuePicker(null)}
+        onQueuePickerChanged={handleQueueItemsUpdated}
         onQueuePickerSelected={handleQueuePickerSelected}
       />
     </>

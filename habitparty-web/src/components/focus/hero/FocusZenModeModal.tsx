@@ -9,7 +9,9 @@ import {
   Minimize2,
   Moon,
   PictureInPicture2,
+  Plus,
   Sun,
+  X,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
@@ -23,6 +25,7 @@ import { useIsClient } from "@/hooks/useIsClient";
 import { useNativeModalDialog } from "@/hooks/useNativeModalDialog";
 import { useThemeMode } from "@/hooks/useThemeMode";
 import { useFocusTimerStore } from "@/store/focusTimerStore";
+import type { FocusableTaskItem } from "@/types/focus";
 import { cn } from "@/utils";
 import { isBreakPhase, resolveLinkedTask } from "@/utils/focusFormatters";
 import { resolveFocusTargetIcon } from "@/utils/focusIcons";
@@ -40,6 +43,12 @@ interface FocusZenModeModalProps {
   todayRewardableMinutes?: number;
   isTargetLocked?: boolean;
   initialIsPremium?: boolean;
+  continuityNextTask?: {
+    task: FocusableTaskItem;
+    completedTitle?: string;
+  } | null;
+  onQuickSelectTask?: (task: { id: string; title: string }) => void;
+  onDismissContinuity?: () => void;
   onToggleTimer: () => void;
   onResetTimer: () => void;
   onStartBreak: () => void;
@@ -59,6 +68,9 @@ export function FocusZenModeModal({
   todayRewardableMinutes,
   isTargetLocked = false,
   initialIsPremium = false,
+  continuityNextTask = null,
+  onQuickSelectTask,
+  onDismissContinuity,
   onToggleTimer,
   onResetTimer,
   onStartBreak,
@@ -67,6 +79,7 @@ export function FocusZenModeModal({
   onDimmedChange,
 }: FocusZenModeModalProps) {
   const t = useTranslations("focus.zenMode");
+  const tHero = useTranslations("focus.hero");
   const { isGamified } = useExperienceMode();
   const { isLight } = useThemeMode();
   const mounted = useIsClient();
@@ -310,6 +323,57 @@ export function FocusZenModeModal({
           </div>
         )}
 
+        {/* Pill de continuidade pós-conclusão no Modo Zen */}
+        {!linkedTaskId &&
+          !isInventoryTarget &&
+          continuityNextTask &&
+          onQuickSelectTask && (
+            <div className="mt-4 flex items-center gap-1.5 max-w-md pl-2.5 pr-1 py-1 rounded-xl bg-card dark:bg-surface/85 border border-emerald-500/35">
+              <button
+                type="button"
+                onClick={() =>
+                  onQuickSelectTask({
+                    id: continuityNextTask.task.id,
+                    title: continuityNextTask.task.title,
+                  })
+                }
+                title={tHero("quickLinkSuggestionTooltip", {
+                  title: continuityNextTask.task.title,
+                })}
+                className="flex-1 min-w-0 min-h-7 px-1 rounded-lg flex items-center gap-2 text-left text-xs hover:bg-emerald-500/10 transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+              >
+                <CheckCircle2
+                  size={13}
+                  className="shrink-0 text-emerald-600 dark:text-emerald-400"
+                  aria-hidden="true"
+                />
+                <span className="truncate">
+                  <span className="text-neutral-400 font-medium">
+                    {tHero("nextSuggestedPrefix")}{" "}
+                  </span>
+                  <span className="text-neutral-100 font-semibold">
+                    {continuityNextTask.task.title}
+                  </span>
+                </span>
+                <span className="shrink-0 inline-flex items-center gap-0.5 text-tiny font-semibold text-primary dark:text-primary-light">
+                  <span>{tHero("focusNextTask")}</span>
+                  <Plus size={11} aria-hidden="true" />
+                </span>
+              </button>
+              {onDismissContinuity && (
+                <button
+                  type="button"
+                  onClick={onDismissContinuity}
+                  title={tHero("dismissContinuity")}
+                  aria-label={tHero("dismissContinuity")}
+                  className="size-7 rounded-lg flex items-center justify-center text-neutral-400 hover:text-neutral-100 hover:bg-surface/80 dark:hover:bg-white/8 cursor-pointer shrink-0 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+                >
+                  <X size={13} aria-hidden="true" />
+                </button>
+              )}
+            </div>
+          )}
+
         <FocusSessionCapBadge
           visible={isSessionRewardCapped}
           size="md"
@@ -391,6 +455,7 @@ export function FocusZenModeModal({
 
         <FocusStageAudioControls
           initialIsPremium={initialIsPremium}
+          restoreAmbientOnMount={false}
           onOpenUpgradeModal={onOpenUpgradeModal}
         />
       </div>

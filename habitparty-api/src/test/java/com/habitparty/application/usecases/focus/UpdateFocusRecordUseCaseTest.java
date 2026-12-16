@@ -872,6 +872,8 @@ class UpdateFocusRecordUseCaseTest {
     assertTrue(updated.isInventoryItemConsumed());
     assertEquals(InventoryItemStatus.CONSUMED, inFocusItem.getStatus());
     assertEquals(Optional.of(0), inFocusItem.getRemainingSeconds());
+    assertEquals(Optional.of(1800), inFocusItem.getOriginalDurationSeconds());
+    assertTrue(inFocusItem.getResolvedAt().isPresent());
 
     org.mockito.ArgumentCaptor<com.habitparty.core.domain.entities.TransactionHistory> txCaptor =
         org.mockito.ArgumentCaptor.forClass(com.habitparty.core.domain.entities.TransactionHistory.class);

@@ -1,6 +1,7 @@
 "use client";
 
 import { type RefObject, useEffect } from "react";
+import { useLatestRef } from "@/hooks/useLatestRef";
 import { hasOpenModalDialog, isInsideAnyDialog } from "@/utils/portal";
 
 interface UseFocusKeyboardShortcutsOptions {
@@ -25,6 +26,9 @@ export function useFocusKeyboardShortcuts({
   onToggleTimer,
   onToggleZenMode,
 }: UseFocusKeyboardShortcutsOptions) {
+  const onToggleTimerRef = useLatestRef(onToggleTimer);
+  const onToggleZenModeRef = useLatestRef(onToggleZenMode);
+
   useEffect(() => {
     if (!enabled) return;
 
@@ -68,17 +72,17 @@ export function useFocusKeyboardShortcuts({
           return;
         }
         e.preventDefault();
-        onToggleTimer();
+        onToggleTimerRef.current();
       } else if (e.key === "z" || e.key === "Z") {
         if (activeEl?.closest(INTERACTIVE_SPACE_SELECTOR) && !ownDialogRef) {
           return;
         }
         e.preventDefault();
-        onToggleZenMode();
+        onToggleZenModeRef.current();
       }
     };
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [enabled, ownDialogRef, onToggleTimer, onToggleZenMode]);
+  }, [enabled, ownDialogRef, onToggleTimerRef, onToggleZenModeRef]);
 }

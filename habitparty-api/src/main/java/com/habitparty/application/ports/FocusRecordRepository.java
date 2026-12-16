@@ -255,4 +255,11 @@ public interface FocusRecordRepository {
   default Map<UUID, Long> sumTrackedSecondsByQueueItemIds(UUID userId, Collection<UUID> queueItemIds) {
     return Map.of();
   }
+
+  default void syncQueueItemTitleSnapshot(UUID userId, UUID queueItemId, String title) {}
+
+  default int attachTrackableQueueItemToInventoryRecords(
+      UUID userId, UUID inventoryItemId, UUID queueItemId, String title) {
+    return 0;
+  }
 }

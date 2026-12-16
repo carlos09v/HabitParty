@@ -16,11 +16,13 @@ import { toast } from "sonner";
 import {
   checkRewardGroupHasHistory,
   checkRewardHasHistory,
+  clearRewardGoalAction,
   deleteReward,
   deleteRewardGroup,
   payDebtPartial,
   redeemReward,
   revalidateRewardsCacheAction,
+  setRewardGoalAction,
 } from "@/actions/rewardActions";
 import { MAX_REWARD_PACKAGES_PER_CARD } from "@/constants/reward";
 import { useContextMenu } from "@/hooks/useContextMenu";
@@ -134,6 +136,8 @@ export function useRewardCatalogActions({
     useState<Reward | null>(null);
   const [debtToPayPartial, setDebtToPayPartial] = useState<Reward | null>(null);
   const [isPayingPartial, setIsPayingPartial] = useState(false);
+  const [isUpdatingGoal, setIsUpdatingGoal] = useState(false);
+  const isUpdatingGoalRef = useRef(false);
   const [isDeleting, startDeleteTransition] = useTransition();
 
   const {
@@ -238,6 +242,13 @@ export function useRewardCatalogActions({
         }
 
         onRewardBought?.(reward, ownedSnapshotBeforeBuy);
+        if (reward.isGoal) {
+          setRewards((prev) =>
+            prev.map((item) =>
+              item.id === reward.id ? { ...item, isGoal: false } : item,
+            ),
+          );
+        }
         useUserStore.getState().triggerAchievementCheck();
 
         soundEffects.playBuySound();
@@ -616,6 +627,94 @@ export function useRewardCatalogActions({
     [setRewards, t],
   );
 
+  const handleSetGoal = useCallback(
+    async (target: Reward) => {
+      if (isDebtReward(target) || isUpdatingGoalRef.current) return;
+      const previousGoalId = rewardsRef.current.find((r) => r.isGoal)?.id;
+      isUpdatingGoalRef.current = true;
+      setIsUpdatingGoal(true);
+      setRewards((prev) =>
+        prev.map((item) => ({
+          ...item,
+          isGoal: item.id === target.id,
+        })),
+      );
+      try {
+        const res = await setRewardGoalAction(target.id);
+        if (!res.success) {
+          setRewards((prev) =>
+            prev.map((item) => ({
+              ...item,
+              isGoal: item.id === previousGoalId,
+            })),
+          );
+          toast.error(res.error || t("toasts.goalUpdateError"));
+          return;
+        }
+        toast.success(t("toasts.goalSetSuccess", { title: target.title }));
+      } catch (error) {
+        if (isNextRedirectError(error)) return;
+        setRewards((prev) =>
+          prev.map((item) => ({
+            ...item,
+            isGoal: item.id === previousGoalId,
+          })),
+        );
+        toast.error(t("toasts.serverError"));
+      } finally {
+        isUpdatingGoalRef.current = false;
+        setIsUpdatingGoal(false);
+      }
+    },
+    [setRewards, t],
+  );
+
+  const handleClearGoal = useCallback(async () => {
+    const previousGoalId = rewardsRef.current.find((r) => r.isGoal)?.id;
+    if (!previousGoalId || isUpdatingGoalRef.current) return;
+    isUpdatingGoalRef.current = true;
+    setIsUpdatingGoal(true);
+    setRewards((prev) =>
+      prev.map((item) => (item.isGoal ? { ...item, isGoal: false } : item)),
+    );
+    try {
+      const res = await clearRewardGoalAction();
+      if (!res.success) {
+        setRewards((prev) =>
+          prev.map((item) => ({
+            ...item,
+            isGoal: item.id === previousGoalId,
+          })),
+        );
+        toast.error(res.error || t("toasts.goalUpdateError"));
+        return;
+      }
+      toast.success(t("toasts.goalClearedSuccess"));
+    } catch (error) {
+      if (isNextRedirectError(error)) return;
+      setRewards((prev) =>
+        prev.map((item) => ({
+          ...item,
+          isGoal: item.id === previousGoalId,
+        })),
+      );
+      toast.error(t("toasts.serverError"));
+    } finally {
+      isUpdatingGoalRef.current = false;
+      setIsUpdatingGoal(false);
+    }
+  }, [setRewards, t]);
+
+  const handleSetGoalFromContextMenu = useCallback(() => {
+    if (contextMenu.reward) {
+      void handleSetGoal(contextMenu.reward);
+    }
+  }, [contextMenu.reward, handleSetGoal]);
+
+  const handleClearGoalFromContextMenu = useCallback(() => {
+    void handleClearGoal();
+  }, [handleClearGoal]);
+
   const handleEditFromContextMenu = useCallback(() => {
     if (contextMenu.reward) {
       handleEditReward(contextMenu.reward, contextMenu.groupContext);
@@ -933,5 +1032,10 @@ export function useRewardCatalogActions({
     handleClosePartialPayment,
     handlePayPartialFromContextMenu,
     handleConfirmPartialPayment,
+    isUpdatingGoal,
+    handleSetGoal,
+    handleClearGoal,
+    handleSetGoalFromContextMenu,
+    handleClearGoalFromContextMenu,
   };
 }

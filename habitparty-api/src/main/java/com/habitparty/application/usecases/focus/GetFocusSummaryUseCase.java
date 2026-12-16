@@ -68,7 +68,7 @@ public class GetFocusSummaryUseCase {
     ZoneId serverZone = userTimeResolver.clock().getZone();
     LocalDate today = LocalDate.now(userTimeResolver.clock().withZone(userZone));
     LocalDate yesterday = today.minusDays(1);
-    LocalDate startOfWeek = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+    LocalDate startOfWeek = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.SUNDAY));
     LocalDate endOfWeek = startOfWeek.plusDays(6);
 
     List<FocusAnalyticsEntry> entries =

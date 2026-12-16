@@ -89,7 +89,6 @@ export function useFocusMutations({
         : activities;
       if (remainingActivities.length > 0) {
         onSelectActivityTarget(remainingActivities[0]);
-        onSelectActivity?.(remainingActivities[0].id);
       } else {
         onSelectActivity?.(null);
       }

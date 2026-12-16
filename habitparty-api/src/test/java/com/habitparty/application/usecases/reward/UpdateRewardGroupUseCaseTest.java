@@ -108,7 +108,7 @@ class UpdateRewardGroupUseCaseTest {
     userRewards.add(v1);
     userRewards.add(v2);
 
-    when(userRepository.findById(userId)).thenReturn(Optional.of(freeUser));
+    when(userRepository.findByIdForUpdate(userId)).thenReturn(Optional.of(freeUser));
     when(rewardRepository.findAllByUserId(userId)).thenReturn(userRewards);
     when(rewardRepository.saveAll(anyList())).thenAnswer(inv -> inv.getArgument(0));
 
@@ -169,7 +169,7 @@ class UpdateRewardGroupUseCaseTest {
     Reward v2 = buildReward(
         "Videogame (1h)", 1, RewardType.TIME_BASED, RewardCategory.ENTERTAINMENT, RewardPackageLevel.PREMIUM, 60);
 
-    when(userRepository.findById(userId)).thenReturn(Optional.of(freeUser));
+    when(userRepository.findByIdForUpdate(userId)).thenReturn(Optional.of(freeUser));
     when(rewardRepository.findAllByUserId(userId)).thenReturn(List.of(v1, v2));
 
     UpdateRewardGroupCommand command = new UpdateRewardGroupCommand(

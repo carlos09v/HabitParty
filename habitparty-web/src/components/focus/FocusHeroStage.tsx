@@ -61,10 +61,14 @@ interface FocusHeroStageProps {
   focusableTasks?: FocusableTaskItem[];
   todayRewardableMinutes?: number;
   initialIsPremium?: boolean;
+  isPremium?: boolean;
+  openTasksPickerRequestId?: number;
   onSelectActivity?: (activityId: string | null) => void;
+  onSelectBackpackItem?: (item: InventoryItemResponseDTO | null) => void;
   onStartFocusActivity?: (act: FocusActivity) => void;
   onStartFocusItem?: (item: InventoryItemResponseDTO) => void;
   onStartFocusTask?: (task: { id: string; title: string }) => void;
+  onSwitchLinkedTask?: (task: { id: string; title: string }) => void;
   onConsumeBackpackItem?: (item: InventoryItemResponseDTO) => void;
   onChangeMode?: (mode: FocusRecordType) => void;
   onOpenUpgradeModal?: () => void;
@@ -78,10 +82,14 @@ export function FocusHeroStage({
   focusableTasks = [],
   todayRewardableMinutes,
   initialIsPremium = false,
+  isPremium: resolvedIsPremiumProp,
+  openTasksPickerRequestId = 0,
   onSelectActivity,
+  onSelectBackpackItem,
   onStartFocusActivity,
   onStartFocusItem,
   onStartFocusTask,
+  onSwitchLinkedTask,
   onConsumeBackpackItem,
   onChangeMode: propOnChangeMode,
   onOpenUpgradeModal,
@@ -91,8 +99,10 @@ export function FocusHeroStage({
   const t = useTranslations("focus.hero");
   const { isGamified } = useExperienceMode();
   const controls = useFocusTimerControls();
-  const isPremium = useResolvedIsPremium(initialIsPremium);
+  const fallbackIsPremium = useResolvedIsPremium(initialIsPremium);
+  const isPremium = resolvedIsPremiumProp ?? fallbackIsPremium;
   const hasHandledInitialLinkRef = useRef(false);
+  const prevOpenTasksPickerRef = useRef(openTasksPickerRequestId);
   useIdlePreload(preloadFocusHeroModalChunks);
 
   const [isTargetModalOpen, setIsTargetModalOpen] = useState(false);
@@ -231,6 +241,16 @@ export function FocusHeroStage({
   }, []);
 
   useEffect(() => {
+    if (prevOpenTasksPickerRef.current === openTasksPickerRequestId) return;
+    prevOpenTasksPickerRef.current = openTasksPickerRequestId;
+    if (openTasksPickerRequestId <= 0) return;
+    setIsLinkActivityOnlyModal(false);
+    setIsLinkTaskOnlyModal(false);
+    setTargetModalInitialTab("TASKS");
+    setIsTargetModalOpen(true);
+  }, [openTasksPickerRequestId]);
+
+  useEffect(() => {
     if (!initialLinkActivity || hasHandledInitialLinkRef.current) return;
     hasHandledInitialLinkRef.current = true;
     const currentTargetType =
@@ -253,6 +273,52 @@ export function FocusHeroStage({
     [onSelectActivity, onStartFocusItem, controls.startFocusItem],
   );
 
+  const isTimerIdle = !isActive && !controls.hasElapsedSeconds;
+
+  const handlePickActivityFromModal = useCallback(
+    (act: FocusActivity) => {
+      clearContinuity();
+      if (isTimerIdle) {
+        if (onSelectActivity) {
+          onSelectActivity(act.id);
+        } else {
+          controls.selectActivityTarget(act);
+        }
+        return;
+      }
+      handleSelectActivity(act);
+    },
+    [
+      clearContinuity,
+      isTimerIdle,
+      onSelectActivity,
+      controls.selectActivityTarget,
+      handleSelectActivity,
+    ],
+  );
+
+  const handlePickBackpackItemFromModal = useCallback(
+    (item: InventoryItemResponseDTO) => {
+      if (isTimerIdle) {
+        if (onSelectBackpackItem) {
+          onSelectBackpackItem(item);
+        } else {
+          onSelectActivity?.(null);
+          controls.selectItemTarget(item);
+        }
+        return;
+      }
+      handleSelectBackpackItem(item);
+    },
+    [
+      isTimerIdle,
+      onSelectBackpackItem,
+      onSelectActivity,
+      controls.selectItemTarget,
+      handleSelectBackpackItem,
+    ],
+  );
+
   const handleSelectTask = useCallback(
     (task: { id: string; title: string }) => {
       clearContinuity();
@@ -263,6 +329,26 @@ export function FocusHeroStage({
       }
     },
     [clearContinuity, onStartFocusTask, controls.selectTaskTarget],
+  );
+
+  const handleSwitchLinkedTaskFromModal = useCallback(
+    (task: { id: string; title: string }) => {
+      clearContinuity();
+      if (onSwitchLinkedTask) {
+        onSwitchLinkedTask(task);
+      } else if (target?.type === "activity") {
+        controls.selectTaskTarget(task);
+      } else {
+        handleSelectTask(task);
+      }
+    },
+    [
+      clearContinuity,
+      onSwitchLinkedTask,
+      target?.type,
+      controls.selectTaskTarget,
+      handleSelectTask,
+    ],
   );
 
   const handleQuickSelectTask = useCallback(
@@ -477,6 +563,9 @@ export function FocusHeroStage({
           todayRewardableMinutes={todayRewardableMinutes}
           isTargetLocked={isTargetLocked}
           initialIsPremium={isPremium}
+          continuityNextTask={continuityNextTask}
+          onQuickSelectTask={handleQuickSelectTask}
+          onDismissContinuity={clearContinuity}
           onToggleTimer={handleToggleTimer}
           onResetTimer={handleRequestResetTimer}
           onStartBreak={handleStartBreak}
@@ -502,13 +591,19 @@ export function FocusHeroStage({
           currentTarget={target}
           initialTab={targetModalInitialTab}
           initialIsPremium={isPremium}
+          isPremium={isPremium}
+          isTimerIdle={isTimerIdle}
           onlyActivities={isLinkActivityOnlyModal}
           onlyTasks={isLinkTaskOnlyModal}
-          onSelectActivity={handleSelectActivity}
+          onSelectActivity={handlePickActivityFromModal}
           onLinkActivityToTask={handleLinkActivityToTask}
-          onSelectBackpackItem={handleSelectBackpackItem}
+          onSelectBackpackItem={handlePickBackpackItemFromModal}
           onConsumeBackpackItem={onConsumeBackpackItem}
-          onSelectTask={handleSelectTask}
+          onSelectTask={
+            isLinkTaskOnlyModal
+              ? handleSwitchLinkedTaskFromModal
+              : handleSelectTask
+          }
           onUnlinkTask={handleUnlinkTask}
           onOpenUpgradeModal={onOpenUpgradeModal}
           onCreateActivity={onCreateActivity}

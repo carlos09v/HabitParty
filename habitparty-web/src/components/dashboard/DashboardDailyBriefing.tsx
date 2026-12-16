@@ -268,6 +268,16 @@ export function DashboardDailyBriefing({
   );
   const totalTodayTasks = localTodayTasks.length;
 
+  useEffect(() => {
+    useUserStore
+      .getState()
+      .setTodayTasksProgress(
+        todayDateStr,
+        completedTodayTasks,
+        totalTodayTasks,
+      );
+  }, [todayDateStr, completedTodayTasks, totalTodayTasks]);
+
   const todayHabits = useMemo(
     () => tasks.filter((task) => normalizeTaskType(task) === "habit"),
     [tasks],

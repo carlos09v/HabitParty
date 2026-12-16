@@ -9,6 +9,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.habitparty.application.ports.InventoryItemRepository;
 import com.habitparty.application.ports.RewardQueueItemRepository;
 import com.habitparty.application.ports.RewardRepository;
 import com.habitparty.application.ports.UserRepository;
@@ -27,6 +28,7 @@ public class UpdateRewardUseCase {
   private final UserRepository userPort;
   private final Clock clock;
   private RewardQueueItemRepository queuePort;
+  private InventoryItemRepository inventoryItemPort;
 
   @Autowired
   public UpdateRewardUseCase(RewardRepository port, UserRepository userPort, Clock clock) {
@@ -40,12 +42,19 @@ public class UpdateRewardUseCase {
     this.queuePort = queuePort;
   }
 
+  @Autowired(required = false)
+  public void setInventoryItemPort(InventoryItemRepository inventoryItemPort) {
+    this.inventoryItemPort = inventoryItemPort;
+  }
+
   public UpdateRewardUseCase(RewardRepository port, UserRepository userPort) {
     this(port, userPort, Clock.systemUTC());
   }
 
   public Reward execute(UUID rewardId, UpdateRewardCommand command, UUID userIdLogado) {
-    User user = userPort.findById(userIdLogado)
+    // Lock canônico User -> Reward serializa edições com SetRewardGoalUseCase/RedeemRewardUseCase
+    // evitando violação de uq_rewards_user_goal ou lost update em is_goal.
+    User user = userPort.findByIdForUpdate(userIdLogado)
         .orElseThrow(() -> new ResourceNotFoundException("Usuário não encontrado!"));
 
     List<Reward> userRewards = port.findAllByUserId(userIdLogado);
@@ -109,7 +118,12 @@ public class UpdateRewardUseCase {
         if (survivingOldSibling != null) {
           queuePort.reassignRewardIds(userIdLogado, List.of(saved.getId()), survivingOldSibling.getId());
         } else if (!nowSupportsQueue) {
-          queuePort.deleteAllByUserIdAndRewardIds(userIdLogado, List.of(saved.getId()));
+          int deletedQueueCount = queuePort.deleteAllAndCountByUserIdAndRewardIds(
+              userIdLogado, List.of(saved.getId()));
+          if (deletedQueueCount > 0 && inventoryItemPort != null) {
+            inventoryItemPort.clearQueueItemForActiveItemsByRewardIds(
+                userIdLogado, List.of(saved.getId()));
+          }
         } else if (!RewardQueueItem.supportsTrackTime(saved)) {
           queuePort.disableTrackTimeByUserIdAndRewardIds(userIdLogado, List.of(saved.getId()));
         }

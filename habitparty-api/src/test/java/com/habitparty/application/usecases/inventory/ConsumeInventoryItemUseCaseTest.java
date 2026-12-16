@@ -188,6 +188,8 @@ class ConsumeInventoryItemUseCaseTest {
 
     assertEquals(10, result.getDurationMinutes());
     assertEquals(InventoryItemStatus.CONSUMED, coupon.getStatus());
+    assertEquals(Optional.of(1800), coupon.getOriginalDurationSeconds());
+    assertEquals(Optional.of(LocalDateTime.of(2026, 10, 16, 15, 0)), coupon.getResolvedAt());
 
     ArgumentCaptor<TransactionHistory> txCaptor = ArgumentCaptor.forClass(TransactionHistory.class);
     verify(transactionHistoryPort).save(txCaptor.capture());
@@ -484,5 +486,41 @@ class ConsumeInventoryItemUseCaseTest {
 
     FocusRecord alreadyCompleted = useCase.executeUseNow(secondItemId, userId, queueItemId, false, true, null);
     assertFalse(alreadyCompleted.getCompletedQueueItemId().isPresent());
+  }
+
+  @Test
+  @DisplayName("executeUseNow retro-vincula sessões anteriores ao item trackTime da fila após salvar o item")
+  void shouldRetroAttachTrackableQueueItemOnUseNow() {
+    RewardQueueUseCase queueUseCase = mock(RewardQueueUseCase.class);
+    useCase.setRewardQueueUseCase(queueUseCase);
+
+    UUID rewardId = UUID.randomUUID();
+    UUID queueItemId = UUID.randomUUID();
+    RewardQueueItem trackedItem = new RewardQueueItem(
+        queueItemId, userId, rewardId, "Hollow Knight", null, false, true, null, 0,
+        LocalDateTime.of(2026, 10, 15, 9, 0));
+    InventoryItem coupon = new InventoryItem(
+        itemId, userId, rewardId, "Jogar Game", new BigDecimal("12.00"),
+        RewardType.TIME_BASED, InventoryItemStatus.IN_FOCUS, 0, "gamepad",
+        RewardPackageLevel.BASIC, 600, LocalDateTime.of(2026, 10, 15, 10, 0));
+    FocusRecord earlier = new FocusRecord(
+        UUID.randomUUID(), userId, null, itemId, null,
+        LocalDateTime.of(2026, 10, 16, 12, 0), LocalDateTime.of(2026, 10, 16, 12, 20),
+        FocusRecordType.STOPWATCH, null);
+    User user = createUser();
+
+    when(userPort.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
+    when(inventoryItemPort.findByIdForUpdate(itemId)).thenReturn(Optional.of(coupon));
+    when(focusRecordPort.save(any(FocusRecord.class))).thenAnswer(inv -> inv.getArgument(0));
+    when(focusRecordPort.findAllByInventoryItemIdOrderByStartTimeAsc(itemId)).thenReturn(List.of(earlier));
+    when(queueUseCase.resolveValidQueueItemForReward(rewardId, queueItemId, userId)).thenReturn(trackedItem);
+
+    useCase.executeUseNow(itemId, userId, queueItemId, false, false, null);
+
+    assertEquals(Optional.of(1800), coupon.getOriginalDurationSeconds());
+    org.mockito.InOrder order = org.mockito.Mockito.inOrder(inventoryItemPort, focusRecordPort);
+    order.verify(inventoryItemPort).save(coupon);
+    order.verify(focusRecordPort).attachTrackableQueueItemToInventoryRecords(
+        userId, itemId, queueItemId, "Hollow Knight");
   }
 }

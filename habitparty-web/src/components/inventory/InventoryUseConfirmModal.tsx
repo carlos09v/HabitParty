@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ConsumeInventoryItemOptions } from "@/actions/inventoryActions";
 import { getRewardQueueAction } from "@/actions/rewardActions";
 import { Input } from "@/components/ui/Input";
@@ -26,7 +26,10 @@ interface InventoryUseConfirmModalProps {
   mode: InventoryUseConfirmMode;
   isConfirmingUse: boolean;
   onClose: () => void;
-  onConfirm: (options?: ConsumeInventoryItemOptions) => Promise<void>;
+  onConfirm: (
+    options?: ConsumeInventoryItemOptions,
+    latestQueue?: RewardQueueItemDTO[],
+  ) => Promise<void>;
 }
 
 export function InventoryUseConfirmModal({
@@ -45,8 +48,13 @@ export function InventoryUseConfirmModal({
   const [queueOptions, setQueueOptions] = useState<RewardQueueItemDTO[]>(
     () => itemToUse.reward.queueItems ?? [],
   );
+  const selectedQueueItemIdRef = useRef(selectedQueueItemId);
+  useEffect(() => {
+    selectedQueueItemIdRef.current = selectedQueueItemId;
+  }, [selectedQueueItemId]);
 
   useEffect(() => {
+    if (itemToUse.supportsQueue === false) return;
     const targetRewardId = itemToUse.rewardId || itemToUse.reward.id;
     if (!targetRewardId) return;
 
@@ -56,16 +64,20 @@ export function InventoryUseConfirmModal({
       if (res.success && res.data) {
         const fetchedQueue = res.data;
         setQueueOptions(fetchedQueue);
-        setSelectedQueueItemId((prev) => {
-          if (!prev) return prev;
-          return fetchedQueue.some((q) => q.id === prev) ? prev : "";
-        });
+        const currentSelected = selectedQueueItemIdRef.current;
+        if (
+          currentSelected &&
+          !fetchedQueue.some((q) => q.id === currentSelected)
+        ) {
+          setSelectedQueueItemId("");
+          setMarkQueueCompleted(false);
+        }
       }
     });
     return () => {
       cancelled = true;
     };
-  }, [itemToUse.rewardId, itemToUse.reward.id]);
+  }, [itemToUse.supportsQueue, itemToUse.rewardId, itemToUse.reward.id]);
 
   const useConfirmTitleKey =
     mode === "useNow"
@@ -102,7 +114,10 @@ export function InventoryUseConfirmModal({
     if (trimmedNote) {
       options.customNote = trimmedNote;
     }
-    await onConfirm(Object.keys(options).length > 0 ? options : undefined);
+    await onConfirm(
+      Object.keys(options).length > 0 ? options : undefined,
+      queueOptions,
+    );
   };
 
   return (

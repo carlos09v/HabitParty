@@ -5,6 +5,8 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
@@ -23,6 +25,42 @@ public interface InventoryItemJpaRepository extends JpaRepository<InventoryItemJ
   Optional<InventoryItemJpaEntity> findByIdForUpdate(@Param("id") UUID id);
 
   int countByUserIdAndStatusIn(UUID userId, List<InventoryItemStatus> statuses);
+
+  @Query("""
+      SELECT i.status, COUNT(i)
+      FROM InventoryItemJpaEntity i
+      WHERE i.userId = :userId
+        AND i.status IN :statuses
+      GROUP BY i.status
+      """)
+  List<Object[]> countPastByStatus(
+      @Param("userId") UUID userId,
+      @Param("statuses") List<InventoryItemStatus> statuses);
+
+  @Query("""
+      SELECT i FROM InventoryItemJpaEntity i
+      WHERE i.userId = :userId
+        AND i.status IN :statuses
+      ORDER BY COALESCE(i.resolvedAt, i.acquiredAt) DESC, i.acquiredAt DESC, i.id DESC
+      """)
+  List<InventoryItemJpaEntity> findPastWithoutSearchByUserId(
+      @Param("userId") UUID userId,
+      @Param("statuses") List<InventoryItemStatus> statuses,
+      Pageable pageable);
+
+  @Query("""
+      SELECT i FROM InventoryItemJpaEntity i
+      WHERE i.userId = :userId
+        AND i.status IN :statuses
+        AND (LOWER(i.nameSnapshot) LIKE :searchPattern ESCAPE '\\'
+             OR LOWER(COALESCE(i.selectedQueueTitle, '')) LIKE :searchPattern ESCAPE '\\')
+      ORDER BY COALESCE(i.resolvedAt, i.acquiredAt) DESC, i.acquiredAt DESC, i.id DESC
+      """)
+  Page<InventoryItemJpaEntity> findPastByUserId(
+      @Param("userId") UUID userId,
+      @Param("statuses") List<InventoryItemStatus> statuses,
+      @Param("searchPattern") String searchPattern,
+      Pageable pageable);
 
   List<InventoryItemJpaEntity> findByUserIdAndStatusInOrderByOrderIndexAscAcquiredAtDesc(
       UUID userId,

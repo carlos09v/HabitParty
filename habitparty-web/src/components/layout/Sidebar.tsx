@@ -11,6 +11,7 @@ import {
   NAV_SECTION_CONFIGS,
 } from "@/constants/navigation";
 import { useExperienceMode } from "@/hooks/useExperienceMode";
+import { useUserStore } from "@/store/userStore";
 import { useWorkspaceStore } from "@/store/workspaceStore";
 import { cn } from "@/utils";
 import { clearClientAccountState } from "@/utils/clientAccountCleanup";
@@ -24,8 +25,9 @@ import { WorkspaceSwitcher } from "./WorkspaceSwitcher";
 type User = components["schemas"]["UserResponseDTO"];
 
 export interface SidebarBadgeCounts {
-  tasks?: number;
   inventory?: number;
+  todayTasksCompleted?: number;
+  todayTasksTotal?: number;
 }
 
 interface SidebarProps {
@@ -46,6 +48,23 @@ export function Sidebar({
   const t = useTranslations("nav");
   const { isGamified } = useExperienceMode();
   const activeWorkspaceId = useWorkspaceStore((s) => s.activeWorkspaceId);
+  const hasTodayMetricsDate = useUserStore((s) => Boolean(s.todayMetricsDate));
+  const storeTasksCompleted = useUserStore((s) => s.todayTasksCompleted);
+  const storeTasksTotal = useUserStore((s) => s.todayTasksTotal);
+  const todayTasksCompleted = hasTodayMetricsDate
+    ? storeTasksCompleted
+    : (badgeCounts?.todayTasksCompleted ?? 0);
+  const todayTasksTotal = hasTodayMetricsDate
+    ? storeTasksTotal
+    : (badgeCounts?.todayTasksTotal ?? 0);
+  const dashboardBadge =
+    todayTasksTotal > 0
+      ? `${Math.min(todayTasksCompleted, todayTasksTotal)}/${todayTasksTotal}`
+      : undefined;
+  const dashboardBadgeVariant =
+    todayTasksTotal > 0 && todayTasksCompleted >= todayTasksTotal
+      ? "success"
+      : "default";
   const [isSigningOut, startSignOutTransition] = useTransition();
 
   const handleSignOut = () => {
@@ -140,9 +159,12 @@ export function Sidebar({
                 const badge =
                   item.href === "/inventory"
                     ? badgeCounts?.inventory
-                    : item.href === "/tasks"
-                      ? badgeCounts?.tasks
+                    : isDashboard
+                      ? dashboardBadge
                       : undefined;
+                const badgeVariant = isDashboard
+                  ? dashboardBadgeVariant
+                  : "default";
 
                 const resolvedHref =
                   (isDashboard || item.href === "/tasks") && activeWorkspaceId
@@ -155,6 +177,7 @@ export function Sidebar({
                     href={resolvedHref}
                     label={label}
                     badge={badge}
+                    badgeVariant={badgeVariant}
                     prominent={isDashboard}
                     isMobile={isMobile}
                     onClick={onClose}

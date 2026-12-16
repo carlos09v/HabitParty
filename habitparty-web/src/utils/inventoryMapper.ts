@@ -331,6 +331,14 @@ export function mapAndGroupInventory(
         : storeReward?.category || fallbackCategory;
       const primaryItemId = dto.inventoryItemId || rewardId;
 
+      const supportsQueue = Boolean(
+        storeReward &&
+          !isFromOpenedMysteryBox &&
+          storeReward.category !== "Dívida" &&
+          (storeReward.type === "SingleUse" ||
+            storeReward.type === "TimeBased"),
+      );
+
       grouped.set(groupKey, {
         id: primaryItemId,
         stackKey: groupKey,
@@ -344,6 +352,7 @@ export function mapAndGroupInventory(
         selectedQueueItemId: dto.selectedQueueItemId ?? null,
         selectedQueueTitle: dto.selectedQueueTitle ?? null,
         selectedQueueUrl: dto.selectedQueueUrl ?? null,
+        supportsQueue,
         remainingSeconds:
           mappedType === "TimeBased" ? dto.remainingSeconds : undefined,
         reward: {

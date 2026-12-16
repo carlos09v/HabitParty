@@ -117,11 +117,14 @@ public class OpenMysteryBoxUseCase {
     item.setLootItemsSnapshot(null);
 
     if (result.minutes() != null && result.minutes() > 0) {
+      int durationSeconds = result.minutes() * 60;
       item.setRewardTypeSnapshot(RewardType.TIME_BASED);
-      item.setRemainingSeconds(result.minutes() * 60);
+      item.setRemainingSeconds(durationSeconds);
+      item.setOriginalDurationSeconds(durationSeconds);
     } else {
       item.setRewardTypeSnapshot(RewardType.SINGLE_USE);
       item.setRemainingSeconds(null);
+      item.setOriginalDurationSeconds(null);
     }
 
     port.save(item);

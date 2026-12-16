@@ -20,6 +20,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.habitparty.application.ports.FocusRecordRepository;
+import com.habitparty.application.ports.TaskRepository;
 import com.habitparty.application.ports.TransactionHistoryRepository;
 
 @ExtendWith(MockitoExtension.class)
@@ -30,6 +31,9 @@ class GetUserLayoutSummaryUseCaseTest {
 
   @Mock
   private FocusRecordRepository focusRecordRepository;
+
+  @Mock
+  private TaskRepository taskRepository;
 
   @Mock
   private UserTimeResolver userTimeResolver;
@@ -72,5 +76,32 @@ class GetUserLayoutSummaryUseCaseTest {
     var summary = useCase.execute(userId);
     assertNull(summary.lastTaskCompletionAt());
     assertEquals(0, summary.todayFocusMinutes());
+    assertEquals(0, summary.todayTasksCompleted());
+    assertEquals(0, summary.todayTasksTotal());
+  }
+
+  @Test
+  @DisplayName("Deve retornar progresso de tarefas do dia (Diárias + Afazeres) vindo do TaskRepository")
+  void shouldReturnTodayTasksProgressFromTaskRepository() {
+    UUID userId = UUID.randomUUID();
+    ZoneId spZone = ZoneId.of("America/Sao_Paulo");
+    LocalDate today = LocalDate.of(2026, 12, 15);
+    Clock fixedClock = Clock.fixed(Instant.parse("2026-12-15T18:00:00Z"), spZone);
+
+    when(userTimeResolver.resolveZone(userId)).thenReturn(spZone);
+    when(transactionHistoryRepository.findLatestTaskCompletionCreatedAtByUserId(userId))
+        .thenReturn(Optional.empty());
+    when(focusRecordRepository.sumProductiveFocusMinutesOnDate(userId, today, spZone))
+        .thenReturn(25);
+    when(taskRepository.countTodayTasksProgress(userId, today, spZone))
+        .thenReturn(new TaskRepository.TodayTasksProgress(1, 2));
+
+    GetUserLayoutSummaryUseCase useCase = new GetUserLayoutSummaryUseCase(
+        transactionHistoryRepository, userTimeResolver, focusRecordRepository, taskRepository, fixedClock);
+    var summary = useCase.execute(userId);
+
+    assertEquals(25, summary.todayFocusMinutes());
+    assertEquals(1, summary.todayTasksCompleted());
+    assertEquals(2, summary.todayTasksTotal());
   }
 }

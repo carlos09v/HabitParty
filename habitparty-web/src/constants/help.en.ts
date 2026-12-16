@@ -316,7 +316,7 @@ export const HELP_FAQS_EN: HelpFaqItem[] = [
       "Avatar frames: 5 exclusive animated frames for your profile.",
       "Focus ambient sounds: Gentle Rain, Coffee Shop, Zen Lofi, and Campfire built into the timer.",
       "VIP icon pack: Golden icons for columns, routines, focus, and store items.",
-      "Expanded limits: Up to 4 Workspaces (double Free), up to 6 columns per board, up to 6 custom Focus activities, 100 Backpack/Inventory items, and up to 50 Store cards (vs. 12 on Free, with up to 4 packages per card).",
+      "Expanded limits: Up to 4 Workspaces (double Free), up to 6 columns per board, up to 6 custom Focus activities, 100 Backpack/Inventory items, up to 50 Store cards (vs. 12 on Free, with up to 4 packages per card), and up to 50 pending list items per card (vs. 25 on Free, with Focus time tracking).",
       "7 visual themes: 4 Free (Cosmic Dark, Cosmic Daylight, Dark Knight, and Solar Parchment) + 3 VIP (Cyberpunk Neon, Forest Ranger, and Royal Gold).",
       "Profile highlight: Cosmic Guardian VIP badge and golden ring on your avatar.",
       "Pricing & payment: $1.99/month or $19.90/year (~17% savings), paid by recurring credit card.",

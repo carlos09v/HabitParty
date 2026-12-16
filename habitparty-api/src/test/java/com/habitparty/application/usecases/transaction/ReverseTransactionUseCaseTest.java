@@ -457,4 +457,50 @@ class ReverseTransactionUseCaseTest {
     assertEquals(false, artifactTx.isNoteEditable());
     assertThrows(DomainValidationException.class, () -> noteUseCase.execute(artifactTx.getId(), "nota manual", userId));
   }
+
+  @Test
+  @DisplayName("UpdateTransactionNoteUseCase sincroniza ITEM_CONSUMED (TIME_BASED) quando há sessão única e não sobrescreve múltiplas sessões")
+  void shouldSyncSingleFocusRecordForTimeBasedItemConsumedAndSkipWhenMultiple() {
+    UUID singleItemId = UUID.randomUUID();
+    UUID singleTxId = UUID.randomUUID();
+    TransactionHistory singleCouponTx = new TransactionHistory(
+        singleTxId, userId, singleItemId, BigDecimal.ZERO, 0, BigDecimal.TEN,
+        TransactionType.ITEM_CONSUMED, "YouTube (30m)", null, null, null, List.of(),
+        null, "Nota antiga", null, null, RewardType.TIME_BASED, null, 30,
+        LocalDateTime.now());
+    FocusRecord singleRecord = new FocusRecord(
+        UUID.randomUUID(), userId, null, singleItemId, "Nota antiga",
+        LocalDateTime.now().minusMinutes(30), LocalDateTime.now(), FocusRecordType.STOPWATCH, 0);
+
+    when(txPort.findByIdAndUserId(singleTxId, userId)).thenReturn(Optional.of(singleCouponTx));
+    when(txPort.updateDescriptionSnapshotByIdAndUserId(singleTxId, userId, "Episódio 2")).thenReturn(1);
+    when(focusRecordPort.findAllByInventoryItemIdOrderByStartTimeAsc(singleItemId)).thenReturn(List.of(singleRecord));
+
+    String updated = noteUseCase.execute(singleTxId, "Episódio 2", userId);
+    assertEquals("Episódio 2", updated);
+    assertEquals("Episódio 2", singleRecord.getNotes().orElse(null));
+    verify(focusRecordPort).save(singleRecord);
+
+    UUID multiItemId = UUID.randomUUID();
+    UUID multiTxId = UUID.randomUUID();
+    TransactionHistory multiCouponTx = new TransactionHistory(
+        multiTxId, userId, multiItemId, BigDecimal.ZERO, 0, BigDecimal.TEN,
+        TransactionType.ITEM_CONSUMED, "Game (60m)", null, null, null, List.of(),
+        null, "Sessão A\nSessão B", null, null, RewardType.TIME_BASED, null, 60,
+        LocalDateTime.now());
+    FocusRecord r1 = new FocusRecord(
+        UUID.randomUUID(), userId, null, multiItemId, "Sessão A",
+        LocalDateTime.now().minusMinutes(60), LocalDateTime.now().minusMinutes(30), FocusRecordType.STOPWATCH, 0);
+    FocusRecord r2 = new FocusRecord(
+        UUID.randomUUID(), userId, null, multiItemId, "Sessão B",
+        LocalDateTime.now().minusMinutes(30), LocalDateTime.now(), FocusRecordType.STOPWATCH, 0);
+
+    when(txPort.findByIdAndUserId(multiTxId, userId)).thenReturn(Optional.of(multiCouponTx));
+    when(txPort.updateDescriptionSnapshotByIdAndUserId(multiTxId, userId, "Resumo editado")).thenReturn(1);
+    when(focusRecordPort.findAllByInventoryItemIdOrderByStartTimeAsc(multiItemId)).thenReturn(List.of(r1, r2));
+
+    assertEquals("Resumo editado", noteUseCase.execute(multiTxId, "Resumo editado", userId));
+    assertEquals("Sessão A", r1.getNotes().orElse(null));
+    assertEquals("Sessão B", r2.getNotes().orElse(null));
+  }
 }

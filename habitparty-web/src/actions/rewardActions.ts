@@ -287,10 +287,13 @@ export async function payDebtPartial(
 /**
  * Invalida explicitamente a tag de recompensas (ex.: quando uma quitação encontra saldo atualizado após virada de dia).
  */
-export async function revalidateRewardsCacheAction(): Promise<
-  ActionState<void>
-> {
+export async function revalidateRewardsCacheAction(options?: {
+  includeInventory?: boolean;
+}): Promise<ActionState<void>> {
   updateTag("rewards");
+  if (options?.includeInventory) {
+    updateTag("inventory");
+  }
   return { success: true, data: undefined };
 }
 
@@ -477,6 +480,9 @@ export async function updateRewardQueueItemAction(
     }
 
     invalidateRewardDomainTags({ includeInventory: true });
+    if (payload.title !== undefined) {
+      updateTag("focus-records");
+    }
     return { success: true, data };
   } catch (err) {
     unstable_rethrow(err);
@@ -549,15 +555,71 @@ export async function reorderRewardQueueAction(
   }
 }
 
+export async function setRewardGoalAction(
+  rewardId: string,
+): Promise<ActionState<RewardResponseDTO>> {
+  const t = await getTranslations("rewards.actions");
+  try {
+    const { data, error } = await actionApi.PUT("/rewards/{rewardId}/goal", {
+      params: { path: { rewardId } },
+    });
+
+    if (error || !data) {
+      return {
+        success: false,
+        error: getErrorMessage(error, t("goalUpdateFailed")),
+      };
+    }
+
+    invalidateRewardDomainTags();
+    return { success: true, data };
+  } catch (err) {
+    unstable_rethrow(err);
+    console.error("[RewardAction:SetGoal]", err);
+    return {
+      success: false,
+      error: t("communicationError"),
+    };
+  }
+}
+
+export async function clearRewardGoalAction(): Promise<ActionState<void>> {
+  const t = await getTranslations("rewards.actions");
+  try {
+    const { error } = await actionApi.DELETE("/rewards/goal");
+
+    if (error) {
+      return {
+        success: false,
+        error: getErrorMessage(error, t("goalUpdateFailed")),
+      };
+    }
+
+    invalidateRewardDomainTags();
+    return { success: true, data: undefined };
+  } catch (err) {
+    unstable_rethrow(err);
+    console.error("[RewardAction:ClearGoal]", err);
+    return {
+      success: false,
+      error: t("communicationError"),
+    };
+  }
+}
+
 export async function clearCompletedRewardQueueAction(
   rewardId: string,
+  options?: { keepTracked?: boolean },
 ): Promise<ActionState<void>> {
   const t = await getTranslations("rewards.actions");
   try {
     const { error } = await actionApi.DELETE(
       "/rewards/{rewardId}/queue/completed",
       {
-        params: { path: { rewardId } },
+        params: {
+          path: { rewardId },
+          query: options?.keepTracked ? { keepTracked: true } : undefined,
+        },
       },
     );
 

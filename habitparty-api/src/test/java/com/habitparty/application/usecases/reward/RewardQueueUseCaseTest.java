@@ -88,7 +88,7 @@ class RewardQueueUseCaseTest {
         RewardType.SINGLE_USE, 1, null, null, RewardCategory.DEBT, null, null);
 
     when(rewardPort.findAllByUserId(userId)).thenReturn(List.of(gameBasic, debt));
-    when(queuePort.countByUserIdAndRewardIds(any(), anyCollection())).thenReturn(0);
+    when(queuePort.countPendingByUserIdAndRewardIds(any(), anyCollection())).thenReturn(0);
     when(queuePort.getMaxOrderIndexForRewardIds(any(), anyCollection())).thenReturn(-1);
     when(queuePort.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
@@ -107,7 +107,7 @@ class RewardQueueUseCaseTest {
   }
 
   @Test
-  @DisplayName("Bloqueia adição acima do limite de 50 itens na fila do card")
+  @DisplayName("Bloqueia adição acima de 25 pendentes no Free e 50 no Premium")
   void shouldEnforceMaxQueueItemsPerGroup() {
     UUID rewardId = UUID.randomUUID();
     Reward reward = new Reward(
@@ -115,13 +115,35 @@ class RewardQueueUseCaseTest {
         RewardType.SINGLE_USE, 0, "video", null, RewardCategory.ENTERTAINMENT,
         null, null);
 
+    var userPort = mock(com.habitparty.application.ports.UserRepository.class);
+    var freeUser = mock(com.habitparty.core.domain.entities.User.class);
+    var premiumUser = mock(com.habitparty.core.domain.entities.User.class);
+    when(freeUser.isPremium()).thenReturn(false);
+    when(premiumUser.isPremium()).thenReturn(true);
+    queueUseCase.setUserPort(userPort);
+
     when(rewardPort.findAllByUserId(userId)).thenReturn(List.of(reward));
-    when(queuePort.countByUserIdAndRewardIds(any(), anyCollection()))
-        .thenReturn(RewardQueueItem.MAX_ITEMS_PER_REWARD_GROUP);
+    when(userPort.findById(userId)).thenReturn(Optional.of(freeUser));
+    when(queuePort.countPendingByUserIdAndRewardIds(any(), anyCollection()))
+        .thenReturn(RewardQueueItem.MAX_PENDING_ITEMS_FREE);
 
     assertThrows(
         LimitExceededException.class,
         () -> queueUseCase.addItem(rewardId, "Vídeo Extra", "https://youtube.com/watch?v=123", userId));
+
+    // Usuário Premium com 25 pendentes ainda consegue adicionar até 50
+    when(userPort.findById(userId)).thenReturn(Optional.of(premiumUser));
+    when(queuePort.getMaxOrderIndexForRewardIds(any(), anyCollection())).thenReturn(24);
+    when(queuePort.save(any())).thenAnswer(inv -> inv.getArgument(0));
+    RewardQueueItem addedForPremium = queueUseCase.addItem(
+        rewardId, "Vídeo 26", null, userId);
+    assertEquals("Vídeo 26", addedForPremium.getTitle());
+
+    when(queuePort.countPendingByUserIdAndRewardIds(any(), anyCollection()))
+        .thenReturn(RewardQueueItem.MAX_PENDING_ITEMS_PREMIUM);
+    assertThrows(
+        LimitExceededException.class,
+        () -> queueUseCase.addItem(rewardId, "Vídeo 51", null, userId));
   }
 
   @Test
@@ -210,7 +232,7 @@ class RewardQueueUseCaseTest {
         null, null);
 
     when(rewardPort.findAllByUserId(userId)).thenReturn(List.of(reward));
-    when(queuePort.countByUserIdAndRewardIds(any(), anyCollection())).thenReturn(0);
+    when(queuePort.countPendingByUserIdAndRewardIds(any(), anyCollection())).thenReturn(0);
     when(queuePort.getMaxOrderIndexForRewardIds(any(), anyCollection())).thenReturn(-1);
     when(queuePort.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
@@ -356,7 +378,7 @@ class RewardQueueUseCaseTest {
 
     when(rewardPort.findAllByUserId(userId)).thenReturn(List.of(reward));
     when(rewardPort.findById(rewardId)).thenReturn(Optional.of(reward));
-    when(queuePort.countByUserIdAndRewardIds(any(), anyCollection())).thenReturn(0);
+    when(queuePort.countPendingByUserIdAndRewardIds(any(), anyCollection())).thenReturn(0);
     when(queuePort.getMaxOrderIndexForRewardIds(any(), anyCollection())).thenReturn(0);
     when(queuePort.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
@@ -443,5 +465,96 @@ class RewardQueueUseCaseTest {
     assertEquals(trackedQueueId, trackedResult.getRewardQueueItemId().orElse(null));
     assertEquals("Balatro", trackedResult.getQueueItemTitleSnapshot().orElse(null));
     assertEquals(Optional.of("Run de ouro"), trackedResult.getNotes());
+  }
+
+  @Test
+  @DisplayName("Renomear item sincroniza snapshot em focus_records e clearCompleted respeita keepTracked")
+  void shouldSyncTitleSnapshotOnRenameAndKeepTrackedOnClearCompleted() {
+    var focusPort = mock(com.habitparty.application.ports.FocusRecordRepository.class);
+    queueUseCase.setFocusRecordPort(focusPort);
+    queueUseCase.setInventoryItemPort(inventoryItemPort);
+
+    UUID rewardId = UUID.randomUUID();
+    Reward game = new Reward(
+        rewardId, userId, "Videogame", BigDecimal.TEN, List.of(),
+        RewardType.TIME_BASED, 0, "gamepad", null, RewardCategory.ENTERTAINMENT,
+        60, RewardPackageLevel.BASIC);
+
+    RewardQueueItem trackedCompleted = new RewardQueueItem(
+        UUID.randomUUID(), userId, rewardId, "Hades", null, true, true, LocalDateTime.now(), 0, LocalDateTime.now());
+    RewardQueueItem untrackedCompleted = new RewardQueueItem(
+        UUID.randomUUID(), userId, rewardId, "Demo", null, true, false, LocalDateTime.now(), 1, LocalDateTime.now());
+
+    when(queuePort.findById(trackedCompleted.getId())).thenReturn(Optional.of(trackedCompleted));
+    when(queuePort.save(any())).thenAnswer(inv -> inv.getArgument(0));
+    when(rewardPort.findAllByUserId(userId)).thenReturn(List.of(game));
+    when(queuePort.findByUserIdAndRewardIds(eq(userId), anyCollection()))
+        .thenReturn(List.of(trackedCompleted, untrackedCompleted));
+    when(focusPort.sumTrackedSecondsByQueueItemIds(eq(userId), anyCollection()))
+        .thenReturn(java.util.Map.of(trackedCompleted.getId(), 3600L));
+    when(queuePort.deleteCompletedByUserIdAndRewardIdsExcluding(eq(userId), anyCollection(), anyCollection()))
+        .thenReturn(1);
+
+    queueUseCase.updateItem(trackedCompleted.getId(), "Hades II", null, null, null, userId);
+    verify(focusPort).syncQueueItemTitleSnapshot(userId, trackedCompleted.getId(), "Hades II");
+
+    int deleted = queueUseCase.clearCompleted(rewardId, userId, true);
+    assertEquals(1, deleted);
+    verify(queuePort).deleteCompletedByUserIdAndRewardIdsExcluding(
+        eq(userId), anyCollection(), eq(java.util.Set.of(trackedCompleted.getId())));
+    verify(inventoryItemPort).clearQueueItemForActiveItems(userId, List.of(untrackedCompleted.getId()));
+  }
+
+  @Test
+  @DisplayName("Concluir cupom esgotado com item trackTime retroalimenta registros de foco existentes")
+  void shouldAttachTrackableQueueItemWhenCompletingDepletedCoupon() {
+    var focusPort = mock(com.habitparty.application.ports.FocusRecordRepository.class);
+    var isolatedConsume = new ConsumeInventoryItemUseCase(inventoryItemPort, transactionHistoryPort);
+    isolatedConsume.setRewardQueueUseCase(queueUseCase);
+    isolatedConsume.setFocusRecordPort(focusPort);
+    isolatedConsume.setClock(fixedClock);
+
+    UUID rewardId = UUID.randomUUID();
+    UUID queueItemId = UUID.randomUUID();
+    InventoryItem depleted = new InventoryItem(
+        UUID.randomUUID(), userId, rewardId, "Videogame", BigDecimal.TEN,
+        RewardType.TIME_BASED, InventoryItemStatus.IN_FOCUS, 0, "gamepad",
+        RewardPackageLevel.BASIC, 0, LocalDateTime.now());
+    RewardQueueItem trackedItem = new RewardQueueItem(
+        queueItemId, userId, rewardId, "Hollow Knight", null, false, true, null, 0, LocalDateTime.now());
+
+    when(inventoryItemPort.findByIdForUpdate(depleted.getId())).thenReturn(Optional.of(depleted));
+    when(queuePort.findById(queueItemId)).thenReturn(Optional.of(trackedItem));
+    when(focusPort.findAllByInventoryItemIdOrderByStartTimeAsc(depleted.getId())).thenReturn(List.of());
+    when(inventoryItemPort.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+    isolatedConsume.execute(depleted.getId(), userId, queueItemId, false, false, null);
+
+    verify(focusPort).attachTrackableQueueItemToInventoryRecords(
+        userId, depleted.getId(), queueItemId, "Hollow Knight");
+  }
+
+  @Test
+  @DisplayName("updateItem bloqueia reabrir item concluído quando o limite de pendentes já foi atingido")
+  void shouldRejectReopeningCompletedQueueItemWhenPendingLimitReached() {
+    UUID rewardId = UUID.randomUUID();
+    Reward game = new Reward(
+        rewardId, userId, "Videogame", BigDecimal.TEN, List.of(),
+        RewardType.TIME_BASED, 0, "gamepad", null, RewardCategory.ENTERTAINMENT,
+        30, RewardPackageLevel.BASIC);
+    RewardQueueItem completedItem = new RewardQueueItem(
+        UUID.randomUUID(), userId, rewardId, "Hades", null, true, false,
+        LocalDateTime.now(), 0, LocalDateTime.now());
+
+    when(queuePort.findById(completedItem.getId())).thenReturn(Optional.of(completedItem));
+    when(rewardPort.findAllByUserId(userId)).thenReturn(List.of(game));
+    when(queuePort.countPendingByUserIdAndRewardIds(eq(userId), anyCollection()))
+        .thenReturn(RewardQueueItem.MAX_PENDING_ITEMS_FREE);
+
+    assertThrows(
+        LimitExceededException.class,
+        () -> queueUseCase.updateItem(completedItem.getId(), null, null, false, userId));
+    assertTrue(completedItem.isCompleted());
+    verify(queuePort, never()).save(any());
   }
 }

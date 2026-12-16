@@ -211,6 +211,8 @@
       "confirmDefaultButton": "Confirm payment"
     },
     "contextMenu": {
+      "setGoal": "Set as goal",
+      "clearGoal": "Remove goal",
       "payPartial": "Make partial payment",
       "manageQueue": "Manage list",
       "addPackage": "Add package",
@@ -256,7 +258,20 @@
       "serverError": "Server communication error.",
       "deleteSuccess": "Reward \"{title}\" deleted successfully!",
       "deleteGroupSuccess": "Card \"{title}\" ({count} packages) deleted successfully!",
-      "deleteError": "Error deleting reward."
+      "deleteError": "Error deleting reward.",
+      "goalSetSuccess": "\"{title}\" set as your goal!",
+      "goalClearedSuccess": "Goal removed.",
+      "goalUpdateError": "Error updating goal."
+    },
+    "goalBanner": {
+      "label": "Current goal",
+      "missingGamified": "{amount} coins left",
+      "missingProductivity": "{amount} credits left",
+      "lockedByDebt": "Store locked by priority debt",
+      "redeemButton": "Redeem",
+      "selectTierButton": "View tier",
+      "clearAria": "Remove current goal",
+      "clearTitle": "Remove goal"
     }
   },
   "formModal": {
@@ -772,7 +787,8 @@
     "queueLoadFailed": "Failed to load reward list.",
     "queueSaveFailed": "Failed to save reward list item.",
     "queueDeleteFailed": "Failed to remove item from list.",
-    "queueReorderFailed": "Failed to reorder reward list."
+    "queueReorderFailed": "Failed to reorder reward list.",
+    "goalUpdateFailed": "Failed to update reward goal."
   },
   "queueModal": {
     "title": "Reward List — {title}",
@@ -825,6 +841,25 @@
     "clearCompletedBtn": "Clear completed",
     "clearCompletedError": "Could not clear completed list items.",
     "clearCompletedSuccess": "Completed items removed from list.",
+    "clearCompletedKeptTrackedSuccess": "Untracked completed items removed; items with tracked time were kept.",
+    "pendingLimitReachedFree": "Free plan limit of {max} pending items reached.",
+    "pendingLimitReachedPremium": "Maximum limit of {max} pending items reached.",
+    "upgradeLimitCta": "Expand to 50 (Premium)",
+    "deleteTrackedModal": {
+      "title": "Remove item with tracked time?",
+      "description": "<strong>\"{title}\"</strong> has <strong>{duration}</strong> tracked in Focus.",
+      "consequence": "Individual sessions will remain saved in Focus history, but the combined total will no longer appear in this list.",
+      "confirmText": "Remove from list",
+      "cancelText": "Keep item"
+    },
+    "clearTrackedModal": {
+      "title": "Clear completed items?",
+      "description": "There are <strong>{count}</strong> completed items with tracked time (<strong>{duration}</strong> total) among {total} completed.",
+      "keepTrackedLabel": "Keep completed items with tracked time",
+      "keepTrackedHint": "Recommended to preserve your accumulated time history in this list.",
+      "confirmText": "Clear selected",
+      "cancelText": "Cancel"
+    },
     "cancelEdit": "Cancel",
     "saveEdit": "Save",
     "markPendingAria": "Mark {title} as pending",

@@ -105,7 +105,7 @@ class UpdateRewardUseCaseTest {
     userRewards.add(v1);
     userRewards.add(v2);
 
-    when(userRepository.findById(userId)).thenReturn(Optional.of(freeUser));
+    when(userRepository.findByIdForUpdate(userId)).thenReturn(Optional.of(freeUser));
     when(rewardRepository.findAllByUserId(userId)).thenReturn(userRewards);
 
     UpdateRewardCommand splitCmd = new UpdateRewardCommand(
@@ -133,7 +133,7 @@ class UpdateRewardUseCaseTest {
     }
     Reward target = userRewards.get(0);
 
-    when(userRepository.findById(userId)).thenReturn(Optional.of(freeUser));
+    when(userRepository.findByIdForUpdate(userId)).thenReturn(Optional.of(freeUser));
     when(rewardRepository.findAllByUserId(userId)).thenReturn(userRewards);
     when(rewardRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
@@ -161,7 +161,7 @@ class UpdateRewardUseCaseTest {
     Reward v2 = buildReward(
         "Videogame (1h)", RewardType.TIME_BASED, RewardCategory.ENTERTAINMENT, RewardPackageLevel.PREMIUM, 60);
 
-    when(userRepository.findById(userId)).thenReturn(Optional.of(freeUser));
+    when(userRepository.findByIdForUpdate(userId)).thenReturn(Optional.of(freeUser));
     when(rewardRepository.findAllByUserId(userId)).thenReturn(List.of(v1, v2));
 
     UpdateRewardCommand duplicateTierCmd = new UpdateRewardCommand(
@@ -191,7 +191,7 @@ class UpdateRewardUseCaseTest {
         "Regular", RewardType.SINGLE_USE, RewardCategory.NONE, RewardPackageLevel.NONE, null);
     fullDebtsPlusOneRegular.add(regularTarget);
 
-    when(userRepository.findById(userId)).thenReturn(Optional.of(freeUser));
+    when(userRepository.findByIdForUpdate(userId)).thenReturn(Optional.of(freeUser));
     when(rewardRepository.findAllByUserId(userId)).thenReturn(fullDebtsPlusOneRegular);
 
     UpdateRewardCommand toDebtCmd = new UpdateRewardCommand(
@@ -241,7 +241,7 @@ class UpdateRewardUseCaseTest {
         1,
         false);
 
-    when(userRepository.findById(userId)).thenReturn(Optional.of(freeUser));
+    when(userRepository.findByIdForUpdate(userId)).thenReturn(Optional.of(freeUser));
     when(rewardRepository.findAllByUserId(userId)).thenReturn(List.of(existingDebt));
     when(rewardRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
@@ -299,7 +299,7 @@ class UpdateRewardUseCaseTest {
         1,
         false);
 
-    when(userRepository.findById(userId)).thenReturn(Optional.of(freeUser));
+    when(userRepository.findByIdForUpdate(userId)).thenReturn(Optional.of(freeUser));
     when(rewardRepository.findAllByUserId(userId)).thenReturn(List.of(existingDebt));
     when(rewardRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
@@ -353,7 +353,7 @@ class UpdateRewardUseCaseTest {
         1,
         true);
 
-    when(userRepository.findById(userId)).thenReturn(Optional.of(freeUser));
+    when(userRepository.findByIdForUpdate(userId)).thenReturn(Optional.of(freeUser));
     when(rewardRepository.findAllByUserId(userId)).thenReturn(List.of(hardcoreDebt));
 
     // 1. Tentar desativar Modo Hardcore -> bloqueado
@@ -399,15 +399,19 @@ class UpdateRewardUseCaseTest {
   void shouldCleanOrReassignQueueItemsWhenRewardTypeOrGroupChanges() {
     com.habitparty.application.ports.RewardQueueItemRepository queuePort =
         org.mockito.Mockito.mock(com.habitparty.application.ports.RewardQueueItemRepository.class);
+    com.habitparty.application.ports.InventoryItemRepository inventoryItemPort =
+        org.mockito.Mockito.mock(com.habitparty.application.ports.InventoryItemRepository.class);
     UpdateRewardUseCase queueAwareUseCase = new UpdateRewardUseCase(
         rewardRepository, userRepository, java.time.Clock.systemUTC());
     queueAwareUseCase.setQueuePort(queuePort);
+    queueAwareUseCase.setInventoryItemPort(inventoryItemPort);
 
     Reward solo = buildReward(
         "Jogar Game", RewardType.SINGLE_USE, RewardCategory.ENTERTAINMENT, RewardPackageLevel.NONE, null);
-    when(userRepository.findById(userId)).thenReturn(Optional.of(freeUser));
+    when(userRepository.findByIdForUpdate(userId)).thenReturn(Optional.of(freeUser));
     when(rewardRepository.findAllByUserId(userId)).thenReturn(List.of(solo));
     when(rewardRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+    when(queuePort.deleteAllAndCountByUserIdAndRewardIds(userId, List.of(solo.getId()))).thenReturn(2);
 
     UpdateRewardCommand toBoxCmd = new UpdateRewardCommand(
         "Baú Surpresa", "gift", null, new BigDecimal("15"), RewardCategory.LUCK,
@@ -417,7 +421,8 @@ class UpdateRewardUseCaseTest {
             new com.habitparty.core.domain.entities.reward.MysteryBoxLootItem("Vídeo", "clapperboard", 25),
             new com.habitparty.core.domain.entities.reward.MysteryBoxLootItem("Jogo", "gamepad", 45)));
     queueAwareUseCase.execute(solo.getId(), toBoxCmd, userId);
-    verify(queuePort).deleteAllByUserIdAndRewardIds(userId, List.of(solo.getId()));
+    verify(queuePort).deleteAllAndCountByUserIdAndRewardIds(userId, List.of(solo.getId()));
+    verify(inventoryItemPort).clearQueueItemForActiveItemsByRewardIds(userId, List.of(solo.getId()));
 
     Reward v1 = buildReward(
         "Videogame (30m)", RewardType.TIME_BASED, RewardCategory.ENTERTAINMENT, RewardPackageLevel.BASIC, 30);

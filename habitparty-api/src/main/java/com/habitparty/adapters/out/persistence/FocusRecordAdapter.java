@@ -528,6 +528,27 @@ public class FocusRecordAdapter implements FocusRecordRepository {
     return toTrackedSecondsMap(repository.sumTrackedQueueSecondsByUserIdAndQueueItemIds(userId, queueItemIds));
   }
 
+  @Override
+  public void syncQueueItemTitleSnapshot(UUID userId, UUID queueItemId, String title) {
+    if (userId == null || queueItemId == null || title == null || title.isBlank()) {
+      return;
+    }
+    String trimmed = title.trim();
+    String bounded = trimmed.length() > 120 ? trimmed.substring(0, 120) : trimmed;
+    repository.syncQueueItemTitleSnapshot(userId, queueItemId, bounded);
+  }
+
+  @Override
+  public int attachTrackableQueueItemToInventoryRecords(
+      UUID userId, UUID inventoryItemId, UUID queueItemId, String title) {
+    if (userId == null || inventoryItemId == null || queueItemId == null || title == null || title.isBlank()) {
+      return 0;
+    }
+    String trimmed = title.trim();
+    String bounded = trimmed.length() > 120 ? trimmed.substring(0, 120) : trimmed;
+    return repository.attachTrackableQueueItemToInventoryRecords(userId, inventoryItemId, queueItemId, bounded);
+  }
+
   private static Map<UUID, Long> toTrackedSecondsMap(List<Object[]> rows) {
     if (rows == null || rows.isEmpty()) {
       return Map.of();

@@ -692,7 +692,11 @@
       "rewardsBridgeBackpackLabelProductivity": "Available",
       "activeDebtsLabel": "{count, plural, one {1 active debt} other {# active debts}}",
       "activeDebtsLinkTitle": "You have {count, plural, one {1 active debt} other {# active debts}} totaling {total}. Click to settle.",
-      "activeDebtsLinkTitleWithInterest": "You have {count, plural, one {1 active debt} other {# active debts}} totaling {total} (+{tomorrow} tomorrow). Click to settle."
+      "activeDebtsLinkTitleWithInterest": "You have {count, plural, one {1 active debt} other {# active debts}} totaling {total} (+{tomorrow} tomorrow). Click to settle.",
+      "goalLabel": "Goal",
+      "goalReady": "Ready!",
+      "goalLocked": "Locked",
+      "goalLinkTitle": "Current goal: {title} ({current} / {price}). Click to open Rewards."
     },
     "partyWidget": {
       "title": "Party & Friends",

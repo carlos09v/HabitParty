@@ -65,7 +65,7 @@ import {
   toPackageMessageKey,
   toRewardTypeMessageKey,
 } from "@/utils/rewardMapper";
-import { REWARD_QUEUE_LIMITS } from "@/utils/rewardQueue";
+import { getMaxPendingQueueItems } from "@/utils/rewardQueue";
 import { soundEffects } from "@/utils/soundEffects";
 
 interface UseRewardFormProps {
@@ -369,8 +369,11 @@ export function useRewardForm({
     trackTime = false,
   ) => {
     const canTrackTime = toRewardTypeMessageKey(type) === "TimeBased";
+    const maxItems = getMaxPendingQueueItems(
+      Boolean(useUserStore.getState().user?.isPremium),
+    );
     setInitialQueueItems((prev) => {
-      if (prev.length >= REWARD_QUEUE_LIMITS.MAX_ITEMS_PER_GROUP) return prev;
+      if (prev.length >= maxItems) return prev;
       return [
         ...prev,
         {

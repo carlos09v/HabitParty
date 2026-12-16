@@ -20,6 +20,24 @@ public interface InventoryItemRepository {
     
     // Busca os itens na mochila para exibir no Front-end
     List<InventoryItem> findByUserIdAndStatusIn(UUID userId, List<InventoryItemStatus> statuses);
+
+    record PastInventoryPage(
+        List<InventoryItem> items,
+        int page,
+        int size,
+        long totalElements,
+        int totalPages,
+        long consumedCount,
+        long discardedCount) {}
+
+    default PastInventoryPage findPastPage(
+        UUID userId,
+        List<InventoryItemStatus> statuses,
+        String search,
+        int page,
+        int size) {
+      return new PastInventoryPage(List.of(), page, size, 0L, 0, 0L, 0L);
+    }
     
     // Para a criação da coluna gerar o index a partir do ultimo gerado
     int getMaxOrderIndex(UUID userId);

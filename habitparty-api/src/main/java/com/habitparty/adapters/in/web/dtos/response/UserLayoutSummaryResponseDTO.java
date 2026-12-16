@@ -7,5 +7,7 @@ import java.time.OffsetDateTime;
  */
 public record UserLayoutSummaryResponseDTO(
     OffsetDateTime lastTaskCompletionAt,
-    int todayFocusMinutes
+    int todayFocusMinutes,
+    int todayTasksCompleted,
+    int todayTasksTotal
 ) {}

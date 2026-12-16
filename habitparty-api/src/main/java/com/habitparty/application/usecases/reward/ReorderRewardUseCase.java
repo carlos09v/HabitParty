@@ -9,23 +9,35 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.habitparty.application.ports.RewardRepository;
+import com.habitparty.application.ports.UserRepository;
 import com.habitparty.core.domain.entities.reward.Reward;
 import com.habitparty.core.domain.entities.reward.RewardGrouping;
 
 @Service
 public class ReorderRewardUseCase {
   private final RewardRepository port;
+  private UserRepository userPort;
 
   public ReorderRewardUseCase(RewardRepository port) {
     this.port = port;
   }
 
+  @Autowired(required = false)
+  public void setUserPort(UserRepository userPort) {
+    this.userPort = userPort;
+  }
+
   @Transactional
   public void execute(UUID userIdLogado, List<RewardOrderCommand> newOrderList) {
+    // Lock canônico User -> Reward evita sobrescrever is_goal alterado concorrentemente.
+    if (userPort != null) {
+      userPort.findByIdForUpdate(userIdLogado);
+    }
     List<Reward> rewards = RewardGrouping.sortWithDebtsFirst(port.findAllByUserId(userIdLogado));
     if (rewards.isEmpty()) {
       return;

@@ -144,7 +144,6 @@ export interface WeeklyFocusDayData {
   dayLabel: string; // "Dom", "Seg", etc.
   fullDate: string;
   minutes: number;
-  heightPercent: number;
   isToday: boolean;
 }
 

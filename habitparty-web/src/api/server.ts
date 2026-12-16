@@ -14,7 +14,10 @@ import type {
   ReverseTransactionResponseDTO,
   UpdateTransactionNoteResponseDTO,
 } from "@/types/history";
-import type { InventoryItemResponseDTO } from "@/types/inventory";
+import type {
+  InventoryItemResponseDTO,
+  InventoryPastPageResponseDTO,
+} from "@/types/inventory";
 import type {
   CheckoutRequestDTO,
   CheckoutResponseDTO,
@@ -686,6 +689,31 @@ export type ExtendedApiPaths = Omit<
       };
     };
   };
+  "/rewards/{rewardId}/goal": {
+    put: {
+      parameters: {
+        path: {
+          rewardId: string;
+        };
+      };
+      responses: {
+        200: {
+          content: {
+            "application/json": RewardResponseDTO;
+          };
+        };
+      };
+    };
+  };
+  "/rewards/goal": {
+    delete: {
+      responses: {
+        204: {
+          content: never;
+        };
+      };
+    };
+  };
   "/rewards/{rewardId}/queue": {
     get: {
       parameters: {
@@ -792,10 +820,32 @@ export type ExtendedApiPaths = Omit<
         path: {
           rewardId: string;
         };
+        query?: {
+          keepTracked?: boolean;
+        };
       };
       responses: {
         204: {
           content?: never;
+        };
+      };
+    };
+  };
+  "/inventory/past": {
+    get: {
+      parameters: {
+        query?: {
+          status?: "ALL" | "CONSUMED" | "DISCARDED";
+          search?: string;
+          page?: number;
+          size?: number;
+        };
+      };
+      responses: {
+        200: {
+          content: {
+            "application/json": InventoryPastPageResponseDTO;
+          };
         };
       };
     };

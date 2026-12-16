@@ -14,6 +14,7 @@ import {
   CatalogSelectedQueueStrip,
 } from "@/components/ui/CatalogItemBadges";
 import {
+  CatalogGoalBadge,
   CatalogPinnedBadge,
   CatalogPrimaryActionButton,
   CatalogSecondaryActionButton,
@@ -39,7 +40,7 @@ import type {
 import { cn } from "@/utils";
 import { resolveCatalogTypePresentation } from "@/utils/catalogItemVisuals";
 import { CATALOG_ROW_GRID_CLASS } from "@/utils/catalogLayout";
-import { partitionQueueItems } from "@/utils/rewardQueue";
+import { summarizeCatalogQueue } from "@/utils/rewardQueue";
 
 export interface ItemRowProps {
   id: string;
@@ -95,6 +96,9 @@ export interface ItemRowProps {
   selectedQueueTitle?: string | null;
   selectedQueueUrl?: string | null;
   onSelectQueueItem?: () => void;
+  isGoal?: boolean;
+  hasGoalVariant?: boolean;
+  onToggleGoal?: () => void;
 }
 
 interface ItemRowContentProps extends ItemRowProps {
@@ -145,6 +149,9 @@ function ItemRowContent({
   selectedQueueTitle,
   selectedQueueUrl,
   onSelectQueueItem,
+  isGoal = false,
+  hasGoalVariant = false,
+  onToggleGoal,
   context,
 }: ItemRowContentProps) {
   const t = useTranslations("ui.itemCatalog");
@@ -196,19 +203,20 @@ function ItemRowContent({
       : 0;
 
   const OwnedIcon = isGamified ? Backpack : Package;
-  const queueSummary =
-    !isDebtCategory && (queueItems?.length ?? 0) > 0
-      ? partitionQueueItems(queueItems)
-      : null;
-  const queueTotalCount = queueItems?.length ?? 0;
-  const queuePendingCount = queueSummary?.pending.length ?? 0;
-  const nextPendingQueueItem = onOpenQueue
-    ? (queueSummary?.nextPending ?? null)
-    : null;
-  const showQueueStrip = Boolean(
-    selectedQueueTitle ||
-      (onSelectQueueItem && (hasQueueItems ?? (queueItems?.length ?? 0) > 0)),
-  );
+  const {
+    queueSummary,
+    queueTotalCount,
+    queuePendingCount,
+    nextPendingQueueItem,
+    showQueueStrip,
+  } = summarizeCatalogQueue({
+    isDebtCategory,
+    queueItems,
+    hasOpenQueue: Boolean(onOpenQueue),
+    selectedQueueTitle,
+    hasSelectQueueItem: Boolean(onSelectQueueItem),
+    hasQueueItems,
+  });
 
   return (
     <li
@@ -223,7 +231,11 @@ function ItemRowContent({
             : "border-sky-600/50 bg-sky-500/[0.05] dark:border-info/45 dark:bg-info/[0.06]"
           : isDebtCategory
             ? "border-rose-500/40 bg-rose-500/[0.04] dark:border-rose-500/40 dark:bg-rose-500/[0.06] hover:border-rose-500/60"
-            : "app-card hover:bg-card-hover dark:hover:bg-surface/80 hover:border-neutral-500/80 dark:hover:border-white/20",
+            : hasGoalVariant || isGoal
+              ? isGamified
+                ? "app-card border-amber-500/55 bg-amber-500/4 dark:border-gold/50 dark:bg-gold/5 hover:border-amber-500/75 dark:hover:border-gold/70"
+                : "app-card border-primary/50 bg-primary/4 dark:border-primary-light/45 dark:bg-primary/8 hover:border-primary/70 dark:hover:border-primary-light/65"
+              : "app-card hover:bg-card-hover dark:hover:bg-surface/80 hover:border-neutral-500/80 dark:hover:border-white/20",
         "flex flex-col gap-2.5 p-3 sm:p-3.5 md:py-2.5",
         CATALOG_ROW_GRID_CLASS,
         onDoubleClick && "cursor-pointer",
@@ -291,6 +303,14 @@ function ItemRowContent({
               >
                 {title}
               </h3>
+              {(isGoal || hasGoalVariant) && !isDebtCategory && (
+                <CatalogGoalBadge
+                  isGoal={isGoal}
+                  isGamified={isGamified}
+                  label={t("goalBadge")}
+                  otherTierTooltip={t("goalOtherTierTooltip")}
+                />
+              )}
               {typeof ownedQuantity === "number" && ownedQuantity > 0 && (
                 <span
                   className="inline-flex items-center gap-1 font-mono font-semibold rounded-md border border-sky-500/35 bg-sky-500/12 text-sky-700 dark:border-info/35 dark:bg-info/15 dark:text-info text-tiny px-1.5 py-0.5 leading-none shrink-0 whitespace-nowrap tabular-nums"
@@ -336,6 +356,7 @@ function ItemRowContent({
               <CatalogQueuePreviewStrip
                 nextTitle={nextPendingQueueItem.title}
                 nextUrl={nextPendingQueueItem.url}
+                nextTrackedSeconds={nextPendingQueueItem.trackedSeconds}
                 onOpenQueue={onOpenQueue}
                 variant="row"
               />
@@ -552,6 +573,8 @@ function ItemRowContent({
             mysteryPopover={mysteryPopover}
             isGamified={isGamified}
             isDeleteChecking={isDeleteChecking}
+            isGoal={isGoal}
+            onToggleGoal={onToggleGoal}
             onContextMenu={onContextMenu}
           />
         </div>

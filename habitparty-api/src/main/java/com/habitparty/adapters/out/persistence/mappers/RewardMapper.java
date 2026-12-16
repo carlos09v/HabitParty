@@ -31,6 +31,7 @@ public class RewardMapper {
         .debtInterestCapRate(domain.getDebtInterestCapRate().orElse(null))
         .debtGraceDays(domain.getDebtGraceDays().orElse(null))
         .hardcoreModeEnabled(domain.isHardcoreModeEnabled())
+        .goal(domain.isGoal())
         .debtOriginalPrincipal(domain.getDebtOriginalPrincipal().orElse(null))
         .debtAccruedInterestCarry(domain.getDebtAccruedInterestCarry())
         .debtInterestPaidTotal(domain.getDebtInterestPaidTotal())
@@ -56,6 +57,7 @@ public class RewardMapper {
     entity.setDebtInterestCapRate(domain.getDebtInterestCapRate().orElse(null));
     entity.setDebtGraceDays(domain.getDebtGraceDays().orElse(null));
     entity.setHardcoreModeEnabled(domain.isHardcoreModeEnabled());
+    entity.setGoal(domain.isGoal());
     entity.setDebtOriginalPrincipal(domain.getDebtOriginalPrincipal().orElse(null));
     entity.setDebtAccruedInterestCarry(domain.getDebtAccruedInterestCarry());
     entity.setDebtInterestPaidTotal(domain.getDebtInterestPaidTotal());
@@ -87,6 +89,7 @@ public class RewardMapper {
         entity.getDebtOriginalPrincipal(),
         entity.getDebtAccruedInterestCarry(),
         entity.getDebtInterestPaidTotal(),
-        entity.getCreatedAt());
+        entity.getCreatedAt(),
+        entity.isGoal());
   }
 }

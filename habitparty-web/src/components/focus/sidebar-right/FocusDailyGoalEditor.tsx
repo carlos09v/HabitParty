@@ -8,6 +8,7 @@ import {
   APP_SEGMENT_INACTIVE,
 } from "@/components/ui/appActionStyles";
 import { ProgressBar } from "@/components/ui/ProgressBar";
+import { useResolvedDailyFocusGoalMinutes } from "@/hooks/useDailyFocusGoalMinutes";
 import { useUserStore } from "@/store/userStore";
 import { cn } from "@/utils";
 import { formatFocusMinutes } from "@/utils/focusFormatters";
@@ -32,9 +33,8 @@ export function FocusDailyGoalEditor({
   isFilteredByActivity = false,
 }: FocusDailyGoalEditorProps) {
   const t = useTranslations("focus.metrics");
-  const hasHydratedUser = useUserStore((s) => s.user !== null);
-  const storeDailyGoalMinutes = useUserStore(
-    (s) => s.user?.dailyFocusGoalMinutes,
+  const resolvedDailyGoalMinutes = useResolvedDailyFocusGoalMinutes(
+    dailyFocusGoalMinutes,
   );
   const [isEditingGoal, setIsEditingGoal] = useState(false);
   const [goalDraft, setGoalDraft] = useState("60");
@@ -52,12 +52,12 @@ export function FocusDailyGoalEditor({
     }
   }, [isEditingGoal]);
 
-  const resolvedDailyGoalMinutes = hasHydratedUser
-    ? (storeDailyGoalMinutes ?? null)
-    : (dailyFocusGoalMinutes ?? null);
   const hasDailyGoal =
     typeof resolvedDailyGoalMinutes === "number" &&
     resolvedDailyGoalMinutes > 0;
+  const parsedGoalDraft = Number.parseInt(goalDraft, 10);
+  const isGoalDraftValid =
+    goalDraft.trim() !== "" && Number.isFinite(parsedGoalDraft);
   const dailyGoalPercent = hasDailyGoal
     ? Math.min(
         100,
@@ -164,7 +164,7 @@ export function FocusDailyGoalEditor({
               <span className="text-label-g text-neutral-400">m</span>
               <button
                 type="button"
-                disabled={isSavingGoal}
+                disabled={isSavingGoal || !isGoalDraftValid}
                 onClick={handleSaveDailyGoal}
                 aria-label={t("dailyGoalSaveAria")}
                 className="min-w-7 min-h-7 pointer-coarse:min-w-9 pointer-coarse:min-h-9 rounded-md bg-primary text-on-primary hover:bg-primary-dark disabled:opacity-50 flex items-center justify-center cursor-pointer transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
@@ -254,6 +254,7 @@ export function FocusDailyGoalEditor({
                 </span>
               )}
               <button
+                id="focus-daily-goal-trigger"
                 ref={editTriggerRef}
                 type="button"
                 onClick={openGoalEditor}
@@ -287,6 +288,7 @@ export function FocusDailyGoalEditor({
         </>
       ) : (
         <button
+          id="focus-daily-goal-trigger"
           ref={editTriggerRef}
           type="button"
           onClick={openGoalEditor}

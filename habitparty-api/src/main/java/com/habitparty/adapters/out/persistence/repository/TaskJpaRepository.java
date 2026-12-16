@@ -237,4 +237,19 @@ public interface TaskJpaRepository extends JpaRepository<TaskJpaEntity, UUID> {
   List<Object[]> findFocusableTaskProjections(
       @Param("userId") UUID userId,
       @Param("workspaceIds") Collection<UUID> workspaceIds);
+
+  @Query("""
+      SELECT t.taskType, t.status, t.dueDate,
+             d.startDate, d.repeatType, d.repeatEvery, d.daysOfWeek, d.monthlyOption, d.lastCompletedAt
+      FROM TaskJpaEntity t
+      LEFT JOIN DailyJpaEntity d ON d.id = t.id
+      WHERE t.userId = :userId
+        AND (
+          (t.taskType = com.habitparty.core.domain.enums.task.TaskType.TODO AND t.dueDate = :today)
+          OR t.taskType = com.habitparty.core.domain.enums.task.TaskType.DAILY
+        )
+      """)
+  List<Object[]> findTodayTaskProgressProjections(
+      @Param("userId") UUID userId,
+      @Param("today") LocalDate today);
 }

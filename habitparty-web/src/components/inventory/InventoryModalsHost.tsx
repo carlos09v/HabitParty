@@ -7,12 +7,14 @@ import type { ConsumeInventoryItemOptions } from "@/actions/inventoryActions";
 import { InventoryUseConfirmModal } from "@/components/inventory/InventoryUseConfirmModal";
 import { ContextMenu, type ContextMenuItem } from "@/components/ui/ContextMenu";
 import type { InventoryUseConfirmMode } from "@/hooks/useInventoryCatalogActions";
+import { useFocusTimerStore } from "@/store/focusTimerStore";
 import type {
   InventoryItem,
   InventoryItemResponseDTO,
   MysteryBoxOpenResult,
 } from "@/types/inventory";
 import type { RewardQueueItemDTO } from "@/types/reward";
+import { resolvePreferredInFocusItemId } from "@/utils/inventoryHelpers";
 import { toRewardTypeMessageKey } from "@/utils/rewardMapper";
 
 const MysteryBoxRouletteModal = dynamic(
@@ -72,7 +74,10 @@ interface InventoryModalsHostProps {
   useConfirmMode: InventoryUseConfirmMode;
   isConfirmingUse: boolean;
   onCloseUseConfirm: () => void;
-  onConfirmUseItem: (options?: ConsumeInventoryItemOptions) => Promise<void>;
+  onConfirmUseItem: (
+    options?: ConsumeInventoryItemOptions,
+    latestQueue?: RewardQueueItemDTO[],
+  ) => Promise<void>;
   itemToDiscard: InventoryItem | null;
   isDiscarding: boolean;
   onCloseDiscard: () => void;
@@ -90,12 +95,16 @@ interface InventoryModalsHostProps {
   remainingBoxIdsInOpeningStack: string[];
   onCloseMysteryBox: () => void;
   onMysteryBoxOpened: (result: MysteryBoxOpenResult) => void;
-  onOpenNextMysteryBox: (nextBoxItemId?: string) => void;
+  onOpenNextMysteryBox: () => void;
   onSendWonToFocus: (item: InventoryItem) => Promise<void>;
   onUseWonItem: (item: InventoryItem) => void;
   onUseWonCouponNow: (item: InventoryItem) => Promise<void>;
   itemForQueuePicker: InventoryItem | null;
   onCloseQueuePicker: () => void;
+  onQueuePickerChanged?: (
+    rewardId: string,
+    latestQueue: RewardQueueItemDTO[],
+  ) => void;
   onQueuePickerSelected: (
     updatedDto: InventoryItemResponseDTO,
     latestQueue: RewardQueueItemDTO[],
@@ -132,6 +141,7 @@ export function InventoryModalsHost({
   onUseWonCouponNow,
   itemForQueuePicker,
   onCloseQueuePicker,
+  onQueuePickerChanged,
   onQueuePickerSelected,
 }: InventoryModalsHostProps) {
   const t = useTranslations("inventory.container");
@@ -241,26 +251,52 @@ export function InventoryModalsHost({
         />
       )}
 
-      {(itemForQueuePicker?.rewardId || itemForQueuePicker?.reward.id) && (
-        <InventoryQueuePickerModal
-          isOpen={Boolean(itemForQueuePicker)}
-          onClose={onCloseQueuePicker}
-          inventoryItemId={
-            itemForQueuePicker.itemIds?.[0] ||
-            itemForQueuePicker.inventoryItemId ||
-            itemForQueuePicker.id
-          }
-          rewardId={itemForQueuePicker.rewardId || itemForQueuePicker.reward.id}
-          itemTitle={itemForQueuePicker.reward.title}
-          selectedQueueItemId={itemForQueuePicker.selectedQueueItemId}
-          supportsTrackTime={
-            toRewardTypeMessageKey(itemForQueuePicker.reward.type) ===
-            "TimeBased"
-          }
-          initialQueueItems={itemForQueuePicker.reward.queueItems}
-          onSelected={onQueuePickerSelected}
-        />
-      )}
+      {itemForQueuePicker &&
+        itemForQueuePicker.supportsQueue !== false &&
+        (itemForQueuePicker.rewardId || itemForQueuePicker.reward.id) && (
+          <InventoryQueuePickerModal
+            isOpen={Boolean(itemForQueuePicker)}
+            onClose={onCloseQueuePicker}
+            inventoryItemId={
+              itemForQueuePicker.status === "IN_FOCUS"
+                ? resolvePreferredInFocusItemId(
+                    itemForQueuePicker,
+                    (() => {
+                      const timer = useFocusTimerStore.getState();
+                      return timer.target?.type === "inventory"
+                        ? timer.target.id
+                        : null;
+                    })(),
+                  )
+                : itemForQueuePicker.itemIds?.[0] ||
+                  itemForQueuePicker.inventoryItemId ||
+                  itemForQueuePicker.id
+            }
+            rewardId={
+              itemForQueuePicker.rewardId || itemForQueuePicker.reward.id
+            }
+            itemTitle={itemForQueuePicker.reward.title}
+            selectedQueueItemId={itemForQueuePicker.selectedQueueItemId}
+            supportsTrackTime={
+              toRewardTypeMessageKey(itemForQueuePicker.reward.type) ===
+              "TimeBased"
+            }
+            initialQueueItems={itemForQueuePicker.reward.queueItems}
+            onQueueChanged={
+              onQueuePickerChanged
+                ? (latestQueue) => {
+                    const targetRewardId =
+                      itemForQueuePicker.rewardId ||
+                      itemForQueuePicker.reward.id;
+                    if (targetRewardId) {
+                      onQueuePickerChanged(targetRewardId, latestQueue);
+                    }
+                  }
+                : undefined
+            }
+            onSelected={onQueuePickerSelected}
+          />
+        )}
     </>
   );
 }

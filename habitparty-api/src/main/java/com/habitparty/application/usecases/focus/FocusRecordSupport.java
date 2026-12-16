@@ -242,6 +242,17 @@ public final class FocusRecordSupport {
     if (item == null || item.getRewardTypeSnapshot() != RewardType.TIME_BASED) {
       return null;
     }
+    long totalSeconds = sumFocusRecordSeconds(records);
+    if (totalSeconds <= 0L) {
+      totalSeconds = Math.max(0, fallbackSeconds);
+    }
+    if (totalSeconds <= 0L) {
+      return null;
+    }
+    return Math.max(1, (int) Math.ceil(totalSeconds / 60.0));
+  }
+
+  public static long sumFocusRecordSeconds(@Nullable List<FocusRecord> records) {
     long totalSeconds = 0L;
     if (records != null) {
       for (FocusRecord record : records) {
@@ -250,13 +261,29 @@ public final class FocusRecordSupport {
         }
       }
     }
-    if (totalSeconds <= 0L) {
-      totalSeconds = Math.max(0, fallbackSeconds);
+    return totalSeconds;
+  }
+
+  /**
+   * Preenche {@code originalDurationSeconds} quando ausente (ex.: cupons pré-V37 parcialmente usados),
+   * somando o tempo já gasto em registros de foco com o saldo restante atual do item.
+   */
+  public static void ensureOriginalDurationSeconds(
+      @Nullable InventoryItem item,
+      @Nullable List<FocusRecord> records,
+      int fallbackSeconds) {
+    if (item == null
+        || item.getRewardTypeSnapshot() != RewardType.TIME_BASED
+        || item.getOriginalDurationSeconds().isPresent()) {
+      return;
     }
-    if (totalSeconds <= 0L) {
-      return null;
+    long computed = sumFocusRecordSeconds(records) + Math.max(0, item.getRemainingSeconds().orElse(0));
+    if (computed <= 0L) {
+      computed = Math.max(0L, fallbackSeconds);
     }
-    return Math.max(1, (int) Math.ceil(totalSeconds / 60.0));
+    if (computed > 0L) {
+      item.setOriginalDurationSeconds((int) Math.min(Integer.MAX_VALUE, computed));
+    }
   }
 
   public static TransactionHistory buildItemConsumedTransaction(

@@ -15,6 +15,7 @@ interface TargetBackpackTabProps {
   backpackItems: InventoryItemResponseDTO[];
   currentTargetId?: string;
   isGamified: boolean;
+  isTimerIdle?: boolean;
   onSelectBackpackItem?: (item: InventoryItemResponseDTO) => void;
   onConsumeBackpackItem?: (item: InventoryItemResponseDTO) => void;
   onClose: () => void;
@@ -24,6 +25,7 @@ export function TargetBackpackTab({
   backpackItems,
   currentTargetId,
   isGamified,
+  isTimerIdle = false,
   onSelectBackpackItem,
   onConsumeBackpackItem,
   onClose,
@@ -126,7 +128,11 @@ export function TargetBackpackTab({
                       ),
                 )}
               >
-                {isCurrent ? t("selected") : t("link")}
+                {isCurrent
+                  ? t("selected")
+                  : isTimerIdle
+                    ? t("selectAction")
+                    : t("switchAction")}
               </button>
             )}
           </div>

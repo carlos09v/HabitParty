@@ -6,6 +6,7 @@ import {
   ListChecks,
   Lock,
   ShieldCheck,
+  Target,
   TrendingUp,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
@@ -30,6 +31,7 @@ import {
 } from "@/utils/date";
 import {
   formatBackpackItemRemainingTime,
+  formatDurationMinSec,
   formatFocusMinutes,
 } from "@/utils/focusFormatters";
 import { toPackageMessageKey } from "@/utils/rewardMapper";
@@ -410,19 +412,17 @@ export function CatalogQueueCountBadge({
   queueCount,
   pendingCount,
   nextQueueItemTitle,
-  onClick,
   variant = "card",
   className,
 }: {
   queueCount: number;
   pendingCount: number;
   nextQueueItemTitle?: string | null;
-  onClick?: () => void;
   variant?: "card" | "row";
   className?: string;
 }) {
   const t = useTranslations("ui.itemCatalog");
-  if (queueCount <= 0 && !onClick) return null;
+  if (queueCount <= 0) return null;
 
   const label =
     pendingCount > 0
@@ -435,34 +435,6 @@ export function CatalogQueueCountBadge({
   const tooltip = nextQueueItemTitle
     ? `${baseTooltip} • ${t("queueNextTooltip", { title: nextQueueItemTitle })}`
     : baseTooltip;
-
-  if (onClick) {
-    return (
-      <button
-        type="button"
-        {...STOP_DRAG_PROPAGATION_PROPS}
-        onClick={(e) => {
-          e.stopPropagation();
-          onClick();
-        }}
-        onDoubleClick={(e) => e.stopPropagation()}
-        title={tooltip}
-        className={cn(
-          "inline-flex items-center gap-1 font-semibold border text-tiny leading-none shrink-0 whitespace-nowrap tabular-nums transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
-          pendingCount > 0
-            ? "bg-primary/12 border-primary/35 text-primary dark:bg-primary/15 dark:border-primary/40 dark:text-primary-light hover:bg-primary/20"
-            : "bg-surface/80 border-neutral-700/75 text-neutral-300 dark:bg-white/[0.06] dark:border-white/15 hover:border-neutral-500 dark:hover:border-white/30",
-          variant === "row"
-            ? "rounded px-1.5 py-0.5"
-            : "rounded-md px-1.5 py-0.5",
-          className,
-        )}
-      >
-        <ListChecks size={10} className="shrink-0" aria-hidden="true" />
-        <span>{queueCount > 0 ? label : t("queueEmptyCta")}</span>
-      </button>
-    );
-  }
 
   return (
     <span
@@ -535,8 +507,8 @@ export function CatalogQueueActionButton({
           ? "border-primary/40 bg-primary/10 hover:bg-primary/18 text-primary dark:border-primary-light/35 dark:bg-primary/15 dark:hover:bg-primary/25 dark:text-primary-light"
           : "border-neutral-600/80 dark:border-white/18 bg-card hover:bg-card-hover dark:bg-surface/80 dark:hover:bg-surface hover:border-neutral-500 dark:hover:border-white/30 text-neutral-300 hover:text-neutral-50",
         variant === "row"
-          ? cn("rounded-md py-1.5 sm:py-1", hasItems ? "px-2" : "px-2")
-          : cn("rounded-lg py-1.5", hasItems ? "px-2" : "px-2"),
+          ? "rounded-md py-1.5 sm:py-1 px-2"
+          : "rounded-lg py-1.5 px-2",
       )}
     >
       <ListChecks size={13} className="shrink-0" aria-hidden="true" />
@@ -556,16 +528,22 @@ export function CatalogQueueActionButton({
 export function CatalogQueuePreviewStrip({
   nextTitle,
   nextUrl,
+  nextTrackedSeconds,
   onOpenQueue,
   variant = "card",
 }: {
   nextTitle: string;
   nextUrl?: string | null;
+  nextTrackedSeconds?: number | null;
   onOpenQueue: () => void;
   variant?: "card" | "row";
 }) {
   const t = useTranslations("ui.itemCatalog");
   const safeUrl = toSafeExternalUrl(nextUrl);
+  const trackedDuration =
+    typeof nextTrackedSeconds === "number" && nextTrackedSeconds > 0
+      ? formatDurationMinSec(nextTrackedSeconds)
+      : null;
 
   if (variant === "row") {
     return (
@@ -593,6 +571,12 @@ export function CatalogQueuePreviewStrip({
           <span className="truncate font-semibold text-neutral-200">
             {nextTitle}
           </span>
+          {trackedDuration && (
+            <span className="inline-flex items-center gap-0.5 px-1 py-px rounded bg-cyan-500/12 border border-cyan-500/30 text-cyan-700 dark:text-cyan-300 font-mono text-tiny font-medium leading-none shrink-0 tabular-nums">
+              <Clock size={9} aria-hidden="true" />
+              <span>{trackedDuration}</span>
+            </span>
+          )}
         </button>
         {safeUrl && (
           <a
@@ -637,6 +621,12 @@ export function CatalogQueuePreviewStrip({
         <span className="truncate font-semibold text-neutral-100">
           {nextTitle}
         </span>
+        {trackedDuration && (
+          <span className="inline-flex items-center gap-0.5 px-1 py-px rounded bg-cyan-500/12 border border-cyan-500/30 text-cyan-700 dark:text-cyan-300 font-mono text-tiny font-medium leading-none shrink-0 tabular-nums">
+            <Clock size={9} aria-hidden="true" />
+            <span>{trackedDuration}</span>
+          </span>
+        )}
       </button>
       {safeUrl && (
         <a
@@ -1041,14 +1031,23 @@ export function CatalogItemVariantChips({
               disabled && "opacity-60 cursor-not-allowed",
             )}
           >
-            {hasNamedTier && chipStyle.dotColor && (
-              <span
-                className={cn(
-                  "w-1.5 h-1.5 rounded-full shrink-0",
-                  chipStyle.dotColor,
-                )}
+            {item.isGoal ? (
+              <Target
+                size={10}
+                className="shrink-0 text-gold-ink dark:text-gold"
                 aria-hidden="true"
               />
+            ) : (
+              hasNamedTier &&
+              chipStyle.dotColor && (
+                <span
+                  className={cn(
+                    "size-1.5 rounded-full shrink-0",
+                    chipStyle.dotColor,
+                  )}
+                  aria-hidden="true"
+                />
+              )
             )}
 
             {isRow ? (

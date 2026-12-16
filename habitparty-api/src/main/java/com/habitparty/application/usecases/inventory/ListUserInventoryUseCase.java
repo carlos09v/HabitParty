@@ -46,4 +46,23 @@ public class ListUserInventoryUseCase {
 
     return port.findByUserIdAndStatusIn(userId, statusToSearch);
   }
+
+  public InventoryItemRepository.PastInventoryPage executePastPage(
+      UUID userId,
+      String statusStr,
+      String search,
+      int page,
+      int size) {
+    List<InventoryItemStatus> statuses;
+    if (statusStr == null || statusStr.isBlank() || "ALL".equalsIgnoreCase(statusStr.trim())) {
+      statuses = List.of(InventoryItemStatus.CONSUMED, InventoryItemStatus.DISCARDED);
+    } else if ("CONSUMED".equalsIgnoreCase(statusStr.trim())) {
+      statuses = List.of(InventoryItemStatus.CONSUMED);
+    } else if ("DISCARDED".equalsIgnoreCase(statusStr.trim())) {
+      statuses = List.of(InventoryItemStatus.DISCARDED);
+    } else {
+      throw new DomainValidationException("Status de histórico de inventário inválido: " + statusStr);
+    }
+    return port.findPastPage(userId, statuses, search, page, size);
+  }
 }

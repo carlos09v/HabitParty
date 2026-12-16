@@ -44,15 +44,22 @@ import { RewardQueueItemRow } from "@/components/reward/RewardQueueItemRow";
 import { RewardTrackTimeToggleButton } from "@/components/reward/RewardQueueTrackTimeControls";
 import { APP_ACTION_SECONDARY } from "@/components/ui/appActionStyles";
 import { BaseModal } from "@/components/ui/BaseModal";
+import { useResolvedIsPremium } from "@/components/ui/CatalogItemShared";
 import { Input } from "@/components/ui/Input";
+import { LazyConfirmationModal } from "@/components/ui/LazyConfirmationModal";
 import { useDndSensors } from "@/hooks/useDndSensors";
 import { useInFlightSet } from "@/hooks/useInFlightSet";
 import { useLatestRef } from "@/hooks/useLatestRef";
+import { useUIStore } from "@/store/uiStore";
 import type { RewardQueueItemDTO } from "@/types/reward";
 import { cn } from "@/utils";
 import { formatDurationMinSec } from "@/utils/focusFormatters";
-import { partitionQueueItems, REWARD_QUEUE_LIMITS } from "@/utils/rewardQueue";
-import { normalizeSafeExternalUrl } from "@/utils/url";
+import {
+  getMaxPendingQueueItems,
+  partitionQueueItems,
+  REWARD_QUEUE_LIMITS,
+  validateQueueItemUrl,
+} from "@/utils/rewardQueue";
 
 interface RewardQueueModalProps {
   isOpen: boolean;
@@ -120,7 +127,14 @@ export function RewardQueueModal({
   const [showCompleted, setShowCompleted] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [trackedDeleteTarget, setTrackedDeleteTarget] =
+    useState<RewardQueueItemDTO | null>(null);
+  const [showClearTrackedModal, setShowClearTrackedModal] = useState(false);
+  const [keepTrackedOnClear, setKeepTrackedOnClear] = useState(true);
   const [addError, setAddError] = useState<string | null>(null);
+  const isPremium = useResolvedIsPremium(false);
+  const openUpgradeModal = useUIStore((s) => s.openUpgradeModal);
+  const maxPendingItems = getMaxPendingQueueItems(isPremium);
 
   const {
     activeIds: busyItemIds,
@@ -132,14 +146,22 @@ export function RewardQueueModal({
   const urlInputRef = useRef<HTMLInputElement | null>(null);
   const initialItemsRef = useLatestRef(initialItems);
   const onQueueChangedRef = useLatestRef(onQueueChanged);
+  const saveErrorMsgRef = useLatestRef(t("saveError"));
+  const searchQueryRef = useLatestRef(searchQuery);
   const itemsRef = useRef<RewardQueueItemDTO[]>(initialItems ?? []);
   const hasLocalMutationRef = useRef(false);
+  const isAddingRef = useRef(false);
+  const isClearingCompletedRef = useRef(false);
+  const inFlightItemIdsRef = useRef<Set<string>>(new Set());
   const reorderTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const reorderBaselineRef = useRef<RewardQueueItemDTO[] | null>(null);
   const reorderSeqRef = useRef(0);
 
-  const isLimitReached =
-    items.length >= REWARD_QUEUE_LIMITS.MAX_ITEMS_PER_GROUP;
+  const { pending: pendingItems, completed: completedItems } = useMemo(
+    () => partitionQueueItems(items),
+    [items],
+  );
+  const isLimitReached = pendingItems.length >= maxPendingItems;
   const isUrlFieldOpen = showUrlInput || newUrl.length > 0;
 
   const commitItems = useCallback(
@@ -200,9 +222,15 @@ export function RewardQueueModal({
     setSearchQuery("");
     setEditingId(null);
     setConfirmDeleteId(null);
+    setTrackedDeleteTarget(null);
+    setShowClearTrackedModal(false);
+    setKeepTrackedOnClear(true);
     setAddError(null);
     setIsAdding(false);
+    isAddingRef.current = false;
     setIsClearingCompleted(false);
+    isClearingCompletedRef.current = false;
+    inFlightItemIdsRef.current.clear();
     setIsConfirmingClearCompleted(false);
     setShowCompleted(false);
     let cancelled = false;
@@ -226,13 +254,29 @@ export function RewardQueueModal({
       if (reorderTimerRef.current) {
         clearTimeout(reorderTimerRef.current);
         reorderTimerRef.current = null;
+        const baseline = reorderBaselineRef.current;
+        reorderBaselineRef.current = null;
         void reorderRewardQueueAction(
           rewardId,
           itemsRef.current.map((item) => item.id),
-        );
+        )
+          .then((res) => {
+            if (!res.success) {
+              toast.error(res.error || saveErrorMsgRef.current);
+              if (baseline) {
+                onQueueChangedRef.current?.(rewardId, baseline);
+              }
+            }
+          })
+          .catch(() => {
+            toast.error(saveErrorMsgRef.current);
+            if (baseline) {
+              onQueueChangedRef.current?.(rewardId, baseline);
+            }
+          });
       }
     };
-  }, [isOpen, rewardId, initialItemsRef, onQueueChangedRef]);
+  }, [isOpen, rewardId, initialItemsRef, onQueueChangedRef, saveErrorMsgRef]);
 
   const handleToggleUrlInput = () => {
     if (isUrlFieldOpen) {
@@ -249,26 +293,24 @@ export function RewardQueueModal({
 
   const handleAdd = async (e: React.FormEvent) => {
     e.preventDefault();
+    const currentPendingCount = itemsRef.current.filter(
+      (item) => !item.completed,
+    ).length;
     if (
-      isAdding ||
-      isClearingCompleted ||
-      itemsRef.current.length >= REWARD_QUEUE_LIMITS.MAX_ITEMS_PER_GROUP
+      isAddingRef.current ||
+      isClearingCompletedRef.current ||
+      currentPendingCount >= maxPendingItems
     ) {
       return;
     }
     const trimmedTitle = newTitle.trim();
-    const rawUrl = newUrl.trim();
     if (!trimmedTitle) {
       setAddError(t("titleRequired"));
       titleInputRef.current?.focus();
       return;
     }
-    const normalizedUrl = rawUrl ? normalizeSafeExternalUrl(rawUrl) : null;
-    if (
-      rawUrl &&
-      (!normalizedUrl ||
-        normalizedUrl.length > REWARD_QUEUE_LIMITS.MAX_URL_LENGTH)
-    ) {
+    const urlCheck = validateQueueItemUrl(newUrl);
+    if (!urlCheck.ok) {
       setAddError(t("invalidUrl"));
       setShowUrlInput(true);
       window.requestAnimationFrame(() => {
@@ -276,13 +318,15 @@ export function RewardQueueModal({
       });
       return;
     }
+    const normalizedUrl = urlCheck.url;
     setAddError(null);
-    if (reorderTimerRef.current) {
-      await flushReorder();
-    }
-    hasLocalMutationRef.current = true;
+    isAddingRef.current = true;
     setIsAdding(true);
     try {
+      if (reorderTimerRef.current) {
+        await flushReorder();
+      }
+      hasLocalMutationRef.current = true;
       const res = await addRewardQueueItemAction(
         rewardId,
         trimmedTitle,
@@ -301,179 +345,293 @@ export function RewardQueueModal({
       window.requestAnimationFrame(() => {
         titleInputRef.current?.focus();
       });
+    } catch {
+      toast.error(t("saveError"));
     } finally {
+      isAddingRef.current = false;
       setIsAdding(false);
     }
   };
 
-  const handleToggleCompleted = async (item: RewardQueueItemDTO) => {
-    if (isClearingCompleted || isItemBusy(item.id)) return;
-    if (reorderTimerRef.current) {
-      await flushReorder();
-    }
-    hasLocalMutationRef.current = true;
-    setConfirmDeleteId((prev) => (prev === item.id ? null : prev));
-    setIsConfirmingClearCompleted(false);
-    const nextCompleted = !item.completed;
+  const handleToggleCompleted = useCallback(
+    async (item: RewardQueueItemDTO) => {
+      if (
+        isClearingCompletedRef.current ||
+        inFlightItemIdsRef.current.has(item.id)
+      ) {
+        return;
+      }
+      inFlightItemIdsRef.current.add(item.id);
+      setItemBusy(item.id, true);
+      try {
+        if (reorderTimerRef.current) {
+          await flushReorder();
+        }
+        hasLocalMutationRef.current = true;
+        setConfirmDeleteId((prev) => (prev === item.id ? null : prev));
+        setIsConfirmingClearCompleted(false);
+        const nextCompleted = !item.completed;
 
-    // Atualização otimista imediata com rollback cirúrgico em falha
-    commitItems((prev) =>
-      prev.map((curr) =>
-        curr.id === item.id ? { ...curr, completed: nextCompleted } : curr,
-      ),
-    );
-    setItemBusy(item.id, true);
-    try {
-      const res = await updateRewardQueueItemAction(item.id, {
-        completed: nextCompleted,
-      });
-      if (!res.success || !res.data) {
+        // Atualização otimista imediata com rollback cirúrgico em falha
+        commitItems((prev) =>
+          prev.map((curr) =>
+            curr.id === item.id ? { ...curr, completed: nextCompleted } : curr,
+          ),
+        );
+        const res = await updateRewardQueueItemAction(item.id, {
+          completed: nextCompleted,
+        });
+        if (!res.success || !res.data) {
+          commitItems((prev) =>
+            prev.map((curr) => (curr.id === item.id ? item : curr)),
+          );
+          toast.error((!res.success && res.error) || t("saveError"));
+          return;
+        }
+        const updatedItem = res.data;
+        commitItems((prev) =>
+          prev.map((curr) => (curr.id === item.id ? updatedItem : curr)),
+        );
+        const trackedSeconds =
+          updatedItem.trackedSeconds ?? item.trackedSeconds ?? 0;
+        if (nextCompleted && trackedSeconds > 0) {
+          toast.success(
+            t("completedTrackedToast", {
+              title: updatedItem.title,
+              duration: formatDurationMinSec(trackedSeconds),
+            }),
+          );
+        }
+      } catch {
         commitItems((prev) =>
           prev.map((curr) => (curr.id === item.id ? item : curr)),
         );
-        toast.error((!res.success && res.error) || t("saveError"));
+        toast.error(t("saveError"));
+      } finally {
+        inFlightItemIdsRef.current.delete(item.id);
+        setItemBusy(item.id, false);
+      }
+    },
+    [commitItems, flushReorder, setItemBusy, t],
+  );
+
+  const handleToggleTrackTime = useCallback(
+    async (item: RewardQueueItemDTO) => {
+      if (
+        !supportsTrackTime ||
+        isClearingCompletedRef.current ||
+        inFlightItemIdsRef.current.has(item.id)
+      ) {
         return;
       }
-      const updatedItem = res.data;
-      commitItems((prev) =>
-        prev.map((curr) => (curr.id === item.id ? updatedItem : curr)),
-      );
-      const trackedSeconds =
-        updatedItem.trackedSeconds ?? item.trackedSeconds ?? 0;
-      if (nextCompleted && trackedSeconds > 0) {
-        toast.success(
-          t("completedTrackedToast", {
-            title: updatedItem.title,
-            duration: formatDurationMinSec(trackedSeconds),
-          }),
+      inFlightItemIdsRef.current.add(item.id);
+      setItemBusy(item.id, true);
+      try {
+        if (reorderTimerRef.current) {
+          await flushReorder();
+        }
+        hasLocalMutationRef.current = true;
+        const nextTrackTime = !item.trackTime;
+        commitItems((prev) =>
+          prev.map((curr) =>
+            curr.id === item.id ? { ...curr, trackTime: nextTrackTime } : curr,
+          ),
         );
-      }
-    } catch {
-      commitItems((prev) =>
-        prev.map((curr) => (curr.id === item.id ? item : curr)),
-      );
-      toast.error(t("saveError"));
-    } finally {
-      setItemBusy(item.id, false);
-    }
-  };
-
-  const handleToggleTrackTime = async (item: RewardQueueItemDTO) => {
-    if (!supportsTrackTime || isClearingCompleted || isItemBusy(item.id)) {
-      return;
-    }
-    if (reorderTimerRef.current) {
-      await flushReorder();
-    }
-    hasLocalMutationRef.current = true;
-    const nextTrackTime = !item.trackTime;
-    commitItems((prev) =>
-      prev.map((curr) =>
-        curr.id === item.id ? { ...curr, trackTime: nextTrackTime } : curr,
-      ),
-    );
-    setItemBusy(item.id, true);
-    try {
-      const res = await updateRewardQueueItemAction(item.id, {
-        trackTime: nextTrackTime,
-      });
-      if (!res.success || !res.data) {
+        const res = await updateRewardQueueItemAction(item.id, {
+          trackTime: nextTrackTime,
+        });
+        if (!res.success || !res.data) {
+          commitItems((prev) =>
+            prev.map((curr) => (curr.id === item.id ? item : curr)),
+          );
+          toast.error((!res.success && res.error) || t("saveError"));
+          return;
+        }
+        const updatedItem = res.data;
+        commitItems((prev) =>
+          prev.map((curr) => (curr.id === item.id ? updatedItem : curr)),
+        );
+      } catch {
         commitItems((prev) =>
           prev.map((curr) => (curr.id === item.id ? item : curr)),
         );
-        toast.error((!res.success && res.error) || t("saveError"));
+        toast.error(t("saveError"));
+      } finally {
+        inFlightItemIdsRef.current.delete(item.id);
+        setItemBusy(item.id, false);
+      }
+    },
+    [commitItems, flushReorder, setItemBusy, supportsTrackTime, t],
+  );
+
+  const handleSaveEdit = useCallback(
+    async (
+      item: RewardQueueItemDTO,
+      trimmedTitle: string,
+      normalizedUrl: string,
+      nextTrackTime: boolean,
+    ) => {
+      if (
+        isClearingCompletedRef.current ||
+        inFlightItemIdsRef.current.has(item.id)
+      ) {
         return;
       }
-      const updatedItem = res.data;
-      commitItems((prev) =>
-        prev.map((curr) => (curr.id === item.id ? updatedItem : curr)),
-      );
-    } catch {
-      commitItems((prev) =>
-        prev.map((curr) => (curr.id === item.id ? item : curr)),
-      );
-      toast.error(t("saveError"));
-    } finally {
-      setItemBusy(item.id, false);
-    }
-  };
+      hasLocalMutationRef.current = true;
+      inFlightItemIdsRef.current.add(item.id);
+      setItemBusy(item.id, true);
+      try {
+        const res = await updateRewardQueueItemAction(item.id, {
+          title: trimmedTitle,
+          url: normalizedUrl,
+          trackTime: nextTrackTime,
+        });
+        if (!res.success || !res.data) {
+          toast.error((!res.success && res.error) || t("saveError"));
+          return;
+        }
+        const updatedItem = res.data;
+        commitItems((prev) =>
+          prev.map((curr) => (curr.id === item.id ? updatedItem : curr)),
+        );
+        setEditingId(null);
+      } catch {
+        toast.error(t("saveError"));
+      } finally {
+        inFlightItemIdsRef.current.delete(item.id);
+        setItemBusy(item.id, false);
+      }
+    },
+    [commitItems, setItemBusy, t],
+  );
 
-  const handleSaveEdit = async (
-    item: RewardQueueItemDTO,
-    trimmedTitle: string,
-    normalizedUrl: string,
-    nextTrackTime: boolean,
-  ) => {
-    if (isClearingCompleted || isItemBusy(item.id)) return;
-    hasLocalMutationRef.current = true;
-    setItemBusy(item.id, true);
-    try {
-      const res = await updateRewardQueueItemAction(item.id, {
-        title: trimmedTitle,
-        url: normalizedUrl,
-        trackTime: nextTrackTime,
-      });
-      if (!res.success || !res.data) {
-        toast.error((!res.success && res.error) || t("saveError"));
+  const handleDelete = useCallback(
+    async (itemId: string) => {
+      if (
+        isClearingCompletedRef.current ||
+        inFlightItemIdsRef.current.has(itemId)
+      ) {
         return;
       }
-      const updatedItem = res.data;
-      commitItems((prev) =>
-        prev.map((curr) => (curr.id === item.id ? updatedItem : curr)),
-      );
-      setEditingId(null);
-    } finally {
-      setItemBusy(item.id, false);
-    }
-  };
-
-  const handleDelete = async (itemId: string) => {
-    if (isClearingCompleted || isItemBusy(itemId)) return;
-    if (reorderTimerRef.current) {
-      await flushReorder();
-    }
-    hasLocalMutationRef.current = true;
-    setItemBusy(itemId, true);
-    try {
-      const res = await deleteRewardQueueItemAction(itemId);
-      if (!res.success) {
-        toast.error(res.error || t("deleteError"));
-        return;
+      inFlightItemIdsRef.current.add(itemId);
+      setItemBusy(itemId, true);
+      try {
+        if (reorderTimerRef.current) {
+          await flushReorder();
+        }
+        hasLocalMutationRef.current = true;
+        const res = await deleteRewardQueueItemAction(itemId);
+        if (!res.success) {
+          toast.error(res.error || t("deleteError"));
+          return;
+        }
+        setConfirmDeleteId((prev) => (prev === itemId ? null : prev));
+        setTrackedDeleteTarget((prev) => (prev?.id === itemId ? null : prev));
+        commitItems((prev) => prev.filter((curr) => curr.id !== itemId));
+      } catch {
+        toast.error(t("deleteError"));
+      } finally {
+        inFlightItemIdsRef.current.delete(itemId);
+        setItemBusy(itemId, false);
       }
-      setConfirmDeleteId((prev) => (prev === itemId ? null : prev));
-      commitItems((prev) => prev.filter((curr) => curr.id !== itemId));
-    } finally {
-      setItemBusy(itemId, false);
-    }
-  };
+    },
+    [commitItems, flushReorder, setItemBusy, t],
+  );
 
-  const handleClearCompleted = async () => {
-    if (isClearingCompleted || busyItemIds.size > 0) return;
-    const snapshot = itemsRef.current;
-    const remainingPending = snapshot.filter((item) => !item.completed);
-    if (remainingPending.length === snapshot.length) {
-      setIsConfirmingClearCompleted(false);
+  const handleStartEdit = useCallback((id: string) => {
+    setConfirmDeleteId(null);
+    setEditingId(id);
+  }, []);
+
+  const handleCancelEdit = useCallback(() => {
+    setEditingId(null);
+  }, []);
+
+  const handleCancelDelete = useCallback(() => {
+    setConfirmDeleteId(null);
+  }, []);
+
+  const handleRequestDelete = useCallback((itemId: string) => {
+    setEditingId(null);
+    const target = itemsRef.current.find((i) => i.id === itemId);
+    if (target && (target.trackedSeconds ?? 0) > 0) {
+      setConfirmDeleteId(null);
+      setTrackedDeleteTarget(target);
       return;
     }
-    if (reorderTimerRef.current) {
-      await flushReorder();
+    setConfirmDeleteId(itemId);
+  }, []);
+
+  const trackedCompletedItems = useMemo(
+    () => completedItems.filter((item) => (item.trackedSeconds ?? 0) > 0),
+    [completedItems],
+  );
+  const trackedCompletedSeconds = useMemo(
+    () =>
+      trackedCompletedItems.reduce(
+        (sum, item) => sum + Math.max(0, item.trackedSeconds ?? 0),
+        0,
+      ),
+    [trackedCompletedItems],
+  );
+
+  const handleRequestClearCompleted = () => {
+    if (trackedCompletedItems.length > 0) {
+      setKeepTrackedOnClear(true);
+      setShowClearTrackedModal(true);
+      return;
     }
-    hasLocalMutationRef.current = true;
-    setIsConfirmingClearCompleted(false);
+    setIsConfirmingClearCompleted(true);
+  };
+
+  const handleClearCompleted = async (keepTracked = false) => {
+    if (
+      isClearingCompletedRef.current ||
+      inFlightItemIdsRef.current.size > 0 ||
+      busyItemIds.size > 0
+    ) {
+      return;
+    }
+    isClearingCompletedRef.current = true;
     setIsClearingCompleted(true);
-    commitItems(() => remainingPending);
+    let snapshot: RewardQueueItemDTO[] = itemsRef.current;
     try {
-      const res = await clearCompletedRewardQueueAction(rewardId);
+      if (reorderTimerRef.current) {
+        await flushReorder();
+      }
+      snapshot = itemsRef.current;
+      const remainingItems = snapshot.filter(
+        (item) =>
+          !item.completed || (keepTracked && (item.trackedSeconds ?? 0) > 0),
+      );
+      if (remainingItems.length === snapshot.length) {
+        setIsConfirmingClearCompleted(false);
+        setShowClearTrackedModal(false);
+        return;
+      }
+      hasLocalMutationRef.current = true;
+      setIsConfirmingClearCompleted(false);
+      setShowClearTrackedModal(false);
+      commitItems(() => remainingItems);
+      const res = await clearCompletedRewardQueueAction(
+        rewardId,
+        keepTracked ? { keepTracked: true } : undefined,
+      );
       if (!res.success) {
         commitItems(() => snapshot);
         toast.error(res.error || t("clearCompletedError"));
         return;
       }
-      toast.success(t("clearCompletedSuccess"));
+      toast.success(
+        keepTracked && trackedCompletedItems.length > 0
+          ? t("clearCompletedKeptTrackedSuccess")
+          : t("clearCompletedSuccess"),
+      );
     } catch {
       commitItems(() => snapshot);
       toast.error(t("clearCompletedError"));
     } finally {
+      isClearingCompletedRef.current = false;
       setIsClearingCompleted(false);
     }
   };
@@ -500,18 +658,26 @@ export function RewardQueueModal({
     [commitItems, flushReorder],
   );
 
-  const handleMovePending = (pendingIndex: number, delta: -1 | 1) => {
-    if (isClearingCompleted || searchQuery.trim() !== "") return;
-    const { pending } = partitionQueueItems(itemsRef.current);
-    const targetIdx = pendingIndex + delta;
-    if (targetIdx < 0 || targetIdx >= pending.length) return;
+  const handleMovePending = useCallback(
+    (pendingIndex: number, delta: -1 | 1) => {
+      if (
+        isClearingCompletedRef.current ||
+        searchQueryRef.current.trim() !== ""
+      ) {
+        return;
+      }
+      const { pending } = partitionQueueItems(itemsRef.current);
+      const targetIdx = pendingIndex + delta;
+      if (targetIdx < 0 || targetIdx >= pending.length) return;
 
-    const reorderedPending = [...pending];
-    const [moved] = reorderedPending.splice(pendingIndex, 1);
-    if (!moved) return;
-    reorderedPending.splice(targetIdx, 0, moved);
-    commitPendingOrder(reorderedPending);
-  };
+      const reorderedPending = [...pending];
+      const [moved] = reorderedPending.splice(pendingIndex, 1);
+      if (!moved) return;
+      reorderedPending.splice(targetIdx, 0, moved);
+      commitPendingOrder(reorderedPending);
+    },
+    [commitPendingOrder, searchQueryRef],
+  );
 
   const handlePendingDragEnd = (event: DragEndEvent) => {
     if (isClearingCompleted || searchQuery.trim() !== "") return;
@@ -524,11 +690,6 @@ export function RewardQueueModal({
     commitPendingOrder(arrayMove(pending, oldIdx, newIdx));
   };
 
-  const { pending: pendingItems, completed: completedItems } = useMemo(
-    () => partitionQueueItems(items),
-    [items],
-  );
-
   const normalizedSearch = searchQuery.trim().toLowerCase();
   const isFilteringSearch = normalizedSearch.length > 0;
 
@@ -540,6 +701,11 @@ export function RewardQueueModal({
         (item.url?.toLowerCase().includes(normalizedSearch) ?? false),
     );
   }, [isFilteringSearch, normalizedSearch, pendingItems]);
+
+  const pendingItemIds = useMemo(
+    () => filteredPendingItems.map((i) => i.id),
+    [filteredPendingItems],
+  );
 
   const filteredCompletedItems = useMemo(() => {
     if (!isFilteringSearch) return completedItems;
@@ -701,10 +867,29 @@ export function RewardQueueModal({
             </p>
           )}
 
-          <div className="flex items-center justify-between gap-2 text-tiny text-neutral-400">
-            <span>{t("quickAddHint")}</span>
+          <div className="flex flex-wrap items-center justify-between gap-2 text-tiny text-neutral-400">
+            {isLimitReached ? (
+              <span className="inline-flex items-center gap-1.5 text-gold-ink dark:text-amber-300 font-medium">
+                <span>
+                  {isPremium
+                    ? t("pendingLimitReachedPremium", { max: maxPendingItems })
+                    : t("pendingLimitReachedFree", { max: maxPendingItems })}
+                </span>
+                {!isPremium && (
+                  <button
+                    type="button"
+                    onClick={openUpgradeModal}
+                    className="underline font-semibold hover:opacity-90 cursor-pointer"
+                  >
+                    {t("upgradeLimitCta")}
+                  </button>
+                )}
+              </span>
+            ) : (
+              <span>{t("quickAddHint")}</span>
+            )}
             <span className="tabular-nums font-mono">
-              {items.length}/{REWARD_QUEUE_LIMITS.MAX_ITEMS_PER_GROUP}
+              {pendingItems.length}/{maxPendingItems}
             </span>
           </div>
         </form>
@@ -785,7 +970,7 @@ export function RewardQueueModal({
                   }
                 >
                   <SortableContext
-                    items={filteredPendingItems.map((i) => i.id)}
+                    items={pendingItemIds}
                     strategy={verticalListSortingStrategy}
                     disabled={!canReorderPending || isClearingCompleted}
                   >
@@ -808,11 +993,8 @@ export function RewardQueueModal({
                           isRowDisabled={isClearingCompleted}
                           isEditing={editingId === item.id}
                           isConfirmingDelete={confirmDeleteId === item.id}
-                          onStartEdit={(id) => {
-                            setConfirmDeleteId(null);
-                            setEditingId(id);
-                          }}
-                          onCancelEdit={() => setEditingId(null)}
+                          onStartEdit={handleStartEdit}
+                          onCancelEdit={handleCancelEdit}
                           onSaveEdit={handleSaveEdit}
                           onToggleCompleted={handleToggleCompleted}
                           onToggleTrackTime={
@@ -822,11 +1004,8 @@ export function RewardQueueModal({
                           }
                           onDrillDownFocus={onClose}
                           onMovePending={handleMovePending}
-                          onRequestDelete={(id) => {
-                            setEditingId(null);
-                            setConfirmDeleteId(id);
-                          }}
-                          onCancelDelete={() => setConfirmDeleteId(null)}
+                          onRequestDelete={handleRequestDelete}
+                          onCancelDelete={handleCancelDelete}
                           onDelete={handleDelete}
                         />
                       ))}
@@ -882,7 +1061,7 @@ export function RewardQueueModal({
                       <button
                         type="button"
                         disabled={isClearingCompleted || busyItemIds.size > 0}
-                        onClick={() => setIsConfirmingClearCompleted(true)}
+                        onClick={handleRequestClearCompleted}
                         className="inline-flex items-center gap-1 text-tiny font-semibold text-neutral-400 hover:text-danger-500 dark:hover:text-rose-400 transition-colors cursor-pointer disabled:opacity-50 rounded focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
                       >
                         {isClearingCompleted ? (
@@ -910,20 +1089,14 @@ export function RewardQueueModal({
                       isRowDisabled={isClearingCompleted}
                       isEditing={editingId === item.id}
                       isConfirmingDelete={confirmDeleteId === item.id}
-                      onStartEdit={(id) => {
-                        setConfirmDeleteId(null);
-                        setEditingId(id);
-                      }}
-                      onCancelEdit={() => setEditingId(null)}
+                      onStartEdit={handleStartEdit}
+                      onCancelEdit={handleCancelEdit}
                       onSaveEdit={handleSaveEdit}
                       onToggleCompleted={handleToggleCompleted}
                       onDrillDownFocus={onClose}
                       onMovePending={handleMovePending}
-                      onRequestDelete={(id) => {
-                        setEditingId(null);
-                        setConfirmDeleteId(id);
-                      }}
-                      onCancelDelete={() => setConfirmDeleteId(null)}
+                      onRequestDelete={handleRequestDelete}
+                      onCancelDelete={handleCancelDelete}
                       onDelete={handleDelete}
                     />
                   ))}
@@ -949,6 +1122,69 @@ export function RewardQueueModal({
           </div>
         )}
       </div>
+
+      {trackedDeleteTarget && (
+        <LazyConfirmationModal
+          isOpen
+          onClose={() => {
+            if (!isItemBusy(trackedDeleteTarget.id)) {
+              setTrackedDeleteTarget(null);
+            }
+          }}
+          onConfirm={() => {
+            void handleDelete(trackedDeleteTarget.id);
+          }}
+          title={t("deleteTrackedModal.title")}
+          description={t.rich("deleteTrackedModal.description", {
+            title: trackedDeleteTarget.title,
+            duration: formatDurationMinSec(
+              trackedDeleteTarget.trackedSeconds ?? 0,
+            ),
+            strong: (chunks) => (
+              <strong className="text-neutral-100">{chunks}</strong>
+            ),
+          })}
+          consequence={t("deleteTrackedModal.consequence")}
+          confirmText={t("deleteTrackedModal.confirmText")}
+          cancelText={t("deleteTrackedModal.cancelText")}
+          variant="warning"
+          isLoading={isItemBusy(trackedDeleteTarget.id)}
+        />
+      )}
+
+      {showClearTrackedModal && (
+        <LazyConfirmationModal
+          isOpen
+          onClose={() => {
+            if (!isClearingCompleted) {
+              setShowClearTrackedModal(false);
+            }
+          }}
+          onConfirm={() => {
+            void handleClearCompleted(keepTrackedOnClear);
+          }}
+          title={t("clearTrackedModal.title")}
+          description={t.rich("clearTrackedModal.description", {
+            count: trackedCompletedItems.length,
+            total: completedCount,
+            duration: formatDurationMinSec(trackedCompletedSeconds),
+            strong: (chunks) => (
+              <strong className="text-neutral-100">{chunks}</strong>
+            ),
+          })}
+          checkboxLabel={t("clearTrackedModal.keepTrackedLabel")}
+          checkboxHint={t("clearTrackedModal.keepTrackedHint")}
+          checkboxChecked={keepTrackedOnClear}
+          onCheckboxChange={setKeepTrackedOnClear}
+          confirmText={t("clearTrackedModal.confirmText")}
+          cancelText={t("clearTrackedModal.cancelText")}
+          variant="warning"
+          confirmDisabled={
+            keepTrackedOnClear && trackedCompletedItems.length >= completedCount
+          }
+          isLoading={isClearingCompleted}
+        />
+      )}
     </BaseModal>
   );
 }

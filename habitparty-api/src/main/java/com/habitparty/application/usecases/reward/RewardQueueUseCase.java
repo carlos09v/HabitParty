@@ -22,6 +22,8 @@ import com.habitparty.application.ports.FocusRecordRepository;
 import com.habitparty.application.ports.InventoryItemRepository;
 import com.habitparty.application.ports.RewardQueueItemRepository;
 import com.habitparty.application.ports.RewardRepository;
+import com.habitparty.application.ports.UserRepository;
+import com.habitparty.core.domain.entities.User;
 import com.habitparty.core.domain.entities.reward.Reward;
 import com.habitparty.core.domain.entities.reward.RewardGrouping;
 import com.habitparty.core.domain.entities.reward.RewardQueueItem;
@@ -37,6 +39,7 @@ public class RewardQueueUseCase {
   private final Clock clock;
   private InventoryItemRepository inventoryItemPort;
   private FocusRecordRepository focusRecordPort;
+  private UserRepository userPort;
 
   @Autowired
   public RewardQueueUseCase(
@@ -60,6 +63,11 @@ public class RewardQueueUseCase {
   @Autowired(required = false)
   public void setFocusRecordPort(FocusRecordRepository focusRecordPort) {
     this.focusRecordPort = focusRecordPort;
+  }
+
+  @Autowired(required = false)
+  public void setUserPort(UserRepository userPort) {
+    this.userPort = userPort;
   }
 
   @Transactional(readOnly = true)
@@ -130,11 +138,7 @@ public class RewardQueueUseCase {
       throw new DomainValidationException(
           "O registro de tempo no Foco está disponível apenas para recompensas do tipo Cupom de Tempo.");
     }
-    int existingCount = queuePort.countByUserIdAndRewardIds(userId, scope.groupRewardIds());
-    if (existingCount >= RewardQueueItem.MAX_ITEMS_PER_REWARD_GROUP) {
-      throw new LimitExceededException(
-          "Cada card suporta no máximo " + RewardQueueItem.MAX_ITEMS_PER_REWARD_GROUP + " itens na fila.");
-    }
+    assertPendingQuotaAvailable(userId, scope.groupRewardIds());
     int maxOrder = queuePort.getMaxOrderIndexForRewardIds(userId, scope.groupRewardIds());
     RewardQueueItem item = new RewardQueueItem(
         UUID.randomUUID(),
@@ -179,6 +183,10 @@ public class RewardQueueUseCase {
     }
 
     if (completed != null) {
+      if (Boolean.FALSE.equals(completed) && item.isCompleted()) {
+        RewardScope scope = resolveRewardScope(item.getRewardId(), userId, false);
+        assertPendingQuotaAvailable(userId, scope.groupRewardIds());
+      }
       item.markCompleted(completed, LocalDateTime.now(clock));
     }
 
@@ -198,6 +206,9 @@ public class RewardQueueUseCase {
     if (inventoryItemPort != null && (title != null || url != null)) {
       inventoryItemPort.syncQueueItemDetailsForActiveItems(
           userId, saved.getId(), saved.getTitle(), saved.getUrl().orElse(null));
+    }
+    if (focusRecordPort != null && title != null) {
+      focusRecordPort.syncQueueItemTitleSnapshot(userId, saved.getId(), saved.getTitle());
     }
     return saved;
   }
@@ -317,19 +328,55 @@ public class RewardQueueUseCase {
 
   @Transactional
   public int clearCompleted(UUID rewardId, UUID userId) {
+    return clearCompleted(rewardId, userId, false);
+  }
+
+  @Transactional
+  public int clearCompleted(UUID rewardId, UUID userId, boolean keepTracked) {
     RewardScope scope = resolveRewardScope(rewardId, userId, true);
-    List<UUID> completedIds = List.of();
-    if (inventoryItemPort != null) {
-      completedIds = queuePort.findByUserIdAndRewardIds(userId, scope.groupRewardIds()).stream()
-          .filter(RewardQueueItem::isCompleted)
+    List<RewardQueueItem> completedItems = (inventoryItemPort != null || keepTracked)
+        ? queuePort.findByUserIdAndRewardIds(userId, scope.groupRewardIds()).stream()
+            .filter(RewardQueueItem::isCompleted)
+            .toList()
+        : List.of();
+    Set<UUID> excludedIds = Set.of();
+    if (keepTracked && !completedItems.isEmpty()) {
+      Map<UUID, Long> trackedById = getTrackedSecondsByItemIds(userId, completedItems);
+      excludedIds = completedItems.stream()
           .map(RewardQueueItem::getId)
-          .toList();
+          .filter(id -> trackedById.getOrDefault(id, 0L) > 0L)
+          .collect(Collectors.toSet());
     }
-    int deleted = queuePort.deleteCompletedByUserIdAndRewardIds(userId, scope.groupRewardIds());
-    if (inventoryItemPort != null && !completedIds.isEmpty()) {
-      inventoryItemPort.clearQueueItemForActiveItems(userId, completedIds);
+    final Set<UUID> finalExcludedIds = excludedIds;
+    List<UUID> deletedIds = completedItems.stream()
+        .map(RewardQueueItem::getId)
+        .filter(id -> !finalExcludedIds.contains(id))
+        .toList();
+    if ((inventoryItemPort != null || keepTracked) && deletedIds.isEmpty()) {
+      return 0;
+    }
+    int deleted = excludedIds.isEmpty()
+        ? queuePort.deleteCompletedByUserIdAndRewardIds(userId, scope.groupRewardIds())
+        : queuePort.deleteCompletedByUserIdAndRewardIdsExcluding(userId, scope.groupRewardIds(), excludedIds);
+    if (inventoryItemPort != null && !deletedIds.isEmpty()) {
+      inventoryItemPort.clearQueueItemForActiveItems(userId, deletedIds);
     }
     return deleted;
+  }
+
+  private void assertPendingQuotaAvailable(UUID userId, Collection<UUID> groupRewardIds) {
+    boolean isPremium = userPort != null
+        && userPort.findById(userId).map(User::isPremium).orElse(false);
+    int maxPending = RewardQueueItem.getMaxPendingItems(isPremium);
+    int existingPendingCount = queuePort.countPendingByUserIdAndRewardIds(userId, groupRewardIds);
+    if (existingPendingCount >= maxPending) {
+      throw new LimitExceededException(
+          isPremium
+              ? "Cada card suporta no máximo " + maxPending + " itens pendentes na lista no plano Premium."
+              : "Cada card suporta no máximo " + maxPending
+                  + " itens pendentes na lista no plano gratuito. Assine o Premium para expandir para "
+                  + RewardQueueItem.MAX_PENDING_ITEMS_PREMIUM + " itens.");
+    }
   }
 
   @Transactional

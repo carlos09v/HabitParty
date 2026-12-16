@@ -100,33 +100,51 @@ public class ConsumeInventoryItemUseCase {
         .orElseThrow(() -> new ResourceNotFoundException("Item não encontrado"));
     item.validateOwnership(userIdLogado);
 
-    bindQueueItemIfPresent(item, queueItemId, clearQueueItem, userIdLogado);
+    Optional<RewardQueueItem> resolvedQueueItem = bindQueueItemIfPresent(
+        item, queueItemId, clearQueueItem, userIdLogado);
 
     // Funciona tanto para SINGLE_USE (botão Usar da mochila)
     // quanto para TIME_BASED esgotado (botão Concluir da tela de Foco ou mochila)
     item.consume();
 
-    port.save(item);
-
-    markQueueItemCompletedIfRequested(item, markQueueItemCompleted, userIdLogado);
+    LocalDateTime consumedAt = LocalDateTime.now(clock);
+    item.setResolvedAt(consumedAt);
 
     String cleanCustomNote = normalizeCustomNote(customNote);
     String descriptionSnapshot = cleanCustomNote;
     Integer durationMinutesSnapshot = null;
+    RewardQueueItem trackableQueueItem = null;
     if (item.getRewardTypeSnapshot() == RewardType.TIME_BASED) {
+      trackableQueueItem = resolveTrackableQueueItemOnce(
+          item, resolvedQueueItem.orElse(null), userIdLogado);
       List<FocusRecord> itemRecords = FocusRecordSupport.collectInventoryRecordsIncluding(
           item.getId(), null, focusRecordPort);
       String sessionNotes = FocusRecordSupport.consolidateInventoryNotes(itemRecords);
       descriptionSnapshot = mergeSessionNotesAndCustomNote(sessionNotes, cleanCustomNote);
       durationMinutesSnapshot = FocusRecordSupport.resolveConsumedDurationMinutes(item, itemRecords, 0);
+      FocusRecordSupport.ensureOriginalDurationSeconds(
+          item, itemRecords, durationMinutesSnapshot != null ? durationMinutesSnapshot * 60 : 0);
     }
+
+    port.save(item);
+
+    // Atualiza registros anteriores após port.save(item) para que @Modifying(clearAutomatically = true)
+    // não evict a entidade gerenciada antes do save e force um SELECT extra.
+    if (item.getRewardTypeSnapshot() == RewardType.TIME_BASED
+        && focusRecordPort != null
+        && FocusRecordSupport.isTrackableOwnedQueueItem(trackableQueueItem, userIdLogado)) {
+      focusRecordPort.attachTrackableQueueItemToInventoryRecords(
+          userIdLogado, item.getId(), trackableQueueItem.getId(), trackableQueueItem.getTitle());
+    }
+
+    markQueueItemCompletedIfRequested(item, markQueueItemCompleted, userIdLogado);
 
     TransactionHistory transaction = FocusRecordSupport.buildItemConsumedTransaction(
         userIdLogado,
         item,
         descriptionSnapshot,
         durationMinutesSnapshot,
-        LocalDateTime.now(clock));
+        consumedAt);
 
     transactionHistoryRepositoryPort.save(transaction);
   }
@@ -192,7 +210,7 @@ public class ConsumeInventoryItemUseCase {
     LocalDateTime serverStartTime = serverEndTime.minusSeconds(secondsBefore);
 
     item.consumeImmediately();
-    port.save(item);
+    item.setResolvedAt(serverEndTime);
 
     UUID completedQueueItemId = markQueueItemCompletedIfRequested(item, markQueueItemCompleted, userIdLogado);
 
@@ -225,6 +243,16 @@ public class ConsumeInventoryItemUseCase {
 
     List<FocusRecord> itemRecords = FocusRecordSupport.collectInventoryRecordsIncluding(
         item.getId(), savedRecord, focusRecordPort);
+    FocusRecordSupport.ensureOriginalDurationSeconds(item, itemRecords, secondsBefore);
+    port.save(item);
+
+    // Retro-vincula sessões anteriores sem vínculo ao item rastreável após port.save(item)
+    // para evitar SELECT extra causado por @Modifying(clearAutomatically = true).
+    if (isTrackedQueue) {
+      focusRecordPort.attachTrackableQueueItemToInventoryRecords(
+          userIdLogado, item.getId(), trackableQueueItem.getId(), trackableQueueItem.getTitle());
+    }
+
     String consolidatedNotes = FocusRecordSupport.consolidateInventoryNotes(itemRecords);
     Integer durationMinutesSnapshot = FocusRecordSupport.resolveConsumedDurationMinutes(
         item, itemRecords, secondsBefore);
@@ -286,7 +314,6 @@ public class ConsumeInventoryItemUseCase {
     }
     UUID selectedQueueId = item.getSelectedQueueItemId().get();
     return rewardQueueUseCase.findOwnedQueueItem(selectedQueueId, userIdLogado)
-        .or(() -> rewardQueueUseCase.resolveTrackableQueueItem(selectedQueueId, userIdLogado))
         .orElse(null);
   }
 

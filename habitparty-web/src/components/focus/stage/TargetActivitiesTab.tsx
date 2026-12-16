@@ -17,6 +17,7 @@ interface TargetActivitiesTabProps {
   isLoadingActivities: boolean;
   isPremium: boolean;
   isGamified: boolean;
+  isTimerIdle?: boolean;
   currentTargetId?: string;
   currentTarget?: FocusActiveTarget | null;
   onlyActivities: boolean;
@@ -33,6 +34,7 @@ export function TargetActivitiesTab({
   isLoadingActivities,
   isPremium,
   isGamified,
+  isTimerIdle = false,
   currentTargetId,
   currentTarget,
   onlyActivities,
@@ -184,7 +186,13 @@ export function TargetActivitiesTab({
                       ),
                 )}
               >
-                {isCurrent ? t("selected") : t("link")}
+                {isCurrent
+                  ? t("selected")
+                  : onlyActivities && canLinkActivityToTask
+                    ? t("link")
+                    : isTimerIdle
+                      ? t("selectAction")
+                      : t("switchAction")}
               </button>
             )}
           </div>

@@ -19,6 +19,7 @@ export interface RewardQueueItemDTO {
 export type RewardResponseDTO = components["schemas"]["RewardResponseDTO"] & {
   createdAt?: string | null;
   queueItems?: RewardQueueItemDTO[] | null;
+  isGoal?: boolean;
 };
 export type DebtInterestResponseDTO =
   components["schemas"]["DebtInterestResponseDTO"];
@@ -158,6 +159,7 @@ export interface Reward
   lootItems?: MysteryBoxLootItem[];
   hardcoreModeEnabled?: boolean;
   debtInterest?: DebtInterestResponseDTO;
+  isGoal?: boolean;
 }
 
 // 3. Props e Outros Tipos
@@ -166,6 +168,7 @@ export interface CatalogItemVariant {
   packageLevel?: string | null;
   baseDurationMinutes?: number | null;
   price: number;
+  isGoal?: boolean;
 }
 
 export interface RewardDisplayEntry {
@@ -226,6 +229,9 @@ export interface RewardCardProps {
   isStoreLocked?: boolean;
   storeLockReason?: string;
   onOpenQueue?: (reward: Reward, groupContext?: RewardGroupContext) => void;
+  hasGoalVariant?: boolean;
+  onSetGoal?: (reward: Reward) => void;
+  onClearGoal?: () => void;
 }
 
 export interface RouletteItem {

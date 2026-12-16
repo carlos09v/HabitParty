@@ -242,17 +242,20 @@ export function aggregateFocusRecordsSinglePass(
   const dayMinutesMap: Record<string, number> = {};
   const uniqueDays = new Set<string>();
 
-  // Semana corrente (segunda a domingo) no fuso do usuário para espelhar `GetFocusSummaryUseCase`
+  // Semana corrente (domingo a sábado) no fuso do usuário, alinhada ao gráfico semanal e a GetFocusSummaryUseCase
   const refParts = getDatePartsInTimeZone(referenceDate, timeZone);
-  const daysSinceMonday = (refParts.weekday + 6) % 7;
   const weekStartUtc = new Date(
-    Date.UTC(refParts.year, refParts.month - 1, refParts.day - daysSinceMonday),
+    Date.UTC(
+      refParts.year,
+      refParts.month - 1,
+      refParts.day - refParts.weekday,
+    ),
   );
   const weekEndUtc = new Date(
     Date.UTC(
       refParts.year,
       refParts.month - 1,
-      refParts.day - daysSinceMonday + 6,
+      refParts.day - refParts.weekday + 6,
     ),
   );
   const weekStartStr = formatDateParts(
@@ -387,9 +390,8 @@ export function buildWeeklyFocusChartData(
     ),
   );
 
-  const calculatedDays: WeeklyFocusDayData[] = [];
+  const weeklyDays: WeeklyFocusDayData[] = [];
   let weekTotal = 0;
-  let maxDayMins = 1;
 
   for (let i = 0; i < 7; i++) {
     const d = new Date(
@@ -406,23 +408,14 @@ export function buildWeeklyFocusChartData(
     );
     const mins = dayMinutesMap[dateKey] || 0;
     weekTotal += mins;
-    if (mins > maxDayMins) {
-      maxDayMins = mins;
-    }
 
-    calculatedDays.push({
+    weeklyDays.push({
       dayLabel: shortWeekDays[i],
       fullDate: dateKey,
       minutes: mins,
-      heightPercent: 0,
       isToday: dateKey === todayStr,
     });
   }
-
-  const weeklyDays = calculatedDays.map((item) => ({
-    ...item,
-    heightPercent: Math.min(100, Math.round((item.minutes / maxDayMins) * 100)),
-  }));
 
   let weekLabel = t("thisWeek");
   if (weekOffset === -1) {

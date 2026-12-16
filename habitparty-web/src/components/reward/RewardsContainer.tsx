@@ -14,6 +14,7 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { reorderRewards } from "@/actions/rewardActions";
+import { RewardGoalBanner } from "@/components/reward/RewardGoalBanner";
 import {
   preloadRewardModalChunks,
   RewardsModalsHost,
@@ -291,6 +292,11 @@ function RewardsContainerContent({
     handleClosePartialPayment,
     handlePayPartialFromContextMenu,
     handleConfirmPartialPayment,
+    isUpdatingGoal,
+    handleSetGoal,
+    handleClearGoal,
+    handleSetGoalFromContextMenu,
+    handleClearGoalFromContextMenu,
   } = useRewardCatalogActions({
     rewards,
     setRewards,
@@ -412,7 +418,13 @@ function RewardsContainerContent({
     const filteredEntries: RewardDisplayEntry[] = [];
     for (const entry of allGroupedEntries) {
       const matchingVariants = entry.variants.filter((variant) => {
-        if (!matchesCatalogSearchAndMeta(variant, effectiveFilters)) {
+        const extraSearchTexts = variant.queueItems?.map((q) => q.title);
+        if (
+          !matchesCatalogSearchAndMeta(
+            { ...variant, extraSearchTexts },
+            effectiveFilters,
+          )
+        ) {
           return false;
         }
         if (coinFilterLimit !== null && variant.price > coinFilterLimit) {
@@ -565,6 +577,32 @@ function RewardsContainerContent({
     [filters.category, handleFilterChange],
   );
 
+  const activeGoalReward = useMemo(
+    () => rewards.find((r) => !isDebtReward(r) && Boolean(r.isGoal)) ?? null,
+    [rewards],
+  );
+
+  const activeGoalGroupInfo = useMemo(() => {
+    if (!activeGoalReward) return null;
+    for (const entry of allGroupedEntries) {
+      if (entry.variants.some((v) => v.id === activeGoalReward.id)) {
+        const isGrouped = entry.variants.length > 1;
+        const defaultVariant =
+          isGrouped && filters.sortBy === "price-desc"
+            ? entry.variants.reduce((best, curr) =>
+                curr.price > best.price ? curr : best,
+              )
+            : entry.primaryReward;
+        return {
+          groupId: entry.groupId,
+          defaultVariantId: defaultVariant.id,
+          isGrouped,
+        };
+      }
+    }
+    return null;
+  }, [activeGoalReward, allGroupedEntries, filters.sortBy]);
+
   const contextMenuItems = useMemo<ContextMenuItem[]>(() => {
     if (!contextMenu.isOpen || !contextMenu.reward) return [];
     return buildRewardContextMenuItems({
@@ -579,6 +617,8 @@ function RewardsContainerContent({
       onDuplicate: handleDuplicateFromContextMenu,
       onAddPackage: handleAddPackageFromContextMenu,
       onPayPartial: handlePayPartialFromContextMenu,
+      onSetGoal: handleSetGoalFromContextMenu,
+      onClearGoal: handleClearGoalFromContextMenu,
       onOpenQueue:
         contextMenu.reward && !isDebtReward(contextMenu.reward)
           ? () => {
@@ -610,13 +650,51 @@ function RewardsContainerContent({
     handlePayPartialFromContextMenu,
     handleDeleteFromContextMenu,
     handleDeleteGroupFromContextMenu,
+    handleSetGoalFromContextMenu,
+    handleClearGoalFromContextMenu,
   ]);
 
   const InventoryIcon = isGamified ? Backpack : Package;
 
   return (
     <>
-      <WelcomeCard storageKey="rewards" stats={welcomeStats} />
+      <WelcomeCard
+        storageKey="rewards"
+        stats={welcomeStats}
+        bottomSlot={
+          activeGoalReward ? (
+            <RewardGoalBanner
+              reward={activeGoalReward}
+              currentCoins={resolvedCoins}
+              isGamified={isGamified}
+              isLockedByDebt={hasHardcoreDebt}
+              isBackpackFull={isBackpackFull}
+              backpackFullTooltip={
+                isBackpackFull
+                  ? isGamified
+                    ? t("backpackFull.buttonTooltipGamified")
+                    : t("backpackFull.buttonTooltipProductivity")
+                  : undefined
+              }
+              isRedeeming={redeemingRewardIds.has(activeGoalReward.id)}
+              isUpdatingGoal={isUpdatingGoal}
+              onRedeem={handleBuy}
+              onFocusVariant={
+                activeGoalGroupInfo?.isGrouped &&
+                (selectedVariantByGroup[activeGoalGroupInfo.groupId] ??
+                  activeGoalGroupInfo.defaultVariantId) !== activeGoalReward.id
+                  ? () =>
+                      handleSelectVariant(
+                        activeGoalGroupInfo.groupId,
+                        activeGoalReward.id,
+                      )
+                  : undefined
+              }
+              onClearGoal={handleClearGoal}
+            />
+          ) : undefined
+        }
+      />
 
       <section className="flex-1 min-h-0 flex flex-col gap-3.5 sm:gap-4 w-full pb-10">
         <FilterBar
@@ -855,8 +933,11 @@ function RewardsContainerContent({
           onOpenQueue={handleOpenQueueModal}
           onContextMenu={handleContextMenu}
           onAddProduct={handleAddProduct}
+          starterTemplates={starterTemplates}
           onSelectStarterTemplate={handleOpenTemplateDraft}
           onClearFilters={handleClearAllFilters}
+          onSetGoal={handleSetGoal}
+          onClearGoal={handleClearGoal}
           hasHardcoreDebt={hasHardcoreDebt}
           hardcoreDebtsCount={hardcoreDebtsCount}
           isBackpackFull={isBackpackFull}

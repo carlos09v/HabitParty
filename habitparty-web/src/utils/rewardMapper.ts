@@ -254,6 +254,7 @@ export function mapRewardDtoToReward(dto: RewardResponseDTO): Reward {
     lootItems: dto.lootItems,
     createdAt: dto.createdAt ?? null,
     queueItems: dto.queueItems ?? null,
+    isGoal: Boolean(dto.isGoal),
   };
 }
 

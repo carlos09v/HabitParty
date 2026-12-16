@@ -80,10 +80,28 @@
       "messageProductivity": "Seu Inventário atingiu a capacidade máxima ({current}/{max}). Use ou descarte itens para liberar espaço antes de novos resgates.",
       "upgradeCta": "Expandir para 100 slots (Premium)"
     },
+    "activeBanner": {
+      "depletedLabel": "Pronto p/ concluir",
+      "runningLabel": "Rodando agora",
+      "pausedLabel": "Pausado no Foco",
+      "depletedHint": "Saldo esgotado — clique para registrar no histórico",
+      "completeButton": "Concluir",
+      "pauseAria": "Pausar cronômetro no Foco",
+      "resumeAria": "Retomar cronômetro no Foco",
+      "pauseButton": "Pausar",
+      "resumeButton": "Retomar",
+      "goToFocusButton": "Ir ao Foco"
+    },
     "pastView": {
       "filterAll": "Todos ({count})",
       "filterConsumed": "Consumidos ({count})",
       "filterDiscarded": "Descartados ({count})",
+      "searchPlaceholder": "Buscar item ou lista...",
+      "searchAria": "Buscar itens usados ou descartados",
+      "clearSearchAria": "Limpar busca",
+      "noSearchResultsTitle": "Nenhum item corresponde à busca",
+      "noSearchResultsDescription": "Tente outro termo ou limpe a busca para ver todos os itens.",
+      "clearSearch": "Limpar busca",
       "refresh": "Atualizar",
       "fullHistoryLink": "Extrato completo",
       "loading": "Carregando itens usados e descartados...",
@@ -93,7 +111,11 @@
       "emptyDescriptionProductivity": "Quando você consumir ou descartar itens do seu inventário, eles aparecerão aqui para consulta rápida.",
       "unnamedItem": "Item de Recompensa",
       "statusConsumed": "Consumido",
-      "statusDiscarded": "Descartado"
+      "statusDiscarded": "Descartado",
+      "paginationAria": "Paginação do histórico de itens",
+      "paginationSummary": "Página {page} de {totalPages} • {total} itens",
+      "prevPage": "Anterior",
+      "nextPage": "Próxima"
     },
     "emptyState": {
       "emptyTitleGamified": "Sua mochila está vazia",
@@ -298,7 +320,10 @@
     "nextPendingTag": "Próximo",
     "pickNextPendingBtn": "Usar próximo: {title}",
     "completedTag": "Concluído",
-    "clearSelection": "Limpar seleção atual"
+    "clearSelection": "Limpar seleção atual",
+    "pendingLimitReachedFree": "Limite de {max} itens pendentes no plano gratuito.",
+    "pendingLimitReachedPremium": "Limite máximo de {max} itens pendentes atingido.",
+    "upgradeLimitCta": "Expandir para 50 (Premium)"
   },
   "actions": {
     "communicationError": "Erro interno de comunicação com o servidor.",

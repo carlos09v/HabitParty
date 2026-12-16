@@ -129,7 +129,6 @@ export function FocusAnalyticsPanel({
         totalDurationByActivityId={totalDurationByActivityId}
         selectedActivityId={selectedActivityId}
         onSelectActivity={onSelectActivity}
-        collapsible={false}
       />
     </div>
   );

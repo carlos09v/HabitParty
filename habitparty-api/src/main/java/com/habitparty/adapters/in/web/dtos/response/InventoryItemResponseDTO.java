@@ -1,11 +1,14 @@
 package com.habitparty.adapters.in.web.dtos.response;
 
 import java.math.BigDecimal;
+import java.time.OffsetDateTime;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.UUID;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.habitparty.adapters.in.web.dtos.response.showcase.ArtifactItemResponseDTO;
+import com.habitparty.application.usecases.common.UtcDateTimeMapper;
 import com.habitparty.core.domain.entities.InventoryItem;
 import com.habitparty.core.domain.entities.achievement.Artifact;
 import com.habitparty.core.domain.entities.achievement.UserArtifact;
@@ -31,16 +34,35 @@ public record InventoryItemResponseDTO(
     ArtifactItemResponseDTO droppedArtifact,
     UUID selectedQueueItemId,
     String selectedQueueTitle,
-    String selectedQueueUrl
+    String selectedQueueUrl,
+    OffsetDateTime resolvedAt,
+    Integer originalDurationSeconds
 ) {
   public static InventoryItemResponseDTO fromDomain(InventoryItem domain) {
-    return fromDomain(domain, null, null);
+    return fromDomain(domain, null, null, null);
+  }
+
+  public static InventoryItemResponseDTO fromDomain(InventoryItem domain, ZoneId userZone) {
+    return fromDomain(domain, null, null, userZone);
   }
 
   public static InventoryItemResponseDTO fromDomain(
       InventoryItem domain,
       Artifact droppedArtifact,
       UserArtifact droppedUserArtifact) {
+    return fromDomain(domain, droppedArtifact, droppedUserArtifact, null);
+  }
+
+  public static InventoryItemResponseDTO fromDomain(
+      InventoryItem domain,
+      Artifact droppedArtifact,
+      UserArtifact droppedUserArtifact,
+      ZoneId userZone) {
+    OffsetDateTime resolvedAtDto = domain.getResolvedAt()
+        .map(at -> userZone != null
+            ? UtcDateTimeMapper.toUserOffsetDateTime(at, userZone)
+            : UtcDateTimeMapper.toUserOffsetDateTime(at, ZoneId.of("UTC")))
+        .orElse(null);
     return new InventoryItemResponseDTO(
         domain.getId(),
         domain.getRewardId(),
@@ -57,7 +79,9 @@ public record InventoryItemResponseDTO(
         ArtifactItemResponseDTO.fromDrop(droppedArtifact, droppedUserArtifact),
         domain.getSelectedQueueItemId().orElse(null),
         domain.getSelectedQueueTitle().orElse(null),
-        domain.getSelectedQueueUrl().orElse(null)
+        domain.getSelectedQueueUrl().orElse(null),
+        resolvedAtDto,
+        domain.getOriginalDurationSeconds().orElse(null)
     );
   }
 }

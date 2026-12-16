@@ -357,6 +357,22 @@ class TransactionHistoryAdapterIntegrationTest {
     var lowBatch3 = txRepository.findFilteredSliceAfterKeyset(
         userId, lowFilter, new HistoryKeysetCursor(lowLast2.getGoldAmount().orElse(null), lowLast2.getCreatedAt(), lowLast2.getId()), 2);
     assertTrue(lowBatch3.isEmpty());
+
+    // Linha legada com gold_amount IS NULL real no banco deve paginar com NULLS LAST sem entrar em loop
+    UUID txLegacyNull = UUID.randomUUID();
+    jdbcTemplate.update("""
+        INSERT INTO transaction_history (transaction_history_id, user_id, transaction_type, name_snapshot, gold_amount, xp_amount, hidden_from_history, created_at)
+        VALUES (?, ?, 'ITEM_CONSUMED', 'Legacy Null Gold', NULL, 0, FALSE, ?)
+        """, txLegacyNull, userId, base.plusHours(4));
+    var lowNullBatch1 = txRepository.findFilteredSliceAfterKeyset(userId, lowFilter, null, 5);
+    assertEquals(List.of(txLow, txZero, txHighNewer, txHighOlder, txLegacyNull),
+        lowNullBatch1.stream().map(TransactionHistory::getId).toList());
+    TransactionHistory lastLegacy = lowNullBatch1.get(4);
+    var lowNullBatch2 = txRepository.findFilteredSliceAfterKeyset(
+        userId, lowFilter,
+        new HistoryKeysetCursor(lastLegacy.getGoldAmount().orElse(null), lastLegacy.getCreatedAt(), lastLegacy.getId()),
+        5);
+    assertTrue(lowNullBatch2.isEmpty());
   }
 
   @Test
@@ -648,5 +664,20 @@ class TransactionHistoryAdapterIntegrationTest {
 
     var candidates = txRepository.findActiveRewardBoughtReversalCandidates(cutoff, null, null, 50);
     assertTrue(candidates.stream().anyMatch(c -> c.id().equals(activeBoughtSnapshotTx)));
+
+    // Linha oculta de retrospectiva com colunas opcionais já nulas também deve ter hidden_at limpo após 30d
+    UUID bareHiddenHabitTx = UUID.randomUUID();
+    jdbcTemplate.update("""
+        INSERT INTO transaction_history (transaction_history_id, user_id, transaction_type, name_snapshot, gold_amount, xp_amount, hidden_from_history, hidden_at, created_at)
+        VALUES (?, ?, 'HABIT_COMPLETED', 'Hábito Simples', 2.00, 5, TRUE, ?, ?)
+        """, bareHiddenHabitTx, userId, oldHiddenAt, oldCreatedAt);
+    var bareScrubIds = txRepository.findScrubbableHiddenIds(
+        com.habitparty.application.usecases.transaction.CleanupTransactionHistoryUseCase.RETROSPECTIVE_RETENTION_TYPES,
+        cutoff, 50);
+    assertTrue(bareScrubIds.contains(bareHiddenHabitTx));
+    assertEquals(1, txRepository.scrubHiddenRecordsByIds(List.of(bareHiddenHabitTx)));
+    assertEquals(null, jdbcTemplate.queryForObject(
+        "SELECT hidden_at FROM transaction_history WHERE transaction_history_id = ?",
+        LocalDateTime.class, bareHiddenHabitTx));
   }
 }

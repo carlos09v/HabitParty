@@ -115,6 +115,18 @@ function normalizeHttpUrl(rawInput: string): string | null {
   }
 }
 
+function extractSingleHttpUrl(rawText: string): {
+  displayText: string;
+  href: string;
+} | null {
+  const trimmed = rawText.trim();
+  if (!trimmed || /\s/.test(trimmed)) return null;
+  if (!/^(https?:\/\/|www\.)/i.test(trimmed)) return null;
+  const href = normalizeHttpUrl(trimmed);
+  if (!href) return null;
+  return { displayText: trimmed, href };
+}
+
 function docContainsLink(editor: NonNullable<ReturnType<typeof useEditor>>) {
   let hasLink = false;
   editor.state.doc.descendants((node) => {
@@ -362,6 +374,46 @@ export function RichTextDescriptionEditor({
         }
 
         return false;
+      },
+      handlePaste: (view, event, slice) => {
+        if (disabledRef.current) return false;
+        const { state } = view;
+        const { from, to, empty } = state.selection;
+        if (empty) return false;
+
+        let pastedText = event.clipboardData?.getData("text/plain") ?? "";
+        if (!pastedText) {
+          slice.content.forEach((node) => {
+            pastedText += node.textContent;
+          });
+        }
+
+        const pastedUrl = extractSingleHttpUrl(pastedText);
+        if (!pastedUrl) return false;
+
+        const linkMarkType = state.schema.marks.link;
+        if (!linkMarkType) return false;
+
+        const selectionHasLink = state.doc.rangeHasMark(from, to, linkMarkType);
+        const selectedText = state.doc.textBetween(from, to, " ");
+        const selectionIsUrl = Boolean(extractSingleHttpUrl(selectedText));
+
+        // Sobrescreve texto + href quando o usuário cola uma URL sobre um link/URL existente;
+        // mantém o linkOnPaste padrão quando a seleção é texto comum (ex.: "Figma").
+        if (!selectionHasLink && !selectionIsUrl) {
+          return false;
+        }
+
+        const linkMark = linkMarkType.create({ href: pastedUrl.href });
+        const tr = state.tr
+          .replaceWith(
+            from,
+            to,
+            state.schema.text(pastedUrl.displayText, [linkMark]),
+          )
+          .scrollIntoView();
+        view.dispatch(tr);
+        return true;
       },
       handleClick: (_view, _pos, event) => {
         if (event.button !== 0) return false;

@@ -5,16 +5,18 @@ import {
   Coins,
   Flame,
   Gift,
-  Layers,
+  ListTodo,
   Lock,
   Package,
+  ShieldAlert,
   Store,
   Target,
   Timer,
+  Zap,
 } from "lucide-react";
 import type { AppLocale } from "@/i18n/config";
 import { getUtilityTranslator } from "@/i18n/utilityTranslator";
-import type { FocusActivity } from "@/types/focus";
+import type { FocusableTaskItem } from "@/types/focus";
 import type {
   InventoryItem,
   InventoryItemResponseDTO,
@@ -23,7 +25,13 @@ import type { Reward, RewardDisplayEntry } from "@/types/reward";
 import type { BoardColumn, Task } from "@/types/task";
 import type { WelcomeCardStat } from "@/types/ui";
 import { formatCoins } from "@/utils/economy";
-import { formatFocusMinutes } from "@/utils/focusFormatters";
+import { getDailyFocusYieldInfo } from "@/utils/focusDailyYield";
+import {
+  formatBackpackItemRemainingTime,
+  formatFocusMinutes,
+  isBackpackItemTimeDepleted,
+} from "@/utils/focusFormatters";
+import { isRestDayDailyFocusableTask } from "@/utils/focusTaskOrdering";
 import { formatCreditsLeisureEquivalence } from "@/utils/rewardEconomy";
 import { groupRewardsForShowcase, isDebtReward } from "@/utils/rewardGrouping";
 import { toRewardTypeMessageKey } from "@/utils/rewardMapper";
@@ -158,6 +166,9 @@ export function calculateRewardWelcomeStats(
 
 /**
  * Calcula as estatísticas do WelcomeCard para a tela de Inventário (Mochila).
+ * Prioriza métricas exclusivas que não duplicam os filtros nem a pílula de capacidade:
+ * Tempo de lazer guardado, status no Palco de Foco / cupons prontos p/ concluir e
+ * caixas lacradas ou valor guardado em moedas/créditos.
  */
 export function calculateInventoryWelcomeStats(
   items: InventoryItem[],
@@ -167,7 +178,7 @@ export function calculateInventoryWelcomeStats(
   stats: WelcomeCardStat[];
   totalQuantity: number;
   inFocusCount: number;
-  primaryTypeFilter: "SingleUse" | "TimeBased" | "MysteryBox";
+  depletedCount: number;
 } {
   const t = getUtilityTranslator(locale, "catalog.inventory");
   let totalQuantity = 0;
@@ -175,6 +186,9 @@ export function calculateInventoryWelcomeStats(
   let singleUseCount = 0;
   let couponCount = 0;
   let mysteryCount = 0;
+  let depletedCount = 0;
+  let totalRemainingSeconds = 0;
+  let totalStoredValue = 0;
 
   for (const item of items) {
     const qty = item.quantity || 1;
@@ -182,76 +196,140 @@ export function calculateInventoryWelcomeStats(
     if (item.status === "IN_FOCUS") {
       inFocusCount += qty;
     }
+    const price = item.reward?.price ?? 0;
+    if (price > 0) {
+      totalStoredValue += price * qty;
+    }
     if (item.reward?.type) {
       const rewardTypeKey = toRewardTypeMessageKey(item.reward.type);
       if (rewardTypeKey === "SingleUse") {
         singleUseCount += qty;
       } else if (rewardTypeKey === "TimeBased") {
         couponCount += qty;
+        const unitSeconds =
+          typeof item.remainingSeconds === "number"
+            ? Math.max(0, item.remainingSeconds)
+            : (item.reward.baseDurationMinutes ?? 0) * 60;
+        if (unitSeconds <= 1) {
+          depletedCount += qty;
+        } else {
+          totalRemainingSeconds += unitSeconds * qty;
+        }
       } else if (rewardTypeKey === "MysteryBox") {
         mysteryCount += qty;
       }
     }
   }
 
-  const mysteryLabel = isGamified
-    ? t("boxCount", { count: mysteryCount })
-    : t("breakDrawCount", { count: mysteryCount });
+  // Ordena pelo tipo realmente predominante (em vez de fixar SingleUse)
+  const countsByType: Array<{
+    type: "SingleUse" | "TimeBased" | "MysteryBox";
+    count: number;
+    label: string;
+  }> = [
+    {
+      type: "TimeBased" as const,
+      count: couponCount,
+      label: t("voucherCount", { count: couponCount }),
+    },
+    {
+      type: "SingleUse" as const,
+      count: singleUseCount,
+      label: t("singleUseCount", { count: singleUseCount }),
+    },
+    {
+      type: "MysteryBox" as const,
+      count: mysteryCount,
+      label: isGamified
+        ? t("boxCount", { count: mysteryCount })
+        : t("breakDrawCount", { count: mysteryCount }),
+    },
+  ];
+  countsByType.sort((a, b) => b.count - a.count);
 
-  // Evita exibir "0 uso único" no KPI principal quando há cupons ou caixas disponíveis
-  let primaryTypeFilter: "SingleUse" | "TimeBased" | "MysteryBox" = "SingleUse";
-  let primaryTypeValue = t("singleUseCount", { count: singleUseCount });
-  const typeHintParts: string[] = [];
+  const leisureTimeFormatted =
+    totalRemainingSeconds > 0
+      ? formatBackpackItemRemainingTime(totalRemainingSeconds, locale)
+      : "0m";
+  const currencyLabel = isGamified ? t("coinsUnit") : t("creditsUnit");
 
-  if (singleUseCount === 0 && (couponCount > 0 || mysteryCount > 0)) {
-    if (couponCount >= mysteryCount) {
-      primaryTypeFilter = "TimeBased";
-      primaryTypeValue = t("voucherCount", { count: couponCount });
-      if (mysteryCount > 0) typeHintParts.push(mysteryLabel);
-      typeHintParts.push(t("singleUseCount", { count: singleUseCount }));
-    } else {
-      primaryTypeFilter = "MysteryBox";
-      primaryTypeValue = mysteryLabel;
-      if (couponCount > 0) {
-        typeHintParts.push(t("voucherCount", { count: couponCount }));
-      }
-      typeHintParts.push(t("singleUseCount", { count: singleUseCount }));
-    }
-  } else {
-    typeHintParts.push(t("voucherCount", { count: couponCount }));
-    if (mysteryCount > 0) {
-      typeHintParts.push(mysteryLabel);
-    }
-  }
+  const breakdownHintParts = countsByType
+    .filter((entry) => entry.count > 0)
+    .map((entry) => entry.label);
+
+  const thirdStat: WelcomeCardStat =
+    mysteryCount > 0
+      ? {
+          id: "mystery",
+          label: isGamified ? t("sealedBoxesLabel") : t("pendingDrawsLabel"),
+          value: isGamified
+            ? t("boxCount", { count: mysteryCount })
+            : t("breakDrawCount", { count: mysteryCount }),
+          icon: Gift,
+          variant: isGamified ? "gold" : "info",
+          hint:
+            totalStoredValue > 0
+              ? t("storedValueHint", {
+                  value: `${formatCoins(totalStoredValue, { locale })} ${currencyLabel}`,
+                })
+              : t("readyToOpenHint"),
+        }
+      : {
+          id: "value",
+          label: t("storedValueLabel"),
+          value: `${formatCoins(totalStoredValue, { locale })} ${currencyLabel}`,
+          icon: Coins,
+          variant: isGamified ? "gold" : "info",
+          hint:
+            breakdownHintParts.length > 0
+              ? breakdownHintParts.join(" • ")
+              : t("emptyInventoryHint"),
+        };
 
   const stats: WelcomeCardStat[] = [
     {
-      id: "total",
-      label: isGamified ? t("totalBackpack") : t("totalInventory"),
-      value: t("itemCount", { count: totalQuantity }),
-      icon: isGamified ? Backpack : Package,
-      variant: "primary",
-      hint: t("storedTypes", { count: items.length }),
+      id: "leisure_time",
+      label: t("leisureTimeLabel"),
+      value: leisureTimeFormatted,
+      icon: Timer,
+      variant: totalRemainingSeconds > 0 ? "success" : "default",
+      hint:
+        couponCount > 0
+          ? t("voucherCount", { count: couponCount })
+          : t("noCouponsHint"),
     },
     {
       id: "in_focus",
       label: t("activeInFocus"),
-      value: t("itemCount", { count: inFocusCount }),
-      icon: Flame,
-      variant: inFocusCount > 0 ? (isGamified ? "gold" : "info") : "default",
-      hint: inFocusCount > 0 ? t("onFocusStage") : t("noItemsInFocus"),
+      value:
+        depletedCount > 0 && inFocusCount === 0
+          ? t("readyToCompleteCount", { count: depletedCount })
+          : t("itemCount", { count: inFocusCount }),
+      icon: depletedCount > 0 ? CheckCircle2 : Flame,
+      variant:
+        depletedCount > 0
+          ? "success"
+          : inFocusCount > 0
+            ? isGamified
+              ? "gold"
+              : "info"
+            : "default",
+      hint:
+        depletedCount > 0
+          ? t("readyToCompleteHint", { count: depletedCount })
+          : inFocusCount > 0
+            ? t("onFocusStage")
+            : t("noItemsInFocus"),
     },
-    {
-      id: "types",
-      label: t("itemTypes"),
-      value: primaryTypeValue,
-      icon: Layers,
-      variant: "success",
-      hint: typeHintParts.join(" • "),
-    },
+    thirdStat,
   ];
 
-  return { stats, totalQuantity, inFocusCount, primaryTypeFilter };
+  return {
+    stats,
+    totalQuantity,
+    inFocusCount,
+    depletedCount,
+  };
 }
 
 /**
@@ -325,58 +403,268 @@ export function calculateTasksWelcomeStats(
   return { stats, completedCount, habitsCount, percent };
 }
 
+export interface FocusWelcomeStatsInput {
+  backpackItems: InventoryItemResponseDTO[];
+  focusableTasks: FocusableTaskItem[];
+  locale?: AppLocale;
+  isGamified?: boolean;
+  dailyFocusGoalMinutes?: number | null;
+  globalStats?: {
+    isLoaded: boolean;
+    todayProductiveMinutes: number;
+    todayRewardableMinutes: number;
+    todaySessionsCount: number | null;
+    todayAverageMinutes: number | null;
+    activeStreakDays: number | null;
+  };
+}
+
 /**
- * Calcula as estatísticas do WelcomeCard para a tela de Sessão de Foco.
+ * Calcula estatísticas globais, exclusivas e acionáveis para o WelcomeCard de Foco,
+ * evitando duplicar o contador de Atividades ou os cards da sidebar direita.
  */
-export function calculateFocusWelcomeStats(
-  activities: FocusActivity[] = [],
-  backpackItems: InventoryItemResponseDTO[] = [],
-  locale: AppLocale = "pt-BR",
+export function calculateFocusWelcomeStats({
+  backpackItems = [],
+  focusableTasks = [],
+  locale = "pt-BR",
   isGamified = false,
-  todaySummary?: {
-    minutes: number;
-    sessionsCount: number;
-  },
-): WelcomeCardStat[] {
+  dailyFocusGoalMinutes = null,
+  globalStats,
+}: FocusWelcomeStatsInput): WelcomeCardStat[] {
   const t = getUtilityTranslator(locale, "catalog.focus");
-  const activitiesCount = activities.length;
-  const backpackCount = backpackItems.length;
-  const todayMinutes = Math.max(0, Math.round(todaySummary?.minutes ?? 0));
-  const todaySessions = Math.max(0, todaySummary?.sessionsCount ?? 0);
+  const isLoaded = Boolean(globalStats?.isLoaded);
+  const todayMinutes = Math.max(
+    0,
+    Math.round(globalStats?.todayProductiveMinutes ?? 0),
+  );
+  const todayRewardableMinutes = Math.max(
+    0,
+    Math.round(globalStats?.todayRewardableMinutes ?? todayMinutes),
+  );
+  const hasGoal =
+    typeof dailyFocusGoalMinutes === "number" && dailyFocusGoalMinutes > 0;
+  const activeStreakDays = globalStats?.activeStreakDays ?? null;
+  const todaySessionsCount = globalStats?.todaySessionsCount ?? null;
+  const todayAverageMinutes = globalStats?.todayAverageMinutes ?? null;
 
-  const formattedTodayDuration = formatFocusMinutes(todayMinutes);
-
-  return [
-    {
-      label: t("activitiesLabel"),
-      value: t("activityCount", { count: activitiesCount }),
-      icon: Target,
-      variant: "info",
-      hint: activitiesCount > 0 ? t("readyToStart") : t("createFirstActivity"),
-    },
-    {
-      label: isGamified ? t("stageItemsLabel") : t("couponsBreaksLabel"),
-      value: t("itemCount", { count: backpackCount }),
-      icon: isGamified ? Backpack : Package,
-      variant: backpackCount > 0 ? (isGamified ? "gold" : "info") : "default",
+  // 1. Meta Diária (global) ou Constância / Ofensiva (quando sem meta)
+  let firstStat: WelcomeCardStat;
+  if (!isLoaded) {
+    firstStat = {
+      id: "goal_or_streak",
+      label: hasGoal ? t("dailyGoalLabel") : t("streakLabel"),
+      value: "—",
+      icon: hasGoal ? Target : Flame,
+      variant: "default",
+      hint: t("loadingStatsHint"),
+    };
+  } else if (hasGoal) {
+    const goalMinutes = dailyFocusGoalMinutes;
+    const percent = Math.min(
+      100,
+      Math.round((todayMinutes / goalMinutes) * 100),
+    );
+    const isReached = todayMinutes >= goalMinutes;
+    const remainingMinutes = Math.max(0, goalMinutes - todayMinutes);
+    firstStat = {
+      id: "goal_or_streak",
+      label: t("dailyGoalLabel"),
+      value: `${percent}%`,
+      icon: isReached ? CheckCircle2 : Target,
+      variant: isReached ? "success" : percent > 0 ? "info" : "default",
+      hint: isReached
+        ? t("dailyGoalReachedHint", { goal: formatFocusMinutes(goalMinutes) })
+        : t("dailyGoalRemainingHint", {
+            current: formatFocusMinutes(todayMinutes),
+            remaining: formatFocusMinutes(remainingMinutes),
+          }),
+    };
+  } else if (activeStreakDays !== null) {
+    firstStat = {
+      id: "goal_or_streak",
+      label: t("streakLabel"),
+      value:
+        activeStreakDays > 0
+          ? t("streakDaysValue", { count: activeStreakDays })
+          : t("streakStartValue"),
+      icon: Flame,
+      variant:
+        activeStreakDays > 0 ? (isGamified ? "gold" : "info") : "default",
       hint:
-        backpackCount > 0
-          ? t("focusCouponsHint")
-          : isGamified
-            ? t("sendFromBackpack")
-            : t("linkViaInventory"),
-    },
-    {
+        activeStreakDays > 0 ? t("setGoalOptionalHint") : t("streakEmptyHint"),
+    };
+  } else {
+    firstStat = {
+      id: "goal_or_streak",
       label: t("focusTodayLabel"),
-      value: formattedTodayDuration,
+      value: formatFocusMinutes(todayMinutes),
       icon: Timer,
-      variant: todayMinutes > 0 ? "success" : "primary",
+      variant: todayMinutes > 0 ? "success" : "default",
+      hint: t("setGoalOptionalHint"),
+    };
+  }
+
+  // 2. Rendimento Diário (Gamified) ou Limite/Ritmo do Dia (Productivity)
+  let secondStat: WelcomeCardStat;
+  if (!isLoaded) {
+    secondStat = {
+      id: "yield_or_pace",
+      label: isGamified ? t("dailyYieldLabel") : t("dailyPaceLabel"),
+      value: "—",
+      icon: isGamified ? Zap : Timer,
+      variant: "default",
+      hint: t("loadingStatsHint"),
+    };
+  } else {
+    const yieldInfo = getDailyFocusYieldInfo(todayRewardableMinutes);
+    if (isGamified) {
+      const nextPercent =
+        yieldInfo.tierPercent === 100
+          ? 50
+          : yieldInfo.tierPercent === 50
+            ? 25
+            : 0;
+      secondStat = {
+        id: "yield_or_pace",
+        label: t("dailyYieldLabel"),
+        value:
+          yieldInfo.tierPercent === 0
+            ? t("yieldCappedValue")
+            : t("yieldRateValue", { percent: yieldInfo.tierPercent }),
+        icon: yieldInfo.tierPercent === 0 ? ShieldAlert : Zap,
+        variant:
+          yieldInfo.tierPercent === 100
+            ? "success"
+            : yieldInfo.tierPercent > 0
+              ? "warning"
+              : "default",
+        hint:
+          yieldInfo.tierPercent === 0
+            ? t("yieldCappedHint")
+            : nextPercent > 0
+              ? t("yieldRemainingHint", {
+                  time: formatFocusMinutes(
+                    yieldInfo.currentTierMinutesRemaining,
+                  ),
+                  next: nextPercent,
+                })
+              : t("yieldUntilZeroHint", {
+                  time: formatFocusMinutes(yieldInfo.minutesUntilZero),
+                }),
+      };
+    } else if (yieldInfo.tierPercent < 100) {
+      secondStat = {
+        id: "yield_or_pace",
+        label: t("dailyCreditsLimitLabel"),
+        value:
+          yieldInfo.tierPercent === 0
+            ? t("yieldCappedValue")
+            : t("yieldRateValue", { percent: yieldInfo.tierPercent }),
+        icon: yieldInfo.tierPercent === 0 ? ShieldAlert : Zap,
+        variant: yieldInfo.tierPercent > 0 ? "warning" : "default",
+        hint:
+          yieldInfo.tierPercent === 0
+            ? t("yieldCappedHintProductivity")
+            : t("yieldUntilZeroHintProductivity", {
+                time: formatFocusMinutes(yieldInfo.minutesUntilZero),
+              }),
+      };
+    } else if (
+      todaySessionsCount !== null &&
+      todaySessionsCount > 0 &&
+      todayAverageMinutes !== null &&
+      todayAverageMinutes > 0
+    ) {
+      secondStat = {
+        id: "yield_or_pace",
+        label: t("dailyPaceLabel"),
+        value: t("avgPerSessionValue", {
+          time: formatFocusMinutes(todayAverageMinutes),
+        }),
+        icon: Timer,
+        variant: "info",
+        hint: t("sessionsToday", { count: todaySessionsCount }),
+      };
+    } else {
+      secondStat = {
+        id: "yield_or_pace",
+        label: t("dailyPaceLabel"),
+        value: t("fullBonusWindowValue", {
+          time: formatFocusMinutes(yieldInfo.currentTierMinutesRemaining),
+        }),
+        icon: Timer,
+        variant: "primary",
+        hint: t("fullBonusWindowHint"),
+      };
+    }
+  }
+
+  // 3. Cupons/Pausas no Palco (com saldo total ou alerta de pronto p/ concluir) ou Tarefas p/ Foco
+  let thirdStat: WelcomeCardStat;
+  if (backpackItems.length > 0) {
+    let depletedCount = 0;
+    let totalRemainingSeconds = 0;
+    for (const item of backpackItems) {
+      if (isBackpackItemTimeDepleted(item.remainingSeconds)) {
+        depletedCount += 1;
+      } else if (
+        typeof item.remainingSeconds === "number" &&
+        item.remainingSeconds > 1
+      ) {
+        totalRemainingSeconds += item.remainingSeconds;
+      }
+    }
+    if (depletedCount > 0) {
+      thirdStat = {
+        id: "stage_coupons",
+        label: isGamified ? t("stageLeisureLabel") : t("stageBreaksLabel"),
+        value: t("readyToCompleteCount", { count: depletedCount }),
+        icon: CheckCircle2,
+        variant: "success",
+        hint: t("readyToCompleteHint", { count: depletedCount }),
+      };
+    } else {
+      thirdStat = {
+        id: "stage_coupons",
+        label: isGamified ? t("stageLeisureLabel") : t("stageBreaksLabel"),
+        value:
+          totalRemainingSeconds > 0
+            ? formatBackpackItemRemainingTime(totalRemainingSeconds, locale)
+            : t("itemCount", { count: backpackItems.length }),
+        icon: isGamified ? Backpack : Package,
+        variant: isGamified ? "gold" : "info",
+        hint: t("stageCouponsCountHint", { count: backpackItems.length }),
+      };
+    }
+  } else {
+    let activeTasksCount = 0;
+    let dueTodayCount = 0;
+    for (const task of focusableTasks) {
+      if (isRestDayDailyFocusableTask(task)) continue;
+      activeTasksCount += 1;
+      if (task.dueToday || task.overdue) {
+        dueTodayCount += 1;
+      }
+    }
+    thirdStat = {
+      id: "tasks_for_focus",
+      label: t("tasksForFocusLabel"),
+      value: t("taskCount", { count: activeTasksCount }),
+      icon: ListTodo,
+      variant:
+        dueTodayCount > 0
+          ? "info"
+          : activeTasksCount > 0
+            ? "primary"
+            : "default",
       hint:
-        todaySessions > 0
-          ? t("sessionsToday", { count: todaySessions })
-          : isGamified
-            ? t("gamifiedModeHint")
-            : t("productivityModeHint"),
-    },
-  ];
+        dueTodayCount > 0
+          ? t("tasksDueTodayHint", { count: dueTodayCount })
+          : activeTasksCount > 0
+            ? t("tasksPickToLinkHint")
+            : t("tasksEmptyHint"),
+    };
+  }
+
+  return [firstStat, secondStat, thirdStat];
 }

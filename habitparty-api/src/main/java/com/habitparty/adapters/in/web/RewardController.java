@@ -34,6 +34,7 @@ import com.habitparty.application.usecases.reward.RedeemRewardUseCase;
 import com.habitparty.application.usecases.reward.ReorderRewardUseCase;
 import com.habitparty.application.usecases.reward.RewardOrderCommand;
 import com.habitparty.application.usecases.reward.RewardQueueUseCase;
+import com.habitparty.application.usecases.reward.SetRewardGoalUseCase;
 import com.habitparty.application.usecases.reward.UpdateRewardCommand;
 import com.habitparty.application.usecases.reward.UpdateRewardGroupCommand;
 import com.habitparty.application.usecases.reward.UpdateRewardGroupUseCase;
@@ -60,7 +61,24 @@ public class RewardController implements RewardApi {
   private final UpdateRewardGroupUseCase updateRewardGroupUseCase;
   private final UpdateRewardUseCase updateRewardUseCase;
   private final RewardQueueUseCase rewardQueueUseCase;
+  private final SetRewardGoalUseCase setRewardGoalUseCase;
   private final UserTimeResolver userTimeResolver;
+
+  @Override
+  public ResponseEntity<RewardResponseDTO> setRewardGoal(
+      UUID rewardId,
+      AuthenticatedUser usuarioLogado) {
+    UUID userId = usuarioLogado.id();
+    Reward updatedReward = setRewardGoalUseCase.setGoal(rewardId, userId);
+    ZoneId userZone = userTimeResolver.resolveZone(userId);
+    return ResponseEntity.ok(toRewardResponseDto(updatedReward, userId, null, userZone));
+  }
+
+  @Override
+  public ResponseEntity<Void> clearRewardGoal(AuthenticatedUser usuarioLogado) {
+    setRewardGoalUseCase.clearGoal(usuarioLogado.id());
+    return ResponseEntity.noContent().build();
+  }
 
   @Override
   public ResponseEntity<Void> redeemReward(
@@ -108,20 +126,13 @@ public class RewardController implements RewardApi {
         requestDTO.hardcoreModeEnabled()
     );
     Reward createdReward = createRewardUseCase.execute(command, userId);
-    LocalDate userToday = createdReward.isDebt() ? userTimeResolver.resolveDate(userId) : null;
     ZoneId userZone = userTimeResolver.resolveZone(userId);
-    List<RewardQueueItem> createdQueueItems = RewardQueueItem.supportsQueue(createdReward)
-        ? rewardQueueUseCase.listForReward(createdReward.getId(), userId)
-        : List.of();
-    List<RewardQueueItemResponseDTO> queueDtos = !createdQueueItems.isEmpty()
-        ? toNullableQueueDtoList(
-            createdQueueItems,
-            userZone,
-            rewardQueueUseCase.getTrackedSecondsByItemIds(userId, createdQueueItems))
+    LocalDate userToday = createdReward.isDebt()
+        ? LocalDate.now(userTimeResolver.clock().withZone(userZone))
         : null;
 
     return ResponseEntity.status(HttpStatus.CREATED)
-        .body(RewardResponseDTO.fromDomain(createdReward, userToday, userZone, queueDtos));
+        .body(toRewardResponseDto(createdReward, userId, userToday, userZone));
   }
 
   @Override
@@ -205,16 +216,25 @@ public class RewardController implements RewardApi {
 
     ZoneId userZone = userTimeResolver.resolveZone(userId);
     List<Reward> updatedRewards = updateRewardGroupUseCase.execute(command, userId);
-    var queueByRewardId = rewardQueueUseCase.listByRewardIdForUser(userId, updatedRewards);
-    Map<UUID, Long> trackedById = queueByRewardId.isEmpty()
-        ? Map.of()
-        : rewardQueueUseCase.getTrackedSecondsByUserId(userId);
+    Reward canonicalReward = !updatedRewards.isEmpty() && RewardQueueItem.supportsQueue(updatedRewards.get(0))
+        ? updatedRewards.get(0)
+        : null;
+    List<RewardQueueItem> groupQueueItems = canonicalReward != null
+        ? rewardQueueUseCase.listForReward(canonicalReward.getId(), userId)
+        : List.of();
+    List<RewardQueueItemResponseDTO> canonicalQueueDtos = !groupQueueItems.isEmpty()
+        ? toNullableQueueDtoList(
+            groupQueueItems,
+            userZone,
+            rewardQueueUseCase.getTrackedSecondsByItemIds(userId, groupQueueItems))
+        : null;
+    UUID canonicalId = canonicalReward != null ? canonicalReward.getId() : null;
     List<RewardResponseDTO> responseList = updatedRewards.stream()
         .map(reward -> RewardResponseDTO.fromDomain(
             reward,
             null,
             userZone,
-            toNullableQueueDtoList(queueByRewardId.get(reward.getId()), userZone, trackedById)))
+            reward.getId().equals(canonicalId) ? canonicalQueueDtos : null))
         .toList();
 
     return ResponseEntity.ok(responseList);
@@ -241,18 +261,11 @@ public class RewardController implements RewardApi {
         dto.hardcoreModeEnabled()
     );
     Reward updatedReward = updateRewardUseCase.execute(rewardId, command, userId);
-    LocalDate userToday = updatedReward.isDebt() ? userTimeResolver.resolveDate(userId) : null;
     ZoneId userZone = userTimeResolver.resolveZone(userId);
-    List<RewardQueueItem> queueItems = RewardQueueItem.supportsQueue(updatedReward)
-        ? rewardQueueUseCase.listForReward(updatedReward.getId(), userId)
-        : List.of();
-    List<RewardQueueItemResponseDTO> queueDtos = !queueItems.isEmpty()
-        ? toNullableQueueDtoList(
-            queueItems,
-            userZone,
-            rewardQueueUseCase.getTrackedSecondsByItemIds(userId, queueItems))
+    LocalDate userToday = updatedReward.isDebt()
+        ? LocalDate.now(userTimeResolver.clock().withZone(userZone))
         : null;
-    return ResponseEntity.ok(RewardResponseDTO.fromDomain(updatedReward, userToday, userZone, queueDtos));
+    return ResponseEntity.ok(toRewardResponseDto(updatedReward, userId, userToday, userZone));
   }
 
   @Override
@@ -261,8 +274,10 @@ public class RewardController implements RewardApi {
     UUID userId = usuarioLogado.id();
     List<Reward> rewards = listUserRewardsUseCase.execute(userId);
     boolean hasDebts = rewards.stream().anyMatch(Reward::isDebt);
-    LocalDate userToday = hasDebts ? userTimeResolver.resolveDate(userId) : null;
     ZoneId userZone = userTimeResolver.resolveZone(userId);
+    LocalDate userToday = hasDebts
+        ? LocalDate.now(userTimeResolver.clock().withZone(userZone))
+        : null;
     var queueByRewardId = rewardQueueUseCase.listByRewardIdForUser(userId, rewards);
     Map<UUID, Long> trackedById = queueByRewardId.isEmpty()
         ? Map.of()
@@ -349,9 +364,27 @@ public class RewardController implements RewardApi {
   @Override
   public ResponseEntity<Void> clearCompletedRewardQueue(
       UUID rewardId,
+      boolean keepTracked,
       AuthenticatedUser usuarioLogado) {
-    rewardQueueUseCase.clearCompleted(rewardId, usuarioLogado.id());
+    rewardQueueUseCase.clearCompleted(rewardId, usuarioLogado.id(), keepTracked);
     return ResponseEntity.noContent().build();
+  }
+
+  private RewardResponseDTO toRewardResponseDto(
+      Reward reward,
+      UUID userId,
+      LocalDate userToday,
+      ZoneId userZone) {
+    List<RewardQueueItem> queueItems = RewardQueueItem.supportsQueue(reward)
+        ? rewardQueueUseCase.listForReward(reward.getId(), userId)
+        : List.of();
+    List<RewardQueueItemResponseDTO> queueDtos = !queueItems.isEmpty()
+        ? toNullableQueueDtoList(
+            queueItems,
+            userZone,
+            rewardQueueUseCase.getTrackedSecondsByItemIds(userId, queueItems))
+        : null;
+    return RewardResponseDTO.fromDomain(reward, userToday, userZone, queueDtos);
   }
 
   private List<RewardQueueItemResponseDTO> toNullableQueueDtoList(

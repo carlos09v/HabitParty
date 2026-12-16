@@ -98,7 +98,10 @@ function useInventoryItemCardPresentation(
   const reward = item.reward;
   const isActivelyInFocus = meta.isInFocus && !meta.isDepletedCoupon;
   const supportsQueuePicker = Boolean(
-    !meta.isMystery && !meta.isDepletedCoupon && onSelectQueueItem,
+    item.supportsQueue !== false &&
+      !meta.isMystery &&
+      !meta.isDepletedCoupon &&
+      onSelectQueueItem,
   );
   const handleSelectQueue = useCallback(() => {
     onSelectQueueItem?.(item);

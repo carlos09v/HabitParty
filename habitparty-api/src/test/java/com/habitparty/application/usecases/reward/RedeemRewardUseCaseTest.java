@@ -1,6 +1,7 @@
 package com.habitparty.application.usecases.reward;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
@@ -400,5 +401,48 @@ class RedeemRewardUseCaseTest {
     verify(userRepository, never()).save(any());
     verify(inventoryItemRepository, never()).save(any());
     verify(transactionHistoryRepository, never()).save(any());
+  }
+
+  @Test
+  @DisplayName("Ao resgatar a recompensa marcada como meta, deve desmarcá-la automaticamente")
+  void shouldUnmarkGoalWhenRedeemingGoalReward() {
+    Reward goalReward = new Reward(
+        rewardId,
+        userId,
+        "1 Ep. de Anime",
+        new BigDecimal("6.50"),
+        List.of(),
+        RewardType.SINGLE_USE,
+        0,
+        "tv",
+        null,
+        RewardCategory.ENTERTAINMENT,
+        null,
+        RewardPackageLevel.BASIC,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        false,
+        null,
+        null,
+        null,
+        null,
+        true);
+
+    when(rewardRepository.findById(rewardId)).thenReturn(Optional.of(goalReward));
+    when(userRepository.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
+    when(rewardRepository.existsHardcoreDebtByUserId(userId)).thenReturn(false);
+    when(inventoryItemRepository.countByUserId(userId)).thenReturn(0);
+    when(inventoryItemRepository.getMaxOrderIndex(userId)).thenReturn(-1);
+    when(inventoryItemRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+    useCase.execute(rewardId, userId);
+
+    assertFalse(goalReward.isGoal());
+    verify(rewardRepository).save(goalReward);
+    assertEquals(new BigDecimal("93.50"), user.getCurrentCoins());
   }
 }

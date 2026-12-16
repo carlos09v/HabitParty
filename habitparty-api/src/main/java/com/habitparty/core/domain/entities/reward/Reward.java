@@ -44,6 +44,7 @@ public class Reward implements OwnedByUser {
   private BigDecimal debtAccruedInterestCarry;
   private BigDecimal debtInterestPaidTotal;
   private LocalDateTime createdAt;
+  private boolean goal;
 
   public Reward(UUID id, UUID userId, String name, BigDecimal price, List<String> tags, RewardType type,
       int orderIndex, String icon, String description, RewardCategory category, Integer baseDurationMinutes,
@@ -112,6 +113,26 @@ public class Reward implements OwnedByUser {
       BigDecimal debtAccruedInterestCarry,
       BigDecimal debtInterestPaidTotal,
       LocalDateTime createdAt) {
+    this(id, userId, name, price, tags, type, orderIndex, icon, description, category, baseDurationMinutes,
+        packageLevel, lootItems, debtReferenceProfile, debtInterestStartedOn, debtInterestDailyRate,
+        debtInterestCapRate, debtGraceDays, hardcoreModeEnabled, debtOriginalPrincipal,
+        debtAccruedInterestCarry, debtInterestPaidTotal, createdAt, false);
+  }
+
+  public Reward(UUID id, UUID userId, String name, BigDecimal price, List<String> tags, RewardType type,
+      int orderIndex, String icon, String description, RewardCategory category, Integer baseDurationMinutes,
+      RewardPackageLevel packageLevel, List<MysteryBoxLootItem> lootItems,
+      DebtReferenceProfile debtReferenceProfile,
+      LocalDate debtInterestStartedOn,
+      BigDecimal debtInterestDailyRate,
+      BigDecimal debtInterestCapRate,
+      Integer debtGraceDays,
+      boolean hardcoreModeEnabled,
+      BigDecimal debtOriginalPrincipal,
+      BigDecimal debtAccruedInterestCarry,
+      BigDecimal debtInterestPaidTotal,
+      LocalDateTime createdAt,
+      boolean goal) {
     this.id = id;
     this.userId = userId;
     this.name = name;
@@ -123,6 +144,7 @@ public class Reward implements OwnedByUser {
     this.description = description;
     this.category = category;
     this.createdAt = createdAt;
+    this.goal = category != RewardCategory.DEBT && goal;
     this.debtReferenceProfile = category == RewardCategory.DEBT ? debtReferenceProfile : null;
     this.baseDurationMinutes = category == RewardCategory.DEBT
         ? normalizeDebtDurationMinutes(category, this.debtReferenceProfile, baseDurationMinutes)
@@ -412,6 +434,9 @@ public class Reward implements OwnedByUser {
     this.debtOriginalPrincipal = nextDebtOriginalPrincipal;
     this.debtAccruedInterestCarry = normalizeNonNegativeMoney(nextDebtAccruedInterestCarry);
     this.debtInterestPaidTotal = normalizeNonNegativeMoney(nextDebtInterestPaidTotal);
+    if (nextCategory == RewardCategory.DEBT) {
+      this.goal = false;
+    }
   }
 
   public void applyPartialDebtPayment(
@@ -454,6 +479,21 @@ public class Reward implements OwnedByUser {
           throw new DomainValidationException("O índice de ordem não pode ser negativo.");
       }
       this.orderIndex = newOrderIndex;
+  }
+
+  public boolean isGoal() {
+    return category != RewardCategory.DEBT && goal;
+  }
+
+  public void markAsGoal() {
+    if (isDebt()) {
+      throw new DomainValidationException("Dívidas não podem ser marcadas como meta de recompensa.");
+    }
+    this.goal = true;
+  }
+
+  public void unmarkAsGoal() {
+    this.goal = false;
   }
 
   // --- Getters  ---

@@ -14,6 +14,7 @@ import {
   buildInventoryStackKey,
   resolveOpenedMysteryBoxMetadata,
 } from "@/utils/inventoryMapper";
+import { getRewardQueueGroupKey } from "@/utils/rewardGrouping";
 import {
   BACKEND_TO_UI_PACKAGE,
   BACKEND_TO_UI_REWARD_TYPE,
@@ -183,6 +184,35 @@ export function upsertPhysicalItemIntoStacks(
 }
 
 /**
+ * Propaga a fila atualizada para todas as pilhas do inventário que pertencem
+ * à mesma recompensa ou ao mesmo grupo de pacotes (ex.: variantes de 30m e 60m).
+ */
+export function syncQueueItemsAcrossInventoryStacks(
+  items: InventoryItem[],
+  targetRewardId: string | undefined | null,
+  latestQueue: RewardQueueItemDTO[],
+): InventoryItem[] {
+  if (!targetRewardId) return items;
+  const sourceStack = items.find(
+    (stack) => (stack.rewardId || stack.reward.id) === targetRewardId,
+  );
+  const targetGroupKey = sourceStack
+    ? getRewardQueueGroupKey(sourceStack.reward)
+    : null;
+
+  return items.map((stack) => {
+    const stackRewardId = stack.rewardId || stack.reward.id;
+    const isSameGroup =
+      stackRewardId === targetRewardId ||
+      (targetGroupKey !== null &&
+        getRewardQueueGroupKey(stack.reward) === targetGroupKey);
+    return isSameGroup
+      ? { ...stack, reward: { ...stack.reward, queueItems: latestQueue } }
+      : stack;
+  });
+}
+
+/**
  * Atualiza otimisticamente o vínculo da fila em uma unidade física específica,
  * separando-a caso a pilha original possua `quantity > 1` (ou mesclando em pilha equivalente).
  */
@@ -194,12 +224,11 @@ export function applyQueueSelectionToInventoryStacks(
   const physicalItemId = updatedDto.inventoryItemId;
   const targetRewardId = updatedDto.rewardId;
 
-  const syncedQueueItems = items.map((stack) => {
-    const stackRewardId = stack.rewardId || stack.reward.id;
-    return targetRewardId && stackRewardId === targetRewardId
-      ? { ...stack, reward: { ...stack.reward, queueItems: latestQueue } }
-      : stack;
-  });
+  const syncedQueueItems = syncQueueItemsAcrossInventoryStacks(
+    items,
+    targetRewardId,
+    latestQueue,
+  );
 
   if (!physicalItemId) {
     return syncedQueueItems;
@@ -438,6 +467,7 @@ export function buildOpenedMysteryBoxTransition(params: {
     orderIndex: sourceBox?.itemOrderIndexes?.[0] ?? sourceBox?.orderIndex ?? 0,
     status: "AVAILABLE",
     quantity: 1,
+    supportsQueue: false,
     remainingSeconds: resolvedRemainingSeconds,
     reward: {
       id: prizeRewardId,

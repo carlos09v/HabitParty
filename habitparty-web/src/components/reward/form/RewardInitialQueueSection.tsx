@@ -14,9 +14,14 @@ import {
   RewardQueueTrackTimeBadge,
   RewardTrackTimeToggleButton,
 } from "@/components/reward/RewardQueueTrackTimeControls";
+import { useResolvedIsPremium } from "@/components/ui/CatalogItemShared";
 import { Input } from "@/components/ui/Input";
-import { REWARD_QUEUE_LIMITS } from "@/utils/rewardQueue";
-import { normalizeSafeExternalUrl, toSafeExternalUrl } from "@/utils/url";
+import {
+  getMaxPendingQueueItems,
+  REWARD_QUEUE_LIMITS,
+  validateQueueItemUrl,
+} from "@/utils/rewardQueue";
+import { toSafeExternalUrl } from "@/utils/url";
 
 export interface DraftInitialQueueItem {
   tempId: string;
@@ -48,26 +53,23 @@ export function RewardInitialQueueSection({
   const [error, setError] = useState<string | null>(null);
 
   const effectiveDraftTrackTime = supportsTrackTime && draftTrackTime;
+  const isPremium = useResolvedIsPremium(false);
+  const maxPendingItems = getMaxPendingQueueItems(isPremium);
 
-  const isLimitReached =
-    items.length >= REWARD_QUEUE_LIMITS.MAX_ITEMS_PER_GROUP;
+  const isLimitReached = items.length >= maxPendingItems;
   const open = isExpanded || items.length > 0;
 
   const handleAddDraft = () => {
     if (disabled || isLimitReached) return;
     const trimmedTitle = draftTitle.trim();
-    const rawUrl = draftUrl.trim();
     if (!trimmedTitle) return;
 
-    const normalizedUrl = rawUrl ? normalizeSafeExternalUrl(rawUrl) : null;
-    if (
-      rawUrl &&
-      (!normalizedUrl ||
-        normalizedUrl.length > REWARD_QUEUE_LIMITS.MAX_URL_LENGTH)
-    ) {
+    const urlCheck = validateQueueItemUrl(draftUrl);
+    if (!urlCheck.ok) {
       setError(t("initialQueueInvalidUrl"));
       return;
     }
+    const normalizedUrl = urlCheck.url;
 
     const normalizedKey = trimmedTitle.toLowerCase();
     const isDuplicate = items.some(
@@ -124,7 +126,7 @@ export function RewardInitialQueueSection({
           <span>{t("initialQueueLabel")}</span>
         </span>
         <span className="text-tiny font-mono tabular-nums text-neutral-400">
-          {items.length}/{REWARD_QUEUE_LIMITS.MAX_ITEMS_PER_GROUP}
+          {items.length}/{maxPendingItems}
         </span>
       </button>
 
@@ -132,7 +134,7 @@ export function RewardInitialQueueSection({
         <div className="flex flex-col gap-2 pt-1">
           <p className="text-tiny text-neutral-400 leading-snug">
             {t("initialQueueHint", {
-              max: REWARD_QUEUE_LIMITS.MAX_ITEMS_PER_GROUP,
+              max: maxPendingItems,
             })}
           </p>
 

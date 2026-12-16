@@ -5,6 +5,7 @@ import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
@@ -17,6 +18,8 @@ import com.habitparty.application.ports.RewardQueueItemRepository;
 import com.habitparty.application.ports.RewardRepository;
 import com.habitparty.application.ports.TransactionHistoryRepository;
 import com.habitparty.core.domain.entities.reward.Reward;
+import com.habitparty.core.domain.entities.reward.RewardGrouping;
+import com.habitparty.core.domain.entities.reward.RewardQueueItem;
 import com.habitparty.core.exceptions.DomainValidationException;
 import com.habitparty.core.exceptions.ResourceNotFoundException;
 
@@ -66,9 +69,29 @@ public class DeleteRewardGroupUseCase {
 
     List<UUID> idList = new ArrayList<>(uniqueIds);
     if (queuePort != null) {
-      int deletedQueueCount = queuePort.deleteAllAndCountByUserIdAndRewardIds(userIdLogado, idList);
-      if (deletedQueueCount > 0 && inventoryItemPort != null) {
-        inventoryItemPort.clearQueueItemForActiveItemsByRewardIds(userIdLogado, idList);
+      Map<String, Reward> survivingSiblingByGroupKey = new HashMap<>();
+      for (Reward existing : port.findAllByUserId(userIdLogado)) {
+        if (!uniqueIds.contains(existing.getId()) && RewardQueueItem.supportsQueue(existing)) {
+          survivingSiblingByGroupKey.putIfAbsent(RewardGrouping.groupKey(existing), existing);
+        }
+      }
+
+      List<UUID> orphanRewardIds = new ArrayList<>();
+      for (UUID rewardId : idList) {
+        Reward reward = rewardsById.get(rewardId);
+        Reward survivingSibling = survivingSiblingByGroupKey.get(RewardGrouping.groupKey(reward));
+        if (survivingSibling != null && !Objects.equals(survivingSibling.getId(), rewardId)) {
+          queuePort.reassignRewardIds(userIdLogado, List.of(rewardId), survivingSibling.getId());
+        } else {
+          orphanRewardIds.add(rewardId);
+        }
+      }
+
+      if (!orphanRewardIds.isEmpty()) {
+        int deletedQueueCount = queuePort.deleteAllAndCountByUserIdAndRewardIds(userIdLogado, orphanRewardIds);
+        if (deletedQueueCount > 0 && inventoryItemPort != null) {
+          inventoryItemPort.clearQueueItemForActiveItemsByRewardIds(userIdLogado, orphanRewardIds);
+        }
       }
     }
     if (deleteHistory) {

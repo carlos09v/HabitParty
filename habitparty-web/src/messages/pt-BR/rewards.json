@@ -211,6 +211,8 @@
       "confirmDefaultButton": "Confirmar abatimento"
     },
     "contextMenu": {
+      "setGoal": "Definir como meta",
+      "clearGoal": "Remover meta",
       "payPartial": "Abater parcialmente",
       "manageQueue": "Gerenciar lista",
       "addPackage": "Adicionar pacote",
@@ -256,7 +258,20 @@
       "serverError": "Erro de comunicação com o servidor.",
       "deleteSuccess": "Recompensa \"{title}\" excluída com sucesso!",
       "deleteGroupSuccess": "Card \"{title}\" ({count} pacotes) excluído com sucesso!",
-      "deleteError": "Erro ao excluir recompensa."
+      "deleteError": "Erro ao excluir recompensa.",
+      "goalSetSuccess": "\"{title}\" definida como sua meta!",
+      "goalClearedSuccess": "Meta removida.",
+      "goalUpdateError": "Erro ao atualizar meta."
+    },
+    "goalBanner": {
+      "label": "Meta atual",
+      "missingGamified": "Faltam {amount} moedas",
+      "missingProductivity": "Faltam {amount} créditos",
+      "lockedByDebt": "Loja travada por dívida prioritária",
+      "redeemButton": "Resgatar",
+      "selectTierButton": "Ver pacote",
+      "clearAria": "Remover meta atual",
+      "clearTitle": "Remover meta"
     }
   },
   "formModal": {
@@ -772,7 +787,8 @@
     "queueLoadFailed": "Falha ao carregar lista da recompensa.",
     "queueSaveFailed": "Falha ao salvar item na lista da recompensa.",
     "queueDeleteFailed": "Falha ao remover item da lista.",
-    "queueReorderFailed": "Falha ao reordenar lista da recompensa."
+    "queueReorderFailed": "Falha ao reordenar lista da recompensa.",
+    "goalUpdateFailed": "Falha ao atualizar meta de recompensa."
   },
   "queueModal": {
     "title": "Lista da Recompensa — {title}",
@@ -825,6 +841,25 @@
     "clearCompletedBtn": "Limpar concluídos",
     "clearCompletedError": "Não foi possível limpar os itens concluídos.",
     "clearCompletedSuccess": "Itens concluídos removidos da lista.",
+    "clearCompletedKeptTrackedSuccess": "Concluídos sem tempo removido(s); itens com tempo registrado foram mantidos.",
+    "pendingLimitReachedFree": "Limite de {max} itens pendentes no plano gratuito.",
+    "pendingLimitReachedPremium": "Limite máximo de {max} itens pendentes atingido.",
+    "upgradeLimitCta": "Expandir para 50 (Premium)",
+    "deleteTrackedModal": {
+      "title": "Remover item com tempo registrado?",
+      "description": "O item <strong>\"{title}\"</strong> possui <strong>{duration}</strong> acumulados no Foco.",
+      "consequence": "As sessões individuais continuarão salvas no histórico do Foco, mas o total deixará de aparecer nesta lista.",
+      "confirmText": "Remover da lista",
+      "cancelText": "Manter item"
+    },
+    "clearTrackedModal": {
+      "title": "Limpar itens concluídos?",
+      "description": "Existem <strong>{count}</strong> itens concluídos com tempo registrado (<strong>{duration}</strong> no total) entre os {total} concluídos.",
+      "keepTrackedLabel": "Manter itens concluídos com tempo registrado",
+      "keepTrackedHint": "Recomendado para preservar o histórico de horas nesta lista.",
+      "confirmText": "Limpar selecionados",
+      "cancelText": "Cancelar"
+    },
     "cancelEdit": "Cancelar",
     "saveEdit": "Salvar",
     "markPendingAria": "Marcar {title} como pendente",

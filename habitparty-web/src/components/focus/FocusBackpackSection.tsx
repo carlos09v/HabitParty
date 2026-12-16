@@ -1,6 +1,7 @@
 import { ArrowUpRight, Backpack, Package } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { memo } from "react";
 import { AppSectionHeader } from "@/components/ui/AppSectionHeader";
 import {
   APP_ACTION_GHOST,
@@ -25,7 +26,7 @@ interface FocusBackpackSectionProps {
   consumingItemIds?: Set<string>;
 }
 
-export function FocusBackpackSection({
+export const FocusBackpackSection = memo(function FocusBackpackSection({
   items,
   activeTargetId,
   selectedItemId,
@@ -150,4 +151,4 @@ export function FocusBackpackSection({
       </div>
     </section>
   );
-}
+});

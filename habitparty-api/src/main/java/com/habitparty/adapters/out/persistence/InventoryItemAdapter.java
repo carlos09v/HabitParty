@@ -3,6 +3,7 @@ package com.habitparty.adapters.out.persistence;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -10,6 +11,8 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Component;
 
 import com.habitparty.adapters.out.persistence.entities.InventoryItemJpaEntity;
@@ -24,6 +27,10 @@ public class InventoryItemAdapter implements InventoryItemRepository {
   private static final List<InventoryItemStatus> ACTIVE_BACKPACK_STATUSES = List.of(
       InventoryItemStatus.AVAILABLE,
       InventoryItemStatus.IN_FOCUS);
+  private static final List<InventoryItemStatus> PAST_BACKPACK_STATUSES = List.of(
+      InventoryItemStatus.CONSUMED,
+      InventoryItemStatus.DISCARDED);
+  private static final int MAX_PAST_SEARCH_LENGTH = 120;
 
   private final InventoryItemJpaRepository repository;
   private final InventoryItemMapper mapper;
@@ -105,6 +112,78 @@ public class InventoryItemAdapter implements InventoryItemRepository {
         .stream()
         .map(mapper::toDomain)
         .collect(Collectors.toList());
+  }
+
+  @Override
+  public PastInventoryPage findPastPage(
+      UUID userId,
+      List<InventoryItemStatus> statuses,
+      String search,
+      int page,
+      int size) {
+    int safePage = Math.max(0, page);
+    int safeSize = Math.min(100, Math.max(1, size));
+    String trimmedSearch = search == null ? "" : search.trim();
+    if (trimmedSearch.length() > MAX_PAST_SEARCH_LENGTH) {
+      trimmedSearch = trimmedSearch.substring(0, MAX_PAST_SEARCH_LENGTH);
+    }
+    String normalizedSearch = trimmedSearch.toLowerCase(Locale.ROOT);
+
+    long consumedCount = 0L;
+    long discardedCount = 0L;
+    for (Object[] row : repository.countPastByStatus(userId, PAST_BACKPACK_STATUSES)) {
+      if (row == null || row.length < 2 || row[0] == null || row[1] == null) {
+        continue;
+      }
+      long count = ((Number) row[1]).longValue();
+      if (row[0] == InventoryItemStatus.CONSUMED) {
+        consumedCount = count;
+      } else if (row[0] == InventoryItemStatus.DISCARDED) {
+        discardedCount = count;
+      }
+    }
+
+    PageRequest pageRequest = PageRequest.of(safePage, safeSize);
+    if (normalizedSearch.isEmpty()) {
+      long totalElements = 0L;
+      if (statuses.contains(InventoryItemStatus.CONSUMED)) {
+        totalElements += consumedCount;
+      }
+      if (statuses.contains(InventoryItemStatus.DISCARDED)) {
+        totalElements += discardedCount;
+      }
+      int totalPages = totalElements == 0L ? 0 : (int) Math.ceil((double) totalElements / safeSize);
+      List<InventoryItemJpaEntity> content = totalElements == 0L
+          ? List.of()
+          : repository.findPastWithoutSearchByUserId(userId, statuses, pageRequest);
+      return new PastInventoryPage(
+          content.stream().map(mapper::toDomain).toList(),
+          safePage,
+          safeSize,
+          totalElements,
+          totalPages,
+          consumedCount,
+          discardedCount);
+    }
+
+    String searchPattern = "%" + escapeLikePattern(normalizedSearch) + "%";
+    Page<InventoryItemJpaEntity> result = repository.findPastByUserId(
+        userId, statuses, searchPattern, pageRequest);
+    return new PastInventoryPage(
+        result.getContent().stream().map(mapper::toDomain).toList(),
+        result.getNumber(),
+        result.getSize(),
+        result.getTotalElements(),
+        result.getTotalPages(),
+        consumedCount,
+        discardedCount);
+  }
+
+  static String escapeLikePattern(String raw) {
+    return raw
+        .replace("\\", "\\\\")
+        .replace("%", "\\%")
+        .replace("_", "\\_");
   }
 
   @Override

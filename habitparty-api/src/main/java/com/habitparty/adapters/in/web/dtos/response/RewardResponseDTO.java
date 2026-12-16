@@ -10,7 +10,6 @@ import java.util.UUID;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.habitparty.application.usecases.common.UtcDateTimeMapper;
-import com.habitparty.core.domain.entities.User;
 import com.habitparty.core.domain.entities.reward.DebtInterestPolicy;
 import com.habitparty.core.domain.entities.reward.MysteryBoxLootItem;
 import com.habitparty.core.domain.entities.reward.Reward;
@@ -38,19 +37,11 @@ public record RewardResponseDTO(
     Boolean hardcoreModeEnabled,
     DebtInterestResponseDTO debtInterest,
     OffsetDateTime createdAt,
-    List<RewardQueueItemResponseDTO> queueItems
+    List<RewardQueueItemResponseDTO> queueItems,
+    Boolean isGoal
 ) {
-  public static RewardResponseDTO fromDomain(Reward reward) {
-    ZoneId defaultZone = ZoneId.of(User.DEFAULT_TIMEZONE);
-    return fromDomain(reward, LocalDate.now(defaultZone), defaultZone, null);
-  }
-
   public static RewardResponseDTO fromDomain(Reward reward, LocalDate userToday) {
     return fromDomain(reward, userToday, ZoneOffset.UTC, null);
-  }
-
-  public static RewardResponseDTO fromDomain(Reward reward, LocalDate userToday, ZoneId userZone) {
-    return fromDomain(reward, userToday, userZone, null);
   }
 
   public static RewardResponseDTO fromDomain(
@@ -85,7 +76,8 @@ public record RewardResponseDTO(
         hardcoreFlag,
         DebtInterestResponseDTO.fromSnapshot(debtSnapshot),
         createdAt,
-        safeQueueItems
+        safeQueueItems,
+        Boolean.valueOf(reward.isGoal())
     );
   }
 }

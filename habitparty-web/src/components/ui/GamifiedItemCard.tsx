@@ -16,6 +16,7 @@ import {
   CatalogSelectedQueueStrip,
 } from "@/components/ui/CatalogItemBadges";
 import {
+  CatalogGoalBadge,
   CatalogPrimaryActionButton,
   CatalogSecondaryActionButton,
   type CatalogSecondaryActionTone,
@@ -40,7 +41,7 @@ import type {
 import { cn } from "@/utils";
 import { resolveCatalogTypePresentation } from "@/utils/catalogItemVisuals";
 import { formatFocusMinutes } from "@/utils/focusFormatters";
-import { partitionQueueItems } from "@/utils/rewardQueue";
+import { summarizeCatalogQueue } from "@/utils/rewardQueue";
 
 export interface GamifiedItemCardProps {
   id: string;
@@ -95,6 +96,9 @@ export interface GamifiedItemCardProps {
   selectedQueueTitle?: string | null;
   selectedQueueUrl?: string | null;
   onSelectQueueItem?: () => void;
+  isGoal?: boolean;
+  hasGoalVariant?: boolean;
+  onToggleGoal?: () => void;
 }
 
 interface GamifiedItemCardContentProps extends GamifiedItemCardProps {
@@ -144,6 +148,9 @@ function GamifiedItemCardContent({
   selectedQueueTitle,
   selectedQueueUrl,
   onSelectQueueItem,
+  isGoal = false,
+  hasGoalVariant = false,
+  onToggleGoal,
   context,
 }: GamifiedItemCardContentProps) {
   const t = useTranslations("ui.itemCatalog");
@@ -235,19 +242,20 @@ function GamifiedItemCardContent({
   );
 
   const OwnedIcon = isGamified ? Backpack : Package;
-  const queueSummary =
-    !isDebtCategory && (queueItems?.length ?? 0) > 0
-      ? partitionQueueItems(queueItems)
-      : null;
-  const queueTotalCount = queueItems?.length ?? 0;
-  const queuePendingCount = queueSummary?.pending.length ?? 0;
-  const nextPendingQueueItem = onOpenQueue
-    ? (queueSummary?.nextPending ?? null)
-    : null;
-  const showQueueStrip = Boolean(
-    selectedQueueTitle ||
-      (onSelectQueueItem && (hasQueueItems ?? (queueItems?.length ?? 0) > 0)),
-  );
+  const {
+    queueSummary,
+    queueTotalCount,
+    queuePendingCount,
+    nextPendingQueueItem,
+    showQueueStrip,
+  } = summarizeCatalogQueue({
+    isDebtCategory,
+    queueItems,
+    hasOpenQueue: Boolean(onOpenQueue),
+    selectedQueueTitle,
+    hasSelectQueueItem: Boolean(onSelectQueueItem),
+    hasQueueItems,
+  });
   const showQueuePreview = Boolean(
     !showQueueStrip && onOpenQueue && nextPendingQueueItem,
   );
@@ -271,8 +279,12 @@ function GamifiedItemCardContent({
             : "border-sky-600/50 bg-sky-500/5 dark:border-info/45 dark:bg-info/6"
           : isDebtCategory
             ? "border-rose-500/45 hover:border-rose-500/70 bg-rose-500/4 dark:border-rose-500/45 dark:hover:border-rose-400/70 dark:bg-rose-500/6"
-            : packageBorderClass ||
-              "hover:bg-card-hover dark:hover:bg-surface/80 hover:border-neutral-500/80 dark:hover:border-white/20 colorful:hover:border-primary/45 colorful:dark:hover:border-primary-light/40",
+            : hasGoalVariant || isGoal
+              ? isGamified
+                ? "border-amber-500/60 bg-amber-500/4 dark:border-gold/55 dark:bg-gold/5 hover:border-amber-500/80 dark:hover:border-gold/75"
+                : "border-primary/55 bg-primary/4 dark:border-primary-light/50 dark:bg-primary/8 hover:border-primary/75 dark:hover:border-primary-light/70"
+              : packageBorderClass ||
+                "hover:bg-card-hover dark:hover:bg-surface/80 hover:border-neutral-500/80 dark:hover:border-white/20 colorful:hover:border-primary/45 colorful:dark:hover:border-primary-light/40",
         onDoubleClick && "cursor-pointer",
         isDeleteChecking && "opacity-75 pointer-events-none cursor-wait",
         isDragging &&
@@ -335,6 +347,7 @@ function GamifiedItemCardContent({
             {(isDebtCategory ||
               dragHandleProps ||
               mysteryPopover ||
+              onToggleGoal ||
               onContextMenu ||
               isDeleteChecking) && (
               <div className="flex items-center gap-0.5 shrink-0 -mr-1 -mt-0.5">
@@ -346,6 +359,8 @@ function GamifiedItemCardContent({
                   mysteryPopover={mysteryPopover}
                   isGamified={isGamified}
                   isDeleteChecking={isDeleteChecking}
+                  isGoal={isGoal}
+                  onToggleGoal={onToggleGoal}
                   onContextMenu={onContextMenu}
                 />
               </div>
@@ -360,6 +375,15 @@ function GamifiedItemCardContent({
               inUse={inUse}
               isGamified={isGamified}
             />
+
+            {(isGoal || hasGoalVariant) && !isDebtCategory && (
+              <CatalogGoalBadge
+                isGoal={isGoal}
+                isGamified={isGamified}
+                label={t("goalBadge")}
+                otherTierTooltip={t("goalOtherTierTooltip")}
+              />
+            )}
 
             {!isDebtCategory && (
               <span
@@ -509,6 +533,7 @@ function GamifiedItemCardContent({
             <CatalogQueuePreviewStrip
               nextTitle={nextPendingQueueItem.title}
               nextUrl={nextPendingQueueItem.url}
+              nextTrackedSeconds={nextPendingQueueItem.trackedSeconds}
               onOpenQueue={onOpenQueue}
               variant="card"
             />

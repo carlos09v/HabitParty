@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, PieChart } from "lucide-react";
+import { PieChart } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import {
@@ -23,7 +23,6 @@ interface FocusActivityDistributionProps {
   totalDurationByActivityId: Record<string, number>;
   selectedActivityId?: string | null;
   onSelectActivity?: (activityId: string | null) => void;
-  collapsible?: boolean;
 }
 
 const SECONDARY_BAR_COLORS = [
@@ -41,12 +40,10 @@ export function FocusActivityDistribution({
   totalDurationByActivityId,
   selectedActivityId = null,
   onSelectActivity,
-  collapsible = true,
 }: FocusActivityDistributionProps) {
   const t = useTranslations("focus.activityDistribution");
   const { isGamified } = useExperienceMode();
   const [period, setPeriod] = useState<DistributionPeriod>("SEMANA");
-  const [isExpanded, setIsExpanded] = useState(!collapsible);
 
   const activityById = useMemo(
     () => new Map(activities.map((act) => [act.id, act])),
@@ -59,20 +56,6 @@ export function FocusActivityDistribution({
       : period === "SEMANA"
         ? weekDurationByActivityId
         : totalDurationByActivityId;
-
-  const hasAnyDataAcrossPeriods = useMemo(() => {
-    const hasPositive = (m: Record<string, number>) =>
-      Object.values(m).some((v) => v > 0);
-    return (
-      hasPositive(todayDurationByActivityId) ||
-      hasPositive(weekDurationByActivityId) ||
-      hasPositive(totalDurationByActivityId)
-    );
-  }, [
-    todayDurationByActivityId,
-    weekDurationByActivityId,
-    totalDurationByActivityId,
-  ]);
 
   const rows = useMemo(() => {
     const entries = Object.entries(activeDurationMap)
@@ -107,175 +90,112 @@ export function FocusActivityDistribution({
     };
   }, [activeDurationMap, activityById, isGamified, t]);
 
-  if (collapsible && !hasAnyDataAcrossPeriods) {
-    return null;
-  }
-
-  const showContent = !collapsible || isExpanded;
-  const topItem = rows.items[0] ?? null;
-
   return (
     <div className="app-card rounded-xl shrink-0 overflow-hidden">
-      {collapsible ? (
-        <button
-          type="button"
-          aria-expanded={isExpanded}
-          onClick={() => setIsExpanded((prev) => !prev)}
-          className="w-full flex items-center justify-between gap-2 px-3 py-2 text-left hover:bg-neutral-50/5 transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
-        >
-          <div className="flex items-center gap-1.5 min-w-0">
-            <PieChart
-              size={13}
-              className="text-primary dark:text-primary-light shrink-0"
-              aria-hidden="true"
-            />
-            <span className="text-xs font-bold text-neutral-50 truncate">
-              {t("title")}
-            </span>
-          </div>
-
-          <div className="flex items-center gap-1.5 shrink-0">
-            {!isExpanded && topItem && (
-              <span className="font-mono text-label-g font-semibold text-neutral-300 truncate max-w-32 tabular-nums">
-                {topItem.name} · {topItem.percent}%
-              </span>
-            )}
-            <ChevronDown
-              size={14}
-              aria-hidden="true"
-              className={cn(
-                "text-neutral-400 transition-transform duration-200 shrink-0",
-                isExpanded && "rotate-180",
-              )}
-            />
-          </div>
-        </button>
-      ) : (
-        <div className="flex items-center justify-between gap-2 px-3.5 pt-3 pb-1.5">
-          <div className="flex items-center gap-1.5 min-w-0">
-            <PieChart
-              size={14}
-              className="text-primary dark:text-primary-light shrink-0"
-              aria-hidden="true"
-            />
-            <h3 className="text-body-s font-bold text-neutral-50 truncate">
-              {t("title")}
-            </h3>
-          </div>
-          <span className="font-mono text-label-g font-semibold text-neutral-300 tabular-nums shrink-0">
-            {formatFocusMinutes(rows.totalMinutes)}
-          </span>
+      <div className="flex items-center justify-between gap-2 px-3.5 pt-3 pb-1.5">
+        <div className="flex items-center gap-1.5 min-w-0">
+          <PieChart
+            size={14}
+            className="text-primary dark:text-primary-light shrink-0"
+            aria-hidden="true"
+          />
+          <h3 className="text-body-s font-bold text-neutral-50 truncate">
+            {t("title")}
+          </h3>
         </div>
-      )}
+        <span className="font-mono text-label-g font-semibold text-neutral-300 tabular-nums shrink-0">
+          {formatFocusMinutes(rows.totalMinutes)}
+        </span>
+      </div>
 
-      {showContent && (
-        <div
-          className={cn(
-            "flex flex-col gap-2.5 px-3.5 pb-3.5",
-            collapsible
-              ? "pt-2 border-t border-neutral-700/70 dark:border-white/9"
-              : "pt-1",
-          )}
-        >
-          <div className="flex items-center justify-between gap-2">
-            <div className={APP_SEGMENT_CONTAINER}>
-              {(
-                [
-                  { id: "HOJE", label: t("today") },
-                  { id: "SEMANA", label: t("week") },
-                  { id: "TOTAL", label: t("total") },
-                ] as const
-              ).map((tab) => {
-                const active = period === tab.id;
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => setPeriod(tab.id)}
-                    className={cn(
-                      "px-2 py-0.5 rounded-md text-label-g transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
-                      active ? APP_SEGMENT_ACTIVE : APP_SEGMENT_INACTIVE,
-                    )}
-                  >
-                    {tab.label}
-                  </button>
-                );
-              })}
-            </div>
-            {collapsible && (
-              <span className="font-mono text-label-g font-semibold text-neutral-300 tabular-nums">
-                {formatFocusMinutes(rows.totalMinutes)}
-              </span>
-            )}
+      <div className="flex flex-col gap-2.5 px-3.5 pb-3.5 pt-1">
+        <div className="flex items-center justify-between gap-2">
+          <div className={APP_SEGMENT_CONTAINER}>
+            {(
+              [
+                { id: "HOJE", label: t("today") },
+                { id: "SEMANA", label: t("week") },
+                { id: "TOTAL", label: t("total") },
+              ] as const
+            ).map((tab) => {
+              const active = period === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setPeriod(tab.id)}
+                  className={cn(
+                    "px-2 py-0.5 rounded-md text-label-g transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
+                    active ? APP_SEGMENT_ACTIVE : APP_SEGMENT_INACTIVE,
+                  )}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
           </div>
+        </div>
 
-          {rows.items.length === 0 ? (
-            <p className="text-label-g text-neutral-400 text-center py-2">
-              {t("emptyPeriod")}
-            </p>
-          ) : (
-            <div
-              className={cn(
-                "flex flex-col gap-2",
-                collapsible &&
-                  "max-h-40 overflow-y-auto custom-scrollbar pr-0.5",
-              )}
-            >
-              {rows.items.map((item) => {
-                const IconComp = getFocusIcon(item.icon);
-                const isSelected = selectedActivityId === item.activityId;
-                const canFilter = Boolean(onSelectActivity && item.exists);
+        {rows.items.length === 0 ? (
+          <p className="text-label-g text-neutral-400 text-center py-2">
+            {t("emptyPeriod")}
+          </p>
+        ) : (
+          <div className="flex flex-col gap-2">
+            {rows.items.map((item) => {
+              const IconComp = getFocusIcon(item.icon);
+              const isSelected = selectedActivityId === item.activityId;
+              const canFilter = Boolean(onSelectActivity && item.exists);
 
-                return (
-                  <button
-                    key={item.activityId}
-                    type="button"
-                    disabled={!canFilter}
-                    onClick={() =>
-                      canFilter &&
-                      onSelectActivity?.(isSelected ? null : item.activityId)
-                    }
-                    title={canFilter ? t("filterActivityTitle") : undefined}
-                    className={cn(
-                      "w-full flex flex-col gap-1 text-left rounded-lg p-1.5 -mx-1 transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
-                      canFilter && "hover:bg-neutral-50/5 cursor-pointer",
-                      isSelected &&
-                        "bg-primary/10 dark:bg-primary/18 ring-1 ring-primary/50",
-                    )}
-                  >
-                    <div className="flex items-center justify-between gap-2 text-label-g">
-                      <span className="inline-flex items-center gap-1.5 min-w-0 font-semibold text-neutral-100">
-                        <IconComp
-                          size={12}
-                          className="text-neutral-400 shrink-0"
-                          aria-hidden="true"
-                        />
-                        <span className="truncate">{item.name}</span>
-                      </span>
-                      <span className="font-mono text-neutral-200 font-semibold tabular-nums shrink-0">
-                        {formatFocusMinutes(item.minutes)}{" "}
-                        <span className="text-neutral-400 font-normal">
-                          ({item.percent}%)
-                        </span>
-                      </span>
-                    </div>
-                    <div className="w-full h-1.5 rounded-full bg-neutral-700/60 dark:bg-white/10 overflow-hidden">
-                      <div
-                        className={cn(
-                          "h-full rounded-full transition-[width] duration-300",
-                          item.colorClass,
-                        )}
-                        style={{ width: `${item.percent}%` }}
+              return (
+                <button
+                  key={item.activityId}
+                  type="button"
+                  disabled={!canFilter}
+                  onClick={() =>
+                    canFilter &&
+                    onSelectActivity?.(isSelected ? null : item.activityId)
+                  }
+                  title={canFilter ? t("filterActivityTitle") : undefined}
+                  className={cn(
+                    "w-full flex flex-col gap-1 text-left rounded-lg p-1.5 -mx-1 transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
+                    canFilter && "hover:bg-neutral-50/5 cursor-pointer",
+                    isSelected &&
+                      "bg-primary/10 dark:bg-primary/18 ring-1 ring-primary/50",
+                  )}
+                >
+                  <div className="flex items-center justify-between gap-2 text-label-g">
+                    <span className="inline-flex items-center gap-1.5 min-w-0 font-semibold text-neutral-100">
+                      <IconComp
+                        size={12}
+                        className="text-neutral-400 shrink-0"
+                        aria-hidden="true"
                       />
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      )}
+                      <span className="truncate">{item.name}</span>
+                    </span>
+                    <span className="font-mono text-neutral-200 font-semibold tabular-nums shrink-0">
+                      {formatFocusMinutes(item.minutes)}{" "}
+                      <span className="text-neutral-400 font-normal">
+                        ({item.percent}%)
+                      </span>
+                    </span>
+                  </div>
+                  <div className="w-full h-1.5 rounded-full bg-neutral-700/60 dark:bg-white/10 overflow-hidden">
+                    <div
+                      className={cn(
+                        "h-full rounded-full transition-[width] duration-300",
+                        item.colorClass,
+                      )}
+                      style={{ width: `${item.percent}%` }}
+                    />
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

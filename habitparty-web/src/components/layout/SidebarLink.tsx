@@ -12,7 +12,7 @@ interface SidebarLinkProps {
   label: string;
   children: ReactNode;
   badge?: number | string;
-  badgeVariant?: "default" | "gold";
+  badgeVariant?: "default" | "gold" | "success";
   compact?: boolean;
   prominent?: boolean;
   isMobile?: boolean;
@@ -26,7 +26,7 @@ interface SidebarLinkContentProps {
   isActive: boolean;
   showBadge: boolean;
   badge?: number | string;
-  badgeVariant: "default" | "gold";
+  badgeVariant: "default" | "gold" | "success";
   compact: boolean;
   prominent: boolean;
   isMobile: boolean;
@@ -118,9 +118,11 @@ function SidebarLinkContent({
         <span
           className={cn(
             "px-1.5 py-0.5 rounded-full font-mono text-tiny font-semibold tabular-nums shrink-0 transition-colors",
-            badgeVariant === "gold" || isHighlighted
-              ? "bg-primary text-on-primary"
-              : "bg-surface dark:bg-white/10 text-neutral-200 border border-neutral-700/80 dark:border-white/15 group-hover:border-primary/40 dark:group-hover:border-primary-light/40 group-hover:text-primary dark:group-hover:text-primary-light",
+            badgeVariant === "success"
+              ? "bg-emerald-500/15 text-success-300 border border-emerald-500/35 dark:text-emerald-300"
+              : badgeVariant === "gold" || isHighlighted
+                ? "bg-primary text-on-primary"
+                : "bg-surface dark:bg-white/10 text-neutral-200 border border-neutral-700/80 dark:border-white/15 group-hover:border-primary/40 dark:group-hover:border-primary-light/40 group-hover:text-primary dark:group-hover:text-primary-light",
           )}
         >
           {badge}
@@ -144,9 +146,12 @@ export function SidebarLink({
   const pathname = usePathname();
   const hrefPathname = href.split("?")[0];
   const isActive = pathname === hrefPathname;
+  const isNonEmptyStringBadge =
+    typeof badge === "string" && badge.trim().length > 0;
   const numBadge = typeof badge === "number" ? badge : Number(badge);
   const showBadge =
-    badge !== undefined && !Number.isNaN(numBadge) && numBadge > 0;
+    badge !== undefined &&
+    (isNonEmptyStringBadge || (!Number.isNaN(numBadge) && numBadge > 0));
 
   return (
     <li>

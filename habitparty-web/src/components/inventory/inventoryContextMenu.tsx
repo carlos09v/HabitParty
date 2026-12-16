@@ -72,7 +72,10 @@ export function buildInventoryContextMenuItems({
     isDiscarding;
 
   const queueSelectAction: ContextMenuItem | null =
-    !isMystery && !isDepletedCoupon && onSelectQueueItem
+    target.supportsQueue !== false &&
+    !isMystery &&
+    !isDepletedCoupon &&
+    onSelectQueueItem
       ? {
           label: t("contextMenu.selectQueueItem"),
           icon: <ListChecks size={15} />,

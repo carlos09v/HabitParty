@@ -99,11 +99,11 @@ public class RewardQueueItemAdapter implements RewardQueueItemRepository {
   }
 
   @Override
-  public int countByUserIdAndRewardIds(UUID userId, Collection<UUID> rewardIds) {
+  public int countPendingByUserIdAndRewardIds(UUID userId, Collection<UUID> rewardIds) {
     if (userId == null || rewardIds == null || rewardIds.isEmpty()) {
       return 0;
     }
-    return repository.countByUserIdAndRewardIdIn(userId, rewardIds);
+    return repository.countByUserIdAndRewardIdInAndCompletedFalse(userId, rewardIds);
   }
 
   @Override
@@ -148,6 +148,18 @@ public class RewardQueueItemAdapter implements RewardQueueItemRepository {
       return 0;
     }
     return repository.deleteCompletedByUserIdAndRewardIdIn(userId, rewardIds);
+  }
+
+  @Override
+  public int deleteCompletedByUserIdAndRewardIdsExcluding(
+      UUID userId, Collection<UUID> rewardIds, Collection<UUID> excludedIds) {
+    if (userId == null || rewardIds == null || rewardIds.isEmpty()) {
+      return 0;
+    }
+    if (excludedIds == null || excludedIds.isEmpty()) {
+      return repository.deleteCompletedByUserIdAndRewardIdIn(userId, rewardIds);
+    }
+    return repository.deleteCompletedByUserIdAndRewardIdInExcludingIds(userId, rewardIds, excludedIds);
   }
 
   @Override

@@ -88,7 +88,8 @@ export function HistoryWelcomeCard({
   const highlightSpending =
     (currentTab === "SHOPPING" ||
       currentDirection === "OUT" ||
-      hasRewardFilter) &&
+      hasRewardFilter ||
+      summary.goldEarned === 0) &&
     summary.goldSpent > 0;
 
   const highlightXpLoss =

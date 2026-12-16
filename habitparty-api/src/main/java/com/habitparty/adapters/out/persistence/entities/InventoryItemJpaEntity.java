@@ -92,6 +92,12 @@ public class InventoryItemJpaEntity extends BaseUuidJpaEntity {
   @Column(name = "acquired_at", nullable = false, updatable = false)
   private LocalDateTime acquiredAt;
 
+  @Column(name = "resolved_at")
+  private LocalDateTime resolvedAt;
+
+  @Column(name = "original_duration_seconds")
+  private Integer originalDurationSeconds;
+
   @Version
   @Setter(AccessLevel.NONE)
   @Column(name = "version", nullable = false, columnDefinition = "bigint default 0")

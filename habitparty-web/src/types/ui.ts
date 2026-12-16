@@ -182,6 +182,7 @@ export interface WelcomeCardProps {
   storageKey?: string;
   dismissible?: boolean;
   onDismiss?: () => void;
+  bottomSlot?: ReactNode;
 }
 
 export type LoadingVariant = "spinner" | "dots" | "skeleton" | "overlay";

@@ -692,7 +692,11 @@
       "rewardsBridgeBackpackLabelProductivity": "Disponível",
       "activeDebtsLabel": "{count, plural, one {1 dívida ativa} other {# dívidas ativas}}",
       "activeDebtsLinkTitle": "Você possui {count, plural, one {1 dívida ativa} other {# dívidas ativas}} somando {total}. Clique para pagar.",
-      "activeDebtsLinkTitleWithInterest": "Você possui {count, plural, one {1 dívida ativa} other {# dívidas ativas}} somando {total} (amanhã +{tomorrow}). Clique para pagar."
+      "activeDebtsLinkTitleWithInterest": "Você possui {count, plural, one {1 dívida ativa} other {# dívidas ativas}} somando {total} (amanhã +{tomorrow}). Clique para pagar.",
+      "goalLabel": "Meta",
+      "goalReady": "Pronta!",
+      "goalLocked": "Travada",
+      "goalLinkTitle": "Meta atual: {title} ({current} / {price}). Clique para abrir Recompensas."
     },
     "partyWidget": {
       "title": "Party & Amigos",

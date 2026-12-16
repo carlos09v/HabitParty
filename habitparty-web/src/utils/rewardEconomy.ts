@@ -185,21 +185,40 @@ export function getCategoryPriceMultiplier(
   return 1;
 }
 
+/**
+ * Arredonda um preço sugerido mantendo cara de vitrine de recompensas
+ * (alinhado às denominações de moedas ganhas no app: 0,25 / 0,50 / 1,00):
+ * - Abaixo de 3: múltiplos de 0,25 (mínimo 0,25)
+ * - De 3 até < 10: múltiplos de 0,50
+ * - A partir de 10: inteiro mais próximo
+ */
+export function roundSuggestedPrice(rawValue: number): number {
+  if (!Number.isFinite(rawValue) || rawValue <= 0) {
+    return 1;
+  }
+  if (rawValue < 3) {
+    return Math.max(0.25, Math.round(rawValue * 4) / 4);
+  }
+  if (rawValue < 10) {
+    return Math.round(rawValue * 2) / 2;
+  }
+  return Math.round(rawValue);
+}
+
 export function adjustSuggestedPriceForCategory(
   basePrice: number,
   category?: RewardCategory | string | null,
   rewardType: RewardType | string = "TimeBased",
 ): number {
-  return Math.max(
-    1,
-    Math.round(basePrice * getCategoryPriceMultiplier(category, rewardType)),
+  return roundSuggestedPrice(
+    basePrice * getCategoryPriceMultiplier(category, rewardType),
   );
 }
 
 /**
  * Calcula o preço sugerido calibrado para um cupom de tempo (TimeBased)
  * mantendo custo por minuto consistente, desconto progressivo leve para pacotes maiores
- * e ajuste opcional pelo perfil da categoria.
+ * e ajuste pelo perfil da categoria sem duplo arredondamento.
  */
 export function calculateSuggestedCouponPrice(
   minutes: number,
@@ -214,15 +233,15 @@ export function calculateSuggestedCouponPrice(
   else if (safeMin === 240) basePrice = 50;
   else if (safeMin === 480) basePrice = 95;
   else if (safeMin < 30) {
-    basePrice = Math.max(1, Math.round(safeMin * (8 / 30)));
+    basePrice = safeMin * (8 / 30);
   } else if (safeMin < 60) {
-    basePrice = Math.round(8 + ((safeMin - 30) / 30) * 7);
+    basePrice = 8 + ((safeMin - 30) / 30) * 7;
   } else if (safeMin < 180) {
-    basePrice = Math.round(15 + ((safeMin - 60) / 120) * 25);
+    basePrice = 15 + ((safeMin - 60) / 120) * 25;
   } else if (safeMin < 480) {
-    basePrice = Math.round(40 + ((safeMin - 180) / 300) * 55);
+    basePrice = 40 + ((safeMin - 180) / 300) * 55;
   } else {
-    basePrice = Math.round(safeMin * 0.2);
+    basePrice = safeMin * 0.2;
   }
 
   return adjustSuggestedPriceForCategory(basePrice, category, "TimeBased");
@@ -430,5 +449,42 @@ export function analyzeRewardPrice({
     status: "ok",
     categoryProfile,
     categoryAdjustmentPercent,
+  };
+}
+
+export interface RewardGoalProgress {
+  price: number;
+  clampedCoins: number;
+  isReady: boolean;
+  missingAmount: number;
+  percent: number;
+}
+
+export function calculateRewardGoalProgress(
+  rawPrice: number | null | undefined,
+  currentCoins: number,
+): RewardGoalProgress {
+  const price = Math.max(0, rawPrice ?? 0);
+  const clampedCoins = Math.max(0, currentCoins);
+  const isReady = price > 0 && clampedCoins >= price;
+  const missingAmount =
+    price > 0 && !isReady
+      ? Math.max(0.01, Math.round((price - clampedCoins) * 100) / 100)
+      : 0;
+  const percent =
+    price <= 0
+      ? 100
+      : isReady
+        ? 100
+        : clampedCoins <= 0
+          ? 0
+          : Math.min(99, Math.max(3, Math.round((clampedCoins / price) * 100)));
+
+  return {
+    price,
+    clampedCoins,
+    isReady,
+    missingAmount,
+    percent,
   };
 }

@@ -107,6 +107,7 @@ export function WelcomeCard({
   storageKey,
   dismissible,
   onDismiss,
+  bottomSlot,
 }: WelcomeCardProps) {
   const t = useTranslations("ui.welcomeCard");
   const { isGamified } = useExperienceMode();
@@ -185,10 +186,18 @@ export function WelcomeCard({
 
   // Mantem respeito a ocultacao configurada em WelcomeCardsSettings,
   // preservando um <h1> semantico invisivel para leitores de tela quando headingLevel === "h1"
+  // e mantendo banners funcionais (`bottomSlot`) visiveis quando houver conteudo.
   if (storageKey && isCardHidden(storageKey)) {
-    return headingLevel === "h1" ? (
-      <h1 className="sr-only">{resolvedTitle}</h1>
-    ) : null;
+    return (
+      <>
+        {headingLevel === "h1" && <h1 className="sr-only">{resolvedTitle}</h1>}
+        {bottomSlot && (
+          <div className="app-card w-full shrink-0 rounded-2xl px-4 py-3 empty:hidden">
+            {bottomSlot}
+          </div>
+        )}
+      </>
+    );
   }
 
   const isDismissible =
@@ -362,6 +371,12 @@ export function WelcomeCard({
             />
           </div>
         </div>
+
+        {bottomSlot && (
+          <div className="mt-3 pt-3 border-t border-neutral-700/70 dark:border-white/9 colorful:border-primary/20 colorful:dark:border-primary-light/16 empty:hidden">
+            {bottomSlot}
+          </div>
+        )}
       </section>
 
       {/* Popover Sob Demanda: Guia Rapido da Tela */}

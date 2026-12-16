@@ -16,7 +16,6 @@ import { toRewardTypeMessageKey } from "@/utils/rewardMapper";
 
 export interface RewardQueueModalTarget {
   rewardId: string;
-  rewardIds: Set<string>;
   title: string;
   supportsTrackTime: boolean;
   initialItems: RewardQueueItemDTO[];
@@ -33,16 +32,12 @@ export function useRewardQueueModal({ setRewards }: UseRewardQueueModalParams) {
   const handleOpenQueueModal = useCallback(
     (reward: Reward, groupContext?: RewardGroupContext) => {
       if (isDebtReward(reward)) return;
-      const variantIds = groupContext?.variants?.length
-        ? groupContext.variants.map((v) => v.id)
-        : [reward.id];
       const mergedItems =
         reward.queueItems ??
         groupContext?.variants.find((v) => v.queueItems?.length)?.queueItems ??
         [];
       setQueueModalTarget({
         rewardId: reward.id,
-        rewardIds: new Set(variantIds),
         title: groupContext?.displayTitle || reward.title,
         supportsTrackTime: toRewardTypeMessageKey(reward.type) === "TimeBased",
         initialItems: mergedItems,

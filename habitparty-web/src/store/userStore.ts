@@ -125,6 +125,8 @@ export interface UserState {
   todayMetricsDate: string | null;
   todayTaskCompleted: boolean;
   todayFocusMinutes: number;
+  todayTasksCompleted: number;
+  todayTasksTotal: number;
   achievementCheckSeq: number;
   achievementSessionEpoch: number;
   setUser: (user: UserResponseDTO | null) => void;
@@ -142,6 +144,11 @@ export interface UserState {
   ) => void;
   recordFocusMinutesToday: (durationMinutes: number, todayIso: string) => void;
   adjustFocusMinutesToday: (deltaMinutes: number, todayIso: string) => void;
+  setTodayTasksProgress: (
+    todayIso: string,
+    completed: number,
+    total: number,
+  ) => void;
   setIsPremium: (isPremium: boolean) => void;
   togglePremium: () => void;
   triggerAchievementCheck: () => void;
@@ -156,6 +163,8 @@ export const useUserStore = create<UserState>((set) => ({
   todayMetricsDate: null,
   todayTaskCompleted: false,
   todayFocusMinutes: 0,
+  todayTasksCompleted: 0,
+  todayTasksTotal: 0,
   achievementCheckSeq: 0,
   achievementSessionEpoch: 0,
   setUser: (user) =>
@@ -256,6 +265,23 @@ export const useUserStore = create<UserState>((set) => ({
     ),
   adjustFocusMinutesToday: (deltaMinutes, todayIso) =>
     set((state) => applyFocusMinutesDelta(state, deltaMinutes, todayIso)),
+  setTodayTasksProgress: (todayIso, completed, total) =>
+    set((state) => {
+      const nextCompleted = Math.max(0, Math.round(completed));
+      const nextTotal = Math.max(0, Math.round(total));
+      if (
+        state.todayMetricsDate === todayIso &&
+        state.todayTasksCompleted === nextCompleted &&
+        state.todayTasksTotal === nextTotal
+      ) {
+        return state;
+      }
+      return {
+        todayMetricsDate: todayIso,
+        todayTasksCompleted: nextCompleted,
+        todayTasksTotal: nextTotal,
+      };
+    }),
   setIsPremium: (is_Premium) => set({ is_Premium }),
   togglePremium: () => set((state) => ({ is_Premium: !state.is_Premium })),
   triggerAchievementCheck: () =>
@@ -272,6 +298,8 @@ export const useUserStore = create<UserState>((set) => ({
       todayMetricsDate: null,
       todayTaskCompleted: false,
       todayFocusMinutes: 0,
+      todayTasksCompleted: 0,
+      todayTasksTotal: 0,
       achievementCheckSeq: 0,
       achievementSessionEpoch: state.achievementSessionEpoch + 1,
     })),

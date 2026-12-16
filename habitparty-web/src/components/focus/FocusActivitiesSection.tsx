@@ -6,7 +6,7 @@ import {
 import { rectSortingStrategy, SortableContext } from "@dnd-kit/sortable";
 import { Crown, Plus, Target, X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useCallback, useMemo } from "react";
+import { memo, useCallback, useMemo } from "react";
 import { reorderFocusActivities } from "@/actions/focusActions";
 import { AppSectionHeader } from "@/components/ui/AppSectionHeader";
 import {
@@ -44,7 +44,7 @@ interface FocusActivitiesSectionProps {
   onContextMenu: (e: React.MouseEvent, activity: FocusActivity) => void;
 }
 
-export function FocusActivitiesSection({
+export const FocusActivitiesSection = memo(function FocusActivitiesSection({
   activities,
   columnOptions = [],
   todayDurationByActivityId,
@@ -324,4 +324,4 @@ export function FocusActivitiesSection({
       )}
     </section>
   );
-}
+});

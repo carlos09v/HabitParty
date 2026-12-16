@@ -27,9 +27,13 @@ import {
 import { useFocusRecordsState } from "@/hooks/useFocusRecordsState";
 import { useFocusTargetController } from "@/hooks/useFocusTargetController";
 import { useFocusTaskSync } from "@/hooks/useFocusTaskSync";
-import { useFocusContainerTimerSlice } from "@/hooks/useFocusTimer";
+import {
+  useFocusContainerTimerSlice,
+  useFocusTimerLiveTick,
+} from "@/hooks/useFocusTimer";
 import { useIdlePreload } from "@/hooks/useIdlePreload";
 import { useMidnightRollover } from "@/hooks/useMidnightRollover";
+import { useRovingTabIndex } from "@/hooks/useRovingTabIndex";
 import type { FocusInitialHistoryBundle } from "@/services/focusService";
 import { useFocusTimerStore } from "@/store/focusTimerStore";
 import { useUserStore } from "@/store/userStore";
@@ -72,9 +76,46 @@ function preloadFocusContainerModalChunks() {
 }
 
 interface SyncedTodayStats {
-  todaySummary: { minutes: number; sessionsCount: number };
+  isLoaded: boolean;
+  todayProductiveMinutes: number;
   todayRewardableMinutes: number;
+  todaySessionsCount: number | null;
+  todayAverageMinutes: number | null;
+  activeStreakDays: number | null;
   todayDurationByActivityId: Record<string, number>;
+}
+
+const MOBILE_TABS = ["timer", "metrics"] as const;
+type MobileTab = (typeof MOBILE_TABS)[number];
+
+function areDurationMapsEqual(
+  a: Record<string, number>,
+  b: Record<string, number>,
+): boolean {
+  if (a === b) return true;
+  const aKeys = Object.keys(a);
+  const bKeys = Object.keys(b);
+  if (aKeys.length !== bKeys.length) return false;
+  for (const key of aKeys) {
+    if (a[key] !== b[key]) return false;
+  }
+  return true;
+}
+
+function MobileTabLiveTimeBadge({ isActiveTab }: { isActiveTab: boolean }) {
+  const { formattedTime } = useFocusTimerLiveTick();
+  return (
+    <span
+      className={cn(
+        "font-mono tabular-nums text-[11px] leading-none px-1.5 py-0.5 rounded-sm shrink-0",
+        isActiveTab
+          ? "bg-on-primary/20 text-on-primary"
+          : "bg-surface-hover/80 text-neutral-100",
+      )}
+    >
+      {formattedTime}
+    </span>
+  );
 }
 
 interface RecordsMutationBridge {
@@ -189,20 +230,34 @@ function FocusSidebarStreamSection({
     recordsState.selectedDateRecords,
   ]);
 
+  const globalTodaySessionsCount =
+    recordsState.globalSummary?.todayRecordsCount ??
+    (filterActivityId ? null : metrics.todayRecordsCount);
+  const globalTodayAverageMinutes =
+    recordsState.globalSummary?.todayAverageMinutes ??
+    (filterActivityId ? null : metrics.todayAverageMinutes);
+  const globalActiveStreakDays =
+    recordsState.globalSummary?.activeStreakDays ??
+    (filterActivityId ? null : metrics.activeStreakDays);
+
   useEffect(() => {
     onSyncTodayStats({
-      todaySummary: {
-        minutes: metrics.todayFocusMinutes,
-        sessionsCount: metrics.todayRecordsCount,
-      },
+      isLoaded: recordsState.hasSummary,
+      todayProductiveMinutes: recordsState.todayProductiveMinutes,
       todayRewardableMinutes: recordsState.todayRewardableMinutes,
+      todaySessionsCount: globalTodaySessionsCount,
+      todayAverageMinutes: globalTodayAverageMinutes,
+      activeStreakDays: globalActiveStreakDays,
       todayDurationByActivityId: recordsState.todayDurationByActivityId,
     });
   }, [
     onSyncTodayStats,
-    metrics.todayFocusMinutes,
-    metrics.todayRecordsCount,
+    recordsState.hasSummary,
+    recordsState.todayProductiveMinutes,
     recordsState.todayRewardableMinutes,
+    globalTodaySessionsCount,
+    globalTodayAverageMinutes,
+    globalActiveStreakDays,
     recordsState.todayDurationByActivityId,
   ]);
 
@@ -416,7 +471,7 @@ function FocusContainerContent({
   );
 
   // Aba mobile ativa (< xl): "timer" para Timer & Sessão, "metrics" para Métricas & Histórico
-  const [mobileTab, setMobileTab] = useState<"timer" | "metrics">(() =>
+  const [mobileTab, setMobileTab] = useState<MobileTab>(() =>
     initialSearchQuery.trim() ? "metrics" : "timer",
   );
   const prevInitialSearchQueryRef = useRef(initialSearchQuery);
@@ -427,34 +482,22 @@ function FocusContainerContent({
       setMobileTab("metrics");
     }
   }, [initialSearchQuery]);
-  const mobileTabRefs = useRef<
-    Partial<Record<"timer" | "metrics", HTMLButtonElement | null>>
-  >({});
 
-  const handleMobileTabKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
-    const order = ["timer", "metrics"] as const;
-    const currentIdx = order.indexOf(mobileTab);
-    let nextIdx = -1;
-    if (e.key === "ArrowRight") {
-      nextIdx = (currentIdx + 1) % order.length;
-    } else if (e.key === "ArrowLeft") {
-      nextIdx = (currentIdx - 1 + order.length) % order.length;
-    } else if (e.key === "Home") {
-      nextIdx = 0;
-    } else if (e.key === "End") {
-      nextIdx = order.length - 1;
-    }
-    if (nextIdx === -1) return;
-    e.preventDefault();
-    const nextTab = order[nextIdx];
-    setMobileTab(nextTab);
-    mobileTabRefs.current[nextTab]?.focus();
-  };
+  const { setItemRef: setMobileTabRef, handleKeyDown: handleMobileTabKeyDown } =
+    useRovingTabIndex<MobileTab>({
+      items: MOBILE_TABS,
+      activeKey: mobileTab,
+      onActivate: setMobileTab,
+    });
 
   // Estatísticas do dia espelhadas da seção streamed da sidebar para o Palco e Cards
   const [syncedStats, setSyncedStats] = useState<SyncedTodayStats>({
-    todaySummary: { minutes: 0, sessionsCount: 0 },
+    isLoaded: false,
+    todayProductiveMinutes: 0,
     todayRewardableMinutes: 0,
+    todaySessionsCount: null,
+    todayAverageMinutes: null,
+    activeStreakDays: null,
     todayDurationByActivityId: EMPTY_DURATION_MAP,
   });
   const allRecordsRef = useRef<FocusRecord[]>(EMPTY_RECORDS);
@@ -466,7 +509,46 @@ function FocusContainerContent({
   });
 
   const handleSyncTodayStats = useCallback((stats: SyncedTodayStats) => {
-    setSyncedStats(stats);
+    setSyncedStats((prev) => {
+      if (
+        prev.isLoaded === stats.isLoaded &&
+        prev.todayProductiveMinutes === stats.todayProductiveMinutes &&
+        prev.todayRewardableMinutes === stats.todayRewardableMinutes &&
+        prev.todaySessionsCount === stats.todaySessionsCount &&
+        prev.todayAverageMinutes === stats.todayAverageMinutes &&
+        prev.activeStreakDays === stats.activeStreakDays &&
+        areDurationMapsEqual(
+          prev.todayDurationByActivityId,
+          stats.todayDurationByActivityId,
+        )
+      ) {
+        return prev;
+      }
+      return stats;
+    });
+  }, []);
+
+  const globalWelcomeStats = useMemo(
+    () => ({
+      isLoaded: syncedStats.isLoaded,
+      todayProductiveMinutes: syncedStats.todayProductiveMinutes,
+      todayRewardableMinutes: syncedStats.todayRewardableMinutes,
+      todaySessionsCount: syncedStats.todaySessionsCount,
+      todayAverageMinutes: syncedStats.todayAverageMinutes,
+      activeStreakDays: syncedStats.activeStreakDays,
+    }),
+    [
+      syncedStats.isLoaded,
+      syncedStats.todayProductiveMinutes,
+      syncedStats.todayRewardableMinutes,
+      syncedStats.todaySessionsCount,
+      syncedStats.todayAverageMinutes,
+      syncedStats.activeStreakDays,
+    ],
+  );
+
+  const handleNavigateToMetrics = useCallback(() => {
+    setMobileTab("metrics");
   }, []);
 
   const handleRecordUpdated = useCallback((updated: FocusRecord) => {
@@ -608,9 +690,7 @@ function FocusContainerContent({
           className={cn(APP_SEGMENT_CONTAINER, "w-full max-w-sm")}
         >
           <button
-            ref={(el) => {
-              mobileTabRefs.current.timer = el;
-            }}
+            ref={setMobileTabRef("timer")}
             id="focus-mobile-tab-timer"
             type="button"
             role="tab"
@@ -626,23 +706,24 @@ function FocusContainerContent({
             <Timer size={14} aria-hidden="true" />
             <span>{t("tabs.timer")}</span>
             {timer.isActive && (
-              <span
-                aria-hidden="true"
-                className={cn(
-                  "size-2 rounded-full motion-safe:animate-pulse shrink-0",
-                  mobileTab === "timer"
-                    ? "bg-on-primary"
-                    : isGamified
-                      ? "bg-amber-500 dark:bg-gold"
-                      : "bg-info",
-                )}
-              />
+              <>
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "size-2 rounded-full motion-safe:animate-pulse shrink-0",
+                    mobileTab === "timer"
+                      ? "bg-on-primary"
+                      : isGamified
+                        ? "bg-amber-500 dark:bg-gold"
+                        : "bg-info",
+                  )}
+                />
+                <MobileTabLiveTimeBadge isActiveTab={mobileTab === "timer"} />
+              </>
             )}
           </button>
           <button
-            ref={(el) => {
-              mobileTabRefs.current.metrics = el;
-            }}
+            ref={setMobileTabRef("metrics")}
             id="focus-mobile-tab-metrics"
             type="button"
             role="tab"
@@ -680,7 +761,8 @@ function FocusContainerContent({
           backpackItems={initialBackpackItems}
           focusableTasks={focusableTasks}
           columnOptions={initialColumnOptions}
-          todaySummary={syncedStats.todaySummary}
+          dailyFocusGoalMinutes={initialDailyFocusGoalMinutes}
+          globalStats={globalWelcomeStats}
           todayRewardableMinutes={syncedStats.todayRewardableMinutes}
           todayDurationByActivityId={syncedStats.todayDurationByActivityId}
           isPremium={isPremium}
@@ -692,6 +774,8 @@ function FocusContainerContent({
           onStartFocusActivity={targetController.handleStartFocusActivity}
           onStartFocusItem={targetController.handleStartFocusItem}
           onStartFocusTask={targetController.handleStartFocusTask}
+          onSwitchLinkedTask={targetController.handleSwitchLinkedTask}
+          onNavigateToMetrics={handleNavigateToMetrics}
           onChangeMode={targetController.handleChangeMode}
           onOpenManualRecord={handleOpenManualRecordModal}
           onActivityDeleted={handleActivityDeleted}
@@ -727,7 +811,7 @@ function FocusContainerContent({
             onAddRecord={handleAddRecordSidebar}
             onOptionsClick={handleOpenHistoryOptions}
             onEditRecord={handleOpenEditRecordModal}
-            onSelectActivity={setFilterActivityId}
+            onSelectActivity={handleToggleActivityFilter}
             onClearSelectedActivity={handleClearSelectedActivity}
             onSyncTodayStats={handleSyncTodayStats}
             allRecordsRef={allRecordsRef}

@@ -18,7 +18,7 @@ public interface RewardQueueItemJpaRepository extends JpaRepository<RewardQueueI
 
   List<RewardQueueItemJpaEntity> findByUserIdOrderByOrderIndexAscCreatedAtAsc(UUID userId);
 
-  int countByUserIdAndRewardIdIn(UUID userId, Collection<UUID> rewardIds);
+  int countByUserIdAndRewardIdInAndCompletedFalse(UUID userId, Collection<UUID> rewardIds);
 
   @Query("""
       SELECT COALESCE(MAX(q.orderIndex), -1)
@@ -62,6 +62,19 @@ public interface RewardQueueItemJpaRepository extends JpaRepository<RewardQueueI
   int deleteCompletedByUserIdAndRewardIdIn(
       @Param("userId") UUID userId,
       @Param("rewardIds") Collection<UUID> rewardIds);
+
+  @Modifying(clearAutomatically = true, flushAutomatically = true)
+  @Query("""
+      DELETE FROM RewardQueueItemJpaEntity q
+      WHERE q.userId = :userId
+        AND q.rewardId IN :rewardIds
+        AND q.completed = true
+        AND q.id NOT IN :excludedIds
+      """)
+  int deleteCompletedByUserIdAndRewardIdInExcludingIds(
+      @Param("userId") UUID userId,
+      @Param("rewardIds") Collection<UUID> rewardIds,
+      @Param("excludedIds") Collection<UUID> excludedIds);
 
   @Modifying(clearAutomatically = true, flushAutomatically = true)
   @Query("""

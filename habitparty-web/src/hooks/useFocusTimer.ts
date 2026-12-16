@@ -1,10 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import {
-  DEFAULT_CYCLES_UNTIL_LONG_BREAK,
-  DEFAULT_POMO_MINUTES,
-} from "@/constants/focusRules";
+import { DEFAULT_POMO_MINUTES } from "@/constants/focusRules";
 import { useIsClient } from "@/hooks/useIsClient";
 import { registerFocusSessionSavedCallback } from "@/store/focus/focusTimerState";
 import { useFocusPreferencesStore } from "@/store/focusPreferencesStore";
@@ -13,7 +10,6 @@ import {
   canCompleteFocusSession,
   formatFocusDisplayTime,
   getFocusProgressPercent,
-  getFocusTimerDerivedState,
   getNextFocusBreakMinutes,
   isBreakPhase,
   isFocusOvertime,
@@ -114,14 +110,9 @@ function useFocusBreakPreferences() {
     (s) => s.cyclesUntilLongBreak,
   );
 
-  return {
-    prefs: isClient
-      ? { shortBreakMinutes, longBreakMinutes, cyclesUntilLongBreak }
-      : undefined,
-    cyclesPerBlock: isClient
-      ? Math.max(2, cyclesUntilLongBreak)
-      : DEFAULT_CYCLES_UNTIL_LONG_BREAK,
-  };
+  return isClient
+    ? { shortBreakMinutes, longBreakMinutes, cyclesUntilLongBreak }
+    : undefined;
 }
 
 /**
@@ -241,7 +232,7 @@ export function useFocusTimerControls({
     isFocusSessionRewardCapped(s),
   );
   const rawCompletedCycles = useFocusTimerStore((s) => s.completedCycles);
-  const { prefs: breakPrefs } = useFocusBreakPreferences();
+  const breakPrefs = useFocusBreakPreferences();
 
   const isActive = isClient ? rawIsActive : false;
   const isPaused = isClient ? rawIsPaused : false;
@@ -317,6 +308,7 @@ export function useFocusTimerLiveTick() {
     phase,
     secondsRemaining,
     elapsedSeconds,
+    totalDurationSeconds,
     target: targetStub,
   });
 
@@ -344,95 +336,5 @@ export function useFocusTimerLiveTick() {
     isBreak,
     isOvertime,
     isRunning,
-  };
-}
-
-/**
- * Hook para componentes que exibem a CONTAGEM EM TEMPO REAL (a cada 1 segundo).
- * Usado exclusivamente em componentes-folha visuais (FocusStageTimerCircle, SidebarFocusWidget, FocusPipWidget).
- */
-export function useFocusTimerDisplay() {
-  const isClient = useIsClient();
-  const rawSecondsRemaining = useFocusTimerStore((s) => s.secondsRemaining);
-  const rawElapsedSeconds = useFocusTimerStore((s) => s.elapsedSeconds);
-  const rawTotalDurationSeconds = useFocusTimerStore(
-    (s) => s.totalDurationSeconds,
-  );
-  const rawMode = useFocusTimerStore((s) => s.mode);
-  const rawPhase = useFocusTimerStore((s) => s.phase);
-  const rawTarget = useFocusTimerStore((s) => s.target);
-  const rawIsActive = useFocusTimerStore((s) => s.isActive);
-  const rawIsPaused = useFocusTimerStore((s) => s.isPaused);
-  const rawCompletedCycles = useFocusTimerStore((s) => s.completedCycles);
-  const { prefs: breakPrefs, cyclesPerBlock } = useFocusBreakPreferences();
-
-  const secondsRemaining = isClient
-    ? rawSecondsRemaining
-    : DEFAULT_POMO_MINUTES * 60;
-  const elapsedSeconds = isClient ? rawElapsedSeconds : 0;
-  const totalDurationSeconds = isClient
-    ? rawTotalDurationSeconds
-    : DEFAULT_POMO_MINUTES * 60;
-  const mode = isClient ? rawMode : "POMO";
-  const phase = isClient ? rawPhase : "WORK";
-  const target = isClient ? rawTarget : null;
-  const isActive = isClient ? rawIsActive : false;
-  const isPaused = isClient ? rawIsPaused : false;
-  const completedCycles = isClient ? rawCompletedCycles : 0;
-
-  const derived = getFocusTimerDerivedState(
-    {
-      isActive,
-      isPaused,
-      mode,
-      phase,
-      secondsRemaining,
-      elapsedSeconds,
-      totalDurationSeconds,
-      completedCycles,
-      target,
-    },
-    breakPrefs,
-  );
-
-  const formattedTime = formatFocusDisplayTime({
-    mode,
-    phase,
-    secondsRemaining,
-    elapsedSeconds,
-    totalDurationSeconds,
-    target,
-  });
-
-  const progressPercent = getFocusProgressPercent({
-    mode,
-    phase,
-    secondsRemaining,
-    elapsedSeconds,
-    totalDurationSeconds,
-    target,
-  });
-
-  return {
-    formattedTime,
-    progressPercent,
-    secondsRemaining,
-    elapsedSeconds,
-    totalDurationSeconds,
-    mode,
-    phase,
-    isBreak: derived.isBreak,
-    isOvertime: derived.isOvertime,
-    target,
-    isActive,
-    isPaused,
-    isRunning: derived.isRunning,
-    isInventoryItem: derived.isInventory,
-    canComplete: derived.canComplete,
-    isPartialPomo: derived.isPartialPomo,
-    isSessionRewardCapped: derived.isSessionRewardCapped,
-    nextBreakMinutes: derived.nextBreakMinutes,
-    cyclesPerBlock,
-    completedCycles,
   };
 }

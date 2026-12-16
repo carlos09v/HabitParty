@@ -61,7 +61,9 @@ public class UpdateRewardGroupUseCase {
           "Um card pode ter no máximo " + RewardGrouping.MAX_VARIANTS_PER_GROUP + " pacotes.");
     }
 
-    User user = userPort.findById(userIdLogado)
+    // Lock canônico User -> Reward serializa edições de grupo com SetRewardGoalUseCase/RedeemRewardUseCase
+    // evitando violação de uq_rewards_user_goal ou lost update em is_goal.
+    User user = userPort.findByIdForUpdate(userIdLogado)
         .orElseThrow(() -> new ResourceNotFoundException("Usuário não encontrado!"));
 
     List<Reward> userRewards = port.findAllByUserId(userIdLogado);

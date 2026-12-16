@@ -80,10 +80,28 @@
       "messageProductivity": "Your Inventory reached full capacity ({current}/{max}). Use or discard items to free up space before new redemptions.",
       "upgradeCta": "Expand to 100 slots (Premium)"
     },
+    "activeBanner": {
+      "depletedLabel": "Ready to complete",
+      "runningLabel": "Running now",
+      "pausedLabel": "Paused in Focus",
+      "depletedHint": "Time spent — click to log in history",
+      "completeButton": "Complete",
+      "pauseAria": "Pause Focus timer",
+      "resumeAria": "Resume Focus timer",
+      "pauseButton": "Pause",
+      "resumeButton": "Resume",
+      "goToFocusButton": "Go to Focus"
+    },
     "pastView": {
       "filterAll": "All ({count})",
       "filterConsumed": "Consumed ({count})",
       "filterDiscarded": "Discarded ({count})",
+      "searchPlaceholder": "Search item or list...",
+      "searchAria": "Search used or discarded items",
+      "clearSearchAria": "Clear search",
+      "noSearchResultsTitle": "No items match your search",
+      "noSearchResultsDescription": "Try another term or clear the search to see all items.",
+      "clearSearch": "Clear search",
       "refresh": "Refresh",
       "fullHistoryLink": "Full ledger",
       "loading": "Loading used and discarded items...",
@@ -93,7 +111,11 @@
       "emptyDescriptionProductivity": "Items you consume or discard from your inventory will appear here for quick reference.",
       "unnamedItem": "Reward Item",
       "statusConsumed": "Consumed",
-      "statusDiscarded": "Discarded"
+      "statusDiscarded": "Discarded",
+      "paginationAria": "Past items pagination",
+      "paginationSummary": "Page {page} of {totalPages} • {total} items",
+      "prevPage": "Previous",
+      "nextPage": "Next"
     },
     "emptyState": {
       "emptyTitleGamified": "Your backpack is empty",
@@ -298,7 +320,10 @@
     "nextPendingTag": "Next",
     "pickNextPendingBtn": "Use next: {title}",
     "completedTag": "Completed",
-    "clearSelection": "Clear current selection"
+    "clearSelection": "Clear current selection",
+    "pendingLimitReachedFree": "Free plan limit of {max} pending items reached.",
+    "pendingLimitReachedPremium": "Maximum limit of {max} pending items reached.",
+    "upgradeLimitCta": "Expand to 50 (Premium)"
   },
   "actions": {
     "communicationError": "Internal server communication error.",

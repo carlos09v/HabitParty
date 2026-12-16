@@ -52,6 +52,16 @@ export type DashboardUserSummary = Pick<
   | "onboardingGuide"
 >;
 
+export interface DashboardRewardGoalSummary {
+  id: string;
+  title: string;
+  price: number;
+  packageLevel?: string | null;
+  baseDurationMinutes?: number | null;
+  icon?: string | null;
+  type: string;
+}
+
 export interface DashboardRewardsBridgeSummary {
   redeemableCount: number;
   totalRewardsCount: number;
@@ -60,6 +70,7 @@ export interface DashboardRewardsBridgeSummary {
   activeDebtsCount?: number;
   activeDebtsTotalAmount?: number;
   debtsTomorrowIncrease?: number;
+  goalReward?: DashboardRewardGoalSummary | null;
 }
 
 export interface DashboardWorkspaceOption {

@@ -133,8 +133,11 @@ interface RewardsCatalogViewProps {
     groupContext?: RewardGroupContext,
   ) => void;
   onAddProduct: () => void;
+  starterTemplates?: RewardStarterTemplate[];
   onSelectStarterTemplate?: (draft: RewardPrefillDraft) => void;
   onClearFilters: () => void;
+  onSetGoal?: (reward: Reward) => void;
+  onClearGoal?: () => void;
   hasHardcoreDebt?: boolean;
   hardcoreDebtsCount?: number;
   isBackpackFull?: boolean;
@@ -168,8 +171,11 @@ export function RewardsCatalogView({
   onOpenQueue,
   onContextMenu,
   onAddProduct,
+  starterTemplates: starterTemplatesProp,
   onSelectStarterTemplate,
   onClearFilters,
+  onSetGoal,
+  onClearGoal,
   hasHardcoreDebt = false,
   hardcoreDebtsCount = 0,
   isBackpackFull = false,
@@ -210,8 +216,8 @@ export function RewardsCatalogView({
   );
 
   const starterTemplates = useMemo(
-    () => buildRewardStarterTemplates(t, isGamified),
-    [isGamified, t],
+    () => starterTemplatesProp ?? buildRewardStarterTemplates(t, isGamified),
+    [starterTemplatesProp, isGamified, t],
   );
 
   const InventoryIcon = isGamified ? Backpack : Package;
@@ -343,6 +349,10 @@ export function RewardsCatalogView({
       isReorderDisabled: isDebt || effectiveDragDisabled,
       isStoreLocked: !isDebt && isStoreBlocked,
       storeLockReason: !isDebt ? storeLockReason : undefined,
+      hasGoalVariant:
+        !isDebt && entry.variants.some((variant) => Boolean(variant.isGoal)),
+      onSetGoal: !isDebt ? onSetGoal : undefined,
+      onClearGoal: !isDebt ? onClearGoal : undefined,
     };
 
     if (viewMode !== "list") {

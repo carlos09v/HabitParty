@@ -341,13 +341,14 @@ public class TransactionHistoryAdapter implements TransactionHistoryRepository {
     TransactionHistoryFilter safeFilter = filter != null
         ? filter
         : new TransactionHistoryFilter(null, null, null);
+    HistoryKeysetCursor effectiveCursor = resolveEffectiveGoldCursor(safeFilter.sort(), cursor);
 
     if (entityManager != null) {
       CriteriaBuilder cb = entityManager.getCriteriaBuilder();
       CriteriaQuery<TransactionHistoryJpaEntity> cq = cb.createQuery(TransactionHistoryJpaEntity.class);
       Root<TransactionHistoryJpaEntity> root = cq.from(TransactionHistoryJpaEntity.class);
       List<Predicate> predicates = TransactionHistoryCriteriaHelper.buildFilteredPredicates(
-          userId, safeFilter, cursor, root, cb);
+          userId, safeFilter, effectiveCursor, root, cb);
       cq.select(root)
           .where(predicates.toArray(new Predicate[0]))
           .orderBy(TransactionHistoryCriteriaHelper.resolveCriteriaOrders(safeFilter.sort(), root, cb));
@@ -361,12 +362,27 @@ public class TransactionHistoryAdapter implements TransactionHistoryRepository {
 
     Specification<TransactionHistoryJpaEntity> spec = (root, query, cb) -> cb.and(
         TransactionHistoryCriteriaHelper.buildFilteredPredicates(
-            userId, safeFilter, cursor, root, cb).toArray(new Predicate[0]));
+            userId, safeFilter, effectiveCursor, root, cb).toArray(new Predicate[0]));
     PageRequest pageRequest = PageRequest.of(
         0, safeLimit, TransactionHistoryCriteriaHelper.resolveSort(safeFilter.sort()));
     return repository.findAll(spec, pageRequest).getContent().stream()
         .map(mapper::toDomain)
         .toList();
+  }
+
+  private HistoryKeysetCursor resolveEffectiveGoldCursor(String sort, HistoryKeysetCursor cursor) {
+    if (cursor == null || cursor.id() == null || cursor.goldAmount() == null
+        || cursor.goldAmount().compareTo(BigDecimal.ZERO) != 0) {
+      return cursor;
+    }
+    String normalizedSort = sort != null ? sort.trim().toUpperCase(java.util.Locale.ROOT) : "";
+    if (!"HIGHEST_GOLD".equals(normalizedSort) && !"LOWEST_GOLD".equals(normalizedSort)) {
+      return cursor;
+    }
+    boolean isDbNull = repository.findById(cursor.id())
+        .map(entity -> entity.getGoldAmount() == null)
+        .orElse(false);
+    return isDbNull ? new HistoryKeysetCursor(null, cursor.createdAt(), cursor.id()) : cursor;
   }
 
   @Override

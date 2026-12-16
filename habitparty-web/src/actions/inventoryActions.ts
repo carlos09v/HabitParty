@@ -6,6 +6,7 @@ import { actionApi } from "@/api/server";
 import type { FocusRecordResponseDTO } from "@/types/focus";
 import type {
   InventoryItemResponseDTO,
+  InventoryPastPageResponseDTO,
   MysteryBoxOpenResult,
   UpdateInventoryOrderDTO,
 } from "@/types/inventory";
@@ -86,6 +87,7 @@ export async function consumeInventoryItem(
 export async function consumeInventoryCouponNow(
   itemId: string,
   options?: ConsumeInventoryItemOptions,
+  meta?: { includeRewards?: boolean },
 ): Promise<ActionState<FocusRecordResponseDTO>> {
   const t = await getTranslations("inventory.actions");
   try {
@@ -109,7 +111,9 @@ export async function consumeInventoryCouponNow(
       includeTransactions: true,
       includeUserAndShowcase: true,
       includeSocialAndRetrospective: true,
-      includeRewards: true,
+      includeRewards: Boolean(
+        meta?.includeRewards || options?.markQueueItemCompleted,
+      ),
     });
     return { success: true, data: data as FocusRecordResponseDTO };
   } catch (err) {
@@ -297,32 +301,39 @@ export async function revalidateInventoryAfterRoulette(): Promise<void> {
   });
 }
 
-export async function listPastInventoryItems(): Promise<
-  ActionState<InventoryItemResponseDTO[]>
-> {
+export interface ListPastInventoryParams {
+  status?: "ALL" | "CONSUMED" | "DISCARDED";
+  search?: string;
+  page?: number;
+  size?: number;
+}
+
+export async function listPastInventoryItems(
+  params: ListPastInventoryParams = {},
+): Promise<ActionState<InventoryPastPageResponseDTO>> {
   const t = await getTranslations("inventory.actions");
   try {
-    const [consumedRes, discardedRes] = await Promise.all([
-      actionApi.GET("/inventory", {
-        params: { query: { status: "CONSUMED" } },
-      }),
-      actionApi.GET("/inventory", {
-        params: { query: { status: "DISCARDED" } },
-      }),
-    ]);
+    const trimmedSearch = params.search?.trim();
+    const { data, error } = await actionApi.GET("/inventory/past", {
+      params: {
+        query: {
+          status: params.status ?? "ALL",
+          page: Math.max(0, params.page ?? 0),
+          size: Math.min(100, Math.max(1, params.size ?? 24)),
+          ...(trimmedSearch ? { search: trimmedSearch } : {}),
+        },
+      },
+      cache: "no-store",
+    });
 
-    const { data: consumedData, error: consumedError } = consumedRes;
-    const { data: discardedData, error: discardedError } = discardedRes;
-
-    if (consumedError && discardedError) {
+    if (error || !data) {
       return {
         success: false,
-        error: getErrorMessage(consumedError, t("loadPastFailed")),
+        error: getErrorMessage(error, t("loadPastFailed")),
       };
     }
 
-    const merged = [...(consumedData ?? []), ...(discardedData ?? [])];
-    return { success: true, data: merged };
+    return { success: true, data };
   } catch (err) {
     unstable_rethrow(err);
     console.error("[InventoryAction:ListPast]", err);

@@ -1,10 +1,11 @@
 import { Timer } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useLocale, useTranslations } from "next-intl";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ContextMenu } from "@/components/ui/ContextMenu";
 import { ContextualBackButton } from "@/components/ui/ContextualBackButton";
 import { WelcomeCard } from "@/components/ui/WelcomeCard";
+import { useResolvedDailyFocusGoalMinutes } from "@/hooks/useDailyFocusGoalMinutes";
 import { useExperienceMode } from "@/hooks/useExperienceMode";
 import { useFocusContextMenu } from "@/hooks/useFocusContextMenu";
 import { useFocusMutations } from "@/hooks/useFocusMutations";
@@ -20,7 +21,10 @@ import type {
 } from "@/types/focus";
 import type { InventoryItemResponseDTO } from "@/types/inventory";
 import { cn, removeBrowserQueryParam } from "@/utils";
-import { calculateFocusWelcomeStats } from "@/utils/catalogMetrics";
+import {
+  calculateFocusWelcomeStats,
+  type FocusWelcomeStatsInput,
+} from "@/utils/catalogMetrics";
 import { formatBackpackItemRemainingTime } from "@/utils/focusFormatters";
 import { FocusActivitiesSection } from "./FocusActivitiesSection";
 import { FocusBackpackSection } from "./FocusBackpackSection";
@@ -57,10 +61,8 @@ interface FocusMainProps {
   backpackItems: InventoryItemResponseDTO[];
   focusableTasks?: FocusableTaskItem[];
   columnOptions?: FocusColumnOption[];
-  todaySummary?: {
-    minutes: number;
-    sessionsCount: number;
-  };
+  dailyFocusGoalMinutes?: number | null;
+  globalStats?: FocusWelcomeStatsInput["globalStats"];
   todayRewardableMinutes?: number;
   todayDurationByActivityId?: Record<string, number>;
   isPremium?: boolean;
@@ -72,6 +74,8 @@ interface FocusMainProps {
   onStartFocusActivity: (act: FocusActivity) => void;
   onStartFocusItem: (item: InventoryItemResponseDTO) => void;
   onStartFocusTask?: (task: { id: string; title: string }) => void;
+  onSwitchLinkedTask?: (task: { id: string; title: string }) => void;
+  onNavigateToMetrics?: () => void;
   onOpenManualRecord?: (params: {
     activityId?: string;
     itemId?: string;
@@ -83,12 +87,13 @@ interface FocusMainProps {
   onActivityDeleted?: (activityId: string, deleteHistory: boolean) => void;
 }
 
-export function FocusMain({
+export const FocusMain = memo(function FocusMain({
   activities,
   backpackItems,
   focusableTasks = [],
   columnOptions = [],
-  todaySummary,
+  dailyFocusGoalMinutes,
+  globalStats,
   todayRewardableMinutes,
   todayDurationByActivityId,
   isPremium = false,
@@ -100,6 +105,8 @@ export function FocusMain({
   onStartFocusActivity,
   onStartFocusItem,
   onStartFocusTask,
+  onSwitchLinkedTask,
+  onNavigateToMetrics,
   onOpenManualRecord,
   initialCreateActivity = false,
   initialLinkActivity = false,
@@ -110,6 +117,9 @@ export function FocusMain({
   const t = useTranslations("focus.main");
   const { isGamified } = useExperienceMode();
   const controls = useFocusMainTimerSlice();
+  const resolvedDailyGoalMinutes = useResolvedDailyFocusGoalMinutes(
+    dailyFocusGoalMinutes,
+  );
   const fromSource = initialFromSource;
   useIdlePreload(preloadFocusMainModalChunks);
 
@@ -122,6 +132,8 @@ export function FocusMain({
   const [editingActivity, setEditingActivity] = useState<FocusActivity | null>(
     null,
   );
+  const [openTasksPickerRequestId, setOpenTasksPickerRequestId] = useState(0);
+  const prevInitialCreateRef = useRef(initialCreateActivity);
   const handleOpenUpgradeModal = useUIStore((s) => s.openUpgradeModal);
 
   const handleOpenCreateModal = useCallback(() => {
@@ -130,9 +142,14 @@ export function FocusMain({
   }, []);
 
   useEffect(() => {
+    const transitionedToTrue =
+      !prevInitialCreateRef.current && initialCreateActivity;
+    prevInitialCreateRef.current = initialCreateActivity;
     if (!initialCreateActivity) return;
-    setEditingActivity(null);
-    setActivityModalOpen(true);
+    if (transitionedToTrue) {
+      setEditingActivity(null);
+      setActivityModalOpen(true);
+    }
     removeBrowserQueryParam("createActivity");
   }, [initialCreateActivity]);
 
@@ -162,25 +179,42 @@ export function FocusMain({
     onActivityDeleted,
   });
 
+  const handleEditActivityFromMenu = useCallback((act: FocusActivity) => {
+    setEditingActivity(act);
+    setActivityModalOpen(true);
+  }, []);
+
+  const handleAddManualRecordFromMenu = useCallback(
+    (params: { activityId?: string; itemId?: string }) => {
+      onOpenManualRecord?.(params);
+    },
+    [onOpenManualRecord],
+  );
+
+  const handleRequestReturnToBackpackFromMenu = useCallback(
+    (item: InventoryItemResponseDTO) => {
+      setReturnModalItem(item);
+    },
+    [setReturnModalItem],
+  );
+
+  const handleRequestDeleteActivityFromMenu = useCallback(
+    (act: FocusActivity) => {
+      setDeleteModalActivity(act);
+    },
+    [setDeleteModalActivity],
+  );
+
   // Hook desacoplado de menu de contexto
   const { contextMenu, openActivityMenu, openItemMenu, closeMenu, menuItems } =
     useFocusContextMenu({
       onStartFocusActivity,
       onStartFocusItem,
-      onEditActivity: (act) => {
-        setEditingActivity(act);
-        setActivityModalOpen(true);
-      },
-      onAddManualRecord: (params) => {
-        onOpenManualRecord?.(params);
-      },
+      onEditActivity: handleEditActivityFromMenu,
+      onAddManualRecord: handleAddManualRecordFromMenu,
       onConsumeItem: handleConsumeItem,
-      onRequestReturnToBackpack: (item) => {
-        setReturnModalItem(item);
-      },
-      onRequestDeleteActivity: (act) => {
-        setDeleteModalActivity(act);
-      },
+      onRequestReturnToBackpack: handleRequestReturnToBackpackFromMenu,
+      onRequestDeleteActivity: handleRequestDeleteActivityFromMenu,
     });
 
   const locale = useLocale() as AppLocale;
@@ -192,30 +226,65 @@ export function FocusMain({
         ?.scrollIntoView({ behavior: "smooth", block: "start" });
     };
 
-    const stats = calculateFocusWelcomeStats(
-      activities,
+    const stats = calculateFocusWelcomeStats({
       backpackItems,
+      focusableTasks,
       locale,
       isGamified,
-      todaySummary,
-    );
+      dailyFocusGoalMinutes: resolvedDailyGoalMinutes,
+      globalStats,
+    });
 
-    return stats.map((stat, index) => {
-      if (index === 0) {
+    return stats.map((stat) => {
+      if (stat.id === "goal_or_streak") {
         return {
           ...stat,
-          onClick: () => scrollToSection("focus-activities-section"),
+          onClick: () => {
+            onNavigateToMetrics?.();
+            if (
+              typeof window !== "undefined" &&
+              window.matchMedia("(min-width: 1280px)").matches
+            ) {
+              requestAnimationFrame(() => {
+                const el = document.getElementById("focus-daily-goal-trigger");
+                el?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+                el?.focus();
+              });
+            }
+          },
         };
       }
-      if (index === 1) {
+      if (stat.id === "yield_or_pace") {
+        return {
+          ...stat,
+          onClick: () => {
+            onNavigateToMetrics?.();
+          },
+        };
+      }
+      if (stat.id === "stage_coupons") {
         return {
           ...stat,
           onClick: () => scrollToSection("focus-backpack-section"),
         };
       }
+      if (stat.id === "tasks_for_focus") {
+        return {
+          ...stat,
+          onClick: () => setOpenTasksPickerRequestId((prev) => prev + 1),
+        };
+      }
       return stat;
     });
-  }, [activities, backpackItems, locale, isGamified, todaySummary]);
+  }, [
+    backpackItems,
+    focusableTasks,
+    locale,
+    isGamified,
+    resolvedDailyGoalMinutes,
+    globalStats,
+    onNavigateToMetrics,
+  ]);
 
   const backTarget =
     fromSource === "tasks"
@@ -253,10 +322,14 @@ export function FocusMain({
           focusableTasks={focusableTasks}
           todayRewardableMinutes={todayRewardableMinutes}
           initialIsPremium={isPremium}
+          isPremium={isPremium}
+          openTasksPickerRequestId={openTasksPickerRequestId}
           onSelectActivity={onSelectActivity}
+          onSelectBackpackItem={onSelectBackpackItem}
           onStartFocusActivity={onStartFocusActivity}
           onStartFocusItem={onStartFocusItem}
           onStartFocusTask={onStartFocusTask}
+          onSwitchLinkedTask={onSwitchLinkedTask}
           onConsumeBackpackItem={handleConsumeItem}
           onChangeMode={onChangeMode}
           onOpenUpgradeModal={handleOpenUpgradeModal}
@@ -404,4 +477,4 @@ export function FocusMain({
       )}
     </div>
   );
-}
+});

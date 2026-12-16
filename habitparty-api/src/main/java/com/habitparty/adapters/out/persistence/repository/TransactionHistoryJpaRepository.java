@@ -105,15 +105,6 @@ public interface TransactionHistoryJpaRepository
         AND t.hiddenAt IS NOT NULL
         AND t.hiddenAt < :hiddenBefore
         AND t.transactionType IN :retentionTypes
-        AND (
-          t.descriptionSnapshot IS NOT NULL
-          OR t.tagsSnapshot IS NOT NULL
-          OR t.searchText IS NOT NULL
-          OR t.tagsSearch IS NOT NULL
-          OR t.reversalSnapshot IS NOT NULL
-          OR t.columnNameSnapshot IS NOT NULL
-          OR t.iconSnapshot IS NOT NULL
-        )
       ORDER BY t.hiddenAt ASC, t.id ASC
       """)
   List<UUID> findScrubbableHiddenIds(

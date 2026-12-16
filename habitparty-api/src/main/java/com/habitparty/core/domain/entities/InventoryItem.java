@@ -31,6 +31,8 @@ public class InventoryItem implements OwnedByUser {
   private UUID selectedQueueItemId;
   private String selectedQueueTitle;
   private String selectedQueueUrl;
+  private LocalDateTime resolvedAt;
+  private Integer originalDurationSeconds;
 
   public InventoryItem(UUID id, UUID userId, UUID rewardId, String nameSnapshot, BigDecimal priceSnapshot,
       RewardType rewardTypeSnapshot, InventoryItemStatus status, int orderIndex,
@@ -54,6 +56,17 @@ public class InventoryItem implements OwnedByUser {
       String iconSnapshot, RewardPackageLevel packageLevelSnapshot, Integer remainingSeconds,
       LocalDateTime acquiredAt, List<MysteryBoxLootItem> lootItemsSnapshot,
       UUID selectedQueueItemId, String selectedQueueTitle, String selectedQueueUrl) {
+    this(id, userId, rewardId, nameSnapshot, priceSnapshot, rewardTypeSnapshot, status, orderIndex,
+        iconSnapshot, packageLevelSnapshot, remainingSeconds, acquiredAt, lootItemsSnapshot,
+        selectedQueueItemId, selectedQueueTitle, selectedQueueUrl, null, null);
+  }
+
+  public InventoryItem(UUID id, UUID userId, UUID rewardId, String nameSnapshot, BigDecimal priceSnapshot,
+      RewardType rewardTypeSnapshot, InventoryItemStatus status, int orderIndex,
+      String iconSnapshot, RewardPackageLevel packageLevelSnapshot, Integer remainingSeconds,
+      LocalDateTime acquiredAt, List<MysteryBoxLootItem> lootItemsSnapshot,
+      UUID selectedQueueItemId, String selectedQueueTitle, String selectedQueueUrl,
+      LocalDateTime resolvedAt, Integer originalDurationSeconds) {
     this.id = id;
     this.userId = userId;
     this.rewardId = rewardId;
@@ -70,13 +83,8 @@ public class InventoryItem implements OwnedByUser {
     this.selectedQueueItemId = selectedQueueItemId;
     this.selectedQueueTitle = selectedQueueTitle;
     this.selectedQueueUrl = selectedQueueUrl;
-  }
-
-  // Gastar um item de uso único direto do inventário
-  public void validateForConsumption() {
-    if (this.status != InventoryItemStatus.AVAILABLE) {
-      throw new DomainValidationException("Apenas itens disponíveis podem ser consumidos.");
-    }
+    this.resolvedAt = resolvedAt;
+    this.originalDurationSeconds = originalDurationSeconds;
   }
 
   // Enviar para o modo Foco
@@ -148,6 +156,7 @@ public class InventoryItem implements OwnedByUser {
       // Se o item estava esgotado, ele "ressuscita" e volta para a mochila
       if (this.status == InventoryItemStatus.CONSUMED && this.remainingSeconds > 0) {
         this.status = InventoryItemStatus.AVAILABLE;
+        this.resolvedAt = null;
       }
     }
   }
@@ -173,6 +182,7 @@ public class InventoryItem implements OwnedByUser {
     this.remainingSeconds = restored - safeNew;
     if (this.status == InventoryItemStatus.CONSUMED && this.remainingSeconds > 0) {
       this.status = InventoryItemStatus.AVAILABLE;
+      this.resolvedAt = null;
     }
   }
 
@@ -241,6 +251,7 @@ public class InventoryItem implements OwnedByUser {
       throw new DomainValidationException("Apenas itens descartados podem ser restaurados para a mochila.");
     }
     this.status = InventoryItemStatus.AVAILABLE;
+    this.resolvedAt = null;
   }
 
   public void restoreFromConsumedSingleUse() {
@@ -251,6 +262,7 @@ public class InventoryItem implements OwnedByUser {
       throw new DomainValidationException("Apenas itens de uso único suportam estorno direto do consumo.");
     }
     this.status = InventoryItemStatus.AVAILABLE;
+    this.resolvedAt = null;
   }
 
   public void bindQueueItem(UUID queueItemId, String queueTitle, String queueUrl) {
@@ -395,5 +407,21 @@ public class InventoryItem implements OwnedByUser {
 
   public Optional<String> getSelectedQueueUrl() {
     return Optional.ofNullable(selectedQueueUrl);
+  }
+
+  public Optional<LocalDateTime> getResolvedAt() {
+    return Optional.ofNullable(resolvedAt);
+  }
+
+  public void setResolvedAt(LocalDateTime resolvedAt) {
+    this.resolvedAt = resolvedAt;
+  }
+
+  public Optional<Integer> getOriginalDurationSeconds() {
+    return Optional.ofNullable(originalDurationSeconds);
+  }
+
+  public void setOriginalDurationSeconds(Integer originalDurationSeconds) {
+    this.originalDurationSeconds = originalDurationSeconds;
   }
 }

@@ -1,6 +1,6 @@
 import { Award, Flame, ListChecks, Timer } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { type ReactNode, useId, useRef, useState } from "react";
+import { type ReactNode, useCallback, useId, useState } from "react";
 import {
   APP_SEGMENT_ACTIVE,
   APP_SEGMENT_CONTAINER,
@@ -8,6 +8,7 @@ import {
 } from "@/components/ui/appActionStyles";
 import { CoinIcon } from "@/components/ui/CoinIcon";
 import { useExperienceMode } from "@/hooks/useExperienceMode";
+import { useRovingTabIndex } from "@/hooks/useRovingTabIndex";
 import type { AppLocale } from "@/i18n/config";
 import type { FocusMetrics, FocusPeriodTab } from "@/types/focus";
 import { cn, formatCoins } from "@/utils";
@@ -47,36 +48,24 @@ export function FocusMetricsGrid({
   const locale = useLocale() as AppLocale;
   const tabsIdPrefix = useId();
   const [internalPeriod, setInternalPeriod] = useState<FocusPeriodTab>("HOJE");
-  const tabRefs = useRef<
-    Partial<Record<FocusPeriodTab, HTMLButtonElement | null>>
-  >({});
 
   const period = controlledPeriod ?? internalPeriod;
-  const handlePeriodChange = (next: FocusPeriodTab) => {
-    setInternalPeriod(next);
-    onPeriodChange?.(next);
-  };
+  const handlePeriodChange = useCallback(
+    (next: FocusPeriodTab) => {
+      setInternalPeriod(next);
+      onPeriodChange?.(next);
+    },
+    [onPeriodChange],
+  );
   const isToday = period === "HOJE";
   const isAnalysis = period === "ANALISE";
 
-  const handleTabKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
-    const currentIdx = PERIOD_TABS.indexOf(period);
-    let nextIdx = -1;
-    if (e.key === "ArrowRight") {
-      nextIdx = (currentIdx + 1) % PERIOD_TABS.length;
-    } else if (e.key === "ArrowLeft") {
-      nextIdx = (currentIdx - 1 + PERIOD_TABS.length) % PERIOD_TABS.length;
-    } else if (e.key === "Home") {
-      nextIdx = 0;
-    } else if (e.key === "End") {
-      nextIdx = PERIOD_TABS.length - 1;
-    }
-    if (nextIdx === -1) return;
-    e.preventDefault();
-    const nextTab = PERIOD_TABS[nextIdx];
-    handlePeriodChange(nextTab);
-    tabRefs.current[nextTab]?.focus();
-  };
+  const { setItemRef: setTabRef, handleKeyDown: handleTabKeyDown } =
+    useRovingTabIndex<FocusPeriodTab>({
+      items: PERIOD_TABS,
+      activeKey: period,
+      onActivate: handlePeriodChange,
+    });
 
   const recordsCount = isToday
     ? metrics.todayRecordsCount
@@ -135,9 +124,7 @@ export function FocusMetricsGrid({
               <button
                 key={tabKey}
                 id={`${tabsIdPrefix}-tab-${tabKey}`}
-                ref={(el) => {
-                  tabRefs.current[tabKey] = el;
-                }}
+                ref={setTabRef(tabKey)}
                 type="button"
                 role="tab"
                 aria-selected={isSelected}

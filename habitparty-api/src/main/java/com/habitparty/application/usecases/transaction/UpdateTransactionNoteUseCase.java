@@ -1,5 +1,6 @@
 package com.habitparty.application.usecases.transaction;
 
+import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -10,6 +11,8 @@ import org.springframework.transaction.annotation.Transactional;
 import com.habitparty.application.ports.FocusRecordRepository;
 import com.habitparty.application.ports.TransactionHistoryRepository;
 import com.habitparty.core.domain.entities.TransactionHistory;
+import com.habitparty.core.domain.entities.focus.FocusRecord;
+import com.habitparty.core.domain.enums.RewardType;
 import com.habitparty.core.domain.enums.TransactionType;
 import com.habitparty.core.exceptions.DomainValidationException;
 import com.habitparty.core.exceptions.ResourceNotFoundException;
@@ -61,6 +64,19 @@ public class UpdateTransactionNoteUseCase {
             record.updateNotes(normalizedNote);
             focusRecordPort.save(record);
           });
+    } else if (tx.getTransactionType() == TransactionType.ITEM_CONSUMED
+        && tx.getRewardTypeSnapshot().orElse(null) == RewardType.TIME_BASED
+        && tx.getReferenceId().isPresent()
+        && focusRecordPort != null) {
+      List<FocusRecord> records = focusRecordPort.findAllByInventoryItemIdOrderByStartTimeAsc(
+          tx.getReferenceId().get());
+      if (records != null && records.size() == 1) {
+        FocusRecord single = records.get(0);
+        if (single != null && Objects.equals(single.getUserId(), userId)) {
+          single.updateNotes(normalizedNote);
+          focusRecordPort.save(single);
+        }
+      }
     }
 
     return normalizedNote;

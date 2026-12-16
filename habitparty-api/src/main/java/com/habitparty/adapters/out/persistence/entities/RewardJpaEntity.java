@@ -105,6 +105,10 @@ public class RewardJpaEntity extends BaseUuidJpaEntity {
   @Column(name = "is_hardcore_mode_enabled", nullable = false, columnDefinition = "boolean default false")
   private boolean hardcoreModeEnabled = false;
 
+  @Builder.Default
+  @Column(name = "is_goal", nullable = false, columnDefinition = "boolean default false")
+  private boolean goal = false;
+
   @Column(name = "debt_original_principal", precision = 10, scale = 2)
   private BigDecimal debtOriginalPrincipal;
 

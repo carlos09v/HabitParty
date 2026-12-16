@@ -17,6 +17,7 @@ import { useLocale, useTranslations } from "next-intl";
 import {
   memo,
   useCallback,
+  useDeferredValue,
   useEffect,
   useId,
   useMemo,
@@ -36,6 +37,7 @@ import { PartialReversalWarningBox } from "@/components/ui/PartialReversalWarnin
 import { Select } from "@/components/ui/Select";
 import { useDateFormat } from "@/hooks/useDateFormat";
 import { useExperienceMode } from "@/hooks/useExperienceMode";
+import { useRovingTabIndex } from "@/hooks/useRovingTabIndex";
 import { useTimeFormat } from "@/hooks/useTimeFormat";
 import type { AppLocale } from "@/i18n/config";
 import { useUserStore } from "@/store/userStore";
@@ -43,6 +45,7 @@ import type { FocusRecord, FocusRecordsScope } from "@/types/focus";
 import type { PartialReversalConfirmationData } from "@/types/task";
 import type { TimeFormat } from "@/types/ui";
 import { cn, formatCoins, removeBrowserQueryParam } from "@/utils";
+import { formatShortDate } from "@/utils/date";
 import {
   groupItemsByDay,
   type RelativeDayLabels,
@@ -349,9 +352,12 @@ export function FocusRecentRecords({
   const { timeFormat } = useTimeFormat();
   const userTimeZone = useUserStore((s) => s.user?.timezone);
   const scopeTabsIdPrefix = useId();
-  const scopeTabRefs = useRef<
-    Partial<Record<FocusRecordsScope, HTMLButtonElement | null>>
-  >({});
+  const { setItemRef: setScopeTabRef, handleKeyDown: handleScopeTabKeyDown } =
+    useRovingTabIndex<FocusRecordsScope>({
+      items: SCOPE_ORDER,
+      activeKey: recordsScope,
+      manualActivation: true,
+    });
 
   // Filtros rápidos locais (busca textual + filtro por tarefa vinculada + filtro de dia do gráfico)
   const [searchQuery, setSearchQuery] = useState(initialSearchQuery);
@@ -391,9 +397,22 @@ export function FocusRecentRecords({
     ? selectedTaskId
     : "";
 
-  const normalizedSearch = searchQuery.trim().toLowerCase();
+  const deferredSearchQuery = useDeferredValue(searchQuery);
+  const normalizedSearch = deferredSearchQuery.trim().toLowerCase();
   const hasLocalFilters = Boolean(
     normalizedSearch || effectiveSelectedTaskId || selectedDateKey,
+  );
+  const formattedSelectedDate = useMemo(
+    () =>
+      selectedDateKey
+        ? formatShortDate(selectedDateKey, {
+            isLocal: true,
+            locale,
+            dateFormat,
+            timeZone: userTimeZone,
+          })
+        : "",
+    [selectedDateKey, locale, dateFormat, userTimeZone],
   );
 
   const displayedRecords = useMemo(() => {
@@ -475,28 +494,6 @@ export function FocusRecentRecords({
   const effectiveHistoryScope: FocusRecordsScope = selectedActivityName
     ? "ALL"
     : recordsScope;
-
-  // Seleção por ativação: setas movem o foco sem disparar fetches intermediários sob demanda; Enter/Space ativam
-  const handleScopeTabKeyDown = (
-    e: React.KeyboardEvent<HTMLButtonElement>,
-    focusedScope: FocusRecordsScope,
-  ) => {
-    const currentIdx = SCOPE_ORDER.indexOf(focusedScope);
-    let nextIdx = -1;
-    if (e.key === "ArrowRight") {
-      nextIdx = (currentIdx + 1) % SCOPE_ORDER.length;
-    } else if (e.key === "ArrowLeft") {
-      nextIdx = (currentIdx - 1 + SCOPE_ORDER.length) % SCOPE_ORDER.length;
-    } else if (e.key === "Home") {
-      nextIdx = 0;
-    } else if (e.key === "End") {
-      nextIdx = SCOPE_ORDER.length - 1;
-    }
-    if (nextIdx === -1) return;
-    e.preventDefault();
-    const nextScope = SCOPE_ORDER[nextIdx];
-    scopeTabRefs.current[nextScope]?.focus();
-  };
 
   const effectiveCount = hasLocalFilters
     ? displayedRecords.length
@@ -696,6 +693,18 @@ export function FocusRecentRecords({
   const listClassName =
     "flex flex-col gap-2.5 [@media(min-width:1280px)_and_(min-height:740px)]:flex-1 [@media(min-width:1280px)_and_(min-height:740px)]:min-h-0 [@media(min-width:1280px)_and_(min-height:740px)]:overflow-y-auto [@media(min-width:1280px)_and_(min-height:740px)]:scroll-pt-8 [@media(min-width:1280px)_and_(min-height:740px)]:overscroll-contain [@media(min-width:1280px)_and_(min-height:740px)]:[scrollbar-gutter:stable] custom-scrollbar [@media(min-width:1280px)_and_(min-height:740px)]:pr-1";
 
+  const filteredTotals = useMemo(() => {
+    if (!hasLocalFilters || displayedRecords.length === 0) return null;
+    let totalMinutes = 0;
+    for (const rec of displayedRecords) {
+      totalMinutes += Math.max(0, rec.durationMinutes);
+    }
+    return {
+      count: displayedRecords.length,
+      totalMinutes,
+    };
+  }, [displayedRecords, hasLocalFilters]);
+
   const listContent =
     displayedRecords.length === 0 && isLoadingScope ? (
       <div className="flex flex-col items-center justify-center p-6 text-center rounded-xl border border-dashed border-neutral-600/75 dark:border-white/14 bg-card/55 dark:bg-surface/30 gap-2">
@@ -750,6 +759,18 @@ export function FocusRecentRecords({
       </div>
     ) : (
       <>
+        {filteredTotals && (
+          <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg border border-cyan-500/30 bg-cyan-500/8 text-tiny font-mono tabular-nums text-cyan-700 dark:text-cyan-300">
+            <span>
+              {t("filteredSummaryCount", { count: filteredTotals.count })}
+            </span>
+            <span className="font-semibold">
+              {t("filteredSummaryDuration", {
+                duration: formatFocusMinutes(filteredTotals.totalMinutes),
+              })}
+            </span>
+          </div>
+        )}
         {groupedRecords.map((group, groupIndex) => {
           const isPartialLastGroup =
             !hasLocalFilters &&
@@ -804,6 +825,40 @@ export function FocusRecentRecords({
             </div>
           );
         })}
+        {hasLocalFilters && hasMoreRecords && (
+          <div className="flex flex-wrap items-center justify-between gap-2 px-2.5 py-2 rounded-xl border border-dashed border-neutral-600/75 dark:border-white/14 bg-card/55 dark:bg-surface/30 text-tiny text-neutral-300">
+            <span>
+              {t("filteredScopeNotice", { loaded: sourcePool.length })}
+            </span>
+            <div className="flex items-center gap-1.5 shrink-0">
+              {onShowMore && (
+                <button
+                  type="button"
+                  onClick={onShowMore}
+                  disabled={isLoadingMore}
+                  className={cn(
+                    APP_ACTION_SECONDARY,
+                    "min-h-6 px-2 py-0.5 text-tiny rounded-md",
+                  )}
+                >
+                  {isLoadingMore ? t("loadingMore") : t("loadMoreRecordsShort")}
+                </button>
+              )}
+              {onOptionsClick && (
+                <button
+                  type="button"
+                  onClick={() => onOptionsClick(effectiveHistoryScope)}
+                  className={cn(
+                    APP_ACTION_GHOST,
+                    "min-h-6 px-2 py-0.5 text-tiny text-primary dark:text-primary-light hover:text-primary dark:hover:text-primary-light",
+                  )}
+                >
+                  {t("searchInFullHistory")}
+                </button>
+              )}
+            </div>
+          </div>
+        )}
         {!hasLocalFilters && hasMoreRecords && onShowMore && (
           <button
             type="button"
@@ -904,9 +959,7 @@ export function FocusRecentRecords({
               <button
                 key={scope}
                 id={`${scopeTabsIdPrefix}-scope-${scope}`}
-                ref={(el) => {
-                  scopeTabRefs.current[scope] = el;
-                }}
+                ref={setScopeTabRef(scope)}
                 type="button"
                 role="tab"
                 aria-selected={isSelected}
@@ -985,7 +1038,11 @@ export function FocusRecentRecords({
             <div className="flex items-center justify-between gap-2 px-2 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-label-g text-success-300 dark:text-emerald-300">
               <span className="inline-flex items-center gap-1 font-mono font-semibold truncate tabular-nums">
                 <Calendar size={11} className="shrink-0" aria-hidden="true" />
-                <span>{t("dayFilterActive", { date: selectedDateKey })}</span>
+                <span>
+                  {t("dayFilterActive", {
+                    date: formattedSelectedDate || selectedDateKey,
+                  })}
+                </span>
               </span>
               <button
                 type="button"

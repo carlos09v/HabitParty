@@ -18,7 +18,7 @@ public interface RewardQueueItemRepository {
 
   List<RewardQueueItem> findAllByUserId(UUID userId);
 
-  int countByUserIdAndRewardIds(UUID userId, Collection<UUID> rewardIds);
+  int countPendingByUserIdAndRewardIds(UUID userId, Collection<UUID> rewardIds);
 
   int getMaxOrderIndexForRewardIds(UUID userId, Collection<UUID> rewardIds);
 
@@ -35,6 +35,11 @@ public interface RewardQueueItemRepository {
 
   default int deleteCompletedByUserIdAndRewardIds(UUID userId, Collection<UUID> rewardIds) {
     return 0;
+  }
+
+  default int deleteCompletedByUserIdAndRewardIdsExcluding(
+      UUID userId, Collection<UUID> rewardIds, Collection<UUID> excludedIds) {
+    return deleteCompletedByUserIdAndRewardIds(userId, rewardIds);
   }
 
   default void disableTrackTimeByUserIdAndRewardIds(UUID userId, Collection<UUID> rewardIds) {}

@@ -337,13 +337,26 @@ export function useFocusTargetController({
       }
 
       setSelectedBackpackItemId(null);
+      const actIndex = initialActivities.findIndex((a) => a.id === activityId);
+      const isActLocked = !isPremium && actIndex >= MAX_FOCUS_ACTIVITIES_FREE;
+      if (actIndex === -1 || isActLocked) {
+        return;
+      }
+      const clickedActivity = initialActivities[actIndex];
+
       if (!isActive && !hasElapsedSeconds) {
-        const actIndex = initialActivities.findIndex(
-          (a) => a.id === activityId,
-        );
-        const isActLocked = !isPremium && actIndex >= MAX_FOCUS_ACTIVITIES_FREE;
-        if (actIndex !== -1 && !isActLocked) {
-          selectActivityTarget(initialActivities[actIndex]);
+        selectActivityTarget(clickedActivity);
+        return;
+      }
+
+      if (target?.id !== clickedActivity.id) {
+        if (hasUnsavedWorkSession) {
+          setPendingSwitchTarget({
+            type: "activity",
+            activity: clickedActivity,
+          });
+        } else {
+          startFocusActivity(clickedActivity);
         }
       }
     },
@@ -351,9 +364,12 @@ export function useFocusTargetController({
       clearActivityQueryParam,
       isActive,
       hasElapsedSeconds,
+      hasUnsavedWorkSession,
       initialActivities,
       isPremium,
+      target?.id,
       selectActivityTarget,
+      startFocusActivity,
       setFilterActivityId,
     ],
   );
@@ -649,6 +665,17 @@ export function useFocusTargetController({
     [mode, hasUnsavedWorkSession, changeMode],
   );
 
+  const handleSwitchLinkedTask = useCallback(
+    (task: { id: string; title: string }) => {
+      if (target?.type === "activity") {
+        selectTaskTarget(task);
+        return;
+      }
+      handleStartFocusTask(task);
+    },
+    [target?.type, selectTaskTarget, handleStartFocusTask],
+  );
+
   return {
     selectedBackpackItemId,
     setSelectedBackpackItemId,
@@ -660,6 +687,7 @@ export function useFocusTargetController({
     handleStartFocusActivity,
     handleStartFocusItem,
     handleStartFocusTask,
+    handleSwitchLinkedTask,
     handleTransferTarget,
     handleSaveAndStartNew,
     handleDiscardAndStartNew,

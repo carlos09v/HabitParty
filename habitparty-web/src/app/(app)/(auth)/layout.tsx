@@ -27,9 +27,9 @@ export default async function AuthLayout({
       <ThemeInitializer allowCustomThemes={false} />
       <SkipLink label={tUi("skipToContent")} />
 
-      <div className="relative min-h-[100dvh] w-full flex bg-background overflow-x-clip">
+      <div className="relative min-h-dvh w-full flex bg-background overflow-x-clip">
         {/* LADO ESQUERDO: Branding + Formulário focado (modo Operate) */}
-        <div className="w-full lg:w-[54%] xl:w-1/2 min-h-[100dvh] flex flex-col justify-between px-5 py-4 sm:px-8 sm:py-6 lg:px-10 lg:py-6 xl:px-14 xl:py-8 relative z-10">
+        <div className="w-full lg:w-[56%] xl:w-[58%] min-h-dvh flex flex-col justify-between px-5 py-4 sm:px-8 sm:py-6 lg:px-10 lg:py-6 xl:px-14 xl:py-8 relative z-10">
           {/* Top bar: Logo + cluster Liquid Glass de Idioma e Tema */}
           <header className="flex items-center justify-between gap-3 w-full max-w-[464px] mx-auto">
             <Link
@@ -77,7 +77,7 @@ export default async function AuthLayout({
           </footer>
         </div>
 
-        {/* LADO DIREITO: Palco Atmosférico Liquid Glass sobre a Galáxia */}
+        {/* LADO DIREITO: Palco visual subordinado */}
         <AuthGlassShowcase />
       </div>
     </ScopedIntlProvider>

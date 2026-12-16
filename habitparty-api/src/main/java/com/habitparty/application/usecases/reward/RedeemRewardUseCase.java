@@ -128,6 +128,12 @@ public class RedeemRewardUseCase {
     // Dívida é descontada e liquidada imediatamente, sem ir para a mochila
     String purchaseReversalSnapshot = null;
     if (!isImmediateDebtSettlement) {
+      // Desmarca automaticamente a meta ao resgatar o pacote marcado como meta
+      if (reward.isGoal()) {
+        reward.unmarkAsGoal();
+        port.save(reward);
+      }
+
       int maxIndex = inventoryItemRepositoryPort.getMaxOrderIndex(userIdLogado);
       int newIndex = maxIndex + 1;
 
@@ -150,6 +156,7 @@ public class RedeemRewardUseCase {
       }
 
       // 5. Cria o item copiando os Snapshots
+      Integer initialRemainingSeconds = finalMinutes != null ? finalMinutes * 60 : null;
       InventoryItem newItem = new InventoryItem(
           UUID.randomUUID(),
           userIdLogado,
@@ -161,9 +168,12 @@ public class RedeemRewardUseCase {
           newIndex,
           finalIcon,
           finalPackageLevel,
-          finalMinutes != null ? finalMinutes * 60 : null,
+          initialRemainingSeconds,
           LocalDateTime.now(),
           reward.getLootItems()); // acquiredAt puro no domínio + snapshot dos prêmios da Mystery Box
+      if (finalType == RewardType.TIME_BASED && initialRemainingSeconds != null) {
+        newItem.setOriginalDurationSeconds(initialRemainingSeconds);
+      }
 
       // -> Inventory_Item -> cria o item na mochila
       InventoryItem savedItem = inventoryItemRepositoryPort.save(newItem);

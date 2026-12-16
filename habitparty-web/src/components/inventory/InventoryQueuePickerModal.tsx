@@ -27,15 +27,22 @@ import {
 } from "@/components/reward/RewardQueueTrackTimeControls";
 import { APP_ACTION_SECONDARY } from "@/components/ui/appActionStyles";
 import { BaseModal } from "@/components/ui/BaseModal";
+import { useResolvedIsPremium } from "@/components/ui/CatalogItemShared";
 import { Input } from "@/components/ui/Input";
 import { useInFlightSet } from "@/hooks/useInFlightSet";
 import { useLatestRef } from "@/hooks/useLatestRef";
+import { useUIStore } from "@/store/uiStore";
 import type { InventoryItemResponseDTO } from "@/types/inventory";
 import type { RewardQueueItemDTO } from "@/types/reward";
 import { cn } from "@/utils";
 import { formatDurationMinSec } from "@/utils/focusFormatters";
-import { partitionQueueItems, REWARD_QUEUE_LIMITS } from "@/utils/rewardQueue";
-import { normalizeSafeExternalUrl, toSafeExternalUrl } from "@/utils/url";
+import {
+  getMaxPendingQueueItems,
+  partitionQueueItems,
+  REWARD_QUEUE_LIMITS,
+  validateQueueItemUrl,
+} from "@/utils/rewardQueue";
+import { toSafeExternalUrl } from "@/utils/url";
 
 interface InventoryQueuePickerModalProps {
   isOpen: boolean;
@@ -77,6 +84,9 @@ export function InventoryQueuePickerModal({
   const [isAdding, setIsAdding] = useState(false);
   const [showCompleted, setShowCompleted] = useState(false);
   const { has: isItemToggling, setPending: setItemToggling } = useInFlightSet();
+  const isPremium = useResolvedIsPremium(false);
+  const openUpgradeModal = useUIStore((s) => s.openUpgradeModal);
+  const maxPendingItems = getMaxPendingQueueItems(isPremium);
   const initialQueueItemsRef = useLatestRef(initialQueueItems);
   const queueItemsRef = useRef<RewardQueueItemDTO[]>(initialQueueItems ?? []);
   const hasLocalMutationRef = useRef(false);
@@ -85,6 +95,7 @@ export function InventoryQueuePickerModal({
     () => partitionQueueItems(queueItems),
     [queueItems],
   );
+  const isPendingLimitReached = pending.length >= maxPendingItems;
   const hasSelectedCompleted = Boolean(
     selectedQueueItemId &&
       completed.some((item) => item.id === selectedQueueItemId),
@@ -136,6 +147,8 @@ export function InventoryQueuePickerModal({
       }
       onSelected(res.data, queueItemsRef.current);
       onClose();
+    } catch {
+      toast.error(t("selectError"));
     } finally {
       setIsSaving(false);
     }
@@ -143,25 +156,20 @@ export function InventoryQueuePickerModal({
 
   const handleQuickAddAndSelect = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (
-      isAdding ||
-      isSaving ||
-      queueItemsRef.current.length >= REWARD_QUEUE_LIMITS.MAX_ITEMS_PER_GROUP
-    ) {
+    const pendingCount = queueItemsRef.current.filter(
+      (i) => !i.completed,
+    ).length;
+    if (isAdding || isSaving || pendingCount >= maxPendingItems) {
       return;
     }
     const title = quickTitle.trim();
-    const rawUrl = quickUrl.trim();
     if (!title) return;
-    const normalizedUrl = rawUrl ? normalizeSafeExternalUrl(rawUrl) : null;
-    if (
-      rawUrl &&
-      (!normalizedUrl ||
-        normalizedUrl.length > REWARD_QUEUE_LIMITS.MAX_URL_LENGTH)
-    ) {
+    const urlCheck = validateQueueItemUrl(quickUrl);
+    if (!urlCheck.ok) {
       toast.error(t("invalidUrl"));
       return;
     }
+    const normalizedUrl = urlCheck.url;
     hasLocalMutationRef.current = true;
     setIsAdding(true);
     try {
@@ -197,7 +205,7 @@ export function InventoryQueuePickerModal({
         { includeRewards: true },
       );
       if (!selectRes.success || !selectRes.data) {
-        void revalidateRewardsCacheAction();
+        void revalidateRewardsCacheAction({ includeInventory: true });
         toast.error(
           (!selectRes.success && selectRes.error) || t("selectError"),
         );
@@ -205,6 +213,9 @@ export function InventoryQueuePickerModal({
       }
       onSelected(selectRes.data, nextQueue);
       onClose();
+    } catch {
+      void revalidateRewardsCacheAction({ includeInventory: true });
+      toast.error(t("selectError"));
     } finally {
       setIsAdding(false);
     }
@@ -282,11 +293,7 @@ export function InventoryQueuePickerModal({
               placeholder={t("quickAddTitlePlaceholder")}
               maxLength={REWARD_QUEUE_LIMITS.MAX_TITLE_LENGTH}
               compact
-              disabled={
-                isAdding ||
-                isSaving ||
-                queueItems.length >= REWARD_QUEUE_LIMITS.MAX_ITEMS_PER_GROUP
-              }
+              disabled={isAdding || isSaving || isPendingLimitReached}
               className="flex-1"
             />
             <div className="flex items-center gap-1.5 shrink-0 flex-wrap justify-end">
@@ -295,11 +302,7 @@ export function InventoryQueuePickerModal({
                   variant="pill"
                   pressed={quickTrackTime}
                   onToggle={() => setQuickTrackTime((prev) => !prev)}
-                  disabled={
-                    isAdding ||
-                    isSaving ||
-                    queueItems.length >= REWARD_QUEUE_LIMITS.MAX_ITEMS_PER_GROUP
-                  }
+                  disabled={isAdding || isSaving || isPendingLimitReached}
                   label={t("quickAddTrackTimeLabel")}
                   ariaLabel={t("quickAddTrackTimeAria")}
                   title={t("quickAddTrackTimeTitle")}
@@ -311,7 +314,7 @@ export function InventoryQueuePickerModal({
                   isAdding ||
                   isSaving ||
                   !quickTitle.trim() ||
-                  queueItems.length >= REWARD_QUEUE_LIMITS.MAX_ITEMS_PER_GROUP
+                  isPendingLimitReached
                 }
                 className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-primary text-on-primary text-xs font-bold hover:bg-primary-hover transition-colors cursor-pointer disabled:opacity-50 shrink-0"
               >
@@ -340,13 +343,27 @@ export function InventoryQueuePickerModal({
             placeholder={t("quickAddUrlPlaceholder")}
             maxLength={REWARD_QUEUE_LIMITS.MAX_URL_LENGTH}
             compact
-            disabled={
-              isAdding ||
-              isSaving ||
-              queueItems.length >= REWARD_QUEUE_LIMITS.MAX_ITEMS_PER_GROUP
-            }
+            disabled={isAdding || isSaving || isPendingLimitReached}
             className="text-xs"
           />
+          {isPendingLimitReached && (
+            <p className="text-tiny text-gold-ink dark:text-amber-300 font-medium flex items-center justify-between gap-2">
+              <span>
+                {isPremium
+                  ? t("pendingLimitReachedPremium", { max: maxPendingItems })
+                  : t("pendingLimitReachedFree", { max: maxPendingItems })}
+              </span>
+              {!isPremium && (
+                <button
+                  type="button"
+                  onClick={openUpgradeModal}
+                  className="underline font-semibold hover:opacity-90 cursor-pointer shrink-0"
+                >
+                  {t("upgradeLimitCta")}
+                </button>
+              )}
+            </p>
+          )}
         </form>
 
         {nextPending && nextPending.id !== selectedQueueItemId && (

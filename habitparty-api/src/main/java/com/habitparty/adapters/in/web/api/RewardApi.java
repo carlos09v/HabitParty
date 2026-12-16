@@ -33,6 +33,19 @@ import jakarta.validation.constraints.Size;
 @Tag(name = "Rewards", description = "Endpoints para gerenciamento e resgate de recompensas")
 public interface RewardApi {
 
+    @Operation(summary = "Definir Recompensa como Meta", description = "Marca um pacote/recompensa específico como a meta ativa do usuário (substituindo a anterior).")
+    @PutMapping("/{rewardId}/goal")
+    ResponseEntity<RewardResponseDTO> setRewardGoal(
+        @PathVariable UUID rewardId,
+        @Parameter(hidden = true) @AuthenticationPrincipal AuthenticatedUser usuarioLogado
+    );
+
+    @Operation(summary = "Remover Meta de Recompensa", description = "Remove a marcação de meta ativa do usuário.")
+    @DeleteMapping("/goal")
+    ResponseEntity<Void> clearRewardGoal(
+        @Parameter(hidden = true) @AuthenticationPrincipal AuthenticatedUser usuarioLogado
+    );
+
     @Operation(summary = "Resgatar Recompensa", description = "Debita moedas do usuário e resgata ou sorteia uma recompensa.")
     @PostMapping("/{rewardId}/redeem")
     ResponseEntity<Void> redeemReward(
@@ -151,10 +164,11 @@ public interface RewardApi {
         @Parameter(hidden = true) @AuthenticationPrincipal AuthenticatedUser usuarioLogado
     );
 
-    @Operation(summary = "Limpar Concluídos da Fila", description = "Remove todos os itens concluídos da fila opcional da recompensa.")
+    @Operation(summary = "Limpar Concluídos da Fila", description = "Remove os itens concluídos da fila opcional da recompensa.")
     @DeleteMapping("/{rewardId}/queue/completed")
     ResponseEntity<Void> clearCompletedRewardQueue(
         @PathVariable UUID rewardId,
+        @RequestParam(defaultValue = "false") boolean keepTracked,
         @Parameter(hidden = true) @AuthenticationPrincipal AuthenticatedUser usuarioLogado
     );
 }

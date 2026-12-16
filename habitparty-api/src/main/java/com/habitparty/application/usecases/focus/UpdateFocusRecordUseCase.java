@@ -272,9 +272,12 @@ public class UpdateFocusRecordUseCase {
               || targetItem.getStatus() == InventoryItemStatus.AVAILABLE);
       if (autoConsumed) {
         targetItem.consume();
+        targetItem.setResolvedAt(serverEndTime);
         targetSecondsAfter = 0;
       }
-      inventoryItemPort.save(targetItem);
+      if (!autoConsumed || targetItem.getOriginalDurationSeconds().isPresent()) {
+        inventoryItemPort.save(targetItem);
+      }
       if (wasConsumed && targetItem.getStatus() != InventoryItemStatus.CONSUMED) {
         reactivatedCoupon = true;
         if (transactionHistoryPort != null) {
@@ -334,9 +337,12 @@ public class UpdateFocusRecordUseCase {
           && newItem.getStatus() == InventoryItemStatus.IN_FOCUS;
       if (autoConsumed) {
         newItem.consume();
+        newItem.setResolvedAt(serverEndTime);
         targetSecondsAfter = 0;
       }
-      inventoryItemPort.save(newItem);
+      if (!autoConsumed || newItem.getOriginalDurationSeconds().isPresent()) {
+        inventoryItemPort.save(newItem);
+      }
       targetItem = newItem;
     }
 
@@ -389,19 +395,26 @@ public class UpdateFocusRecordUseCase {
           userIdLogado, oldItemId, oldItemForSync, null, port, transactionHistoryPort);
     }
 
-    if (autoConsumed && transactionHistoryPort != null) {
+    boolean needsOriginalDurationBackfill = autoConsumed && targetItem.getOriginalDurationSeconds().isEmpty();
+    if (autoConsumed && (transactionHistoryPort != null || needsOriginalDurationBackfill)) {
       List<FocusRecord> itemRecords = FocusRecordSupport.collectInventoryRecordsIncluding(
           newItemId, saved, port);
-      String consolidatedNotes = FocusRecordSupport.consolidateInventoryNotes(itemRecords);
-      Integer consumedDurationMinutes = FocusRecordSupport.resolveConsumedDurationMinutes(
-          targetItem, itemRecords, newSeconds);
-      TransactionHistory consumedTransaction = FocusRecordSupport.buildItemConsumedTransaction(
-          userIdLogado,
-          targetItem,
-          consolidatedNotes,
-          consumedDurationMinutes,
-          serverEndTime);
-      transactionHistoryPort.save(consumedTransaction);
+      if (needsOriginalDurationBackfill) {
+        FocusRecordSupport.ensureOriginalDurationSeconds(targetItem, itemRecords, targetSecondsBefore);
+        inventoryItemPort.save(targetItem);
+      }
+      if (transactionHistoryPort != null) {
+        String consolidatedNotes = FocusRecordSupport.consolidateInventoryNotes(itemRecords);
+        Integer consumedDurationMinutes = FocusRecordSupport.resolveConsumedDurationMinutes(
+            targetItem, itemRecords, newSeconds);
+        TransactionHistory consumedTransaction = FocusRecordSupport.buildItemConsumedTransaction(
+            userIdLogado,
+            targetItem,
+            consolidatedNotes,
+            consumedDurationMinutes,
+            serverEndTime);
+        transactionHistoryPort.save(consumedTransaction);
+      }
     } else if (targetItem.getStatus() == InventoryItemStatus.CONSUMED && transactionHistoryPort != null) {
       FocusRecordSupport.syncConsumedItemDescriptionSnapshot(
           userIdLogado, newItemId, targetItem, saved, port, transactionHistoryPort);

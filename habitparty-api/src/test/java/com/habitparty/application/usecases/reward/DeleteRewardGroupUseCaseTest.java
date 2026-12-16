@@ -66,4 +66,34 @@ class DeleteRewardGroupUseCaseTest {
     assertThrows(UnauthorizedException.class, () -> useCase.execute(List.of(id1), userId, false));
     verify(rewardRepository, never()).deleteById(id1);
   }
+
+  @Test
+  void shouldReassignQueueItemsToSurvivingSiblingWhenDeletingSubsetOfGroup() {
+    com.habitparty.application.ports.RewardQueueItemRepository queuePort =
+        org.mockito.Mockito.mock(com.habitparty.application.ports.RewardQueueItemRepository.class);
+    com.habitparty.application.ports.InventoryItemRepository inventoryItemPort =
+        org.mockito.Mockito.mock(com.habitparty.application.ports.InventoryItemRepository.class);
+    useCase.setQueuePort(queuePort);
+    useCase.setInventoryItemPort(inventoryItemPort);
+
+    UUID userId = UUID.randomUUID();
+    UUID deletedId = UUID.randomUUID();
+    UUID survivingId = UUID.randomUUID();
+    Reward deletedVariant = new Reward(
+        deletedId, userId, "Videogame (30m)", BigDecimal.TEN, List.of(),
+        RewardType.TIME_BASED, 0, "gamepad", null, RewardCategory.ENTERTAINMENT, 30, RewardPackageLevel.BASIC);
+    Reward survivingVariant = new Reward(
+        survivingId, userId, "Videogame (1h)", BigDecimal.TEN, List.of(),
+        RewardType.TIME_BASED, 1, "gamepad", null, RewardCategory.ENTERTAINMENT, 60, RewardPackageLevel.PREMIUM);
+
+    when(rewardRepository.findAllByIds(java.util.Set.of(deletedId))).thenReturn(Optional.of(List.of(deletedVariant)));
+    when(rewardRepository.findAllByUserId(userId)).thenReturn(List.of(deletedVariant, survivingVariant));
+    when(rewardRepository.deleteAllByIds(List.of(deletedId), userId)).thenReturn(Optional.of(1));
+
+    useCase.execute(List.of(deletedId), userId, false);
+
+    verify(queuePort).reassignRewardIds(userId, List.of(deletedId), survivingId);
+    verify(queuePort, never()).deleteAllAndCountByUserIdAndRewardIds(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.anyList());
+    verify(inventoryItemPort, never()).clearQueueItemForActiveItemsByRewardIds(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.anyList());
+  }
 }

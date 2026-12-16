@@ -19,7 +19,6 @@ import { GlobalUpgradeModalHost } from "@/components/subscription/GlobalUpgradeM
 import { PaymentFeedbackListener } from "@/components/subscription/PaymentFeedbackListener";
 import { ScopedIntlProvider } from "@/i18n/ScopedIntlProvider";
 import { getRawInventoryItems } from "@/services/inventoryService";
-import { fetchPendingTasksCount } from "@/services/taskService";
 import { getCurrentUser, getUserLayoutSummary } from "@/services/userService";
 import {
   getWorkspaces,
@@ -63,7 +62,6 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
     user,
     inventoryData,
     layoutSummary,
-    speculativeTasksCount,
   ] = await Promise.all([
     getOptionalThemeCookie(),
     getOptionalUiStyleCookie(),
@@ -75,13 +73,12 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
     getCurrentUser(),
     getRawInventoryItems(),
     getUserLayoutSummary(),
-    cookieWorkspaceId
-      ? fetchPendingTasksCount(cookieWorkspaceId)
-      : Promise.resolve(0),
   ]);
 
   const lastTaskCompletionAt = layoutSummary?.lastTaskCompletionAt ?? null;
   const todayFocusMinutes = layoutSummary?.todayFocusMinutes ?? 0;
+  const todayTasksCompleted = layoutSummary?.todayTasksCompleted ?? 0;
+  const todayTasksTotal = layoutSummary?.todayTasksTotal ?? 0;
 
   if (workspaces.length === 0 && hasOnboardingPendingCookie) {
     redirect("/firstStep");
@@ -97,18 +94,10 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
     (item) => item.status === "AVAILABLE" || item.status === "IN_FOCUS",
   ).length;
 
-  // Se o cookie já era o workspace ativo válido, reaproveita a busca paralela;
-  // caso contrário (1º acesso sem cookie ou cookie obsoleto), busca para o primeiro workspace.
-  const pendingTasksCount =
-    activeWorkspaceId && activeWorkspaceId === cookieWorkspaceId
-      ? speculativeTasksCount
-      : activeWorkspaceId
-        ? await fetchPendingTasksCount(activeWorkspaceId)
-        : 0;
-
   const badgeCounts = {
     inventory: inventoryCount,
-    tasks: pendingTasksCount,
+    todayTasksCompleted,
+    todayTasksTotal,
   };
 
   return (
@@ -143,6 +132,8 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
           user={user || null}
           lastTaskCompletionAt={lastTaskCompletionAt}
           todayFocusMinutes={todayFocusMinutes}
+          todayTasksCompleted={todayTasksCompleted}
+          todayTasksTotal={todayTasksTotal}
         />
         {/* 
         =========================================

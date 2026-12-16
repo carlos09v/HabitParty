@@ -1,15 +1,21 @@
 import { Check, SlidersHorizontal, X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { type KeyboardEvent, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   APP_SEGMENT_ACTIVE,
   APP_SEGMENT_INACTIVE,
 } from "@/components/ui/appActionStyles";
 import { FOCUS_POMO_PRESETS } from "@/constants/focusRules";
+import { useRovingTabIndex } from "@/hooks/useRovingTabIndex";
 import { cn } from "@/utils";
 
 const MIN_CUSTOM_MINUTES = 5;
 const MAX_CUSTOM_MINUTES = 180;
+const CUSTOM_RADIO_KEY = "custom";
+const DURATION_RADIO_KEYS: readonly string[] = [
+  ...FOCUS_POMO_PRESETS.map(String),
+  CUSTOM_RADIO_KEY,
+];
 
 export interface FocusDurationPresetsProps {
   totalDurationSeconds: number;
@@ -29,60 +35,56 @@ export function FocusDurationPresets({
   const [isEditingCustom, setIsEditingCustom] = useState(false);
   const [customDraft, setCustomDraft] = useState(String(currentMinutes));
   const customInputRef = useRef<HTMLInputElement>(null);
-  const customButtonRef = useRef<HTMLButtonElement>(null);
-  const presetButtonRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const shouldRestoreFocusRef = useRef(false);
 
-  const totalRadioSlots = FOCUS_POMO_PRESETS.length + 1;
-  const selectedRadioIndex = isCustomActive
-    ? FOCUS_POMO_PRESETS.length
-    : Math.max(
-        0,
-        FOCUS_POMO_PRESETS.findIndex((m) => totalDurationSeconds === m * 60),
-      );
+  const activeRadioKey = useMemo(
+    () =>
+      isCustomActive
+        ? CUSTOM_RADIO_KEY
+        : String(
+            FOCUS_POMO_PRESETS.find((m) => totalDurationSeconds === m * 60) ??
+              FOCUS_POMO_PRESETS[0],
+          ),
+    [isCustomActive, totalDurationSeconds],
+  );
 
-  const handleRadioKeyDown = (
-    e: KeyboardEvent<HTMLButtonElement>,
-    index: number,
-  ) => {
-    let nextIdx = -1;
-    if (e.key === "ArrowRight" || e.key === "ArrowDown") {
-      nextIdx = (index + 1) % totalRadioSlots;
-    } else if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
-      nextIdx = (index - 1 + totalRadioSlots) % totalRadioSlots;
-    } else if (e.key === "Home") {
-      nextIdx = 0;
-    } else if (e.key === "End") {
-      nextIdx = totalRadioSlots - 1;
-    }
-    if (nextIdx === -1) return;
-    e.preventDefault();
-    if (nextIdx < FOCUS_POMO_PRESETS.length) {
+  const closeCustomEditor = useCallback((restoreFocus: boolean) => {
+    shouldRestoreFocusRef.current = restoreFocus;
+    setIsEditingCustom(false);
+  }, []);
+
+  const handleActivateDuration = useCallback(
+    (key: string) => {
+      if (key === CUSTOM_RADIO_KEY) return;
       closeCustomEditor(false);
-      onChangeDuration(FOCUS_POMO_PRESETS[nextIdx]);
-      presetButtonRefs.current[nextIdx]?.focus();
-    } else {
-      customButtonRef.current?.focus();
-    }
-  };
+      onChangeDuration(Number(key));
+    },
+    [closeCustomEditor, onChangeDuration],
+  );
+
+  const {
+    itemRefs: radioRefs,
+    setItemRef: setRadioRef,
+    handleKeyDown: handleRadioKeyDown,
+  } = useRovingTabIndex<string>({
+    items: DURATION_RADIO_KEYS,
+    activeKey: activeRadioKey,
+    onActivate: handleActivateDuration,
+    includeVerticalArrows: true,
+  });
 
   useEffect(() => {
     if (isEditingCustom) {
       customInputRef.current?.focus();
     } else if (shouldRestoreFocusRef.current) {
       shouldRestoreFocusRef.current = false;
-      customButtonRef.current?.focus();
+      radioRefs.current[CUSTOM_RADIO_KEY]?.focus();
     }
-  }, [isEditingCustom]);
+  }, [isEditingCustom, radioRefs]);
 
   const openCustomEditor = () => {
     setCustomDraft(String(currentMinutes));
     setIsEditingCustom(true);
-  };
-
-  const closeCustomEditor = (restoreFocus: boolean) => {
-    shouldRestoreFocusRef.current = restoreFocus;
-    setIsEditingCustom(false);
   };
 
   const applyCustomDuration = () => {
@@ -106,24 +108,23 @@ export function FocusDurationPresets({
       <span className="text-xs text-neutral-300 mr-1 font-medium">
         {t("durationLabel")}
       </span>
-      {FOCUS_POMO_PRESETS.map((m, index) => {
+      {FOCUS_POMO_PRESETS.map((m) => {
+        const key = String(m);
         const isSelected = totalDurationSeconds === m * 60;
         return (
           // biome-ignore lint/a11y/useSemanticElements: Segmented buttons in radiogroup toolbar pattern
           <button
             key={m}
-            ref={(el) => {
-              presetButtonRefs.current[index] = el;
-            }}
+            ref={setRadioRef(key)}
             type="button"
             role="radio"
             aria-checked={isSelected}
-            tabIndex={index === selectedRadioIndex ? 0 : -1}
+            tabIndex={activeRadioKey === key ? 0 : -1}
             onClick={() => {
               closeCustomEditor(false);
               onChangeDuration(m);
             }}
-            onKeyDown={(e) => handleRadioKeyDown(e, index)}
+            onKeyDown={(e) => handleRadioKeyDown(e, key)}
             className={cn(
               "font-mono tabular-nums min-h-7 pointer-coarse:min-h-9 px-2.5 py-1 text-xs rounded-lg border transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
               isSelected
@@ -184,13 +185,13 @@ export function FocusDurationPresets({
       ) : (
         // biome-ignore lint/a11y/useSemanticElements: Segmented buttons in radiogroup toolbar pattern
         <button
-          ref={customButtonRef}
+          ref={setRadioRef(CUSTOM_RADIO_KEY)}
           type="button"
           role="radio"
           aria-checked={isCustomActive}
-          tabIndex={selectedRadioIndex === FOCUS_POMO_PRESETS.length ? 0 : -1}
+          tabIndex={activeRadioKey === CUSTOM_RADIO_KEY ? 0 : -1}
           onClick={openCustomEditor}
-          onKeyDown={(e) => handleRadioKeyDown(e, FOCUS_POMO_PRESETS.length)}
+          onKeyDown={(e) => handleRadioKeyDown(e, CUSTOM_RADIO_KEY)}
           title={t("customDurationTitle")}
           className={cn(
             "inline-flex items-center gap-1 min-h-7 pointer-coarse:min-h-9 px-2.5 py-1 text-xs rounded-lg border transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",

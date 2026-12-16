@@ -115,6 +115,13 @@ export function useFocusRecordsState({
   useEffect(() => {
     summaryByScopeRef.current = summaryByScope;
   }, [summaryByScope]);
+  const [staleSummaryKeys, setStaleSummaryKeys] = useState<Set<string>>(
+    () => new Set(),
+  );
+  const staleSummaryKeysRef = useRef(staleSummaryKeys);
+  useEffect(() => {
+    staleSummaryKeysRef.current = staleSummaryKeys;
+  }, [staleSummaryKeys]);
 
   const [extraRecords, setExtraRecords] = useState<FocusRecord[]>([]);
   const [scopedRecordsByFilter, setScopedRecordsByFilter] = useState<
@@ -257,15 +264,32 @@ export function useFocusRecordsState({
     const preserveScopedSummaries =
       preserveScopedSummariesOnNextReconcileRef.current;
     preserveScopedSummariesOnNextReconcileRef.current = false;
+    const prevSummaries = summaryByScopeRef.current;
     const nextSummaryByScope: Record<string, FocusSummaryData | null> =
       preserveScopedSummaries
         ? {
-            ...summaryByScopeRef.current,
+            ...prevSummaries,
             ...(initialSummary ? { [initialScopeKey]: initialSummary } : {}),
           }
-        : initialSummary
-          ? { [initialScopeKey]: initialSummary }
-          : {};
+        : {
+            // Mantém o resumo do escopo ativo (e global) como stale-while-revalidate para evitar flash de métricas parciais (+)
+            ...prevSummaries,
+            ...(initialSummary ? { [initialScopeKey]: initialSummary } : {}),
+          };
+    const nextStaleSummaries = new Set<string>();
+    if (!preserveScopedSummaries) {
+      for (const key of Object.keys(nextSummaryByScope)) {
+        if (key !== initialScopeKey || !initialSummary) {
+          nextStaleSummaries.add(key);
+        }
+      }
+    } else if (staleSummaryKeysRef.current.size > 0) {
+      for (const key of staleSummaryKeysRef.current) {
+        if (key !== initialScopeKey || !initialSummary) {
+          nextStaleSummaries.add(key);
+        }
+      }
+    }
 
     const staleActivityPagination = markPaginationBucketsStale(
       activityPaginationRef.current,
@@ -279,6 +303,7 @@ export function useFocusRecordsState({
     activityPaginationRef.current = staleActivityPagination;
     scopePaginationRef.current = staleScopePagination;
     summaryByScopeRef.current = nextSummaryByScope;
+    staleSummaryKeysRef.current = nextStaleSummaries;
     staleDateKeysRef.current = nextStaleDates;
 
     setEditedRecordsById({});
@@ -288,6 +313,7 @@ export function useFocusRecordsState({
     setInventoryStatusOverrides({});
     setActivityPagination(staleActivityPagination);
     setScopePagination(staleScopePagination);
+    setStaleSummaryKeys(nextStaleSummaries);
     setStaleDateKeys(nextStaleDates);
     setLoadingDateKey(null);
     setFailedDateKey(null);
@@ -348,6 +374,12 @@ export function useFocusRecordsState({
           ...prev,
           [scopeKey]: res.data ?? null,
         }));
+        setStaleSummaryKeys((prev) => {
+          if (!prev.has(scopeKey)) return prev;
+          const next = new Set(prev);
+          next.delete(scopeKey);
+          return next;
+        });
       }
     },
     [],
@@ -358,12 +390,14 @@ export function useFocusRecordsState({
   useEffect(() => {
     void revalidationEpoch;
     const scopeKey = selectedActivityId ?? GLOBAL_SUMMARY_KEY;
-    const hasCachedSummary = scopeKey in summaryByScopeRef.current;
+    const hasFreshSummary =
+      scopeKey in summaryByScopeRef.current &&
+      !staleSummaryKeysRef.current.has(scopeKey);
     const hasLoadedActivityPage =
       !selectedActivityId ||
       Boolean(activityPaginationRef.current[selectedActivityId]?.initialized);
 
-    if (hasCachedSummary && hasLoadedActivityPage) {
+    if (hasFreshSummary && hasLoadedActivityPage) {
       return;
     }
 
@@ -372,7 +406,7 @@ export function useFocusRecordsState({
 
     void (async () => {
       const [summaryRes, activityPageRes] = await Promise.all([
-        hasCachedSummary
+        hasFreshSummary
           ? Promise.resolve(null)
           : getFocusSummary(selectedActivityId),
         selectedActivityId && !hasLoadedActivityPage
@@ -387,6 +421,12 @@ export function useFocusRecordsState({
           ...prev,
           [scopeKey]: summaryRes.data ?? null,
         }));
+        setStaleSummaryKeys((prev) => {
+          if (!prev.has(scopeKey)) return prev;
+          const next = new Set(prev);
+          next.delete(scopeKey);
+          return next;
+        });
       }
 
       if (selectedActivityId && activityPageRes) {
@@ -479,7 +519,10 @@ export function useFocusRecordsState({
   useEffect(() => {
     if (prevTodayIsoRef.current === todayIso) return;
     prevTodayIsoRef.current = todayIso;
+    summaryByScopeRef.current = {};
+    staleSummaryKeysRef.current = new Set();
     setSummaryByScope({});
+    setStaleSummaryKeys(new Set());
     void refreshSummaryForScope(selectedActivityId);
   }, [todayIso, selectedActivityId, refreshSummaryForScope]);
 
@@ -715,6 +758,7 @@ export function useFocusRecordsState({
   }, [activeScopedRecords]);
 
   const activeSummary = summaryByScope[activeScopeKey] ?? null;
+  const globalSummary = summaryByScope[GLOBAL_SUMMARY_KEY] ?? null;
 
   const analytics = useFocusAnalytics({
     initialActivities,
@@ -1065,10 +1109,9 @@ export function useFocusRecordsState({
           }
           if (!deletedRecord?.inventoryItemId) {
             preserveScopedSummariesOnNextReconcileRef.current = false;
-            setSummaryByScope((prev) => {
-              const current = prev[activeScopeKey];
-              return current ? { [activeScopeKey]: current } : {};
-            });
+            const nextStale = new Set(Object.keys(summaryByScopeRef.current));
+            staleSummaryKeysRef.current = nextStale;
+            setStaleSummaryKeys(nextStale);
             void refreshSummaryForScope(selectedActivityId);
           } else {
             preserveScopedSummariesOnNextReconcileRef.current = true;
@@ -1082,7 +1125,6 @@ export function useFocusRecordsState({
     [
       t,
       isGamified,
-      activeScopeKey,
       selectedActivityId,
       refreshSummaryForScope,
       effectiveTimeZone,
@@ -1172,21 +1214,15 @@ export function useFocusRecordsState({
 
       if (!isInventoryRecord && !isNotesOnlyChange) {
         preserveScopedSummariesOnNextReconcileRef.current = false;
-        setSummaryByScope((prev) => {
-          const current = prev[activeScopeKey];
-          return current ? { [activeScopeKey]: current } : {};
-        });
+        const nextStale = new Set(Object.keys(summaryByScopeRef.current));
+        staleSummaryKeysRef.current = nextStale;
+        setStaleSummaryKeys(nextStale);
         void refreshSummaryForScope(selectedActivityId);
       } else {
         preserveScopedSummariesOnNextReconcileRef.current = true;
       }
     },
-    [
-      activeScopeKey,
-      selectedActivityId,
-      refreshSummaryForScope,
-      effectiveTimeZone,
-    ],
+    [selectedActivityId, refreshSummaryForScope, effectiveTimeZone],
   );
 
   const handleActivityDeleted = useCallback(
@@ -1326,7 +1362,16 @@ export function useFocusRecordsState({
       const nextScopeId =
         selectedActivityId === activityId ? null : selectedActivityId;
       preserveScopedSummariesOnNextReconcileRef.current = false;
-      setSummaryByScope({});
+      const nextStale = new Set(Object.keys(summaryByScopeRef.current));
+      nextStale.delete(activityId);
+      staleSummaryKeysRef.current = nextStale;
+      setStaleSummaryKeys(nextStale);
+      setSummaryByScope((prev) => {
+        if (!(activityId in prev)) return prev;
+        const next = { ...prev };
+        delete next[activityId];
+        return next;
+      });
       void refreshSummaryForScope(nextScopeId);
     },
     [selectedActivityId, refreshSummaryForScope, effectiveTimeZone],
@@ -1345,6 +1390,8 @@ export function useFocusRecordsState({
     todayProductiveMinutes: analytics.globalTodayProductiveMinutes,
     todayRewardableMinutes: analytics.globalTodayRewardableMinutes,
     todayDurationByActivityId: analytics.todayDurationByActivityId,
+    globalSummary,
+    hasSummary: activeSummary !== null,
     hasMoreRecordsToShow,
     displayedTotalRecordsCount,
     isPartialTotalWindow,

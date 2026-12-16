@@ -433,6 +433,7 @@
           "Up to 4 Lists/Columns per board in each workspace",
           "Up to 4 custom Activities in Focus Mode",
           "Up to 12 Reward Cards in your shop (up to 4 packages each)",
+          "Optional list with up to 25 pending items per card (with Focus time tracking)",
           "Backpack capacity for up to 20 stored items",
           "Email reminders for to-dos (up to 5 active & 20 sends/month)",
           "Unlimited Pomodoro & Zen Mode",
@@ -477,6 +478,7 @@
           "Up to 6 Lists/Columns per board for complete workflows",
           "Up to 6 custom Activities in Focus Mode",
           "Up to 50 Reward Cards in your shop (up to 4 packages each)",
+          "Expanded list with up to 50 pending items per card — double the free plan",
           "Expanded Backpack with capacity for up to 100 items",
           "VIP Cosmic Guardian emblem on profile and golden ring",
           "Early access to new features (such as Parties & Guilds)"
@@ -500,7 +502,7 @@
       },
       "freeVsPremium": {
         "question": "Is HabitParty free? What does the Premium plan offer?",
-        "answer": "HabitParty has a 100% free plan with everything you need: up to 2 independent workspaces, 4 columns per workspace, 4 Focus Mode activities, up to 12 reward cards (with up to 4 packages per card), a 20-item backpack, up to 5 active email reminders (20 monthly sends), and 4 visual themes (Cosmic Dark, Cosmic Daylight, Dark Knight, and Solar Parchment). For those managing multiple projects and seeking deep focus, the Cosmic Guardian plan adds 3 exclusive VIP atmospheric themes (Cyberpunk Neon, Forest Ranger, and Royal Gold), expanded email reminders (up to 30 active & 100 monthly sends), scheduled events, animated profile frames, ambient sound generators (Rain, Cafe, Lofi, Campfire), VIP icon packs, and expansion to 4 workspaces, 6 columns, 6 focus activities, up to 50 reward cards, and a 100-item backpack."
+        "answer": "HabitParty has a 100% free plan with everything you need: up to 2 independent workspaces, 4 columns per workspace, 4 Focus Mode activities, up to 12 reward cards (with up to 4 packages per card and 25 pending list items per card), a 20-item backpack, up to 5 active email reminders (20 monthly sends), and 4 visual themes (Cosmic Dark, Cosmic Daylight, Dark Knight, and Solar Parchment). For those managing multiple projects and seeking deep focus, the Cosmic Guardian plan adds 3 exclusive VIP atmospheric themes (Cyberpunk Neon, Forest Ranger, and Royal Gold), expanded email reminders (up to 30 active & 100 monthly sends), scheduled events, animated profile frames, ambient sound generators (Rain, Cafe, Lofi, Campfire), VIP icon packs, and expansion to 4 workspaces, 6 columns, 6 focus activities, up to 50 reward cards (with 50 pending list items per card), and a 100-item backpack."
       },
       "honestyShop": {
         "question": "How does the Shop work and why is it based on honesty?",

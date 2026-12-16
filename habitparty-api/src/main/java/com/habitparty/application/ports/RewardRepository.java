@@ -28,6 +28,9 @@ public interface RewardRepository {
     return false;
   }
 
+  default void clearGoalByUserId(UUID userId) {
+  }
+
   // Para a criação da coluna gerar o index a partir do ultimo gerado
   int getMaxOrderIndex(UUID userId);
 

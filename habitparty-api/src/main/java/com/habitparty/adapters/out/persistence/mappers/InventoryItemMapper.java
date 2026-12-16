@@ -30,6 +30,8 @@ public class InventoryItemMapper {
         .selectedQueueItemId(domain.getSelectedQueueItemId().orElse(null))
         .selectedQueueTitle(domain.getSelectedQueueTitle().orElse(null))
         .selectedQueueUrl(domain.getSelectedQueueUrl().orElse(null))
+        .resolvedAt(domain.getResolvedAt().orElse(null))
+        .originalDurationSeconds(domain.getOriginalDurationSeconds().orElse(null))
         .build();
   }
 
@@ -48,6 +50,8 @@ public class InventoryItemMapper {
     entity.setSelectedQueueItemId(domain.getSelectedQueueItemId().orElse(null));
     entity.setSelectedQueueTitle(domain.getSelectedQueueTitle().orElse(null));
     entity.setSelectedQueueUrl(domain.getSelectedQueueUrl().orElse(null));
+    entity.setResolvedAt(domain.getResolvedAt().orElse(null));
+    entity.setOriginalDurationSeconds(domain.getOriginalDurationSeconds().orElse(null));
   }
 
   public InventoryItem toDomain(InventoryItemJpaEntity entity) {
@@ -67,6 +71,8 @@ public class InventoryItemMapper {
         entity.getLootItemsSnapshot(),
         entity.getSelectedQueueItemId(),
         entity.getSelectedQueueTitle(),
-        entity.getSelectedQueueUrl());
+        entity.getSelectedQueueUrl(),
+        entity.getResolvedAt(),
+        entity.getOriginalDurationSeconds());
   }
 }

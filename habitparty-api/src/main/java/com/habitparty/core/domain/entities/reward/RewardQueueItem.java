@@ -17,7 +17,12 @@ import com.habitparty.core.exceptions.DomainValidationException;
 public class RewardQueueItem implements OwnedByUser {
   public static final int MAX_TITLE_LENGTH = 120;
   public static final int MAX_URL_LENGTH = 500;
-  public static final int MAX_ITEMS_PER_REWARD_GROUP = 50;
+  public static final int MAX_PENDING_ITEMS_FREE = 25;
+  public static final int MAX_PENDING_ITEMS_PREMIUM = 50;
+
+  public static int getMaxPendingItems(boolean isPremium) {
+    return isPremium ? MAX_PENDING_ITEMS_PREMIUM : MAX_PENDING_ITEMS_FREE;
+  }
 
   private final UUID id;
   private final UUID userId;

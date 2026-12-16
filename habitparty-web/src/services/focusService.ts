@@ -462,20 +462,26 @@ export async function getFocusInitialHistoryBundle(
     ];
     let lastPage = scopedFirstPage;
     if (options?.initialSearchQuery?.trim() && scopedFirstPage.hasMore) {
-      const extraPages = await Promise.all(
-        [1, 2, 3, 4].map((pageNum) =>
-          fetchUserFocusRecordsPage(
-            pageNum,
-            INITIAL_FOCUS_RECORDS_PAGE_SIZE,
-            effectiveScopedPrefetch,
-          ),
-        ),
+      const extraPageCount = Math.min(
+        4,
+        Math.max(0, scopedFirstPage.totalPages - 1),
       );
-      for (const page of extraPages) {
-        if (!page) break;
-        scopedRawRecords.push(...page.records);
-        lastPage = page;
-        if (!page.hasMore) break;
+      if (extraPageCount > 0) {
+        const extraPages = await Promise.all(
+          Array.from({ length: extraPageCount }, (_, idx) =>
+            fetchUserFocusRecordsPage(
+              idx + 1,
+              INITIAL_FOCUS_RECORDS_PAGE_SIZE,
+              effectiveScopedPrefetch,
+            ),
+          ),
+        );
+        for (const page of extraPages) {
+          if (!page) break;
+          scopedRawRecords.push(...page.records);
+          lastPage = page;
+          if (!page.hasMore) break;
+        }
       }
     }
     const seenScopedIds = new Set<string>();
@@ -499,36 +505,43 @@ export async function getFocusInitialHistoryBundle(
     };
   }
 
-  const combinedRawRecords: FocusRecordResponseDTO[] = [];
-  const seenIds = new Set<string>();
-  for (const list of [
-    firstRecordsPage?.records ?? [],
-    filteredFirstPage?.records ?? [],
-  ]) {
-    for (const rec of list) {
-      if (rec.id && seenIds.has(rec.id)) continue;
-      if (rec.id) seenIds.add(rec.id);
-      combinedRawRecords.push(rec);
-    }
-  }
+  // Mapeia a página filtrada uma única vez e reaproveita em `initialRecords` sem duplicar trabalho
+  const filteredMappedRecords =
+    effectiveActivityId && filteredFirstPage
+      ? await getFocusInitialRecords(
+          activities,
+          filteredFirstPage.records,
+          allInventoryItems,
+          options?.timeZone,
+        )
+      : null;
 
-  const initialRecords = await getFocusInitialRecords(
+  const filteredIds = new Set(
+    (filteredFirstPage?.records ?? [])
+      .map((rec) => rec.id)
+      .filter((id): id is string => Boolean(id)),
+  );
+  const uniqueFirstPageRaw = (firstRecordsPage?.records ?? []).filter(
+    (rec) => !rec.id || !filteredIds.has(rec.id),
+  );
+  const firstPageMapped = await getFocusInitialRecords(
     activities,
-    combinedRawRecords,
+    uniqueFirstPageRaw,
     allInventoryItems,
     options?.timeZone,
   );
 
+  const initialRecords = filteredMappedRecords
+    ? [...firstPageMapped, ...filteredMappedRecords].sort(
+        (a, b) => new Date(b.endTime).getTime() - new Date(a.endTime).getTime(),
+      )
+    : firstPageMapped;
+
   const initialFilteredActivityPage: FocusFilteredActivityInitialPage | null =
-    effectiveActivityId && filteredFirstPage
+    effectiveActivityId && filteredFirstPage && filteredMappedRecords
       ? {
           activityId: effectiveActivityId,
-          records: await getFocusInitialRecords(
-            activities,
-            filteredFirstPage.records,
-            allInventoryItems,
-            options?.timeZone,
-          ),
+          records: filteredMappedRecords,
           currentPage: filteredFirstPage.currentPage,
           hasMore: filteredFirstPage.hasMore,
           totalElements: filteredFirstPage.totalElements,

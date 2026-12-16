@@ -135,6 +135,12 @@ public interface TaskRepository {
     return findFocusableTasksByWorkspaceIds(userId, workspaceIds);
   }
 
+  record TodayTasksProgress(int completed, int total) {}
+
+  default TodayTasksProgress countTodayTasksProgress(UUID userId, LocalDate today, java.time.ZoneId userZone) {
+    return new TodayTasksProgress(0, 0);
+  }
+
   // ChecklistItem
   Optional<ChecklistItem> findChecklistItemByIdAndUserId(UUID itemId, UUID userId);
   ChecklistItem saveChecklistItem(ChecklistItem item);

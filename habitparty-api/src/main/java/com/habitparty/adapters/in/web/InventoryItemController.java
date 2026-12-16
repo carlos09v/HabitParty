@@ -13,6 +13,7 @@ import com.habitparty.adapters.in.web.dtos.request.SelectInventoryQueueItemDTO;
 import com.habitparty.adapters.in.web.dtos.request.UpdateInventoryOrderDTO;
 import com.habitparty.adapters.in.web.dtos.response.FocusRecordResponseDTO;
 import com.habitparty.adapters.in.web.dtos.response.InventoryItemResponseDTO;
+import com.habitparty.adapters.in.web.dtos.response.InventoryPastPageResponseDTO;
 import com.habitparty.application.usecases.inventory.ConsumeInventoryItemUseCase;
 import com.habitparty.application.usecases.inventory.DiscardInventoryItemUseCase;
 import com.habitparty.application.usecases.inventory.InventoryItemOrderCommand;
@@ -48,12 +49,37 @@ public class InventoryItemController implements InventoryItemApi {
             AuthenticatedUser usuarioLogado) {
         UUID userId = usuarioLogado.id();
         List<InventoryItem> domainList = listUseCase.execute(userId, status);
-        
+        boolean hasResolvedAt = domainList.stream().anyMatch(item -> item.getResolvedAt().isPresent());
+        ZoneId userZone = hasResolvedAt ? userTimeResolver.resolveZone(userId) : null;
+
         List<InventoryItemResponseDTO> response = domainList.stream()
-                .map(InventoryItemResponseDTO::fromDomain)
+                .map(item -> InventoryItemResponseDTO.fromDomain(item, userZone))
                 .toList();
 
         return ResponseEntity.ok(response);
+    }
+
+    @Override
+    public ResponseEntity<InventoryPastPageResponseDTO> getMyPastInventory(
+            String status,
+            String search,
+            int page,
+            int size,
+            AuthenticatedUser usuarioLogado) {
+        UUID userId = usuarioLogado.id();
+        ZoneId userZone = userTimeResolver.resolveZone(userId);
+        var pastPage = listUseCase.executePastPage(userId, status, search, page, size);
+        List<InventoryItemResponseDTO> items = pastPage.items().stream()
+                .map(item -> InventoryItemResponseDTO.fromDomain(item, userZone))
+                .toList();
+        return ResponseEntity.ok(new InventoryPastPageResponseDTO(
+                items,
+                pastPage.page(),
+                pastPage.size(),
+                pastPage.totalElements(),
+                pastPage.totalPages(),
+                pastPage.consumedCount(),
+                pastPage.discardedCount()));
     }
 
     @Override

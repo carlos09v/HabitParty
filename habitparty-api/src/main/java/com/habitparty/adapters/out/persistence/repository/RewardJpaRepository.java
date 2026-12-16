@@ -30,4 +30,8 @@ public interface RewardJpaRepository extends JpaRepository<RewardJpaEntity, UUID
   @Modifying(clearAutomatically = true, flushAutomatically = true)
   @Query("DELETE FROM RewardJpaEntity r WHERE r.id IN :ids AND r.userId = :userId")
   int deleteAllByIdInAndUserId(@Param("ids") Collection<UUID> ids, @Param("userId") UUID userId);
+
+  @Modifying(clearAutomatically = true, flushAutomatically = true)
+  @Query("UPDATE RewardJpaEntity r SET r.goal = false WHERE r.userId = :userId AND r.goal = true")
+  int clearGoalByUserId(@Param("userId") UUID userId);
 }

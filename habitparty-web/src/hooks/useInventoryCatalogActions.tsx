@@ -47,6 +47,7 @@ import {
   removePhysicalItemFromStack,
   resolveCouponTimerConflict,
   restorePhysicalItemToAvailable,
+  syncQueueItemsAcrossInventoryStacks,
   updateQueueItemCompletedInStacks,
 } from "@/utils/inventoryStackMutations";
 import { soundEffects } from "@/utils/soundEffects";
@@ -87,6 +88,14 @@ export function useInventoryCatalogActions({
     has: isItemReturning,
     setPending: setItemReturning,
   } = useInFlightSet();
+
+  const isItemBusy = useCallback(
+    (inFlightKey: string) =>
+      isItemUsing(inFlightKey) ||
+      isItemSending(inFlightKey) ||
+      isItemReturning(inFlightKey),
+    [isItemReturning, isItemSending, isItemUsing],
+  );
 
   const [openingBoxItem, setOpeningBoxItem] = useState<InventoryItem | null>(
     null,
@@ -184,11 +193,7 @@ export function useInventoryCatalogActions({
       consumeOptions?: ConsumeInventoryItemOptions,
     ): Promise<boolean> => {
       const inFlightKey = getInventoryInFlightKey(item);
-      if (
-        isItemUsing(inFlightKey) ||
-        isItemSending(inFlightKey) ||
-        isItemReturning(inFlightKey)
-      ) {
+      if (isItemBusy(inFlightKey)) {
         return false;
       }
       setItemUsing(inFlightKey, true);
@@ -236,7 +241,7 @@ export function useInventoryCatalogActions({
         setItemUsing(inFlightKey, false);
       }
     },
-    [isItemReturning, isItemSending, isItemUsing, setItemUsing, setItems, t],
+    [isItemBusy, setItemUsing, setItems, t],
   );
 
   const openUseConfirmModal = useCallback(
@@ -250,40 +255,32 @@ export function useInventoryCatalogActions({
   const handleUseItem = useCallback(
     (item: InventoryItem) => {
       const inFlightKey = getInventoryInFlightKey(item);
-      if (
-        isItemUsing(inFlightKey) ||
-        isItemSending(inFlightKey) ||
-        isItemReturning(inFlightKey)
-      ) {
+      if (isItemBusy(inFlightKey)) {
         return;
       }
       const { isDepletedCoupon } = getInventoryItemActionMeta(item);
-      const hasQueueContext = Boolean(
-        item.selectedQueueItemId || (item.reward.queueItems?.length ?? 0) > 0,
-      );
+      const hasQueueContext =
+        item.supportsQueue !== false &&
+        Boolean(
+          item.selectedQueueItemId || (item.reward.queueItems?.length ?? 0) > 0,
+        );
       if (isDepletedCoupon && !hasQueueContext) {
         void executeUseItem(item);
         return;
       }
       openUseConfirmModal(item, isDepletedCoupon ? "completeCoupon" : "use");
     },
-    [
-      executeUseItem,
-      isItemReturning,
-      isItemSending,
-      isItemUsing,
-      openUseConfirmModal,
-    ],
+    [executeUseItem, isItemBusy, openUseConfirmModal],
   );
 
   const executeUseCouponNow = useCallback(
-    async (item: InventoryItem, options?: ConsumeInventoryItemOptions) => {
+    async (
+      item: InventoryItem,
+      options?: ConsumeInventoryItemOptions,
+      latestQueue?: RewardQueueItemDTO[],
+    ) => {
       const inFlightKey = getInventoryInFlightKey(item);
-      if (
-        isItemUsing(inFlightKey) ||
-        isItemSending(inFlightKey) ||
-        isItemReturning(inFlightKey)
-      ) {
+      if (isItemBusy(inFlightKey)) {
         return false;
       }
 
@@ -308,7 +305,14 @@ export function useInventoryCatalogActions({
 
       setItemUsing(inFlightKey, true);
       try {
-        const res = await consumeInventoryCouponNow(targetItemId, options);
+        const shouldInvalidateRewards = Boolean(
+          options?.markQueueItemCompleted ||
+            options?.queueItemId ||
+            item.selectedQueueItemId,
+        );
+        const res = await consumeInventoryCouponNow(targetItemId, options, {
+          includeRewards: shouldInvalidateRewards,
+        });
         if (!res.success) {
           toast.error(res.error || t("toasts.useCouponNowError"));
           return false;
@@ -329,8 +333,9 @@ export function useInventoryCatalogActions({
           (options?.markQueueItemCompleted
             ? (options.queueItemId ?? item.selectedQueueItemId ?? null)
             : null);
+        const queueLookup = latestQueue ?? item.reward.queueItems;
         const matchedSelectedQueue = options?.queueItemId
-          ? item.reward.queueItems?.find((q) => q.id === options.queueItemId)
+          ? queueLookup?.find((q) => q.id === options.queueItemId)
           : undefined;
         const restorableItem: InventoryItem = options?.clearQueueItem
           ? {
@@ -446,25 +451,13 @@ export function useInventoryCatalogActions({
         setItemUsing(inFlightKey, false);
       }
     },
-    [
-      isItemReturning,
-      isItemSending,
-      isItemUsing,
-      router,
-      setItemUsing,
-      setItems,
-      t,
-    ],
+    [isItemBusy, router, setItemUsing, setItems, t],
   );
 
   const handleUseCouponNow = useCallback(
     async (item: InventoryItem) => {
       const inFlightKey = getInventoryInFlightKey(item);
-      if (
-        isItemUsing(inFlightKey) ||
-        isItemSending(inFlightKey) ||
-        isItemReturning(inFlightKey)
-      ) {
+      if (isItemBusy(inFlightKey)) {
         return;
       }
 
@@ -481,12 +474,22 @@ export function useInventoryCatalogActions({
 
       openUseConfirmModal(item, "useNow");
     },
-    [isItemReturning, isItemSending, isItemUsing, openUseConfirmModal, t],
+    [isItemBusy, openUseConfirmModal, t],
   );
 
   const handleOpenQueuePicker = useCallback((item: InventoryItem) => {
+    if (item.supportsQueue === false) return;
     setItemForQueuePicker(item);
   }, []);
+
+  const handleQueueItemsUpdated = useCallback(
+    (targetRewardId: string, latestQueue: RewardQueueItemDTO[]) => {
+      setItems((prev) =>
+        syncQueueItemsAcrossInventoryStacks(prev, targetRewardId, latestQueue),
+      );
+    },
+    [setItems],
+  );
 
   const handleQueuePickerSelected = useCallback(
     (
@@ -503,24 +506,23 @@ export function useInventoryCatalogActions({
             })
           : t("toasts.queueClearedSuccess"),
       );
-      router.refresh();
     },
-    [router, setItems, t],
+    [setItems, t],
   );
 
   const handleConfirmUseItem = useCallback(
-    async (options?: ConsumeInventoryItemOptions) => {
+    async (
+      options?: ConsumeInventoryItemOptions,
+      latestQueue?: RewardQueueItemDTO[],
+    ) => {
       if (!itemToUse || isConfirmingUse) return;
       setIsConfirmingUse(true);
       try {
         const ok =
           useConfirmMode === "useNow"
-            ? await executeUseCouponNow(itemToUse, options)
+            ? await executeUseCouponNow(itemToUse, options, latestQueue)
             : await executeUseItem(itemToUse, options);
         if (ok) {
-          if (options?.markQueueItemCompleted && options.queueItemId) {
-            router.refresh();
-          }
           setItemToUse(null);
         }
       } finally {
@@ -532,7 +534,6 @@ export function useInventoryCatalogActions({
       executeUseItem,
       isConfirmingUse,
       itemToUse,
-      router,
       useConfirmMode,
     ],
   );
@@ -540,11 +541,7 @@ export function useInventoryCatalogActions({
   const handleSendToFocus = useCallback(
     async (item: InventoryItem) => {
       const inFlightKey = getInventoryInFlightKey(item);
-      if (
-        isItemSending(inFlightKey) ||
-        isItemUsing(inFlightKey) ||
-        isItemReturning(inFlightKey)
-      ) {
+      if (isItemBusy(inFlightKey)) {
         return;
       }
       setItemSending(inFlightKey, true);
@@ -576,15 +573,7 @@ export function useInventoryCatalogActions({
         setItemSending(inFlightKey, false);
       }
     },
-    [
-      isItemReturning,
-      isItemSending,
-      isItemUsing,
-      router,
-      setItemSending,
-      setItems,
-      t,
-    ],
+    [isItemBusy, router, setItemSending, setItems, t],
   );
 
   const executeReturnToBackpack = useCallback(
@@ -780,6 +769,7 @@ export function useInventoryCatalogActions({
     itemForQueuePicker,
     setItemForQueuePicker,
     handleOpenQueuePicker,
+    handleQueueItemsUpdated,
     handleQueuePickerSelected,
     activeReturnConfirm,
     setActiveReturnConfirm,

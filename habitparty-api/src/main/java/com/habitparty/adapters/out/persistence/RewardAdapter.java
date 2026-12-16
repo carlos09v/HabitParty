@@ -90,6 +90,13 @@ public class RewardAdapter implements RewardRepository {
   }
 
   @Override
+  public void clearGoalByUserId(UUID userId) {
+    if (userId != null) {
+      rewardJpaRepository.clearGoalByUserId(userId);
+    }
+  }
+
+  @Override
   public List<Reward> saveAll(List<Reward> rewards) {
     if (rewards == null || rewards.isEmpty()) {
       return List.of();

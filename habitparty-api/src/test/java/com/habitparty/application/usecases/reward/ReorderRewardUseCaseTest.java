@@ -164,4 +164,22 @@ class ReorderRewardUseCaseTest {
     assertEquals(2, third.getOrder_index());
     assertEquals(3, second.getOrder_index());
   }
+
+  @Test
+  void shouldAcquireUserLockBeforeReorderingWhenUserRepositoryIsConfigured() {
+    com.habitparty.application.ports.UserRepository userRepository =
+        org.mockito.Mockito.mock(com.habitparty.application.ports.UserRepository.class);
+    ReorderRewardUseCase lockedUseCase = new ReorderRewardUseCase(rewardRepository);
+    lockedUseCase.setUserPort(userRepository);
+
+    UUID userId = UUID.randomUUID();
+    Reward first = new Reward(UUID.randomUUID(), userId, "A", BigDecimal.TEN, List.of(), RewardType.SINGLE_USE, 0, "gift", null, RewardCategory.NONE, null, null);
+    when(rewardRepository.findAllByUserId(userId)).thenReturn(List.of(first));
+
+    lockedUseCase.execute(userId, List.of(new RewardOrderCommand(first.getId(), 0)));
+
+    org.mockito.InOrder order = org.mockito.Mockito.inOrder(userRepository, rewardRepository);
+    order.verify(userRepository).findByIdForUpdate(userId);
+    order.verify(rewardRepository).findAllByUserId(userId);
+  }
 }

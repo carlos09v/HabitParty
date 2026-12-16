@@ -89,7 +89,11 @@ public class UserController implements UserApi {
   public ResponseEntity<UserLayoutSummaryResponseDTO> getLayoutSummary(AuthenticatedUser usuarioLogado) {
     var summary = getUserLayoutSummaryUseCase.execute(usuarioLogado.id());
     return ResponseEntity.ok(
-        new UserLayoutSummaryResponseDTO(summary.lastTaskCompletionAt(), summary.todayFocusMinutes()));
+        new UserLayoutSummaryResponseDTO(
+            summary.lastTaskCompletionAt(),
+            summary.todayFocusMinutes(),
+            summary.todayTasksCompleted(),
+            summary.todayTasksTotal()));
   }
 
   @Override

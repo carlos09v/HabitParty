@@ -14,7 +14,7 @@ import {
   X,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { type KeyboardEvent, useEffect, useRef, useState } from "react";
+import { type KeyboardEvent, memo, useEffect, useRef, useState } from "react";
 import {
   buildFocusQueueDrillDownHref,
   RewardQueueTrackTimeBadge,
@@ -25,8 +25,8 @@ import { Input } from "@/components/ui/Input";
 import type { RewardQueueItemDTO } from "@/types/reward";
 import { cn } from "@/utils";
 import { formatDurationMinSec } from "@/utils/focusFormatters";
-import { REWARD_QUEUE_LIMITS } from "@/utils/rewardQueue";
-import { normalizeSafeExternalUrl, toSafeExternalUrl } from "@/utils/url";
+import { REWARD_QUEUE_LIMITS, validateQueueItemUrl } from "@/utils/rewardQueue";
+import { toSafeExternalUrl } from "@/utils/url";
 
 interface RewardQueueItemRowProps {
   item: RewardQueueItemDTO;
@@ -57,7 +57,7 @@ interface RewardQueueItemRowProps {
   onDelete: (itemId: string) => Promise<void>;
 }
 
-export function RewardQueueItemRow({
+export const RewardQueueItemRow = memo(function RewardQueueItemRow({
   item,
   pendingIndex,
   pendingCount,
@@ -135,22 +135,17 @@ export function RewardQueueItemRow({
     e.preventDefault();
     if (isLocked) return;
     const trimmedTitle = editTitle.trim();
-    const rawUrl = editUrl.trim();
     if (!trimmedTitle) {
       setEditError(t("titleRequired"));
       return;
     }
-    const normalizedUrl = rawUrl ? normalizeSafeExternalUrl(rawUrl) : null;
-    if (
-      rawUrl &&
-      (!normalizedUrl ||
-        normalizedUrl.length > REWARD_QUEUE_LIMITS.MAX_URL_LENGTH)
-    ) {
+    const urlCheck = validateQueueItemUrl(editUrl);
+    if (!urlCheck.ok) {
       setEditError(t("invalidUrl"));
       return;
     }
     setEditError(null);
-    await onSaveEdit(item, trimmedTitle, normalizedUrl ?? "", editTrackTime);
+    await onSaveEdit(item, trimmedTitle, urlCheck.url ?? "", editTrackTime);
   };
 
   return (
@@ -487,4 +482,4 @@ export function RewardQueueItemRow({
       )}
     </div>
   );
-}
+});

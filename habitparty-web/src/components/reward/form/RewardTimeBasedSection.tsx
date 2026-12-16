@@ -1,5 +1,5 @@
 import { Clock } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useId } from "react";
 import { RewardPriceField } from "@/components/reward/form/RewardPriceField";
 import { RewardPriceGuidance } from "@/components/reward/RewardPriceGuidance";
@@ -10,13 +10,14 @@ import {
   COUPON_PACKAGE_OPTIONS,
   MAX_REWARD_PACKAGES_PER_CARD,
 } from "@/constants/reward";
+import type { AppLocale } from "@/i18n/config";
 import type {
   PackageLevel,
   PackageMessageKey,
   RewardCategory,
   RewardType,
 } from "@/types/reward";
-import { cn } from "@/utils";
+import { cn, formatCoins } from "@/utils";
 import { formatFocusMinutes } from "@/utils/focusFormatters";
 import {
   type RewardPriceAnalysis,
@@ -75,6 +76,7 @@ export function RewardTimeBasedSection({
 }: RewardTimeBasedSectionProps) {
   const t = useTranslations("rewards.formModal");
   const tOptions = useTranslations("rewards.options");
+  const locale = useLocale() as AppLocale;
   const durationHoursHintId = useId();
   const numericDuration = Number.parseInt(baseDurationMinutes || "0", 10) || 0;
   const remainingGroupSlots = Math.max(
@@ -187,7 +189,7 @@ export function RewardTimeBasedSection({
                   {tOptions(`couponPackages.${pkgKey}`)}
                   {createMultiplePackages &&
                   typeof pkg.suggestedPrice === "number"
-                    ? ` • ${resolveSuggestedPackagePrice(pkg, category)}`
+                    ? ` • ${formatCoins(resolveSuggestedPackagePrice(pkg, category), { locale })}`
                     : ""}
                 </span>
               </button>
@@ -227,7 +229,7 @@ export function RewardTimeBasedSection({
                         ? formatFocusMinutes(pkg.suggestedMinutes)
                         : pkg.id}
                       {" • "}
-                      {chipPrice}
+                      {formatCoins(chipPrice, { locale })}
                     </span>
                   );
                 })}
@@ -261,7 +263,8 @@ export function RewardTimeBasedSection({
                 id="rewardDuration"
                 min={5}
                 max={1440}
-                step={5}
+                step={1}
+                stepAmount={5}
                 value={baseDurationMinutes}
                 onChange={(e) => onBaseDurationChange(e.target.value)}
                 onBlur={() => {

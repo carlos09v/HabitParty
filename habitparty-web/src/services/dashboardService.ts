@@ -400,6 +400,7 @@ export async function getDashboardEconomyData({
   const debtSummary = summarizeActiveDebts(allRewards);
   let totalRewardsCount = 0;
   let redeemableCount = 0;
+  let goalReward: DashboardRewardsBridgeSummary["goalReward"] = null;
   for (const reward of allRewards) {
     if (isDebtReward(reward)) {
       continue;
@@ -407,6 +408,17 @@ export async function getDashboardEconomyData({
     totalRewardsCount += 1;
     if (reward.price <= userBalance) {
       redeemableCount += 1;
+    }
+    if (!goalReward && reward.isGoal) {
+      goalReward = {
+        id: reward.id,
+        title: reward.title,
+        price: reward.price,
+        packageLevel: reward.packageLevel ?? null,
+        baseDurationMinutes: reward.baseDurationMinutes ?? null,
+        icon: reward.icon ?? null,
+        type: reward.type,
+      };
     }
   }
   if (debtSummary.hardcoreDebtsCount > 0) {
@@ -428,6 +440,7 @@ export async function getDashboardEconomyData({
     activeDebtsCount: debtSummary.activeDebtsCount,
     activeDebtsTotalAmount: debtSummary.activeDebtsTotalAmount,
     debtsTomorrowIncrease: debtSummary.debtsTomorrowIncrease,
+    goalReward,
   };
 
   const { bars, currentWeekEarnings, currentWeekSpent } =

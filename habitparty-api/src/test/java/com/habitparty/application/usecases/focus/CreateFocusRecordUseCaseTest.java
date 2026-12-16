@@ -780,6 +780,8 @@ class CreateFocusRecordUseCaseTest {
     FocusRecord result = useCase.execute(userId, command);
 
     assertTrue(result.isInventoryItemConsumed());
+    assertEquals(Optional.of(1800), item.getOriginalDurationSeconds());
+    assertTrue(item.getResolvedAt().isPresent());
     ArgumentCaptor<TransactionHistory> txCaptor = ArgumentCaptor.forClass(TransactionHistory.class);
     verify(transactionHistoryPort).save(txCaptor.capture());
     TransactionHistory tx = txCaptor.getValue();

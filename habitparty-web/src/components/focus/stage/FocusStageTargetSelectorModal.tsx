@@ -20,6 +20,7 @@ import {
 import { BaseModal } from "@/components/ui/BaseModal";
 import { useResolvedIsPremium } from "@/components/ui/CatalogItemShared";
 import { useExperienceMode } from "@/hooks/useExperienceMode";
+import { useRovingTabIndex } from "@/hooks/useRovingTabIndex";
 import { useTargetSelectorTaskFilters } from "@/hooks/useTargetSelectorTaskFilters";
 import type {
   FocusActiveTarget,
@@ -29,6 +30,14 @@ import type {
 import type { InventoryItemResponseDTO } from "@/types/inventory";
 import { cn } from "@/utils";
 
+type SelectorTabKey = "ACTIVITIES" | "TASKS" | "BACKPACK";
+
+const SELECTOR_TAB_ORDER: readonly SelectorTabKey[] = [
+  "ACTIVITIES",
+  "TASKS",
+  "BACKPACK",
+];
+
 export interface FocusStageTargetSelectorModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -37,8 +46,12 @@ export interface FocusStageTargetSelectorModalProps {
   focusableTasks?: FocusableTaskItem[];
   currentTargetId?: string;
   currentTarget?: FocusActiveTarget | null;
-  initialTab?: "ACTIVITIES" | "TASKS" | "BACKPACK";
+  initialTab?: SelectorTabKey;
   initialIsPremium?: boolean;
+  /** Quando verdadeiro, omite o hook redundante de resolução caso o pai já tenha resolvido o plano */
+  isPremium?: boolean;
+  /** Quando verdadeiro, indica timer ocioso (botões exibem "Selecionar" em vez de "Vincular") */
+  isTimerIdle?: boolean;
   /** Quando verdadeiro, oculta as abas de Tarefas/Mochila e exibe apenas Atividades para vincular à tarefa atual */
   onlyActivities?: boolean;
   /** Quando verdadeiro, oculta as abas de Atividades/Mochila e exibe apenas Tarefas para vincular à atividade atual */
@@ -66,6 +79,8 @@ export function FocusStageTargetSelectorModal({
   currentTarget,
   initialTab = "ACTIVITIES",
   initialIsPremium = false,
+  isPremium: resolvedIsPremiumProp,
+  isTimerIdle = false,
   onlyActivities = false,
   onlyTasks = false,
   isLoadingActivities = false,
@@ -83,7 +98,8 @@ export function FocusStageTargetSelectorModal({
   const [selectorTab, setSelectorTab] = useState<
     "ACTIVITIES" | "TASKS" | "BACKPACK"
   >(initialTab);
-  const isPremium = useResolvedIsPremium(initialIsPremium);
+  const fallbackIsPremium = useResolvedIsPremium(initialIsPremium);
+  const isPremium = resolvedIsPremiumProp ?? fallbackIsPremium;
   const isTaskSession = currentTarget?.type === "task";
   const canLinkActivityToTask = isTaskSession && Boolean(onLinkActivityToTask);
   const isFilteredMode = onlyActivities || onlyTasks;
@@ -93,11 +109,12 @@ export function FocusStageTargetSelectorModal({
       ? "TASKS"
       : selectorTab;
 
-  const tabRefs = useRef<
-    Partial<
-      Record<"ACTIVITIES" | "TASKS" | "BACKPACK", HTMLButtonElement | null>
-    >
-  >({});
+  const { setItemRef: setTabRef, handleKeyDown: handleTabListKeyDown } =
+    useRovingTabIndex<SelectorTabKey>({
+      items: SELECTOR_TAB_ORDER,
+      activeKey: selectorTab,
+      onActivate: setSelectorTab,
+    });
 
   const {
     activeActivityId,
@@ -141,31 +158,6 @@ export function FocusStageTargetSelectorModal({
     setSelectorTab(initialTab);
   }, [isOpen, initialTab]);
 
-  const handleTabListKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
-    const tabOrder = ["ACTIVITIES", "TASKS", "BACKPACK"] as const;
-    const currentIndex = tabOrder.indexOf(selectorTab);
-    if (currentIndex === -1) return;
-
-    let nextIndex = -1;
-    if (e.key === "ArrowRight") {
-      nextIndex = (currentIndex + 1) % tabOrder.length;
-    } else if (e.key === "ArrowLeft") {
-      nextIndex = (currentIndex - 1 + tabOrder.length) % tabOrder.length;
-    } else if (e.key === "Home") {
-      nextIndex = 0;
-    } else if (e.key === "End") {
-      nextIndex = tabOrder.length - 1;
-    }
-
-    if (nextIndex === -1) return;
-    e.preventDefault();
-    const nextTab = tabOrder[nextIndex];
-    setSelectorTab(nextTab);
-    tabRefs.current[nextTab]?.focus();
-  };
-
-  const activeActivities = activities;
-
   return (
     <BaseModal
       isOpen={isOpen}
@@ -208,9 +200,7 @@ export function FocusStageTargetSelectorModal({
             className={cn(APP_SEGMENT_CONTAINER, "grid grid-cols-3 w-full")}
           >
             <button
-              ref={(el) => {
-                tabRefs.current.ACTIVITIES = el;
-              }}
+              ref={setTabRef("ACTIVITIES")}
               id="target-selector-tab-ACTIVITIES"
               type="button"
               role="tab"
@@ -227,13 +217,11 @@ export function FocusStageTargetSelectorModal({
             >
               <Layers size={13} aria-hidden="true" className="shrink-0" />
               <span className="truncate">
-                {t("activitiesTab", { count: activeActivities.length })}
+                {t("activitiesTab", { count: activities.length })}
               </span>
             </button>
             <button
-              ref={(el) => {
-                tabRefs.current.TASKS = el;
-              }}
+              ref={setTabRef("TASKS")}
               id="target-selector-tab-TASKS"
               type="button"
               role="tab"
@@ -254,9 +242,7 @@ export function FocusStageTargetSelectorModal({
               </span>
             </button>
             <button
-              ref={(el) => {
-                tabRefs.current.BACKPACK = el;
-              }}
+              ref={setTabRef("BACKPACK")}
               id="target-selector-tab-BACKPACK"
               type="button"
               role="tab"
@@ -293,10 +279,11 @@ export function FocusStageTargetSelectorModal({
             <>
               {activeTab === "ACTIVITIES" ? (
                 <TargetActivitiesTab
-                  activities={activeActivities}
+                  activities={activities}
                   isLoadingActivities={isLoadingActivities}
                   isPremium={isPremium}
                   isGamified={isGamified}
+                  isTimerIdle={isTimerIdle}
                   currentTargetId={currentTargetId}
                   currentTarget={currentTarget}
                   onlyActivities={onlyActivities}
@@ -341,6 +328,7 @@ export function FocusStageTargetSelectorModal({
                   backpackItems={backpackItems}
                   currentTargetId={currentTargetId}
                   isGamified={isGamified}
+                  isTimerIdle={isTimerIdle}
                   onSelectBackpackItem={onSelectBackpackItem}
                   onConsumeBackpackItem={onConsumeBackpackItem}
                   onClose={onClose}

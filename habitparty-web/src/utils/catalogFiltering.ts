@@ -96,6 +96,7 @@ export interface CatalogFilterableItem {
   type: string;
   category?: string | null;
   packageLevel?: string | null;
+  extraSearchTexts?: ReadonlyArray<string | null | undefined>;
 }
 
 /**
@@ -114,7 +115,14 @@ export function matchesCatalogSearchAndMeta(
     const descMatch = item.description
       ? item.description.toLowerCase().includes(normalizedSearch)
       : false;
-    if (!titleMatch && !descMatch) {
+    const extraMatch = item.extraSearchTexts
+      ? item.extraSearchTexts.some(
+          (text) =>
+            typeof text === "string" &&
+            text.toLowerCase().includes(normalizedSearch),
+        )
+      : false;
+    if (!titleMatch && !descMatch && !extraMatch) {
       return false;
     }
   }

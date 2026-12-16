@@ -4,7 +4,10 @@ import { getServerAuthToken, serverApi } from "@/api/server";
 import type { UserResponseDTO } from "@/types/user";
 
 type UserLayoutSummaryResponseDTO =
-  components["schemas"]["UserLayoutSummaryResponseDTO"];
+  components["schemas"]["UserLayoutSummaryResponseDTO"] & {
+    todayTasksCompleted?: number;
+    todayTasksTotal?: number;
+  };
 
 async function fetchCurrentUserCached(): Promise<UserResponseDTO> {
   "use cache: private";
@@ -44,6 +47,8 @@ async function fetchUserLayoutSummaryCached(): Promise<UserLayoutSummaryResponse
   cacheLife("privateShort");
   cacheTag("transactions");
   cacheTag("focus-records");
+  cacheTag("tasks");
+  cacheTag("dashboard-tasks");
 
   const { data, error } = await serverApi.GET("/users/me/layout-summary");
   if (error || !data) {

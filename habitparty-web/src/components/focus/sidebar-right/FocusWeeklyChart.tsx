@@ -8,8 +8,8 @@ import {
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { useClickOutside } from "@/hooks/useClickOutside";
+import { useResolvedDailyFocusGoalMinutes } from "@/hooks/useDailyFocusGoalMinutes";
 import { useExperienceMode } from "@/hooks/useExperienceMode";
-import { useUserStore } from "@/store/userStore";
 import type { WeeklyFocusDayData } from "@/types/focus";
 import { cn } from "@/utils";
 import { formatFocusMinutes } from "@/utils/focusFormatters";
@@ -41,13 +41,9 @@ export function FocusWeeklyChart({
 }: FocusWeeklyChartProps) {
   const t = useTranslations("focus.weeklyChart");
   const { isGamified } = useExperienceMode();
-  const hasHydratedUser = useUserStore((s) => s.user !== null);
-  const storeDailyGoalMinutes = useUserStore(
-    (s) => s.user?.dailyFocusGoalMinutes,
+  const resolvedDailyGoalMinutes = useResolvedDailyFocusGoalMinutes(
+    dailyFocusGoalMinutes,
   );
-  const resolvedDailyGoalMinutes = hasHydratedUser
-    ? (storeDailyGoalMinutes ?? null)
-    : (dailyFocusGoalMinutes ?? null);
   const hasGoalLine =
     typeof resolvedDailyGoalMinutes === "number" &&
     resolvedDailyGoalMinutes > 0;

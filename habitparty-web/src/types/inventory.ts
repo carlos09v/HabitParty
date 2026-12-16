@@ -8,7 +8,18 @@ export type InventoryItemResponseDTO =
     selectedQueueItemId?: string | null;
     selectedQueueTitle?: string | null;
     selectedQueueUrl?: string | null;
+    resolvedAt?: string | null;
+    originalDurationSeconds?: number | null;
   };
+export interface InventoryPastPageResponseDTO {
+  items: InventoryItemResponseDTO[];
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
+  consumedCount: number;
+  discardedCount: number;
+}
 export type UpdateInventoryOrderDTO =
   components["schemas"]["UpdateInventoryOrderDTO"];
 
@@ -39,6 +50,7 @@ export interface InventoryItem
   itemOrderIndexes?: number[]; // orderIndex correspondente a cada item físico em itemIds
   quantity: number;
   remainingSeconds?: number;
+  supportsQueue?: boolean;
   reward: Reward;
 }
 

@@ -1,10 +1,11 @@
 "use client";
 
-import { Backpack, Clock, Gift, Lock, Receipt } from "lucide-react";
+import { Backpack, Clock, Gift, Lock, Receipt, Target } from "lucide-react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { useMemo } from "react";
 import { CoinIcon } from "@/components/ui/CoinIcon";
+import { ProgressBar } from "@/components/ui/ProgressBar";
 import { getDefaultEconomyBars } from "@/constants/dashboard";
 import { useExperienceMode } from "@/hooks/useExperienceMode";
 import { useMidnightRollover } from "@/hooks/useMidnightRollover";
@@ -14,7 +15,10 @@ import { useUserStore } from "@/store/userStore";
 import type { EconomyWidgetProps } from "@/types/dashboard";
 import { cn, formatCoins } from "@/utils";
 import { applyOptimisticEconomyDelta } from "@/utils/economy";
-import { formatCreditsLeisureEquivalence } from "@/utils/rewardEconomy";
+import {
+  calculateRewardGoalProgress,
+  formatCreditsLeisureEquivalence,
+} from "@/utils/rewardEconomy";
 import { EconomyWeeklyChart } from "./EconomyWeeklyChart";
 
 /**
@@ -179,6 +183,102 @@ export function EconomyWidget({
               </div>
             </Link>
           )}
+          {rewardsBridge.goalReward &&
+            (() => {
+              const goal = rewardsBridge.goalReward;
+              const isStoreLocked = (rewardsBridge.hardcoreDebtsCount ?? 0) > 0;
+              const {
+                price: goalPrice,
+                clampedCoins: clampedBalance,
+                isReady: isGoalReady,
+                percent: goalPercent,
+              } = calculateRewardGoalProgress(goal.price, currentBalance);
+              return (
+                <Link
+                  href="/rewards"
+                  className={cn(
+                    "flex flex-col gap-1.5 px-2.5 py-2 rounded-lg border transition-colors group focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
+                    isStoreLocked
+                      ? "bg-danger-500/8 border-danger-500/35 hover:border-danger-500/55"
+                      : isGoalReady
+                        ? "bg-emerald-500/8 border-emerald-500/40 hover:border-emerald-500/60"
+                        : isGamified
+                          ? "bg-amber-500/6 border-amber-500/30 hover:border-amber-500/50 dark:bg-gold/8 dark:border-gold/30 dark:hover:border-gold/50"
+                          : "app-card hover:bg-card-hover dark:hover:bg-surface/80 hover:border-primary/45 dark:hover:border-primary-light/45",
+                  )}
+                  title={t("goalLinkTitle", {
+                    title: goal.title,
+                    current: formatCoins(Math.min(clampedBalance, goalPrice), {
+                      locale,
+                    }),
+                    price: formatCoins(goalPrice, { locale }),
+                  })}
+                >
+                  <div className="flex items-center justify-between gap-2 min-w-0">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <Target
+                        size={13}
+                        className={cn(
+                          "shrink-0",
+                          isStoreLocked
+                            ? "text-danger-500 dark:text-rose-400"
+                            : isGoalReady
+                              ? "text-success-300 dark:text-emerald-400"
+                              : isGamified
+                                ? "text-gold-ink dark:text-gold"
+                                : "text-primary dark:text-primary-light",
+                        )}
+                        aria-hidden="true"
+                      />
+                      <span className="text-label-g font-semibold text-neutral-100 truncate">
+                        {goal.title}
+                      </span>
+                    </div>
+                    <span
+                      className={cn(
+                        "font-mono text-tiny font-bold tabular-nums shrink-0",
+                        isStoreLocked
+                          ? "text-danger-500 dark:text-rose-300"
+                          : isGoalReady
+                            ? "text-success-300 dark:text-emerald-400"
+                            : isGamified
+                              ? "text-gold-ink dark:text-gold"
+                              : "text-primary dark:text-primary-light",
+                      )}
+                    >
+                      {isStoreLocked
+                        ? t("goalLocked")
+                        : isGoalReady
+                          ? t("goalReady")
+                          : `${goalPercent}%`}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <ProgressBar
+                      decorative
+                      percent={goalPercent}
+                      className="h-1 flex-1 bg-neutral-700/70 dark:bg-white/10"
+                      fillClassName={
+                        isStoreLocked
+                          ? "bg-danger-500"
+                          : isGoalReady
+                            ? "bg-emerald-500 dark:bg-emerald-400"
+                            : isGamified
+                              ? "bg-amber-500 dark:bg-gold"
+                              : "bg-primary dark:bg-primary-light"
+                      }
+                    />
+                    <span className="inline-flex items-center gap-0.5 font-mono text-tiny text-neutral-300 tabular-nums shrink-0">
+                      <CoinIcon size={10} withGlow={false} />
+                      {formatCoins(Math.min(clampedBalance, goalPrice), {
+                        locale,
+                      })}
+                      /{formatCoins(goalPrice, { locale })}
+                    </span>
+                  </div>
+                </Link>
+              );
+            })()}
           <div className="grid grid-cols-2 gap-1.5">
             {(() => {
               const hardcoreDebtsCount = rewardsBridge.hardcoreDebtsCount ?? 0;

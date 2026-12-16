@@ -6,6 +6,7 @@ import {
   Lock,
   MoreVertical,
   Pin,
+  Target,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import type { MouseEvent, ReactNode } from "react";
@@ -50,8 +51,7 @@ export function CatalogCapacityPill({
   isPremium,
   isWarning = false,
   title,
-  planName,
-}: CatalogCapacityPillProps & { planName?: string }) {
+}: CatalogCapacityPillProps) {
   return (
     <div
       className={cn(
@@ -72,16 +72,40 @@ export function CatalogCapacityPill({
       <span aria-hidden="true">
         {current}/{max}
       </span>
-      {planName && (
-        <span
-          aria-hidden="true"
-          className="font-sans text-tiny text-neutral-400 hidden sm:inline"
-        >
-          ({planName})
-        </span>
-      )}
       <span className="sr-only">{title}</span>
     </div>
+  );
+}
+
+/**
+ * Badge compacto indicando que o item (ou outro pacote do mesmo grupo) é a Meta atual.
+ */
+export function CatalogGoalBadge({
+  isGoal,
+  isGamified,
+  label,
+  otherTierTooltip,
+}: {
+  isGoal: boolean;
+  isGamified: boolean;
+  label: string;
+  otherTierTooltip?: string;
+}) {
+  return (
+    <span
+      title={isGoal ? undefined : otherTierTooltip}
+      className={cn(
+        "inline-flex items-center gap-1 font-bold rounded-md border text-tiny px-1.5 py-0.5 leading-none shrink-0 whitespace-nowrap",
+        isGoal
+          ? isGamified
+            ? "bg-amber-500/15 border-amber-500/45 text-gold-ink dark:bg-gold/18 dark:border-gold/45 dark:text-gold"
+            : "bg-primary/12 border-primary/40 text-primary dark:bg-primary/20 dark:border-primary-light/40 dark:text-primary-light"
+          : "bg-surface/70 border-neutral-600/70 text-neutral-300 dark:bg-white/6 dark:border-white/15 dark:text-neutral-300",
+      )}
+    >
+      <Target size={10} className="shrink-0" aria-hidden="true" />
+      <span>{label}</span>
+    </span>
   );
 }
 
@@ -414,12 +438,14 @@ interface CatalogUtilityActionsProps {
   mysteryPopover?: MysteryPopoverBridge;
   isGamified: boolean;
   isDeleteChecking?: boolean;
+  isGoal?: boolean;
+  onToggleGoal?: () => void;
   onContextMenu?: (e: MouseEvent) => void;
 }
 
 /**
  * Controles utilitários compartilhados (alça de arrasto acessível, Pin de dívida no card,
- * detalhes da caixa misteriosa, indicador de checagem de exclusão e menu de contexto).
+ * detalhes da caixa misteriosa, indicador de checagem de exclusão, atalho de meta e menu de contexto).
  */
 export function CatalogUtilityActions({
   variant,
@@ -429,6 +455,8 @@ export function CatalogUtilityActions({
   mysteryPopover,
   isGamified,
   isDeleteChecking = false,
+  isGoal = false,
+  onToggleGoal,
   onContextMenu,
 }: CatalogUtilityActionsProps) {
   const t = useTranslations("ui.itemCatalog");
@@ -457,6 +485,32 @@ export function CatalogUtilityActions({
           )}
         >
           <GripVertical size={sizing.helpIconSize} aria-hidden="true" />
+        </button>
+      )}
+
+      {onToggleGoal && (
+        <button
+          type="button"
+          {...STOP_DRAG_PROPAGATION_PROPS}
+          onClick={(e) => {
+            e.stopPropagation();
+            onToggleGoal();
+          }}
+          onDoubleClick={(e) => e.stopPropagation()}
+          aria-pressed={isGoal}
+          aria-label={isGoal ? t("clearGoalAria") : t("setGoalAria")}
+          title={isGoal ? t("clearGoalAria") : t("setGoalAria")}
+          className={cn(
+            "inline-flex items-center justify-center rounded-md transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
+            isGoal
+              ? isGamified
+                ? "text-gold-ink dark:text-gold bg-amber-500/12 dark:bg-gold/15 hover:bg-amber-500/20 dark:hover:bg-gold/25"
+                : "text-primary dark:text-primary-light bg-primary/12 dark:bg-primary/20 hover:bg-primary/20"
+              : "text-neutral-400 hover:text-primary dark:hover:text-primary-light hover:bg-neutral-50/6 opacity-70 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 focus-visible:opacity-100",
+            sizing.buttonSize,
+          )}
+        >
+          <Target size={sizing.helpIconSize} aria-hidden="true" />
         </button>
       )}
 

@@ -1,14 +1,13 @@
 import {
-  ArrowRightLeft,
+  ChevronDown,
   Lock,
   type LucideIcon,
   Maximize2,
   PictureInPicture2,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { type KeyboardEvent, useRef } from "react";
+import { useCallback } from "react";
 import {
-  APP_ACTION_GHOST,
   APP_ACTION_SECONDARY,
   APP_SEGMENT_ACTIVE,
   APP_SEGMENT_CONTAINER,
@@ -16,6 +15,7 @@ import {
 } from "@/components/ui/appActionStyles";
 import { useExperienceMode } from "@/hooks/useExperienceMode";
 import { useFocusPipAction } from "@/hooks/useFocusPipAction";
+import { useRovingTabIndex } from "@/hooks/useRovingTabIndex";
 import type {
   FocusActiveTarget,
   FocusPhase,
@@ -24,6 +24,8 @@ import type {
 import { cn } from "@/utils";
 import { FocusStageAudioControls } from "./FocusStageAudioControls";
 import { FocusTimerSettingsPopover } from "./FocusTimerSettingsPopover";
+
+const TIMER_MODE_OPTIONS: readonly FocusRecordType[] = ["POMO", "STOPWATCH"];
 
 interface FocusStageHeaderBarProps {
   target: FocusActiveTarget | null;
@@ -68,152 +70,140 @@ export function FocusStageHeaderBar({
   const t = useTranslations("focus.hero");
   const { isGamified } = useExperienceMode();
   const { isPipOpen, isPipSupported, togglePip } = useFocusPipAction();
-  const modeButtonRefs = useRef<
-    Partial<Record<FocusRecordType, HTMLButtonElement | null>>
-  >({});
-
-  const handleModeKeyDown = (e: KeyboardEvent<HTMLButtonElement>) => {
-    if (
-      e.key !== "ArrowLeft" &&
-      e.key !== "ArrowRight" &&
-      e.key !== "ArrowUp" &&
-      e.key !== "ArrowDown" &&
-      e.key !== "Home" &&
-      e.key !== "End"
-    ) {
-      return;
-    }
-    e.preventDefault();
-    const nextMode: FocusRecordType =
-      e.key === "Home"
-        ? "POMO"
-        : e.key === "End"
-          ? "STOPWATCH"
-          : mode === "POMO"
-            ? "STOPWATCH"
-            : "POMO";
-    onChangeMode(nextMode);
-    modeButtonRefs.current[nextMode]?.focus();
-  };
+  const handleActivateMode = useCallback(
+    (nextMode: FocusRecordType) => {
+      onChangeMode(nextMode);
+    },
+    [onChangeMode],
+  );
+  const { setItemRef: setModeRef, handleKeyDown: handleModeKeyDown } =
+    useRovingTabIndex<FocusRecordType>({
+      items: TIMER_MODE_OPTIONS,
+      activeKey: mode,
+      onActivate: handleActivateMode,
+      includeVerticalArrows: true,
+    });
 
   return (
     <div className="relative z-30 flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 mb-2 sm:mb-3">
-      {/* Esquerda: Alvo Ativo / Seleção */}
-      <div className="flex items-center gap-3 min-w-0">
-        <div
-          className={cn(
-            "rounded-xl flex items-center justify-center shrink-0 border transition-colors duration-200 size-9 sm:size-10",
-            isBreak
-              ? "bg-emerald-500/12 border-emerald-500/45 text-success-300 dark:text-emerald-300"
-              : isOvertime
-                ? "bg-cyan-500/12 border-cyan-600/45 dark:border-cyan-400/45 text-cyan-800 dark:text-cyan-300"
-                : isRunning
-                  ? isGamified
-                    ? "bg-amber-500/12 border-amber-500/50 dark:border-gold/50 text-gold-ink dark:text-gold"
-                    : "bg-sky-500/12 border-sky-600/45 dark:border-info/50 text-sky-700 dark:text-info"
-                  : "bg-surface dark:bg-white/6 border-neutral-700/75 dark:border-white/12 text-neutral-300",
-          )}
+      {/* Esquerda: Trigger clicável do Alvo Ativo + badges de fase */}
+      <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-wrap">
+        <button
+          type="button"
+          onClick={onOpenTargetModal}
+          aria-label={
+            target
+              ? t("switchTargetAria", { name: target.name })
+              : t("linkTarget")
+          }
+          title={target ? t("switchTarget") : t("linkTarget")}
+          className="group/target flex items-center gap-2.5 sm:gap-3 min-w-0 text-left rounded-xl p-1 -m-1 pr-2 hover:bg-neutral-50/5 dark:hover:bg-white/6 transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
         >
-          <TargetIcon size={18} aria-hidden="true" />
-        </div>
-
-        <div className="flex flex-col min-w-0">
-          <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
-            <h2 className="font-bold text-neutral-50 text-subtitle-s sm:text-subtitle-m tracking-[-0.01em] truncate max-w-[180px] sm:max-w-sm md:max-w-md">
-              {target?.name || t("noActivitySelected")}
-            </h2>
-
-            {/* Badge da Fase Atual (apenas o ponto de status pulsa em execução, preservando legibilidade) */}
-            {isBreak ? (
-              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/12 border border-emerald-500/40 text-success-300 dark:text-emerald-300 text-label-g font-semibold shrink-0 whitespace-nowrap">
-                <span
-                  aria-hidden="true"
-                  className={cn(
-                    "size-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400",
-                    isRunning && "motion-safe:animate-pulse",
-                  )}
-                />
-                {totalDurationSeconds
-                  ? phase === "LONG_BREAK"
-                    ? t("longBreakBadgeDynamic", {
-                        minutes: Math.max(
-                          1,
-                          Math.round(totalDurationSeconds / 60),
-                        ),
-                      })
-                    : t("shortBreakBadgeDynamic", {
-                        minutes: Math.max(
-                          1,
-                          Math.round(totalDurationSeconds / 60),
-                        ),
-                      })
-                  : phase === "LONG_BREAK"
-                    ? t("longBreakBadge")
-                    : t("shortBreakBadge")}
-              </span>
-            ) : isOvertime ? (
-              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-cyan-500/12 border border-cyan-600/45 dark:border-cyan-400/45 text-cyan-800 dark:text-cyan-300 text-label-g font-semibold shrink-0 whitespace-nowrap">
-                <span
-                  aria-hidden="true"
-                  className={cn(
-                    "size-1.5 rounded-full bg-cyan-600 dark:bg-cyan-400",
-                    isRunning && "motion-safe:animate-pulse",
-                  )}
-                />
-                {t("overtimeBadge")}
-              </span>
-            ) : isRunning ? (
-              <span
-                className={cn(
-                  "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full border text-label-g font-semibold shrink-0 whitespace-nowrap",
-                  isGamified
-                    ? "bg-amber-500/12 border-amber-500/45 dark:border-gold/45 text-gold-ink dark:text-gold"
-                    : "bg-sky-500/12 border-sky-600/40 dark:border-info/45 text-sky-700 dark:text-info",
-                )}
-              >
-                <span
-                  aria-hidden="true"
-                  className={cn(
-                    "size-1.5 rounded-full motion-safe:animate-pulse",
-                    isGamified ? "bg-amber-500 dark:bg-gold" : "bg-info",
-                  )}
-                />
-                {t("activeFocusBadge")}
-              </span>
-            ) : null}
-
-            {/* Badge de Alvo Bloqueado (Plano Pro) ou Tipo Ativo */}
-            {isTargetLocked ? (
-              <span className="text-label-g px-2 py-0.5 rounded-full font-semibold bg-amber-500/12 border border-amber-500/40 dark:border-gold/40 text-gold-ink dark:text-gold shrink-0 whitespace-nowrap inline-flex items-center gap-1">
-                <Lock size={10} aria-hidden="true" />
-                {t("pausedBadge")}
-              </span>
-            ) : isInventoryItem || isActive ? (
-              <span className="text-label-g px-2 py-0.5 rounded-full font-medium bg-surface/80 dark:bg-white/6 border border-neutral-700/75 dark:border-white/12 text-neutral-300 shrink-0 whitespace-nowrap">
-                {isInventoryItem
-                  ? isGamified
-                    ? t("modeBackpackCouponGamified")
-                    : t("modeBackpackCouponProductivity")
-                  : mode === "POMO"
-                    ? t("modePomodoro")
-                    : t("modeFreeStopwatch")}
-              </span>
-            ) : null}
-
-            {/* Botão para Trocar/Vincular Alvo */}
-            <button
-              type="button"
-              onClick={onOpenTargetModal}
-              className={cn(
-                APP_ACTION_GHOST,
-                "min-h-7 pointer-coarse:min-h-9 px-2 py-1 shrink-0 whitespace-nowrap",
-              )}
-            >
-              <ArrowRightLeft size={12} aria-hidden="true" />
-              <span>{target ? t("switchTarget") : t("linkTarget")}</span>
-            </button>
+          <div
+            className={cn(
+              "rounded-xl flex items-center justify-center shrink-0 border transition-colors duration-200 size-9 sm:size-10",
+              isBreak
+                ? "bg-emerald-500/12 border-emerald-500/45 text-success-300 dark:text-emerald-300"
+                : isOvertime
+                  ? "bg-cyan-500/12 border-cyan-600/45 dark:border-cyan-400/45 text-cyan-800 dark:text-cyan-300"
+                  : isRunning
+                    ? isGamified
+                      ? "bg-amber-500/12 border-amber-500/50 dark:border-gold/50 text-gold-ink dark:text-gold"
+                      : "bg-sky-500/12 border-sky-600/45 dark:border-info/50 text-sky-700 dark:text-info"
+                    : "bg-surface dark:bg-white/6 border-neutral-700/75 dark:border-white/12 text-neutral-300 group-hover/target:border-neutral-500 dark:group-hover/target:border-white/25",
+            )}
+          >
+            <TargetIcon size={18} aria-hidden="true" />
           </div>
-        </div>
+
+          <div className="flex flex-col min-w-0">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <h2 className="font-bold text-neutral-50 text-subtitle-s sm:text-subtitle-m tracking-[-0.01em] truncate max-w-[180px] sm:max-w-xs md:max-w-sm">
+                {target?.name || t("noActivitySelected")}
+              </h2>
+              <ChevronDown
+                size={15}
+                aria-hidden="true"
+                className="text-neutral-400 group-hover/target:text-neutral-100 shrink-0 transition-colors"
+              />
+            </div>
+            {!target && (
+              <span className="text-tiny text-primary dark:text-primary-light font-medium leading-tight">
+                {t("selectTargetHint")}
+              </span>
+            )}
+          </div>
+        </button>
+
+        {/* Badges de Fase / Bloqueio / Modo */}
+        {isBreak ? (
+          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/12 border border-emerald-500/40 text-success-300 dark:text-emerald-300 text-label-g font-semibold shrink-0 whitespace-nowrap">
+            <span
+              aria-hidden="true"
+              className={cn(
+                "size-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400",
+                isRunning && "motion-safe:animate-pulse",
+              )}
+            />
+            {totalDurationSeconds
+              ? phase === "LONG_BREAK"
+                ? t("longBreakBadgeDynamic", {
+                    minutes: Math.max(1, Math.round(totalDurationSeconds / 60)),
+                  })
+                : t("shortBreakBadgeDynamic", {
+                    minutes: Math.max(1, Math.round(totalDurationSeconds / 60)),
+                  })
+              : phase === "LONG_BREAK"
+                ? t("longBreakBadge")
+                : t("shortBreakBadge")}
+          </span>
+        ) : isOvertime ? (
+          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-cyan-500/12 border border-cyan-600/45 dark:border-cyan-400/45 text-cyan-800 dark:text-cyan-300 text-label-g font-semibold shrink-0 whitespace-nowrap">
+            <span
+              aria-hidden="true"
+              className={cn(
+                "size-1.5 rounded-full bg-cyan-600 dark:bg-cyan-400",
+                isRunning && "motion-safe:animate-pulse",
+              )}
+            />
+            {t("overtimeBadge")}
+          </span>
+        ) : isRunning ? (
+          <span
+            className={cn(
+              "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full border text-label-g font-semibold shrink-0 whitespace-nowrap",
+              isGamified
+                ? "bg-amber-500/12 border-amber-500/45 dark:border-gold/45 text-gold-ink dark:text-gold"
+                : "bg-sky-500/12 border-sky-600/40 dark:border-info/45 text-sky-700 dark:text-info",
+            )}
+          >
+            <span
+              aria-hidden="true"
+              className={cn(
+                "size-1.5 rounded-full motion-safe:animate-pulse",
+                isGamified ? "bg-amber-500 dark:bg-gold" : "bg-info",
+              )}
+            />
+            {t("activeFocusBadge")}
+          </span>
+        ) : null}
+
+        {isTargetLocked ? (
+          <span className="text-label-g px-2 py-0.5 rounded-full font-semibold bg-amber-500/12 border border-amber-500/40 dark:border-gold/40 text-gold-ink dark:text-gold shrink-0 whitespace-nowrap inline-flex items-center gap-1">
+            <Lock size={10} aria-hidden="true" />
+            {t("pausedBadge")}
+          </span>
+        ) : isInventoryItem || isActive ? (
+          <span className="text-label-g px-2 py-0.5 rounded-full font-medium bg-surface/80 dark:bg-white/6 border border-neutral-700/75 dark:border-white/12 text-neutral-300 shrink-0 whitespace-nowrap">
+            {isInventoryItem
+              ? isGamified
+                ? t("modeBackpackCouponGamified")
+                : t("modeBackpackCouponProductivity")
+              : mode === "POMO"
+                ? t("modePomodoro")
+                : t("modeFreeStopwatch")}
+          </span>
+        ) : null}
       </div>
 
       {/* Direita: Controles enxutos (Modo, Áudio unificado, Configs, PiP, Modo Zen) */}
@@ -227,15 +217,13 @@ export function FocusStageHeaderBar({
           >
             {/* biome-ignore lint/a11y/useSemanticElements: Segmented buttons in radiogroup toolbar pattern */}
             <button
-              ref={(el) => {
-                modeButtonRefs.current.POMO = el;
-              }}
+              ref={setModeRef("POMO")}
               type="button"
               role="radio"
               aria-checked={mode === "POMO"}
               tabIndex={mode === "POMO" ? 0 : -1}
               onClick={() => onChangeMode("POMO")}
-              onKeyDown={handleModeKeyDown}
+              onKeyDown={(e) => handleModeKeyDown(e, "POMO")}
               className={cn(
                 "min-h-7 pointer-coarse:min-h-9 px-2.5 py-1 text-xs rounded-md transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
                 mode === "POMO" ? APP_SEGMENT_ACTIVE : APP_SEGMENT_INACTIVE,
@@ -245,15 +233,13 @@ export function FocusStageHeaderBar({
             </button>
             {/* biome-ignore lint/a11y/useSemanticElements: Segmented buttons in radiogroup toolbar pattern */}
             <button
-              ref={(el) => {
-                modeButtonRefs.current.STOPWATCH = el;
-              }}
+              ref={setModeRef("STOPWATCH")}
               type="button"
               role="radio"
               aria-checked={mode === "STOPWATCH"}
               tabIndex={mode === "STOPWATCH" ? 0 : -1}
               onClick={() => onChangeMode("STOPWATCH")}
-              onKeyDown={handleModeKeyDown}
+              onKeyDown={(e) => handleModeKeyDown(e, "STOPWATCH")}
               className={cn(
                 "min-h-7 pointer-coarse:min-h-9 px-2.5 py-1 text-xs rounded-md transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
                 mode === "STOPWATCH"
@@ -266,13 +252,12 @@ export function FocusStageHeaderBar({
           </div>
         )}
 
-        {/* Controle Unificado de Áudio & Alertas (desmontado enquanto o Modo Zen está ativo) */}
-        {!hideAudioControls && (
-          <FocusStageAudioControls
-            initialIsPremium={initialIsPremium}
-            onOpenUpgradeModal={onOpenUpgradeModal}
-          />
-        )}
+        {/* Controle Unificado de Áudio & Alertas (mantido montado para evitar reflow/remontagem ao abrir Zen) */}
+        <FocusStageAudioControls
+          initialIsPremium={initialIsPremium}
+          hidden={hideAudioControls}
+          onOpenUpgradeModal={onOpenUpgradeModal}
+        />
 
         {/* Preferências do Timer Pomodoro */}
         <FocusTimerSettingsPopover />

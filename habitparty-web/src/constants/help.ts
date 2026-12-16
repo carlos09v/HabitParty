@@ -336,7 +336,7 @@ export const HELP_FAQS: HelpFaqItem[] = [
       "Molduras de avatar: 5 molduras animadas exclusivas para o seu perfil.",
       "Sons ambientes de Foco: Chuva Suave, Cafeteria, Lofi Zen e Fogueira integrados ao timer.",
       "Pacote de ícones VIP: Ícones dourados para colunas, rotinas, foco e loja.",
-      "Mais espaço: Até 4 Ambientes (o dobro do gratuito), até 6 colunas por quadro, até 6 atividades de Foco, 100 itens na Mochila/Inventário e até 50 cards na Loja (contra 12 no gratuito, com até 4 pacotes por card).",
+      "Mais espaço: Até 4 Ambientes (o dobro do gratuito), até 6 colunas por quadro, até 6 atividades de Foco, 100 itens na Mochila/Inventário, até 50 cards na Loja (contra 12 no gratuito, com até 4 pacotes por card) e até 50 itens pendentes na Lista de cada card (contra 25 no gratuito, com registro de tempo no Foco).",
       "7 temas visuais: 4 gratuitos (Dark Cósmico, Cosmic Daylight, Cavaleiro das Trevas e Pergaminho Solar) + 3 VIP (Cyberpunk Neon, Guardião da Floresta e Ouro Real).",
       "Destaque no perfil: Selo VIP de Guardião Cósmico e anel dourado no avatar.",
       "Valores e pagamento: R$ 9,90/mês ou R$ 99,00/ano (~17% de economia), com Cartão de Crédito recorrente ou Pix avulso de 30/365 dias sem renovação automática.",
