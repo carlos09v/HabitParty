@@ -279,7 +279,7 @@ export function TimezoneSelectDropdown({
             placeholder={t("searchPlaceholder")}
             aria-label={t("searchPlaceholder")}
             className={cn(
-              "w-full rounded-lg pl-9 pr-9 py-2.5 text-base sm:text-body-s transition-colors",
+              "w-full rounded-lg pl-9 pr-11 py-2.5 text-base sm:text-body-s transition-colors",
               "bg-card border border-neutral-600/85 text-neutral-50 placeholder:text-neutral-400",
               "dark:bg-surface/55 dark:border-white/18",
               "outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
@@ -294,7 +294,7 @@ export function TimezoneSelectDropdown({
                 setHighlightedIndex(-1);
                 resetListboxScroll();
               }}
-              className="absolute right-1.5 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-100 cursor-pointer p-1.5 rounded-md outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+              className="absolute right-1.5 top-1/2 -translate-y-1/2 min-w-6 min-h-6 pointer-coarse:min-w-9 pointer-coarse:min-h-9 flex items-center justify-center text-neutral-400 hover:text-neutral-100 cursor-pointer p-1 rounded-md outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
               aria-label={t("clearSearchAria")}
             >
               <X size={14} aria-hidden="true" />
@@ -331,6 +331,14 @@ export function TimezoneSelectDropdown({
               })}
         </p>
       )}
+
+      <p aria-live="polite" className="sr-only">
+        {isSearchActive
+          ? filteredZones.length === 0
+            ? t("noResults", { query: searchQuery.trim() })
+            : t("resultsCountAnnouncement", { count: filteredZones.length })
+          : ""}
+      </p>
 
       <div
         id={listboxId}

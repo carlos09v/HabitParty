@@ -1245,7 +1245,7 @@ export function DatePicker({
               aria-expanded={isOpen}
               aria-invalid={Boolean(error)}
               aria-describedby={describedBy}
-              className="flex-1 flex items-center gap-2.5 min-w-0 text-left cursor-pointer outline-hidden rounded-md"
+              className="flex-1 flex items-center gap-2.5 min-w-0 text-left cursor-pointer outline-hidden rounded-md focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background"
             >
               <CalendarIcon
                 size={compact ? 16 : 18}
@@ -1274,7 +1274,7 @@ export function DatePicker({
                 onClick={handleClear}
                 title={t("clearDate")}
                 aria-label={t("clearDate")}
-                className="p-1 rounded-md text-neutral-400 hover:text-danger-500 hover:bg-white/10 transition-colors cursor-pointer shrink-0 ml-1.5"
+                className="min-w-6 min-h-6 pointer-coarse:min-w-9 pointer-coarse:min-h-9 flex items-center justify-center p-1 rounded-md text-neutral-400 hover:text-danger-400 hover:bg-neutral-50/10 transition-colors cursor-pointer shrink-0 ml-1.5 outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
               >
                 <X size={13} />
               </button>

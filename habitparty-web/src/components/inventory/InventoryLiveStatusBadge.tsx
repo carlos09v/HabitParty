@@ -3,7 +3,7 @@ import { useTranslations } from "next-intl";
 import { memo } from "react";
 import { useIsClient } from "@/hooks/useIsClient";
 import { useFocusTimerStore } from "@/store/focusTimerStore";
-import { cn } from "@/utils";
+import { cn, STOP_DRAG_PROPAGATION_PROPS } from "@/utils";
 import { formatFocusTime } from "@/utils/focusFormatters";
 
 interface InventoryLiveStatusBadgeProps {
@@ -78,15 +78,17 @@ export const InventoryLiveStatusBadge = memo(function InventoryLiveStatusBadge({
         </span>
         <button
           type="button"
+          {...STOP_DRAG_PROPAGATION_PROPS}
           onClick={(e) => {
             e.stopPropagation();
             useFocusTimerStore.getState().toggleTimer();
           }}
+          onDoubleClick={(e) => e.stopPropagation()}
           aria-label={isRunning ? t("pauseTimerAria") : t("resumeTimerAria")}
           title={isRunning ? t("pauseTimerAria") : t("resumeTimerAria")}
           className={cn(
-            "inline-flex items-center justify-center rounded-md border transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
-            variant === "row" ? "w-5 h-5" : "w-4.5 h-4.5",
+            "inline-flex items-center justify-center rounded-md border transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring shrink-0",
+            "size-6 pointer-coarse:min-w-10 pointer-coarse:min-h-10",
             isRunning
               ? "border-emerald-500/40 bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/20"
               : isGamified
@@ -118,7 +120,7 @@ export const InventoryLiveStatusBadge = memo(function InventoryLiveStatusBadge({
     >
       <span
         className={cn(
-          "w-1.5 h-1.5 rounded-full",
+          "size-1.5 rounded-full",
           isGamified
             ? "bg-gold-ink dark:bg-amber-400"
             : "bg-sky-600 dark:bg-sky-400",

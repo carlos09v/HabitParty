@@ -42,12 +42,12 @@ export function HighlightSlotSelectorBar({
               onClick={() => onSelectSlot(slotIdx)}
               className={cn(
                 "w-full p-2.5 flex flex-col justify-between gap-1 text-left rounded-xl cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
-                slotItem && "pr-8",
+                slotItem && "pr-10 pointer-coarse:pr-12",
               )}
             >
               <span
                 className={cn(
-                  "text-label-m font-semibold font-mono tabular-nums block",
+                  "text-label-g font-semibold font-mono tabular-nums block",
                   isSelectedSlot
                     ? "text-primary dark:text-primary-light"
                     : "text-neutral-400",
@@ -68,7 +68,7 @@ export function HighlightSlotSelectorBar({
               <button
                 type="button"
                 onClick={() => onClearSlot(slotIdx)}
-                className="absolute top-2 right-2 text-neutral-400 hover:text-danger-500 dark:hover:text-rose-400 p-1 rounded-md cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+                className="absolute top-1.5 right-1.5 min-w-6 min-h-6 pointer-coarse:min-w-9 pointer-coarse:min-h-9 flex items-center justify-center text-neutral-400 hover:text-danger-500 dark:hover:text-rose-400 p-1 rounded-md cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
                 aria-label={`${t("clearSlot")} #${slotIdx + 1}`}
                 title={t("clearSlot")}
               >

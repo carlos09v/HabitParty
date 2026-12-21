@@ -4,7 +4,7 @@ import { ArrowUpRight, Crown, Lock, Plus } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { useMemo } from "react";
+import { memo, useMemo } from "react";
 import { DashboardColumnCard } from "@/components/dashboard/DashboardColumnCard";
 import {
   buildColumnContextMenuItems,
@@ -44,7 +44,7 @@ const ConfirmationModal = dynamic(
   { ssr: false },
 );
 
-export function DashboardListSummary({
+export const DashboardListSummary = memo(function DashboardListSummary({
   initialVisibleColumnIds,
   columns: controlledColumns,
   onColumnsChange,
@@ -254,7 +254,7 @@ export function DashboardListSummary({
         </span>
       </AppSectionHeader>
 
-      <ul className="grid grid-cols-2 @lg:grid-cols-3 @2xl:grid-cols-4 @4xl:grid-cols-6 m-0 p-0 list-none w-full gap-2.5">
+      <ul className="grid grid-cols-1 @sm:grid-cols-2 @lg:grid-cols-3 @2xl:grid-cols-4 @4xl:grid-cols-6 m-0 p-0 list-none w-full gap-2.5">
         {activeColumns.map((column) => (
           <DashboardColumnCard
             key={column.id}
@@ -283,14 +283,14 @@ export function DashboardListSummary({
         ))}
 
         {activeColumns.length === 0 && !isLimitReached && !isReadOnly && (
-          <li className="list-none min-w-0 col-span-2 sm:col-span-1">
+          <li className="list-none min-w-0 col-span-1 @sm:col-span-2 @lg:col-span-1">
             <ListCard
               title={t("addFirstCard")}
               subtitle={t("addFirstCardSubtitle")}
               isAdd={true}
               onClick={handleOpenCreateModal}
               icon={<Plus size={17} aria-hidden="true" />}
-              className="min-h-[64px] p-2 sm:px-3 sm:py-2 gap-1"
+              className="min-h-16 p-2 sm:px-3 sm:py-2 gap-1"
             />
           </li>
         )}
@@ -342,4 +342,4 @@ export function DashboardListSummary({
       )}
     </section>
   );
-}
+});

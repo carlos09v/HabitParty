@@ -11,10 +11,14 @@ import { SettingsOptionGrid } from "./SettingsOptionGrid";
 
 interface ExperienceModeSettingsProps {
   initialMode?: ExperienceMode;
+  labelId?: string;
+  ariaLabel?: string;
 }
 
 export function ExperienceModeSettings({
   initialMode,
+  labelId,
+  ariaLabel,
 }: ExperienceModeSettingsProps = {}) {
   const t = useTranslations("settings.experienceMode");
   const { experienceMode, setExperienceMode, isGamified } = useExperienceMode(
@@ -58,6 +62,8 @@ export function ExperienceModeSettings({
   return (
     <div className="flex flex-col gap-4">
       <SettingsOptionGrid
+        labelId={labelId}
+        ariaLabel={ariaLabel}
         statusMessage={statusMessage}
         options={options}
         selectedValue={experienceMode}

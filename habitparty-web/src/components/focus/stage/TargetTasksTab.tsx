@@ -338,7 +338,7 @@ export function TargetTasksTab({
               autoCapitalize="none"
               spellCheck={false}
               aria-label={t("searchTasksPlaceholder")}
-              className="w-full pl-8 pr-9 py-1.5 rounded-lg border border-neutral-700/75 dark:border-white/14 bg-surface/70 text-xs text-neutral-100 placeholder:text-neutral-400 outline-hidden focus:border-focus-ring focus:ring-1 focus:ring-focus-ring/40 transition-colors"
+              className="w-full pl-8 pr-9 py-1.5 rounded-lg border border-neutral-700/75 dark:border-white/14 bg-surface/70 text-base sm:text-xs text-neutral-100 placeholder:text-neutral-400 outline-hidden focus:border-focus-ring focus:ring-1 focus:ring-focus-ring/40 transition-colors"
             />
             {taskSearch && (
               <button

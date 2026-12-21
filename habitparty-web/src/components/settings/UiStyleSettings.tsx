@@ -13,9 +13,15 @@ import { SettingsOptionGrid } from "./SettingsOptionGrid";
 
 interface UiStyleSettingsProps {
   initialUiStyle?: UiStyle;
+  labelId?: string;
+  ariaLabel?: string;
 }
 
-export function UiStyleSettings({ initialUiStyle }: UiStyleSettingsProps = {}) {
+export function UiStyleSettings({
+  initialUiStyle,
+  labelId,
+  ariaLabel,
+}: UiStyleSettingsProps = {}) {
   const t = useTranslations("settings.uiStyle");
   const { uiStyle, isColorful, setUiStyle } = useUiStyle(initialUiStyle);
   const [pendingStyle, setPendingStyle] = useState<UiStyle | null>(null);
@@ -56,6 +62,8 @@ export function UiStyleSettings({ initialUiStyle }: UiStyleSettingsProps = {}) {
   return (
     <div className="flex flex-col gap-4">
       <SettingsOptionGrid
+        labelId={labelId}
+        ariaLabel={ariaLabel}
         statusMessage={statusMessage}
         options={options}
         selectedValue={uiStyle}
@@ -66,7 +74,6 @@ export function UiStyleSettings({ initialUiStyle }: UiStyleSettingsProps = {}) {
 
       {/* Live Mini-Preview adaptativo (Limpo vs Colorido) */}
       <div
-        aria-live="polite"
         className={cn(
           "rounded-xl border px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors duration-200",
           isColorful

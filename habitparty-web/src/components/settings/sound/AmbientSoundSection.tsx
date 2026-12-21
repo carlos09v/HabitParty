@@ -37,12 +37,13 @@ export function AmbientSoundSection({
   return (
     <div className="flex flex-col gap-5">
       <SettingToggleRow
+        stackOnMobile
         icon={<Crown size={18} aria-hidden="true" />}
         iconWrapperClassName="bg-amber-500/12 text-gold-ink dark:bg-gold/12 dark:text-gold border-amber-500/35 dark:border-gold/30"
         title={
           <>
             <span>{t("ambientTitle")}</span>
-            <span className="text-tiny font-semibold px-2 py-0.5 rounded bg-amber-500/15 dark:bg-gold/15 text-gold-ink dark:text-gold border border-amber-500/35 dark:border-gold/35">
+            <span className="text-label-g font-semibold px-2 py-0.5 rounded bg-amber-500/15 dark:bg-gold/15 text-gold-ink dark:text-gold border border-amber-500/35 dark:border-gold/35">
               {t("vipBadge")}
             </span>
           </>
@@ -105,7 +106,7 @@ export function AmbientSoundSection({
                   isSelected
                     ? "bg-primary/[0.08] dark:bg-primary/18 border-primary dark:border-primary-light/60 text-neutral-50 font-semibold"
                     : isLocked
-                      ? "bg-surface/40 border-neutral-700/75 opacity-80 hover:opacity-100 dark:bg-white/[0.02] dark:border-white/[0.07] text-neutral-400"
+                      ? "bg-surface/40 border-neutral-700/75 hover:border-neutral-500 dark:bg-white/[0.02] dark:border-white/[0.08] dark:hover:border-white/25 text-neutral-300"
                       : "bg-surface/55 border-neutral-700/75 hover:border-neutral-500 dark:bg-white/[0.025] dark:border-white/[0.09] dark:hover:border-white/25 text-neutral-200",
                 )}
               >
@@ -124,22 +125,36 @@ export function AmbientSoundSection({
                     <span className="text-xs truncate">
                       {t(`ambientSounds.${sound.id}.label`)}
                     </span>
-                    <span className="text-tiny text-neutral-400 truncate font-normal">
+                    <span
+                      className={cn(
+                        "text-label-g truncate font-normal",
+                        isLocked ? "text-neutral-300" : "text-neutral-400",
+                      )}
+                    >
                       {t(`ambientSounds.${sound.id}.description`)}
                     </span>
                   </div>
                 </div>
 
                 {isLocked ? (
-                  <Lock
-                    size={13}
-                    className="text-gold-ink dark:text-gold shrink-0"
-                    aria-hidden="true"
-                  />
+                  <>
+                    <Lock
+                      size={13}
+                      className="text-gold-ink dark:text-gold shrink-0"
+                      aria-hidden="true"
+                    />
+                    <span className="sr-only">{t("vipLockedAria")}</span>
+                  </>
                 ) : isPlaying ? (
-                  <span className="w-2 h-2 rounded-full bg-primary dark:bg-primary-light motion-safe:animate-pulse shrink-0" />
+                  <span
+                    aria-hidden="true"
+                    className="w-2 h-2 rounded-full bg-primary dark:bg-primary-light motion-safe:animate-pulse shrink-0"
+                  />
                 ) : isSelected ? (
-                  <span className="w-2 h-2 rounded-full bg-primary dark:bg-primary-light shrink-0" />
+                  <span
+                    aria-hidden="true"
+                    className="w-2 h-2 rounded-full bg-primary dark:bg-primary-light shrink-0"
+                  />
                 ) : null}
               </button>
             );

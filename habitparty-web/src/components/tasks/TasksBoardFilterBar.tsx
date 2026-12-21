@@ -7,13 +7,13 @@ import { RoutineFilters } from "@/components/tasks/RoutineFilters";
 import {
   type ActiveFilterChip,
   ActiveFilterChips,
+  buildCommonFilterChips,
 } from "@/components/tasks/shared";
 import { WorkspaceSearchHintBanner } from "@/components/tasks/WorkspaceSearchHintBanner";
 import { DEFAULT_BOARD_FILTERS, toPriorityMessageKey } from "@/constants/task";
 import type { HiddenColumnMatch } from "@/hooks/useBoardFilters";
 import { useExperienceMode } from "@/hooks/useExperienceMode";
 import type { RoutineFiltersProps } from "@/types/task-ui";
-import { getTagLeafLabel } from "@/utils/tags";
 
 interface TasksBoardFilterBarProps {
   sharedFilterProps: Omit<
@@ -73,23 +73,23 @@ export function TasksBoardFilterBar({
       });
     }
 
-    if (filters.sortBy !== "manual") {
-      chips.push({
-        key: `sort-${filters.sortBy}`,
-        label: tPopover("sortLabel"),
-        value: tPopover(`sorts.${filters.sortBy}`),
-        onRemove: () => onFilterChange({ ...filters, sortBy: "manual" }),
-      });
-    }
-
-    if (filters.taskType !== "all") {
-      chips.push({
-        key: `type-${filters.taskType}`,
-        label: tPopover("typeLabel"),
-        value: tPopover(`types.${filters.taskType}`),
-        onRemove: () => onFilterChange({ ...filters, taskType: "all" }),
-      });
-    }
+    chips.push(
+      ...buildCommonFilterChips({
+        sortBy: {
+          isActive: filters.sortBy !== "manual",
+          key: `sort-${filters.sortBy}`,
+          label: tPopover("sortLabel"),
+          displayValue: tPopover(`sorts.${filters.sortBy}`),
+          onRemove: () => onFilterChange({ ...filters, sortBy: "manual" }),
+        },
+        taskType: {
+          value: filters.taskType,
+          label: tPopover("typeLabel"),
+          displayValue: tPopover(`types.${filters.taskType}`),
+          onRemove: () => onFilterChange({ ...filters, taskType: "all" }),
+        },
+      }),
+    );
 
     if (filters.status !== "all") {
       chips.push({
@@ -100,34 +100,31 @@ export function TasksBoardFilterBar({
       });
     }
 
-    if (filters.difficulty !== "all") {
-      chips.push({
-        key: `difficulty-${filters.difficulty}`,
-        label: isGamified
-          ? tPopover("difficultyLabel")
-          : tPopover("effortLabel"),
-        value: tPopover(`difficulties.${filters.difficulty}`),
-        onRemove: () => onFilterChange({ ...filters, difficulty: "all" }),
-      });
-    }
-
-    if (filters.priority !== "all") {
-      chips.push({
-        key: `priority-${filters.priority}`,
-        label: tPopover("priorityLabel"),
-        value: tPopover(`priorities.${toPriorityMessageKey(filters.priority)}`),
-        onRemove: () => onFilterChange({ ...filters, priority: "all" }),
-      });
-    }
-
-    if (filters.tag) {
-      chips.push({
-        key: `tag-${filters.tag}`,
-        label: tPopover("tagsLabel"),
-        value: `#${getTagLeafLabel(filters.tag)}`,
-        onRemove: () => onFilterChange({ ...filters, tag: null }),
-      });
-    }
+    chips.push(
+      ...buildCommonFilterChips({
+        difficulty: {
+          value: filters.difficulty,
+          label: isGamified
+            ? tPopover("difficultyLabel")
+            : tPopover("effortLabel"),
+          displayValue: tPopover(`difficulties.${filters.difficulty}`),
+          onRemove: () => onFilterChange({ ...filters, difficulty: "all" }),
+        },
+        priority: {
+          value: filters.priority,
+          label: tPopover("priorityLabel"),
+          displayValue: tPopover(
+            `priorities.${toPriorityMessageKey(filters.priority)}`,
+          ),
+          onRemove: () => onFilterChange({ ...filters, priority: "all" }),
+        },
+        tag: {
+          value: filters.tag,
+          label: tPopover("tagsLabel"),
+          onRemove: () => onFilterChange({ ...filters, tag: null }),
+        },
+      }),
+    );
 
     return chips;
   }, [filters, isGamified, onFilterChange, tPopover]);

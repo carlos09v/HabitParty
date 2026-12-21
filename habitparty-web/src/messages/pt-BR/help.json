@@ -17,7 +17,8 @@
       "descriptionMiddle": " do projeto. Se preferir tratar dúvidas sobre sua conta, assinatura ou falar diretamente conosco, envie um e-mail para ",
       "reportBug": "Reportar Bug (GitHub)",
       "repository": "Repositório",
-      "sendEmail": "Enviar E-mail"
+      "sendEmail": "Enviar E-mail",
+      "opensInNewTab": "abre em nova aba"
     }
   },
   "cycle": {
@@ -47,7 +48,8 @@
     "showButton": "Ver tabelas ({count})",
     "hideButton": "Ocultar tabelas",
     "tableSingular": "tabela",
-    "tablePlural": "tabelas"
+    "tablePlural": "tabelas",
+    "filteredRowsAria": "{shown} de {total} linhas correspondentes"
   },
   "faq": {
     "searchPlaceholder": "Pesquisar dúvida ou assunto (ex: ofensiva, foco, recompensas, plano)...",
@@ -62,6 +64,12 @@
     "emptyDescription": "Tente pesquisar com outros termos ou altere a categoria selecionada acima.",
     "viewAllTopics": "Ver todos os tópicos",
     "tagsLabel": "Tags:",
+    "filterByTagAria": "Filtrar por tag {tag}",
+    "resultsStatusHeading": "Resultados da busca",
+    "resultsAnnouncementBoth": "Mostrando {faqCount, plural, one {# tópico} other {# tópicos}} e {tableCount, plural, one {# tabela} other {# tabelas}}.",
+    "resultsAnnouncementFaqs": "Mostrando {faqCount, plural, one {# tópico} other {# tópicos}}.",
+    "resultsAnnouncementTables": "Mostrando {tableCount, plural, one {# tabela} other {# tabelas}}.",
+    "resultsAnnouncementEmpty": "Nenhum tópico ou tabela encontrado.",
     "categories": {
       "ALL": "Tudo",
       "OVERVIEW": "Visão Geral",

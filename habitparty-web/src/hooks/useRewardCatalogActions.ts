@@ -24,7 +24,10 @@ import {
   revalidateRewardsCacheAction,
   setRewardGoalAction,
 } from "@/actions/rewardActions";
-import { MAX_REWARD_PACKAGES_PER_CARD } from "@/constants/reward";
+import {
+  COUPON_PACKAGE_OPTIONS,
+  MAX_REWARD_PACKAGES_PER_CARD,
+} from "@/constants/reward";
 import { useContextMenu } from "@/hooks/useContextMenu";
 import { useExperienceMode } from "@/hooks/useExperienceMode";
 import { useInFlightSet } from "@/hooks/useInFlightSet";
@@ -602,64 +605,80 @@ export function useRewardCatalogActions({
       );
       setRewards((prev) => prev.filter((r) => r.id !== target.id));
 
-      const res = await deleteReward(target.id, shouldDeleteHistory);
-      if (res.success) {
-        toast.success(t("toasts.deleteSuccess", { title: target.title }));
-        setRewardToDelete((prev) =>
-          prev?.reward.id === target.id ? null : prev,
-        );
-        return true;
-      }
+      const rollback = () => {
+        setRewards((prev) => {
+          if (prev.some((r) => r.id === target.id)) return prev;
+          const next = [...prev];
+          const insertAt =
+            removedIndex >= 0 && removedIndex <= next.length
+              ? removedIndex
+              : next.length;
+          next.splice(insertAt, 0, target);
+          return sortRewardsWithDebtsFirst(next);
+        });
+      };
 
-      setRewards((prev) => {
-        if (prev.some((r) => r.id === target.id)) return prev;
-        const next = [...prev];
-        const insertAt =
-          removedIndex >= 0 && removedIndex <= next.length
-            ? removedIndex
-            : next.length;
-        next.splice(insertAt, 0, target);
-        return sortRewardsWithDebtsFirst(next);
-      });
-      toast.error(res.error || t("toasts.deleteError"));
-      return false;
+      try {
+        const res = await deleteReward(target.id, shouldDeleteHistory);
+        if (res.success) {
+          toast.success(t("toasts.deleteSuccess", { title: target.title }));
+          setRewardToDelete((prev) =>
+            prev?.reward.id === target.id ? null : prev,
+          );
+          return true;
+        }
+        rollback();
+        toast.error(res.error || t("toasts.deleteError"));
+        return false;
+      } catch (error) {
+        if (isNextRedirectError(error)) return false;
+        rollback();
+        toast.error(t("toasts.serverError"));
+        return false;
+      }
     },
     [setRewards, t],
   );
 
-  const handleSetGoal = useCallback(
-    async (target: Reward) => {
-      if (isDebtReward(target) || isUpdatingGoalRef.current) return;
-      const previousGoalId = rewardsRef.current.find((r) => r.isGoal)?.id;
+  const runGoalUpdate = useCallback(
+    async (params: {
+      previousGoalId: string | undefined;
+      nextGoalId: string | null;
+      request: () => Promise<{ success: boolean; error?: string }>;
+      onSuccessMessage: string;
+    }) => {
       isUpdatingGoalRef.current = true;
       setIsUpdatingGoal(true);
       setRewards((prev) =>
-        prev.map((item) => ({
-          ...item,
-          isGoal: item.id === target.id,
-        })),
+        prev.map((item) => {
+          const nextIsGoal =
+            params.nextGoalId !== null && item.id === params.nextGoalId;
+          return Boolean(item.isGoal) === nextIsGoal
+            ? item
+            : { ...item, isGoal: nextIsGoal };
+        }),
       );
+      const rollback = () => {
+        setRewards((prev) =>
+          prev.map((item) => {
+            const restored = item.id === params.previousGoalId;
+            return Boolean(item.isGoal) === restored
+              ? item
+              : { ...item, isGoal: restored };
+          }),
+        );
+      };
       try {
-        const res = await setRewardGoalAction(target.id);
+        const res = await params.request();
         if (!res.success) {
-          setRewards((prev) =>
-            prev.map((item) => ({
-              ...item,
-              isGoal: item.id === previousGoalId,
-            })),
-          );
+          rollback();
           toast.error(res.error || t("toasts.goalUpdateError"));
           return;
         }
-        toast.success(t("toasts.goalSetSuccess", { title: target.title }));
+        toast.success(params.onSuccessMessage);
       } catch (error) {
         if (isNextRedirectError(error)) return;
-        setRewards((prev) =>
-          prev.map((item) => ({
-            ...item,
-            isGoal: item.id === previousGoalId,
-          })),
-        );
+        rollback();
         toast.error(t("toasts.serverError"));
       } finally {
         isUpdatingGoalRef.current = false;
@@ -669,41 +688,30 @@ export function useRewardCatalogActions({
     [setRewards, t],
   );
 
+  const handleSetGoal = useCallback(
+    async (target: Reward) => {
+      if (isDebtReward(target) || isUpdatingGoalRef.current) return;
+      const previousGoalId = rewardsRef.current.find((r) => r.isGoal)?.id;
+      await runGoalUpdate({
+        previousGoalId,
+        nextGoalId: target.id,
+        request: () => setRewardGoalAction(target.id),
+        onSuccessMessage: t("toasts.goalSetSuccess", { title: target.title }),
+      });
+    },
+    [runGoalUpdate, t],
+  );
+
   const handleClearGoal = useCallback(async () => {
     const previousGoalId = rewardsRef.current.find((r) => r.isGoal)?.id;
     if (!previousGoalId || isUpdatingGoalRef.current) return;
-    isUpdatingGoalRef.current = true;
-    setIsUpdatingGoal(true);
-    setRewards((prev) =>
-      prev.map((item) => (item.isGoal ? { ...item, isGoal: false } : item)),
-    );
-    try {
-      const res = await clearRewardGoalAction();
-      if (!res.success) {
-        setRewards((prev) =>
-          prev.map((item) => ({
-            ...item,
-            isGoal: item.id === previousGoalId,
-          })),
-        );
-        toast.error(res.error || t("toasts.goalUpdateError"));
-        return;
-      }
-      toast.success(t("toasts.goalClearedSuccess"));
-    } catch (error) {
-      if (isNextRedirectError(error)) return;
-      setRewards((prev) =>
-        prev.map((item) => ({
-          ...item,
-          isGoal: item.id === previousGoalId,
-        })),
-      );
-      toast.error(t("toasts.serverError"));
-    } finally {
-      isUpdatingGoalRef.current = false;
-      setIsUpdatingGoal(false);
-    }
-  }, [setRewards, t]);
+    await runGoalUpdate({
+      previousGoalId,
+      nextGoalId: null,
+      request: () => clearRewardGoalAction(),
+      onSuccessMessage: t("toasts.goalClearedSuccess"),
+    });
+  }, [runGoalUpdate, t]);
 
   const handleSetGoalFromContextMenu = useCallback(() => {
     if (contextMenu.reward) {
@@ -753,6 +761,15 @@ export function useRewardCatalogActions({
           ? { ...prev, hasHistory, isCheckingHistory: false }
           : prev,
       );
+    } catch (error) {
+      if (isNextRedirectError(error)) return;
+      if (reqSeq === deleteCheckSeqRef.current) {
+        setRewardToDelete((prev) =>
+          prev && prev.reward.id === target.id
+            ? { ...prev, hasHistory: true, isCheckingHistory: false }
+            : prev,
+        );
+      }
     } finally {
       setRewardCheckingState(target.id, false);
     }
@@ -790,6 +807,15 @@ export function useRewardCatalogActions({
           ? { ...prev, hasHistory, isCheckingHistory: false }
           : prev,
       );
+    } catch (error) {
+      if (isNextRedirectError(error)) return;
+      if (reqSeq === deleteGroupCheckSeqRef.current) {
+        setGroupToDelete((prev) =>
+          prev && prev.groupId === group.groupId
+            ? { ...prev, hasHistory: true, isCheckingHistory: false }
+            : prev,
+        );
+      }
     } finally {
       for (const id of ids) {
         setRewardCheckingState(id, false);
@@ -822,35 +848,46 @@ export function useRewardCatalogActions({
       const removedVariants = rewardsRef.current.filter((r) => idSet.has(r.id));
 
       setRewards((prev) => prev.filter((r) => !idSet.has(r.id)));
-      const res = await deleteRewardGroup(
-        ids,
-        targetGroup.hasHistory ? deleteGroupHistory : false,
-      );
-      if (res.success) {
-        toast.success(
-          t("toasts.deleteGroupSuccess", {
-            title: targetGroup.displayTitle,
-            count: targetGroup.variants.length,
-          }),
-        );
-        setGroupToDelete(null);
-        return;
-      }
+      const rollbackGroup = () => {
+        setRewards((prev) => {
+          const existingIds = new Set(prev.map((r) => r.id));
+          const toRestore = removedVariants.filter(
+            (v) => !existingIds.has(v.id),
+          );
+          if (toRestore.length === 0) return prev;
+          const next = [...prev];
+          const insertAt =
+            firstRemovedIdx >= 0 && firstRemovedIdx <= next.length
+              ? firstRemovedIdx
+              : next.length;
+          next.splice(insertAt, 0, ...toRestore);
+          return sortRewardsWithDebtsFirst(next);
+        });
+      };
 
-      // Rollback cirúrgico: reinsere apenas os itens removidos preservando mutações concorrentes
-      setRewards((prev) => {
-        const existingIds = new Set(prev.map((r) => r.id));
-        const toRestore = removedVariants.filter((v) => !existingIds.has(v.id));
-        if (toRestore.length === 0) return prev;
-        const next = [...prev];
-        const insertAt =
-          firstRemovedIdx >= 0 && firstRemovedIdx <= next.length
-            ? firstRemovedIdx
-            : next.length;
-        next.splice(insertAt, 0, ...toRestore);
-        return sortRewardsWithDebtsFirst(next);
-      });
-      toast.error(res.error || t("toasts.deleteError"));
+      try {
+        const res = await deleteRewardGroup(
+          ids,
+          targetGroup.hasHistory ? deleteGroupHistory : false,
+        );
+        if (res.success) {
+          toast.success(
+            t("toasts.deleteGroupSuccess", {
+              title: targetGroup.displayTitle,
+              count: targetGroup.variants.length,
+            }),
+          );
+          setGroupToDelete(null);
+          return;
+        }
+
+        rollbackGroup();
+        toast.error(res.error || t("toasts.deleteError"));
+      } catch (error) {
+        if (isNextRedirectError(error)) return;
+        rollbackGroup();
+        toast.error(t("toasts.serverError"));
+      }
     });
   }, [groupToDelete, isDeleting, deleteGroupHistory, setRewards, t]);
 
@@ -878,17 +915,11 @@ export function useRewardCatalogActions({
     const usedPackages = new Set(
       sameGroup.map((r) => toPackageMessageKey(r.packageLevel)),
     );
-    const tierOrder: Array<{
-      key: "BASIC" | "PREMIUM" | "EPIC" | "LEGENDARY";
-      label: "Básico" | "Premium" | "Épico" | "Lendário";
-    }> = [
-      { key: "BASIC", label: "Básico" },
-      { key: "PREMIUM", label: "Premium" },
-      { key: "EPIC", label: "Épico" },
-      { key: "LEGENDARY", label: "Lendário" },
-    ];
     const nextTier =
-      tierOrder.find((tier) => !usedPackages.has(tier.key))?.label ?? "Premium";
+      COUPON_PACKAGE_OPTIONS.find((opt) => {
+        const pkgKey = toPackageMessageKey(opt.id);
+        return pkgKey !== "NONE" && !usedPackages.has(pkgKey);
+      })?.id ?? "Premium";
 
     setEditingReward(null);
     setEditingGroup(null);

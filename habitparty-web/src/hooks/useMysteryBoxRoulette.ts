@@ -20,6 +20,7 @@ import type { InventoryItem, MysteryBoxOpenResult } from "@/types/inventory";
 import type { PackageLevel, RouletteItem } from "@/types/reward";
 import { isNextRedirectError } from "@/utils/authRedirect";
 import { triggerCelebrationConfetti } from "@/utils/confetti";
+import { getPrimaryInventoryItemId } from "@/utils/inventoryHelpers";
 import { getMysteryBoxTier } from "@/utils/rewardMapper";
 import { soundEffects } from "@/utils/soundEffects";
 
@@ -42,11 +43,20 @@ type PoolItemId =
 const ROULETTE_TRACK_LEFT_PADDING = 16; // pl-4 em MysteryBoxRouletteModal
 export const MAX_BATCH_OPEN_BOXES = 10;
 
+export interface MysteryBoxBatchOpenEntry {
+  result: MysteryBoxOpenResult;
+  consumedBoxItemId: string;
+}
+
 interface UseMysteryBoxRouletteProps {
   isOpen: boolean;
   item: InventoryItem | null;
   remainingBoxIds?: string[];
-  onSuccess?: (result: MysteryBoxOpenResult) => void;
+  onSuccess?: (
+    result: MysteryBoxOpenResult,
+    meta?: { consumedBoxItemId?: string },
+  ) => void;
+  onBatchSuccess?: (entries: MysteryBoxBatchOpenEntry[]) => void;
 }
 
 export function useMysteryBoxRoulette({
@@ -54,6 +64,7 @@ export function useMysteryBoxRoulette({
   item,
   remainingBoxIds = [],
   onSuccess,
+  onBatchSuccess,
 }: UseMysteryBoxRouletteProps) {
   const t = useTranslations("inventory.rouletteHook");
   const { isGamified } = useExperienceMode();
@@ -141,7 +152,7 @@ export function useMysteryBoxRoulette({
       return;
     }
 
-    const primaryId = item.itemIds?.[0] || item.inventoryItemId || item.id;
+    const primaryId = getPrimaryInventoryItemId(item);
     const currentKey = `${primaryId}-${tierConfig.id}`;
     if (initializedItemKeyRef.current === currentKey) {
       return;
@@ -208,7 +219,7 @@ export function useMysteryBoxRoulette({
     soundEffects.unlockAudio();
 
     setIsOpeningServer(true);
-    const targetItemId = item.itemIds?.[0] || item.inventoryItemId || item.id;
+    const targetItemId = getPrimaryInventoryItemId(item);
 
     try {
       const res = await openMysteryBox(targetItemId, true);
@@ -309,7 +320,7 @@ export function useMysteryBoxRoulette({
         setPhase("won");
         soundEffects.playRouletteWinSound();
         triggerCelebrationConfetti();
-        onSuccess?.(winData);
+        onSuccess?.(winData, { consumedBoxItemId: targetItemId });
         if (pendingRevalidationRef.current) {
           pendingRevalidationRef.current = false;
           void revalidateInventoryAfterRoulette();
@@ -399,7 +410,7 @@ export function useMysteryBoxRoulette({
       phase === "idle"
         ? item.itemIds?.length
           ? item.itemIds
-          : [item.inventoryItemId || item.id]
+          : [getPrimaryInventoryItemId(item)]
         : remainingBoxIds;
     const idsToOpen = sourceIds.slice(0, MAX_BATCH_OPEN_BOXES);
     if (idsToOpen.length === 0) return;
@@ -410,6 +421,7 @@ export function useMysteryBoxRoulette({
     setBatchResults([]);
     setBatchProgress({ current: 0, total: idsToOpen.length });
 
+    const openedEntries: MysteryBoxBatchOpenEntry[] = [];
     const openedResults: MysteryBoxOpenResult[] = [];
     let openedAny = false;
 
@@ -438,15 +450,24 @@ export function useMysteryBoxRoulette({
         openedAny = true;
         pendingRevalidationRef.current = true;
         pendingAchievementCheckRef.current = true;
+        openedEntries.push({ result: res.data, consumedBoxItemId: boxId });
         openedResults.push(res.data);
         setBatchResults([...openedResults]);
         setBatchProgress({ current: idx + 1, total: idsToOpen.length });
-        onSuccess?.(res.data);
       }
 
       if (!isMountedRef.current) return;
 
-      if (openedResults.length > 0) {
+      if (openedEntries.length > 0) {
+        if (onBatchSuccess) {
+          onBatchSuccess(openedEntries);
+        } else {
+          for (const entry of openedEntries) {
+            onSuccess?.(entry.result, {
+              consumedBoxItemId: entry.consumedBoxItemId,
+            });
+          }
+        }
         setPhase("batch-won");
         soundEffects.playRouletteWinSound();
         triggerCelebrationConfetti();

@@ -92,7 +92,7 @@ export function useRoutineColumnTasks(
   const hasCompletedSection =
     completedTodoTasks.length > 0 || archivedCompletedCount > 0;
   const isCompletelyEmpty =
-    column.tasks.length === 0 && archivedCompletedCount === 0;
+    column.tasks.length === 0 && archivedTotalCount === 0;
 
   return {
     isCompletedExpanded,

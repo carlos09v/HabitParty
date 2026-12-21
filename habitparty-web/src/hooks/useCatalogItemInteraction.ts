@@ -7,10 +7,8 @@ import {
   type CSSProperties,
   type HTMLAttributes,
   type MouseEvent,
-  useCallback,
   useMemo,
 } from "react";
-import type { MysteryPopoverBridge } from "@/hooks/useMysteryBoxItemPopover";
 
 type SortableHookResult = ReturnType<typeof useSortable>;
 
@@ -43,20 +41,18 @@ export const IDLE_SORTABLE_BINDINGS: CatalogSortableBindings = {
 
 interface UseCatalogItemInteractionOptions {
   sortable: CatalogSortableBindings;
-  mysteryPopover?: MysteryPopoverBridge;
   isDragDisabled: boolean;
   onDoubleClick?: (e: MouseEvent) => void;
   onContextMenu?: (e: MouseEvent) => void;
 }
 
 /**
- * Unifica mesclagem de refs, estilos de transformação @dnd-kit, alça de arrasto acessível
- * (evitando `nested-interactive` no root `<article>`/`<li>`), interação de duplo clique/menu
- * e gatilhos de abertura/fechamento de popover entre `GamifiedItemCard` e `ItemRow`.
+ * Unifica estilos de transformação @dnd-kit, alça de arrasto acessível
+ * (evitando `nested-interactive` no root `<article>`/`<li>`) e interação de duplo clique/menu
+ * entre `GamifiedItemCard` e `ItemRow`.
  */
 export function useCatalogItemInteraction<T extends HTMLElement>({
   sortable,
-  mysteryPopover,
   isDragDisabled,
   onDoubleClick,
   onContextMenu,
@@ -70,17 +66,6 @@ export function useCatalogItemInteraction<T extends HTMLElement>({
     transition,
     isDragging,
   } = sortable;
-
-  const tierContainerRef = mysteryPopover?.tierContainerRef;
-  const setRootRef = useCallback(
-    (node: T | null) => {
-      setNodeRef(node);
-      if (tierContainerRef) {
-        tierContainerRef.current = node;
-      }
-    },
-    [setNodeRef, tierContainerRef],
-  );
 
   const dragStyle = useMemo<CSSProperties>(
     () => ({
@@ -109,30 +94,11 @@ export function useCatalogItemInteraction<T extends HTMLElement>({
         onDoubleClick(e);
       },
       onContextMenu,
-      onPointerEnter: mysteryPopover
-        ? (e) => {
-            if (e.pointerType === "mouse") {
-              mysteryPopover.openFromHover();
-            }
-          }
-        : undefined,
-      onPointerLeave: mysteryPopover
-        ? (e) => {
-            if (e.pointerType === "mouse") {
-              mysteryPopover.closeFromHover();
-            }
-          }
-        : undefined,
-      onBlur: mysteryPopover
-        ? (e) => {
-            mysteryPopover.closeFromBlur(e.relatedTarget);
-          }
-        : undefined,
     };
-  }, [isDragging, onDoubleClick, onContextMenu, mysteryPopover]);
+  }, [isDragging, onDoubleClick, onContextMenu]);
 
   return {
-    setRootRef,
+    setRootRef: setNodeRef,
     dragStyle,
     isDragging,
     dragHandleProps,

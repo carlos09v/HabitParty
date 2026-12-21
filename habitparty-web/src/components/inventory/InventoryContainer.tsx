@@ -2,21 +2,18 @@
 
 import { arrayMove } from "@dnd-kit/sortable";
 import {
-  AlertTriangle,
   Archive,
   Backpack,
-  Crown,
   History,
+  Loader2,
   Package,
   Store,
 } from "lucide-react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
-  listPastInventoryItems,
-  reorderInventory,
-} from "@/actions/inventoryActions";
+import { useCallback, useMemo, useState } from "react";
+import { reorderInventory } from "@/actions/inventoryActions";
 import { InventoryActiveCouponBanner } from "@/components/inventory/InventoryActiveCouponBanner";
 import { InventoryCatalogView } from "@/components/inventory/InventoryCatalogView";
 import {
@@ -24,23 +21,21 @@ import {
   preloadMysteryBoxRouletteChunk,
 } from "@/components/inventory/InventoryModalsHost";
 import {
-  InventoryPastItemsView,
-  type PastStatusFilter,
-} from "@/components/inventory/InventoryPastItemsView";
-import {
   APP_ACTION_SECONDARY,
-  APP_ACTION_VIP,
   APP_SEGMENT_ACTIVE,
   APP_SEGMENT_CONTAINER,
   APP_SEGMENT_INACTIVE,
 } from "@/components/ui/appActionStyles";
-import { CatalogCapacityPill } from "@/components/ui/CatalogItemShared";
+import {
+  BackpackFullBanner,
+  CatalogCapacityPill,
+  CatalogLoadErrorBanner,
+} from "@/components/ui/CatalogItemShared";
 import { FilterBar } from "@/components/ui/FilterBar";
 import {
   type FilterTabOption,
   FilterTabStrip,
 } from "@/components/ui/FilterTabStrip";
-import { RetryRefreshButton } from "@/components/ui/RetryRefreshButton";
 import { WelcomeCard } from "@/components/ui/WelcomeCard";
 import {
   FREE_INVENTORY_CAPACITY,
@@ -50,20 +45,45 @@ import { useCatalogPageControls } from "@/hooks/useCatalogPageControls";
 import { ExperienceModeFallbackProvider } from "@/hooks/useExperienceMode";
 import { useIdlePreload } from "@/hooks/useIdlePreload";
 import { useInventoryCatalogActions } from "@/hooks/useInventoryCatalogActions";
+import { usePastInventoryItems } from "@/hooks/usePastInventoryItems";
 import { useReorderableList } from "@/hooks/useReorderableList";
 import { useUIStore } from "@/store/uiStore";
-import type {
-  InventoryItem,
-  InventoryPastPageResponseDTO,
-} from "@/types/inventory";
+import type { InventoryItem } from "@/types/inventory";
 import type { ExperienceMode, SelectOption, ViewMode } from "@/types/ui";
 import { cn } from "@/utils";
 import { matchesCatalogSearchAndMeta } from "@/utils/catalogFiltering";
 import { calculateInventoryWelcomeStats } from "@/utils/catalogMetrics";
 import {
+  getInventoryItemActionMeta,
+  getInventorySectionKey,
+} from "@/utils/inventoryHelpers";
+import {
   toPackageMessageKey,
   toRewardTypeMessageKey,
 } from "@/utils/rewardMapper";
+
+const InventoryPastItemsView = dynamic(
+  () =>
+    import("@/components/inventory/InventoryPastItemsView").then((mod) => ({
+      default: mod.InventoryPastItemsView,
+    })),
+  {
+    ssr: false,
+    loading: () => (
+      <div
+        aria-busy="true"
+        className="flex items-center justify-center gap-2 py-12 text-xs text-neutral-400"
+      >
+        <Loader2
+          size={15}
+          className="motion-safe:animate-spin"
+          aria-hidden="true"
+        />
+        <span>...</span>
+      </div>
+    ),
+  },
+);
 
 type InventoryQuickTab =
   | "ALL"
@@ -152,106 +172,93 @@ function InventoryContainerContent({
   const [viewModeSection, setViewModeSection] = useState<"active" | "past">(
     "active",
   );
-  const [pastStatusFilter, setPastStatusFilter] =
-    useState<PastStatusFilter>("ALL");
-  const [pastSearchQuery, setPastSearchQuery] = useState("");
-  const [pastPage, setPastPage] = useState(0);
-  const [pastPageData, setPastPageData] =
-    useState<InventoryPastPageResponseDTO | null>(null);
-  const [isLoadingPastItems, setIsLoadingPastItems] = useState(false);
-  const [pastItemsError, setPastItemsError] = useState<string | null>(null);
-  const pastRequestSeqRef = useRef(0);
-
-  const loadPastItems = useCallback(
-    async (opts?: {
-      status?: PastStatusFilter;
-      search?: string;
-      page?: number;
-    }) => {
-      const targetStatus = opts?.status ?? pastStatusFilter;
-      const targetSearch = opts?.search ?? pastSearchQuery;
-      const targetPage = opts?.page ?? pastPage;
-      const reqSeq = ++pastRequestSeqRef.current;
-
-      setIsLoadingPastItems(true);
-      setPastItemsError(null);
-      try {
-        const res = await listPastInventoryItems({
-          status: targetStatus,
-          search: targetSearch,
-          page: targetPage,
-          size: 24,
-        });
-        if (reqSeq !== pastRequestSeqRef.current) return;
-        if (!res.success || !res.data) {
-          setPastItemsError(
-            (!res.success && res.error) || t("loadErrorDescription"),
-          );
-        } else {
-          setPastPageData(res.data);
-        }
-      } catch {
-        if (reqSeq !== pastRequestSeqRef.current) return;
-        setPastItemsError(t("loadErrorDescription"));
-      } finally {
-        if (reqSeq === pastRequestSeqRef.current) {
-          setIsLoadingPastItems(false);
-        }
-      }
-    },
-    [pastPage, pastSearchQuery, pastStatusFilter, t],
-  );
-
-  useEffect(() => {
-    if (viewModeSection !== "past") return;
-    const timer = window.setTimeout(
-      () => {
-        void loadPastItems({
-          status: pastStatusFilter,
-          search: pastSearchQuery,
-          page: pastPage,
-        });
-      },
-      pastSearchQuery ? 250 : 0,
-    );
-    return () => window.clearTimeout(timer);
-  }, [
-    viewModeSection,
+  const {
     pastStatusFilter,
     pastSearchQuery,
     pastPage,
-    loadPastItems,
-  ]);
+    pastPageData,
+    isLoadingPastItems,
+    pastItemsError,
+    setPastPage,
+    handleStatusFilterChange,
+    handleSearchQueryChange,
+    handleRefresh: handleRefreshPastItems,
+  } = usePastInventoryItems({
+    enabled: viewModeSection === "past",
+    loadErrorFallback: t("loadErrorDescription"),
+  });
 
   const handleSwitchSection = useCallback((next: "active" | "past") => {
     setViewModeSection(next);
   }, []);
 
-  const hasMysteryBox = initialItems.some(
-    (item) => toRewardTypeMessageKey(item.reward.type) === "MysteryBox",
-  );
-  useIdlePreload(preloadMysteryBoxRouletteChunk, 1200, hasMysteryBox);
-
   const resolveInventoryStackOrder = useCallback(
     (activeId: string, overId: string, currentItems: InventoryItem[]) => {
-      const oldIndex = currentItems.findIndex((i) => i.id === activeId);
-      const newIndex = currentItems.findIndex((i) => i.id === overId);
-      if (oldIndex === -1 || newIndex === -1) return null;
+      const activeIdx = currentItems.findIndex((i) => i.id === activeId);
+      const overIdx = currentItems.findIndex((i) => i.id === overId);
+      if (activeIdx === -1 || overIdx === -1) return null;
 
-      const moved = arrayMove(currentItems, oldIndex, newIndex);
-      let flatIndex = 0;
-      return moved.map((stack) => {
+      const targetSection = getInventorySectionKey(currentItems[activeIdx]);
+      if (getInventorySectionKey(currentItems[overIdx]) !== targetSection) {
+        return null;
+      }
+
+      // Coleta apenas os slots e orderIndex pertencentes à seção arrastada,
+      // mantendo outras seções completamente intactas ao reordenar.
+      const sectionIndices: number[] = [];
+      const sectionStacks: InventoryItem[] = [];
+      const sectionOrderPool: number[] = [];
+      let fallbackOrder = 0;
+
+      for (let i = 0; i < currentItems.length; i += 1) {
+        const stack = currentItems[i];
+        const ids = stack.itemIds?.length ? stack.itemIds : [stack.id];
+        if (getInventorySectionKey(stack) === targetSection) {
+          sectionIndices.push(i);
+          sectionStacks.push(stack);
+          ids.forEach((_, idx) => {
+            sectionOrderPool.push(
+              stack.itemOrderIndexes?.[idx] ??
+                stack.orderIndex ??
+                fallbackOrder,
+            );
+            fallbackOrder += 1;
+          });
+        } else {
+          fallbackOrder += ids.length;
+        }
+      }
+
+      const oldPos = sectionStacks.findIndex((s) => s.id === activeId);
+      const newPos = sectionStacks.findIndex((s) => s.id === overId);
+      if (oldPos === -1 || newPos === -1) return null;
+
+      sectionOrderPool.sort((a, b) => a - b);
+      // Garante índices únicos caso o backend tenha retornado valores repetidos
+      for (let i = 1; i < sectionOrderPool.length; i += 1) {
+        if (sectionOrderPool[i] <= sectionOrderPool[i - 1]) {
+          sectionOrderPool[i] = sectionOrderPool[i - 1] + 1;
+        }
+      }
+
+      const reorderedSection = arrayMove(sectionStacks, oldPos, newPos);
+      let cursor = 0;
+      const reindexedSection = reorderedSection.map((stack) => {
         const count = stack.itemIds?.length || 1;
-        const nextOrderIndexes = Array.from(
-          { length: count },
-          () => flatIndex++,
-        );
+        const nextOrderIndexes = sectionOrderPool.slice(cursor, cursor + count);
+        cursor += count;
         return {
           ...stack,
           orderIndex: nextOrderIndexes[0] ?? stack.orderIndex,
           itemOrderIndexes: nextOrderIndexes,
         };
       });
+
+      const nextItems = [...currentItems];
+      sectionIndices.forEach((globalIdx, localIdx) => {
+        nextItems[globalIdx] = reindexedSection[localIdx];
+      });
+      return nextItems;
     },
     [],
   );
@@ -272,16 +279,16 @@ function InventoryContainerContent({
         });
       }
 
-      let flatIndex = 0;
       const expandedUpdates: { itemId: string; newIndex: number }[] = [];
       for (const stack of context.nextItems) {
         const ids = stack.itemIds?.length ? stack.itemIds : [stack.id];
-        for (const itemId of ids) {
-          if (prevOrderByPhysicalId.get(itemId) !== flatIndex) {
-            expandedUpdates.push({ itemId, newIndex: flatIndex });
+        ids.forEach((itemId, idx) => {
+          const nextOrder =
+            stack.itemOrderIndexes?.[idx] ?? stack.orderIndex ?? idx;
+          if (prevOrderByPhysicalId.get(itemId) !== nextOrder) {
+            expandedUpdates.push({ itemId, newIndex: nextOrder });
           }
-          flatIndex += 1;
-        }
+        });
       }
 
       if (expandedUpdates.length === 0) {
@@ -300,6 +307,15 @@ function InventoryContainerContent({
       onlyChangedOrderIndex: false,
       resolveDragReorder: resolveInventoryStackOrder,
     });
+
+  const hasMysteryBox = useMemo(
+    () =>
+      items.some(
+        (item) => toRewardTypeMessageKey(item.reward.type) === "MysteryBox",
+      ),
+    [items],
+  );
+  useIdlePreload(preloadMysteryBoxRouletteChunk, 1200, hasMysteryBox);
 
   const statusOptions = useMemo<SelectOption[]>(
     () => [
@@ -331,6 +347,7 @@ function InventoryContainerContent({
     handleOpenNextMysteryBox,
     handleCloseMysteryBox,
     handleMysteryBoxOpened,
+    handleMysteryBoxBatchOpened,
     itemToDiscard,
     setItemToDiscard,
     isDiscarding,
@@ -369,7 +386,7 @@ function InventoryContainerContent({
       return items;
     }
 
-    let result = items.filter((item) => {
+    const result = items.filter((item) => {
       const extraSearchTexts = [
         item.selectedQueueTitle,
         ...(item.reward.queueItems?.map((q) => q.title) ?? []),
@@ -383,26 +400,27 @@ function InventoryContainerContent({
         return false;
       }
 
-      if (
-        effectiveFilters.status &&
-        (effectiveFilters.status === "IN_FOCUS"
-          ? item.status !== "IN_FOCUS"
-          : item.status === "IN_FOCUS")
-      ) {
-        return false;
+      if (effectiveFilters.status) {
+        if (effectiveFilters.status === "IN_FOCUS") {
+          if (item.status !== "IN_FOCUS") return false;
+        } else if (effectiveFilters.status === "DEPLETED") {
+          if (!getInventoryItemActionMeta(item).isDepletedCoupon) return false;
+        } else if (item.status === "IN_FOCUS") {
+          return false;
+        }
       }
 
       return true;
     });
 
     if (effectiveFilters.sortBy === "quantity-desc") {
-      result = [...result].sort((a, b) => b.quantity - a.quantity);
+      result.sort((a, b) => b.quantity - a.quantity);
     } else if (effectiveFilters.sortBy === "remaining-asc") {
-      result = [...result].sort(
+      result.sort(
         (a, b) => getRemainingSecondsForSort(a) - getRemainingSecondsForSort(b),
       );
     } else if (effectiveFilters.sortBy === "rarity-desc") {
-      result = [...result].sort((a, b) => {
+      result.sort((a, b) => {
         const rankA =
           RARITY_SORT_RANK[toPackageMessageKey(a.reward.packageLevel)] ?? 0;
         const rankB =
@@ -411,11 +429,9 @@ function InventoryContainerContent({
         return (b.reward.price ?? 0) - (a.reward.price ?? 0);
       });
     } else if (effectiveFilters.sortBy === "price-desc") {
-      result = [...result].sort(
-        (a, b) => (b.reward.price ?? 0) - (a.reward.price ?? 0),
-      );
+      result.sort((a, b) => (b.reward.price ?? 0) - (a.reward.price ?? 0));
     } else if (effectiveFilters.sortBy === "name") {
-      result = [...result].sort((a, b) =>
+      result.sort((a, b) =>
         a.reward.title.localeCompare(b.reward.title, locale),
       );
     }
@@ -423,26 +439,33 @@ function InventoryContainerContent({
     return result;
   }, [items, isEffectiveFiltering, effectiveFilters, locale]);
 
-  const { welcomeStats, totalPhysicalItems } = useMemo(() => {
-    const { stats, totalQuantity, inFocusCount, depletedCount } =
-      calculateInventoryWelcomeStats(items, locale, isGamified);
-    const shouldShowDepletedCoupons = depletedCount > 0 && inFocusCount === 0;
+  const { welcomeStats, totalPhysicalItems, depletedCount } = useMemo(() => {
+    const {
+      stats,
+      totalQuantity,
+      inFocusCount,
+      depletedCount: nextDepletedCount,
+    } = calculateInventoryWelcomeStats(items, locale, isGamified);
+    const shouldShowDepletedCoupons =
+      nextDepletedCount > 0 && inFocusCount === 0;
     const mappedStats = stats.map((stat) => {
       if (stat.id === "leisure_time") {
+        const isActive = filters.type === "TimeBased";
         return {
           ...stat,
-          active: filters.type === "TimeBased" && !shouldShowDepletedCoupons,
+          active: isActive,
           onClick: () => {
             setViewModeSection("active");
             handleFilterChange({
-              type: filters.type === "TimeBased" ? "" : "TimeBased",
+              type: isActive ? "" : "TimeBased",
+              ...(filters.status === "DEPLETED" ? { status: "" } : {}),
             });
           },
         };
       }
       if (stat.id === "in_focus") {
         const isActive = shouldShowDepletedCoupons
-          ? filters.status === "AVAILABLE" && filters.type === "TimeBased"
+          ? filters.status === "DEPLETED"
           : filters.status === "IN_FOCUS";
         return {
           ...stat,
@@ -451,9 +474,7 @@ function InventoryContainerContent({
             setViewModeSection("active");
             if (shouldShowDepletedCoupons) {
               handleFilterChange(
-                isActive
-                  ? { status: "", type: "" }
-                  : { status: "AVAILABLE", type: "TimeBased" },
+                isActive ? { status: "" } : { status: "DEPLETED", type: "" },
               );
               return;
             }
@@ -483,7 +504,11 @@ function InventoryContainerContent({
       }
       return stat;
     });
-    return { welcomeStats: mappedStats, totalPhysicalItems: totalQuantity };
+    return {
+      welcomeStats: mappedStats,
+      totalPhysicalItems: totalQuantity,
+      depletedCount: nextDepletedCount,
+    };
   }, [
     items,
     locale,
@@ -494,6 +519,97 @@ function InventoryContainerContent({
     handleFilterChange,
     handleClearFilters,
   ]);
+
+  const effectiveStatusOptions = useMemo<SelectOption[]>(
+    () =>
+      depletedCount > 0 || filters.status === "DEPLETED"
+        ? [
+            ...statusOptions,
+            { label: t("filters.statusDepleted"), value: "DEPLETED" },
+          ]
+        : statusOptions,
+    [depletedCount, filters.status, statusOptions, t],
+  );
+
+  const handleSearchChange = useCallback(
+    (v: string) => handleFilterChange({ search: v }),
+    [handleFilterChange],
+  );
+  const handleDropdownChange = useCallback(
+    (id: string, value: string) => handleFilterChange({ [id]: value }),
+    [handleFilterChange],
+  );
+  const searchConfig = useMemo(
+    () => ({ value: filters.search, onChange: handleSearchChange }),
+    [filters.search, handleSearchChange],
+  );
+  const viewModeConfig = useMemo(
+    () => ({ value: viewMode, onChange: setViewMode }),
+    [viewMode, setViewMode],
+  );
+  const dropdownFiltersConfig = useMemo(
+    () => [
+      {
+        id: "status",
+        label: t("filters.statusLabel"),
+        options: effectiveStatusOptions,
+        value: filters.status || "",
+      },
+      {
+        id: "category",
+        label: t("filters.categoryLabel"),
+        options: categoryOptions,
+        value: filters.category || "",
+      },
+      {
+        id: "type",
+        label: t("filters.typeLabel"),
+        options: typeOptions,
+        value: filters.type,
+      },
+      {
+        id: "packageLevel",
+        label: t("filters.packageLabel"),
+        options: packageOptions,
+        value: filters.packageLevel || "",
+      },
+      {
+        id: "sortBy",
+        label: t("filters.sortLabel"),
+        options: sortOptions,
+        value: filters.sortBy || "",
+      },
+    ],
+    [
+      t,
+      effectiveStatusOptions,
+      filters.status,
+      filters.category,
+      filters.type,
+      filters.packageLevel,
+      filters.sortBy,
+      categoryOptions,
+      typeOptions,
+      packageOptions,
+      sortOptions,
+    ],
+  );
+  const handleCloseUseConfirm = useCallback(
+    () => setItemToUse(null),
+    [setItemToUse],
+  );
+  const handleCloseDiscard = useCallback(
+    () => setItemToDiscard(null),
+    [setItemToDiscard],
+  );
+  const handleCloseReturnActive = useCallback(
+    () => setActiveReturnConfirm(null),
+    [setActiveReturnConfirm],
+  );
+  const handleCloseQueuePicker = useCallback(
+    () => setItemForQueuePicker(null),
+    [setItemForQueuePicker],
+  );
 
   const maxCapacity = isPremium
     ? PREMIUM_INVENTORY_CAPACITY
@@ -561,76 +677,19 @@ function InventoryContainerContent({
       )}
 
       {initialLoadError ? (
-        <section className="flex-1 min-h-0 flex flex-col gap-4 w-full pb-10">
-          <div
-            role="alert"
-            className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-danger-500/35 bg-danger-500/10 p-4 text-xs text-danger-300"
-          >
-            <div className="flex items-start gap-2.5">
-              <AlertTriangle
-                size={16}
-                aria-hidden="true"
-                className="shrink-0 mt-0.5"
-              />
-              <div className="flex flex-col gap-0.5">
-                <span className="font-bold">{t("loadErrorTitle")}</span>
-                <span className="opacity-90">{t("loadErrorDescription")}</span>
-              </div>
-            </div>
-            <RetryRefreshButton
-              label={t("retryButton")}
-              iconSize={14}
-              className="px-3 py-1.5 rounded-lg bg-danger-500 hover:bg-danger-hover text-white font-bold shrink-0 transition-colors"
-            />
-          </div>
-        </section>
+        <CatalogLoadErrorBanner
+          title={t("loadErrorTitle")}
+          description={t("loadErrorDescription")}
+          retryLabel={t("retryButton")}
+        />
       ) : (
         <section className="flex-1 min-h-0 flex flex-col gap-3.5 sm:gap-4 w-full pb-10">
           {viewModeSection === "active" && (
             <FilterBar
-              search={{
-                value: filters.search,
-                onChange: (v) => handleFilterChange({ search: v }),
-              }}
-              viewMode={{
-                value: viewMode,
-                onChange: setViewMode,
-              }}
-              dropdownFilters={[
-                {
-                  id: "status",
-                  label: t("filters.statusLabel"),
-                  options: statusOptions,
-                  value: filters.status || "",
-                },
-                {
-                  id: "category",
-                  label: t("filters.categoryLabel"),
-                  options: categoryOptions,
-                  value: filters.category || "",
-                },
-                {
-                  id: "type",
-                  label: t("filters.typeLabel"),
-                  options: typeOptions,
-                  value: filters.type,
-                },
-                {
-                  id: "packageLevel",
-                  label: t("filters.packageLabel"),
-                  options: packageOptions,
-                  value: filters.packageLevel || "",
-                },
-                {
-                  id: "sortBy",
-                  label: t("filters.sortLabel"),
-                  options: sortOptions,
-                  value: filters.sortBy || "",
-                },
-              ]}
-              onDropdownChange={(id, value) =>
-                handleFilterChange({ [id]: value })
-              }
+              search={searchConfig}
+              viewMode={viewModeConfig}
+              dropdownFilters={dropdownFiltersConfig}
+              onDropdownChange={handleDropdownChange}
               onClearDropdowns={handleClearFilters}
               rightActions={
                 <div className="flex items-center gap-2 flex-wrap">
@@ -676,61 +735,44 @@ function InventoryContainerContent({
           )}
 
           {isFullCapacity && (
-            <output className="app-card flex flex-wrap items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-xl border-amber-500/40 bg-amber-500/[0.08] text-gold-ink dark:text-amber-300 text-xs">
-              <div className="flex items-center gap-2.5 min-w-0">
-                <span
-                  className="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-amber-500/12 border border-amber-500/25 shrink-0"
-                  aria-hidden="true"
-                >
-                  {isGamified ? <Backpack size={13} /> : <Package size={13} />}
-                </span>
-                <span className="font-medium leading-snug">
-                  {t(
-                    isGamified
-                      ? "fullBanner.messageGamified"
-                      : "fullBanner.messageProductivity",
-                    {
-                      current: totalPhysicalItems,
-                      max: maxCapacity,
-                    },
-                  )}
-                </span>
-              </div>
-              {!isPremium && (
-                <button
-                  type="button"
-                  onClick={openUpgradeModal}
-                  className={cn(APP_ACTION_VIP, "shrink-0")}
-                >
-                  <Crown size={12} aria-hidden="true" />
-                  <span>{t("fullBanner.upgradeCta")}</span>
-                </button>
+            <BackpackFullBanner
+              isGamified={isGamified}
+              boxedIcon
+              message={t(
+                isGamified
+                  ? "fullBanner.messageGamified"
+                  : "fullBanner.messageProductivity",
+                {
+                  current: totalPhysicalItems,
+                  max: maxCapacity,
+                },
               )}
-            </output>
+              isPremium={isPremium}
+              upgradeLabel={t("fullBanner.upgradeCta")}
+              onOpenUpgradeModal={openUpgradeModal}
+            />
           )}
 
           <div className="flex flex-wrap items-center justify-between gap-2.5">
-            {viewModeSection === "active" ? (
+            {viewModeSection === "active" && (
               <FilterTabStrip
                 options={inventoryTabOptions}
                 value={activeQuickTab}
                 onChange={handleQuickTabChange}
                 ariaLabel={t("tabs.ariaLabel")}
               />
-            ) : (
-              <div />
             )}
 
             <fieldset
               aria-label={t("viewSwitch.ariaLabel")}
-              className={cn(APP_SEGMENT_CONTAINER, "m-0 shrink-0")}
+              className={cn(APP_SEGMENT_CONTAINER, "m-0 shrink-0 ml-auto")}
             >
               <button
                 type="button"
                 aria-pressed={viewModeSection === "active"}
                 onClick={() => handleSwitchSection("active")}
                 className={cn(
-                  "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs transition-colors cursor-pointer",
+                  "inline-flex items-center gap-1.5 px-3 py-1.5 pointer-coarse:min-h-9 rounded-lg text-xs transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
                   viewModeSection === "active"
                     ? APP_SEGMENT_ACTIVE
                     : APP_SEGMENT_INACTIVE,
@@ -752,7 +794,7 @@ function InventoryContainerContent({
                 aria-pressed={viewModeSection === "past"}
                 onClick={() => handleSwitchSection("past")}
                 className={cn(
-                  "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs transition-colors cursor-pointer",
+                  "inline-flex items-center gap-1.5 px-3 py-1.5 pointer-coarse:min-h-9 rounded-lg text-xs transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
                   viewModeSection === "past"
                     ? APP_SEGMENT_ACTIVE
                     : APP_SEGMENT_INACTIVE,
@@ -771,25 +813,18 @@ function InventoryContainerContent({
               error={pastItemsError}
               isGamified={isGamified}
               viewMode={viewMode}
+              onViewModeChange={setViewMode}
               statusFilter={pastStatusFilter}
-              onStatusFilterChange={(next) => {
-                setPastStatusFilter(next);
-                setPastPage(0);
-              }}
+              onStatusFilterChange={handleStatusFilterChange}
               searchQuery={pastSearchQuery}
-              onSearchQueryChange={(next) => {
-                setPastSearchQuery(next);
-                setPastPage(0);
-              }}
+              onSearchQueryChange={handleSearchQueryChange}
               page={pastPageData?.page ?? pastPage}
               totalPages={pastPageData?.totalPages ?? 0}
               totalElements={pastPageData?.totalElements ?? 0}
               consumedCount={pastPageData?.consumedCount ?? 0}
               discardedCount={pastPageData?.discardedCount ?? 0}
               onPageChange={setPastPage}
-              onRefresh={() => {
-                void loadPastItems();
-              }}
+              onRefresh={handleRefreshPastItems}
             />
           ) : (
             <InventoryCatalogView
@@ -823,15 +858,15 @@ function InventoryContainerContent({
         itemToUse={itemToUse}
         useConfirmMode={useConfirmMode}
         isConfirmingUse={isConfirmingUse}
-        onCloseUseConfirm={() => setItemToUse(null)}
+        onCloseUseConfirm={handleCloseUseConfirm}
         onConfirmUseItem={handleConfirmUseItem}
         itemToDiscard={itemToDiscard}
         isDiscarding={isDiscarding}
-        onCloseDiscard={() => setItemToDiscard(null)}
+        onCloseDiscard={handleCloseDiscard}
         onConfirmDiscard={handleConfirmDiscard}
         activeReturnConfirm={activeReturnConfirm}
         isReturningActive={isReturningActive}
-        onCloseReturnActive={() => setActiveReturnConfirm(null)}
+        onCloseReturnActive={handleCloseReturnActive}
         onConfirmReturnActive={handleConfirmReturnActive}
         openingBoxItem={openingBoxItem}
         lastWonInventoryItem={lastWonInventoryItem}
@@ -839,12 +874,13 @@ function InventoryContainerContent({
         remainingBoxIdsInOpeningStack={remainingBoxIdsInOpeningStack}
         onCloseMysteryBox={handleCloseMysteryBox}
         onMysteryBoxOpened={handleMysteryBoxOpened}
+        onMysteryBoxBatchOpened={handleMysteryBoxBatchOpened}
         onOpenNextMysteryBox={handleOpenNextMysteryBox}
         onSendWonToFocus={handleSendToFocus}
         onUseWonItem={handleUseItem}
         onUseWonCouponNow={handleUseCouponNow}
         itemForQueuePicker={itemForQueuePicker}
-        onCloseQueuePicker={() => setItemForQueuePicker(null)}
+        onCloseQueuePicker={handleCloseQueuePicker}
         onQueuePickerChanged={handleQueueItemsUpdated}
         onQueuePickerSelected={handleQueuePickerSelected}
       />

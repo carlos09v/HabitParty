@@ -1,15 +1,20 @@
 import {
+  AlertTriangle,
+  Backpack,
   Crown,
   GripVertical,
   HelpCircle,
   Loader2,
   Lock,
   MoreVertical,
+  Package,
   Pin,
   Target,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import type { MouseEvent, ReactNode } from "react";
+import { APP_ACTION_VIP } from "@/components/ui/appActionStyles";
+import { RetryRefreshButton } from "@/components/ui/RetryRefreshButton";
 import type { CatalogDragHandleProps } from "@/hooks/useCatalogItemInteraction";
 import type { MysteryPopoverBridge } from "@/hooks/useMysteryBoxItemPopover";
 import type { AppLocale } from "@/i18n/config";
@@ -30,7 +35,102 @@ type CatalogUtilityVariant = "card" | "row";
  */
 export function useResolvedIsPremium(initialIsPremium: boolean): boolean {
   return useUserStore((s) =>
-    s.user !== null ? Boolean(s.user.isPremium) : initialIsPremium,
+    s.user !== null ? Boolean(s.is_Premium) : initialIsPremium,
+  );
+}
+
+/**
+ * Banner padronizado de erro de carregamento para `/rewards` e `/inventory`.
+ */
+export function CatalogLoadErrorBanner({
+  title,
+  description,
+  retryLabel,
+}: {
+  title: string;
+  description: string;
+  retryLabel: string;
+}) {
+  return (
+    <section className="flex-1 min-h-0 flex flex-col gap-4 w-full pb-10">
+      <div
+        role="alert"
+        className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-danger-500/35 bg-danger-500/10 p-4 text-xs text-danger-300"
+      >
+        <div className="flex items-start gap-2.5">
+          <AlertTriangle
+            size={16}
+            aria-hidden="true"
+            className="shrink-0 mt-0.5"
+          />
+          <div className="flex flex-col gap-0.5">
+            <span className="font-bold">{title}</span>
+            <span className="opacity-90">{description}</span>
+          </div>
+        </div>
+        <RetryRefreshButton
+          label={retryLabel}
+          iconSize={14}
+          className="px-3 py-1.5 rounded-lg bg-danger-500 hover:bg-danger-hover text-white font-bold shrink-0 transition-colors"
+        />
+      </div>
+    </section>
+  );
+}
+
+/**
+ * Banner compartilhado de Mochila/Inventário lotado entre `/rewards` e `/inventory`.
+ */
+export function BackpackFullBanner({
+  isGamified,
+  message,
+  isPremium,
+  upgradeLabel,
+  onOpenUpgradeModal,
+  boxedIcon = false,
+  actionSlot,
+}: {
+  isGamified: boolean;
+  message: string;
+  isPremium: boolean;
+  upgradeLabel: string;
+  onOpenUpgradeModal?: () => void;
+  boxedIcon?: boolean;
+  actionSlot?: ReactNode;
+}) {
+  const InventoryIcon = isGamified ? Backpack : Package;
+
+  return (
+    <output className="app-card flex flex-wrap items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-xl border-amber-500/40 bg-amber-500/8 text-gold-ink dark:text-amber-300 text-xs">
+      <div className="flex items-center gap-2.5 min-w-0">
+        {boxedIcon ? (
+          <span
+            className="inline-flex items-center justify-center size-6 rounded-lg bg-amber-500/12 border border-amber-500/25 shrink-0"
+            aria-hidden="true"
+          >
+            <InventoryIcon size={13} />
+          </span>
+        ) : (
+          <InventoryIcon size={14} className="shrink-0" aria-hidden="true" />
+        )}
+        <span className="font-medium leading-snug">{message}</span>
+      </div>
+      {(actionSlot || (!isPremium && onOpenUpgradeModal)) && (
+        <div className="flex items-center gap-2 shrink-0">
+          {actionSlot}
+          {!isPremium && onOpenUpgradeModal && (
+            <button
+              type="button"
+              onClick={onOpenUpgradeModal}
+              className={cn(APP_ACTION_VIP, "shrink-0")}
+            >
+              <Crown size={12} aria-hidden="true" />
+              <span>{upgradeLabel}</span>
+            </button>
+          )}
+        </div>
+      )}
+    </output>
   );
 }
 
@@ -404,7 +504,7 @@ const UTILITY_VARIANT_STYLE: Record<
   },
   row: {
     buttonSize:
-      "shrink-0 w-8 h-8 pointer-coarse:w-10 pointer-coarse:h-10 border border-transparent",
+      "shrink-0 size-8 pointer-coarse:size-10 border border-transparent",
     helpIconSize: 15,
     actionIconSize: 16,
     pinClassName:
@@ -480,7 +580,7 @@ export function CatalogUtilityActions({
           aria-label={reorderAriaLabel}
           title={reorderAriaLabel}
           className={cn(
-            "inline-flex items-center justify-center rounded-md text-neutral-400 hover:text-neutral-100 hover:bg-neutral-50/[0.06] transition-colors cursor-grab active:cursor-grabbing touch-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
+            "inline-flex items-center justify-center rounded-md text-neutral-400 hover:text-neutral-100 hover:bg-neutral-50/6 transition-colors cursor-grab active:cursor-grabbing touch-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
             sizing.buttonSize,
           )}
         >
@@ -506,7 +606,7 @@ export function CatalogUtilityActions({
               ? isGamified
                 ? "text-gold-ink dark:text-gold bg-amber-500/12 dark:bg-gold/15 hover:bg-amber-500/20 dark:hover:bg-gold/25"
                 : "text-primary dark:text-primary-light bg-primary/12 dark:bg-primary/20 hover:bg-primary/20"
-              : "text-neutral-400 hover:text-primary dark:hover:text-primary-light hover:bg-neutral-50/6 opacity-70 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 focus-visible:opacity-100",
+              : "text-neutral-400 hover:text-primary dark:hover:text-primary-light hover:bg-neutral-50/6 opacity-75 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-focus-within:opacity-100 focus-visible:opacity-100",
             sizing.buttonSize,
           )}
         >
@@ -517,10 +617,29 @@ export function CatalogUtilityActions({
       {mysteryPopover && (
         <button
           ref={(node) => {
+            mysteryPopover.tierContainerRef.current = node;
             mysteryPopover.tierTriggerRef.current = node;
           }}
           type="button"
           {...STOP_DRAG_PROPAGATION_PROPS}
+          onPointerEnter={(e) => {
+            if (e.pointerType === "mouse") {
+              mysteryPopover.openFromHover();
+            }
+          }}
+          onPointerLeave={(e) => {
+            if (e.pointerType === "mouse") {
+              mysteryPopover.closeFromHover();
+            }
+          }}
+          onFocus={(e) => {
+            if (e.currentTarget.matches(":focus-visible")) {
+              mysteryPopover.openFromFocus();
+            }
+          }}
+          onBlur={(e) => {
+            mysteryPopover.closeFromBlur(e.relatedTarget);
+          }}
           onClick={(e) => {
             e.stopPropagation();
             mysteryPopover.togglePinned();
@@ -533,7 +652,7 @@ export function CatalogUtilityActions({
           aria-label={tierDetailsLabel}
           title={tierDetailsLabel}
           className={cn(
-            "inline-flex items-center justify-center rounded-md text-neutral-400 hover:text-primary dark:hover:text-primary-light hover:bg-neutral-50/[0.06] transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
+            "inline-flex items-center justify-center rounded-md text-neutral-400 hover:text-primary dark:hover:text-primary-light hover:bg-neutral-50/6 transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
             mysteryPopover.isPinned &&
               "text-primary bg-primary/10 dark:text-primary-light dark:bg-primary/15",
             sizing.buttonSize,
@@ -568,7 +687,7 @@ export function CatalogUtilityActions({
             aria-label={t("moreActionsAria")}
             title={t("moreActionsAria")}
             className={cn(
-              "inline-flex items-center justify-center rounded-md text-neutral-400 hover:text-neutral-100 hover:bg-neutral-50/[0.06] transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
+              "inline-flex items-center justify-center rounded-md text-neutral-400 hover:text-neutral-100 hover:bg-neutral-50/6 transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
               sizing.buttonSize,
             )}
           >

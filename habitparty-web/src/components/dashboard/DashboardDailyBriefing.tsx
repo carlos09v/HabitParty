@@ -14,18 +14,18 @@ import {
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useMemo, useState } from "react";
+import { memo, useEffect, useMemo, useState } from "react";
 import { BriefingLiveFocusCardStatus } from "@/components/dashboard/BriefingLiveFocusStatus";
 import { CoinIcon } from "@/components/ui/CoinIcon";
 import { InfoTooltip } from "@/components/ui/InfoTooltip";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { FOCUS_REWARD_RULES } from "@/constants/focusRules";
 import { normalizeTaskType } from "@/constants/task";
-import { isTodoTaskOverdue } from "@/hooks/useDashboardTaskFilters";
 import { useExperienceMode } from "@/hooks/useExperienceMode";
 import { useIsClient } from "@/hooks/useIsClient";
 import { useMidnightRollover } from "@/hooks/useMidnightRollover";
 import { useHourTicker, useMinuteTicker } from "@/hooks/useMinuteTicker";
+import { useIsSameStoreUser } from "@/hooks/useResolvedUser";
 import { useTodayFocusMinutes } from "@/hooks/useTodayFocusMinutes";
 import { type AppLocale, toIntlLocale } from "@/i18n/config";
 import {
@@ -47,9 +47,15 @@ import {
   isTaskCompletedOnDate,
 } from "@/utils/dashboardMetrics";
 import { scrollToDashboardTasksPanel } from "@/utils/dashboardScroll";
-import { formatShortIsoDate, isValidIanaTimeZone } from "@/utils/date";
+import {
+  formatShortIsoDate,
+  getDatePartsInTimeZone,
+  isValidIanaTimeZone,
+} from "@/utils/date";
 import { formatFocusMinutes } from "@/utils/focusFormatters";
 import { getLevelProgress } from "@/utils/levels";
+import { isTodoTaskOverdueFast } from "@/utils/taskFilters";
+import { hasTimedTodoOnDate } from "@/utils/taskSchedule";
 
 const StreakRecoveryModal = dynamic(
   () =>
@@ -77,9 +83,7 @@ function MobileProgressionMicroStrip({
   const t = useTranslations("dashboard.dailyBriefing");
   const { isGamified } = useExperienceMode();
   const locale = useLocale() as AppLocale;
-  const isSameStoreUser = useUserStore((s) =>
-    Boolean(s.user?.id && userId && s.user.id === userId),
-  );
+  const isSameStoreUser = useIsSameStoreUser(userId);
   const storeTotalXp = useUserStore((s) => s.user?.totalXp);
   const storeCoins = useUserStore((s) => s.user?.currentCoins);
   const userXp = isSameStoreUser
@@ -91,10 +95,10 @@ function MobileProgressionMicroStrip({
   const levelProgress = useMemo(() => getLevelProgress(userXp), [userXp]);
 
   return (
-    <div className="flex lg:hidden items-center justify-between gap-4 px-4 py-2.5 border-t border-neutral-700/70 dark:border-white/9 colorful:border-primary/20 colorful:dark:border-primary-light/16">
+    <div className="flex lg:hidden items-center justify-between gap-4 px-4 py-1.5 pointer-coarse:py-1 border-t border-neutral-700/70 dark:border-white/9 colorful:border-primary/20 colorful:dark:border-primary-light/16">
       <Link
         href="/profile"
-        className="flex items-center gap-2.5 min-w-0 flex-1 rounded-md focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+        className="flex items-center gap-2.5 min-w-0 flex-1 py-1 pointer-coarse:min-h-10 rounded-md focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
       >
         <span
           className={cn(
@@ -123,7 +127,7 @@ function MobileProgressionMicroStrip({
 
       <Link
         href="/history"
-        className="flex items-center gap-1.5 shrink-0 rounded-md focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+        className="flex items-center gap-1.5 shrink-0 py-1 pointer-coarse:min-h-10 rounded-md focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
       >
         <CoinIcon size={13} />
         <span className="metric-value text-body-s text-neutral-100">
@@ -141,7 +145,7 @@ function MobileProgressionMicroStrip({
  * - Exibe 4 KPIs clicáveis (Ofensiva, Tarefas do Dia, Foco Hoje vs Meta, XP/Pontos Hoje),
  *   alerta de tarefas atrasadas e micro-strip de progressão mobile (< lg).
  */
-export function DashboardDailyBriefing({
+export const DashboardDailyBriefing = memo(function DashboardDailyBriefing({
   userId,
   firstName,
   streak: initialStreak,
@@ -168,23 +172,14 @@ export function DashboardDailyBriefing({
   const rolloverIso = useMidnightRollover(resolvedTimeZone);
 
   const hasTimedTodoToday = useMemo(
-    () =>
-      tasks.some(
-        (task) =>
-          normalizeTaskType(task) === "todo" &&
-          !task.completed &&
-          task.dueDate?.split("T")[0] === rolloverIso &&
-          Boolean(task.dueTime || task.startTime || task.dueEndTime),
-      ),
+    () => hasTimedTodoOnDate(tasks, rolloverIso),
     [tasks, rolloverIso],
   );
   const minuteTick = useMinuteTicker(hasTimedTodoToday);
   const hourTick = useHourTicker(true);
 
   // Seletores granulares isolados: `currentCoins` só é lido quando o resgate de ofensiva está disponível
-  const isSameStoreUser = useUserStore((s) =>
-    Boolean(s.user?.id && userId && s.user.id === userId),
-  );
+  const isSameStoreUser = useIsSameStoreUser(userId);
   const storeStreak = useUserStore((s) => s.user?.currentStreak);
   const storeStreakRecovery = useUserStore((s) => s.user?.streakRecovery);
   const storeDailyFocusGoalMinutes = useUserStore(
@@ -269,6 +264,7 @@ export function DashboardDailyBriefing({
   const totalTodayTasks = localTodayTasks.length;
 
   useEffect(() => {
+    if (userId && !isSameStoreUser) return;
     useUserStore
       .getState()
       .setTodayTasksProgress(
@@ -276,7 +272,13 @@ export function DashboardDailyBriefing({
         completedTodayTasks,
         totalTodayTasks,
       );
-  }, [todayDateStr, completedTodayTasks, totalTodayTasks]);
+  }, [
+    userId,
+    isSameStoreUser,
+    todayDateStr,
+    completedTodayTasks,
+    totalTodayTasks,
+  ]);
 
   const todayHabits = useMemo(
     () => tasks.filter((task) => normalizeTaskType(task) === "habit"),
@@ -291,12 +293,17 @@ export function DashboardDailyBriefing({
     [todayHabits, todayDateStr, resolvedTimeZone],
   );
 
+  const currentMinutes = useMemo(() => {
+    const parts = getDatePartsInTimeZone(now, resolvedTimeZone);
+    return parts.hour * 60 + parts.minute;
+  }, [now, resolvedTimeZone]);
+
   const overdueCount = useMemo(
     () =>
       tasks.filter((task) =>
-        isTodoTaskOverdue(task, todayDateStr, now, resolvedTimeZone),
+        isTodoTaskOverdueFast(task, todayDateStr, currentMinutes),
       ).length,
-    [tasks, todayDateStr, now, resolvedTimeZone],
+    [tasks, todayDateStr, currentMinutes],
   );
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: todayDateStr representa a janela diária efetiva de now no fuso
@@ -407,14 +414,17 @@ export function DashboardDailyBriefing({
       : t("motivationalActiveProductivity");
   })();
 
-  const formattedDay = now.toLocaleDateString(toIntlLocale(locale), {
-    weekday: "long",
-    day: "numeric",
-    month: "short",
-    ...(resolvedTimeZone ? { timeZone: resolvedTimeZone } : {}),
-  });
-  const capitalizedDay =
-    formattedDay.charAt(0).toUpperCase() + formattedDay.slice(1);
+  const capitalizedDay = useMemo(() => {
+    const [year, month, day] = todayDateStr.split("-").map(Number);
+    const utcNoon = new Date(Date.UTC(year, (month || 1) - 1, day || 1, 12));
+    const formattedDay = utcNoon.toLocaleDateString(toIntlLocale(locale), {
+      weekday: "long",
+      day: "numeric",
+      month: "short",
+      timeZone: "UTC",
+    });
+    return formattedDay.charAt(0).toUpperCase() + formattedDay.slice(1);
+  }, [todayDateStr, locale]);
 
   const handleJumpToOverdue = () => {
     setSearchQuery("");
@@ -498,7 +508,7 @@ export function DashboardDailyBriefing({
             >
               <span
                 aria-hidden="true"
-                className="h-1.5 w-1.5 rounded-full bg-danger-500 dark:bg-rose-400 shrink-0"
+                className="size-1.5 rounded-full bg-danger-500 dark:bg-rose-400 shrink-0"
               />
               <span className="font-mono tabular-nums underline-offset-2 group-hover/overdue:underline">
                 {t("overdueAlertBadge", { count: overdueCount })}
@@ -516,7 +526,7 @@ export function DashboardDailyBriefing({
 
         <h1
           key={`greeting-${tzRenderKey}`}
-          className="display-heading font-bold text-neutral-50 tracking-[-0.025em] leading-tight text-[1.35rem] sm:text-subtitle-m"
+          className="display-heading font-bold text-neutral-50 tracking-tight leading-tight text-xl sm:text-subtitle-m"
           suppressHydrationWarning
         >
           {greeting}, {firstName}
@@ -544,14 +554,14 @@ export function DashboardDailyBriefing({
         <div
           className={cn(
             kpiCellBase,
-            isRecoveryAvailable && "bg-amber-500/[0.07] dark:bg-gold/[0.07]",
+            isRecoveryAvailable && "bg-amber-500/7 dark:bg-gold/7",
           )}
         >
           {isRecoveryAvailable ? (
             <button
               type="button"
               onClick={() => setIsRecoveryModalOpen(true)}
-              className={cn(kpiActionBase, "pr-11")}
+              className={cn(kpiActionBase, "pr-11 pointer-coarse:pr-14")}
               title={tRecovery("cardActionTitle", {
                 count: recoverableStreak,
                 cost: formatCoins(recoveryCost, { locale }),
@@ -563,7 +573,7 @@ export function DashboardDailyBriefing({
                 {t("streakLabel")}
               </span>
               <span className="mt-2 flex items-baseline gap-1.5 min-w-0">
-                <span className="metric-value text-[1.35rem] text-gold-ink dark:text-gold">
+                <span className="metric-value text-xl text-gold-ink dark:text-gold">
                   {streak > 0 ? streak : recoverableStreak}
                 </span>
                 <span className="text-body-s text-neutral-300 truncate">
@@ -577,7 +587,7 @@ export function DashboardDailyBriefing({
                   "mt-2.5 inline-flex items-center gap-1.5 self-start max-w-full rounded-lg px-2.5 py-1.5 text-label-g font-bold transition-colors duration-150",
                   hasEnoughCoinsForRecovery
                     ? "bg-gold-warm group-hover:bg-gold-warm-hover text-on-gold"
-                    : "border border-neutral-600/60 dark:border-white/15 text-neutral-200 group-hover:bg-neutral-50/[0.05]",
+                    : "border border-neutral-600/60 dark:border-white/15 text-neutral-200 group-hover:bg-neutral-50/5",
                 )}
               >
                 <RotateCcw size={12} className="shrink-0" aria-hidden="true" />
@@ -609,7 +619,10 @@ export function DashboardDailyBriefing({
             <button
               type="button"
               onClick={handleJumpToWeeklyCalendar}
-              className={cn(kpiActionBase, showProtectionTooltip && "pr-11")}
+              className={cn(
+                kpiActionBase,
+                showProtectionTooltip && "pr-11 pointer-coarse:pr-14",
+              )}
               title={`${streakBadgeTitle} • ${t("streakCardJumpTitle")}`}
             >
               <span className="metric-label inline-flex items-center gap-1.5">
@@ -623,7 +636,7 @@ export function DashboardDailyBriefing({
               <span className="mt-2 flex items-baseline gap-1.5 min-w-0">
                 {streak > 0 ? (
                   <>
-                    <span className="metric-value text-[1.35rem] text-neutral-50">
+                    <span className="metric-value text-xl text-neutral-50">
                       {streak}
                     </span>
                     <span className="text-body-s text-neutral-200">
@@ -677,11 +690,11 @@ export function DashboardDailyBriefing({
               side="bottom"
               className="absolute top-2 right-2.5 @lg:right-3.5"
               triggerClassName={cn(
-                "min-w-7 min-h-7 justify-center rounded-md",
+                "min-w-7 min-h-7 pointer-coarse:min-w-11 pointer-coarse:min-h-11 justify-center rounded-md",
                 isRecoveryAvailable
                   ? "text-gold-ink dark:text-gold hover:bg-amber-500/15 dark:hover:bg-gold/15"
                   : nextEligibleRecoveryDate
-                    ? "text-neutral-400 hover:text-neutral-100 hover:bg-neutral-50/[0.06]"
+                    ? "text-neutral-400 hover:text-neutral-100 hover:bg-neutral-50/6"
                     : "text-success-300 dark:text-emerald-400 hover:bg-emerald-500/10",
               )}
             >
@@ -697,7 +710,7 @@ export function DashboardDailyBriefing({
               </p>
               <p
                 className={cn(
-                  "pt-2 border-t border-neutral-700/70 dark:border-white/[0.09] text-tiny font-semibold leading-snug",
+                  "pt-2 border-t border-neutral-700/70 dark:border-white/9 text-tiny font-semibold leading-snug",
                   isRecoveryAvailable
                     ? "text-gold-ink dark:text-gold"
                     : nextEligibleRecoveryDate
@@ -768,7 +781,7 @@ export function DashboardDailyBriefing({
             >
               {totalTodayTasks > 0 ? (
                 <>
-                  <span className="metric-value text-[1.35rem] text-neutral-50">
+                  <span className="metric-value text-xl text-neutral-50">
                     {completedTodayTasks}
                     <span className="text-neutral-300">/{totalTodayTasks}</span>
                   </span>
@@ -778,7 +791,7 @@ export function DashboardDailyBriefing({
                 </>
               ) : totalTodayHabits > 0 ? (
                 <>
-                  <span className="metric-value text-[1.35rem] text-neutral-50">
+                  <span className="metric-value text-xl text-neutral-50">
                     {completedTodayHabits}
                     <span className="text-neutral-300">
                       /{totalTodayHabits}
@@ -789,9 +802,7 @@ export function DashboardDailyBriefing({
                   </span>
                 </>
               ) : (
-                <span className="metric-value text-[1.35rem] text-neutral-300">
-                  —
-                </span>
+                <span className="metric-value text-xl text-neutral-300">—</span>
               )}
             </span>
 
@@ -799,6 +810,7 @@ export function DashboardDailyBriefing({
               <span className="mt-3 flex items-center gap-2.5 min-w-0">
                 <ProgressBar
                   as="span"
+                  decorative
                   percent={completionPercent}
                   className={kpiTrackClass}
                   fillClassName={cn(
@@ -809,12 +821,6 @@ export function DashboardDailyBriefing({
                         ? "bg-amber-500 dark:bg-gold colorful:bg-linear-to-r colorful:from-amber-500 colorful:to-gold"
                         : "bg-info colorful:bg-linear-to-r colorful:from-primary colorful:to-info",
                   )}
-                  ariaValueNow={completedTodayTasks}
-                  ariaValueMin={0}
-                  ariaValueMax={totalTodayTasks}
-                  ariaLabel={t("progressAriaLabel", {
-                    percent: completionPercent,
-                  })}
                 />
                 <span
                   key={`goal-${tzRenderKey}`}
@@ -882,7 +888,7 @@ export function DashboardDailyBriefing({
             >
               <span
                 className={cn(
-                  "metric-value text-[1.35rem]",
+                  "metric-value text-xl",
                   focusMinutesToday > 0
                     ? "text-neutral-50"
                     : "text-neutral-200",
@@ -903,6 +909,7 @@ export function DashboardDailyBriefing({
               <span className="mt-3 flex items-center gap-2.5 min-w-0">
                 <ProgressBar
                   as="span"
+                  decorative
                   percent={focusGoalPercent}
                   className={kpiTrackClass}
                   fillClassName={cn(
@@ -911,12 +918,6 @@ export function DashboardDailyBriefing({
                       ? "bg-emerald-500 dark:bg-emerald-400 colorful:bg-linear-to-r colorful:from-emerald-500 colorful:to-emerald-400"
                       : "bg-info colorful:bg-linear-to-r colorful:from-primary colorful:to-info",
                   )}
-                  ariaValueNow={focusMinutesToday}
-                  ariaValueMin={0}
-                  ariaValueMax={effectiveFocusGoal}
-                  ariaLabel={t("focusGoalAriaLabel", {
-                    percent: focusGoalPercent,
-                  })}
                 />
                 <span
                   className={cn(
@@ -973,7 +974,7 @@ export function DashboardDailyBriefing({
             >
               <span
                 className={cn(
-                  "metric-value text-[1.35rem]",
+                  "metric-value text-xl",
                   todayXp > 0
                     ? isGamified
                       ? "text-gold-ink dark:text-gold"
@@ -1016,4 +1017,4 @@ export function DashboardDailyBriefing({
       )}
     </section>
   );
-}
+});

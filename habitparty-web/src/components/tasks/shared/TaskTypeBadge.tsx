@@ -99,10 +99,8 @@ export function TaskTypeBadge({
   return (
     <span
       className={cn(
-        "rounded-sm font-semibold border max-w-full shrink-0 uppercase transition-colors inline-flex items-center gap-1 leading-none",
-        isCompact
-          ? "h-4.5 px-1.5 text-label-s tracking-normal"
-          : "h-5 px-2 text-label-m tracking-wide",
+        "rounded-sm font-semibold border max-w-full shrink-0 uppercase transition-colors inline-flex items-center gap-1 leading-none text-tiny",
+        isCompact ? "h-4.5 px-1.5 tracking-normal" : "h-5 px-2 tracking-wide",
         typeMeta.color,
         className,
       )}

@@ -7,6 +7,7 @@ interface SettingsCardProps {
   icon?: ReactNode;
   headerAction?: ReactNode;
   variant?: "default" | "danger";
+  headingId?: string;
   className?: string;
   children?: ReactNode;
 }
@@ -21,6 +22,7 @@ export function SettingsCard({
   icon,
   headerAction,
   variant = "default",
+  headingId,
   className,
   children,
 }: SettingsCardProps) {
@@ -39,6 +41,7 @@ export function SettingsCard({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-neutral-700/70 dark:border-white/9 colorful:border-primary/20 colorful:dark:border-primary-light/16 pb-4">
         <div className="flex flex-col gap-1 min-w-0 flex-1">
           <h2
+            id={headingId}
             className={cn(
               "text-subtitle-s font-bold flex items-center gap-2 flex-wrap leading-snug",
               isDanger

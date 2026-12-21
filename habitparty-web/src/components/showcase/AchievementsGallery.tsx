@@ -409,6 +409,7 @@ export function AchievementsGallery({
         middleActions={
           !isVisitorMode ? (
             <SegmentedControl
+              ariaLabel={t("statusFilterAria")}
               options={statusOptions}
               value={statusFilter}
               onChange={(val) => {

@@ -89,8 +89,9 @@ export function HelpChangelogSection() {
   return (
     <section
       id="novidades"
+      tabIndex={-1}
       aria-labelledby={headingId}
-      className="flex flex-col gap-4 pt-6 border-t border-neutral-700/75 dark:border-white/9 scroll-mt-24"
+      className="flex flex-col gap-4 pt-6 border-t border-neutral-700/75 dark:border-white/9 scroll-mt-24 rounded-xl outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
     >
       <div className="flex flex-col gap-1.5">
         <AppSectionHeader
@@ -102,7 +103,7 @@ export function HelpChangelogSection() {
               aria-label={t("tabsAriaLabel")}
               className={cn(
                 APP_SEGMENT_CONTAINER,
-                "shrink-0 self-start sm:self-auto overflow-x-auto max-w-full custom-scrollbar",
+                "shrink-0 self-start sm:self-auto overflow-x-auto max-w-full horizontal-scroll-fade py-1 px-1 custom-scrollbar",
               )}
             >
               {HELP_UPDATES_TABS.map((tab, index) => {
@@ -119,12 +120,12 @@ export function HelpChangelogSection() {
                     type="button"
                     role="tab"
                     aria-selected={isSelected}
-                    aria-controls={getPanelId(tab)}
+                    aria-controls={isSelected ? getPanelId(tab) : undefined}
                     tabIndex={isSelected ? 0 : -1}
                     onClick={() => setActiveTab(tab)}
                     onKeyDown={(e) => handleTabKeyDown(e, index)}
                     className={cn(
-                      "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer select-none outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
+                      "inline-flex items-center gap-1.5 px-3 py-1.5 pointer-coarse:min-h-10 rounded-md text-xs transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer select-none outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
                       isSelected ? APP_SEGMENT_ACTIVE : APP_SEGMENT_INACTIVE,
                     )}
                   >
@@ -175,7 +176,7 @@ export function HelpChangelogSection() {
             <article
               key={item.helpId}
               className={cn(
-                "app-card rounded-xl p-5 flex flex-col gap-3",
+                "app-card rounded-xl p-4 sm:p-5 flex flex-col gap-3",
                 item.isCurrent &&
                   "border-emerald-500/40 dark:border-emerald-400/35",
                 isLastOdd && "md:col-span-2",

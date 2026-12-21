@@ -179,7 +179,6 @@ function ItemRowContent({
     rootInteractionProps,
   } = useCatalogItemInteraction<HTMLLIElement>({
     sortable,
-    mysteryPopover,
     isDragDisabled,
     onDoubleClick,
     onContextMenu,
@@ -227,16 +226,16 @@ function ItemRowContent({
         "relative rounded-xl border transition-colors duration-150 group overflow-hidden",
         inUse
           ? isGamified
-            ? "border-amber-500/50 bg-amber-500/[0.05] dark:border-gold/45 dark:bg-gold/[0.06]"
-            : "border-sky-600/50 bg-sky-500/[0.05] dark:border-info/45 dark:bg-info/[0.06]"
+            ? "border-amber-500/50 bg-amber-500/5 dark:border-gold/45 dark:bg-gold/6"
+            : "border-sky-600/50 bg-sky-500/5 dark:border-info/45 dark:bg-info/6"
           : isDebtCategory
-            ? "border-rose-500/40 bg-rose-500/[0.04] dark:border-rose-500/40 dark:bg-rose-500/[0.06] hover:border-rose-500/60"
+            ? "border-rose-500/40 bg-rose-500/4 dark:border-rose-500/40 dark:bg-rose-500/6 hover:border-rose-500/60"
             : hasGoalVariant || isGoal
               ? isGamified
                 ? "app-card border-amber-500/55 bg-amber-500/4 dark:border-gold/50 dark:bg-gold/5 hover:border-amber-500/75 dark:hover:border-gold/70"
                 : "app-card border-primary/50 bg-primary/4 dark:border-primary-light/45 dark:bg-primary/8 hover:border-primary/70 dark:hover:border-primary-light/65"
               : "app-card hover:bg-card-hover dark:hover:bg-surface/80 hover:border-neutral-500/80 dark:hover:border-white/20",
-        "flex flex-col gap-2.5 p-3 sm:p-3.5 md:py-2.5",
+        "flex flex-col gap-2.5 p-3 sm:p-3.5 @4xl:py-2.5",
         CATALOG_ROW_GRID_CLASS,
         onDoubleClick && "cursor-pointer",
         isDeleteChecking && "opacity-75 pointer-events-none cursor-wait",
@@ -247,11 +246,16 @@ function ItemRowContent({
       {/* Coluna 1: Grip (ou Pin fixo apenas para Dívida) + Ícone + [Qtd] + Título/Descrição */}
       <div className="flex items-center justify-between gap-2 min-w-0">
         <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
-          <div className="w-6 flex items-center justify-center shrink-0">
+          <div
+            className={cn(
+              "w-6 items-center justify-center shrink-0",
+              !isDebtCategory && !dragHandleProps ? "hidden @4xl:flex" : "flex",
+            )}
+          >
             {isDebtCategory ? (
               <CatalogPinnedBadge variant="row" />
             ) : !dragHandleProps ? (
-              <span className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span className="size-4 shrink-0" aria-hidden="true" />
             ) : (
               <button
                 type="button"
@@ -259,7 +263,7 @@ function ItemRowContent({
                 onDoubleClick={(e) => e.stopPropagation()}
                 aria-label={t("reorderItemAria", { title })}
                 title={t("reorderItemAria", { title })}
-                className="inline-flex items-center justify-center w-6 h-6 pointer-coarse:min-w-9 pointer-coarse:min-h-9 rounded-md text-neutral-400 group-hover:text-neutral-200 hover:bg-neutral-50/[0.06] transition-colors cursor-grab active:cursor-grabbing touch-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+                className="inline-flex items-center justify-center size-6 pointer-coarse:min-w-9 pointer-coarse:min-h-9 rounded-md text-neutral-400 group-hover:text-neutral-200 hover:bg-neutral-50/6 transition-colors cursor-grab active:cursor-grabbing touch-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
               >
                 <GripVertical size={14} aria-hidden="true" />
               </button>
@@ -268,7 +272,7 @@ function ItemRowContent({
 
           <div
             className={cn(
-              "rounded-xl border flex items-center justify-center transition-colors duration-150 shrink-0 w-9 h-9 md:w-10 md:h-10",
+              "rounded-xl border flex items-center justify-center transition-colors duration-150 shrink-0 size-9 @4xl:size-10",
               getCatalogItemIconBoxClass(typeKey, packageIconTheme),
             )}
           >
@@ -364,9 +368,9 @@ function ItemRowContent({
           </div>
         </div>
 
-        {/* Preço visível no topo direito apenas no Mobile (< md) */}
+        {/* Preço visível no topo direito apenas abaixo de @4xl */}
         {typeof price === "number" && (
-          <div className="flex md:hidden shrink-0">
+          <div className="flex @4xl:hidden shrink-0">
             <CatalogItemPricePill
               price={price}
               originalPrice={
@@ -382,7 +386,7 @@ function ItemRowContent({
       </div>
 
       {/* Container de Metadados */}
-      <div className="flex items-center gap-1.5 flex-wrap pl-0 min-[380px]:pl-6 md:pl-0 md:contents">
+      <div className="flex items-center gap-1.5 flex-wrap pl-0 min-[380px]:pl-6 @4xl:pl-0 @4xl:contents">
         {/* Coluna 2: Badge de Status + Tipo */}
         <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
           <CatalogStatusBadge
@@ -437,7 +441,7 @@ function ItemRowContent({
           {hasValidPackage && (
             <span
               className={cn(
-                "text-tiny font-semibold border truncate rounded px-2 py-0.5",
+                "text-tiny font-semibold border truncate rounded-sm px-2 py-0.5",
                 packageBadgeColor,
               )}
             >
@@ -445,7 +449,7 @@ function ItemRowContent({
             </span>
           )}
           {hasValidCategory && !isDebtCategory && (
-            <span className="text-tiny font-medium border truncate rounded px-2 py-0.5 bg-surface/80 border-neutral-700/80 dark:bg-white/10 dark:border-white/10 text-neutral-300">
+            <span className="text-tiny font-medium border truncate rounded-sm px-2 py-0.5 bg-surface/80 border-neutral-700/80 dark:bg-white/10 dark:border-white/10 text-neutral-300">
               {t(`categories.${categoryMessageKey}`)}
             </span>
           )}
@@ -457,7 +461,7 @@ function ItemRowContent({
                 variant="row"
               />
             ) : (
-              <span className="hidden md:inline text-neutral-500 text-xs">
+              <span className="hidden @4xl:inline text-neutral-500 text-xs">
                 −
               </span>
             ))}
@@ -501,7 +505,7 @@ function ItemRowContent({
       {/* Coluna 5: Preço (Desktop) + Hint de moedas faltantes + Botão de Ação */}
       <div
         className={cn(
-          "flex flex-col items-end justify-center gap-0.5 pt-1 md:pt-0 border-t md:border-t-0 shrink-0",
+          "flex flex-col items-end justify-center gap-0.5 pt-1 @4xl:pt-0 border-t @4xl:border-t-0 shrink-0",
           isDebtCategory
             ? "border-rose-500/20 dark:border-rose-400/15"
             : "border-neutral-700/75 dark:border-white/8",
@@ -509,7 +513,7 @@ function ItemRowContent({
       >
         <div className="flex flex-wrap sm:flex-nowrap items-center justify-end gap-1.5 sm:gap-2 w-full">
           {typeof price === "number" && (
-            <div className="hidden md:flex">
+            <div className="hidden @4xl:flex">
               <CatalogItemPricePill
                 price={price}
                 originalPrice={

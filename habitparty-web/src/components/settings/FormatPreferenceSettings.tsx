@@ -23,6 +23,8 @@ interface FormatPreferenceSectionProps<T extends string> {
   optionList: readonly FormatOptionMeta<T>[];
   currentValue: T;
   onSelectValue: (nextValue: T) => void;
+  labelId?: string;
+  ariaLabel?: string;
 }
 
 function FormatPreferenceSection<T extends string>({
@@ -30,6 +32,8 @@ function FormatPreferenceSection<T extends string>({
   optionList,
   currentValue,
   onSelectValue,
+  labelId,
+  ariaLabel,
 }: FormatPreferenceSectionProps<T>) {
   const t = useTranslations(namespace);
 
@@ -57,6 +61,8 @@ function FormatPreferenceSection<T extends string>({
 
   return (
     <SettingsOptionGrid
+      labelId={labelId}
+      ariaLabel={ariaLabel}
       statusMessage={statusMessage}
       options={options}
       selectedValue={currentValue}
@@ -71,8 +77,12 @@ function FormatPreferenceSection<T extends string>({
 
 function DateFormatSettings({
   initialDateFormat,
+  labelId,
+  ariaLabel,
 }: {
   initialDateFormat?: DateFormat;
+  labelId?: string;
+  ariaLabel?: string;
 }) {
   const hydrated = useUIStore((s) => s.hydrated);
   const { dateFormat, setDateFormat } = useDateFormat();
@@ -86,14 +96,20 @@ function DateFormatSettings({
       optionList={DATE_FORMAT_OPTIONS}
       currentValue={currentValue}
       onSelectValue={setDateFormat}
+      labelId={labelId}
+      ariaLabel={ariaLabel}
     />
   );
 }
 
 function TimeFormatSettings({
   initialTimeFormat,
+  labelId,
+  ariaLabel,
 }: {
   initialTimeFormat?: TimeFormat;
+  labelId?: string;
+  ariaLabel?: string;
 }) {
   const hydrated = useUIStore((s) => s.hydrated);
   const { timeFormat, setTimeFormat } = useTimeFormat();
@@ -107,6 +123,8 @@ function TimeFormatSettings({
       optionList={TIME_FORMAT_OPTIONS}
       currentValue={currentValue}
       onSelectValue={setTimeFormat}
+      labelId={labelId}
+      ariaLabel={ariaLabel}
     />
   );
 }
@@ -115,15 +133,31 @@ interface FormatPreferenceSettingsProps {
   kind: "date" | "time";
   initialDateFormat?: DateFormat;
   initialTimeFormat?: TimeFormat;
+  labelId?: string;
+  ariaLabel?: string;
 }
 
 export function FormatPreferenceSettings({
   kind,
   initialDateFormat,
   initialTimeFormat,
+  labelId,
+  ariaLabel,
 }: FormatPreferenceSettingsProps) {
   if (kind === "date") {
-    return <DateFormatSettings initialDateFormat={initialDateFormat} />;
+    return (
+      <DateFormatSettings
+        initialDateFormat={initialDateFormat}
+        labelId={labelId}
+        ariaLabel={ariaLabel}
+      />
+    );
   }
-  return <TimeFormatSettings initialTimeFormat={initialTimeFormat} />;
+  return (
+    <TimeFormatSettings
+      initialTimeFormat={initialTimeFormat}
+      labelId={labelId}
+      ariaLabel={ariaLabel}
+    />
+  );
 }

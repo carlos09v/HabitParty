@@ -38,6 +38,7 @@
       "statusAll": "All Statuses",
       "statusAvailable": "Available",
       "statusInFocus": "In Focus",
+      "statusDepleted": "Ready to complete",
       "categoryLabel": "Categories",
       "typeLabel": "Type",
       "typeAll": "All Types",

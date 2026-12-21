@@ -141,6 +141,7 @@ export interface TaskModalsHostProps {
   onReopenTodo?: (taskId: string) => Promise<boolean> | boolean;
   onReopenPendingUncheck?: () => void | Promise<void>;
   isReopeningTodo?: boolean;
+  findLiveTask?: (taskId: string) => { task: Task; columnId?: string } | null;
 }
 
 /**
@@ -188,6 +189,7 @@ export function TaskModalsHost({
   onReopenTodo,
   onReopenPendingUncheck,
   isReopeningTodo = false,
+  findLiveTask,
 }: TaskModalsHostProps) {
   const tMenus = useTranslations("dashboard.taskShared.contextMenu");
   const tMutations = useTranslations("dashboard.taskShared.mutations");
@@ -215,9 +217,9 @@ export function TaskModalsHost({
     };
   }, []);
 
-  // Mantém `focusHistoryTask` sincronizado com eventos externos de foco (ex.: conclusão via timer/PiP)
-  // mesmo se o popover de detalhes já tiver sido fechado.
+  // Mantém `focusHistoryTask` sincronizado com eventos externos de foco quando o pai não fornece `findLiveTask`
   useFocusTaskSync({
+    enabled: !findLiveTask,
     onFocusRecorded: useCallback(
       (
         taskId: string,
@@ -248,11 +250,22 @@ export function TaskModalsHost({
     ),
   });
 
-  // Quando o popover de detalhes da mesma tarefa ainda está montado, usa o objeto vivo do pai
-  const resolvedFocusHistoryTask =
-    focusHistoryTask && selectedTaskDetails?.task.id === focusHistoryTask.id
-      ? selectedTaskDetails.task
-      : focusHistoryTask;
+  // Quando o popover de detalhes ou a lista do pai contém a tarefa, deriva o objeto vivo
+  const resolvedFocusHistoryTask = useMemo(() => {
+    if (!focusHistoryTask) return null;
+    if (selectedTaskDetails?.task.id === focusHistoryTask.id) {
+      return selectedTaskDetails.task;
+    }
+    return findLiveTask?.(focusHistoryTask.id)?.task ?? focusHistoryTask;
+  }, [focusHistoryTask, selectedTaskDetails, findLiveTask]);
+
+  const selectedTaskColumn = useMemo(() => {
+    if (!selectedTaskDetails) return undefined;
+    const colId =
+      selectedTaskDetails.columnId || selectedTaskDetails.task.columnId;
+    if (!colId) return undefined;
+    return columns.find((c) => c.id === colId);
+  }, [selectedTaskDetails, columns]);
 
   const isSelectedTaskReadOnly = Boolean(
     selectedTaskDetails &&
@@ -633,21 +646,11 @@ export function TaskModalsHost({
           workspaceName={
             showWorkspaceName
               ? selectedTaskDetails.task.workspaceName ||
-                columns.find(
-                  (c) =>
-                    c.id ===
-                    (selectedTaskDetails.columnId ||
-                      selectedTaskDetails.task.columnId),
-                )?.workspaceName
+                selectedTaskColumn?.workspaceName
               : undefined
           }
           isColumnExcludedFromFocus={
-            columns.find(
-              (c) =>
-                c.id ===
-                (selectedTaskDetails.columnId ||
-                  selectedTaskDetails.task.columnId),
-            )?.includeInFocus === false
+            selectedTaskColumn?.includeInFocus === false
           }
           anchorRect={selectedTaskDetails.anchorRect}
           onTaskUpdate={onTaskDetailsUpdate}

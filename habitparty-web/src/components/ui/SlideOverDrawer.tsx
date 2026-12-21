@@ -77,8 +77,8 @@ export function SlideOverDrawer({
         tabIndex={-1}
         className={cn(
           responsiveBottomSheet
-            ? "relative flex flex-col w-full md:w-[420px] max-w-full max-h-[86dvh] md:max-h-none md:h-full overflow-hidden rounded-t-2xl md:rounded-none md:rounded-l-2xl border-t md:border-t-0 md:border-l border-neutral-700 dark:border-white/10 bg-popover shadow-2xl text-neutral-100 animate-in slide-in-from-bottom md:slide-in-from-right duration-200 motion-reduce:animate-none outline-none"
-            : "relative flex flex-col max-w-full h-full bg-card dark:bg-surface border-l border-neutral-700 dark:border-white/10 shadow-2xl animate-in slide-in-from-right duration-300 ease-out motion-reduce:animate-none outline-none",
+            ? "relative flex flex-col w-full md:w-[420px] max-w-full max-h-[86dvh] md:max-h-none md:h-full overflow-hidden rounded-t-2xl md:rounded-none md:rounded-l-2xl border-t md:border-t-0 md:border-l border-neutral-700 dark:border-white/10 bg-popover shadow-2xl text-neutral-100 animate-in slide-in-from-bottom md:slide-in-from-right duration-200 motion-reduce:animate-none outline-hidden"
+            : "relative flex flex-col max-w-full h-full bg-card dark:bg-surface border-l border-neutral-700 dark:border-white/10 shadow-2xl animate-in slide-in-from-right duration-300 ease-out motion-reduce:animate-none outline-hidden",
           panelClassName,
         )}
       >

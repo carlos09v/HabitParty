@@ -171,16 +171,16 @@ export async function renderAchievementUnlockToasts({
                   type="button"
                   onClick={() => toast.dismiss(toastId)}
                   aria-label={tToast("dismiss")}
-                  className="p-1 -mr-1 -mt-1 rounded-lg text-neutral-400 hover:text-neutral-50 hover:bg-neutral-50/[0.06] transition-colors shrink-0 cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+                  className="min-w-6 min-h-6 pointer-coarse:min-w-9 pointer-coarse:min-h-9 flex items-center justify-center p-1 -mr-1 -mt-1 rounded-lg text-neutral-400 hover:text-neutral-50 hover:bg-neutral-50/[0.06] transition-colors shrink-0 cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
                 >
                   <X size={14} aria-hidden="true" />
                 </button>
               </div>
 
-              <p className="text-body-s font-bold text-neutral-50 mt-0.5 break-words">
+              <p className="text-body-s font-bold text-neutral-50 mt-0.5 wrap-break-word">
                 {title}
               </p>
-              <p className="text-tiny text-neutral-300 mt-0.5 break-words">
+              <p className="text-label-g text-neutral-300 mt-0.5 wrap-break-word">
                 {description}
               </p>
 
@@ -236,7 +236,7 @@ export async function renderAchievementUnlockToasts({
                     toast.dismiss(toastId);
                     onNavigateProfile();
                   }}
-                  className="text-tiny font-semibold text-primary dark:text-primary-light hover:underline cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring rounded"
+                  className="text-label-g font-semibold text-primary dark:text-primary-light hover:underline cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring rounded"
                 >
                   {tToast("viewShowcase")} →
                 </button>
@@ -266,19 +266,19 @@ export async function renderAchievementUnlockToasts({
             />
             <div className="flex-1 min-w-0">
               <div className="flex items-start justify-between gap-2">
-                <p className="text-body-s font-bold text-neutral-50 break-words">
+                <p className="text-body-s font-bold text-neutral-50 wrap-break-word">
                   {tToast("moreUnlockedTitle", { count: remaining.length })}
                 </p>
                 <button
                   type="button"
                   onClick={() => toast.dismiss(toastId)}
                   aria-label={tToast("dismiss")}
-                  className="p-1 -mr-1 -mt-1 rounded-lg text-neutral-400 hover:text-neutral-50 hover:bg-neutral-50/[0.06] transition-colors shrink-0 cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+                  className="min-w-6 min-h-6 pointer-coarse:min-w-9 pointer-coarse:min-h-9 flex items-center justify-center p-1 -mr-1 -mt-1 rounded-lg text-neutral-400 hover:text-neutral-50 hover:bg-neutral-50/[0.06] transition-colors shrink-0 cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
                 >
                   <X size={14} aria-hidden="true" />
                 </button>
               </div>
-              <p className="text-tiny text-neutral-300 mt-0.5 break-words">
+              <p className="text-label-g text-neutral-300 mt-0.5 wrap-break-word">
                 {tToast("moreUnlockedDesc")}
               </p>
               <div className="flex flex-wrap items-center justify-between gap-2 mt-2.5 pt-2 border-t border-neutral-700/75 dark:border-white/[0.09]">
@@ -292,7 +292,7 @@ export async function renderAchievementUnlockToasts({
                     toast.dismiss(toastId);
                     onNavigateProfile();
                   }}
-                  className="text-tiny font-semibold text-primary dark:text-primary-light hover:underline cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring rounded"
+                  className="text-label-g font-semibold text-primary dark:text-primary-light hover:underline cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring rounded"
                 >
                   {tToast("viewShowcase")} →
                 </button>

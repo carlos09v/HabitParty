@@ -10,6 +10,7 @@ import {
   TrendingUp,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
+import { useMemo } from "react";
 import { CoinIcon } from "@/components/ui/CoinIcon";
 import { TIER_CHIP_STYLES } from "@/constants/reward";
 import { useDateFormat } from "@/hooks/useDateFormat";
@@ -327,48 +328,48 @@ export function CatalogDebtCreatedBadge({
   const { timeFormat: storeTimeFormat } = useTimeFormat();
   const storeUserTimeZone = useUserStore((s) => s.user?.timezone);
 
-  if (!createdAt) return null;
+  const formattedDates = useMemo(() => {
+    if (!createdAt) return null;
+    const parsed = parseServerDate(createdAt);
+    if (!parsed) return null;
 
-  const parsed = parseServerDate(createdAt);
-  if (!parsed) return null;
+    const effectiveDateFormat = hydrated
+      ? storeDateFormat
+      : locale === "en"
+        ? "MM/DD/YYYY"
+        : "DD/MM/YYYY";
+    const effectiveTimeFormat = hydrated
+      ? storeTimeFormat
+      : locale === "en"
+        ? "12h"
+        : "24h";
+    const effectiveTimeZone = hydrated ? storeUserTimeZone : undefined;
 
-  const effectiveDateFormat = hydrated
-    ? storeDateFormat
-    : locale === "en"
-      ? "MM/DD/YYYY"
-      : "DD/MM/YYYY";
-  const effectiveTimeFormat = hydrated
-    ? storeTimeFormat
-    : locale === "en"
-      ? "12h"
-      : "24h";
-  const effectiveTimeZone = hydrated ? storeUserTimeZone : undefined;
+    if (effectiveTimeZone) {
+      const parts = getDatePartsInTimeZone(parsed, effectiveTimeZone);
+      return {
+        shortDate: formatNumericCalendarDate(
+          parts.year,
+          parts.month,
+          parts.day,
+          effectiveDateFormat,
+          {
+            includeYear: true,
+            shortYear: effectiveDateFormat !== "YYYY-MM-DD",
+          },
+        ),
+        fullDateTime: formatDateTime(createdAt, {
+          locale,
+          dateFormat: effectiveDateFormat,
+          timeFormat: effectiveTimeFormat,
+          timeZone: effectiveTimeZone,
+        }),
+      };
+    }
 
-  let shortDate: string;
-  let fullDateTime: string;
-
-  if (effectiveTimeZone) {
-    const parts = getDatePartsInTimeZone(parsed, effectiveTimeZone);
-    shortDate = formatNumericCalendarDate(
-      parts.year,
-      parts.month,
-      parts.day,
-      effectiveDateFormat,
-      {
-        includeYear: true,
-        shortYear: effectiveDateFormat !== "YYYY-MM-DD",
-      },
-    );
-    fullDateTime = formatDateTime(createdAt, {
-      locale,
-      dateFormat: effectiveDateFormat,
-      timeFormat: effectiveTimeFormat,
-      timeZone: effectiveTimeZone,
-    });
-  } else {
     const wall = parseIsoWallDateTime(createdAt);
     const parts = wall ?? getDatePartsInTimeZone(parsed, "UTC");
-    shortDate = formatNumericCalendarDate(
+    const shortDate = formatNumericCalendarDate(
       parts.year,
       parts.month,
       parts.day,
@@ -388,16 +389,27 @@ export function CatalogDebtCreatedBadge({
     const timeStr = formatTimeParts(parts.hour, parts.minute, {
       timeFormat: effectiveTimeFormat,
     });
-    fullDateTime = `${fullDate}, ${timeStr}`;
-  }
+    return { shortDate, fullDateTime: `${fullDate}, ${timeStr}` };
+  }, [
+    createdAt,
+    hydrated,
+    storeDateFormat,
+    storeTimeFormat,
+    storeUserTimeZone,
+    locale,
+  ]);
+
+  if (!formattedDates) return null;
+
+  const { shortDate, fullDateTime } = formattedDates;
 
   return (
     <span
       title={t("debtCreatedAtTooltip", { date: fullDateTime })}
       className={cn(
-        "inline-flex items-center gap-1 font-medium border text-tiny leading-none shrink-0 whitespace-nowrap tabular-nums bg-surface/80 border-neutral-700/75 text-neutral-300 dark:bg-white/[0.05] dark:border-white/10",
+        "inline-flex items-center gap-1 font-medium border text-tiny leading-none shrink-0 whitespace-nowrap tabular-nums bg-surface/80 border-neutral-700/75 text-neutral-300 dark:bg-white/5 dark:border-white/10",
         variant === "row"
-          ? "rounded px-1.5 py-0.5"
+          ? "rounded-sm px-1.5 py-0.5"
           : "rounded-md px-1.5 py-0.5",
         className,
       )}
@@ -587,7 +599,7 @@ export function CatalogQueuePreviewStrip({
             onDoubleClick={(e) => e.stopPropagation()}
             title={nextUrl ?? safeUrl}
             aria-label={t("queueOpenLinkAria", { title: nextTitle })}
-            className="inline-flex items-center justify-center rounded p-0.5 text-primary dark:text-primary-light hover:bg-primary/15 transition-colors shrink-0 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+            className="inline-flex items-center justify-center min-w-6 min-h-6 pointer-coarse:min-w-9 pointer-coarse:min-h-9 rounded text-primary dark:text-primary-light hover:bg-primary/15 transition-colors shrink-0 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
           >
             <ExternalLink size={10} aria-hidden="true" />
           </a>
@@ -608,7 +620,7 @@ export function CatalogQueuePreviewStrip({
           onOpenQueue();
         }}
         onDoubleClick={(e) => e.stopPropagation()}
-        className="flex items-center gap-1.5 min-w-0 flex-1 text-left cursor-pointer rounded hover:opacity-90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+        className="flex items-center gap-1.5 min-w-0 min-h-6 pointer-coarse:min-h-9 flex-1 text-left cursor-pointer rounded hover:opacity-90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
       >
         <ListChecks
           size={11}
@@ -637,7 +649,7 @@ export function CatalogQueuePreviewStrip({
           onDoubleClick={(e) => e.stopPropagation()}
           title={nextUrl ?? safeUrl}
           aria-label={t("queueOpenLinkAria", { title: nextTitle })}
-          className="inline-flex items-center justify-center rounded p-1 text-primary dark:text-primary-light hover:bg-primary/15 transition-colors shrink-0 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+          className="inline-flex items-center justify-center min-w-6 min-h-6 pointer-coarse:min-w-9 pointer-coarse:min-h-9 rounded text-primary dark:text-primary-light hover:bg-primary/15 transition-colors shrink-0 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
         >
           <ExternalLink size={11} aria-hidden="true" />
         </a>
@@ -691,7 +703,7 @@ export function CatalogSelectedQueueStrip({
             aria-label={t("queueOpenLinkAria", {
               title: selectedQueueTitle ?? "",
             })}
-            className="inline-flex items-center justify-center rounded p-0.5 text-primary dark:text-primary-light hover:bg-primary/15 transition-colors shrink-0"
+            className="inline-flex items-center justify-center min-w-6 min-h-6 pointer-coarse:min-w-9 pointer-coarse:min-h-9 rounded text-primary dark:text-primary-light hover:bg-primary/15 transition-colors shrink-0 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
           >
             <ExternalLink size={10} aria-hidden="true" />
           </a>
@@ -704,7 +716,7 @@ export function CatalogSelectedQueueStrip({
               onSelectQueueItem();
             }}
             onDoubleClick={(e) => e.stopPropagation()}
-            className="font-semibold text-primary dark:text-primary-light hover:underline cursor-pointer shrink-0"
+            className="inline-flex items-center min-h-6 pointer-coarse:min-h-9 px-1 rounded font-semibold text-primary dark:text-primary-light hover:underline cursor-pointer shrink-0 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
           >
             {selectedQueueTitle ? t("queueChangeBtn") : t("queuePickBtn")}
           </button>
@@ -746,7 +758,7 @@ export function CatalogSelectedQueueStrip({
             aria-label={t("queueOpenLinkAria", {
               title: selectedQueueTitle ?? "",
             })}
-            className="inline-flex items-center justify-center rounded p-1 text-primary dark:text-primary-light hover:bg-primary/15 transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+            className="inline-flex items-center justify-center min-w-6 min-h-6 pointer-coarse:min-w-9 pointer-coarse:min-h-9 rounded text-primary dark:text-primary-light hover:bg-primary/15 transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
           >
             <ExternalLink size={11} aria-hidden="true" />
           </a>
@@ -759,7 +771,7 @@ export function CatalogSelectedQueueStrip({
               onSelectQueueItem();
             }}
             onDoubleClick={(e) => e.stopPropagation()}
-            className="px-1.5 py-0.5 rounded font-semibold text-primary dark:text-primary-light hover:bg-primary/15 transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+            className="inline-flex items-center min-h-6 pointer-coarse:min-h-9 px-1.5 rounded font-semibold text-primary dark:text-primary-light hover:bg-primary/15 transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
           >
             {selectedQueueTitle ? t("queueChangeBtn") : t("queuePickBtn")}
           </button>
@@ -887,7 +899,7 @@ export function CatalogDebtInterestStrip({
           ? "bg-rose-500/10 border-rose-500/30 text-rose-800 dark:text-rose-200"
           : tone === "lastGraceDay"
             ? "bg-amber-500/10 border-amber-500/30 text-amber-800 dark:text-amber-200"
-            : "bg-surface/70 border-neutral-700/70 dark:bg-white/[0.04] dark:border-white/10 text-neutral-300",
+            : "bg-surface/70 border-neutral-700/70 dark:bg-white/4 dark:border-white/10 text-neutral-300",
         className,
       )}
     >

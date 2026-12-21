@@ -2,6 +2,8 @@ export {
   type ActiveFilterChip,
   ActiveFilterChips,
   type ActiveFilterChipsProps,
+  buildCommonFilterChips,
+  type CommonFilterChipDescriptors,
 } from "./ActiveFilterChips";
 export {
   BoardEmptyState,
@@ -13,6 +15,10 @@ export {
   useChecklistInlineEdit,
 } from "./ChecklistEditor";
 export { ColumnCompletedSection } from "./ColumnCompletedSection";
+export {
+  ColumnEmptyPlaceholder,
+  type ColumnEmptyPlaceholderProps,
+} from "./ColumnEmptyPlaceholder";
 export { ColumnFocusBadge } from "./ColumnFocusBadge";
 export { DailyScheduleBadge } from "./DailyScheduleBadge";
 export { FilterPopoverShell } from "./FilterPopoverShell";

@@ -44,9 +44,12 @@ export function ShowcaseBioEditor({
   const [isEditingBio, setIsEditingBio] = useState(false);
   const [isPending, startTransition] = useTransition();
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const editButtonRef = useRef<HTMLButtonElement>(null);
+  const shouldRestoreFocusRef = useRef(false);
 
   useEffect(() => {
     if (isVisitorMode) {
+      shouldRestoreFocusRef.current = false;
       setIsEditingBio(false);
     }
   }, [isVisitorMode]);
@@ -65,11 +68,15 @@ export function ShowcaseBioEditor({
         const len = el.value.length;
         el.setSelectionRange(len, len);
       }
+    } else if (shouldRestoreFocusRef.current) {
+      shouldRestoreFocusRef.current = false;
+      editButtonRef.current?.focus();
     }
   }, [isEditingBio]);
 
   const handleCancelBio = () => {
     setDraftBio(resolvedBio);
+    shouldRestoreFocusRef.current = true;
     setIsEditingBio(false);
   };
 
@@ -77,6 +84,7 @@ export function ShowcaseBioEditor({
     const trimmed = draftBio.trim();
     if (trimmed === resolvedBio.trim()) {
       setDraftBio(resolvedBio);
+      shouldRestoreFocusRef.current = true;
       setIsEditingBio(false);
       return;
     }
@@ -88,6 +96,7 @@ export function ShowcaseBioEditor({
         return;
       }
       updateUserPartial({ bio: trimmed });
+      shouldRestoreFocusRef.current = true;
       setIsEditingBio(false);
       toast.success(t("bioSaved"));
       useUserStore.getState().triggerAchievementCheck();
@@ -161,7 +170,7 @@ export function ShowcaseBioEditor({
     <div className="flex items-start gap-2 group w-full max-w-xl mt-1 min-w-0">
       <p
         className={cn(
-          "text-body-s leading-relaxed min-w-0 flex-1 break-words",
+          "text-body-s leading-relaxed min-w-0 flex-1 wrap-break-word",
           resolvedBio ? "text-neutral-200" : "text-neutral-400 italic",
         )}
       >
@@ -174,6 +183,7 @@ export function ShowcaseBioEditor({
       </p>
       {!isVisitorMode && (
         <button
+          ref={editButtonRef}
           type="button"
           onClick={() => {
             setDraftBio(resolvedBio);
@@ -181,7 +191,7 @@ export function ShowcaseBioEditor({
           }}
           className={cn(
             APP_ACTION_GHOST,
-            "px-2 py-0.5 text-tiny text-neutral-300 shrink-0",
+            "min-h-6 pointer-coarse:min-h-9 px-2.5 py-1 text-label-g text-neutral-300 shrink-0",
           )}
           title={t("editBio")}
         >

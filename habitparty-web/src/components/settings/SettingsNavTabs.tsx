@@ -34,6 +34,7 @@ export function SettingsNavTabs({ activeTab }: SettingsNavTabsProps) {
   const [isPending, startTransition] = useTransition();
   const [pendingTab, setPendingTab] = useState<SettingsTabId | null>(null);
   const prevActiveTabRef = useRef(activeTab);
+  const activeLinkRef = useRef<HTMLAnchorElement>(null);
 
   useEffect(() => {
     if (prevActiveTabRef.current !== activeTab) {
@@ -41,6 +42,10 @@ export function SettingsNavTabs({ activeTab }: SettingsNavTabsProps) {
       clearAllDirty();
     }
     setPendingTab(null);
+    activeLinkRef.current?.scrollIntoView({
+      inline: "nearest",
+      block: "nearest",
+    });
   }, [activeTab, clearAllDirty]);
 
   const visualActiveTab = isPending && pendingTab ? pendingTab : activeTab;
@@ -70,7 +75,7 @@ export function SettingsNavTabs({ activeTab }: SettingsNavTabsProps) {
       aria-label={t("navAria")}
       className={cn(
         APP_SEGMENT_CONTAINER,
-        "flex items-center overflow-x-auto custom-scrollbar w-full",
+        "flex items-center overflow-x-auto custom-scrollbar horizontal-scroll-fade w-full py-1 px-1",
       )}
     >
       {SETTINGS_TABS.map((tab) => {
@@ -83,6 +88,7 @@ export function SettingsNavTabs({ activeTab }: SettingsNavTabsProps) {
         return (
           <Link
             key={tab.id}
+            ref={tab.id === activeTab ? activeLinkRef : undefined}
             href={href}
             scroll={false}
             data-settings-nav-mode="push"
@@ -90,7 +96,7 @@ export function SettingsNavTabs({ activeTab }: SettingsNavTabsProps) {
             aria-busy={isTabLoading || undefined}
             onClick={(e) => handleTabClick(e, tab.id, href)}
             className={cn(
-              "inline-flex items-center gap-2 rounded-md transition-colors duration-150 whitespace-nowrap shrink-0 select-none px-3.5 py-1.5 text-xs sm:text-sm outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
+              "inline-flex items-center gap-2 rounded-md transition-colors duration-150 whitespace-nowrap shrink-0 select-none px-3.5 py-1.5 pointer-coarse:min-h-10 text-xs sm:text-sm outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
               isActive ? APP_SEGMENT_ACTIVE : APP_SEGMENT_INACTIVE,
             )}
           >

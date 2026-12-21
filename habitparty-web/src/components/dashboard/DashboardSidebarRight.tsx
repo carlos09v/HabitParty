@@ -19,15 +19,6 @@ export async function DashboardSidebarRight({
   balance = 0,
   locale,
   rawTransactions,
-  weeklyEarnings,
-  weeklySpent,
-  bars,
-  rewardsBridge,
-  transactions,
-  tasks,
-  activities,
-  records,
-  friendsOverview,
 }: DashboardSidebarRightProps) {
   const t = await getTranslations("dashboard.sidebarRight");
 
@@ -45,15 +36,6 @@ export async function DashboardSidebarRight({
         balance={balance}
         locale={locale}
         rawTransactions={rawTransactions}
-        weeklyEarnings={weeklyEarnings}
-        weeklySpent={weeklySpent}
-        bars={bars}
-        rewardsBridge={rewardsBridge}
-        transactions={transactions}
-        tasks={tasks}
-        activities={activities}
-        records={records}
-        friendsOverview={friendsOverview}
       />
     </DashboardRightRail>
   );

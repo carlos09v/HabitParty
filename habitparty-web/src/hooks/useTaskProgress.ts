@@ -1,3 +1,4 @@
+import { useCallback } from "react";
 import type { Task } from "@/types/task";
 import type { UseTaskProgressOptions } from "@/types/task-ui";
 
@@ -16,14 +17,17 @@ export function useTaskProgress(
   const completed = Boolean(task.completed);
   const habitScore = (task.positiveCount ?? 0) - (task.negativeCount ?? 0);
 
-  const toggleCompleted = () => {
+  const toggleCompleted = useCallback(() => {
     const next = !completed;
     return onToggle?.(task.id, next);
-  };
+  }, [completed, onToggle, task.id]);
 
-  const changeHabit = (delta: number) => {
-    return onHabitChange?.(task.id, delta);
-  };
+  const changeHabit = useCallback(
+    (delta: number) => {
+      return onHabitChange?.(task.id, delta);
+    },
+    [onHabitChange, task.id],
+  );
 
   const isHabit = (task.type || "").toLowerCase() === "habit";
 

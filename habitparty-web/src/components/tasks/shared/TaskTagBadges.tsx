@@ -35,10 +35,8 @@ export function TaskTagBadges({
       <span className="inline-flex items-center gap-1 min-w-0 max-w-full">
         <span
           className={cn(
-            "inline-flex items-center min-w-0 rounded-sm font-medium bg-surface/80 dark:bg-white/6 text-neutral-300 leading-none",
-            isCompact
-              ? "h-4.5 px-1.5 text-label-s font-normal"
-              : "h-4.5 px-1.5 text-tiny",
+            "inline-flex items-center min-w-0 rounded-sm bg-surface/80 dark:bg-white/6 text-neutral-300 leading-none h-4.5 px-1.5 text-tiny",
+            isCompact ? "font-normal" : "font-medium",
           )}
           title={primaryTitle || primaryLabel || t("defaultCategory")}
         >
@@ -48,10 +46,8 @@ export function TaskTagBadges({
         {hasExtraTags && extraTagsCount > 0 && (
           <span
             className={cn(
-              "inline-flex items-center justify-center rounded-sm font-medium bg-surface/80 dark:bg-white/6 text-neutral-400 shrink-0 select-none leading-none tabular-nums",
-              isCompact
-                ? "h-4.5 px-1 text-label-s font-normal"
-                : "h-4.5 px-1.5 text-tiny",
+              "inline-flex items-center justify-center rounded-sm bg-surface/80 dark:bg-white/6 text-neutral-400 shrink-0 select-none leading-none tabular-nums h-4.5 text-tiny",
+              isCompact ? "px-1 font-normal" : "px-1.5 font-medium",
             )}
             title={extraTagsTitle}
           >
@@ -77,8 +73,8 @@ export function TaskTagBadges({
       {hasExtraTags && extraTagsCount > 0 && (
         <span
           className={cn(
-            "rounded font-medium bg-surface/80 dark:bg-white/5 border border-neutral-700/60 dark:border-white/10 text-neutral-400 shrink-0 select-none tabular-nums",
-            isCompact ? "px-1 py-0.5 text-label-s" : "px-1.5 py-0.5 text-tiny",
+            "rounded font-medium bg-surface/80 dark:bg-white/5 border border-neutral-700/60 dark:border-white/10 text-neutral-400 shrink-0 select-none tabular-nums py-0.5 text-tiny",
+            isCompact ? "px-1" : "px-1.5",
           )}
           title={extraTagsTitle}
         >

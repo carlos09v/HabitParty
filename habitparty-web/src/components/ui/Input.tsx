@@ -104,7 +104,7 @@ export function Input({
           <button
             type="button"
             onClick={() => setIsPasswordVisible(!isPasswordVisible)}
-            className="absolute right-3.5 text-neutral-400 hover:text-primary dark:hover:text-gold transition-colors p-1 rounded-md outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring cursor-pointer"
+            className="absolute right-2 min-w-7 min-h-7 pointer-coarse:min-w-10 pointer-coarse:min-h-10 flex items-center justify-center text-neutral-400 hover:text-primary dark:hover:text-gold transition-colors p-1 rounded-md outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring cursor-pointer"
             aria-label={
               isPasswordVisible ? t("hidePassword") : t("showPassword")
             }

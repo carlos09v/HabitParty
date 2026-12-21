@@ -64,6 +64,7 @@ export interface DashboardRewardGoalSummary {
 
 export interface DashboardRewardsBridgeSummary {
   redeemableCount: number;
+  rewardPrices?: number[];
   totalRewardsCount: number;
   inventoryAvailableCount: number;
   hardcoreDebtsCount?: number;
@@ -141,14 +142,10 @@ export interface DashboardAdvancedFilters {
 }
 
 export interface DashboardMainProps {
-  initialTasks?: Task[];
   workspaces?: DashboardWorkspaceOption[];
   activeWorkspaceId?: string;
   initialAllColumns?: DashboardColumnOption[];
   initialVisibleColumnIds?: string[];
-  transactions?: DashboardTransactionSummary[];
-  focusActivities?: FocusActivity[];
-  focusRecords?: DashboardFocusRecordSummary[];
   user?: DashboardUserSummary | null;
   timeZone?: string | null;
   debtAlertSlot?: ReactNode;
@@ -219,16 +216,7 @@ export interface DashboardWidgetsDataProps {
   timeZone?: string | null;
   balance?: number;
   locale?: AppLocale;
-  rawTransactions?: TransactionHistoryDTO[];
-  weeklyEarnings?: number;
-  weeklySpent?: number;
-  bars?: EconomyBarData[];
-  rewardsBridge?: DashboardRewardsBridgeSummary;
-  transactions?: DashboardTransactionSummary[];
-  tasks?: WeeklyCalendarTaskSummary[];
-  activities?: FocusActivity[];
-  records?: DashboardFocusRecordSummary[];
-  friendsOverview?: FriendsOverviewData | null;
+  rawTransactions: TransactionHistoryDTO[];
 }
 
 export type DashboardSidebarRightProps = DashboardWidgetsDataProps;
@@ -243,6 +231,7 @@ export interface DashboardRightRailProps {
 }
 
 export interface WeeklyCalendarProps {
+  userId?: string | null;
   transactions?: DashboardTransactionSummary[];
   tasks?: WeeklyCalendarTaskSummary[];
   records?: DashboardFocusRecordSummary[];
@@ -250,6 +239,7 @@ export interface WeeklyCalendarProps {
 }
 
 export interface ActivitiesWidgetProps {
+  userId?: string | null;
   activities?: FocusActivity[];
   records?: DashboardFocusRecordSummary[];
   initialIsPremium?: boolean;

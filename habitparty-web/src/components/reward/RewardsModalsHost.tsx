@@ -3,6 +3,7 @@
 import { CheckCircle2, LayoutTemplate } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
+import type { ReactNode } from "react";
 import type { RewardStarterTemplate } from "@/components/reward/RewardsCatalogView";
 import { BaseModal } from "@/components/ui/BaseModal";
 import { ContextMenu, type ContextMenuItem } from "@/components/ui/ContextMenu";
@@ -15,6 +16,8 @@ import type {
   RewardQueueItemDTO,
 } from "@/types/reward";
 import { formatCoins } from "@/utils";
+import { isDebtReward } from "@/utils/rewardGrouping";
+import { isMysteryBoxReward } from "@/utils/rewardMapper";
 
 const RewardFormModal = dynamic(
   () =>
@@ -169,6 +172,61 @@ export function RewardsModalsHost({
   onConfirmPartialPayment,
 }: RewardsModalsHostProps) {
   const t = useTranslations("rewards.container");
+  const editQueueTarget = editingReward ?? editingGroup?.variants[0] ?? null;
+  const canOpenQueueForEditedTarget = Boolean(
+    editQueueTarget &&
+      !isDebtReward(editQueueTarget) &&
+      !isMysteryBoxReward(editQueueTarget.type),
+  );
+
+  const renderDeleteConfirmationModal = (params: {
+    title: string;
+    description: ReactNode;
+    confirmText: string;
+    cancelText: string;
+    hasHistory?: boolean;
+    isCheckingHistory?: boolean;
+    checkboxChecked: boolean;
+    onCheckboxChange: (value: boolean) => void;
+    onClose: () => void;
+    onConfirm: () => Promise<void> | void;
+  }) => (
+    <ConfirmationModal
+      isOpen
+      title={params.title}
+      description={
+        <div className="flex flex-col gap-1.5">
+          <span>{params.description}</span>
+          {params.isCheckingHistory && (
+            <span className="text-tiny text-neutral-400">
+              {t("deleteModal.checkingHistory")}
+            </span>
+          )}
+        </div>
+      }
+      confirmText={params.confirmText}
+      cancelText={params.cancelText}
+      variant="danger"
+      isLoading={isDeleting}
+      confirmDisabled={Boolean(params.isCheckingHistory)}
+      checkboxLabel={
+        params.hasHistory ? t("deleteModal.deleteHistoryLabel") : undefined
+      }
+      checkboxHint={
+        params.hasHistory
+          ? t(
+              isGamified
+                ? "deleteModal.deleteHistoryHint"
+                : "deleteModal.deleteHistoryHintProductivity",
+            )
+          : undefined
+      }
+      checkboxChecked={params.checkboxChecked}
+      onCheckboxChange={params.onCheckboxChange}
+      onClose={() => !isDeleting && params.onClose()}
+      onConfirm={params.onConfirm}
+    />
+  );
 
   return (
     <>
@@ -196,21 +254,11 @@ export function RewardsModalsHost({
           onSuccess={onRewardSuccess}
           onGroupSuccess={onRewardGroupSuccess}
           onOpenQueue={
-            editingReward || editingGroup
+            canOpenQueueForEditedTarget && editQueueTarget
               ? () => {
-                  const target = editingReward ?? editingGroup?.variants[0];
                   const grp = editingGroup ?? undefined;
-                  const targetRewardType = target?.type;
-                  if (
-                    targetRewardType === "MysteryBox" ||
-                    targetRewardType === "MISTERY_BOX"
-                  ) {
-                    return;
-                  }
                   onCloseFormModal();
-                  if (target) {
-                    onOpenQueueModal(target, grp);
-                  }
+                  onOpenQueueModal(editQueueTarget, grp);
                 }
               : undefined
           }
@@ -230,100 +278,44 @@ export function RewardsModalsHost({
         />
       )}
 
-      {rewardToDelete && (
-        <ConfirmationModal
-          isOpen={Boolean(rewardToDelete)}
-          title={t("deleteModal.title")}
-          description={
-            <div className="flex flex-col gap-1.5">
-              <span>
-                {t.rich("deleteModal.description", {
-                  title: rewardToDelete.reward.title,
-                  bold: (chunks) => (
-                    <strong className="text-neutral-100">{chunks}</strong>
-                  ),
-                })}
-              </span>
-              {rewardToDelete.isCheckingHistory && (
-                <span className="text-tiny text-neutral-400">
-                  {t("deleteModal.checkingHistory")}
-                </span>
-              )}
-            </div>
-          }
-          confirmText={t("deleteModal.confirmText")}
-          cancelText={t("deleteModal.cancelText")}
-          variant="danger"
-          isLoading={isDeleting}
-          confirmDisabled={Boolean(rewardToDelete.isCheckingHistory)}
-          checkboxLabel={
-            rewardToDelete.hasHistory
-              ? t("deleteModal.deleteHistoryLabel")
-              : undefined
-          }
-          checkboxHint={
-            rewardToDelete.hasHistory
-              ? t(
-                  isGamified
-                    ? "deleteModal.deleteHistoryHint"
-                    : "deleteModal.deleteHistoryHintProductivity",
-                )
-              : undefined
-          }
-          checkboxChecked={deleteRewardHistory}
-          onCheckboxChange={setDeleteRewardHistory}
-          onClose={() => !isDeleting && onCloseDeleteReward()}
-          onConfirm={onConfirmDeleteReward}
-        />
-      )}
+      {rewardToDelete &&
+        renderDeleteConfirmationModal({
+          title: t("deleteModal.title"),
+          description: t.rich("deleteModal.description", {
+            title: rewardToDelete.reward.title,
+            bold: (chunks) => (
+              <strong className="text-neutral-100">{chunks}</strong>
+            ),
+          }),
+          confirmText: t("deleteModal.confirmText"),
+          cancelText: t("deleteModal.cancelText"),
+          hasHistory: rewardToDelete.hasHistory,
+          isCheckingHistory: rewardToDelete.isCheckingHistory,
+          checkboxChecked: deleteRewardHistory,
+          onCheckboxChange: setDeleteRewardHistory,
+          onClose: onCloseDeleteReward,
+          onConfirm: onConfirmDeleteReward,
+        })}
 
-      {groupToDelete && (
-        <ConfirmationModal
-          isOpen={Boolean(groupToDelete)}
-          title={t("deleteGroupModal.title")}
-          description={
-            <div className="flex flex-col gap-1.5">
-              <span>
-                {t.rich("deleteGroupModal.description", {
-                  title: groupToDelete.displayTitle,
-                  count: groupToDelete.variants.length,
-                  bold: (chunks) => (
-                    <strong className="text-neutral-100">{chunks}</strong>
-                  ),
-                })}
-              </span>
-              {groupToDelete.isCheckingHistory && (
-                <span className="text-tiny text-neutral-400">
-                  {t("deleteModal.checkingHistory")}
-                </span>
-              )}
-            </div>
-          }
-          confirmText={t("deleteGroupModal.confirmText")}
-          cancelText={t("deleteGroupModal.cancelText")}
-          variant="danger"
-          isLoading={isDeleting}
-          confirmDisabled={Boolean(groupToDelete.isCheckingHistory)}
-          checkboxLabel={
-            groupToDelete.hasHistory
-              ? t("deleteModal.deleteHistoryLabel")
-              : undefined
-          }
-          checkboxHint={
-            groupToDelete.hasHistory
-              ? t(
-                  isGamified
-                    ? "deleteModal.deleteHistoryHint"
-                    : "deleteModal.deleteHistoryHintProductivity",
-                )
-              : undefined
-          }
-          checkboxChecked={deleteGroupHistory}
-          onCheckboxChange={setDeleteGroupHistory}
-          onClose={() => !isDeleting && onCloseDeleteGroup()}
-          onConfirm={onConfirmDeleteGroup}
-        />
-      )}
+      {groupToDelete &&
+        renderDeleteConfirmationModal({
+          title: t("deleteGroupModal.title"),
+          description: t.rich("deleteGroupModal.description", {
+            title: groupToDelete.displayTitle,
+            count: groupToDelete.variants.length,
+            bold: (chunks) => (
+              <strong className="text-neutral-100">{chunks}</strong>
+            ),
+          }),
+          confirmText: t("deleteGroupModal.confirmText"),
+          cancelText: t("deleteGroupModal.cancelText"),
+          hasHistory: groupToDelete.hasHistory,
+          isCheckingHistory: groupToDelete.isCheckingHistory,
+          checkboxChecked: deleteGroupHistory,
+          onCheckboxChange: setDeleteGroupHistory,
+          onClose: onCloseDeleteGroup,
+          onConfirm: onConfirmDeleteGroup,
+        })}
 
       {pendingPurchaseWithDebtWarning && (
         <ConfirmationModal
@@ -439,7 +431,7 @@ export function RewardsModalsHost({
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <span
-                      className="inline-flex items-center justify-center size-9 rounded-lg bg-surface dark:bg-white/[0.06] border border-neutral-700/75 dark:border-white/12 text-primary dark:text-primary-light shrink-0"
+                      className="inline-flex items-center justify-center size-9 rounded-lg bg-surface dark:bg-white/6 border border-neutral-700/75 dark:border-white/12 text-primary dark:text-primary-light shrink-0"
                       aria-hidden="true"
                     >
                       <TplIcon size={17} />

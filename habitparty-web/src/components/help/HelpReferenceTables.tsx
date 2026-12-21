@@ -34,6 +34,7 @@ interface HelpTableMeta {
 
 export interface ResolvedHelpTable extends HelpTableMeta {
   entry: HelpTableEntry;
+  originalRowCount: number;
 }
 
 const HELP_TABLE_DEFINITIONS: readonly HelpTableMeta[] = [
@@ -143,7 +144,7 @@ export function filterHelpTables(
     if (!matchesCategory) continue;
 
     if (!normalizedQuery) {
-      results.push({ ...def, entry });
+      results.push({ ...def, entry, originalRowCount: entry.rows.length });
       continue;
     }
 
@@ -152,7 +153,7 @@ export function filterHelpTables(
       normalizeSearchText(entry.description).includes(normalizedQuery);
 
     if (titleMatch) {
-      results.push({ ...def, entry });
+      results.push({ ...def, entry, originalRowCount: entry.rows.length });
       continue;
     }
 
@@ -169,6 +170,7 @@ export function filterHelpTables(
           ...entry,
           rows: matchingRows,
         },
+        originalRowCount: entry.rows.length,
       });
     }
   }
@@ -203,7 +205,7 @@ export function HelpReferenceTables({
       type="button"
       onClick={onToggleExpanded}
       aria-expanded={isExpanded}
-      aria-controls={panelId}
+      aria-controls={isExpanded ? panelId : undefined}
       className={cn(APP_ACTION_SECONDARY, "whitespace-nowrap shrink-0")}
     >
       <span>
@@ -255,6 +257,8 @@ export function HelpReferenceTables({
         >
           {tables.map((table) => {
             const Icon = table.icon;
+            const isFilteredRows =
+              table.entry.rows.length < table.originalRowCount;
             return (
               <HelpReferenceTable
                 key={table.id}
@@ -270,6 +274,18 @@ export function HelpReferenceTables({
                 highlightColorClass={table.highlightColorClass}
                 secondaryBoldColumnIndex={table.secondaryBoldColumnIndex}
                 monoColumnIndexes={table.monoColumnIndexes}
+                filteredRowsIndicator={
+                  isFilteredRows
+                    ? {
+                        shown: table.entry.rows.length,
+                        total: table.originalRowCount,
+                        ariaLabel: t("filteredRowsAria", {
+                          shown: table.entry.rows.length,
+                          total: table.originalRowCount,
+                        }),
+                      }
+                    : undefined
+                }
               />
             );
           })}

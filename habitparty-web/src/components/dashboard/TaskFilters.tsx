@@ -17,6 +17,7 @@ import { TaskAdvancedFilterPopover } from "@/components/dashboard/filters/TaskAd
 import {
   type ActiveFilterChip,
   ActiveFilterChips,
+  buildCommonFilterChips,
 } from "@/components/tasks/shared";
 import {
   APP_ACTION_PRIMARY,
@@ -44,7 +45,6 @@ import type { TaskFiltersProps } from "@/types/dashboard";
 import type { TaskFilterType } from "@/types/task";
 import { cn } from "@/utils";
 import { formatShortDate } from "@/utils/date";
-import { getTagLeafLabel } from "@/utils/tags";
 import { preloadCreateTaskModalChunk } from "@/utils/taskChunkPreload";
 
 export function TaskFilters({
@@ -74,7 +74,8 @@ export function TaskFilters({
   const locale = useLocale() as AppLocale;
   const { dateFormat } = useDateFormat();
   const { isGamified } = useExperienceMode();
-  const userTimeZone = useUserStore((s) => s.user?.timezone) ?? timeZone;
+  const storeTimeZone = useUserStore((s) => s.user?.timezone);
+  const userTimeZone = timeZone ?? storeTimeZone;
   const hasMultipleWorkspaces = workspaces.length > 1;
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const advancedPopoverId = useId();
@@ -345,54 +346,47 @@ export function TaskFilters({
       });
     }
 
-    if (advancedFilters.taskType !== "all") {
-      const typeLabel =
-        taskTypeOptions.find((o) => o.value === advancedFilters.taskType)
-          ?.label ?? advancedFilters.taskType;
-      chips.push({
-        key: "taskType",
-        label: t("taskTypeLabel"),
-        value: typeLabel,
-        onRemove: () =>
-          onAdvancedFiltersChange?.({ ...advancedFilters, taskType: "all" }),
-      });
-    }
-
-    if (advancedFilters.difficulty !== "all") {
-      const diffLabel =
-        difficultyOptions.find((o) => o.value === advancedFilters.difficulty)
-          ?.label ?? advancedFilters.difficulty;
-      chips.push({
-        key: "difficulty",
-        label: isGamified ? t("difficultyLabel") : t("effortLabel"),
-        value: diffLabel,
-        onRemove: () =>
-          onAdvancedFiltersChange?.({ ...advancedFilters, difficulty: "all" }),
-      });
-    }
-
-    if (advancedFilters.priority !== "all") {
-      const priorityLabel =
-        priorityOptions.find((o) => o.value === advancedFilters.priority)
-          ?.label ?? advancedFilters.priority;
-      chips.push({
-        key: "priority",
-        label: t("priorityLabel"),
-        value: priorityLabel,
-        onRemove: () =>
-          onAdvancedFiltersChange?.({ ...advancedFilters, priority: "all" }),
-      });
-    }
-
-    if (advancedFilters.tag !== null) {
-      chips.push({
-        key: "tag",
-        label: t("tagLabel"),
-        value: `#${getTagLeafLabel(advancedFilters.tag)}`,
-        onRemove: () =>
-          onAdvancedFiltersChange?.({ ...advancedFilters, tag: null }),
-      });
-    }
+    chips.push(
+      ...buildCommonFilterChips({
+        taskType: {
+          value: advancedFilters.taskType,
+          label: t("taskTypeLabel"),
+          displayValue:
+            taskTypeOptions.find((o) => o.value === advancedFilters.taskType)
+              ?.label ?? advancedFilters.taskType,
+          onRemove: () =>
+            onAdvancedFiltersChange?.({ ...advancedFilters, taskType: "all" }),
+        },
+        difficulty: {
+          value: advancedFilters.difficulty,
+          label: isGamified ? t("difficultyLabel") : t("effortLabel"),
+          displayValue:
+            difficultyOptions.find(
+              (o) => o.value === advancedFilters.difficulty,
+            )?.label ?? advancedFilters.difficulty,
+          onRemove: () =>
+            onAdvancedFiltersChange?.({
+              ...advancedFilters,
+              difficulty: "all",
+            }),
+        },
+        priority: {
+          value: advancedFilters.priority,
+          label: t("priorityLabel"),
+          displayValue:
+            priorityOptions.find((o) => o.value === advancedFilters.priority)
+              ?.label ?? advancedFilters.priority,
+          onRemove: () =>
+            onAdvancedFiltersChange?.({ ...advancedFilters, priority: "all" }),
+        },
+        tag: {
+          value: advancedFilters.tag,
+          label: t("tagLabel"),
+          onRemove: () =>
+            onAdvancedFiltersChange?.({ ...advancedFilters, tag: null }),
+        },
+      }),
+    );
 
     if (advancedFilters.hideCompleted) {
       chips.push({
@@ -407,18 +401,23 @@ export function TaskFilters({
       });
     }
 
-    if (advancedFilters.sortBy !== "default") {
-      const sortLabel =
-        sortOptions.find((o) => o.value === advancedFilters.sortBy)?.label ??
-        advancedFilters.sortBy;
-      chips.push({
-        key: "sortBy",
-        label: t("sortByLabel"),
-        value: sortLabel,
-        onRemove: () =>
-          onAdvancedFiltersChange?.({ ...advancedFilters, sortBy: "default" }),
-      });
-    }
+    chips.push(
+      ...buildCommonFilterChips({
+        sortBy: {
+          isActive: advancedFilters.sortBy !== "default",
+          key: "sortBy",
+          label: t("sortByLabel"),
+          displayValue:
+            sortOptions.find((o) => o.value === advancedFilters.sortBy)
+              ?.label ?? advancedFilters.sortBy,
+          onRemove: () =>
+            onAdvancedFiltersChange?.({
+              ...advancedFilters,
+              sortBy: "default",
+            }),
+        },
+      }),
+    );
 
     return chips;
   }, [
@@ -515,10 +514,10 @@ export function TaskFilters({
           </div>
         </div>
 
-        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 ml-auto flex-wrap">
+        <div className="flex items-center gap-1.5 sm:gap-2 w-full @4xl:w-auto @4xl:shrink-0 @4xl:ml-auto flex-wrap">
           {/* Busca rápida inline (largura estável sem layout shift ao focar) */}
           {onSearchQueryChange && (
-            <div className="relative flex items-center">
+            <div className="relative flex items-center flex-1 min-w-36 @4xl:flex-initial">
               <Search
                 size={13}
                 className="absolute left-2.5 text-neutral-400 pointer-events-none"
@@ -531,7 +530,7 @@ export function TaskFilters({
                 onChange={(e) => onSearchQueryChange(e.target.value)}
                 placeholder={t("searchPlaceholder")}
                 aria-label={t("searchAriaLabel")}
-                className="w-40 sm:w-48 transition-colors duration-150 pl-7 pr-7 py-1.5 rounded-lg bg-card dark:bg-surface/65 border border-neutral-600/65 dark:border-white/12 hover:border-neutral-500 dark:hover:border-white/20 focus:border-focus-ring focus-visible:ring-2 focus-visible:ring-focus-ring text-xs text-neutral-100 placeholder:text-neutral-400 outline-hidden [&::-webkit-search-cancel-button]:appearance-none"
+                className="w-full @4xl:w-48 transition-colors duration-150 pl-7 pr-7 py-1.5 pointer-coarse:min-h-10 rounded-lg bg-card dark:bg-surface/65 border border-neutral-600/65 dark:border-white/12 hover:border-neutral-500 dark:hover:border-white/20 focus:border-focus-ring focus-visible:ring-2 focus-visible:ring-focus-ring text-xs text-neutral-100 placeholder:text-neutral-400 outline-hidden [&::-webkit-search-cancel-button]:appearance-none"
               />
               {searchQuery ? (
                 <button
@@ -543,7 +542,7 @@ export function TaskFilters({
                   <X size={12} aria-hidden="true" />
                 </button>
               ) : (
-                <kbd className="hidden sm:inline-flex items-center justify-center absolute right-2 px-1 py-0.5 text-tiny leading-none font-mono font-semibold text-neutral-400 bg-surface dark:bg-white/[0.06] border border-neutral-700/75 dark:border-white/10 rounded pointer-events-none select-none">
+                <kbd className="hidden sm:inline-flex items-center justify-center absolute right-2 px-1 py-0.5 text-tiny leading-none font-mono font-semibold text-neutral-400 bg-surface dark:bg-white/6 border border-neutral-700/75 dark:border-white/10 rounded pointer-events-none select-none">
                   /
                 </kbd>
               )}
@@ -567,12 +566,12 @@ export function TaskFilters({
                   : advancedFilters.workspaceId
               }
               onChange={(val) => handleWorkspaceChange(val || "all")}
-              className="max-w-[175px]"
+              className="max-w-44"
               dropdownClassName="w-56"
               triggerClassName={cn(
                 "px-2.5 py-1.5 transition-colors",
                 advancedFilters.workspaceId === "all" &&
-                  "bg-card dark:bg-surface/55 hover:bg-card-hover dark:hover:bg-surface/80 border-neutral-700/75 dark:border-white/[0.09] text-neutral-300 hover:text-neutral-50",
+                  "bg-card dark:bg-surface/55 hover:bg-card-hover dark:hover:bg-surface/80 border-neutral-700/75 dark:border-white/9 text-neutral-300 hover:text-neutral-50",
               )}
             />
           )}
@@ -584,10 +583,10 @@ export function TaskFilters({
             aria-label={t("quickHideCompletedAria")}
             title={t("quickHideCompleted")}
             className={cn(
-              "inline-flex items-center gap-1.5 rounded-lg border font-medium transition-colors duration-150 whitespace-nowrap cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring px-2.5 py-1.5 text-xs",
+              "inline-flex items-center justify-center gap-1.5 rounded-lg border font-medium transition-colors duration-150 whitespace-nowrap cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring px-2.5 py-1.5 pointer-coarse:min-h-10 pointer-coarse:min-w-10 text-xs",
               advancedFilters.hideCompleted
-                ? "bg-emerald-500/12 border-emerald-600/40 text-emerald-800 dark:bg-emerald-500/12 dark:border-emerald-400/40 dark:text-emerald-300 font-semibold"
-                : "bg-card dark:bg-surface/55 hover:bg-card-hover dark:hover:bg-surface/80 border-neutral-700/75 dark:border-white/[0.09] text-neutral-300 hover:text-neutral-50",
+                ? "bg-primary/12 border-primary/45 text-primary dark:bg-primary/25 dark:border-primary-light/45 dark:text-primary-light font-semibold"
+                : "bg-card dark:bg-surface/55 hover:bg-card-hover dark:hover:bg-surface/80 border-neutral-700/75 dark:border-white/9 text-neutral-300 hover:text-neutral-50",
             )}
           >
             <EyeOff size={14} className="shrink-0" aria-hidden="true" />
@@ -606,10 +605,10 @@ export function TaskFilters({
               aria-controls={advancedPopoverId}
               aria-label={t("openAdvancedAria")}
               className={cn(
-                "flex items-center gap-1.5 rounded-lg border transition-colors duration-150 shrink-0 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring cursor-pointer p-1.5 sm:p-2 text-xs",
+                "flex items-center justify-center gap-1.5 rounded-lg border transition-colors duration-150 shrink-0 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring cursor-pointer p-1.5 sm:p-2 pointer-coarse:min-h-10 pointer-coarse:min-w-10 text-xs",
                 activeFiltersCount > 0
                   ? "bg-primary/12 border-primary/45 text-primary dark:bg-primary/25 dark:border-primary-light/45 dark:text-primary-light font-semibold"
-                  : "bg-card dark:bg-surface/55 hover:bg-card-hover dark:hover:bg-surface/80 border-neutral-700/75 dark:border-white/[0.09] text-neutral-300 hover:text-neutral-50",
+                  : "bg-card dark:bg-surface/55 hover:bg-card-hover dark:hover:bg-surface/80 border-neutral-700/75 dark:border-white/9 text-neutral-300 hover:text-neutral-50",
               )}
             >
               <SlidersHorizontal
@@ -661,7 +660,7 @@ export function TaskFilters({
               return (
                 <>
                   <span
-                    className="hidden sm:block h-5 w-px bg-neutral-700/70 dark:bg-white/10"
+                    className="hidden @4xl:block h-5 w-px bg-neutral-700/70 dark:bg-white/10"
                     aria-hidden="true"
                   />
                   <button

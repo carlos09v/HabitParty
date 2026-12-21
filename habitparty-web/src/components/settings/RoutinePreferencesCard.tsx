@@ -8,6 +8,7 @@ import { updateUserProfileAction } from "@/actions/userActions";
 import { useRegisterSettingsDirty } from "@/components/settings/SettingsDirtyContext";
 import { SettingsOptionGrid } from "@/components/settings/SettingsOptionGrid";
 import { SettingsSaveButton } from "@/components/settings/SettingsSaveButton";
+import { APP_ACTION_SECONDARY } from "@/components/ui/appActionStyles";
 import {
   DAILY_FOCUS_GOAL_OPTIONS,
   DISCIPLINE_STYLE_OPTIONS,
@@ -118,6 +119,7 @@ export function RoutinePreferencesCard({
 
   const {
     values,
+    setValues,
     setField,
     markSaved,
     isDirty: hasChanges,
@@ -136,6 +138,7 @@ export function RoutinePreferencesCard({
   const [customGoalDraft, setCustomGoalDraft] = useState<string>(
     dailyGoal !== null ? String(dailyGoal) : "",
   );
+  const [goalAnnouncement, setGoalAnnouncement] = useState<string>("");
   const [isPending, startTransition] = useTransition();
 
   useEffect(() => {
@@ -245,10 +248,27 @@ export function RoutinePreferencesCard({
       return;
     }
     if (primaryGoals.length >= MAX_PRIMARY_GOALS) {
+      const removed = primaryGoals[0];
       setField("primaryGoals", [...primaryGoals.slice(1), goalId]);
+      setGoalAnnouncement(
+        t("goalReplacedAnnouncement", {
+          removed: t(`goals.${removed}`),
+          added: t(`goals.${goalId}`),
+        }),
+      );
       return;
     }
+    setGoalAnnouncement("");
     setField("primaryGoals", [...primaryGoals, goalId]);
+  };
+
+  const handleDiscard = () => {
+    if (isPending) return;
+    setValues(persisted);
+    setCustomGoalDraft(
+      persisted.dailyGoal !== null ? String(persisted.dailyGoal) : "",
+    );
+    setGoalAnnouncement("");
   };
 
   const handleSave = () => {
@@ -333,7 +353,13 @@ export function RoutinePreferencesCard({
           labelId="routine-daily-focus-goal"
           title={t("dailyFocusGoalTitle")}
           description={t("dailyFocusGoalDesc")}
-          selectedValue={dailyGoal !== null ? String(dailyGoal) : ""}
+          selectedValue={
+            isCustomGoalDraftInvalid
+              ? ""
+              : dailyGoal !== null
+                ? String(dailyGoal)
+                : ""
+          }
           options={focusGoalOptions}
           onSelect={(val) => setField("dailyGoal", Number(val))}
           disabled={isPending}
@@ -362,8 +388,13 @@ export function RoutinePreferencesCard({
                 onChange={(e) => handleCustomGoalInputChange(e.target.value)}
                 placeholder={t("customGoalPlaceholder")}
                 aria-invalid={isCustomGoalDraftInvalid || undefined}
+                aria-describedby={
+                  isCustomGoalDraftInvalid
+                    ? "routine-custom-daily-goal-error"
+                    : undefined
+                }
                 className={cn(
-                  "w-20 rounded-lg border px-2.5 py-1 font-mono text-xs font-semibold tabular-nums text-neutral-100 bg-card dark:bg-surface/65 transition-colors",
+                  "w-20 rounded-lg border px-2.5 py-1 font-mono text-base sm:text-xs font-semibold tabular-nums text-neutral-100 bg-card dark:bg-surface/65 transition-colors",
                   "outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
                   isCustomGoalDraftInvalid
                     ? "border-danger-500"
@@ -372,7 +403,7 @@ export function RoutinePreferencesCard({
                       : "border-neutral-600/80 dark:border-white/15",
                 )}
               />
-              <span className="text-tiny text-neutral-400">
+              <span className="text-label-g text-neutral-400">
                 {t("customGoalUnit")}
               </span>
             </div>
@@ -405,7 +436,11 @@ export function RoutinePreferencesCard({
         </div>
 
         {isCustomGoalDraftInvalid && (
-          <p className="text-xs font-medium text-danger-500 dark:text-rose-400">
+          <p
+            id="routine-custom-daily-goal-error"
+            role="alert"
+            className="text-xs font-medium text-danger-500 dark:text-rose-400"
+          >
             {t("customGoalRangeError", {
               min: MIN_DAILY_FOCUS_GOAL_MINUTES,
               max: MAX_DAILY_FOCUS_GOAL_MINUTES,
@@ -451,7 +486,7 @@ export function RoutinePreferencesCard({
         <legend className="text-body-s font-bold text-neutral-100 p-0 float-none w-full">
           {t("primaryGoalsTitle")}
         </legend>
-        <p className="text-tiny text-neutral-400 -mt-1.5">
+        <p className="text-label-g text-neutral-400 -mt-1.5">
           {t("primaryGoalsDesc", { max: MAX_PRIMARY_GOALS })}
         </p>
         <div className="flex flex-wrap gap-2">
@@ -484,6 +519,9 @@ export function RoutinePreferencesCard({
             {t("maxGoalsReplaceHint", { max: MAX_PRIMARY_GOALS })}
           </p>
         )}
+        <p aria-live="polite" className="sr-only">
+          {goalAnnouncement}
+        </p>
       </fieldset>
 
       <SettingsOptionGrid
@@ -497,7 +535,20 @@ export function RoutinePreferencesCard({
         disabled={isPending}
       />
 
-      <div className="flex items-center justify-end gap-3 pt-4 border-t border-neutral-700/70 dark:border-white/[0.09]">
+      <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-end gap-3 pt-4 border-t border-neutral-700/70 dark:border-white/[0.09]">
+        {(hasChanges || isCustomGoalDraftInvalid) && (
+          <button
+            type="button"
+            disabled={isPending}
+            onClick={handleDiscard}
+            className={cn(
+              APP_ACTION_SECONDARY,
+              "w-full sm:w-auto justify-center px-4 py-2 text-xs sm:text-sm",
+            )}
+          >
+            {t("discardChanges")}
+          </button>
+        )}
         <SettingsSaveButton
           type="button"
           onClick={handleSave}

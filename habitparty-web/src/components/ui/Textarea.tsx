@@ -57,7 +57,7 @@ export function Textarea({
               : "py-2.5 px-3.5 text-base sm:text-body-s",
             "bg-card border border-neutral-500 hover:border-neutral-400 text-neutral-50 focus:border-primary focus:ring-2 focus:ring-primary/15 focus:bg-card shadow-xs",
             "dark:bg-primary-dark/20 dark:border-primary-light/55 dark:hover:border-primary-light/75 dark:text-neutral-50 dark:focus:border-primary-light dark:focus:ring-0 dark:focus:bg-primary-dark/30 dark:shadow-none",
-            "outline-none focus:outline-none",
+            "outline-hidden",
             "focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background dark:focus-visible:ring-offset-2 dark:focus-visible:border-transparent",
             "placeholder:text-neutral-400",
             error &&
@@ -72,7 +72,7 @@ export function Textarea({
         <span
           id={errorId}
           role="alert"
-          className="text-xs text-danger-500 font-semibold mt-0.5"
+          className="text-xs text-danger-400 dark:text-rose-400 font-semibold mt-0.5 leading-snug"
         >
           {error}
         </span>

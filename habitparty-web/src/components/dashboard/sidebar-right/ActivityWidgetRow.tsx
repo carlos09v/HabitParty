@@ -3,9 +3,11 @@
 import { MoreVertical, Pause, Play } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { memo } from "react";
 import { getFocusIcon } from "@/constants/focusIcons";
 import { DEFAULT_POMO_MINUTES } from "@/constants/focusRules";
-import { useFocusTimerStore } from "@/store/focusTimerStore";
+import { useExperienceMode } from "@/hooks/useExperienceMode";
+import { useActivityFocusStatus } from "@/hooks/useTaskFocusStatus";
 import type { FocusActivity } from "@/types/focus";
 import { cn } from "@/utils";
 import { formatFocusMinutes } from "@/utils/focusFormatters";
@@ -22,7 +24,7 @@ interface ActivityWidgetRowProps {
   onQuickFocus?: (activity: FocusActivity) => void;
 }
 
-export function ActivityWidgetRow({
+export const ActivityWidgetRow = memo(function ActivityWidgetRow({
   activity,
   minutes,
   isContextMenuOpen,
@@ -31,16 +33,10 @@ export function ActivityWidgetRow({
   onQuickFocus,
 }: ActivityWidgetRowProps) {
   const t = useTranslations("dashboard.sidebarRight.activitiesWidget");
-  const isTarget = useFocusTimerStore(
-    (s) => s.target?.type === "activity" && s.target.id === activity.id,
-  );
-  const isRunning = useFocusTimerStore(
-    (s) =>
-      s.target?.type === "activity" &&
-      s.target.id === activity.id &&
-      s.isActive &&
-      !s.isPaused,
-  );
+  const { isGamified } = useExperienceMode();
+  const focusStatus = useActivityFocusStatus(activity.id);
+  const isTarget = focusStatus !== "none";
+  const isRunning = focusStatus === "running";
 
   const Icon = getFocusIcon(activity.icon);
   const typeLabel =
@@ -60,10 +56,12 @@ export function ActivityWidgetRow({
           type: typeLabel,
         })}
         className={cn(
-          "group flex items-center justify-between rounded-lg border transition-colors duration-150 px-2.5 py-2 pr-14 pointer-coarse:pr-24 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
+          "app-card group flex items-center justify-between rounded-lg hover:bg-card-hover dark:hover:bg-surface/80 transition-colors duration-150 px-2.5 py-2 pr-14 pointer-coarse:pr-24 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
           isRunning
-            ? "bg-amber-500/[0.08] dark:bg-gold/[0.09] border-amber-500/45 dark:border-gold/45"
-            : "app-card hover:bg-card-hover dark:hover:bg-surface/80 hover:border-neutral-500/80 dark:hover:border-white/20",
+            ? isGamified
+              ? "border-gold-warm/50 dark:border-gold/50"
+              : "border-info/55"
+            : "hover:border-neutral-500/80 dark:hover:border-white/20",
         )}
       >
         <div className="flex items-center min-w-0 flex-1 gap-2">
@@ -72,7 +70,9 @@ export function ActivityWidgetRow({
             className={cn(
               "shrink-0 transition-colors",
               isRunning
-                ? "text-gold-ink dark:text-gold"
+                ? isGamified
+                  ? "text-gold-ink dark:text-gold"
+                  : "text-info"
                 : "text-neutral-400 group-hover:text-neutral-200",
             )}
             aria-hidden="true"
@@ -82,7 +82,16 @@ export function ActivityWidgetRow({
           </span>
         </div>
 
-        <span className="font-mono text-xs font-semibold text-neutral-300 group-hover:text-neutral-100 transition-colors tabular-nums shrink-0 ml-2">
+        <span
+          className={cn(
+            "font-mono text-xs font-semibold transition-colors tabular-nums shrink-0 ml-2",
+            isRunning
+              ? isGamified
+                ? "text-gold-ink dark:text-gold"
+                : "text-info"
+              : "text-neutral-300 group-hover:text-neutral-100",
+          )}
+        >
           {formatFocusMinutes(minutes)}
         </span>
       </Link>
@@ -108,12 +117,16 @@ export function ActivityWidgetRow({
                 : t("startFocusAria", { name: activity.name })
             }
             className={cn(
-              "flex items-center justify-center w-6 h-6 pointer-coarse:min-w-11 pointer-coarse:min-h-11 rounded-md transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
+              "flex items-center justify-center size-6 pointer-coarse:min-w-11 pointer-coarse:min-h-11 rounded-md transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
               isRunning
-                ? "bg-gold-warm text-on-gold"
+                ? isGamified
+                  ? "bg-gold-warm text-on-gold hover:bg-gold-warm-hover"
+                  : "bg-info text-white dark:text-neutral-900 hover:bg-info-hover"
                 : isTarget
-                  ? "bg-amber-500/15 dark:bg-gold/15 text-gold-ink dark:text-gold hover:bg-gold-warm hover:text-on-gold"
-                  : "text-neutral-400 hover:text-neutral-50 hover:bg-neutral-50/[0.06]",
+                  ? isGamified
+                    ? "bg-gold-warm/15 dark:bg-gold/15 text-gold-ink dark:text-gold hover:bg-gold-warm hover:text-on-gold"
+                    : "bg-info/15 text-info hover:bg-info hover:text-white dark:hover:text-neutral-900"
+                  : "text-neutral-400 hover:text-neutral-50 hover:bg-neutral-50/6",
             )}
           >
             {isRunning ? (
@@ -132,8 +145,8 @@ export function ActivityWidgetRow({
           onMouseDown={(e) => e.stopPropagation()}
           onClick={(e) => onMenuButtonClick(e, activity)}
           className={cn(
-            "flex items-center justify-center w-6 h-6 pointer-coarse:min-w-11 pointer-coarse:min-h-11 rounded-md transition-[opacity,background-color,color] cursor-pointer",
-            "text-neutral-400 hover:text-neutral-100 hover:bg-surface-hover dark:hover:bg-white/10",
+            "flex items-center justify-center size-6 pointer-coarse:min-w-11 pointer-coarse:min-h-11 rounded-md transition-[opacity,background-color,color] cursor-pointer",
+            "text-neutral-400 hover:text-neutral-100 hover:bg-neutral-50/6",
             "opacity-85 sm:opacity-65 group-hover/act:opacity-100 pointer-coarse:opacity-100 focus-visible:opacity-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
           )}
         >
@@ -142,4 +155,4 @@ export function ActivityWidgetRow({
       </div>
     </div>
   );
-}
+});

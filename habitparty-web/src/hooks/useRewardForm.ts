@@ -1,10 +1,17 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useTransition,
+} from "react";
 import { toast } from "sonner";
 import {
-  addRewardQueueItemAction,
+  addRewardQueueItemsBatchAction,
   createReward,
   createRewardsBatch,
   saveRewardGroup,
@@ -33,6 +40,7 @@ import type {
   RewardQueueItemDTO,
   RewardType,
 } from "@/types/reward";
+import { isNextRedirectError } from "@/utils/authRedirect";
 import {
   calculateSuggestedCouponPrice,
   calculateSuggestedSingleUsePrice,
@@ -138,35 +146,42 @@ export function useRewardForm({
   const wasSingleUseDebtRef = useRef<boolean>(false);
   const hasManuallyEditedTitleRef = useRef<boolean>(false);
 
-  const isDefaultBoxTitle = (val: string) => {
-    const trimmed = val.trim();
-    if (!trimmed) return true;
-    const defaultTitles = new Set([
-      t("defaultMysteryBoxTitle"),
-      t("defaultMysteryBoxTitleProductivity"),
-      tMystery("tiers.BASIC.name"),
-      tMystery("tiers.PREMIUM.name"),
-      tMystery("tiers.EPIC.name"),
-      tMystery("tiers.LEGENDARY.name"),
-      tMystery("tiersProductivity.BASIC.name"),
-      tMystery("tiersProductivity.PREMIUM.name"),
-      tMystery("tiersProductivity.EPIC.name"),
-      tMystery("tiersProductivity.LEGENDARY.name"),
-      "Caixa Misteriosa",
-      "Mystery Box",
-      "Sorteio de Pausa",
-      "Break Draw",
-      "Caixa Básica",
-      "Caixa Premium",
-      "Caixa Épica",
-      "Caixa Lendária",
-      "Basic Box",
-      "Premium Box",
-      "Epic Box",
-      "Legendary Box",
-    ]);
-    return defaultTitles.has(trimmed);
-  };
+  const defaultBoxTitles = useMemo(
+    () =>
+      new Set([
+        t("defaultMysteryBoxTitle"),
+        t("defaultMysteryBoxTitleProductivity"),
+        tMystery("tiers.BASIC.name"),
+        tMystery("tiers.PREMIUM.name"),
+        tMystery("tiers.EPIC.name"),
+        tMystery("tiers.LEGENDARY.name"),
+        tMystery("tiersProductivity.BASIC.name"),
+        tMystery("tiersProductivity.PREMIUM.name"),
+        tMystery("tiersProductivity.EPIC.name"),
+        tMystery("tiersProductivity.LEGENDARY.name"),
+        "Caixa Misteriosa",
+        "Mystery Box",
+        "Sorteio de Pausa",
+        "Break Draw",
+        "Caixa Básica",
+        "Caixa Premium",
+        "Caixa Épica",
+        "Caixa Lendária",
+        "Basic Box",
+        "Premium Box",
+        "Epic Box",
+        "Legendary Box",
+      ]),
+    [t, tMystery],
+  );
+
+  const isDefaultBoxTitle = useCallback(
+    (val: string) => {
+      const trimmed = val.trim();
+      return !trimmed || defaultBoxTitles.has(trimmed);
+    },
+    [defaultBoxTitles],
+  );
 
   const {
     groupVariants,
@@ -370,7 +385,7 @@ export function useRewardForm({
   ) => {
     const canTrackTime = toRewardTypeMessageKey(type) === "TimeBased";
     const maxItems = getMaxPendingQueueItems(
-      Boolean(useUserStore.getState().user?.isPremium),
+      useUserStore.getState().is_Premium,
     );
     setInitialQueueItems((prev) => {
       if (prev.length >= maxItems) return prev;
@@ -398,29 +413,30 @@ export function useRewardForm({
   ): Promise<RewardQueueItemDTO[]> => {
     if (!targetRewardId || drafts.length === 0) return [];
     const canTrackTime = toRewardTypeMessageKey(type) === "TimeBased";
-    const createdItems: RewardQueueItemDTO[] = [];
-    let failedCount = 0;
-    for (let i = 0; i < drafts.length; i += 1) {
-      const draft = drafts[i];
-      const res = await addRewardQueueItemAction(
-        targetRewardId,
-        draft.title,
-        draft.url,
-        {
-          skipInvalidation: i < drafts.length - 1,
-          trackTime: canTrackTime && draft.trackTime,
-        },
+    const res = await addRewardQueueItemsBatchAction(
+      targetRewardId,
+      drafts.map((draft) => ({
+        title: draft.title,
+        url: draft.url,
+        trackTime: canTrackTime && draft.trackTime,
+      })),
+    );
+    if (!res.success || !res.data) {
+      toast.warning(
+        tFormModal("initialQueuePartialError", {
+          failedCount: drafts.length,
+        }),
       );
-      if (res.success && res.data) {
-        createdItems.push(res.data);
-      } else {
-        failedCount += 1;
-      }
+      return [];
     }
-    if (failedCount > 0) {
-      toast.warning(tFormModal("initialQueuePartialError", { failedCount }));
+    if (res.data.failedCount > 0) {
+      toast.warning(
+        tFormModal("initialQueuePartialError", {
+          failedCount: res.data.failedCount,
+        }),
+      );
     }
-    return createdItems;
+    return res.data.created;
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -450,21 +466,26 @@ export function useRewardForm({
       }
 
       startTransition(async () => {
-        const result = await saveRewardGroup(built.dto);
-        if (!result.success || !result.data) {
-          toast.error(!result.success ? result.error : t("updateError"));
-          return;
-        }
+        try {
+          const result = await saveRewardGroup(built.dto);
+          if (!result.success || !result.data) {
+            toast.error(!result.success ? result.error : t("updateError"));
+            return;
+          }
 
-        const savedRewards = result.data.map(mapRewardDtoToReward);
-        toast.success(
-          t("groupUpdateSuccess", {
-            title: title.trim(),
-            count: savedRewards.length,
-          }),
-        );
-        onGroupSuccess?.(built.dto.sourceRewardIds, savedRewards);
-        onClose();
+          const savedRewards = result.data.map(mapRewardDtoToReward);
+          toast.success(
+            t("groupUpdateSuccess", {
+              title: title.trim(),
+              count: savedRewards.length,
+            }),
+          );
+          onGroupSuccess?.(built.dto.sourceRewardIds, savedRewards);
+          onClose();
+        } catch (err) {
+          if (isNextRedirectError(err)) return;
+          toast.error(t("updateError"));
+        }
       });
       return;
     }
@@ -500,47 +521,52 @@ export function useRewardForm({
       }
 
       startTransition(async () => {
-        const result = await createRewardsBatch(payloads);
-        if (!result.success) {
-          toast.error(result.error || t("createError"));
-          return;
-        }
-
-        let createdRewards = result.data.created.map(mapRewardDtoToReward);
-        const supportsDraftQueue =
-          toCategoryMessageKey(category) !== "DEBT" &&
-          toRewardTypeMessageKey(type) !== "MysteryBox";
-        if (
-          supportsDraftQueue &&
-          initialQueueItems.length > 0 &&
-          createdRewards[0]?.id
-        ) {
-          const savedQueue = await persistInitialQueueItems(
-            createdRewards[0].id,
-            initialQueueItems,
-          );
-          if (savedQueue.length > 0) {
-            createdRewards = createdRewards.map((reward) => ({
-              ...reward,
-              queueItems: savedQueue,
-            }));
+        try {
+          const result = await createRewardsBatch(payloads);
+          if (!result.success) {
+            toast.error(result.error || t("createError"));
+            return;
           }
-        }
-        if (result.data.partialError) {
-          onSuccess?.(createdRewards);
-          toast.error(result.data.partialError);
-          return;
-        }
 
-        soundEffects.playCreateSound();
-        toast.success(
-          t("batchCreateSuccess", {
-            count: createdRewards.length,
-            title: baseName,
-          }),
-        );
-        onSuccess?.(createdRewards);
-        onClose();
+          let createdRewards = result.data.created.map(mapRewardDtoToReward);
+          const supportsDraftQueue =
+            toCategoryMessageKey(category) !== "DEBT" &&
+            toRewardTypeMessageKey(type) !== "MysteryBox";
+          if (
+            supportsDraftQueue &&
+            initialQueueItems.length > 0 &&
+            createdRewards[0]?.id
+          ) {
+            const savedQueue = await persistInitialQueueItems(
+              createdRewards[0].id,
+              initialQueueItems,
+            );
+            if (savedQueue.length > 0) {
+              createdRewards = createdRewards.map((reward) => ({
+                ...reward,
+                queueItems: savedQueue,
+              }));
+            }
+          }
+          if (result.data.partialError) {
+            onSuccess?.(createdRewards);
+            toast.error(result.data.partialError);
+            return;
+          }
+
+          soundEffects.playCreateSound();
+          toast.success(
+            t("batchCreateSuccess", {
+              count: createdRewards.length,
+              title: baseName,
+            }),
+          );
+          onSuccess?.(createdRewards);
+          onClose();
+        } catch (err) {
+          if (isNextRedirectError(err)) return;
+          toast.error(t("createError"));
+        }
       });
       return;
     }
@@ -588,81 +614,86 @@ export function useRewardForm({
     }
 
     startTransition(async () => {
-      const formInput = buildSingleRewardFormInput({
-        title,
-        description,
-        numericPrice,
-        type,
-        category,
-        packageLevel,
-        baseDurationMinutes,
-        debtDurationMinutes,
-        debtReferenceProfile,
-        hardcoreModeEnabled: isDebtHardcore,
-        selectedIcon,
-        lootItems,
-        locale,
-      });
+      try {
+        const formInput = buildSingleRewardFormInput({
+          title,
+          description,
+          numericPrice,
+          type,
+          category,
+          packageLevel,
+          baseDurationMinutes,
+          debtDurationMinutes,
+          debtReferenceProfile,
+          hardcoreModeEnabled: isDebtHardcore,
+          selectedIcon,
+          lootItems,
+          locale,
+        });
 
-      if (isEditing && rewardToEdit) {
-        const payload = mapRewardFormToUpdatePayload(formInput);
-        const result = await updateReward(rewardToEdit.id, payload);
+        if (isEditing && rewardToEdit) {
+          const payload = mapRewardFormToUpdatePayload(formInput);
+          const result = await updateReward(rewardToEdit.id, payload);
 
-        if (!result.success) {
-          toast.error(result.error || t("updateError"));
+          if (!result.success) {
+            toast.error(result.error || t("updateError"));
+            return;
+          }
+
+          const updatedReward: Reward = result.data
+            ? mapRewardDtoToReward(result.data)
+            : { ...rewardToEdit, ...formInput };
+
+          toast.success(t("updateSuccess"));
+          onSuccess?.(updatedReward);
+          onClose();
           return;
         }
 
-        const updatedReward: Reward = result.data
-          ? mapRewardDtoToReward(result.data)
-          : { ...rewardToEdit, ...formInput };
+        const payload = mapRewardFormToCreatePayload(formInput);
+        const result = await createReward(payload);
 
-        toast.success(t("updateSuccess"));
-        onSuccess?.(updatedReward);
-        onClose();
-        return;
-      }
-
-      const payload = mapRewardFormToCreatePayload(formInput);
-      const result = await createReward(payload);
-
-      if (!result.success) {
-        toast.error(result.error || t("createError"));
-        return;
-      }
-
-      let newReward: Reward = result.data
-        ? mapRewardDtoToReward(result.data)
-        : {
-            id: `rew-${Date.now()}`,
-            ...formInput,
-            description: formInput.description ?? "",
-            orderIndex: existingRewards.length,
-          };
-
-      const supportsDraftQueue =
-        toCategoryMessageKey(category) !== "DEBT" &&
-        toRewardTypeMessageKey(type) !== "MysteryBox";
-      if (
-        supportsDraftQueue &&
-        initialQueueItems.length > 0 &&
-        result.data?.id
-      ) {
-        const savedQueue = await persistInitialQueueItems(
-          result.data.id,
-          initialQueueItems,
-        );
-        if (savedQueue.length > 0) {
-          newReward = { ...newReward, queueItems: savedQueue };
+        if (!result.success) {
+          toast.error(result.error || t("createError"));
+          return;
         }
-      }
 
-      soundEffects.playCreateSound();
-      toast.success(t("createSuccess", { title: formInput.title }), {
-        description: t("createSuccessDescription"),
-      });
-      onSuccess?.(newReward);
-      onClose();
+        let newReward: Reward = result.data
+          ? mapRewardDtoToReward(result.data)
+          : {
+              id: `rew-${Date.now()}`,
+              ...formInput,
+              description: formInput.description ?? "",
+              orderIndex: existingRewards.length,
+            };
+
+        const supportsDraftQueue =
+          toCategoryMessageKey(category) !== "DEBT" &&
+          toRewardTypeMessageKey(type) !== "MysteryBox";
+        if (
+          supportsDraftQueue &&
+          initialQueueItems.length > 0 &&
+          result.data?.id
+        ) {
+          const savedQueue = await persistInitialQueueItems(
+            result.data.id,
+            initialQueueItems,
+          );
+          if (savedQueue.length > 0) {
+            newReward = { ...newReward, queueItems: savedQueue };
+          }
+        }
+
+        soundEffects.playCreateSound();
+        toast.success(t("createSuccess", { title: formInput.title }), {
+          description: t("createSuccessDescription"),
+        });
+        onSuccess?.(newReward);
+        onClose();
+      } catch (err) {
+        if (isNextRedirectError(err)) return;
+        toast.error(isEditing ? t("updateError") : t("createError"));
+      }
     });
   };
 

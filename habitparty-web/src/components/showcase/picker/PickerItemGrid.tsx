@@ -87,7 +87,7 @@ export function PickerItemGrid({
                 "flex items-center gap-3 rounded-xl border text-left transition-colors outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
                 cardPaddingClassName,
                 isLocked
-                  ? "border-neutral-700/75 bg-surface/40 dark:border-white/[0.08] dark:bg-white/[0.02] opacity-55 cursor-not-allowed"
+                  ? "border-neutral-700/75 bg-surface/40 dark:border-white/[0.08] dark:bg-white/[0.02] cursor-not-allowed"
                   : isEquipped
                     ? cn(
                         "border-primary bg-primary/[0.08] dark:border-primary-light/70 dark:bg-primary/15 cursor-pointer",
@@ -114,8 +114,9 @@ export function PickerItemGrid({
                 >
                   <span
                     className={cn(
-                      "text-xs font-semibold text-neutral-100",
-                      item.titleWraps ? "break-words" : "truncate",
+                      "text-xs font-semibold",
+                      isLocked ? "text-neutral-300" : "text-neutral-100",
+                      item.titleWraps ? "wrap-break-word" : "truncate",
                     )}
                   >
                     {item.title}
@@ -135,7 +136,8 @@ export function PickerItemGrid({
                 </div>
                 <p
                   className={cn(
-                    "text-label-g text-neutral-400 mt-0.5 font-normal",
+                    "text-label-g mt-0.5 font-normal",
+                    isLocked ? "text-neutral-300" : "text-neutral-400",
                     item.subtitleClamp === 2 ? "line-clamp-2" : "truncate",
                   )}
                 >

@@ -62,6 +62,7 @@ interface RewardMysteryBoxSectionProps {
   ) => void;
   existingRewards: Reward[];
   slotInputRefs: MutableRefObject<Array<HTMLInputElement | null>>;
+  lootEditorResetKey?: string;
   titleField: ReactNode;
   descriptionField: ReactNode;
   categoryField: ReactNode;
@@ -86,6 +87,7 @@ export function RewardMysteryBoxSection({
   onApplyPreset,
   existingRewards,
   slotInputRefs,
+  lootEditorResetKey,
   titleField,
   descriptionField,
   categoryField,
@@ -185,7 +187,7 @@ export function RewardMysteryBoxSection({
                     "text-tiny font-mono px-1.5 py-0.5 rounded-full border leading-none tabular-nums shrink-0",
                     isSelected
                       ? "bg-primary/15 border-primary/35 text-primary dark:text-primary-light"
-                      : "bg-surface/80 border-neutral-700/75 text-neutral-300 dark:bg-white/[0.04] dark:border-white/10 dark:text-neutral-400",
+                      : "bg-surface/80 border-neutral-700/75 text-neutral-300 dark:bg-white/4 dark:border-white/10 dark:text-neutral-400",
                   )}
                 >
                   {tab.badge}
@@ -280,7 +282,7 @@ export function RewardMysteryBoxSection({
                   return (
                     <span
                       key={`${idx}-${slot.name}`}
-                      className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-card dark:bg-white/[0.04] border border-neutral-700/75 dark:border-white/10 text-tiny text-neutral-200 max-w-full"
+                      className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-card dark:bg-white/4 border border-neutral-700/75 dark:border-white/10 text-tiny text-neutral-200 max-w-full"
                     >
                       <span
                         className={cn(
@@ -313,6 +315,7 @@ export function RewardMysteryBoxSection({
         className={activeMysteryTab !== "loot" ? "hidden" : undefined}
       >
         <MysteryBoxLootEditor
+          key={lootEditorResetKey}
           packageLevel={packageLevel}
           lootItems={lootItems}
           onChangeSlot={onChangeSlot}

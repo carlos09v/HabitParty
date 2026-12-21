@@ -158,15 +158,46 @@ async function getDashboardFocusRecords(): Promise<FocusRecordResponseDTO[]> {
     return records;
   }
 
-  for (let page = 1; page < DASHBOARD_HISTORY_MAX_PAGES; page += 1) {
-    const nextPage = await fetchUserFocusRecordsPage(page, 100, "PRODUCTIVE");
-    if (!nextPage || nextPage.records.length === 0) break;
-    for (const rec of nextPage.records) {
-      if (rec.id && seenIds.has(rec.id)) continue;
-      if (rec.id) seenIds.add(rec.id);
-      records.push(rec);
+  const FOCUS_RECORDS_BATCH_SIZE = 3;
+  for (
+    let startPage = 1;
+    startPage < DASHBOARD_HISTORY_MAX_PAGES;
+    startPage += FOCUS_RECORDS_BATCH_SIZE
+  ) {
+    const pageNumbers: number[] = [];
+    for (
+      let offset = 0;
+      offset < FOCUS_RECORDS_BATCH_SIZE &&
+      startPage + offset < DASHBOARD_HISTORY_MAX_PAGES;
+      offset += 1
+    ) {
+      pageNumbers.push(startPage + offset);
     }
-    if (!nextPage.hasMore || isOldestBeforeCutoff(nextPage.records)) {
+
+    const batchResults = await Promise.all(
+      pageNumbers.map((page) =>
+        fetchUserFocusRecordsPage(page, 100, "PRODUCTIVE"),
+      ),
+    );
+
+    let shouldStop = false;
+    for (const nextPage of batchResults) {
+      if (!nextPage || nextPage.records.length === 0) {
+        shouldStop = true;
+        break;
+      }
+      for (const rec of nextPage.records) {
+        if (rec.id && seenIds.has(rec.id)) continue;
+        if (rec.id) seenIds.add(rec.id);
+        records.push(rec);
+      }
+      if (!nextPage.hasMore || isOldestBeforeCutoff(nextPage.records)) {
+        shouldStop = true;
+        break;
+      }
+    }
+
+    if (shouldStop) {
       break;
     }
   }
@@ -400,12 +431,14 @@ export async function getDashboardEconomyData({
   const debtSummary = summarizeActiveDebts(allRewards);
   let totalRewardsCount = 0;
   let redeemableCount = 0;
+  const rewardPrices: number[] = [];
   let goalReward: DashboardRewardsBridgeSummary["goalReward"] = null;
   for (const reward of allRewards) {
     if (isDebtReward(reward)) {
       continue;
     }
     totalRewardsCount += 1;
+    rewardPrices.push(reward.price);
     if (reward.price <= userBalance) {
       redeemableCount += 1;
     }
@@ -434,6 +467,7 @@ export async function getDashboardEconomyData({
 
   const rewardsBridge: DashboardRewardsBridgeSummary = {
     redeemableCount,
+    rewardPrices: debtSummary.hardcoreDebtsCount > 0 ? [] : rewardPrices,
     totalRewardsCount,
     inventoryAvailableCount,
     hardcoreDebtsCount: debtSummary.hardcoreDebtsCount,

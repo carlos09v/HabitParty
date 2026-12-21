@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import { createTask } from "@/actions/taskActions";
+import { createTask, deleteTask } from "@/actions/taskActions";
 import { DashboardQuickAddBar } from "@/components/dashboard/DashboardQuickAddBar";
 import { TaskFilters } from "@/components/dashboard/TaskFilters";
 import { TaskTable } from "@/components/dashboard/TaskTable";
@@ -39,7 +39,7 @@ import type { DashboardTasksPanelProps } from "@/types/dashboard";
 import type { CreateTaskDTO, Task, TaskTypeOption } from "@/types/task";
 import type { InitialTaskFormData } from "@/types/task-ui";
 import { cn } from "@/utils";
-import { redirectToSessionExpiredSignIn } from "@/utils/authRedirect";
+import { isCompletedTodoSectionTask } from "@/utils/boardDnd";
 import {
   buildUnlockedFocusActivityMap,
   resolveColumnLinkedFocusActivity,
@@ -53,6 +53,7 @@ import {
   isTaskInReadOnlyScope,
   mapTaskResponseToTask,
 } from "@/utils/taskMapper";
+import { persistTaskMoveUpdates } from "@/utils/taskMoveApi";
 import { replaceUrlSearchParams } from "@/utils/urlParams";
 
 let dashboardQuickAddTempSeq = 0;
@@ -87,6 +88,13 @@ export function DashboardTasksPanel({
   );
 
   const tasksStateRef = useLatestRef(tasksState);
+  const deletedTempTaskIdsRef = useRef<Set<string>>(new Set());
+
+  const handleTaskOptimisticallyDeleted = useCallback((taskId: string) => {
+    if (taskId.startsWith("temp-")) {
+      deletedTempTaskIdsRef.current.add(taskId);
+    }
+  }, []);
 
   const {
     taskModalState,
@@ -242,6 +250,7 @@ export function DashboardTasksPanel({
     columns,
     setTasks: setTasksState,
     defaultColumnId,
+    onTaskDeleted: handleTaskOptimisticallyDeleted,
   });
 
   // Paginação local inteligente sem recarregar o servidor a cada clique
@@ -453,66 +462,60 @@ export function DashboardTasksPanel({
     ],
   );
 
-  const guardedToggleComplete = useCallback(
-    (taskId: string, completed: boolean) => {
-      if (!ensureTaskIdWritable(taskId)) return false;
-      return handleToggleComplete(taskId, completed);
-    },
-    [ensureTaskIdWritable, handleToggleComplete],
-  );
-
-  const guardedReopenTodo = useCallback(
-    async (taskId: string) => {
-      if (!ensureTaskIdWritable(taskId)) return false;
-      return handleReopenTodo(taskId);
-    },
-    [ensureTaskIdWritable, handleReopenTodo],
-  );
-
-  const guardedHabitChange = useCallback(
-    (taskId: string, delta: number) => {
-      if (!ensureTaskIdWritable(taskId)) return false;
-      return handleHabitChange(taskId, delta);
-    },
-    [ensureTaskIdWritable, handleHabitChange],
-  );
-
-  const guardedDuplicateTask = useCallback(
-    (task: Task, columnId?: string) => {
-      if (!ensureTaskWritable(task, columnId)) return;
-      handleDuplicateTask(task, columnId);
-    },
-    [ensureTaskWritable, handleDuplicateTask],
-  );
-
-  const guardedRequestDeleteTask = useCallback(
-    (task: Task, columnId?: string) => {
-      if (!ensureTaskWritable(task, columnId)) return;
-      requestDeleteTask(task, columnId);
-    },
-    [ensureTaskWritable, requestDeleteTask],
-  );
-
-  const guardedTaskDetailsUpdate = useCallback(
-    (updated: Task) => {
-      if (!ensureTaskWritable(updated)) return;
-      handleTaskDetailsUpdate(updated);
-    },
-    [ensureTaskWritable, handleTaskDetailsUpdate],
-  );
-
-  const guardedStartFocusTask = useCallback(
-    (task: Task) => {
-      if (!ensureTaskWritable(task)) return;
-      handleStartFocusTaskFromHook(task);
-    },
-    [ensureTaskWritable, handleStartFocusTaskFromHook],
+  const guardedActions = useMemo(
+    () => ({
+      toggleComplete: (taskId: string, completed: boolean) => {
+        if (!ensureTaskIdWritable(taskId)) return false;
+        return handleToggleComplete(taskId, completed);
+      },
+      reopenTodo: async (taskId: string) => {
+        if (!ensureTaskIdWritable(taskId)) return false;
+        return handleReopenTodo(taskId);
+      },
+      habitChange: (taskId: string, delta: number) => {
+        if (!ensureTaskIdWritable(taskId)) return false;
+        return handleHabitChange(taskId, delta);
+      },
+      duplicateTask: (task: Task, columnId?: string) => {
+        if (!ensureTaskWritable(task, columnId)) return;
+        handleDuplicateTask(task, columnId);
+      },
+      requestDeleteTask: (task: Task, columnId?: string) => {
+        if (!ensureTaskWritable(task, columnId)) return;
+        requestDeleteTask(task, columnId);
+      },
+      taskDetailsUpdate: (updated: Task) => {
+        if (!ensureTaskWritable(updated)) return;
+        handleTaskDetailsUpdate(updated);
+      },
+      startFocusTask: (task: Task) => {
+        if (!ensureTaskWritable(task)) return;
+        handleStartFocusTaskFromHook(task);
+      },
+    }),
+    [
+      ensureTaskIdWritable,
+      ensureTaskWritable,
+      handleDuplicateTask,
+      handleHabitChange,
+      handleReopenTodo,
+      handleStartFocusTaskFromHook,
+      handleTaskDetailsUpdate,
+      handleToggleComplete,
+      requestDeleteTask,
+    ],
   );
 
   // Mover tarefa para outra lista diretamente pelo Dashboard (Menu de Contexto e Popover de Detalhes)
   const handleMoveTaskToColumn = useCallback(
     (task: Task, targetColumnId: string) => {
-      if (!targetColumnId || task.columnId === targetColumnId) return;
+      if (
+        !targetColumnId ||
+        task.columnId === targetColumnId ||
+        task.id.startsWith("temp-")
+      ) {
+        return;
+      }
       if (!ensureTaskWritable(task)) return;
       const targetColumn = columnsById.get(targetColumnId);
       if (!targetColumn) return;
@@ -528,12 +531,23 @@ export function DashboardTasksPanel({
 
       const previousTask =
         tasksStateRef.current.find((item) => item.id === task.id) ?? task;
+      const mergedTaskBase: Task = {
+        ...previousTask,
+        ...task,
+        columnId: targetColumnId,
+      };
+      const newOrderIndex = isCompletedTodoSectionTask(mergedTaskBase)
+        ? tasksStateRef.current.filter(
+            (item) =>
+              item.id !== task.id &&
+              item.columnId === targetColumnId &&
+              !isCompletedTodoSectionTask(item),
+          ).length
+        : 0;
       const movedTask: Task = enrichTaskWithColumnWorkspace(
         {
-          ...previousTask,
-          ...task,
-          columnId: targetColumnId,
-          order: 0,
+          ...mergedTaskBase,
+          order: newOrderIndex,
         },
         columns,
       );
@@ -546,7 +560,7 @@ export function DashboardTasksPanel({
                   ...item,
                   ...task,
                   columnId: targetColumnId,
-                  order: 0,
+                  order: newOrderIndex,
                 },
                 columns,
               )
@@ -583,50 +597,26 @@ export function DashboardTasksPanel({
 
       const targetTitle = targetColumn.name || t("defaultList");
       const movePromise = (async () => {
-        try {
-          const response = await fetch("/api/tasks/move", {
-            method: "PUT",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify([
-              {
-                taskId: task.id,
-                boardColumnId: targetColumnId,
-                newOrderIndex: 0,
-              },
-            ]),
-          });
+        const res = await persistTaskMoveUpdates([
+          {
+            taskId: task.id,
+            boardColumnId: targetColumnId,
+            newOrderIndex,
+          },
+        ]);
 
-          if (response.ok) {
-            toast.success(
-              tMutations("moveTaskSuccess", { column: targetTitle }),
-            );
-            if (typeof window !== "undefined") {
-              window.dispatchEvent(new Event("habitparty:tasks-changed"));
-            }
-            return;
+        if (res.success) {
+          toast.success(tMutations("moveTaskSuccess", { column: targetTitle }));
+          if (typeof window !== "undefined") {
+            window.dispatchEvent(new Event("habitparty:tasks-changed"));
           }
-
-          if (response.status === 401) {
-            redirectToSessionExpiredSignIn();
-            return;
-          }
-
-          let errorMsg: string | undefined;
-          try {
-            const body = (await response.json()) as { error?: unknown };
-            if (typeof body?.error === "string" && body.error.trim()) {
-              errorMsg = body.error;
-            }
-          } catch {
-            // resposta sem JSON válido
-          }
-
-          rollbackMove();
-          toast.error(errorMsg || tTaskHooks("moveTaskColumnError"));
-        } catch {
-          rollbackMove();
-          toast.error(tTaskHooks("moveTaskColumnError"));
+          return;
         }
+
+        if (res.sessionExpired) return;
+
+        rollbackMove();
+        toast.error(res.error || tTaskHooks("moveTaskColumnError"));
       })();
 
       registerPendingBoardMove(movePromise);
@@ -668,7 +658,7 @@ export function DashboardTasksPanel({
 
       dashboardQuickAddTempSeq += 1;
       const tempId = `temp-dash-${Date.now()}-${dashboardQuickAddTempSeq}`;
-      const userTimeZone = useUserStore.getState().user?.timezone ?? timeZone;
+      const userTimeZone = timeZone ?? useUserStore.getState().user?.timezone;
       const workspaceMeta = targetColumn.workspaceId
         ? {
             id: targetColumn.workspaceId,
@@ -693,6 +683,16 @@ export function DashboardTasksPanel({
 
       const res = await createTask(targetColumnId, payload);
       if (res.success && res.data) {
+        // Se o usuário excluiu a tarefa temporária enquanto o POST estava em voo, deleta imediatamente no servidor
+        if (deletedTempTaskIdsRef.current.has(tempId)) {
+          deletedTempTaskIdsRef.current.delete(tempId);
+          if (res.data.id) {
+            void deleteTask(res.data.id, false);
+          }
+          setTasksState((prev) => prev.filter((item) => item.id !== tempId));
+          return true;
+        }
+
         const realTask = enrichTaskWithColumnWorkspace(
           mapTaskResponseToTask(
             res.data,
@@ -725,6 +725,7 @@ export function DashboardTasksPanel({
         return true;
       }
 
+      deletedTempTaskIdsRef.current.delete(tempId);
       setTasksState((prev) => prev.filter((item) => item.id !== tempId));
       const errMsg = !res.success ? res.error : tTaskHooks("quickCreateError");
       toast.error(errMsg || tTaskHooks("quickCreateError"));
@@ -889,7 +890,7 @@ export function DashboardTasksPanel({
         {activeScopeLabel && (
           <span
             title={t("scopeWorkspaceAria", { scope: activeScopeLabel })}
-            className={cn(APP_META_TEXT, "max-w-[200px]")}
+            className={cn(APP_META_TEXT, "max-w-50")}
           >
             <Layers size={12} className="shrink-0" aria-hidden="true" />
             <span className="sr-only">
@@ -971,11 +972,11 @@ export function DashboardTasksPanel({
         readOnlyWorkspaceIds={readOnlyWorkspaceIds}
         readOnlyColumnIds={readOnlyColumnIds}
         activeFilter={activeFilter}
-        onToggle={guardedToggleComplete}
-        onHabitChange={guardedHabitChange}
+        onToggle={guardedActions.toggleComplete}
+        onHabitChange={guardedActions.habitChange}
         onContextMenu={handleOpenContextMenu}
         onOpenDetails={handleOpenDetails}
-        onStartFocus={guardedStartFocusTask}
+        onStartFocus={guardedActions.startFocusTask}
         selectedDate={selectedDate}
         timeZone={timeZone}
         emptyVariant={
@@ -1021,14 +1022,15 @@ export function DashboardTasksPanel({
         onCloseTaskModal={closeTaskModal}
         onOpenEditTask={handleEditTask}
         onTaskSaved={handleTaskSavedAndClose}
-        onTaskDetailsUpdate={guardedTaskDetailsUpdate}
-        onDuplicateTask={guardedDuplicateTask}
+        onTaskDetailsUpdate={guardedActions.taskDetailsUpdate}
+        onDuplicateTask={guardedActions.duplicateTask}
         duplicatingTaskIds={duplicatingTaskIds}
-        onRequestDeleteTask={guardedRequestDeleteTask}
+        onRequestDeleteTask={guardedActions.requestDeleteTask}
         onMoveTaskToColumn={handleMoveTaskToColumn}
-        onToggleComplete={guardedToggleComplete}
-        onHabitChange={guardedHabitChange}
-        onStartFocus={guardedStartFocusTask}
+        onToggleComplete={guardedActions.toggleComplete}
+        onHabitChange={guardedActions.habitChange}
+        onStartFocus={guardedActions.startFocusTask}
+        findLiveTask={findLiveTask}
         taskToDelete={taskToDelete}
         deleteHistory={deleteHistory}
         onDeleteHistoryChange={setDeleteHistory}
@@ -1039,7 +1041,7 @@ export function DashboardTasksPanel({
         isConfirmingUncheck={isConfirmingUncheck}
         onConfirmUncheck={confirmPendingUncheck}
         onCancelUncheck={cancelPendingUncheck}
-        onReopenTodo={guardedReopenTodo}
+        onReopenTodo={guardedActions.reopenTodo}
         onReopenPendingUncheck={reopenPendingUncheck}
         isReopeningTodo={isReopeningTodo}
       />

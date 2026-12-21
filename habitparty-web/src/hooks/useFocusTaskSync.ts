@@ -150,6 +150,7 @@ export function applyFocusCompletionToTask(
 }
 
 interface UseFocusTaskSyncOptions {
+  enabled?: boolean;
   onFocusRecorded?: (
     taskId: string,
     durationMinutes: number,
@@ -166,6 +167,7 @@ interface UseFocusTaskSyncOptions {
  * colunas do Kanban e popovers.
  */
 export function useFocusTaskSync({
+  enabled = true,
   onFocusRecorded,
   onTaskCompleted,
 }: UseFocusTaskSyncOptions) {
@@ -173,6 +175,7 @@ export function useFocusTaskSync({
   const onTaskCompletedRef = useLatestRef(onTaskCompleted);
 
   useEffect(() => {
+    if (!enabled) return;
     const handleFocusRecorded = (event: Event) => {
       const detail = (event as CustomEvent<FocusRecordedEventDetail>).detail;
       if (!detail?.taskId) return;
@@ -233,5 +236,5 @@ export function useFocusTaskSync({
         handleTaskEffortUpgraded,
       );
     };
-  }, [onFocusRecordedRef, onTaskCompletedRef]);
+  }, [enabled, onFocusRecordedRef, onTaskCompletedRef]);
 }

@@ -179,7 +179,6 @@ function GamifiedItemCardContent({
     rootInteractionProps,
   } = useCatalogItemInteraction<HTMLElement>({
     sortable,
-    mysteryPopover,
     isDragDisabled,
     onDoubleClick,
     onContextMenu,

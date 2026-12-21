@@ -34,7 +34,7 @@ export function FilterTabStrip<T extends string = string>({
       aria-label={ariaLabel}
       className={cn(
         APP_SEGMENT_CONTAINER,
-        "m-0 shrink-0 overflow-x-auto max-w-full custom-scrollbar",
+        "m-0 min-w-0 overflow-x-auto max-w-full horizontal-scroll-fade py-1 px-1 custom-scrollbar",
         className,
       )}
     >
@@ -47,7 +47,7 @@ export function FilterTabStrip<T extends string = string>({
             aria-pressed={isActive}
             onClick={() => onChange(tab.id)}
             className={cn(
-              "px-3 py-1.5 rounded-md text-xs font-medium transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer select-none outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
+              "px-3 py-1.5 pointer-coarse:min-h-10 rounded-md text-xs font-medium transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer select-none outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
               isActive ? APP_SEGMENT_ACTIVE : APP_SEGMENT_INACTIVE,
             )}
           >

@@ -28,7 +28,6 @@ import type {
   UpdateTaskOrderDTO,
 } from "@/types/task";
 import type { WorkspaceResponseDTO } from "@/types/workspace";
-import { redirectToSessionExpiredSignIn } from "@/utils/authRedirect";
 import { reindexTasksOrder } from "@/utils/boardDnd";
 import { soundEffects } from "@/utils/soundEffects";
 import {
@@ -37,6 +36,7 @@ import {
   mapTaskResponseToTask,
   removeTaskFromColumns,
 } from "@/utils/taskMapper";
+import { persistTaskMoveUpdates } from "@/utils/taskMoveApi";
 
 interface UseBoardTaskActionsOptions {
   columns: BoardColumn[];
@@ -52,7 +52,6 @@ interface UseBoardTaskActionsOptions {
 }
 
 const MOVE_COALESCE_DELAY_MS = 250;
-const MAX_MOVE_CHUNK_SIZE = 500;
 
 let quickCreateTempSeq = 0;
 
@@ -109,52 +108,6 @@ function applySurgicalMoveRollback(
       tasks: reindexTasksOrder(restoredTasks),
     };
   });
-}
-
-async function persistTaskMoveUpdates(
-  updates: UpdateTaskOrderDTO[],
-  options?: { keepalive?: boolean },
-): Promise<{ success: boolean; error?: string; sessionExpired?: boolean }> {
-  try {
-    for (
-      let offset = 0;
-      offset < updates.length;
-      offset += MAX_MOVE_CHUNK_SIZE
-    ) {
-      const chunk = updates.slice(offset, offset + MAX_MOVE_CHUNK_SIZE);
-      const response = await fetch("/api/tasks/move", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(chunk),
-        keepalive: Boolean(options?.keepalive),
-      });
-
-      if (response.ok) {
-        continue;
-      }
-
-      if (response.status === 401) {
-        redirectToSessionExpiredSignIn();
-        return { success: false, sessionExpired: true };
-      }
-
-      let errorMessage: string | undefined;
-      try {
-        const body = (await response.json()) as { error?: unknown };
-        if (typeof body?.error === "string" && body.error.trim().length > 0) {
-          errorMessage = body.error;
-        }
-      } catch {
-        // Resposta de erro sem JSON válido
-      }
-
-      return { success: false, error: errorMessage };
-    }
-
-    return { success: true };
-  } catch {
-    return { success: false };
-  }
 }
 
 /**

@@ -421,7 +421,7 @@ export function AvatarFramePickerModal({
           aria-label={tIdentity("tabsNavAria")}
           className={cn(
             APP_SEGMENT_CONTAINER,
-            "w-full sm:w-fit max-w-full overflow-x-auto custom-scrollbar p-1 rounded-xl gap-1",
+            "w-full sm:w-fit max-w-full overflow-x-auto horizontal-scroll-fade custom-scrollbar py-1 px-1 rounded-xl gap-1",
           )}
         >
           {tabs.map((tab) => {
@@ -436,7 +436,7 @@ export function AvatarFramePickerModal({
                 type="button"
                 role="tab"
                 aria-selected={isSelected}
-                aria-controls={panelId}
+                aria-controls={isSelected ? panelId : undefined}
                 tabIndex={isSelected ? 0 : -1}
                 onKeyDown={handleTabListKeyDown}
                 onClick={() => setActiveTab(tab.id)}
@@ -491,7 +491,7 @@ export function AvatarFramePickerModal({
                         isSelected
                           ? "border-primary bg-primary/[0.08] dark:border-primary-light/70 dark:bg-primary/15"
                           : !unlocked
-                            ? "border-neutral-700/75 bg-surface/45 dark:border-white/[0.08] dark:bg-white/[0.02] opacity-80 hover:opacity-100 hover:border-amber-500/40"
+                            ? "border-neutral-700/75 bg-surface/40 dark:border-white/[0.08] dark:bg-white/[0.02] hover:border-amber-500/40"
                             : "border-neutral-700/75 bg-surface/45 hover:border-primary/45 hover:bg-surface/70 dark:border-white/[0.1] dark:bg-white/[0.03] dark:hover:bg-white/[0.05]",
                       )}
                     >
@@ -529,11 +529,22 @@ export function AvatarFramePickerModal({
                           )}
                         </div>
 
-                        <p className="text-tiny text-neutral-400 mt-0.5 leading-snug break-words">
+                        <p className="text-label-g text-neutral-400 mt-0.5 leading-snug wrap-break-word">
                           {!unlocked && isMasteryFrameId(frame.id)
                             ? tFrames(`frames.${frame.id}.unlockHint`)
                             : tFrames(`frames.${frame.id}.description`)}
                         </p>
+                        {!unlocked && (
+                          <span className="sr-only">
+                            {tIdentity("lockedAnnouncement", {
+                              hint: frame.isPremium
+                                ? tFrames("lockedTitle")
+                                : isMasteryFrameId(frame.id)
+                                  ? tFrames(`frames.${frame.id}.unlockHint`)
+                                  : tFrames("lockedMasteryTitle"),
+                            })}
+                          </span>
+                        )}
                       </div>
 
                       <div className="shrink-0 flex items-center justify-center">
@@ -579,13 +590,14 @@ export function AvatarFramePickerModal({
                   <span className="text-body-s font-semibold text-neutral-100 block">
                     {tTitles("noneName")}
                   </span>
-                  <p className="text-tiny text-neutral-400 mt-0.5 break-words">
+                  <p className="text-label-g text-neutral-400 mt-0.5 wrap-break-word">
                     {tTitles("noneDescription")}
                   </p>
                 </div>
-                {!activeEquippedTitle && (
-                  <CosmeticSelectionIndicator isSelected unlocked />
-                )}
+                <CosmeticSelectionIndicator
+                  isSelected={!activeEquippedTitle}
+                  unlocked
+                />
               </button>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -608,7 +620,7 @@ export function AvatarFramePickerModal({
                         isSelected
                           ? "border-primary bg-primary/[0.08] dark:border-primary-light/70 dark:bg-primary/15"
                           : !unlocked
-                            ? "border-neutral-700/75 bg-surface/40 dark:border-white/[0.08] dark:bg-white/[0.02] opacity-75 hover:opacity-100"
+                            ? "border-neutral-700/75 bg-surface/40 dark:border-white/[0.08] dark:bg-white/[0.02]"
                             : "border-neutral-700/75 bg-surface/45 hover:border-primary/40 dark:border-white/[0.1] dark:bg-white/[0.03]",
                       )}
                     >
@@ -636,9 +648,16 @@ export function AvatarFramePickerModal({
                             {tTitles(`categoryBadges.${def.category}`)}
                           </span>
                         </div>
-                        <p className="text-tiny text-neutral-400 mt-0.5 break-words">
+                        <p className="text-label-g text-neutral-400 mt-0.5 wrap-break-word">
                           {tTitles(`items.${def.code}.unlockHint`)}
                         </p>
+                        {!unlocked && (
+                          <span className="sr-only">
+                            {tIdentity("lockedAnnouncement", {
+                              hint: tTitles(`items.${def.code}.unlockHint`),
+                            })}
+                          </span>
+                        )}
                       </div>
 
                       <CosmeticSelectionIndicator
@@ -691,13 +710,14 @@ export function AvatarFramePickerModal({
                       {tPresets("customBadge")}
                     </span>
                   </div>
-                  <p className="text-tiny text-neutral-400 mt-0.5 break-words">
+                  <p className="text-label-g text-neutral-400 mt-0.5 wrap-break-word">
                     {tPresets("customDescription")}
                   </p>
                 </div>
-                {!activeAvatarPreset && (
-                  <CosmeticSelectionIndicator isSelected unlocked />
-                )}
+                <CosmeticSelectionIndicator
+                  isSelected={!activeAvatarPreset}
+                  unlocked
+                />
               </button>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -725,7 +745,7 @@ export function AvatarFramePickerModal({
                         isSelected
                           ? "border-primary bg-primary/[0.08] dark:border-primary-light/70 dark:bg-primary/15"
                           : !unlocked
-                            ? "border-neutral-700/75 bg-surface/40 dark:border-white/[0.08] dark:bg-white/[0.02] opacity-80 hover:opacity-100"
+                            ? "border-neutral-700/75 bg-surface/40 dark:border-white/[0.08] dark:bg-white/[0.02]"
                             : "border-neutral-700/75 bg-surface/45 hover:border-primary/40 dark:border-white/[0.1] dark:bg-white/[0.03]",
                       )}
                     >
@@ -758,11 +778,18 @@ export function AvatarFramePickerModal({
                           </span>
                         </div>
 
-                        <p className="text-tiny text-neutral-400 mt-0.5 leading-snug break-words">
+                        <p className="text-label-g text-neutral-400 mt-0.5 leading-snug wrap-break-word">
                           {unlocked
                             ? tPresets(`items.${preset.id}.description`)
                             : tPresets(`items.${preset.id}.unlockHint`)}
                         </p>
+                        {!unlocked && (
+                          <span className="sr-only">
+                            {tIdentity("lockedAnnouncement", {
+                              hint: tPresets(`items.${preset.id}.unlockHint`),
+                            })}
+                          </span>
+                        )}
                       </div>
 
                       <CosmeticSelectionIndicator

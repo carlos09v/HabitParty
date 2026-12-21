@@ -266,7 +266,7 @@ export function TaskDetailsHeader({
           <button
             type="button"
             onClick={onEdit}
-            className="w-9 h-9 sm:w-7 sm:h-7 rounded-lg flex items-center justify-center text-neutral-400 hover:text-neutral-50 hover:bg-neutral-50/[0.06] transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+            className="w-9 h-9 sm:w-7 sm:h-7 pointer-coarse:min-w-10 pointer-coarse:min-h-10 rounded-lg flex items-center justify-center text-neutral-400 hover:text-neutral-50 hover:bg-neutral-50/6 transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
             aria-label={t("editFullAria")}
             title={t("editFullTitle")}
           >
@@ -277,7 +277,7 @@ export function TaskDetailsHeader({
           <button
             type="button"
             onClick={onClose}
-            className="w-9 h-9 sm:w-7 sm:h-7 rounded-lg flex items-center justify-center text-neutral-400 hover:text-neutral-100 hover:bg-white/10 transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+            className="w-9 h-9 sm:w-7 sm:h-7 pointer-coarse:min-w-10 pointer-coarse:min-h-10 rounded-lg flex items-center justify-center text-neutral-400 hover:text-neutral-100 hover:bg-neutral-50/8 transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
             aria-label={t("closeAria")}
             title={t("closeTitle")}
           >

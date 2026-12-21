@@ -9,11 +9,7 @@ import {
   APP_SEGMENT_CONTAINER,
   APP_SEGMENT_INACTIVE,
 } from "@/components/ui/appActionStyles";
-import {
-  ALL_WEEK_DAYS,
-  TASK_TITLE_MAX_LENGTH,
-  WEEKDAYS_ONLY,
-} from "@/constants/task";
+import { TASK_TITLE_MAX_LENGTH } from "@/constants/task";
 import { useClickOutside, useEscapeStack } from "@/hooks/useClickOutside";
 import { useLatestRef } from "@/hooks/useLatestRef";
 import { useUserStore } from "@/store/userStore";
@@ -29,7 +25,7 @@ import type {
   RoutineQuickAddFormProps,
 } from "@/types/task-ui";
 import { cn } from "@/utils";
-import { getOffsetDateString, getTodayDateString } from "@/utils/date";
+import { buildQuickAddFormFields } from "@/utils/taskMapper";
 
 const QUICK_ADD_TYPE_OPTIONS = [
   { id: "TODO" as const, icon: Target, titleKey: "todoTitle" as const },
@@ -110,74 +106,19 @@ export function RoutineQuickAddForm({
   ): {
     extraPayload: Partial<CreateTaskDTO>;
     initialValues: InitialTaskFormData;
-  } => {
-    const timeZone = useUserStore.getState().user?.timezone;
-    const now = new Date();
-
-    if (taskType === "HABIT") {
-      return {
-        extraPayload: {
-          habitType,
-          resetCounter,
-          importanceType,
-          difficulty: "EASY",
-        },
-        initialValues: {
-          title: trimmedTitle,
-          taskType,
-          habitType,
-          importanceType,
-          resetCounter,
-        },
-      };
-    }
-
-    if (taskType === "DAILY") {
-      const startDate = getTodayDateString(now, timeZone);
-      const repeatType = dailyFreq === "WEEKDAYS" ? "WEEKLY" : "DAILY";
-      const daysOfWeek =
-        dailyFreq === "WEEKDAYS" ? [...WEEKDAYS_ONLY] : ALL_WEEK_DAYS;
-      return {
-        extraPayload: {
-          startDate,
-          repeatType,
-          repeatEvery: 1,
-          daysOfWeek,
-          difficulty,
-        },
-        initialValues: {
-          title: trimmedTitle,
-          taskType,
-          difficulty,
-          repeatType,
-          daysOfWeek,
-          startDate,
-          repeatEvery: 1,
-        },
-      };
-    }
-
-    const resolvedOffset = dueOffset !== null ? dueOffset : dueTime ? 0 : null;
-    const resolvedDueDate =
-      resolvedOffset !== null
-        ? getOffsetDateString(resolvedOffset, now, timeZone)
-        : undefined;
-
-    return {
-      extraPayload: {
-        difficulty,
-        ...(resolvedDueDate && { dueDate: resolvedDueDate }),
-        ...(dueTime && { dueTime }),
-      },
-      initialValues: {
-        title: trimmedTitle,
-        taskType,
-        difficulty,
-        dueDate: resolvedDueDate,
-        dueTime: dueTime || undefined,
-      },
-    };
-  };
+  } =>
+    buildQuickAddFormFields({
+      title: trimmedTitle,
+      taskType,
+      timeZone: useUserStore.getState().user?.timezone,
+      habitType,
+      importanceType,
+      resetCounter,
+      dailyFreq,
+      difficulty,
+      dueOffset,
+      dueTime,
+    });
 
   const handleSubmit = () => {
     const trimmedTitle = title.trim();
@@ -241,7 +182,7 @@ export function RoutineQuickAddForm({
                 inputRef.current?.focus();
               }}
               className={cn(
-                "flex-1 flex items-center justify-center gap-1 py-1 px-1 rounded-md font-medium transition-colors duration-150 cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
+                "flex-1 flex items-center justify-center gap-1 py-1 px-1 pointer-coarse:min-h-9 rounded-md font-medium transition-colors duration-150 cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
                 isColumnCompact ? "text-tiny" : "text-label-g",
                 isActive ? APP_SEGMENT_ACTIVE : APP_SEGMENT_INACTIVE,
               )}
@@ -302,20 +243,20 @@ export function RoutineQuickAddForm({
       />
 
       {/* Rodapé com Ações */}
-      <div className="flex items-center justify-between pt-1.5 border-t border-neutral-700/65 dark:border-white/[0.08] gap-2">
+      <div className="flex items-center justify-between pt-1.5 border-t border-neutral-700/65 dark:border-white/8 gap-2">
         <div className="flex items-center gap-1.5 shrink-0">
           <button
             type="button"
             onClick={handleSubmit}
             disabled={!title.trim()}
-            className="inline-flex items-center justify-center px-2.5 py-1 rounded-md bg-primary hover:bg-primary-dark text-on-primary font-semibold text-xs transition-colors duration-150 cursor-pointer disabled:bg-neutral-700 disabled:text-neutral-300 disabled:opacity-100 dark:disabled:bg-white/10 dark:disabled:text-neutral-400 dark:disabled:opacity-80 disabled:cursor-not-allowed focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+            className="inline-flex items-center justify-center px-2.5 py-1 pointer-coarse:min-h-9 rounded-md bg-primary hover:bg-primary-dark text-on-primary font-semibold text-xs transition-colors duration-150 cursor-pointer disabled:bg-neutral-700 disabled:text-neutral-300 disabled:opacity-100 dark:disabled:bg-white/10 dark:disabled:text-neutral-400 dark:disabled:opacity-80 disabled:cursor-not-allowed focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
           >
             {t("createButton")}
           </button>
           <button
             type="button"
             onClick={onClose}
-            className="px-2 py-1 rounded-md text-neutral-300 hover:text-neutral-50 hover:bg-neutral-50/[0.06] text-xs cursor-pointer transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+            className="px-2 py-1 pointer-coarse:min-h-9 rounded-md text-neutral-300 hover:text-neutral-50 hover:bg-neutral-50/6 text-xs cursor-pointer transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
           >
             {t("cancelButton")}
           </button>
@@ -334,8 +275,9 @@ export function RoutineQuickAddForm({
               initialValues,
             );
           }}
+          aria-label={t("moreOptionsTitle")}
           title={t("moreOptionsTitle")}
-          className="text-neutral-400 hover:text-neutral-50 flex items-center gap-1 transition-colors cursor-pointer shrink-0 rounded p-1 hover:bg-neutral-50/[0.06] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+          className="text-neutral-400 hover:text-neutral-50 flex items-center justify-center gap-1 transition-colors cursor-pointer shrink-0 rounded-md p-1 min-w-7 min-h-7 pointer-coarse:min-w-10 pointer-coarse:min-h-10 hover:bg-neutral-50/6 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
         >
           <SlidersHorizontal size={13} aria-hidden="true" />
           <span

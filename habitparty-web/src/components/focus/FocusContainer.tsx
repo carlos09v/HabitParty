@@ -32,6 +32,7 @@ import {
   useFocusTimerLiveTick,
 } from "@/hooks/useFocusTimer";
 import { useIdlePreload } from "@/hooks/useIdlePreload";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useMidnightRollover } from "@/hooks/useMidnightRollover";
 import { useRovingTabIndex } from "@/hooks/useRovingTabIndex";
 import type { FocusInitialHistoryBundle } from "@/services/focusService";
@@ -107,7 +108,7 @@ function MobileTabLiveTimeBadge({ isActiveTab }: { isActiveTab: boolean }) {
   return (
     <span
       className={cn(
-        "font-mono tabular-nums text-[11px] leading-none px-1.5 py-0.5 rounded-sm shrink-0",
+        "font-mono tabular-nums text-label-g leading-none px-1.5 py-0.5 rounded-sm shrink-0",
         isActiveTab
           ? "bg-on-primary/20 text-on-primary"
           : "bg-surface-hover/80 text-neutral-100",
@@ -366,6 +367,7 @@ function FocusContainerContent({
   const isPremium = useResolvedIsPremium(initialIsPremium);
   const storeTimeZone = useUserStore((s) => s.user?.timezone);
   const effectiveTimeZone = storeTimeZone ?? initialTimeZone;
+  const isCompactFocusLayout = useMediaQuery("(max-width: 1279px)", false);
   useIdlePreload(preloadFocusContainerModalChunks);
 
   const [focusableTasks, setFocusableTasks] = useState<FocusableTaskItem[]>(
@@ -747,8 +749,12 @@ function FocusContainerContent({
       {/* Área Central Principal (renderizada imediatamente sem aguardar histórico/resumo) */}
       <div
         id="focus-mobile-panel-timer"
-        role="tabpanel"
-        aria-labelledby="focus-mobile-tab-timer"
+        {...(isCompactFocusLayout
+          ? {
+              role: "tabpanel" as const,
+              "aria-labelledby": "focus-mobile-tab-timer",
+            }
+          : {})}
         className={cn(
           "flex-1 min-h-0 min-w-0 h-full",
           mobileTab === "timer"
@@ -788,8 +794,12 @@ function FocusContainerContent({
       {/* Sidebar Direita com Streaming via Suspense */}
       <div
         id="focus-mobile-panel-metrics"
-        role="tabpanel"
-        aria-labelledby="focus-mobile-tab-metrics"
+        {...(isCompactFocusLayout
+          ? {
+              role: "tabpanel" as const,
+              "aria-labelledby": "focus-mobile-tab-metrics",
+            }
+          : {})}
         className={cn("min-h-0 h-full", sidebarVisibilityClass)}
       >
         <Suspense

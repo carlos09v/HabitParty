@@ -9,6 +9,7 @@ import type {
   RewardQueueItemDTO,
   RewardType,
 } from "@/types/reward";
+import { getPrimaryInventoryItemId } from "@/utils/inventoryHelpers";
 import {
   type BuiltInDropDescriptionResolver,
   buildInventoryStackKey,
@@ -363,7 +364,7 @@ export function resolveCouponTimerConflict(
 } {
   const candidateIds = item.itemIds?.length
     ? item.itemIds
-    : [item.inventoryItemId || item.id];
+    : [getPrimaryInventoryItemId(item)];
   const idleId = candidateIds.find((id) => id !== activeTimerItemId);
   const chosenId = idleId || candidateIds[0];
   const matchesActiveTimer = Boolean(
@@ -395,18 +396,22 @@ export function findLiveMysteryBoxStack(
 export function buildOpenedMysteryBoxTransition(params: {
   result: MysteryBoxOpenResult;
   sourceBox: InventoryItem | null;
+  consumedBoxItemId?: string;
   getDropDescription: BuiltInDropDescriptionResolver;
 }): {
   wonItem: InventoryItem;
   applyToStacks: (prev: InventoryItem[]) => InventoryItem[];
 } | null {
-  const { result, sourceBox, getDropDescription } = params;
+  const { result, sourceBox, consumedBoxItemId, getDropDescription } = params;
   const openedId = result.inventoryItemId;
   if (!openedId && !sourceBox) return null;
 
   const targetGroupId = sourceBox?.id || openedId || "";
-  const consumedBoxItemId =
-    sourceBox?.itemIds?.[0] || sourceBox?.inventoryItemId || openedId;
+  const targetStackKey = sourceBox?.stackKey;
+  const resolvedConsumedBoxId =
+    consumedBoxItemId ||
+    (sourceBox ? getPrimaryInventoryItemId(sourceBox) : undefined) ||
+    openedId;
 
   const rawType: InventoryItemType =
     result.rewardType === "TIME_BASED" ||
@@ -435,7 +440,8 @@ export function buildOpenedMysteryBoxTransition(params: {
   const prizeIcon = result.rewardIcon || "gift";
   const prizeRewardId =
     result.rewardId || sourceBox?.reward.id || openedId || "";
-  const physicalPrizeId = openedId || consumedBoxItemId || `won-${Date.now()}`;
+  const physicalPrizeId =
+    openedId || resolvedConsumedBoxId || `won-${Date.now()}`;
 
   const openedMeta = resolveOpenedMysteryBoxMetadata({
     prizeName: prizeTitle,
@@ -493,20 +499,31 @@ export function buildOpenedMysteryBoxTransition(params: {
   const applyToStacks = (prev: InventoryItem[]): InventoryItem[] => {
     const sourceBoxIndex = prev.findIndex(
       (i) =>
-        i.id === targetGroupId ||
-        (consumedBoxItemId ? i.itemIds?.includes(consumedBoxItemId) : false),
+        (resolvedConsumedBoxId
+          ? i.itemIds?.includes(resolvedConsumedBoxId) ||
+            i.inventoryItemId === resolvedConsumedBoxId
+          : false) ||
+        (targetStackKey ? i.stackKey === targetStackKey : false) ||
+        i.id === targetGroupId,
     );
     const sourceStackBefore =
       sourceBoxIndex >= 0 ? prev[sourceBoxIndex] : sourceBox;
+    const consumedIdx =
+      resolvedConsumedBoxId && sourceStackBefore?.itemIds
+        ? sourceStackBefore.itemIds.indexOf(resolvedConsumedBoxId)
+        : -1;
     const consumedOrderIndex =
-      sourceStackBefore?.itemOrderIndexes?.[0] ??
+      (consumedIdx >= 0
+        ? sourceStackBefore?.itemOrderIndexes?.[consumedIdx]
+        : sourceStackBefore?.itemOrderIndexes?.[0]) ??
       sourceStackBefore?.orderIndex ??
       0;
 
+    const matchedGroupId = sourceStackBefore?.id ?? targetGroupId;
     const withoutOpenedBox = removePhysicalItemFromStack(
       prev,
-      targetGroupId,
-      consumedBoxItemId,
+      matchedGroupId,
+      resolvedConsumedBoxId,
     );
 
     const prizeStackTarget = {

@@ -131,7 +131,7 @@ export function DebtHardcoreModeToggle({
                 </li>
               </ul>
 
-              <div className="text-tiny text-neutral-300 bg-surface/70 dark:bg-white/[0.05] rounded-md p-2 border border-neutral-700/75 dark:border-white/10 flex flex-col gap-1">
+              <div className="text-tiny text-neutral-300 bg-surface/70 dark:bg-white/5 rounded-md p-2 border border-neutral-700/75 dark:border-white/10 flex flex-col gap-1">
                 <div>
                   <strong className="text-gold-ink dark:text-gold block mb-0.5">
                     {t("whenToActivateTitle")}
@@ -168,7 +168,7 @@ export function DebtHardcoreModeToggle({
       </div>
 
       {isHardcore && (
-        <output className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-danger-500/10 border border-danger-500/30 text-danger-400 text-tiny font-medium animate-in fade-in duration-200">
+        <output className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-danger-500/10 border border-danger-500/30 text-danger-400 text-tiny font-medium animate-in fade-in duration-200 motion-reduce:animate-none">
           {isLocked ? (
             <Lock
               size={13}

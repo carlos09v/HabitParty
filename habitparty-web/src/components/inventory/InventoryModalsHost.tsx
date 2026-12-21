@@ -4,9 +4,9 @@ import { Loader2 } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import type { ConsumeInventoryItemOptions } from "@/actions/inventoryActions";
-import { InventoryUseConfirmModal } from "@/components/inventory/InventoryUseConfirmModal";
 import { ContextMenu, type ContextMenuItem } from "@/components/ui/ContextMenu";
 import type { InventoryUseConfirmMode } from "@/hooks/useInventoryCatalogActions";
+import type { MysteryBoxBatchOpenEntry } from "@/hooks/useMysteryBoxRoulette";
 import { useFocusTimerStore } from "@/store/focusTimerStore";
 import type {
   InventoryItem,
@@ -14,8 +14,19 @@ import type {
   MysteryBoxOpenResult,
 } from "@/types/inventory";
 import type { RewardQueueItemDTO } from "@/types/reward";
-import { resolvePreferredInFocusItemId } from "@/utils/inventoryHelpers";
+import {
+  getPrimaryInventoryItemId,
+  resolvePreferredInFocusItemId,
+} from "@/utils/inventoryHelpers";
 import { toRewardTypeMessageKey } from "@/utils/rewardMapper";
+
+const InventoryUseConfirmModal = dynamic(
+  () =>
+    import("@/components/inventory/InventoryUseConfirmModal").then((mod) => ({
+      default: mod.InventoryUseConfirmModal,
+    })),
+  { ssr: false },
+);
 
 const MysteryBoxRouletteModal = dynamic(
   () =>
@@ -94,7 +105,11 @@ interface InventoryModalsHostProps {
   remainingBoxesInOpeningStack: number;
   remainingBoxIdsInOpeningStack: string[];
   onCloseMysteryBox: () => void;
-  onMysteryBoxOpened: (result: MysteryBoxOpenResult) => void;
+  onMysteryBoxOpened: (
+    result: MysteryBoxOpenResult,
+    meta?: { consumedBoxItemId?: string },
+  ) => void;
+  onMysteryBoxBatchOpened?: (entries: MysteryBoxBatchOpenEntry[]) => void;
   onOpenNextMysteryBox: () => void;
   onSendWonToFocus: (item: InventoryItem) => Promise<void>;
   onUseWonItem: (item: InventoryItem) => void;
@@ -135,6 +150,7 @@ export function InventoryModalsHost({
   remainingBoxIdsInOpeningStack,
   onCloseMysteryBox,
   onMysteryBoxOpened,
+  onMysteryBoxBatchOpened,
   onOpenNextMysteryBox,
   onSendWonToFocus,
   onUseWonItem,
@@ -244,6 +260,7 @@ export function InventoryModalsHost({
           remainingBoxesCount={remainingBoxesInOpeningStack}
           remainingBoxIds={remainingBoxIdsInOpeningStack}
           onSuccess={onMysteryBoxOpened}
+          onBatchSuccess={onMysteryBoxBatchOpened}
           onSendWonToFocus={onSendWonToFocus}
           onUseWonItem={onUseWonItem}
           onUseWonCouponNow={onUseWonCouponNow}
@@ -268,9 +285,7 @@ export function InventoryModalsHost({
                         : null;
                     })(),
                   )
-                : itemForQueuePicker.itemIds?.[0] ||
-                  itemForQueuePicker.inventoryItemId ||
-                  itemForQueuePicker.id
+                : getPrimaryInventoryItemId(itemForQueuePicker)
             }
             rewardId={
               itemForQueuePicker.rewardId || itemForQueuePicker.reward.id

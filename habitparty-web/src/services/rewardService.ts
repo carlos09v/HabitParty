@@ -6,6 +6,7 @@ import { mapRewardDtoToReward } from "@/utils/rewardMapper";
 
 export interface RewardsPageData {
   rewards: Reward[];
+  error?: boolean;
 }
 
 async function fetchRewardsDataCached(): Promise<RewardsPageData> {
@@ -25,7 +26,7 @@ async function fetchRewardsDataCached(): Promise<RewardsPageData> {
       .sort((a, b) => (a.orderIndex ?? 0) - (b.orderIndex ?? 0)),
   );
 
-  return { rewards };
+  return { rewards, error: false };
 }
 
 /**
@@ -36,13 +37,13 @@ async function fetchRewardsDataCached(): Promise<RewardsPageData> {
 export async function getRewardsData(): Promise<RewardsPageData> {
   const token = await getServerAuthToken();
   if (!token) {
-    return { rewards: [] };
+    return { rewards: [], error: false };
   }
 
   try {
     return await fetchRewardsDataCached();
   } catch (err) {
     console.error("[RewardService:getRewardsData]", err);
-    return { rewards: [] };
+    return { rewards: [], error: true };
   }
 }

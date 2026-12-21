@@ -70,7 +70,7 @@ const EFFORT_TILES: readonly EffortTileConfig[] = [
     labelKey: "hardTasks",
     icon: Sword,
     essentialIcon: Layers,
-    iconClassName: "text-purple-400 shrink-0",
+    iconClassName: "text-purple-700 dark:text-purple-300 shrink-0",
     xpPerAction: DIFFICULTY_REWARDS.HARD.xp,
   },
   {
@@ -84,7 +84,7 @@ const EFFORT_TILES: readonly EffortTileConfig[] = [
     key: "standardPomodoros",
     labelKey: "standardPomos",
     icon: Timer,
-    iconClassName: "text-sky-400 shrink-0",
+    iconClassName: "text-sky-700 dark:text-sky-300 shrink-0",
     xpPerAction: FOCUS_REWARD_RULES.STANDARD_XP_PER_CYCLE,
   },
   {
@@ -123,7 +123,7 @@ export function EffortSimulatorCard({
   );
 
   return (
-    <section className="app-card rounded-2xl p-4 sm:p-5 flex flex-col gap-3.5">
+    <section className="@container app-card rounded-2xl p-4 sm:p-5 flex flex-col gap-3.5">
       <div className="flex items-start justify-between gap-2">
         <div className="flex items-start gap-2 min-w-0">
           <ShieldCheck
@@ -177,6 +177,7 @@ export function EffortSimulatorCard({
               value={dailyPace}
               onChange={setDailyPace}
               size="sm"
+              className="grid-cols-2 sm:grid-cols-2 @sm:grid-cols-4"
             />
           </div>
 
@@ -206,7 +207,7 @@ export function EffortSimulatorCard({
                         <p className="text-xs font-semibold text-neutral-200 truncate">
                           {t(tile.labelKey)}
                         </p>
-                        <span className="text-tiny font-mono text-neutral-400 tabular-nums">
+                        <span className="text-label-g font-mono text-neutral-400 tabular-nums">
                           {xpHint}
                         </span>
                       </div>
@@ -238,7 +239,7 @@ export function EffortSimulatorCard({
                   <p className="metric-value text-body-s text-neutral-50 mt-1">
                     {formattedCount}
                   </p>
-                  <span className="text-tiny font-mono text-neutral-400 tabular-nums block mt-0.5">
+                  <span className="text-label-g font-mono text-neutral-400 tabular-nums block mt-0.5">
                     {xpHint}
                   </span>
                 </div>

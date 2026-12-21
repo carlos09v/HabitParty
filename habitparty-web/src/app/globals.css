@@ -2149,11 +2149,12 @@ html.light select option {
 
   .responsive-table-2xl > tbody > tr > th[scope="row"] {
     display: flex;
+    flex-wrap: wrap;
     align-items: baseline;
     justify-content: space-between;
-    gap: 0.5rem;
+    gap: 0.25rem 0.75rem;
     padding: 0 0 0.5rem;
-    text-align: right;
+    text-align: left;
     border-bottom: 1px solid rgb(255 255 255 / 0.1);
   }
 
@@ -2172,9 +2173,10 @@ html.light select option {
     letter-spacing: 0.04em;
     text-transform: uppercase;
     font-weight: 600;
-    color: var(--color-neutral-400);
+    color: var(--color-neutral-300);
     text-align: left;
-    flex-shrink: 0;
+    max-width: 100%;
+    min-width: 0;
   }
 
   .responsive-table-2xl > tbody > tr > td {
@@ -2184,7 +2186,7 @@ html.light select option {
     justify-content: space-between;
     gap: 0.25rem 0.75rem;
     padding: 0.125rem 0;
-    text-align: right;
+    text-align: left;
   }
 
   .responsive-table-2xl > tbody > tr > td[data-label]::before {
@@ -2192,9 +2194,17 @@ html.light select option {
     font-size: 0.6875rem;
     line-height: 1.25;
     font-weight: 600;
-    color: var(--color-neutral-400);
+    color: var(--color-neutral-300);
     text-align: left;
-    flex-shrink: 0;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .responsive-table-2xl > tbody > tr > td[data-stack-block="true"] {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.125rem;
+    text-align: left;
   }
 }
 
@@ -2252,9 +2262,10 @@ html.light select option {
     font-size: 0.6875rem;
     line-height: 1.25;
     font-weight: 600;
-    color: var(--color-neutral-400);
+    color: var(--color-neutral-300);
     text-align: left;
-    flex-shrink: 0;
+    max-width: 100%;
+    min-width: 0;
   }
 
   .responsive-table-4xl > tbody > tr > td[data-stack-block="true"] {

@@ -63,6 +63,7 @@ interface ThemePreviewCardProps {
   description: string;
   polarityLabel: string;
   badgeLabel?: string;
+  lockedAriaLabel: string;
   isSelected: boolean;
   isLocked: boolean;
   onSelect: (id: ThemeId) => void;
@@ -74,6 +75,7 @@ function ThemePreviewCard({
   description,
   polarityLabel,
   badgeLabel,
+  lockedAriaLabel,
   isSelected,
   isLocked,
   onSelect,
@@ -85,14 +87,14 @@ function ThemePreviewCard({
     <button
       type="button"
       onClick={() => onSelect(definition.id)}
-      aria-pressed={isSelected}
+      aria-current={isSelected ? "true" : undefined}
       className={cn(
-        "group relative flex flex-col gap-3 rounded-xl border p-3.5 text-left transition-[border-color,background-color,opacity] cursor-pointer",
+        "group relative flex flex-col gap-3 rounded-xl border p-3.5 text-left transition-[border-color,background-color] cursor-pointer min-w-0",
         "outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background",
         isSelected
           ? "border-primary bg-primary/[0.07] dark:bg-primary/15 dark:border-primary-light/60"
           : isLocked
-            ? "border-neutral-700/75 dark:border-white/10 bg-surface/40 opacity-85 hover:opacity-100 hover:border-neutral-500 dark:hover:border-white/25"
+            ? "border-neutral-700/75 dark:border-white/10 bg-surface/40 hover:border-neutral-500 dark:hover:border-white/25"
             : "border-neutral-700/75 dark:border-white/[0.09] bg-surface/55 dark:bg-white/[0.025] hover:border-neutral-500 dark:hover:border-white/25",
       )}
     >
@@ -157,13 +159,13 @@ function ThemePreviewCard({
       </div>
 
       {/* Título + Badges + Descrição */}
-      <div className="flex flex-col gap-1 min-w-0">
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-sm font-bold text-neutral-50 truncate">
+      <div className="flex flex-col gap-1.5 min-w-0">
+        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5">
+          <span className="text-sm font-bold text-neutral-50 wrap-break-word min-w-0">
             {title}
           </span>
 
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className="flex flex-wrap items-center gap-1.5 shrink-0">
             <span className="inline-flex items-center gap-1 text-tiny font-semibold px-1.5 py-0.5 rounded-md border border-neutral-600/80 bg-surface text-neutral-300 dark:border-zinc-100/12 dark:bg-zinc-100/5">
               {isLightPreview ? (
                 <Sun size={10} aria-hidden="true" />
@@ -193,7 +195,14 @@ function ThemePreviewCard({
           </div>
         </div>
 
-        <p className="text-xs text-neutral-400 leading-relaxed line-clamp-2">
+        {isLocked && <span className="sr-only">{lockedAriaLabel}</span>}
+
+        <p
+          className={cn(
+            "text-xs leading-relaxed line-clamp-2",
+            isLocked ? "text-neutral-300" : "text-neutral-400",
+          )}
+        >
           {description}
         </p>
       </div>
@@ -255,20 +264,24 @@ export function ThemeSettings({
         }
         isSelected={theme === item.id}
         isLocked={isVipGrid && !isPremium}
+        lockedAriaLabel={t("vipLockedAria")}
         onSelect={handleSelectTheme}
       />
     ));
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="@container flex flex-col gap-6">
       {/* BLOCO 1: TEMAS GRATUITOS (2 ESCUROS + 2 CLAROS) */}
       <div className="flex flex-col gap-3">
-        <span className="text-label-g font-semibold text-neutral-300">
+        <h3 className="text-sm font-bold text-neutral-50">
           {t("standardSectionTitle")}
-        </span>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-          {renderThemeCards(STANDARD_THEMES, false)}
-        </div>
+        </h3>
+        <fieldset className="border-0 p-0 m-0 min-w-0">
+          <legend className="sr-only">{t("standardSectionTitle")}</legend>
+          <div className="grid grid-cols-1 @xl:grid-cols-2 gap-3.5">
+            {renderThemeCards(STANDARD_THEMES, false)}
+          </div>
+        </fieldset>
       </div>
 
       <div className="h-px w-full bg-neutral-700/70 dark:bg-white/[0.09]" />
@@ -285,7 +298,7 @@ export function ThemeSettings({
                 <h3 className="text-sm font-bold text-neutral-50">
                   {t("vipSectionTitle")}
                 </h3>
-                <span className="text-tiny font-semibold px-2 py-0.5 rounded bg-amber-500/15 dark:bg-gold/15 text-gold-ink dark:text-gold border border-amber-500/35 dark:border-gold/35">
+                <span className="text-label-g font-semibold px-2 py-0.5 rounded bg-amber-500/15 dark:bg-gold/15 text-gold-ink dark:text-gold border border-amber-500/35 dark:border-gold/35">
                   {t("vipBadge")}
                 </span>
               </div>
@@ -309,9 +322,12 @@ export function ThemeSettings({
           )}
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
-          {renderThemeCards(VIP_THEMES, true)}
-        </div>
+        <fieldset className="border-0 p-0 m-0 min-w-0">
+          <legend className="sr-only">{t("vipSectionTitle")}</legend>
+          <div className="grid grid-cols-1 @xl:grid-cols-2 @3xl:grid-cols-3 gap-3.5">
+            {renderThemeCards(VIP_THEMES, true)}
+          </div>
+        </fieldset>
       </div>
 
       {/* BANNER INFORMATIVO DE TEMA ATIVO */}

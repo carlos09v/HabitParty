@@ -590,7 +590,10 @@ export function ShowcaseHighlightPickerModal({
         />
 
         {pendingReplacement && pendingReplacementTitle ? (
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-xl border border-amber-500/40 dark:border-gold/35 bg-amber-500/10 dark:bg-gold/10 px-3.5 py-2.5 text-xs">
+          <output
+            aria-live="polite"
+            className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-xl border border-amber-500/40 dark:border-gold/35 bg-amber-500/10 dark:bg-gold/10 px-3.5 py-2.5 text-xs"
+          >
             <div className="min-w-0">
               <p className="font-bold text-amber-900 dark:text-gold">
                 {t("pendingPinTitle", { title: pendingReplacementTitle })}
@@ -606,7 +609,7 @@ export function ShowcaseHighlightPickerModal({
             >
               {t("pendingPinCancel")}
             </button>
-          </div>
+          </output>
         ) : (
           allSlotsOccupied && (
             <p className="text-label-g font-medium text-amber-800 dark:text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-xl px-3 py-2">
@@ -616,8 +619,9 @@ export function ShowcaseHighlightPickerModal({
         )}
 
         {/* ABAS DE CATEGORIA + BUSCA */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 border-b border-neutral-700 dark:border-primary/15">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-2 border-b border-neutral-700 dark:border-primary/15">
           <SegmentedControl
+            ariaLabel={t("tabsNavAria")}
             options={tabOptions}
             value={activeTab}
             onChange={(val) => {
@@ -626,11 +630,11 @@ export function ShowcaseHighlightPickerModal({
               setCurrentPage(1);
             }}
             size="sm"
-            className="w-full sm:w-auto"
+            className="w-full lg:w-auto"
           />
 
           {showSearch && (
-            <search className="w-full sm:w-64">
+            <search className="w-full lg:w-64">
               <Input
                 type="search"
                 compact
@@ -663,7 +667,7 @@ export function ShowcaseHighlightPickerModal({
                         setSearchQuery("");
                         setCurrentPage(1);
                       }}
-                      className="p-1 text-neutral-400 hover:text-neutral-100 cursor-pointer rounded-md"
+                      className="min-w-6 min-h-6 pointer-coarse:min-w-10 pointer-coarse:min-h-10 flex items-center justify-center p-1 text-neutral-400 hover:text-neutral-100 cursor-pointer rounded-md outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
                     >
                       <X size={13} aria-hidden="true" />
                     </button>

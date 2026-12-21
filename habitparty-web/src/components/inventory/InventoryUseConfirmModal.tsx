@@ -1,10 +1,10 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import type { ConsumeInventoryItemOptions } from "@/actions/inventoryActions";
 import { getRewardQueueAction } from "@/actions/rewardActions";
+import { ConfirmationModal } from "@/components/ui/ConfirmationModal";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import type { InventoryUseConfirmMode } from "@/hooks/useInventoryCatalogActions";
@@ -12,14 +12,6 @@ import type { InventoryItem } from "@/types/inventory";
 import type { RewardQueueItemDTO } from "@/types/reward";
 import { formatDurationMinSec } from "@/utils/focusFormatters";
 import { getNextPendingQueueItem } from "@/utils/rewardQueue";
-
-const ConfirmationModal = dynamic(
-  () =>
-    import("@/components/ui/ConfirmationModal").then((mod) => ({
-      default: mod.ConfirmationModal,
-    })),
-  { ssr: false },
-);
 
 interface InventoryUseConfirmModalProps {
   itemToUse: InventoryItem;

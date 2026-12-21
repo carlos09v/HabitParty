@@ -96,7 +96,8 @@
       "frames": "Molduras ({unlocked}/{total})",
       "titles": "Títulos ({unlocked}/{total})",
       "avatars": "Avatares ({unlocked}/{total})"
-    }
+    },
+    "lockedAnnouncement": "Bloqueado: {hint}"
   },
   "titles": {
     "noneName": "Sem Título Equipado",
@@ -356,6 +357,7 @@
     "subtitleVisitor": "Destaques fixados neste perfil.",
     "customizeButton": "Personalizar Destaques",
     "slotLabel": "Espaço {index}",
+    "editSlotAria": "Editar destaque do Espaço #{slot}: {title}",
     "emptySlotTitle": "Espaço de Destaque Vazio",
     "emptySlotCta": "Clique para fixar uma conquista, insígnia ou métrica",
     "emptyVisitorText": "Nenhum destaque selecionado ainda.",
@@ -421,6 +423,7 @@
     "cancelButton": "Cancelar",
     "savedToast": "Destaques da vitrine atualizados com sucesso!",
     "alreadyEquipped": "Em uso no Espaço #{slot}",
+    "tabsNavAria": "Categorias de destaques",
     "tabs": {
       "achievements": "Conquistas ({count})",
       "artifacts": "Relíquias ({count})",
@@ -516,6 +519,7 @@
     "grantsRelicLabel": "Concede relíquia: {name}",
     "relicGrantedLabel": "Relíquia obtida: {name}",
     "resultsStatus": "{count, plural, =0 {Nenhuma conquista encontrada} one {# conquista exibida} other {# conquistas exibidas}}",
+    "statusFilterAria": "Filtrar conquistas por status",
     "statusFilter": {
       "ALL": "Todas ({count})",
       "UNLOCKED": "Desbloqueadas ({count})",
@@ -592,6 +596,7 @@
       "subtitleVisitor": "{unlocked} de {total} relíquias coletadas.",
       "resultsStatus": "{count, plural, =0 {Nenhuma relíquia encontrada} one {# relíquia exibida} other {# relíquias exibidas}}",
       "searchPlaceholder": "Buscar relíquia por nome, lore ou origem...",
+      "filterAria": "Filtrar artefatos por origem e status",
       "filter": {
         "ALL": "Todas ({count})",
         "UNLOCKED": "Obtidas ({count})",
@@ -632,6 +637,8 @@
   "previewCard": {
     "modalTitle": "Cartão do Perfil & Retrospectiva",
     "modalSubtitle": "Gere uma imagem em alta definição (PNG) para compartilhar com amigos, redes sociais ou guardar de recordação.",
+    "modeGroupAria": "Tipo de cartão",
+    "themeGroupAria": "Tema do cartão",
     "modeProfile": "Cartão do Perfil",
     "modeRetrospective": "Retrospectiva {year}",
     "includeFriendCode": "Exibir meu Código de Amigo ({code})",
@@ -763,6 +770,8 @@
     "clearSearchAria": "Limpar busca",
     "filterFriendsPlaceholder": "Filtrar amigos conectados...",
     "filterFriendsEmpty": "Nenhum amigo corresponde ao filtro digitado.",
+    "filterResultsStatus": "{count, plural, =0 {Nenhum amigo encontrado} one {# amigo exibido} other {# amigos exibidos}}",
+    "searchResultsStatus": "{count, plural, =0 {Nenhum usuário encontrado} one {# usuário encontrado} other {# usuários encontrados}}",
     "requestsCodeOnly": "Somente por Código HP",
     "privacyShortcut": "Privacidade",
     "networkCapacity": "{count} / {max} amigos",
@@ -865,6 +874,7 @@
     },
     "inspector": {
       "headerTitle": "Raio-X do Degrau Selecionado",
+      "selectedAnnouncement": "Degrau selecionado: {title}",
       "thresholdRange": "{minXp} XP até {maxXp} XP",
       "topRankRange": "A partir de {minXp} XP (Topo Máximo)",
       "statusUnlocked": "Degrau Conquistado",

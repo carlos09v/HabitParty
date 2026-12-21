@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { toast } from "sonner";
 import { DebtHardcoreModeToggle } from "@/components/reward/form/DebtHardcoreModeToggle";
 import { RewardDebtModeToggle } from "@/components/reward/form/RewardDebtModeToggle";
 import { RewardGroupPackagesEditor } from "@/components/reward/form/RewardGroupPackagesEditor";
@@ -84,6 +85,7 @@ export function RewardFormModal({
   onOpenQueue,
 }: RewardFormModalProps) {
   const t = useTranslations("rewards.formModal");
+  const tHook = useTranslations("rewards.hook");
   const tOptions = useTranslations("rewards.options");
   const { isGamified } = useExperienceMode();
 
@@ -260,11 +262,11 @@ export function RewardFormModal({
     const emptySlotIndex = lootItems.findIndex((item) => !item.name.trim());
     if (emptySlotIndex !== -1) {
       e.preventDefault();
+      toast.error(tHook("slotNameRequired", { slot: emptySlotIndex + 1 }));
       setActiveMysteryTab("loot");
       window.requestAnimationFrame(() => {
         const slotInput = mysterySlotInputRefs.current[emptySlotIndex];
         slotInput?.focus();
-        slotInput?.reportValidity();
       });
       return;
     }
@@ -512,6 +514,12 @@ export function RewardFormModal({
               onApplyPreset={handleApplyLootPreset}
               existingRewards={existingRewards}
               slotInputRefs={mysterySlotInputRefs}
+              lootEditorResetKey={
+                rewardToEdit?.id ??
+                groupToEdit?.groupId ??
+                prefillDraft?.title ??
+                "new"
+              }
               titleField={titleField}
               descriptionField={descriptionField}
               categoryField={categoryField}
@@ -686,7 +694,7 @@ export function RewardFormModal({
                   "w-full sm:w-auto justify-center px-4 py-2.5 sm:py-2",
                 )}
               >
-                <X size={14} />
+                <X size={14} aria-hidden="true" />
                 {t("cancel")}
               </button>
               <button
@@ -701,13 +709,14 @@ export function RewardFormModal({
                   <>
                     <Loader2
                       size={15}
+                      aria-hidden="true"
                       className="motion-safe:animate-spin text-on-gold"
                     />
                     <span>{t("saving")}</span>
                   </>
                 ) : (
                   <>
-                    <Check size={15} />
+                    <Check size={15} aria-hidden="true" />
                     <span>
                       {isEditing ? t("saveChanges") : t("saveReward")}
                     </span>

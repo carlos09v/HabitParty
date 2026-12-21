@@ -108,8 +108,8 @@ export function TaskRewardBadges({
   return (
     <div
       className={cn(
-        "flex items-center shrink-0",
-        isCompact ? "gap-1 text-label-s" : "gap-1.5 text-tiny",
+        "flex items-center shrink-0 text-tiny",
+        isCompact ? "gap-1" : "gap-1.5",
         className,
       )}
     >

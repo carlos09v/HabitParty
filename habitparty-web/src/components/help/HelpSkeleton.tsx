@@ -1,4 +1,5 @@
 import { RouteLoadingAnnouncement } from "@/components/layout/RouteLoadingAnnouncement";
+import { cn } from "@/utils";
 
 /**
  * Skeleton estrutural da rota `/help` (Server Component síncrono) alinhado ao ritmo
@@ -25,9 +26,18 @@ export function HelpSkeleton() {
         {/* Productivity Cycle 4-Step Strip Skeleton */}
         <div className="flex flex-col gap-3">
           <div className="h-6 w-56 rounded-sm bg-neutral-700/55 dark:bg-white/10" />
-          <div className="app-card rounded-2xl grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 lg:divide-x divide-neutral-700/70 dark:divide-white/8 overflow-hidden">
+          <div className="app-card rounded-2xl grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 overflow-hidden">
             {[0, 1, 2, 3].map((idx) => (
-              <div key={idx} className="p-4 sm:p-5 flex flex-col gap-2">
+              <div
+                key={idx}
+                className={cn(
+                  "p-4 sm:p-5 flex flex-col gap-2 border-neutral-700/70 dark:border-white/8",
+                  idx > 0 && "border-t",
+                  idx === 1 && "sm:border-t-0 sm:border-l",
+                  idx === 2 && "sm:border-t xl:border-t-0 xl:border-l",
+                  idx === 3 && "sm:border-t sm:border-l xl:border-t-0",
+                )}
+              >
                 <div className="h-4 w-7 rounded-sm bg-neutral-700/50 dark:bg-white/10" />
                 <div className="h-4 w-36 rounded-sm bg-neutral-700/60 dark:bg-white/12" />
                 <div className="h-3 w-full rounded-sm bg-neutral-700/35 dark:bg-white/6" />

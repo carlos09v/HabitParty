@@ -2,6 +2,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { getTranslations } from "next-intl/server";
 import { getServerAuthToken, serverApi } from "@/api/server";
 import { getRewardsData } from "@/services/rewardService";
+import { getCurrentUser } from "@/services/userService";
 import type {
   InventoryItem,
   InventoryItemResponseDTO,
@@ -68,18 +69,23 @@ export async function getRawInventoryItems(): Promise<
  * enriquecendo metadados visuais (categoria e descrição) a partir do catálogo cacheado de recompensas.
  */
 export async function getInventoryData(): Promise<InventoryPageData> {
-  const [inventoryResult, { rewards }, tTiers] = await Promise.all([
-    fetchRawInventoryItemsWithStatus(),
-    getRewardsData(),
-    getTranslations("rewards.mysteryBox.tiers"),
-  ]);
+  const [inventoryResult, { rewards }, user, tTiers, tTiersProductivity] =
+    await Promise.all([
+      fetchRawInventoryItemsWithStatus(),
+      getRewardsData(),
+      getCurrentUser(),
+      getTranslations("rewards.mysteryBox.tiers"),
+      getTranslations("rewards.mysteryBox.tiersProductivity"),
+    ]);
   if (inventoryResult.error) {
     return { items: [], error: true };
   }
+  const activeTierTranslator =
+    user?.experienceMode === "GAMIFIED" ? tTiers : tTiersProductivity;
   const items = mapAndGroupInventory(
     inventoryResult.items,
     rewards,
-    createBuiltInDropDescriptionResolver(tTiers),
+    createBuiltInDropDescriptionResolver(activeTierTranslator),
   );
   return { items, error: false };
 }

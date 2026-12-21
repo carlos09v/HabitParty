@@ -114,7 +114,7 @@ export function Sidebar({
               <button
                 type="button"
                 onClick={onClose}
-                className="p-1.5 text-neutral-300 dark:text-neutral-400 hover:text-neutral-50 dark:hover:text-white rounded-lg hover:bg-neutral-50/6 transition-colors outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring cursor-pointer"
+                className="size-11 shrink-0 -mr-2 inline-flex items-center justify-center text-neutral-300 dark:text-neutral-400 hover:text-neutral-50 dark:hover:text-white rounded-lg hover:bg-neutral-50/6 transition-colors outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring cursor-pointer"
                 aria-label={t("closeMenu")}
               >
                 <X size={20} aria-hidden="true" />

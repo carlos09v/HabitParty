@@ -151,7 +151,7 @@ export function RewardGroupPackagesEditor({
             <div
               key={variant.localKey}
               className={cn(
-                "flex flex-col gap-2 p-2.5 rounded-xl border bg-card/60 dark:bg-white/[0.03] transition-colors",
+                "flex flex-col gap-2 p-2.5 rounded-xl border bg-card/60 dark:bg-white/3 transition-colors",
                 variant.isOriginallySelected
                   ? "border-primary/50 dark:border-primary-light/50"
                   : "border-neutral-700/80 dark:border-white/10",
@@ -162,7 +162,7 @@ export function RewardGroupPackagesEditor({
                   {chipStyle.dotColor && (
                     <span
                       className={cn(
-                        "w-2 h-2 rounded-full shrink-0",
+                        "size-2 rounded-full shrink-0",
                         chipStyle.dotColor,
                       )}
                       aria-hidden="true"
@@ -198,7 +198,7 @@ export function RewardGroupPackagesEditor({
                       ? t("groupEditor.keepOneHint")
                       : t("groupEditor.removePackageTitle")
                   }
-                  className="inline-flex items-center justify-center w-7 h-7 rounded-md text-neutral-400 hover:text-danger-500 dark:hover:text-rose-400 hover:bg-danger-500/10 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring disabled:opacity-35 disabled:cursor-not-allowed transition-colors cursor-pointer shrink-0"
+                  className="inline-flex items-center justify-center size-7 rounded-md text-neutral-400 hover:text-danger-500 dark:hover:text-rose-400 hover:bg-danger-500/10 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring disabled:opacity-35 disabled:cursor-not-allowed transition-colors cursor-pointer shrink-0"
                 >
                   <Trash2 size={14} aria-hidden="true" />
                 </button>
@@ -267,7 +267,7 @@ export function RewardGroupPackagesEditor({
                     options={availableTierOptions}
                     disabled={isPending}
                     compact
-                    triggerClassName="h-[36px] text-xs"
+                    triggerClassName="h-9 text-xs"
                   />
                 </div>
 
@@ -309,7 +309,7 @@ export function RewardGroupPackagesEditor({
                       }}
                       compact
                       icon={<Clock size={13} />}
-                      className="h-[36px] text-xs font-mono font-semibold tabular-nums"
+                      className="h-9 text-xs font-mono font-semibold tabular-nums"
                       required
                       disabled={isPending}
                     />
@@ -339,7 +339,7 @@ export function RewardGroupPackagesEditor({
                     compact
                     icon={<CoinIcon size={13} withGlow={false} />}
                     className={cn(
-                      "h-[36px] text-xs font-mono font-bold tabular-nums",
+                      "h-9 text-xs font-mono font-bold tabular-nums",
                       hasPriceWarning &&
                         "border-amber-500/60 focus:border-amber-500 dark:border-amber-400/50 dark:focus:border-amber-400",
                     )}

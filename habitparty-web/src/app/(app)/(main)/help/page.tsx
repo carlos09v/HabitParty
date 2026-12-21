@@ -1,5 +1,6 @@
 import {
   Bug,
+  ExternalLink,
   GitBranch,
   History,
   Mail,
@@ -81,13 +82,19 @@ async function HelpStaticContent({ locale }: { locale: AppLocale }) {
         <HelpChangelogSection />
 
         {/* CARD DE SUPORTE, CONTATO E REPORT DE BUGS */}
-        <section className="app-card rounded-2xl p-5 sm:p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-5 sm:gap-6">
+        <section
+          aria-labelledby="help-support-heading"
+          className="app-card rounded-2xl p-5 sm:p-6 flex flex-col xl:flex-row items-start xl:items-center justify-between gap-5 sm:gap-6"
+        >
           <div className="flex items-start gap-3.5 flex-1 min-w-0">
             <div className="size-9 rounded-full bg-surface dark:bg-white/6 border border-neutral-700/75 dark:border-white/10 flex items-center justify-center text-neutral-300 shrink-0 mt-0.5">
               <MessageSquareHeart size={18} aria-hidden="true" />
             </div>
             <div className="min-w-0">
-              <h2 className="text-subtitle-s font-bold text-neutral-50 leading-snug">
+              <h2
+                id="help-support-heading"
+                className="text-subtitle-s font-bold text-neutral-50 leading-snug"
+              >
                 {t("support.title")}
               </h2>
               <p className="editorial-prose text-body-s text-neutral-300 mt-1 leading-relaxed wrap-break-word">
@@ -98,7 +105,7 @@ async function HelpStaticContent({ locale }: { locale: AppLocale }) {
                 {t("support.descriptionMiddle")}
                 <a
                   href={SUPPORT_LINKS.contactMailto}
-                  className="text-primary dark:text-primary-light font-semibold hover:underline break-all rounded outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+                  className="text-primary dark:text-primary-light font-semibold hover:underline wrap-break-word sm:whitespace-nowrap rounded outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
                 >
                   {SUPPORT_LINKS.contactEmail}
                 </a>
@@ -107,7 +114,7 @@ async function HelpStaticContent({ locale }: { locale: AppLocale }) {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 md:flex md:items-center gap-2.5 w-full md:w-auto shrink-0">
+          <div className="grid grid-cols-1 sm:grid-cols-3 xl:flex xl:items-center gap-2.5 w-full xl:w-auto shrink-0">
             <a
               href={SUPPORT_LINKS.githubIssues}
               target="_blank"
@@ -123,6 +130,12 @@ async function HelpStaticContent({ locale }: { locale: AppLocale }) {
                 aria-hidden="true"
               />
               <span>{t("support.reportBug")}</span>
+              <ExternalLink
+                size={12}
+                aria-hidden="true"
+                className="shrink-0 opacity-75"
+              />
+              <span className="sr-only"> ({t("support.opensInNewTab")})</span>
             </a>
             <a
               href={SUPPORT_LINKS.githubRepo}
@@ -139,6 +152,12 @@ async function HelpStaticContent({ locale }: { locale: AppLocale }) {
                 aria-hidden="true"
               />
               <span>{t("support.repository")}</span>
+              <ExternalLink
+                size={12}
+                aria-hidden="true"
+                className="shrink-0 opacity-75"
+              />
+              <span className="sr-only"> ({t("support.opensInNewTab")})</span>
             </a>
             <a
               href={SUPPORT_LINKS.contactMailto}

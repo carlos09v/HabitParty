@@ -59,10 +59,10 @@ export function TaskActionControl({
             title={t("positiveHabitTitle")}
             aria-label={t("positiveHabitAria")}
             className={cn(
-              "rounded-md bg-success-500/15 border border-success-500/45 text-success-500 hover:bg-success-500 hover:border-success-500 hover:text-white dark:hover:text-on-gold flex items-center justify-center font-bold transition-colors duration-150 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:bg-success-500/15 disabled:hover:text-success-500 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
+              "relative rounded-md bg-success-500/15 border border-success-500/45 text-success-500 hover:bg-success-500 hover:border-success-500 hover:text-white dark:hover:text-on-gold flex items-center justify-center font-bold transition-colors duration-150 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:bg-success-500/15 disabled:hover:text-success-500 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring text-tiny",
               isCompact
-                ? "w-5 h-5 text-label-m"
-                : "w-7 h-7 sm:w-6 sm:h-6 text-tiny",
+                ? "size-6 pointer-coarse:min-w-8 pointer-coarse:min-h-8"
+                : "size-7 sm:size-6 pointer-coarse:min-w-9 pointer-coarse:min-h-9",
             )}
           >
             <Plus size={isCompact ? 11 : 13} className="stroke-3" />
@@ -80,10 +80,10 @@ export function TaskActionControl({
             title={t("negativeHabitTitle")}
             aria-label={t("negativeHabitAria")}
             className={cn(
-              "rounded-md bg-danger-500/15 border border-danger-500/45 text-danger-500 hover:bg-danger-500 hover:border-danger-500 hover:text-white flex items-center justify-center font-bold transition-colors duration-150 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:bg-danger-500/15 disabled:hover:text-danger-500 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
+              "relative rounded-md bg-danger-500/15 border border-danger-500/45 text-danger-500 hover:bg-danger-500 hover:border-danger-500 hover:text-white flex items-center justify-center font-bold transition-colors duration-150 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:bg-danger-500/15 disabled:hover:text-danger-500 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring text-tiny",
               isCompact
-                ? "w-5 h-5 text-label-m"
-                : "w-7 h-7 sm:w-6 sm:h-6 text-tiny",
+                ? "size-6 pointer-coarse:min-w-8 pointer-coarse:min-h-8"
+                : "size-7 sm:size-6 pointer-coarse:min-w-9 pointer-coarse:min-h-9",
             )}
           >
             <Minus size={isCompact ? 11 : 13} className="stroke-3" />
@@ -111,9 +111,9 @@ export function TaskActionControl({
       }
       aria-label={completed ? t("markPendingAria") : t("markCompletedAria")}
       className={cn(
-        "border-2 flex items-center justify-center transition-colors duration-150 cursor-pointer shrink-0 disabled:opacity-45 disabled:cursor-not-allowed focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
+        "relative border-2 flex items-center justify-center transition-colors duration-150 cursor-pointer shrink-0 disabled:opacity-45 disabled:cursor-not-allowed focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring after:absolute after:-inset-1.5 pointer-coarse:after:-inset-2.5 after:content-['']",
         isDaily ? "rounded-full" : "rounded-md",
-        isCompact ? "w-4 h-4" : "w-6 h-6 sm:w-5 sm:h-5",
+        isCompact ? "size-4.5" : "size-6 sm:size-5 pointer-coarse:size-6",
         completed
           ? "bg-gold border-gold text-on-gold"
           : isDaily

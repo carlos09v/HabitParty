@@ -158,8 +158,8 @@ export function ShowcaseHeroHeader({
     <>
       <section className="@container app-card rounded-2xl p-4 sm:p-6">
         {/* BARRA SUPERIOR: Selo da Vitrine + Controles de Visualização */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pb-3.5 mb-4 border-b border-neutral-700/75 dark:border-white/[0.09]">
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface/75 dark:bg-white/[0.04] border border-neutral-700/75 dark:border-white/[0.1]">
+        <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3 pb-3 mb-4 border-b border-neutral-700/75 dark:border-white/[0.09]">
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface/75 dark:bg-white/[0.04] border border-neutral-700/75 dark:border-white/[0.1] shrink-0">
             {isGamified ? (
               <Swords
                 size={13}
@@ -178,7 +178,7 @@ export function ShowcaseHeroHeader({
             </span>
           </div>
 
-          <div className="flex items-center gap-2 flex-wrap">
+          <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
             {isOtherUser && user?.username && (
               <button
                 type="button"
@@ -252,11 +252,7 @@ export function ShowcaseHeroHeader({
                 )}
               >
                 <Eye size={13} aria-hidden="true" />
-                <span>
-                  {isVisitorMode
-                    ? t("ownerModeActive")
-                    : t("visitorModeActive")}
-                </span>
+                <span>{t("visitorModeActive")}</span>
               </button>
             )}
 
@@ -392,15 +388,15 @@ export function ShowcaseHeroHeader({
                       </span>
                     </div>
 
-                    {/* Selo persistente de edição de foto em telas touch (< md) */}
+                    {/* Selo persistente de edição de foto em telas touch (< md ou pointer-coarse) */}
                     <span
                       aria-hidden="true"
-                      className="md:hidden absolute -bottom-0.5 -right-0.5 z-30 w-7 h-7 rounded-full bg-card dark:bg-surface border border-neutral-600/80 dark:border-white/20 text-neutral-100 flex items-center justify-center"
+                      className="flex md:hidden pointer-coarse:flex absolute -bottom-0.5 -right-0.5 z-30 w-7 h-7 rounded-full bg-card dark:bg-surface border border-neutral-600/80 dark:border-white/20 text-neutral-100 items-center justify-center"
                     >
                       {isPhotoPending ? (
                         <Loader2
                           size={13}
-                          className="motion-safe:animate-spin text-amber-400 dark:text-gold"
+                          className="motion-safe:animate-spin text-gold-ink dark:text-gold"
                         />
                       ) : (
                         <Camera size={13} />

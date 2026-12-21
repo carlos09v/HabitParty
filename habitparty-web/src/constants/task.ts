@@ -63,7 +63,11 @@ const TASK_TYPE_META_ENTRIES = {
     color:
       "text-magenta dark:text-fuchsia-300 bg-magenta/12 dark:bg-magenta/15 border-magenta/35 dark:border-magenta/40",
   },
-  TODO: { label: "Afazer", color: "text-gold bg-gold/15 border-gold/40" },
+  TODO: {
+    label: "Afazer",
+    color:
+      "text-gold-ink bg-amber-500/12 border-amber-500/40 dark:text-gold dark:bg-gold/15 dark:border-gold/40",
+  },
 } as const;
 
 /** Rótulo e cor (alto contraste no fundo roxo) de cada tipo de tarefa. */
@@ -520,7 +524,7 @@ export const PRIORITY_SORT_WEIGHTS: Readonly<Record<string, number>> = {
  * diferentes controles/badges mantenham exatamente o mesmo alinhamento vertical.
  */
 export const TASK_TABLE_GRID_COLS =
-  "grid-cols-[minmax(0,1fr)_5.25rem_4.25rem] @lg:grid-cols-[minmax(0,1.8fr)_minmax(0,1fr)_6.75rem_4.75rem_4.25rem] @2xl:grid-cols-[minmax(0,2.2fr)_minmax(0,1.1fr)_7.25rem_4.75rem_minmax(9.5rem,0.95fr)_4.25rem]";
+  "grid-cols-[minmax(0,1fr)_auto] @sm:grid-cols-[minmax(0,1fr)_5.25rem_auto] @lg:grid-cols-[minmax(0,1.8fr)_minmax(0,1fr)_6.75rem_4.75rem_minmax(4.75rem,auto)] @2xl:grid-cols-[minmax(0,2.2fr)_minmax(0,1.1fr)_7.25rem_4.75rem_minmax(9.5rem,0.95fr)_minmax(4.75rem,auto)]";
 
 /** Dimensões padrão de ancoragem para o TaskDetailsPopover */
 export const TASK_DETAILS_POPOVER_OPTIONS = {

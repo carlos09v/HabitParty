@@ -414,7 +414,7 @@ export function Select({
                   searchInputRef.current?.focus();
                 }}
                 aria-label={t("clearSearchAria")}
-                className="absolute right-1.5 p-0.5 text-neutral-400 hover:text-neutral-100 cursor-pointer"
+                className="absolute right-1 min-w-6 min-h-6 pointer-coarse:min-w-9 pointer-coarse:min-h-9 flex items-center justify-center rounded text-neutral-400 hover:text-neutral-100 cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
               >
                 <X size={12} aria-hidden="true" />
               </button>
@@ -436,7 +436,7 @@ export function Select({
                       searchInputRef.current?.focus();
                     }}
                     className={cn(
-                      "px-2 py-0.5 rounded-md border text-tiny font-semibold transition-colors cursor-pointer",
+                      "px-2 py-0.5 min-h-6 pointer-coarse:min-h-9 rounded-md border text-tiny font-semibold transition-colors cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
                       isTabActive
                         ? "bg-primary/15 border-primary/45 text-primary dark:bg-primary/25 dark:border-primary-light/45 dark:text-neutral-50"
                         : "bg-surface/60 border-neutral-700/75 text-neutral-400 hover:text-neutral-100 dark:bg-white/[0.04] dark:border-white/10",

@@ -2,7 +2,7 @@
 
 import { Gem, Trophy } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useId, useMemo, useState } from "react";
+import { type Ref, useId, useMemo, useState } from "react";
 import { AchievementsGallery } from "@/components/showcase/AchievementsGallery";
 import {
   LazyArtifactsGallery,
@@ -41,6 +41,7 @@ interface ShowcaseCollectionSectionProps {
   achievementsSeenDismissed?: boolean;
   artifactsSeenDismissed?: boolean;
   isPanelActive?: boolean;
+  collectionRef?: Ref<HTMLDivElement>;
 }
 
 const noop = () => {};
@@ -65,6 +66,7 @@ export function ShowcaseCollectionSection({
   achievementsSeenDismissed = false,
   artifactsSeenDismissed = false,
   isPanelActive = true,
+  collectionRef,
 }: ShowcaseCollectionSectionProps) {
   const t = useTranslations("showcase.collectionTabs");
   const baseId = useId();
@@ -149,18 +151,20 @@ export function ShowcaseCollectionSection({
   ];
 
   return (
-    <div className="flex flex-col gap-4">
+    <div ref={collectionRef} className="flex flex-col gap-4">
       <div
         role="tablist"
         aria-label={t("navAria")}
         className={cn(
           APP_SEGMENT_CONTAINER,
-          "w-full sm:w-fit max-w-full overflow-x-auto custom-scrollbar p-1 rounded-xl gap-1",
+          "w-full sm:w-fit max-w-full overflow-x-auto horizontal-scroll-fade custom-scrollbar py-1 px-1 rounded-xl gap-1",
         )}
       >
         {subTabs.map((tab) => {
           const Icon = tab.icon;
           const isSelected = currentTab === tab.id;
+          const isPanelMounted =
+            tab.id === "achievements" || shouldMountArtifacts;
           return (
             <button
               key={tab.id}
@@ -168,7 +172,7 @@ export function ShowcaseCollectionSection({
               type="button"
               role="tab"
               aria-selected={isSelected}
-              aria-controls={tab.panelId}
+              aria-controls={isPanelMounted ? tab.panelId : undefined}
               tabIndex={isSelected ? 0 : -1}
               onKeyDown={handleTabListKeyDown}
               onClick={() => handleSelect(tab.id)}

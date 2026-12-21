@@ -113,6 +113,7 @@ function renderActiveSettingsPanel(
       return (
         <>
           <SettingsCard
+            headingId="settings-experience-mode-heading"
             title={t("cards.experienceMode")}
             description={t("cards.experienceModeDesc")}
             icon={
@@ -123,7 +124,10 @@ function renderActiveSettingsPanel(
               />
             }
           >
-            <ExperienceModeSettings initialMode={user.experienceMode} />
+            <ExperienceModeSettings
+              initialMode={user.experienceMode}
+              labelId="settings-experience-mode-heading"
+            />
           </SettingsCard>
 
           <SettingsCard
@@ -141,6 +145,7 @@ function renderActiveSettingsPanel(
           </SettingsCard>
 
           <SettingsCard
+            headingId="settings-language-heading"
             title={t("cards.language")}
             description={t("cards.languageDesc")}
             icon={
@@ -151,7 +156,7 @@ function renderActiveSettingsPanel(
               />
             }
           >
-            <LanguageSettings />
+            <LanguageSettings labelId="settings-language-heading" />
           </SettingsCard>
 
           <SettingsCard
@@ -173,6 +178,7 @@ function renderActiveSettingsPanel(
           </SettingsCard>
 
           <SettingsCard
+            headingId="settings-date-format-heading"
             title={t("cards.dateFormat")}
             description={t("cards.dateFormatDesc")}
             icon={
@@ -186,10 +192,12 @@ function renderActiveSettingsPanel(
             <FormatPreferenceSettings
               kind="date"
               initialDateFormat={initialDateFormat}
+              labelId="settings-date-format-heading"
             />
           </SettingsCard>
 
           <SettingsCard
+            headingId="settings-time-format-heading"
             title={t("cards.timeFormat")}
             description={t("cards.timeFormatDesc")}
             icon={
@@ -203,6 +211,7 @@ function renderActiveSettingsPanel(
             <FormatPreferenceSettings
               kind="time"
               initialTimeFormat={initialTimeFormat}
+              labelId="settings-time-format-heading"
             />
           </SettingsCard>
         </>
@@ -228,6 +237,7 @@ function renderActiveSettingsPanel(
           </SettingsCard>
 
           <SettingsCard
+            headingId="settings-ui-style-heading"
             title={t("cards.uiStyle")}
             description={t("cards.uiStyleDesc")}
             icon={
@@ -238,7 +248,10 @@ function renderActiveSettingsPanel(
               />
             }
           >
-            <UiStyleSettings initialUiStyle={initialUiStyle} />
+            <UiStyleSettings
+              initialUiStyle={initialUiStyle}
+              labelId="settings-ui-style-heading"
+            />
           </SettingsCard>
 
           <SettingsCard

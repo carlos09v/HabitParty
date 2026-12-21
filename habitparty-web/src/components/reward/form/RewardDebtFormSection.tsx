@@ -137,7 +137,7 @@ export function RewardDebtFormSection({
 
         <fieldset
           disabled={isPending}
-          className="grid grid-cols-3 gap-1 p-1 rounded-lg bg-surface/60 border border-neutral-700/75 dark:bg-white/[0.04] dark:border-white/10"
+          className="grid grid-cols-3 gap-1 p-1 rounded-lg bg-surface/60 border border-neutral-700/75 dark:bg-white/4 dark:border-white/10"
         >
           <legend className="sr-only">{t("debtReferenceProfileLegend")}</legend>
           {DEBT_REFERENCE_PROFILES.map((profile) => {
@@ -166,7 +166,7 @@ export function RewardDebtFormSection({
                     : "cursor-pointer",
                   isSelected
                     ? "bg-rose-500/15 border-rose-500/60 text-rose-800 dark:text-rose-200 font-bold"
-                    : "border-transparent text-neutral-400 font-medium hover:text-neutral-200 hover:bg-neutral-50/[0.06]",
+                    : "border-transparent text-neutral-400 font-medium hover:text-neutral-200 hover:bg-neutral-50/6",
                 )}
               >
                 <input
@@ -207,7 +207,7 @@ export function RewardDebtFormSection({
                       "inline-flex items-center gap-1.5 min-h-[32px] pointer-coarse:min-h-[42px] px-2.5 py-1 rounded-lg border text-label-g font-semibold transition-colors select-none font-mono tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-500",
                       isSelected
                         ? "bg-rose-500/15 border-rose-500 text-rose-800 dark:text-rose-200 ring-2 ring-rose-500/25"
-                        : "bg-surface/70 border-neutral-600 text-neutral-300 hover:text-neutral-100 hover:border-rose-500/40 dark:bg-white/[0.04] dark:border-white/10",
+                        : "bg-surface/70 border-neutral-600 text-neutral-300 hover:text-neutral-100 hover:border-rose-500/40 dark:bg-white/4 dark:border-white/10",
                       isPresetDisabled
                         ? "opacity-40 cursor-not-allowed"
                         : "cursor-pointer",
@@ -243,7 +243,7 @@ export function RewardDebtFormSection({
                       "inline-flex items-center gap-1.5 min-h-[32px] pointer-coarse:min-h-[42px] px-2.5 py-1 rounded-lg border text-label-g font-semibold transition-colors select-none font-mono tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-500",
                       isSelected
                         ? "bg-rose-500/15 border-rose-500 text-rose-800 dark:text-rose-200 ring-2 ring-rose-500/25"
-                        : "bg-surface/70 border-neutral-600 text-neutral-300 hover:text-neutral-100 hover:border-rose-500/40 dark:bg-white/[0.04] dark:border-white/10",
+                        : "bg-surface/70 border-neutral-600 text-neutral-300 hover:text-neutral-100 hover:border-rose-500/40 dark:bg-white/4 dark:border-white/10",
                       isPresetDisabled
                         ? "opacity-40 cursor-not-allowed"
                         : "cursor-pointer",
@@ -371,7 +371,7 @@ export function RewardDebtFormSection({
         )}
 
         {parsedPrice > 0 && (
-          <div className="mt-2.5 flex flex-col gap-1.5 rounded-lg border border-rose-500/25 bg-rose-500/[0.06] dark:bg-rose-950/25 px-2.5 py-2 text-tiny">
+          <div className="mt-2.5 flex flex-col gap-1.5 rounded-lg border border-rose-500/25 bg-rose-500/6 dark:bg-rose-950/25 px-2.5 py-2 text-tiny">
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <span className="inline-flex items-center gap-1 font-semibold text-rose-800 dark:text-rose-300">
                 <TrendingUp size={12} className="shrink-0" aria-hidden="true" />

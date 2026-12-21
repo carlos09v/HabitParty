@@ -67,7 +67,7 @@ export function TierInspectorCard({
         </span>
       </div>
 
-      <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-surface/65 dark:bg-white/[0.03] border border-neutral-700/70 dark:border-white/[0.09] text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-surface/65 dark:bg-white/[0.03] border border-neutral-700/70 dark:border-white/[0.09] text-xs">
         <span className="font-semibold text-neutral-300">
           {t(`eras.${tierView.meta.era}`)}
         </span>

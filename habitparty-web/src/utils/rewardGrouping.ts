@@ -331,6 +331,21 @@ export function summarizeDebtEntries(
   };
 }
 
+/**
+ * Resolve a variante padrão exibida para um card agrupado (maior preço quando ordenado por `price-desc`).
+ */
+export function resolveDefaultEntryVariant(
+  entry: RewardDisplayEntry,
+  sortBy?: string,
+): Reward {
+  if (entry.variants.length > 1 && sortBy === "price-desc") {
+    return entry.variants.reduce((best, curr) =>
+      curr.price > best.price ? curr : best,
+    );
+  }
+  return entry.primaryReward;
+}
+
 export function isDebtReward(
   reward: Pick<Reward, "category"> | null | undefined,
 ): boolean {

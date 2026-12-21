@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { getTranslations } from "next-intl/server";
 import { type ReactNode, Suspense } from "react";
 import {
   ACCESS_COOKIE_NAME,
@@ -17,6 +18,7 @@ import { TimezoneMismatchBanner } from "@/components/layout/TimezoneMismatchBann
 import { AchievementUnlockListener } from "@/components/showcase/AchievementUnlockListener";
 import { GlobalUpgradeModalHost } from "@/components/subscription/GlobalUpgradeModalHost";
 import { PaymentFeedbackListener } from "@/components/subscription/PaymentFeedbackListener";
+import { SkipLink } from "@/components/ui/SkipLink";
 import { ScopedIntlProvider } from "@/i18n/ScopedIntlProvider";
 import { getRawInventoryItems } from "@/services/inventoryService";
 import { getCurrentUser, getUserLayoutSummary } from "@/services/userService";
@@ -54,6 +56,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   }
 
   const [
+    tUi,
     theme,
     uiStyle,
     dateFormat,
@@ -63,6 +66,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
     inventoryData,
     layoutSummary,
   ] = await Promise.all([
+    getTranslations("ui"),
     getOptionalThemeCookie(),
     getOptionalUiStyleCookie(),
     getDateFormat(),
@@ -102,10 +106,11 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
 
   return (
     <ScopedIntlProvider scope="main">
+      <SkipLink label={tUi("skipToContent")} targetId="app-main-content" />
       {/* Container principal: h-[100dvh] overflow-hidden impede rolagem na janela toda */}
       <div
         id="app-shell"
-        className="relative h-[100dvh] flex flex-col lg:flex-row overflow-hidden"
+        className="relative h-dvh flex flex-col lg:flex-row overflow-hidden"
       >
         <Suspense fallback={null}>
           <SessionKeepAlive initialExpiresAt={sessionExpiresAt} />
@@ -160,7 +165,8 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       */}
         <main
           id="app-main-content"
-          className="relative z-10 flex-1 min-h-0 min-w-0 h-full overflow-hidden flex flex-col"
+          tabIndex={-1}
+          className="relative z-10 flex-1 min-h-0 min-w-0 h-full overflow-hidden flex flex-col outline-hidden"
         >
           <EmailVerificationBanner initialUser={user || null} />
           <TimezoneMismatchBanner initialUser={user || null} />

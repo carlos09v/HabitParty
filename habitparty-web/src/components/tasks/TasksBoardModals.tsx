@@ -98,6 +98,8 @@ export const TasksBoardModals = memo(function TasksBoardModals({
   focusActivities,
   onToggleColumnFocusVisibility,
   resolveLinkedFocusActivity,
+  defaultColumnId,
+  findLiveTask,
   onStartFocus,
   quickFocus,
   onOpenEditTask,
@@ -293,8 +295,9 @@ export const TasksBoardModals = memo(function TasksBoardModals({
         columns={columns}
         formColumns={formColumns}
         availableTags={availableTags}
-        defaultColumnId={columns[0]?.id}
+        defaultColumnId={defaultColumnId ?? columns[0]?.id}
         defaultColumnTitle={t("defaultColumnTitle")}
+        findLiveTask={findLiveTask}
         isReadOnly={isWorkspaceReadOnly}
         quickFocus={quickFocus}
         focusActivities={focusActivities}

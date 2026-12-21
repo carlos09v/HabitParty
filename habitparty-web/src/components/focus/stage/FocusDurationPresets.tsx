@@ -162,7 +162,7 @@ export function FocusDurationPresets({
               }
             }}
             aria-label={t("customDurationInputAria")}
-            className="w-12 bg-transparent font-mono text-xs font-semibold text-neutral-100 text-center outline-hidden tabular-nums [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+            className="w-12 bg-transparent font-mono text-base sm:text-xs font-semibold text-neutral-100 text-center outline-hidden tabular-nums [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
           />
           <span className="text-label-g text-neutral-400">m</span>
           <button

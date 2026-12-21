@@ -169,9 +169,9 @@ export function WelcomeCardsSettings({
           </div>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0 min-h-8">
-          {onboardingGuide &&
-            (isGuideVisibleOnDashboard && !isGuideCompleted ? (
+        {onboardingGuide && (
+          <div className="flex items-center gap-2 shrink-0 min-h-8">
+            {isGuideVisibleOnDashboard && !isGuideCompleted ? (
               <button
                 type="button"
                 disabled={isUpdatingGuide}
@@ -210,8 +210,9 @@ export function WelcomeCardsSettings({
                 <RotateCcw size={13} aria-hidden="true" />
                 <span>{t("onboardingGuide.reactivateBtn")}</span>
               </button>
-            ))}
-        </div>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Barra de Status e Ação Rápida (reserva altura estável antes da hidratação para evitar CLS) */}
@@ -243,7 +244,10 @@ export function WelcomeCardsSettings({
               aria-hidden="true"
             />
           )}
-          <div className="text-xs sm:text-sm text-neutral-200 min-w-0 tabular-nums">
+          <div
+            aria-live="polite"
+            className="text-xs sm:text-sm text-neutral-200 min-w-0 tabular-nums"
+          >
             <span className="font-semibold">{t("statusLabel")}</span>
             {!mounted
               ? "—"

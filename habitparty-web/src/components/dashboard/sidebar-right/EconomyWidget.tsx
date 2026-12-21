@@ -1,6 +1,14 @@
 "use client";
 
-import { Backpack, Clock, Gift, Lock, Receipt, Target } from "lucide-react";
+import {
+  Backpack,
+  Check,
+  Clock,
+  Gift,
+  Lock,
+  Receipt,
+  Target,
+} from "lucide-react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { useMemo } from "react";
@@ -74,6 +82,21 @@ export function EconomyWidget({
     [displayBars, weeklyEarnings, weeklySpent, optimisticTransactions],
   );
 
+  const liveRedeemableCount = useMemo(() => {
+    if (!rewardsBridge) return 0;
+    if ((rewardsBridge.hardcoreDebtsCount ?? 0) > 0) return 0;
+    if (rewardsBridge.rewardPrices) {
+      let count = 0;
+      for (const price of rewardsBridge.rewardPrices) {
+        if (price <= currentBalance) {
+          count += 1;
+        }
+      }
+      return count;
+    }
+    return rewardsBridge.redeemableCount;
+  }, [rewardsBridge, currentBalance]);
+
   return (
     <div className="flex flex-col gap-2.5 w-full">
       {/* Header com Saldo Dinâmico e Link para o Extrato */}
@@ -82,7 +105,7 @@ export function EconomyWidget({
 
         <Link
           href="/history"
-          className="inline-flex items-center gap-1.5 rounded-md px-1.5 py-0.5 -mr-1.5 hover:bg-neutral-50/[0.05] transition-colors cursor-pointer group focus:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+          className="inline-flex items-center gap-1.5 rounded-md px-1.5 py-0.5 -mr-1.5 hover:bg-neutral-50/5 transition-colors cursor-pointer group focus:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
           title={
             isGamified
               ? t("walletTitleGamified")
@@ -138,7 +161,7 @@ export function EconomyWidget({
           {(rewardsBridge.activeDebtsCount ?? 0) > 0 && (
             <Link
               href="/rewards"
-              className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg border bg-rose-500/[0.08] border-rose-500/35 hover:border-rose-500/55 transition-colors group focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+              className="app-card flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg border-danger-500/35 hover:border-danger-500/55 hover:bg-card-hover dark:hover:bg-surface/80 transition-colors group focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
               title={
                 (rewardsBridge.debtsTomorrowIncrease ?? 0) > 0
                   ? t("activeDebtsLinkTitleWithInterest", {
@@ -161,21 +184,22 @@ export function EconomyWidget({
                     })
               }
             >
-              <div className="flex items-center gap-1.5 min-w-0">
-                <Receipt
-                  size={13}
-                  className="text-rose-600 dark:text-rose-400 shrink-0"
+              <div className="flex items-center gap-2 min-w-0">
+                <span
+                  className="size-6 rounded-md border border-danger-500/30 bg-danger-500/10 text-danger-400 dark:text-danger-300 flex items-center justify-center shrink-0"
                   aria-hidden="true"
-                />
-                <span className="text-label-g font-semibold text-rose-800 dark:text-rose-200 truncate">
+                >
+                  <Receipt size={12} />
+                </span>
+                <span className="text-label-g font-semibold text-danger-400 dark:text-danger-300 truncate">
                   {t("activeDebtsLabel", {
                     count: rewardsBridge.activeDebtsCount ?? 0,
                   })}
                 </span>
               </div>
-              <div className="flex items-center gap-1.5 shrink-0">
+              <div className="flex items-center gap-1 shrink-0">
                 <CoinIcon size={12} />
-                <span className="font-mono text-label-g font-bold text-rose-800 dark:text-rose-200 tabular-nums">
+                <span className="font-mono text-label-g font-bold text-danger-400 dark:text-danger-300 tabular-nums">
                   {formatCoins(rewardsBridge.activeDebtsTotalAmount ?? 0, {
                     locale,
                   })}
@@ -193,18 +217,30 @@ export function EconomyWidget({
                 isReady: isGoalReady,
                 percent: goalPercent,
               } = calculateRewardGoalProgress(goal.price, currentBalance);
+              const StatusIcon = isStoreLocked
+                ? Lock
+                : isGoalReady
+                  ? Check
+                  : Target;
+              const statusTextClass = isStoreLocked
+                ? "text-danger-400 dark:text-danger-300"
+                : isGoalReady
+                  ? "text-success-300 dark:text-success-400"
+                  : isGamified
+                    ? "text-gold-ink dark:text-gold"
+                    : "text-primary dark:text-primary-light";
               return (
                 <Link
                   href="/rewards"
                   className={cn(
-                    "flex flex-col gap-1.5 px-2.5 py-2 rounded-lg border transition-colors group focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
+                    "app-card flex items-center gap-2.5 px-2.5 py-2 rounded-lg hover:bg-card-hover dark:hover:bg-surface/80 transition-colors group focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
                     isStoreLocked
-                      ? "bg-danger-500/8 border-danger-500/35 hover:border-danger-500/55"
+                      ? "border-danger-500/35 hover:border-danger-500/55"
                       : isGoalReady
-                        ? "bg-emerald-500/8 border-emerald-500/40 hover:border-emerald-500/60"
+                        ? "border-success-500/35 hover:border-success-500/55"
                         : isGamified
-                          ? "bg-amber-500/6 border-amber-500/30 hover:border-amber-500/50 dark:bg-gold/8 dark:border-gold/30 dark:hover:border-gold/50"
-                          : "app-card hover:bg-card-hover dark:hover:bg-surface/80 hover:border-primary/45 dark:hover:border-primary-light/45",
+                          ? "hover:border-gold-warm/45 dark:hover:border-gold/40"
+                          : "hover:border-primary/45 dark:hover:border-primary-light/45",
                   )}
                   title={t("goalLinkTitle", {
                     title: goal.title,
@@ -214,67 +250,63 @@ export function EconomyWidget({
                     price: formatCoins(goalPrice, { locale }),
                   })}
                 >
-                  <div className="flex items-center justify-between gap-2 min-w-0">
-                    <div className="flex items-center gap-1.5 min-w-0">
-                      <Target
-                        size={13}
-                        className={cn(
-                          "shrink-0",
-                          isStoreLocked
-                            ? "text-danger-500 dark:text-rose-400"
-                            : isGoalReady
-                              ? "text-success-300 dark:text-emerald-400"
-                              : isGamified
-                                ? "text-gold-ink dark:text-gold"
-                                : "text-primary dark:text-primary-light",
-                        )}
-                        aria-hidden="true"
-                      />
-                      <span className="text-label-g font-semibold text-neutral-100 truncate">
+                  <span
+                    className={cn(
+                      "size-7 rounded-md border flex items-center justify-center shrink-0",
+                      isStoreLocked
+                        ? "bg-danger-500/10 border-danger-500/30 text-danger-400 dark:text-danger-300"
+                        : isGoalReady
+                          ? "bg-success-500/10 border-success-500/30 text-success-300 dark:text-success-400"
+                          : isGamified
+                            ? "bg-gold-warm/12 border-gold-warm/35 text-gold-ink dark:text-gold"
+                            : "bg-primary/10 border-primary/30 text-primary dark:bg-primary/18 dark:border-primary-light/30 dark:text-primary-light",
+                    )}
+                    aria-hidden="true"
+                  >
+                    <StatusIcon size={13} />
+                  </span>
+
+                  <div className="flex flex-col gap-1.5 min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-2 min-w-0">
+                      <span className="text-label-g font-semibold text-neutral-100 group-hover:text-neutral-50 transition-colors truncate">
                         {goal.title}
                       </span>
+                      <span
+                        className={cn(
+                          "font-mono text-tiny font-bold tabular-nums shrink-0",
+                          statusTextClass,
+                        )}
+                      >
+                        {isStoreLocked
+                          ? t("goalLocked")
+                          : isGoalReady
+                            ? t("goalReady")
+                            : `${goalPercent}%`}
+                      </span>
                     </div>
-                    <span
-                      className={cn(
-                        "font-mono text-tiny font-bold tabular-nums shrink-0",
-                        isStoreLocked
-                          ? "text-danger-500 dark:text-rose-300"
-                          : isGoalReady
-                            ? "text-success-300 dark:text-emerald-400"
-                            : isGamified
-                              ? "text-gold-ink dark:text-gold"
-                              : "text-primary dark:text-primary-light",
-                      )}
-                    >
-                      {isStoreLocked
-                        ? t("goalLocked")
-                        : isGoalReady
-                          ? t("goalReady")
-                          : `${goalPercent}%`}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <ProgressBar
-                      decorative
-                      percent={goalPercent}
-                      className="h-1 flex-1 bg-neutral-700/70 dark:bg-white/10"
-                      fillClassName={
-                        isStoreLocked
-                          ? "bg-danger-500"
-                          : isGoalReady
-                            ? "bg-emerald-500 dark:bg-emerald-400"
-                            : isGamified
-                              ? "bg-amber-500 dark:bg-gold"
-                              : "bg-primary dark:bg-primary-light"
-                      }
-                    />
-                    <span className="inline-flex items-center gap-0.5 font-mono text-tiny text-neutral-300 tabular-nums shrink-0">
-                      <CoinIcon size={10} withGlow={false} />
-                      {formatCoins(Math.min(clampedBalance, goalPrice), {
-                        locale,
-                      })}
-                      /{formatCoins(goalPrice, { locale })}
-                    </span>
+                    <div className="flex items-center gap-2 min-w-0">
+                      <ProgressBar
+                        decorative
+                        percent={goalPercent}
+                        className="h-1.5 flex-1 bg-neutral-700/70 dark:bg-white/12"
+                        fillClassName={
+                          isStoreLocked
+                            ? "bg-danger-500 dark:bg-danger-400"
+                            : isGoalReady
+                              ? "bg-success-500 dark:bg-success-400 colorful:bg-linear-to-r colorful:from-success-500 colorful:to-success-300"
+                              : isGamified
+                                ? "bg-amber-500 dark:bg-gold colorful:bg-linear-to-r colorful:from-amber-500 colorful:to-gold"
+                                : "bg-primary dark:bg-primary-light colorful:bg-linear-to-r colorful:from-primary colorful:to-info"
+                        }
+                      />
+                      <span className="inline-flex items-center gap-0.5 font-mono text-tiny text-neutral-300 tabular-nums shrink-0">
+                        <CoinIcon size={10} withGlow={false} />
+                        {formatCoins(Math.min(clampedBalance, goalPrice), {
+                          locale,
+                        })}
+                        /{formatCoins(goalPrice, { locale })}
+                      </span>
+                    </div>
                   </div>
                 </Link>
               );
@@ -287,10 +319,10 @@ export function EconomyWidget({
                 <Link
                   href="/rewards"
                   className={cn(
-                    "flex items-center justify-between gap-1.5 px-2.5 py-2 rounded-lg border transition-colors group focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
+                    "app-card flex items-center justify-between gap-1.5 px-2.5 py-2 rounded-lg hover:bg-card-hover dark:hover:bg-surface/80 transition-colors group focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
                     isStoreLocked
-                      ? "bg-danger-500/[0.08] border-danger-500/40 hover:border-danger-500/60"
-                      : "app-card hover:bg-card-hover dark:hover:bg-surface/80 hover:border-neutral-500/80 dark:hover:border-white/20",
+                      ? "border-danger-500/35 hover:border-danger-500/55"
+                      : "hover:border-neutral-500/80 dark:hover:border-white/20",
                   )}
                   title={
                     isStoreLocked
@@ -300,9 +332,9 @@ export function EconomyWidget({
                             : "rewardsBridgeHardcoreLockedTitleProductivity",
                           { count: hardcoreDebtsCount },
                         )
-                      : rewardsBridge.redeemableCount > 0
+                      : liveRedeemableCount > 0
                         ? t("rewardsBridgeRedeemableTitle", {
-                            count: rewardsBridge.redeemableCount,
+                            count: liveRedeemableCount,
                           })
                         : t("rewardsBridgeStoreTitle")
                   }
@@ -311,7 +343,7 @@ export function EconomyWidget({
                     {isStoreLocked ? (
                       <Lock
                         size={13}
-                        className="text-danger-500 dark:text-rose-400 shrink-0"
+                        className="text-danger-400 dark:text-danger-300 shrink-0"
                         aria-hidden="true"
                       />
                     ) : (
@@ -325,7 +357,7 @@ export function EconomyWidget({
                       className={cn(
                         "text-label-g font-semibold truncate",
                         isStoreLocked
-                          ? "text-danger-500 dark:text-rose-400"
+                          ? "text-danger-400 dark:text-danger-300"
                           : "text-neutral-200 group-hover:text-neutral-50",
                       )}
                     >
@@ -340,16 +372,16 @@ export function EconomyWidget({
                     className={cn(
                       "font-mono text-label-g font-semibold tabular-nums shrink-0",
                       isStoreLocked
-                        ? "text-danger-500 dark:text-rose-400"
-                        : rewardsBridge.redeemableCount > 0
-                          ? "text-success-300 dark:text-emerald-400"
+                        ? "text-danger-400 dark:text-danger-300"
+                        : liveRedeemableCount > 0
+                          ? "text-success-300 dark:text-success-400"
                           : "text-neutral-400",
                     )}
                   >
                     {isStoreLocked
                       ? hardcoreDebtsCount
-                      : rewardsBridge.redeemableCount > 0
-                        ? rewardsBridge.redeemableCount
+                      : liveRedeemableCount > 0
+                        ? liveRedeemableCount
                         : rewardsBridge.totalRewardsCount}
                   </span>
                 </Link>

@@ -188,7 +188,7 @@ export function RewardSingleUseSection({
               >
                 <span
                   className={cn(
-                    "w-1.5 h-1.5 rounded-full shrink-0",
+                    "size-1.5 rounded-full shrink-0",
                     tier.dotColor,
                   )}
                 />

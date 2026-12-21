@@ -6,6 +6,7 @@ import {
   CreditCard,
   Crown,
   ExternalLink,
+  Loader2,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import {
@@ -109,7 +110,7 @@ export function SubscriptionSettingsCard({
                 </span>
               )}
               {isCancelScheduled && (
-                <span className="px-2 py-0.5 rounded-full text-tiny font-semibold bg-amber-500/15 text-gold-ink border border-amber-500/35 dark:bg-warning/20 dark:text-amber-300 dark:border-warning/30">
+                <span className="px-2 py-0.5 rounded-full text-tiny font-semibold bg-amber-500/15 text-gold-ink border border-amber-500/35 dark:bg-warning-400/20 dark:text-amber-300 dark:border-warning-400/30">
                   {t("cancelScheduledBadge")}
                 </span>
               )}
@@ -148,6 +149,7 @@ export function SubscriptionSettingsCard({
                 <button
                   type="button"
                   disabled={isPendingPortal}
+                  aria-busy={isPendingPortal || undefined}
                   onClick={handleOpenPortal}
                   className={cn(
                     APP_ACTION_SECONDARY,
@@ -155,7 +157,15 @@ export function SubscriptionSettingsCard({
                   )}
                   title={t("portalTooltip")}
                 >
-                  <ExternalLink size={14} aria-hidden="true" />
+                  {isPendingPortal ? (
+                    <Loader2
+                      size={14}
+                      className="motion-safe:animate-spin shrink-0"
+                      aria-hidden="true"
+                    />
+                  ) : (
+                    <ExternalLink size={14} aria-hidden="true" />
+                  )}
                   <span>
                     {isPendingPortal ? t("openingStripe") : t("manageOrCancel")}
                   </span>

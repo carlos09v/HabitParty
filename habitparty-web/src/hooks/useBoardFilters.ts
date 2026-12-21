@@ -8,7 +8,8 @@ import {
   useRef,
   useState,
 } from "react";
-import { DEFAULT_BOARD_FILTERS, normalizeTaskType } from "@/constants/task";
+import { DEFAULT_BOARD_FILTERS } from "@/constants/task";
+import { useIsomorphicLayoutEffect } from "@/hooks/useIsomorphicLayoutEffect";
 import { useMidnightRollover } from "@/hooks/useMidnightRollover";
 import { useMinuteTicker } from "@/hooks/useMinuteTicker";
 import { useUserStore } from "@/store/userStore";
@@ -23,6 +24,7 @@ import {
   matchesTaskSearchQuery,
   sortTasksByCriterion,
 } from "@/utils/taskFilters";
+import { hasTimedTodoOnDate } from "@/utils/taskSchedule";
 import { replaceUrlSearchParams } from "@/utils/urlParams";
 
 export interface HiddenColumnMatch {
@@ -48,7 +50,7 @@ export function useBoardFilters(
   },
 ) {
   const storeUserTimeZone = useUserStore((s) => s.user?.timezone);
-  const userTimeZone = storeUserTimeZone ?? options?.timeZone;
+  const userTimeZone = options?.timeZone ?? storeUserTimeZone;
   const visibleColumnIds = options?.visibleColumnIds;
 
   const [searchQuery, setSearchQuery] = useState(initialSearchQuery);
@@ -107,19 +109,7 @@ export function useBoardFilters(
   const hasTimedTodoToday = useMemo(() => {
     if (!needsOverdueTimeClock) return false;
     return columns.some((col) =>
-      col.tasks.some((task) => {
-        if (
-          normalizeTaskType(task) !== "todo" ||
-          task.completed ||
-          !task.dueDate
-        ) {
-          return false;
-        }
-        return (
-          task.dueDate.split("T")[0] === todayIsoRollover &&
-          Boolean(task.dueTime || task.startTime || task.dueEndTime)
-        );
-      }),
+      hasTimedTodoOnDate(col.tasks, todayIsoRollover),
     );
   }, [columns, needsOverdueTimeClock, todayIsoRollover]);
 
@@ -143,7 +133,7 @@ export function useBoardFilters(
     setFilters(DEFAULT_BOARD_FILTERS);
   }, []);
 
-  // Lista de tags únicas presentes nas tarefas atuais (estabilizadas por igualdade rasa para evitar re-renders em toggles/drags)
+  // Lista de tags únicas presentes nas tarefas atuais (estabilizadas por igualdade rasa sem mutar refs no render)
   const prevAvailableTagsRef = useRef<string[]>([]);
   const prevTagCountsRef = useRef<Record<string, number>>({});
   const { availableTags, tagCounts } = useMemo(() => {
@@ -154,9 +144,6 @@ export function useBoardFilters(
       prevTags.length === nextTags.length &&
       prevTags.every((tag, idx) => tag === nextTags[idx]);
     const stableTags = tagsUnchanged ? prevTags : nextTags;
-    if (!tagsUnchanged) {
-      prevAvailableTagsRef.current = stableTags;
-    }
 
     const nextCounts = computeTagTaskCounts(allTasks, stableTags);
     const prevCounts = prevTagCountsRef.current;
@@ -166,12 +153,14 @@ export function useBoardFilters(
       prevKeys.length === nextKeys.length &&
       nextKeys.every((key) => prevCounts[key] === nextCounts[key]);
     const stableCounts = countsUnchanged ? prevCounts : nextCounts;
-    if (!countsUnchanged) {
-      prevTagCountsRef.current = stableCounts;
-    }
 
     return { availableTags: stableTags, tagCounts: stableCounts };
   }, [columns]);
+
+  useIsomorphicLayoutEffect(() => {
+    prevAvailableTagsRef.current = availableTags;
+    prevTagCountsRef.current = tagCounts;
+  }, [availableTags, tagCounts]);
 
   const hasDeferredFilterCriteria =
     deferredSearchQuery.trim() !== "" ||
@@ -189,13 +178,21 @@ export function useBoardFilters(
     entries: Map<string, { source: BoardColumn; result: BoardColumn }>;
   }>({ signature: "", entries: new Map() });
 
-  // Colunas com tarefas filtradas e ordenadas aplicadas em memória
-  const filteredColumns = useMemo(() => {
+  // Colunas com tarefas filtradas e ordenadas aplicadas em memória (commit de cache em layout effect)
+  const { filteredColumns, nextFilterCache } = useMemo(() => {
     const sortCriterion = filters.sortBy !== "manual" ? filters.sortBy : null;
 
     if (!hasDeferredFilterCriteria && !sortCriterion) {
-      columnFilterCacheRef.current = { signature: "", entries: new Map() };
-      return columns;
+      return {
+        filteredColumns: columns,
+        nextFilterCache: {
+          signature: "",
+          entries: new Map<
+            string,
+            { source: BoardColumn; result: BoardColumn }
+          >(),
+        },
+      };
     }
 
     const effectiveMinuteTick = needsOverdueTimeClock ? minuteTick : 0;
@@ -310,8 +307,10 @@ export function useBoardFilters(
       return result;
     });
 
-    columnFilterCacheRef.current = { signature, entries: nextCache };
-    return mapped;
+    return {
+      filteredColumns: mapped,
+      nextFilterCache: { signature, entries: nextCache },
+    };
   }, [
     columns,
     deferredSearchQuery,
@@ -322,6 +321,10 @@ export function useBoardFilters(
     todayIsoRollover,
     minuteTick,
   ]);
+
+  useIsomorphicLayoutEffect(() => {
+    columnFilterCacheRef.current = nextFilterCache;
+  }, [nextFilterCache]);
 
   // Detecta resultados correspondentes em colunas ocultas sincronizado com filteredColumns (deferred)
   const hiddenColumnMatches = useMemo<HiddenColumnMatch[]>(() => {

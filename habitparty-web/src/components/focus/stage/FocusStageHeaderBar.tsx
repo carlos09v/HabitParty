@@ -88,17 +88,7 @@ export function FocusStageHeaderBar({
     <div className="relative z-30 flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 mb-2 sm:mb-3">
       {/* Esquerda: Trigger clicável do Alvo Ativo + badges de fase */}
       <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-wrap">
-        <button
-          type="button"
-          onClick={onOpenTargetModal}
-          aria-label={
-            target
-              ? t("switchTargetAria", { name: target.name })
-              : t("linkTarget")
-          }
-          title={target ? t("switchTarget") : t("linkTarget")}
-          className="group/target flex items-center gap-2.5 sm:gap-3 min-w-0 text-left rounded-xl p-1 -m-1 pr-2 hover:bg-neutral-50/5 dark:hover:bg-white/6 transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
-        >
+        <div className="group/target relative flex items-center gap-2.5 sm:gap-3 min-w-0 rounded-xl p-1 -m-1 pr-2 hover:bg-neutral-50/5 dark:hover:bg-white/6 transition-colors">
           <div
             className={cn(
               "rounded-xl flex items-center justify-center shrink-0 border transition-colors duration-200 size-9 sm:size-10",
@@ -118,7 +108,7 @@ export function FocusStageHeaderBar({
 
           <div className="flex flex-col min-w-0">
             <div className="flex items-center gap-1.5 min-w-0">
-              <h2 className="font-bold text-neutral-50 text-subtitle-s sm:text-subtitle-m tracking-[-0.01em] truncate max-w-[180px] sm:max-w-xs md:max-w-sm">
+              <h2 className="font-bold text-neutral-50 text-subtitle-s sm:text-subtitle-m tracking-[-0.01em] truncate max-w-[220px] sm:max-w-xs md:max-w-sm">
                 {target?.name || t("noActivitySelected")}
               </h2>
               <ChevronDown
@@ -133,7 +123,19 @@ export function FocusStageHeaderBar({
               </span>
             )}
           </div>
-        </button>
+
+          <button
+            type="button"
+            onClick={onOpenTargetModal}
+            aria-label={
+              target
+                ? t("switchTargetAria", { name: target.name })
+                : t("linkTarget")
+            }
+            title={target ? t("switchTarget") : t("linkTarget")}
+            className="absolute inset-0 rounded-xl cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+          />
+        </div>
 
         {/* Badges de Fase / Bloqueio / Modo */}
         {isBreak ? (
@@ -207,7 +209,7 @@ export function FocusStageHeaderBar({
       </div>
 
       {/* Direita: Controles enxutos (Modo, Áudio unificado, Configs, PiP, Modo Zen) */}
-      <div className="flex items-center gap-2 flex-wrap ml-auto sm:shrink-0">
+      <div className="flex items-center gap-2 flex-wrap sm:ml-auto sm:shrink-0">
         {/* Switcher Pomodoro / Cronômetro */}
         {!isInventoryItem && !isActive && (
           <div

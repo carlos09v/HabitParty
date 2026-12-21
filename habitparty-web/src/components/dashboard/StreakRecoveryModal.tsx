@@ -135,7 +135,7 @@ export function StreakRecoveryModal({
     >
       <div className="flex flex-col gap-4 mt-2">
         {/* Comparativo Visual da Ofensiva */}
-        <div className="rounded-xl border border-amber-500/30 dark:border-gold/30 bg-amber-500/[0.06] dark:bg-gold/[0.07] p-3.5 flex flex-col gap-2.5">
+        <div className="rounded-xl border border-gold-warm/30 dark:border-gold/30 bg-gold-warm/6 dark:bg-gold/7 p-3.5 flex flex-col gap-2.5">
           <div className="flex items-center justify-between gap-2 text-xs font-semibold text-neutral-300">
             <span className="inline-flex items-center gap-1.5 text-gold-ink dark:text-gold font-bold">
               <Flame size={14} aria-hidden="true" />
@@ -150,7 +150,7 @@ export function StreakRecoveryModal({
           </div>
 
           <div className="flex items-center justify-center gap-3 py-1">
-            <div className="flex flex-col items-center px-3 py-1.5 rounded-lg bg-surface/80 dark:bg-white/[0.04] border border-neutral-700/70 dark:border-white/[0.09] min-w-[96px]">
+            <div className="flex flex-col items-center px-3 py-1.5 rounded-lg bg-surface/80 dark:bg-white/4 border border-neutral-700/70 dark:border-white/9 min-w-24">
               <span className="metric-label">{t("lostStreakLabel")}</span>
               <span className="metric-value text-base text-neutral-200 mt-1">
                 {t("daysCount", { count: recoverableStreak })}
@@ -163,11 +163,11 @@ export function StreakRecoveryModal({
               aria-hidden="true"
             />
 
-            <div className="flex flex-col items-center px-3 py-1.5 rounded-lg bg-emerald-500/[0.08] border border-emerald-500/35 min-w-[96px]">
-              <span className="text-label-g font-medium text-success-300 dark:text-emerald-300">
+            <div className="flex flex-col items-center px-3 py-1.5 rounded-lg bg-success-500/8 border border-success-500/35 min-w-24">
+              <span className="text-label-g font-medium text-success-300 dark:text-success-400">
                 {t("restoredStreakLabel")}
               </span>
-              <span className="metric-value text-base text-success-300 dark:text-emerald-300 mt-1">
+              <span className="metric-value text-base text-success-300 dark:text-success-400 mt-1">
                 {t("daysCount", { count: restoredPreview })}
               </span>
             </div>
@@ -187,7 +187,7 @@ export function StreakRecoveryModal({
         </div>
 
         {/* Resumo Financeiro */}
-        <div className="rounded-xl border border-neutral-700/75 dark:border-white/[0.09] bg-surface/60 dark:bg-white/[0.04] p-3.5 flex flex-col gap-2 text-xs">
+        <div className="rounded-xl border border-neutral-700/75 dark:border-white/9 bg-surface/60 dark:bg-white/4 p-3.5 flex flex-col gap-2 text-xs">
           <div className="flex items-center justify-between gap-2">
             <span className="text-neutral-300 font-medium">
               {t("costLabel")}
@@ -211,9 +211,9 @@ export function StreakRecoveryModal({
           </div>
 
           {hasEnoughCoins && (
-            <div className="flex items-center justify-between gap-2 pt-2 border-t border-neutral-700/70 dark:border-white/[0.09]">
+            <div className="flex items-center justify-between gap-2 pt-2 border-t border-neutral-700/70 dark:border-white/9">
               <span className="text-neutral-400">{t("balanceAfterLabel")}</span>
-              <span className="inline-flex items-center gap-1 font-mono font-semibold text-success-300 dark:text-emerald-400 tabular-nums">
+              <span className="inline-flex items-center gap-1 font-mono font-semibold text-success-300 dark:text-success-400 tabular-nums">
                 <CoinIcon size={13} />
                 <span>
                   {formattedRemaining} {currencyLabel}
@@ -262,7 +262,7 @@ export function StreakRecoveryModal({
             autoFocus={!hasEnoughCoins}
             onClick={onClose}
             disabled={isSubmitting}
-            className="w-full sm:w-auto min-h-9 px-4 py-2 rounded-lg text-xs font-semibold text-neutral-300 hover:bg-surface-hover dark:hover:bg-white/10 transition-colors cursor-pointer disabled:opacity-50 text-center focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+            className="w-full sm:w-auto min-h-9 px-4 py-2 rounded-lg text-xs font-semibold text-neutral-300 hover:bg-neutral-50/6 transition-colors cursor-pointer disabled:opacity-50 text-center focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
           >
             {t("cancelButton")}
           </button>

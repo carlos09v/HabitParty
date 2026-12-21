@@ -13,7 +13,7 @@ export function ProfileSkeleton() {
     >
       <RouteLoadingAnnouncement route="showcase" />
 
-      <div className="max-w-7xl mx-auto w-full flex flex-col gap-5 pb-12">
+      <div className="max-w-6xl mx-auto w-full flex flex-col gap-5 pb-12">
         {/* Hero Header Skeleton */}
         <section className="app-card rounded-2xl p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
           <div className="flex flex-col sm:flex-row sm:items-start gap-4 sm:gap-5 min-w-0 flex-1">
@@ -53,7 +53,7 @@ export function ProfileSkeleton() {
 
         {/* Tabs Skeleton */}
         <div className="flex items-center gap-1.5 p-1 rounded-xl app-card w-fit max-w-full overflow-hidden">
-          {[0, 1, 2, 3, 4].map((tabIdx) => (
+          {[0, 1, 2, 3].map((tabIdx) => (
             <div
               key={tabIdx}
               className="h-8 w-24 rounded-lg bg-neutral-700/45 dark:bg-white/[0.07] shrink-0"
@@ -62,9 +62,9 @@ export function ProfileSkeleton() {
         </div>
 
         {/* Highlights Section Skeleton */}
-        <div className="flex flex-col gap-3">
+        <div className="@container flex flex-col gap-3">
           <div className="h-5 w-44 rounded bg-neutral-700/55 dark:bg-white/10" />
-          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
+          <div className="grid grid-cols-1 @xl:grid-cols-2 @4xl:grid-cols-4 gap-3.5">
             {[0, 1, 2, 3].map((slotIdx) => (
               <div
                 key={slotIdx}
@@ -81,9 +81,9 @@ export function ProfileSkeleton() {
         </div>
 
         {/* Unified Metrics Matrix Skeleton */}
-        <div className="flex flex-col gap-3">
+        <div className="@container flex flex-col gap-3">
           <div className="h-5 w-40 rounded bg-neutral-700/55 dark:bg-white/10" />
-          <div className="app-card rounded-2xl overflow-hidden grid grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-neutral-700/70 dark:divide-white/[0.08]">
+          <div className="app-card rounded-2xl overflow-hidden grid grid-cols-1 @xl:grid-cols-2 @4xl:grid-cols-4 divide-y @xl:divide-y-0 @xl:divide-x divide-neutral-700/70 dark:divide-white/[0.08]">
             {[0, 1, 2, 3].map((metricIdx) => (
               <div key={metricIdx} className="p-4 flex flex-col gap-2">
                 <div className="h-3 w-24 rounded bg-neutral-700/45 dark:bg-white/[0.07]" />

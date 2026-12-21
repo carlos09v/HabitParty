@@ -43,7 +43,7 @@ export const FocusSessionNotesField = memo(function FocusSessionNotesField({
         onChange={(e) => setSessionNotes(e.target.value)}
         placeholder={t("notesPlaceholder")}
         aria-label={t("notesAria")}
-        className="w-full bg-transparent text-xs text-neutral-100 placeholder:text-neutral-400 outline-hidden"
+        className="w-full bg-transparent text-base sm:text-xs text-neutral-100 placeholder:text-neutral-400 outline-hidden"
       />
     </div>
   );

@@ -186,7 +186,7 @@ export function ConfirmationModal({
                 {checkboxLabel}
               </span>
               {checkboxHint && (
-                <span className="text-tiny text-neutral-400 leading-snug">
+                <span className="text-label-g text-neutral-400 leading-snug">
                   {checkboxHint}
                 </span>
               )}
@@ -215,7 +215,7 @@ export function ConfirmationModal({
                 autoComplete="off"
                 spellCheck={false}
                 className={cn(
-                  "w-full rounded-lg border bg-card dark:bg-surface px-3 py-2 pr-9 text-sm text-neutral-50 placeholder:text-neutral-400 transition-colors focus-visible:outline-hidden focus-visible:ring-2 disabled:opacity-60",
+                  "w-full rounded-lg border bg-card dark:bg-surface px-3 py-2 pr-9 text-base sm:text-sm text-neutral-50 placeholder:text-neutral-400 transition-colors focus-visible:outline-hidden focus-visible:ring-2 disabled:opacity-60",
                   isTypedConfirmationValid
                     ? "border-success-500/70 focus-visible:border-success-500 focus-visible:ring-success-500/20"
                     : "border-neutral-600/80 dark:border-white/18 focus-visible:border-danger-500 focus-visible:ring-danger-500/20",

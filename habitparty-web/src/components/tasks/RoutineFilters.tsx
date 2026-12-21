@@ -56,7 +56,7 @@ function StoreColumnButtonUI({
             : t("storeColumnManageTitle")
       }
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-lg border font-semibold transition-colors duration-150 cursor-pointer select-none shrink-0 px-3 py-2.5 text-body-s focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background",
+        "inline-flex items-center gap-1.5 rounded-lg border font-semibold transition-colors duration-150 cursor-pointer select-none shrink-0 px-3 py-2.5 pointer-coarse:min-h-10 text-body-s focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background",
         isOverValid
           ? "bg-amber-500/18 border-amber-600 text-amber-950 dark:bg-gold/20 dark:border-gold dark:text-neutral-50 ring-2 ring-amber-500/40 dark:ring-gold/50"
           : canDropToStore
@@ -188,23 +188,23 @@ export function RoutineFilters({
       {(() => {
         const isFreeLimitUpgrade =
           !canCreateColumn && !isPremium && !isReadOnly;
+        const newColumnLabel = isReadOnly
+          ? t("newColumnReadOnlyTitle")
+          : !canCreateColumn
+            ? !isPremium
+              ? t("newColumnFreeLimitTitle", { max: maxColumns })
+              : t("newColumnMaxReachedTitle", { max: maxColumns })
+            : t("newColumnCreateTitle");
         return (
           <button
             type="button"
             onClick={onOpenCreateColumn}
             disabled={!canCreateColumn && !isFreeLimitUpgrade}
-            title={
-              isReadOnly
-                ? t("newColumnReadOnlyTitle")
-                : !canCreateColumn
-                  ? !isPremium
-                    ? t("newColumnFreeLimitTitle", { max: maxColumns })
-                    : t("newColumnMaxReachedTitle", { max: maxColumns })
-                  : t("newColumnCreateTitle")
-            }
+            aria-label={newColumnLabel}
+            title={newColumnLabel}
             className={cn(
               APP_ACTION_SECONDARY,
-              "shrink-0 px-3 py-2.5 text-body-s",
+              "shrink-0 px-3 py-2.5 pointer-coarse:min-h-10 pointer-coarse:min-w-10 justify-center text-body-s",
             )}
           >
             {isFreeLimitUpgrade ? (

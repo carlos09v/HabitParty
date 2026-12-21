@@ -83,7 +83,7 @@ export const AchievementCard = memo(function AchievementCard({
         "app-card rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-3.5 transition-colors",
         achievement.unlocked
           ? theme.cardBorder
-          : "border-neutral-700/75 dark:border-white/[0.08] opacity-80 hover:opacity-100",
+          : "border-neutral-700/75 dark:border-white/[0.08] bg-surface/40 dark:bg-white/[0.02]",
       )}
     >
       {/* TOP ROW: ICON + RARITY + POINTS */}

@@ -453,6 +453,56 @@ export async function addRewardQueueItemAction(
   }
 }
 
+export async function addRewardQueueItemsBatchAction(
+  rewardId: string,
+  items: Array<{ title: string; url?: string | null; trackTime?: boolean }>,
+): Promise<
+  ActionState<{ created: RewardQueueItemDTO[]; failedCount: number }>
+> {
+  const t = await getTranslations("rewards.actions");
+  if (!rewardId || items.length === 0) {
+    return { success: true, data: { created: [], failedCount: 0 } };
+  }
+
+  const created: RewardQueueItemDTO[] = [];
+  let failedCount = 0;
+
+  try {
+    for (const draft of items) {
+      const { data, error } = await actionApi.POST(
+        "/rewards/{rewardId}/queue",
+        {
+          params: { path: { rewardId } },
+          body: {
+            title: draft.title,
+            url: draft.url ?? null,
+            trackTime: Boolean(draft.trackTime),
+          },
+        },
+      );
+      if (error || !data) {
+        failedCount += 1;
+      } else {
+        created.push(data);
+      }
+    }
+  } catch (err) {
+    unstable_rethrow(err);
+    console.error("[RewardAction:AddQueueItemsBatch]", err);
+    failedCount += Math.max(1, items.length - created.length - failedCount);
+  }
+
+  if (created.length > 0) {
+    invalidateRewardDomainTags({ includeInventory: true });
+    return { success: true, data: { created, failedCount } };
+  }
+
+  return {
+    success: false,
+    error: t("queueSaveFailed"),
+  };
+}
+
 export async function updateRewardQueueItemAction(
   queueItemId: string,
   payload: {

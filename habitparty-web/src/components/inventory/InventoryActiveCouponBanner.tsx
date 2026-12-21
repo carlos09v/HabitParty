@@ -148,7 +148,7 @@ export const InventoryActiveCouponBanner = memo(
             <button
               type="button"
               onClick={() => onCompleteCoupon(targetItem)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-emerald-500/45 bg-emerald-500/15 hover:bg-emerald-500/25 text-success-300 dark:text-emerald-300 text-xs font-semibold transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 pointer-coarse:min-h-10 rounded-lg border border-emerald-500/45 bg-emerald-500/15 hover:bg-emerald-500/25 text-success-300 dark:text-emerald-300 text-xs font-semibold transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
             >
               <Check size={12} aria-hidden="true" />
               <span>{t("completeButton")}</span>
@@ -159,7 +159,7 @@ export const InventoryActiveCouponBanner = memo(
                 type="button"
                 onClick={() => useFocusTimerStore.getState().toggleTimer()}
                 aria-label={isRunning ? t("pauseAria") : t("resumeAria")}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-neutral-600/80 dark:border-white/15 bg-surface/70 hover:bg-surface-hover dark:bg-white/6 dark:hover:bg-white/10 text-neutral-100 text-xs font-semibold transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 pointer-coarse:min-h-10 rounded-lg border border-neutral-600/80 dark:border-white/15 bg-surface/70 hover:bg-surface-hover dark:bg-white/6 dark:hover:bg-white/10 text-neutral-100 text-xs font-semibold transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
               >
                 {isRunning ? (
                   <Pause size={12} aria-hidden="true" />
@@ -173,7 +173,7 @@ export const InventoryActiveCouponBanner = memo(
                 onClick={() =>
                   router.push(`/focus?from=inventory&itemId=${focusTargetId}`)
                 }
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary hover:bg-primary-hover text-on-primary text-xs font-semibold transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 pointer-coarse:min-h-10 rounded-lg bg-primary hover:bg-primary-hover text-on-primary text-xs font-semibold transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
               >
                 <span>{t("goToFocusButton")}</span>
                 <ArrowRight size={12} aria-hidden="true" />

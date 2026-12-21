@@ -157,7 +157,7 @@ const FocusRecentRecordItem = memo(function FocusRecentRecordItem({
     <article
       onContextMenu={(e) => onContextMenu(e, rec)}
       className={cn(
-        "app-card group/row rounded-xl flex items-center justify-between gap-1.5 hover:bg-card-hover dark:hover:bg-surface/80 transition-colors select-none p-2",
+        "app-card group/row rounded-xl flex flex-wrap min-[420px]:flex-nowrap items-center justify-between gap-1.5 hover:bg-card-hover dark:hover:bg-surface/80 transition-colors select-none p-2",
         isInventory
           ? "border-cyan-600/30 dark:border-cyan-400/25 hover:border-cyan-600/50 dark:hover:border-cyan-400/45"
           : "hover:border-neutral-500/80 dark:hover:border-white/20",
@@ -170,7 +170,7 @@ const FocusRecentRecordItem = memo(function FocusRecentRecordItem({
         type="button"
         onClick={(e) => onRowClick(e, rec)}
         title={labels.rowTooltip}
-        className="flex items-center justify-between gap-2 min-w-0 flex-1 text-left cursor-pointer rounded-lg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+        className="flex items-center justify-between gap-2 min-w-[170px] flex-1 text-left cursor-pointer rounded-lg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
       >
         <div className="flex items-center gap-2 min-w-0 flex-1">
           <div
@@ -252,7 +252,7 @@ const FocusRecentRecordItem = memo(function FocusRecentRecordItem({
       </button>
 
       {(canEditRecord || onRequestDelete) && (
-        <div className="flex items-center gap-0.5 shrink-0 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/row:opacity-100 [@media(hover:hover)]:group-focus-within/row:opacity-100 transition-opacity duration-150">
+        <div className="flex items-center gap-0.5 shrink-0 ml-auto [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/row:opacity-100 [@media(hover:hover)]:group-focus-within/row:opacity-100 transition-opacity duration-150">
           {canEditRecord && onRequestEdit && (
             <button
               type="button"
@@ -963,6 +963,7 @@ export function FocusRecentRecords({
                 type="button"
                 role="tab"
                 aria-selected={isSelected}
+                aria-controls={`${scopeTabsIdPrefix}-panel`}
                 tabIndex={isSelected ? 0 : -1}
                 onClick={() => {
                   removeBrowserQueryParam("scope");
@@ -1003,14 +1004,14 @@ export function FocusRecentRecords({
                 }}
                 placeholder={t("searchPlaceholder")}
                 aria-label={t("searchPlaceholder")}
-                className="w-full bg-transparent text-xs text-neutral-100 placeholder:text-neutral-400 focus:outline-hidden min-w-0"
+                className="w-full bg-transparent text-base sm:text-xs text-neutral-100 placeholder:text-neutral-400 focus:outline-hidden min-w-0"
               />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={handleClearSearchQuery}
                   aria-label={t("clearSearchAria")}
-                  className="text-neutral-400 hover:text-neutral-100 cursor-pointer shrink-0 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring rounded"
+                  className="min-w-6 min-h-6 pointer-coarse:min-w-9 pointer-coarse:min-h-9 flex items-center justify-center text-neutral-400 hover:text-neutral-100 cursor-pointer shrink-0 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring rounded"
                 >
                   <X size={12} aria-hidden="true" />
                 </button>
@@ -1060,6 +1061,7 @@ export function FocusRecentRecords({
       {/* Lista de Registros */}
       {showScopeTabs ? (
         <div
+          id={`${scopeTabsIdPrefix}-panel`}
           role="tabpanel"
           aria-labelledby={activeScopeTabId}
           className={listClassName}

@@ -68,6 +68,7 @@ export function InfoTooltip({
   const mounted = useIsClient();
   const [coords, setCoords] = useState<Coords | null>(null);
   const triggerId = useId();
+  const tooltipId = useId();
 
   const buttonRef = useRef<HTMLButtonElement>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
@@ -98,9 +99,12 @@ export function InfoTooltip({
       const top =
         placement === "top"
           ? Math.max(margin, rect.top - popoverHeight - gap)
-          : Math.min(
-              window.innerHeight - popoverHeight - margin,
-              rect.bottom + gap,
+          : Math.max(
+              margin,
+              Math.min(
+                window.innerHeight - popoverHeight - margin,
+                rect.bottom + gap,
+              ),
             );
 
       // Alinhamento horizontal com clamp nas bordas da tela
@@ -257,11 +261,12 @@ export function InfoTooltip({
         }}
         aria-label={ariaLabel}
         aria-expanded={isOpen}
+        aria-describedby={isOpen ? tooltipId : undefined}
         className={cn(
-          "inline-flex items-center gap-1 rounded text-neutral-400 hover:text-neutral-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:text-neutral-100 transition-colors cursor-pointer",
+          "inline-flex items-center justify-center gap-1 rounded text-neutral-400 hover:text-neutral-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:text-neutral-100 transition-colors cursor-pointer",
           triggerLabel
-            ? "text-tiny font-medium px-1.5 py-0.5 rounded-md bg-surface/80 dark:bg-white/[0.05] hover:bg-surface-hover dark:hover:bg-white/[0.09] border border-neutral-700/75 dark:border-white/12"
-            : "p-0.5",
+            ? "min-h-6 pointer-coarse:min-h-10 text-tiny font-medium px-2 py-0.5 rounded-md bg-surface/80 dark:bg-white/[0.05] hover:bg-surface-hover dark:hover:bg-white/[0.09] border border-neutral-700/75 dark:border-white/12"
+            : "min-w-6 min-h-6 pointer-coarse:min-w-10 pointer-coarse:min-h-10 p-1",
           triggerClassName,
         )}
       >
@@ -276,6 +281,7 @@ export function InfoTooltip({
         createPortal(
           <div
             ref={popoverRef}
+            id={tooltipId}
             data-select-for={triggerId}
             role="tooltip"
             onMouseEnter={handleMouseEnter}
@@ -287,7 +293,7 @@ export function InfoTooltip({
               transformOrigin: coords.placement === "top" ? "bottom" : "top",
             }}
             className={cn(
-              "fixed z-[130] p-3.5 rounded-xl bg-popover border border-neutral-700/75 dark:border-white/14 shadow-2xl animate-in fade-in zoom-in-95 duration-150 transition-none text-neutral-200 text-xs flex flex-col gap-2 pointer-events-auto",
+              "fixed z-[130] max-h-[calc(100dvh-1.5rem)] overflow-y-auto custom-scrollbar p-3.5 rounded-xl bg-popover border border-neutral-700/75 dark:border-white/14 shadow-2xl animate-in fade-in zoom-in-95 duration-150 transition-none text-neutral-200 text-xs flex flex-col gap-2 pointer-events-auto",
               popoverClassName,
             )}
           >

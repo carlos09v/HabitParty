@@ -58,6 +58,9 @@ import {
 } from "@/utils/taskMapper";
 import { setActiveWorkspaceCookie } from "@/utils/urlParams";
 
+const EMPTY_BOARD_COLUMNS: BoardColumn[] = [];
+const EMPTY_FORM_COLUMNS: { id: string; title: string }[] = [];
+
 /**
  * Container Orquestrador do Quadro Kanban de Rotinas.
  * Desacoplado: consome hooks especializados para estado de colunas,
@@ -522,9 +525,12 @@ export function TasksBoardContainer({
     ) {
       return prev;
     }
-    formColumnsRef.current = next;
     return next;
   }, [columns]);
+
+  useIsomorphicLayoutEffect(() => {
+    formColumnsRef.current = formColumns;
+  }, [formColumns]);
 
   const handleOpenCreateColumn = useCallback(() => {
     if (!ensureWriteAccess(t("readOnlyCreateColumnToast"))) {
@@ -648,108 +654,69 @@ export function TasksBoardContainer({
     [ensureWriteAccess, handleQuickCreateTask, t],
   );
 
-  const guardedToggleComplete = useCallback(
-    (taskId: string, completed: boolean) => {
-      if (!ensureWriteAccess(t("readOnlyModifyTaskToast"))) {
-        return false;
-      }
-      return handleToggleComplete(taskId, completed);
-    },
-    [ensureWriteAccess, handleToggleComplete, t],
-  );
-
-  const guardedReopenTodo = useCallback(
-    async (taskId: string) => {
-      if (!ensureWriteAccess(t("readOnlyModifyTaskToast"))) {
-        return false;
-      }
-      return handleReopenTodo(taskId);
-    },
-    [ensureWriteAccess, handleReopenTodo, t],
-  );
-
-  const guardedHabitChange = useCallback(
-    (taskId: string, delta: number) => {
-      if (!ensureWriteAccess(t("readOnlyModifyTaskToast"))) {
-        return false;
-      }
-      return handleHabitChange(taskId, delta);
-    },
-    [ensureWriteAccess, handleHabitChange, t],
-  );
-
-  const guardedDuplicateTask = useCallback(
-    (task: Task, columnId: string) => {
-      if (!ensureWriteAccess(t("readOnlyModifyTaskToast"))) {
-        return;
-      }
-      handleDuplicateTask(task, columnId);
-    },
-    [ensureWriteAccess, handleDuplicateTask, t],
-  );
-
-  const guardedRequestDeleteTask = useCallback(
-    (task: Task, columnId?: string) => {
-      if (!ensureWriteAccess(t("readOnlyModifyTaskToast"))) {
-        return;
-      }
-      requestDeleteTask(task, columnId);
-    },
-    [ensureWriteAccess, requestDeleteTask, t],
-  );
-
-  const guardedTaskDetailsUpdate = useCallback(
-    (updated: Task) => {
-      if (!ensureWriteAccess(t("readOnlyModifyTaskToast"))) {
-        return;
-      }
-      handleTaskDetailsUpdate(updated);
-    },
-    [ensureWriteAccess, handleTaskDetailsUpdate, t],
-  );
-
-  const guardedDeleteColumn = useCallback(
-    async (col: BoardColumn) => {
-      if (!ensureWriteAccess(t("readOnlyColumnActionToast"))) {
-        return false;
-      }
-      const deleted = await handleDeleteColumn(col);
-      if (deleted) {
-        setSelectedTaskDetails((prev) =>
-          prev?.columnId === col.id ? null : prev,
-        );
-        setSelectedColumnId((prev) => (prev === col.id ? null : prev));
-      }
-      return deleted;
-    },
-    [
-      ensureWriteAccess,
-      handleDeleteColumn,
-      setSelectedColumnId,
-      setSelectedTaskDetails,
-      t,
-    ],
-  );
-
-  const guardedStartFocusTask = useCallback(
-    (task: Task) => {
-      if (!ensureWriteAccess(t("readOnlyModifyTaskToast"))) {
-        return;
-      }
-      handleStartFocusTaskFromHook(task);
-    },
-    [ensureWriteAccess, handleStartFocusTaskFromHook, t],
-  );
-
-  const guardedToggleColumnFocusVisibility = useCallback(
-    (col: BoardColumn) => {
-      if (!ensureWriteAccess(t("readOnlyColumnActionToast"))) {
-        return;
-      }
-      void handleToggleColumnFocusVisibility(col);
-    },
-    [ensureWriteAccess, handleToggleColumnFocusVisibility, t],
-  );
+  const guardedActions = useMemo(() => {
+    const taskToast = () => t("readOnlyModifyTaskToast");
+    const colToast = () => t("readOnlyColumnActionToast");
+    return {
+      toggleComplete: (taskId: string, completed: boolean) => {
+        if (!ensureWriteAccess(taskToast())) return false;
+        return handleToggleComplete(taskId, completed);
+      },
+      reopenTodo: async (taskId: string) => {
+        if (!ensureWriteAccess(taskToast())) return false;
+        return handleReopenTodo(taskId);
+      },
+      habitChange: (taskId: string, delta: number) => {
+        if (!ensureWriteAccess(taskToast())) return false;
+        return handleHabitChange(taskId, delta);
+      },
+      duplicateTask: (task: Task, columnId: string) => {
+        if (!ensureWriteAccess(taskToast())) return;
+        handleDuplicateTask(task, columnId);
+      },
+      requestDeleteTask: (task: Task, columnId?: string) => {
+        if (!ensureWriteAccess(taskToast())) return;
+        requestDeleteTask(task, columnId);
+      },
+      taskDetailsUpdate: (updated: Task) => {
+        if (!ensureWriteAccess(taskToast())) return;
+        handleTaskDetailsUpdate(updated);
+      },
+      deleteColumn: async (col: BoardColumn) => {
+        if (!ensureWriteAccess(colToast())) return false;
+        const deleted = await handleDeleteColumn(col);
+        if (deleted) {
+          setSelectedTaskDetails((prev) =>
+            prev?.columnId === col.id ? null : prev,
+          );
+          setSelectedColumnId((prev) => (prev === col.id ? null : prev));
+        }
+        return deleted;
+      },
+      startFocusTask: (task: Task) => {
+        if (!ensureWriteAccess(taskToast())) return;
+        handleStartFocusTaskFromHook(task);
+      },
+      toggleColumnFocusVisibility: (col: BoardColumn) => {
+        if (!ensureWriteAccess(colToast())) return;
+        void handleToggleColumnFocusVisibility(col);
+      },
+    };
+  }, [
+    ensureWriteAccess,
+    handleDeleteColumn,
+    handleDuplicateTask,
+    handleHabitChange,
+    handleReopenTodo,
+    handleStartFocusTaskFromHook,
+    handleTaskDetailsUpdate,
+    handleToggleColumnFocusVisibility,
+    handleToggleComplete,
+    requestDeleteTask,
+    setSelectedColumnId,
+    setSelectedTaskDetails,
+    t,
+  ]);
 
   // Alternativa acessível sem drag-and-drop: mover tarefa entre colunas via menu de contexto
   const handleMoveTaskToColumn = useCallback(
@@ -890,6 +857,17 @@ export function TasksBoardContainer({
     ],
   );
 
+  const anyModalNeedsColumns =
+    columnModalState.isOpen ||
+    taskModalState.isOpen ||
+    Boolean(resolvedSelectedTaskDetails) ||
+    contextMenu.isOpen ||
+    columnContextMenu.isOpen ||
+    Boolean(columnToDelete) ||
+    isColumnsDrawerOpen ||
+    Boolean(taskToDelete) ||
+    Boolean(pendingUncheckConfirmation);
+
   if (isSwitchingWorkspace) {
     return <TasksSkeleton />;
   }
@@ -934,17 +912,19 @@ export function TasksBoardContainer({
         onOpenDetails={handleOpenDetails}
         onContextMenu={handleOpenTaskContextMenu}
         onOpenColumnMenu={handleOpenColumnContextMenu}
-        onToggleComplete={guardedToggleComplete}
-        onHabitChange={guardedHabitChange}
-        onStartFocusTask={guardedStartFocusTask}
+        onToggleComplete={guardedActions.toggleComplete}
+        onHabitChange={guardedActions.habitChange}
+        onStartFocusTask={guardedActions.startFocusTask}
         onLoadArchivedCompleted={handleLoadArchivedCompleted}
         loadingArchivedColumnIds={loadingArchivedColumnIds}
       />
 
       {/* Modais, Popovers e Menus de Contexto desacoplados */}
       <TasksBoardModals
-        columns={columns}
-        formColumns={formColumns}
+        columns={anyModalNeedsColumns ? columns : EMPTY_BOARD_COLUMNS}
+        formColumns={anyModalNeedsColumns ? formColumns : EMPTY_FORM_COLUMNS}
+        defaultColumnId={columns[0]?.id}
+        findLiveTask={anyModalNeedsColumns ? findLiveTaskInColumns : undefined}
         visibleColumnIds={visibleColumnIds}
         availableTags={availableTags}
         maxColumns={maxColumns}
@@ -966,26 +946,26 @@ export function TasksBoardContainer({
         columnToDelete={columnToDelete}
         setColumnToDelete={setColumnToDelete}
         isDeletingColumn={isDeletingColumn}
-        handleDeleteColumn={guardedDeleteColumn}
-        handleDuplicateTask={guardedDuplicateTask}
+        handleDeleteColumn={guardedActions.deleteColumn}
+        handleDuplicateTask={guardedActions.duplicateTask}
         duplicatingTaskIds={duplicatingTaskIds}
         taskToDelete={taskToDelete}
         deleteHistory={deleteHistory}
         onDeleteHistoryChange={setDeleteHistory}
-        requestDeleteTask={guardedRequestDeleteTask}
+        requestDeleteTask={guardedActions.requestDeleteTask}
         onConfirmDeleteTask={confirmDeleteTask}
         onCancelDeleteTask={cancelDeleteTask}
         pendingUncheckConfirmation={pendingUncheckConfirmation}
         isConfirmingUncheck={isConfirmingUncheck}
         onConfirmUncheck={confirmPendingUncheck}
         onCancelUncheck={cancelPendingUncheck}
-        onReopenTodo={guardedReopenTodo}
+        onReopenTodo={guardedActions.reopenTodo}
         onReopenPendingUncheck={reopenPendingUncheck}
         isReopeningTodo={isReopeningTodo}
         onReorderColumn={handleReorderColumnInDrawer}
-        handleTaskDetailsUpdate={guardedTaskDetailsUpdate}
-        handleToggleComplete={guardedToggleComplete}
-        handleHabitChange={guardedHabitChange}
+        handleTaskDetailsUpdate={guardedActions.taskDetailsUpdate}
+        handleToggleComplete={guardedActions.toggleComplete}
+        handleHabitChange={guardedActions.habitChange}
         isColumnsDrawerOpen={isColumnsDrawerOpen}
         setIsColumnsDrawerOpen={setIsColumnsDrawerOpen}
         toggleColumnVisibility={toggleColumnVisibility}
@@ -998,9 +978,11 @@ export function TasksBoardContainer({
         onMoveLockedWorkspace={handleMoveLockedWorkspace}
         onMoveTaskToColumn={handleMoveTaskToColumn}
         focusActivities={initialFocusActivities}
-        onToggleColumnFocusVisibility={guardedToggleColumnFocusVisibility}
+        onToggleColumnFocusVisibility={
+          guardedActions.toggleColumnFocusVisibility
+        }
         resolveLinkedFocusActivity={resolveLinkedFocusActivity}
-        onStartFocus={guardedStartFocusTask}
+        onStartFocus={guardedActions.startFocusTask}
         quickFocus={quickFocus}
         onOpenEditTask={handleEditTask}
         onOpenCreateColumn={handleOpenCreateColumn}

@@ -15,6 +15,7 @@ import {
   type QuickFocusTargetAdapter,
   useQuickFocusTarget,
 } from "@/hooks/useQuickFocusTask";
+import { useIsSameStoreUser } from "@/hooks/useResolvedUser";
 import { useDashboardFilterStore } from "@/store/dashboardFilterStore";
 import { useFocusTimerStore } from "@/store/focusTimerStore";
 import { useUIStore } from "@/store/uiStore";
@@ -40,17 +41,19 @@ export function useActivitiesWidget(
   records: DashboardFocusRecordSummary[],
   initialIsPremium = false,
   initialTimeZone?: string | null,
+  userId?: string | null,
 ) {
   const t = useTranslations("dashboard.sidebarRight.activitiesWidget");
   const router = useRouter();
   const period = useDashboardFilterStore((s) => s.activityPeriod);
   const setPeriod = useDashboardFilterStore((s) => s.setActivityPeriod);
   const openUpgradeModal = useUIStore((s) => s.openUpgradeModal);
-  const hasStoreUser = useUserStore((s) => Boolean(s.user));
+  const isSameStoreUser = useIsSameStoreUser(userId);
   const storeIsPremium = useUserStore((s) => s.is_Premium);
   const storeTimeZone = useUserStore((s) => s.user?.timezone);
-  const isPremium = hasStoreUser ? storeIsPremium : initialIsPremium;
-  const userTimeZone = storeTimeZone ?? initialTimeZone;
+  const isPremium = isSameStoreUser ? storeIsPremium : initialIsPremium;
+  const userTimeZone =
+    (isSameStoreUser ? storeTimeZone : undefined) ?? initialTimeZone;
   const todayIso = useMidnightRollover(userTimeZone);
 
   const [activitiesList, setActivitiesList] =

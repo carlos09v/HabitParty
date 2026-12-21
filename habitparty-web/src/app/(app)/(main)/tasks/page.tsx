@@ -82,7 +82,7 @@ export default async function TasksPage({ searchParams }: TasksPageProps) {
 
   return (
     <ScopedIntlProvider scope="tasks">
-      <PageWrapper noScroll="lg">
+      <PageWrapper noScroll="lg" className="p-3 sm:p-4 lg:p-5 gap-3 sm:gap-4">
         <Suspense fallback={null}>
           <TasksBoardContainer
             key={workspaceId || "empty"}

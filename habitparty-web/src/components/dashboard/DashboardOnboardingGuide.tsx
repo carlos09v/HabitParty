@@ -14,6 +14,7 @@ import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo } from "react";
 import { toast } from "sonner";
 import { useExperienceMode } from "@/hooks/useExperienceMode";
+import { useIsSameStoreUser } from "@/hooks/useResolvedUser";
 import {
   syncDashboardFilterUrl,
   useDashboardFilterStore,
@@ -109,9 +110,7 @@ function StepProgressSegments({
  */
 export function DashboardOnboardingGuide(props: DashboardOnboardingGuideProps) {
   const userId = props.user?.id ?? null;
-  const isSameStoreUser = useUserStore((s) =>
-    Boolean(s.user?.id && userId && s.user.id === userId),
-  );
+  const isSameStoreUser = useIsSameStoreUser(userId);
   const storeGuide = useUserStore((s) => s.user?.onboardingGuide);
 
   const effectiveGuide: OnboardingGuideState | null | undefined =
@@ -354,7 +353,7 @@ function DashboardOnboardingGuideContent({
     return (
       <section
         aria-label={t("ariaLabel")}
-        className="app-card w-full shrink-0 rounded-2xl border-emerald-500/35 dark:border-emerald-400/30 bg-emerald-500/[0.05] dark:bg-emerald-500/[0.07] px-4 py-3.5"
+        className="app-card w-full shrink-0 rounded-2xl border-success-500/35 dark:border-success-400/30 px-4 py-3.5"
       >
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-start sm:items-center gap-3 min-w-0">
@@ -409,7 +408,7 @@ function DashboardOnboardingGuideContent({
             onClick={handleToggleCollapse}
             aria-expanded={false}
             aria-label={t("expandAria")}
-            className="flex items-center justify-between gap-3 min-w-0 flex-1 min-h-9 pointer-coarse:min-h-10 px-1.5 py-1 rounded-lg text-left cursor-pointer hover:bg-neutral-50/[0.04] transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring group"
+            className="flex items-center justify-between gap-3 min-w-0 flex-1 min-h-9 pointer-coarse:min-h-10 px-1.5 py-1 rounded-lg text-left cursor-pointer hover:bg-neutral-50/4 transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring group"
           >
             <span className="flex items-center gap-2.5 min-w-0">
               <span className="text-xs sm:text-sm font-bold text-neutral-50 shrink-0">
@@ -451,7 +450,7 @@ function DashboardOnboardingGuideContent({
             onClick={() => handleDismiss(true)}
             aria-label={t("dismissAria")}
             title={t("dismissBtn")}
-            className="w-8 h-8 pointer-coarse:min-w-10 pointer-coarse:min-h-10 rounded-lg inline-flex items-center justify-center text-neutral-400 hover:text-neutral-100 hover:bg-neutral-50/[0.06] transition-colors cursor-pointer shrink-0 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+            className="size-8 pointer-coarse:min-w-10 pointer-coarse:min-h-10 rounded-lg inline-flex items-center justify-center text-neutral-400 hover:text-neutral-100 hover:bg-neutral-50/6 transition-colors cursor-pointer shrink-0 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
           >
             <X size={15} aria-hidden="true" />
           </button>
@@ -466,9 +465,9 @@ function DashboardOnboardingGuideContent({
       className="app-card w-full shrink-0 rounded-2xl overflow-hidden"
     >
       {/* Cabeçalho enxuto em 1 linha: Título + 4 segmentos de progresso + Controles */}
-      <div className="px-4 py-2.5 border-b border-neutral-700/70 dark:border-white/[0.09] flex items-center justify-between gap-3">
+      <div className="px-4 py-2.5 border-b border-neutral-700/70 dark:border-white/9 flex items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0 flex-wrap">
-          <h2 className="text-body-s sm:text-sm font-bold text-neutral-50 tracking-[-0.01em] leading-none">
+          <h2 className="text-body-s sm:text-sm font-bold text-neutral-50 tracking-tight leading-none">
             {t("title")}
           </h2>
 
@@ -498,7 +497,7 @@ function DashboardOnboardingGuideContent({
             href="/help"
             aria-label={t("helpAria")}
             title={t("helpAria")}
-            className="w-8 h-8 pointer-coarse:min-w-10 pointer-coarse:min-h-10 rounded-lg inline-flex items-center justify-center text-neutral-400 hover:text-neutral-100 hover:bg-neutral-50/[0.06] transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+            className="size-8 pointer-coarse:min-w-10 pointer-coarse:min-h-10 rounded-lg inline-flex items-center justify-center text-neutral-400 hover:text-neutral-100 hover:bg-neutral-50/6 transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
           >
             <HelpCircle size={15} aria-hidden="true" />
           </Link>
@@ -508,7 +507,7 @@ function DashboardOnboardingGuideContent({
             aria-expanded={true}
             aria-label={t("collapseAria")}
             title={t("collapseBtn")}
-            className="w-8 h-8 pointer-coarse:min-w-10 pointer-coarse:min-h-10 rounded-lg inline-flex items-center justify-center text-neutral-400 hover:text-neutral-100 hover:bg-neutral-50/[0.06] transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+            className="size-8 pointer-coarse:min-w-10 pointer-coarse:min-h-10 rounded-lg inline-flex items-center justify-center text-neutral-400 hover:text-neutral-100 hover:bg-neutral-50/6 transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
           >
             <ChevronUp size={15} aria-hidden="true" />
           </button>
@@ -517,7 +516,7 @@ function DashboardOnboardingGuideContent({
             onClick={() => handleDismiss(true)}
             aria-label={t("dismissAria")}
             title={t("dismissBtn")}
-            className="w-8 h-8 pointer-coarse:min-w-10 pointer-coarse:min-h-10 rounded-lg inline-flex items-center justify-center text-neutral-400 hover:text-neutral-100 hover:bg-neutral-50/[0.06] transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+            className="size-8 pointer-coarse:min-w-10 pointer-coarse:min-h-10 rounded-lg inline-flex items-center justify-center text-neutral-400 hover:text-neutral-100 hover:bg-neutral-50/6 transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
           >
             <X size={15} aria-hidden="true" />
           </button>
@@ -525,7 +524,7 @@ function DashboardOnboardingGuideContent({
       </div>
 
       {/* Checklist interativo de 4 etapas com numerais mono (01–04) */}
-      <ol className="divide-y divide-neutral-700/60 dark:divide-white/[0.08] m-0 p-0 list-none">
+      <ol className="divide-y divide-neutral-700/60 dark:divide-white/8 m-0 p-0 list-none">
         {steps.map((step) => {
           const done = completedSet.has(step.id);
           const isNext = !done && nextPendingStepId === step.id;

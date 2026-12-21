@@ -469,8 +469,8 @@ export function useRoutineColumns(
       insertTarget?: ColumnInsertTarget | null,
     ) => {
       if (isEdit) {
-        setColumns((prev) => {
-          const next = prev.map((c) =>
+        setColumns((prev) =>
+          prev.map((c) =>
             c.id === savedCol.id
               ? {
                   ...c,
@@ -480,10 +480,8 @@ export function useRoutineColumns(
                   linkedFocusActivityId: savedCol.linkedFocusActivityId,
                 }
               : c,
-          );
-          columnsRef.current = next;
-          return next;
-        });
+          ),
+        );
       } else if (insertTarget) {
         const currentCols = columnsRef.current;
         const existingIdx = currentCols.findIndex((c) => c.id === savedCol.id);
@@ -555,15 +553,12 @@ export function useRoutineColumns(
           persistVisibleColumns(nextVis);
         }
       } else {
-        setColumns((prev) => {
-          if (prev.some((c) => c.id === savedCol.id)) {
-            columnsRef.current = prev;
-            return prev;
-          }
-          const next = [...prev, savedCol];
+        const currentCols = columnsRef.current;
+        if (!currentCols.some((c) => c.id === savedCol.id)) {
+          const next = [...currentCols, savedCol];
           columnsRef.current = next;
-          return next;
-        });
+          setColumns(next);
+        }
         if (
           !visibleColumnIdsRef.current.includes(savedCol.id) &&
           visibleColumnIdsRef.current.length < maxAllowed
@@ -643,8 +638,8 @@ export function useRoutineColumns(
 
   const applyFocusVisibilityPatch = useCallback(
     (columnId: string, patch: ColumnFocusVisibilityPatch) => {
-      setColumns((prev) => {
-        const next = prev.map((c) =>
+      setColumns((prev) =>
+        prev.map((c) =>
           c.id === columnId
             ? {
                 ...c,
@@ -652,10 +647,8 @@ export function useRoutineColumns(
                 linkedFocusActivityId: patch.linkedFocusActivityId,
               }
             : c,
-        );
-        columnsRef.current = next;
-        return next;
-      });
+        ),
+      );
     },
     [],
   );

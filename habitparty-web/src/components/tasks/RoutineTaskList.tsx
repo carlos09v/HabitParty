@@ -6,13 +6,14 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { CheckCircle2, GripVertical, MoreVertical, Plus } from "lucide-react";
+import { GripVertical, MoreVertical, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { memo, useCallback, useMemo, useRef, useState } from "react";
 import { RoutineQuickAddForm } from "@/components/tasks/RoutineQuickAddForm";
 import {
   BoardEmptyState,
   ColumnCompletedSection,
+  ColumnEmptyPlaceholder,
   ColumnFocusBadge,
   useRoutineColumnTasks,
 } from "@/components/tasks/shared";
@@ -169,11 +170,11 @@ const RoutineTaskListSection = memo(function RoutineTaskListSection({
       aria-label={t("sectionAria", { title: column.title })}
     >
       {/* Header da Seção da Coluna */}
-      <div className="flex items-center justify-between gap-2 border-b border-neutral-700/65 dark:border-white/[0.08] pb-2">
+      <div className="flex items-center justify-between gap-2 border-b border-neutral-700/65 dark:border-white/8 pb-2">
         <div
           {...pointerDragListeners}
           className={cn(
-            "flex items-center gap-2 touch-manipulation select-none py-0.5 px-1 rounded-lg hover:bg-neutral-50/[0.04] transition-colors group/col-header min-w-0 flex-1",
+            "flex items-center gap-2 touch-manipulation select-none py-0.5 px-1 rounded-lg hover:bg-neutral-50/4 transition-colors group/col-header min-w-0 flex-1",
             isReadOnly
               ? "cursor-default"
               : "cursor-grab active:cursor-grabbing",
@@ -195,7 +196,7 @@ const RoutineTaskListSection = memo(function RoutineTaskListSection({
                   : undefined
               }
               aria-label={t("dragListTitle", { title: column.title })}
-              className="flex items-center justify-center p-0.5 rounded text-neutral-400 group-hover/col-header:text-neutral-100 hover:bg-neutral-50/[0.06] transition-colors shrink-0 cursor-grab active:cursor-grabbing focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+              className="flex items-center justify-center min-w-6 min-h-6 pointer-coarse:min-w-9 pointer-coarse:min-h-9 p-0.5 rounded-md text-neutral-400 group-hover/col-header:text-neutral-100 hover:bg-neutral-50/6 transition-colors shrink-0 cursor-grab active:cursor-grabbing focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
             >
               <GripVertical size={15} aria-hidden="true" />
             </button>
@@ -246,8 +247,12 @@ const RoutineTaskListSection = memo(function RoutineTaskListSection({
               type="button"
               {...STOP_DRAG_PROPAGATION_PROPS}
               onClick={handleTriggerAdd}
+              aria-label={t("addTaskInColumnTitle", { title: column.title })}
               title={t("addTaskInColumnTitle", { title: column.title })}
-              className={cn(APP_ACTION_GHOST, "shrink-0")}
+              className={cn(
+                APP_ACTION_GHOST,
+                "shrink-0 pointer-coarse:min-w-10 pointer-coarse:min-h-10 justify-center",
+              )}
             >
               <Plus size={14} aria-hidden="true" />
               <span className="hidden sm:inline">{t("addTaskButton")}</span>
@@ -263,8 +268,9 @@ const RoutineTaskListSection = memo(function RoutineTaskListSection({
                 onOpenColumnMenu(e, column);
               }}
               aria-label={tColumn("optionsAria", { title: column.title })}
+              aria-haspopup="menu"
               title={tColumn("optionsTitle")}
-              className="p-1.5 rounded-md text-neutral-400 hover:text-neutral-50 hover:bg-neutral-50/[0.06] transition-colors cursor-pointer shrink-0 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+              className="inline-flex items-center justify-center min-w-7 min-h-7 pointer-coarse:min-w-10 pointer-coarse:min-h-10 p-1.5 rounded-md text-neutral-400 hover:text-neutral-50 hover:bg-neutral-50/6 transition-colors cursor-pointer shrink-0 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
             >
               <MoreVertical size={15} aria-hidden="true" />
             </button>
@@ -288,42 +294,27 @@ const RoutineTaskListSection = memo(function RoutineTaskListSection({
         strategy={verticalListSortingStrategy}
       >
         {isCompletelyEmpty && !isQuickAdding ? (
-          isReadOnly ? (
-            <div className="py-6 px-4 text-center rounded-xl border border-dashed border-neutral-700/70 dark:border-white/10 text-neutral-400 text-xs">
-              {t("emptyColumnState")}
-            </div>
-          ) : (
-            <button
-              type="button"
-              onClick={handleTriggerAdd}
-              className="w-full py-5 px-4 text-center rounded-xl border border-dashed border-neutral-700/75 dark:border-white/12 hover:border-neutral-500 dark:hover:border-white/25 text-neutral-400 hover:text-neutral-50 text-xs font-medium hover:bg-card/50 dark:hover:bg-white/[0.03] transition-colors cursor-pointer flex items-center justify-center gap-1.5 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
-            >
-              <Plus size={14} aria-hidden="true" />
-              <span>{t("emptyColumnState")}</span>
-            </button>
-          )
+          <ColumnEmptyPlaceholder
+            mode="empty"
+            variant="list"
+            isReadOnly={isReadOnly}
+            emptyLabel={t("emptyColumnState")}
+            allDoneTitle={tColumn("allDoneEmptyTitle")}
+            allDoneCtaLabel={tColumn("allDoneEmptyCta")}
+            onAdd={handleTriggerAdd}
+          />
         ) : activeTasks.length === 0 &&
           hasCompletedSection &&
           !isQuickAdding ? (
-          <div className="flex items-center justify-center gap-2 py-3.5 px-4 rounded-xl border border-dashed border-emerald-500/35 bg-emerald-500/[0.04] text-xs">
-            <CheckCircle2
-              size={16}
-              className="text-success-300 dark:text-emerald-400 shrink-0"
-              aria-hidden="true"
-            />
-            <span className="font-semibold text-neutral-200">
-              {tColumn("allDoneEmptyTitle")}
-            </span>
-            {!isReadOnly && (
-              <button
-                type="button"
-                onClick={handleTriggerAdd}
-                className="text-neutral-300 hover:text-neutral-50 font-semibold underline underline-offset-4 cursor-pointer ml-1 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring rounded"
-              >
-                {tColumn("allDoneEmptyCta")}
-              </button>
-            )}
-          </div>
+          <ColumnEmptyPlaceholder
+            mode="all_done"
+            variant="list"
+            isReadOnly={isReadOnly}
+            emptyLabel={t("emptyColumnState")}
+            allDoneTitle={tColumn("allDoneEmptyTitle")}
+            allDoneCtaLabel={tColumn("allDoneEmptyCta")}
+            onAdd={handleTriggerAdd}
+          />
         ) : activeTasks.length > 0 ? (
           <ul className="flex flex-col gap-2 w-full p-0 m-0 list-none min-h-6">
             {activeTasks.map((task, idx) => (
@@ -479,12 +470,12 @@ export function RoutineTaskList({
     (totalTasksCount === 0 && hasActiveFilters);
 
   const listContent = (
-    <div className="@container flex-1 min-h-0 w-full flex flex-col gap-6 overflow-y-auto overflow-x-hidden pr-1 pb-10">
+    <div className="@container flex-1 lg:min-h-0 w-full flex flex-col gap-6 lg:overflow-y-auto overflow-x-hidden pr-1 pb-10">
       {/* Cabeçalho tabular global sticky (oculto nos estados vazios) */}
       {!isEmptyState && (
         <div
           className={cn(
-            "hidden @lg:grid sticky top-0 z-10 bg-background items-center text-xs font-semibold text-neutral-400 border-b border-b-neutral-700/75 dark:border-b-white/[0.09] border-l-[3px] border-l-transparent border-r border-r-transparent select-none gap-2.5 @lg:gap-3 px-3 @lg:px-4 py-2",
+            "hidden @lg:grid sticky top-0 z-10 bg-background items-center text-xs font-semibold text-neutral-400 border-b border-b-neutral-700/75 dark:border-b-white/9 border-l-[3px] border-l-transparent border-r border-r-transparent select-none gap-2.5 @lg:gap-3 px-3 @lg:px-4 py-2",
             TASK_TABLE_GRID_COLS,
           )}
           aria-hidden="true"

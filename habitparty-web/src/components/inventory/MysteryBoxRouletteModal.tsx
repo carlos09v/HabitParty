@@ -27,6 +27,7 @@ import { getMysteryBadgeVariantClass } from "@/constants/reward";
 import { useExperienceMode } from "@/hooks/useExperienceMode";
 import {
   MAX_BATCH_OPEN_BOXES,
+  type MysteryBoxBatchOpenEntry,
   type RouletteItem,
   useMysteryBoxRoulette,
 } from "@/hooks/useMysteryBoxRoulette";
@@ -52,7 +53,7 @@ const RouletteTrackCard = memo(function RouletteTrackCard({
       className={cn(
         "w-[132px] h-[138px] rounded-xl border flex flex-col items-center justify-between p-2.5 transition-colors duration-200 shrink-0 relative overflow-hidden",
         isSelectedWinningCard
-          ? "bg-amber-500/[0.08] border-amber-500 ring-2 ring-amber-500/25 dark:bg-gold/10 dark:border-gold dark:ring-gold/35"
+          ? "bg-amber-500/8 border-amber-500 ring-2 ring-amber-500/25 dark:bg-gold/10 dark:border-gold dark:ring-gold/35"
           : "app-card",
       )}
     >
@@ -67,10 +68,10 @@ const RouletteTrackCard = memo(function RouletteTrackCard({
 
       <div
         className={cn(
-          "w-11 h-11 rounded-lg flex items-center justify-center border my-auto transition-colors",
+          "size-11 rounded-lg flex items-center justify-center border my-auto transition-colors",
           isSelectedWinningCard
             ? "bg-amber-500/15 border-amber-500 text-gold-ink dark:bg-gold/20 dark:border-gold dark:text-gold"
-            : "bg-surface dark:bg-white/[0.04] border-neutral-700/75 dark:border-white/10 text-neutral-300 dark:text-neutral-200",
+            : "bg-surface dark:bg-white/4 border-neutral-700/75 dark:border-white/10 text-neutral-300 dark:text-neutral-200",
         )}
       >
         <ItemIcon size={22} aria-hidden="true" />
@@ -100,7 +101,11 @@ interface MysteryBoxRouletteModalProps {
   wonInventoryItem?: InventoryItem | null;
   remainingBoxesCount?: number;
   remainingBoxIds?: string[];
-  onSuccess?: (result: MysteryBoxOpenResult) => void;
+  onSuccess?: (
+    result: MysteryBoxOpenResult,
+    meta?: { consumedBoxItemId?: string },
+  ) => void;
+  onBatchSuccess?: (entries: MysteryBoxBatchOpenEntry[]) => void;
   onSendWonToFocus?: (wonItem: InventoryItem) => Promise<void> | void;
   onUseWonItem?: (wonItem: InventoryItem) => Promise<void> | void;
   onUseWonCouponNow?: (wonItem: InventoryItem) => Promise<void> | void;
@@ -115,6 +120,7 @@ export function MysteryBoxRouletteModal({
   remainingBoxesCount = 0,
   remainingBoxIds = [],
   onSuccess,
+  onBatchSuccess,
   onSendWonToFocus,
   onUseWonItem,
   onUseWonCouponNow,
@@ -148,6 +154,7 @@ export function MysteryBoxRouletteModal({
     item,
     remainingBoxIds,
     onSuccess,
+    onBatchSuccess,
   });
 
   // Foca diretamente o botão principal de girar ao abrir a modal em idle (evita foco inicial no botão X)
@@ -252,7 +259,7 @@ export function MysteryBoxRouletteModal({
         <div className="flex items-center gap-2">
           <div
             className={cn(
-              "w-8 h-8 rounded-lg flex items-center justify-center border",
+              "size-8 rounded-lg flex items-center justify-center border",
               tierConfig.borderClass,
               tierConfig.bgClass,
             )}
@@ -263,7 +270,10 @@ export function MysteryBoxRouletteModal({
               aria-hidden="true"
             />
           </div>
-          <h2 id={titleId} className="text-body-l font-bold text-neutral-50">
+          <h2
+            id={titleId}
+            className="text-body-m sm:text-subtitle-s font-bold text-neutral-50"
+          >
             {item.reward.title}
           </h2>
         </div>
@@ -336,7 +346,7 @@ export function MysteryBoxRouletteModal({
 
       {/* Progresso da abertura em lote */}
       {phase === "batch-opening" && batchProgress && (
-        <div className="app-card w-full flex flex-col items-center gap-3 py-6 px-4 rounded-2xl border-amber-500/35 bg-amber-500/[0.06] dark:border-gold/30 dark:bg-gold/[0.06]">
+        <div className="app-card w-full flex flex-col items-center gap-3 py-6 px-4 rounded-2xl border-amber-500/35 bg-amber-500/6 dark:border-gold/30 dark:bg-gold/6">
           <Loader2
             size={28}
             className="motion-safe:animate-spin text-gold-ink dark:text-gold"
@@ -353,7 +363,7 @@ export function MysteryBoxRouletteModal({
 
       {/* Resumo da abertura em lote */}
       {phase === "batch-won" && groupedBatchPrizes.length > 0 && (
-        <div className="app-card w-full flex flex-col gap-3 p-4 rounded-xl bg-amber-500/[0.08] border-amber-500/35 dark:bg-gold/[0.08] dark:border-gold/35 animate-in zoom-in-95 duration-200 motion-reduce:animate-none">
+        <div className="app-card w-full flex flex-col gap-3 p-4 rounded-xl bg-amber-500/8 border-amber-500/35 dark:bg-gold/8 dark:border-gold/35 animate-in zoom-in-95 duration-200 motion-reduce:animate-none">
           <div className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-2 text-gold-ink dark:text-gold font-bold text-body-m">
               <Trophy size={18} className="shrink-0" aria-hidden="true" />
@@ -372,7 +382,7 @@ export function MysteryBoxRouletteModal({
                   className="app-card flex items-center justify-between gap-3 px-3 py-2 rounded-lg border"
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <span className="w-8 h-8 rounded-lg bg-amber-500/12 border border-amber-500/30 dark:bg-gold/12 dark:border-gold/30 text-gold-ink dark:text-gold flex items-center justify-center shrink-0">
+                    <span className="size-8 rounded-lg bg-amber-500/12 border border-amber-500/30 dark:bg-gold/12 dark:border-gold/30 text-gold-ink dark:text-gold flex items-center justify-center shrink-0">
                       <PrizeIcon size={15} aria-hidden="true" />
                     </span>
                     <div className="flex flex-col min-w-0">
@@ -448,7 +458,7 @@ export function MysteryBoxRouletteModal({
                   key={poolItem.id}
                   className="app-card flex items-center gap-2 p-2 rounded-xl border"
                 >
-                  <div className="w-8 h-8 rounded-lg bg-surface dark:bg-white/[0.04] border border-neutral-700/75 dark:border-white/10 flex items-center justify-center text-neutral-200 shrink-0">
+                  <div className="size-8 rounded-lg bg-surface dark:bg-white/4 border border-neutral-700/75 dark:border-white/10 flex items-center justify-center text-neutral-200 shrink-0">
                     <ItemIcon size={16} aria-hidden="true" />
                   </div>
                   <div className="flex flex-col min-w-0 flex-1">
@@ -480,7 +490,7 @@ export function MysteryBoxRouletteModal({
 
       {/* Revelação do Prêmio Conquistado */}
       {phase === "won" && wonResult && (
-        <div className="app-card w-full flex flex-col items-center gap-3 p-4 rounded-xl bg-amber-500/[0.08] border-amber-500/35 dark:bg-gold/[0.08] dark:border-gold/35 animate-in zoom-in-95 duration-200 motion-reduce:animate-none">
+        <div className="app-card w-full flex flex-col items-center gap-3 p-4 rounded-xl bg-amber-500/8 border-amber-500/35 dark:bg-gold/8 dark:border-gold/35 animate-in zoom-in-95 duration-200 motion-reduce:animate-none">
           <div className="flex flex-wrap items-center justify-center gap-2 text-gold-ink dark:text-gold font-bold text-body-m text-center">
             <Trophy
               size={18}
@@ -494,17 +504,17 @@ export function MysteryBoxRouletteModal({
             </span>
           </div>
           <div className="flex items-center gap-3 w-full justify-center min-w-0">
-            <div className="w-12 h-12 shrink-0 rounded-xl bg-amber-500/15 border border-amber-500/40 text-gold-ink dark:bg-gold/15 dark:border-gold/40 flex items-center justify-center dark:text-gold">
+            <div className="size-12 shrink-0 rounded-xl bg-amber-500/15 border border-amber-500/40 text-gold-ink dark:bg-gold/15 dark:border-gold/40 flex items-center justify-center dark:text-gold">
               {(() => {
                 const WinIcon = getRewardIcon(wonResult.rewardIcon);
                 return <WinIcon size={24} aria-hidden="true" />;
               })()}
             </div>
             <div className="flex flex-col min-w-0">
-              <span className="text-body-m font-bold text-neutral-50 break-words">
+              <span className="text-body-m font-bold text-neutral-50 wrap-break-word">
                 {wonResult.rewardName}
               </span>
-              <span className="text-label-g text-neutral-300 break-words">
+              <span className="text-label-g text-neutral-300 wrap-break-word">
                 {wonResult.remainingMinutes
                   ? t("wonFocusItemMinutes", {
                       minutes: wonResult.remainingMinutes,
@@ -566,7 +576,7 @@ export function MysteryBoxRouletteModal({
                 </span>
               </div>
 
-              <p className="text-tiny text-neutral-300 break-words">
+              <p className="text-tiny text-neutral-300 wrap-break-word">
                 {isGamified
                   ? t("artifactDrop.subtext")
                   : t("artifactDrop.subtextProductivity")}
@@ -575,7 +585,7 @@ export function MysteryBoxRouletteModal({
               <div className="flex items-start gap-3 w-full min-w-0">
                 <div
                   className={cn(
-                    "w-12 h-12 shrink-0 rounded-xl border flex items-center justify-center",
+                    "size-12 shrink-0 rounded-xl border flex items-center justify-center",
                     theme.iconBg,
                     theme.iconText,
                   )}
@@ -587,15 +597,15 @@ export function MysteryBoxRouletteModal({
                   />
                 </div>
                 <div className="flex flex-col gap-0.5 min-w-0 flex-1">
-                  <span className="text-body-s font-bold text-neutral-50 break-words">
+                  <span className="text-body-s font-bold text-neutral-50 wrap-break-word">
                     {name}
                   </span>
                   {lore && (
-                    <span className="text-tiny text-neutral-300 break-words">
+                    <span className="text-tiny text-neutral-300 wrap-break-word">
                       {lore}
                     </span>
                   )}
-                  <span className="text-label-g font-medium text-neutral-400 mt-0.5 break-words">
+                  <span className="text-label-g font-medium text-neutral-400 mt-0.5 wrap-break-word">
                     {isGamified
                       ? t("artifactDrop.collectionTag")
                       : t("artifactDrop.collectionTagProductivity")}

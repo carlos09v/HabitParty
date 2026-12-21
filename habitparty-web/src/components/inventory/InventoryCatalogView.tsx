@@ -22,7 +22,10 @@ import { CatalogEmptyState } from "@/components/ui/CatalogEmptyState";
 import { CatalogGridListShell } from "@/components/ui/CatalogGridListShell";
 import type { InventoryItem } from "@/types/inventory";
 import type { ViewMode } from "@/types/ui";
-import { toRewardTypeMessageKey } from "@/utils/rewardMapper";
+import {
+  getInventorySectionKey,
+  type InventorySectionKey,
+} from "@/utils/inventoryHelpers";
 
 interface InventoryCatalogViewProps {
   filteredItems: InventoryItem[];
@@ -79,9 +82,10 @@ export function InventoryCatalogView({
     const available: InventoryItem[] = [];
 
     for (const item of filteredItems) {
-      if (item.status === "IN_FOCUS") {
+      const sectionKey = getInventorySectionKey(item);
+      if (sectionKey === "in-focus") {
         inFocus.push(item);
-      } else if (toRewardTypeMessageKey(item.reward.type) === "MysteryBox") {
+      } else if (sectionKey === "boxes") {
         mysteryBoxes.push(item);
       } else {
         available.push(item);
@@ -89,7 +93,7 @@ export function InventoryCatalogView({
     }
 
     const activeSections: Array<{
-      id: "in-focus" | "boxes" | "available";
+      id: InventorySectionKey;
       title: string;
       items: InventoryItem[];
       itemIds: string[];
@@ -148,7 +152,7 @@ export function InventoryCatalogView({
           action={
             isInventoryEmpty ? (
               <Link href="/rewards" className={APP_ACTION_PRIMARY}>
-                <Store size={15} />
+                <Store size={15} aria-hidden="true" />
                 <span>
                   {isGamified
                     ? t("emptyState.exploreStore")
@@ -198,25 +202,7 @@ export function InventoryCatalogView({
     );
   };
 
-  if (sections.length <= 1) {
-    const onlySection = sections[0];
-    const effectiveDragDisabled =
-      isReorderDisabled || filteredItems.length <= 1;
-    return (
-      <CatalogGridListShell
-        dndContextId="inventory-dnd-context"
-        itemIds={onlySection?.itemIds ?? []}
-        viewMode={viewMode}
-        headerMode="inventory"
-        listAriaLabel={t("listAriaLabel")}
-        disableDnd={effectiveDragDisabled}
-        sensors={sensors}
-        onDragEnd={onDragEnd}
-      >
-        {filteredItems.map((item) => renderItem(item, effectiveDragDisabled))}
-      </CatalogGridListShell>
-    );
-  }
+  const hasMultipleSections = sections.length > 1;
 
   return (
     <div className="flex flex-col gap-5 w-full">
@@ -232,19 +218,23 @@ export function InventoryCatalogView({
         return (
           <section
             key={section.id}
-            aria-labelledby={headingId}
+            aria-labelledby={hasMultipleSections ? headingId : undefined}
             className="flex flex-col gap-2.5 w-full"
           >
-            <AppSectionHeader title={section.title} titleId={headingId}>
-              <span className={APP_SECTION_COUNT}>{totalUnits}</span>
-            </AppSectionHeader>
+            {hasMultipleSections && (
+              <AppSectionHeader title={section.title} titleId={headingId}>
+                <span className={APP_SECTION_COUNT}>{totalUnits}</span>
+              </AppSectionHeader>
+            )}
 
             <CatalogGridListShell
               dndContextId={`inventory-dnd-${section.id}`}
               itemIds={section.itemIds}
               viewMode={viewMode}
               headerMode="inventory"
-              listAriaLabel={section.title}
+              listAriaLabel={
+                hasMultipleSections ? section.title : t("listAriaLabel")
+              }
               disableDnd={sectionDragDisabled}
               hideHeader={sectionIdx > 0}
               bottomPaddingClassName={

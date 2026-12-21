@@ -17,7 +17,8 @@
       "descriptionMiddle": " on the project. If you prefer to discuss questions about your account, subscription, or talk directly with us, send an email to ",
       "reportBug": "Report Bug (GitHub)",
       "repository": "Repository",
-      "sendEmail": "Send Email"
+      "sendEmail": "Send Email",
+      "opensInNewTab": "opens in new tab"
     }
   },
   "cycle": {
@@ -47,7 +48,8 @@
     "showButton": "Show tables ({count})",
     "hideButton": "Hide tables",
     "tableSingular": "table",
-    "tablePlural": "tables"
+    "tablePlural": "tables",
+    "filteredRowsAria": "{shown} of {total} matching rows"
   },
   "faq": {
     "searchPlaceholder": "Search a question or topic (e.g., streak, focus, rewards, plans)...",
@@ -62,6 +64,12 @@
     "emptyDescription": "Try searching with different terms or change the selected category above.",
     "viewAllTopics": "View all topics",
     "tagsLabel": "Tags:",
+    "filterByTagAria": "Filter by tag {tag}",
+    "resultsStatusHeading": "Search results",
+    "resultsAnnouncementBoth": "Showing {faqCount, plural, one {# topic} other {# topics}} and {tableCount, plural, one {# table} other {# tables}}.",
+    "resultsAnnouncementFaqs": "Showing {faqCount, plural, one {# topic} other {# topics}}.",
+    "resultsAnnouncementTables": "Showing {tableCount, plural, one {# table} other {# tables}}.",
+    "resultsAnnouncementEmpty": "No topics or tables found.",
     "categories": {
       "ALL": "All",
       "OVERVIEW": "Overview",

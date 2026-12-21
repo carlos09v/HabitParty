@@ -33,14 +33,14 @@ export function GalleryPinButton({
     : unpinLabel;
 
   return (
-    <div className="inline-flex items-center gap-1 shrink-0">
+    <div className="inline-flex items-center gap-1.5 shrink-0">
       <button
         type="button"
         onClick={onPin}
         aria-label={resolvedPinAriaLabel}
         className={cn(
           APP_ACTION_SECONDARY,
-          "px-2.5 py-1 text-label-g",
+          "min-h-7 pointer-coarse:min-h-9 px-2.5 py-1 text-label-g",
           isPinned &&
             "bg-primary/15 border-primary/50 text-primary dark:bg-primary/20 dark:border-primary-light/50 dark:text-primary-light hover:border-primary dark:hover:border-primary-light",
         )}
@@ -56,7 +56,7 @@ export function GalleryPinButton({
           title={unpinLabel}
           className={cn(
             APP_ACTION_SECONDARY,
-            "p-1.5 hover:border-danger-500/45 hover:text-danger-500 dark:hover:text-rose-400",
+            "min-w-7 min-h-7 pointer-coarse:min-w-9 pointer-coarse:min-h-9 flex items-center justify-center p-1.5 hover:border-danger-500/45 hover:text-danger-500 dark:hover:text-rose-400",
           )}
         >
           <PinOff size={11} aria-hidden="true" />

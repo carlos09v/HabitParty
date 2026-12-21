@@ -227,7 +227,7 @@ export function PublicShowcaseView({
         {visitedTabs.has("overview") && (
           <ShowcaseOverviewLayout
             panelId={overviewIds.panelId}
-            labelledById={overviewIds.tabId}
+            labelledById={canShowStatsTabs ? overviewIds.tabId : undefined}
             isPanelActive={activeTab === "overview"}
             user={mappedUser}
             stats={fallbackStats}

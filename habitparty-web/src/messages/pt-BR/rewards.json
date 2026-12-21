@@ -65,6 +65,9 @@
     "upgradeLimitTitle": "Você atingiu o limite do plano gratuito. Seja Premium para criar até 50 cards!",
     "upgradeLimitButton": "Limite (Seja Premium)",
     "limitReachedShort": "Limite atingido",
+    "loadErrorTitle": "Não foi possível carregar suas recompensas",
+    "loadErrorDescription": "Ocorreu um erro ao buscar os itens da vitrine no servidor. Tente atualizar novamente.",
+    "retryButton": "Tentar novamente",
     "addDebtButton": "Dívida",
     "addDebtTitle": "Registrar uma dívida descartável (não consome a cota de cards)",
     "debtLimitReachedTitle": "Limite máximo de {max} dívidas ativas atingido. Quite uma dívida para registrar outra.",
@@ -532,7 +535,7 @@
   },
   "mysteryBox": {
     "levelLabel": "Nível da Caixa Misteriosa",
-    "hoverHint": "(toque ou passe o mouse para ver as chances)",
+    "hoverHint": "(passe o mouse ou toque no ícone ? para ver as chances)",
     "raritiesCount": "4 Raridades",
     "lootEditor": {
       "title": "Personalizar Prêmios da Caixa",
@@ -773,7 +776,8 @@
     "batchCreateSuccess": "{count} pacotes de \"{title}\" criados e agrupados na Loja!",
     "defaultMysteryBoxTitle": "Caixa Misteriosa Básica",
     "defaultMysteryBoxTitleProductivity": "Sorteio de Pausa Essencial",
-    "mysteryBoxPackageRequiredProductivity": "Sorteio de Pausa precisa de uma faixa de pacote selecionada."
+    "mysteryBoxPackageRequiredProductivity": "Sorteio de Pausa precisa de uma faixa de pacote selecionada.",
+    "slotNameRequired": "Preencha o nome do prêmio no slot {slot}."
   },
   "actions": {
     "communicationError": "Erro interno de comunicação com o servidor.",

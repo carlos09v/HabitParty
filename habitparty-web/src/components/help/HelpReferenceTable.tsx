@@ -1,4 +1,4 @@
-import { type ReactNode, useId } from "react";
+import type { ReactNode } from "react";
 import type { HelpTableEntry } from "@/types/help";
 import { cn } from "@/utils";
 
@@ -9,6 +9,11 @@ interface HelpReferenceTableProps {
   highlightColorClass?: string;
   secondaryBoldColumnIndex?: number;
   monoColumnIndexes?: readonly number[];
+  filteredRowsIndicator?: {
+    shown: number;
+    total: number;
+    ariaLabel: string;
+  };
 }
 
 function resolveCellTextClass(
@@ -47,43 +52,46 @@ export function HelpReferenceTable({
   highlightColorClass = "text-gold-ink dark:text-gold",
   secondaryBoldColumnIndex,
   monoColumnIndexes,
+  filteredRowsIndicator,
 }: HelpReferenceTableProps) {
-  const headingId = useId();
   const minTableWidthClass =
     entry.columns.length >= 5 ? "@2xl:min-w-[640px]" : "@2xl:min-w-[540px]";
 
   return (
     <div className="app-card @container flex flex-col gap-3 p-4 sm:p-5 rounded-2xl">
-      <div className="flex items-center gap-2.5 min-w-0">
-        <span
-          className="size-7 rounded-lg bg-surface dark:bg-white/5 border border-neutral-700/75 dark:border-white/10 shrink-0 flex items-center justify-center"
-          aria-hidden="true"
-        >
-          {icon}
-        </span>
-        <h3
-          id={headingId}
-          className="text-body-m font-bold text-neutral-50 leading-snug"
-        >
-          {entry.title}
-        </h3>
+      <div className="flex items-center justify-between gap-2.5 flex-wrap min-w-0">
+        <div className="flex items-center gap-2.5 min-w-0 flex-1">
+          <span
+            className="size-7 rounded-lg bg-surface dark:bg-white/5 border border-neutral-700/75 dark:border-white/10 shrink-0 flex items-center justify-center"
+            aria-hidden="true"
+          >
+            {icon}
+          </span>
+          <h3 className="text-body-m font-bold text-neutral-50 leading-snug min-w-0">
+            {entry.title}
+          </h3>
+        </div>
+        {filteredRowsIndicator && (
+          <span className="font-mono text-label-g font-semibold tabular-nums text-neutral-300 bg-surface/80 dark:bg-white/5 border border-neutral-700/75 dark:border-white/10 px-2 py-0.5 rounded-md shrink-0">
+            <span aria-hidden="true">
+              {filteredRowsIndicator.shown} / {filteredRowsIndicator.total}
+            </span>
+            <span className="sr-only">{filteredRowsIndicator.ariaLabel}</span>
+          </span>
+        )}
       </div>
       <p className="editorial-prose text-body-s text-neutral-300 leading-relaxed">
         {entry.description}
       </p>
 
-      <section
-        // biome-ignore lint/a11y/noNoninteractiveTabindex: Região rolável acessível por teclado para tabelas amplas
-        tabIndex={0}
-        aria-labelledby={headingId}
-        className="overflow-x-auto custom-scrollbar mt-1 rounded-xl border border-neutral-700/75 dark:border-white/10 @max-2xl:border-0 @max-2xl:overflow-visible outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
-      >
+      <div className="overflow-x-auto custom-scrollbar mt-1 rounded-xl border border-neutral-700/75 dark:border-white/10 @max-2xl:border-0 @max-2xl:overflow-visible">
         <table
           className={cn(
             "responsive-table-2xl w-full text-left text-body-s border-collapse",
             minTableWidthClass,
           )}
         >
+          <caption className="sr-only">{entry.title}</caption>
           <thead>
             <tr className="bg-surface/85 dark:bg-white/4 border-b border-neutral-700/75 dark:border-white/10 text-neutral-300 font-semibold text-xs">
               {entry.columns.map((col) => (
@@ -128,6 +136,9 @@ export function HelpReferenceTable({
                     <td
                       key={`${colIndex}-${cell}`}
                       data-label={entry.columns[colIndex]}
+                      data-stack-block={
+                        String(cell).length > 56 ? "true" : undefined
+                      }
                       className={cellClass}
                     >
                       {cell}
@@ -138,7 +149,7 @@ export function HelpReferenceTable({
             ))}
           </tbody>
         </table>
-      </section>
+      </div>
     </div>
   );
 }

@@ -96,7 +96,8 @@
       "frames": "Frames ({unlocked}/{total})",
       "titles": "Titles ({unlocked}/{total})",
       "avatars": "Avatars ({unlocked}/{total})"
-    }
+    },
+    "lockedAnnouncement": "Locked: {hint}"
   },
   "titles": {
     "noneName": "No Title Equipped",
@@ -356,6 +357,7 @@
     "subtitleVisitor": "Featured highlights pinned to this profile.",
     "customizeButton": "Customize Highlights",
     "slotLabel": "Slot {index}",
+    "editSlotAria": "Edit highlight in Slot #{slot}: {title}",
     "emptySlotTitle": "Empty Highlight Slot",
     "emptySlotCta": "Click to pin an achievement, badge, or metric",
     "emptyVisitorText": "No highlight selected yet.",
@@ -421,6 +423,7 @@
     "cancelButton": "Cancel",
     "savedToast": "Showcase highlights updated successfully!",
     "alreadyEquipped": "Equipped in Slot #{slot}",
+    "tabsNavAria": "Highlight categories",
     "tabs": {
       "achievements": "Achievements ({count})",
       "artifacts": "Relics ({count})",
@@ -516,6 +519,7 @@
     "grantsRelicLabel": "Grants relic: {name}",
     "relicGrantedLabel": "Relic obtained: {name}",
     "resultsStatus": "{count, plural, =0 {No achievements found} one {# achievement shown} other {# achievements shown}}",
+    "statusFilterAria": "Filter achievements by status",
     "statusFilter": {
       "ALL": "All ({count})",
       "UNLOCKED": "Unlocked ({count})",
@@ -592,6 +596,7 @@
       "subtitleVisitor": "{unlocked} of {total} relics collected.",
       "resultsStatus": "{count, plural, =0 {No relics found} one {# relic shown} other {# relics shown}}",
       "searchPlaceholder": "Search relic by name, lore, or source...",
+      "filterAria": "Filter artifacts by source and status",
       "filter": {
         "ALL": "All ({count})",
         "UNLOCKED": "Obtained ({count})",
@@ -632,6 +637,8 @@
   "previewCard": {
     "modalTitle": "Profile Card & Retrospective",
     "modalSubtitle": "Generate a crisp high-resolution PNG image of your profile or retrospective to share with friends or save.",
+    "modeGroupAria": "Card type",
+    "themeGroupAria": "Card theme",
     "modeProfile": "Profile Card",
     "modeRetrospective": "{year} Retrospective",
     "includeFriendCode": "Show my Friend Code ({code})",
@@ -763,6 +770,8 @@
     "clearSearchAria": "Clear search",
     "filterFriendsPlaceholder": "Filter connected friends...",
     "filterFriendsEmpty": "No connected friends match your filter.",
+    "filterResultsStatus": "{count, plural, =0 {No friends found} one {# friend shown} other {# friends shown}}",
+    "searchResultsStatus": "{count, plural, =0 {No users found} one {# user found} other {# users found}}",
     "requestsCodeOnly": "Friend Code only",
     "privacyShortcut": "Privacy",
     "networkCapacity": "{count} / {max} friends",
@@ -865,6 +874,7 @@
     },
     "inspector": {
       "headerTitle": "Selected Rank Breakdown",
+      "selectedAnnouncement": "Selected rank: {title}",
       "thresholdRange": "{minXp} XP to {maxXp} XP",
       "topRankRange": "Starting at {minXp} XP (Max Tier)",
       "statusUnlocked": "Tier Unlocked",

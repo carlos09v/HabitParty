@@ -15,6 +15,7 @@ import { useIsomorphicLayoutEffect } from "@/hooks/useIsomorphicLayoutEffect";
 import { useLatestRef } from "@/hooks/useLatestRef";
 import { useMergedOptimisticTransactions } from "@/hooks/useMergedOptimisticTransactions";
 import { useMidnightRollover } from "@/hooks/useMidnightRollover";
+import { useIsSameStoreUser } from "@/hooks/useResolvedUser";
 import { useSyncWorkspaceSwitchReset } from "@/hooks/useSyncWorkspaceSwitchReset";
 import { useDashboardFilterStore } from "@/store/dashboardFilterStore";
 import { useFocusTimerStore } from "@/store/focusTimerStore";
@@ -28,6 +29,7 @@ import type {
   DashboardTransactionSummary,
   DashboardWorkspaceOption,
 } from "@/types/dashboard";
+import type { FocusActivity } from "@/types/focus";
 import type { Task } from "@/types/task";
 import { getTodayDateString } from "@/utils";
 import {
@@ -49,9 +51,7 @@ const EMPTY_TASKS: Task[] = [];
 const EMPTY_WORKSPACES: DashboardWorkspaceOption[] = [];
 const EMPTY_COLUMNS: DashboardColumnOption[] = [];
 const EMPTY_TRANSACTIONS: DashboardTransactionSummary[] = [];
-const EMPTY_FOCUS_ACTIVITIES: NonNullable<
-  DashboardMainProps["focusActivities"]
-> = [];
+const EMPTY_FOCUS_ACTIVITIES: FocusActivity[] = [];
 const EMPTY_FOCUS_RECORDS: DashboardFocusRecordSummary[] = [];
 
 /**
@@ -61,29 +61,19 @@ const EMPTY_FOCUS_RECORDS: DashboardFocusRecordSummary[] = [];
  * - Computa `readOnlySets` uma única vez e compartilha com Briefing, TasksPanel e TaskTable.
  */
 export function DashboardMain({
-  initialTasks: initialTasksProp,
   workspaces = EMPTY_WORKSPACES,
   activeWorkspaceId,
   initialAllColumns = EMPTY_COLUMNS,
   initialVisibleColumnIds,
-  transactions: transactionsProp,
-  focusActivities: focusActivitiesProp,
-  focusRecords: focusRecordsProp,
   user = null,
   timeZone,
   debtAlertSlot,
 }: DashboardMainProps) {
   const sharedData = useDashboardSharedData();
-  const initialTasks =
-    initialTasksProp ?? sharedData?.initialTasks ?? EMPTY_TASKS;
-  const transactions =
-    transactionsProp ?? sharedData?.transactions ?? EMPTY_TRANSACTIONS;
-  const focusActivities =
-    focusActivitiesProp ??
-    sharedData?.focusActivities ??
-    EMPTY_FOCUS_ACTIVITIES;
-  const focusRecords =
-    focusRecordsProp ?? sharedData?.focusRecords ?? EMPTY_FOCUS_RECORDS;
+  const initialTasks = sharedData?.initialTasks ?? EMPTY_TASKS;
+  const transactions = sharedData?.transactions ?? EMPTY_TRANSACTIONS;
+  const focusActivities = sharedData?.focusActivities ?? EMPTY_FOCUS_ACTIVITIES;
+  const focusRecords = sharedData?.focusRecords ?? EMPTY_FOCUS_RECORDS;
 
   const t = useTranslations("dashboard.dailyBriefing");
   const [tasks, setTasks] = useState<Task[]>(initialTasks);
@@ -185,13 +175,12 @@ export function DashboardMain({
     validServerWorkspaceId,
   ]);
 
-  const storeUserId = useUserStore((s) => s.user?.id);
+  const isSameStoreUser = useIsSameStoreUser(user?.id);
   const storeUserTimezone = useUserStore((s) => s.user?.timezone);
   const syncTodayStreakMetrics = useUserStore((s) => s.syncTodayStreakMetrics);
-  const userTimezone =
-    storeUserId && user?.id && storeUserId === user.id
-      ? (storeUserTimezone ?? user?.timezone ?? timeZone)
-      : (user?.timezone ?? timeZone ?? storeUserTimezone);
+  const userTimezone = isSameStoreUser
+    ? (storeUserTimezone ?? user?.timezone ?? timeZone)
+    : (user?.timezone ?? timeZone ?? storeUserTimezone);
 
   useMidnightRollover(userTimezone, () => {
     setTasks((prev) =>
@@ -202,20 +191,34 @@ export function DashboardMain({
   useEffect(() => {
     setTasks((prev) => {
       const optState = useOptimisticDashboardStore.getState();
+      const deletedSet = new Set(optState.deletedTaskIds);
+      const inFlightSet = new Set(optState.inFlightTaskIds);
+      const initialTaskIds = new Set(initialTasks.map((item) => item.id));
+      const pendingTempTasks = prev.filter(
+        (item) =>
+          item.id.startsWith("temp-") &&
+          !deletedSet.has(item.id) &&
+          !initialTaskIds.has(item.id),
+      );
+
       if (
-        optState.inFlightTaskIds.length === 0 &&
-        optState.deletedTaskIds.length === 0
+        inFlightSet.size === 0 &&
+        deletedSet.size === 0 &&
+        pendingTempTasks.length === 0
       ) {
         return initialTasks;
       }
-      const inFlightSet = new Set(optState.inFlightTaskIds);
-      const deletedSet = new Set(optState.deletedTaskIds);
+
       const prevById = new Map(prev.map((item) => [item.id, item]));
-      return initialTasks
+      const reconciledServerTasks = initialTasks
         .filter((item) => !deletedSet.has(item.id))
         .map((item) =>
           inFlightSet.has(item.id) ? (prevById.get(item.id) ?? item) : item,
         );
+
+      return pendingTempTasks.length > 0
+        ? [...pendingTempTasks, ...reconciledServerTasks]
+        : reconciledServerTasks;
     });
   }, [initialTasks]);
 
@@ -248,7 +251,10 @@ export function DashboardMain({
 
   useEffect(() => {
     return () => {
-      clearOptimisticDashboard();
+      clearOptimisticDashboard({
+        preserveInFlight: true,
+        preserveStreakReverted: true,
+      });
     };
   }, [clearOptimisticDashboard]);
 
@@ -453,11 +459,17 @@ export function DashboardMain({
   const maxColumns = isPremium ? MAX_COLUMNS_PREMIUM : MAX_VISIBLE_COLUMNS;
   const { isGamified } = useExperienceMode();
 
-  // Computa conjuntos read-only UMA ÚNICA VEZ e propaga para Briefing, TasksPanel e TaskTable
-  const { readOnlyWorkspaceIds, readOnlyColumnIds } = useMemo(
-    () => buildReadOnlySets(workspaces, allColumnsState),
-    [workspaces, allColumnsState],
-  );
+  // Reaproveita readOnlySets pré-computados pelo provider enquanto allColumnsState não mutou localmente
+  const computedReadOnlySets = useMemo(() => {
+    if (sharedData && allColumnsState === sharedData.allColumns) {
+      return {
+        readOnlyWorkspaceIds: sharedData.readOnlyWorkspaceIds,
+        readOnlyColumnIds: sharedData.readOnlyColumnIds,
+      };
+    }
+    return buildReadOnlySets(workspaces, allColumnsState);
+  }, [sharedData, workspaces, allColumnsState]);
+  const { readOnlyWorkspaceIds, readOnlyColumnIds } = computedReadOnlySets;
 
   const defaultWritableColumnId = useMemo(
     () =>

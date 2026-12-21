@@ -164,9 +164,8 @@ export const TaskFocusTimeBadge = memo(function TaskFocusTimeBadge({
     "inline-flex items-center font-mono font-medium shrink-0 transition-colors leading-none tabular-nums whitespace-nowrap",
     isIdleCard
       ? cn(
-          "rounded-sm gap-1 py-0.5",
+          "rounded-sm gap-1 py-0.5 text-tiny",
           onClick && "px-1",
-          isCompact ? "text-label-s" : "text-tiny",
           hasTodayOnDaily
             ? isGamified
               ? "text-gold-ink dark:text-gold/95 font-semibold"
@@ -176,14 +175,12 @@ export const TaskFocusTimeBadge = memo(function TaskFocusTimeBadge({
             "cursor-pointer hover:text-neutral-50 hover:bg-neutral-50/8 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring pointer-coarse:min-h-7 pointer-coarse:px-1.5",
         )
       : cn(
-          "rounded-md border",
+          "rounded-md border text-tiny",
           isCard
             ? isCompact
-              ? "h-4.5 gap-0.5 px-1 text-label-s"
-              : "h-5 gap-0.5 px-1.5 text-tiny"
-            : isCompact
-              ? "gap-1 px-1.5 py-0.5 text-label-s"
-              : "gap-1 px-1.5 py-0.5 text-tiny",
+              ? "h-4.5 gap-0.5 px-1"
+              : "h-5 gap-0.5 px-1.5"
+            : "gap-1 px-1.5 py-0.5",
           focusState === "running"
             ? isGamified
               ? "text-gold-ink bg-amber-500/15 border-amber-500/45 dark:text-gold dark:bg-gold/15 dark:border-gold/50 motion-safe:animate-pulse font-semibold"

@@ -17,7 +17,7 @@ import {
   APP_SEGMENT_INACTIVE,
 } from "@/components/ui/appActionStyles";
 import { Select } from "@/components/ui/Select";
-import { ALL_WEEK_DAYS, TASK_TITLE_MAX_LENGTH } from "@/constants/task";
+import { TASK_TITLE_MAX_LENGTH } from "@/constants/task";
 import { useDateFormat } from "@/hooks/useDateFormat";
 import { useLatestRef } from "@/hooks/useLatestRef";
 import type { AppLocale } from "@/i18n/config";
@@ -31,6 +31,7 @@ import type { InitialTaskFormData } from "@/types/task-ui";
 import { cn } from "@/utils";
 import { formatShortDate, getTodayDateString } from "@/utils/date";
 import { preloadCreateTaskModalChunk } from "@/utils/taskChunkPreload";
+import { buildQuickAddFormFields } from "@/utils/taskMapper";
 
 const QUICK_TYPES: ReadonlyArray<{
   id: TaskTypeOption;
@@ -79,7 +80,7 @@ export function DashboardQuickAddBar({
   const locale = useLocale() as AppLocale;
   const { dateFormat } = useDateFormat();
   const storeTimeZone = useUserStore((s) => s.user?.timezone);
-  const effectiveTimeZone = storeTimeZone ?? timeZone;
+  const effectiveTimeZone = timeZone ?? storeTimeZone;
 
   const internalInputRef = useRef<HTMLInputElement | null>(null);
   const inputRef = externalInputRef ?? internalInputRef;
@@ -165,60 +166,17 @@ export function DashboardQuickAddBar({
     initialValues: InitialTaskFormData;
   } => {
     const todayIso = getTodayDateString(new Date(), effectiveTimeZone);
-    if (taskType === "HABIT") {
-      return {
-        extraPayload: {
-          habitType: "POSITIVE",
-          resetCounter: "DAILY",
-          importanceType: "NORMAL",
-          difficulty: "EASY",
-        },
-        initialValues: {
-          title: trimmedTitle,
-          taskType: "HABIT",
-          habitType: "POSITIVE",
-          importanceType: "NORMAL",
-          resetCounter: "DAILY",
-        },
-      };
-    }
-
-    if (taskType === "DAILY") {
-      return {
-        extraPayload: {
-          startDate: todayIso,
-          repeatType: "DAILY",
-          repeatEvery: 1,
-          daysOfWeek: [...ALL_WEEK_DAYS],
-          difficulty: "MEDIUM",
-        },
-        initialValues: {
-          title: trimmedTitle,
-          taskType: "DAILY",
-          difficulty: "MEDIUM",
-          repeatType: "DAILY",
-          repeatEvery: 1,
-          daysOfWeek: [...ALL_WEEK_DAYS],
-          startDate: todayIso,
-        },
-      };
-    }
-
-    const resolvedDueDate = scheduleForContext
-      ? selectedDate || todayIso
-      : undefined;
-    return {
-      extraPayload: {
-        difficulty: "MEDIUM",
-        ...(resolvedDueDate ? { dueDate: resolvedDueDate } : {}),
-      },
-      initialValues: {
-        title: trimmedTitle,
-        taskType: "TODO",
-        difficulty: "MEDIUM",
-        dueDate: resolvedDueDate,
-      },
-    };
+    const resolvedDueDate =
+      taskType === "TODO" && scheduleForContext
+        ? selectedDate || todayIso
+        : undefined;
+    return buildQuickAddFormFields({
+      title: trimmedTitle,
+      taskType,
+      timeZone: effectiveTimeZone,
+      difficulty: "MEDIUM",
+      dueDate: resolvedDueDate,
+    });
   };
 
   const handleSubmit = () => {
@@ -313,7 +271,7 @@ export function DashboardQuickAddBar({
       </div>
 
       {/* Controles compactos: Tipo + Prazo Hoje (To-Do) + Lista + Ações */}
-      <div className="flex items-center gap-1.5 flex-wrap ml-auto">
+      <div className="flex items-center gap-1.5 flex-wrap w-full @2xl:w-auto @2xl:ml-auto">
         <fieldset
           aria-label={t("typeGroupAria")}
           className={cn(APP_SEGMENT_CONTAINER, "m-0")}
@@ -330,7 +288,7 @@ export function DashboardQuickAddBar({
                   inputRef.current?.focus();
                 }}
                 className={cn(
-                  "inline-flex items-center gap-1 px-2 py-1 rounded-md text-tiny font-semibold transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
+                  "inline-flex items-center gap-1 px-2 py-1 pointer-coarse:min-h-9 rounded-md text-tiny font-semibold transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
                   isActive ? APP_SEGMENT_ACTIVE : APP_SEGMENT_INACTIVE,
                 )}
               >
@@ -355,10 +313,10 @@ export function DashboardQuickAddBar({
                 : t("dueDateInactiveTitle")
             }
             className={cn(
-              "inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-tiny font-semibold transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
+              "inline-flex items-center gap-1 px-2 py-1 pointer-coarse:min-h-10 rounded-lg border text-tiny font-semibold transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
               scheduleForContext
                 ? "bg-primary/12 border-primary/45 text-primary dark:bg-primary/25 dark:border-primary-light/45 dark:text-neutral-50"
-                : "bg-surface border-neutral-700/75 text-neutral-400 hover:text-neutral-200 dark:bg-white/[0.04] dark:border-white/[0.09]",
+                : "bg-surface border-neutral-700/75 text-neutral-400 hover:text-neutral-200 dark:bg-white/4 dark:border-white/9",
             )}
           >
             <CalendarDays size={11} aria-hidden="true" className="shrink-0" />
@@ -382,9 +340,9 @@ export function DashboardQuickAddBar({
             onChange={(val) => {
               if (val) setSelectedColumnId(val);
             }}
-            className="max-w-[155px]"
+            className="max-w-39"
             dropdownClassName="w-52"
-            triggerClassName="text-tiny font-semibold bg-surface dark:bg-white/[0.04] border-neutral-700/75 dark:border-white/[0.09] text-neutral-200"
+            triggerClassName="text-tiny font-semibold pointer-coarse:min-h-10 bg-surface dark:bg-white/4 border-neutral-700/75 dark:border-white/9 text-neutral-200"
           />
         )}
 
@@ -395,7 +353,7 @@ export function DashboardQuickAddBar({
           onFocus={preloadCreateTaskModalChunk}
           title={t("moreOptionsTitle")}
           aria-label={t("moreOptionsTitle")}
-          className="inline-flex items-center justify-center p-1.5 rounded-lg border border-neutral-700/75 dark:border-white/[0.09] bg-surface dark:bg-white/[0.04] text-neutral-300 hover:text-neutral-50 hover:border-neutral-500 dark:hover:border-white/22 transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+          className="inline-flex items-center justify-center p-1.5 pointer-coarse:min-w-10 pointer-coarse:min-h-10 rounded-lg border border-neutral-700/75 dark:border-white/9 bg-surface dark:bg-white/4 text-neutral-300 hover:text-neutral-50 hover:border-neutral-500 dark:hover:border-white/22 transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
         >
           <SlidersHorizontal size={13} aria-hidden="true" />
         </button>
@@ -403,7 +361,7 @@ export function DashboardQuickAddBar({
         <button
           type="submit"
           disabled={!title.trim()}
-          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-primary hover:bg-primary-dark text-on-primary font-semibold text-xs transition-colors duration-150 cursor-pointer disabled:bg-neutral-700 disabled:text-neutral-300 disabled:opacity-100 dark:disabled:bg-white/10 dark:disabled:text-neutral-400 dark:disabled:opacity-80 disabled:cursor-not-allowed focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+          className="inline-flex items-center justify-center gap-1 px-2.5 py-1 pointer-coarse:min-h-10 pointer-coarse:px-3.5 rounded-lg bg-primary hover:bg-primary-dark text-on-primary font-semibold text-xs transition-colors duration-150 cursor-pointer disabled:bg-neutral-700 disabled:text-neutral-300 disabled:opacity-100 dark:disabled:bg-white/10 dark:disabled:text-neutral-400 dark:disabled:opacity-80 disabled:cursor-not-allowed focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
         >
           <span>{t("addButton")}</span>
         </button>

@@ -71,8 +71,8 @@ export function RewardTypeSelector({
               ? "bg-amber-500/15 text-gold-ink border-amber-500/35 dark:text-gold"
               : "bg-sky-500/15 text-sky-700 border-sky-500/35 dark:text-sky-300",
             containerClass: isGamified
-              ? "bg-amber-500/[0.06] border-amber-500/25 dark:bg-gold/10 dark:border-gold/25"
-              : "bg-sky-500/[0.06] border-sky-500/25 dark:bg-sky-500/10 dark:border-sky-400/25",
+              ? "bg-amber-500/6 border-amber-500/25 dark:bg-gold/10 dark:border-gold/25"
+              : "bg-sky-500/6 border-sky-500/25 dark:bg-sky-500/10 dark:border-sky-400/25",
             title: isGamified
               ? t("typeGuides.MysteryBox.title")
               : t("typeGuides.MysteryBox.titleProductivity"),
@@ -86,7 +86,7 @@ export function RewardTypeSelector({
               badgeClass:
                 "bg-rose-500/15 text-rose-700 border-rose-500/35 dark:text-rose-300",
               containerClass:
-                "bg-rose-500/[0.06] border-rose-500/25 dark:bg-rose-500/10 dark:border-rose-400/30",
+                "bg-rose-500/6 border-rose-500/25 dark:bg-rose-500/10 dark:border-rose-400/30",
               title: isGamified
                 ? t("typeGuides.Debt.title")
                 : t("typeGuides.Debt.titleProductivity"),
@@ -99,7 +99,7 @@ export function RewardTypeSelector({
               badgeClass:
                 "bg-purple-500/15 text-purple-700 border-purple-500/30 dark:text-purple-300",
               containerClass:
-                "bg-purple-500/[0.06] border-purple-500/25 dark:bg-primary/10 dark:border-primary/30",
+                "bg-purple-500/6 border-purple-500/25 dark:bg-primary/10 dark:border-primary/30",
               title: t("typeGuides.SingleUse.title"),
               description: isGamified
                 ? t("typeGuides.SingleUse.descriptionGamified")
@@ -135,7 +135,7 @@ export function RewardTypeSelector({
         >
           <span
             className={cn(
-              "w-5 h-5 rounded-md border flex items-center justify-center shrink-0 mt-0.5 sm:mt-0",
+              "size-5 rounded-md border flex items-center justify-center shrink-0 mt-0.5 sm:mt-0",
               typeGuideConfig.badgeClass,
             )}
             aria-hidden="true"

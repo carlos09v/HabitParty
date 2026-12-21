@@ -2,7 +2,7 @@
 
 import { Users } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
-import { useId } from "react";
+import { useEffect, useId } from "react";
 import { createPortal } from "react-dom";
 import { FriendIdentityCell } from "@/components/showcase/friends/FriendIdentityCell";
 import { UserAvatar } from "@/components/ui/UserAvatar";
@@ -33,7 +33,19 @@ export function TierFriendsPopover({
     offset: 8,
     margin: 12,
     zIndex: 9999,
+    restoreFocusOnEscape: true,
   });
+
+  useEffect(() => {
+    if (popover.isOpen && popover.shouldRenderPortal && popover.floatingStyle) {
+      popover.popoverRef.current?.focus({ preventScroll: true });
+    }
+  }, [
+    popover.isOpen,
+    popover.shouldRenderPortal,
+    popover.floatingStyle,
+    popover.popoverRef,
+  ]);
 
   const previewFriends = friends.slice(0, 2);
   const extraCount = Math.max(0, friends.length - previewFriends.length);
@@ -92,8 +104,11 @@ export function TierFriendsPopover({
           <div
             ref={popover.popoverRef}
             id={popoverId}
+            role="dialog"
+            tabIndex={-1}
+            aria-label={t("friendsHereTitle", { count: friends.length })}
             style={popover.floatingStyle}
-            className="z-[9999] w-68 rounded-xl border border-neutral-700/75 dark:border-white/14 bg-popover p-3 shadow-2xl animate-in fade-in zoom-in-95 duration-150"
+            className="z-[9999] w-68 max-w-[calc(100vw-1.5rem)] rounded-xl border border-neutral-700/75 dark:border-white/14 bg-popover p-3 shadow-2xl outline-hidden animate-in fade-in zoom-in-95 duration-150"
           >
             <div className="flex items-center justify-between gap-2 pb-2 mb-2 border-b border-neutral-700/70 dark:border-white/10">
               <span className="text-xs font-bold text-neutral-50">

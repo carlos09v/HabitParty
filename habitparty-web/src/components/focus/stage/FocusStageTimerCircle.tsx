@@ -231,11 +231,18 @@ function FocusTimerStatusAndCycles({
             size === "sm" ? "mt-1" : "mt-1.5",
           )}
         >
+          <span className="sr-only">
+            {`${dotsFilledInBlock}/${cyclesPerBlock}`}
+            {completedCycles >= cyclesPerBlock
+              ? ` — ${t("completedCyclesTotal", { count: completedCycles })}`
+              : ""}
+          </span>
           {Array.from({ length: cyclesPerBlock }, (_, index) => {
             const cycle = index + 1;
             return (
               <div
                 key={cycle}
+                aria-hidden="true"
                 className={cn(
                   "rounded-full border transition-colors",
                   cyclesPerBlock > 6 && size === "sm" ? "size-2" : "size-2.5",
@@ -259,6 +266,7 @@ function FocusTimerStatusAndCycles({
           })}
           {completedCycles >= cyclesPerBlock && (
             <span
+              aria-hidden="true"
               className={cn(
                 "font-mono text-label-g font-semibold tabular-nums ml-0.5",
                 isGamified

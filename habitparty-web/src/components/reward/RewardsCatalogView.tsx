@@ -4,10 +4,8 @@ import type {
   SensorOptions,
 } from "@dnd-kit/core";
 import {
-  Backpack,
   CheckCircle2,
   Coffee,
-  Crown,
   Gamepad2,
   Loader2,
   Lock,
@@ -24,11 +22,11 @@ import { AppSectionHeader } from "@/components/ui/AppSectionHeader";
 import {
   APP_ACTION_PRIMARY,
   APP_ACTION_SECONDARY,
-  APP_ACTION_VIP,
   APP_SECTION_COUNT,
 } from "@/components/ui/appActionStyles";
 import { CatalogEmptyState } from "@/components/ui/CatalogEmptyState";
 import { CatalogGridListShell } from "@/components/ui/CatalogGridListShell";
+import { BackpackFullBanner } from "@/components/ui/CatalogItemShared";
 import type { RewardPrefillDraft } from "@/hooks/useRewardCatalogActions";
 import type { AppLocale } from "@/i18n/config";
 import type {
@@ -40,6 +38,7 @@ import type { ViewMode } from "@/types/ui";
 import { cn, formatCoins } from "@/utils";
 import {
   extractRewardGroupBaseTitle,
+  resolveDefaultEntryVariant,
   summarizeDebtEntries,
 } from "@/utils/rewardGrouping";
 import { RewardCard, RewardItemRow } from "./RewardCard";
@@ -220,8 +219,6 @@ export function RewardsCatalogView({
     [starterTemplatesProp, isGamified, t],
   );
 
-  const InventoryIcon = isGamified ? Backpack : Package;
-
   if (entries.length === 0) {
     const isStoreEmpty = totalVisibleRewardsCount === 0;
     return (
@@ -302,12 +299,7 @@ export function RewardsCatalogView({
   const renderRewardEntry = (entry: RewardDisplayEntry, isDebt: boolean) => {
     const hasVariants = entry.variants.length > 1;
     const selectedVariantId = selectedVariantByGroup?.[entry.groupId];
-    const defaultVariant =
-      hasVariants && sortBy === "price-desc"
-        ? entry.variants.reduce((best, curr) =>
-            curr.price > best.price ? curr : best,
-          )
-        : entry.primaryReward;
+    const defaultVariant = resolveDefaultEntryVariant(entry, sortBy);
     const reward =
       hasVariants && selectedVariantId
         ? (entry.variants.find((v) => v.id === selectedVariantId) ??
@@ -350,7 +342,10 @@ export function RewardsCatalogView({
       isStoreLocked: !isDebt && isStoreBlocked,
       storeLockReason: !isDebt ? storeLockReason : undefined,
       hasGoalVariant:
-        !isDebt && entry.variants.some((variant) => Boolean(variant.isGoal)),
+        !isDebt &&
+        (fullGroupContext?.variants ?? entry.variants).some((variant) =>
+          Boolean(variant.isGoal),
+        ),
       onSetGoal: !isDebt ? onSetGoal : undefined,
       onClearGoal: !isDebt ? onClearGoal : undefined,
     };
@@ -480,7 +475,7 @@ export function RewardsCatalogView({
           )}
 
           {hasHardcoreDebt && (
-            <output className="app-card flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl border-danger-500/35 bg-danger-500/[0.08] text-danger-500 dark:text-rose-300 text-xs">
+            <output className="app-card flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl border-danger-500/35 bg-danger-500/8 text-danger-500 dark:text-rose-300 text-xs">
               <Lock size={14} className="shrink-0" aria-hidden="true" />
               <span className="font-medium leading-snug">
                 {t(
@@ -494,26 +489,21 @@ export function RewardsCatalogView({
           )}
 
           {isBackpackFull && (
-            <output className="app-card flex flex-wrap items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-xl border-amber-500/40 bg-amber-500/[0.08] text-gold-ink dark:text-amber-300 text-xs">
-              <div className="flex items-center gap-2.5 min-w-0">
-                <InventoryIcon
-                  size={14}
-                  className="shrink-0"
-                  aria-hidden="true"
-                />
-                <span className="font-medium leading-snug">
-                  {t(
-                    isGamified
-                      ? "backpackFull.bannerGamified"
-                      : "backpackFull.bannerProductivity",
-                    {
-                      current: backpackCount,
-                      max: maxBackpackCapacity,
-                    },
-                  )}
-                </span>
-              </div>
-              <div className="flex items-center gap-2 shrink-0">
+            <BackpackFullBanner
+              isGamified={isGamified}
+              message={t(
+                isGamified
+                  ? "backpackFull.bannerGamified"
+                  : "backpackFull.bannerProductivity",
+                {
+                  current: backpackCount,
+                  max: maxBackpackCapacity,
+                },
+              )}
+              isPremium={isPremium}
+              upgradeLabel={t("backpackFull.upgradeCta")}
+              onOpenUpgradeModal={onOpenUpgradeModal}
+              actionSlot={
                 <Link href="/inventory" className={APP_ACTION_SECONDARY}>
                   <span>
                     {t(
@@ -523,18 +513,8 @@ export function RewardsCatalogView({
                     )}
                   </span>
                 </Link>
-                {!isPremium && onOpenUpgradeModal && (
-                  <button
-                    type="button"
-                    onClick={onOpenUpgradeModal}
-                    className={APP_ACTION_VIP}
-                  >
-                    <Crown size={12} aria-hidden="true" />
-                    <span>{t("backpackFull.upgradeCta")}</span>
-                  </button>
-                )}
-              </div>
-            </output>
+              }
+            />
           )}
 
           <CatalogGridListShell

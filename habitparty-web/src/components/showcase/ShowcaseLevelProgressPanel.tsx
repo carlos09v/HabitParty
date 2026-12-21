@@ -70,7 +70,7 @@ export function ShowcaseLevelProgressPanel({
         ariaLabel={levelTitle}
       />
 
-      <span className="text-label-g text-neutral-400 truncate w-full text-left font-normal">
+      <span className="text-label-g text-neutral-400 wrap-break-word w-full text-left font-normal">
         {!progress.isMaxLevel
           ? t(isGamified ? "xpProgressLabel" : "xpProgressLabelEssential", {
               xp: formattedCurrentXp,

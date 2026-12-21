@@ -12,6 +12,7 @@ import { useMemo } from "react";
 import { useDashboardSharedData } from "@/components/dashboard/DashboardSharedDataProvider";
 import { useMergedOptimisticTransactions } from "@/hooks/useMergedOptimisticTransactions";
 import { useMidnightRollover } from "@/hooks/useMidnightRollover";
+import { useIsSameStoreUser } from "@/hooks/useResolvedUser";
 import { useTodayFocusMinutes } from "@/hooks/useTodayFocusMinutes";
 import type { AppLocale } from "@/i18n/config";
 import {
@@ -36,6 +37,7 @@ const EMPTY_TASKS: NonNullable<WeeklyCalendarProps["tasks"]> = [];
 const EMPTY_RECORDS: NonNullable<WeeklyCalendarProps["records"]> = [];
 
 export function WeeklyCalendar({
+  userId,
   transactions: transactionsProp,
   tasks: tasksProp,
   records: recordsProp,
@@ -49,9 +51,14 @@ export function WeeklyCalendar({
 
   const t = useTranslations("dashboard.sidebarRight.weeklyCalendar");
   const locale = useLocale() as AppLocale;
-  const userTimeZone = useUserStore((s) => s.user?.timezone) ?? timeZone;
-  const lastRecoveredMissedDate = useUserStore(
-    (s) => s.user?.streakRecovery?.lastRecoveredMissedDate,
+  const isSameStoreUser = useIsSameStoreUser(userId);
+  const storeTimeZone = useUserStore((s) => s.user?.timezone);
+  const userTimeZone =
+    (isSameStoreUser ? storeTimeZone : undefined) ?? timeZone;
+  const lastRecoveredMissedDate = useUserStore((s) =>
+    isSameStoreUser
+      ? s.user?.streakRecovery?.lastRecoveredMissedDate
+      : undefined,
   );
 
   const activeFilter = useDashboardFilterStore((s) => s.activeFilter);
@@ -198,7 +205,7 @@ export function WeeklyCalendar({
         <button
           type="button"
           onClick={() => setWeekOffset((prev) => prev - 1)}
-          className="w-8 h-10 sm:w-7 sm:h-8 pointer-coarse:min-w-11 pointer-coarse:min-h-11 flex items-center justify-center rounded hover:bg-surface dark:hover:bg-white/10 text-neutral-400 hover:text-neutral-100 transition-colors cursor-pointer shrink-0 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+          className="w-8 h-10 sm:w-7 sm:h-8 pointer-coarse:min-w-8 pointer-coarse:min-h-11 flex items-center justify-center rounded-md hover:bg-neutral-50/6 text-neutral-400 hover:text-neutral-100 transition-colors cursor-pointer shrink-0 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
           title={t("prevWeek")}
           aria-label={t("prevWeek")}
         >
@@ -222,10 +229,10 @@ export function WeeklyCalendar({
                     : day.isToday
                       ? "border border-primary/50 bg-primary/12 text-primary hover:bg-primary/18 dark:border-primary-light/55 dark:bg-primary/25 dark:text-primary-light dark:hover:bg-primary/35"
                       : day.hasStreak
-                        ? "bg-emerald-500/[0.08] border border-emerald-500/25 text-neutral-100 hover:border-emerald-600/45 dark:hover:border-emerald-400/45"
+                        ? "bg-success-500/8 border border-success-500/25 text-neutral-100 hover:border-success-500/45 dark:hover:border-success-400/45"
                         : day.isRecovered
-                          ? "bg-sky-500/[0.08] border border-sky-500/30 text-neutral-100 hover:border-sky-500/50 dark:border-info/30 dark:hover:border-info/50"
-                          : "text-neutral-100 hover:bg-neutral-50/[0.05] border border-transparent hover:border-neutral-700/75 dark:hover:border-white/[0.09]",
+                          ? "bg-info/8 border border-info/30 text-neutral-100 hover:border-info/50"
+                          : "text-neutral-100 hover:bg-neutral-50/5 border border-transparent hover:border-neutral-700/75 dark:hover:border-white/9",
                 )}
               >
                 <span
@@ -296,7 +303,7 @@ export function WeeklyCalendar({
         <button
           type="button"
           onClick={() => setWeekOffset((prev) => prev + 1)}
-          className="w-8 h-10 sm:w-7 sm:h-8 pointer-coarse:min-w-11 pointer-coarse:min-h-11 flex items-center justify-center rounded hover:bg-surface dark:hover:bg-white/10 text-neutral-400 hover:text-neutral-100 transition-colors cursor-pointer shrink-0 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+          className="w-8 h-10 sm:w-7 sm:h-8 pointer-coarse:min-w-8 pointer-coarse:min-h-11 flex items-center justify-center rounded-md hover:bg-neutral-50/6 text-neutral-400 hover:text-neutral-100 transition-colors cursor-pointer shrink-0 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
           title={t("nextWeek")}
           aria-label={t("nextWeek")}
         >

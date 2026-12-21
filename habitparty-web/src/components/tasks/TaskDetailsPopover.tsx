@@ -253,7 +253,7 @@ export function TaskDetailsPopover({
                 onClose();
                 openUpgradeModal();
               }}
-              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-gold-warm text-on-gold font-bold hover:bg-gold-warm-hover transition-colors shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-1 px-2 py-0.5 pointer-coarse:min-h-9 rounded-md bg-gold-warm text-on-gold font-bold hover:bg-gold-warm-hover transition-colors shrink-0 cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
             >
               <Crown size={11} aria-hidden="true" />
               <span>{t("readOnlyUpgradeCta")}</span>
@@ -383,7 +383,7 @@ export function TaskDetailsPopover({
                       },
                     )}
                   </span>
-                  <span className="text-label-m text-neutral-300 leading-snug mt-0.5">
+                  <span className="text-tiny text-neutral-300 leading-snug mt-0.5">
                     {t(
                       isDaily
                         ? "effortUpgrade.descriptionDaily"
@@ -461,7 +461,7 @@ export function TaskDetailsPopover({
                   <span className="text-xs font-bold text-neutral-100 leading-tight">
                     {t("reopenTodo.title")}
                   </span>
-                  <span className="text-label-m text-neutral-400 leading-snug">
+                  <span className="text-tiny text-neutral-400 leading-snug">
                     {isGamified
                       ? t("reopenTodo.description")
                       : t("reopenTodo.descriptionProductivity")}
@@ -496,7 +496,7 @@ export function TaskDetailsPopover({
 
           {/* AVISO DISCRETO PARA AFAZER REABERTO (PAGAMENTO INCREMENTAL) */}
           {hasIncrementalClaimBaseline && (
-            <div className="app-card shrink-0 flex items-start gap-2 px-2.5 py-1.5 rounded-lg text-label-m text-neutral-300 leading-snug">
+            <div className="app-card shrink-0 flex items-start gap-2 px-2.5 py-1.5 rounded-lg text-tiny text-neutral-300 leading-snug">
               <RotateCcw
                 size={12}
                 aria-hidden="true"
@@ -540,7 +540,7 @@ export function TaskDetailsPopover({
                   <span className="text-xs font-bold text-gold-ink dark:text-gold leading-tight">
                     {t("yesterdayCheckIn.title")}
                   </span>
-                  <span className="text-label-m text-neutral-300 leading-snug">
+                  <span className="text-tiny text-neutral-300 leading-snug">
                     {isGamified
                       ? t("yesterdayCheckIn.description")
                       : t("yesterdayCheckIn.descriptionProductivity")}

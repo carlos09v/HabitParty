@@ -180,7 +180,7 @@ export function RewardTimeBasedSection({
                 {pkg.dotColor && (
                   <span
                     className={cn(
-                      "w-1.5 h-1.5 rounded-full shrink-0",
+                      "size-1.5 rounded-full shrink-0",
                       pkg.dotColor,
                     )}
                   />
@@ -211,7 +211,7 @@ export function RewardTimeBasedSection({
             );
           });
           return (
-            <div className="p-2.5 rounded-lg bg-card/70 dark:bg-white/[0.04] border border-neutral-700/75 dark:border-white/10 text-tiny text-neutral-300 flex flex-col gap-1.5">
+            <div className="p-2.5 rounded-lg bg-card/70 dark:bg-white/4 border border-neutral-700/75 dark:border-white/10 text-tiny text-neutral-300 flex flex-col gap-1.5">
               <span className="font-semibold text-neutral-100">
                 {t("multiPackagePreviewTitle", {
                   count: visibleBatchOptions.length,

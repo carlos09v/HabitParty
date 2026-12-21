@@ -8,6 +8,7 @@ import { SlideOverDrawer } from "@/components/ui/SlideOverDrawer";
 import { useExperienceMode } from "@/hooks/useExperienceMode";
 import { useLatestRef } from "@/hooks/useLatestRef";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
+import { useIsSameStoreUser } from "@/hooks/useResolvedUser";
 import type { AppLocale } from "@/i18n/config";
 import { useDashboardFilterStore } from "@/store/dashboardFilterStore";
 import { useUserStore } from "@/store/userStore";
@@ -36,18 +37,16 @@ function MobileRailFabButton({
   const t = useTranslations("dashboard.sidebarRight.mobileDrawer");
   const locale = useLocale() as AppLocale;
   const { isGamified } = useExperienceMode();
-  const isSameStoreUser = useUserStore((s) =>
-    userId ? s.user?.id === userId : Boolean(s.user),
-  );
+  const isSameStoreUser = useIsSameStoreUser(userId);
   const storeCoins = useUserStore((s) => s.user?.currentCoins);
   const currentBalance = isSameStoreUser ? (storeCoins ?? balance) : balance;
 
   return (
-    <div className="dashboard-mobile-rail-fab xl:hidden fixed bottom-6 right-6 z-40 transition-[bottom] duration-200">
+    <div className="dashboard-mobile-rail-fab xl:hidden fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-40 transition-[bottom] duration-200">
       <button
         type="button"
         onClick={onOpen}
-        className="liquid-glass-pill flex items-center gap-2.5 rounded-full text-neutral-100 hover:text-neutral-50 transition-colors duration-150 cursor-pointer px-4 py-2.5 text-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+        className="liquid-glass-pill flex items-center gap-2 sm:gap-2.5 rounded-full text-neutral-100 hover:text-neutral-50 transition-colors duration-150 cursor-pointer px-3.5 py-2 sm:px-4 sm:py-2.5 min-h-10 text-xs sm:text-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
         title={t("fabTitle")}
         aria-label={t("fabTitle")}
       >
@@ -159,7 +158,7 @@ export function DashboardRightRail({
     return (
       <aside
         data-panel="sidebar-right"
-        className="hidden xl:flex shrink-0 bg-surface/65 dark:bg-popover/45 border-l border-neutral-700/75 dark:border-white/9 colorful:bg-surface/80 colorful:dark:bg-popover/65 colorful:border-primary/20 colorful:dark:border-primary-light/16 h-full flex-col overflow-y-auto custom-scrollbar z-20 w-[320px] 2xl:w-[345px] px-4 2xl:px-5 py-5 gap-5"
+        className="hidden xl:flex shrink-0 bg-surface/65 dark:bg-popover/45 border-l border-neutral-700/75 dark:border-white/9 colorful:bg-surface/80 colorful:dark:bg-popover/65 colorful:border-primary/20 colorful:dark:border-primary-light/16 h-full flex-col overflow-y-auto custom-scrollbar z-20 w-80 2xl:w-[345px] px-4 2xl:px-5 py-5 gap-5"
         aria-label={asideAriaLabel}
       >
         {asideAriaLabel && <h2 className="sr-only">{asideAriaLabel}</h2>}
@@ -173,7 +172,7 @@ export function DashboardRightRail({
       {/* Reserva geometria idêntica em xl+ durante SSR pré-hidratação (0 CLS desktop, 0 hidratação mobile) */}
       <aside
         data-panel="sidebar-right"
-        className="hidden xl:flex shrink-0 bg-surface/65 dark:bg-popover/45 border-l border-neutral-700/75 dark:border-white/9 colorful:bg-surface/80 colorful:dark:bg-popover/65 colorful:border-primary/20 colorful:dark:border-primary-light/16 h-full flex-col overflow-hidden z-20 w-[320px] 2xl:w-[345px] px-4 2xl:px-5 py-5 gap-5"
+        className="hidden xl:flex shrink-0 bg-surface/65 dark:bg-popover/45 border-l border-neutral-700/75 dark:border-white/9 colorful:bg-surface/80 colorful:dark:bg-popover/65 colorful:border-primary/20 colorful:dark:border-primary-light/16 h-full flex-col overflow-hidden z-20 w-80 2xl:w-[345px] px-4 2xl:px-5 py-5 gap-5"
         aria-label={asideAriaLabel}
       >
         {asideAriaLabel && <h2 className="sr-only">{asideAriaLabel}</h2>}
@@ -193,7 +192,7 @@ export function DashboardRightRail({
         containerClassName="xl:hidden"
         panelClassName="w-full sm:w-[380px] liquid-glass-drawer border-y-0 border-r-0"
       >
-        <header className="px-5 py-4 border-b border-neutral-700/70 dark:border-white/[0.09] flex items-center justify-between shrink-0">
+        <header className="px-5 py-4 border-b border-neutral-700/70 dark:border-white/9 flex items-center justify-between shrink-0">
           <div className="min-w-0">
             <h2 className="text-body-m font-bold text-neutral-50 leading-tight">
               {t("headerTitle")}
@@ -206,14 +205,14 @@ export function DashboardRightRail({
           <button
             type="button"
             onClick={handleCloseDrawer}
-            className="text-neutral-400 hover:text-neutral-100 p-1.5 pointer-coarse:min-w-11 pointer-coarse:min-h-11 inline-flex items-center justify-center rounded-lg hover:bg-neutral-50/[0.06] transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+            className="text-neutral-400 hover:text-neutral-100 p-1.5 pointer-coarse:min-w-11 pointer-coarse:min-h-11 inline-flex items-center justify-center rounded-lg hover:bg-neutral-50/6 transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
             aria-label={t("closeAriaLabel")}
           >
             <X size={18} aria-hidden="true" />
           </button>
         </header>
 
-        <div className="flex-1 overflow-y-auto custom-scrollbar p-5 flex flex-col gap-5">
+        <div className="flex-1 overflow-y-auto custom-scrollbar px-3 py-4 sm:p-5 flex flex-col gap-5">
           {isOpen ? children : null}
         </div>
       </SlideOverDrawer>

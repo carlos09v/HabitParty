@@ -18,6 +18,32 @@ export interface InventoryItemActionLabels {
   use: string;
 }
 
+export type InventorySectionKey = "in-focus" | "boxes" | "available";
+
+/**
+ * Retorna o ID físico principal da pilha de inventário (primeiro item em `itemIds`).
+ */
+export function getPrimaryInventoryItemId(
+  item: Pick<InventoryItem, "id" | "inventoryItemId" | "itemIds">,
+): string {
+  return item.itemIds?.[0] || item.inventoryItemId || item.id;
+}
+
+/**
+ * Determina a seção visual da pilha na aba ativa da Mochila/Inventário.
+ */
+export function getInventorySectionKey(
+  item: Pick<InventoryItem, "status" | "reward">,
+): InventorySectionKey {
+  if (item.status === "IN_FOCUS") {
+    return "in-focus";
+  }
+  if (getInventoryItemActionMeta(item as InventoryItem).isMystery) {
+    return "boxes";
+  }
+  return "available";
+}
+
 /**
  * Normaliza e resolve as propriedades de apresentação e ações de um item do inventário.
  * Centraliza a regra de negócio para evitar duplicações entre InventoryCard, InventoryItemRow e InventoryContainer.
@@ -116,7 +142,7 @@ export function resolvePreferredInFocusItemId(
 ): string {
   const candidateIds = item.itemIds?.length
     ? item.itemIds
-    : [item.inventoryItemId || item.id];
+    : [getPrimaryInventoryItemId(item)];
   if (activeTimerInventoryId && candidateIds.includes(activeTimerInventoryId)) {
     return activeTimerInventoryId;
   }

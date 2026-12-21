@@ -1,6 +1,7 @@
 "use client";
 
-import { useRef } from "react";
+import { useTranslations } from "next-intl";
+import { useRef, useState } from "react";
 import type { AvatarFrameId } from "@/constants/avatarFrames";
 import type {
   AchievementItemResponseDTO,
@@ -35,7 +36,9 @@ export function ProgressionPyramidPanel({
   isVisitorMode = false,
   viewerTier = null,
 }: ProgressionPyramidPanelProps) {
+  const tInspector = useTranslations("showcase.progression.inspector");
   const inspectorAsideRef = useRef<HTMLElement>(null);
+  const [hasSelectedTier, setHasSelectedTier] = useState(false);
   const {
     isGamified,
     currentXp,
@@ -65,6 +68,7 @@ export function ProgressionPyramidPanel({
   });
 
   const handleSelectTier = (tier: UserLevelTier) => {
+    setHasSelectedTier(true);
     selectTier(tier);
     if (
       typeof window !== "undefined" &&
@@ -130,6 +134,13 @@ export function ProgressionPyramidPanel({
           ref={inspectorAsideRef}
           className="lg:col-span-5 flex flex-col gap-4 scroll-mt-4"
         >
+          <p className="sr-only" aria-live="polite" aria-atomic="true">
+            {hasSelectedTier
+              ? tInspector("selectedAnnouncement", {
+                  title: selectedTierView.localizedTitle,
+                })
+              : ""}
+          </p>
           <TierInspectorCard
             tierView={selectedTierView}
             status={selectedStatus}

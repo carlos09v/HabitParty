@@ -2,11 +2,18 @@
 
 import { User as UserIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { type FormEvent, useMemo, useTransition } from "react";
+import {
+  type FormEvent,
+  useMemo,
+  useRef,
+  useState,
+  useTransition,
+} from "react";
 import { toast } from "sonner";
 import { updateUserProfileAction } from "@/actions/userActions";
 import { useRegisterSettingsDirty } from "@/components/settings/SettingsDirtyContext";
 import { SettingsSaveButton } from "@/components/settings/SettingsSaveButton";
+import { APP_ACTION_SECONDARY } from "@/components/ui/appActionStyles";
 import { DatePicker } from "@/components/ui/DatePicker";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
@@ -16,6 +23,7 @@ import { useSyncedSettingsForm } from "@/hooks/useSyncedSettingsForm";
 import { useUserStore } from "@/store/userStore";
 import type { GenderType, ProfileFormProps } from "@/types/settings";
 import type { UpdateUserDTO } from "@/types/user";
+import { cn } from "@/utils/cn";
 import { getMaxBirthDateString } from "@/utils/date";
 import { MIN_USER_AGE, validateBirthDate } from "@/utils/validators";
 
@@ -61,6 +69,7 @@ export function ProfileForm({ initialUser }: ProfileFormProps) {
 
   const {
     values,
+    setValues,
     setField,
     markSaved,
     isDirty: hasChanges,
@@ -70,6 +79,9 @@ export function ProfileForm({ initialUser }: ProfileFormProps) {
   });
   const { fullName, birthDate, gender } = values;
   const [isPending, startTransition] = useTransition();
+  const [hasAttemptedSubmit, setHasAttemptedSubmit] = useState(false);
+  const [fullNameTouched, setFullNameTouched] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
 
   const localizedGenderOptions = useMemo(
     () =>
@@ -82,12 +94,44 @@ export function ProfileForm({ initialUser }: ProfileFormProps) {
 
   useRegisterSettingsDirty("profile-form", hasChanges);
 
-  const canSubmit =
-    hasChanges && fullName.trim().length > 0 && fullName.trim().length <= 150;
+  const fullNameError =
+    (fullNameTouched || hasAttemptedSubmit) && !fullName.trim()
+      ? t("nameRequired")
+      : fullName.trim().length > 150
+        ? t("nameMaxToast")
+        : undefined;
+
+  const birthDateValidation = useMemo(
+    () =>
+      birthDate
+        ? validateBirthDate(birthDate, undefined, undefined, userTimezone)
+        : { isValid: true },
+    [birthDate, userTimezone],
+  );
+
+  const birthDateError =
+    birthDate && !birthDateValidation.isValid
+      ? birthDateValidation.errorKey
+        ? tValidation(birthDateValidation.errorKey)
+        : birthDateValidation.error
+      : undefined;
+
+  const focusField = (fieldId: string) => {
+    const el = formRef.current?.querySelector<HTMLElement>(`#${fieldId}`);
+    el?.focus();
+  };
+
+  const handleDiscard = () => {
+    if (isPending) return;
+    setValues(persisted);
+    setHasAttemptedSubmit(false);
+    setFullNameTouched(false);
+  };
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
     if (isPending) return;
+    setHasAttemptedSubmit(true);
 
     if (!hasChanges) {
       toast.info(t("noChangesToast"));
@@ -96,29 +140,20 @@ export function ProfileForm({ initialUser }: ProfileFormProps) {
 
     if (!fullName.trim()) {
       toast.error(t("nameRequired"));
+      focusField("fullName");
       return;
     }
 
     if (fullName.trim().length > 150) {
       toast.error(t("nameMaxToast"));
+      focusField("fullName");
       return;
     }
 
-    if (birthDate) {
-      const birthDateValidation = validateBirthDate(
-        birthDate,
-        undefined,
-        undefined,
-        userTimezone,
-      );
-      if (!birthDateValidation.isValid) {
-        toast.error(
-          birthDateValidation.errorKey
-            ? tValidation(birthDateValidation.errorKey)
-            : birthDateValidation.error,
-        );
-        return;
-      }
+    if (birthDate && !birthDateValidation.isValid) {
+      toast.error(birthDateError);
+      focusField("birthDate");
+      return;
     }
 
     const submitted: ProfileFormValues = { fullName, birthDate, gender };
@@ -133,6 +168,8 @@ export function ProfileForm({ initialUser }: ProfileFormProps) {
         const res = await updateUserProfileAction(payload);
         if (res.success) {
           toast.success(t("successToast"));
+          setHasAttemptedSubmit(false);
+          setFullNameTouched(false);
           const nextFullName =
             res.data?.fullName ?? payload.fullName ?? submitted.fullName.trim();
           const nextBirthDate = res.data?.birthDate ?? payload.birthDate ?? "";
@@ -161,7 +198,12 @@ export function ProfileForm({ initialUser }: ProfileFormProps) {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+    <form
+      ref={formRef}
+      onSubmit={handleSubmit}
+      noValidate
+      className="flex flex-col gap-5"
+    >
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* NOME COMPLETO */}
         <div className="md:col-span-2">
@@ -172,12 +214,18 @@ export function ProfileForm({ initialUser }: ProfileFormProps) {
             label={t("fullNameLabel")}
             value={fullName}
             onChange={(e) => setField("fullName", e.target.value)}
+            onBlur={() => setFullNameTouched(true)}
             placeholder={t("fullNamePlaceholder")}
             maxLength={150}
             icon={<UserIcon size={18} aria-hidden="true" />}
+            error={fullNameError}
+            aria-describedby="fullName-counter"
             required
           />
-          <span className="font-mono text-label-g text-neutral-400 tabular-nums mt-1 block text-right">
+          <span
+            id="fullName-counter"
+            className="font-mono text-label-g text-neutral-400 tabular-nums mt-1 block text-right"
+          >
             {t("charCounter", { current: fullName.length, max: 150 })}
           </span>
         </div>
@@ -193,6 +241,7 @@ export function ProfileForm({ initialUser }: ProfileFormProps) {
             placeholder={t("birthdayPlaceholder")}
             maxDate={maxBirthDate}
             allowClear={!serverBirthDate}
+            error={birthDateError}
           />
         </div>
 
@@ -212,13 +261,26 @@ export function ProfileForm({ initialUser }: ProfileFormProps) {
         </div>
       </div>
 
-      <div className="flex items-center justify-end gap-3 pt-4 border-t border-neutral-700/70 dark:border-white/[0.09]">
+      <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-end gap-3 pt-4 border-t border-neutral-700/70 dark:border-white/[0.09]">
+        {hasChanges && (
+          <button
+            type="button"
+            disabled={isPending}
+            onClick={handleDiscard}
+            className={cn(
+              APP_ACTION_SECONDARY,
+              "w-full sm:w-auto justify-center px-4 py-2 text-xs sm:text-sm",
+            )}
+          >
+            {t("discardChanges")}
+          </button>
+        )}
         <SettingsSaveButton
           type="submit"
           label={t("save")}
           savingLabel={t("saving")}
           isPending={isPending}
-          disabled={!canSubmit}
+          disabled={!hasChanges}
           title={!hasChanges ? t("noChangesTitle") : t("save")}
         />
       </div>

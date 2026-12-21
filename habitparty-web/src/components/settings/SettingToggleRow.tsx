@@ -12,6 +12,10 @@ export interface SettingToggleRowProps {
   };
   rightControl: ReactNode;
   footer?: ReactNode;
+  /** Empilha o controle abaixo do texto em viewports móveis estreitos (bom para botões com texto). */
+  stackOnMobile?: boolean;
+  /** Tag semântica do título (padrão `h3` para hierarquia abaixo de `h2` do card). */
+  headingTag?: "h3" | "h4" | "div";
 }
 
 /**
@@ -25,10 +29,19 @@ export function SettingToggleRow({
   statusBadge,
   rightControl,
   footer,
+  stackOnMobile = false,
+  headingTag: HeadingTag = "h3",
 }: SettingToggleRowProps) {
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex items-center justify-between gap-3 sm:gap-4">
+      <div
+        className={cn(
+          "flex justify-between gap-3 sm:gap-4",
+          stackOnMobile
+            ? "flex-col sm:flex-row sm:items-center"
+            : "items-center",
+        )}
+      >
         <div className="flex items-start gap-3 min-w-0 flex-1">
           <div
             className={cn(
@@ -39,14 +52,19 @@ export function SettingToggleRow({
             {icon}
           </div>
           <div className="flex flex-col min-w-0">
-            <div className="text-body-m font-bold text-neutral-100 flex items-center gap-2 flex-wrap">
+            <HeadingTag className="text-body-m font-bold text-neutral-100 flex items-center gap-2 flex-wrap">
               {title}
-            </div>
+            </HeadingTag>
             <p className="text-body-s text-neutral-400">{description}</p>
           </div>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div
+          className={cn(
+            "flex items-center gap-2 shrink-0",
+            stackOnMobile && "self-start pl-12 sm:self-center sm:pl-0",
+          )}
+        >
           {statusBadge && (
             <span
               className={cn(

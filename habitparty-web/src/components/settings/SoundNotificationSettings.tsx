@@ -50,7 +50,7 @@ export function SoundNotificationSettings({
     return (
       <div
         className="motion-safe:animate-pulse flex flex-col gap-6"
-        aria-hidden="true"
+        aria-busy="true"
       >
         <div className="app-card h-16 rounded-xl" />
         <div className="h-px w-full bg-neutral-700/70 dark:bg-white/[0.09]" />
@@ -76,7 +76,7 @@ export function SoundNotificationSettings({
     <div className="flex flex-col gap-6">
       {/* BLOCO 1: NOTIFICAÇÕES DO NAVEGADOR */}
       <SettingToggleRow
-        icon={<Bell size={18} />}
+        icon={<Bell size={18} aria-hidden="true" />}
         iconWrapperClassName="bg-magenta/15 text-magenta dark:text-fuchsia-300 border-magenta/30"
         title={t("browserTitle")}
         description={t("browserDesc")}

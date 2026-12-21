@@ -68,33 +68,13 @@ function MysteryBoxTierCard({
   const tierRarityLabel = tOptions(`packages.${tier.backendPackageLevel}`);
 
   return (
-    <div
-      ref={tierContainerRef as React.RefObject<HTMLDivElement | null>}
-      onPointerEnter={(e) => {
-        if (e.pointerType === "mouse") {
-          openFromHover();
-        }
-      }}
-      onPointerLeave={(e) => {
-        if (e.pointerType === "mouse") {
-          closeFromHover();
-        }
-      }}
-      className="relative flex flex-col items-center h-full w-full"
-    >
+    <div className="relative flex flex-col items-center h-full w-full">
       {/* Card Interativo da Caixa */}
       <button
-        ref={tierTriggerRef as React.RefObject<HTMLButtonElement | null>}
         type="button"
         aria-pressed={selected}
         disabled={disabled}
         onClick={() => onSelect(tier)}
-        onFocus={(e) => {
-          if (e.currentTarget.matches(":focus-visible")) {
-            openFromFocus();
-          }
-        }}
-        onBlur={(e) => closeFromBlur(e.relatedTarget)}
         className={cn(
           "relative w-full flex flex-col items-center justify-between p-2 rounded-xl border transition-colors duration-150 cursor-pointer select-none text-left group overflow-hidden",
           layout === "2x2" ? "h-[116px]" : "h-[136px]",
@@ -113,7 +93,7 @@ function MysteryBoxTierCard({
         {selected && (
           <div
             className={cn(
-              "absolute top-1.5 right-1.5 w-4 h-4 rounded-full flex items-center justify-center font-bold z-10",
+              "absolute top-1.5 right-1.5 size-4 rounded-full flex items-center justify-center font-bold z-10",
               tier.id === "Lendário"
                 ? "bg-gold-warm text-on-gold"
                 : tier.id === "Épico"
@@ -130,11 +110,11 @@ function MysteryBoxTierCard({
         {/* Ícone da Caixa */}
         <div
           className={cn(
-            "w-10 h-10 rounded-xl flex items-center justify-center border transition-colors shrink-0",
+            "size-10 rounded-xl flex items-center justify-center border transition-colors shrink-0",
             tier.borderClass,
             selected
               ? "bg-surface dark:bg-white/12"
-              : "bg-surface/60 dark:bg-white/[0.04] group-hover:bg-surface dark:group-hover:bg-white/[0.08]",
+              : "bg-surface/60 dark:bg-white/4 group-hover:bg-surface dark:group-hover:bg-white/8",
           )}
         >
           <TierIcon size={20} className={tier.textClass} />
@@ -164,7 +144,7 @@ function MysteryBoxTierCard({
             "flex items-center justify-center gap-1 mt-auto px-2 py-0.5 rounded-full border text-tiny font-mono font-semibold tabular-nums w-full shrink-0 transition-colors",
             selected
               ? "bg-amber-500/15 border-amber-500/40 text-gold-ink dark:bg-gold/15 dark:border-gold/40 dark:text-gold"
-              : "bg-surface dark:bg-white/[0.04] border-neutral-700/75 dark:border-white/10 text-neutral-300 group-hover:border-neutral-600 dark:group-hover:border-white/20",
+              : "bg-surface dark:bg-white/4 border-neutral-700/75 dark:border-white/10 text-neutral-300 group-hover:border-neutral-600 dark:group-hover:border-white/20",
           )}
         >
           <CoinIcon size={12} withGlow={false} />
@@ -172,10 +152,30 @@ function MysteryBoxTierCard({
         </div>
       </button>
 
-      {/* Botão tátil e de teclado para fixar/fechar as probabilidades sem conflitar com hover */}
+      {/* Botão tátil e de teclado para visualizar/fixar as probabilidades apenas no ícone ? */}
       <button
+        ref={(node) => {
+          tierContainerRef.current = node;
+          tierTriggerRef.current = node;
+        }}
         type="button"
         disabled={disabled}
+        onPointerEnter={(e) => {
+          if (e.pointerType === "mouse") {
+            openFromHover();
+          }
+        }}
+        onPointerLeave={(e) => {
+          if (e.pointerType === "mouse") {
+            closeFromHover();
+          }
+        }}
+        onFocus={(e) => {
+          if (e.currentTarget.matches(":focus-visible")) {
+            openFromFocus();
+          }
+        }}
+        onBlur={(e) => closeFromBlur(e.relatedTarget)}
         onClick={(e) => {
           e.stopPropagation();
           togglePinned();
@@ -185,8 +185,8 @@ function MysteryBoxTierCard({
         aria-label={tTierPopover("detailsAria", { name: tierName })}
         title={tTierPopover("detailsAria", { name: tierName })}
         className={cn(
-          "absolute top-1 left-1 z-10 inline-flex items-center justify-center rounded-md text-neutral-400 hover:text-gold-ink dark:hover:text-gold hover:bg-neutral-50/[0.06] active:bg-neutral-50/[0.1] transition-colors cursor-pointer min-w-7 min-h-7 pointer-coarse:min-w-8 pointer-coarse:min-h-8 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
-          isPinned && "text-gold-ink bg-neutral-50/[0.08] dark:text-gold",
+          "absolute top-1 left-1 z-10 inline-flex items-center justify-center rounded-md text-neutral-400 hover:text-gold-ink dark:hover:text-gold hover:bg-neutral-50/6 active:bg-neutral-50/10 transition-colors cursor-pointer min-w-7 min-h-7 pointer-coarse:min-w-8 pointer-coarse:min-h-8 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
+          isPinned && "text-gold-ink bg-neutral-50/8 dark:text-gold",
           disabled && "opacity-50 cursor-not-allowed",
         )}
       >
@@ -219,7 +219,7 @@ export function MysteryBoxSelector({
   };
 
   return (
-    <div className="flex flex-col gap-2 w-full animate-in fade-in slide-in-from-top-1 duration-200">
+    <div className="flex flex-col gap-2 w-full animate-in fade-in slide-in-from-top-1 duration-200 motion-reduce:animate-none">
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
         <span
           id="mystery-box-grid-label"

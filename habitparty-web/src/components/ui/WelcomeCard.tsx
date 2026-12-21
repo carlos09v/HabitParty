@@ -15,7 +15,7 @@ import { cn } from "@/utils";
 
 function getStatCellClasses(isInteractive: boolean, isActive: boolean): string {
   return cn(
-    "flex flex-col justify-center min-w-0 text-left px-3.5 py-2 transition-colors duration-150",
+    "flex flex-col justify-center min-w-0 text-left px-2.5 py-2 sm:px-3.5 transition-colors duration-150",
     isInteractive &&
       "cursor-pointer hover:bg-neutral-50/4 colorful:hover:bg-primary/8 colorful:dark:hover:bg-primary/16 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring",
     isActive &&
@@ -72,24 +72,24 @@ function WelcomeCardQuickActions({
           title={quickGuideTitle}
           aria-label={quickGuideAria}
           className={cn(
-            "w-8 h-8 rounded-lg border flex items-center justify-center transition-colors cursor-pointer focus:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
+            "w-8 h-8 pointer-coarse:min-w-10 pointer-coarse:min-h-10 rounded-lg border flex items-center justify-center transition-colors cursor-pointer focus:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
             isGuideOpen
               ? "bg-primary/12 dark:bg-primary/25 border-primary/45 dark:border-primary-light/45 text-primary dark:text-primary-light"
-              : "border-neutral-700/75 dark:border-white/10 text-neutral-400 hover:text-neutral-100 hover:border-neutral-500 dark:hover:border-white/20 hover:bg-neutral-50/[0.05]",
+              : "border-neutral-700/75 dark:border-white/10 text-neutral-400 hover:text-neutral-100 hover:border-neutral-500 dark:hover:border-white/20 hover:bg-neutral-50/5",
           )}
         >
-          <HelpCircle size={15} />
+          <HelpCircle size={15} aria-hidden="true" />
         </button>
       )}
       {isDismissible && (
         <button
           type="button"
           onClick={onRequestDismiss}
-          className="size-8 rounded-lg border border-transparent text-neutral-400 hover:text-danger-500 dark:hover:text-rose-400 hover:bg-danger-500/10 transition-colors cursor-pointer flex items-center justify-center focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-danger-500/40"
+          className="size-8 pointer-coarse:min-w-10 pointer-coarse:min-h-10 rounded-lg border border-transparent text-neutral-400 hover:text-danger-500 dark:hover:text-rose-400 hover:bg-danger-500/10 transition-colors cursor-pointer flex items-center justify-center focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-danger-500/40"
           title={hideForeverTitle}
           aria-label={hideForeverAria}
         >
-          <X size={16} />
+          <X size={16} aria-hidden="true" />
         </button>
       )}
     </div>
@@ -274,7 +274,7 @@ export function WelcomeCard({
           {/* Direita: Faixa hairline de KPIs + controles desktop */}
           <div className="flex items-center gap-2.5 shrink-0 min-w-0">
             {stats && stats.length > 0 && (
-              <div className="grid grid-cols-1 sm:grid-cols-3 xl:flex xl:items-stretch w-full xl:w-auto min-w-0 rounded-xl border border-neutral-700/70 dark:border-white/9 colorful:border-primary/20 colorful:dark:border-primary-light/18 divide-y sm:divide-y-0 sm:divide-x divide-neutral-700/70 dark:divide-white/9 colorful:divide-primary/18 colorful:dark:divide-primary-light/16 overflow-hidden">
+              <div className="grid grid-cols-3 xl:flex xl:items-stretch w-full xl:w-auto min-w-0 rounded-xl border border-neutral-700/70 dark:border-white/9 colorful:border-primary/20 colorful:dark:border-primary-light/18 divide-x divide-neutral-700/70 dark:divide-white/9 colorful:divide-primary/18 colorful:dark:divide-primary-light/16 overflow-hidden">
                 {stats.map((stat) => {
                   const Icon = stat.icon;
                   const isInteractive = typeof stat.onClick === "function";
@@ -305,7 +305,7 @@ export function WelcomeCard({
                         {stat.value}
                       </span>
                       {stat.hint && (
-                        <span className="mt-0.5 text-label-g text-neutral-400 truncate max-w-[175px]">
+                        <span className="hidden sm:block mt-0.5 text-label-g text-neutral-400 truncate max-w-[175px]">
                           {stat.hint}
                         </span>
                       )}
@@ -413,14 +413,14 @@ export function WelcomeCard({
                 type="button"
                 onClick={guidePopover.close}
                 aria-label={t("quickGuideCloseAria")}
-                className="w-7 h-7 rounded-lg text-neutral-400 hover:text-neutral-100 hover:bg-white/10 flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                className="w-7 h-7 pointer-coarse:min-w-10 pointer-coarse:min-h-10 rounded-lg text-neutral-400 hover:text-neutral-100 hover:bg-neutral-50/8 flex items-center justify-center transition-colors cursor-pointer shrink-0 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
               >
-                <X size={14} />
+                <X size={14} aria-hidden="true" />
               </button>
             </div>
 
             {resolvedBullets.length > 0 && (
-              <ul className="flex flex-col gap-2 text-xs text-neutral-200 list-none p-0 m-0 pt-2 border-t border-neutral-700/70 dark:border-white/[0.08]">
+              <ul className="flex flex-col gap-2 text-xs text-neutral-200 list-none p-0 m-0 pt-2 border-t border-neutral-700/70 dark:border-white/8">
                 {resolvedBullets.map((bullet) => (
                   <li
                     key={bullet}

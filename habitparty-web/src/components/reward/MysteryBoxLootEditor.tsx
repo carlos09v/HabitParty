@@ -1,6 +1,6 @@
 import { Clock, Dices, Package, Store } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { type MutableRefObject, useMemo, useState } from "react";
+import { type MutableRefObject, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { IconPickerPopover } from "@/components/ui/IconPickerPopover";
 import { Input } from "@/components/ui/Input";
@@ -75,6 +75,12 @@ export function MysteryBoxLootEditor({
   const [draftMinutesBySlot, setDraftMinutesBySlot] = useState<
     [string | null, string | null, string | null]
   >([null, null, null]);
+
+  // Limpa rascunhos locais de minutos ao trocar de tier para refletir o novo maxCap imediatamente
+  // biome-ignore lint/correctness/useExhaustiveDependencies: reset intencional disparado apenas na troca de packageLevel
+  useEffect(() => {
+    setDraftMinutesBySlot([null, null, null]);
+  }, [packageLevel]);
 
   const { storeCandidates, hasAnyStoreRewards } = useMemo(() => {
     const eligibleRegular = existingRewards.filter((r) => {
@@ -185,7 +191,7 @@ export function MysteryBoxLootEditor({
   };
 
   return (
-    <div className="flex flex-col gap-2.5 p-3 rounded-xl bg-background border border-neutral-700 dark:bg-surface/30 dark:border-white/10 animate-in fade-in duration-150">
+    <div className="flex flex-col gap-2.5 p-3 rounded-xl bg-background border border-neutral-700 dark:bg-surface/30 dark:border-white/10 animate-in fade-in duration-150 motion-reduce:animate-none">
       {/* Cabeçalho + Presets de Estilo de Vida */}
       <div className="flex flex-col gap-2">
         <div className="flex items-center justify-between gap-2 flex-wrap">
@@ -240,7 +246,7 @@ export function MysteryBoxLootEditor({
                 type="button"
                 disabled={disabled}
                 onClick={() => handleSelectPreset(preset.id)}
-                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-neutral-700/75 bg-card hover:bg-primary/10 hover:border-primary/35 hover:text-primary dark:border-white/10 dark:bg-white/[0.04] dark:hover:bg-primary/15 dark:hover:border-primary/40 dark:hover:text-primary-light text-neutral-200 text-tiny font-semibold transition-colors cursor-pointer disabled:opacity-50"
+                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-neutral-700/75 bg-card hover:bg-primary/10 hover:border-primary/35 hover:text-primary dark:border-white/10 dark:bg-white/4 dark:hover:bg-primary/15 dark:hover:border-primary/40 dark:hover:text-primary-light text-neutral-200 text-tiny font-semibold transition-colors cursor-pointer disabled:opacity-50"
               >
                 <PresetIcon size={11} className="shrink-0" aria-hidden="true" />
                 <span>{t(`presets.${preset.id}`)}</span>
@@ -307,7 +313,7 @@ export function MysteryBoxLootEditor({
                       "px-2 py-0.5 rounded-md text-label-g font-semibold border transition-colors cursor-pointer",
                       !isTimeBased
                         ? "bg-primary/12 border-primary/40 text-primary dark:bg-primary/20 dark:text-primary-light"
-                        : "bg-surface dark:bg-white/[0.04] border-neutral-700/75 dark:border-white/10 text-neutral-400 hover:text-neutral-200",
+                        : "bg-surface dark:bg-white/4 border-neutral-700/75 dark:border-white/10 text-neutral-400 hover:text-neutral-200",
                     )}
                   >
                     {t("modeSingleUse")}
@@ -328,7 +334,7 @@ export function MysteryBoxLootEditor({
                       "px-2 py-0.5 rounded-md text-label-g font-semibold border transition-colors cursor-pointer inline-flex items-center gap-1",
                       isTimeBased
                         ? "bg-emerald-500/12 border-emerald-500/40 text-emerald-800 dark:bg-emerald-500/15 dark:border-emerald-500/45 dark:text-emerald-300"
-                        : "bg-surface dark:bg-white/[0.04] border-neutral-700/75 dark:border-white/10 text-neutral-400 hover:text-neutral-200",
+                        : "bg-surface dark:bg-white/4 border-neutral-700/75 dark:border-white/10 text-neutral-400 hover:text-neutral-200",
                     )}
                   >
                     <Clock size={10} aria-hidden="true" />
@@ -354,10 +360,10 @@ export function MysteryBoxLootEditor({
                   }}
                   disabled={disabled}
                   title={t("iconPickerTitle")}
-                  className="h-[36px] px-2.5"
+                  className="h-9 px-2.5"
                 />
 
-                <div className="flex-1 min-w-[140px]">
+                <div className="flex-1 min-w-35">
                   <Input
                     ref={(el) => {
                       if (slotInputRefs) {
@@ -386,7 +392,7 @@ export function MysteryBoxLootEditor({
                     maxLength={MAX_SLOT_NAME_LENGTH}
                     disabled={disabled}
                     required
-                    className="h-[36px] text-xs"
+                    className="h-9 text-xs"
                   />
                 </div>
 
@@ -451,7 +457,7 @@ export function MysteryBoxLootEditor({
                       }}
                       compact
                       disabled={disabled}
-                      className="h-[36px] text-xs font-mono font-semibold tabular-nums text-center"
+                      className="h-9 text-xs font-mono font-semibold tabular-nums text-center"
                       title={t("minutesMaxHint", { max: maxCap })}
                     />
                   </div>

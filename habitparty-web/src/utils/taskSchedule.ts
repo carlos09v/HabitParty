@@ -179,6 +179,31 @@ export function isTodoTimeOverdueToday(
   );
 }
 
+/**
+ * Verifica se existe algum Afazer pendente agendado para `dateIso` com horário definido
+ * (`dueTime`, `startTime` ou `dueEndTime`), usado para ativar o ticker de minuto somente quando necessário.
+ */
+export function hasTimedTodoOnDate(
+  tasks: ReadonlyArray<{
+    type?: string;
+    taskType?: string;
+    completed?: boolean;
+    dueDate?: string | null;
+    dueTime?: string | null;
+    startTime?: string | null;
+    dueEndTime?: string | null;
+  }>,
+  dateIso: string,
+): boolean {
+  return tasks.some(
+    (task) =>
+      normalizeTaskType(task) === "todo" &&
+      !task.completed &&
+      task.dueDate?.split("T")[0] === dateIso &&
+      Boolean(task.dueTime || task.startTime || task.dueEndTime),
+  );
+}
+
 interface DueDateCoreEvaluation {
   diffDays: number;
   targetWeekday: number;

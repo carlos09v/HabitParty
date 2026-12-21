@@ -89,10 +89,10 @@ export function FriendCodeCard({
   return (
     <section
       className={cn(
-        "flex flex-col justify-between gap-4",
+        "@container flex flex-col justify-between gap-4",
         isCard
-          ? "app-card rounded-2xl p-5 lg:flex-row lg:items-center"
-          : "rounded-xl border border-neutral-700/75 dark:border-white/[0.09] bg-surface/55 dark:bg-white/[0.03] p-4 sm:flex-row sm:items-center",
+          ? "app-card rounded-2xl p-5 @3xl:flex-row @3xl:items-center"
+          : "rounded-xl border border-neutral-700/75 dark:border-white/[0.09] bg-surface/55 dark:bg-white/[0.03] p-4 @2xl:flex-row @2xl:items-center",
       )}
     >
       {leadingIcon ? (
@@ -104,7 +104,7 @@ export function FriendCodeCard({
         textBlock
       )}
 
-      <div className="flex flex-wrap items-center gap-2 shrink-0">
+      <div className="flex flex-wrap items-center gap-2 min-w-0">
         <code
           className={cn(
             "bg-background border border-neutral-700/80 dark:border-white/14 font-mono font-semibold tabular-nums tracking-wider text-gold-ink dark:text-gold select-all",

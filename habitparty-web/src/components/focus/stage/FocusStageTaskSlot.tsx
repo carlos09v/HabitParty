@@ -269,11 +269,11 @@ function LinkedTaskBar({
   return (
     <div
       className={cn(
-        "relative overflow-hidden w-full min-h-[38px] rounded-lg border bg-card dark:bg-surface/60 px-2.5 py-1 flex items-center justify-between gap-2",
+        "relative overflow-hidden w-full min-h-[38px] rounded-lg border bg-card dark:bg-surface/60 px-2.5 py-1 flex flex-wrap items-center justify-between gap-2",
         borderClassName,
       )}
     >
-      <div className="flex items-center gap-1.5 min-w-0 flex-1">
+      <div className="flex items-center gap-1.5 min-w-[140px] flex-1">
         <ListTodo
           size={13}
           className="text-primary dark:text-primary-light shrink-0"
@@ -326,7 +326,7 @@ function LinkedTaskBar({
         )}
       </div>
 
-      <div className="flex items-center gap-1.5 shrink-0">
+      <div className="flex items-center gap-1.5 shrink-0 ml-auto">
         {taskId && (
           <button
             type="button"

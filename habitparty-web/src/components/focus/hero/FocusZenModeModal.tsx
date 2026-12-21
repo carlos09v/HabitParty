@@ -149,7 +149,7 @@ export function FocusZenModeModal({
       onCancel={dialogEventHandlers.onCancel}
       onKeyDown={dialogEventHandlers.onKeyDown}
       className={cn(
-        "hp-dialog-modal fixed inset-0 w-screen h-dvh open:flex flex-col justify-between p-4 sm:p-10 md:p-12 overflow-y-auto overscroll-contain custom-scrollbar select-none animate-in fade-in duration-200 transition-colors",
+        "hp-dialog-modal fixed inset-0 w-screen h-dvh open:flex flex-col justify-between p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-10 md:p-12 overflow-y-auto overscroll-contain custom-scrollbar select-none animate-in fade-in duration-200 transition-colors",
         isDimmed
           ? "zen-dimmed-dark bg-background"
           : "bg-surface dark:bg-background",
@@ -205,7 +205,7 @@ export function FocusZenModeModal({
           </div>
         </div>
 
-        <div className="flex items-center gap-2 sm:gap-3 shrink-0 ml-auto">
+        <div className="flex flex-wrap items-center justify-end gap-2 sm:gap-3 shrink-0 ml-auto">
           <span className="text-tiny text-neutral-400 hidden md:inline">
             {t.rich("pressEscHint", {
               kbd: (chunks) => (

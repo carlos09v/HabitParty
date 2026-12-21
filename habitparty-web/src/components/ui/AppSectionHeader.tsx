@@ -40,7 +40,7 @@ export function AppSectionHeader({
         {children}
       </div>
       {actions && (
-        <div className="flex items-center gap-2 shrink-0 flex-wrap">
+        <div className="flex items-center gap-2 max-w-full min-w-0 flex-wrap">
           {actions}
         </div>
       )}

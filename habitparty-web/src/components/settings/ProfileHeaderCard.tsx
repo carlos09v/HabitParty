@@ -73,13 +73,13 @@ export function ProfileHeaderCard({ initialUser }: ProfileHeaderCardProps) {
               presetId={previewUrl ? null : user?.avatarPreset}
             />
 
-            <div className="absolute inset-0 rounded-full bg-black/65 flex flex-col items-center justify-center text-white opacity-0 group-hover:opacity-100 transition-opacity z-20">
+            <div className="absolute inset-0 rounded-full bg-black/65 flex flex-col items-center justify-center text-white opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity z-20">
               <ExternalLink
                 size={20}
                 className="text-white"
                 aria-hidden="true"
               />
-              <span className="text-tiny font-bold mt-1 text-white">
+              <span className="text-label-g font-bold mt-1 text-white">
                 {t("viewProfile")}
               </span>
             </div>
@@ -120,12 +120,12 @@ export function ProfileHeaderCard({ initialUser }: ProfileHeaderCardProps) {
           )}
 
           {user?.email && (
-            <p className="text-tiny text-neutral-400 max-w-full break-all">
+            <p className="text-label-g text-neutral-400 max-w-full break-all">
               {user.email}
             </p>
           )}
 
-          <div className="inline-flex flex-wrap items-center rounded-xl border border-neutral-700/75 dark:border-white/[0.09] bg-surface/55 dark:bg-white/[0.025] divide-x divide-neutral-700/70 dark:divide-white/[0.09] mt-2 justify-center sm:justify-start">
+          <div className="inline-flex flex-wrap items-center gap-y-1 sm:gap-y-0 rounded-xl border border-neutral-700/75 dark:border-white/[0.09] bg-surface/55 dark:bg-white/[0.025] sm:divide-x divide-neutral-700/70 dark:divide-white/[0.09] mt-2 justify-center sm:justify-start">
             <div className="flex items-center gap-1.5 px-3 py-1.5 text-xs text-neutral-200">
               <Award
                 size={14}
@@ -148,7 +148,7 @@ export function ProfileHeaderCard({ initialUser }: ProfileHeaderCardProps) {
               </span>
               <span>{isGamified ? t("coinsLabel") : t("creditsLabel")}</span>
               {!isGamified && (user?.currentCoins ?? 0) > 0 && (
-                <span className="font-mono text-tiny font-medium text-sky-700 dark:text-sky-300 tabular-nums">
+                <span className="font-mono text-label-g font-medium text-sky-700 dark:text-sky-300 tabular-nums">
                   ({formatCreditsLeisureEquivalence(user?.currentCoins ?? 0)})
                 </span>
               )}
@@ -187,6 +187,7 @@ export function ProfileHeaderCard({ initialUser }: ProfileHeaderCardProps) {
           onClick={() => fileInputRef.current?.click()}
           {...dropzoneHandlers}
           disabled={isPending}
+          aria-busy={isPending || undefined}
           className={cn(
             "w-full md:w-56 rounded-xl border-2 border-dashed transition-colors cursor-pointer flex flex-col items-center justify-center text-center group/drop select-none p-4 gap-1.5",
             "outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",

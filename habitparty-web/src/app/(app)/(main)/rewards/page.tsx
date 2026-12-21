@@ -28,13 +28,17 @@ export default async function RewardsPage({ searchParams }: RewardsPageProps) {
   const resolvedSearchParams = searchParams ? await searchParams : {};
   const shouldOpenCreate = resolvedSearchParams.create === "true";
 
-  const [{ rewards: initialRewards }, rawInventory, user, cookieStore] =
-    await Promise.all([
-      getRewardsData(),
-      getRawInventoryItems(),
-      getCurrentUser(),
-      cookies(),
-    ]);
+  const [
+    { rewards: initialRewards, error: initialLoadError },
+    rawInventory,
+    user,
+    cookieStore,
+  ] = await Promise.all([
+    getRewardsData(),
+    getRawInventoryItems(),
+    getCurrentUser(),
+    cookies(),
+  ]);
 
   const initialViewMode = readViewModeFromCookieStore(cookieStore, "rewards");
 
@@ -71,6 +75,7 @@ export default async function RewardsPage({ searchParams }: RewardsPageProps) {
       <PageWrapper className="p-3.5 sm:p-4 md:px-5 md:py-4 gap-3.5 sm:gap-4">
         <RewardsContainer
           initialRewards={initialRewards}
+          initialLoadError={Boolean(initialLoadError)}
           initialOwnedCounts={initialOwnedCounts}
           initialBackpackCount={initialBackpackCount}
           initialCoins={user?.currentCoins ?? 0}

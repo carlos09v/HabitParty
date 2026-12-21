@@ -280,6 +280,8 @@ export interface TasksBoardModalsProps {
   focusActivities?: FocusActivity[];
   onToggleColumnFocusVisibility?: (column: BoardColumn) => void;
   resolveLinkedFocusActivity?: (task: Task) => FocusActivity | undefined;
+  defaultColumnId?: string;
+  findLiveTask?: (taskId: string) => { task: Task; columnId?: string } | null;
 }
 
 export interface RoutineBoardProps {

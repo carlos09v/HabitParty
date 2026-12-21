@@ -117,7 +117,7 @@ export async function PartyWidget({
                 <li key={connection.friendshipId}>
                   <Link
                     href={`/profile/${encodeURIComponent(friend.username)}`}
-                    className="flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 border border-transparent hover:bg-neutral-50/[0.04] hover:border-neutral-600/40 dark:hover:border-white/10 transition-colors group focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+                    className="flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 border border-transparent hover:bg-neutral-50/4 hover:border-neutral-600/40 dark:hover:border-white/10 transition-colors group focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
                   >
                     <div className="flex items-center gap-2 min-w-0">
                       <UserAvatar

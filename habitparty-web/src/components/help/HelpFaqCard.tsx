@@ -1,4 +1,4 @@
-import { ArrowUpRight, ChevronDown } from "lucide-react";
+import { ArrowRight, ChevronDown } from "lucide-react";
 import Link from "next/link";
 import { useId } from "react";
 import { APP_ACTION_SECONDARY } from "@/components/ui/appActionStyles";
@@ -11,6 +11,7 @@ interface HelpFaqCardProps {
   showCategoryBadge: boolean;
   categoryLabel: string;
   tagsLabel: string;
+  formatTagAriaLabel: (tag: string) => string;
   onToggle: (id: string) => void;
   onSelectTag: (tag: string) => void;
 }
@@ -21,6 +22,7 @@ export function HelpFaqCard({
   showCategoryBadge,
   categoryLabel,
   tagsLabel,
+  formatTagAriaLabel,
   onToggle,
   onSelectTag,
 }: HelpFaqCardProps) {
@@ -42,7 +44,7 @@ export function HelpFaqCard({
           onClick={() => onToggle(faq.id)}
           className="w-full text-left p-4 sm:p-5 flex items-start justify-between gap-4 cursor-pointer hover:bg-neutral-50/4 transition-colors select-none outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring"
           aria-expanded={isExpanded}
-          aria-controls={panelId}
+          aria-controls={isExpanded ? panelId : undefined}
         >
           <span className="flex items-start gap-3 min-w-0 flex-1">
             <span
@@ -59,14 +61,20 @@ export function HelpFaqCard({
                 {faq.question}
               </span>
               {showCategoryBadge && categoryLabel && (
-                <span className="text-label-g font-semibold px-2 py-0.5 rounded-md bg-primary/10 text-primary border border-primary/25 dark:bg-primary/20 dark:text-primary-light dark:border-primary-light/30">
-                  {categoryLabel}
-                </span>
+                <>
+                  <span className="sr-only">, </span>
+                  <span className="text-label-g font-semibold px-2 py-0.5 rounded-md bg-primary/10 text-primary border border-primary/25 dark:bg-primary/20 dark:text-primary-light dark:border-primary-light/30">
+                    {categoryLabel}
+                  </span>
+                </>
               )}
               {faq.highlightBadge && (
-                <span className="text-label-g font-semibold px-2 py-0.5 rounded-md bg-amber-500/12 dark:bg-gold/12 text-gold-ink dark:text-gold border border-amber-500/35 dark:border-gold/30">
-                  {faq.highlightBadge}
-                </span>
+                <>
+                  <span className="sr-only">, </span>
+                  <span className="text-label-g font-semibold px-2 py-0.5 rounded-md bg-amber-500/12 dark:bg-gold/12 text-gold-ink dark:text-gold border border-amber-500/35 dark:border-gold/30">
+                    {faq.highlightBadge}
+                  </span>
+                </>
               )}
             </span>
           </span>
@@ -74,15 +82,14 @@ export function HelpFaqCard({
       </h3>
 
       {isExpanded && (
-        <section
+        <div
           id={panelId}
-          aria-labelledby={buttonId}
           className="px-4 pb-5 sm:px-5 sm:pb-5 pt-3.5 text-neutral-300 text-body-s flex flex-col gap-3.5 border-t border-neutral-700/70 dark:border-white/8 animate-in fade-in duration-150 motion-reduce:animate-none"
         >
           <p className="editorial-prose leading-relaxed">{faq.answer}</p>
 
           {faq.bullets && faq.bullets.length > 0 && (
-            <ul className="editorial-prose flex flex-col gap-2 list-disc list-inside bg-surface/65 dark:bg-white/3 p-4 rounded-lg border border-neutral-700/65 dark:border-white/8 text-neutral-200">
+            <ul className="editorial-prose flex flex-col gap-2 list-disc list-outside bg-surface/65 dark:bg-white/3 py-4 pr-4 pl-8 rounded-lg border border-neutral-700/65 dark:border-white/8 text-neutral-200">
               {faq.bullets.map((bullet) => (
                 <li key={bullet} className="leading-relaxed">
                   {bullet}
@@ -101,8 +108,9 @@ export function HelpFaqCard({
                   <button
                     key={tag}
                     type="button"
+                    aria-label={formatTagAriaLabel(tag)}
                     onClick={() => onSelectTag(tag)}
-                    className="text-label-g px-2 py-0.5 rounded-md bg-surface/80 dark:bg-white/5 hover:bg-primary/12 dark:hover:bg-primary/20 hover:text-primary dark:hover:text-primary-light text-neutral-300 border border-neutral-700/75 dark:border-white/10 transition-colors cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+                    className="inline-flex items-center min-h-6 pointer-coarse:min-h-9 text-label-g px-2.5 py-1 rounded-md bg-surface/80 dark:bg-white/5 hover:bg-primary/12 dark:hover:bg-primary/20 hover:text-primary dark:hover:text-primary-light text-neutral-300 border border-neutral-700/75 dark:border-white/10 transition-colors cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
                   >
                     #{tag}
                   </button>
@@ -118,15 +126,15 @@ export function HelpFaqCard({
                 className={cn(APP_ACTION_SECONDARY, "group")}
               >
                 <span>{faq.actionLink.label}</span>
-                <ArrowUpRight
+                <ArrowRight
                   size={13}
                   aria-hidden="true"
-                  className="group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform motion-reduce:transform-none"
+                  className="group-hover:translate-x-0.5 transition-transform motion-reduce:transform-none"
                 />
               </Link>
             )}
           </div>
-        </section>
+        </div>
       )}
     </article>
   );

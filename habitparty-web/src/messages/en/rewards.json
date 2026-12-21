@@ -65,6 +65,9 @@
     "upgradeLimitTitle": "You reached the free plan limit. Upgrade to Premium to create up to 50 cards!",
     "upgradeLimitButton": "Limit (Go Premium)",
     "limitReachedShort": "Limit reached",
+    "loadErrorTitle": "Could not load your rewards",
+    "loadErrorDescription": "An error occurred while fetching showcase items from the server. Try refreshing again.",
+    "retryButton": "Try again",
     "addDebtButton": "Debt",
     "addDebtTitle": "Log a disposable debt (does not count toward card quota)",
     "debtLimitReachedTitle": "Maximum limit of {max} active debts reached. Pay off a debt to log another.",
@@ -532,7 +535,7 @@
   },
   "mysteryBox": {
     "levelLabel": "Mystery Box Level",
-    "hoverHint": "(tap or hover to view drop rates)",
+    "hoverHint": "(hover or tap the ? icon to view drop rates)",
     "raritiesCount": "4 Rarities",
     "lootEditor": {
       "title": "Customize Box Prizes",
@@ -773,7 +776,8 @@
     "batchCreateSuccess": "Created and grouped {count} packages for \"{title}\"!",
     "defaultMysteryBoxTitle": "Basic Mystery Box",
     "defaultMysteryBoxTitleProductivity": "Essential Break Draw",
-    "mysteryBoxPackageRequiredProductivity": "Break Draw requires a selected tier level."
+    "mysteryBoxPackageRequiredProductivity": "Break Draw requires a selected tier level.",
+    "slotNameRequired": "Enter a prize name for slot {slot}."
   },
   "actions": {
     "communicationError": "Internal server communication error.",

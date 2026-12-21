@@ -2,6 +2,7 @@ import {
   ALL_WEEK_DAYS,
   normalizeTaskDifficulty,
   normalizeTaskType,
+  WEEKDAYS_ONLY,
 } from "@/constants/task";
 import type { AppLocale } from "@/i18n/config";
 import type { WeeklyCalendarTaskSummary } from "@/types/dashboard";
@@ -12,13 +13,16 @@ import type {
   CreateTaskDTO,
   HabitImportance,
   HabitImportanceOption,
+  HabitTypeOption,
   Task,
+  TaskDifficultyOption,
   TaskPriorityOption,
   TaskResponseDTO,
   TaskType,
   TaskTypeOption,
   UpdateTaskDTO,
 } from "@/types/task";
+import type { InitialTaskFormData } from "@/types/task-ui";
 import type { WorkspaceResponseDTO } from "@/types/workspace";
 import {
   getDateKeyInTimeZone,
@@ -1213,4 +1217,117 @@ export function removeTaskFromColumns(
     };
   });
   return changed ? nextColumns : columns;
+}
+
+export interface BuildQuickAddFormFieldsOptions {
+  title: string;
+  taskType: TaskTypeOption;
+  timeZone?: string | null;
+  now?: Date;
+  // Habit defaults
+  habitType?: HabitTypeOption;
+  importanceType?: HabitImportanceOption;
+  resetCounter?: "DAILY" | "WEEKLY";
+  // Daily defaults
+  dailyFreq?: "DAILY" | "WEEKDAYS";
+  // Shared / Todo defaults
+  difficulty?: TaskDifficultyOption;
+  dueDate?: string;
+  dueTime?: string;
+  dueOffset?: number | null;
+}
+
+/**
+ * Fonte única de verdade para montar `extraPayload` (criação rápida otimista)
+ * e `initialValues` (transição para o modal detalhado), compartilhada entre
+ * `DashboardQuickAddBar` e `RoutineQuickAddForm`.
+ */
+export function buildQuickAddFormFields(
+  options: BuildQuickAddFormFieldsOptions,
+): {
+  extraPayload: Partial<CreateTaskDTO>;
+  initialValues: InitialTaskFormData;
+} {
+  const {
+    title,
+    taskType,
+    timeZone,
+    now = new Date(),
+    habitType = "POSITIVE",
+    importanceType = "NORMAL",
+    resetCounter = "DAILY",
+    dailyFreq = "DAILY",
+    difficulty = "MEDIUM",
+    dueDate,
+    dueTime = "",
+    dueOffset = null,
+  } = options;
+
+  if (taskType === "HABIT") {
+    return {
+      extraPayload: {
+        habitType,
+        resetCounter,
+        importanceType,
+        difficulty: "EASY",
+      },
+      initialValues: {
+        title,
+        taskType,
+        habitType,
+        importanceType,
+        resetCounter,
+      },
+    };
+  }
+
+  if (taskType === "DAILY") {
+    const startDate = getTodayDateString(now, timeZone);
+    const repeatType = dailyFreq === "WEEKDAYS" ? "WEEKLY" : "DAILY";
+    const daysOfWeek =
+      dailyFreq === "WEEKDAYS" ? [...WEEKDAYS_ONLY] : [...ALL_WEEK_DAYS];
+    return {
+      extraPayload: {
+        startDate,
+        repeatType,
+        repeatEvery: 1,
+        daysOfWeek,
+        difficulty,
+      },
+      initialValues: {
+        title,
+        taskType,
+        difficulty,
+        repeatType,
+        daysOfWeek,
+        startDate,
+        repeatEvery: 1,
+      },
+    };
+  }
+
+  const resolvedDueDate =
+    dueDate ??
+    (() => {
+      const resolvedOffset =
+        dueOffset !== null ? dueOffset : dueTime ? 0 : null;
+      return resolvedOffset !== null
+        ? getOffsetDateString(resolvedOffset, now, timeZone)
+        : undefined;
+    })();
+
+  return {
+    extraPayload: {
+      difficulty,
+      ...(resolvedDueDate ? { dueDate: resolvedDueDate } : {}),
+      ...(dueTime ? { dueTime } : {}),
+    },
+    initialValues: {
+      title,
+      taskType,
+      difficulty,
+      dueDate: resolvedDueDate,
+      dueTime: dueTime || undefined,
+    },
+  };
 }

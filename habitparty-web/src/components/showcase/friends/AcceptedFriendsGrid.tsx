@@ -70,7 +70,7 @@ export function AcceptedFriendsGrid({
                       type="button"
                       onClick={() => setFilterQuery("")}
                       aria-label={t("clearSearchAria")}
-                      className="p-1 rounded-md text-neutral-400 hover:text-neutral-100 cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+                      className="min-w-6 min-h-6 pointer-coarse:min-w-10 pointer-coarse:min-h-10 flex items-center justify-center p-1 rounded-md text-neutral-400 hover:text-neutral-100 cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
                     >
                       <X size={13} aria-hidden="true" />
                     </button>
@@ -81,6 +81,12 @@ export function AcceptedFriendsGrid({
           ) : undefined
         }
       />
+
+      {filterQuery.trim().length > 0 && (
+        <p className="sr-only" aria-live="polite" aria-atomic="true">
+          {t("filterResultsStatus", { count: filteredFriends.length })}
+        </p>
+      )}
 
       {friends.length === 0 ? (
         <div className="rounded-xl border border-dashed border-neutral-600/80 dark:border-white/15 bg-surface/40 dark:bg-white/[0.02] p-6 text-center flex flex-col items-center gap-2">

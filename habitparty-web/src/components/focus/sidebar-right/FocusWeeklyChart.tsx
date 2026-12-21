@@ -117,7 +117,7 @@ export function FocusWeeklyChart({
       </output>
 
       {/* Header com Título (<h3>) e Navegador de Semanas */}
-      <div className="flex items-center justify-between gap-2 w-full min-w-0">
+      <div className="flex flex-wrap items-center justify-between gap-2 w-full min-w-0">
         <div className="flex items-center gap-1.5 text-neutral-300 shrink-0">
           <BarChart2
             size={15}
@@ -343,7 +343,7 @@ export function FocusWeeklyChart({
                 type="button"
                 onClick={() => setSelectedIndex(null)}
                 aria-label={t("clearDayFilter")}
-                className="p-0.5 rounded text-neutral-400 hover:text-neutral-100 hover:bg-neutral-50/6 transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+                className="min-w-6 min-h-6 pointer-coarse:min-w-9 pointer-coarse:min-h-9 inline-flex items-center justify-center rounded text-neutral-400 hover:text-neutral-100 hover:bg-neutral-50/6 transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
               >
                 <X size={12} aria-hidden="true" />
               </button>

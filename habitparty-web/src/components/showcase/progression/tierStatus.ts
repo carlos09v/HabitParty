@@ -21,7 +21,7 @@ const PYRAMID_ROW_STATUS_CLASSES: Record<TierStatus, string> = {
   unlocked:
     "border-neutral-700/80 dark:border-white/[0.1] bg-surface/65 dark:bg-white/[0.03] hover:border-neutral-500 dark:hover:border-white/25",
   locked:
-    "border-neutral-700/55 dark:border-white/[0.07] bg-surface/35 dark:bg-white/[0.015] opacity-85 hover:opacity-100 hover:border-neutral-600 dark:hover:border-white/20",
+    "border-neutral-700/65 dark:border-white/[0.08] bg-surface/40 dark:bg-white/[0.02] hover:border-neutral-500 dark:hover:border-white/20",
 };
 
 export function getPyramidRowClass(
@@ -35,7 +35,7 @@ export function getPyramidRowClass(
       : PYRAMID_ROW_STATUS_CLASSES[status];
 
   return cn(
-    "w-[var(--mobile-w)] sm:w-[var(--desktop-w)] rounded-xl border transition-colors duration-150 flex items-center justify-between gap-2 px-2.5 py-2 sm:px-3.5 sm:py-2.5",
+    "w-full @lg:w-(--mobile-w) @2xl:w-(--desktop-w) rounded-xl border transition-colors duration-150 flex items-center justify-between gap-2 px-2.5 py-2 sm:px-3.5 sm:py-2.5",
     baseClass,
     isSelected &&
       (status === "current"

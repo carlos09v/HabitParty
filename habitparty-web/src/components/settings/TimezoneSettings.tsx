@@ -123,7 +123,7 @@ export function TimezoneSettings({
             className="shrink-0 text-primary dark:text-primary-light"
             aria-hidden="true"
           />
-          <div className="text-body-s text-neutral-200">
+          <div className="text-body-s text-neutral-200 min-w-0 wrap-break-word">
             <span className="font-semibold">{t("activeLabel")}</span>
             <span className="font-mono font-semibold text-neutral-50">
               {persistedTimezone}
@@ -151,7 +151,7 @@ export function TimezoneSettings({
         onSelectTimezone={(tz) => setField("timezone", tz)}
       />
 
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-neutral-700/75 dark:border-white/9 pt-4">
         <p
           className={cn(
             "text-xs flex items-start gap-1.5 leading-relaxed",

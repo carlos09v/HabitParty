@@ -153,7 +153,7 @@ export function RewardGoalBanner({
             disabled={!canRedeemNow || isRedeeming}
             title={isBackpackFull ? backpackFullTooltip : undefined}
             onClick={() => onRedeem(reward)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-emerald-500/45 bg-emerald-500/15 hover:bg-emerald-500/25 text-success-300 dark:text-emerald-300 text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 pointer-coarse:min-h-10 rounded-lg border border-emerald-500/45 bg-emerald-500/15 hover:bg-emerald-500/25 text-success-300 dark:text-emerald-300 text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
           >
             {isRedeeming ? (
               <Loader2
@@ -178,7 +178,7 @@ export function RewardGoalBanner({
           <button
             type="button"
             onClick={onFocusVariant}
-            className="inline-flex items-center px-2.5 py-1 rounded-lg border border-neutral-600/80 dark:border-white/15 bg-surface/70 hover:bg-surface-hover dark:bg-white/6 dark:hover:bg-white/10 text-neutral-200 text-tiny font-semibold transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+            className="inline-flex items-center px-2.5 py-1 pointer-coarse:min-h-10 rounded-lg border border-neutral-600/80 dark:border-white/15 bg-surface/70 hover:bg-surface-hover dark:bg-white/6 dark:hover:bg-white/10 text-neutral-200 text-tiny font-semibold transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
           >
             {t("selectTierButton")}
           </button>
@@ -190,7 +190,7 @@ export function RewardGoalBanner({
           onClick={onClearGoal}
           title={t("clearTitle")}
           aria-label={t("clearAria")}
-          className="size-7 rounded-lg border border-transparent text-neutral-400 hover:text-danger-500 dark:hover:text-rose-400 hover:bg-danger-500/10 flex items-center justify-center transition-colors cursor-pointer disabled:opacity-50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+          className="size-7 pointer-coarse:min-w-10 pointer-coarse:min-h-10 rounded-lg border border-transparent text-neutral-400 hover:text-danger-500 dark:hover:text-rose-400 hover:bg-danger-500/10 flex items-center justify-center transition-colors cursor-pointer disabled:opacity-50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
         >
           {isUpdatingGoal ? (
             <Loader2

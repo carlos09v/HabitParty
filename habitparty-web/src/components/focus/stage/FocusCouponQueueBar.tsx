@@ -278,7 +278,7 @@ export function FocusCouponQueueBar({
 
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-2 min-h-[38px] px-2.5 py-1.5 rounded-lg border border-primary/30 bg-primary/[0.06] dark:bg-primary/10 min-w-0 lg:col-span-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 min-h-[38px] px-2.5 py-1.5 rounded-lg border border-primary/30 bg-primary/6 dark:bg-primary/10 min-w-0 lg:col-span-2">
         <div className="flex items-center gap-2 min-w-0 flex-1">
           <ListChecks
             size={13}
@@ -348,13 +348,13 @@ export function FocusCouponQueueBar({
             </span>
           )}
         </div>
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="flex flex-wrap items-center gap-1.5 shrink-0">
           {activeQueueSafeUrl && (
             <a
               href={activeQueueSafeUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-primary/35 bg-primary/15 text-primary dark:text-primary-light hover:bg-primary/25 text-label-g font-semibold transition-colors outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+              className="inline-flex items-center gap-1 px-2 py-1 pointer-coarse:min-h-9 rounded-md border border-primary/35 bg-primary/15 text-primary dark:text-primary-light hover:bg-primary/25 text-label-g font-semibold transition-colors outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
             >
               <ExternalLink size={11} aria-hidden="true" />
               <span>{t("couponQueueOpenLink")}</span>
@@ -365,7 +365,7 @@ export function FocusCouponQueueBar({
               type="button"
               disabled={isCompletingQueueItem || isSelectingNextQueueItem}
               onClick={handleMarkCompleted}
-              className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-emerald-500/40 bg-emerald-500/12 text-success-300 dark:text-emerald-300 hover:bg-emerald-500/20 text-label-g font-semibold transition-colors cursor-pointer disabled:opacity-50 outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+              className="inline-flex items-center gap-1 px-2 py-1 pointer-coarse:min-h-9 rounded-md border border-emerald-500/40 bg-emerald-500/12 text-success-300 dark:text-emerald-300 hover:bg-emerald-500/20 text-label-g font-semibold transition-colors cursor-pointer disabled:opacity-50 outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
             >
               <Check size={11} aria-hidden="true" />
               <span>{t("couponQueueMarkDone")}</span>
@@ -379,7 +379,7 @@ export function FocusCouponQueueBar({
                 type="button"
                 disabled={isSelectingNextQueueItem || isCompletingQueueItem}
                 onClick={handleSelectNextPending}
-                className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-primary/40 bg-primary/12 text-primary dark:text-primary-light hover:bg-primary/20 text-label-g font-semibold transition-colors cursor-pointer disabled:opacity-50 max-w-[180px] outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+                className="inline-flex items-center gap-1 px-2 py-1 pointer-coarse:min-h-9 rounded-md border border-primary/40 bg-primary/12 text-primary dark:text-primary-light hover:bg-primary/20 text-label-g font-semibold transition-colors cursor-pointer disabled:opacity-50 max-w-[180px] outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
                 title={nextPendingQueueItem.title}
               >
                 <SkipForward
@@ -397,7 +397,7 @@ export function FocusCouponQueueBar({
           <button
             type="button"
             onClick={() => setIsQueuePickerOpen(true)}
-            className="px-2 py-1 rounded-md border border-neutral-700/80 dark:border-white/15 bg-card dark:bg-surface/70 text-neutral-200 hover:border-primary/40 hover:text-neutral-50 text-label-g font-semibold transition-colors cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+            className="inline-flex items-center px-2 py-1 pointer-coarse:min-h-9 rounded-md border border-neutral-700/80 dark:border-white/15 bg-card dark:bg-surface/70 text-neutral-200 hover:border-primary/40 hover:text-neutral-50 text-label-g font-semibold transition-colors cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
           >
             {activeBackpackItem.selectedQueueTitle
               ? t("couponQueueChange")

@@ -2,7 +2,7 @@
 
 import { Search } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useDeferredValue, useId, useState } from "react";
+import { useDeferredValue, useId, useRef, useState } from "react";
 import { HelpFaqCard } from "@/components/help/HelpFaqCard";
 import {
   filterHelpTables,
@@ -19,7 +19,7 @@ import { FilterBar } from "@/components/ui/FilterBar";
 import { FilterTabStrip } from "@/components/ui/FilterTabStrip";
 import { HELP_CATEGORY_IDS } from "@/constants/helpConfig";
 import type { HelpCategory, HelpFaqItem, HelpTableEntry } from "@/types/help";
-import { normalizeSearchText } from "@/utils";
+import { cn, normalizeSearchText } from "@/utils";
 
 interface HelpFaqSectionProps {
   /** Perguntas frequentes já resolvidas no idioma ativo (via servidor). */
@@ -31,30 +31,18 @@ interface HelpFaqSectionProps {
 export function HelpFaqSection({ faqs, tables }: HelpFaqSectionProps) {
   const t = useTranslations("help.faq");
   const faqHeadingId = useId();
+  const filterBarRef = useRef<HTMLDivElement | null>(null);
   const [activeCategory, setActiveCategory] = useState<HelpCategory>("ALL");
   const [searchQuery, setSearchQuery] = useState("");
   const deferredSearchQuery = useDeferredValue(searchQuery);
   const [expandedFaqIds, setExpandedFaqIds] = useState<Set<string>>(
     () => new Set(["philosophy", "task-types"]),
   );
+  const [searchExpansionOverrides, setSearchExpansionOverrides] = useState<{
+    query: string;
+    overrides: Map<string, boolean>;
+  }>(() => ({ query: "", overrides: new Map() }));
   const [showReferenceTables, setShowReferenceTables] = useState(false);
-
-  const toggleFaq = (id: string) => {
-    setExpandedFaqIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) {
-        next.delete(id);
-      } else {
-        next.add(id);
-      }
-      return next;
-    });
-  };
-
-  const handleSelectTag = (tag: string) => {
-    setActiveCategory("ALL");
-    setSearchQuery(tag);
-  };
 
   const categoryOptions = HELP_CATEGORY_IDS.map((tabId) => ({
     id: tabId,
@@ -64,6 +52,7 @@ export function HelpFaqSection({ faqs, tables }: HelpFaqSectionProps) {
   const trimmedDeferredQuery = deferredSearchQuery.trim();
   const normalizedQuery = normalizeSearchText(trimmedDeferredQuery);
   const isSearching = normalizedQuery.length > 0;
+  const isAutoExpandingSearch = normalizedQuery.length >= 2;
 
   // Filtragem normalizada (sem acentos) unificada entre FAQs e Tabelas de Referência
   const filteredFaqs = faqs.filter((faq) => {
@@ -87,7 +76,81 @@ export function HelpFaqSection({ faqs, tables }: HelpFaqSectionProps) {
     return inQuestion || inAnswer || inTags || inBullets;
   });
 
+  // Na busca com 2+ caracteres, auto-expande resultados (até 8, priorizando
+  // correspondências fora do título quando houver muitos resultados).
+  const autoExpandedIds = new Set<string>();
+  if (isAutoExpandingSearch) {
+    const nonTitleMatches = filteredFaqs.filter(
+      (faq) => !normalizeSearchText(faq.question).includes(normalizedQuery),
+    );
+    const candidates =
+      filteredFaqs.length <= 8 ? filteredFaqs : nonTitleMatches;
+    for (const faq of candidates.slice(0, 8)) {
+      autoExpandedIds.add(faq.id);
+    }
+  }
+
+  const isFaqExpanded = (id: string): boolean => {
+    if (
+      isAutoExpandingSearch &&
+      searchExpansionOverrides.query === normalizedQuery &&
+      searchExpansionOverrides.overrides.has(id)
+    ) {
+      return searchExpansionOverrides.overrides.get(id) ?? false;
+    }
+    return expandedFaqIds.has(id) || autoExpandedIds.has(id);
+  };
+
+  const toggleFaq = (id: string) => {
+    const currentlyExpanded = isFaqExpanded(id);
+    const nextExpanded = !currentlyExpanded;
+
+    if (isAutoExpandingSearch) {
+      setSearchExpansionOverrides((prev) => {
+        const nextOverrides =
+          prev.query === normalizedQuery ? new Map(prev.overrides) : new Map();
+        nextOverrides.set(id, nextExpanded);
+        return { query: normalizedQuery, overrides: nextOverrides };
+      });
+      return;
+    }
+
+    setExpandedFaqIds((prev) => {
+      const next = new Set(prev);
+      if (nextExpanded) {
+        next.add(id);
+      } else {
+        next.delete(id);
+      }
+      return next;
+    });
+  };
+
+  const handleSelectTag = (tag: string) => {
+    setActiveCategory("ALL");
+    setSearchQuery(tag);
+    const prefersReducedMotion =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    filterBarRef.current?.scrollIntoView({
+      behavior: prefersReducedMotion ? "auto" : "smooth",
+      block: "start",
+    });
+  };
+
   const handleExpandAll = () => {
+    if (isAutoExpandingSearch) {
+      setSearchExpansionOverrides((prev) => {
+        const nextOverrides =
+          prev.query === normalizedQuery ? new Map(prev.overrides) : new Map();
+        for (const faq of filteredFaqs) {
+          nextOverrides.set(faq.id, true);
+        }
+        return { query: normalizedQuery, overrides: nextOverrides };
+      });
+      return;
+    }
+
     setExpandedFaqIds((prev) => {
       const next = new Set(prev);
       for (const faq of filteredFaqs) {
@@ -98,6 +161,18 @@ export function HelpFaqSection({ faqs, tables }: HelpFaqSectionProps) {
   };
 
   const handleCollapseAll = () => {
+    if (isAutoExpandingSearch) {
+      setSearchExpansionOverrides((prev) => {
+        const nextOverrides =
+          prev.query === normalizedQuery ? new Map(prev.overrides) : new Map();
+        for (const faq of filteredFaqs) {
+          nextOverrides.set(faq.id, false);
+        }
+        return { query: normalizedQuery, overrides: nextOverrides };
+      });
+      return;
+    }
+
     setExpandedFaqIds((prev) => {
       const next = new Set(prev);
       for (const faq of filteredFaqs) {
@@ -107,6 +182,13 @@ export function HelpFaqSection({ faqs, tables }: HelpFaqSectionProps) {
     });
   };
 
+  const expandedVisibleCount = filteredFaqs.filter((faq) =>
+    isFaqExpanded(faq.id),
+  ).length;
+  const allVisibleExpanded =
+    filteredFaqs.length > 0 && expandedVisibleCount === filteredFaqs.length;
+  const noneVisibleExpanded = expandedVisibleCount === 0;
+
   const filteredTables = filterHelpTables(
     tables,
     activeCategory,
@@ -115,28 +197,51 @@ export function HelpFaqSection({ faqs, tables }: HelpFaqSectionProps) {
 
   const hasNoResults = filteredFaqs.length === 0 && filteredTables.length === 0;
 
+  const resultsAnnouncement = hasNoResults
+    ? t("resultsAnnouncementEmpty")
+    : filteredFaqs.length > 0 && filteredTables.length > 0
+      ? t("resultsAnnouncementBoth", {
+          faqCount: filteredFaqs.length,
+          tableCount: filteredTables.length,
+        })
+      : filteredFaqs.length > 0
+        ? t("resultsAnnouncementFaqs", { faqCount: filteredFaqs.length })
+        : t("resultsAnnouncementTables", { tableCount: filteredTables.length });
+
+  const formatTagAriaLabel = (tag: string) => t("filterByTagAria", { tag });
+
   return (
     <div className="flex flex-col gap-6">
       {/* BARRA DE FILTROS & BUSCA */}
-      <FilterBar
-        search={{
-          value: searchQuery,
-          onChange: setSearchQuery,
-          placeholder: t("searchPlaceholder"),
-        }}
-        leftActions={
-          <FilterTabStrip
-            options={categoryOptions}
-            value={activeCategory}
-            onChange={setActiveCategory}
-            ariaLabel={t("categoriesAriaLabel")}
-          />
-        }
-      />
+      <div ref={filterBarRef} className="scroll-mt-24">
+        <FilterBar
+          search={{
+            value: searchQuery,
+            onChange: setSearchQuery,
+            placeholder: t("searchPlaceholder"),
+          }}
+          leftActions={
+            <FilterTabStrip
+              options={categoryOptions}
+              value={activeCategory}
+              onChange={setActiveCategory}
+              ariaLabel={t("categoriesAriaLabel")}
+            />
+          }
+        />
+      </div>
+
+      {/* Anúncio acessível de atualização de resultados para leitores de tela */}
+      <output aria-live="polite" className="sr-only">
+        {resultsAnnouncement}
+      </output>
 
       {/* ESTADO VAZIO UNIFICADO (0 FAQs e 0 Tabelas) */}
       {hasNoResults ? (
-        <output aria-live="polite" className="block">
+        <section aria-labelledby={faqHeadingId}>
+          <h2 id={faqHeadingId} className="sr-only">
+            {t("resultsStatusHeading")}
+          </h2>
           <CatalogEmptyState
             icon={Search}
             title={
@@ -158,7 +263,7 @@ export function HelpFaqSection({ faqs, tables }: HelpFaqSectionProps) {
               </button>
             }
           />
-        </output>
+        </section>
       ) : (
         <>
           {/* PERGUNTAS FREQUENTES */}
@@ -175,7 +280,11 @@ export function HelpFaqSection({ faqs, tables }: HelpFaqSectionProps) {
                     <button
                       type="button"
                       onClick={handleExpandAll}
-                      className={APP_ACTION_GHOST}
+                      disabled={allVisibleExpanded}
+                      className={cn(
+                        APP_ACTION_GHOST,
+                        "disabled:opacity-45 disabled:cursor-not-allowed",
+                      )}
                     >
                       {t("expandAll")}
                     </button>
@@ -188,7 +297,11 @@ export function HelpFaqSection({ faqs, tables }: HelpFaqSectionProps) {
                     <button
                       type="button"
                       onClick={handleCollapseAll}
-                      className={APP_ACTION_GHOST}
+                      disabled={noneVisibleExpanded}
+                      className={cn(
+                        APP_ACTION_GHOST,
+                        "disabled:opacity-45 disabled:cursor-not-allowed",
+                      )}
                     >
                       {t("collapseAll")}
                     </button>
@@ -208,10 +321,11 @@ export function HelpFaqSection({ faqs, tables }: HelpFaqSectionProps) {
                   <HelpFaqCard
                     key={faq.id}
                     faq={faq}
-                    isExpanded={expandedFaqIds.has(faq.id)}
+                    isExpanded={isFaqExpanded(faq.id)}
                     showCategoryBadge={activeCategory === "ALL"}
                     categoryLabel={t(`categories.${faq.category}`)}
                     tagsLabel={t("tagsLabel")}
+                    formatTagAriaLabel={formatTagAriaLabel}
                     onToggle={toggleFaq}
                     onSelectTag={handleSelectTag}
                   />

@@ -36,7 +36,10 @@ import type {
 } from "@/types/inventory";
 import type { RewardQueueItemDTO } from "@/types/reward";
 import { isNextRedirectError } from "@/utils/authRedirect";
-import { getInventoryItemActionMeta } from "@/utils/inventoryHelpers";
+import {
+  getInventoryItemActionMeta,
+  getPrimaryInventoryItemId,
+} from "@/utils/inventoryHelpers";
 import { createBuiltInDropDescriptionResolver } from "@/utils/inventoryMapper";
 import {
   applyQueueSelectionToInventoryStacks,
@@ -52,6 +55,16 @@ import {
 } from "@/utils/inventoryStackMutations";
 import { soundEffects } from "@/utils/soundEffects";
 
+function readActiveInventoryTimerSnapshot() {
+  const timerState = useFocusTimerStore.getState();
+  return {
+    timerState,
+    activeTimerInventoryId:
+      timerState.target?.type === "inventory" ? timerState.target.id : null,
+    isTimerBusy: timerState.isActive || timerState.elapsedSeconds > 0,
+  };
+}
+
 export type InventoryUseConfirmMode = "use" | "useNow" | "completeCoupon";
 
 interface UseInventoryCatalogActionsParams {
@@ -66,6 +79,9 @@ export function useInventoryCatalogActions({
   const router = useRouter();
   const t = useTranslations("inventory.container");
   const tMysteryTiers = useTranslations("rewards.mysteryBox.tiers");
+  const tMysteryTiersProductivity = useTranslations(
+    "rewards.mysteryBox.tiersProductivity",
+  );
   const { isGamified } = useExperienceMode();
 
   const itemsRef = useRef(items);
@@ -138,8 +154,11 @@ export function useInventoryCatalogActions({
   };
 
   const resolveDropDescription = useMemo(
-    () => createBuiltInDropDescriptionResolver(tMysteryTiers),
-    [tMysteryTiers],
+    () =>
+      createBuiltInDropDescriptionResolver(
+        isGamified ? tMysteryTiers : tMysteryTiersProductivity,
+      ),
+    [isGamified, tMysteryTiers, tMysteryTiersProductivity],
   );
 
   const handleOpenMysteryBox = useCallback((item: InventoryItem) => {
@@ -158,7 +177,7 @@ export function useInventoryCatalogActions({
     if (!liveStack) return [];
     return liveStack.itemIds?.length
       ? liveStack.itemIds
-      : [liveStack.inventoryItemId || liveStack.id];
+      : [getPrimaryInventoryItemId(liveStack)];
   }, [items, openingBoxItem]);
   const remainingBoxesInOpeningStack = remainingBoxIdsInOpeningStack.length;
 
@@ -174,15 +193,44 @@ export function useInventoryCatalogActions({
   }, [openingBoxItem, handleCloseMysteryBox]);
 
   const handleMysteryBoxOpened = useCallback(
-    (result: MysteryBoxOpenResult) => {
+    (result: MysteryBoxOpenResult, meta?: { consumedBoxItemId?: string }) => {
       const transition = buildOpenedMysteryBoxTransition({
         result,
         sourceBox: openingBoxItemRef.current,
+        consumedBoxItemId: meta?.consumedBoxItemId,
         getDropDescription: resolveDropDescription,
       });
       if (!transition) return;
       setLastWonInventoryItem(transition.wonItem);
       setItems(transition.applyToStacks);
+    },
+    [resolveDropDescription, setItems],
+  );
+
+  const handleMysteryBoxBatchOpened = useCallback(
+    (
+      entries: Array<{
+        result: MysteryBoxOpenResult;
+        consumedBoxItemId: string;
+      }>,
+    ) => {
+      if (entries.length === 0) return;
+      const sourceBox = openingBoxItemRef.current;
+      const transitions = entries
+        .map((entry) =>
+          buildOpenedMysteryBoxTransition({
+            result: entry.result,
+            sourceBox,
+            consumedBoxItemId: entry.consumedBoxItemId,
+            getDropDescription: resolveDropDescription,
+          }),
+        )
+        .filter((t): t is NonNullable<typeof t> => t !== null);
+      if (transitions.length === 0) return;
+      setLastWonInventoryItem(null);
+      setItems((prev) =>
+        transitions.reduce((acc, tr) => tr.applyToStacks(acc), prev),
+      );
     },
     [resolveDropDescription, setItems],
   );
@@ -197,7 +245,7 @@ export function useInventoryCatalogActions({
         return false;
       }
       setItemUsing(inFlightKey, true);
-      const targetItemId = item.itemIds?.[0] || item.inventoryItemId || item.id;
+      const targetItemId = getPrimaryInventoryItemId(item);
       try {
         const res = await consumeInventoryItem(targetItemId, consumeOptions);
         if (!res.success) {
@@ -284,13 +332,10 @@ export function useInventoryCatalogActions({
         return false;
       }
 
-      const timerState = useFocusTimerStore.getState();
+      const { activeTimerInventoryId, isTimerBusy } =
+        readActiveInventoryTimerSnapshot();
       const { chosenId: targetItemId, isBlockedByActiveTimer } =
-        resolveCouponTimerConflict(
-          item,
-          timerState.target?.type === "inventory" ? timerState.target.id : null,
-          timerState.isActive || timerState.elapsedSeconds > 0,
-        );
+        resolveCouponTimerConflict(item, activeTimerInventoryId, isTimerBusy);
 
       if (isBlockedByActiveTimer) {
         toast.info(t("toasts.useCouponNowActiveTimerBlocked"));
@@ -461,11 +506,12 @@ export function useInventoryCatalogActions({
         return;
       }
 
-      const timerState = useFocusTimerStore.getState();
+      const { activeTimerInventoryId, isTimerBusy } =
+        readActiveInventoryTimerSnapshot();
       const { isBlockedByActiveTimer } = resolveCouponTimerConflict(
         item,
-        timerState.target?.type === "inventory" ? timerState.target.id : null,
-        timerState.isActive || timerState.elapsedSeconds > 0,
+        activeTimerInventoryId,
+        isTimerBusy,
       );
       if (isBlockedByActiveTimer) {
         toast.info(t("toasts.useCouponNowActiveTimerBlocked"));
@@ -545,7 +591,7 @@ export function useInventoryCatalogActions({
         return;
       }
       setItemSending(inFlightKey, true);
-      const targetItemId = item.itemIds?.[0] || item.inventoryItemId || item.id;
+      const targetItemId = getPrimaryInventoryItemId(item);
       try {
         const res = await sendItemToFocus(targetItemId);
         if (!res.success) {
@@ -631,16 +677,13 @@ export function useInventoryCatalogActions({
       const inFlightKey = getInventoryInFlightKey(item);
       if (isItemReturning(inFlightKey)) return;
 
-      const timerState = useFocusTimerStore.getState();
+      const { activeTimerInventoryId, isTimerBusy } =
+        readActiveInventoryTimerSnapshot();
       const {
         chosenId,
         isBlockedByActiveTimer,
         isLoadedIdle: shouldResetLoadedIdle,
-      } = resolveCouponTimerConflict(
-        item,
-        timerState.target?.type === "inventory" ? timerState.target.id : null,
-        timerState.isActive || timerState.elapsedSeconds > 0,
-      );
+      } = resolveCouponTimerConflict(item, activeTimerInventoryId, isTimerBusy);
 
       if (isBlockedByActiveTimer) {
         setActiveReturnConfirm({ item, physicalItemId: chosenId });
@@ -672,8 +715,7 @@ export function useInventoryCatalogActions({
   const handleConfirmDiscard = useCallback(async () => {
     if (!itemToDiscard || isDiscarding) return;
     const target = itemToDiscard;
-    const targetItemId =
-      target.itemIds?.[0] || target.inventoryItemId || target.id;
+    const targetItemId = getPrimaryInventoryItemId(target);
 
     setIsDiscarding(true);
     try {
@@ -698,13 +740,8 @@ export function useInventoryCatalogActions({
 
   const contextMenuItems: ContextMenuItem[] = useMemo(() => {
     if (!contextMenu.isOpen || !contextMenu.item) return [];
-    const timerSnapshot = useFocusTimerStore.getState();
-    const activeTimerInventoryId =
-      timerSnapshot.target?.type === "inventory"
-        ? timerSnapshot.target.id
-        : null;
-    const isTimerBusy =
-      timerSnapshot.isActive || timerSnapshot.elapsedSeconds > 0;
+    const { activeTimerInventoryId, isTimerBusy } =
+      readActiveInventoryTimerSnapshot();
 
     return buildInventoryContextMenuItems({
       target: contextMenu.item,
@@ -757,6 +794,7 @@ export function useInventoryCatalogActions({
     handleOpenNextMysteryBox,
     handleCloseMysteryBox,
     handleMysteryBoxOpened,
+    handleMysteryBoxBatchOpened,
     itemToDiscard,
     setItemToDiscard,
     isDiscarding,

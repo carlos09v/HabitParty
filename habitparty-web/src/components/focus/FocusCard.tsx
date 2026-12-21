@@ -247,8 +247,10 @@ export const FocusCard = memo(function FocusCard(props: FocusCardProps) {
                 ? t("selectActivityAria", { title })
                 : t("selectItemAria", { title })
           }
-          className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1 text-left cursor-pointer rounded-lg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring before:content-[''] before:absolute before:inset-0 before:rounded-xl"
-        >
+          className="cursor-pointer rounded-xl focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring before:content-[''] before:absolute before:inset-0 before:rounded-xl"
+        />
+
+        <div className="pointer-events-none flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1 text-left">
           <div
             className={cn(
               "rounded-lg flex items-center justify-center shrink-0 border transition-colors size-10",
@@ -423,7 +425,7 @@ export const FocusCard = memo(function FocusCard(props: FocusCardProps) {
               </div>
             )}
           </div>
-        </button>
+        </div>
       </div>
 
       {/* Direita: Ações elevadas acima do stretched button (z-10) */}

@@ -39,6 +39,7 @@ import {
   type SortableTaskEntry,
 } from "@/utils/taskFilters";
 import { isTaskInReadOnlyScope } from "@/utils/taskMapper";
+import { hasTimedTodoOnDate } from "@/utils/taskSchedule";
 
 export { isTodoTaskOverdue, syncDashboardFilterUrl, useDashboardFilterStore };
 
@@ -94,26 +95,12 @@ export function useDashboardTaskFilters(
 ) {
   const searchParams = useSearchParams();
   const storeUserTimeZone = useUserStore((s) => s.user?.timezone);
-  const userTimeZone = storeUserTimeZone ?? options?.timeZone;
+  const userTimeZone = options?.timeZone ?? storeUserTimeZone;
   const readOnlyWorkspaceIds = options?.readOnlyWorkspaceIds;
   const readOnlyColumnIds = options?.readOnlyColumnIds;
   const todayIsoRollover = useMidnightRollover(userTimeZone);
   const hasTimedTodoToday = useMemo(
-    () =>
-      tasks.some((task) => {
-        if (
-          normalizeTaskType(task) !== "todo" ||
-          task.completed ||
-          !task.dueDate
-        ) {
-          return false;
-        }
-        const datePart = task.dueDate.split("T")[0];
-        return (
-          datePart === todayIsoRollover &&
-          Boolean(task.dueTime || task.startTime || task.dueEndTime)
-        );
-      }),
+    () => hasTimedTodoOnDate(tasks, todayIsoRollover),
     [tasks, todayIsoRollover],
   );
   const minuteTick = useMinuteTicker(hasTimedTodoToday);

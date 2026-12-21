@@ -85,17 +85,14 @@ export function TaskChecklistBadge({
         "inline-flex items-center font-mono font-medium shrink-0 transition-colors leading-none tabular-nums whitespace-nowrap",
         isCard
           ? cn(
-              "gap-1",
-              isCompact ? "text-label-s" : "text-tiny",
+              "gap-1 text-tiny",
               isChecklistAllDone
                 ? "text-success-300 dark:text-emerald-400 font-semibold"
                 : "text-neutral-300",
             )
           : cn(
               "rounded-md border",
-              isCompact
-                ? "gap-1.5 px-1.5 py-0.5 text-label-s"
-                : "gap-1.5 px-1.5 py-0.5 text-tiny",
+              "gap-1.5 px-1.5 py-0.5 text-tiny",
               isChecklistAllDone
                 ? "text-success-300 dark:text-emerald-400 bg-emerald-500/12 border-emerald-500/35 font-semibold"
                 : "text-neutral-200 bg-surface border-neutral-700/75 dark:bg-white/5 dark:border-white/12",
@@ -222,7 +219,8 @@ export function TaskHabitScoreBadge({
       <span
         className={cn(
           "inline-flex items-center gap-1 font-bold px-1.5 rounded-md leading-none shrink-0",
-          isCompact ? "h-[17px] text-label-s" : "h-[19px] text-tiny",
+          "text-tiny",
+          isCompact ? "h-[17px]" : "h-[19px]",
           habitScore >= 0
             ? "text-success-300 dark:text-emerald-300 bg-emerald-500/12"
             : "text-danger-500 dark:text-rose-400 bg-danger-500/12",
@@ -316,10 +314,10 @@ function getResponsivePillSizeClass(
 ): string {
   if (variant === "card") {
     return isCompact
-      ? "h-[17px] min-w-[17px] px-0.5 @[300px]/card:px-1.5 text-label-s"
+      ? "h-[17px] min-w-[17px] px-0.5 @[300px]/card:px-1.5 text-tiny"
       : "h-[19px] min-w-[19px] px-0.5 @[300px]/card:px-1.5 text-tiny";
   }
-  return "h-5 min-w-5 px-1 @md:px-1.5 text-label-s";
+  return "h-5 min-w-5 px-1 @md:px-1.5 text-tiny";
 }
 
 function getResponsivePillLabelClass(variant: "card" | "row"): string {

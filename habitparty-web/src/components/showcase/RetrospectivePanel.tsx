@@ -263,7 +263,12 @@ export function RetrospectivePanel({
 
           <div className="flex flex-wrap items-center gap-2">
             {availableYears.length > 1 && (
-              <fieldset className={cn(APP_SEGMENT_CONTAINER, "m-0")}>
+              <fieldset
+                className={cn(
+                  APP_SEGMENT_CONTAINER,
+                  "m-0 max-w-full overflow-x-auto horizontal-scroll-fade py-1 px-1",
+                )}
+              >
                 <legend className="sr-only">{t("yearLabel")}</legend>
                 {availableYears.map((yr) => (
                   <button
@@ -418,7 +423,7 @@ export function RetrospectivePanel({
                       </span>
                       <p
                         className={cn(
-                          "metric-value text-lg text-neutral-50 truncate mt-1",
+                          "metric-value text-lg text-neutral-50 line-clamp-2 wrap-break-word mt-1",
                           cell.valueClass,
                         )}
                       >

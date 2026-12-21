@@ -1,5 +1,5 @@
 import { useTranslations } from "next-intl";
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 import { LockedSectionNotice } from "@/components/showcase/LockedSectionNotice";
 import { ShowcaseCollectionSection } from "@/components/showcase/ShowcaseCollectionSection";
 import { ShowcaseHighlightsSection } from "@/components/showcase/ShowcaseHighlightsSection";
@@ -15,7 +15,7 @@ import type { ShowcaseCollectionTabId } from "@/utils/showcaseUtils";
 
 interface ShowcaseOverviewLayoutProps {
   panelId: string;
-  labelledById: string;
+  labelledById?: string;
   bannerSlot?: ReactNode;
   user: UserResponseDTO;
   stats: ShowcaseStatsResponseDTO;
@@ -40,6 +40,7 @@ interface ShowcaseOverviewLayoutProps {
   achievementsSeenDismissed?: boolean;
   artifactsSeenDismissed?: boolean;
   isPanelActive?: boolean;
+  collectionRef?: Ref<HTMLDivElement>;
 }
 
 /**
@@ -73,19 +74,12 @@ export function ShowcaseOverviewLayout({
   achievementsSeenDismissed,
   artifactsSeenDismissed,
   isPanelActive = true,
+  collectionRef,
 }: ShowcaseOverviewLayoutProps) {
   const tPublic = useTranslations("showcase.publicProfile");
 
-  return (
-    <div
-      id={panelId}
-      role="tabpanel"
-      aria-labelledby={labelledById}
-      aria-hidden={!isPanelActive}
-      inert={!isPanelActive ? true : undefined}
-      data-inactive={!isPanelActive ? "true" : undefined}
-      className="showcase-tab-panel flex flex-col gap-5"
-    >
+  const content = (
+    <>
       {bannerSlot}
 
       <ShowcaseHighlightsSection
@@ -126,6 +120,7 @@ export function ShowcaseOverviewLayout({
           totalArtifactsCount={totalArtifactsCount}
           achievementsSeenDismissed={achievementsSeenDismissed}
           artifactsSeenDismissed={artifactsSeenDismissed}
+          collectionRef={collectionRef}
         />
       ) : (
         <LockedSectionNotice
@@ -133,6 +128,34 @@ export function ShowcaseOverviewLayout({
           description={tPublic("achievementsLockedDesc")}
         />
       )}
+    </>
+  );
+
+  if (labelledById) {
+    return (
+      <div
+        id={panelId}
+        role="tabpanel"
+        aria-labelledby={labelledById}
+        aria-hidden={!isPanelActive}
+        inert={!isPanelActive ? true : undefined}
+        data-inactive={!isPanelActive ? "true" : undefined}
+        className="showcase-tab-panel flex flex-col gap-5"
+      >
+        {content}
+      </div>
+    );
+  }
+
+  return (
+    <div
+      id={panelId}
+      aria-hidden={!isPanelActive}
+      inert={!isPanelActive ? true : undefined}
+      data-inactive={!isPanelActive ? "true" : undefined}
+      className="showcase-tab-panel flex flex-col gap-5"
+    >
+      {content}
     </div>
   );
 }

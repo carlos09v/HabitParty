@@ -250,6 +250,33 @@ export function ShowcaseContainer({
   const markedAchievementIdsRef = useRef<Set<string>>(new Set());
   const markedArtifactIdsRef = useRef<Set<string>>(new Set());
   const isUnpinningRef = useRef(false);
+  const collectionSectionRef = useRef<HTMLDivElement>(null);
+  const [hasViewedCollection, setHasViewedCollection] = useState(
+    () => urlCollectionParam === "artifacts" || urlTabParam === "artifacts",
+  );
+
+  useEffect(() => {
+    if (isVisitorMode || activeTab !== "overview" || hasViewedCollection) {
+      return;
+    }
+    const target = collectionSectionRef.current;
+    if (!target) return;
+    if (typeof IntersectionObserver === "undefined") {
+      setHasViewedCollection(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setHasViewedCollection(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.1 },
+    );
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [isVisitorMode, activeTab, hasViewedCollection]);
 
   useEffect(() => {
     const nextPoints = initialShowcase.stats?.achievementPoints;
@@ -264,7 +291,9 @@ export function ShowcaseContainer({
   }, [initialShowcase.stats?.achievementPoints]);
 
   useEffect(() => {
-    if (isVisitorMode || activeTab !== "overview") return;
+    if (isVisitorMode || activeTab !== "overview" || !hasViewedCollection) {
+      return;
+    }
 
     let cancelled = false;
     let dismissTimer: ReturnType<typeof setTimeout> | null = null;
@@ -321,6 +350,7 @@ export function ShowcaseContainer({
     isVisitorMode,
     activeTab,
     activeCollectionTab,
+    hasViewedCollection,
     initialShowcase.achievements,
     initialShowcase.artifacts,
   ]);
@@ -848,6 +878,7 @@ export function ShowcaseContainer({
                 totalArtifactsCount={initialShowcase.stats.totalArtifactsCount}
                 achievementsSeenDismissed={achievementsSeenDismissed}
                 artifactsSeenDismissed={artifactsSeenDismissed}
+                collectionRef={collectionSectionRef}
               />
             )}
 

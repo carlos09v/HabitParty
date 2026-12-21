@@ -107,7 +107,7 @@ export function FocusMetricsGrid({
       )}
     >
       {/* Header com Título (<h2>) e Abas Hoje / Total / Análise acessíveis */}
-      <div className="flex items-center justify-between gap-2 w-full shrink-0">
+      <div className="flex flex-wrap items-center justify-between gap-2 w-full shrink-0">
         <h2 className="font-bold text-neutral-50 text-subtitle-s tracking-[-0.01em] truncate">
           {t("title")}
         </h2>
@@ -128,6 +128,7 @@ export function FocusMetricsGrid({
                 type="button"
                 role="tab"
                 aria-selected={isSelected}
+                aria-controls={`${tabsIdPrefix}-panel-${tabKey}`}
                 tabIndex={isSelected ? 0 : -1}
                 onClick={() => handlePeriodChange(tabKey)}
                 className={cn(

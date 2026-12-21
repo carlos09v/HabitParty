@@ -60,7 +60,7 @@ export function MysteryBoxTierPopover({
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
       aria-label={t("detailsAria", { name: tierName })}
-      className="w-64 sm:w-72 max-w-[calc(100vw-24px)] max-h-[80dvh] overflow-y-auto overscroll-contain custom-scrollbar animate-in fade-in zoom-in-95 duration-150 pointer-events-auto"
+      className="w-64 sm:w-72 max-w-[calc(100vw-24px)] max-h-[80dvh] overflow-y-auto overscroll-contain custom-scrollbar animate-in fade-in zoom-in-95 duration-150 motion-reduce:animate-none pointer-events-auto"
     >
       <div className="rounded-xl bg-popover border border-neutral-700 dark:border-white/20 p-3.5 shadow-popover-dark flex flex-col gap-2.5 text-neutral-100">
         {/* Header do Popover */}
@@ -68,7 +68,7 @@ export function MysteryBoxTierPopover({
           <div className="flex items-center gap-2">
             <div
               className={cn(
-                "w-6 h-6 rounded-md flex items-center justify-center border",
+                "size-6 rounded-md flex items-center justify-center border",
                 tier.borderClass,
                 tier.bgClass,
               )}
@@ -132,7 +132,7 @@ export function MysteryBoxTierPopover({
               return (
                 <div
                   key={`${drop.label}-${index}`}
-                  className="flex flex-col gap-0.5 p-1.5 rounded-lg bg-surface/60 dark:bg-white/[0.04] border border-neutral-700/75 dark:border-white/10"
+                  className="flex flex-col gap-0.5 p-1.5 rounded-lg bg-surface/60 dark:bg-white/4 border border-neutral-700/75 dark:border-white/10"
                 >
                   <div className="flex items-center justify-between text-tiny font-bold gap-1.5">
                     <span className="text-neutral-200 truncate pr-1 inline-flex items-center gap-1 min-w-0">

@@ -11,7 +11,7 @@ import type {
   RewardGroupContext,
   RewardQueueItemDTO,
 } from "@/types/reward";
-import { groupRewardsForShowcase, isDebtReward } from "@/utils/rewardGrouping";
+import { getRewardQueueGroupKey, isDebtReward } from "@/utils/rewardGrouping";
 import { toRewardTypeMessageKey } from "@/utils/rewardMapper";
 
 export interface RewardQueueModalTarget {
@@ -53,17 +53,14 @@ export function useRewardQueueModal({ setRewards }: UseRewardQueueModalParams) {
   const handleQueueChanged = useCallback(
     (targetRewardId: string, nextItems: RewardQueueItemDTO[]) => {
       setRewards((prev) => {
-        const affectedEntries = groupRewardsForShowcase(prev);
-        const matchingGroup = affectedEntries.find((entry) =>
-          entry.variants.some((v) => v.id === targetRewardId),
-        );
-        const groupVariantIds = new Set(
-          matchingGroup
-            ? matchingGroup.variants.map((v) => v.id)
-            : [targetRewardId],
-        );
+        const targetReward = prev.find((item) => item.id === targetRewardId);
+        const targetGroupKey = targetReward
+          ? getRewardQueueGroupKey(targetReward)
+          : null;
         return prev.map((item) =>
-          groupVariantIds.has(item.id)
+          item.id === targetRewardId ||
+          (targetGroupKey !== null &&
+            getRewardQueueGroupKey(item) === targetGroupKey)
             ? { ...item, queueItems: nextItems }
             : item,
         );

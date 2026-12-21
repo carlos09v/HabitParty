@@ -100,7 +100,7 @@ function TaskRowScheduleLabel({
       {isActiveInProgress ? (
         <span
           aria-hidden="true"
-          className="w-1.5 h-1.5 rounded-full bg-emerald-500 dark:bg-emerald-400 motion-safe:animate-pulse shrink-0"
+          className="size-1.5 rounded-full bg-emerald-500 dark:bg-emerald-400 motion-safe:animate-pulse shrink-0"
         />
       ) : (
         isTodoEvent && (
@@ -266,9 +266,9 @@ const TaskRowContent = memo(function TaskRowContent({
           : "cursor-pointer touch-manipulation",
         "gap-2.5 @lg:gap-3 px-3 @lg:px-4 py-2 text-body-s",
         isHardcoreOverdue
-          ? "bg-danger-500/[0.06] dark:bg-danger-500/[0.11] border-y-danger-500/65 border-r-danger-500/65 hover:border-y-danger-500/80 hover:border-r-danger-500/80 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-danger-500/70"
+          ? "bg-danger-500/6 dark:bg-danger-500/11 border-y-danger-500/65 border-r-danger-500/65 hover:border-y-danger-500/80 hover:border-r-danger-500/80 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
           : isTodo && dueDateInfo.isOverdue && !isDone
-            ? "bg-danger-500/[0.04] dark:bg-danger-500/[0.08] border-y-danger-500/45 border-r-danger-500/45 hover:border-y-danger-500/65 hover:border-r-danger-500/65 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-danger-500/60"
+            ? "bg-danger-500/4 dark:bg-danger-500/8 border-y-danger-500/45 border-r-danger-500/45 hover:border-y-danger-500/65 hover:border-r-danger-500/65 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
             : isSelected
               ? "bg-primary/8 dark:bg-primary/15 border-y-primary/65 border-r-primary/65 dark:border-y-primary-light/60 dark:border-r-primary-light/60 colorful:bg-primary/14 colorful:dark:bg-primary/22 colorful:shadow-sm"
               : "app-card hover:bg-card-hover dark:hover:bg-surface/80 hover:border-y-neutral-500/80 hover:border-r-neutral-500/80 dark:hover:border-y-white/22 dark:hover:border-r-white/22 colorful:hover:border-y-primary/45 colorful:hover:border-r-primary/45 colorful:dark:hover:border-y-primary-light/40 colorful:dark:hover:border-r-primary-light/40 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
@@ -294,7 +294,7 @@ const TaskRowContent = memo(function TaskRowContent({
         {canDragRow &&
           (onOpenDetails || isOverlay ? (
             <div
-              className="w-5 h-5 flex items-center justify-center shrink-0 text-neutral-400 group-hover:text-neutral-200 transition-colors p-0.5 pointer-events-none"
+              className="size-5 flex items-center justify-center shrink-0 text-neutral-400 group-hover:text-neutral-200 transition-colors p-0.5 pointer-events-none"
               aria-hidden="true"
             >
               <GripVertical size={15} />
@@ -307,7 +307,7 @@ const TaskRowContent = memo(function TaskRowContent({
                 if (!isDeleteChecking) listeners?.onKeyDown?.(e);
               }}
               aria-label={task.title}
-              className="w-5 h-5 flex items-center justify-center shrink-0 text-neutral-400 group-hover:text-neutral-200 transition-colors p-0.5 rounded focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring cursor-grab active:cursor-grabbing"
+              className="size-5 flex items-center justify-center shrink-0 text-neutral-400 group-hover:text-neutral-200 transition-colors p-0.5 rounded-md focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring cursor-grab active:cursor-grabbing"
             >
               <GripVertical size={15} aria-hidden="true" />
             </button>
@@ -429,6 +429,11 @@ const TaskRowContent = memo(function TaskRowContent({
           </div>
 
           <div className="flex items-center flex-wrap gap-x-2 gap-y-1 text-label-g text-neutral-400 mt-0.5">
+            <TaskTypeBadge
+              task={task}
+              isCompact={true}
+              className="@sm:hidden"
+            />
             {isHabit && (
               <TaskHabitScoreBadge habitScore={habitScore} variant="row" />
             )}
@@ -545,7 +550,7 @@ const TaskRowContent = memo(function TaskRowContent({
       </div>
 
       {/* Coluna 3: Badge do Tipo + Badge de Evento / Status Diária */}
-      <div className="flex items-center gap-1 sm:gap-1.5 flex-wrap justify-start min-w-0">
+      <div className="hidden @sm:flex items-center gap-1 sm:gap-1.5 flex-wrap justify-start min-w-0">
         <TaskTypeBadge task={task} />
         {isDaily && (
           <DailyScheduleBadge
@@ -643,7 +648,7 @@ const TaskRowContent = memo(function TaskRowContent({
                 }}
                 aria-label={t("actions.taskOptionsAria", { title: task.title })}
                 title={t("actions.taskOptionsTitle")}
-                className="p-1.5 sm:p-1 pointer-coarse:min-w-9 pointer-coarse:min-h-9 inline-flex items-center justify-center rounded text-neutral-300 hover:text-neutral-50 hover:bg-neutral-50/6 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring transition-colors cursor-pointer"
+                className="p-1.5 sm:p-1 min-w-7 min-h-7 pointer-coarse:min-w-9 pointer-coarse:min-h-9 inline-flex items-center justify-center rounded-md text-neutral-300 hover:text-neutral-50 hover:bg-neutral-50/6 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring transition-colors cursor-pointer"
               >
                 <MoreHorizontal size={16} aria-hidden="true" />
               </button>

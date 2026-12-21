@@ -221,6 +221,7 @@ export function ArtifactsGallery({
         }}
         middleActions={
           <SegmentedControl
+            ariaLabel={t("filterAria")}
             options={filterOptions}
             value={effectiveFilterMode}
             onChange={(val) => setFilterMode(val)}
@@ -266,7 +267,7 @@ export function ArtifactsGallery({
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 @lg:grid-cols-2 @3xl:grid-cols-4 gap-3.5">
+        <div className="grid grid-cols-1 @xl:grid-cols-2 @3xl:grid-cols-3 @5xl:grid-cols-4 gap-3.5">
           {filteredArtifacts.map(
             ({ artifact, name, lore, sourceHint, originLabel }) => {
               const theme = getRarityTheme(artifact.rarity);
@@ -293,7 +294,7 @@ export function ArtifactsGallery({
                     "app-card rounded-2xl p-4 flex flex-col justify-between gap-3 transition-colors",
                     artifact.unlocked
                       ? theme.cardBorder
-                      : "border-neutral-700/75 dark:border-white/[0.08] opacity-85",
+                      : "border-neutral-700/75 dark:border-white/[0.08] bg-surface/40 dark:bg-white/[0.02]",
                   )}
                 >
                   <div className="flex items-start justify-between gap-2.5">
@@ -308,7 +309,7 @@ export function ArtifactsGallery({
                     <div className="flex flex-col items-end gap-1 min-w-0">
                       <div className="flex flex-wrap items-center justify-end gap-1">
                         {isNewRelic && (
-                          <span className="px-2 py-0.5 rounded-full text-label-m font-semibold bg-emerald-500/15 text-success-300 dark:text-emerald-300 border border-emerald-500/35">
+                          <span className="px-2 py-0.5 rounded-full text-tiny font-semibold bg-emerald-500/15 text-success-300 dark:text-emerald-300 border border-emerald-500/35">
                             {t("newBadge")}
                           </span>
                         )}
@@ -348,7 +349,7 @@ export function ArtifactsGallery({
                     >
                       {name}
                     </h3>
-                    <p className="text-tiny text-neutral-300 leading-relaxed break-words">
+                    <p className="text-label-g text-neutral-300 leading-relaxed wrap-break-word">
                       {artifact.unlocked ? lore : sourceHint}
                     </p>
                   </div>

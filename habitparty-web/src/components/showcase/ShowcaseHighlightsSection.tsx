@@ -1,6 +1,6 @@
 "use client";
 
-import { Plus, SlidersHorizontal } from "lucide-react";
+import { Pencil, Plus, SlidersHorizontal } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useMemo } from "react";
 import { AchievementMedallion } from "@/components/showcase/AchievementMedallion";
@@ -182,48 +182,37 @@ export function ShowcaseHighlightsSection({
 
             const theme = getRarityTheme(resolved.rarity);
 
-            const cardContent = (
-              <>
-                <div className="flex items-start justify-between gap-2 w-full min-w-0">
-                  <AchievementMedallion
-                    iconKey={resolved.iconKey}
-                    rarity={resolved.rarity}
-                    size="md"
-                    fallback={
-                      highlight.highlightType === "ARTIFACT" ? "gem" : "trophy"
-                    }
-                  />
+            const cardTopContent = (
+              <div className="flex items-start justify-between gap-2 w-full min-w-0">
+                <AchievementMedallion
+                  iconKey={resolved.iconKey}
+                  rarity={resolved.rarity}
+                  size="md"
+                  fallback={
+                    highlight.highlightType === "ARTIFACT" ? "gem" : "trophy"
+                  }
+                />
 
-                  <div className="flex flex-col items-end gap-1 min-w-0">
-                    <span
-                      className={cn(
-                        "px-2 py-0.5 rounded-full text-tiny font-semibold border text-right max-w-full",
-                        theme.badgeBg,
-                        theme.badgeText,
-                        theme.badgeBorder,
-                      )}
-                    >
-                      {t(`typeBadge.${highlight.highlightType}`)} •{" "}
-                      {tRarities(resolved.rarity)}
-                    </span>
-
-                    {resolved.extraBadge && (
-                      <span className="text-label-g font-mono font-semibold tabular-nums text-gold-ink dark:text-gold">
-                        {resolved.extraBadge}
-                      </span>
+                <div className="flex flex-col items-end gap-1 min-w-0">
+                  <span
+                    className={cn(
+                      "px-2 py-0.5 rounded-full text-tiny font-semibold border text-right max-w-full",
+                      theme.badgeBg,
+                      theme.badgeText,
+                      theme.badgeBorder,
                     )}
-                  </div>
-                </div>
+                  >
+                    {t(`typeBadge.${highlight.highlightType}`)} •{" "}
+                    {tRarities(resolved.rarity)}
+                  </span>
 
-                <div className="w-full text-left">
-                  <h3 className="text-body-s font-bold text-neutral-50 line-clamp-1">
-                    {resolved.title}
-                  </h3>
-                  <p className="text-label-g text-neutral-300 line-clamp-2 mt-0.5 leading-snug font-normal">
-                    {resolved.subtitle}
-                  </p>
+                  {resolved.extraBadge && (
+                    <span className="text-label-g font-mono font-semibold tabular-nums text-gold-ink dark:text-gold">
+                      {resolved.extraBadge}
+                    </span>
+                  )}
                 </div>
-              </>
+              </div>
             );
 
             if (isVisitorMode) {
@@ -235,7 +224,15 @@ export function ShowcaseHighlightsSection({
                     theme.cardBorder,
                   )}
                 >
-                  {cardContent}
+                  {cardTopContent}
+                  <div className="w-full text-left">
+                    <h3 className="text-body-s font-bold text-neutral-50 line-clamp-1">
+                      {resolved.title}
+                    </h3>
+                    <p className="text-label-g text-neutral-300 line-clamp-2 mt-0.5 leading-snug font-normal">
+                      {resolved.subtitle}
+                    </p>
+                  </div>
                 </article>
               );
             }
@@ -244,15 +241,34 @@ export function ShowcaseHighlightsSection({
               <button
                 key={`slot-${index}`}
                 type="button"
+                aria-label={t("editSlotAria", {
+                  slot: index + 1,
+                  title: resolved.title,
+                })}
                 onClick={() => onOpenPicker(index)}
                 onMouseEnter={onPreloadPicker}
                 onFocus={onPreloadPicker}
                 className={cn(
-                  "app-card rounded-2xl p-4 flex flex-col justify-between gap-3 min-h-[136px] hover:border-primary/50 dark:hover:border-primary-light/50 transition-colors cursor-pointer text-left outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
+                  "group app-card rounded-2xl p-4 flex flex-col justify-between gap-3 min-h-[136px] hover:border-primary/50 dark:hover:border-primary-light/50 transition-colors cursor-pointer text-left outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
                   theme.cardBorder,
                 )}
               >
-                {cardContent}
+                {cardTopContent}
+                <div className="w-full flex items-end justify-between gap-2 text-left">
+                  <div className="min-w-0 flex-1">
+                    <span className="block text-body-s font-bold text-neutral-50 line-clamp-1">
+                      {resolved.title}
+                    </span>
+                    <span className="block text-label-g text-neutral-300 line-clamp-2 mt-0.5 leading-snug font-normal">
+                      {resolved.subtitle}
+                    </span>
+                  </div>
+                  <Pencil
+                    size={13}
+                    aria-hidden="true"
+                    className="text-neutral-400 group-hover:text-primary dark:group-hover:text-primary-light shrink-0 mb-0.5 transition-colors"
+                  />
+                </div>
               </button>
             );
           })}

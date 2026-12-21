@@ -45,7 +45,7 @@ export function Switch({
       aria-labelledby={ariaLabelledBy}
       aria-describedby={ariaDescribedBy}
       className={cn(
-        "relative inline-flex shrink-0 items-center rounded-full transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring disabled:opacity-50 select-none",
+        "relative inline-flex shrink-0 items-center rounded-full transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring disabled:opacity-50 select-none before:absolute before:-inset-1 pointer-coarse:before:-inset-2.5 before:content-['']",
         isSm ? "h-5 w-9" : "h-6 w-11",
         checked
           ? isDanger

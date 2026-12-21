@@ -50,14 +50,14 @@ export function Pagination({
   const nextPageLabel = t("nextPage");
 
   const navBtnClass = cn(
-    "rounded-lg border border-neutral-700 dark:border-white/20 bg-card dark:bg-surface text-neutral-300 hover:bg-surface-hover hover:text-neutral-100 transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring flex items-center justify-center cursor-pointer",
+    "rounded-lg border border-neutral-700 dark:border-white/20 bg-card dark:bg-surface text-neutral-300 hover:bg-surface-hover hover:text-neutral-100 transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring flex items-center justify-center cursor-pointer pointer-coarse:min-w-10 pointer-coarse:min-h-10",
     isCompact
       ? "min-w-8 h-8 p-1.5 sm:min-w-7 sm:h-7 sm:p-1"
       : "min-w-9 h-9 p-2 sm:min-w-8 sm:h-8 sm:p-1.5",
   );
 
   const disabledNavBtnClass = cn(
-    "rounded-lg border border-neutral-700 dark:border-white/10 bg-surface/50 text-neutral-500 opacity-40 cursor-not-allowed flex items-center justify-center",
+    "rounded-lg border border-neutral-700 dark:border-white/10 bg-surface/50 text-neutral-400 opacity-50 cursor-not-allowed flex items-center justify-center pointer-coarse:min-w-10 pointer-coarse:min-h-10",
     isCompact
       ? "min-w-8 h-8 p-1.5 sm:min-w-7 sm:h-7 sm:p-1"
       : "min-w-9 h-9 p-2 sm:min-w-8 sm:h-8 sm:p-1.5",
@@ -125,7 +125,7 @@ export function Pagination({
               <span
                 // biome-ignore lint/suspicious/noArrayIndexKey: Indicador estático de reticências
                 key={`dots-${idx}`}
-                className="px-1 text-neutral-500 font-bold select-none text-xs"
+                className="px-1 text-neutral-400 font-bold select-none text-xs"
                 aria-hidden="true"
               >
                 ...
@@ -137,7 +137,7 @@ export function Pagination({
           const isActive = page === currentPage;
           const pageAriaLabel = t("pageNumber", { page });
           const pageItemClass = cn(
-            "px-2 rounded-lg font-bold transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background flex items-center justify-center cursor-pointer",
+            "px-2 rounded-lg font-bold transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background flex items-center justify-center cursor-pointer pointer-coarse:min-w-10 pointer-coarse:min-h-10",
             isCompact
               ? "min-w-8 h-8 sm:min-w-7 sm:h-7 text-label-g"
               : "min-w-9 h-9 sm:min-w-8 sm:h-8 text-xs",

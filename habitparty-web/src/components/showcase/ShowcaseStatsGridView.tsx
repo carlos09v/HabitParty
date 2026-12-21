@@ -140,13 +140,21 @@ export function ShowcaseStatsGridView({
                 </div>
 
                 <div className="min-w-0 flex-1">
-                  <span className="metric-label text-neutral-300 block truncate">
+                  <span
+                    className="metric-label text-neutral-300 block truncate"
+                    title={
+                      isGamified ? card.gamifiedLabel : card.essentialLabel
+                    }
+                  >
                     {isGamified ? card.gamifiedLabel : card.essentialLabel}
                   </span>
                   <span className="metric-value text-lg text-neutral-50 block mt-1">
                     {card.value}
                   </span>
-                  <span className="text-label-g text-neutral-400 block truncate mt-1 font-normal">
+                  <span
+                    className="text-label-g text-neutral-400 block truncate mt-1 font-normal"
+                    title={subLabel}
+                  >
                     {subLabel}
                   </span>
                   {resolvedExtraSub && (

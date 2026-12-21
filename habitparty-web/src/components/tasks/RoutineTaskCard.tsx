@@ -329,10 +329,7 @@ const RoutineTaskCardContent = memo(function RoutineTaskCardContent({
                     title: task.title,
                   })}
                   title={tActions("taskOptionsTitle")}
-                  className={cn(
-                    "flex items-center justify-center rounded-md text-neutral-400 hover:text-neutral-50 hover:bg-neutral-50/8 transition-colors cursor-pointer shrink-0 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring pointer-coarse:min-w-9 pointer-coarse:min-h-9",
-                    isCompact ? "size-5" : "size-6",
-                  )}
+                  className="flex items-center justify-center rounded-md text-neutral-400 hover:text-neutral-50 hover:bg-neutral-50/8 transition-colors cursor-pointer shrink-0 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring size-6 pointer-coarse:min-w-9 pointer-coarse:min-h-9"
                 >
                   <MoreHorizontal
                     size={isCompact ? 13 : 14}
@@ -399,10 +396,7 @@ const RoutineTaskCardContent = memo(function RoutineTaskCardContent({
       {/* 3. RODAPÉ ENXUTO: Metadados essenciais inline (colapsa a 0px quando vazio) */}
       <div
         data-card-footer
-        className={cn(
-          "flex flex-wrap items-center gap-x-2.5 gap-y-1.5 min-w-0 text-neutral-300 empty:hidden",
-          isCompact ? "text-label-s" : "text-tiny",
-        )}
+        className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 min-w-0 text-neutral-300 empty:hidden text-tiny"
       >
         {isTodo && dueDateInfo.hasDueDate && (
           <span

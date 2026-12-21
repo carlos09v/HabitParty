@@ -1,5 +1,5 @@
-import { InventorySkeleton } from "@/components/inventory/InventorySkeleton";
+import { CatalogPageSkeleton } from "@/components/ui/CatalogPageSkeleton";
 
 export default function InventoryLoading() {
-  return <InventorySkeleton />;
+  return <CatalogPageSkeleton variant="inventory" />;
 }

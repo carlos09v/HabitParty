@@ -97,7 +97,7 @@ export function RewardInitialQueueSection({
   };
 
   return (
-    <div className="flex flex-col gap-2 rounded-xl border border-neutral-700/75 dark:border-white/10 bg-surface/40 dark:bg-white/[0.02] p-3">
+    <div className="flex flex-col gap-2 rounded-xl border border-neutral-700/75 dark:border-white/10 bg-surface/40 dark:bg-white/2 p-3">
       <button
         type="button"
         onClick={() => setIsExpanded((prev) => !prev)}
@@ -216,7 +216,7 @@ export function RewardInitialQueueSection({
                 return (
                   <li
                     key={item.tempId}
-                    className="flex items-center justify-between gap-2 rounded-lg border border-neutral-700/70 dark:border-white/10 bg-card/70 dark:bg-white/[0.03] px-2.5 py-1.5 text-xs"
+                    className="flex items-center justify-between gap-2 rounded-lg border border-neutral-700/70 dark:border-white/10 bg-card/70 dark:bg-white/3 px-2.5 py-1.5 text-xs"
                   >
                     <div className="flex flex-col min-w-0 flex-1">
                       <div className="flex items-center gap-1.5 min-w-0">

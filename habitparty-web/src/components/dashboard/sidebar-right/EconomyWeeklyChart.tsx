@@ -112,7 +112,7 @@ export function EconomyWeeklyChart({
       {/* Barras do gráfico com barras duplas (Ganhos vs Gastos) e tooltip flutuante */}
       <figure
         ref={chartContainerRef}
-        className="w-full m-0 flex items-end justify-between gap-2 sm:gap-3 px-2 border-b border-neutral-700/70 dark:border-white/[0.09] relative h-16"
+        className="w-full m-0 flex items-end justify-between gap-2 sm:gap-3 px-2 border-b border-neutral-700/70 dark:border-white/9 relative h-16"
         aria-label={
           isGamified
             ? t("chartAriaLabelGamified")
@@ -225,7 +225,7 @@ export function EconomyWeeklyChart({
                     className={cn(
                       "w-2 sm:w-2.5 rounded-t transition-colors duration-150",
                       earnedHeight === 0
-                        ? "h-[2px] bg-neutral-700/45 dark:bg-white/12"
+                        ? "h-0.5 bg-neutral-700/45 dark:bg-white/12"
                         : bar.isHighlight || isHovered
                           ? earningsBarActiveClass
                           : earningsBarMutedClass,
@@ -242,7 +242,7 @@ export function EconomyWeeklyChart({
                     className={cn(
                       "w-2 sm:w-2.5 rounded-t transition-colors duration-150",
                       spentHeight === 0
-                        ? "h-[2px] bg-neutral-700/45 dark:bg-white/12"
+                        ? "h-0.5 bg-neutral-700/45 dark:bg-white/12"
                         : bar.isHighlight || isHovered
                           ? "bg-rose-600 dark:bg-rose-400 colorful:bg-linear-to-t colorful:from-rose-600 colorful:to-rose-400"
                           : "bg-rose-600/65 dark:bg-rose-400/65",
@@ -277,14 +277,14 @@ export function EconomyWeeklyChart({
       <div className="flex items-center justify-center gap-4 pt-0.5 text-label-g text-neutral-300">
         <div className="flex items-center gap-1.5">
           <div
-            className={cn("w-2 h-2 rounded-xs", earningsBarActiveClass)}
+            className={cn("size-2 rounded-xs", earningsBarActiveClass)}
             aria-hidden="true"
           />
           <span>{t("legendEarnings")}</span>
         </div>
         <div className="flex items-center gap-1.5">
           <div
-            className="w-2 h-2 rounded-xs bg-rose-600 dark:bg-rose-400"
+            className="size-2 rounded-xs bg-rose-600 dark:bg-rose-400"
             aria-hidden="true"
           />
           <span>{t("legendSpent")}</span>

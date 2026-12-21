@@ -159,7 +159,7 @@ export function FocusDailyGoalEditor({
                 }}
                 disabled={isSavingGoal}
                 aria-label={t("dailyGoalInputAria")}
-                className="w-14 min-h-7 px-1.5 py-0.5 rounded-md border border-neutral-600/85 dark:border-white/18 bg-card dark:bg-surface/55 font-mono text-xs font-semibold text-neutral-50 text-center outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring tabular-nums [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                className="w-14 min-h-7 px-1.5 py-0.5 rounded-md border border-neutral-600/85 dark:border-white/18 bg-card dark:bg-surface/55 font-mono text-base sm:text-xs font-semibold text-neutral-50 text-center outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring tabular-nums [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
               />
               <span className="text-label-g text-neutral-400">m</span>
               <button

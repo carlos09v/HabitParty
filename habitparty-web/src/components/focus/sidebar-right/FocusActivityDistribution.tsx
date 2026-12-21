@@ -153,6 +153,7 @@ export function FocusActivityDistribution({
                   key={item.activityId}
                   type="button"
                   disabled={!canFilter}
+                  aria-pressed={canFilter ? isSelected : undefined}
                   onClick={() =>
                     canFilter &&
                     onSelectActivity?.(isSelected ? null : item.activityId)

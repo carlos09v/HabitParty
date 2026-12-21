@@ -24,7 +24,10 @@ import {
   APP_ACTION_SECONDARY,
   APP_ACTION_VIP,
 } from "@/components/ui/appActionStyles";
-import { CatalogCapacityPill } from "@/components/ui/CatalogItemShared";
+import {
+  CatalogCapacityPill,
+  CatalogLoadErrorBanner,
+} from "@/components/ui/CatalogItemShared";
 import type { ContextMenuItem } from "@/components/ui/ContextMenu";
 import { FilterBar } from "@/components/ui/FilterBar";
 import {
@@ -65,6 +68,7 @@ import { calculateRewardWelcomeStats } from "@/utils/catalogMetrics";
 import {
   groupRewardsForShowcase,
   isDebtReward,
+  resolveDefaultEntryVariant,
   summarizeDebtEntries,
 } from "@/utils/rewardGrouping";
 import {
@@ -72,10 +76,25 @@ import {
   RewardsCatalogView,
 } from "./RewardsCatalogView";
 
+function getEntryExtremePrice(
+  entry: RewardDisplayEntry,
+  mode: "min" | "max",
+): number {
+  let result = entry.variants[0]?.price ?? 0;
+  for (let i = 1; i < entry.variants.length; i += 1) {
+    const price = entry.variants[i].price;
+    if (mode === "min" ? price < result : price > result) {
+      result = price;
+    }
+  }
+  return result;
+}
+
 type RewardQuickTab = "ALL" | "SingleUse" | "TimeBased" | "MysteryBox" | "DEBT";
 
 interface RewardsContainerProps {
   initialRewards: Reward[];
+  initialLoadError?: boolean;
   initialOwnedCounts?: Record<string, number>;
   initialBackpackCount?: number;
   initialCoins?: number;
@@ -87,6 +106,7 @@ interface RewardsContainerProps {
 
 export function RewardsContainer({
   initialRewards,
+  initialLoadError = false,
   initialOwnedCounts = {},
   initialBackpackCount = 0,
   initialCoins = 0,
@@ -99,6 +119,7 @@ export function RewardsContainer({
     <ExperienceModeFallbackProvider mode={initialExperienceMode}>
       <RewardsContainerContent
         initialRewards={initialRewards}
+        initialLoadError={initialLoadError}
         initialOwnedCounts={initialOwnedCounts}
         initialBackpackCount={initialBackpackCount}
         initialCoins={initialCoins}
@@ -113,6 +134,7 @@ export function RewardsContainer({
 
 function RewardsContainerContent({
   initialRewards,
+  initialLoadError = false,
   initialOwnedCounts = {},
   initialBackpackCount = 0,
   initialCoins = 0,
@@ -399,15 +421,25 @@ function RewardsContainerContent({
     handleAddProduct,
   ]);
 
-  // Quando há dívida Hardcore ativa, compras comuns estão travadas — desativa filtro "Com saldo suficiente"
-  useEffect(() => {
-    if (hasHardcoreDebt && onlyAffordable) {
-      setOnlyAffordable(false);
-    }
-  }, [hasHardcoreDebt, onlyAffordable]);
-
+  // Quando há dívida Hardcore ativa, compras comuns estão travadas — desativa filtro diretamente ao salvar sem useEffect extra
   const effectiveOnlyAffordable = onlyAffordable && !hasHardcoreDebt;
   const coinFilterLimit = effectiveOnlyAffordable ? resolvedCoins : null;
+
+  const handleRewardSuccessWithFilterSync = useCallback(
+    (saved: Reward | Reward[]) => {
+      const savedList = Array.isArray(saved) ? saved : [saved];
+      if (
+        savedList.some(
+          (reward) =>
+            isDebtReward(reward) && Boolean(reward.hardcoreModeEnabled),
+        )
+      ) {
+        setOnlyAffordable(false);
+      }
+      handleRewardSuccess(saved);
+    },
+    [handleRewardSuccess],
+  );
 
   // Filtra entradas já agrupadas preservando a identidade do grupo e ordena grupos completos após filtragem
   const displayedEntries = useMemo(() => {
@@ -454,14 +486,10 @@ function RewardsContainerContent({
 
     const compareEntries = (a: RewardDisplayEntry, b: RewardDisplayEntry) => {
       if (effectiveFilters.sortBy === "price-asc") {
-        const minA = Math.min(...a.variants.map((v) => v.price));
-        const minB = Math.min(...b.variants.map((v) => v.price));
-        return minA - minB;
+        return getEntryExtremePrice(a, "min") - getEntryExtremePrice(b, "min");
       }
       if (effectiveFilters.sortBy === "price-desc") {
-        const maxA = Math.max(...a.variants.map((v) => v.price));
-        const maxB = Math.max(...b.variants.map((v) => v.price));
-        return maxB - maxA;
+        return getEntryExtremePrice(b, "max") - getEntryExtremePrice(a, "max");
       }
       if (effectiveFilters.sortBy === "name") {
         return a.displayTitle.localeCompare(b.displayTitle, locale);
@@ -587,12 +615,10 @@ function RewardsContainerContent({
     for (const entry of allGroupedEntries) {
       if (entry.variants.some((v) => v.id === activeGoalReward.id)) {
         const isGrouped = entry.variants.length > 1;
-        const defaultVariant =
-          isGrouped && filters.sortBy === "price-desc"
-            ? entry.variants.reduce((best, curr) =>
-                curr.price > best.price ? curr : best,
-              )
-            : entry.primaryReward;
+        const defaultVariant = resolveDefaultEntryVariant(
+          entry,
+          filters.sortBy,
+        );
         return {
           groupId: entry.groupId,
           defaultVariantId: defaultVariant.id,
@@ -654,300 +680,353 @@ function RewardsContainerContent({
     handleClearGoalFromContextMenu,
   ]);
 
+  const handleSearchChange = useCallback(
+    (v: string) => handleFilterChange({ search: v }),
+    [handleFilterChange],
+  );
+  const handleDropdownChange = useCallback(
+    (id: string, value: string) => handleFilterChange({ [id]: value }),
+    [handleFilterChange],
+  );
+  const searchConfig = useMemo(
+    () => ({ value: filters.search, onChange: handleSearchChange }),
+    [filters.search, handleSearchChange],
+  );
+  const viewModeConfig = useMemo(
+    () => ({ value: viewMode, onChange: setViewMode }),
+    [viewMode, setViewMode],
+  );
+  const dropdownFiltersConfig = useMemo(
+    () => [
+      {
+        id: "category",
+        label: t("filters.category"),
+        options: categoryOptions,
+        value: filters.category,
+      },
+      {
+        id: "type",
+        label: t("filters.type"),
+        options: typeOptions,
+        value: filters.type,
+      },
+      {
+        id: "packageLevel",
+        label: t("filters.packageLevel"),
+        options: packageOptions,
+        value: filters.packageLevel || "",
+      },
+      {
+        id: "sortBy",
+        label: t("filters.sortBy"),
+        options: sortOptions,
+        value: filters.sortBy || "",
+      },
+    ],
+    [
+      t,
+      categoryOptions,
+      typeOptions,
+      packageOptions,
+      sortOptions,
+      filters.category,
+      filters.type,
+      filters.packageLevel,
+      filters.sortBy,
+    ],
+  );
+  const handleCloseDeleteReward = useCallback(
+    () => setRewardToDelete(null),
+    [setRewardToDelete],
+  );
+  const handleCloseDeleteGroup = useCallback(
+    () => setGroupToDelete(null),
+    [setGroupToDelete],
+  );
+  const handleCloseTemplatesModal = useCallback(
+    () => setIsTemplatesModalOpen(false),
+    [],
+  );
+
   const InventoryIcon = isGamified ? Backpack : Package;
 
   return (
     <>
-      <WelcomeCard
-        storageKey="rewards"
-        stats={welcomeStats}
-        bottomSlot={
-          activeGoalReward ? (
-            <RewardGoalBanner
-              reward={activeGoalReward}
-              currentCoins={resolvedCoins}
-              isGamified={isGamified}
-              isLockedByDebt={hasHardcoreDebt}
-              isBackpackFull={isBackpackFull}
-              backpackFullTooltip={
-                isBackpackFull
-                  ? isGamified
-                    ? t("backpackFull.buttonTooltipGamified")
-                    : t("backpackFull.buttonTooltipProductivity")
-                  : undefined
-              }
-              isRedeeming={redeemingRewardIds.has(activeGoalReward.id)}
-              isUpdatingGoal={isUpdatingGoal}
-              onRedeem={handleBuy}
-              onFocusVariant={
-                activeGoalGroupInfo?.isGrouped &&
-                (selectedVariantByGroup[activeGoalGroupInfo.groupId] ??
-                  activeGoalGroupInfo.defaultVariantId) !== activeGoalReward.id
-                  ? () =>
-                      handleSelectVariant(
-                        activeGoalGroupInfo.groupId,
-                        activeGoalReward.id,
-                      )
-                  : undefined
-              }
-              onClearGoal={handleClearGoal}
-            />
-          ) : undefined
-        }
-      />
-
-      <section className="flex-1 min-h-0 flex flex-col gap-3.5 sm:gap-4 w-full pb-10">
-        <FilterBar
-          search={{
-            value: filters.search,
-            onChange: (v) => handleFilterChange({ search: v }),
-          }}
-          viewMode={{
-            value: viewMode,
-            onChange: setViewMode,
-          }}
-          dropdownFilters={[
-            {
-              id: "category",
-              label: t("filters.category"),
-              options: categoryOptions,
-              value: filters.category,
-            },
-            {
-              id: "type",
-              label: t("filters.type"),
-              options: typeOptions,
-              value: filters.type,
-            },
-            {
-              id: "packageLevel",
-              label: t("filters.packageLevel"),
-              options: packageOptions,
-              value: filters.packageLevel || "",
-            },
-            {
-              id: "sortBy",
-              label: t("filters.sortBy"),
-              options: sortOptions,
-              value: filters.sortBy || "",
-            },
-          ]}
-          onDropdownChange={(id, value) => handleFilterChange({ [id]: value })}
-          onClearDropdowns={handleClearAllFilters}
-          extraActiveFiltersCount={effectiveOnlyAffordable ? 1 : 0}
-          mobileExtraFilters={
-            !hasHardcoreDebt ? (
-              <div className="flex items-center justify-between gap-3 rounded-xl border border-neutral-700/75 dark:border-white/12 bg-surface/65 dark:bg-white/[0.04] px-3 py-2.5">
-                <label
-                  htmlFor="mobile-filter-affordable"
-                  className="text-xs font-semibold text-neutral-100 cursor-pointer"
-                >
-                  {t("filters.affordableActive")}
-                </label>
-                <Switch
-                  id="mobile-filter-affordable"
-                  checked={effectiveOnlyAffordable}
-                  onCheckedChange={setOnlyAffordable}
-                  aria-label={t("filters.affordableActive")}
-                />
-              </div>
-            ) : undefined
-          }
-          middleActions={
-            !hasHardcoreDebt ? (
-              <button
-                type="button"
-                aria-pressed={effectiveOnlyAffordable}
-                onClick={() => setOnlyAffordable((prev) => !prev)}
-                className={cn(
-                  "hidden md:inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-2 text-xs font-semibold transition-colors cursor-pointer shrink-0 select-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
-                  effectiveOnlyAffordable
-                    ? "border-emerald-500/45 bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/20"
-                    : "border-neutral-600/80 dark:border-white/18 bg-card hover:bg-card-hover dark:bg-surface/80 dark:hover:bg-surface text-neutral-200 hover:text-neutral-50 hover:border-neutral-500 dark:hover:border-white/30",
-                )}
-              >
-                <Wallet size={13} aria-hidden="true" />
-                <span>{t("filters.affordableActive")}</span>
-              </button>
-            ) : undefined
-          }
-          rightActions={
-            <div className="flex items-center gap-2 flex-wrap">
-              <CatalogCapacityPill
-                current={totalShowcaseCards}
-                max={maxRewardCards}
-                isPremium={isPremium}
-                isWarning={isCardLimitReached}
-                title={
-                  isCardLimitReached
-                    ? t("limitReachedTitle", {
-                        current: totalShowcaseCards,
-                        max: maxRewardCards,
-                        plan: planName,
-                      })
-                    : t("limitUsedTitle", {
-                        current: totalShowcaseCards,
-                        max: maxRewardCards,
-                      })
+      {!initialLoadError && (
+        <WelcomeCard
+          storageKey="rewards"
+          stats={welcomeStats}
+          bottomSlot={
+            activeGoalReward ? (
+              <RewardGoalBanner
+                reward={activeGoalReward}
+                currentCoins={resolvedCoins}
+                isGamified={isGamified}
+                isLockedByDebt={hasHardcoreDebt}
+                isBackpackFull={isBackpackFull}
+                backpackFullTooltip={
+                  isBackpackFull
+                    ? isGamified
+                      ? t("backpackFull.buttonTooltipGamified")
+                      : t("backpackFull.buttonTooltipProductivity")
+                    : undefined
                 }
+                isRedeeming={redeemingRewardIds.has(activeGoalReward.id)}
+                isUpdatingGoal={isUpdatingGoal}
+                onRedeem={handleBuy}
+                onFocusVariant={
+                  activeGoalGroupInfo?.isGrouped &&
+                  (selectedVariantByGroup[activeGoalGroupInfo.groupId] ??
+                    activeGoalGroupInfo.defaultVariantId) !==
+                    activeGoalReward.id
+                    ? () =>
+                        handleSelectVariant(
+                          activeGoalGroupInfo.groupId,
+                          activeGoalReward.id,
+                        )
+                    : undefined
+                }
+                onClearGoal={handleClearGoal}
               />
-
-              <button
-                type="button"
-                onClick={isDebtLimitReached ? undefined : handleAddDebt}
-                disabled={isDebtLimitReached}
-                title={
-                  isDebtLimitReached
-                    ? t("debtLimitReachedTitle", {
-                        max: MAX_ACTIVE_DEBT_CARDS,
-                      })
-                    : t("addDebtTitle")
-                }
-                className={cn(
-                  "flex items-center gap-1.5 rounded-lg border px-3 py-2.5 text-body-s font-semibold transition-colors shrink-0 select-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
-                  isDebtLimitReached
-                    ? "border-neutral-700/75 bg-surface dark:bg-white/[0.04] text-neutral-400 cursor-not-allowed opacity-60"
-                    : "border-rose-500/40 bg-rose-500/10 text-rose-800 hover:bg-rose-500/18 dark:border-rose-400/35 dark:bg-rose-500/15 dark:text-rose-200 dark:hover:bg-rose-500/25 cursor-pointer",
-                )}
-              >
-                <Receipt size={14} aria-hidden="true" />
-                <span>{t("addDebtButton")}</span>
-              </button>
-
-              {isCardLimitReached ? (
-                <button
-                  type="button"
-                  onClick={isPremium ? undefined : openUpgradeModal}
-                  disabled={isPremium}
-                  title={
-                    isPremium
-                      ? t("maxLimitReachedTitle", { max: maxRewardCards })
-                      : t("upgradeLimitTitle")
-                  }
-                  className={cn(
-                    isPremium ? APP_ACTION_SECONDARY : APP_ACTION_VIP,
-                    "px-3.5 py-2.5 text-body-s shrink-0",
-                  )}
-                >
-                  <Crown size={15} aria-hidden="true" />
-                  <span>
-                    {isPremium
-                      ? t("limitReachedShort")
-                      : t("upgradeLimitButton")}
-                  </span>
-                </button>
-              ) : (
-                <PrimaryActionButton
-                  label={
-                    isGamified ? t("addProduct") : t("addProductProductivity")
-                  }
-                  onClick={handleAddProduct}
-                />
-              )}
-            </div>
+            ) : undefined
           }
         />
+      )}
 
-        <div className="flex flex-wrap items-center justify-between gap-2.5">
-          <FilterTabStrip
-            options={rewardTabOptions}
-            value={activeRewardTab}
-            onChange={handleRewardTabChange}
-            ariaLabel={t("tabs.ariaLabel")}
+      {initialLoadError ? (
+        <CatalogLoadErrorBanner
+          title={t("loadErrorTitle")}
+          description={t("loadErrorDescription")}
+          retryLabel={t("retryButton")}
+        />
+      ) : (
+        <section className="flex-1 min-h-0 flex flex-col gap-3.5 sm:gap-4 w-full pb-10">
+          <FilterBar
+            search={searchConfig}
+            viewMode={viewModeConfig}
+            dropdownFilters={dropdownFiltersConfig}
+            onDropdownChange={handleDropdownChange}
+            onClearDropdowns={handleClearAllFilters}
+            extraActiveFiltersCount={effectiveOnlyAffordable ? 1 : 0}
+            mobileExtraFilters={
+              !hasHardcoreDebt ? (
+                <div className="flex items-center justify-between gap-3 rounded-xl border border-neutral-700/75 dark:border-white/12 bg-surface/65 dark:bg-white/4 px-3 py-2.5">
+                  <label
+                    htmlFor="mobile-filter-affordable"
+                    className="text-xs font-semibold text-neutral-100 cursor-pointer"
+                  >
+                    {t("filters.affordableActive")}
+                  </label>
+                  <Switch
+                    id="mobile-filter-affordable"
+                    checked={effectiveOnlyAffordable}
+                    onCheckedChange={setOnlyAffordable}
+                    aria-label={t("filters.affordableActive")}
+                  />
+                </div>
+              ) : undefined
+            }
+            middleActions={
+              !hasHardcoreDebt ? (
+                <button
+                  type="button"
+                  aria-pressed={effectiveOnlyAffordable}
+                  onClick={() => setOnlyAffordable((prev) => !prev)}
+                  className={cn(
+                    "inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-2 pointer-coarse:min-h-9 text-xs font-semibold transition-colors cursor-pointer shrink-0 select-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
+                    effectiveOnlyAffordable
+                      ? "border-emerald-500/45 bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/20"
+                      : "border-neutral-600/80 dark:border-white/18 bg-card hover:bg-card-hover dark:bg-surface/80 dark:hover:bg-surface text-neutral-200 hover:text-neutral-50 hover:border-neutral-500 dark:hover:border-white/30",
+                  )}
+                >
+                  <Wallet size={13} aria-hidden="true" />
+                  <span>{t("filters.affordableActive")}</span>
+                </button>
+              ) : undefined
+            }
+            rightActions={
+              <div className="flex items-center gap-2 flex-wrap">
+                <CatalogCapacityPill
+                  current={totalShowcaseCards}
+                  max={maxRewardCards}
+                  isPremium={isPremium}
+                  isWarning={isCardLimitReached}
+                  title={
+                    isCardLimitReached
+                      ? t("limitReachedTitle", {
+                          current: totalShowcaseCards,
+                          max: maxRewardCards,
+                          plan: planName,
+                        })
+                      : t("limitUsedTitle", {
+                          current: totalShowcaseCards,
+                          max: maxRewardCards,
+                        })
+                  }
+                />
+
+                <button
+                  type="button"
+                  onClick={isDebtLimitReached ? undefined : handleAddDebt}
+                  disabled={isDebtLimitReached}
+                  title={
+                    isDebtLimitReached
+                      ? t("debtLimitReachedTitle", {
+                          max: MAX_ACTIVE_DEBT_CARDS,
+                        })
+                      : t("addDebtTitle")
+                  }
+                  className={cn(
+                    "flex items-center gap-1.5 rounded-lg border px-3 py-2.5 text-body-s font-semibold transition-colors shrink-0 select-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
+                    isDebtLimitReached
+                      ? "border-neutral-700/75 bg-surface dark:bg-white/4 text-neutral-400 cursor-not-allowed opacity-60"
+                      : "border-rose-500/40 bg-rose-500/10 text-rose-800 hover:bg-rose-500/18 dark:border-rose-400/35 dark:bg-rose-500/15 dark:text-rose-200 dark:hover:bg-rose-500/25 cursor-pointer",
+                  )}
+                >
+                  <Receipt size={14} aria-hidden="true" />
+                  <span>{t("addDebtButton")}</span>
+                </button>
+
+                {isCardLimitReached ? (
+                  <button
+                    type="button"
+                    onClick={isPremium ? undefined : openUpgradeModal}
+                    disabled={isPremium}
+                    title={
+                      isPremium
+                        ? t("maxLimitReachedTitle", { max: maxRewardCards })
+                        : t("upgradeLimitTitle")
+                    }
+                    className={cn(
+                      isPremium ? APP_ACTION_SECONDARY : APP_ACTION_VIP,
+                      "px-3.5 py-2.5 text-body-s shrink-0",
+                    )}
+                  >
+                    <Crown size={15} aria-hidden="true" />
+                    <span>
+                      {isPremium
+                        ? t("limitReachedShort")
+                        : t("upgradeLimitButton")}
+                    </span>
+                  </button>
+                ) : (
+                  <PrimaryActionButton
+                    label={
+                      isGamified ? t("addProduct") : t("addProductProductivity")
+                    }
+                    onClick={handleAddProduct}
+                  />
+                )}
+              </div>
+            }
           />
 
-          <div className="flex items-center gap-1.5 flex-wrap">
-            {rewards.length > 0 && !isCardLimitReached && (
-              <button
-                type="button"
-                onClick={() => setIsTemplatesModalOpen(true)}
-                className={APP_ACTION_SECONDARY}
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
+            <FilterTabStrip
+              options={rewardTabOptions}
+              value={activeRewardTab}
+              onChange={handleRewardTabChange}
+              ariaLabel={t("tabs.ariaLabel")}
+            />
+
+            <div className="flex items-center gap-1.5 flex-wrap">
+              {rewards.length > 0 && !isCardLimitReached && (
+                <button
+                  type="button"
+                  onClick={() => setIsTemplatesModalOpen(true)}
+                  className={APP_ACTION_SECONDARY}
+                >
+                  <LayoutTemplate
+                    size={13}
+                    className="shrink-0"
+                    aria-hidden="true"
+                  />
+                  <span>{t("quickLinks.templatesButton")}</span>
+                </button>
+              )}
+
+              <Link
+                href="/inventory"
+                className={cn(
+                  isBackpackFull
+                    ? "inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors border-amber-500/45 bg-amber-500/12 text-gold-ink dark:text-amber-300 hover:bg-amber-500/20 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+                    : isBackpackNearFull
+                      ? "inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors border-amber-500/35 bg-amber-500/8 text-gold-ink dark:text-amber-300 hover:bg-amber-500/15 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+                      : APP_ACTION_SECONDARY,
+                  "tabular-nums",
+                )}
               >
-                <LayoutTemplate
+                <InventoryIcon
                   size={13}
                   className="shrink-0"
                   aria-hidden="true"
                 />
-                <span>{t("quickLinks.templatesButton")}</span>
-              </button>
-            )}
+                <span>
+                  {isGamified
+                    ? t("quickLinks.backpackGamified", {
+                        current: backpackCount,
+                        max: maxBackpackCapacity,
+                      })
+                    : t("quickLinks.backpackProductivity", {
+                        current: backpackCount,
+                        max: maxBackpackCapacity,
+                      })}
+                </span>
+              </Link>
 
-            <Link
-              href="/inventory"
-              className={cn(
-                isBackpackFull
-                  ? "inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors border-amber-500/45 bg-amber-500/12 text-gold-ink dark:text-amber-300 hover:bg-amber-500/20 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
-                  : isBackpackNearFull
-                    ? "inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors border-amber-500/35 bg-amber-500/8 text-gold-ink dark:text-amber-300 hover:bg-amber-500/15 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
-                    : APP_ACTION_SECONDARY,
-                "tabular-nums",
-              )}
-            >
-              <InventoryIcon
-                size={13}
-                className="shrink-0"
-                aria-hidden="true"
-              />
-              <span>
-                {isGamified
-                  ? t("quickLinks.backpackGamified", {
-                      current: backpackCount,
-                      max: maxBackpackCapacity,
-                    })
-                  : t("quickLinks.backpackProductivity", {
-                      current: backpackCount,
-                      max: maxBackpackCapacity,
-                    })}
-              </span>
-            </Link>
-
-            <Link href="/history?tab=SHOPPING" className={APP_ACTION_SECONDARY}>
-              <History size={13} className="shrink-0" aria-hidden="true" />
-              <span>{t("quickLinks.history")}</span>
-            </Link>
+              <Link
+                href="/history?tab=SHOPPING"
+                className={APP_ACTION_SECONDARY}
+              >
+                <History size={13} className="shrink-0" aria-hidden="true" />
+                <span>{t("quickLinks.history")}</span>
+              </Link>
+            </div>
           </div>
-        </div>
 
-        <RewardsCatalogView
-          entries={displayedEntries}
-          precomputedSummary={
-            displayedEntries === allGroupedEntries ? allDebtSummary : undefined
-          }
-          fullGroupById={fullGroupById}
-          totalVisibleRewardsCount={rewards.length}
-          viewMode={viewMode}
-          isGamified={isGamified}
-          isReorderDisabled={isFiltering || effectiveOnlyAffordable}
-          sortBy={filters.sortBy}
-          currentCoins={resolvedCoins}
-          ownedCountByRewardId={ownedCountByRewardId}
-          deletingRewardIds={checkingDeleteRewardIds}
-          redeemingRewardIds={redeemingRewardIds}
-          selectedVariantByGroup={selectedVariantByGroup}
-          onSelectVariant={handleSelectVariant}
-          sensors={sensors}
-          onDragEnd={handleDragEnd}
-          onBuy={handleBuy}
-          onPayPartial={handleOpenPartialPayment}
-          onEdit={handleEditReward}
-          onOpenQueue={handleOpenQueueModal}
-          onContextMenu={handleContextMenu}
-          onAddProduct={handleAddProduct}
-          starterTemplates={starterTemplates}
-          onSelectStarterTemplate={handleOpenTemplateDraft}
-          onClearFilters={handleClearAllFilters}
-          onSetGoal={handleSetGoal}
-          onClearGoal={handleClearGoal}
-          hasHardcoreDebt={hasHardcoreDebt}
-          hardcoreDebtsCount={hardcoreDebtsCount}
-          isBackpackFull={isBackpackFull}
-          backpackCount={backpackCount}
-          maxBackpackCapacity={maxBackpackCapacity}
-          isPremium={isPremium}
-          onOpenUpgradeModal={openUpgradeModal}
-          cheapestAffordableDebt={cheapestAffordableDebt}
-        />
-      </section>
+          <RewardsCatalogView
+            entries={displayedEntries}
+            precomputedSummary={
+              displayedEntries === allGroupedEntries
+                ? allDebtSummary
+                : undefined
+            }
+            fullGroupById={fullGroupById}
+            totalVisibleRewardsCount={rewards.length}
+            viewMode={viewMode}
+            isGamified={isGamified}
+            isReorderDisabled={isFiltering || effectiveOnlyAffordable}
+            sortBy={filters.sortBy}
+            currentCoins={resolvedCoins}
+            ownedCountByRewardId={ownedCountByRewardId}
+            deletingRewardIds={checkingDeleteRewardIds}
+            redeemingRewardIds={redeemingRewardIds}
+            selectedVariantByGroup={selectedVariantByGroup}
+            onSelectVariant={handleSelectVariant}
+            sensors={sensors}
+            onDragEnd={handleDragEnd}
+            onBuy={handleBuy}
+            onPayPartial={handleOpenPartialPayment}
+            onEdit={handleEditReward}
+            onOpenQueue={handleOpenQueueModal}
+            onContextMenu={handleContextMenu}
+            onAddProduct={handleAddProduct}
+            starterTemplates={starterTemplates}
+            onSelectStarterTemplate={handleOpenTemplateDraft}
+            onClearFilters={handleClearAllFilters}
+            onSetGoal={handleSetGoal}
+            onClearGoal={handleClearGoal}
+            hasHardcoreDebt={hasHardcoreDebt}
+            hardcoreDebtsCount={hardcoreDebtsCount}
+            isBackpackFull={isBackpackFull}
+            backpackCount={backpackCount}
+            maxBackpackCapacity={maxBackpackCapacity}
+            isPremium={isPremium}
+            onOpenUpgradeModal={openUpgradeModal}
+            cheapestAffordableDebt={cheapestAffordableDebt}
+          />
+        </section>
+      )}
 
       <RewardsModalsHost
         locale={locale}
@@ -964,7 +1043,7 @@ function RewardsContainerContent({
         editingReward={editingReward}
         editingGroup={editingGroup}
         prefillDraft={prefillDraft}
-        onRewardSuccess={handleRewardSuccess}
+        onRewardSuccess={handleRewardSuccessWithFilterSync}
         onRewardGroupSuccess={handleRewardGroupSuccess}
         onCloseFormModal={handleCloseFormModal}
         queueModalTarget={queueModalTarget}
@@ -974,12 +1053,12 @@ function RewardsContainerContent({
         rewardToDelete={rewardToDelete}
         deleteRewardHistory={deleteRewardHistory}
         setDeleteRewardHistory={setDeleteRewardHistory}
-        onCloseDeleteReward={() => setRewardToDelete(null)}
+        onCloseDeleteReward={handleCloseDeleteReward}
         onConfirmDeleteReward={handleConfirmDeleteReward}
         groupToDelete={groupToDelete}
         deleteGroupHistory={deleteGroupHistory}
         setDeleteGroupHistory={setDeleteGroupHistory}
-        onCloseDeleteGroup={() => setGroupToDelete(null)}
+        onCloseDeleteGroup={handleCloseDeleteGroup}
         onConfirmDeleteGroup={handleConfirmDeleteGroup}
         pendingPurchaseWithDebtWarning={pendingPurchaseWithDebtWarning}
         activeDebtsCount={activeDebtsCount}
@@ -991,7 +1070,7 @@ function RewardsContainerContent({
         onDismissDebtPurchaseWarning={dismissDebtPurchaseWarning}
         onConfirmPurchaseDespiteDebts={confirmPurchaseDespiteDebts}
         isTemplatesModalOpen={isTemplatesModalOpen}
-        onCloseTemplatesModal={() => setIsTemplatesModalOpen(false)}
+        onCloseTemplatesModal={handleCloseTemplatesModal}
         starterTemplates={starterTemplates}
         onSelectStarterTemplate={handleOpenTemplateDraft}
         debtToPayPartial={debtToPayPartial}

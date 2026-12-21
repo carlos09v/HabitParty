@@ -9,7 +9,7 @@ import {
   Plus,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useMemo } from "react";
+import { memo, useCallback, useMemo } from "react";
 import { useResolvedReadOnlySets } from "@/components/dashboard/useResolvedReadOnlySets";
 import { TaskRow } from "@/components/tasks/shared/TaskRow";
 import {
@@ -29,16 +29,18 @@ import {
 import { normalizeTaskType, TASK_TABLE_GRID_COLS } from "@/constants/task";
 import { useCurrentDayKey } from "@/hooks/useCurrentDayKey";
 import { useDateFormat } from "@/hooks/useDateFormat";
+import { useLatestRef } from "@/hooks/useLatestRef";
 import type { AppLocale } from "@/i18n/config";
 import { useUserStore } from "@/store/userStore";
 import type { TaskTableProps } from "@/types/dashboard";
+import type { Task } from "@/types/task";
 import { cn } from "@/utils";
 import { isTaskCompletedOnDate } from "@/utils/dashboardMetrics";
 import { formatShortDate } from "@/utils/date";
 import { isTaskInReadOnlyScope } from "@/utils/taskMapper";
 import { replaceUrlSearchParams } from "@/utils/urlParams";
 
-export function TaskTable({
+export const TaskTable = memo(function TaskTable({
   itemsPerPage = DASHBOARD_ITEMS_PER_PAGE,
   onItemsPerPageChange,
   currentPage = 1,
@@ -66,7 +68,8 @@ export function TaskTable({
   const t = useTranslations("dashboard.taskTable");
   const locale = useLocale() as AppLocale;
   const { dateFormat } = useDateFormat();
-  const userTimeZone = useUserStore((s) => s.user?.timezone) ?? timeZone;
+  const storeTimeZone = useUserStore((s) => s.user?.timezone);
+  const userTimeZone = timeZone ?? storeTimeZone;
   const todayIso = useCurrentDayKey(userTimeZone);
   const isViewingPastDate = Boolean(selectedDate && selectedDate < todayIso);
   const totalItems = tasks.length;
@@ -112,7 +115,25 @@ export function TaskTable({
   const safeCurrentPage = Math.min(Math.max(1, currentPage), totalPages);
 
   const startIndex = (safeCurrentPage - 1) * itemsPerPage;
-  const paginatedTasks = tasks.slice(startIndex, startIndex + itemsPerPage);
+  const paginatedTasks = useMemo(
+    () => tasks.slice(startIndex, startIndex + itemsPerPage),
+    [tasks, startIndex, itemsPerPage],
+  );
+  const originalTaskById = useMemo(
+    () => new Map(paginatedTasks.map((task) => [task.id, task])),
+    [paginatedTasks],
+  );
+  const originalTaskByIdRef = useLatestRef(originalTaskById);
+  const handleOpenHistoricalDetails = useCallback(
+    (displayTask: Task, anchorRect?: DOMRect) => {
+      if (!onOpenDetails) return;
+      onOpenDetails(
+        originalTaskByIdRef.current.get(displayTask.id) ?? displayTask,
+        anchorRect,
+      );
+    },
+    [onOpenDetails, originalTaskByIdRef],
+  );
 
   const formattedDate = formatShortDate(selectedDate, {
     locale,
@@ -233,7 +254,7 @@ export function TaskTable({
         <span className="hidden @lg:block min-w-0">
           {hasMultipleWorkspaces ? t("colWorkspaceList") : t("colList")}
         </span>
-        <span className="min-w-0">{t("colType")}</span>
+        <span className="hidden @sm:block min-w-0">{t("colType")}</span>
         <span className="hidden @lg:block text-center min-w-0">
           {t("colPriority")}
         </span>
@@ -246,7 +267,7 @@ export function TaskTable({
       {/* Linhas de Tarefas ou Estado Vazio */}
       {paginatedTasks.length === 0 ? (
         <div className="w-full flex flex-col items-center justify-center text-center rounded-xl border border-dashed border-neutral-600/70 dark:border-white/15 bg-card/50 dark:bg-surface/30 py-11 px-6 gap-3">
-          <div className="w-11 h-11 rounded-full bg-surface dark:bg-white/[0.06] flex items-center justify-center text-neutral-300">
+          <div className="size-11 rounded-full bg-surface dark:bg-white/6 flex items-center justify-center text-neutral-300">
             <EmptyStateIcon size={20} aria-hidden="true" />
           </div>
           <div className="flex flex-col gap-1">
@@ -326,8 +347,7 @@ export function TaskTable({
                   onContextMenu={onContextMenu}
                   onOpenDetails={
                     isHistoricalDaily && onOpenDetails
-                      ? (_displayTask, anchorRect) =>
-                          onOpenDetails(task, anchorRect)
+                      ? handleOpenHistoricalDetails
                       : onOpenDetails
                   }
                   onStartFocus={
@@ -395,4 +415,4 @@ export function TaskTable({
       )}
     </section>
   );
-}
+});

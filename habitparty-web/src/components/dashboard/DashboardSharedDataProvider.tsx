@@ -22,6 +22,9 @@ export interface DashboardSharedDataValue {
   transactions: DashboardTransactionSummary[];
   focusActivities: FocusActivity[];
   focusRecords: DashboardFocusRecordSummary[];
+  allColumns: DashboardColumnOption[];
+  readOnlyWorkspaceIds: ReadonlySet<string>;
+  readOnlyColumnIds: ReadonlySet<string>;
 }
 
 const DashboardSharedDataContext =
@@ -52,11 +55,12 @@ export function DashboardSharedDataProvider({
   focusRecords,
   children,
 }: DashboardSharedDataProviderProps) {
+  const { readOnlyWorkspaceIds, readOnlyColumnIds } = useMemo(
+    () => buildReadOnlySets(workspaces, allColumns),
+    [workspaces, allColumns],
+  );
+
   const calendarTasks = useMemo(() => {
-    const { readOnlyWorkspaceIds, readOnlyColumnIds } = buildReadOnlySets(
-      workspaces,
-      allColumns,
-    );
     if (readOnlyWorkspaceIds.size === 0 && readOnlyColumnIds.size === 0) {
       return initialTasks.map(toWeeklyCalendarTaskSummary);
     }
@@ -69,7 +73,7 @@ export function DashboardSharedDataProvider({
       }
     }
     return result;
-  }, [initialTasks, workspaces, allColumns]);
+  }, [initialTasks, readOnlyWorkspaceIds, readOnlyColumnIds]);
 
   const value = useMemo<DashboardSharedDataValue>(
     () => ({
@@ -78,8 +82,20 @@ export function DashboardSharedDataProvider({
       transactions,
       focusActivities,
       focusRecords,
+      allColumns,
+      readOnlyWorkspaceIds,
+      readOnlyColumnIds,
     }),
-    [initialTasks, calendarTasks, transactions, focusActivities, focusRecords],
+    [
+      initialTasks,
+      calendarTasks,
+      transactions,
+      focusActivities,
+      focusRecords,
+      allColumns,
+      readOnlyWorkspaceIds,
+      readOnlyColumnIds,
+    ],
   );
 
   return (

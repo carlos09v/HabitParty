@@ -89,19 +89,22 @@ export function useDashboardListSummary({
     : 0;
   const isLimitReached = columns.length >= maxColumns;
 
-  // Pré-computa contadores por coluna em uma única passagem O(T) usando critério unificado (inclui hábitos positivos)
+  // Pré-computa contadores por coluna em uma única passagem O(T) apenas para colunas visíveis/ativas
   const columnCountsMap = useMemo(() => {
     if (!tasks) return null;
+    const activeColIds = new Set(
+      columns.map((c) => c.id).filter((id): id is string => Boolean(id)),
+    );
     const map = new Map<string, { completed: number; total: number }>();
     for (const task of tasks) {
-      if (!task.columnId) continue;
+      if (!task.columnId || !activeColIds.has(task.columnId)) continue;
       const entry = map.get(task.columnId) || { completed: 0, total: 0 };
       entry.total += 1;
       if (isTaskConsideredDone(task)) entry.completed += 1;
       map.set(task.columnId, entry);
     }
     return map;
-  }, [tasks]);
+  }, [columns, tasks]);
 
   const {
     contextMenu: rawContextMenu,

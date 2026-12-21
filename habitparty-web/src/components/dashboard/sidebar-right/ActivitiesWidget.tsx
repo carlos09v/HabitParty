@@ -55,6 +55,7 @@ const EMPTY_ACTIVITIES: NonNullable<ActivitiesWidgetProps["activities"]> = [];
 const EMPTY_RECORDS: NonNullable<ActivitiesWidgetProps["records"]> = [];
 
 export function ActivitiesWidget({
+  userId,
   activities: activitiesProp,
   records: recordsProp,
   initialIsPremium = false,
@@ -102,7 +103,13 @@ export function ActivitiesWidget({
     handleTransferToPendingActivity,
     handleSaveAndStartPendingActivity,
     handleDiscardAndStartPendingActivity,
-  } = useActivitiesWidget(activities, records, initialIsPremium, timeZone);
+  } = useActivitiesWidget(
+    activities,
+    records,
+    initialIsPremium,
+    timeZone,
+    userId,
+  );
 
   const contextMenuItems: ContextMenuItem[] = useMemo(() => {
     if (!contextMenu.activity) return [];
@@ -158,7 +165,7 @@ export function ActivitiesWidget({
               onClick={handleOpenCreateModal}
               aria-label={t("addButton")}
               title={t("addButton")}
-              className={cn(APP_ICON_BUTTON, "w-6 h-6")}
+              className={cn(APP_ICON_BUTTON, "size-6")}
             >
               <Plus size={13} strokeWidth={2.25} aria-hidden="true" />
             </button>
@@ -264,7 +271,7 @@ export function ActivitiesWidget({
               type="button"
               disabled
               title={t("limitReachedTitle", { max: maxActivities })}
-              className="flex items-center justify-center gap-1.5 rounded-lg border transition-colors cursor-not-allowed font-medium w-full py-2 text-xs border-neutral-700/75 dark:border-white/[0.09] bg-surface/60 dark:bg-surface/40 text-neutral-400"
+              className="flex items-center justify-center gap-1.5 rounded-lg border transition-colors cursor-not-allowed font-medium w-full py-2 text-xs border-neutral-700/75 dark:border-white/9 bg-surface/60 dark:bg-surface/40 text-neutral-400"
             >
               <Lock size={13} className="shrink-0" aria-hidden="true" />
               <span>{t("limitReachedLabel", { max: maxActivities })}</span>

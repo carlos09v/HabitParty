@@ -45,7 +45,7 @@ export function PyramidLadder({
   return (
     <section
       aria-label={t("pyramid.navAria")}
-      className="lg:col-span-7 app-card rounded-2xl p-4 sm:p-5 flex flex-col gap-5"
+      className="@container lg:col-span-7 app-card rounded-2xl p-4 sm:p-5 flex flex-col gap-5"
     >
       {eraGroups.map(({ eraId, tiers }) => (
         <div key={eraId} className="flex flex-col items-center gap-2">

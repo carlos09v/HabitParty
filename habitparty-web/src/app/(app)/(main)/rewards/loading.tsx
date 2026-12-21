@@ -1,5 +1,5 @@
-import { RewardsSkeleton } from "@/components/reward/RewardsSkeleton";
+import { CatalogPageSkeleton } from "@/components/ui/CatalogPageSkeleton";
 
 export default function RewardsLoading() {
-  return <RewardsSkeleton />;
+  return <CatalogPageSkeleton variant="rewards" />;
 }

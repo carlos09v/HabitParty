@@ -1,6 +1,7 @@
 import { Filter, MoreVertical } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { memo } from "react";
 import { ColumnFocusBadge } from "@/components/tasks/shared";
 import { ListCard } from "@/components/ui/ListCard";
 import { getColumnIcon } from "@/constants/routine";
@@ -24,7 +25,7 @@ interface DashboardColumnCardProps {
   ) => void;
 }
 
-export function DashboardColumnCard({
+export const DashboardColumnCard = memo(function DashboardColumnCard({
   column,
   linkedFocusActivity,
   activeWorkspaceId,
@@ -82,7 +83,7 @@ export function DashboardColumnCard({
           }
           count={`${completedCount}/${totalCount}`}
           icon={<ColumnIcon size={15} aria-hidden="true" />}
-          className="min-h-[64px] p-2 sm:px-3 sm:py-2 gap-1 pointer-coarse:pr-24"
+          className="min-h-16 pointer-coarse:min-h-20 p-2 sm:px-3 sm:py-2 gap-1 pointer-coarse:gap-2.5 pointer-coarse:pr-24"
         />
       </Link>
 
@@ -104,10 +105,10 @@ export function DashboardColumnCard({
               onFilterByColumn(column.id as string, column.workspaceId);
             }}
             className={cn(
-              "flex items-center justify-center w-6 h-6 pointer-coarse:min-w-11 pointer-coarse:min-h-11 rounded-md transition-[opacity,background-color,color] cursor-pointer focus-visible:opacity-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
+              "flex items-center justify-center size-6 pointer-coarse:min-w-11 pointer-coarse:min-h-11 rounded-md transition-[opacity,background-color,color] cursor-pointer focus-visible:opacity-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
               isFiltered
                 ? "opacity-100 bg-primary/15 text-primary dark:bg-primary/25 dark:text-primary-light"
-                : "text-neutral-400 hover:text-neutral-100 hover:bg-neutral-50/[0.06] opacity-85 sm:opacity-80 sm:group-hover/listcard:opacity-100 pointer-coarse:opacity-100 focus-visible:opacity-100",
+                : "text-neutral-400 hover:text-neutral-100 hover:bg-neutral-50/6 opacity-85 sm:opacity-80 sm:group-hover/listcard:opacity-100 pointer-coarse:opacity-100 focus-visible:opacity-100",
             )}
           >
             <Filter size={12} aria-hidden="true" />
@@ -122,8 +123,8 @@ export function DashboardColumnCard({
           onMouseDown={(e) => e.stopPropagation()}
           onClick={(e) => onMenuButtonClick(e, column)}
           className={cn(
-            "flex items-center justify-center w-6 h-6 pointer-coarse:min-w-11 pointer-coarse:min-h-11 rounded-md transition-[opacity,background-color,color] cursor-pointer",
-            "text-neutral-400 hover:text-neutral-100 hover:bg-neutral-50/[0.06]",
+            "flex items-center justify-center size-6 pointer-coarse:min-w-11 pointer-coarse:min-h-11 rounded-md transition-[opacity,background-color,color] cursor-pointer",
+            "text-neutral-400 hover:text-neutral-100 hover:bg-neutral-50/6",
             "opacity-90 sm:opacity-85 group-hover/listcard:opacity-100 pointer-coarse:opacity-100 focus-visible:opacity-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
           )}
         >
@@ -132,4 +133,4 @@ export function DashboardColumnCard({
       </div>
     </li>
   );
-}
+});

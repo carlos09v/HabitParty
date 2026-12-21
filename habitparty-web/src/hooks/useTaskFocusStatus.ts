@@ -5,106 +5,104 @@ import { useFocusTimerStore } from "@/store/focusTimerStore";
 import { resolveLinkedTask } from "@/utils/focusFormatters";
 
 export type TaskFocusStatus = "none" | "running" | "paused";
+export type ActivityFocusStatus = "none" | "selected" | "paused" | "running";
 
-interface FocusTaskSnapshot {
-  taskId: string | null;
-  status: TaskFocusStatus;
+interface FocusEntitySnapshot<TStatus extends string> {
+  entityId: string | null;
+  status: TStatus;
 }
 
-const listenersByTaskId = new Map<string, Set<() => void>>();
-let unsubscribeStore: (() => void) | null = null;
-let currentSnapshot: FocusTaskSnapshot = { taskId: null, status: "none" };
+type FocusTimerState = ReturnType<typeof useFocusTimerStore.getState>;
 
-function resolveActiveWorkTaskId(
-  state: ReturnType<typeof useFocusTimerStore.getState>,
-): string | null {
-  if (!state.isActive || state.phase !== "WORK") return null;
-  return resolveLinkedTask(state.target).taskId ?? null;
-}
-
-function computeSnapshot(): FocusTaskSnapshot {
-  const state = useFocusTimerStore.getState();
-  const taskId = resolveActiveWorkTaskId(state);
-  if (!taskId) {
-    return { taskId: null, status: "none" };
-  }
-  return {
-    taskId,
-    status: state.isPaused ? "paused" : "running",
+function createFocusEntityStatusHook<TStatus extends string>(
+  resolveSnapshot: (state: FocusTimerState) => FocusEntitySnapshot<TStatus>,
+  noneStatus: TStatus,
+) {
+  const listenersById = new Map<string, Set<() => void>>();
+  let unsubscribeStore: (() => void) | null = null;
+  let currentSnapshot: FocusEntitySnapshot<TStatus> = {
+    entityId: null,
+    status: noneStatus,
   };
-}
 
-function notifyTask(taskId: string | null) {
-  if (!taskId) return;
-  const listeners = listenersByTaskId.get(taskId);
-  if (!listeners) return;
-  for (const listener of listeners) {
-    listener();
-  }
-}
-
-function ensureStoreSubscription() {
-  if (unsubscribeStore) return;
-  currentSnapshot = computeSnapshot();
-  unsubscribeStore = useFocusTimerStore.subscribe((state) => {
-    const nextTaskId = resolveActiveWorkTaskId(state);
-    const nextStatus: TaskFocusStatus = nextTaskId
-      ? state.isPaused
-        ? "paused"
-        : "running"
-      : "none";
-
-    // Curto-circuito O(1): ticks de 1s (elapsedSeconds) não alteram taskId/status → zero re-renders.
-    if (
-      nextTaskId === currentSnapshot.taskId &&
-      nextStatus === currentSnapshot.status
-    ) {
-      return;
+  function notifyEntity(entityId: string | null) {
+    if (!entityId) return;
+    const listeners = listenersById.get(entityId);
+    if (!listeners) return;
+    for (const listener of listeners) {
+      listener();
     }
-
-    const prevTaskId = currentSnapshot.taskId;
-    currentSnapshot = { taskId: nextTaskId, status: nextStatus };
-
-    if (prevTaskId && prevTaskId !== nextTaskId) {
-      notifyTask(prevTaskId);
-    }
-    notifyTask(nextTaskId);
-  });
-}
-
-function releaseStoreSubscriptionIfEmpty() {
-  if (listenersByTaskId.size === 0 && unsubscribeStore) {
-    unsubscribeStore();
-    unsubscribeStore = null;
   }
-}
 
-function subscribeToTaskFocusStatus(
-  taskId: string,
-  listener: () => void,
-): () => void {
-  ensureStoreSubscription();
-  let set = listenersByTaskId.get(taskId);
-  if (!set) {
-    set = new Set();
-    listenersByTaskId.set(taskId, set);
-  }
-  set.add(listener);
+  function ensureSubscription() {
+    if (unsubscribeStore) return;
+    currentSnapshot = resolveSnapshot(useFocusTimerStore.getState());
+    unsubscribeStore = useFocusTimerStore.subscribe((state) => {
+      const next = resolveSnapshot(state);
 
-  return () => {
-    const existing = listenersByTaskId.get(taskId);
-    if (existing) {
-      existing.delete(listener);
-      if (existing.size === 0) {
-        listenersByTaskId.delete(taskId);
+      // Curto-circuito O(1): ticks de 1s (elapsedSeconds) não alteram entityId/status → zero re-renders.
+      if (
+        next.entityId === currentSnapshot.entityId &&
+        next.status === currentSnapshot.status
+      ) {
+        return;
       }
-    }
-    releaseStoreSubscriptionIfEmpty();
-  };
-}
 
-function getServerSnapshot(): TaskFocusStatus {
-  return "none";
+      const prevEntityId = currentSnapshot.entityId;
+      currentSnapshot = next;
+
+      if (prevEntityId && prevEntityId !== next.entityId) {
+        notifyEntity(prevEntityId);
+      }
+      notifyEntity(next.entityId);
+    });
+  }
+
+  function releaseSubscriptionIfEmpty() {
+    if (listenersById.size === 0 && unsubscribeStore) {
+      unsubscribeStore();
+      unsubscribeStore = null;
+    }
+  }
+
+  function subscribeToEntity(entityId: string, listener: () => void) {
+    ensureSubscription();
+    let set = listenersById.get(entityId);
+    if (!set) {
+      set = new Set();
+      listenersById.set(entityId, set);
+    }
+    set.add(listener);
+
+    return () => {
+      const existing = listenersById.get(entityId);
+      if (existing) {
+        existing.delete(listener);
+        if (existing.size === 0) {
+          listenersById.delete(entityId);
+        }
+      }
+      releaseSubscriptionIfEmpty();
+    };
+  }
+
+  const getServerSnapshot = (): TStatus => noneStatus;
+
+  return function useFocusEntityStatus(entityId: string): TStatus {
+    const subscribe = useCallback(
+      (onStoreChange: () => void) => subscribeToEntity(entityId, onStoreChange),
+      [entityId],
+    );
+
+    const getSnapshot = useCallback((): TStatus => {
+      const snap = unsubscribeStore
+        ? currentSnapshot
+        : resolveSnapshot(useFocusTimerStore.getState());
+      return snap.entityId === entityId ? snap.status : noneStatus;
+    }, [entityId]);
+
+    return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  };
 }
 
 /**
@@ -112,17 +110,39 @@ function getServerSnapshot(): TaskFocusStatus {
  * Mantém apenas 1 listener global em `useFocusTimerStore`, evitando 2N seletores
  * reavaliados a cada tick de 1 segundo do cronômetro.
  */
-export function useTaskFocusStatus(taskId: string): TaskFocusStatus {
-  const subscribe = useCallback(
-    (onStoreChange: () => void) =>
-      subscribeToTaskFocusStatus(taskId, onStoreChange),
-    [taskId],
-  );
+export const useTaskFocusStatus = createFocusEntityStatusHook<TaskFocusStatus>(
+  (state) => {
+    if (!state.isActive || state.phase !== "WORK") {
+      return { entityId: null, status: "none" };
+    }
+    const taskId = resolveLinkedTask(state.target).taskId ?? null;
+    if (!taskId) {
+      return { entityId: null, status: "none" };
+    }
+    return {
+      entityId: taskId,
+      status: state.isPaused ? "paused" : "running",
+    };
+  },
+  "none",
+);
 
-  const getSnapshot = useCallback((): TaskFocusStatus => {
-    const snap = unsubscribeStore ? currentSnapshot : computeSnapshot();
-    return snap.taskId === taskId ? snap.status : "none";
-  }, [taskId]);
-
-  return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
-}
+/**
+ * Assinatura O(1) do status de foco de uma atividade específica (`ActivityWidgetRow`).
+ * Evita reavaliar 2×N seletores em `useFocusTimerStore` a cada tick de 1Hz do cronômetro.
+ */
+export const useActivityFocusStatus =
+  createFocusEntityStatusHook<ActivityFocusStatus>((state) => {
+    if (state.target?.type !== "activity" || !state.target.id) {
+      return { entityId: null, status: "none" };
+    }
+    const status: ActivityFocusStatus = !state.isActive
+      ? "selected"
+      : state.isPaused
+        ? "paused"
+        : "running";
+    return {
+      entityId: state.target.id,
+      status,
+    };
+  }, "none");

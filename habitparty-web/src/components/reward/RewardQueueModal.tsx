@@ -36,7 +36,6 @@ import {
   addRewardQueueItemAction,
   clearCompletedRewardQueueAction,
   deleteRewardQueueItemAction,
-  getRewardQueueAction,
   reorderRewardQueueAction,
   updateRewardQueueItemAction,
 } from "@/actions/rewardActions";
@@ -50,6 +49,7 @@ import { LazyConfirmationModal } from "@/components/ui/LazyConfirmationModal";
 import { useDndSensors } from "@/hooks/useDndSensors";
 import { useInFlightSet } from "@/hooks/useInFlightSet";
 import { useLatestRef } from "@/hooks/useLatestRef";
+import { useRewardQueueLoader } from "@/hooks/useRewardQueueLoader";
 import { useUIStore } from "@/store/uiStore";
 import type { RewardQueueItemDTO } from "@/types/reward";
 import { cn } from "@/utils";
@@ -111,10 +111,6 @@ export function RewardQueueModal({
   const urlWrapperId = useId();
   const sensors = useDndSensors();
 
-  const [items, setItems] = useState<RewardQueueItemDTO[]>(
-    () => initialItems ?? [],
-  );
-  const [isLoading, setIsLoading] = useState(false);
   const [newTitle, setNewTitle] = useState("");
   const [newUrl, setNewUrl] = useState("");
   const [newTrackTime, setNewTrackTime] = useState(false);
@@ -144,18 +140,65 @@ export function RewardQueueModal({
 
   const titleInputRef = useRef<HTMLInputElement | null>(null);
   const urlInputRef = useRef<HTMLInputElement | null>(null);
-  const initialItemsRef = useLatestRef(initialItems);
   const onQueueChangedRef = useLatestRef(onQueueChanged);
   const saveErrorMsgRef = useLatestRef(t("saveError"));
   const searchQueryRef = useLatestRef(searchQuery);
-  const itemsRef = useRef<RewardQueueItemDTO[]>(initialItems ?? []);
-  const hasLocalMutationRef = useRef(false);
   const isAddingRef = useRef(false);
   const isClearingCompletedRef = useRef(false);
   const inFlightItemIdsRef = useRef<Set<string>>(new Set());
   const reorderTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const reorderBaselineRef = useRef<RewardQueueItemDTO[] | null>(null);
   const reorderSeqRef = useRef(0);
+
+  const handleQueueModalReset = useCallback(() => {
+    if (reorderTimerRef.current) {
+      clearTimeout(reorderTimerRef.current);
+      reorderTimerRef.current = null;
+    }
+    reorderBaselineRef.current = null;
+    reorderSeqRef.current += 1;
+    setNewTitle("");
+    setNewUrl("");
+    setNewTrackTime(false);
+    setShowUrlInput(false);
+    setSearchQuery("");
+    setEditingId(null);
+    setConfirmDeleteId(null);
+    setTrackedDeleteTarget(null);
+    setShowClearTrackedModal(false);
+    setKeepTrackedOnClear(true);
+    setAddError(null);
+    setIsAdding(false);
+    isAddingRef.current = false;
+    setIsClearingCompleted(false);
+    isClearingCompletedRef.current = false;
+    inFlightItemIdsRef.current.clear();
+    setIsConfirmingClearCompleted(false);
+    setShowCompleted(false);
+  }, []);
+
+  const handleQueueRemoteSync = useCallback(
+    (seed: RewardQueueItemDTO[], remoteItems: RewardQueueItemDTO[]) => {
+      if (!areQueueListsEqual(seed, remoteItems)) {
+        onQueueChangedRef.current?.(rewardId, remoteItems);
+      }
+    },
+    [onQueueChangedRef, rewardId],
+  );
+
+  const {
+    queueItems: items,
+    isLoading,
+    getQueueItems,
+    updateQueueItems,
+    markLocalMutation,
+  } = useRewardQueueLoader({
+    isOpen,
+    rewardId,
+    initialItems,
+    onReset: handleQueueModalReset,
+    onRemoteSync: handleQueueRemoteSync,
+  });
 
   const { pending: pendingItems, completed: completedItems } = useMemo(
     () => partitionQueueItems(items),
@@ -166,12 +209,10 @@ export function RewardQueueModal({
 
   const commitItems = useCallback(
     (updater: (prev: RewardQueueItemDTO[]) => RewardQueueItemDTO[]) => {
-      const next = updater(itemsRef.current);
-      itemsRef.current = next;
-      setItems(next);
+      const next = updateQueueItems(updater);
       onQueueChangedRef.current?.(rewardId, next);
     },
-    [onQueueChangedRef, rewardId],
+    [onQueueChangedRef, rewardId, updateQueueItems],
   );
 
   const flushReorder = useCallback(async () => {
@@ -181,7 +222,7 @@ export function RewardQueueModal({
     }
     const baseline = reorderBaselineRef.current;
     if (!baseline) return;
-    const orderedIds = itemsRef.current.map((item) => item.id);
+    const orderedIds = getQueueItems().map((item) => item.id);
     const reqSeq = ++reorderSeqRef.current;
     try {
       const res = await reorderRewardQueueAction(rewardId, orderedIds);
@@ -201,56 +242,11 @@ export function RewardQueueModal({
         toast.error(t("saveError"));
       }
     }
-  }, [commitItems, rewardId, t]);
+  }, [commitItems, getQueueItems, rewardId, t]);
 
   useEffect(() => {
     if (!isOpen) return;
-    const seed = initialItemsRef.current ?? [];
-    hasLocalMutationRef.current = false;
-    if (reorderTimerRef.current) {
-      clearTimeout(reorderTimerRef.current);
-      reorderTimerRef.current = null;
-    }
-    reorderBaselineRef.current = null;
-    reorderSeqRef.current += 1;
-    itemsRef.current = seed;
-    setItems(seed);
-    setNewTitle("");
-    setNewUrl("");
-    setNewTrackTime(false);
-    setShowUrlInput(false);
-    setSearchQuery("");
-    setEditingId(null);
-    setConfirmDeleteId(null);
-    setTrackedDeleteTarget(null);
-    setShowClearTrackedModal(false);
-    setKeepTrackedOnClear(true);
-    setAddError(null);
-    setIsAdding(false);
-    isAddingRef.current = false;
-    setIsClearingCompleted(false);
-    isClearingCompletedRef.current = false;
-    inFlightItemIdsRef.current.clear();
-    setIsConfirmingClearCompleted(false);
-    setShowCompleted(false);
-    let cancelled = false;
-    setIsLoading(true);
-    void getRewardQueueAction(rewardId)
-      .then((res) => {
-        if (cancelled || hasLocalMutationRef.current) return;
-        if (res.success && res.data) {
-          itemsRef.current = res.data;
-          setItems(res.data);
-          if (!areQueueListsEqual(seed, res.data)) {
-            onQueueChangedRef.current?.(rewardId, res.data);
-          }
-        }
-      })
-      .finally(() => {
-        if (!cancelled) setIsLoading(false);
-      });
     return () => {
-      cancelled = true;
       if (reorderTimerRef.current) {
         clearTimeout(reorderTimerRef.current);
         reorderTimerRef.current = null;
@@ -258,7 +254,7 @@ export function RewardQueueModal({
         reorderBaselineRef.current = null;
         void reorderRewardQueueAction(
           rewardId,
-          itemsRef.current.map((item) => item.id),
+          getQueueItems().map((item) => item.id),
         )
           .then((res) => {
             if (!res.success) {
@@ -276,7 +272,7 @@ export function RewardQueueModal({
           });
       }
     };
-  }, [isOpen, rewardId, initialItemsRef, onQueueChangedRef, saveErrorMsgRef]);
+  }, [isOpen, rewardId, getQueueItems, onQueueChangedRef, saveErrorMsgRef]);
 
   const handleToggleUrlInput = () => {
     if (isUrlFieldOpen) {
@@ -293,7 +289,7 @@ export function RewardQueueModal({
 
   const handleAdd = async (e: React.FormEvent) => {
     e.preventDefault();
-    const currentPendingCount = itemsRef.current.filter(
+    const currentPendingCount = getQueueItems().filter(
       (item) => !item.completed,
     ).length;
     if (
@@ -326,7 +322,7 @@ export function RewardQueueModal({
       if (reorderTimerRef.current) {
         await flushReorder();
       }
-      hasLocalMutationRef.current = true;
+      markLocalMutation();
       const res = await addRewardQueueItemAction(
         rewardId,
         trimmedTitle,
@@ -367,7 +363,7 @@ export function RewardQueueModal({
         if (reorderTimerRef.current) {
           await flushReorder();
         }
-        hasLocalMutationRef.current = true;
+        markLocalMutation();
         setConfirmDeleteId((prev) => (prev === item.id ? null : prev));
         setIsConfirmingClearCompleted(false);
         const nextCompleted = !item.completed;
@@ -412,7 +408,7 @@ export function RewardQueueModal({
         setItemBusy(item.id, false);
       }
     },
-    [commitItems, flushReorder, setItemBusy, t],
+    [commitItems, flushReorder, markLocalMutation, setItemBusy, t],
   );
 
   const handleToggleTrackTime = useCallback(
@@ -430,7 +426,7 @@ export function RewardQueueModal({
         if (reorderTimerRef.current) {
           await flushReorder();
         }
-        hasLocalMutationRef.current = true;
+        markLocalMutation();
         const nextTrackTime = !item.trackTime;
         commitItems((prev) =>
           prev.map((curr) =>
@@ -461,7 +457,14 @@ export function RewardQueueModal({
         setItemBusy(item.id, false);
       }
     },
-    [commitItems, flushReorder, setItemBusy, supportsTrackTime, t],
+    [
+      commitItems,
+      flushReorder,
+      markLocalMutation,
+      setItemBusy,
+      supportsTrackTime,
+      t,
+    ],
   );
 
   const handleSaveEdit = useCallback(
@@ -477,7 +480,7 @@ export function RewardQueueModal({
       ) {
         return;
       }
-      hasLocalMutationRef.current = true;
+      markLocalMutation();
       inFlightItemIdsRef.current.add(item.id);
       setItemBusy(item.id, true);
       try {
@@ -502,7 +505,7 @@ export function RewardQueueModal({
         setItemBusy(item.id, false);
       }
     },
-    [commitItems, setItemBusy, t],
+    [commitItems, markLocalMutation, setItemBusy, t],
   );
 
   const handleDelete = useCallback(
@@ -519,7 +522,7 @@ export function RewardQueueModal({
         if (reorderTimerRef.current) {
           await flushReorder();
         }
-        hasLocalMutationRef.current = true;
+        markLocalMutation();
         const res = await deleteRewardQueueItemAction(itemId);
         if (!res.success) {
           toast.error(res.error || t("deleteError"));
@@ -535,7 +538,7 @@ export function RewardQueueModal({
         setItemBusy(itemId, false);
       }
     },
-    [commitItems, flushReorder, setItemBusy, t],
+    [commitItems, flushReorder, markLocalMutation, setItemBusy, t],
   );
 
   const handleStartEdit = useCallback((id: string) => {
@@ -551,16 +554,19 @@ export function RewardQueueModal({
     setConfirmDeleteId(null);
   }, []);
 
-  const handleRequestDelete = useCallback((itemId: string) => {
-    setEditingId(null);
-    const target = itemsRef.current.find((i) => i.id === itemId);
-    if (target && (target.trackedSeconds ?? 0) > 0) {
-      setConfirmDeleteId(null);
-      setTrackedDeleteTarget(target);
-      return;
-    }
-    setConfirmDeleteId(itemId);
-  }, []);
+  const handleRequestDelete = useCallback(
+    (itemId: string) => {
+      setEditingId(null);
+      const target = getQueueItems().find((i) => i.id === itemId);
+      if (target && (target.trackedSeconds ?? 0) > 0) {
+        setConfirmDeleteId(null);
+        setTrackedDeleteTarget(target);
+        return;
+      }
+      setConfirmDeleteId(itemId);
+    },
+    [getQueueItems],
+  );
 
   const trackedCompletedItems = useMemo(
     () => completedItems.filter((item) => (item.trackedSeconds ?? 0) > 0),
@@ -594,12 +600,12 @@ export function RewardQueueModal({
     }
     isClearingCompletedRef.current = true;
     setIsClearingCompleted(true);
-    let snapshot: RewardQueueItemDTO[] = itemsRef.current;
+    let snapshot: RewardQueueItemDTO[] = getQueueItems();
     try {
       if (reorderTimerRef.current) {
         await flushReorder();
       }
-      snapshot = itemsRef.current;
+      snapshot = getQueueItems();
       const remainingItems = snapshot.filter(
         (item) =>
           !item.completed || (keepTracked && (item.trackedSeconds ?? 0) > 0),
@@ -609,7 +615,7 @@ export function RewardQueueModal({
         setShowClearTrackedModal(false);
         return;
       }
-      hasLocalMutationRef.current = true;
+      markLocalMutation();
       setIsConfirmingClearCompleted(false);
       setShowClearTrackedModal(false);
       commitItems(() => remainingItems);
@@ -638,14 +644,14 @@ export function RewardQueueModal({
 
   const commitPendingOrder = useCallback(
     (reorderedPending: RewardQueueItemDTO[]) => {
-      const current = itemsRef.current;
+      const current = getQueueItems();
       const { completed } = partitionQueueItems(current);
       const nextAll = [...reorderedPending, ...completed];
 
       if (!reorderBaselineRef.current) {
         reorderBaselineRef.current = current;
       }
-      hasLocalMutationRef.current = true;
+      markLocalMutation();
       commitItems(() => nextAll);
 
       if (reorderTimerRef.current) {
@@ -655,7 +661,7 @@ export function RewardQueueModal({
         void flushReorder();
       }, REORDER_DEBOUNCE_MS);
     },
-    [commitItems, flushReorder],
+    [commitItems, flushReorder, getQueueItems, markLocalMutation],
   );
 
   const handleMovePending = useCallback(
@@ -666,7 +672,7 @@ export function RewardQueueModal({
       ) {
         return;
       }
-      const { pending } = partitionQueueItems(itemsRef.current);
+      const { pending } = partitionQueueItems(getQueueItems());
       const targetIdx = pendingIndex + delta;
       if (targetIdx < 0 || targetIdx >= pending.length) return;
 
@@ -676,14 +682,14 @@ export function RewardQueueModal({
       reorderedPending.splice(targetIdx, 0, moved);
       commitPendingOrder(reorderedPending);
     },
-    [commitPendingOrder, searchQueryRef],
+    [commitPendingOrder, getQueueItems, searchQueryRef],
   );
 
   const handlePendingDragEnd = (event: DragEndEvent) => {
     if (isClearingCompleted || searchQuery.trim() !== "") return;
     const { active, over } = event;
     if (!over || active.id === over.id) return;
-    const { pending } = partitionQueueItems(itemsRef.current);
+    const { pending } = partitionQueueItems(getQueueItems());
     const oldIdx = pending.findIndex((i) => i.id === String(active.id));
     const newIdx = pending.findIndex((i) => i.id === String(over.id));
     if (oldIdx === -1 || newIdx === -1) return;

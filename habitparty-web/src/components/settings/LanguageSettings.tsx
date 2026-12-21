@@ -8,7 +8,15 @@ import type { SettingsOptionItem } from "@/types/settings";
 import type { AppLocale } from "@/types/ui";
 import { SettingsOptionGrid } from "./SettingsOptionGrid";
 
-export function LanguageSettings() {
+interface LanguageSettingsProps {
+  labelId?: string;
+  ariaLabel?: string;
+}
+
+export function LanguageSettings({
+  labelId,
+  ariaLabel,
+}: LanguageSettingsProps = {}) {
   const t = useTranslations("settings.languageCard");
   const { locale, setLocale, isEnglish, isSwitching, pendingLocale } =
     useLocaleSwitcher();
@@ -33,6 +41,8 @@ export function LanguageSettings() {
 
   return (
     <SettingsOptionGrid
+      labelId={labelId}
+      ariaLabel={ariaLabel}
       statusMessage={statusMessage}
       options={options}
       selectedValue={pendingLocale ?? locale}

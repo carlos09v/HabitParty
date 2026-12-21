@@ -81,11 +81,11 @@ function RoutineColumnDragOverlay({
       </div>
 
       {previewTasks.length > 0 && (
-        <div className="flex flex-col gap-1.5 pt-1.5 border-t border-neutral-700/65 dark:border-white/[0.08]">
+        <div className="flex flex-col gap-1.5 pt-1.5 border-t border-neutral-700/65 dark:border-white/8">
           {previewTasks.map((task) => (
             <div
               key={task.id}
-              className="px-2.5 py-2 rounded-lg bg-surface/80 dark:bg-white/[0.04] border border-neutral-700/70 dark:border-white/[0.08] text-xs font-medium text-neutral-200 truncate"
+              className="px-2.5 py-2 rounded-lg bg-surface/80 dark:bg-white/4 border border-neutral-700/70 dark:border-white/8 text-xs font-medium text-neutral-200 truncate"
             >
               {task.title}
             </div>
@@ -266,7 +266,7 @@ export function TasksBoardViewport({
       />
 
       <section
-        className="flex-1 min-h-[440px] sm:min-h-[500px] lg:min-h-0 min-w-0 flex flex-col"
+        className="flex-1 lg:min-h-0 min-w-0 flex flex-col"
         aria-label={t("boardAria")}
       >
         {isCardView ? (

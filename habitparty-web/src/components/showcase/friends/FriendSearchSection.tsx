@@ -76,7 +76,7 @@ export function FriendSearchSection({
                     type="button"
                     onClick={onClearSearch}
                     aria-label={t("clearSearchAria")}
-                    className="p-1 rounded-md text-neutral-400 hover:text-neutral-100 cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+                    className="min-w-6 min-h-6 pointer-coarse:min-w-10 pointer-coarse:min-h-10 flex items-center justify-center p-1 rounded-md text-neutral-400 hover:text-neutral-100 cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
                   >
                     <X size={14} aria-hidden="true" />
                   </button>
@@ -96,6 +96,9 @@ export function FriendSearchSection({
 
       {searchResults !== null && (
         <div className="flex flex-col gap-2">
+          <p className="sr-only" aria-live="polite" aria-atomic="true">
+            {t("searchResultsStatus", { count: searchResults.length })}
+          </p>
           {searchResults.length === 0 ? (
             <p className="text-xs text-neutral-400 py-2">{t("searchEmpty")}</p>
           ) : (
@@ -112,7 +115,7 @@ export function FriendSearchSection({
                     key={item.user.id}
                     className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-neutral-700/75 dark:border-white/[0.09] bg-surface/55 dark:bg-white/[0.03] p-3"
                   >
-                    <div className="flex items-center gap-2 min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2 min-w-0 flex-1">
                       <FriendIdentityCell user={item.user} />
                       {item.matchedByFriendCode && (
                         <span className="px-2 py-0.5 rounded-full bg-amber-500/12 border border-amber-500/35 text-tiny font-semibold text-gold-ink dark:text-gold shrink-0">
@@ -121,7 +124,7 @@ export function FriendSearchSection({
                       )}
                     </div>
 
-                    <div className="flex items-center gap-2 shrink-0">
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
                       <Link
                         href={`/profile/${encodeURIComponent(item.user.username)}`}
                         aria-label={t("viewProfileAria", { name: targetName })}

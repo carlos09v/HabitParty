@@ -182,12 +182,15 @@ export function ChangePasswordCard({
   return (
     <div className="flex flex-col gap-5">
       {isEmailUnverified && (
-        <aside className="p-3.5 sm:p-4 rounded-xl bg-amber-500/10 dark:bg-gold/10 border border-amber-500/35 dark:border-gold/30 text-xs sm:text-body-s text-neutral-200 leading-relaxed">
+        <div
+          role="note"
+          className="p-3.5 sm:p-4 rounded-xl bg-amber-500/10 dark:bg-gold/10 border border-amber-500/35 dark:border-gold/30 text-xs sm:text-body-s text-neutral-200 leading-relaxed"
+        >
           <strong className="text-gold-ink dark:text-gold font-bold">
             {t("unverifiedEmailWarning")}
           </strong>{" "}
           {t("unverifiedEmailDesc", { email: user?.email ?? "" })}
-        </aside>
+        </div>
       )}
 
       {/* Fluxo contextualizado: contas OAuth sem senha manual recebem destaque para definição da 1ª senha */}
@@ -198,7 +201,7 @@ export function ChangePasswordCard({
             "border-amber-500/40 dark:border-amber-400/35 bg-amber-500/[0.05]",
         )}
       >
-        <div className="flex items-start gap-3">
+        <div className="flex items-start gap-3 min-w-0 flex-1">
           <div className="size-8 rounded-lg bg-surface dark:bg-white/[0.06] border border-neutral-700/75 dark:border-white/12 flex items-center justify-center shrink-0 mt-0.5">
             {!hasPassword ? (
               <GoogleLogoIcon />
@@ -206,11 +209,11 @@ export function ChangePasswordCard({
               <Mail size={16} className="text-neutral-300" aria-hidden="true" />
             )}
           </div>
-          <div className="flex flex-col gap-0.5">
+          <div className="flex flex-col gap-0.5 min-w-0 flex-1">
             <span className="text-xs sm:text-body-s font-bold text-neutral-100">
               {hasPassword ? t("forgotNoticeTitle") : t("oauthSetupTitle")}
             </span>
-            <p className="text-tiny sm:text-xs text-neutral-300 leading-relaxed">
+            <p className="text-label-g sm:text-xs text-neutral-300 leading-relaxed wrap-break-word">
               {hasPassword
                 ? t("forgotNoticeDesc")
                 : t("oauthSetupDesc", { email: user?.email ?? "" })}
@@ -307,10 +310,15 @@ export function ChangePasswordCard({
                     ? t("requirementsNotMet")
                     : undefined
               }
+              aria-describedby={
+                newPassword ? "newPassword-strength" : undefined
+              }
               required
             />
 
-            <PasswordStrengthIndicator password={newPassword} />
+            <div id="newPassword-strength">
+              <PasswordStrengthIndicator password={newPassword} />
+            </div>
 
             <Input
               id="confirmPassword"

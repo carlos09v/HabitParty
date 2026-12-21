@@ -43,9 +43,8 @@ export function DailyScheduleBadge({
               )
             : cn(
                 "rounded-sm font-bold border bg-primary/12 text-primary border-primary/35 dark:bg-magenta/15 dark:text-fuchsia-200 dark:border-magenta/40",
-                isCompact
-                  ? "h-4.5 px-1.5 text-label-s"
-                  : "h-5 px-1.5 text-label-m",
+                "px-1.5 text-tiny",
+                isCompact ? "h-4.5" : "h-5",
               ),
           className,
         )}
@@ -76,9 +75,8 @@ export function DailyScheduleBadge({
               )
             : cn(
                 "rounded-sm font-semibold border bg-surface/85 text-neutral-300 border-neutral-600/80 dark:bg-white/6 dark:text-neutral-200 dark:border-white/15",
-                isCompact
-                  ? "h-4.5 px-1.5 text-label-s"
-                  : "h-5 px-1.5 text-label-m",
+                "px-1.5 text-tiny",
+                isCompact ? "h-4.5" : "h-5",
               ),
           className,
         )}

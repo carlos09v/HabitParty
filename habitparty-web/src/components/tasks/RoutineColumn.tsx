@@ -6,11 +6,12 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { CheckCircle2, GripVertical, MoreVertical, Plus } from "lucide-react";
+import { GripVertical, MoreVertical, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { memo, useCallback, useMemo, useRef, useState } from "react";
 import {
   ColumnCompletedSection,
+  ColumnEmptyPlaceholder,
   ColumnFocusBadge,
   useRoutineColumnTasks,
 } from "@/components/tasks/shared";
@@ -133,7 +134,7 @@ export const RoutineColumn = memo(function RoutineColumn({
       data-column-id={column.id}
       style={style}
       className={cn(
-        "flex flex-col w-full h-full min-h-0 flex-1 min-w-0 transition-[background-color,border-color,opacity] duration-150 select-none rounded-2xl border bg-surface/65 dark:bg-surface/35 border-neutral-700/75 dark:border-white/9 colorful:bg-surface/80 colorful:dark:bg-surface/50 colorful:border-primary/24 colorful:dark:border-primary-light/18",
+        "flex flex-col w-full lg:h-full lg:min-h-0 flex-1 min-w-0 transition-[background-color,border-color,opacity] duration-150 select-none rounded-2xl border bg-surface/65 dark:bg-surface/35 border-neutral-700/75 dark:border-white/9 colorful:bg-surface/80 colorful:dark:bg-surface/50 colorful:border-primary/24 colorful:dark:border-primary-light/18",
         !isDragging && !isOverlay && "kanban-column-contain",
         isSelected &&
           "ring-2 ring-inset ring-primary/65 dark:ring-primary-light/65",
@@ -168,7 +169,7 @@ export const RoutineColumn = memo(function RoutineColumn({
                 aria-label={tDnd("dragColumnHandleAria", {
                   title: column.title,
                 })}
-                className="flex items-center justify-center p-0.5 rounded text-neutral-400 group-hover/header:text-neutral-100 hover:bg-neutral-50/[0.06] transition-colors shrink-0 -mr-1 cursor-grab active:cursor-grabbing focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+                className="flex items-center justify-center min-w-6 min-h-6 pointer-coarse:min-w-9 pointer-coarse:min-h-9 p-0.5 rounded-md text-neutral-400 group-hover/header:text-neutral-100 hover:bg-neutral-50/6 transition-colors shrink-0 -mr-1 cursor-grab active:cursor-grabbing focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
               >
                 <GripVertical size={15} aria-hidden="true" />
               </button>
@@ -213,14 +214,14 @@ export const RoutineColumn = memo(function RoutineColumn({
             {!isReadOnly && (
               <button
                 type="button"
-                aria-label={t("addTaskHeaderTitle")}
+                aria-label={t("addTaskHeaderAria", { title: column.title })}
                 title={t("addTaskHeaderTitle")}
                 {...STOP_DRAG_PROPAGATION_PROPS}
                 onClick={(e) => {
                   e.stopPropagation();
                   handleTriggerAdd();
                 }}
-                className="text-neutral-400 hover:text-neutral-50 p-1.5 sm:p-1 rounded-md hover:bg-neutral-50/[0.06] transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+                className="inline-flex items-center justify-center min-w-7 min-h-7 sm:min-w-6 sm:min-h-6 pointer-coarse:min-w-10 pointer-coarse:min-h-10 text-neutral-400 hover:text-neutral-50 p-1.5 sm:p-1 rounded-md hover:bg-neutral-50/6 transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
               >
                 <Plus size={16} aria-hidden="true" />
               </button>
@@ -229,12 +230,13 @@ export const RoutineColumn = memo(function RoutineColumn({
             <button
               type="button"
               aria-label={t("optionsAria", { title: column.title })}
+              aria-haspopup="menu"
               {...STOP_DRAG_PROPAGATION_PROPS}
               onClick={(e) => {
                 e.stopPropagation();
                 onOpenColumnMenu?.(e, column);
               }}
-              className="text-neutral-400 hover:text-neutral-50 p-1.5 sm:p-1 rounded-md hover:bg-neutral-50/[0.06] transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+              className="inline-flex items-center justify-center min-w-7 min-h-7 sm:min-w-6 sm:min-h-6 pointer-coarse:min-w-10 pointer-coarse:min-h-10 text-neutral-400 hover:text-neutral-50 p-1.5 sm:p-1 rounded-md hover:bg-neutral-50/6 transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
               title={t("optionsTitle")}
             >
               <MoreVertical size={16} aria-hidden="true" />
@@ -270,7 +272,7 @@ export const RoutineColumn = memo(function RoutineColumn({
       </div>
 
       {/* ÁREA DE TAREFAS (Sortable vertical separado entre Ativas e Concluídas) */}
-      <div className="flex flex-col flex-1 min-h-0 overflow-y-auto overflow-x-hidden custom-scrollbar gap-2.5 p-3 pb-3.5">
+      <div className="flex flex-col flex-1 lg:min-h-0 lg:overflow-y-auto overflow-x-hidden custom-scrollbar gap-2.5 p-3 pb-3.5">
         {/* Campo de Criação Rápida Inline no topo da coluna (sempre visível ao clicar no '+' do cabeçalho) */}
         {isQuickAdding && !isReadOnly && (
           <RoutineQuickAddForm
@@ -287,55 +289,28 @@ export const RoutineColumn = memo(function RoutineColumn({
           strategy={verticalListSortingStrategy}
         >
           {isCompletelyEmpty && !isQuickAdding ? (
-            isReadOnly ? (
-              <div className="w-full shrink-0 flex flex-col items-center justify-center text-center rounded-xl border border-dashed border-neutral-700/70 dark:border-white/10 py-7 px-4 gap-1">
-                <span className="font-semibold text-neutral-400 text-body-s">
-                  {t("emptyState")}
-                </span>
-              </div>
-            ) : (
-              <button
-                type="button"
-                onClick={handleTriggerAdd}
-                className="group/empty w-full shrink-0 flex flex-col items-center justify-center text-center rounded-xl border border-dashed border-neutral-700/75 dark:border-white/12 hover:bg-card/50 dark:hover:bg-white/[0.03] hover:border-neutral-500 dark:hover:border-white/25 transition-colors duration-150 cursor-pointer py-7 px-4 gap-2 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
-              >
-                <Plus
-                  size={18}
-                  aria-hidden="true"
-                  className="text-neutral-400 group-hover/empty:text-neutral-100 transition-colors"
-                />
-                <div className="flex flex-col items-center gap-0.5">
-                  <span className="font-semibold text-neutral-300 group-hover/empty:text-neutral-50 transition-colors text-body-s">
-                    {t("emptyState")}
-                  </span>
-                  <span className="text-label-g text-neutral-400 group-hover/empty:text-neutral-200 transition-colors">
-                    {t("emptyStateCta")}
-                  </span>
-                </div>
-              </button>
-            )
+            <ColumnEmptyPlaceholder
+              mode="empty"
+              variant="column"
+              isReadOnly={isReadOnly}
+              emptyLabel={t("emptyState")}
+              emptyCtaLabel={t("emptyStateCta")}
+              allDoneTitle={t("allDoneEmptyTitle")}
+              allDoneCtaLabel={t("allDoneEmptyCta")}
+              onAdd={handleTriggerAdd}
+            />
           ) : activeTasks.length === 0 &&
             hasCompletedSection &&
             !isQuickAdding ? (
-            <div className="w-full shrink-0 flex flex-col items-center justify-center text-center rounded-xl border border-dashed border-emerald-500/35 bg-emerald-500/[0.04] py-5 px-4 gap-1.5">
-              <CheckCircle2
-                size={18}
-                className="text-emerald-600 dark:text-emerald-400 shrink-0"
-                aria-hidden="true"
-              />
-              <span className="font-semibold text-neutral-200 text-xs">
-                {t("allDoneEmptyTitle")}
-              </span>
-              {!isReadOnly && (
-                <button
-                  type="button"
-                  onClick={handleTriggerAdd}
-                  className="text-label-g font-semibold text-neutral-300 hover:text-neutral-50 underline underline-offset-4 cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring rounded"
-                >
-                  {t("allDoneEmptyCta")}
-                </button>
-              )}
-            </div>
+            <ColumnEmptyPlaceholder
+              mode="all_done"
+              variant="column"
+              isReadOnly={isReadOnly}
+              emptyLabel={t("emptyState")}
+              allDoneTitle={t("allDoneEmptyTitle")}
+              allDoneCtaLabel={t("allDoneEmptyCta")}
+              onAdd={handleTriggerAdd}
+            />
           ) : (
             activeTasks.map((task, idx) => (
               <RoutineTaskCard
@@ -420,11 +395,11 @@ export const RoutineColumn = memo(function RoutineColumn({
 
       {/* BOTÃO INFERIOR DE ADICIONAR TAREFA RÁPIDA */}
       {!isReadOnly && !isQuickAdding && (
-        <div className="shrink-0 border-t border-neutral-700/65 dark:border-white/[0.08] p-3 pt-2.5">
+        <div className="shrink-0 border-t border-neutral-700/65 dark:border-white/8 p-3 pt-2.5">
           <button
             type="button"
             onClick={handleTriggerAdd}
-            className="w-full flex items-center justify-center border border-dashed border-neutral-600/80 dark:border-white/15 bg-transparent hover:bg-card/70 dark:hover:bg-white/[0.04] hover:border-neutral-500 dark:hover:border-white/30 text-neutral-300 hover:text-neutral-50 font-semibold transition-colors duration-150 cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring gap-2 py-2 rounded-xl text-body-s"
+            className="w-full flex items-center justify-center border border-dashed border-neutral-600/80 dark:border-white/15 bg-transparent hover:bg-card/70 dark:hover:bg-white/4 hover:border-neutral-500 dark:hover:border-white/30 text-neutral-300 hover:text-neutral-50 font-semibold transition-colors duration-150 cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring gap-2 py-2 rounded-xl text-body-s"
           >
             <Plus size={15} aria-hidden="true" />
             <span>{t("addTaskFooterButton")}</span>

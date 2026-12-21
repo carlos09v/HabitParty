@@ -287,13 +287,19 @@ export function ProfilePreviewCardModal({
     >
       <div className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className={cn(APP_SEGMENT_CONTAINER, "p-1 rounded-xl gap-1")}>
+          <fieldset
+            className={cn(
+              APP_SEGMENT_CONTAINER,
+              "m-0 max-w-full overflow-x-auto horizontal-scroll-fade p-1 rounded-xl gap-1",
+            )}
+          >
+            <legend className="sr-only">{t("modeGroupAria")}</legend>
             <button
               type="button"
               aria-pressed={mode === "profile"}
               onClick={() => setMode("profile")}
               className={cn(
-                "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs transition-colors cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
+                "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs whitespace-nowrap shrink-0 transition-colors cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
                 mode === "profile" ? APP_SEGMENT_ACTIVE : APP_SEGMENT_INACTIVE,
               )}
             >
@@ -307,7 +313,7 @@ export function ProfilePreviewCardModal({
                 aria-pressed={mode === "retrospective"}
                 onClick={() => setMode("retrospective")}
                 className={cn(
-                  "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs transition-colors cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
+                  "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs whitespace-nowrap shrink-0 transition-colors cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
                   mode === "retrospective"
                     ? APP_SEGMENT_ACTIVE
                     : APP_SEGMENT_INACTIVE,
@@ -319,15 +325,21 @@ export function ProfilePreviewCardModal({
                 </span>
               </button>
             )}
-          </div>
+          </fieldset>
 
-          <div className={cn(APP_SEGMENT_CONTAINER, "p-1 rounded-xl gap-1")}>
+          <fieldset
+            className={cn(
+              APP_SEGMENT_CONTAINER,
+              "m-0 max-w-full overflow-x-auto horizontal-scroll-fade p-1 rounded-xl gap-1",
+            )}
+          >
+            <legend className="sr-only">{t("themeGroupAria")}</legend>
             <button
               type="button"
               onClick={() => setCardTheme("dark")}
               aria-pressed={cardTheme === "dark"}
               className={cn(
-                "inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs transition-colors cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
+                "inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs whitespace-nowrap shrink-0 transition-colors cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
                 cardTheme === "dark"
                   ? APP_SEGMENT_ACTIVE
                   : APP_SEGMENT_INACTIVE,
@@ -341,7 +353,7 @@ export function ProfilePreviewCardModal({
               onClick={() => setCardTheme("light")}
               aria-pressed={cardTheme === "light"}
               className={cn(
-                "inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs transition-colors cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
+                "inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs whitespace-nowrap shrink-0 transition-colors cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
                 cardTheme === "light"
                   ? APP_SEGMENT_ACTIVE
                   : APP_SEGMENT_INACTIVE,
@@ -350,7 +362,7 @@ export function ProfilePreviewCardModal({
               <Sun size={13} aria-hidden="true" />
               <span>{t("themeLight")}</span>
             </button>
-          </div>
+          </fieldset>
         </div>
 
         {user.friendCode && (
@@ -425,7 +437,10 @@ export function ProfilePreviewCardModal({
             <button
               type="button"
               onClick={handleCopyProfileLink}
-              className={cn(APP_ACTION_SECONDARY, "py-2 px-4")}
+              className={cn(
+                APP_ACTION_SECONDARY,
+                "flex-1 sm:flex-initial justify-center py-2 px-4",
+              )}
             >
               {linkCopied ? (
                 <Check
@@ -445,7 +460,10 @@ export function ProfilePreviewCardModal({
               type="button"
               onClick={handleNativeShare}
               disabled={isSharing || isDownloading}
-              className={cn(APP_ACTION_SECONDARY, "py-2 px-4")}
+              className={cn(
+                APP_ACTION_SECONDARY,
+                "flex-1 sm:flex-initial justify-center py-2 px-4",
+              )}
             >
               <Share2 size={15} aria-hidden="true" />
               <span>{isSharing ? t("sharing") : t("shareNative")}</span>
@@ -456,7 +474,10 @@ export function ProfilePreviewCardModal({
             type="button"
             onClick={handleDownloadPng}
             disabled={isDownloading || isSharing}
-            className={cn(APP_ACTION_PRIMARY, "py-2 px-4")}
+            className={cn(
+              APP_ACTION_PRIMARY,
+              "flex-1 sm:flex-initial justify-center py-2 px-4",
+            )}
           >
             <Download size={15} aria-hidden="true" />
             <span>{isDownloading ? t("downloading") : t("downloadPng")}</span>
