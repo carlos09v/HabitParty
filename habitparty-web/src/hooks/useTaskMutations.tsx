@@ -51,9 +51,11 @@ import {
   resolveRewardStreakBeforeAction,
 } from "@/utils/taskCompletionRewards";
 import {
+  buildAutoUpgradedEffortLine,
   buildEffortSuggestionLine,
   buildEffortUpgradeToastAction,
   type EffortUpgradeLabels,
+  showStandaloneAutoUpgradedEffortToast,
   showStandaloneEffortUpgradeToast,
 } from "@/utils/taskEffortToast";
 import {
@@ -595,6 +597,7 @@ export function useTaskMutations({
             rewardResult,
             hadIncrementalBaseline,
             effortSuggestion,
+            autoUpgradedEffort,
           } = rewardOutcome;
 
           const completionLabel =
@@ -612,6 +615,7 @@ export function useTaskMutations({
             actionLabel: (deltaXp, xpUnit) =>
               t("effortUpgradeAction", { deltaXp, xpUnit }),
             suggestionLine: (params) => t("effortUpgradeLine", params),
+            autoAppliedLine: (params) => t("effortAutoUpgradedLine", params),
             standalonePrompt: (params) =>
               t(
                 isDailyTask
@@ -640,6 +644,13 @@ export function useTaskMutations({
             : undefined;
           const effortSuggestionLine = effortSuggestion
             ? buildEffortSuggestionLine(effortSuggestion, locale, effortLabels)
+            : null;
+          const autoUpgradedLine = autoUpgradedEffort
+            ? buildAutoUpgradedEffortLine(
+                autoUpgradedEffort,
+                locale,
+                effortLabels,
+              )
             : null;
 
           if (!rewardGranted) {
@@ -713,10 +724,17 @@ export function useTaskMutations({
                       {effortSuggestionLine}
                     </span>
                   )}
+                  {!effortSuggestionLine && autoUpgradedLine && (
+                    <span className="block text-label-g text-emerald-700 dark:text-emerald-300 mt-1 font-medium">
+                      {autoUpgradedLine}
+                    </span>
+                  )}
                 </span>,
                 effortToastAction
                   ? { action: effortToastAction, duration: 9500 }
-                  : undefined,
+                  : autoUpgradedLine
+                    ? { duration: 6000 }
+                    : undefined,
               );
             } else {
               toast.success(
@@ -727,18 +745,33 @@ export function useTaskMutations({
                       {effortSuggestionLine}
                     </span>
                   </span>
+                ) : autoUpgradedLine ? (
+                  <span>
+                    {completionLabel}
+                    <span className="block text-label-g text-emerald-700 dark:text-emerald-300 mt-1 font-medium">
+                      {autoUpgradedLine}
+                    </span>
+                  </span>
                 ) : (
                   completionLabel
                 ),
                 effortToastAction
                   ? { action: effortToastAction, duration: 9500 }
-                  : undefined,
+                  : autoUpgradedLine
+                    ? { duration: 6000 }
+                    : undefined,
               );
             }
           } else if (effortSuggestion) {
             showStandaloneEffortUpgradeToast({
               taskId,
               suggestion: effortSuggestion,
+              locale,
+              labels: effortLabels,
+            });
+          } else if (autoUpgradedEffort) {
+            showStandaloneAutoUpgradedEffortToast({
+              upgraded: autoUpgradedEffort,
               locale,
               labels: effortLabels,
             });

@@ -107,6 +107,7 @@ export interface CompletedTaskRewardOutcome {
   rewardResult: AwardRewardsResult | null;
   hadIncrementalBaseline: boolean;
   effortSuggestion: TaskEffortSuggestion | null;
+  autoUpgradedEffort: TaskEffortSuggestion | null;
 }
 
 /**
@@ -147,6 +148,9 @@ export function applyCompletedTaskRewardSideEffects({
   const effortSuggestion = normalizeTaskEffortSuggestion(
     taskData?.effortSuggestion,
   );
+  const autoUpgradedEffort = normalizeTaskEffortSuggestion(
+    taskData?.autoUpgradedEffort,
+  );
 
   // Prioriza o veredicto explícito do backend (ex.: Dia 2 pós-meia-noite ou To-Do reaberto sem delta)
   const serverAlreadyRewarded =
@@ -162,6 +166,7 @@ export function applyCompletedTaskRewardSideEffects({
       rewardResult: null,
       hadIncrementalBaseline,
       effortSuggestion,
+      autoUpgradedEffort,
     };
   }
 
@@ -275,5 +280,6 @@ export function applyCompletedTaskRewardSideEffects({
     rewardResult,
     hadIncrementalBaseline,
     effortSuggestion,
+    autoUpgradedEffort,
   };
 }

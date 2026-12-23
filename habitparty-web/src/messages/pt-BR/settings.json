@@ -33,6 +33,8 @@
     "uiStyleDesc": "Escolha entre o visual enxuto padrão para foco contínuo ou o modo colorido com gradientes suaves, bordas tingidas e acentos do tema ativo.",
     "experienceMode": "Perfil de Experiência (Modo Essencial vs. Modo Aventura)",
     "experienceModeDesc": "Escolha o estilo da sua gamificação: interface executiva com créditos e pontos no Modo Essencial ou imersão RPG com moedas de ouro, XP e caixas misteriosas no Modo Aventura.",
+    "autoEffortUpgrade": "Elevação Automática de Esforço por Foco",
+    "autoEffortUpgradeDesc": "Ajusta automaticamente a recompensa e o nível de esforço ao concluir uma Diária ou Afazer quando o tempo focado superar a dificuldade configurada.",
     "routine": "Rotina & Meta Diária de Foco",
     "routineDesc": "Ajuste sua meta diária de foco, período de pico, estilo de disciplina e objetivos principais definidos no início da jornada.",
     "language": "Idioma da Interface",
@@ -280,6 +282,16 @@
     "discardChanges": "Descartar alterações",
     "saveSuccess": "Preferências de rotina atualizadas!",
     "saveError": "Não foi possível salvar suas preferências de rotina."
+  },
+  "autoEffortUpgrade": {
+    "toggleLabel": "Elevar esforço automaticamente ao concluir",
+    "statusEnabled": "Ativado (padrão)",
+    "statusDisabled": "Manual",
+    "enabledHint": "Quando o tempo focado ultrapassar a dificuldade da tarefa, o bônus proporcional é aplicado automaticamente na conclusão (sem alterar a dificuldade das Diárias dos próximos dias).",
+    "disabledHint": "Ao concluir uma tarefa com foco acima da dificuldade, você verá um botão no aviso para aprovar ou ignorar a elevação manualmente.",
+    "enabledToast": "Elevação automática de esforço ativada.",
+    "disabledToast": "Elevação automática desativada. O ajuste agora é manual.",
+    "saveError": "Não foi possível atualizar esta preferência."
   },
   "languageCard": {
     "enLabel": "English (US)",

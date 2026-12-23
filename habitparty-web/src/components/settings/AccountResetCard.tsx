@@ -66,7 +66,7 @@ export function AccountResetCard() {
     <>
       <div className="flex flex-col gap-3">
         {/* Opção 1: Reset de Métricas e Gamificação */}
-        <div className="app-card flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-xl border-amber-500/30 bg-amber-500/[0.04] p-4">
+        <div className="app-card flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-xl border-amber-500/35 dark:border-amber-400/30 p-4">
           <div className="flex flex-col gap-1 min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               <h3 className="text-body-m font-bold text-neutral-50">
@@ -96,7 +96,7 @@ export function AccountResetCard() {
         </div>
 
         {/* Opção 2: Reset Completo sem excluir a conta */}
-        <div className="app-card flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-xl border-danger-500/30 bg-danger-500/[0.04] p-4">
+        <div className="app-card flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-xl border-danger-500/35 dark:border-danger-400/30 p-4">
           <div className="flex flex-col gap-1 min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               <h3 className="text-body-m font-bold text-neutral-50">

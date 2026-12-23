@@ -76,7 +76,8 @@ public record UserResponseDTO(
         String disciplineStyle,
         UserFocusPreferencesResponseDTO focusPreferences,
         OnboardingGuideResponseDTO onboardingGuide,
-        List<String> hiddenWelcomeCards) {
+        List<String> hiddenWelcomeCards,
+        boolean autoUpgradeEffortOnComplete) {
     public static UserResponseDTO fromDomain(User user) {
         return fromDomain(user, user.getCurrentStreak());
     }
@@ -151,6 +152,7 @@ public record UserResponseDTO(
                 user.getDisciplineStyle(),
                 UserFocusPreferencesResponseDTO.fromDomain(user.getFocusPreferences()),
                 OnboardingGuideResponseDTO.fromDomain(user.getOnboardingGuide()),
-                user.getHiddenWelcomeCards());
+                user.getHiddenWelcomeCards(),
+                user.isAutoUpgradeEffortOnComplete());
     }
 }

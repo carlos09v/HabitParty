@@ -782,7 +782,7 @@ export function ShowcaseContainer({
                 isPanelActive={activeTab === "overview"}
                 bannerSlot={
                   showSeasonalRetroBanner && seasonalRetroYear ? (
-                    <section className="app-card rounded-2xl border-amber-500/40 dark:border-gold/35 bg-amber-500/[0.06] dark:bg-gold/[0.06] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <section className="app-card rounded-2xl border-amber-500/40 dark:border-gold/35 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                       <div className="flex items-start gap-3">
                         <div className="w-10 h-10 rounded-xl bg-amber-500/12 dark:bg-gold/15 border border-amber-500/35 dark:border-gold/35 flex items-center justify-center text-gold-ink dark:text-gold shrink-0">
                           <CalendarRange size={20} aria-hidden="true" />
@@ -925,7 +925,7 @@ export function ShowcaseContainer({
                 ) : friendsStatus === "error" && !friendsOverview ? (
                   <section
                     role="alert"
-                    className="app-card rounded-2xl border-danger-500/35 bg-danger-500/[0.06] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-danger-500 dark:text-rose-300"
+                    className="rounded-2xl border border-danger-500/35 bg-danger-500/[0.06] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-danger-500 dark:text-rose-300"
                   >
                     <div className="flex items-start gap-2.5 text-body-s">
                       <AlertTriangle

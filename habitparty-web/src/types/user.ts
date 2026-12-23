@@ -37,12 +37,14 @@ export type UserResponseDTO = components["schemas"]["UserResponseDTO"] & {
   focusPreferences?: UserFocusPreferences | null;
   onboardingGuide?: OnboardingGuideState | null;
   hiddenWelcomeCards?: string[] | null;
+  autoUpgradeEffortOnComplete?: boolean;
 };
 export type CreateUserDTO = components["schemas"]["CreateUserDTO"];
 export type UpdateUserDTO = components["schemas"]["UpdateUserDTO"] & {
   theme?: string;
   uiStyle?: UiStyle;
   clearDailyFocusGoal?: boolean;
+  autoUpgradeEffortOnComplete?: boolean;
 };
 export type UpdateUserPasswordDTO =
   components["schemas"]["UpdateUserPasswordDTO"];

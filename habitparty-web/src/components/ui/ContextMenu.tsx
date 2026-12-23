@@ -235,7 +235,7 @@ export function ContextMenu({
 
                 {/* Dropdown com opções filhas */}
                 {isSubmenuOpen && (
-                  <div className="flex flex-col gap-0.5 pl-3 my-0.5 border-l-2 border-gold/40 max-h-48 overflow-y-auto custom-scrollbar animate-in fade-in slide-in-from-top-1 duration-150">
+                  <div className="flex flex-col gap-0.5 pl-3 my-0.5 border-l-2 border-neutral-600/60 dark:border-white/15 max-h-48 overflow-y-auto custom-scrollbar animate-in fade-in slide-in-from-top-1 duration-150">
                     {item.children?.map((child, childIndex) => {
                       const isChildDestructive =
                         child.variant === "destructive";

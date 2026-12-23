@@ -21,8 +21,27 @@ public record UpdateUserProfileCommand(
     boolean clearDailyFocusGoal,
     String peakPeriod,
     String disciplineStyle,
-    UserUiStyle uiStyle
+    UserUiStyle uiStyle,
+    Boolean autoUpgradeEffortOnComplete
 ) {
+  public UpdateUserProfileCommand(
+      String fullName,
+      LocalDate birthDate,
+      UserGender gender,
+      UserExperienceMode experienceMode,
+      String timezone,
+      String theme,
+      String usageMode,
+      List<String> primaryGoals,
+      String mainObstacle,
+      Integer dailyFocusGoalMinutes,
+      boolean clearDailyFocusGoal,
+      String peakPeriod,
+      String disciplineStyle,
+      UserUiStyle uiStyle) {
+    this(fullName, birthDate, gender, experienceMode, timezone, theme, usageMode, primaryGoals, mainObstacle,
+        dailyFocusGoalMinutes, clearDailyFocusGoal, peakPeriod, disciplineStyle, uiStyle, null);
+  }
   public UpdateUserProfileCommand(
       String fullName,
       LocalDate birthDate,

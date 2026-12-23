@@ -17,6 +17,7 @@ export interface TaskEffortSuggestion {
 
 export type TaskResponseDTO = components["schemas"]["TaskResponseDTO"] & {
   highestStreak?: number;
+  autoUpgradedEffort?: TaskEffortSuggestion | null;
 };
 export type TaskDifficulty =
   | NonNullable<UpdateTaskDTO["difficulty"]>

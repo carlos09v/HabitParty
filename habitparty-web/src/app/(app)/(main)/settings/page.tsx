@@ -15,6 +15,7 @@ import {
   Swords,
   User as UserIcon,
   Volume2,
+  Zap,
 } from "lucide-react";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
@@ -22,6 +23,7 @@ import { getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 import { PageWrapper } from "@/components/layout/PageWrapper";
 import { AccountResetCard } from "@/components/settings/AccountResetCard";
+import { AutoEffortUpgradeSettings } from "@/components/settings/AutoEffortUpgradeSettings";
 import { ChangePasswordCard } from "@/components/settings/ChangePasswordCard";
 import { DangerZoneCard } from "@/components/settings/DangerZoneCard";
 import { ExperienceModeSettings } from "@/components/settings/ExperienceModeSettings";
@@ -128,6 +130,17 @@ function renderActiveSettingsPanel(
               initialMode={user.experienceMode}
               labelId="settings-experience-mode-heading"
             />
+          </SettingsCard>
+
+          <SettingsCard
+            headingId="settings-auto-effort-heading"
+            title={t("cards.autoEffortUpgrade")}
+            description={t("cards.autoEffortUpgradeDesc")}
+            icon={
+              <Zap size={18} className="text-neutral-300" aria-hidden="true" />
+            }
+          >
+            <AutoEffortUpgradeSettings initialUser={user} />
           </SettingsCard>
 
           <SettingsCard

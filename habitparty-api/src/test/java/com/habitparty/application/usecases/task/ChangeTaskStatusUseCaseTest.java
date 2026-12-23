@@ -989,4 +989,97 @@ class ChangeTaskStatusUseCaseTest {
     assertEquals(45, result.todayFocusMinutes());
     assertEquals(TaskStatus.COMPLETED, result.task().getStatus());
   }
+
+  @Test
+  @DisplayName("Deve elevar esforço automaticamente ao concluir To-Do com foco acima da dificuldade quando preferência está ativada")
+  void testAutoUpgradeEffortOnTodoCompletionWhenEnabled() {
+    user.setAutoUpgradeEffortOnComplete(true);
+    when(taskPort.findById(taskId)).thenReturn(Optional.of(todoTask));
+    when(userPort.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
+    when(transactionPort.countCompletedTasksToday(eq(userId), any())).thenReturn(0);
+    when(focusRecordPort.sumProductiveFocusMinutesOnDate(eq(userId), any(), any())).thenReturn(0);
+    when(focusRecordPort.sumProductiveFocusMinutesByTaskIdOnDate(eq(userId), eq(taskId), any(), any())).thenReturn(150);
+    when(taskPort.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+    var result = changeTaskStatusUseCase.executeWithResult(taskId, userId, TaskStatus.COMPLETED);
+
+    assertTrue(result.rewardGranted());
+    assertNull(result.effortSuggestion());
+    assertNotNull(result.autoUpgradedEffort());
+    assertEquals(TaskDifficulty.HARD, result.autoUpgradedEffort().suggestedDifficulty());
+    assertEquals(2, result.autoUpgradedEffort().suggestedEffortUnits());
+    assertEquals(60, result.earnedXp());
+    assertEquals(0, new BigDecimal("10.00").compareTo(result.earnedCoins()));
+    assertEquals(TaskDifficulty.HARD, result.task().getDifficulty());
+    assertEquals(2, user.getStats().getTotalTasksCompleted());
+    assertEquals(2, user.getStats().getTotalHardTasksCompleted());
+
+    Todo savedTodo = (Todo) result.task();
+    assertEquals(60, savedTodo.getClaimedXp());
+    assertEquals(2, savedTodo.getClaimedEffortUnits());
+    assertEquals(Optional.of(TaskDifficulty.HARD), savedTodo.getClaimedDifficulty());
+
+    ArgumentCaptor<TransactionHistory> txCaptor = ArgumentCaptor.forClass(TransactionHistory.class);
+    verify(transactionPort).save(txCaptor.capture());
+    assertEquals(60, txCaptor.getValue().getXpAmount());
+    assertEquals(0, new BigDecimal("10.00").compareTo(txCaptor.getValue().getGoldAmount().orElse(BigDecimal.ZERO)));
+    assertEquals(Optional.of(TaskDifficulty.HARD), txCaptor.getValue().getDifficultySnapshot());
+    assertEquals(Optional.of(2), txCaptor.getValue().getEffortUnitsSnapshot());
+
+    verify(focusRecordPort).updateTaskLinkLockedForTask(userId, taskId, true);
+  }
+
+  @Test
+  @DisplayName("Deve elevar recompensa automaticamente ao concluir Diária sem alterar a dificuldade configurada da rotina")
+  void testAutoUpgradeEffortOnDailyCompletionPreservesConfiguredDifficulty() {
+    user.setAutoUpgradeEffortOnComplete(true);
+    Daily daily = new Daily(
+        taskId, UUID.randomUUID(), userId, "Estudo de Inglês", null, 0,
+        TaskPriority.MEDIUM, List.of(), TaskDifficulty.MEDIUM, TaskStatus.PENDING,
+        TaskType.DAILY, false, LocalDate.now(), LocalDateTime.now().minusDays(3), List.of(),
+        0, LocalDate.now().minusDays(3), DailyRepeatType.DAILY, 1, null, null, null);
+
+    when(taskPort.findById(taskId)).thenReturn(Optional.of(daily));
+    when(userPort.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
+    when(transactionPort.countCompletedTasksToday(eq(userId), any())).thenReturn(0);
+    when(focusRecordPort.sumProductiveFocusMinutesOnDate(eq(userId), any(), any())).thenReturn(0);
+    when(focusRecordPort.sumProductiveFocusMinutesByTaskIdOnDate(eq(userId), eq(taskId), any(), any())).thenReturn(150);
+    when(taskPort.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+    var result = changeTaskStatusUseCase.executeWithResult(taskId, userId, TaskStatus.COMPLETED);
+
+    assertTrue(result.rewardGranted());
+    assertNull(result.effortSuggestion());
+    assertNotNull(result.autoUpgradedEffort());
+    assertEquals(TaskDifficulty.HARD, result.autoUpgradedEffort().suggestedDifficulty());
+    assertEquals(2, result.autoUpgradedEffort().suggestedEffortUnits());
+    assertEquals(TaskDifficulty.MEDIUM, result.task().getDifficulty());
+    assertEquals(60, result.earnedXp());
+    assertEquals(0, new BigDecimal("10.00").compareTo(result.earnedCoins()));
+    verify(focusRecordPort).updateTaskLinkLockedForTaskOnDate(eq(userId), eq(taskId), any(), any(), eq(true));
+  }
+
+  @Test
+  @DisplayName("Quando autoUpgradeEffortOnComplete está desativado, mantém sugestão manual e não trava foco")
+  void testManualEffortSuggestionPreservedWhenAutoUpgradeDisabled() {
+    user.setAutoUpgradeEffortOnComplete(false);
+    when(taskPort.findById(taskId)).thenReturn(Optional.of(todoTask));
+    when(userPort.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
+    when(transactionPort.countCompletedTasksToday(eq(userId), any())).thenReturn(0);
+    when(focusRecordPort.sumProductiveFocusMinutesOnDate(eq(userId), any(), any())).thenReturn(0);
+    when(focusRecordPort.sumProductiveFocusMinutesByTaskIdOnDate(eq(userId), eq(taskId), any(), any())).thenReturn(150);
+    when(taskPort.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+    var result = changeTaskStatusUseCase.executeWithResult(taskId, userId, TaskStatus.COMPLETED);
+
+    assertTrue(result.rewardGranted());
+    assertNull(result.autoUpgradedEffort());
+    assertNotNull(result.effortSuggestion());
+    assertEquals(TaskDifficulty.HARD, result.effortSuggestion().suggestedDifficulty());
+    assertEquals(2, result.effortSuggestion().suggestedEffortUnits());
+    assertEquals(15, result.earnedXp());
+    assertEquals(0, new BigDecimal("2.50").compareTo(result.earnedCoins()));
+    assertEquals(TaskDifficulty.MEDIUM, result.task().getDifficulty());
+    verify(focusRecordPort, never()).updateTaskLinkLockedForTask(eq(userId), eq(taskId), eq(true));
+  }
 }

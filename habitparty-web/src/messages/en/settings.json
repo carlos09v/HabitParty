@@ -33,6 +33,8 @@
     "uiStyleDesc": "Choose between the default uncluttered layout for calm focus or the colorful mode with subtle theme gradients, tinted borders, and rich accents.",
     "experienceMode": "Experience Profile (Essential Mode vs. Adventure Mode)",
     "experienceModeDesc": "Choose your gamification style: clean executive interface with credits and points in Essential Mode, or RPG immersion with gold coins, XP, and mystery boxes in Adventure Mode.",
+    "autoEffortUpgrade": "Automatic Focus Effort Upgrade",
+    "autoEffortUpgradeDesc": "Automatically adjusts reward and effort tier when completing a Daily or To-Do whose focused time exceeds its configured difficulty.",
     "routine": "Routine & Daily Focus Goal",
     "routineDesc": "Adjust your daily focus target, peak energy period, discipline style, and primary goals set during onboarding.",
     "language": "Interface Language",
@@ -280,6 +282,16 @@
     "discardChanges": "Discard changes",
     "saveSuccess": "Routine preferences updated!",
     "saveError": "Could not save your routine preferences."
+  },
+  "autoEffortUpgrade": {
+    "toggleLabel": "Auto-upgrade effort on completion",
+    "statusEnabled": "Enabled (default)",
+    "statusDisabled": "Manual",
+    "enabledHint": "When focused time exceeds a task's difficulty, the proportional bonus is applied automatically on completion (without changing a Daily's difficulty for future days).",
+    "disabledHint": "When completing a task with focus time above its difficulty, a button will appear in the toast so you can approve or skip the upgrade manually.",
+    "enabledToast": "Automatic effort upgrade enabled.",
+    "disabledToast": "Automatic effort upgrade disabled. Upgrades are now manual.",
+    "saveError": "Could not update this preference."
   },
   "languageCard": {
     "enLabel": "English (US)",

@@ -88,6 +88,10 @@ public class UpdateUserProfileUseCase {
       user.updateUiStyle(command.uiStyle());
     }
 
+    if (command.autoUpgradeEffortOnComplete() != null) {
+      user.updateAutoUpgradeEffortOnComplete(command.autoUpgradeEffortOnComplete());
+    }
+
     user.updateOnboardingPreferences(
         command.usageMode(),
         command.primaryGoals(),

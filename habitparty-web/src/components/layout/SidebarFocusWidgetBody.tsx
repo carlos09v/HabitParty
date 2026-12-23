@@ -333,7 +333,7 @@ export function SidebarFocusWidgetBody({
   if (!hasActiveTimer && hasActiveAmbient) {
     return (
       <>
-        <article className="group relative flex flex-col gap-1.5 p-2 rounded-lg border border-amber-500/45 bg-amber-500/10 hover:border-amber-500/70 hover:bg-amber-500/15 dark:border-gold/45 dark:bg-gold/10 dark:hover:border-gold/70 dark:hover:bg-gold/15 transition-colors cursor-pointer select-none text-left">
+        <article className="group relative flex flex-col gap-1.5 p-2 rounded-lg border border-neutral-700/75 dark:border-white/10 bg-surface/40 dark:bg-white/3 hover:border-neutral-600 dark:hover:border-white/20 hover:bg-neutral-50/6 dark:hover:bg-white/6 transition-colors cursor-pointer select-none text-left">
           <div className="flex items-center justify-between gap-1.5 min-w-0">
             <button
               type="button"
@@ -342,14 +342,14 @@ export function SidebarFocusWidgetBody({
               aria-label={t("activeAmbientAria")}
               className="flex items-center gap-1.5 min-w-0 flex-1 text-left rounded-md cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring before:content-[''] before:absolute before:inset-0 before:rounded-lg"
             >
-              <div className="w-6 h-6 rounded-md flex items-center justify-center shrink-0 border border-amber-500/40 bg-amber-500/15 text-gold-ink dark:border-gold/45 dark:bg-gold/15 dark:text-gold motion-safe:animate-pulse">
+              <div className="w-6 h-6 rounded-md flex items-center justify-center shrink-0 border border-amber-500/35 bg-amber-500/12 text-gold-ink dark:border-gold/35 dark:bg-gold/12 dark:text-gold">
                 <AmbientIcon size={12} aria-hidden="true" />
               </div>
               <div className="flex flex-col min-w-0">
                 <span className="text-xs font-bold text-neutral-100 group-hover:text-gold-ink dark:group-hover:text-gold transition-colors truncate">
                   {ambientLabel}
                 </span>
-                <span className="text-label-g text-gold-ink dark:text-gold font-medium leading-tight">
+                <span className="text-label-g text-neutral-300 font-medium leading-tight">
                   {t("activeFocusSound")}
                 </span>
               </div>
@@ -366,7 +366,7 @@ export function SidebarFocusWidgetBody({
                 aria-label={t("turnOffAmbient")}
                 className={cn(
                   ACTION_BTN_SIZE,
-                  "border-neutral-600/80 dark:border-white/15 bg-card dark:bg-surface/80 text-neutral-300 hover:text-danger-400 hover:border-danger-500/40 hover:bg-danger-500/10",
+                  "border-neutral-600/80 dark:border-white/15 bg-card dark:bg-surface/80 text-neutral-300 hover:text-danger-500 dark:hover:text-rose-400 hover:border-danger-500/40 hover:bg-danger-500/10",
                 )}
               >
                 <VolumeX size={12} aria-hidden="true" />
@@ -398,13 +398,7 @@ export function SidebarFocusWidgetBody({
       <article
         className={cn(
           "group relative flex flex-col gap-1.5 p-2 rounded-lg border transition-colors cursor-pointer select-none text-left",
-          isBreak
-            ? "border-emerald-500/45 bg-emerald-500/10 hover:border-emerald-500/70 hover:bg-emerald-500/15"
-            : isRunning
-              ? isGamifiedAccent
-                ? "border-amber-500/50 bg-amber-500/10 hover:border-amber-500/75 hover:bg-amber-500/15 dark:border-gold/55 dark:bg-gold/10 dark:hover:border-gold/75 dark:hover:bg-gold/15"
-                : "border-info/45 bg-info/10 hover:border-info/70 hover:bg-info/15"
-              : "border-neutral-700/75 bg-surface/65 hover:border-primary/45 hover:bg-surface/85 dark:border-white/12 dark:bg-surface/55 dark:hover:border-primary-light/40",
+          "border-neutral-700/75 dark:border-white/10 bg-surface/40 dark:bg-white/3 hover:bg-neutral-50/6 dark:hover:bg-white/6 hover:border-neutral-600 dark:hover:border-white/20",
         )}
       >
         {/* Linha Superior: Ícone, Nome e Badge */}
@@ -420,11 +414,11 @@ export function SidebarFocusWidgetBody({
               className={cn(
                 "w-6 h-6 rounded-md flex items-center justify-center shrink-0 border transition-colors",
                 isBreak
-                  ? "bg-emerald-500/15 border-emerald-500/45 text-success-300 dark:text-emerald-300"
+                  ? "bg-emerald-500/12 border-emerald-500/35 text-emerald-700 dark:text-emerald-300"
                   : isRunning
                     ? isGamifiedAccent
-                      ? "bg-amber-500/15 border-amber-500/40 text-gold-ink dark:bg-gold/15 dark:border-gold/45 dark:text-gold motion-safe:animate-pulse"
-                      : "bg-info/15 border-info/40 text-info motion-safe:animate-pulse"
+                      ? "bg-amber-500/12 border-amber-500/35 text-gold-ink dark:bg-gold/12 dark:border-gold/35 dark:text-gold"
+                      : "bg-sky-500/12 border-sky-600/35 text-sky-700 dark:bg-info/12 dark:border-info/35 dark:text-info"
                     : "bg-card dark:bg-white/[0.06] border-neutral-600/80 dark:border-white/15 text-neutral-300",
               )}
             >
@@ -687,7 +681,7 @@ export function SidebarFocusWidgetBody({
               aria-label={t("stopAria")}
               className={cn(
                 ACTION_BTN_SIZE,
-                "border-neutral-600/80 dark:border-white/18 bg-card dark:bg-surface/80 text-neutral-400 hover:text-danger-400 hover:border-danger-500/40 hover:bg-danger-500/10 disabled:opacity-50 disabled:cursor-not-allowed",
+                "border-neutral-600/80 dark:border-white/18 bg-card dark:bg-surface/80 text-neutral-400 hover:text-danger-500 dark:hover:text-rose-400 hover:border-danger-500/40 hover:bg-danger-500/10 disabled:opacity-50 disabled:cursor-not-allowed",
               )}
             >
               <RotateCcw size={11} aria-hidden="true" />
@@ -702,7 +696,7 @@ export function SidebarFocusWidgetBody({
               <AmbientIcon
                 size={11}
                 aria-hidden="true"
-                className="text-gold-ink dark:text-gold shrink-0 motion-safe:animate-pulse"
+                className="text-gold-ink dark:text-gold shrink-0"
               />
               <span className="truncate text-gold-ink dark:text-gold">
                 {ambientLabel}
@@ -713,7 +707,7 @@ export function SidebarFocusWidgetBody({
               onClick={handleStopAmbient}
               title={t("turnOffAmbient")}
               aria-label={t("turnOffAmbient")}
-              className="relative z-10 inline-flex items-center gap-1 min-h-6 px-1.5 rounded text-label-g font-medium text-neutral-400 hover:text-danger-400 hover:bg-danger-500/10 transition-colors cursor-pointer shrink-0 outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+              className="relative z-10 inline-flex items-center gap-1 min-h-6 px-1.5 rounded text-label-g font-medium text-neutral-400 hover:text-danger-500 dark:hover:text-rose-400 hover:bg-danger-500/10 transition-colors cursor-pointer shrink-0 outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
             >
               <VolumeX size={11} aria-hidden="true" />
               <span>{t("stopLabel")}</span>

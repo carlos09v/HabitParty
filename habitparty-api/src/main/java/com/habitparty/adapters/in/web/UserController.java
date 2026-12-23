@@ -154,7 +154,8 @@ public class UserController implements UserApi {
         Boolean.TRUE.equals(dto.clearDailyFocusGoal()),
         dto.peakPeriod(),
         dto.disciplineStyle(),
-        dto.uiStyle());
+        dto.uiStyle(),
+        dto.autoUpgradeEffortOnComplete());
     var updated = updateUserProfileUseCase.executeWithEffectiveStreak(userId, command);
     return ResponseEntity.ok(UserResponseDTO.fromDomain(updated));
   }

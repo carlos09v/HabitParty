@@ -223,18 +223,18 @@ function ItemRowContent({
       style={dragStyle}
       {...rootInteractionProps}
       className={cn(
-        "relative rounded-xl border transition-colors duration-150 group overflow-hidden",
+        "app-card relative rounded-xl border transition-colors duration-150 group overflow-hidden",
         inUse
           ? isGamified
-            ? "border-amber-500/50 bg-amber-500/5 dark:border-gold/45 dark:bg-gold/6"
-            : "border-sky-600/50 bg-sky-500/5 dark:border-info/45 dark:bg-info/6"
+            ? "border-amber-500/45 dark:border-gold/40"
+            : "border-sky-600/45 dark:border-info/40"
           : isDebtCategory
-            ? "border-rose-500/40 bg-rose-500/4 dark:border-rose-500/40 dark:bg-rose-500/6 hover:border-rose-500/60"
+            ? "border-rose-500/40 dark:border-rose-400/35 hover:border-rose-500/60 dark:hover:border-rose-400/55"
             : hasGoalVariant || isGoal
               ? isGamified
-                ? "app-card border-amber-500/55 bg-amber-500/4 dark:border-gold/50 dark:bg-gold/5 hover:border-amber-500/75 dark:hover:border-gold/70"
-                : "app-card border-primary/50 bg-primary/4 dark:border-primary-light/45 dark:bg-primary/8 hover:border-primary/70 dark:hover:border-primary-light/65"
-              : "app-card hover:bg-card-hover dark:hover:bg-surface/80 hover:border-neutral-500/80 dark:hover:border-white/20",
+                ? "border-amber-500/45 dark:border-gold/40 hover:border-amber-500/65 dark:hover:border-gold/60"
+                : "border-primary/40 dark:border-primary-light/35 hover:border-primary/60 dark:hover:border-primary-light/55"
+              : "hover:bg-card-hover dark:hover:bg-surface/80 hover:border-neutral-500/80 dark:hover:border-white/20",
         "flex flex-col gap-2.5 p-3 sm:p-3.5 @4xl:py-2.5",
         CATALOG_ROW_GRID_CLASS,
         onDoubleClick && "cursor-pointer",

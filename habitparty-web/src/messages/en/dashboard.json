@@ -570,6 +570,7 @@
       "bonusRoutine": "{stage} (+{percent}% consistency bonus)",
       "effortUpgradeAction": "Upgrade (+{deltaXp} {xpUnit})",
       "effortUpgradeLine": "You focused {time} — {tier} effort (+{deltaXp} {xpUnit} • +{deltaCoins} {coinsUnit}).",
+      "effortAutoUpgradedLine": "Effort auto-upgraded to {tier} for {time} focused (+{deltaXp} {xpUnit} • +{deltaCoins} {coinsUnit}).",
       "effortUpgradeStandaloneDaily": "You focused {time} — {tier} effort. Upgrade today's reward (+{deltaXp} {xpUnit} • +{deltaCoins} {coinsUnit})?",
       "effortUpgradeStandaloneTodo": "You focused {time} — {tier} effort. Upgrade this task's reward (+{deltaXp} {xpUnit} • +{deltaCoins} {coinsUnit})?",
       "effortUpgradeSuccess": "Effort upgraded to {tier}! (+{deltaXp} {xpUnit} • +{deltaCoins} {coinsUnit})",

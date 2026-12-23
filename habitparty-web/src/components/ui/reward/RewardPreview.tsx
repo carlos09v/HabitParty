@@ -238,7 +238,7 @@ export function RewardPreview({
           <span>{resolvedLabel}</span>
           {hasWarning && !isExpanded && (
             <span
-              className="w-1.5 h-1.5 rounded-full bg-amber-500 dark:bg-amber-400 motion-safe:animate-pulse"
+              className="w-1.5 h-1.5 rounded-full bg-amber-500 dark:bg-amber-400"
               title={t("yieldWarningTitle")}
             />
           )}

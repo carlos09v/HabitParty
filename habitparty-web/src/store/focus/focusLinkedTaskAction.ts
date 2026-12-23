@@ -23,9 +23,11 @@ import {
 import { soundEffects } from "@/utils/soundEffects";
 import { applyCompletedTaskRewardSideEffects } from "@/utils/taskCompletionRewards";
 import {
+  buildAutoUpgradedEffortLine,
   buildEffortSuggestionLine,
   buildEffortUpgradeToastAction,
   type EffortUpgradeLabels,
+  showStandaloneAutoUpgradedEffortToast,
   showStandaloneEffortUpgradeToast,
 } from "@/utils/taskEffortToast";
 
@@ -97,6 +99,7 @@ export async function executeCompleteLinkedTask(
           rewardResult,
           hadIncrementalBaseline,
           effortSuggestion,
+          autoUpgradedEffort,
         } = rewardOutcome;
 
         const isDailyTask = taskData?.taskType === "DAILY";
@@ -105,6 +108,8 @@ export async function executeCompleteLinkedTask(
           actionLabel: (deltaXp, xpUnit) =>
             tStoreMsg("effortUpgradeAction", { deltaXp, xpUnit }),
           suggestionLine: (params) => tStoreMsg("effortUpgradeLine", params),
+          autoAppliedLine: (params) =>
+            tStoreMsg("effortAutoUpgradedLine", params),
           standalonePrompt: (params) =>
             tStoreMsg(
               isDailyTask
@@ -131,6 +136,13 @@ export async function executeCompleteLinkedTask(
           : undefined;
         const effortSuggestionLine = effortSuggestion
           ? buildEffortSuggestionLine(effortSuggestion, locale, effortLabels)
+          : null;
+        const autoUpgradedLine = autoUpgradedEffort
+          ? buildAutoUpgradedEffortLine(
+              autoUpgradedEffort,
+              locale,
+              effortLabels,
+            )
           : null;
 
         if (!rewardGranted) {
@@ -175,7 +187,9 @@ export async function executeCompleteLinkedTask(
                     action: effortToastAction,
                     duration: 9500,
                   }
-                : undefined,
+                : autoUpgradedLine
+                  ? { description: autoUpgradedLine, duration: 6000 }
+                  : undefined,
             );
           } else {
             const baseMessage = tStoreMsg("linkedTaskCompletedToast", {
@@ -189,13 +203,21 @@ export async function executeCompleteLinkedTask(
                     action: effortToastAction,
                     duration: 9500,
                   }
-                : undefined,
+                : autoUpgradedLine
+                  ? { description: autoUpgradedLine, duration: 6000 }
+                  : undefined,
             );
           }
         } else if (effortSuggestion) {
           showStandaloneEffortUpgradeToast({
             taskId,
             suggestion: effortSuggestion,
+            locale,
+            labels: effortLabels,
+          });
+        } else if (autoUpgradedEffort) {
+          showStandaloneAutoUpgradedEffortToast({
+            upgraded: autoUpgradedEffort,
             locale,
             labels: effortLabels,
           });

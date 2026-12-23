@@ -138,7 +138,7 @@ function UserAvatarCore({
         <div
           className={cn(
             "relative rounded-full shrink-0 flex items-center justify-center select-none overflow-hidden",
-            "bg-gradient-to-br shadow-inner border border-white/25",
+            "bg-linear-to-br shadow-inner border border-white/25",
             resolvedPreset.cssGradient,
             sizeClass,
             ringClass,

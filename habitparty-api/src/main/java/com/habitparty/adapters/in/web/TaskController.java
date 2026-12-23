@@ -331,6 +331,7 @@ public class TaskController implements TaskApi {
                 .penalty(result.penaltyAppliedXp(), result.penaltyAppliedCoins())
                 .recentCompletedDates(recentDates.get(result.task().getId()))
                 .focus(result.todayFocusMinutes(), result.effortSuggestion())
+                .autoUpgradedEffort(result.autoUpgradedEffort())
                 .build()));
   }
 

@@ -59,7 +59,7 @@ function NotificationTypeIcon({ type }: { type: SidebarNotification["type"] }) {
       return (
         <AlertCircle
           size={15}
-          className="text-danger-400 shrink-0"
+          className="text-danger-500 dark:text-rose-400 shrink-0"
           aria-hidden="true"
         />
       );
@@ -67,7 +67,7 @@ function NotificationTypeIcon({ type }: { type: SidebarNotification["type"] }) {
       return (
         <Bell
           size={15}
-          className="text-warning-400 shrink-0"
+          className="text-amber-700 dark:text-amber-400 shrink-0"
           aria-hidden="true"
         />
       );
@@ -75,7 +75,7 @@ function NotificationTypeIcon({ type }: { type: SidebarNotification["type"] }) {
       return (
         <Flame
           size={15}
-          className="text-warning-400 shrink-0"
+          className="text-amber-700 dark:text-amber-400 shrink-0"
           aria-hidden="true"
         />
       );
@@ -83,7 +83,7 @@ function NotificationTypeIcon({ type }: { type: SidebarNotification["type"] }) {
       return (
         <History
           size={15}
-          className="text-warning-400 shrink-0"
+          className="text-amber-700 dark:text-amber-400 shrink-0"
           aria-hidden="true"
         />
       );
@@ -99,7 +99,7 @@ function NotificationTypeIcon({ type }: { type: SidebarNotification["type"] }) {
       return (
         <Receipt
           size={15}
-          className="text-danger-400 shrink-0"
+          className="text-danger-500 dark:text-rose-400 shrink-0"
           aria-hidden="true"
         />
       );
@@ -123,7 +123,7 @@ function NotificationTypeIcon({ type }: { type: SidebarNotification["type"] }) {
       return (
         <UserCheck
           size={15}
-          className="text-success-400 shrink-0"
+          className="text-emerald-700 dark:text-emerald-400 shrink-0"
           aria-hidden="true"
         />
       );
@@ -226,9 +226,8 @@ export function SidebarNotificationsPopover({
     activeTab === "UNREAD" ? unreadNotifications : notifications;
 
   const unreadCount = unreadNotifications.length;
-  const hasCritical = unreadNotifications.some(
-    (n) => n.severity === "danger" || n.severity === "warning",
-  );
+  const hasDanger = unreadNotifications.some((n) => n.severity === "danger");
+  const hasWarning = unreadNotifications.some((n) => n.severity === "warning");
   const showUnreadHighlight = unreadCount > 0 && !isFocusWorkRunning;
 
   const handleNotificationNavigate = (n: SidebarNotification) => {
@@ -281,11 +280,12 @@ export function SidebarNotificationsPopover({
           isMobile ? "h-11 py-2.5 text-body-s" : "h-8 py-1.5 text-xs",
           isOpen
             ? "bg-primary/12 dark:bg-primary/26 text-primary dark:text-neutral-50 border-primary/30 dark:border-primary-light/40 font-semibold"
-            : showUnreadHighlight
-              ? hasCritical
-                ? "border-danger-500/40 dark:border-danger-400/40 bg-danger-500/8 dark:bg-danger-500/14 text-neutral-50 hover:bg-danger-500/12 dark:hover:bg-danger-500/20 hover:border-danger-500/60 font-semibold"
-                : "border-primary/35 dark:border-primary-light/35 bg-primary/10 dark:bg-primary/18 text-neutral-50 hover:bg-primary/14 dark:hover:bg-primary/24 hover:border-primary/55 font-semibold"
-              : "border-neutral-700/75 dark:border-white/10 bg-surface/40 dark:bg-white/3 text-neutral-300 hover:bg-neutral-50/6 hover:border-neutral-600 dark:hover:bg-white/6 dark:hover:border-white/20 hover:text-neutral-50 font-medium",
+            : cn(
+                "border-neutral-700/75 dark:border-white/10 bg-surface/40 dark:bg-white/3 hover:bg-neutral-50/6 hover:border-neutral-600 dark:hover:bg-white/6 dark:hover:border-white/20 hover:text-neutral-50",
+                showUnreadHighlight
+                  ? "text-neutral-100 font-semibold"
+                  : "text-neutral-300 font-medium",
+              ),
         )}
       >
         <div
@@ -300,9 +300,7 @@ export function SidebarNotificationsPopover({
               isOpen
                 ? "text-primary dark:text-primary-light"
                 : showUnreadHighlight
-                  ? hasCritical
-                    ? "text-danger-400"
-                    : "text-primary dark:text-primary-light"
+                  ? "text-neutral-200 group-hover:text-primary dark:group-hover:text-primary-light"
                   : "text-neutral-400 group-hover:text-primary dark:group-hover:text-primary-light",
             )}
             aria-hidden="true"
@@ -312,16 +310,18 @@ export function SidebarNotificationsPopover({
           <span className="transition-colors truncate">{t("label")}</span>
         </div>
 
-        {/* Badge de Contagem (calmo e sem pulso contínuo; discreto durante Focus WORK) */}
+        {/* Badge de Contagem (único indicador semântico; discreto durante Focus WORK) */}
         {unreadCount > 0 && (
           <span
             className={cn(
               "min-w-4.5 h-4.5 px-1.5 rounded-full font-mono tabular-nums text-tiny font-semibold flex items-center justify-center shrink-0",
               isFocusWorkRunning
                 ? "bg-surface border border-neutral-600/80 dark:bg-white/10 dark:border-white/15 text-neutral-300"
-                : hasCritical
+                : hasDanger
                   ? "bg-danger-500 text-white"
-                  : "bg-primary text-on-primary",
+                  : hasWarning
+                    ? "bg-amber-500/15 border border-amber-500/40 text-amber-900 dark:text-amber-300"
+                    : "bg-primary text-on-primary",
             )}
           >
             {unreadCount > 9 ? "9+" : unreadCount}
@@ -376,9 +376,11 @@ export function SidebarNotificationsPopover({
                           "px-1.5 py-px rounded-full font-mono tabular-nums text-tiny font-semibold border shrink-0",
                           isFocusWorkRunning
                             ? "border-neutral-600/75 bg-surface text-neutral-300 dark:border-white/15 dark:bg-white/6"
-                            : hasCritical
-                              ? "border-danger-500/40 bg-danger-500/15 text-danger-400 dark:text-danger-300"
-                              : "border-amber-500/40 bg-amber-500/15 text-gold-ink dark:border-gold/40 dark:bg-gold/15 dark:text-gold",
+                            : hasDanger
+                              ? "border-danger-500/40 bg-danger-500/12 text-danger-500 dark:text-rose-400"
+                              : hasWarning
+                                ? "border-amber-500/40 bg-amber-500/12 text-amber-900 dark:text-amber-300"
+                                : "border-primary/35 bg-primary/12 text-primary dark:text-primary-light",
                         )}
                       >
                         {unreadCount}
@@ -485,7 +487,7 @@ export function SidebarNotificationsPopover({
                   </div>
                 ) : displayedNotifications.length === 0 ? (
                   <div className="p-6 text-center flex flex-col items-center justify-center gap-2">
-                    <div className="size-9 rounded-full bg-success-500/10 border border-success-500/30 flex items-center justify-center text-success-400">
+                    <div className="size-9 rounded-full bg-success-500/10 border border-success-500/30 flex items-center justify-center text-emerald-700 dark:text-emerald-400">
                       <CheckCheck size={18} aria-hidden="true" />
                     </div>
                     <p className="text-body-s font-semibold text-neutral-200">
@@ -514,7 +516,7 @@ export function SidebarNotificationsPopover({
                         className={cn(
                           "rounded-xl border transition-colors p-2.5 flex flex-col gap-2",
                           isRead
-                            ? "border-neutral-700/60 dark:border-white/8 bg-surface/35 opacity-75 hover:opacity-100"
+                            ? "border-neutral-700/55 dark:border-white/8 bg-surface/30 hover:bg-surface/45 hover:border-neutral-600/80 dark:hover:border-white/14"
                             : "border-neutral-600/80 dark:border-white/14 bg-surface/65 hover:border-primary/45 dark:hover:border-primary-light/40",
                         )}
                       >
@@ -540,7 +542,7 @@ export function SidebarNotificationsPopover({
                                 {n.title}
                               </span>
                             </div>
-                            <p className="text-tiny text-neutral-400 line-clamp-2 leading-relaxed">
+                            <p className="text-label-g text-neutral-400 line-clamp-2 leading-relaxed">
                               {n.description}
                             </p>
                             <div className="flex items-center gap-1.5 pt-0.5 text-tiny text-neutral-400">

@@ -96,6 +96,7 @@ public record TaskResponseDTO(
         Integer todayFocusMinutes,
         Integer focusCyclesCount,
         @JsonInclude(JsonInclude.Include.NON_NULL) TaskEffortSuggestionResponseDTO effortSuggestion,
+        @JsonInclude(JsonInclude.Include.NON_NULL) TaskEffortSuggestionResponseDTO autoUpgradedEffort,
 
         // --- A lista de Checklist ---
         List<ChecklistItemResponseDTO> checklist) {
@@ -119,7 +120,8 @@ public record TaskResponseDTO(
             java.math.BigDecimal penaltyAppliedCoins,
             List<LocalDate> recentCompletedDates,
             Integer todayFocusMinutes,
-            EffortUpgradeEvaluation effortSuggestion) {
+            EffortUpgradeEvaluation effortSuggestion,
+            EffortUpgradeEvaluation autoUpgradedEffort) {
 
         public static final Enrichment EMPTY = builder().build();
 
@@ -142,6 +144,7 @@ public record TaskResponseDTO(
             private List<LocalDate> recentCompletedDates;
             private Integer todayFocusMinutes;
             private EffortUpgradeEvaluation effortSuggestion;
+            private EffortUpgradeEvaluation autoUpgradedEffort;
 
             private Builder() {
             }
@@ -193,6 +196,11 @@ public record TaskResponseDTO(
                 return this;
             }
 
+            public Builder autoUpgradedEffort(EffortUpgradeEvaluation autoUpgradedEffort) {
+                this.autoUpgradedEffort = autoUpgradedEffort;
+                return this;
+            }
+
             public Enrichment build() {
                 return new Enrichment(
                         statusChanged,
@@ -208,7 +216,8 @@ public record TaskResponseDTO(
                         penaltyAppliedCoins,
                         recentCompletedDates,
                         todayFocusMinutes,
-                        effortSuggestion);
+                        effortSuggestion,
+                        autoUpgradedEffort);
             }
         }
     }
@@ -327,6 +336,7 @@ public record TaskResponseDTO(
                 task instanceof Habit ? null : safeEnrichment.todayFocusMinutes(),
                 task.getFocusCyclesCount(),
                 task instanceof Habit ? null : TaskEffortSuggestionResponseDTO.fromEvaluation(safeEnrichment.effortSuggestion()),
+                task instanceof Habit ? null : TaskEffortSuggestionResponseDTO.fromEvaluation(safeEnrichment.autoUpgradedEffort()),
 
                 checklistDTOs);
     }

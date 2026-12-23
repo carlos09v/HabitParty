@@ -48,7 +48,7 @@ export function ListCard({
       : isAdd
         ? "items-center justify-center text-center cursor-pointer group border border-dashed border-neutral-600/70 dark:border-white/20 text-neutral-300 hover:text-neutral-50 hover:border-neutral-500 dark:hover:border-white/35 hover:bg-neutral-50/4 colorful:border-primary/35 colorful:dark:border-primary-light/30 colorful:hover:border-primary/60 colorful:dark:hover:border-primary-light/55 colorful:hover:bg-primary/6 colorful:dark:hover:bg-primary/14"
         : isAllDone
-          ? "app-card cursor-pointer group text-neutral-50 border-emerald-500/45 dark:border-emerald-400/35 bg-emerald-500/4 dark:bg-emerald-500/7 hover:border-emerald-500/65 dark:hover:border-emerald-400/55 colorful:border-emerald-500/55 colorful:dark:border-emerald-400/45"
+          ? "app-card cursor-pointer group text-neutral-50 border-emerald-500/45 dark:border-emerald-400/35 hover:border-emerald-500/65 dark:hover:border-emerald-400/55 colorful:border-emerald-500/55 colorful:dark:border-emerald-400/45"
           : "app-card cursor-pointer group text-neutral-50 hover:bg-card-hover dark:hover:bg-surface/80 hover:border-neutral-500/80 dark:hover:border-white/22 colorful:hover:border-primary/45 colorful:dark:hover:border-primary-light/40",
     className,
   );

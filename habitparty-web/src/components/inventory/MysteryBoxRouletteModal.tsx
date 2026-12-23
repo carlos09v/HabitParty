@@ -346,7 +346,7 @@ export function MysteryBoxRouletteModal({
 
       {/* Progresso da abertura em lote */}
       {phase === "batch-opening" && batchProgress && (
-        <div className="app-card w-full flex flex-col items-center gap-3 py-6 px-4 rounded-2xl border-amber-500/35 bg-amber-500/6 dark:border-gold/30 dark:bg-gold/6">
+        <div className="app-card w-full flex flex-col items-center gap-3 py-6 px-4 rounded-2xl border-amber-500/35 dark:border-gold/30">
           <Loader2
             size={28}
             className="motion-safe:animate-spin text-gold-ink dark:text-gold"
@@ -363,7 +363,7 @@ export function MysteryBoxRouletteModal({
 
       {/* Resumo da abertura em lote */}
       {phase === "batch-won" && groupedBatchPrizes.length > 0 && (
-        <div className="app-card w-full flex flex-col gap-3 p-4 rounded-xl bg-amber-500/8 border-amber-500/35 dark:bg-gold/8 dark:border-gold/35 animate-in zoom-in-95 duration-200 motion-reduce:animate-none">
+        <div className="app-card w-full flex flex-col gap-3 p-4 rounded-xl border-amber-500/35 dark:border-gold/35 animate-in zoom-in-95 duration-200 motion-reduce:animate-none">
           <div className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-2 text-gold-ink dark:text-gold font-bold text-body-m">
               <Trophy size={18} className="shrink-0" aria-hidden="true" />
@@ -490,7 +490,7 @@ export function MysteryBoxRouletteModal({
 
       {/* Revelação do Prêmio Conquistado */}
       {phase === "won" && wonResult && (
-        <div className="app-card w-full flex flex-col items-center gap-3 p-4 rounded-xl bg-amber-500/8 border-amber-500/35 dark:bg-gold/8 dark:border-gold/35 animate-in zoom-in-95 duration-200 motion-reduce:animate-none">
+        <div className="app-card w-full flex flex-col items-center gap-3 p-4 rounded-xl border-amber-500/35 dark:border-gold/35 animate-in zoom-in-95 duration-200 motion-reduce:animate-none">
           <div className="flex flex-wrap items-center justify-center gap-2 text-gold-ink dark:text-gold font-bold text-body-m text-center">
             <Trophy
               size={18}

@@ -37,6 +37,14 @@ export interface EffortUpgradeLabels {
     xpUnit: string;
     coinsUnit: string;
   }) => string;
+  autoAppliedLine?: (params: {
+    time: string;
+    tier: string;
+    deltaXp: number;
+    deltaCoins: string;
+    xpUnit: string;
+    coinsUnit: string;
+  }) => string;
   standalonePrompt?: (params: {
     time: string;
     tier: string;
@@ -221,6 +229,41 @@ export function buildEffortSuggestionLine(
     xpUnit: labels.xpUnit,
     coinsUnit: labels.coinsUnit,
   });
+}
+
+export function buildAutoUpgradedEffortLine(
+  upgraded: TaskEffortSuggestion,
+  locale: AppLocale,
+  labels: EffortUpgradeLabels,
+): string {
+  if (!labels.autoAppliedLine) return "";
+  const tier = formatSuggestedTierLabel(
+    upgraded.suggestedDifficulty,
+    upgraded.suggestedEffortUnits,
+    labels.getDifficultyLabel,
+  );
+  return labels.autoAppliedLine({
+    time: formatFocusMinutes(upgraded.focusedMinutes),
+    tier,
+    deltaXp: upgraded.deltaXp,
+    deltaCoins: formatCoins(upgraded.deltaCoins, { locale }),
+    xpUnit: labels.xpUnit,
+    coinsUnit: labels.coinsUnit,
+  });
+}
+
+export function showStandaloneAutoUpgradedEffortToast(params: {
+  upgraded: TaskEffortSuggestion;
+  locale: AppLocale;
+  labels: EffortUpgradeLabels;
+}) {
+  const line = buildAutoUpgradedEffortLine(
+    params.upgraded,
+    params.locale,
+    params.labels,
+  );
+  if (!line) return;
+  toast.success(line, { duration: 6000 });
 }
 
 export function showStandaloneEffortUpgradeToast(

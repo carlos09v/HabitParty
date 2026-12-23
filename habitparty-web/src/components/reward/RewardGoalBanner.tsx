@@ -95,7 +95,7 @@ export function RewardGoalBanner({
 
         <div className="flex flex-col gap-1 min-w-0 flex-1">
           <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
-            <span className="text-tiny font-bold uppercase tracking-wider text-neutral-400 shrink-0">
+            <span className="text-label-g font-semibold text-neutral-400 shrink-0">
               {t("label")}
             </span>
             <span className="text-xs font-semibold text-neutral-50 truncate">

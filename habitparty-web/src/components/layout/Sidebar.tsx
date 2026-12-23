@@ -141,7 +141,7 @@ export function Sidebar({
             )}
           >
             {section.titleKey && (
-              <h2 className="px-3 text-tiny uppercase tracking-wider text-neutral-400/80 dark:text-neutral-400/75 font-semibold mb-0.5">
+              <h2 className="px-3 text-label-g text-neutral-400 font-semibold mb-0.5">
                 {t(section.titleKey)}
               </h2>
             )}
@@ -257,7 +257,7 @@ export function Sidebar({
               disabled={isSigningOut}
               aria-busy={isSigningOut}
               className={cn(
-                "flex w-full items-center px-3 rounded-lg transition-colors font-medium outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring text-neutral-400 hover:text-danger-400 hover:bg-danger-500/10 disabled:opacity-60 disabled:pointer-events-none border border-transparent text-left cursor-pointer group",
+                "flex w-full items-center px-3 rounded-lg transition-colors font-medium outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring text-neutral-400 hover:text-danger-500 dark:hover:text-rose-400 hover:bg-danger-500/10 disabled:opacity-60 disabled:pointer-events-none border border-transparent text-left cursor-pointer group",
                 isMobile
                   ? "min-h-11 py-2.5 text-body-s gap-3"
                   : "py-1.5 text-xs gap-2.5",
@@ -266,7 +266,7 @@ export function Sidebar({
               {isSigningOut ? (
                 <Loader2
                   size={isMobile ? 18 : 16}
-                  className="motion-safe:animate-spin text-danger-400 shrink-0"
+                  className="motion-safe:animate-spin text-danger-500 dark:text-rose-400 shrink-0"
                   aria-hidden="true"
                 />
               ) : (

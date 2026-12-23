@@ -108,6 +108,7 @@ public class ChangeTaskStatusUseCase {
       BigDecimal penaltyAppliedCoins,
       Integer todayFocusMinutes,
       EffortUpgradeEvaluation effortSuggestion,
+      EffortUpgradeEvaluation autoUpgradedEffort,
       ZoneId userZone,
       LocalDate userToday,
       boolean statusChanged) {
@@ -126,9 +127,31 @@ public class ChangeTaskStatusUseCase {
         Integer todayFocusMinutes,
         EffortUpgradeEvaluation effortSuggestion,
         ZoneId userZone,
+        LocalDate userToday,
+        boolean statusChanged) {
+      this(task, rewardGranted, earnedXp, earnedCoins, rewardReverted, partialReversal, revertedXp, revertedCoins,
+          streakReverted, penaltyAppliedXp, penaltyAppliedCoins, todayFocusMinutes, effortSuggestion, null, userZone,
+          userToday, statusChanged);
+    }
+
+    public ExecutionResult(
+        Task task,
+        boolean rewardGranted,
+        Integer earnedXp,
+        BigDecimal earnedCoins,
+        boolean rewardReverted,
+        boolean partialReversal,
+        int revertedXp,
+        BigDecimal revertedCoins,
+        boolean streakReverted,
+        Integer penaltyAppliedXp,
+        BigDecimal penaltyAppliedCoins,
+        Integer todayFocusMinutes,
+        EffortUpgradeEvaluation effortSuggestion,
+        ZoneId userZone,
         LocalDate userToday) {
       this(task, rewardGranted, earnedXp, earnedCoins, rewardReverted, partialReversal, revertedXp, revertedCoins,
-          streakReverted, penaltyAppliedXp, penaltyAppliedCoins, todayFocusMinutes, effortSuggestion, userZone,
+          streakReverted, penaltyAppliedXp, penaltyAppliedCoins, todayFocusMinutes, effortSuggestion, null, userZone,
           userToday, true);
     }
 
@@ -184,6 +207,12 @@ public class ChangeTaskStatusUseCase {
     ALL_FOR_TASK
   }
 
+  private enum FocusLockScope {
+    NONE,
+    ON_TODAY,
+    ALL_FOR_TASK
+  }
+
   private record IncrementalCompletionOutcome(
       User rewardedUser,
       UserLevel reachedLevel,
@@ -191,6 +220,8 @@ public class ChangeTaskStatusUseCase {
       BigDecimal earnedCoins,
       Integer todayFocusMinutes,
       EffortUpgradeEvaluation effortSuggestion,
+      EffortUpgradeEvaluation autoUpgradedEffort,
+      FocusLockScope lockScope,
       List<ChecklistItem> checklistItemsToSave) {
   }
 
@@ -265,6 +296,8 @@ public class ChangeTaskStatusUseCase {
     BigDecimal penaltyAppliedCoins = null;
     Integer todayFocusMinutes = null;
     EffortUpgradeEvaluation effortSuggestion = null;
+    EffortUpgradeEvaluation autoUpgradedEffort = null;
+    FocusLockScope focusLockScope = FocusLockScope.NONE;
     ZoneId resolvedUserZone = null;
     LocalDate resolvedUserToday = null;
     List<ChecklistItem> checklistItemsToSave = List.of();
@@ -317,42 +350,76 @@ public class ChangeTaskStatusUseCase {
         boolean hadDailyConsistencyBonus = task instanceof Daily daily
             && daily.getEffectiveStreak(today) >= Daily.CONSISTENCY_BONUS_THRESHOLD;
 
-        UserLevel levelBefore = user.getCurrentLevel();
-        TaskGamificationHelper.AwardResult awardResult = TaskGamificationHelper.awardTaskCompletion(
-            user, task, txType, userPort, transactionPort, focusRecordPort, columnName, today, clock);
-        UserLevel levelAfter = user.getCurrentLevel();
-        if (levelAfter.ordinal() > levelBefore.ordinal()) {
-          reachedLevel = levelAfter;
-        }
-        task.registerCompletion(now);
-        if (task instanceof Todo todo) {
-          todo.recordClaimedReward(
-              awardResult.reward().xp(),
-              awardResult.reward().coins(),
-              awardResult.effortUnits(),
-              task.getDifficulty());
-          todo.markLastCompletionGrantedReward(true);
-        }
-        earnedXp = awardResult.reward().xp();
-        earnedCoins = awardResult.reward().coins();
-        rewardedUser = user;
-
+        TaskReward rewardOverride = null;
+        TaskDifficulty difficultySnapshotOverride = null;
+        int effortUnitsOverride = 1;
+        EffortUpgradeEvaluation evaluatedEffort = null;
         if (task instanceof Daily || task instanceof Todo) {
           int focusedToday = focusRecordPort != null
               ? focusRecordPort.sumProductiveFocusMinutesByTaskIdOnDate(userIdLogado, task.getId(), today, userZone)
               : 0;
           todayFocusMinutes = focusedToday;
           int relevantMinutes = TaskFocusSnapshotResolver.resolveRelevantFocusMinutes(task, focusedToday);
-          effortSuggestion = TaskFocusEffortPolicy.evaluate(
+          TaskReward baseReward = task.calculateReward(today);
+          evaluatedEffort = TaskFocusEffortPolicy.evaluate(
               task,
               relevantMinutes,
               task.getDifficulty(),
-              awardResult.effortUnits(),
-              awardResult.reward().xp(),
-              awardResult.reward().coins(),
+              1,
+              baseReward.xp(),
+              baseReward.coins(),
               hadDailyConsistencyBonus,
               today).orElse(null);
+
+          if (evaluatedEffort != null && user.isAutoUpgradeEffortOnComplete()) {
+            rewardOverride = new TaskReward(evaluatedEffort.targetXp(), evaluatedEffort.targetCoins());
+            difficultySnapshotOverride = evaluatedEffort.suggestedDifficulty();
+            effortUnitsOverride = evaluatedEffort.suggestedEffortUnits();
+            autoUpgradedEffort = evaluatedEffort;
+            focusLockScope = task instanceof Daily ? FocusLockScope.ON_TODAY : FocusLockScope.ALL_FOR_TASK;
+          } else {
+            effortSuggestion = evaluatedEffort;
+          }
         }
+
+        UserLevel levelBefore = user.getCurrentLevel();
+        TaskGamificationHelper.AwardResult awardResult = TaskGamificationHelper.awardTaskCompletion(
+            user,
+            task,
+            txType,
+            userPort,
+            transactionPort,
+            focusRecordPort,
+            columnName,
+            today,
+            clock,
+            rewardOverride,
+            difficultySnapshotOverride,
+            effortUnitsOverride);
+        UserLevel levelAfter = user.getCurrentLevel();
+        if (levelAfter.ordinal() > levelBefore.ordinal()) {
+          reachedLevel = levelAfter;
+        }
+        task.registerCompletion(now);
+        if (task instanceof Todo todo) {
+          if (autoUpgradedEffort != null
+              && (todo.getDifficulty() == null
+                  || autoUpgradedEffort.suggestedDifficulty().ordinal() > todo.getDifficulty().ordinal())) {
+            todo.upgradeDifficulty(autoUpgradedEffort.suggestedDifficulty());
+          }
+          TaskDifficulty claimedDifficulty = autoUpgradedEffort != null
+              ? autoUpgradedEffort.suggestedDifficulty()
+              : task.getDifficulty();
+          todo.recordClaimedReward(
+              awardResult.reward().xp(),
+              awardResult.reward().coins(),
+              awardResult.effortUnits(),
+              claimedDifficulty);
+          todo.markLastCompletionGrantedReward(true);
+        }
+        earnedXp = awardResult.reward().xp();
+        earnedCoins = awardResult.reward().coins();
+        rewardedUser = user;
       } else if (task instanceof Todo todo && todo.hasIncrementalClaimBaseline()) {
         IncrementalCompletionOutcome incremental = processIncrementalTodoCompletion(
             todo, user, userIdLogado, userZone, today, now);
@@ -363,6 +430,8 @@ public class ChangeTaskStatusUseCase {
         earnedCoins = incremental.earnedCoins();
         todayFocusMinutes = incremental.todayFocusMinutes();
         effortSuggestion = incremental.effortSuggestion();
+        autoUpgradedEffort = incremental.autoUpgradedEffort();
+        focusLockScope = incremental.lockScope();
       } else if (task instanceof Daily || task instanceof Todo) {
         checklistItemsToSave = task.markAllChecklistItemsCompleted();
         if (focusRecordPort != null) {
@@ -390,13 +459,21 @@ public class ChangeTaskStatusUseCase {
       taskPort.saveChecklistItems(checklistItemsToSave);
     }
 
-    // Libera a trava de reatribuição das sessões de foco após salvar a Task (evita clearAutomatically antes do save)
+    // Libera ou aplica a trava de reatribuição das sessões de foco após salvar a Task (evita clearAutomatically antes do save)
     if (reversal.unlockScope() != FocusUnlockScope.NONE && focusRecordPort != null) {
       if (reversal.unlockScope() == FocusUnlockScope.ON_REVERSED_DATE && reversal.reversedTxDate() != null) {
         focusRecordPort.updateTaskLinkLockedForTaskOnDate(
             userIdLogado, task.getId(), reversal.reversedTxDate(), reversal.userZone(), false);
       } else if (reversal.unlockScope() == FocusUnlockScope.ALL_FOR_TASK) {
         focusRecordPort.updateTaskLinkLockedForTask(userIdLogado, task.getId(), false);
+      }
+    }
+    if (focusLockScope != FocusLockScope.NONE && focusRecordPort != null) {
+      if (focusLockScope == FocusLockScope.ON_TODAY && resolvedUserZone != null && resolvedUserToday != null) {
+        focusRecordPort.updateTaskLinkLockedForTaskOnDate(
+            userIdLogado, task.getId(), resolvedUserToday, resolvedUserZone, true);
+      } else if (focusLockScope == FocusLockScope.ALL_FOR_TASK) {
+        focusRecordPort.updateTaskLinkLockedForTask(userIdLogado, task.getId(), true);
       }
     }
 
@@ -425,6 +502,7 @@ public class ChangeTaskStatusUseCase {
         penaltyAppliedCoins,
         todayFocusMinutes,
         effortSuggestion,
+        autoUpgradedEffort,
         resolvedUserZone,
         resolvedUserToday,
         statusChanged);
@@ -446,13 +524,58 @@ public class ChangeTaskStatusUseCase {
     int prevUnits = Math.max(1, todo.getClaimedEffortUnits());
     TaskDifficulty prevDifficulty = todo.getClaimedDifficulty().orElse(todo.getDifficulty());
 
-    int deltaXp = Math.max(0, targetReward.xp() - prevXp);
-    BigDecimal deltaCoins = targetReward.coins()
+    int baseDeltaXp = Math.max(0, targetReward.xp() - prevXp);
+    BigDecimal baseDeltaCoins = targetReward.coins()
         .subtract(prevCoins)
         .max(BigDecimal.ZERO)
         .setScale(2, java.math.RoundingMode.HALF_UP);
     int nextUnits = Math.max(prevUnits, targetUnits);
-    int deltaUnits = nextUnits - prevUnits;
+    int deltaXp = baseDeltaXp;
+    BigDecimal deltaCoins = baseDeltaCoins;
+    TaskDifficulty finalDifficulty = (baseDeltaXp > 0 || baseDeltaCoins.compareTo(BigDecimal.ZERO) > 0)
+        ? todo.getDifficulty()
+        : prevDifficulty;
+
+    int focusedToday = focusRecordPort != null
+        ? focusRecordPort.sumProductiveFocusMinutesByTaskIdOnDate(userIdLogado, todo.getId(), today, userZone)
+        : 0;
+    int relevantMinutes = TaskFocusSnapshotResolver.resolveRelevantFocusMinutes(todo, focusedToday);
+    int effectiveXp = Math.max(prevXp, targetReward.xp());
+    BigDecimal effectiveCoins = prevCoins.max(targetReward.coins());
+    EffortUpgradeEvaluation evaluatedEffort = TaskFocusEffortPolicy.evaluate(
+        todo,
+        relevantMinutes,
+        finalDifficulty,
+        nextUnits,
+        effectiveXp,
+        effectiveCoins,
+        false,
+        today).orElse(null);
+
+    EffortUpgradeEvaluation effortSuggestion = null;
+    EffortUpgradeEvaluation autoUpgradedEffort = null;
+    FocusLockScope lockScope = FocusLockScope.NONE;
+    if (evaluatedEffort != null && user.isAutoUpgradeEffortOnComplete()) {
+      int combinedTargetXp = Math.max(effectiveXp, evaluatedEffort.targetXp());
+      BigDecimal combinedTargetCoins = effectiveCoins.max(evaluatedEffort.targetCoins());
+      nextUnits = Math.max(nextUnits, evaluatedEffort.suggestedEffortUnits());
+      finalDifficulty = evaluatedEffort.suggestedDifficulty();
+      deltaXp = Math.max(0, combinedTargetXp - prevXp);
+      deltaCoins = combinedTargetCoins
+          .subtract(prevCoins)
+          .max(BigDecimal.ZERO)
+          .setScale(2, java.math.RoundingMode.HALF_UP);
+      if (todo.getDifficulty() == null
+          || finalDifficulty.ordinal() > todo.getDifficulty().ordinal()) {
+        todo.upgradeDifficulty(finalDifficulty);
+      }
+      autoUpgradedEffort = evaluatedEffort;
+      lockScope = FocusLockScope.ALL_FOR_TASK;
+    } else {
+      effortSuggestion = evaluatedEffort;
+    }
+
+    int deltaUnits = Math.max(0, nextUnits - prevUnits);
 
     User rewardedUser = null;
     UserLevel reachedLevel = null;
@@ -469,7 +592,7 @@ public class ChangeTaskStatusUseCase {
       }
 
       boolean wasHard = prevDifficulty == TaskDifficulty.HARD;
-      boolean isNowHard = todo.getDifficulty() == TaskDifficulty.HARD;
+      boolean isNowHard = finalDifficulty == TaskDifficulty.HARD;
       if (user.getStats() != null) {
         user.getStats().recordTaskEffortUpgrade(
             wasHard,
@@ -496,7 +619,7 @@ public class ChangeTaskStatusUseCase {
           todo,
           deltaXp,
           deltaCoins,
-          todo.getDifficulty(),
+          finalDifficulty,
           deltaUnits,
           columnName,
           clock);
@@ -506,7 +629,7 @@ public class ChangeTaskStatusUseCase {
           prevXp + deltaXp,
           prevCoins.add(deltaCoins),
           nextUnits,
-          todo.getDifficulty());
+          finalDifficulty);
       todo.registerCompletion(now);
       todo.markLastCompletionGrantedReward(true);
       earnedXp = deltaXp;
@@ -519,13 +642,6 @@ public class ChangeTaskStatusUseCase {
       todo.markLastCompletionGrantedReward(false);
     }
 
-    int focusedToday = focusRecordPort != null
-        ? focusRecordPort.sumProductiveFocusMinutesByTaskIdOnDate(userIdLogado, todo.getId(), today, userZone)
-        : 0;
-    int relevantMinutes = TaskFocusSnapshotResolver.resolveRelevantFocusMinutes(todo, focusedToday);
-    EffortUpgradeEvaluation effortSuggestion = TaskEffortUpgradeSupport.evaluateFromTodoBaseline(
-        todo, relevantMinutes, today).orElse(null);
-
     return new IncrementalCompletionOutcome(
         rewardedUser,
         reachedLevel,
@@ -533,6 +649,8 @@ public class ChangeTaskStatusUseCase {
         earnedCoins,
         focusedToday,
         effortSuggestion,
+        autoUpgradedEffort,
+        lockScope,
         checklistItemsToSave);
   }
 

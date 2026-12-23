@@ -50,8 +50,28 @@ public record UpdateUserDTO(
   @Size(max = 20, message = "O estilo de disciplina deve ter no máximo 20 caracteres")
   String disciplineStyle,
 
-  UserUiStyle uiStyle
+  UserUiStyle uiStyle,
+
+  Boolean autoUpgradeEffortOnComplete
 ) {
+  public UpdateUserDTO(
+      String fullName,
+      LocalDate birthDate,
+      UserGender gender,
+      UserExperienceMode experienceMode,
+      String timezone,
+      String theme,
+      String usageMode,
+      List<String> primaryGoals,
+      String mainObstacle,
+      Integer dailyFocusGoalMinutes,
+      Boolean clearDailyFocusGoal,
+      String peakPeriod,
+      String disciplineStyle,
+      UserUiStyle uiStyle) {
+    this(fullName, birthDate, gender, experienceMode, timezone, theme, usageMode, primaryGoals, mainObstacle,
+        dailyFocusGoalMinutes, clearDailyFocusGoal, peakPeriod, disciplineStyle, uiStyle, null);
+  }
   public UpdateUserDTO(String fullName, LocalDate birthDate, UserGender gender) {
     this(fullName, birthDate, gender, null, null, null, null, null, null, null, null, null, null, null);
   }

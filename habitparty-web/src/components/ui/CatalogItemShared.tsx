@@ -101,7 +101,7 @@ export function BackpackFullBanner({
   const InventoryIcon = isGamified ? Backpack : Package;
 
   return (
-    <output className="app-card flex flex-wrap items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-xl border-amber-500/40 bg-amber-500/8 text-gold-ink dark:text-amber-300 text-xs">
+    <output className="flex flex-wrap items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-xl border border-amber-500/40 bg-amber-500/8 text-gold-ink dark:text-amber-300 text-xs">
       <div className="flex items-center gap-2.5 min-w-0">
         {boxedIcon ? (
           <span

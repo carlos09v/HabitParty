@@ -98,6 +98,10 @@ public class UserPreferencesJpaEntity extends BaseUuidJpaEntity {
   @Column(name = "hidden_welcome_cards", nullable = false)
   private List<String> hiddenWelcomeCards = new ArrayList<>();
 
+  @Builder.Default
+  @Column(name = "auto_upgrade_effort_on_complete", nullable = false, columnDefinition = "boolean default true")
+  private boolean autoUpgradeEffortOnComplete = true;
+
   @Version
   @Setter(AccessLevel.NONE)
   @Column(name = "version", nullable = false, columnDefinition = "bigint default 0")

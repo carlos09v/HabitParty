@@ -283,10 +283,10 @@ export const TASK_DIFFICULTY_META: Record<
 
 /** Cores de indicador em ponto (dot) por dificuldade (Modo Produtividade). */
 export const DIFFICULTY_DOT_COLORS: Record<TaskDifficultyOption, string> = {
-  TRIVIAL: "bg-info dark:shadow-[0_0_6px_rgba(56,189,248,0.5)]",
-  EASY: "bg-success-500 dark:shadow-[0_0_6px_rgba(34,197,94,0.5)]",
-  MEDIUM: "bg-warning-500 dark:shadow-[0_0_6px_rgba(245,158,11,0.5)]",
-  HARD: "bg-purple-600 dark:bg-purple-400 dark:shadow-[0_0_6px_rgba(192,132,252,0.5)]",
+  TRIVIAL: "bg-info",
+  EASY: "bg-success-500",
+  MEDIUM: "bg-warning-500",
+  HARD: "bg-purple-600 dark:bg-purple-400",
 };
 
 /** Cores de ícone de espada por dificuldade (Modo Gamificado). */

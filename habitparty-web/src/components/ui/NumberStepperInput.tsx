@@ -46,7 +46,7 @@ export function NumberStepperInput({
             type="button"
             onClick={() => onStep(-stepAmount)}
             disabled={isDecrementDisabled}
-            className="p-1.5 pointer-coarse:p-2 rounded-md text-neutral-400 hover:text-primary dark:hover:text-gold hover:bg-neutral-700/50 dark:hover:bg-white/5 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary/50 dark:focus-visible:ring-gold"
+            className="p-1.5 pointer-coarse:p-2 rounded-md text-neutral-400 hover:text-primary dark:hover:text-gold hover:bg-neutral-700/50 dark:hover:bg-white/5 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
             aria-label={decrementAriaLabel ?? `-${stepAmount}m`}
           >
             <Minus size={iconSize} />
@@ -55,7 +55,7 @@ export function NumberStepperInput({
             type="button"
             onClick={() => onStep(stepAmount)}
             disabled={isIncrementDisabled}
-            className="p-1.5 pointer-coarse:p-2 rounded-md text-neutral-400 hover:text-primary dark:hover:text-gold hover:bg-neutral-700/50 dark:hover:bg-white/5 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary/50 dark:focus-visible:ring-gold"
+            className="p-1.5 pointer-coarse:p-2 rounded-md text-neutral-400 hover:text-primary dark:hover:text-gold hover:bg-neutral-700/50 dark:hover:bg-white/5 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
             aria-label={incrementAriaLabel ?? `+${stepAmount}m`}
           >
             <Plus size={iconSize} />

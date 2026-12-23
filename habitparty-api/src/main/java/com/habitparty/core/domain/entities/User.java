@@ -103,6 +103,7 @@ public class User {
   // Preferências sincronizadas de guia inicial e cards de boas-vindas (user_preferences)
   private OnboardingGuideState onboardingGuide = OnboardingGuideState.INITIAL;
   private List<String> hiddenWelcomeCards = List.of();
+  private boolean autoUpgradeEffortOnComplete = true;
 
   // Sub-entidades do Agregado (1:1 com PK compartilhada no banco)
   private UserStats stats;
@@ -890,6 +891,18 @@ public class User {
       throw new DomainValidationException("O estilo visual da interface é obrigatório.");
     }
     this.uiStyle = newUiStyle;
+  }
+
+  public boolean isAutoUpgradeEffortOnComplete() {
+    return autoUpgradeEffortOnComplete;
+  }
+
+  public void setAutoUpgradeEffortOnComplete(boolean autoUpgradeEffortOnComplete) {
+    this.autoUpgradeEffortOnComplete = autoUpgradeEffortOnComplete;
+  }
+
+  public void updateAutoUpgradeEffortOnComplete(boolean enabled) {
+    this.autoUpgradeEffortOnComplete = enabled;
   }
 
   public void updateShowcaseProfile(String bio, String avatarFrame) {

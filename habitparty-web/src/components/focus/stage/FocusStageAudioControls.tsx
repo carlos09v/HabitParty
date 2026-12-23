@@ -195,7 +195,7 @@ export function FocusStageAudioControls({
           className={cn(
             "shrink-0",
             isAmbientActive
-              ? "motion-safe:animate-pulse text-primary dark:text-primary-light"
+              ? "text-primary dark:text-primary-light"
               : audioPopover.isOpen
                 ? "text-primary dark:text-primary-light"
                 : isAllMuted

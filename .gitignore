@@ -5,3 +5,6 @@
 .agents/
 .github/skills/
 skills-lock.json
+
+# Gravações brutas de tela (mantenha apenas os demos editados em docs/assets/)
+docs/assets/2026-*.mp4

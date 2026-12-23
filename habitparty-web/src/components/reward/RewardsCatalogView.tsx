@@ -475,7 +475,7 @@ export function RewardsCatalogView({
           )}
 
           {hasHardcoreDebt && (
-            <output className="app-card flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl border-danger-500/35 bg-danger-500/8 text-danger-500 dark:text-rose-300 text-xs">
+            <output className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl border border-danger-500/35 bg-danger-500/8 text-danger-500 dark:text-rose-300 text-xs">
               <Lock size={14} className="shrink-0" aria-hidden="true" />
               <span className="font-medium leading-snug">
                 {t(

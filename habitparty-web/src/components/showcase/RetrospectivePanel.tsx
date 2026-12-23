@@ -110,7 +110,7 @@ export function RetrospectivePanel({
       return (
         <section
           role="alert"
-          className="app-card rounded-2xl border-danger-500/35 bg-danger-500/[0.06] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-body-s text-danger-500 dark:text-rose-300"
+          className="rounded-2xl border border-danger-500/35 bg-danger-500/[0.06] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-body-s text-danger-500 dark:text-rose-300"
         >
           <div className="flex items-center gap-3">
             <AlertTriangle size={18} className="shrink-0" aria-hidden="true" />

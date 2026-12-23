@@ -570,6 +570,7 @@
       "bonusRoutine": "{stage} (+{percent}% por consistência)",
       "effortUpgradeAction": "Elevar (+{deltaXp} {xpUnit})",
       "effortUpgradeLine": "Você focou {time} — esforço nível {tier} (+{deltaXp} {xpUnit} • +{deltaCoins} {coinsUnit}).",
+      "effortAutoUpgradedLine": "Esforço ajustado automaticamente para {tier} pelos {time} focados (+{deltaXp} {xpUnit} • +{deltaCoins} {coinsUnit}).",
       "effortUpgradeStandaloneDaily": "Você focou {time} — esforço nível {tier}. Elevar a recompensa de hoje (+{deltaXp} {xpUnit} • +{deltaCoins} {coinsUnit})?",
       "effortUpgradeStandaloneTodo": "Você focou {time} — esforço nível {tier}. Elevar a recompensa desta tarefa (+{deltaXp} {xpUnit} • +{deltaCoins} {coinsUnit})?",
       "effortUpgradeSuccess": "Esforço elevado para {tier}! (+{deltaXp} {xpUnit} • +{deltaCoins} {coinsUnit})",

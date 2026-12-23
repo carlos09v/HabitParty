@@ -103,19 +103,12 @@ export const InventoryActiveCouponBanner = memo(
             )}
             aria-hidden="true"
           >
-            {isDepleted ? (
-              <Check size={14} />
-            ) : (
-              <Radio
-                size={14}
-                className={cn(isRunning && "motion-safe:animate-pulse")}
-              />
-            )}
+            {isDepleted ? <Check size={14} /> : <Radio size={14} />}
           </span>
 
           <div className="flex flex-col gap-0.5 min-w-0 flex-1">
             <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
-              <span className="text-tiny font-bold uppercase tracking-wider text-neutral-400 shrink-0">
+              <span className="text-label-g font-semibold text-neutral-400 shrink-0">
                 {isDepleted
                   ? t("depletedLabel")
                   : isRunning

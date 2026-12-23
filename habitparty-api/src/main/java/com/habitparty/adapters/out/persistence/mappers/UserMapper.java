@@ -90,6 +90,7 @@ public class UserMapper {
     var nextFocusPreferences = domain.getFocusPreferences();
     OnboardingGuideState nextOnboardingGuide = OnboardingGuideState.safeOf(domain.getOnboardingGuide());
     List<String> nextHiddenWelcomeCards = new ArrayList<>(domain.getHiddenWelcomeCards());
+    boolean nextAutoUpgradeEffort = domain.isAutoUpgradeEffortOnComplete();
 
     boolean prefsChanged = isNewPrefs
         || !Objects.equals(prefsEntity.getTheme(), nextTheme)
@@ -103,7 +104,8 @@ public class UserMapper {
         || !Objects.equals(prefsEntity.getDisciplineStyle(), nextDisciplineStyle)
         || !Objects.equals(prefsEntity.getFocusPreferences(), nextFocusPreferences)
         || !Objects.equals(prefsEntity.getOnboardingGuide(), nextOnboardingGuide)
-        || !Objects.equals(prefsEntity.getHiddenWelcomeCards(), nextHiddenWelcomeCards);
+        || !Objects.equals(prefsEntity.getHiddenWelcomeCards(), nextHiddenWelcomeCards)
+        || prefsEntity.isAutoUpgradeEffortOnComplete() != nextAutoUpgradeEffort;
 
     if (prefsChanged) {
       prefsEntity.setTheme(nextTheme);
@@ -118,6 +120,7 @@ public class UserMapper {
       prefsEntity.setFocusPreferences(nextFocusPreferences);
       prefsEntity.setOnboardingGuide(nextOnboardingGuide);
       prefsEntity.setHiddenWelcomeCards(nextHiddenWelcomeCards);
+      prefsEntity.setAutoUpgradeEffortOnComplete(nextAutoUpgradeEffort);
       prefsEntity.setUpdatedAt(LocalDateTime.now());
     }
 
@@ -299,6 +302,7 @@ public class UserMapper {
       user.setFocusPreferences(prefs.getFocusPreferences());
       user.setOnboardingGuide(prefs.getOnboardingGuide());
       user.setHiddenWelcomeCards(prefs.getHiddenWelcomeCards());
+      user.setAutoUpgradeEffortOnComplete(prefs.isAutoUpgradeEffortOnComplete());
     }
     return user;
   }

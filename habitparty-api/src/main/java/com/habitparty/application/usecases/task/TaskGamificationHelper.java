@@ -85,18 +85,49 @@ public final class TaskGamificationHelper {
       String columnName,
       LocalDate referenceDate,
       Clock clock) {
+    return awardTaskCompletion(
+        user,
+        task,
+        txType,
+        userPort,
+        transactionPort,
+        focusRecordPort,
+        columnName,
+        referenceDate,
+        clock,
+        null,
+        null,
+        1);
+  }
+
+  public static AwardResult awardTaskCompletion(
+      User user,
+      Task task,
+      TransactionType txType,
+      UserRepository userPort,
+      TransactionHistoryRepository transactionPort,
+      FocusRecordRepository focusRecordPort,
+      String columnName,
+      LocalDate referenceDate,
+      Clock clock,
+      TaskReward rewardOverride,
+      TaskDifficulty difficultySnapshotOverride,
+      int effortUnitsOverride) {
     Clock effectiveClock = clock != null ? clock : Clock.systemUTC();
     ZoneId storageZone = effectiveClock.getZone();
     ZoneId userZone = user.resolveZoneId(storageZone);
     LocalDate effectiveDate = referenceDate != null ? referenceDate : LocalDate.now(effectiveClock.withZone(userZone));
-    TaskReward reward = task.calculateReward(effectiveDate);
-    int effortUnits = 1;
+    TaskReward reward = rewardOverride != null ? rewardOverride : task.calculateReward(effectiveDate);
+    TaskDifficulty snapshotDifficulty = difficultySnapshotOverride != null
+        ? difficultySnapshotOverride
+        : task.getDifficulty();
+    int effortUnits = Math.max(1, effortUnitsOverride);
     user.addXp(reward.xp());
     user.addCoins(reward.coins());
     boolean checklistCompleted = user.getStats() != null && isChecklistFullyCompleted(task);
     if (user.getStats() != null) {
       user.getStats().recordTaskCompleted(
-          task.getDifficulty() == TaskDifficulty.HARD,
+          snapshotDifficulty == TaskDifficulty.HARD,
           task.isHardcoreModeEnabled(),
           effortUnits
       );
@@ -124,7 +155,7 @@ public final class TaskGamificationHelper {
         .xpAmount(reward.xp())
         .transactionType(txType)
         .nameSnapshot(task.getName())
-        .difficultySnapshot(task.getDifficulty())
+        .difficultySnapshot(snapshotDifficulty)
         .tagsSnapshot(task.getTags())
         .columnNameSnapshot(columnName)
         .descriptionSnapshot(TransactionHistory.truncateDescription(task.getDescription().orElse(null)))
