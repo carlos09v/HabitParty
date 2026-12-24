@@ -62,10 +62,12 @@ export function PublicFriendActionButtons({
         </Link>
       );
 
-    case "NONE":
+    case "NONE": {
+      const canSendRequest =
+        data.canSendRequest ?? data.user.friendRequestPolicy === "EVERYONE";
       return (
         <>
-          {data.user.friendRequestPolicy === "EVERYONE" ? (
+          {canSendRequest ? (
             <button
               type="button"
               disabled={isMutating}
@@ -88,6 +90,7 @@ export function PublicFriendActionButtons({
           {blockButton}
         </>
       );
+    }
 
     case "PENDING_SENT":
       return (

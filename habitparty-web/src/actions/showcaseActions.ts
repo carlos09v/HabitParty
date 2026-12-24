@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidateTag } from "next/cache";
+import { updateTag } from "next/cache";
 import { unstable_rethrow } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { invalidateShowcaseDomainTags } from "@/actions/cacheInvalidation";
@@ -94,8 +94,8 @@ export async function fetchUnseenAchievementsAction(): Promise<
 }
 
 /**
- * Marca todas as conquistas recém-desbloqueadas como vistas no servidor e agenda
- * revalidação em segundo plano do cache da vitrine (sem forçar double-SSR imediato).
+ * Marca todas as conquistas recém-desbloqueadas como vistas no servidor e invalida
+ * imediatamente o cache da vitrine (`"use cache: private"`) via `updateTag`.
  */
 export async function markAchievementsSeenAction(): Promise<ActionState<void>> {
   const t = await getTranslations("showcase.actions");
@@ -107,7 +107,7 @@ export async function markAchievementsSeenAction(): Promise<ActionState<void>> {
         error: getErrorMessage(error, t("markSeenError")),
       };
     }
-    revalidateTag("showcase", "max");
+    updateTag("showcase");
     return { success: true, data: undefined };
   } catch (err) {
     unstable_rethrow(err);
@@ -116,8 +116,8 @@ export async function markAchievementsSeenAction(): Promise<ActionState<void>> {
 }
 
 /**
- * Marca todos os artefatos recém-desbloqueados como vistos no servidor e agenda
- * revalidação em segundo plano do cache da vitrine (sem forçar double-SSR imediato).
+ * Marca todos os artefatos recém-desbloqueados como vistos no servidor e invalida
+ * imediatamente o cache da vitrine (`"use cache: private"`) via `updateTag`.
  */
 export async function markArtifactsSeenAction(): Promise<ActionState<void>> {
   const t = await getTranslations("showcase.actions");
@@ -129,7 +129,7 @@ export async function markArtifactsSeenAction(): Promise<ActionState<void>> {
         error: getErrorMessage(error, t("markSeenError")),
       };
     }
-    revalidateTag("showcase", "max");
+    updateTag("showcase");
     return { success: true, data: undefined };
   } catch (err) {
     unstable_rethrow(err);

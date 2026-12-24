@@ -21,8 +21,6 @@ public interface EmailDispatchLogJpaRepository extends JpaRepository<EmailDispat
   @Query("DELETE FROM EmailDispatchLogJpaEntity l WHERE l.userId = :userId")
   void deleteAllByUserId(@Param("userId") UUID userId);
 
-  long countBySentAtAfter(LocalDateTime date);
-
   long countByStatusAndSentAtAfter(EmailDispatchStatus status, LocalDateTime date);
 
   long countByUserIdAndStatusAndSentAtAfter(UUID userId, EmailDispatchStatus status, LocalDateTime date);

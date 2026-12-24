@@ -8,6 +8,7 @@ import jakarta.validation.constraints.Size;
 public record ResetPasswordRequestDTO(
     @Schema(description = "Token de recuperação recebido por e-mail", example = "550e8400-e29b-41d4-a716-446655440000")
     @NotBlank(message = "O token é obrigatório.")
+    @Size(max = 255, message = "Token inválido.")
     String token,
 
     @Schema(description = "Nova senha do usuário (mínimo 8 caracteres, com letra maiúscula e caractere especial)", example = "NovaSenhaForte@123")

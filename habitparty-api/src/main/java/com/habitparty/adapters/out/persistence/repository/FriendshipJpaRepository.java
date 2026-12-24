@@ -50,18 +50,6 @@ public interface FriendshipJpaRepository extends JpaRepository<FriendshipJpaEnti
       @Param("userId") UUID userId,
       @Param("status") FriendshipStatus status);
 
-  List<FriendshipJpaEntity> findByAddresseeIdAndStatusOrderByCreatedAtDesc(
-      UUID addresseeId,
-      FriendshipStatus status);
-
-  List<FriendshipJpaEntity> findByRequesterIdAndStatusOrderByCreatedAtDesc(
-      UUID requesterId,
-      FriendshipStatus status);
-
-  List<FriendshipJpaEntity> findByRequesterIdAndStatusOrderByRespondedAtDesc(
-      UUID requesterId,
-      FriendshipStatus status);
-
   @Query("""
       SELECT COUNT(f) FROM FriendshipJpaEntity f
       WHERE f.status = :status

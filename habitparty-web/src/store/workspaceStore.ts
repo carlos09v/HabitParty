@@ -28,6 +28,28 @@ export async function waitForPendingBoardMoves(): Promise<void> {
   }
 }
 
+/**
+ * Limpa flags de board desatualizado após uma Server Action bem-sucedida que já
+ * disparou `updateTag(...)`, evitando `router.refresh()` redundante quando não há DnD em voo.
+ */
+export function clearBoardStaleIfNoPendingMoves(): void {
+  if (pendingBoardMovePromises.size > 0) return;
+  useWorkspaceStore.setState((state) => {
+    if (
+      state.dashboardBoardStaleAt === null &&
+      state.focusBoardStaleAt === null &&
+      Object.keys(state.staleBoardWorkspaces).length === 0
+    ) {
+      return state;
+    }
+    return {
+      dashboardBoardStaleAt: null,
+      focusBoardStaleAt: null,
+      staleBoardWorkspaces: {},
+    };
+  });
+}
+
 interface WorkspaceState {
   workspaces: Workspace[];
   activeWorkspaceId: string | null;

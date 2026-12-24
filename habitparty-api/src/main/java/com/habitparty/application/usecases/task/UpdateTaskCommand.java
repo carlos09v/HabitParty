@@ -21,7 +21,7 @@ public record UpdateTaskCommand(
     TaskPriority priority,
     List<String> tags,
     TaskDifficulty difficulty,
-    boolean isHardcoreModeEnabled,
+    Boolean isHardcoreModeEnabled,
     LocalDate dueDate,
     HabitType habitType,
     HabitResetCounter resetCounter,

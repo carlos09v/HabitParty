@@ -87,7 +87,7 @@ class RecordHabitScoreUseCaseTest {
   @DisplayName("Deve registrar pontuação positiva: adiciona XP, Moedas, incrementa repetições e incrementa ofensiva global quando foco < 30m")
   void testPositiveDeltaIncrementsScoreAndRewardsUser() {
     when(taskPort.findById(taskId)).thenReturn(Optional.of(habit));
-    when(userPort.findById(userId)).thenReturn(Optional.of(user));
+    when(userPort.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
     when(transactionPort.countCompletedTasksToday(eq(userId), any())).thenReturn(0);
     when(focusRecordPort.sumProductiveFocusMinutesOnDate(eq(userId), any(), any())).thenReturn(0);
     when(taskPort.save(any(Task.class))).thenAnswer(invocation -> invocation.getArgument(0));
@@ -113,7 +113,7 @@ class RecordHabitScoreUseCaseTest {
   @DisplayName("Deve registrar pontuação negativa: aplica penalidade, incrementa negativeCount e gera BAD_HABIT_PENALTY")
   void testNegativeDeltaDecrementsScoreAndPenalizesUser() {
     when(taskPort.findById(taskId)).thenReturn(Optional.of(habit));
-    when(userPort.findById(userId)).thenReturn(Optional.of(user));
+    when(userPort.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
     when(taskPort.save(any(Task.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
     Task result = recordHabitScoreUseCase.execute(taskId, userId, -1);
@@ -143,7 +143,7 @@ class RecordHabitScoreUseCaseTest {
         HabitResetCounter.DAILY, HabitImportanceType.NORMAL, null, 0, 0);
 
     when(taskPort.findById(taskId)).thenReturn(Optional.of(negativeHabit));
-    when(userPort.findById(userId)).thenReturn(Optional.of(user));
+    when(userPort.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
 
     assertThrows(DomainValidationException.class, () ->
         recordHabitScoreUseCase.execute(taskId, userId, 1));
@@ -160,7 +160,7 @@ class RecordHabitScoreUseCaseTest {
         HabitResetCounter.DAILY, HabitImportanceType.NORMAL, null, 0, 0);
 
     when(taskPort.findById(taskId)).thenReturn(Optional.of(positiveHabit));
-    when(userPort.findById(userId)).thenReturn(Optional.of(user));
+    when(userPort.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
 
     assertThrows(DomainValidationException.class, () ->
         recordHabitScoreUseCase.execute(taskId, userId, -1));
@@ -169,6 +169,7 @@ class RecordHabitScoreUseCaseTest {
   @Test
   @DisplayName("Deve falhar se a tarefa não for encontrada")
   void testNotFoundThrowsException() {
+    when(userPort.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
     when(taskPort.findById(taskId)).thenReturn(Optional.empty());
 
     assertThrows(ResourceNotFoundException.class, () ->
@@ -189,7 +190,7 @@ class RecordHabitScoreUseCaseTest {
         LocalDateTime.now().minusDays(3), 0, 0);
 
     when(taskPort.findById(taskId)).thenReturn(Optional.of(staleHabit));
-    when(userPort.findById(userId)).thenReturn(Optional.of(user));
+    when(userPort.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
     when(transactionPort.countCompletedTasksToday(eq(userId), any())).thenReturn(0);
     when(taskPort.save(any(Task.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -213,7 +214,7 @@ class RecordHabitScoreUseCaseTest {
         HabitResetCounter.DAILY, HabitImportanceType.NORMAL, LocalDateTime.now(), 7, 0);
 
     when(taskPort.findById(taskId)).thenReturn(Optional.of(habit));
-    when(userPort.findById(userId)).thenReturn(Optional.of(user));
+    when(userPort.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
     when(transactionPort.countByUserIdAndReferenceIdAndTypeOnDate(
         eq(userId), eq(taskId), eq(TransactionType.HABIT_COMPLETED), any(), any()))
         .thenReturn((long) (Habit.MAX_DAILY_REWARDED_SCORES - 1));
@@ -246,7 +247,7 @@ class RecordHabitScoreUseCaseTest {
         HabitResetCounter.DAILY, HabitImportanceType.NORMAL, LocalDateTime.now(), 8, 0);
 
     when(taskPort.findById(taskId)).thenReturn(Optional.of(habit));
-    when(userPort.findById(userId)).thenReturn(Optional.of(user));
+    when(userPort.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
     when(transactionPort.countByUserIdAndReferenceIdAndTypeOnDate(
         eq(userId), eq(taskId), eq(TransactionType.HABIT_COMPLETED), any(), any()))
         .thenReturn((long) Habit.MAX_DAILY_REWARDED_SCORES);
@@ -269,7 +270,7 @@ class RecordHabitScoreUseCaseTest {
   @DisplayName("Deve retornar penaltyAppliedXp e penaltyAppliedCoins exatos em pontuação negativa")
   void testNegativeDeltaReturnsExactPenaltyAmounts() {
     when(taskPort.findById(taskId)).thenReturn(Optional.of(habit));
-    when(userPort.findById(userId)).thenReturn(Optional.of(user));
+    when(userPort.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
     when(taskPort.save(any(Task.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
     var result = recordHabitScoreUseCase.executeWithResult(taskId, userId, -1);
@@ -277,9 +278,8 @@ class RecordHabitScoreUseCaseTest {
     assertFalse(result.rewardGranted());
     assertNull(result.earnedXp());
     assertNull(result.earnedCoins());
-    assertNotNull(result.penaltyAppliedXp());
-    assertTrue(result.penaltyAppliedXp() > 0);
+    assertEquals(5, result.penaltyAppliedXp());
     assertNotNull(result.penaltyAppliedCoins());
-    assertTrue(result.penaltyAppliedCoins().compareTo(BigDecimal.ZERO) > 0);
+    assertEquals(0, new BigDecimal("0.88").compareTo(result.penaltyAppliedCoins()));
   }
 }

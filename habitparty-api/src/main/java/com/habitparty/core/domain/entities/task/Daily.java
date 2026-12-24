@@ -199,42 +199,42 @@ public non-sealed class Daily extends Task {
     List<DailyDaysOfWeek> previousDaysOfWeek = this.daysOfWeek != null ? List.copyOf(this.daysOfWeek) : List.of();
     DailyRepeatMonthlyOption previousMonthlyOpt = this.monthlyOpt;
 
-    // 1. Só atualiza a Data de Início se o Front-end mandar uma nova. Se não mandar, mantém a atual!
-    if (newStartDate != null) {
-      this.startDate = newStartDate;
-    }
+    // Valida todas as invariantes ANTES de mutar o estado (evita poison pills)
+    LocalDate nextStartDate = newStartDate != null ? newStartDate : this.startDate;
+    DailyRepeatType nextRepeatType = newRepeatType != null ? newRepeatType : this.repeatType;
+    int nextRepeatEvery = newRepeatEvery > 0 ? newRepeatEvery : this.repeatEvery;
+    List<DailyDaysOfWeek> nextDaysOfWeek;
+    DailyRepeatMonthlyOption nextMonthlyOpt;
 
-    if (newRepeatType != null) {
-      this.repeatType = newRepeatType;
-    }
-
-    if (newRepeatEvery > 0) {
-      this.repeatEvery = newRepeatEvery;
-    }
-
-    // 2. Aplica as regras de limpeza baseadas no novo repeatType (igual fizemos no construtor para manter a consistência)
-    switch (this.repeatType) {
-      case DAILY -> {
-        this.daysOfWeek = null;
-        this.monthlyOpt = null;
+    switch (nextRepeatType) {
+      case DAILY, YEARLY -> {
+        nextDaysOfWeek = null;
+        nextMonthlyOpt = null;
       }
       case WEEKLY -> {
-        if (newDaysOfWeek != null && !newDaysOfWeek.isEmpty()) {
-          this.daysOfWeek = newDaysOfWeek;
+        nextDaysOfWeek = (newDaysOfWeek != null && !newDaysOfWeek.isEmpty())
+            ? List.copyOf(newDaysOfWeek)
+            : this.daysOfWeek;
+        if (nextDaysOfWeek == null || nextDaysOfWeek.isEmpty()) {
+          throw new DomainValidationException("Para repetições semanais, informe ao menos um dia da semana.");
         }
-        this.monthlyOpt = null;
+        nextMonthlyOpt = null;
       }
       case MONTHLY -> {
-        if (newMonthlyOpt != null) {
-          this.monthlyOpt = newMonthlyOpt;
+        nextMonthlyOpt = newMonthlyOpt != null ? newMonthlyOpt : this.monthlyOpt;
+        if (nextMonthlyOpt == null) {
+          throw new DomainValidationException("Para repetições mensais, a regra do mês (monthlyOpt) é obrigatória.");
         }
-        this.daysOfWeek = null;
+        nextDaysOfWeek = null;
       }
-      case YEARLY -> {
-        this.daysOfWeek = null;
-        this.monthlyOpt = null;
-      }
+      default -> throw new DomainValidationException("Tipo de repetição inválido.");
     }
+
+    this.startDate = nextStartDate;
+    this.repeatType = nextRepeatType;
+    this.repeatEvery = nextRepeatEvery;
+    this.daysOfWeek = nextDaysOfWeek;
+    this.monthlyOpt = nextMonthlyOpt;
     this.allowedDaysOfWeek = buildAllowedDaysOfWeek(this.daysOfWeek);
 
     LocalDate today = todayReference != null ? todayReference : LocalDate.now();
@@ -645,6 +645,14 @@ public non-sealed class Daily extends Task {
       this.highestStreakPreviouslyAchieved = true;
     }
     this.highestStreak = restored;
+  }
+
+  public void restoreHighestStreakPreviouslyAchieved(boolean previouslyAchieved) {
+    this.highestStreakPreviouslyAchieved = this.highestStreakPreviouslyAchieved || previouslyAchieved;
+  }
+
+  public boolean isHighestStreakPreviouslyAchieved() {
+    return highestStreakPreviouslyAchieved;
   }
 
   public void restoreStreakBreakMetadata(int previousStreakBeforeBreak, LocalDate streakBrokenOnDate) {

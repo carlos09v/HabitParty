@@ -16,6 +16,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.http.ResponseEntity;
 
 import com.habitparty.adapters.in.web.dtos.request.UpdateUserDTO;
@@ -40,14 +41,12 @@ import com.habitparty.core.domain.entities.User;
 import com.habitparty.core.domain.enums.UserGender;
 import com.habitparty.core.domain.enums.UserRole;
 import com.habitparty.core.domain.enums.UserUiStyle;
-import com.habitparty.infrastructure.security.AuthenticatedUser;
 
 class UserControllerTest {
 
   private UpdateUserProfileUseCase updateUserProfileUseCase;
   private UserController controller;
   private UUID userId;
-  private AuthenticatedUser authUser;
 
   @BeforeEach
   void setUp() {
@@ -68,7 +67,6 @@ class UserControllerTest {
         mock(RecoverGlobalStreakUseCase.class));
 
     userId = UUID.randomUUID();
-    authUser = new AuthenticatedUser(userId, "USER");
   }
 
   private User createUser(UserUiStyle uiStyle) {
@@ -102,7 +100,7 @@ class UserControllerTest {
 
     ResponseEntity<UserResponseDTO> response = controller.updateUiStyle(
         new UpdateUserUiStyleDTO(UserUiStyle.COLORFUL),
-        authUser);
+        userId);
 
     assertEquals(200, response.getStatusCode().value());
     assertNotNull(response.getBody());
@@ -121,8 +119,12 @@ class UserControllerTest {
         null, null, null, null, null, null, null, null, null, null, null, null, null,
         UserUiStyle.COLORFUL);
 
-    ResponseEntity<UserResponseDTO> response = controller.update(dto, authUser);
+    ResponseEntity<UserResponseDTO> response = controller.update(dto, userId);
 
+    ArgumentCaptor<UpdateUserProfileCommand> commandCaptor =
+        ArgumentCaptor.forClass(UpdateUserProfileCommand.class);
+    verify(updateUserProfileUseCase).executeWithEffectiveStreak(eq(userId), commandCaptor.capture());
+    assertEquals(UserUiStyle.COLORFUL, commandCaptor.getValue().uiStyle());
     assertEquals(200, response.getStatusCode().value());
     assertNotNull(response.getBody());
     assertEquals(UserUiStyle.COLORFUL, response.getBody().uiStyle());

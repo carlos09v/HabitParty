@@ -68,6 +68,7 @@ class UpdateProfilePhotoUseCaseTest {
     InputStream stream = new ByteArrayInputStream(new byte[]{1, 2, 3});
 
     when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+    when(userRepository.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
     when(storagePort.uploadFile(stream, "new-photo.jpg", 3L)).thenReturn("/uploads/new-photo.jpg");
 
     updateProfilePhotoUseCase.execute(userId, stream, "new-photo.jpg", 3L);
@@ -85,6 +86,7 @@ class UpdateProfilePhotoUseCaseTest {
     InputStream stream = new ByteArrayInputStream(new byte[]{1, 2, 3});
 
     when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+    when(userRepository.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
     when(storagePort.uploadFile(stream, "first-photo.png", 3L)).thenReturn("/uploads/first-photo.png");
 
     updateProfilePhotoUseCase.execute(userId, stream, "first-photo.png", 3L);
@@ -125,6 +127,7 @@ class UpdateProfilePhotoUseCaseTest {
 
     InputStream stream = new ByteArrayInputStream(new byte[]{1, 2, 3});
     when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+    when(userRepository.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
     when(storagePort.uploadFile(stream, "custom.png", 3L)).thenReturn("/uploads/custom.png");
 
     updateProfilePhotoUseCase.execute(userId, stream, "custom.png", 3L);

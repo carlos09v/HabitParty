@@ -8,6 +8,7 @@ import { AdminRefreshButton } from "@/components/admin/AdminRefreshButton";
 import { PageWrapper } from "@/components/layout/PageWrapper";
 import { APP_ACTION_PRIMARY } from "@/components/ui/appActionStyles";
 import { RetryRefreshButton } from "@/components/ui/RetryRefreshButton";
+import { TransientErrorCacheGuard } from "@/components/ui/TransientErrorCacheGuard";
 import {
   ADMIN_DEFAULT_PAGE_SIZE,
   resolveAdminUserFilter,
@@ -47,7 +48,7 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
     redirect("/dashboard");
   }
 
-  const search = (resolvedParams.search ?? "").trim();
+  const search = (resolvedParams.search ?? "").trim().slice(0, 100);
   const filter = resolveAdminUserFilter(resolvedParams.filter);
   const parsedPage1Based = Number.parseInt(resolvedParams.page ?? "1", 10);
   const page0Based =
@@ -84,6 +85,14 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
   return (
     <ScopedIntlProvider scope="admin">
       <PageWrapper className="p-3.5 sm:p-4 md:px-5 md:py-4 gap-3.5 sm:gap-4">
+        <TransientErrorCacheGuard
+          routeKey={buildAdminUsersUrl({
+            search,
+            filter,
+            page: page0Based + 1,
+          })}
+          hasError={hasLoadError}
+        />
         <div className="max-w-7xl mx-auto w-full flex flex-col gap-6 pb-12">
           {/* HEADER ESTÁTICO NO SERVIDOR + BOTÃO CLIENT DE REFRESH */}
           <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-neutral-700/70 dark:border-white/[0.08]">

@@ -367,6 +367,8 @@
       "difficultyGuideHard": "• <bold>+1 hour</bold> or high mental demand → <bold>Hard</bold> (long Focus sessions scale the multiplier)",
       "hardSplitHint": "Extended effort (2h15+)? Start Focus on this task to scale above 1x (+{xp} XP and +{gold} Gold per 90-min tier).",
       "hardSplitHintProductivity": "Extended task (2h15+)? Start Focus on this item to scale above 1x (+{xp} pts and +{gold} Credits per 90-min block).",
+      "difficultyMinHardcoreHint": "In Hardcore Mode after the deadline expires, difficulty cannot be lowered below {difficulty}.",
+      "difficultyMinStrictHint": "After a strict deadline expires, effort cannot be lowered below {difficulty}.",
       "tagsLabel": "Tags",
       "tagsHint": "Use > to nest",
       "priorityLabel": "Priority",
@@ -462,7 +464,8 @@
       "emailSwitchAria": "Receive email reminder",
       "dueDateStrictLabel": "Strict Deadline",
       "dueDateStrictPlaceholder": "Set strict deadline...",
-      "dueDateStrictFrozenHint": "Date frozen: strict deadline expired."
+      "dueDateStrictFrozenHint": "Date frozen: strict deadline expired.",
+      "dueDateCompletedHint": "Reopen this task to change its due date."
     },
     "checklistSection": {
       "title": "Checklist / Subtasks",
@@ -593,6 +596,7 @@
       "closeAria": "Close",
       "closeTitle": "Close",
       "dateFrozenTitle": "Date frozen: deadline expired in Hardcore Mode",
+      "dateCompletedTitle": "Reopen this task to change its due date",
       "dateReadOnlyTitle": "Workspace in read-only mode",
       "noDueDate": "No due date",
       "priorityButtonTitle": "Priority: {label} (click to change)",

@@ -13,6 +13,11 @@ import { toast } from "sonner";
 import { requestPasswordReset } from "@/actions/auth";
 import { updateUserPasswordAction } from "@/actions/userActions";
 import { PasswordStrengthIndicator } from "@/components/auth/PasswordStrengthIndicator";
+import {
+  isTurnstileEnabled,
+  TurnstileWidget,
+  useTurnstileField,
+} from "@/components/auth/TurnstileWidget";
 import { useRegisterSettingsDirty } from "@/components/settings/SettingsDirtyContext";
 import { SettingsSaveButton } from "@/components/settings/SettingsSaveButton";
 import {
@@ -24,7 +29,7 @@ import { Input } from "@/components/ui/Input";
 import { useResolvedUser } from "@/hooks/useResolvedUser";
 import type { UserResponseDTO } from "@/types/user";
 import { cn } from "@/utils/cn";
-import { analyzePassword } from "@/utils/validators";
+import { analyzePassword, PASSWORD_MAX_LENGTH } from "@/utils/validators";
 
 const RESEND_COOLDOWN_SECONDS = 60;
 
@@ -54,6 +59,7 @@ export function ChangePasswordCard({
   const [isSendingReset, startResetTransition] = useTransition();
   const [cooldownSeconds, setCooldownSeconds] = useState(0);
   const isCooldownActive = cooldownSeconds > 0;
+  const turnstileField = useTurnstileField();
 
   useRegisterSettingsDirty(
     "change-password",
@@ -79,7 +85,8 @@ export function ChangePasswordCard({
     analysis.hasMinLength &&
     analysis.hasUpperCase &&
     analysis.hasLowerCase &&
-    analysis.hasSpecialChar;
+    analysis.hasSpecialChar &&
+    newPassword.length <= PASSWORD_MAX_LENGTH;
   const passwordsMatch =
     newPassword.length > 0 && newPassword === confirmPassword;
 
@@ -105,10 +112,16 @@ export function ChangePasswordCard({
       toast.error(t("userEmailNotFound"));
       return;
     }
+    if (!turnstileField.validate()) {
+      return;
+    }
 
     startResetTransition(async () => {
       try {
-        const res = await requestPasswordReset(user.email || "");
+        const res = await requestPasswordReset(
+          user.email || "",
+          turnstileField.token ?? undefined,
+        );
         if (res.success) {
           setCooldownSeconds(RESEND_COOLDOWN_SECONDS);
           toast.success(t("setupLinkSent", { email: user?.email ?? "" }));
@@ -117,6 +130,8 @@ export function ChangePasswordCard({
         }
       } catch {
         toast.error(t("setupLinkError"));
+      } finally {
+        turnstileField.reset();
       }
     });
   };
@@ -196,67 +211,79 @@ export function ChangePasswordCard({
       {/* Fluxo contextualizado: contas OAuth sem senha manual recebem destaque para definição da 1ª senha */}
       <div
         className={cn(
-          "app-card flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3.5 p-3.5 sm:p-4 rounded-xl",
+          "app-card flex flex-col gap-3.5 p-3.5 sm:p-4 rounded-xl",
           !hasPassword &&
             "border-amber-500/40 dark:border-amber-400/35 bg-amber-500/[0.05]",
         )}
       >
-        <div className="flex items-start gap-3 min-w-0 flex-1">
-          <div className="size-8 rounded-lg bg-surface dark:bg-white/[0.06] border border-neutral-700/75 dark:border-white/12 flex items-center justify-center shrink-0 mt-0.5">
-            {!hasPassword ? (
-              <GoogleLogoIcon />
-            ) : (
-              <Mail size={16} className="text-neutral-300" aria-hidden="true" />
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3.5">
+          <div className="flex items-start gap-3 min-w-0 flex-1">
+            <div className="size-8 rounded-lg bg-surface dark:bg-white/[0.06] border border-neutral-700/75 dark:border-white/12 flex items-center justify-center shrink-0 mt-0.5">
+              {!hasPassword ? (
+                <GoogleLogoIcon />
+              ) : (
+                <Mail
+                  size={16}
+                  className="text-neutral-300"
+                  aria-hidden="true"
+                />
+              )}
+            </div>
+            <div className="flex flex-col gap-0.5 min-w-0 flex-1">
+              <span className="text-xs sm:text-body-s font-bold text-neutral-100">
+                {hasPassword ? t("forgotNoticeTitle") : t("oauthSetupTitle")}
+              </span>
+              <p className="text-label-g sm:text-xs text-neutral-300 leading-relaxed wrap-break-word">
+                {hasPassword
+                  ? t("forgotNoticeDesc")
+                  : t("oauthSetupDesc", { email: user?.email ?? "" })}
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleSendPasswordSetupEmail}
+            disabled={isSendingReset || isCooldownActive || !user?.email}
+            className={cn(
+              isCooldownActive
+                ? "w-full sm:w-auto justify-center shrink-0 rounded-xl border border-emerald-500/35 bg-emerald-500/12 text-success-300 dark:text-emerald-300 cursor-default inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-mono font-semibold tabular-nums"
+                : !hasPassword
+                  ? cn(
+                      APP_ACTION_PRIMARY,
+                      "w-full sm:w-auto justify-center shrink-0",
+                    )
+                  : cn(
+                      APP_ACTION_SECONDARY,
+                      "w-full sm:w-auto justify-center shrink-0",
+                    ),
             )}
-          </div>
-          <div className="flex flex-col gap-0.5 min-w-0 flex-1">
-            <span className="text-xs sm:text-body-s font-bold text-neutral-100">
-              {hasPassword ? t("forgotNoticeTitle") : t("oauthSetupTitle")}
-            </span>
-            <p className="text-label-g sm:text-xs text-neutral-300 leading-relaxed wrap-break-word">
-              {hasPassword
-                ? t("forgotNoticeDesc")
-                : t("oauthSetupDesc", { email: user?.email ?? "" })}
-            </p>
-          </div>
+          >
+            {isCooldownActive ? (
+              <>
+                <Check size={14} aria-hidden="true" />
+                <span>{t("resendCooldown", { seconds: cooldownSeconds })}</span>
+              </>
+            ) : (
+              <>
+                <Mail size={14} aria-hidden="true" />
+                <span>
+                  {isSendingReset
+                    ? t("sendingEmail")
+                    : hasPassword
+                      ? t("receiveLink")
+                      : t("definePasswordBtn")}
+                </span>
+              </>
+            )}
+          </button>
         </div>
 
-        <button
-          type="button"
-          onClick={handleSendPasswordSetupEmail}
-          disabled={isSendingReset || isCooldownActive || !user?.email}
-          className={cn(
-            isCooldownActive
-              ? "w-full sm:w-auto justify-center shrink-0 rounded-xl border border-emerald-500/35 bg-emerald-500/12 text-success-300 dark:text-emerald-300 cursor-default inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-mono font-semibold tabular-nums"
-              : !hasPassword
-                ? cn(
-                    APP_ACTION_PRIMARY,
-                    "w-full sm:w-auto justify-center shrink-0",
-                  )
-                : cn(
-                    APP_ACTION_SECONDARY,
-                    "w-full sm:w-auto justify-center shrink-0",
-                  ),
-          )}
-        >
-          {isCooldownActive ? (
-            <>
-              <Check size={14} aria-hidden="true" />
-              <span>{t("resendCooldown", { seconds: cooldownSeconds })}</span>
-            </>
-          ) : (
-            <>
-              <Mail size={14} aria-hidden="true" />
-              <span>
-                {isSendingReset
-                  ? t("sendingEmail")
-                  : hasPassword
-                    ? t("receiveLink")
-                    : t("definePasswordBtn")}
-              </span>
-            </>
-          )}
-        </button>
+        {isTurnstileEnabled && !isCooldownActive && (
+          <div className="max-w-sm">
+            <TurnstileWidget {...turnstileField.widgetProps} />
+          </div>
+        )}
       </div>
 
       {hasPassword && (
@@ -274,6 +301,7 @@ export function ChangePasswordCard({
               autoComplete="current-password"
               label={t("currentPasswordLabel")}
               value={currentPassword}
+              maxLength={128}
               disabled={isEmailUnverified || isPending}
               onChange={(e) => {
                 setCurrentPassword(e.target.value);
@@ -298,6 +326,7 @@ export function ChangePasswordCard({
               autoComplete="new-password"
               label={t("newPasswordLabel")}
               value={newPassword}
+              maxLength={PASSWORD_MAX_LENGTH}
               disabled={isEmailUnverified || isPending}
               onChange={(e) => setNewPassword(e.target.value)}
               onBlur={() => setNewPasswordTouched(true)}
@@ -327,6 +356,7 @@ export function ChangePasswordCard({
               autoComplete="new-password"
               label={t("confirmPasswordLabel")}
               value={confirmPassword}
+              maxLength={PASSWORD_MAX_LENGTH}
               disabled={isEmailUnverified || isPending}
               onChange={(e) => setConfirmPassword(e.target.value)}
               onBlur={() => setConfirmTouched(true)}

@@ -23,7 +23,6 @@ import com.habitparty.application.ports.projections.TaskFocusSnapshot;
 import com.habitparty.application.ports.projections.TaskSearchWorkspaceCountDTO;
 import com.habitparty.adapters.in.web.dtos.response.TaskHistoryStatusResponseDTO;
 import com.habitparty.adapters.in.web.dtos.response.TaskResponseDTO;
-import com.habitparty.infrastructure.security.AuthenticatedUser;
 import com.habitparty.application.usecases.task.ChangeTaskStatusUseCase;
 import com.habitparty.application.usecases.task.CheckTaskHasHistoryUseCase;
 import com.habitparty.application.usecases.task.CompleteDailyYesterdayUseCase;
@@ -103,13 +102,12 @@ public class TaskController implements TaskApi {
   @Override
   public ResponseEntity<List<TaskSearchWorkspaceCountDTO>> searchTasksAcrossWorkspaces(
       String query,
-      AuthenticatedUser usuarioLogado) {
-    return ResponseEntity.ok(searchTasksAcrossWorkspacesUseCase.execute(usuarioLogado.id(), query));
+      UUID userId) {
+    return ResponseEntity.ok(searchTasksAcrossWorkspacesUseCase.execute(userId, query));
   }
 
   @Override
-  public ResponseEntity<List<FocusableTaskDTO>> getFocusableTasks(AuthenticatedUser usuarioLogado) {
-    UUID userId = usuarioLogado.id();
+  public ResponseEntity<List<FocusableTaskDTO>> getFocusableTasks(UUID userId) {
     if (dailyResetUseCase != null) {
       dailyResetUseCase.resetUserIfDue(userId);
     }
@@ -118,10 +116,9 @@ public class TaskController implements TaskApi {
 
   @Override
   public ResponseEntity<List<TaskResponseDTO>> getTaskListByColumnId(
-      AuthenticatedUser userIdLogado,
+      UUID userId,
       UUID boardColumnId,
       boolean excludeArchivedCompleted) {
-    UUID userId = userIdLogado.id();
     if (dailyResetUseCase != null) {
       dailyResetUseCase.resetUserIfDue(userId);
     }
@@ -160,9 +157,8 @@ public class TaskController implements TaskApi {
 
   @Override
   public ResponseEntity<List<TaskResponseDTO>> getArchivedCompletedTasksByColumnId(
-      AuthenticatedUser userIdLogado,
+      UUID userId,
       UUID boardColumnId) {
-    UUID userId = userIdLogado.id();
     if (dailyResetUseCase != null) {
       dailyResetUseCase.resetUserIfDue(userId);
     }
@@ -183,8 +179,7 @@ public class TaskController implements TaskApi {
       String filter,
       int page,
       int size,
-      AuthenticatedUser usuarioLogado) {
-    UUID userId = usuarioLogado.id();
+      UUID userId) {
     if (dailyResetUseCase != null) {
       dailyResetUseCase.resetUserIfDue(userId);
     }
@@ -204,10 +199,9 @@ public class TaskController implements TaskApi {
 
   @Override
   public ResponseEntity<TaskResponseDTO> createTask(
-      AuthenticatedUser userIdLogado,
+      UUID userId,
       CreateTaskDTO dto,
       UUID boardColumnId) {
-    UUID userId = userIdLogado.id();
     List<CreateTaskCommand.ChecklistItemInput> checklistItems = dto.checklistItems() != null
         ? dto.checklistItems().stream()
             .filter(item -> item != null)
@@ -231,9 +225,8 @@ public class TaskController implements TaskApi {
   @Override
   public ResponseEntity<TaskResponseDTO> updateTask(
       UUID taskId,
-      AuthenticatedUser userIdLogado,
+      UUID userId,
       UpdateTaskDTO dto) {
-    UUID userId = userIdLogado.id();
     var command = new UpdateTaskCommand(
         dto.name(), dto.description(), dto.priority(), dto.tags(),
         dto.difficulty(), dto.isHardcoreModeEnabled(), dto.dueDate(),
@@ -268,8 +261,7 @@ public class TaskController implements TaskApi {
   @Override
   public ResponseEntity<TaskHistoryStatusResponseDTO> checkTaskHasHistory(
       UUID taskId,
-      AuthenticatedUser userIdLogado) {
-    UUID userId = userIdLogado.id();
+      UUID userId) {
     boolean hasHistory = checkTaskHasHistoryUseCase.execute(taskId, userId);
     return ResponseEntity.ok(new TaskHistoryStatusResponseDTO(hasHistory));
   }
@@ -278,8 +270,7 @@ public class TaskController implements TaskApi {
   public ResponseEntity<Void> deleteTask(
       UUID taskId,
       boolean deleteHistory,
-      AuthenticatedUser userIdLogado) {
-    UUID userId = userIdLogado.id();
+      UUID userId) {
 
     deleteTaskUseCase.execute(taskId, userId, deleteHistory);
     return ResponseEntity.noContent().build();
@@ -287,9 +278,8 @@ public class TaskController implements TaskApi {
 
   @Override
   public ResponseEntity<Void> moveTasks(
-      AuthenticatedUser userIdLogado,
+      UUID userId,
       List<UpdateTaskOrderDTO> itemsToMove) {
-    UUID userId = userIdLogado.id();
     List<MoveTaskCommand> commands = itemsToMove.stream()
         .map(item -> new MoveTaskCommand(item.taskId(), item.boardColumnId(), item.newOrderIndex()))
         .toList();
@@ -300,10 +290,9 @@ public class TaskController implements TaskApi {
   @Override
   public ResponseEntity<TaskResponseDTO> changeStatus(
       UUID taskId,
-      AuthenticatedUser userIdLogado,
+      UUID userId,
       TaskStatus newStatus,
       boolean confirmPartialReversal) {
-    UUID userId = userIdLogado.id();
     var result = changeTaskStatusUseCase.executeWithResult(taskId, userId, newStatus, confirmPartialReversal);
     Boolean rewardGranted = newStatus == TaskStatus.COMPLETED ? result.rewardGranted() : null;
     Boolean rewardReverted = newStatus == TaskStatus.PENDING ? result.rewardReverted() : null;
@@ -338,8 +327,7 @@ public class TaskController implements TaskApi {
   @Override
   public ResponseEntity<TaskResponseDTO> completeDailyYesterday(
       UUID taskId,
-      AuthenticatedUser userIdLogado) {
-    UUID userId = userIdLogado.id();
+      UUID userId) {
     var result = completeDailyYesterdayUseCase.execute(taskId, userId);
     ZoneId userZone = result.userZone();
     LocalDate userToday = result.userToday();
@@ -361,8 +349,7 @@ public class TaskController implements TaskApi {
   @Override
   public ResponseEntity<TaskResponseDTO> upgradeCompletionEffort(
       UUID taskId,
-      AuthenticatedUser userIdLogado) {
-    UUID userId = userIdLogado.id();
+      UUID userId) {
     var result = upgradeTaskCompletionEffortUseCase.execute(taskId, userId);
     ZoneId userZone = result.userZone();
     LocalDate userToday = result.userToday();
@@ -385,8 +372,7 @@ public class TaskController implements TaskApi {
   @Override
   public ResponseEntity<TaskResponseDTO> reopenTodo(
       UUID taskId,
-      AuthenticatedUser userIdLogado) {
-    UUID userId = userIdLogado.id();
+      UUID userId) {
     var result = reopenTodoUseCase.execute(taskId, userId);
     ZoneId userZone = result.userZone();
     LocalDate userToday = result.userToday();
@@ -403,9 +389,8 @@ public class TaskController implements TaskApi {
   @Override
   public ResponseEntity<TaskResponseDTO> recordHabitScore(
       UUID taskId,
-      AuthenticatedUser userIdLogado,
+      UUID userId,
       int delta) {
-    UUID userId = userIdLogado.id();
     var result = recordHabitScoreUseCase.executeWithResult(taskId, userId, delta);
     ZoneId userZone = userTimeResolver.resolveZone(userId);
     LocalDate userToday = LocalDate.now(userTimeResolver.clock().withZone(userZone));

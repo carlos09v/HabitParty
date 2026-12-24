@@ -72,6 +72,15 @@ export async function POST() {
     }
 
     // Falha transitória: não limpa cookies nem desloga o usuário
+    const transientHeaders: Record<string, string> = {
+      "Cache-Control": "no-store",
+    };
+    if (typeof result.retryAfterMs === "number") {
+      transientHeaders["Retry-After"] = String(
+        Math.ceil(result.retryAfterMs / 1000),
+      );
+    }
+
     if (accessToken && !isJwtExpiredOrExpiringSoon(accessToken, 0)) {
       const expSeconds = readJwtExpirationSeconds(accessToken);
       return NextResponse.json(
@@ -79,15 +88,24 @@ export async function POST() {
           authenticated: true,
           refreshed: false,
           transient: true,
+          ...(typeof result.retryAfterMs === "number"
+            ? { retryAfterMs: result.retryAfterMs }
+            : {}),
           expiresAt: expSeconds ? expSeconds * 1000 : null,
         },
-        { headers: { "Cache-Control": "no-store" } },
+        { headers: transientHeaders },
       );
     }
 
     return NextResponse.json(
-      { authenticated: true, transient: true },
-      { status: 503, headers: { "Cache-Control": "no-store" } },
+      {
+        authenticated: true,
+        transient: true,
+        ...(typeof result.retryAfterMs === "number"
+          ? { retryAfterMs: result.retryAfterMs }
+          : {}),
+      },
+      { status: 503, headers: transientHeaders },
     );
   }
 

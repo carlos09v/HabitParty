@@ -18,21 +18,31 @@ import type { TaskDifficultyOption } from "@/types/task";
 import { cn } from "@/utils";
 import { formatCoins } from "@/utils/economy";
 
+const DIFFICULTY_RANK: Record<TaskDifficultyOption, number> = {
+  TRIVIAL: 0,
+  EASY: 1,
+  MEDIUM: 2,
+  HARD: 3,
+};
+
 interface TaskDifficultySelectorProps {
   value: TaskDifficultyOption;
   onChange: (value: TaskDifficultyOption) => void;
+  minDifficulty?: TaskDifficultyOption;
   disabled?: boolean;
 }
 
 export function TaskDifficultySelector({
   value,
   onChange,
+  minDifficulty,
   disabled = false,
 }: TaskDifficultySelectorProps) {
   const t = useTranslations("tasks.taskModal.basicFields");
   const tOptions = useTranslations("tasks.options");
   const locale = useLocale() as AppLocale;
   const { isGamified } = useExperienceMode();
+  const minRank = minDifficulty ? DIFFICULTY_RANK[minDifficulty] : undefined;
 
   return (
     <div className="flex flex-col gap-1.5">
@@ -139,7 +149,9 @@ export function TaskDifficultySelector({
             </InfoTooltip>
           </div>
         }
-        options={TASK_DIFFICULTY_OPTIONS.map((opt) => {
+        options={TASK_DIFFICULTY_OPTIONS.filter((opt) =>
+          minRank !== undefined ? DIFFICULTY_RANK[opt.id] >= minRank : true,
+        ).map((opt) => {
           const DifficultyIcon =
             opt.id === "MEDIUM" || opt.id === "HARD" ? Swords : Sword;
           return {
@@ -168,6 +180,16 @@ export function TaskDifficultySelector({
         disabled={disabled}
         compact
       />
+      {minDifficulty && minRank !== undefined && minRank > 0 && (
+        <p className="text-tiny text-warning-500 dark:text-warning-400 leading-snug px-0.5">
+          {t(
+            isGamified
+              ? "difficultyMinHardcoreHint"
+              : "difficultyMinStrictHint",
+            { difficulty: tOptions(`difficulties.${minDifficulty}`) },
+          )}
+        </p>
+      )}
       {value === "HARD" && (
         <p
           className={cn(

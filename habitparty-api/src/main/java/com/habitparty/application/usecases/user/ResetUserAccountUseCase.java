@@ -6,6 +6,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import com.habitparty.application.ports.BoardColumnRepository;
 import com.habitparty.application.ports.FocusActivityRepository;
@@ -22,6 +24,7 @@ import com.habitparty.application.ports.UserArtifactRepository;
 import com.habitparty.application.ports.UserRepository;
 import com.habitparty.application.ports.WorkspaceRepository;
 import com.habitparty.application.usecases.achievement.EvaluateUserAchievementsUseCase;
+import com.habitparty.application.usecases.achievement.GetUserRetrospectiveUseCase;
 import com.habitparty.core.domain.entities.User;
 import com.habitparty.core.domain.enums.AccountResetScope;
 import com.habitparty.core.exceptions.DomainValidationException;
@@ -45,10 +48,16 @@ public class ResetUserAccountUseCase {
   private final EvaluateUserAchievementsUseCase evaluateUserAchievementsUseCase;
   private final UserArtifactRepository userArtifactPort;
   private RewardQueueItemRepository rewardQueueItemPort;
+  private GetUserRetrospectiveUseCase getUserRetrospectiveUseCase;
 
   @Autowired(required = false)
   public void setRewardQueueItemPort(RewardQueueItemRepository rewardQueueItemPort) {
     this.rewardQueueItemPort = rewardQueueItemPort;
+  }
+
+  @Autowired(required = false)
+  public void setGetUserRetrospectiveUseCase(@Nullable GetUserRetrospectiveUseCase getUserRetrospectiveUseCase) {
+    this.getUserRetrospectiveUseCase = getUserRetrospectiveUseCase;
   }
 
   public ResetUserAccountUseCase(
@@ -218,6 +227,24 @@ public class ResetUserAccountUseCase {
     if (evaluateUserAchievementsUseCase != null) {
       evaluateUserAchievementsUseCase.execute(savedUser);
     }
+    invalidateRetrospectiveCacheAfterCommit(userId);
     return savedUser;
+  }
+
+  private void invalidateRetrospectiveCacheAfterCommit(UUID userId) {
+    if (getUserRetrospectiveUseCase == null || userId == null) {
+      return;
+    }
+    if (TransactionSynchronizationManager.isActualTransactionActive()
+        && TransactionSynchronizationManager.isSynchronizationActive()) {
+      TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+        @Override
+        public void afterCommit() {
+          getUserRetrospectiveUseCase.invalidateUserCache(userId);
+        }
+      });
+    } else {
+      getUserRetrospectiveUseCase.invalidateUserCache(userId);
+    }
   }
 }

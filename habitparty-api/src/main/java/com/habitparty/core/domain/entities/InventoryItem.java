@@ -33,6 +33,7 @@ public class InventoryItem implements OwnedByUser {
   private String selectedQueueUrl;
   private LocalDateTime resolvedAt;
   private Integer originalDurationSeconds;
+  private boolean openedFromMysteryBox;
 
   public InventoryItem(UUID id, UUID userId, UUID rewardId, String nameSnapshot, BigDecimal priceSnapshot,
       RewardType rewardTypeSnapshot, InventoryItemStatus status, int orderIndex,
@@ -130,19 +131,35 @@ public class InventoryItem implements OwnedByUser {
   }
 
   public void deductTime(int minutesSpent) {
-    deductSeconds(minutesSpent * 60);
+    if (minutesSpent < 0) {
+      throw new DomainValidationException("Os minutos descontados não podem ser negativos.");
+    }
+    int secondsSpent;
+    try {
+      secondsSpent = Math.multiplyExact(minutesSpent, 60);
+    } catch (ArithmeticException ex) {
+      throw new DomainValidationException("A duração informada excede o limite máximo permitido.");
+    }
+    deductSeconds(secondsSpent);
   }
 
   public void refundTime(int minutesToRefund) {
     if (minutesToRefund < 0) {
       throw new DomainValidationException("Os minutos de reembolso não podem ser negativos.");
     }
-    refundSeconds(minutesToRefund * 60);
+    int secondsToRefund;
+    try {
+      secondsToRefund = Math.multiplyExact(minutesToRefund, 60);
+    } catch (ArithmeticException ex) {
+      throw new DomainValidationException("A duração informada excede o limite máximo permitido.");
+    }
+    refundSeconds(secondsToRefund);
   }
 
   /**
-   * Reembolsa tempo exato em segundos ao saldo do item no inventário, reativando cupons
-   * previamente marcados como CONSUMED quando voltarem a ter saldo positivo.
+   * Reembolsa tempo exato em segundos ao saldo do item no inventário, limitado à duração original
+   * quando conhecida e reativando cupons previamente marcados como CONSUMED quando houver
+   * saldo positivo (> 0s), evitando estado zumbi que não pode ser ajustado/concluído.
    */
   public void refundSeconds(int secondsToRefund) {
     if (secondsToRefund < 0) {
@@ -151,9 +168,14 @@ public class InventoryItem implements OwnedByUser {
 
     // Verifica se é um item baseado em tempo (null pointer safe)
     if (this.remainingSeconds != null) {
-      this.remainingSeconds += secondsToRefund;
+      long updated = (long) this.remainingSeconds + secondsToRefund;
+      if (this.originalDurationSeconds != null && this.originalDurationSeconds > 0) {
+        updated = Math.min(updated, this.originalDurationSeconds);
+      }
+      this.remainingSeconds = (int) Math.min(Integer.MAX_VALUE, updated);
 
-      // Se o item estava esgotado, ele "ressuscita" e volta para a mochila
+      // Se o item estava esgotado, ele volta para a mochila ao recuperar saldo positivo
+      // (permite concluir/ajustar cupom com 1s restante sem duplicar ITEM_CONSUMED; sendToFocus bloqueia <= 1s)
       if (this.status == InventoryItemStatus.CONSUMED && this.remainingSeconds > 0) {
         this.status = InventoryItemStatus.AVAILABLE;
         this.resolvedAt = null;
@@ -163,7 +185,8 @@ public class InventoryItem implements OwnedByUser {
 
   /**
    * Ajusta o saldo de segundos ao editar um registro existente deste mesmo item,
-   * estornando os segundos anteriores e debitando os novos segundos sem permitir saldo negativo.
+   * estornando os segundos anteriores e debitando os novos segundos sem permitir saldo negativo
+   * ou ultrapassar a duração original do cupom.
    */
   public void adjustFocusSeconds(int oldSeconds, int newSeconds) {
     if (this.status == InventoryItemStatus.DISCARDED) {
@@ -174,7 +197,11 @@ public class InventoryItem implements OwnedByUser {
     }
     int safeOld = Math.max(0, oldSeconds);
     int safeNew = Math.max(0, newSeconds);
-    int restored = this.remainingSeconds + safeOld;
+    long restoredLong = (long) this.remainingSeconds + safeOld;
+    if (this.originalDurationSeconds != null && this.originalDurationSeconds > 0) {
+      restoredLong = Math.min(restoredLong, this.originalDurationSeconds);
+    }
+    int restored = (int) Math.min(Integer.MAX_VALUE, restoredLong);
     if (safeNew > restored) {
       throw new DomainValidationException(
           "A duração da sessão excede o tempo disponível do item (" + (restored / 60) + "m).");
@@ -330,7 +357,15 @@ public class InventoryItem implements OwnedByUser {
   }
 
   public void setRemainingMinutes(Integer remainingMinutes) {
-    this.remainingSeconds = remainingMinutes != null ? remainingMinutes * 60 : null;
+    if (remainingMinutes == null) {
+      this.remainingSeconds = null;
+      return;
+    }
+    try {
+      this.remainingSeconds = Math.multiplyExact(remainingMinutes, 60);
+    } catch (ArithmeticException ex) {
+      throw new DomainValidationException("A duração informada excede o limite máximo permitido.");
+    }
   }
 
   public Optional<Integer> getRemainingSeconds() {
@@ -423,5 +458,17 @@ public class InventoryItem implements OwnedByUser {
 
   public void setOriginalDurationSeconds(Integer originalDurationSeconds) {
     this.originalDurationSeconds = originalDurationSeconds;
+  }
+
+  public boolean isOpenedFromMysteryBox() {
+    return openedFromMysteryBox;
+  }
+
+  public void markOpenedFromMysteryBox() {
+    this.openedFromMysteryBox = true;
+  }
+
+  public void restoreOpenedFromMysteryBox(boolean openedFromMysteryBox) {
+    this.openedFromMysteryBox = openedFromMysteryBox;
   }
 }

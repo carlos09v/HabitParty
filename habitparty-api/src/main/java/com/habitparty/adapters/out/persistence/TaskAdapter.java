@@ -158,11 +158,6 @@ public class TaskAdapter implements TaskRepository {
   }
 
   @Override
-  public List<Task> findOverdueHardcoreTodos(LocalDate today) {
-    return toDomainListWithoutChecklist(port.findOverdueHardcoreTodos(today));
-  }
-
-  @Override
   public List<Task> findOverdueHardcoreTodosByUserIds(Collection<UUID> userIds, LocalDate maxDueDate) {
     if (userIds == null || userIds.isEmpty()) {
       return List.of();
@@ -173,6 +168,20 @@ public class TaskAdapter implements TaskRepository {
   @Override
   public List<Task> findPendingEmailReminders(LocalDateTime now, LocalDate today) {
     return toDomainListWithoutChecklist(port.findPendingEmailReminders(now, today));
+  }
+
+  @Override
+  public List<Task> findPendingEmailReminders(LocalDateTime now, LocalDate today, int limit) {
+    return findPendingEmailReminders(now, today, 0, limit);
+  }
+
+  @Override
+  public List<Task> findPendingEmailReminders(LocalDateTime now, LocalDate today, int page, int size) {
+    if (size <= 0 || page < 0) {
+      return List.of();
+    }
+    return toDomainListWithoutChecklist(
+        port.findPendingEmailReminders(now, today, org.springframework.data.domain.PageRequest.of(page, size)));
   }
 
   @Override
@@ -303,10 +312,31 @@ public class TaskAdapter implements TaskRepository {
 
   @Override
   public TodayTasksProgress countTodayTasksProgress(UUID userId, LocalDate today, java.time.ZoneId userZone) {
+    return countTodayTasksProgress(userId, today, userZone, null);
+  }
+
+  @Override
+  public TodayTasksProgress countTodayTasksProgress(
+      UUID userId,
+      LocalDate today,
+      java.time.ZoneId userZone,
+      Collection<UUID> allowedWorkspaceIds) {
     if (userId == null || today == null) {
       return new TodayTasksProgress(0, 0);
     }
-    List<Object[]> rows = port.findTodayTaskProgressProjections(userId, today);
+    if (allowedWorkspaceIds != null && allowedWorkspaceIds.isEmpty()) {
+      return new TodayTasksProgress(0, 0);
+    }
+    List<Object[]> rows = allowedWorkspaceIds == null
+        ? port.findTodayTaskProgressProjections(userId, today)
+        : port.findTodayTaskProgressProjectionsByWorkspaceIds(userId, today, allowedWorkspaceIds);
+    return computeTodayTasksProgress(rows, today, userZone);
+  }
+
+  private TodayTasksProgress computeTodayTasksProgress(
+      List<Object[]> rows,
+      LocalDate today,
+      java.time.ZoneId userZone) {
     if (rows == null || rows.isEmpty()) {
       return new TodayTasksProgress(0, 0);
     }
@@ -318,8 +348,8 @@ public class TaskAdapter implements TaskRepository {
       }
       TaskType taskType = row[0] instanceof TaskType tt ? tt : null;
       TaskStatus status = row[1] instanceof TaskStatus ts ? ts : null;
+      LocalDate dueDate = row.length > 2 && row[2] instanceof LocalDate ld ? ld : null;
       if (taskType == TaskType.TODO) {
-        LocalDate dueDate = row.length > 2 && row[2] instanceof LocalDate ld ? ld : null;
         if (!today.equals(dueDate)) {
           continue;
         }
@@ -329,11 +359,14 @@ public class TaskAdapter implements TaskRepository {
         }
       } else if (taskType == TaskType.DAILY) {
         LocalDate startDate = row.length > 3 && row[3] instanceof LocalDate ld ? ld : null;
+        if (startDate != null && today.isBefore(startDate)) {
+          continue;
+        }
         DailyRepeatType repeatType = row.length > 4 ? parseRepeatType(row[4]) : null;
         int repeatEvery = row.length > 5 && row[5] instanceof Number n ? n.intValue() : 1;
         EnumSet<DayOfWeek> allowedDays = row.length > 6 ? toAllowedDayOfWeekSet(row[6]) : EnumSet.noneOf(DayOfWeek.class);
         DailyRepeatMonthlyOption monthlyOption = row.length > 7 ? parseMonthlyOption(row[7]) : null;
-        boolean scheduledToday = Daily.isScheduledOn(
+        boolean scheduledToday = today.equals(dueDate) || Daily.isScheduledOn(
             today, startDate, repeatType, repeatEvery, allowedDays, monthlyOption);
         if (!scheduledToday) {
           continue;

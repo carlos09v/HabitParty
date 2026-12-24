@@ -61,13 +61,27 @@ public interface TaskRepository {
     return Optional.empty();
   }
 
-  List<Task> findOverdueHardcoreTodos(LocalDate today);
-
   default List<Task> findOverdueHardcoreTodosByUserIds(Collection<UUID> userIds, LocalDate maxDueDate) {
     return List.of();
   }
 
   List<Task> findPendingEmailReminders(LocalDateTime now, LocalDate today);
+
+  default List<Task> findPendingEmailReminders(LocalDateTime now, LocalDate today, int limit) {
+    return findPendingEmailReminders(now, today, 0, limit);
+  }
+
+  default List<Task> findPendingEmailReminders(LocalDateTime now, LocalDate today, int page, int size) {
+    List<Task> all = findPendingEmailReminders(now, today);
+    if (all == null || size <= 0 || page < 0) {
+      return List.of();
+    }
+    int fromIndex = page * size;
+    if (fromIndex >= all.size()) {
+      return List.of();
+    }
+    return all.subList(fromIndex, Math.min(all.size(), fromIndex + size));
+  }
 
   long countActiveEmailRemindersByUserId(UUID userId);
 
@@ -139,6 +153,17 @@ public interface TaskRepository {
 
   default TodayTasksProgress countTodayTasksProgress(UUID userId, LocalDate today, java.time.ZoneId userZone) {
     return new TodayTasksProgress(0, 0);
+  }
+
+  default TodayTasksProgress countTodayTasksProgress(
+      UUID userId,
+      LocalDate today,
+      java.time.ZoneId userZone,
+      Collection<UUID> allowedWorkspaceIds) {
+    if (allowedWorkspaceIds != null && allowedWorkspaceIds.isEmpty()) {
+      return new TodayTasksProgress(0, 0);
+    }
+    return countTodayTasksProgress(userId, today, userZone);
   }
 
   // ChecklistItem

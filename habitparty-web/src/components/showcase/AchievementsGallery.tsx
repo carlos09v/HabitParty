@@ -35,6 +35,7 @@ interface AchievementsGalleryProps {
   achievements: AchievementItemResponseDTO[];
   highlights: ProfileHighlightResponseDTO[];
   isVisitorMode: boolean;
+  canViewStats?: boolean;
   isPanelActive?: boolean;
   onPinAchievement: (achievement: AchievementItemResponseDTO) => void;
   onUnpinAchievement?: (achievement: AchievementItemResponseDTO) => void;
@@ -61,6 +62,7 @@ export function AchievementsGallery({
   achievements,
   highlights,
   isVisitorMode,
+  canViewStats = true,
   isPanelActive = true,
   onPinAchievement,
   onUnpinAchievement,
@@ -492,6 +494,7 @@ export function AchievementsGallery({
                 achievement={ach}
                 isPinnedInShowcase={isPinned(ach.id, ach.code)}
                 isVisitorMode={isVisitorMode}
+                canViewStats={canViewStats}
                 onPinToShowcase={onPinAchievement}
                 onUnpinFromShowcase={onUnpinAchievement}
               />

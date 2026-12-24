@@ -147,6 +147,7 @@ export async function deleteBoardColumn(
 
     invalidateBoardColumnTags();
     updateTag("focus-records");
+    updateTag("showcase");
 
     return { success: true, data: undefined };
   } catch (err) {

@@ -17,7 +17,8 @@ public record PublicUserShowcaseResponseDTO(
     ShowcaseStatsResponseDTO stats,
     List<ProfileHighlightResponseDTO> highlights,
     List<AchievementItemResponseDTO> achievements,
-    List<ArtifactItemResponseDTO> artifacts) {
+    List<ArtifactItemResponseDTO> artifacts,
+    boolean canSendRequest) {
 
   public static PublicUserShowcaseResponseDTO fromDomain(
       GetPublicUserShowcaseUseCase.PublicUserShowcaseResult result) {
@@ -40,6 +41,8 @@ public record PublicUserShowcaseResponseDTO(
     List<ProfileHighlightResponseDTO> highlightDtos = full != null
         ? ProfileHighlightResponseDTO.fromDomainList(result.highlights(), full.resolvedHighlightTaskStreaks())
         : result.highlights().stream().map(ProfileHighlightResponseDTO::fromDomain).toList();
+    boolean canSendRequest = result.relationshipStatus() == SocialRelationshipStatus.NONE
+        && result.canSendRequest();
     return new PublicUserShowcaseResponseDTO(
         SocialUserSummaryDTO.fromDomain(result.user()),
         result.relationshipStatus(),
@@ -50,6 +53,7 @@ public record PublicUserShowcaseResponseDTO(
         statsDto,
         highlightDtos,
         result.achievements().stream().map(AchievementItemResponseDTO::fromDomain).toList(),
-        result.artifacts().stream().map(ArtifactItemResponseDTO::fromDomain).toList());
+        result.artifacts().stream().map(ArtifactItemResponseDTO::fromDomain).toList(),
+        canSendRequest);
   }
 }

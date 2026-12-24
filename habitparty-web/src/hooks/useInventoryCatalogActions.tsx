@@ -470,7 +470,6 @@ export function useInventoryCatalogActions({
                               )
                             : restored;
                         });
-                        router.refresh();
                         toast.success(
                           t("toasts.undoUseSuccess", {
                             title: item.reward.title,
@@ -496,7 +495,7 @@ export function useInventoryCatalogActions({
         setItemUsing(inFlightKey, false);
       }
     },
-    [isItemBusy, router, setItemUsing, setItems, t],
+    [isItemBusy, setItemUsing, setItems, t],
   );
 
   const handleUseCouponNow = useCallback(

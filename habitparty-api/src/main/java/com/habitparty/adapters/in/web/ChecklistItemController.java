@@ -13,7 +13,6 @@ import com.habitparty.application.usecases.task.checklistItem.AddChecklistItemUs
 import com.habitparty.application.usecases.task.checklistItem.DeleteChecklistItemUseCase;
 import com.habitparty.application.usecases.task.checklistItem.ToggleChecklistItemUseCase;
 import com.habitparty.application.usecases.task.checklistItem.UpdateChecklistItemUseCase;
-import com.habitparty.infrastructure.security.AuthenticatedUser;
 
 import lombok.RequiredArgsConstructor;
 
@@ -28,9 +27,8 @@ public class ChecklistItemController implements ChecklistItemApi {
   @Override
   public ResponseEntity<ChecklistItemResponseDTO> addItem(
       UUID taskId,
-      AuthenticatedUser userIdLogado,
+      UUID userId,
       CreateChecklistItemDTO dto) {
-    UUID userId = userIdLogado.id();
     var item = addChecklistItemUseCase.execute(taskId, userId, dto.name());
     return ResponseEntity.status(HttpStatus.CREATED).body(ChecklistItemResponseDTO.fromDomain(item));
   }
@@ -38,9 +36,8 @@ public class ChecklistItemController implements ChecklistItemApi {
   @Override
   public ResponseEntity<ChecklistItemResponseDTO> updateItem(
       UUID itemId,
-      AuthenticatedUser userIdLogado,
+      UUID userId,
       CreateChecklistItemDTO dto) {
-    UUID userId = userIdLogado.id();
     var item = updateChecklistItemUseCase.execute(itemId, userId, dto.name());
     return ResponseEntity.ok(ChecklistItemResponseDTO.fromDomain(item));
   }
@@ -48,8 +45,7 @@ public class ChecklistItemController implements ChecklistItemApi {
   @Override
   public ResponseEntity<ChecklistItemResponseDTO> toggleItem(
       UUID itemId,
-      AuthenticatedUser userIdLogado) {
-    UUID userId = userIdLogado.id();
+      UUID userId) {
     var item = toggleChecklistItemUseCase.execute(itemId, userId);
     return ResponseEntity.ok(ChecklistItemResponseDTO.fromDomain(item));
   }
@@ -57,8 +53,7 @@ public class ChecklistItemController implements ChecklistItemApi {
   @Override
   public ResponseEntity<Void> deleteItem(
       UUID itemId,
-      AuthenticatedUser userIdLogado) {
-    UUID userId = userIdLogado.id();
+      UUID userId) {
 
     deleteChecklistItemUseCase.execute(itemId, userId);
     return ResponseEntity.noContent().build();

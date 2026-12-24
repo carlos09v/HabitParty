@@ -109,6 +109,7 @@ export function ShowcaseOverviewLayout({
           artifacts={artifacts}
           highlights={highlights}
           isVisitorMode={isVisitorMode}
+          canViewStats={canViewStats}
           isPanelActive={isPanelActive}
           activeCollection={activeCollection}
           onSelectCollection={onSelectCollection}

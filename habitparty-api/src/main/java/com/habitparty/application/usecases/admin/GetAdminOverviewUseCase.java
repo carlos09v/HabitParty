@@ -1,9 +1,13 @@
 package com.habitparty.application.usecases.admin;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
+
+import com.github.benmanes.caffeine.cache.Cache;
+import com.github.benmanes.caffeine.cache.Caffeine;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -28,6 +32,11 @@ public class GetAdminOverviewUseCase {
   private final long resendMonthlyQuota;
   private final int resendResetDay;
   private final Clock clock;
+  // Cache local single-replica (60s) para evitar varreduras repetidas ao recarregar o painel admin
+  private final Cache<String, AdminOverviewProjection> overviewCache = Caffeine.newBuilder()
+      .expireAfterWrite(Duration.ofSeconds(60))
+      .maximumSize(1)
+      .build();
 
   @Autowired
   public GetAdminOverviewUseCase(
@@ -55,6 +64,14 @@ public class GetAdminOverviewUseCase {
   }
 
   public AdminOverviewProjection execute() {
+    return overviewCache.get("overview", key -> computeOverview());
+  }
+
+  public void invalidateOverviewCache() {
+    overviewCache.invalidateAll();
+  }
+
+  private AdminOverviewProjection computeOverview() {
     UserRepository.AdminUserStatsSummary userStats = userRepository.summarizeAdminUserStats()
         .orElseGet(() -> new UserRepository.AdminUserStatsSummary(
             userRepository.countAll(),

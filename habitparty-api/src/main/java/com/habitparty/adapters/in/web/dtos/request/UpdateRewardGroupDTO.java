@@ -13,6 +13,7 @@ import jakarta.validation.constraints.Size;
 
 public record UpdateRewardGroupDTO(
     @NotEmpty(message = "Informe ao menos uma recompensa de origem")
+    @Size(max = 4, message = "Informe no máximo 4 recompensas de origem")
     List<@NotNull UUID> sourceRewardIds,
 
     @NotBlank(message = "O nome base é obrigatório")
@@ -27,11 +28,13 @@ public record UpdateRewardGroupDTO(
 
     RewardCategory category,
 
-    List<String> tags,
+    @Size(max = 5, message = "O card pode ter no máximo 5 tags")
+    List<@Size(max = 80, message = "Cada tag deve ter até 80 caracteres") String> tags,
 
+    @NotNull(message = "A lista de pacotes é obrigatória")
     @NotEmpty(message = "O card deve possuir ao menos um pacote")
     @Size(max = 4, message = "Um card pode ter no máximo 4 pacotes")
-    List<@Valid RewardGroupVariantDTO> variants,
+    List<@NotNull @Valid RewardGroupVariantDTO> variants,
 
     boolean deleteRemovedHistory
 ) {}

@@ -505,7 +505,8 @@ class TransactionHistoryAdapterIntegrationTest {
     // Preserva hiddenFromHistory ao mapear domínio -> entidade (evita desocultar silenciosamente)
     TransactionHistory hiddenDomain = hiddenOnlyPage.getContent().get(0);
     assertTrue(hiddenDomain.isHiddenFromHistory());
-    var mappedEntity = new com.habitparty.adapters.out.persistence.mappers.TransactionHistoryMapper()
+    var mappedEntity = org.mapstruct.factory.Mappers
+        .getMapper(com.habitparty.adapters.out.persistence.mappers.TransactionHistoryMapper.class)
         .toEntity(hiddenDomain);
     assertTrue(mappedEntity.isHiddenFromHistory());
 

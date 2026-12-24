@@ -66,6 +66,7 @@ import {
   countActiveAdvancedFilters,
   hasActiveHistoryFilters,
   type NormalizedHistoryQuery,
+  REWARD_FILTER_EVENT_TYPES,
 } from "@/utils/historyUtils";
 
 interface HistoryFiltersProps {
@@ -244,10 +245,14 @@ export function HistoryFilters({ query, totalElements }: HistoryFiltersProps) {
 
   const isHiddenView = optimisticQuery.visibility === "HIDDEN";
   const isBackpackTab = optimisticQuery.tab === "BACKPACK";
+  const isRewardEventType = REWARD_FILTER_EVENT_TYPES.has(
+    optimisticQuery.eventType,
+  );
   const showRewardFiltersInContextRow =
     optimisticQuery.tab === "SHOPPING" && optimisticQuery.eventType === "ALL";
   const showRewardFiltersInAdvanced =
-    optimisticQuery.tab === "ALL" && optimisticQuery.eventType === "ALL";
+    (optimisticQuery.tab === "ALL" && optimisticQuery.eventType === "ALL") ||
+    isRewardEventType;
   const showCustomRangePickers =
     isCustomPeriodDraft || optimisticQuery.period === "CUSTOM";
   const displayedPeriodValue: HistoryPeriodFilter = isCustomPeriodDraft
@@ -564,7 +569,9 @@ export function HistoryFilters({ query, totalElements }: HistoryFiltersProps) {
             const nextRewardType = (val as HistoryRewardTypeFilter) || "ALL";
             applyFilterPatch({
               rewardType: nextRewardType,
-              ...(optimisticQuery.tab === "ALL" && nextRewardType !== "ALL"
+              ...(optimisticQuery.eventType === "ALL" &&
+              optimisticQuery.tab === "ALL" &&
+              nextRewardType !== "ALL"
                 ? { tab: "SHOPPING" as const, includeOperational: false }
                 : {}),
             });
@@ -589,7 +596,9 @@ export function HistoryFilters({ query, totalElements }: HistoryFiltersProps) {
               (val as HistoryRewardCategoryFilter) || "ALL";
             applyFilterPatch({
               rewardCategory: nextRewardCategory,
-              ...(optimisticQuery.tab === "ALL" && nextRewardCategory !== "ALL"
+              ...(optimisticQuery.eventType === "ALL" &&
+              optimisticQuery.tab === "ALL" &&
+              nextRewardCategory !== "ALL"
                 ? { tab: "SHOPPING" as const, includeOperational: false }
                 : {}),
             });
@@ -916,14 +925,18 @@ export function HistoryFilters({ query, totalElements }: HistoryFiltersProps) {
               value={optimisticQuery.eventType}
               onChange={(val) => {
                 const nextEventType = (val as HistoryEventTypeFilter) || "ALL";
+                const preservesRewardFilters =
+                  nextEventType === "ALL" ||
+                  REWARD_FILTER_EVENT_TYPES.has(nextEventType);
                 applyFilterPatch({
                   eventType: nextEventType,
                   ...(nextEventType !== "ALL"
                     ? {
                         tab: "ALL" as const,
                         includeOperational: false,
-                        rewardType: "ALL",
-                        rewardCategory: "ALL",
+                        ...(!preservesRewardFilters
+                          ? { rewardType: "ALL", rewardCategory: "ALL" }
+                          : {}),
                       }
                     : {}),
                 });

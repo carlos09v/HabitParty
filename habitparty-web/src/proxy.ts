@@ -203,7 +203,7 @@ export async function proxy(request: NextRequest) {
         refreshedHeaders = requestHeaders;
       } else if (result.status === "invalid") {
         // Sessão efetivamente revogada/expirada (400/401): limpa cookies mortos mesmo quando
-        // habitparty_token já tiver sumido do navegador após 29min
+        // habitparty_token já tiver sumido do navegador após 14min
         token = undefined;
         shouldClearDeadCookies = true;
         const requestHeaders = new Headers(request.headers);

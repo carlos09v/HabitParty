@@ -17,11 +17,11 @@ Rewards reflect real effort and estimated time required for each activity:
 | 🟦 | **Trivial** | 2 XP <br> 0.25 🪙 | Almost automatic, short actions. <br>*Ex: Drinking water, taking vitamins, making the bed.* |
 | 🟩 | **Easy** | 5 XP <br> 0.75 🪙 | Quick tasks requiring basic intent or organization. <br>*Ex: Replying to emails, 10 min reading, washing dishes.* |
 | 🟨 | **Medium** (Standard) | 15 XP <br> 2.50 🪙 | The backbone of the economy. Moderate focus (30 to 60 minutes, centered at 45m → 20 XP/h • 3.33 🪙/h). <br>*Ex: Gym workout, focusing on a work deliverable, cleaning the house.* |
-| 🟪 | **Hard** | 30 XP <br> 5.00 🪙 | Intense cognitive or physical effort (1 to 2 hours, centered at 1.5h → 20 XP/h • 3.33 🪙/h). Above 2h, supports up to **4 manual Rewarded Checklist Steps** (up to `5x`) or **Focus-Based Effort Upgrade** (up to `5x` for Dailies and up to `8x` for To-Dos). <br>*Ex: Focused study session, complex software engineering task.* |
+| 🟪 | **Hard** | 30 XP <br> 5.00 🪙 | Intense cognitive or physical effort (1 to 2 hours, centered at 1.5h → 20 XP/h • 3.33 🪙/h). Above 2h, supports **Focus-Based Effort Upgrade** (up to `5x` for Dailies and up to `8x` for To-Dos). <br>*Ex: Focused study session, complex software engineering task.* |
 
-### ⬆️ Rewarded Steps & Focus-Based Effort Upgrade (3:1–4:1 Sync)
+### ⬆️ Focus-Based Effort Upgrade (3:1–4:1 Sync)
 
-On **Hard** tasks (Dailies and To-Dos), you can manually mark up to **4 Rewarded Checklist Steps** (`+30 XP` and `+5.00 🪙` each, manual cap of `5x` = `150 XP` and `25.00 🪙`). In addition, when **logged focus time linked to a task** exceeds its configured difficulty, HabitParty offers a **Focus-Based Effort Upgrade for the difference (delta)** — while keeping a Daily's recurring base difficulty unchanged for future cycles:
+When **logged focus time linked to a task** exceeds its configured difficulty, HabitParty offers a **Focus-Based Effort Upgrade for the difference (delta)** — while keeping a Daily's recurring base difficulty unchanged for future cycles:
 
 * **Calibrated Curve (`+1h30` per full unit):** keeps a constant **`20 XP/h`** and **`3.33 🪙/h`** task rate; paired with Focus earnings (`~1 🪙/h`), it preserves the **`~3.5:1`** duty-to-leisure balance whether you keep one large card or split across multiple cards.
 * **Dailies:** evaluated on today's focus only and capped at **`5x`** (`6h45+` → `150 XP` • `25.00 🪙`), preserving any active `+10%` consistency bonus.
@@ -35,7 +35,7 @@ On **Hard** tasks (Dailies and To-Dos), you can manually mark up to **4 Rewarded
 | `2h15 – 3h44` | 🟪 **Hard (2x)** | `60 XP • 10.00 🪙` | Full 100% (`+1h30`) |
 | `3h45 – 5h14` | 🟪 **Hard (3x)** | `90 XP • 15.00 🪙` | Full 100% (`+1h30`) |
 | `5h15 – 6h44` | 🟪 **Hard (4x)** | `120 XP • 20.00 🪙` | Full 100% (`+1h30`) |
-| `6h45 – 8h14` | 🟪 **Hard (5x)** | `150 XP • 25.00 🪙` | Full 100% • **Dailies & manual checklist cap** |
+| `6h45 – 8h14` | 🟪 **Hard (5x)** | `150 XP • 25.00 🪙` | Full 100% • **Dailies cap** |
 | `8h15 – 11h14` | 🟪 **Hard (6x)** | `180 XP • 30.00 🪙` | **To-Dos:** Full 100% Cap (`~8h–9h`) |
 | `11h15 – 14h14` | 🟪 **Hard (7x)** | `210 XP • 35.00 🪙` | **To-Dos:** 50% Soft Cap (`+3h`) |
 | `14h15+` | 🟪 **Hard (8x)** | `240 XP • 40.00 🪙` | **To-Dos:** 50% Soft Cap • **Absolute cap** |
@@ -78,14 +78,14 @@ To sustain motivation, store prices must align with daily earnings. In a typical
 
 ## 🎁 Mystery Boxes (RNG Loot Tables)
 
-When purchasing a Mystery Box, the system rolls a weighted probability table based on 4 balanced tiers:
+When purchasing a Mystery Box, the system rolls a weighted probability table based on 4 balanced tiers (matching `/help` and `MysteryBoxLootTable.java`; minimum prices for Artifact drops are `5 / 15 / 35 / 80 🪙`):
 
-| Tier | Cost | Drop Probabilities & Perks |
-| :--- | :---: | :--- |
-| 📦 **Basic** | 5.00 🪙 | **60%** Short Break (10-15m) <br> **30%** Medium Leisure (30m) <br> **10%** Focused Session (45m + 1 🪙 bonus) |
-| 🎁 **Premium** | 15.00 🪙 | **50%** Standard Leisure (45-60m) <br> **35%** Extended Leisure (75-90m) <br> **15%** Gaming / Cinema Night (120m) |
-| 💎 **Epic** | 35.00 🪙 | **50%** Extended Block (120m) <br> **35%** Free Evening (180m) <br> **15%** Full Afternoon Disconnect (240m) |
-| 👑 **Legendary** | 80.00 🪙 | **60%** Elite Partial Day-Off (240m) <br> **30%** Full Day-Off <br> **10%** The Holy Grail (Free Weekend + Ultimate Treat) |
+| Tier | Min Price (Artifacts) | Drop Probabilities & Defaults (Slot Max) | Artifact Drop Chance |
+| :--- | :---: | :--- | :---: |
+| 📦 **Basic** | 5.00 🪙 | **60%** Pausa Revigorante / Short Break (`10m`, max `15m`) <br> **30%** Cupom de Lazer Médio / Medium Leisure (`20m`, max `25m`) <br> **10%** Sessão Focada de Hobby / Focused Session (`40m`, max `45m`) | `5%` |
+| 🎁 **Premium** | 15.00 🪙 | **50%** Sessão de Videogame / Standard Leisure (`35m`, max `45m`) <br> **35%** Vale-Lazer Estendido / Extended Leisure (`60m`, max `75m`) <br> **15%** Noite Gamer / Cinema (`100m`, max `120m`) | `15%` |
+| 💎 **Epic** | 35.00 🪙 | **50%** Bloco Estendido de Lazer / Extended Block (`90m`, max `105m`) <br> **35%** Noite Livre Completa / Free Evening (`150m`, max `165m`) <br> **15%** Tarde de Desconexão / Full Afternoon Disconnect (`240m`, max `240m`) | `28%` |
+| 👑 **Legendary** | 80.00 🪙 | **60%** Day-Off Parcial de Elite / Elite Partial Day-Off (`180m`, max `210m`) <br> **30%** Day-Off Integral / Full Day-Off (`360m`, max `360m`) <br> **10%** Celebração Absoluta / Absolute Celebration (`no timer`, max `480m`) | `50%` |
 
 ---
 
@@ -128,3 +128,4 @@ While tasks reward the completion of outputs, focus tools reward time immersion 
    * **6h to 8h daily (360 to 480 min):** 25% of rewards (extended anti-burnout zone).
    * **Over 8h daily (> 480 min):** 0% additional XP/coins (minutes are still tracked in statistics and achievements, shielding the user from burnout and the economy from inflation).
 4. **Leisure Safeguard (Backpack Items):** Running a leisure item from your backpack (e.g., "Play Video Games 30m") yields **strictly ZERO coins and ZERO XP**.
+5. **Manual Retroactive Focus Limits:** Manual retroactive productive entries (`anchorToServerTime = false`) are limited to **7 days** of retroactivity and **4 hours** per session. Live timer sessions (`anchorToServerTime = true`) and leisure coupons follow their natural limits.

@@ -60,11 +60,8 @@ public class RefreshTokenAdapter implements RefreshTokenRepository {
     if (token == null || token.isBlank()) {
       return Optional.empty();
     }
-    String hashed = UserToken.hashToken(token);
-    // Busca primeiro por hash SHA-256; fallback para texto plano garante transição transparente de sessões legadas
-    return repository.findByToken(hashed)
-        .or(() -> repository.findByToken(token.trim()))
-        .map(mapper::toDomain);
+    String hashed = UserToken.hashToken(token.trim());
+    return repository.findByToken(hashed).map(mapper::toDomain);
   }
 
   @Override
@@ -72,10 +69,8 @@ public class RefreshTokenAdapter implements RefreshTokenRepository {
     if (token == null || token.isBlank()) {
       return Optional.empty();
     }
-    String hashed = UserToken.hashToken(token);
-    return repository.findByTokenForUpdate(hashed)
-        .or(() -> repository.findByTokenForUpdate(token.trim()))
-        .map(mapper::toDomain);
+    String hashed = UserToken.hashToken(token.trim());
+    return repository.findByTokenForUpdate(hashed).map(mapper::toDomain);
   }
 
   @Override

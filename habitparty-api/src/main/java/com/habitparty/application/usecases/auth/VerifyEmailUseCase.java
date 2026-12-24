@@ -24,34 +24,25 @@ public class VerifyEmailUseCase {
   }
 
   @Transactional
-  public User execute(String rawToken) {
+  public void execute(String rawToken) {
     if (rawToken == null || rawToken.isBlank()) {
       throw new DomainValidationException("Token de verificação ausente ou inválido.");
     }
 
-    UserToken token = tokenRepository.findByTokenAndType(rawToken.trim(), UserTokenType.EMAIL_VERIFICATION)
+    UserToken token = tokenRepository.findByTokenAndTypeForUpdate(rawToken.trim(), UserTokenType.EMAIL_VERIFICATION)
         .orElseThrow(() -> new DomainValidationException("Link de verificação inválido ou expirado."));
 
-    if (token.isExpired()) {
+    if (token.isExpired() || token.isUsed()) {
       throw new DomainValidationException("Link de verificação inválido ou expirado.");
     }
 
-    User user = userRepository.findById(token.getUserId())
+    User user = userRepository.findByIdForUpdate(token.getUserId())
         .orElseThrow(() -> new ResourceNotFoundException("Usuário não encontrado."));
 
-    if (token.isUsed()) {
-      if (user.isEmailVerified()) {
-        return user;
-      }
-      throw new DomainValidationException("Link de verificação inválido ou expirado.");
-    }
-
     user.verifyEmail();
-    User savedUser = userRepository.save(user);
+    userRepository.save(user);
 
     token.markAsUsed();
     tokenRepository.save(token);
-
-    return savedUser;
   }
 }

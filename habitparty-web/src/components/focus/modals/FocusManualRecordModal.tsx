@@ -198,6 +198,7 @@ function FocusManualRecordModalContent({
               onCompletedPomosStep={form.handleCompletedPomosStep}
               sessionDate={form.sessionDate}
               maxDate={form.maxDate}
+              maxActivityMinutes={form.maxActivityDurationMinutes}
               onSessionDateChange={form.setSessionDate}
               startTimeStr={form.startTimeStr}
               endTimeStr={form.endTimeStr}

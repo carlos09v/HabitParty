@@ -24,6 +24,7 @@ public record CreateUserDTO(
 
     @NotBlank
     @Email(message = "O formato do e-mail é inválido")
+    @Size(max = 254, message = "O e-mail deve ter no máximo 254 caracteres")
     String email,
 
     @NotBlank

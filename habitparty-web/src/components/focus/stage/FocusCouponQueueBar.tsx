@@ -2,7 +2,6 @@
 
 import { Check, ExternalLink, ListChecks, SkipForward } from "lucide-react";
 import dynamic from "next/dynamic";
-import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -49,7 +48,6 @@ export function FocusCouponQueueBar({
   backpackItems,
 }: FocusCouponQueueBarProps) {
   const t = useTranslations("focus.hero");
-  const router = useRouter();
   const [isQueuePickerOpen, setIsQueuePickerOpen] = useState(false);
   const [queueOverrideByItemId, setQueueOverrideByItemId] = useState<
     Record<string, QueueOverride>
@@ -189,7 +187,6 @@ export function FocusCouponQueueBar({
               })
             : t("couponQueueCompletedToast"),
         );
-        router.refresh();
       } finally {
         setIsCompletingQueueItem(false);
       }
@@ -232,7 +229,6 @@ export function FocusCouponQueueBar({
         toast.success(
           t("couponQueueTrackTimeEnabledToast", { title: updatedItem.title }),
         );
-        router.refresh();
       } finally {
         setIsEnablingTrackTime(false);
       }
@@ -269,7 +265,6 @@ export function FocusCouponQueueBar({
             title: res.data?.selectedQueueTitle ?? nextPendingQueueItem.title,
           }),
         );
-        router.refresh();
       } finally {
         setIsSelectingNextQueueItem(false);
       }
@@ -446,7 +441,6 @@ export function FocusCouponQueueBar({
                     })
                   : t("couponQueueClearedToast"),
               );
-              router.refresh();
             }}
           />
         )}

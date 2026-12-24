@@ -1021,7 +1021,7 @@ export interface paths {
     put?: never;
     /**
      * Reabrir Afazer (To-Do) mantendo o já pago
-     * @description Volta um Afazer concluído para PENDING sem estornar moedas/XP já recebidos; novas etapas recompensadas ou elevação de esforço pagarão apenas a diferença positiva ao concluir novamente.
+     * @description Volta um Afazer concluído para PENDING sem estornar moedas/XP já recebidos; elevação de esforço por Foco pagará apenas a diferença positiva ao concluir novamente.
      */
     post: operations["reopenTodo"];
     delete?: never;
@@ -1904,6 +1904,7 @@ export interface components {
       /** Format: date-time */
       subscriptionEndsAt?: string | null;
       hasActiveRecurringSubscription?: boolean;
+      hasCancelableStripeSubscription?: boolean;
       cancelAtPeriodEnd?: boolean;
       /** @enum {string} */
       role?: "USER" | "ADMIN";
@@ -1974,7 +1975,7 @@ export interface components {
       tags?: string[];
       /** @enum {string} */
       difficulty?: "TRIVIAL" | "EASY" | "MEDIUM" | "HARD";
-      isHardcoreModeEnabled?: boolean;
+      isHardcoreModeEnabled?: boolean | null;
       /** Format: date */
       dueDate?: string;
       /** @enum {string} */
@@ -2035,6 +2036,17 @@ export interface components {
       category?: string | null;
       description?: string | null;
     };
+    MysteryBoxLootItemRequestDTO: {
+      name: string;
+      icon?: string;
+      /** Format: int32 (1..1440) */
+      minutes?: number | null;
+      category?: string | null;
+      description?: string | null;
+    };
+    VerifyEmailResponseDTO: {
+      verified: boolean;
+    };
     UpdateRewardDTO: {
       name?: string;
       icon?: string;
@@ -2057,7 +2069,7 @@ export interface components {
       packageLevel?: "NONE" | "BASIC" | "PREMIUM" | "EPIC" | "LEGENDARY";
       /** Format: int32 */
       baseDurationMinutes?: number;
-      lootItems?: components["schemas"]["MysteryBoxLootItem"][];
+      lootItems?: components["schemas"]["MysteryBoxLootItemRequestDTO"][];
       /** @enum {string} */
       debtReferenceProfile?: "ENTERTAINMENT" | "CONSTRUCTIVE" | "SINGLE_USE";
       hardcoreModeEnabled?: boolean;
@@ -2130,7 +2142,7 @@ export interface components {
       packageLevel?: "NONE" | "BASIC" | "PREMIUM" | "EPIC" | "LEGENDARY";
       /** Format: int32 */
       baseDurationMinutes?: number;
-      lootItems?: components["schemas"]["MysteryBoxLootItem"][];
+      lootItems?: components["schemas"]["MysteryBoxLootItemRequestDTO"][];
       /** @enum {string} */
       debtReferenceProfile?: "ENTERTAINMENT" | "CONSTRUCTIVE" | "SINGLE_USE";
       hardcoreModeEnabled?: boolean;
@@ -2429,6 +2441,10 @@ export interface components {
       lastTaskCompletionAt?: string | null;
       /** Format: int32 */
       todayFocusMinutes: number;
+      /** Format: int32 */
+      todayTasksCompleted: number;
+      /** Format: int32 */
+      todayTasksTotal: number;
     };
     CreateRewardDTO: {
       name: string;
@@ -2452,7 +2468,7 @@ export interface components {
       packageLevel?: "NONE" | "BASIC" | "PREMIUM" | "EPIC" | "LEGENDARY";
       /** Format: int32 */
       baseDurationMinutes?: number;
-      lootItems?: components["schemas"]["MysteryBoxLootItem"][];
+      lootItems?: components["schemas"]["MysteryBoxLootItemRequestDTO"][];
       /** @enum {string} */
       debtReferenceProfile?: "ENTERTAINMENT" | "CONSTRUCTIVE" | "SINGLE_USE";
       hardcoreModeEnabled?: boolean;
@@ -3861,7 +3877,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "*/*": components["schemas"]["UserResponseDTO"];
+          "*/*": components["schemas"]["VerifyEmailResponseDTO"];
         };
       };
     };
@@ -3949,8 +3965,17 @@ export interface operations {
       };
     };
     responses: {
-      /** @description OK */
+      /** @description Senha alterada e nova sessão emitida com tokens rotacionados */
       200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "*/*": components["schemas"]["SignInResponseDTO"];
+        };
+      };
+      /** @description Senha alterada sem emissão de nova sessão */
+      204: {
         headers: {
           [name: string]: unknown;
         };

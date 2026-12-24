@@ -22,8 +22,11 @@ export const FOCUS_POMO_PRESETS = [15, 25, 35, 45, 50] as const;
 /** Presets de duração para inserção manual de foco (em minutos) */
 export const FOCUS_MANUAL_PRESETS = [15, 25, 35, 45, 60] as const;
 
-/** Limite máximo de duração (em minutos) para registro manual de atividade */
-export const MAX_MANUAL_FOCUS_MINUTES = 600;
+/** Limite máximo de duração (em minutos) para registro manual de atividade (4h) */
+export const MAX_MANUAL_FOCUS_MINUTES = 240;
+
+/** Janela máxima de retroatividade (em dias) para registros manuais de foco */
+export const MAX_MANUAL_RETROACTIVE_DAYS = 7;
 
 /** Regras de cálculo e tetos de bonificação de foco */
 export const FOCUS_REWARD_RULES = {

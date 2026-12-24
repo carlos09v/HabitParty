@@ -6,6 +6,7 @@ import java.util.UUID;
 
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import com.habitparty.adapters.in.web.dtos.request.DeleteTransactionsBatchDTO;
@@ -22,8 +23,12 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Size;
 
 @RequestMapping("/transactions")
+@Validated
 @Tag(name = "Transactions", description = "Endpoints para consulta e exportação de extrato de transações de moedas/XP")
 public interface TransactionHistoryApi {
 
@@ -31,39 +36,39 @@ public interface TransactionHistoryApi {
     @GetMapping
     ResponseEntity<TransactionHistoryPageResponseDTO> getMyHistory(
         @Parameter(hidden = true) @CurrentUserId UUID userId,
-        @RequestParam(required = false) String tab,
-        @RequestParam(required = false) String period,
+        @RequestParam(required = false) @Size(max = 30) String tab,
+        @RequestParam(required = false) @Size(max = 30) String period,
         @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
         @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
-        @RequestParam(required = false) String search,
+        @RequestParam(required = false) @Size(max = 120, message = "A busca deve ter no máximo 120 caracteres.") String search,
         @RequestParam(required = false) String direction,
         @RequestParam(required = false) String sort,
         @RequestParam(required = false) String rewardType,
         @RequestParam(required = false) String rewardCategory,
         @RequestParam(required = false, defaultValue = "false") boolean includeOperational,
-        @RequestParam(required = false) String tag,
+        @RequestParam(required = false) @Size(max = 80) String tag,
         @RequestParam(required = false) String eventType,
         @RequestParam(required = false) String status,
         @RequestParam(required = false, defaultValue = "VISIBLE") String visibility,
-        @RequestParam(defaultValue = "0") int page,
-        @RequestParam(defaultValue = "20") int size
+        @RequestParam(defaultValue = "0") @Min(0) int page,
+        @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size
     );
 
     @Operation(summary = "Exportar Extrato CSV", description = "Exporta o histórico de transações filtrado em streaming no formato CSV.")
     @GetMapping("/export")
     void exportToCsv(
         @Parameter(hidden = true) @CurrentUserId UUID userId,
-        @RequestParam(required = false) String tab,
-        @RequestParam(required = false) String period,
+        @RequestParam(required = false) @Size(max = 30) String tab,
+        @RequestParam(required = false) @Size(max = 30) String period,
         @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
         @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
-        @RequestParam(required = false) String search,
+        @RequestParam(required = false) @Size(max = 120, message = "A busca deve ter no máximo 120 caracteres.") String search,
         @RequestParam(required = false) String direction,
         @RequestParam(required = false) String sort,
         @RequestParam(required = false) String rewardType,
         @RequestParam(required = false) String rewardCategory,
         @RequestParam(required = false, defaultValue = "false") boolean includeOperational,
-        @RequestParam(required = false) String tag,
+        @RequestParam(required = false) @Size(max = 80) String tag,
         @RequestParam(required = false) String eventType,
         @RequestParam(required = false) String status,
         @RequestParam(required = false) String dateFormat,

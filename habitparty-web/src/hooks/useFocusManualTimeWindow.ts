@@ -83,6 +83,9 @@ export function useFocusManualTimeWindow({
   }, [isEditMode, liveTodayKey]);
 
   const maxDate = liveTodayKey;
+  const maxManualActivityMinutes = isEditMode
+    ? Math.max(MAX_MANUAL_FOCUS_MINUTES, initialDurationMinutes)
+    : MAX_MANUAL_FOCUS_MINUTES;
 
   const resolveMaxDurationLimit = (
     overrideMaxDuration?: number,
@@ -95,7 +98,7 @@ export function useFocusManualTimeWindow({
     if (activeTargetType === "ITEM" && selectedItemMinutes > 0) {
       return selectedItemMinutes;
     }
-    return MAX_MANUAL_FOCUS_MINUTES;
+    return maxManualActivityMinutes;
   };
 
   const syncPomosFromMinutes = (
@@ -261,6 +264,7 @@ export function useFocusManualTimeWindow({
     endTimeStr,
     crossesMidnight,
     maxDate,
+    maxManualActivityMinutes,
     resolveMaxDurationLimit,
     syncPomosFromMinutes,
     syncDurationWithWindow,

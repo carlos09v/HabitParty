@@ -1,6 +1,7 @@
 package com.habitparty.infrastructure.security;
 
 import java.io.IOException;
+import java.net.InetAddress;
 import java.time.Clock;
 import java.util.ArrayDeque;
 import java.util.Deque;
@@ -57,33 +58,52 @@ public class BotProtectionFilter extends OncePerRequestFilter {
   private final TurnstileVerifier turnstileVerifier;
   private final boolean enforceTurnstile;
   private final boolean trustProxyHeaders;
+  private final boolean trustCloudflareHeader;
   private final Clock clock;
   private final JsonMapper jsonMapper = JsonMapper.builder().build();
 
   public BotProtectionFilter(TurnstileVerifier turnstileVerifier) {
-    this(turnstileVerifier, true, false, Clock.systemUTC());
+    this(turnstileVerifier, true, false, false, Clock.systemUTC());
   }
 
   public BotProtectionFilter(TurnstileVerifier turnstileVerifier, Clock clock) {
-    this(turnstileVerifier, true, false, clock);
+    this(turnstileVerifier, true, false, false, clock);
+  }
+
+  public BotProtectionFilter(
+      TurnstileVerifier turnstileVerifier,
+      boolean enforceTurnstile,
+      boolean trustProxyHeaders) {
+    this(turnstileVerifier, enforceTurnstile, trustProxyHeaders, false, Clock.systemUTC());
   }
 
   @Autowired
   public BotProtectionFilter(
       TurnstileVerifier turnstileVerifier,
       @Value("${turnstile.enforce-required:${TURNSTILE_ENFORCE_REQUIRED:true}}") boolean enforceTurnstile,
-      @Value("${app.security.trust-proxy-headers:${TRUST_PROXY_HEADERS:false}}") boolean trustProxyHeaders) {
-    this(turnstileVerifier, enforceTurnstile, trustProxyHeaders, Clock.systemUTC());
+      @Value("${app.security.trust-proxy-headers:${TRUST_PROXY_HEADERS:false}}") boolean trustProxyHeaders,
+      @Value("${app.security.trust-cloudflare-header:${TRUST_CLOUDFLARE_HEADER:false}}") boolean trustCloudflareHeader) {
+    this(turnstileVerifier, enforceTurnstile, trustProxyHeaders, trustCloudflareHeader, Clock.systemUTC());
   }
 
-  BotProtectionFilter(
+  public BotProtectionFilter(
       TurnstileVerifier turnstileVerifier,
       boolean enforceTurnstile,
       boolean trustProxyHeaders,
       Clock clock) {
+    this(turnstileVerifier, enforceTurnstile, trustProxyHeaders, false, clock);
+  }
+
+  public BotProtectionFilter(
+      TurnstileVerifier turnstileVerifier,
+      boolean enforceTurnstile,
+      boolean trustProxyHeaders,
+      boolean trustCloudflareHeader,
+      Clock clock) {
     this.turnstileVerifier = turnstileVerifier;
     this.enforceTurnstile = enforceTurnstile;
     this.trustProxyHeaders = trustProxyHeaders;
+    this.trustCloudflareHeader = trustCloudflareHeader;
     this.clock = clock != null ? clock : Clock.systemUTC();
   }
 
@@ -184,21 +204,60 @@ public class BotProtectionFilter extends OncePerRequestFilter {
   }
 
   private String extractClientIp(HttpServletRequest request) {
-    if (trustProxyHeaders) {
-      String cfConnectingIp = request.getHeader("CF-Connecting-IP");
-      if (cfConnectingIp != null && !cfConnectingIp.isBlank()) {
-        return cfConnectingIp.trim();
-      }
-      String xForwardedFor = request.getHeader("X-Forwarded-For");
-      if (xForwardedFor != null && !xForwardedFor.isBlank()) {
-        return xForwardedFor.split(",")[0].trim();
-      }
-      String xRealIp = request.getHeader("X-Real-IP");
-      if (xRealIp != null && !xRealIp.isBlank()) {
-        return xRealIp.trim();
+    String remoteAddr = request.getRemoteAddr() != null ? request.getRemoteAddr().trim() : "unknown";
+    if (!trustProxyHeaders || !isTrustedProxyAddress(remoteAddr)) {
+      return remoteAddr;
+    }
+    if (trustCloudflareHeader) {
+      String cfIp = request.getHeader("CF-Connecting-IP");
+      if (cfIp != null) {
+        String candidate = cfIp.trim();
+        if (isValidIpLiteral(candidate)) {
+          return candidate;
+        }
       }
     }
-    return request.getRemoteAddr() != null ? request.getRemoteAddr() : "unknown";
+    // Lê da direita para a esquerda o primeiro IP literal público fora da cadeia de proxies confiáveis
+    // (evita spoofing via X-Forwarded-For[0] ou CF-Connecting-IP forjado pelo cliente).
+    String xForwardedFor = request.getHeader("X-Forwarded-For");
+    if (xForwardedFor != null && !xForwardedFor.isBlank()) {
+      String[] hops = xForwardedFor.split(",");
+      for (int i = hops.length - 1; i >= 0; i--) {
+        String candidate = hops[i].trim();
+        if (isValidIpLiteral(candidate) && !isTrustedProxyAddress(candidate)) {
+          return candidate;
+        }
+      }
+      String lastHop = hops[hops.length - 1].trim();
+      if (isValidIpLiteral(lastHop)) {
+        return lastHop;
+      }
+    }
+    return remoteAddr;
+  }
+
+  private static boolean isValidIpLiteral(String ip) {
+    if (ip == null || ip.isBlank()) {
+      return false;
+    }
+    try {
+      InetAddress.ofLiteral(ip);
+      return true;
+    } catch (IllegalArgumentException ignored) {
+      return false;
+    }
+  }
+
+  private static boolean isTrustedProxyAddress(String ip) {
+    if (ip == null || ip.isBlank()) {
+      return false;
+    }
+    try {
+      InetAddress addr = InetAddress.ofLiteral(ip);
+      return addr.isLoopbackAddress() || addr.isSiteLocalAddress() || addr.isLinkLocalAddress();
+    } catch (IllegalArgumentException ignored) {
+      return false;
+    }
   }
 
   private void writeErrorResponse(HttpServletResponse response, int status, String error, String message)

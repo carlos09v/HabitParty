@@ -7,6 +7,7 @@ import jakarta.validation.constraints.Size;
 public record GoogleSignInRequestDTO(
     @Schema(description = "Código de autorização OAuth 2.0 retornado pelo Google")
     @NotBlank(message = "O código do Google é obrigatório.")
+    @Size(max = 2048, message = "O código do Google deve ter no máximo 2048 caracteres")
     String code,
 
     @Schema(description = "Fuso horário IANA detectado no navegador do usuário (ex: America/Sao_Paulo)")

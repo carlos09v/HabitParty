@@ -7,7 +7,6 @@ import {
   Play,
   TimerReset,
 } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
@@ -29,7 +28,6 @@ export function AdminMaintenancePanel() {
   const t = useTranslations("admin.maintenance.focusRecalc");
   const tActions = useTranslations("admin.actions");
   const format = useFormatter();
-  const router = useRouter();
 
   const [lastResult, setLastResult] =
     useState<FocusRewardRecalculationResponseDTO | null>(null);
@@ -79,7 +77,6 @@ export function AdminMaintenancePanel() {
         setIsConfirmOpen(false);
         setLastResult(res.data);
         toast.success(t("appliedSuccessToast"));
-        router.refresh();
       } catch {
         toast.error(tActions("recalculateFocusConnectionError"));
       }

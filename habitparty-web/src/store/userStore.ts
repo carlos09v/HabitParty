@@ -149,6 +149,10 @@ export interface UserState {
     completed: number,
     total: number,
   ) => void;
+  adjustTodayTasksProgress: (
+    todayIso: string,
+    delta: { completedDelta?: number; totalDelta?: number },
+  ) => void;
   setIsPremium: (isPremium: boolean) => void;
   togglePremium: () => void;
   triggerAchievementCheck: () => void;
@@ -278,6 +282,35 @@ export const useUserStore = create<UserState>((set) => ({
       }
       return {
         todayMetricsDate: todayIso,
+        todayTasksCompleted: nextCompleted,
+        todayTasksTotal: nextTotal,
+      };
+    }),
+  adjustTodayTasksProgress: (
+    todayIso,
+    { completedDelta = 0, totalDelta = 0 },
+  ) =>
+    set((state) => {
+      if (state.todayMetricsDate !== todayIso) {
+        return state;
+      }
+      const roundedTotalDelta = Math.round(totalDelta);
+      const roundedCompletedDelta = Math.round(completedDelta);
+      if (roundedTotalDelta === 0 && roundedCompletedDelta === 0) {
+        return state;
+      }
+      const nextTotal = Math.max(0, state.todayTasksTotal + roundedTotalDelta);
+      const nextCompleted = Math.min(
+        nextTotal,
+        Math.max(0, state.todayTasksCompleted + roundedCompletedDelta),
+      );
+      if (
+        nextCompleted === state.todayTasksCompleted &&
+        nextTotal === state.todayTasksTotal
+      ) {
+        return state;
+      }
+      return {
         todayTasksCompleted: nextCompleted,
         todayTasksTotal: nextTotal,
       };

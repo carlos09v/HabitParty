@@ -44,6 +44,7 @@ public class UserMapper {
     entity.setTimezoneUpdatedAt(domain.getTimezoneUpdatedAt());
     entity.setLastDailyResetDate(domain.getLastDailyResetDate());
     entity.setNextDailyResetAt(domain.getNextDailyResetAt());
+    entity.setTokenVersion(domain.getTokenVersion());
     entity.setFriendCode(domain.getFriendCode());
     entity.setProfileVisibility(domain.getProfileVisibility());
     entity.setStatsVisibility(domain.getStatsVisibility());
@@ -195,7 +196,9 @@ public class UserMapper {
         : SubscriptionStatus.FREE);
     subEntity.setSubscriptionEndsAt(domainSub != null ? domainSub.getSubscriptionEndsAt() : null);
     subEntity.setPrepaidEndsAt(domainSub != null ? domainSub.getPrepaidEndsAt() : null);
+    subEntity.setPrepaidDaysBonus(domainSub != null ? domainSub.getPrepaidDaysBonus() : 0);
     subEntity.setCancelAtPeriodEnd(domainSub != null && domainSub.isCancelAtPeriodEnd());
+    subEntity.setLastStripeEventCreatedAt(domainSub != null ? domainSub.getLastStripeEventCreatedAt() : null);
     subEntity.setUpdatedAt(domainSub != null && domainSub.getUpdatedAt() != null
         ? domainSub.getUpdatedAt()
         : LocalDateTime.now());
@@ -254,6 +257,10 @@ public class UserMapper {
             sub.isCancelAtPeriodEnd(),
             sub.getUpdatedAt())
         : UserSubscription.createInitial(entity.getId());
+    if (sub != null) {
+      domainSub.setPrepaidDaysBonus(sub.getPrepaidDaysBonus());
+      domainSub.setLastStripeEventCreatedAt(sub.getLastStripeEventCreatedAt());
+    }
 
     UserPreferencesJpaEntity prefs = entity.getPreferences();
     UserExperienceMode resolvedExperienceMode = (prefs != null && prefs.getExperienceMode() != null)
@@ -285,6 +292,7 @@ public class UserMapper {
     user.setTimezoneUpdatedAt(entity.getTimezoneUpdatedAt());
     user.setLastDailyResetDate(entity.getLastDailyResetDate());
     user.setNextDailyResetAt(entity.getNextDailyResetAt());
+    user.setTokenVersion(entity.getTokenVersion());
     user.setFriendCode(entity.getFriendCode());
     user.setProfileVisibility(entity.getProfileVisibility());
     user.setStatsVisibility(entity.getStatsVisibility());

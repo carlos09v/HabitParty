@@ -24,6 +24,7 @@ import jakarta.servlet.Filter;
 
 import org.hibernate.SessionFactory;
 import org.hibernate.stat.Statistics;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -194,6 +195,58 @@ class Phase4PerformanceAndQueryOptimizationTest {
   private WebApplicationContext webApplicationContext;
 
   private TransactionTemplate txTemplate;
+  private Boolean previousStatisticsEnabled;
+  private final List<UUID> createdUserIds = new ArrayList<>();
+  private final List<UUID> createdAchievementIds = new ArrayList<>();
+  private final List<UUID> createdArtifactIds = new ArrayList<>();
+
+  @AfterEach
+  void cleanUpStateAndCaches() {
+    if (previousStatisticsEnabled != null) {
+      SessionFactory sf = entityManagerFactory.unwrap(SessionFactory.class);
+      sf.getStatistics().setStatisticsEnabled(previousStatisticsEnabled);
+      previousStatisticsEnabled = null;
+    }
+    for (UUID userId : createdUserIds) {
+      jdbcTemplate.update("DELETE FROM focus_records WHERE user_id = ?", userId);
+      jdbcTemplate.update("DELETE FROM checklist_item WHERE user_id = ?", userId);
+      jdbcTemplate.update("DELETE FROM habit WHERE task_id IN (SELECT task_id FROM tasks WHERE user_id = ?)", userId);
+      jdbcTemplate.update("DELETE FROM daily WHERE task_id IN (SELECT task_id FROM tasks WHERE user_id = ?)", userId);
+      jdbcTemplate.update("DELETE FROM todo WHERE task_id IN (SELECT task_id FROM tasks WHERE user_id = ?)", userId);
+      jdbcTemplate.update("DELETE FROM tasks WHERE user_id = ?", userId);
+      jdbcTemplate.update("DELETE FROM board_columns WHERE user_id = ?", userId);
+      jdbcTemplate.update("DELETE FROM workspaces WHERE user_id = ?", userId);
+      jdbcTemplate.update("DELETE FROM transaction_history WHERE user_id = ?", userId);
+      jdbcTemplate.update("DELETE FROM rewards WHERE user_id = ?", userId);
+      jdbcTemplate.update("DELETE FROM user_achievements WHERE user_id = ?", userId);
+      jdbcTemplate.update("DELETE FROM user_artifacts WHERE user_id = ?", userId);
+      jdbcTemplate.update("DELETE FROM user_stats WHERE user_id = ?", userId);
+      jdbcTemplate.update("DELETE FROM user_subscriptions WHERE user_id = ?", userId);
+      jdbcTemplate.update("DELETE FROM user_preferences WHERE user_id = ?", userId);
+      jdbcTemplate.update("DELETE FROM users WHERE user_id = ?", userId);
+    }
+    for (UUID artifactId : createdArtifactIds) {
+      jdbcTemplate.update("DELETE FROM user_artifacts WHERE artifact_id = ?", artifactId);
+      jdbcTemplate.update("DELETE FROM artifacts WHERE artifact_id = ?", artifactId);
+    }
+    for (UUID achievementId : createdAchievementIds) {
+      jdbcTemplate.update("DELETE FROM user_achievements WHERE achievement_id = ?", achievementId);
+      jdbcTemplate.update("DELETE FROM achievements WHERE achievement_id = ?", achievementId);
+    }
+    createdUserIds.clear();
+    createdArtifactIds.clear();
+    createdAchievementIds.clear();
+    clearCache(CacheConfig.ACHIEVEMENTS_CATALOG_CACHE);
+    clearCache(CacheConfig.ARTIFACTS_CATALOG_CACHE);
+    clearCache(CacheConfig.USER_TIMEZONES_CACHE);
+  }
+
+  private void clearCache(String cacheName) {
+    var cache = cacheManager.getCache(cacheName);
+    if (cache != null) {
+      cache.clear();
+    }
+  }
 
   @BeforeEach
   void setUp() {
@@ -368,12 +421,17 @@ class Phase4PerformanceAndQueryOptimizationTest {
     } else {
       user.getSubscription().setSubscriptionStatus(SubscriptionStatus.FREE);
     }
-    return userRepository.save(user);
+    User saved = userRepository.save(user);
+    createdUserIds.add(saved.getId());
+    return saved;
   }
 
   private Statistics enableAndClearStats() {
     SessionFactory sf = entityManagerFactory.unwrap(SessionFactory.class);
     Statistics stats = sf.getStatistics();
+    if (previousStatisticsEnabled == null) {
+      previousStatisticsEnabled = stats.isStatisticsEnabled();
+    }
     stats.setStatisticsEnabled(true);
     stats.clear();
     return stats;
@@ -482,7 +540,7 @@ class Phase4PerformanceAndQueryOptimizationTest {
     taskRepository.saveChecklistItem(new ChecklistItem(UUID.randomUUID(), daily.getId(), user.getId(), "Etapa 1", true));
 
     if (achievementJpaRepository.findByCode(AchievementCode.TASK_FIRST.name()).isEmpty()) {
-      achievementJpaRepository.saveAndFlush(AchievementJpaEntity.builder()
+      AchievementJpaEntity saved = achievementJpaRepository.saveAndFlush(AchievementJpaEntity.builder()
           .id(UUID.randomUUID())
           .code(AchievementCode.TASK_FIRST.name())
           .title("Primeira")
@@ -495,9 +553,10 @@ class Phase4PerformanceAndQueryOptimizationTest {
           .displayOrder(1)
           .secret(false)
           .build());
+      createdAchievementIds.add(saved.getId());
     }
     if (artifactJpaRepository.findByCodeIgnoreCase("PHASE4_RELIC").isEmpty()) {
-      artifactJpaRepository.saveAndFlush(ArtifactJpaEntity.builder()
+      ArtifactJpaEntity saved = artifactJpaRepository.saveAndFlush(ArtifactJpaEntity.builder()
           .id(UUID.randomUUID())
           .code("PHASE4_RELIC")
           .iconName("Gem")
@@ -506,6 +565,7 @@ class Phase4PerformanceAndQueryOptimizationTest {
           .requiredAchievementCode(AchievementCode.TASK_FIRST.name())
           .displayOrder(99)
           .build());
+      createdArtifactIds.add(saved.getId());
     }
 
     // 1ª chamada aquece os caches Caffeine (achievementsCatalog e artifactsCatalog)
@@ -604,7 +664,7 @@ class Phase4PerformanceAndQueryOptimizationTest {
   @DisplayName("Cache Caffeine ArtifactAdapter: chave SpEL independente de Locale padrão da JVM (ex: tr-TR)")
   void artifactFindByCodeCacheKeyShouldUseLocaleRoot() {
     if (artifactJpaRepository.findByCodeIgnoreCase("PHASE4_TURKISH_ICON").isEmpty()) {
-      artifactJpaRepository.saveAndFlush(ArtifactJpaEntity.builder()
+      ArtifactJpaEntity saved = artifactJpaRepository.saveAndFlush(ArtifactJpaEntity.builder()
           .id(UUID.randomUUID())
           .code("PHASE4_TURKISH_ICON")
           .iconName("Gem")
@@ -612,6 +672,7 @@ class Phase4PerformanceAndQueryOptimizationTest {
           .sourceType(ArtifactSourceType.ACHIEVEMENT)
           .displayOrder(101)
           .build());
+      createdArtifactIds.add(saved.getId());
     }
 
     Locale previous = Locale.getDefault();
@@ -661,7 +722,7 @@ class Phase4PerformanceAndQueryOptimizationTest {
   }
 
   @Test
-  @DisplayName("Benchmark RewardGroup: CheckHasHistory (2 queries) e DeleteRewardGroup (4 queries) em grupo de 4 pacotes")
+  @DisplayName("Benchmark RewardGroup: CheckHasHistory (2 queries) e DeleteRewardGroup (5 queries) em grupo de 4 pacotes")
   void rewardGroupCheckAndDeleteShouldAvoidNPlusOne() {
     User user = createAndSaveUser("rew_batch", UserRole.USER, false, false, true);
     List<UUID> rewardIds = new ArrayList<>();
@@ -687,8 +748,8 @@ class Phase4PerformanceAndQueryOptimizationTest {
 
     stats.clear();
     deleteRewardGroupUseCase.execute(rewardIds, user.getId(), true);
-    assertEquals(4L, stats.getPrepareStatementCount(),
-        "DeleteRewardGroupUseCase deve executar exatamente 4 queries (1 batch SELECT + 1 DELETE queue + 1 DELETE tx + 1 DELETE rewards)");
+    assertEquals(5L, stats.getPrepareStatementCount(),
+        "DeleteRewardGroupUseCase deve executar exatamente 5 queries (1 batch SELECT + 1 SELECT irmãos + 1 DELETE queue + 1 DELETE tx + 1 DELETE rewards)");
     assertTrue(rewardRepository.findAllByUserId(user.getId()).isEmpty());
   }
 

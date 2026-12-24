@@ -241,50 +241,6 @@ export async function fetchAllWorkspacesBoardsSafe(): Promise<
   }
 }
 
-async function fetchPendingTasksCountCached(
-  workspaceId: string,
-): Promise<number> {
-  "use cache: private";
-  cacheLife("privateShort");
-  cacheTag("tasks", "dashboard-tasks");
-
-  const { data: tasksData, error } = await serverApi.GET(
-    "/tasks/workspace/{workspaceId}/dashboard",
-    {
-      params: {
-        path: { workspaceId },
-        query: { filter: "TODAY", size: 1 },
-      },
-    },
-  );
-  if (error || !tasksData) {
-    throw new Error("PENDING_TASKS_COUNT_FETCH_FAILED");
-  }
-  if (tasksData.totalElements !== undefined) {
-    return tasksData.totalElements;
-  }
-  return tasksData.content ? tasksData.content.length : 0;
-}
-
-/**
- * Busca a contagem de tarefas pendentes programadas para hoje no workspace ativo.
- * Nunca armazena falhas transitórias como `0` no cache privado.
- */
-export async function fetchPendingTasksCount(
-  workspaceId: string,
-): Promise<number> {
-  const token = await getServerAuthToken();
-  if (!token) {
-    return 0;
-  }
-
-  try {
-    return await fetchPendingTasksCountCached(workspaceId);
-  } catch {
-    return 0;
-  }
-}
-
 /**
  * Obtém todos os dados necessários para renderizar o quadro Kanban de tarefas.
  * Paraleliza a busca de workspaces e das colunas do workspace solicitado logo na 1ª onda.

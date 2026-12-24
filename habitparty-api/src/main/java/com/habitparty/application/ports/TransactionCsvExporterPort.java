@@ -65,11 +65,7 @@ public interface TransactionCsvExporterPort {
       CsvExportOptions options,
       Writer writer,
       Runnable onBeforeWriteFirstByte) {
-    exportTransactionsKeyset(
-        (createdAt, id) -> cursorBatchProvider.apply(null),
-        batchSize,
-        options,
-        writer,
-        onBeforeWriteFirstByte);
+    throw new UnsupportedOperationException(
+        "Implementação de TransactionCsvExporterPort deve sobrescrever exportTransactionsByLastItem.");
   }
 }

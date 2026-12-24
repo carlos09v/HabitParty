@@ -41,6 +41,10 @@ public class DailyJpaEntity extends TaskJpaEntity {
   private int highestStreak = 0;
 
   @Builder.Default
+  @Column(name = "highest_streak_previously_achieved", nullable = false, columnDefinition = "boolean default false")
+  private boolean highestStreakPreviouslyAchieved = false;
+
+  @Builder.Default
   @Column(name = "previous_streak_before_break", nullable = false, columnDefinition = "int default 0")
   private int previousStreakBeforeBreak = 0;
 

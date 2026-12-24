@@ -117,6 +117,7 @@ export async function deleteWorkspaceAction(id: string): Promise<ActionState> {
     updateTag("workspaces");
     invalidateTaskDomainTags({ includeColumnSummaries: true });
     updateTag("focus-records");
+    updateTag("showcase");
 
     return { success: true, data: undefined };
   } catch (err) {

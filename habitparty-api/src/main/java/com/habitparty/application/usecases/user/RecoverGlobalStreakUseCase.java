@@ -10,7 +10,9 @@ import java.util.UUID;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionOperations;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import com.habitparty.application.ports.TransactionHistoryRepository;
 import com.habitparty.application.ports.UserRepository;
@@ -34,6 +36,7 @@ public class RecoverGlobalStreakUseCase {
   private final DailyResetUseCase dailyResetUseCase;
   private final EvaluateUserAchievementsUseCase evaluateUserAchievementsUseCase;
   private final Clock clock;
+  private TransactionOperations transactionOperations;
 
   @Autowired
   public RecoverGlobalStreakUseCase(
@@ -60,12 +63,26 @@ public class RecoverGlobalStreakUseCase {
     this(userPort, transactionPort, new EffectiveStreakResolver(transactionPort, clock), null, null, clock);
   }
 
-  @Transactional
+  @Autowired(required = false)
+  public void setTransactionManager(@Nullable PlatformTransactionManager transactionManager) {
+    this.transactionOperations = transactionManager != null
+        ? new TransactionTemplate(transactionManager)
+        : null;
+  }
+
   public UserWithEffectiveStreak execute(UUID userId) {
+    // Executa virada pendente (REQUIRES_NEW) fora da transação para evitar 2 conexões simultâneas no HikariCP
     if (dailyResetUseCase != null) {
       dailyResetUseCase.resetUserIfDue(userId);
     }
 
+    if (transactionOperations == null) {
+      return executeUnderTransaction(userId);
+    }
+    return transactionOperations.execute(status -> executeUnderTransaction(userId));
+  }
+
+  private UserWithEffectiveStreak executeUnderTransaction(UUID userId) {
     User user = userPort.findByIdForUpdate(userId)
         .orElseThrow(() -> new ResourceNotFoundException("Usuário não encontrado."));
 

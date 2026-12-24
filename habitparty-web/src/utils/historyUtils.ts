@@ -63,6 +63,12 @@ const VALID_EVENT_TYPES = new Set<string>(
 const VALID_STATUSES = new Set<string>(
   STATUS_FILTER_OPTIONS.map((st) => st.value),
 );
+export const REWARD_FILTER_EVENT_TYPES = new Set<string>([
+  "REWARD_BOUGHT",
+  "DEBT_PAID",
+  "MYSTERY_BOX_OPENED",
+  "ITEM_CONSUMED",
+]);
 const VALID_PAGE_SIZES = new Set<number>(HISTORY_PAGE_SIZE_OPTIONS);
 const LEGACY_FOCUS_DURATION_RE = /^\d+(?:\s*min|s|m\s+\d+s)$/i;
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -185,7 +191,8 @@ export function normalizeHistoryQuery(
     : "NEWEST";
 
   const allowRewardFilters =
-    eventType === "ALL" && (tab === "ALL" || tab === "SHOPPING");
+    (eventType === "ALL" && (tab === "ALL" || tab === "SHOPPING")) ||
+    REWARD_FILTER_EVENT_TYPES.has(eventType);
   const upperRewardType =
     firstParam(raw.rewardType)?.trim().toUpperCase() ?? "ALL";
   const rewardType: HistoryRewardTypeFilter =
@@ -204,6 +211,7 @@ export function normalizeHistoryQuery(
   if (eventType !== "ALL" && tab !== "ALL") {
     tab = "ALL";
   } else if (
+    eventType === "ALL" &&
     tab === "ALL" &&
     (rewardType !== "ALL" || rewardCategory !== "ALL")
   ) {

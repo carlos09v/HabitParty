@@ -29,6 +29,7 @@ import type { AppLocale } from "@/i18n/config";
 import { useFocusTimerStore } from "@/store/focusTimerStore";
 import { useOptimisticDashboardStore } from "@/store/optimisticDashboardStore";
 import { useUserStore } from "@/store/userStore";
+import { clearBoardStaleIfNoPendingMoves } from "@/store/workspaceStore";
 import type {
   ChecklistItem,
   PendingTaskUncheckConfirmation,
@@ -64,6 +65,13 @@ import {
   mapTaskResponseToTask,
   mergeTaskWithResponseDTO,
 } from "@/utils/taskMapper";
+import {
+  applyOptimisticTodayTaskBadgeForCreate,
+  applyOptimisticTodayTaskBadgeForDelete,
+  applyOptimisticTodayTaskBadgeForToggle,
+  revertTodayTasksBadgeDelta,
+  type TodayTasksBadgeDelta,
+} from "@/utils/todayTasksBadgeSync";
 
 function notifyTasksChanged(detail?: { completedToday?: boolean }) {
   if (typeof window !== "undefined") {
@@ -233,6 +241,8 @@ export function useTaskMutations({
         colId?: string;
         timer: ReturnType<typeof setTimeout>;
         toastId?: string | number;
+        badgeDelta: TodayTasksBadgeDelta;
+        userTz?: string | null;
       }
     >
   >(new Map());
@@ -251,11 +261,13 @@ export function useTaskMutations({
         void deleteTask(entry.task.id, false)
           .then((res) => {
             if (res.success) {
+              clearBoardStaleIfNoPendingMoves();
               useFocusTimerStore
                 .getState()
                 .handleExternalTaskRemovedOrCompleted(entry.task.id);
               notifyTasksChanged();
             } else {
+              revertTodayTasksBadgeDelta(entry.badgeDelta, entry.userTz);
               useOptimisticDashboardStore
                 .getState()
                 .unmarkTaskDeleted(entry.task.id);
@@ -345,9 +357,17 @@ export function useTaskMutations({
   );
 
   const applySuccessfulUncheckResult = useCallback(
-    (taskId: string, targetTask: Task, resData?: TaskResponseDTO) => {
+    (
+      taskId: string,
+      targetTask: Task,
+      resData?: TaskResponseDTO,
+      shouldApplyBadgeDelta = false,
+    ) => {
       const optimisticStore = useOptimisticDashboardStore.getState();
       const userTimeZone = useUserStore.getState().user?.timezone;
+      if (shouldApplyBadgeDelta && resData?.statusChanged !== false) {
+        applyOptimisticTodayTaskBadgeForToggle(targetTask, false, userTimeZone);
+      }
       const baseTask = applyOptimisticTaskToggle(
         targetTask,
         false,
@@ -455,6 +475,9 @@ export function useTaskMutations({
         !completed && estimateLikelyPartialReversal(targetTask, userTz);
 
       optimisticStore.markTaskInFlight(taskId);
+      const optimisticBadgeDelta = !deferOptimisticToggle
+        ? applyOptimisticTodayTaskBadgeForToggle(targetTask, completed, userTz)
+        : null;
       if (!deferOptimisticToggle) {
         const optimisticTask = applyOptimisticTaskToggle(
           targetTask,
@@ -476,6 +499,9 @@ export function useTaskMutations({
             rewardedTaskDateRef.current.delete(taskId);
           }
           if (!deferOptimisticToggle) {
+            if (optimisticBadgeDelta) {
+              revertTodayTasksBadgeDelta(optimisticBadgeDelta, userTz);
+            }
             const rolledBackTask = applyOptimisticTaskRollback(
               targetTask,
               rollbackState,
@@ -538,8 +564,22 @@ export function useTaskMutations({
             return;
           }
 
+          clearBoardStaleIfNoPendingMoves();
+
           if (!completed) {
-            applySuccessfulUncheckResult(taskId, targetTask, res.data);
+            if (
+              !deferOptimisticToggle &&
+              res.data?.statusChanged === false &&
+              optimisticBadgeDelta
+            ) {
+              revertTodayTasksBadgeDelta(optimisticBadgeDelta, userTz);
+            }
+            applySuccessfulUncheckResult(
+              taskId,
+              targetTask,
+              res.data,
+              deferOptimisticToggle,
+            );
             return;
           }
 
@@ -570,6 +610,9 @@ export function useTaskMutations({
               .handleExternalTaskRemovedOrCompleted(taskId);
           }
           if (res.data?.statusChanged === false) {
+            if (optimisticBadgeDelta) {
+              revertTodayTasksBadgeDelta(optimisticBadgeDelta, userTimeZone);
+            }
             return;
           }
 
@@ -827,7 +870,8 @@ export function useTaskMutations({
       }
 
       const liveTask = findTask(taskId) ?? pending.task;
-      applySuccessfulUncheckResult(taskId, liveTask, res.data);
+      clearBoardStaleIfNoPendingMoves();
+      applySuccessfulUncheckResult(taskId, liveTask, res.data, true);
       pendingUncheckRef.current = null;
       setPendingUncheckConfirmation(null);
     } finally {
@@ -879,6 +923,14 @@ export function useTaskMutations({
         }
 
         const userTimeZone = useUserStore.getState().user?.timezone;
+        clearBoardStaleIfNoPendingMoves();
+        if (res.data.statusChanged !== false) {
+          applyOptimisticTodayTaskBadgeForToggle(
+            targetTask,
+            false,
+            userTimeZone,
+          );
+        }
         const reconciledTask = mergeTaskWithResponseDTO(
           targetTask,
           res.data,
@@ -980,6 +1032,7 @@ export function useTaskMutations({
           }
 
           const optimisticStore = useOptimisticDashboardStore.getState();
+          clearBoardStaleIfNoPendingMoves();
 
           // Reconcilia os contadores e streak exatos retornados pelo backend
           const userTimeZone = useUserStore.getState().user?.timezone;
@@ -1145,6 +1198,8 @@ export function useTaskMutations({
       if (inFlightDeleteTasksRef.current.has(task.id)) return;
       inFlightDeleteTasksRef.current.add(task.id);
 
+      const userTz = useUserStore.getState().user?.timezone;
+      const badgeDelta = applyOptimisticTodayTaskBadgeForDelete(task, userTz);
       const optimisticStore = useOptimisticDashboardStore.getState();
       optimisticStore.markTaskInFlight(task.id);
       onOptimisticDelete?.(task, colId);
@@ -1153,12 +1208,14 @@ export function useTaskMutations({
       try {
         const res = await deleteTask(task.id, deleteHistory);
         if (!res.success) {
+          revertTodayTasksBadgeDelta(badgeDelta, userTz);
           optimisticStore.unmarkTaskDeleted(task.id);
           onRollbackDelete?.(task, colId);
           toast.error(res.error || t("deleteError"));
           return;
         }
 
+        clearBoardStaleIfNoPendingMoves();
         useFocusTimerStore
           .getState()
           .handleExternalTaskRemovedOrCompleted(task.id);
@@ -1191,6 +1248,8 @@ export function useTaskMutations({
         return;
       }
 
+      const userTz = useUserStore.getState().user?.timezone;
+      const badgeDelta = applyOptimisticTodayTaskBadgeForDelete(task, userTz);
       const optimisticStore = useOptimisticDashboardStore.getState();
       optimisticStore.markTaskInFlight(task.id);
       onOptimisticDelete?.(task, colId);
@@ -1209,12 +1268,14 @@ export function useTaskMutations({
         try {
           const res = await deleteTask(task.id, false);
           if (!res.success) {
+            revertTodayTasksBadgeDelta(entry.badgeDelta, entry.userTz);
             currentStore.unmarkTaskDeleted(task.id);
             onRollbackDelete?.(entry.task, entry.colId);
             toast.error(res.error || t("deleteError"));
             return;
           }
 
+          clearBoardStaleIfNoPendingMoves();
           useFocusTimerStore
             .getState()
             .handleExternalTaskRemovedOrCompleted(task.id);
@@ -1234,6 +1295,7 @@ export function useTaskMutations({
             if (!entry) return;
             clearTimeout(entry.timer);
             pendingUndoDeletesRef.current.delete(task.id);
+            revertTodayTasksBadgeDelta(entry.badgeDelta, entry.userTz);
             const store = useOptimisticDashboardStore.getState();
             store.unmarkTaskDeleted(task.id);
             store.unmarkTaskInFlight(task.id);
@@ -1250,6 +1312,8 @@ export function useTaskMutations({
         colId,
         timer,
         toastId,
+        badgeDelta,
+        userTz,
       });
     },
     [defaultColumnId, onOptimisticDelete, onRollbackDelete, t],
@@ -1327,6 +1391,8 @@ export function useTaskMutations({
               checklist: clonedChecklist,
             };
 
+        clearBoardStaleIfNoPendingMoves();
+        applyOptimisticTodayTaskBadgeForCreate(duplicatedTask, userTimeZone);
         onTaskDuplicated?.(duplicatedTask, colId, task.id);
         useOptimisticDashboardStore.getState().upsertTask(duplicatedTask);
         notifyTasksChanged();

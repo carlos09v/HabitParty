@@ -884,6 +884,7 @@
       "unexpectedError": "An error occurred while saving the manual record.",
       "noInventoryItems": "No inventory items available to link.",
       "futureDateNotAllowed": "Cannot log focus sessions in the future.",
+      "retroactiveDateNotAllowed": "Manual focus sessions can only be logged up to {days} days retroactively.",
       "futureEndTimeNotAllowed": "End time cannot be in the future.",
       "itemTimerActiveConflict": "Pause or finish this voucher's active timer before logging time manually."
     },

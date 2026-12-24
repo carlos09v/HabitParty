@@ -12,6 +12,7 @@ import { TimePicker } from "@/components/ui/TimePicker";
 import {
   FOCUS_MANUAL_PRESETS,
   MAX_MANUAL_FOCUS_MINUTES,
+  MAX_MANUAL_RETROACTIVE_DAYS,
 } from "@/constants/focusRules";
 import type { ManualRecordFieldErrors } from "@/hooks/useFocusManualSubmission";
 import { useTimeFormat } from "@/hooks/useTimeFormat";
@@ -34,6 +35,7 @@ interface FocusManualScheduleFieldsProps {
   onCompletedPomosStep: (delta: number) => void;
   sessionDate: string;
   maxDate: string;
+  maxActivityMinutes?: number;
   onSessionDateChange: (date: string) => void;
   startTimeStr: string;
   endTimeStr: string;
@@ -62,6 +64,7 @@ export function FocusManualScheduleFields({
   onCompletedPomosStep,
   sessionDate,
   maxDate,
+  maxActivityMinutes = MAX_MANUAL_FOCUS_MINUTES,
   onSessionDateChange,
   startTimeStr,
   endTimeStr,
@@ -84,7 +87,7 @@ export function FocusManualScheduleFields({
     ? selectedItemMinutes > 0
       ? selectedItemMinutes
       : undefined
-    : MAX_MANUAL_FOCUS_MINUTES;
+    : maxActivityMinutes;
 
   const showFullBalancePreset = isItemMode && selectedItemMinutes > 0;
   const durationPresets = isItemMode
@@ -96,6 +99,16 @@ export function FocusManualScheduleFields({
   const remainingAfterLog = Math.max(0, selectedItemMinutes - durationMinutes);
   const formattedStartTime = formatTimeDisplay(startTimeStr, { timeFormat });
   const formattedEndTime = formatTimeDisplay(endTimeStr, { timeFormat });
+
+  const computedMinDate = (() => {
+    if (isEditMode || isItemMode || !maxDate) return undefined;
+    const [y, m, d] = maxDate.split("-").map(Number);
+    if (!y || !m || !d) return undefined;
+    const dt = new Date(Date.UTC(y, m - 1, d));
+    dt.setUTCDate(dt.getUTCDate() - MAX_MANUAL_RETROACTIVE_DAYS);
+    const pad = (n: number) => String(n).padStart(2, "0");
+    return `${dt.getUTCFullYear()}-${pad(dt.getUTCMonth() + 1)}-${pad(dt.getUTCDate())}`;
+  })();
 
   return (
     <div className="p-3.5 rounded-xl border border-neutral-700/75 bg-surface/55 dark:border-white/10 dark:bg-white/3 flex flex-col justify-between gap-3">
@@ -288,6 +301,7 @@ export function FocusManualScheduleFields({
             label={t("sessionDateLabel")}
             value={sessionDate}
             onChange={onSessionDateChange}
+            minDate={computedMinDate}
             maxDate={maxDate}
             placeholder={t("todayPlaceholder")}
             error={fieldErrors.sessionDate}

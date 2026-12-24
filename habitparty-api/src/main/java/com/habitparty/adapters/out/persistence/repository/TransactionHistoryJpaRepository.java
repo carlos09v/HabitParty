@@ -212,7 +212,7 @@ public interface TransactionHistoryJpaRepository
              COALESCE(SUM(CASE
                WHEN t.transactionType IN :completedTypes
                     AND t.difficultySnapshot = com.habitparty.core.domain.enums.task.TaskDifficulty.HARD THEN
-                 CASE WHEN t.effortUnitsSnapshot IS NOT NULL AND t.effortUnitsSnapshot > 1
+                 CASE WHEN t.effortUnitsSnapshot IS NOT NULL AND t.effortUnitsSnapshot >= 0
                       THEN t.effortUnitsSnapshot ELSE 1 END
                ELSE 0 END), 0),
              COALESCE(SUM(CASE WHEN t.xpAmount > 0 THEN t.xpAmount ELSE 0 END), 0),
@@ -469,8 +469,21 @@ public interface TransactionHistoryJpaRepository
             AND t2.reversedAt IS NULL
             AND (t2.createdAt > t.createdAt OR (t2.createdAt = t.createdAt AND t2.id > t.id))
         )
+      ORDER BY t.createdAt DESC, t.id DESC
       """)
   List<Object[]> findActiveDebtPaymentsByUserIdAndReferenceIdsOrderByCreatedAtDesc(
       @Param("userId") UUID userId,
+      @Param("referenceIds") Collection<UUID> referenceIds);
+
+  @Query("""
+      SELECT DISTINCT t.referenceId
+      FROM TransactionHistoryJpaEntity t
+      WHERE t.userId = :userId
+        AND t.transactionType = :transactionType
+        AND t.referenceId IN :referenceIds
+      """)
+  List<UUID> findDistinctReferenceIdsByUserIdAndTransactionTypeAndReferenceIdIn(
+      @Param("userId") UUID userId,
+      @Param("transactionType") TransactionType transactionType,
       @Param("referenceIds") Collection<UUID> referenceIds);
 }

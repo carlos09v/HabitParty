@@ -14,8 +14,7 @@ import jakarta.validation.constraints.Size;
 public record UpdateProfileHighlightsRequestDTO(
     @NotNull(message = "A lista de destaques não pode ser nula.")
     @Size(max = 4, message = "A vitrine suporta no máximo 4 destaques.")
-    @Valid
-    List<HighlightSlotDTO> highlights) {
+    List<@NotNull @Valid HighlightSlotDTO> highlights) {
 
   public record HighlightSlotDTO(
       @Min(value = 0, message = "A posição mínima é 0.")

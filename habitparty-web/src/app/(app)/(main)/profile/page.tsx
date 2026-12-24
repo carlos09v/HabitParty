@@ -5,6 +5,7 @@ import { PageWrapper } from "@/components/layout/PageWrapper";
 import { ShowcaseContainer } from "@/components/showcase/ShowcaseContainer";
 import { ShowcaseErrorCard } from "@/components/showcase/ShowcaseErrorCard";
 import { ShowcaseStatsGrid } from "@/components/showcase/ShowcaseStatsGrid";
+import { TransientErrorCacheGuard } from "@/components/ui/TransientErrorCacheGuard";
 import { ExperienceModeFallbackProvider } from "@/hooks/useExperienceMode";
 import { ScopedIntlProvider } from "@/i18n/ScopedIntlProvider";
 import {
@@ -62,6 +63,7 @@ export default async function ProfileShowcasePage({
     return (
       <ExperienceModeFallbackProvider mode={resolvedMode}>
         <PageWrapper className="p-3.5 sm:p-4 md:px-5 md:py-4 gap-3.5 sm:gap-4">
+          <TransientErrorCacheGuard routeKey="/profile" hasError />
           <ShowcaseErrorCard
             title={tError("title")}
             description={tError("description")}
@@ -78,6 +80,7 @@ export default async function ProfileShowcasePage({
     <ScopedIntlProvider scope="showcase">
       <ExperienceModeFallbackProvider mode={resolvedMode}>
         <PageWrapper className="p-3.5 sm:p-4 md:px-5 md:py-4 gap-3.5 sm:gap-4">
+          <TransientErrorCacheGuard routeKey="/profile" hasError={false} />
           <ShowcaseContainer
             initialShowcase={resolvedShowcase}
             initialFriendsOverview={friendsOverview}

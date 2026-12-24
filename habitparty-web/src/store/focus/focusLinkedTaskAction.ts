@@ -11,6 +11,7 @@ import {
 import { stopGlobalTicker } from "@/store/focus/focusTimerTicker";
 import { useUIStore } from "@/store/uiStore";
 import { useUserStore } from "@/store/userStore";
+import { clearBoardStaleIfNoPendingMoves } from "@/store/workspaceStore";
 import { isNextRedirectError } from "@/utils/authRedirect";
 import { triggerCelebrationConfetti } from "@/utils/confetti";
 import { formatCoins } from "@/utils/economy";
@@ -30,6 +31,8 @@ import {
   showStandaloneAutoUpgradedEffortToast,
   showStandaloneEffortUpgradeToast,
 } from "@/utils/taskEffortToast";
+import { mapTaskResponseToTask } from "@/utils/taskMapper";
+import { applyOptimisticTodayTaskBadgeForToggle } from "@/utils/todayTasksBadgeSync";
 
 let isCompletingLinkedTaskGuard = false;
 
@@ -73,12 +76,25 @@ export async function executeCompleteLinkedTask(
 
     const res = await changeTaskStatus(taskId, "COMPLETED");
     if (res.success) {
+      clearBoardStaleIfNoPendingMoves();
       dismissLinkedTaskPromptToasts(taskId);
       const taskData = res.data;
       const isAlreadyCompletedNoOp = taskData?.statusChanged === false;
       if (!isAlreadyCompletedNoOp) {
         const locale = getBrowserDocumentLocale();
         const userTimeZone = useUserStore.getState().user?.timezone;
+        if (taskData) {
+          const mappedTask = mapTaskResponseToTask(taskData, "", userTimeZone);
+          applyOptimisticTodayTaskBadgeForToggle(
+            {
+              ...mappedTask,
+              completed: false,
+              lastCompletedAt: undefined,
+            },
+            true,
+            userTimeZone,
+          );
+        }
         const resolvedName =
           taskName || taskData?.name || tStoreMsg("defaultTaskName");
         const isGamified = useUIStore.getState().experienceMode === "GAMIFIED";

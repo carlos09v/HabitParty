@@ -8,10 +8,14 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.UUID;
+import java.util.function.Supplier;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionOperations;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import com.habitparty.application.ports.BoardColumnRepository;
 import com.habitparty.application.ports.FocusActivityRepository;
@@ -52,6 +56,7 @@ public class CreateFocusRecordUseCase {
   private Clock clock = Clock.systemUTC();
   private DailyResetUseCase dailyResetUseCase;
   private WorkspaceWriteGuard workspaceWriteGuard;
+  private TransactionOperations transactionOperations;
 
   public CreateFocusRecordUseCase(
       FocusRecordRepository port,
@@ -103,11 +108,29 @@ public class CreateFocusRecordUseCase {
     this.workspaceWriteGuard = workspaceWriteGuard;
   }
 
-  @Transactional
+  @Autowired(required = false)
+  public void setTransactionManager(@Nullable PlatformTransactionManager transactionManager) {
+    this.transactionOperations = transactionManager != null
+        ? new TransactionTemplate(transactionManager)
+        : null;
+  }
+
+  private <T> T executeInTransaction(Supplier<T> action) {
+    if (transactionOperations == null) {
+      return action.get();
+    }
+    return transactionOperations.execute(status -> action.get());
+  }
+
   public FocusRecord execute(UUID userIdLogado, CreateFocusRecordCommand command) {
+    // Executa virada pendente (REQUIRES_NEW) fora da transação para evitar self-deadlock no lock de users
     if (dailyResetUseCase != null) {
       dailyResetUseCase.resetUserIfDue(userIdLogado);
     }
+    return executeInTransaction(() -> executeUnderTransaction(userIdLogado, command));
+  }
+
+  private FocusRecord executeUnderTransaction(UUID userIdLogado, CreateFocusRecordCommand command) {
 
     // 1. Instancia o registro preliminar para validações de domínio (datas, ownership, exclusividade)
     FocusRecord record = new FocusRecord(
@@ -282,6 +305,10 @@ public class CreateFocusRecordUseCase {
     LocalDateTime userEndTime = resolvedWindow.userEndTime();
     LocalDateTime serverStartTime = resolvedWindow.serverStartTime();
     LocalDateTime serverEndTime = resolvedWindow.serverEndTime();
+    if (!command.anchorToServerTime()) {
+      FocusRecordSupport.validateManualRetroactiveLimits(userStartTime, userEndTime, userZone, clock);
+    }
+    FocusRecordSupport.validateNoProductiveOverlap(userIdLogado, serverStartTime, serverEndTime, null, port);
     LocalDate targetDate = userEndTime.toLocalDate();
     int priorMinutesOnTargetDate = port.sumFocusMinutesOnDate(userIdLogado, targetDate, userZone);
     FocusRecord rewardInputRecord = new FocusRecord(
@@ -328,10 +355,12 @@ public class CreateFocusRecordUseCase {
 
     // 3.1. Se houver Tarefa vinculada, acumula os minutos e ciclos de foco na Task
     if (loadedTask != null && taskPort != null) {
-      int durationMins = Math.max(1, savedRecord.getDurationMinutes());
+      int durationMins = Math.max(0, savedRecord.getDurationMinutes());
       int pomos = savedRecord.getCompletedPomos().orElse(0);
-      loadedTask.addFocusSession(durationMins, pomos);
-      taskPort.save(loadedTask);
+      if (durationMins > 0 || pomos > 0) {
+        loadedTask.addFocusSession(durationMins, pomos);
+        taskPort.save(loadedTask);
+      }
     }
 
     // 4. Credita XP, moedas, estatísticas de foco e ofensiva global (reutilizando loadedUser se já carregado).
@@ -364,8 +393,14 @@ public class CreateFocusRecordUseCase {
       UserLevel levelAfter = user.getCurrentLevel();
       UserLevel reachedLevel = levelAfter.ordinal() > levelBefore.ordinal() ? levelAfter : null;
       int completedPomos = savedRecord.getCompletedPomos().orElse(0);
+      int creditedPomos = completedPomos;
+      Integer pomoTarget = savedRecord.getPomoTargetMinutes().orElse(null);
+      if (pomoTarget != null && pomoTarget > 0 && completedPomos > 0
+          && (long) completedPomos * pomoTarget > focusDurationMinutes + 1) {
+        creditedPomos = (int) Math.min(completedPomos, (focusDurationMinutes + 1) / pomoTarget);
+      }
       if (user.getStats() != null && qualifiesForFocusStats) {
-        user.getStats().recordFocusCompleted((int) focusDurationMinutes, completedPomos);
+        user.getStats().recordFocusCompleted((int) focusDurationMinutes, creditedPomos);
         user.getStats().recordFocusTimeOfDay(
             userStartTime, userEndTime, (int) focusDurationMinutes);
         if (savedRecord.getFocusActivityId().isPresent()) {
@@ -375,7 +410,7 @@ public class CreateFocusRecordUseCase {
           int activityTargetMinutes = targetActivity != null
               ? targetActivity.getPomoDurationMinutes().orElse(25)
               : 25;
-          if (completedPomos >= 1 || focusDurationMinutes >= activityTargetMinutes) {
+          if (creditedPomos >= 1 || focusDurationMinutes >= activityTargetMinutes) {
             user.getStats().recordActivityGoalMet();
           }
         }

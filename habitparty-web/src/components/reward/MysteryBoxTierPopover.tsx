@@ -43,6 +43,8 @@ export function MysteryBoxTierPopover({
   const TierIcon = tier.icon;
   const displayPrice =
     customPrice !== undefined ? customPrice : tier.recommendedPrice;
+  const isArtifactDropEligible =
+    customPrice === undefined || customPrice >= tier.recommendedPrice;
   const tierKey = tier.backendPackageLevel;
   const tierNamespace = isGamified ? "tiers" : "tiersProductivity";
   const tierName = tMystery(`${tierNamespace}.${tierKey}.name`);
@@ -163,8 +165,22 @@ export function MysteryBoxTierPopover({
           </div>
 
           {/* Chance bônus de Artefato / Marco Colecionável (espelha MysteryBoxArtifactDropTable.java) */}
-          <div className="flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg bg-amber-500/10 dark:bg-gold/10 border border-amber-500/30 dark:border-gold/25 text-tiny">
-            <span className="inline-flex items-center gap-1.5 font-semibold text-gold-ink dark:text-gold min-w-0">
+          <div
+            className={cn(
+              "flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg border text-tiny",
+              isArtifactDropEligible
+                ? "bg-amber-500/10 dark:bg-gold/10 border-amber-500/30 dark:border-gold/25"
+                : "bg-surface/50 dark:bg-white/[0.03] border-neutral-700/75 dark:border-white/10 opacity-75",
+            )}
+          >
+            <span
+              className={cn(
+                "inline-flex items-center gap-1.5 font-semibold min-w-0",
+                isArtifactDropEligible
+                  ? "text-gold-ink dark:text-gold"
+                  : "text-neutral-400",
+              )}
+            >
               <Award size={11} className="shrink-0" aria-hidden="true" />
               <span className="truncate">
                 {isGamified
@@ -172,9 +188,20 @@ export function MysteryBoxTierPopover({
                   : t("bonusArtifactLabelProductivity")}
               </span>
             </span>
-            <span className="font-mono font-semibold text-gold-ink dark:text-gold tabular-nums shrink-0">
-              +{MYSTERY_BOX_ARTIFACT_DROP_CHANCE[tierKey] ?? 5}%
-            </span>
+            {isArtifactDropEligible ? (
+              <span className="font-mono font-semibold text-gold-ink dark:text-gold tabular-nums shrink-0">
+                +{MYSTERY_BOX_ARTIFACT_DROP_CHANCE[tierKey] ?? 5}%
+              </span>
+            ) : (
+              <span className="text-tiny font-medium text-neutral-400 shrink-0">
+                {t(
+                  isGamified
+                    ? "bonusArtifactInactiveLabel"
+                    : "bonusArtifactInactiveLabelProductivity",
+                  { minPrice: tier.recommendedPrice },
+                )}
+              </span>
+            )}
           </div>
         </div>
 

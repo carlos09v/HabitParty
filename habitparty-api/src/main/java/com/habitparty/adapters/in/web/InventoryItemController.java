@@ -26,7 +26,6 @@ import com.habitparty.application.usecases.inventory.SendItemToFocusUseCase;
 import com.habitparty.application.usecases.user.UserTimeResolver;
 import com.habitparty.core.domain.entities.InventoryItem;
 import com.habitparty.core.domain.entities.focus.FocusRecord;
-import com.habitparty.infrastructure.security.AuthenticatedUser;
 
 import lombok.RequiredArgsConstructor;
 
@@ -46,8 +45,7 @@ public class InventoryItemController implements InventoryItemApi {
     @Override
     public ResponseEntity<List<InventoryItemResponseDTO>> getMyInventory(
             String status,
-            AuthenticatedUser usuarioLogado) {
-        UUID userId = usuarioLogado.id();
+            UUID userId) {
         List<InventoryItem> domainList = listUseCase.execute(userId, status);
         boolean hasResolvedAt = domainList.stream().anyMatch(item -> item.getResolvedAt().isPresent());
         ZoneId userZone = hasResolvedAt ? userTimeResolver.resolveZone(userId) : null;
@@ -65,8 +63,7 @@ public class InventoryItemController implements InventoryItemApi {
             String search,
             int page,
             int size,
-            AuthenticatedUser usuarioLogado) {
-        UUID userId = usuarioLogado.id();
+            UUID userId) {
         ZoneId userZone = userTimeResolver.resolveZone(userId);
         var pastPage = listUseCase.executePastPage(userId, status, search, page, size);
         List<InventoryItemResponseDTO> items = pastPage.items().stream()
@@ -85,8 +82,7 @@ public class InventoryItemController implements InventoryItemApi {
     @Override
     public ResponseEntity<Void> reorderInventory(
             List<UpdateInventoryOrderDTO> orderList,
-            AuthenticatedUser usuarioLogado) {
-        UUID userId = usuarioLogado.id();
+            UUID userId) {
         List<InventoryItemOrderCommand> commands = orderList.stream()
                 .map(dto -> new InventoryItemOrderCommand(dto.itemId(), dto.newIndex()))
                 .toList();
@@ -99,8 +95,7 @@ public class InventoryItemController implements InventoryItemApi {
     public ResponseEntity<Void> consumeItem(
             UUID itemId,
             ConsumeInventoryItemRequestDTO dto,
-            AuthenticatedUser usuarioLogado) {
-        UUID userId = usuarioLogado.id();
+            UUID userId) {
         consumeUseCase.execute(
                 itemId,
                 userId,
@@ -116,8 +111,7 @@ public class InventoryItemController implements InventoryItemApi {
     public ResponseEntity<FocusRecordResponseDTO> useInventoryItemNow(
             UUID itemId,
             ConsumeInventoryItemRequestDTO dto,
-            AuthenticatedUser usuarioLogado) {
-        UUID userId = usuarioLogado.id();
+            UUID userId) {
         FocusRecord record = consumeUseCase.executeUseNow(
                 itemId,
                 userId,
@@ -134,19 +128,18 @@ public class InventoryItemController implements InventoryItemApi {
     public ResponseEntity<InventoryItemResponseDTO> selectQueueItem(
             UUID itemId,
             SelectInventoryQueueItemDTO dto,
-            AuthenticatedUser usuarioLogado) {
+            UUID userId) {
         InventoryItem updated = selectInventoryQueueItemUseCase.execute(
                 itemId,
                 dto != null ? dto.queueItemId() : null,
-                usuarioLogado.id());
+                userId);
         return ResponseEntity.ok(InventoryItemResponseDTO.fromDomain(updated));
     }
 
     @Override
     public ResponseEntity<Void> discardItem(
             UUID itemId,
-            AuthenticatedUser usuarioLogado) {
-        UUID userId = usuarioLogado.id();
+            UUID userId) {
         discardUseCase.execute(itemId, userId);
 
         return ResponseEntity.noContent().build();
@@ -155,24 +148,23 @@ public class InventoryItemController implements InventoryItemApi {
     @Override
     public ResponseEntity<Void> sendToFocus(
             UUID itemId,
-            AuthenticatedUser usuarioLogado) {
-        sendItemFocusUseCase.execute(itemId, usuarioLogado.id());
+            UUID userId) {
+        sendItemFocusUseCase.execute(itemId, userId);
         return ResponseEntity.noContent().build();
     }
 
     @Override
     public ResponseEntity<Void> returnToBackpack(
             UUID itemId,
-            AuthenticatedUser usuarioLogado) {
-        returnItemBagUseCase.execute(itemId, usuarioLogado.id());
+            UUID userId) {
+        returnItemBagUseCase.execute(itemId, userId);
         return ResponseEntity.noContent().build();
     }
 
     @Override
     public ResponseEntity<InventoryItemResponseDTO> openMysteryBox(
             UUID itemId,
-            AuthenticatedUser usuarioLogado) {
-        UUID userId = usuarioLogado.id();
+            UUID userId) {
         OpenMysteryBoxUseCase.OpenMysteryBoxResult result = openMysteryBoxUseCase.executeWithDrop(itemId, userId);
         return ResponseEntity.ok(InventoryItemResponseDTO.fromDomain(
                 result.item(),

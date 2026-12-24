@@ -7,6 +7,7 @@ import java.util.Locale;
 import java.util.Objects;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -43,6 +44,7 @@ import com.habitparty.core.exceptions.UnauthenticatedException;
 import com.habitparty.core.exceptions.UnauthorizedException;
 
 import jakarta.persistence.OptimisticLockException;
+import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.DatabindException;
@@ -314,7 +316,19 @@ public class GlobalExceptionHandler {
     // Violação de constraints de validação (parâmetros, queries, etc.) -> 400 (Bad Request)
     @ExceptionHandler(ConstraintViolationException.class)
     public ResponseEntity<ErrorResponseDTO> handleConstraintViolation(ConstraintViolationException ex) {
-        ErrorResponseDTO error = new ErrorResponseDTO("Erro de Validação de Dados", ex.getMessage());
+        String message = ex.getConstraintViolations() == null
+                ? ""
+                : ex.getConstraintViolations().stream()
+                        .map(ConstraintViolation::getMessage)
+                        .filter(Objects::nonNull)
+                        .map(String::trim)
+                        .filter(s -> !s.isEmpty())
+                        .distinct()
+                        .collect(Collectors.joining("; "));
+        if (message.isEmpty()) {
+            message = "Um ou mais parâmetros são inválidos.";
+        }
+        ErrorResponseDTO error = new ErrorResponseDTO("Erro de Validação de Dados", message);
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
     }
 

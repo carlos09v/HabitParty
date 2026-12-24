@@ -30,20 +30,31 @@ public interface FocusRecordJpaRepository extends JpaRepository<FocusRecordJpaEn
   void deleteAllByFocusActivityId(@Param("focusActivityId") UUID focusActivityId);
 
   @Modifying(clearAutomatically = true, flushAutomatically = true)
-  @Query("DELETE FROM FocusRecordJpaEntity f WHERE f.taskId = :taskId")
-  void deleteAllByTaskId(@Param("taskId") UUID taskId);
-
-  @Modifying(clearAutomatically = true, flushAutomatically = true)
   @Query("UPDATE FocusRecordJpaEntity f SET f.focusActivityId = null WHERE f.focusActivityId = :focusActivityId")
   void nullifyFocusActivityId(@Param("focusActivityId") UUID focusActivityId);
 
   @Modifying(clearAutomatically = true, flushAutomatically = true)
-  @Query("UPDATE FocusRecordJpaEntity f SET f.taskId = null, f.taskLinkLocked = false WHERE f.taskId = :taskId")
+  @Query("UPDATE FocusRecordJpaEntity f SET f.taskId = null WHERE f.taskId = :taskId")
   void nullifyTaskId(@Param("taskId") UUID taskId);
 
   @Modifying(clearAutomatically = true, flushAutomatically = true)
-  @Query("UPDATE FocusRecordJpaEntity f SET f.taskId = null, f.taskLinkLocked = false WHERE f.taskId IN :taskIds")
+  @Query("UPDATE FocusRecordJpaEntity f SET f.taskId = null WHERE f.taskId IN :taskIds")
   void nullifyTaskIdIn(@Param("taskIds") Collection<UUID> taskIds);
+
+  @Query("""
+      SELECT COUNT(f) > 0
+      FROM FocusRecordJpaEntity f
+      WHERE f.userId = :userId
+        AND f.inventoryItemId IS NULL
+        AND f.startTime < :endTime
+        AND f.endTime > :startTime
+        AND (:excludedRecordId IS NULL OR f.id <> :excludedRecordId)
+      """)
+  boolean existsOverlappingProductiveRecord(
+      @Param("userId") UUID userId,
+      @Param("startTime") LocalDateTime startTime,
+      @Param("endTime") LocalDateTime endTime,
+      @Param("excludedRecordId") UUID excludedRecordId);
 
   Page<FocusRecordJpaEntity> findAllByFocusActivityIdOrderByStartTimeDesc(UUID focusActivityId, Pageable pageable);
 

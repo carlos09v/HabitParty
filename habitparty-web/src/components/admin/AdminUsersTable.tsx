@@ -469,6 +469,7 @@ export function AdminUsersTable({
           value: searchInput,
           onChange: setSearchInput,
           placeholder: t("searchPlaceholder"),
+          maxLength: 100,
         }}
         leftActions={
           <FilterTabStrip

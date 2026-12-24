@@ -49,26 +49,36 @@ public class PaymentEventPersistenceAdapter implements PaymentEventRepository {
     var existingOpt = repository.findByStripeEventId(stripeEventId);
     if (existingOpt.isPresent()) {
       ProcessedPaymentEventJpaEntity existing = existingOpt.get();
-      if (existing.getStatus() == PaymentEventStatus.FAILED) {
+      PaymentEventStatus existingStatus = existing.getStatus();
+
+      // Nunca rebaixa um evento já concluído (PROCESSED) para FAILED ou IGNORED.
+      if (existingStatus == PaymentEventStatus.PROCESSED) {
+        if (existing.getUserId() == null && userId != null) {
+          existing.setUserId(userId);
+          repository.saveAndFlush(existing);
+        }
+        return;
+      }
+
+      // Se outro worker detém o lock (PROCESSING), uma falha tardia (FAILED) de TX revertida não sobrescreve.
+      if (existingStatus == PaymentEventStatus.PROCESSING && targetStatus == PaymentEventStatus.FAILED) {
+        return;
+      }
+
+      if (existingStatus == PaymentEventStatus.FAILED
+          || existingStatus == PaymentEventStatus.PROCESSING) {
         existing.setEventType(eventType);
-        existing.setUserId(userId);
+        existing.setUserId(userId != null ? userId : existing.getUserId());
         existing.setStatus(targetStatus);
         existing.setErrorMessage(errorMessage);
         existing.setProcessedAt(LocalDateTime.now());
         repository.saveAndFlush(existing);
         return;
       }
-      boolean changed = false;
+
+      // existingStatus == IGNORED: nunca rebaixa para FAILED; apenas completa userId se ausente.
       if (existing.getUserId() == null && userId != null) {
         existing.setUserId(userId);
-        changed = true;
-      }
-      if (existing.getStatus() != targetStatus && targetStatus == PaymentEventStatus.IGNORED) {
-        existing.setStatus(targetStatus);
-        existing.setErrorMessage(errorMessage);
-        changed = true;
-      }
-      if (changed) {
         repository.saveAndFlush(existing);
       }
       return;
@@ -97,7 +107,7 @@ public class PaymentEventPersistenceAdapter implements PaymentEventRepository {
         userId,
         stripeEventId,
         eventType,
-        PaymentEventStatus.PROCESSED.name(),
+        PaymentEventStatus.PROCESSING.name(),
         now);
     if (inserted > 0) {
       return true;
@@ -107,7 +117,7 @@ public class PaymentEventPersistenceAdapter implements PaymentEventRepository {
         eventType,
         userId,
         PaymentEventStatus.FAILED,
-        PaymentEventStatus.PROCESSED,
+        PaymentEventStatus.PROCESSING,
         now);
     return reclaimed > 0;
   }

@@ -54,7 +54,7 @@ public record SocialUserSummary(
     int achPoints = user.getStats() != null ? user.getStats().getAchievementPoints() : 0;
     return new SocialUserSummary(
         user.getId(),
-        user.getFullName(),
+        canViewProfile ? user.getFullName() : null,
         user.getUsername(),
         user.getProfilePhotoUrl().orElse(null),
         canViewProfile ? user.getBio().orElse(null) : null,
@@ -63,7 +63,7 @@ public record SocialUserSummary(
         user.getAvatarPreset().orElse(null),
         user.isPremium(),
         user.isFounder(),
-        user.isEmailVerified(),
+        isSelf && user.isEmailVerified(),
         canViewProfile ? UtcDateTimeMapper.toUtcOffsetDateTime(user.getCreatedAt()) : null,
         maskStats ? null : user.getCurrentLevel().getTitle(),
         maskStats ? 0 : user.getTotalXp(),
@@ -71,9 +71,9 @@ public record SocialUserSummary(
         maskStats ? 0 : user.getHighestStreak(),
         !canViewAchievements ? 0 : achPoints,
         user.getProfileVisibility(),
-        user.getStatsVisibility(),
-        user.getAchievementsVisibility(),
-        user.getFriendRequestPolicy(),
+        canViewProfile ? user.getStatsVisibility() : null,
+        canViewProfile ? user.getAchievementsVisibility() : null,
+        canViewProfile ? user.getFriendRequestPolicy() : null,
         includeFriendCode ? user.getFriendCode() : null);
   }
 

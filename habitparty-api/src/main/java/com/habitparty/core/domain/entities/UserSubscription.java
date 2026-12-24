@@ -1,5 +1,6 @@
 package com.habitparty.core.domain.entities;
 
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
@@ -15,7 +16,9 @@ public class UserSubscription {
   private SubscriptionStatus subscriptionStatus;
   private LocalDateTime subscriptionEndsAt;
   private LocalDateTime prepaidEndsAt;
+  private int prepaidDaysBonus;
   private boolean cancelAtPeriodEnd;
+  private Instant lastStripeEventCreatedAt;
   private LocalDateTime updatedAt;
 
   public UserSubscription(
@@ -173,10 +176,13 @@ public class UserSubscription {
     }
 
     if (endsAt != null) {
-      if (this.prepaidEndsAt != null && this.prepaidEndsAt.isAfter(endsAt)) {
+      LocalDateTime stripeWithBonus = this.prepaidDaysBonus > 0
+          ? endsAt.plusDays(this.prepaidDaysBonus)
+          : endsAt;
+      if (this.prepaidEndsAt != null && this.prepaidEndsAt.isAfter(stripeWithBonus)) {
         this.subscriptionEndsAt = this.prepaidEndsAt;
       } else {
-        this.subscriptionEndsAt = endsAt;
+        this.subscriptionEndsAt = stripeWithBonus;
       }
     }
     this.isPremium = true;
@@ -202,21 +208,22 @@ public class UserSubscription {
     LocalDateTime newEndsAt = baseDate.plusDays(days);
     this.subscriptionEndsAt = newEndsAt;
 
-    // Se já houver ciclo recorrente Stripe em aberto, o saldo pré-pago Pix protege APENAS os dias
-    // efetivamente pagos via Pix — nunca converte o ciclo recorrente em saldo pré-pago irrevogável.
+    // Se já houver ciclo recorrente Stripe em aberto, registra os dias Pix em prepaidDaysBonus
+    // (preservados em syncActiveSubscription sem transformar dias Stripe em saldo pré-pago irrevogável)
+    // e mantém prepaidEndsAt ancorado apenas ao bônus local e cancelAtPeriodEnd da assinatura Stripe.
     if (hasRecurringStripeCycle) {
+      this.prepaidDaysBonus = Math.max(0, this.prepaidDaysBonus) + days;
       LocalDateTime prepaidBase = (this.prepaidEndsAt != null && this.prepaidEndsAt.isAfter(now))
           ? this.prepaidEndsAt
           : now;
       this.prepaidEndsAt = prepaidBase.plusDays(days);
     } else {
       this.prepaidEndsAt = newEndsAt;
+      this.prepaidDaysBonus = 0;
+      this.cancelAtPeriodEnd = false;
     }
 
     this.subscriptionStatus = SubscriptionStatus.ACTIVE;
-    if (!hasActiveRecurringSubscription()) {
-      this.cancelAtPeriodEnd = false;
-    }
     this.isPremium = true;
     this.updatedAt = now;
   }
@@ -225,6 +232,14 @@ public class UserSubscription {
     LocalDateTime now = LocalDateTime.now();
     this.subscriptionStatus = SubscriptionStatus.CANCELED;
     this.cancelAtPeriodEnd = false;
+    if (this.prepaidDaysBonus > 0) {
+      // Converte dias Pix acumulados sobre ciclo Stripe em saldo pré-pago concreto ao encerrar a recorrência
+      LocalDateTime bonusEnds = now.plusDays(this.prepaidDaysBonus);
+      if (this.prepaidEndsAt == null || bonusEnds.isAfter(this.prepaidEndsAt)) {
+        this.prepaidEndsAt = bonusEnds;
+      }
+      this.prepaidDaysBonus = 0;
+    }
     if (hasActivePrepaidBalance(now)) {
       this.subscriptionEndsAt = this.prepaidEndsAt;
       this.isPremium = true;
@@ -244,6 +259,13 @@ public class UserSubscription {
     this.cancelAtPeriodEnd = false;
     if (this.subscriptionStatus == SubscriptionStatus.CANCELED) {
       this.stripeSubscriptionId = null;
+      if (this.prepaidDaysBonus > 0) {
+        LocalDateTime bonusEnds = now.plusDays(this.prepaidDaysBonus);
+        if (this.prepaidEndsAt == null || bonusEnds.isAfter(this.prepaidEndsAt)) {
+          this.prepaidEndsAt = bonusEnds;
+        }
+        this.prepaidDaysBonus = 0;
+      }
     }
     if (hasActivePrepaidBalance(now)) {
       this.subscriptionEndsAt = this.prepaidEndsAt;
@@ -254,6 +276,32 @@ public class UserSubscription {
       if (this.subscriptionEndsAt != null && this.subscriptionEndsAt.isAfter(now)) {
         this.subscriptionEndsAt = now;
       }
+    }
+    this.updatedAt = now;
+  }
+
+  /**
+   * Revoga imediatamente TODO o acesso Premium (incluindo saldo pré-pago de Pix e bônus pendente)
+   * em caso de reembolso integral ({@code charge.refunded}) ou disputa/chargeback
+   * ({@code charge.dispute.created}).
+   */
+  public void revokeOnRefundOrDispute() {
+    revokeOnRefundOrDispute(false);
+  }
+
+  public void revokeOnRefundOrDispute(boolean revokeFounder) {
+    LocalDateTime now = LocalDateTime.now();
+    this.isPremium = false;
+    this.subscriptionStatus = SubscriptionStatus.CANCELED;
+    this.stripeSubscriptionId = null;
+    this.prepaidEndsAt = null;
+    this.prepaidDaysBonus = 0;
+    this.cancelAtPeriodEnd = false;
+    if (this.subscriptionEndsAt != null && this.subscriptionEndsAt.isAfter(now)) {
+      this.subscriptionEndsAt = now;
+    }
+    if (revokeFounder) {
+      this.isFounder = false;
     }
     this.updatedAt = now;
   }
@@ -269,6 +317,14 @@ public class UserSubscription {
   public void setPrepaidEndsAt(LocalDateTime prepaidEndsAt) {
     this.prepaidEndsAt = prepaidEndsAt;
     this.updatedAt = LocalDateTime.now();
+  }
+
+  public int getPrepaidDaysBonus() {
+    return prepaidDaysBonus;
+  }
+
+  public void setPrepaidDaysBonus(int prepaidDaysBonus) {
+    this.prepaidDaysBonus = Math.max(0, prepaidDaysBonus);
   }
 
   public boolean isCancelAtPeriodEnd() {
@@ -344,6 +400,14 @@ public class UserSubscription {
       this.prepaidEndsAt = subscriptionEndsAt;
     }
     this.updatedAt = LocalDateTime.now();
+  }
+
+  public Instant getLastStripeEventCreatedAt() {
+    return lastStripeEventCreatedAt;
+  }
+
+  public void setLastStripeEventCreatedAt(Instant lastStripeEventCreatedAt) {
+    this.lastStripeEventCreatedAt = lastStripeEventCreatedAt;
   }
 
   public LocalDateTime getUpdatedAt() {

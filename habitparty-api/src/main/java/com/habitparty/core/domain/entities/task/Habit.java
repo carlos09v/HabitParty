@@ -177,17 +177,9 @@ public non-sealed class Habit extends Task {
   @Override
   public TaskReward calculateReward(LocalDate referenceDate) {
     // 1. Define a recompensa base pela Importância
-    int baseXp = switch (this.importanceType) {
-      case LOW -> 5;
-      case NORMAL -> 10;
-      case HIGH -> 25;
-    };
-    
-    BigDecimal baseCoins = switch (this.importanceType) {
-      case LOW -> new BigDecimal("0.75");
-      case NORMAL -> new BigDecimal("1.75");
-      case HIGH -> new BigDecimal("3.75");
-    };
+    TaskReward base = calculateBaseReward();
+    int baseXp = base.xp();
+    BigDecimal baseCoins = base.coins();
 
     // 2. Multiplicadores baseados no tipo de ciclo
     int habitFormedThreshold = switch (this.resetCounter) {
@@ -197,13 +189,16 @@ public non-sealed class Habit extends Task {
     };
 
     int adaptationThreshold = habitFormedThreshold / 3;
+    // Na primeira conclusão do novo ciclo calcula o tier do próximo streak (+1);
+    // repetições no mesmo ciclo (ex.: clique #2 do dia/semana) preservam o streak já atingido.
     int effectiveStreak = getEffectiveStreak(referenceDate);
+    int streakForTier = isInSameCycle(referenceDate) ? effectiveStreak : effectiveStreak + 1;
 
     // 2. Aplica o decaimento baseado no Streak efetivo
     BigDecimal multiplier = BigDecimal.ONE;
-    if (effectiveStreak >= habitFormedThreshold) {
+    if (streakForTier >= habitFormedThreshold) {
       multiplier = HALF_RATE; // Hábito formado: paga metade
-    } else if (effectiveStreak >= adaptationThreshold) {
+    } else if (streakForTier >= adaptationThreshold) {
       multiplier = ADAPTATION_RATE; // Adaptação: paga 75%
     }
 
@@ -219,6 +214,26 @@ public non-sealed class Habit extends Task {
     }
     
     return new TaskReward(finalXp, finalCoins);
+  }
+
+  private TaskReward calculateBaseReward() {
+    int baseXp = switch (this.importanceType) {
+      case LOW -> 5;
+      case NORMAL -> 10;
+      case HIGH -> 25;
+    };
+    BigDecimal baseCoins = switch (this.importanceType) {
+      case LOW -> new BigDecimal("0.75");
+      case NORMAL -> new BigDecimal("1.75");
+      case HIGH -> new BigDecimal("3.75");
+    };
+    return new TaskReward(baseXp, baseCoins);
+  }
+
+  @Override
+  public TaskReward calculatePenalty(LocalDate referenceDate) {
+    // Penalidade de hábito negativo sempre usa o valor base (não é suavizada pelo decaimento de streak alto)
+    return calculateHalfPenalty(calculateBaseReward());
   }
 
   @Override

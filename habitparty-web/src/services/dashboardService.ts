@@ -46,6 +46,7 @@ export interface DashboardCoreData {
   user: DashboardUserSummary | null;
   timeZone?: string | null;
   locale: AppLocale;
+  hasPartialLoadError?: boolean;
 }
 
 export interface DashboardEconomyData {
@@ -205,20 +206,29 @@ async function getDashboardFocusRecords(): Promise<FocusRecordResponseDTO[]> {
   return records;
 }
 
-export async function getDashboardTransactions(): Promise<
-  TransactionHistoryDTO[]
-> {
+async function getDashboardTransactionsWithStatus(): Promise<{
+  transactions: TransactionHistoryDTO[];
+  error: boolean;
+}> {
   const token = await getServerAuthToken();
   if (!token) {
-    return [];
+    return { transactions: [], error: false };
   }
 
   try {
-    return await fetchDashboardTransactionsCached();
+    const transactions = await fetchDashboardTransactionsCached();
+    return { transactions, error: false };
   } catch (err) {
     console.error("[DashboardService:getDashboardTransactions]", err);
-    return [];
+    return { transactions: [], error: true };
   }
+}
+
+export async function getDashboardTransactions(): Promise<
+  TransactionHistoryDTO[]
+> {
+  const { transactions } = await getDashboardTransactionsWithStatus();
+  return transactions;
 }
 
 /**
@@ -231,7 +241,7 @@ export async function getDashboardCoreData(
   const [
     allBoards,
     user,
-    rawTransactions,
+    transactionsResult,
     rawFocusActivities,
     rawFocusRecords,
     locale,
@@ -239,12 +249,13 @@ export async function getDashboardCoreData(
   ] = await Promise.all([
     fetchAllWorkspacesBoards(),
     getCurrentUser(),
-    getDashboardTransactions(),
+    getDashboardTransactionsWithStatus(),
     getRawFocusActivities(),
     getDashboardFocusRecords(),
     getRequestLocale(),
     getUserTimezoneCookie(),
   ]);
+  const rawTransactions = transactionsResult.transactions;
 
   const isPremium = user?.isPremium ?? false;
   const workspacesFromBoards = allBoards.map((board) => ({
@@ -362,6 +373,7 @@ export async function getDashboardCoreData(
     user: userSummary,
     timeZone: resolvedTimeZone,
     locale,
+    hasPartialLoadError: transactionsResult.error,
   };
 }
 

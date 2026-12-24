@@ -97,6 +97,6 @@ class JwtAdapterTest {
 
     String token = clockedAdapter.generateToken(user);
     Instant expiresAt = JWT.decode(token).getExpiresAtAsInstant();
-    assertEquals(fixedNow.plus(30, ChronoUnit.MINUTES), expiresAt);
+    assertEquals(fixedNow.plus(15, ChronoUnit.MINUTES), expiresAt);
   }
 }

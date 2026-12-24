@@ -7,12 +7,16 @@ import java.util.Locale;
 import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import com.habitparty.application.ports.OAuthIdentityProviderPort;
 import com.habitparty.application.ports.PasswordHasherPort;
 import com.habitparty.application.ports.RefreshTokenRepository;
 import com.habitparty.application.ports.TokenPort;
+import com.habitparty.application.ports.UserAuthStatePort;
 import com.habitparty.application.ports.UserRepository;
 import com.habitparty.core.domain.entities.AuthTokens;
 import com.habitparty.core.domain.entities.User;
@@ -28,6 +32,12 @@ public class GoogleSignInUseCase {
   private final RefreshTokenRepository refreshTokenRepository;
   private final OAuthIdentityProviderPort oAuthIdentityProviderPort;
   private final Clock clock;
+  private UserAuthStatePort userAuthStatePort;
+
+  @Autowired(required = false)
+  public void setUserAuthStatePort(@Nullable UserAuthStatePort userAuthStatePort) {
+    this.userAuthStatePort = userAuthStatePort;
+  }
 
   public GoogleSignInUseCase(
       UserRepository userRepository,
@@ -78,27 +88,51 @@ public class GoogleSignInUseCase {
     User user = userRepository.findByEmail(emailNormalized)
         .map(existing -> {
           boolean needsSave = false;
+          boolean revokedOldSessions = false;
           if (!existing.isEmailVerified()) {
             // Anti-pre-hijacking: uma conta previamente cadastrada sem verificação de e-mail pode ter sido
             // criada por um atacante com senha própria; ao autenticar via Google verificado, invalidamos
-            // a senha local não verificada e revogamos eventuais sessões antigas.
+            // a senha local não verificada, incrementamos tokenVersion e revogamos eventuais sessões antigas.
             existing.verifyEmail();
             existing.updatePassword(passwordHasher.encode(UUID.randomUUID().toString()));
             existing.setHasPassword(false);
+            existing.incrementTokenVersion();
             refreshTokenRepository.revokeAllByUserId(existing.getId());
             needsSave = true;
+            revokedOldSessions = true;
           }
           // Limpa data de nascimento fictícia legada (2000-01-01) para permitir preenchimento pelo usuário
           if (LocalDate.of(2000, 1, 1).equals(existing.getBirthDate())) {
             existing.setBirthDate(null);
             needsSave = true;
           }
-          return needsSave ? userRepository.save(existing) : existing;
+          User result = needsSave ? userRepository.save(existing) : existing;
+          if (revokedOldSessions) {
+            evictAuthStateAfterCommit(existing.getId());
+          }
+          return result;
         })
         .orElseGet(() -> createGoogleUser(profile, emailNormalized, timezone));
 
     // 3. Limita sessões ativas e emite Access Token + Refresh Token
     return AuthSessionIssuer.issueSession(user, tokenPort, refreshTokenRepository);
+  }
+
+  private void evictAuthStateAfterCommit(UUID userId) {
+    if (userAuthStatePort == null || userId == null) {
+      return;
+    }
+    if (TransactionSynchronizationManager.isActualTransactionActive()
+        && TransactionSynchronizationManager.isSynchronizationActive()) {
+      TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+        @Override
+        public void afterCommit() {
+          userAuthStatePort.evict(userId);
+        }
+      });
+    } else {
+      userAuthStatePort.evict(userId);
+    }
   }
 
   private User createGoogleUser(OAuthUserProfile profile, String emailNormalized, String timezone) {

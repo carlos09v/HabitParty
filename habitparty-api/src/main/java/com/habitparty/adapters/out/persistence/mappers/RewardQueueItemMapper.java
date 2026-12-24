@@ -1,39 +1,30 @@
 package com.habitparty.adapters.out.persistence.mappers;
 
-import org.springframework.stereotype.Component;
+import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
+import org.mapstruct.MappingTarget;
+import org.mapstruct.ReportingPolicy;
 
 import com.habitparty.adapters.out.persistence.entities.RewardQueueItemJpaEntity;
 import com.habitparty.core.domain.entities.reward.RewardQueueItem;
 
-@Component
-public class RewardQueueItemMapper {
+@Mapper(
+    componentModel = "spring",
+    uses = MapStructOptionalSupport.class,
+    unmappedTargetPolicy = ReportingPolicy.IGNORE)
+public interface RewardQueueItemMapper {
 
-  public RewardQueueItemJpaEntity toEntity(RewardQueueItem domain) {
-    return RewardQueueItemJpaEntity.builder()
-        .id(domain.getId())
-        .userId(domain.getUserId())
-        .rewardId(domain.getRewardId())
-        .title(domain.getTitle())
-        .url(domain.getUrl().orElse(null))
-        .completed(domain.isCompleted())
-        .trackTime(domain.isTrackTime())
-        .completedAt(domain.getCompletedAt().orElse(null))
-        .orderIndex(domain.getOrderIndex())
-        .createdAt(domain.getCreatedAt())
-        .build();
-  }
+  RewardQueueItemJpaEntity toEntity(RewardQueueItem domain);
 
-  public void updateEntityFromDomain(RewardQueueItemJpaEntity entity, RewardQueueItem domain) {
-    entity.setRewardId(domain.getRewardId());
-    entity.setTitle(domain.getTitle());
-    entity.setUrl(domain.getUrl().orElse(null));
-    entity.setCompleted(domain.isCompleted());
-    entity.setTrackTime(domain.isTrackTime());
-    entity.setCompletedAt(domain.getCompletedAt().orElse(null));
-    entity.setOrderIndex(domain.getOrderIndex());
-  }
+  @Mapping(target = "id", ignore = true)
+  @Mapping(target = "userId", ignore = true)
+  @Mapping(target = "createdAt", ignore = true)
+  void updateEntityFromDomain(@MappingTarget RewardQueueItemJpaEntity entity, RewardQueueItem domain);
 
-  public RewardQueueItem toDomain(RewardQueueItemJpaEntity entity) {
+  default RewardQueueItem toDomain(RewardQueueItemJpaEntity entity) {
+    if (entity == null) {
+      return null;
+    }
     return new RewardQueueItem(
         entity.getId(),
         entity.getUserId(),

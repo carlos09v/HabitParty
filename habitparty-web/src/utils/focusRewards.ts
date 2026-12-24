@@ -225,6 +225,8 @@ export function calculateFocusRewardEstimate(
   const safePomos = Math.max(0, Math.floor(completedPomos));
   let xpTimes30 = 0;
   let coinsCentsTimes30 = 0;
+  let scaleNumerator = 1;
+  let scaleDenominator = 1;
   let notice: EstimatedRewardNotice | undefined;
 
   // Alerta de Teto de minutos por sessão
@@ -253,17 +255,27 @@ export function calculateFocusRewardEstimate(
       typeof pomoTargetMinutes === "number" && pomoTargetMinutes > 0
         ? Math.floor(pomoTargetMinutes)
         : undefined;
+    const configuredPomoMinutes =
+      safeTarget !== undefined ? safePomos * safeTarget : -1;
     const hasOvertimeBreakdown =
-      safeTarget !== undefined && effectiveMinutes > safePomos * safeTarget;
-    const configuredMinutes = hasOvertimeBreakdown
-      ? safePomos * safeTarget
-      : effectiveMinutes;
+      configuredPomoMinutes > 0 && effectiveMinutes > configuredPomoMinutes;
+    const configuredMinutes =
+      configuredPomoMinutes > 0 ? configuredPomoMinutes : safeDuration;
     const overtimeMinutes = hasOvertimeBreakdown
-      ? effectiveMinutes - configuredMinutes
+      ? effectiveMinutes - configuredPomoMinutes
       : 0;
-    const minutesPerPomo = hasOvertimeBreakdown
-      ? safeTarget
-      : Math.floor(effectiveMinutes / safePomos);
+    const minutesPerPomo =
+      safeTarget !== undefined
+        ? safeTarget
+        : Math.floor(safeDuration / safePomos);
+
+    if (configuredPomoMinutes > 0 && effectiveMinutes < configuredPomoMinutes) {
+      scaleNumerator = effectiveMinutes;
+      scaleDenominator = configuredPomoMinutes;
+    } else if (configuredPomoMinutes <= 0 && safeDuration > effectiveMinutes) {
+      scaleNumerator = effectiveMinutes;
+      scaleDenominator = safeDuration;
+    }
 
     if (minutesPerPomo < FOCUS_REWARD_RULES.ANTI_EXPLOIT_THRESHOLD_MINUTES) {
       // Anti-exploit: muitos ciclos para pouco tempo
@@ -376,10 +388,13 @@ export function calculateFocusRewardEstimate(
   }
 
   const denominator = 120 * effectiveMinutes;
-  const xp = divideHalfUpInt(xpTimes30 * weightedMinutesTimes4, denominator);
+  const xp = divideHalfUpInt(
+    xpTimes30 * weightedMinutesTimes4 * scaleNumerator,
+    denominator * scaleDenominator,
+  );
   const coinsCents = divideHalfUpInt(
-    coinsCentsTimes30 * weightedMinutesTimes4,
-    denominator,
+    coinsCentsTimes30 * weightedMinutesTimes4 * scaleNumerator,
+    denominator * scaleDenominator,
   );
 
   return { xp, coins: coinsCents / 100, notice };

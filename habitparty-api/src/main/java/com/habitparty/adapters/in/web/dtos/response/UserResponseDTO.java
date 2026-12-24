@@ -77,7 +77,8 @@ public record UserResponseDTO(
         UserFocusPreferencesResponseDTO focusPreferences,
         OnboardingGuideResponseDTO onboardingGuide,
         List<String> hiddenWelcomeCards,
-        boolean autoUpgradeEffortOnComplete) {
+        boolean autoUpgradeEffortOnComplete,
+        boolean hasCancelableStripeSubscription) {
     public static UserResponseDTO fromDomain(User user) {
         return fromDomain(user, user.getCurrentStreak());
     }
@@ -153,6 +154,7 @@ public record UserResponseDTO(
                 UserFocusPreferencesResponseDTO.fromDomain(user.getFocusPreferences()),
                 OnboardingGuideResponseDTO.fromDomain(user.getOnboardingGuide()),
                 user.getHiddenWelcomeCards(),
-                user.isAutoUpgradeEffortOnComplete());
+                user.isAutoUpgradeEffortOnComplete(),
+                user.hasCancelableStripeSubscription());
     }
 }

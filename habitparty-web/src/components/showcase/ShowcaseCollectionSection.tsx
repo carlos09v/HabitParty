@@ -30,6 +30,7 @@ interface ShowcaseCollectionSectionProps {
   artifacts: ArtifactItemResponseDTO[];
   highlights: ProfileHighlightResponseDTO[];
   isVisitorMode: boolean;
+  canViewStats?: boolean;
   activeCollection?: ShowcaseCollectionTabId;
   onSelectCollection?: (tab: ShowcaseCollectionTabId) => void;
   onPinAchievement?: (achievement: AchievementItemResponseDTO) => void;
@@ -55,6 +56,7 @@ export function ShowcaseCollectionSection({
   artifacts,
   highlights,
   isVisitorMode,
+  canViewStats = true,
   activeCollection,
   onSelectCollection,
   onPinAchievement = noop,
@@ -219,6 +221,7 @@ export function ShowcaseCollectionSection({
             achievements={achievements}
             highlights={highlights}
             isVisitorMode={isVisitorMode}
+            canViewStats={canViewStats}
             isPanelActive={isPanelActive && currentTab === "achievements"}
             onPinAchievement={onPinAchievement}
             onUnpinAchievement={onUnpinAchievement}

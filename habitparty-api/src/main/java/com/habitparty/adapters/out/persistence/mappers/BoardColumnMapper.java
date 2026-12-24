@@ -1,39 +1,29 @@
 package com.habitparty.adapters.out.persistence.mappers;
 
-import org.springframework.stereotype.Component;
+import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
+import org.mapstruct.MappingTarget;
+import org.mapstruct.ReportingPolicy;
 
 import com.habitparty.adapters.out.persistence.entities.BoardColumnJpaEntity;
 import com.habitparty.core.domain.entities.BoardColumn;
 
-@Component
-public class BoardColumnMapper {
+@Mapper(
+    componentModel = "spring",
+    uses = MapStructOptionalSupport.class,
+    unmappedTargetPolicy = ReportingPolicy.IGNORE)
+public interface BoardColumnMapper {
 
-  public BoardColumnJpaEntity toEntity(BoardColumn domain) {
-    return BoardColumnJpaEntity.builder()
-        .id(domain.getId())
-        .userId(domain.getUserId())
-        .workspaceId(domain.getWorkspaceId())
-        .isVisible(domain.isVisible())
-        .includeInFocus(domain.isIncludeInFocus())
-        .linkedFocusActivityId(domain.getLinkedFocusActivityId())
-        .name(domain.getName())
-        .icon(domain.getIcon().orElse(null))
-        .orderIndex(domain.getOrderIndex())
-        .build();
-  }
+  @Mapping(source = "visible", target = "isVisible")
+  BoardColumnJpaEntity toEntity(BoardColumn domain);
 
-  public void updateEntityFromDomain(BoardColumnJpaEntity entity, BoardColumn domain) {
-    entity.setUserId(domain.getUserId());
-    entity.setWorkspaceId(domain.getWorkspaceId());
-    entity.setVisible(domain.isVisible());
-    entity.setIncludeInFocus(domain.isIncludeInFocus());
-    entity.setLinkedFocusActivityId(domain.getLinkedFocusActivityId());
-    entity.setName(domain.getName());
-    entity.setIcon(domain.getIcon().orElse(null));
-    entity.setOrderIndex(domain.getOrderIndex());
-  }
+  @Mapping(target = "id", ignore = true)
+  void updateEntityFromDomain(@MappingTarget BoardColumnJpaEntity entity, BoardColumn domain);
 
-  public BoardColumn toDomain(BoardColumnJpaEntity entity) {
+  default BoardColumn toDomain(BoardColumnJpaEntity entity) {
+    if (entity == null) {
+      return null;
+    }
     return new BoardColumn(
         entity.getId(),
         entity.getUserId(),

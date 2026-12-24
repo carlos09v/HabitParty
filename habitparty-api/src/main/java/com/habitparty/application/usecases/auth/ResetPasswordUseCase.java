@@ -1,12 +1,17 @@
 package com.habitparty.application.usecases.auth;
 
+import java.util.UUID;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import com.habitparty.application.ports.PasswordHasherPort;
 import com.habitparty.application.ports.RefreshTokenRepository;
+import com.habitparty.application.ports.UserAuthStatePort;
 import com.habitparty.application.ports.UserRepository;
 import com.habitparty.application.ports.UserTokenRepository;
 import com.habitparty.core.domain.entities.User;
@@ -21,6 +26,12 @@ public class ResetPasswordUseCase {
   private final UserRepository userRepository;
   private final PasswordHasherPort passwordHasher;
   private final RefreshTokenRepository refreshTokenRepository;
+  private UserAuthStatePort userAuthStatePort;
+
+  @Autowired(required = false)
+  public void setUserAuthStatePort(@Nullable UserAuthStatePort userAuthStatePort) {
+    this.userAuthStatePort = userAuthStatePort;
+  }
 
   public ResetPasswordUseCase(
       UserTokenRepository tokenRepository,
@@ -47,7 +58,7 @@ public class ResetPasswordUseCase {
       throw new DomainValidationException("Token de recuperação inválido ou expirado.");
     }
 
-    UserToken token = tokenRepository.findByTokenAndType(rawToken.trim(), UserTokenType.PASSWORD_RESET)
+    UserToken token = tokenRepository.findByTokenAndTypeForUpdate(rawToken.trim(), UserTokenType.PASSWORD_RESET)
         .orElseThrow(() -> new DomainValidationException("Token de recuperação inválido ou expirado."));
 
     if (!token.isValid()) {
@@ -58,11 +69,12 @@ public class ResetPasswordUseCase {
       throw new DomainValidationException("A nova senha deve conter pelo menos uma letra maiúscula e um caractere especial (@$!%*?&#).");
     }
 
-    User user = userRepository.findById(token.getUserId())
+    User user = userRepository.findByIdForUpdate(token.getUserId())
         .orElseThrow(() -> new ResourceNotFoundException("Usuário não encontrado."));
 
     String newHashedPassword = passwordHasher.encode(rawPassword);
     user.updatePassword(newHashedPassword);
+    user.incrementTokenVersion();
     // Se o usuário redefiniu a senha clicando em um link enviado ao seu e-mail, confirma também a posse do e-mail
     user.verifyEmail();
     userRepository.save(user);
@@ -73,6 +85,24 @@ public class ResetPasswordUseCase {
     // Revoga todas as sessões ativas para encerrar eventuais acessos comprometidos
     if (refreshTokenRepository != null) {
       refreshTokenRepository.revokeAllByUserId(user.getId());
+    }
+    evictAuthStateAfterCommit(user.getId());
+  }
+
+  private void evictAuthStateAfterCommit(UUID userId) {
+    if (userAuthStatePort == null || userId == null) {
+      return;
+    }
+    if (TransactionSynchronizationManager.isActualTransactionActive()
+        && TransactionSynchronizationManager.isSynchronizationActive()) {
+      TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+        @Override
+        public void afterCommit() {
+          userAuthStatePort.evict(userId);
+        }
+      });
+    } else {
+      userAuthStatePort.evict(userId);
     }
   }
 }

@@ -5,16 +5,16 @@ import java.util.List;
 
 import com.fasterxml.jackson.annotation.JsonSetter;
 import com.fasterxml.jackson.annotation.Nulls;
-import com.habitparty.core.domain.entities.reward.MysteryBoxLootItem;
 import com.habitparty.core.domain.enums.DebtReferenceProfile;
 import com.habitparty.core.domain.enums.RewardCategory;
 import com.habitparty.core.domain.enums.RewardPackageLevel;
 import com.habitparty.core.domain.enums.RewardType;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 
 public record CreateRewardDTO(
@@ -29,7 +29,8 @@ public record CreateRewardDTO(
   String description,
 
   @NotNull(message = "O preço é obrigatório")
-  @Positive(message = "O preço deve ser maior que zero")
+  @DecimalMin(value = "0.01", message = "O preço deve ser de pelo menos 0.01")
+  @Digits(integer = 8, fraction = 2, message = "O preço deve ter no máximo 8 dígitos inteiros e 2 casas decimais")
   BigDecimal price,
 
   @JsonSetter(nulls = Nulls.SKIP) // Isso diz: se vier nulo ou vazio de forma estranha, ignore
@@ -45,9 +46,8 @@ public record CreateRewardDTO(
 
   Integer baseDurationMinutes,
 
-  @Valid
   @Size(max = 10, message = "A caixa misteriosa pode ter no máximo 10 itens")
-  List<MysteryBoxLootItem> lootItems,
+  List<@NotNull @Valid MysteryBoxLootItemRequestDTO> lootItems,
 
   DebtReferenceProfile debtReferenceProfile,
 
@@ -76,7 +76,7 @@ public record CreateRewardDTO(
       RewardType type,
       RewardPackageLevel packageLevel,
       Integer baseDurationMinutes,
-      List<MysteryBoxLootItem> lootItems) {
+      List<MysteryBoxLootItemRequestDTO> lootItems) {
     this(name, icon, description, price, category, tags, type, packageLevel, baseDurationMinutes, lootItems, null, null);
   }
 
@@ -90,7 +90,7 @@ public record CreateRewardDTO(
       RewardType type,
       RewardPackageLevel packageLevel,
       Integer baseDurationMinutes,
-      List<MysteryBoxLootItem> lootItems,
+      List<MysteryBoxLootItemRequestDTO> lootItems,
       DebtReferenceProfile debtReferenceProfile) {
     this(name, icon, description, price, category, tags, type, packageLevel, baseDurationMinutes, lootItems,
         debtReferenceProfile, null);

@@ -335,7 +335,7 @@ class SettingsProfileHistoryBackendRefactorTest {
     SocialUserSummary masked = SocialUserSummary.fromUserForViewer(target, 12, SocialRelationshipStatus.NONE);
     assertNull(masked.levelTitle());
     assertEquals(0, masked.totalXp());
-    assertTrue(masked.emailVerified());
+    assertFalse(masked.emailVerified());
 
     UserRepository userRepo = mock(UserRepository.class);
     FriendshipRepository friendshipRepo = mock(FriendshipRepository.class);

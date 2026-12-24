@@ -6,10 +6,13 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import com.habitparty.application.ports.PasswordHasherPort;
 import com.habitparty.application.ports.RefreshTokenRepository;
 import com.habitparty.application.ports.TokenPort;
+import com.habitparty.application.ports.UserAuthStatePort;
 import com.habitparty.application.ports.UserRepository;
 import com.habitparty.application.usecases.auth.AuthSessionIssuer;
 import com.habitparty.core.domain.entities.AuthTokens;
@@ -24,6 +27,12 @@ public class UpdateUserPasswordUseCase {
   private final PasswordHasherPort passwordHasher;
   private final RefreshTokenRepository refreshTokenRepository;
   private final TokenPort tokenPort;
+  private UserAuthStatePort userAuthStatePort;
+
+  @Autowired(required = false)
+  public void setUserAuthStatePort(@Nullable UserAuthStatePort userAuthStatePort) {
+    this.userAuthStatePort = userAuthStatePort;
+  }
 
   public UpdateUserPasswordUseCase(UserRepository port, PasswordHasherPort passwordHasher) {
     this(port, passwordHasher, null, null);
@@ -76,9 +85,11 @@ public class UpdateUserPasswordUseCase {
     // 2. Cria o Hash da nova senha
     String newHash = passwordHasher.encode(newPassword);
 
-    // 3. Atualiza no domínio, salva e revoga todas as sessões anteriores
+    // 3. Atualiza no domínio, incrementa tokenVersion, salva e revoga todas as sessões anteriores
     user.updatePassword(newHash);
+    user.incrementTokenVersion();
     User savedUser = port.save(user);
+    evictAuthStateAfterCommit(userId);
     if (refreshTokenRepository != null) {
       refreshTokenRepository.revokeAllByUserId(userId);
       if (tokenPort != null) {
@@ -86,5 +97,22 @@ public class UpdateUserPasswordUseCase {
       }
     }
     return null;
+  }
+
+  private void evictAuthStateAfterCommit(UUID userId) {
+    if (userAuthStatePort == null || userId == null) {
+      return;
+    }
+    if (TransactionSynchronizationManager.isActualTransactionActive()
+        && TransactionSynchronizationManager.isSynchronizationActive()) {
+      TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+        @Override
+        public void afterCommit() {
+          userAuthStatePort.evict(userId);
+        }
+      });
+    } else {
+      userAuthStatePort.evict(userId);
+    }
   }
 }

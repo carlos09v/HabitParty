@@ -1,16 +1,22 @@
 package com.habitparty.adapters.out.persistence.mappers;
 
-import org.springframework.stereotype.Component;
+import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
+import org.mapstruct.MappingTarget;
+import org.mapstruct.ReportingPolicy;
 
 import com.habitparty.adapters.out.persistence.entities.ChecklistItemJpaEntity;
 import com.habitparty.adapters.out.persistence.entities.TaskJpaEntity;
 import com.habitparty.adapters.out.persistence.repository.ChecklistItemProjection;
 import com.habitparty.core.domain.entities.task.ChecklistItem;
 
-@Component
-public class ChecklistItemMapper {
+@Mapper(componentModel = "spring", unmappedTargetPolicy = ReportingPolicy.IGNORE)
+public interface ChecklistItemMapper {
 
-  public ChecklistItem toDomain(ChecklistItemProjection projection) {
+  default ChecklistItem toDomain(ChecklistItemProjection projection) {
+    if (projection == null) {
+      return null;
+    }
     return new ChecklistItem(
         projection.id(),
         projection.taskId(),
@@ -21,7 +27,10 @@ public class ChecklistItemMapper {
         projection.autoCompleted());
   }
 
-  public ChecklistItem toDomain(ChecklistItemJpaEntity entity) {
+  default ChecklistItem toDomain(ChecklistItemJpaEntity entity) {
+    if (entity == null) {
+      return null;
+    }
     return new ChecklistItem(
         entity.getId(),
         entity.getTask().getId(),
@@ -32,22 +41,17 @@ public class ChecklistItemMapper {
         entity.isAutoCompleted());
   }
 
-  public ChecklistItemJpaEntity toEntity(ChecklistItem domain, TaskJpaEntity taskEntity) {
-    return ChecklistItemJpaEntity.builder()
-        .id(domain.getId())
-        .task(taskEntity)
-        .userId(domain.getUserId())
-        .name(domain.getName())
-        .isCompleted(domain.isCompleted())
-        .orderIndex(domain.getOrderIndex())
-        .autoCompleted(domain.isAutoCompleted())
-        .build();
-  }
+  @Mapping(source = "domain.id", target = "id")
+  @Mapping(source = "taskEntity", target = "task")
+  @Mapping(source = "domain.userId", target = "userId")
+  @Mapping(source = "domain.name", target = "name")
+  @Mapping(source = "domain.completed", target = "isCompleted")
+  @Mapping(source = "domain.orderIndex", target = "orderIndex")
+  @Mapping(source = "domain.autoCompleted", target = "autoCompleted")
+  ChecklistItemJpaEntity toEntity(ChecklistItem domain, TaskJpaEntity taskEntity);
 
-  public void updateEntityFromDomain(ChecklistItemJpaEntity entity, ChecklistItem domain) {
-    entity.setName(domain.getName());
-    entity.setCompleted(domain.isCompleted());
-    entity.setOrderIndex(domain.getOrderIndex());
-    entity.setAutoCompleted(domain.isAutoCompleted());
-  }
+  @Mapping(target = "id", ignore = true)
+  @Mapping(target = "task", ignore = true)
+  @Mapping(target = "userId", ignore = true)
+  void updateEntityFromDomain(@MappingTarget ChecklistItemJpaEntity entity, ChecklistItem domain);
 }

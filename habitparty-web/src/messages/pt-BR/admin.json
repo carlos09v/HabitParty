@@ -30,7 +30,8 @@
       "promoteDescriptionPrefix": "Deseja realmente promover",
       "promoteDescriptionTo": "a",
       "promoteRoleBadge": "Administrador",
-      "promoteDescriptionSuffix": "? Ele terá acesso a todas as métricas do sistema e gerenciamento de usuários."
+      "promoteDescriptionSuffix": "? Ele terá acesso a todas as métricas do sistema e gerenciamento de usuários.",
+      "sessionRevokedAuditNote": "As sessões ativas do usuário serão revogadas imediatamente e esta alteração ficará registrada na trilha de auditoria."
     }
   },
   "overview": {

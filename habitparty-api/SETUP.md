@@ -54,7 +54,7 @@ Instrução base: Atue como um Desenvolvedor Backend API. Ao executar esta skill
 
 1. Response DTO: Crie em adapters/in/web/dtos/response. Deve ser um record contendo o método estático public static EntidadeResponseDTO fromDomain(Entidade dominio). Nunca inclua dados sensíveis ou senhas.
 2. Controller: Crie a classe REST em adapters/in/web/controllers anotada com @RestController, @RequestMapping e @Validated (se lidar com listas).
-3. Regras de Endpoints: NUNCA devolva entidades de Domínio ou JPA diretamente, apenas Response DTOs. Respeite os HTTP Status (201 para POST, 204 para DELETE, 200 para GET). Para ações que dependem do usuário logado, extraia a identidade OBRIGATORIAMENTE via @RequestHeader("X-User-Id") UUID userIdLogado e não pela URL, para prevenir IDOR.
+3. Regras de Endpoints: NUNCA devolva entidades de Domínio ou JPA diretamente, apenas Response DTOs. Respeite os HTTP Status (201 para POST, 204 para DELETE, 200 para GET). Para ações que dependem do usuário logado, extraia a identidade exclusivamente do JWT autenticado via `@CurrentUserId UUID userIdLogado` (nunca por headers enviados pelo cliente como `X-User-Id` ou pela URL), para prevenir IDOR.
 
 Exemplo de Prompt de Atalho (Como usar no chat):
 `/create-web Reward. Endpoints: POST /rewards, GET /rewards, DELETE /rewards/{id}`

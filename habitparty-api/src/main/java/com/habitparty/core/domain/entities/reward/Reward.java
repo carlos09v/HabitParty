@@ -17,6 +17,7 @@ import com.habitparty.core.exceptions.DomainValidationException;
 
 public class Reward implements OwnedByUser {
   public static final int MAX_DEBT_DURATION_MINUTES = 1440;
+  public static final int MAX_COUPON_DURATION_MINUTES = 10080;
   private static final BigDecimal ZERO_MONEY = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
 
   private UUID id;
@@ -148,7 +149,9 @@ public class Reward implements OwnedByUser {
     this.debtReferenceProfile = category == RewardCategory.DEBT ? debtReferenceProfile : null;
     this.baseDurationMinutes = category == RewardCategory.DEBT
         ? normalizeDebtDurationMinutes(category, this.debtReferenceProfile, baseDurationMinutes)
-        : baseDurationMinutes;
+        : (type == RewardType.TIME_BASED
+            ? validateCouponDurationMinutes(baseDurationMinutes)
+            : baseDurationMinutes);
     this.packageLevel = packageLevel;
     this.lootItems = type == RewardType.MISTERY_BOX ? lootItems : null;
     if (category == RewardCategory.DEBT) {
@@ -211,9 +214,25 @@ public class Reward implements OwnedByUser {
     return baseDurationMinutes;
   }
 
+  public static Integer validateCouponDurationMinutes(Integer baseDurationMinutes) {
+    if (baseDurationMinutes == null) {
+      return null;
+    }
+    if (baseDurationMinutes <= 0 || baseDurationMinutes > MAX_COUPON_DURATION_MINUTES) {
+      throw new DomainValidationException(
+          "A duração do cupom deve ficar entre 1 e " + MAX_COUPON_DURATION_MINUTES + " minutos.");
+    }
+    return baseDurationMinutes;
+  }
+
+  public static final BigDecimal MIN_PRICE = new BigDecimal("0.01");
+
   public static void validatePrice(BigDecimal price) {
-    if (price == null || price.compareTo(BigDecimal.ZERO) <= 0) {
-      throw new DomainValidationException("O preço deve ser maior que zero.");
+    if (price == null || price.compareTo(MIN_PRICE) < 0) {
+      throw new DomainValidationException("O preço deve ser de pelo menos 0.01.");
+    }
+    if (price.stripTrailingZeros().scale() > 2) {
+      throw new DomainValidationException("O preço deve ter no máximo 2 casas decimais.");
     }
   }
 
@@ -300,7 +319,7 @@ public class Reward implements OwnedByUser {
         nextPackageLevel = newPackageLevel;
       }
       if (newBaseDurationMinutes != null) {
-        nextBaseDurationMinutes = newBaseDurationMinutes;
+        nextBaseDurationMinutes = validateCouponDurationMinutes(newBaseDurationMinutes);
       }
     } else if (nextType == RewardType.MISTERY_BOX) {
       nextBaseDurationMinutes = null;

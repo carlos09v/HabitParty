@@ -18,6 +18,13 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.header.writers.ContentSecurityPolicyHeaderWriter;
+import org.springframework.security.web.header.writers.DelegatingRequestMatcherHeaderWriter;
+import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
+import org.springframework.security.web.util.matcher.NegatedRequestMatcher;
+import org.springframework.security.web.util.matcher.OrRequestMatcher;
+import org.springframework.security.web.util.matcher.RequestMatcher;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
@@ -102,6 +109,7 @@ public class SecurityConfig {
     configuration.setAllowedOrigins(List.copyOf(origins));
     configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"));
     configuration.setAllowedHeaders(Arrays.asList("*"));
+    configuration.setExposedHeaders(List.of("Retry-After", "Content-Disposition"));
     configuration.setAllowCredentials(true);
     configuration.setMaxAge(3600L);
 
@@ -115,6 +123,25 @@ public class SecurityConfig {
     http
         .cors(cors -> cors.configurationSource(corsConfigurationSource()))
         .csrf(csrf -> csrf.disable())
+        .headers(headers -> {
+          headers.contentTypeOptions(opt -> {});
+          headers.frameOptions(frame -> frame.deny());
+          headers.referrerPolicy(ref -> ref.policy(ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN));
+          headers.permissionsPolicyHeader(policy -> policy.policy("camera=(), microphone=(), geolocation=(), payment=()"));
+          headers.httpStrictTransportSecurity(hsts -> hsts
+              .includeSubDomains(true)
+              .maxAgeInSeconds(31536000));
+          if (!swaggerPublic) {
+            RequestMatcher swaggerMatcher = new OrRequestMatcher(
+                Arrays.stream(SWAGGER_PATHS)
+                    .map(PathPatternRequestMatcher::pathPattern)
+                    .toArray(RequestMatcher[]::new));
+            RequestMatcher nonSwaggerMatcher = new NegatedRequestMatcher(swaggerMatcher);
+            headers.addHeaderWriter(new DelegatingRequestMatcherHeaderWriter(
+                nonSwaggerMatcher,
+                new ContentSecurityPolicyHeaderWriter("default-src 'none'; frame-ancestors 'none'")));
+          }
+        })
         .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
         .exceptionHandling(ex -> ex
             .authenticationEntryPoint((request, response, authException) -> {
@@ -130,8 +157,9 @@ public class SecurityConfig {
                   new ErrorResponseDTO("Acesso Negado", "Você não tem permissão para acessar este recurso.")));
             }))
         .authorizeHttpRequests(auth -> {
-          // Healthcheck leve
-          auth.requestMatchers(HttpMethod.GET, "/health").permitAll();
+          // Healthcheck leve e probes Actuator (readiness/liveness públicos; info/metrics restritos a ADMIN)
+          auth.requestMatchers(HttpMethod.GET, "/health", "/actuator/health", "/actuator/health/**").permitAll();
+          auth.requestMatchers(HttpMethod.GET, "/actuator/info", "/actuator/metrics", "/actuator/metrics/**").hasRole("ADMIN");
 
           // Documentação OpenAPI / Swagger (pública somente se explicitamente habilitada; em produção restrita a ADMIN)
           if (swaggerPublic) {

@@ -208,7 +208,12 @@ public class UserStats {
     if (this.lastStreakDate != null && !streakDate.isAfter(this.lastStreakDate)) {
       return false;
     }
-    this.currentStreak += 1;
+    // Somente continua a ofensiva se for o dia imediatamente consecutivo; após hiato > 1 dia reinicia em 1
+    if (this.lastStreakDate != null && this.lastStreakDate.plusDays(1).equals(streakDate)) {
+      this.currentStreak += 1;
+    } else {
+      this.currentStreak = 1;
+    }
     if (this.currentStreak > this.highestStreak) {
       this.highestStreak = this.currentStreak;
     }

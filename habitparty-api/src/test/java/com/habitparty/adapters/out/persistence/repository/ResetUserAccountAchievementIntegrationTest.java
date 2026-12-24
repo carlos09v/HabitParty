@@ -13,14 +13,10 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.habitparty.adapters.out.persistence.entities.AchievementJpaEntity;
 import com.habitparty.application.ports.AchievementRepository;
-import com.habitparty.application.ports.RewardRepository;
-import com.habitparty.application.ports.TaskRepository;
-import com.habitparty.application.ports.TransactionHistoryRepository;
 import com.habitparty.application.ports.UserAchievementRepository;
 import com.habitparty.application.ports.UserRepository;
 import com.habitparty.application.ports.WorkspaceRepository;
@@ -57,15 +53,6 @@ class ResetUserAccountAchievementIntegrationTest {
 
   @Autowired
   private UserAchievementRepository userAchievementRepository;
-
-  @MockitoBean
-  private TaskRepository taskRepository;
-
-  @MockitoBean
-  private TransactionHistoryRepository transactionHistoryRepository;
-
-  @MockitoBean
-  private RewardRepository rewardRepository;
 
   @Test
   @DisplayName("Reset de métricas preserva totalWorkspacesCreated real e re-desbloqueia WORKSPACE_ARCHITECT no banco")

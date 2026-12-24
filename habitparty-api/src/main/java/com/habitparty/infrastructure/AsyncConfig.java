@@ -1,7 +1,6 @@
 package com.habitparty.infrastructure;
 
 import java.lang.reflect.Method;
-import java.util.Arrays;
 import java.util.concurrent.Executor;
 
 import org.slf4j.Logger;
@@ -23,9 +22,18 @@ public class AsyncConfig implements AsyncConfigurer {
   private static final Logger log = LoggerFactory.getLogger(AsyncConfig.class);
 
   private final int concurrencyLimit;
+  private final int emailConcurrencyLimit;
 
-  public AsyncConfig(@Value("${app.async.concurrency-limit:6}") int concurrencyLimit) {
+  @org.springframework.beans.factory.annotation.Autowired
+  public AsyncConfig(
+      @Value("${app.async.concurrency-limit:6}") int concurrencyLimit,
+      @Value("${app.async.email-concurrency-limit:4}") int emailConcurrencyLimit) {
     this.concurrencyLimit = Math.max(1, concurrencyLimit);
+    this.emailConcurrencyLimit = Math.max(1, emailConcurrencyLimit);
+  }
+
+  public AsyncConfig(int concurrencyLimit) {
+    this(concurrencyLimit, 4);
   }
 
   @Bean(name = "applicationTaskExecutor")
@@ -33,6 +41,20 @@ public class AsyncConfig implements AsyncConfigurer {
     SimpleAsyncTaskExecutor executor = new SimpleAsyncTaskExecutor("hp-async-");
     executor.setVirtualThreads(true);
     executor.setConcurrencyLimit(concurrencyLimit);
+    executor.setTaskTerminationTimeout(15_000L);
+    return executor;
+  }
+
+  /**
+   * Bulkhead dedicado para envios SMTP/Resend, evitando que latência externa de e-mail
+   * sature o executor de avaliação de conquistas e notificações sociais.
+   */
+  @Bean(name = "emailTaskExecutor")
+  public Executor emailTaskExecutor() {
+    SimpleAsyncTaskExecutor executor = new SimpleAsyncTaskExecutor("hp-email-");
+    executor.setVirtualThreads(true);
+    executor.setConcurrencyLimit(emailConcurrencyLimit);
+    executor.setTaskTerminationTimeout(15_000L);
     return executor;
   }
 
@@ -44,10 +66,9 @@ public class AsyncConfig implements AsyncConfigurer {
   @Override
   public AsyncUncaughtExceptionHandler getAsyncUncaughtExceptionHandler() {
     return (Throwable ex, Method method, Object... params) -> log.error(
-        "[Async] Exceção não capturada em {}.{} (args={}): {}",
+        "[Async] Exceção não capturada em {}.{}: {}",
         method.getDeclaringClass().getSimpleName(),
         method.getName(),
-        Arrays.toString(params),
         ex.getMessage(),
         ex);
   }

@@ -1,6 +1,6 @@
 import { UserX } from "lucide-react";
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { PageWrapper } from "@/components/layout/PageWrapper";
 import { PrivateProfileNotice } from "@/components/showcase/PrivateProfileNotice";
@@ -13,6 +13,7 @@ import {
   APP_ACTION_SECONDARY,
 } from "@/components/ui/appActionStyles";
 import { ContextualBackButton } from "@/components/ui/ContextualBackButton";
+import { TransientErrorCacheGuard } from "@/components/ui/TransientErrorCacheGuard";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import { resolveUserAvatarFrame } from "@/constants/avatarFrames";
 import { ExperienceModeFallbackProvider } from "@/hooks/useExperienceMode";
@@ -53,6 +54,9 @@ export default async function PublicProfilePage({
     searchParams,
   ]);
   const decodedUsername = safeDecodeURIComponent(username);
+  if (decodedUsername && decodedUsername.length > 64) {
+    notFound();
+  }
   const requestedTab = resolveShowcaseTab(resolvedSearchParams.tab);
   const initialPublicTab =
     requestedTab === "progression" || requestedTab === "retrospective"
@@ -78,6 +82,10 @@ export default async function PublicProfilePage({
     return (
       <ExperienceModeFallbackProvider mode={resolvedMode}>
         <PageWrapper className="p-3.5 sm:p-4 md:px-5 md:py-4 gap-3.5 sm:gap-4">
+          <TransientErrorCacheGuard
+            routeKey={`/profile/${decodedUsername}`}
+            hasError
+          />
           <ShowcaseErrorCard
             title={t("loadErrorTitle")}
             description={t("loadErrorDesc")}
@@ -132,6 +140,10 @@ export default async function PublicProfilePage({
     <ScopedIntlProvider scope="showcase">
       <ExperienceModeFallbackProvider mode={resolvedMode}>
         <PageWrapper className="p-3.5 sm:p-4 md:px-5 md:py-4 gap-3.5 sm:gap-4">
+          <TransientErrorCacheGuard
+            routeKey={`/profile/${decodedUsername}`}
+            hasError={false}
+          />
           {!publicShowcase.canViewProfile ? (
             <div className="flex flex-col w-full max-w-6xl mx-auto pb-12 gap-4">
               <div className="flex items-center justify-between gap-3">

@@ -1,5 +1,7 @@
 package com.habitparty.adapters.in.web;
 
+import java.util.UUID;
+
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -9,7 +11,6 @@ import com.habitparty.adapters.in.web.dtos.response.CheckoutResponseDTO;
 import com.habitparty.adapters.in.web.dtos.response.CustomerPortalResponseDTO;
 import com.habitparty.application.usecases.payment.CreateCheckoutSessionUseCase;
 import com.habitparty.application.usecases.payment.CreateCustomerPortalSessionUseCase;
-import com.habitparty.infrastructure.security.AuthenticatedUser;
 
 import lombok.RequiredArgsConstructor;
 
@@ -24,11 +25,11 @@ public class PaymentController implements PaymentApi {
 
   @Override
   public ResponseEntity<CheckoutResponseDTO> createCheckoutSession(
-      AuthenticatedUser authenticatedUser,
+      UUID userId,
       CheckoutRequestDTO request,
       String acceptLanguage) {
     String checkoutUrl = createCheckoutSessionUseCase.execute(
-        authenticatedUser.id(),
+        userId,
         request.plan(),
         request.paymentMethod(),
         acceptLanguage);
@@ -38,9 +39,9 @@ public class PaymentController implements PaymentApi {
 
   @Override
   public ResponseEntity<CustomerPortalResponseDTO> createCustomerPortalSession(
-      AuthenticatedUser authenticatedUser) {
+      UUID userId) {
     String portalUrl = createCustomerPortalSessionUseCase.execute(
-        authenticatedUser.id(),
+        userId,
         null);
 
     return ResponseEntity.ok(new CustomerPortalResponseDTO(portalUrl));
@@ -55,10 +56,10 @@ public class PaymentController implements PaymentApi {
 
   @Override
   public ResponseEntity<com.habitparty.adapters.in.web.dtos.response.PaymentConfirmResponseDTO> confirmCheckout(
-      AuthenticatedUser authenticatedUser,
+      UUID userId,
       com.habitparty.adapters.in.web.dtos.request.PaymentConfirmRequestDTO request) {
     java.util.Optional<com.habitparty.core.domain.entities.User> userOpt =
-        confirmCheckoutSessionUseCase.execute(authenticatedUser.id(), request.sessionId());
+        confirmCheckoutSessionUseCase.execute(userId, request.sessionId());
 
     if (userOpt.isPresent() && userOpt.get().isPremium()) {
       return ResponseEntity.ok(new com.habitparty.adapters.in.web.dtos.response.PaymentConfirmResponseDTO(

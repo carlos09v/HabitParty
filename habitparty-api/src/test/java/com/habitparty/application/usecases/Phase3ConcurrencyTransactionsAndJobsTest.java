@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
@@ -29,12 +30,14 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -151,6 +154,40 @@ class Phase3ConcurrencyTransactionsAndJobsTest {
   private LockProvider lockProvider;
 
   private TransactionTemplate txTemplate;
+  private final List<UUID> createdUserIds = new ArrayList<>();
+  private final List<UUID> createdAchievementIds = new ArrayList<>();
+  private final List<String> createdPaymentEventIds = new ArrayList<>();
+  private final List<String> createdLockNames = new ArrayList<>();
+
+  @AfterEach
+  void cleanUpCreatedRows() {
+    for (UUID userId : createdUserIds) {
+      jdbcTemplate.update("DELETE FROM transaction_history WHERE user_id = ?", userId);
+      jdbcTemplate.update("DELETE FROM inventory_items WHERE user_id = ?", userId);
+      jdbcTemplate.update("DELETE FROM rewards WHERE user_id = ?", userId);
+      jdbcTemplate.update("DELETE FROM user_achievements WHERE user_id = ?", userId);
+      jdbcTemplate.update("DELETE FROM user_artifacts WHERE user_id = ?", userId);
+      jdbcTemplate.update("DELETE FROM social_notifications WHERE recipient_id = ? OR actor_id = ?", userId, userId);
+      jdbcTemplate.update("DELETE FROM user_stats WHERE user_id = ?", userId);
+      jdbcTemplate.update("DELETE FROM user_subscriptions WHERE user_id = ?", userId);
+      jdbcTemplate.update("DELETE FROM user_preferences WHERE user_id = ?", userId);
+      jdbcTemplate.update("DELETE FROM users WHERE user_id = ?", userId);
+    }
+    for (UUID achievementId : createdAchievementIds) {
+      jdbcTemplate.update("DELETE FROM user_achievements WHERE achievement_id = ?", achievementId);
+      jdbcTemplate.update("DELETE FROM achievements WHERE achievement_id = ?", achievementId);
+    }
+    for (String eventId : createdPaymentEventIds) {
+      jdbcTemplate.update("DELETE FROM processed_payment_events WHERE stripe_event_id = ?", eventId);
+    }
+    for (String lockName : createdLockNames) {
+      jdbcTemplate.update("DELETE FROM shedlock WHERE name = ?", lockName);
+    }
+    createdUserIds.clear();
+    createdAchievementIds.clear();
+    createdPaymentEventIds.clear();
+    createdLockNames.clear();
+  }
 
   @BeforeEach
   void setUp() {
@@ -246,7 +283,9 @@ class Phase3ConcurrencyTransactionsAndJobsTest {
         0,
         LocalDateTime.now(ZoneOffset.UTC));
     user.initializeTimezone("UTC", Clock.systemUTC());
-    return userRepository.save(user);
+    User saved = userRepository.save(user);
+    createdUserIds.add(saved.getId());
+    return saved;
   }
 
   private <T> List<Future<T>> runConcurrently(int threads, Callable<T> task) throws Exception {
@@ -254,6 +293,7 @@ class Phase3ConcurrencyTransactionsAndJobsTest {
     CountDownLatch ready = new CountDownLatch(threads);
     CountDownLatch start = new CountDownLatch(1);
     List<Future<T>> futures = new ArrayList<>();
+    List<Throwable> unexpectedFailures = new ArrayList<>();
     try {
       for (int i = 0; i < threads; i++) {
         futures.add(pool.submit(() -> {
@@ -267,9 +307,20 @@ class Phase3ConcurrencyTransactionsAndJobsTest {
       for (Future<T> future : futures) {
         try {
           future.get(15, TimeUnit.SECONDS);
-        } catch (Exception ignored) {
-          // Capturado e verificado individualmente nos testes
+        } catch (ExecutionException e) {
+          unexpectedFailures.add(e.getCause() != null ? e.getCause() : e);
+        } catch (Throwable t) {
+          unexpectedFailures.add(t);
         }
+      }
+      if (!unexpectedFailures.isEmpty()) {
+        AssertionError failure = new AssertionError(
+            "Falha inesperada em execução concorrente (" + unexpectedFailures.size() + " thread(s)).",
+            unexpectedFailures.get(0));
+        for (int i = 1; i < unexpectedFailures.size(); i++) {
+          failure.addSuppressed(unexpectedFailures.get(i));
+        }
+        throw failure;
       }
       return futures;
     } finally {
@@ -338,19 +389,23 @@ class Phase3ConcurrencyTransactionsAndJobsTest {
     AchievementJpaEntity existing = achievementJpaRepository.findAllByOrderByDisplayOrderAsc().stream()
         .filter(a -> AchievementCode.TASK_FIRST.name().equals(a.getCode()))
         .findFirst()
-        .orElseGet(() -> achievementJpaRepository.saveAndFlush(AchievementJpaEntity.builder()
-            .id(UUID.randomUUID())
-            .code(AchievementCode.TASK_FIRST.name())
-            .title("Primeira Tarefa")
-            .description("Complete sua primeira tarefa")
-            .iconName("check")
-            .points(15)
-            .category(AchievementCategory.TASKS)
-            .rarity(AchievementRarity.COMMON)
-            .targetValue(1)
-            .displayOrder(1)
-            .secret(false)
-            .build()));
+        .orElseGet(() -> {
+          AchievementJpaEntity saved = achievementJpaRepository.saveAndFlush(AchievementJpaEntity.builder()
+              .id(UUID.randomUUID())
+              .code(AchievementCode.TASK_FIRST.name())
+              .title("Primeira Tarefa")
+              .description("Complete sua primeira tarefa")
+              .iconName("check")
+              .points(15)
+              .category(AchievementCategory.TASKS)
+              .rarity(AchievementRarity.COMMON)
+              .targetValue(1)
+              .displayOrder(1)
+              .secret(false)
+              .build());
+          createdAchievementIds.add(saved.getId());
+          return saved;
+        });
 
     AtomicInteger errors = new AtomicInteger();
     runConcurrently(6, () -> {
@@ -460,6 +515,7 @@ class Phase3ConcurrencyTransactionsAndJobsTest {
   @DisplayName("Concorrência: claimEvent atômico de webhook Stripe permite exatamente 1 vencedor entre 6 threads simultâneas")
   void concurrentWebhookClaimShouldAllowExactlyOneWinner() throws Exception {
     String eventId = "evt_phase3_concurrent_" + UUID.randomUUID();
+    createdPaymentEventIds.add(eventId);
     AtomicInteger winners = new AtomicInteger();
 
     runConcurrently(6, () -> {
@@ -476,6 +532,7 @@ class Phase3ConcurrencyTransactionsAndJobsTest {
   @DisplayName("ShedLock: LockProvider JDBC impede execução concorrente do mesmo job entre 4 instâncias simultâneas")
   void shedLockShouldAllowOnlyOneConcurrentHolderPerJob() throws Exception {
     String lockName = "phase3TestLock_" + UUID.randomUUID().toString().substring(0, 8);
+    createdLockNames.add(lockName);
     AtomicInteger acquired = new AtomicInteger();
 
     runConcurrently(4, () -> {
@@ -626,7 +683,7 @@ class Phase3ConcurrencyTransactionsAndJobsTest {
     EmailSenderPort emailPort = mock(EmailSenderPort.class);
     EmailDispatchLogRepository emailLogPort = mock(EmailDispatchLogRepository.class);
 
-    when(taskRepo.findPendingEmailReminders(any(), any())).thenReturn(List.of(todo));
+    when(taskRepo.findPendingEmailReminders(any(), any(), anyInt())).thenReturn(List.of(todo));
     when(userRepo.findAllByIds(anyCollection())).thenReturn(List.of(user));
     when(emailLogPort.countByUserIdAndEmailTypeAndStatusAndSentAtAfter(any(), any(), any(), any())).thenReturn(0L);
     when(emailPort.sendTaskReminderEmail(any(), any(), any(), any(), any(Boolean.class))).thenReturn(false);

@@ -1,5 +1,6 @@
 package com.habitparty.core.domain.entities.reward;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -32,7 +33,26 @@ public final class MysteryBoxArtifactDropTable {
       RewardPackageLevel.EPIC, Map.of("HORIZON_KEY", 18, "AETHER_PRISM", 12, "ASTRAL_RELIQUARY", 4),
       RewardPackageLevel.LEGENDARY, Map.of("HORIZON_KEY", 10, "AETHER_PRISM", 25, "ASTRAL_RELIQUARY", 15));
 
+  private static final Map<RewardPackageLevel, BigDecimal> MIN_ARTIFACT_DROP_PRICE = Map.of(
+      RewardPackageLevel.NONE, new BigDecimal("5.00"),
+      RewardPackageLevel.BASIC, new BigDecimal("5.00"),
+      RewardPackageLevel.PREMIUM, new BigDecimal("15.00"),
+      RewardPackageLevel.EPIC, new BigDecimal("35.00"),
+      RewardPackageLevel.LEGENDARY, new BigDecimal("80.00"));
+
   private MysteryBoxArtifactDropTable() {}
+
+  public static BigDecimal minimumPriceForArtifactDrop(RewardPackageLevel level) {
+    RewardPackageLevel safeLevel = level != null ? level : RewardPackageLevel.BASIC;
+    return MIN_ARTIFACT_DROP_PRICE.getOrDefault(safeLevel, new BigDecimal("5.00"));
+  }
+
+  public static boolean meetsMinimumPriceForArtifactDrop(RewardPackageLevel level, BigDecimal price) {
+    if (price == null) {
+      return false;
+    }
+    return price.compareTo(minimumPriceForArtifactDrop(level)) >= 0;
+  }
 
   public static int triggerChancePercent(RewardPackageLevel level) {
     RewardPackageLevel safeLevel = level != null ? level : RewardPackageLevel.BASIC;

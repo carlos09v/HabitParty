@@ -14,6 +14,7 @@ public record CreateBoardColumnDTO(
   @Size(max = 30, message = "O nome deve ter até 30 caracteres")
   String name,
 
+  @Size(max = 20, message = "O ícone deve ter até 20 caracteres")
   String icon,
 
   Integer orderIndex,

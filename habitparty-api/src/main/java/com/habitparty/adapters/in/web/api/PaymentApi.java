@@ -1,8 +1,9 @@
 package com.habitparty.adapters.in.web.api;
 
+import java.util.UUID;
+
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
@@ -10,10 +11,11 @@ import org.springframework.web.bind.annotation.RequestMapping;
 
 import com.habitparty.adapters.in.web.dtos.request.CheckoutRequestDTO;
 import com.habitparty.adapters.in.web.dtos.response.CheckoutResponseDTO;
-import com.habitparty.infrastructure.security.AuthenticatedUser;
+import com.habitparty.infrastructure.security.CurrentUserId;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 
@@ -27,7 +29,7 @@ public interface PaymentApi {
   )
   @PostMapping("/checkout")
   ResponseEntity<CheckoutResponseDTO> createCheckoutSession(
-      @Parameter(hidden = true) @AuthenticationPrincipal AuthenticatedUser authenticatedUser,
+      @Parameter(hidden = true) @CurrentUserId UUID userId,
       @Valid @RequestBody CheckoutRequestDTO request,
       @Parameter(hidden = true) @RequestHeader(value = HttpHeaders.ACCEPT_LANGUAGE, required = false) String acceptLanguage);
 
@@ -37,12 +39,13 @@ public interface PaymentApi {
   )
   @PostMapping("/portal")
   ResponseEntity<com.habitparty.adapters.in.web.dtos.response.CustomerPortalResponseDTO> createCustomerPortalSession(
-      @Parameter(hidden = true) @AuthenticationPrincipal AuthenticatedUser authenticatedUser);
+      @Parameter(hidden = true) @CurrentUserId UUID userId);
 
   @Operation(
       summary = "Consultar Vagas de Membro Fundador",
       description = "Retorna a quantidade total, preenchida e restante das 30 vagas da promoção de lançamento."
   )
+  @SecurityRequirements
   @org.springframework.web.bind.annotation.GetMapping("/founders-quota")
   ResponseEntity<com.habitparty.adapters.in.web.dtos.response.FoundersQuotaDTO> getFoundersQuota();
 
@@ -52,6 +55,6 @@ public interface PaymentApi {
   )
   @PostMapping("/confirm")
   ResponseEntity<com.habitparty.adapters.in.web.dtos.response.PaymentConfirmResponseDTO> confirmCheckout(
-      @Parameter(hidden = true) @AuthenticationPrincipal AuthenticatedUser authenticatedUser,
+      @Parameter(hidden = true) @CurrentUserId UUID userId,
       @Valid @RequestBody com.habitparty.adapters.in.web.dtos.request.PaymentConfirmRequestDTO request);
 }

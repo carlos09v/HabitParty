@@ -32,6 +32,7 @@ import { useOptimisticDashboardStore } from "@/store/optimisticDashboardStore";
 import { useUIStore } from "@/store/uiStore";
 import { useUserStore } from "@/store/userStore";
 import {
+  clearBoardStaleIfNoPendingMoves,
   registerPendingBoardMove,
   useWorkspaceStore,
 } from "@/store/workspaceStore";
@@ -715,9 +716,7 @@ export function DashboardTasksPanel({
             : prev,
         );
         useOptimisticDashboardStore.getState().upsertTask(realTask);
-        useWorkspaceStore
-          .getState()
-          .markBoardOrderDirty(targetColumn.workspaceId);
+        clearBoardStaleIfNoPendingMoves();
         if (typeof window !== "undefined") {
           window.dispatchEvent(new Event("habitparty:tasks-changed"));
         }

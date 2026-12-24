@@ -17,6 +17,7 @@ import org.springframework.web.client.RestClient;
 
 import com.habitparty.infrastructure.ExternalHttpClientConfig;
 
+import jakarta.annotation.PostConstruct;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -54,6 +55,14 @@ public class TurnstileVerifier {
     JdkClientHttpRequestFactory factory = new JdkClientHttpRequestFactory();
     factory.setReadTimeout(Duration.ofSeconds(10));
     return RestClient.builder().requestFactory(factory).build();
+  }
+
+  @PostConstruct
+  void warnIfDisabled() {
+    if (!isEnabled()) {
+      log.warn(
+          "[TurnstileVerifier] TURNSTILE_SECRET_KEY ausente ou placeholder: verificação anti-bot está DESABILITADA (modo permissivo). Configure a chave em produção.");
+    }
   }
 
   public boolean isEnabled() {

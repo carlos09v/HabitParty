@@ -23,6 +23,7 @@ interface AchievementCardProps {
   achievement: AchievementItemResponseDTO;
   isPinnedInShowcase: boolean;
   isVisitorMode: boolean;
+  canViewStats?: boolean;
   onPinToShowcase: (achievement: AchievementItemResponseDTO) => void;
   onUnpinFromShowcase?: (achievement: AchievementItemResponseDTO) => void;
 }
@@ -31,6 +32,7 @@ export const AchievementCard = memo(function AchievementCard({
   achievement,
   isPinnedInShowcase,
   isVisitorMode,
+  canViewStats = true,
   onPinToShowcase,
   onUnpinFromShowcase,
 }: AchievementCardProps) {
@@ -167,7 +169,7 @@ export const AchievementCard = memo(function AchievementCard({
 
       {/* BOTTOM: PROGRESS BAR OR UNLOCK DATE + PIN BUTTON */}
       <div className="pt-2.5 border-t border-neutral-700/70 dark:border-white/[0.08] flex flex-col gap-2">
-        {!isSecretLocked && (
+        {!isSecretLocked && canViewStats && (
           <div className="flex flex-col gap-1.5">
             <div className="flex items-center justify-between text-label-g font-medium">
               <span className="text-neutral-300 font-mono tabular-nums">

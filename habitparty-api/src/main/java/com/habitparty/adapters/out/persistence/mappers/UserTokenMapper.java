@@ -1,35 +1,27 @@
 package com.habitparty.adapters.out.persistence.mappers;
 
-import org.springframework.stereotype.Component;
+import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
+import org.mapstruct.MappingTarget;
+import org.mapstruct.ReportingPolicy;
 
 import com.habitparty.adapters.out.persistence.entities.UserTokenJpaEntity;
 import com.habitparty.core.domain.entities.UserToken;
 
-@Component
-public class UserTokenMapper {
+@Mapper(componentModel = "spring", unmappedTargetPolicy = ReportingPolicy.IGNORE)
+public interface UserTokenMapper {
 
-  public UserTokenJpaEntity toEntity(UserToken domain) {
-    return UserTokenJpaEntity.builder()
-        .id(domain.getId())
-        .userId(domain.getUserId())
-        .tokenType(domain.getTokenType())
-        .token(domain.getToken())
-        .expirationDate(domain.getExpirationDate())
-        .used(domain.isUsed())
-        .usedAt(domain.getUsedAt())
-        .createdAt(domain.getCreatedAt())
-        .build();
-  }
+  UserTokenJpaEntity toEntity(UserToken domain);
 
-  public void updateEntityFromDomain(UserTokenJpaEntity entity, UserToken domain) {
-    entity.setTokenType(domain.getTokenType());
-    entity.setToken(domain.getToken());
-    entity.setExpirationDate(domain.getExpirationDate());
-    entity.setUsed(domain.isUsed());
-    entity.setUsedAt(domain.getUsedAt());
-  }
+  @Mapping(target = "id", ignore = true)
+  @Mapping(target = "userId", ignore = true)
+  @Mapping(target = "createdAt", ignore = true)
+  void updateEntityFromDomain(@MappingTarget UserTokenJpaEntity entity, UserToken domain);
 
-  public UserToken toDomain(UserTokenJpaEntity entity) {
+  default UserToken toDomain(UserTokenJpaEntity entity) {
+    if (entity == null) {
+      return null;
+    }
     return new UserToken(
         entity.getId(),
         entity.getUserId(),

@@ -88,15 +88,15 @@ class VerifyEmailUseCaseTest {
         false
     );
 
-    when(tokenRepository.findByTokenAndType(rawToken, UserTokenType.EMAIL_VERIFICATION))
+    when(tokenRepository.findByTokenAndTypeForUpdate(rawToken, UserTokenType.EMAIL_VERIFICATION))
         .thenReturn(Optional.of(userToken));
-    when(userRepository.findById(userId)).thenReturn(Optional.of(unverifiedUser));
+    when(userRepository.findByIdForUpdate(userId)).thenReturn(Optional.of(unverifiedUser));
     when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
 
-    User verified = verifyEmailUseCase.execute(rawToken);
+    verifyEmailUseCase.execute(rawToken);
 
-    assertTrue(verified.isEmailVerified());
-    assertNotNull(verified.getEmailVerifiedAt());
+    assertTrue(unverifiedUser.isEmailVerified());
+    assertNotNull(unverifiedUser.getEmailVerifiedAt());
     assertTrue(userToken.isUsed());
     assertNotNull(userToken.getUsedAt());
     verify(userRepository).save(unverifiedUser);
@@ -116,7 +116,7 @@ class VerifyEmailUseCaseTest {
         false
     );
 
-    when(tokenRepository.findByTokenAndType(rawToken, UserTokenType.EMAIL_VERIFICATION))
+    when(tokenRepository.findByTokenAndTypeForUpdate(rawToken, UserTokenType.EMAIL_VERIFICATION))
         .thenReturn(Optional.of(expiredToken));
 
     assertThrows(DomainValidationException.class, () -> verifyEmailUseCase.execute(rawToken));
@@ -124,8 +124,8 @@ class VerifyEmailUseCaseTest {
   }
 
   @Test
-  @DisplayName("Deve permitir leitura idempotente caso o token já tenha sido utilizado e o e-mail já esteja verificado")
-  void shouldReturnUserIdempotentlyWhenAlreadyVerified() {
+  @DisplayName("Deve rejeitar replay de token de verificação já utilizado")
+  void shouldRejectAlreadyUsedToken() {
     String rawToken = "already-used-token";
     unverifiedUser.verifyEmail();
     UserToken usedToken = new UserToken(
@@ -137,13 +137,10 @@ class VerifyEmailUseCaseTest {
         true
     );
 
-    when(tokenRepository.findByTokenAndType(rawToken, UserTokenType.EMAIL_VERIFICATION))
+    when(tokenRepository.findByTokenAndTypeForUpdate(rawToken, UserTokenType.EMAIL_VERIFICATION))
         .thenReturn(Optional.of(usedToken));
-    when(userRepository.findById(userId)).thenReturn(Optional.of(unverifiedUser));
 
-    User result = verifyEmailUseCase.execute(rawToken);
-
-    assertTrue(result.isEmailVerified());
+    assertThrows(DomainValidationException.class, () -> verifyEmailUseCase.execute(rawToken));
     verify(userRepository, never()).save(any());
   }
 }

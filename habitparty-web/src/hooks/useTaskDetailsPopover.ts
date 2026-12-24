@@ -719,6 +719,7 @@ export function useTaskDetailsPopover({
     const currentTask = getCurrentTask();
     if (
       !currentTask ||
+      currentTask.completed ||
       isTaskHardcoreLocked(
         currentTask,
         new Date(),
@@ -758,6 +759,7 @@ export function useTaskDetailsPopover({
     const userTimeZone = useUserStore.getState().user?.timezone;
     if (
       !currentTask ||
+      currentTask.completed ||
       isTaskHardcoreLocked(currentTask, new Date(), userTimeZone)
     ) {
       return;

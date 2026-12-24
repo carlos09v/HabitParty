@@ -185,7 +185,7 @@ public class RedeemRewardUseCase {
     }
 
     // -> Transaction_History -> Cria o recibo da compra / quitação da dívida
-    LocalDateTime nowLocal = LocalDateTime.ofInstant(clock.instant(), ZoneId.systemDefault());
+    LocalDateTime nowLocal = LocalDateTime.ofInstant(clock.instant(), clock.getZone());
     TransactionHistory transaction;
     if (isImmediateDebtSettlement) {
       transaction = DebtTransactionSupport.buildDebtPaidTransaction(

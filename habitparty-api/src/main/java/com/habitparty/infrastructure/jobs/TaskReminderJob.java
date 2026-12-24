@@ -18,8 +18,8 @@ public class TaskReminderJob {
     this.sendTaskRemindersUseCase = sendTaskRemindersUseCase;
   }
 
-  // Roda a cada 15 minutos em UTC com lock distribuído (evita e-mails duplicados em múltiplas réplicas)
-  @Scheduled(cron = "0 */15 * * * *", zone = "UTC")
+  // Escalonado (+7 min) em relação ao DailyResetJob para evitar contenção de CPU/pool no mesmo segundo
+  @Scheduled(cron = "0 7,22,37,52 * * * *", zone = "UTC")
   @SchedulerLock(name = "taskReminderJob", lockAtMostFor = "PT14M", lockAtLeastFor = "PT30S")
   public void runTaskReminders() {
     try {

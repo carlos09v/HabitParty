@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { FriendActionConfirmationModal } from "@/components/showcase/FriendActionConfirmationModal";
 import { PublicFriendActionButtons } from "@/components/showcase/PublicFriendActionButtons";
 import { useConfirmationDialog } from "@/hooks/useConfirmationDialog";
@@ -12,7 +11,6 @@ interface PublicFriendActionsBarProps {
 }
 
 export function PublicFriendActionsBar({ data }: PublicFriendActionsBarProps) {
-  const router = useRouter();
   const confirmDialog = useConfirmationDialog<"remove" | "block">();
   const {
     isMutating,
@@ -20,7 +18,7 @@ export function PublicFriendActionsBar({ data }: PublicFriendActionsBarProps) {
     respondFriendRequest,
     removeConnection,
     blockUser,
-  } = useFriendshipMutations({ onMutated: () => router.refresh() });
+  } = useFriendshipMutations();
 
   const displayName = data.user.fullName || data.user.username;
 

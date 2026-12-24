@@ -107,6 +107,10 @@ public class UserJpaEntity extends BaseUuidJpaEntity {
   @Column(name = "next_daily_reset_at")
   private Instant nextDailyResetAt;
 
+  @Builder.Default
+  @Column(name = "token_version", nullable = false, columnDefinition = "int default 0")
+  private int tokenVersion = 0;
+
   @Column(name = "created_at", nullable = false, updatable = false)
   @CreationTimestamp
   private LocalDateTime createdAt;

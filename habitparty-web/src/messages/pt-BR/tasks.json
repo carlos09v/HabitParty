@@ -367,6 +367,8 @@
       "difficultyGuideHard": "• <bold>+1 hora</bold> ou alta exigência mental → <bold>Difícil</bold> (sessões longas em Foco escalam o multiplicador)",
       "hardSplitHint": "Entrega longa (+2h15)? Inicie o Foco nesta tarefa para escalar o esforço acima de 1x (+{xp} XP e +{gold} Ouro extras por degrau de 90 min).",
       "hardSplitHintProductivity": "Tarefa extensa (+2h15)? Inicie o Foco nesta tarefa para escalar o esforço acima de 1x (+{xp} pts e +{gold} Créditos extras por bloco de 90 min).",
+      "difficultyMinHardcoreHint": "No Modo Hardcore com prazo expirado, a dificuldade não pode ser reduzida abaixo de {difficulty}.",
+      "difficultyMinStrictHint": "Com prazo rígido expirado, o esforço não pode ser reduzido abaixo de {difficulty}.",
       "tagsLabel": "Tags",
       "tagsHint": "Use > para aninhar",
       "priorityLabel": "Prioridade",
@@ -462,7 +464,8 @@
       "emailSwitchAria": "Receber lembrete por e-mail",
       "dueDateStrictLabel": "Prazo Rígido",
       "dueDateStrictPlaceholder": "Definir prazo rígido...",
-      "dueDateStrictFrozenHint": "Data congelada: prazo rígido expirado."
+      "dueDateStrictFrozenHint": "Data congelada: prazo rígido expirado.",
+      "dueDateCompletedHint": "Reabra esta tarefa para alterar o prazo."
     },
     "checklistSection": {
       "title": "Checklist / Subtarefas",
@@ -593,6 +596,7 @@
       "closeAria": "Fechar",
       "closeTitle": "Fechar",
       "dateFrozenTitle": "Data congelada: prazo expirado no Modo Hardcore",
+      "dateCompletedTitle": "Reabra esta tarefa para alterar o prazo",
       "dateReadOnlyTitle": "Ambiente em modo somente leitura",
       "noDueDate": "Sem prazo",
       "priorityButtonTitle": "Prioridade: {label} (clique para alterar)",

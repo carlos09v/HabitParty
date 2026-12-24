@@ -18,15 +18,11 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.habitparty.adapters.out.persistence.entities.AchievementJpaEntity;
 import com.habitparty.adapters.out.persistence.entities.ArtifactJpaEntity;
 import com.habitparty.application.ports.ArtifactRepository;
-import com.habitparty.application.ports.RewardRepository;
-import com.habitparty.application.ports.TaskRepository;
-import com.habitparty.application.ports.TransactionHistoryRepository;
 import com.habitparty.application.ports.UserArtifactRepository;
 import com.habitparty.application.ports.UserRepository;
 import com.habitparty.application.usecases.achievement.GetUnseenAchievementsUseCase;
@@ -88,15 +84,6 @@ class ArtifactPersistenceIntegrationTest {
 
   @Autowired
   private ResetUserAccountUseCase resetUserAccountUseCase;
-
-  @MockitoBean
-  private TaskRepository taskRepository;
-
-  @MockitoBean
-  private TransactionHistoryRepository transactionHistoryRepository;
-
-  @MockitoBean
-  private RewardRepository rewardRepository;
 
   @Test
   @DisplayName("Persistência completa: concessão de artefato, destaques, cosméticos, métricas admin e reset")

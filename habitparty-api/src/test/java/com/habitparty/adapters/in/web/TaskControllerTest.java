@@ -53,7 +53,6 @@ import com.habitparty.core.domain.enums.task.TaskDifficulty;
 import com.habitparty.core.domain.enums.task.TaskPriority;
 import com.habitparty.core.domain.enums.task.TaskStatus;
 import com.habitparty.core.domain.enums.task.TaskType;
-import com.habitparty.infrastructure.security.AuthenticatedUser;
 
 class TaskControllerTest {
 
@@ -70,7 +69,6 @@ class TaskControllerTest {
   private TaskController controller;
 
   private UUID userId;
-  private AuthenticatedUser authUser;
 
   @BeforeEach
   void setUp() {
@@ -101,7 +99,6 @@ class TaskControllerTest {
     controller.setTaskFocusSnapshotResolver(taskFocusSnapshotResolver);
 
     userId = UUID.randomUUID();
-    authUser = new AuthenticatedUser(userId, "USER");
 
     when(userTimeResolver.resolveZone(userId)).thenReturn(USER_ZONE);
     when(userTimeResolver.clock()).thenReturn(FIXED_CLOCK);
@@ -153,7 +150,7 @@ class TaskControllerTest {
         LocalDate.of(2026, 12, 1), DailyRepeatType.DAILY, 1, List.of(), null,
         null, null, null, null, null, null, null);
 
-    ResponseEntity<TaskResponseDTO> response = controller.updateTask(taskId, authUser, dto);
+    ResponseEntity<TaskResponseDTO> response = controller.updateTask(taskId, userId, dto);
     assertNotNull(response.getBody());
     assertEquals(recentDates, response.getBody().recentCompletedDates());
     assertEquals(25, response.getBody().todayFocusMinutes());
@@ -177,7 +174,7 @@ class TaskControllerTest {
         .thenReturn(Map.of(taskId, recentDates));
 
     ResponseEntity<TaskResponseDTO> response =
-        controller.changeStatus(taskId, authUser, TaskStatus.COMPLETED, false);
+        controller.changeStatus(taskId, userId, TaskStatus.COMPLETED, false);
     assertNotNull(response.getBody());
     assertEquals(Boolean.TRUE, response.getBody().statusChanged());
     assertEquals(recentDates, response.getBody().recentCompletedDates());
@@ -202,7 +199,7 @@ class TaskControllerTest {
         .thenReturn(Map.of());
 
     ResponseEntity<TaskResponseDTO> response =
-        controller.changeStatus(taskId, authUser, TaskStatus.COMPLETED, false);
+        controller.changeStatus(taskId, userId, TaskStatus.COMPLETED, false);
     assertNotNull(response.getBody());
     assertEquals(Boolean.FALSE, response.getBody().statusChanged());
     assertEquals(Boolean.FALSE, response.getBody().rewardGranted());
@@ -224,7 +221,7 @@ class TaskControllerTest {
         .thenReturn(new RecordHabitScoreUseCase.HabitScoreResult(
             habit, true, 10, new BigDecimal("1.75"), null, null));
 
-    ResponseEntity<TaskResponseDTO> posResponse = controller.recordHabitScore(taskId, authUser, 1);
+    ResponseEntity<TaskResponseDTO> posResponse = controller.recordHabitScore(taskId, userId, 1);
     assertNotNull(posResponse.getBody());
     assertEquals(true, posResponse.getBody().rewardGranted());
     assertEquals(10, posResponse.getBody().earnedXp());
@@ -235,7 +232,7 @@ class TaskControllerTest {
         .thenReturn(new RecordHabitScoreUseCase.HabitScoreResult(
             habit, false, null, null, 5, new BigDecimal("0.88")));
 
-    ResponseEntity<TaskResponseDTO> negResponse = controller.recordHabitScore(taskId, authUser, -1);
+    ResponseEntity<TaskResponseDTO> negResponse = controller.recordHabitScore(taskId, userId, -1);
     assertNotNull(negResponse.getBody());
     assertNull(negResponse.getBody().rewardGranted());
     assertNull(negResponse.getBody().earnedXp());

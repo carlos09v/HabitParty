@@ -6,7 +6,7 @@ import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import com.habitparty.adapters.in.web.dtos.request.CreateFocusRecordDTO;
@@ -14,7 +14,7 @@ import com.habitparty.adapters.in.web.dtos.request.UpdateFocusRecordDTO;
 import com.habitparty.adapters.in.web.dtos.response.FocusRecordResponseDTO;
 import com.habitparty.adapters.in.web.dtos.response.FocusSummaryResponseDTO;
 import com.habitparty.adapters.in.web.dtos.response.PartialReversalConflictDTO;
-import com.habitparty.infrastructure.security.AuthenticatedUser;
+import com.habitparty.infrastructure.security.CurrentUserId;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -24,8 +24,12 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Size;
 
 @RequestMapping("/focus-records")
+@Validated
 @Tag(name = "Focus Records", description = "Endpoints para gerenciamento do histórico de sessões de foco")
 public interface FocusRecordApi {
 
@@ -33,7 +37,7 @@ public interface FocusRecordApi {
     @GetMapping("/summary")
     ResponseEntity<FocusSummaryResponseDTO> getSummary(
         @RequestParam(required = false) UUID activityId,
-        @Parameter(hidden = true) @AuthenticationPrincipal AuthenticatedUser usuarioLogado
+        @Parameter(hidden = true) @CurrentUserId UUID userId
     );
 
     @Operation(
@@ -41,36 +45,36 @@ public interface FocusRecordApi {
         description = "Retorna histórico paginado das sessões de foco do usuário. Use scope=ALL (padrão), PRODUCTIVE ou INVENTORY. Opcionalmente filtre por data (YYYY-MM-DD no fuso do usuário) e/ou activityId.")
     @GetMapping("/me")
     ResponseEntity<Page<FocusRecordResponseDTO>> getMyRecords(
-        @RequestParam(defaultValue = "0") int page,
-        @RequestParam(defaultValue = "50") int size,
-        @RequestParam(required = false) String scope,
+        @RequestParam(defaultValue = "0") @Min(0) int page,
+        @RequestParam(defaultValue = "50") @Min(1) @Max(100) int size,
+        @RequestParam(required = false) @Size(max = 30) String scope,
         @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
         @RequestParam(required = false) UUID activityId,
-        @Parameter(hidden = true) @AuthenticationPrincipal AuthenticatedUser usuarioLogado
+        @Parameter(hidden = true) @CurrentUserId UUID userId
     );
 
     @Operation(summary = "Histórico de Foco por Atividade", description = "Retorna histórico paginado das sessões de foco de uma atividade.")
     @GetMapping("/activity/{activityId}")
     ResponseEntity<Page<FocusRecordResponseDTO>> getByActivity(
         @PathVariable UUID activityId,
-        @RequestParam(defaultValue = "0") int page,
-        @Parameter(hidden = true) @AuthenticationPrincipal AuthenticatedUser usuarioLogado
+        @RequestParam(defaultValue = "0") @Min(0) int page,
+        @Parameter(hidden = true) @CurrentUserId UUID userId
     );
 
     @Operation(summary = "Histórico de Foco por Tarefa", description = "Retorna histórico paginado das sessões de foco vinculadas a uma tarefa do Kanban.")
     @GetMapping("/task/{taskId}")
     ResponseEntity<Page<FocusRecordResponseDTO>> getByTask(
         @PathVariable UUID taskId,
-        @RequestParam(defaultValue = "0") int page,
-        @RequestParam(defaultValue = "10") int size,
-        @Parameter(hidden = true) @AuthenticationPrincipal AuthenticatedUser usuarioLogado
+        @RequestParam(defaultValue = "0") @Min(0) int page,
+        @RequestParam(defaultValue = "10") @Min(1) @Max(100) int size,
+        @Parameter(hidden = true) @CurrentUserId UUID userId
     );
 
     @Operation(summary = "Registrar Sessão de Foco", description = "Cria um novo registro de sessão de foco concluída.")
     @PostMapping
     ResponseEntity<FocusRecordResponseDTO> create(
         @RequestBody @Valid CreateFocusRecordDTO request,
-        @Parameter(hidden = true) @AuthenticationPrincipal AuthenticatedUser usuarioLogado
+        @Parameter(hidden = true) @CurrentUserId UUID userId
     );
 
     @Operation(
@@ -90,7 +94,7 @@ public interface FocusRecordApi {
         @PathVariable UUID recordId,
         @RequestBody @Valid UpdateFocusRecordDTO request,
         @RequestParam(defaultValue = "false") boolean confirmPartialReversal,
-        @Parameter(hidden = true) @AuthenticationPrincipal AuthenticatedUser usuarioLogado
+        @Parameter(hidden = true) @CurrentUserId UUID userId
     );
 
     @Operation(
@@ -110,6 +114,6 @@ public interface FocusRecordApi {
         @PathVariable UUID recordId,
         @RequestParam(defaultValue = "false") boolean deleteHistory,
         @RequestParam(defaultValue = "false") boolean confirmPartialReversal,
-        @Parameter(hidden = true) @AuthenticationPrincipal AuthenticatedUser usuarioLogado
+        @Parameter(hidden = true) @CurrentUserId UUID userId
     );
 }

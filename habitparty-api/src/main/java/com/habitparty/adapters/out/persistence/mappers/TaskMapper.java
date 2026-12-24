@@ -45,6 +45,7 @@ public class TaskMapper {
           d.getCurrentStreak(), d.getStartDate(), d.getRepeatType(), d.getRepeatEvery(),
           d.getDaysOfWeek(), d.getMonthlyOption(), d.getLastCompletedAt());
       daily.restoreHighestStreak(d.getHighestStreak());
+      daily.restoreHighestStreakPreviouslyAchieved(d.isHighestStreakPreviouslyAchieved());
       daily.restoreStreakBreakMetadata(d.getPreviousStreakBeforeBreak(), d.getStreakBrokenOnDate());
       daily.restoreFocusMetrics(d.getTotalFocusMinutes(), d.getFocusCyclesCount());
       return daily;
@@ -90,6 +91,7 @@ public class TaskMapper {
           .id(d.getId())
           .currentStreak(d.getCurrentStreak())
           .highestStreak(d.getHighestStreak())
+          .highestStreakPreviouslyAchieved(d.isHighestStreakPreviouslyAchieved())
           .previousStreakBeforeBreak(d.getPreviousStreakBeforeBreak())
           .streakBrokenOnDate(d.getStreakBrokenOnDate())
           .startDate(d.getStartDate())
@@ -143,6 +145,7 @@ public class TaskMapper {
     } else if (domain instanceof Daily d && unwrapped instanceof DailyJpaEntity dailyEntity) {
       dailyEntity.setCurrentStreak(d.getCurrentStreak());
       dailyEntity.setHighestStreak(d.getHighestStreak());
+      dailyEntity.setHighestStreakPreviouslyAchieved(d.isHighestStreakPreviouslyAchieved());
       dailyEntity.setPreviousStreakBeforeBreak(d.getPreviousStreakBeforeBreak());
       dailyEntity.setStreakBrokenOnDate(d.getStreakBrokenOnDate());
       dailyEntity.setStartDate(d.getStartDate());

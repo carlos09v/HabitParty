@@ -20,7 +20,7 @@ interface TaskDatePickerProps {
   onDateChange: (newDate: string) => void;
   onEventScheduleChange?: (patch: DatePickerEventSchedulePatch) => void;
   disabled?: boolean;
-  disabledReason?: "hardcore" | "readonly";
+  disabledReason?: "hardcore" | "readonly" | "completed";
   allowClear?: boolean;
 }
 
@@ -76,7 +76,9 @@ export function TaskDatePicker({
     ? undefined
     : disabledReason === "readonly"
       ? t("dateReadOnlyTitle")
-      : t("dateFrozenTitle");
+      : disabledReason === "completed"
+        ? t("dateCompletedTitle")
+        : t("dateFrozenTitle");
 
   return (
     <div

@@ -11,8 +11,6 @@ import com.habitparty.core.domain.entities.EmailDispatchLog;
 public interface EmailDispatchLogRepository {
   EmailDispatchLog save(EmailDispatchLog log);
 
-  long countBySentAtAfter(LocalDateTime date);
-
   long countByStatusAndSentAtAfter(
       com.habitparty.core.domain.enums.EmailDispatchStatus status,
       LocalDateTime date
@@ -38,8 +36,6 @@ public interface EmailDispatchLogRepository {
   );
 
   List<EmailDispatchLog> findRecentByUserId(UUID userId, int limit);
-
-  long countTotal();
 
   void deleteAllByUserId(UUID userId);
 }

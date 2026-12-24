@@ -520,6 +520,8 @@
     "initialQueuePartialError": "Reward created, but {failedCount} {failedCount, plural, one {initial item failed} other {initial items failed}} to save to the list.",
     "titlePlaceholderMysteryBoxProductivity": "E.g., Afternoon Break Roulette, Recovery Draw...",
     "suggestedPriceByRarityProductivity": "(Suggested price by tier)",
+    "mysteryBoxMinArtifactPriceWarning": "Below {minPrice} coins, this box is not eligible for the bonus Artifact drop.",
+    "mysteryBoxMinArtifactPriceWarningProductivity": "Below {minPrice} credits, this draw is not eligible for the bonus Milestone drop.",
     "mysteryLootPreviewLabelProductivity": "Configured options in this draw",
     "mysteryCustomizeLootCtaProductivity": "Customize in tab 2",
     "mysteryTabsAriaProductivity": "Break Draw sections",
@@ -757,11 +759,14 @@
     "priceInCredits": "Credit Cost:",
     "creditsUnit": "credits",
     "bonusArtifactLabel": "Bonus Artifact Chance",
-    "bonusArtifactLabelProductivity": "Bonus Milestone Chance"
+    "bonusArtifactLabelProductivity": "Bonus Milestone Chance",
+    "bonusArtifactInactiveLabel": "Inactive (< {minPrice} coins)",
+    "bonusArtifactInactiveLabelProductivity": "Inactive (< {minPrice} credits)"
   },
   "hook": {
     "titleRequired": "Reward title is required.",
     "invalidPrice": "Price must be a valid value greater than zero.",
+    "invalidPriceBounds": "Price must be at least 0.01, with up to 8 integer digits and 2 decimal places.",
     "hardcorePriceCannotDecrease": "In Hardcore Mode, lowering the base debt amount is not allowed.",
     "mysteryBoxPackageRequired": "Mystery Box requires a selected package level.",
     "updateError": "Error updating reward on the server.",

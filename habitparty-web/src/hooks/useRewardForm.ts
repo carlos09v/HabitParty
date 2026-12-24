@@ -44,6 +44,7 @@ import { isNextRedirectError } from "@/utils/authRedirect";
 import {
   calculateSuggestedCouponPrice,
   calculateSuggestedSingleUsePrice,
+  isValidRewardPriceBounds,
   parseLocalizedPrice,
 } from "@/utils/rewardEconomy";
 import {
@@ -578,6 +579,11 @@ export function useRewardForm({
       numericPrice > REWARD_MAX_PRICE
     ) {
       toast.error(t("invalidPrice"));
+      return;
+    }
+
+    if (!isValidRewardPriceBounds(price, numericPrice, REWARD_MAX_PRICE)) {
+      toast.error(t("invalidPriceBounds"));
       return;
     }
 

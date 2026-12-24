@@ -9,6 +9,7 @@ import { LazyConfirmationModal } from "@/components/ui/LazyConfirmationModal";
 import { useResolvedUser } from "@/hooks/useResolvedUser";
 import type { UserResponseDTO } from "@/types/user";
 import { clearClientAccountState } from "@/utils/clientAccountCleanup";
+import { hasCancelableStripeSubscription } from "@/utils/subscription";
 
 interface DangerZoneCardProps {
   initialUser?: UserResponseDTO | null;
@@ -23,9 +24,7 @@ export function DangerZoneCard({ initialUser = null }: DangerZoneCardProps) {
   const expectedConfirmation = user?.username
     ? `@${user.username}`
     : t("deleteConfirmFallback");
-  const hasActiveRecurringSubscription = Boolean(
-    user?.hasActiveRecurringSubscription,
-  );
+  const hasCancelableStripe = hasCancelableStripeSubscription(user);
 
   const handleDelete = () => {
     if (isPending) return;
@@ -72,7 +71,7 @@ export function DangerZoneCard({ initialUser = null }: DangerZoneCardProps) {
           icon={<Trash2 size={18} aria-hidden="true" />}
           description={t("modalDesc")}
           consequence={
-            hasActiveRecurringSubscription ? (
+            hasCancelableStripe ? (
               <div className="flex items-start gap-2 font-medium text-neutral-200">
                 <CreditCard
                   size={15}

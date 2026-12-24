@@ -20,7 +20,7 @@ public interface UserArtifactJpaRepository extends JpaRepository<UserArtifactJpa
 
   long countByUserId(UUID userId);
 
-  @Modifying(flushAutomatically = true, clearAutomatically = true)
+  @Modifying(flushAutomatically = true)
   @Query(value = """
       INSERT INTO user_artifacts (user_id, artifact_id, obtained_source, unlocked_at, is_seen)
       VALUES (:userId, :artifactId, :obtainedSource, :unlockedAt, :seen)

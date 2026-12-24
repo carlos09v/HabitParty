@@ -35,7 +35,7 @@ public class AsyncAuthEmailDispatcher {
     this.clock = clock != null ? clock : Clock.systemUTC();
   }
 
-  @Async("applicationTaskExecutor")
+  @Async("emailTaskExecutor")
   public void dispatchPasswordReset(UUID userId, String email, String resetLink) {
     boolean success = false;
     String errorMessage = null;
@@ -59,7 +59,7 @@ public class AsyncAuthEmailDispatcher {
         errorMessage);
   }
 
-  @Async("applicationTaskExecutor")
+  @Async("emailTaskExecutor")
   public void dispatchEmailVerification(UUID userId, String email, String userName, String verificationLink) {
     boolean success = false;
     String errorMessage = null;

@@ -314,6 +314,7 @@ class DeleteFocusRecordUseCaseTest {
         FocusRecordType.STOPWATCH,
         null);
 
+    when(userPort.findByIdForUpdate(userId)).thenReturn(Optional.of(createUser(200, BigDecimal.ZERO, BigDecimal.ZERO)));
     when(port.findById(recordId)).thenReturn(Optional.of(record));
     when(inventoryItemPort.findByIdForUpdate(itemId)).thenReturn(Optional.of(discardedCoupon));
 
@@ -347,6 +348,7 @@ class DeleteFocusRecordUseCaseTest {
         false,
         true);
 
+    when(userPort.findByIdForUpdate(userId)).thenReturn(Optional.of(createUser(200, BigDecimal.ZERO, BigDecimal.ZERO)));
     when(port.findById(recordId)).thenReturn(Optional.of(lockedRecord));
 
     assertThrows(DomainValidationException.class, () -> useCase.execute(userId, recordId, true, true));

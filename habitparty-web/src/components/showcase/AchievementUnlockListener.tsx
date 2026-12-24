@@ -120,9 +120,6 @@ export function AchievementUnlockListener() {
         });
 
         await markAchievementsSeenAction();
-        if (!cancelled && pathname === "/profile") {
-          router.refresh();
-        }
       } finally {
         isCheckingRef.current = false;
         if (pendingRecheckRef.current) {

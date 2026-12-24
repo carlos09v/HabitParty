@@ -10,16 +10,19 @@ import { DescriptionCharCounter } from "@/components/ui/DescriptionCharCounter";
 import { Select } from "@/components/ui/Select";
 import {
   MAX_TASK_TAGS,
+  normalizeTaskDifficulty,
   TASK_PRIORITY_META,
   TASK_TITLE_MAX_LENGTH,
   TODO_PRIORITY_OPTIONS,
   toPriorityMessageKey,
 } from "@/constants/task";
 import type { CreateTaskFormReturn } from "@/hooks/useCreateTaskForm";
+import { useUserStore } from "@/store/userStore";
 import type { TaskPriorityOption } from "@/types/task";
 import { cn } from "@/utils";
 import { mergeTaskTagsWithLimit, replaceTaskTag } from "@/utils/tags";
 import { parseTaskTags } from "@/utils/taskMapper";
+import { isTaskHardcoreLocked } from "@/utils/taskSchedule";
 import { HabitImportanceSelector } from "./HabitImportanceSelector";
 import { TaskDifficultySelector } from "./TaskDifficultySelector";
 
@@ -38,6 +41,7 @@ export function TaskBasicFields({
   const tOptions = useTranslations("tasks.options");
   const tHooks = useTranslations("tasks.hooks");
   const descLabelId = useId();
+  const user = useUserStore((state) => state.user);
   const {
     taskType,
     columnId,
@@ -58,7 +62,12 @@ export function TaskBasicFields({
     nameInputRef,
     isPending,
     isEditing,
+    taskToEdit,
   } = form;
+
+  const isDifficultyDowngradeLocked = Boolean(
+    isEditing && isTaskHardcoreLocked(taskToEdit, new Date(), user?.timezone),
+  );
 
   const columnOptions = columns.map((col) => ({
     value: col.id,
@@ -200,6 +209,11 @@ export function TaskBasicFields({
         <TaskDifficultySelector
           value={difficulty}
           onChange={setDifficulty}
+          minDifficulty={
+            isDifficultyDowngradeLocked && taskToEdit?.difficulty
+              ? normalizeTaskDifficulty(taskToEdit.difficulty)
+              : undefined
+          }
           disabled={isPending}
         />
       )}

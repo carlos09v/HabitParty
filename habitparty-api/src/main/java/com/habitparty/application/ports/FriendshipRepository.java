@@ -28,14 +28,6 @@ public interface FriendshipRepository {
 
   List<Friendship> findAcceptedByUserId(UUID userId);
 
-  List<Friendship> findIncomingPendingByUserId(UUID userId);
-
-  List<Friendship> findOutgoingPendingByUserId(UUID userId);
-
-  default List<Friendship> findBlockedByBlockerId(UUID blockerId) {
-    return List.of();
-  }
-
   List<UUID> findAcceptedFriendIds(UUID userId);
 
   long countAcceptedByUserId(UUID userId);

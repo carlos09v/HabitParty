@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { parseRetryAfterMs } from "@/api/jwtUtils";
 import { redirectToSessionExpiredSignIn } from "@/utils/authRedirect";
 
 const MIN_RECHECK_INTERVAL_MS = 60_000; // 1 min entre verificações oportunistas
@@ -8,12 +9,13 @@ const PROACTIVE_LEAD_MS = 3 * 60_000; // Renova ~3 min antes do vencimento do JW
 const MIN_TIMER_DELAY_MS = 30_000;
 const INITIAL_EXPIRED_RETRY_DELAY_MS = 15_000; // Retry rápido (15s) se o JWT já expirou ao retomar a aba
 const TRANSIENT_BACKOFF_MS = 2 * 60_000;
-const FALLBACK_IDLE_CHECK_MS = 25 * 60_000; // Fallback caso expiresAt não seja informado
+const FALLBACK_IDLE_CHECK_MS = 12 * 60_000; // Fallback caso expiresAt não seja informado (JWT 15 min)
 
 interface SessionCheckPayload {
   authenticated?: boolean;
   refreshed?: boolean;
   transient?: boolean;
+  retryAfterMs?: number;
   expiresAt?: number | null;
 }
 
@@ -88,14 +90,21 @@ export function SessionKeepAlive({
       }, delayMs);
     };
 
-    const scheduleTransientBackoff = () => {
+    const scheduleTransientBackoff = (retryAfterMs?: number | null) => {
       transientFailuresRef.current += 1;
       const isAlreadyExpired =
         expiresAtRef.current !== null && Date.now() >= expiresAtRef.current;
+      const isInitialExpiredRetry =
+        isAlreadyExpired && transientFailuresRef.current === 1;
+      const baseDelayMs = isInitialExpiredRetry
+        ? INITIAL_EXPIRED_RETRY_DELAY_MS
+        : TRANSIENT_BACKOFF_MS;
       const delayMs =
-        isAlreadyExpired && transientFailuresRef.current === 1
-          ? INITIAL_EXPIRED_RETRY_DELAY_MS
-          : TRANSIENT_BACKOFF_MS;
+        typeof retryAfterMs === "number" && Number.isFinite(retryAfterMs)
+          ? isInitialExpiredRetry
+            ? retryAfterMs
+            : Math.max(retryAfterMs, TRANSIENT_BACKOFF_MS)
+          : baseDelayMs;
       scheduleRetryAfter(delayMs);
     };
 
@@ -153,15 +162,24 @@ export function SessionKeepAlive({
           }
           if (data?.transient) {
             // Falha transitória retornada com HTTP 200 (JWT antigo ainda válido): aplica backoff
-            // para evitar loop curto enquanto o backend se recupera.
-            scheduleTransientBackoff();
+            // respeitando Retry-After quando presente.
+            const headerRetryAfterMs = parseRetryAfterMs(
+              res.headers.get("retry-after"),
+            );
+            scheduleTransientBackoff(headerRetryAfterMs ?? data?.retryAfterMs);
           } else {
             transientFailuresRef.current = 0;
             scheduleNextCheck(expiresAtRef.current);
           }
         } else {
-          // Falha transitória (503/5xx): reagenda tentativa sem deslogar
-          scheduleTransientBackoff();
+          // Falha transitória (503/429/5xx): reagenda tentativa respeitando Retry-After ou body sem deslogar
+          const data = (await res
+            .json()
+            .catch(() => null)) as SessionCheckPayload | null;
+          const headerRetryAfterMs = parseRetryAfterMs(
+            res.headers.get("retry-after"),
+          );
+          scheduleTransientBackoff(headerRetryAfterMs ?? data?.retryAfterMs);
         }
       } catch {
         // Offline ou erro de rede transitório: nunca desloga

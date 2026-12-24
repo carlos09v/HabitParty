@@ -25,9 +25,9 @@ public class RefreshTokenUseCase {
   private static final Logger log = LoggerFactory.getLogger(RefreshTokenUseCase.class);
 
   /**
-   * Janela de tolerância para rotação concorrente (múltiplas abas, prefetches, réplicas ou resposta abortada).
+   * Janela curta de tolerância para rotação concorrente (ex.: múltiplas abas simultâneas).
    */
-  public static final long ROTATION_GRACE_WINDOW_SECONDS = 30L;
+  public static final long ROTATION_GRACE_WINDOW_SECONDS = 10L;
 
   /**
    * Idade mínima para considerar irmãos ativos anteriores da mesma família como órfãos
@@ -36,9 +36,9 @@ public class RefreshTokenUseCase {
   public static final long STALE_SIBLING_TTL_SECONDS = ROTATION_GRACE_WINDOW_SECONDS * 2L;
 
   /**
-   * Limite de tokens ativos simultâneos na mesma família durante a janela de tolerância.
+   * Limite estrito de tokens ativos simultâneos na mesma família durante a janela de tolerância.
    */
-  public static final int MAX_ACTIVE_TOKENS_PER_FAMILY = 5;
+  public static final int MAX_ACTIVE_TOKENS_PER_FAMILY = 2;
 
   private final RefreshTokenRepository refreshTokenRepository;
   private final UserRepository userRepository;
@@ -65,7 +65,7 @@ public class RefreshTokenUseCase {
   }
 
   /**
-   * Rotaciona o refresh token com lock pessimista, Token Family, janela de tolerância de 30s
+   * Rotaciona o refresh token com lock pessimista, Token Family, janela de tolerância de 10s
    * para concorrência legítima, limpeza de irmãos órfãos de ciclos antigos e detecção de reuso
    * (revoga toda a família se reutilizado após a janela).
    *
@@ -85,10 +85,7 @@ public class RefreshTokenUseCase {
 
     if (!tokenDomain.isValid(now)) {
       if (tokenDomain.isWithinRotationGraceWindow(now, ROTATION_GRACE_WINDOW_SECONDS)) {
-        refreshTokenRepository.revokeStaleActiveSiblingsByFamilyId(
-            tokenDomain.getFamilyId(),
-            tokenDomain.getId(),
-            staleSiblingCutoff);
+        // Não revoga irmãos ativos durante replay na janela de tolerância (impede revogar o token legítimo).
         int activeInFamily = refreshTokenRepository.countActiveByFamilyId(tokenDomain.getFamilyId());
         if (activeInFamily > 0 && activeInFamily < MAX_ACTIVE_TOKENS_PER_FAMILY) {
           User user = userRepository.findById(tokenDomain.getUserId())

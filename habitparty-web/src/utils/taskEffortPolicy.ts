@@ -67,7 +67,7 @@ export interface TaskFocusEffortProgress {
   taskType: "daily" | "todo";
   focusedMinutes: number;
   currentTier: SuggestedEffortTier | null;
-  /** Piso configurado/já pago da tarefa (dificuldade + etapas recompensadas ou piso incremental). */
+  /** Piso configurado/já pago da tarefa (dificuldade ou piso incremental). */
   baselineTier: SuggestedEffortTier | null;
   /** Maior nível entre o piso configurado e o equivalente pelo tempo focado. */
   effectiveTier: SuggestedEffortTier | null;

@@ -286,7 +286,7 @@ public final class FocusRecordReversalSupport {
         continue;
       }
       UUID taskId = record.getTaskId().get();
-      int mins = Math.max(1, record.getDurationMinutes());
+      int mins = Math.max(0, record.getDurationMinutes());
       int pomos = record.getCompletedPomos().orElse(0);
       deltaByTaskId.merge(taskId, new TaskDelta(mins, pomos), (a, b) -> a.add(b.minutes(), b.pomos()));
     }

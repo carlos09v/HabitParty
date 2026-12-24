@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  AlertTriangle,
   Calendar,
   CheckCircle2,
   CreditCard,
@@ -22,6 +23,7 @@ import { useUIStore } from "@/store/uiStore";
 import type { UserResponseDTO } from "@/types/user";
 import { cn } from "@/utils/cn";
 import { formatShortDate } from "@/utils/date";
+import { hasCancelableStripeSubscription } from "@/utils/subscription";
 
 interface SubscriptionSettingsCardProps {
   initialUser?: UserResponseDTO | null;
@@ -47,9 +49,9 @@ export function SubscriptionSettingsCard({
   const isPremium = Boolean(user?.isPremium);
   const isFounder = Boolean(user?.isFounder);
   const isCancelScheduled = Boolean(user?.cancelAtPeriodEnd);
+  const isPastDue = user?.subscriptionStatus === "PAST_DUE";
   const hasRecurringStripe = Boolean(user?.hasActiveRecurringSubscription);
-  const canOpenStripePortal =
-    isPremium && (hasRecurringStripe || isCancelScheduled);
+  const canOpenStripePortal = hasCancelableStripeSubscription(user);
 
   // Formata data de expiração se disponível (formatShortDate converte UTC -> fuso local automaticamente)
   const endsAtFormatted = user?.subscriptionEndsAt
@@ -112,6 +114,11 @@ export function SubscriptionSettingsCard({
               {isCancelScheduled && (
                 <span className="px-2 py-0.5 rounded-full text-tiny font-semibold bg-amber-500/15 text-gold-ink border border-amber-500/35 dark:bg-warning-400/20 dark:text-amber-300 dark:border-warning-400/30">
                   {t("cancelScheduledBadge")}
+                </span>
+              )}
+              {isPastDue && (
+                <span className="px-2 py-0.5 rounded-full text-tiny font-semibold bg-danger-500/15 text-danger-500 dark:text-rose-300 border border-danger-500/35">
+                  {t("pastDueBadge")}
                 </span>
               )}
             </div>
@@ -193,20 +200,69 @@ export function SubscriptionSettingsCard({
               </button>
             </>
           ) : (
-            <button
-              type="button"
-              onClick={openUpgradeModal}
-              className={cn(
-                APP_ACTION_VIP,
-                "py-2.5 px-4 text-xs sm:text-sm justify-center",
+            <>
+              {canOpenStripePortal && (
+                <button
+                  type="button"
+                  disabled={isPendingPortal}
+                  aria-busy={isPendingPortal || undefined}
+                  onClick={handleOpenPortal}
+                  className={cn(
+                    APP_ACTION_SECONDARY,
+                    "py-2.5 px-4 justify-center border-danger-500/40 text-danger-500 hover:border-danger-500/65 dark:text-rose-300",
+                  )}
+                  title={t("portalTooltip")}
+                >
+                  {isPendingPortal ? (
+                    <Loader2
+                      size={14}
+                      className="motion-safe:animate-spin shrink-0"
+                      aria-hidden="true"
+                    />
+                  ) : (
+                    <ExternalLink size={14} aria-hidden="true" />
+                  )}
+                  <span>
+                    {isPendingPortal
+                      ? t("openingStripe")
+                      : t("managePaymentPortal")}
+                  </span>
+                </button>
               )}
-            >
-              <Crown size={15} aria-hidden="true" />
-              <span>{isFounder ? t("renewPlan") : t("upgradePlan")}</span>
-            </button>
+              <button
+                type="button"
+                onClick={openUpgradeModal}
+                className={cn(
+                  APP_ACTION_VIP,
+                  "py-2.5 px-4 text-xs sm:text-sm justify-center",
+                )}
+              >
+                <Crown size={15} aria-hidden="true" />
+                <span>{isFounder ? t("renewPlan") : t("upgradePlan")}</span>
+              </button>
+            </>
           )}
         </div>
       </div>
+
+      {isPastDue && (
+        <div
+          role="alert"
+          className="p-3.5 rounded-xl bg-danger-500/10 border border-danger-500/35 text-xs text-neutral-200 leading-relaxed flex items-start gap-2.5"
+        >
+          <AlertTriangle
+            size={15}
+            className="text-danger-500 dark:text-rose-300 shrink-0 mt-0.5"
+            aria-hidden="true"
+          />
+          <div>
+            <span className="font-bold text-danger-500 dark:text-rose-300">
+              {t("pastDueWarningTitle")}
+            </span>{" "}
+            {t("pastDueWarningDesc")}
+          </div>
+        </div>
+      )}
 
       {/* NOTA TRANSPARENTE SOBRE PAGAMENTOS */}
       <div className="p-3.5 rounded-xl bg-surface/55 border border-neutral-700/75 dark:bg-white/[0.025] dark:border-white/[0.09] text-xs text-neutral-300 leading-relaxed flex items-start gap-2.5">

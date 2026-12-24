@@ -7,6 +7,7 @@ import {
   ONBOARDING_PENDING_COOKIE_NAME,
   readJwtExpirationMs,
 } from "@/api/jwtUtils";
+import { isUnauthorizedApiError } from "@/api/server";
 import { EmailVerificationBanner } from "@/components/auth/EmailVerificationBanner";
 import { SessionKeepAlive } from "@/components/auth/SessionKeepAlive";
 import { FocusPipHost } from "@/components/focus/FocusPipHost";
@@ -20,12 +21,16 @@ import { GlobalUpgradeModalHost } from "@/components/subscription/GlobalUpgradeM
 import { PaymentFeedbackListener } from "@/components/subscription/PaymentFeedbackListener";
 import { SkipLink } from "@/components/ui/SkipLink";
 import { ScopedIntlProvider } from "@/i18n/ScopedIntlProvider";
-import { getRawInventoryItems } from "@/services/inventoryService";
-import { getCurrentUser, getUserLayoutSummary } from "@/services/userService";
+import { fetchRawInventoryItemsWithStatus } from "@/services/inventoryService";
 import {
-  getWorkspaces,
+  getCurrentUserStrict,
+  getUserLayoutSummary,
+} from "@/services/userService";
+import {
+  getWorkspacesStrict,
   resolveActiveWorkspace,
 } from "@/services/workspaceService";
+import { buildSessionExpiredSignInUrl } from "@/utils/authRedirect";
 import {
   getDateFormat,
   getOptionalThemeCookie,
@@ -45,14 +50,75 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
     cookieStore.get(ACCESS_COOKIE_NAME)?.value,
   );
 
+  const loadWorkspacesSafe = () =>
+    getWorkspacesStrict().catch((err) => {
+      if (isUnauthorizedApiError(err)) throw err;
+      console.error("[AppLayout:getWorkspaces]", err);
+      return [];
+    });
+
+  const loadCurrentUserSafe = () =>
+    getCurrentUserStrict().catch((err) => {
+      if (isUnauthorizedApiError(err)) throw err;
+      console.error("[AppLayout:getCurrentUser]", err);
+      return null;
+    });
+
   // Evita disparar buscas de inventário/usuário/resumo quando o cookie já indica onboarding pendente
-  const prefetchedWorkspaces =
-    hasOnboardingPendingCookie && !cookieWorkspaceId
-      ? await getWorkspaces()
-      : null;
+  let prefetchedWorkspaces: Awaited<
+    ReturnType<typeof loadWorkspacesSafe>
+  > | null = null;
+  if (hasOnboardingPendingCookie && !cookieWorkspaceId) {
+    try {
+      prefetchedWorkspaces = await loadWorkspacesSafe();
+    } catch (err) {
+      if (isUnauthorizedApiError(err)) {
+        redirect(buildSessionExpiredSignInUrl());
+      }
+      prefetchedWorkspaces = [];
+    }
+  }
 
   if (prefetchedWorkspaces && prefetchedWorkspaces.length === 0) {
     redirect("/firstStep");
+  }
+
+  let layoutData: Awaited<
+    ReturnType<
+      typeof Promise.all<
+        [
+          ReturnType<typeof getTranslations<"ui">>,
+          ReturnType<typeof getOptionalThemeCookie>,
+          ReturnType<typeof getOptionalUiStyleCookie>,
+          ReturnType<typeof getDateFormat>,
+          ReturnType<typeof getTimeFormat>,
+          ReturnType<typeof loadWorkspacesSafe>,
+          ReturnType<typeof loadCurrentUserSafe>,
+          ReturnType<typeof fetchRawInventoryItemsWithStatus>,
+          ReturnType<typeof getUserLayoutSummary>,
+        ]
+      >
+    >
+  >;
+  try {
+    layoutData = await Promise.all([
+      getTranslations("ui"),
+      getOptionalThemeCookie(),
+      getOptionalUiStyleCookie(),
+      getDateFormat(),
+      getTimeFormat(),
+      prefetchedWorkspaces
+        ? Promise.resolve(prefetchedWorkspaces)
+        : loadWorkspacesSafe(),
+      loadCurrentUserSafe(),
+      fetchRawInventoryItemsWithStatus(),
+      getUserLayoutSummary(),
+    ]);
+  } catch (err) {
+    if (isUnauthorizedApiError(err)) {
+      redirect(buildSessionExpiredSignInUrl());
+    }
+    throw err;
   }
 
   const [
@@ -63,26 +129,25 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
     timeFormat,
     workspaces,
     user,
-    inventoryData,
+    inventoryResult,
     layoutSummary,
-  ] = await Promise.all([
-    getTranslations("ui"),
-    getOptionalThemeCookie(),
-    getOptionalUiStyleCookie(),
-    getDateFormat(),
-    getTimeFormat(),
-    prefetchedWorkspaces
-      ? Promise.resolve(prefetchedWorkspaces)
-      : getWorkspaces(),
-    getCurrentUser(),
-    getRawInventoryItems(),
-    getUserLayoutSummary(),
-  ]);
+  ] = layoutData;
 
-  const lastTaskCompletionAt = layoutSummary?.lastTaskCompletionAt ?? null;
-  const todayFocusMinutes = layoutSummary?.todayFocusMinutes ?? 0;
-  const todayTasksCompleted = layoutSummary?.todayTasksCompleted ?? 0;
-  const todayTasksTotal = layoutSummary?.todayTasksTotal ?? 0;
+  const lastTaskCompletionAt =
+    layoutSummary !== null
+      ? (layoutSummary.lastTaskCompletionAt ?? null)
+      : undefined;
+  const todayFocusMinutes =
+    layoutSummary !== null ? layoutSummary.todayFocusMinutes : undefined;
+  const todayTasksCompleted =
+    layoutSummary !== null &&
+    typeof layoutSummary.todayTasksCompleted === "number"
+      ? layoutSummary.todayTasksCompleted
+      : undefined;
+  const todayTasksTotal =
+    layoutSummary !== null && typeof layoutSummary.todayTasksTotal === "number"
+      ? layoutSummary.todayTasksTotal
+      : undefined;
 
   if (workspaces.length === 0 && hasOnboardingPendingCookie) {
     redirect("/firstStep");
@@ -94,9 +159,11 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   );
 
   // Contagem de itens utilizáveis na mochila (AVAILABLE ou IN_FOCUS)
-  const inventoryCount = inventoryData.filter(
-    (item) => item.status === "AVAILABLE" || item.status === "IN_FOCUS",
-  ).length;
+  const inventoryCount = inventoryResult.error
+    ? undefined
+    : inventoryResult.items.filter(
+        (item) => item.status === "AVAILABLE" || item.status === "IN_FOCUS",
+      ).length;
 
   const badgeCounts = {
     inventory: inventoryCount,

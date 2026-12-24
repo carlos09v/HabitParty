@@ -37,7 +37,7 @@ public record UpdateTaskDTO(
                 @Size(max = 5, message = "Uma tarefa pode ter no máximo 5 tags.")
                 List<@Size(max = 80, message = "Cada tag deve ter até 80 caracteres.") String> tags,
                 TaskDifficulty difficulty,
-                boolean isHardcoreModeEnabled,
+                Boolean isHardcoreModeEnabled,
                 LocalDate dueDate,
 
                 // Habit

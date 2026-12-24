@@ -3,6 +3,7 @@
 import { useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { createFocusRecord, updateFocusRecord } from "@/actions/focusActions";
+import { MAX_MANUAL_RETROACTIVE_DAYS } from "@/constants/focusRules";
 import type { AppLocale } from "@/i18n/config";
 import { useFocusTimerStore } from "@/store/focusTimerStore";
 import { useUserStore } from "@/store/userStore";
@@ -26,6 +27,7 @@ import {
 import {
   buildManualRecordTimestamps,
   type ParsedRecordDateParts,
+  parseWallIsoToUtcMs,
 } from "@/utils/focusRecordTimeWindow";
 import { markOnboardingGuideStepIfPending } from "@/utils/onboardingGuideClient";
 
@@ -183,6 +185,54 @@ export function useFocusManualSubmission({
       const nowMins = nowParts.hour * 60 + nowParts.minute;
       if (endMins !== null && endMins > nowMins) {
         errors.endTime = t("toasts.futureEndTimeNotAllowed");
+      }
+    }
+
+    if (
+      targetType === "ACTIVITY" &&
+      durationMinutes > 0 &&
+      !errors.sessionDate
+    ) {
+      const candidateWindow = buildManualRecordTimestamps({
+        now: referenceNow,
+        activeTz,
+        sessionDate,
+        startTimeStr,
+        endTimeStr,
+        durationMinutes,
+        maxLimit,
+        editingRecord,
+        editingStartParts,
+        editingEndParts,
+        editingInitialDurationMinutes,
+        editingOldDurationSeconds,
+      });
+      const isStartUnchanged = Boolean(
+        editingRecord &&
+          editingStartParts &&
+          candidateWindow.startTime === editingStartParts.wallIso,
+      );
+      if (!isStartUnchanged) {
+        const startWallUtcMs = parseWallIsoToUtcMs(candidateWindow.startTime);
+        const nowParts = getDatePartsInTimeZone(referenceNow, activeTz);
+        const nowWallUtcMs = Date.UTC(
+          nowParts.year,
+          nowParts.month - 1,
+          nowParts.day,
+          nowParts.hour,
+          nowParts.minute,
+          nowParts.second,
+        );
+        const maxRetroactiveMs =
+          MAX_MANUAL_RETROACTIVE_DAYS * 24 * 60 * 60 * 1000;
+        if (
+          startWallUtcMs !== null &&
+          startWallUtcMs < nowWallUtcMs - maxRetroactiveMs
+        ) {
+          errors.sessionDate = t("toasts.retroactiveDateNotAllowed", {
+            days: MAX_MANUAL_RETROACTIVE_DAYS,
+          });
+        }
       }
     }
 

@@ -127,6 +127,8 @@ class EvaluateUserAchievementsUseCaseTest {
                 .thenReturn(List.of());
         when(profileHighlightRepository.countByUserId(user.getId()))
                 .thenReturn(1L);
+        when(userAchievementRepository.saveAll(any()))
+                .thenAnswer(inv -> inv.getArgument(0));
 
         List<Achievement> newlyUnlocked = evaluateUseCase.execute(user);
 

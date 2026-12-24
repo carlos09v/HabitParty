@@ -3,6 +3,7 @@ import { getTodayDateString } from "./date";
 import { isTaskHardcoreLocked } from "./taskSchedule";
 
 export const FULL_NAME_MAX_LENGTH = 150;
+export const EMAIL_MAX_LENGTH = 254;
 export const PASSWORD_MIN_LENGTH = 8;
 export const PASSWORD_MAX_LENGTH = 64;
 
@@ -129,7 +130,7 @@ export function validateEmail(email: string): {
   if (!trimmed) {
     return { isValid: false, errorKey: "emailRequired" };
   }
-  if (!BASIC_EMAIL_PATTERN.test(trimmed)) {
+  if (trimmed.length > EMAIL_MAX_LENGTH || !BASIC_EMAIL_PATTERN.test(trimmed)) {
     return { isValid: false, errorKey: "emailInvalid" };
   }
   return { isValid: true };

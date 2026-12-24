@@ -389,9 +389,15 @@ class ReverseTransactionUseCaseTest {
         boughtOpenedBoxId, userId, UUID.randomUUID(), "Caixa", new BigDecimal("30.00"),
         RewardType.MISTERY_BOX, InventoryItemStatus.CONSUMED, 1, null, null, null, LocalDateTime.now());
 
+    Reward debtAfterPayment = new Reward(
+        debtId, userId, "Dívida", new BigDecimal("15.00"), List.of(), RewardType.SINGLE_USE, 0,
+        null, null, RewardCategory.DEBT, null, null, null, DebtReferenceProfile.SINGLE_USE,
+        LocalDate.now(), new BigDecimal("0.0500"), new BigDecimal("2.0000"), 1, false,
+        new BigDecimal("20.00"), BigDecimal.ZERO, BigDecimal.ZERO, LocalDateTime.now());
+
     when(txPort.findLatestNonReversedDebtPaymentIdByReferenceIds(userId, Set.of(debtId)))
         .thenReturn(Map.of(debtId, latestDebtTxId));
-    when(rewardPort.findAllByIds(Set.of(debtId))).thenReturn(Optional.of(List.of(debt)));
+    when(rewardPort.findAllByIds(Set.of(debtId))).thenReturn(Optional.of(List.of(debtAfterPayment)));
     when(inventoryItemPort.findAllByIds(Set.of(boughtCleanItemId, boughtOpenedBoxId)))
         .thenReturn(List.of(cleanItem, openedBox));
     when(focusRecordPort.findInventoryItemIdsWithFocusRecords(Set.of(boughtCleanItemId, boughtOpenedBoxId)))

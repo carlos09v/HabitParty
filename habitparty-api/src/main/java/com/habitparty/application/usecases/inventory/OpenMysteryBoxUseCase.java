@@ -115,9 +115,15 @@ public class OpenMysteryBoxUseCase {
     item.setIconSnapshot(result.icon());
     item.setPackageLevelSnapshot(level);
     item.setLootItemsSnapshot(null);
+    item.markOpenedFromMysteryBox();
 
     if (result.minutes() != null && result.minutes() > 0) {
-      int durationSeconds = result.minutes() * 60;
+      int durationSeconds;
+      try {
+        durationSeconds = Math.multiplyExact(result.minutes(), 60);
+      } catch (ArithmeticException ex) {
+        throw new DomainValidationException("A duração sorteada excede o limite máximo permitido.");
+      }
       item.setRewardTypeSnapshot(RewardType.TIME_BASED);
       item.setRemainingSeconds(durationSeconds);
       item.setOriginalDurationSeconds(durationSeconds);
@@ -132,7 +138,8 @@ public class OpenMysteryBoxUseCase {
     Artifact droppedArtifact = null;
     UserArtifact droppedUserArtifact = null;
 
-    if (artifactPort != null && userArtifactPort != null) {
+    if (artifactPort != null && userArtifactPort != null
+        && MysteryBoxArtifactDropTable.meetsMinimumPriceForArtifactDrop(level, item.getPriceSnapshot())) {
       List<Artifact> mysteryBoxArtifacts = artifactPort.findBySourceTypeOrdered(ArtifactSourceType.MYSTERY_BOX);
       if (!mysteryBoxArtifacts.isEmpty()) {
         Set<UUID> ownedArtifactIds = userArtifactPort.findAllByUserId(userIdLogado).stream()

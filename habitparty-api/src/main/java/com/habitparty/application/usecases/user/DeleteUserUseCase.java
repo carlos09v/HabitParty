@@ -28,6 +28,7 @@ import com.habitparty.application.ports.TaskRepository;
 import com.habitparty.application.ports.TransactionHistoryRepository;
 import com.habitparty.application.ports.UserAchievementRepository;
 import com.habitparty.application.ports.UserArtifactRepository;
+import com.habitparty.application.ports.UserAuthStatePort;
 import com.habitparty.application.ports.UserRepository;
 import com.habitparty.application.ports.UserTokenRepository;
 import com.habitparty.application.ports.WorkspaceRepository;
@@ -57,8 +58,14 @@ public class DeleteUserUseCase {
     private final SocialNotificationRepository socialNotificationPort;
     private final PaymentGatewayPort paymentGatewayPort;
     private UserArtifactRepository userArtifactPort;
+    private UserAuthStatePort userAuthStatePort;
     private TransactionOperations transactionOperations;
     private RewardQueueItemRepository rewardQueueItemPort;
+
+    @Autowired(required = false)
+    public void setUserAuthStatePort(@Nullable UserAuthStatePort userAuthStatePort) {
+        this.userAuthStatePort = userAuthStatePort;
+    }
 
     @Autowired(required = false)
     public void setRewardQueueItemPort(RewardQueueItemRepository rewardQueueItemPort) {
@@ -202,6 +209,11 @@ public class DeleteUserUseCase {
 
         // 2 & 3. Cascata manual bottom-up + remoção do usuário em transação atômica dedicada (sem I/O externo)
         executeInTransaction(() -> deleteUserRecords(id));
+
+        // 3.5 Invalida cache de autenticação somente após o commit da exclusão
+        if (userAuthStatePort != null) {
+            userAuthStatePort.evict(id);
+        }
 
         // 4. Remove a foto de perfil do armazenamento local somente após commit no banco (fora da transação)
         user.getProfilePhotoUrl().ifPresent(this::safeDeleteProfilePhoto);

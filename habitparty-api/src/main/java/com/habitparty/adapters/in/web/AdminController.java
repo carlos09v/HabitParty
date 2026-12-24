@@ -21,7 +21,6 @@ import com.habitparty.application.usecases.admin.ListAdminUsersUseCase;
 import com.habitparty.application.usecases.admin.RecalculateFocusRewardsUseCase;
 import com.habitparty.application.usecases.admin.UpdateUserRoleUseCase;
 import com.habitparty.core.domain.entities.User;
-import com.habitparty.infrastructure.security.AuthenticatedUser;
 
 import lombok.RequiredArgsConstructor;
 
@@ -69,14 +68,16 @@ public class AdminController implements AdminApi {
   public ResponseEntity<UserResponseDTO> updateUserRole(
       UUID userId,
       UpdateUserRoleRequestDTO request,
-      AuthenticatedUser usuarioLogado) {
-    User updatedUser = updateUserRoleUseCase.execute(userId, usuarioLogado.id(), request.role());
+      UUID currentAdminId) {
+    User updatedUser = updateUserRoleUseCase.execute(userId, currentAdminId, request.role());
     return ResponseEntity.ok(UserResponseDTO.fromDomain(updatedUser));
   }
 
   @Override
-  public ResponseEntity<FocusRewardRecalculationResponseDTO> recalculateFocusRewards(boolean dryRun) {
-    var result = recalculateFocusRewardsUseCase.execute(dryRun);
+  public ResponseEntity<FocusRewardRecalculationResponseDTO> recalculateFocusRewards(
+      boolean dryRun,
+      UUID currentAdminId) {
+    var result = recalculateFocusRewardsUseCase.execute(dryRun, currentAdminId);
     return ResponseEntity.ok(FocusRewardRecalculationResponseDTO.fromResult(result));
   }
 }

@@ -26,7 +26,6 @@ import com.habitparty.application.usecases.workspace.GetFullKanbanBoardUseCase;
 import com.habitparty.application.usecases.workspace.ListUserWorkspacesUseCase;
 import com.habitparty.application.usecases.workspace.UpdateWorkspaceUseCase;
 import com.habitparty.core.domain.entities.Workspace;
-import com.habitparty.infrastructure.security.AuthenticatedUser;
 
 import lombok.RequiredArgsConstructor;
 
@@ -62,8 +61,7 @@ public class WorkspaceController implements WorkspaceApi {
   @Override
   public ResponseEntity<WorkspaceResponseDTO> createWorkspace(
       CreateWorkspaceDTO requestDTO,
-      AuthenticatedUser usuarioLogado) {
-    UUID userId = usuarioLogado.id();
+      UUID userId) {
     var command = new com.habitparty.application.usecases.workspace.CreateWorkspaceCommand(requestDTO.name());
     Workspace createdWorkspace = createWorkspaceUseCase.execute(command, userId);
 
@@ -73,8 +71,7 @@ public class WorkspaceController implements WorkspaceApi {
   @Override
   public ResponseEntity<Void> deleteWorkspace(
       UUID id,
-      AuthenticatedUser usuarioLogado) {
-    UUID userId = usuarioLogado.id();
+      UUID userId) {
     deleteWorkspaceUseCase.execute(id, userId);
 
     return ResponseEntity.noContent().build();
@@ -82,8 +79,7 @@ public class WorkspaceController implements WorkspaceApi {
 
   @Override
   public ResponseEntity<List<WorkspaceResponseDTO>> getWorkspaceListByUserId(
-      AuthenticatedUser usuarioLogado) {
-    UUID userId = usuarioLogado.id();
+      UUID userId) {
     List<Workspace> workspaces = listUserWorkspacesUseCase.execute(userId);
 
     List<WorkspaceResponseDTO> responseList = workspaces.stream()
@@ -97,8 +93,7 @@ public class WorkspaceController implements WorkspaceApi {
   public ResponseEntity<WorkspaceResponseDTO> update(
       UUID workspaceId,
       UpdateWorkspaceDTO dto,
-      AuthenticatedUser usuarioLogado) {
-    UUID userId = usuarioLogado.id();
+      UUID userId) {
     var command = new com.habitparty.application.usecases.workspace.UpdateWorkspaceCommand(dto.name());
     Workspace updatedWorkspace = updateWorkspaceUseCase.execute(workspaceId, command, userId);
 
@@ -110,8 +105,7 @@ public class WorkspaceController implements WorkspaceApi {
       UUID workspaceId,
       boolean excludeArchivedCompleted,
       boolean includeHidden,
-      AuthenticatedUser usuarioLogado) {
-    UUID userId = usuarioLogado.id();
+      UUID userId) {
     resetUserIfDue(userId);
     ZoneId userZone = userTimeResolver.resolveZone(userId);
     LocalDate today = LocalDate.now(userTimeResolver.clock().withZone(userZone));
@@ -130,8 +124,7 @@ public class WorkspaceController implements WorkspaceApi {
   @Override
   public ResponseEntity<List<WorkspaceResponseDTO>> getAllWorkspacesBoards(
       boolean excludeArchivedCompleted,
-      AuthenticatedUser usuarioLogado) {
-    UUID userId = usuarioLogado.id();
+      UUID userId) {
     resetUserIfDue(userId);
     ZoneId userZone = userTimeResolver.resolveZone(userId);
     LocalDate today = LocalDate.now(userTimeResolver.clock().withZone(userZone));

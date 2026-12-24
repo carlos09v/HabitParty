@@ -282,7 +282,7 @@ const HELP_TABLES_COPY: Record<AppLocale, HelpTablesLocaleCopy> = {
     difficulties: {
       title: "Dificuldades e recompensas base",
       description:
-        "Ganhos de XP/pts e moedas/créditos conforme o esforço real (cerca de 20 XP/h e 3,33 moedas/h na tarefa). Diárias e Afazeres Difíceis também aceitam até 4 etapas recompensadas manuais no checklist (até 5x = 150 XP/pts e 25 moedas/créditos) e bônus automático por tempo focado (até 5x em Diárias e 8x em Afazeres).",
+        "Ganhos de XP/pts e moedas/créditos conforme o esforço real (cerca de 20 XP/h e 3,33 moedas/h na tarefa). Diárias e Afazeres aceitam bônus automático por tempo focado (até 5x em Diárias e 8x em Afazeres).",
       columns: ["Dificuldade", "Recompensa base", "Exemplos de uso"],
       items: [
         {
@@ -307,7 +307,7 @@ const HELP_TABLES_COPY: Record<AppLocale, HelpTablesLocaleCopy> = {
           key: "HARD",
           label: "Difícil",
           description:
-            "Esforço intenso (1–2h): estudo pesado, projeto ou prova. Acima de 2h, use etapas recompensadas ou elevação por Foco.",
+            "Esforço intenso (1–2h): estudo pesado, projeto ou prova. Acima de 2h, use a elevação por Foco.",
         },
       ],
     },
@@ -369,7 +369,7 @@ const HELP_TABLES_COPY: Record<AppLocale, HelpTablesLocaleCopy> = {
           tierLabel: "Difícil (5x)",
           difficulty: "HARD",
           units: 5,
-          rule: "100% da taxa • Teto de Diárias e etapas manuais (1 + 4).",
+          rule: "100% da taxa • Teto de Diárias (5x).",
         },
         {
           range: "8h15 – 11h14",
@@ -503,7 +503,7 @@ const HELP_TABLES_COPY: Record<AppLocale, HelpTablesLocaleCopy> = {
     mysteryBoxes: {
       title: "Caixas Misteriosas e Sorteios de Pausa (chances)",
       description:
-        "Cada faixa tem probabilidades equilibradas para trazer surpresa sem desequilibrar seu saldo.",
+        "Cada faixa tem probabilidades equilibradas para trazer surpresa sem desequilibrar seu saldo. O drop bônus de Artefatos (ou Marcos) exige preço mínimo da faixa (5 / 15 / 35 / 80).",
       columns: [
         "Pacote",
         "Custo sugerido",
@@ -557,13 +557,13 @@ const HELP_TABLES_COPY: Record<AppLocale, HelpTablesLocaleCopy> = {
         "Limites de segurança",
         "Geral",
         "Teto diário: 8h",
-        "Mínimo 10m para pontuar. 4h–6h pagam 50%, 6h–8h pagam 25% e acima de 8h paga 0%. Cupons de lazer não pontuam.",
+        "Mínimo 10m para pontuar. 4h–6h pagam 50%, 6h–8h pagam 25% e acima de 8h paga 0%. Cupons de lazer não pontuam. Registros manuais: máx. 4h, até 7 dias retroativos e sem sobreposição.",
       ],
     },
     achievementRarities: {
       title: "Conquistas, raridades e pontos",
       description:
-        "As 63 conquistas permanentes (4.170 pts no total) premiam marcos de execução, ofensivas, foco, economia, organização e descobertas secretas. Até 4 podem ser fixadas na Vitrine. Etapas recompensadas em tarefas Difíceis também somam +1 nos marcos de entrega.",
+        "As 63 conquistas permanentes (4.170 pts no total) premiam marcos de execução, ofensivas, foco, economia, organização e descobertas secretas. Até 4 podem ser fixadas na Vitrine.",
       columns: ["Raridade", "Pontos", "Quantidade", "Exemplos de conquistas"],
       items: [
         {
@@ -657,7 +657,7 @@ const HELP_TABLES_COPY: Record<AppLocale, HelpTablesLocaleCopy> = {
     difficulties: {
       title: "Difficulties and base rewards",
       description:
-        "XP/pts and coin/credit payouts based on real effort (~20 XP/h and 3.33 coins/h on tasks). Hard Dailies and To-Dos also support up to 4 manual rewarded checklist steps (up to 5x = 150 XP/pts and 25 coins/credits) plus automatic Focus effort upgrades (up to 5x for Dailies and 8x for To-Dos).",
+        "XP/pts and coin/credit payouts based on real effort (~20 XP/h and 3.33 coins/h on tasks). Dailies and To-Dos also support automatic Focus effort upgrades (up to 5x for Dailies and 8x for To-Dos).",
       columns: ["Difficulty", "Base reward", "Usage examples"],
       items: [
         {
@@ -682,7 +682,7 @@ const HELP_TABLES_COPY: Record<AppLocale, HelpTablesLocaleCopy> = {
           key: "HARD",
           label: "Hard",
           description:
-            "Intense effort (1–2h): deep study, project, or exam. Past 2h, use rewarded steps or Focus upgrade.",
+            "Intense effort (1–2h): deep study, project, or exam. Past 2h, use Focus upgrade.",
         },
       ],
     },
@@ -744,7 +744,7 @@ const HELP_TABLES_COPY: Record<AppLocale, HelpTablesLocaleCopy> = {
           tierLabel: "Hard (5x)",
           difficulty: "HARD",
           units: 5,
-          rule: "Full 100% rate • Cap for Dailies & manual steps (1 + 4).",
+          rule: "Full 100% rate • Cap for Dailies (5x).",
         },
         {
           range: "8h15 – 11h14",
@@ -876,7 +876,7 @@ const HELP_TABLES_COPY: Record<AppLocale, HelpTablesLocaleCopy> = {
     mysteryBoxes: {
       title: "Mystery Boxes and Break Draws (odds)",
       description:
-        "Each tier uses balanced odds to keep draws exciting without throwing off your balance.",
+        "Each tier uses balanced odds to keep draws exciting without throwing off your balance. The bonus Artifact (or Milestone) drop requires the tier minimum price (5 / 15 / 35 / 80).",
       columns: [
         "Package",
         "Suggested cost",
@@ -925,13 +925,13 @@ const HELP_TABLES_COPY: Record<AppLocale, HelpTablesLocaleCopy> = {
         "Safety limits",
         "General",
         "Daily cap: 8h",
-        "Min 10m to score. 4h–6h pay 50%, 6h–8h pay 25%, and past 8h pays 0%. Leisure coupons score 0.",
+        "Min 10m to score. 4h–6h pay 50%, 6h–8h pay 25%, and past 8h pays 0%. Leisure coupons score 0. Manual logs: max 4h, up to 7 days back, and no overlap.",
       ],
     },
     achievementRarities: {
       title: "Achievements, rarities, and points",
       description:
-        "All 63 permanent achievements (4,170 pts total) reward milestones across tasks, streaks, focus, economy, organization, and secret discoveries. Pin up to 4 on your Showcase. Rewarded checklist steps on Hard tasks also count (+1) toward delivery milestones.",
+        "All 63 permanent achievements (4,170 pts total) reward milestones across tasks, streaks, focus, economy, organization, and secret discoveries. Pin up to 4 on your Showcase.",
       columns: ["Rarity", "Points", "Count", "Example achievements"],
       items: [
         {

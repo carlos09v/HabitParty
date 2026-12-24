@@ -71,7 +71,7 @@ class UpdateUserProfileUseCaseTest {
   void shouldUpdateVipThemeViaProfileUpdateForPremiumUser() {
     UUID userId = UUID.randomUUID();
     User user = createUser(userId, true);
-    when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+    when(userRepository.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
     when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
 
     UpdateUserProfileCommand command = new UpdateUserProfileCommand(
@@ -90,7 +90,7 @@ class UpdateUserProfileUseCaseTest {
     UUID userId = UUID.randomUUID();
     User user = createUser(userId, true);
     user.updateTheme("dark-knight");
-    when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+    when(userRepository.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
     when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
 
     UpdateUserProfileCommand command = new UpdateUserProfileCommand(
@@ -107,7 +107,7 @@ class UpdateUserProfileUseCaseTest {
   void shouldUpdateThemeDirectlyAndReturnEffectiveStreakWrapper() {
     UUID userId = UUID.randomUUID();
     User user = createUser(userId, true);
-    when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+    when(userRepository.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
     when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
 
     var result = useCase.updateThemeWithEffectiveStreak(userId, "cyberpunk-neon");
@@ -121,7 +121,7 @@ class UpdateUserProfileUseCaseTest {
   void shouldBlockVipThemeUpdateForFreeUser() {
     UUID userId = UUID.randomUUID();
     User user = createUser(userId, false);
-    when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+    when(userRepository.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
 
     assertThrows(DomainValidationException.class, () -> useCase.updateTheme(userId, "royal-gold"));
     verify(userRepository, never()).save(any());
@@ -132,7 +132,7 @@ class UpdateUserProfileUseCaseTest {
   void shouldAllowFreeAlternateThemesWithoutPremium() {
     UUID userId = UUID.randomUUID();
     User user = createUser(userId, false);
-    when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+    when(userRepository.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
     when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
 
     var lightResult = useCase.updateThemeWithEffectiveStreak(userId, "solar-parchment");
@@ -147,7 +147,7 @@ class UpdateUserProfileUseCaseTest {
   void shouldAllowRoyalGoldThemeForPremiumUser() {
     UUID userId = UUID.randomUUID();
     User user = createUser(userId, true);
-    when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+    when(userRepository.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
     when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
 
     var result = useCase.updateThemeWithEffectiveStreak(userId, "royal-gold");
@@ -159,7 +159,7 @@ class UpdateUserProfileUseCaseTest {
   @DisplayName("Deve lançar ResourceNotFoundException quando usuário não existir")
   void shouldThrowWhenUserNotFound() {
     UUID userId = UUID.randomUUID();
-    when(userRepository.findById(userId)).thenReturn(Optional.empty());
+    when(userRepository.findByIdForUpdate(userId)).thenReturn(Optional.empty());
 
     assertThrows(ResourceNotFoundException.class, () -> useCase.updateTheme(userId, "light"));
   }
@@ -185,7 +185,7 @@ class UpdateUserProfileUseCaseTest {
   void shouldUpdateAndRoundtripOnboardingPreferences() {
     UUID userId = UUID.randomUUID();
     User user = createUser(userId, false);
-    when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+    when(userRepository.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
     when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
 
     UpdateUserProfileCommand command = new UpdateUserProfileCommand(
@@ -229,7 +229,7 @@ class UpdateUserProfileUseCaseTest {
   void shouldValidateInvalidOnboardingPreferences() {
     UUID userId = UUID.randomUUID();
     User user = createUser(userId, false);
-    when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+    when(userRepository.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
 
     UpdateUserProfileCommand invalidGoal = new UpdateUserProfileCommand(
         null, null, null, null, null, null, "studies", null, null, 5, null, null);
@@ -244,7 +244,7 @@ class UpdateUserProfileUseCaseTest {
     UUID userId = UUID.randomUUID();
     User user = createUser(userId, false);
     user.setDailyFocusGoalMinutes(120);
-    when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+    when(userRepository.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
     when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
 
     UpdateUserProfileCommand clearCmd = new UpdateUserProfileCommand(
@@ -260,7 +260,7 @@ class UpdateUserProfileUseCaseTest {
   void shouldUpdateAndRoundtripFocusPreferences() {
     UUID userId = UUID.randomUUID();
     User user = createUser(userId, true);
-    when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+    when(userRepository.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
     when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
 
     var patch = new com.habitparty.core.domain.entities.user.UserFocusPreferences(
@@ -288,7 +288,7 @@ class UpdateUserProfileUseCaseTest {
   void shouldUpdateAutoCompleteResetAndRoundtripOnboardingGuide() {
     UUID userId = UUID.randomUUID();
     User user = createUser(userId, false);
-    when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+    when(userRepository.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
     when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
 
     useCase.updateOnboardingGuide(userId, "COMPLETE_FIRST_TASK", true, null, null);
@@ -326,7 +326,7 @@ class UpdateUserProfileUseCaseTest {
   void shouldSkipSaveOnNoOpOnboardingGuideAndWelcomeCardsUpdates() {
     UUID userId = UUID.randomUUID();
     User user = createUser(userId, false);
-    when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+    when(userRepository.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
     when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
 
     useCase.updateOnboardingGuide(userId, "EXPLORE_KANBAN", null, null, null);
@@ -364,7 +364,7 @@ class UpdateUserProfileUseCaseTest {
   void shouldSanitizeAndRoundtripHiddenWelcomeCards() {
     UUID userId = UUID.randomUUID();
     User user = createUser(userId, false);
-    when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+    when(userRepository.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
     when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
 
     User updated = useCase.updateHiddenWelcomeCards(
@@ -383,7 +383,7 @@ class UpdateUserProfileUseCaseTest {
   void shouldUpdateAndRoundtripUiStyle() {
     UUID userId = UUID.randomUUID();
     User user = createUser(userId, false);
-    when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+    when(userRepository.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
     when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
 
     // No-op quando já está em CLEAN não deve gravar

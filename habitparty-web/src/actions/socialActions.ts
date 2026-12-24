@@ -1,6 +1,5 @@
 "use server";
 
-import { updateTag } from "next/cache";
 import { unstable_rethrow } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { invalidateSocialDomainTags } from "@/actions/cacheInvalidation";
@@ -327,7 +326,6 @@ export async function markSocialNotificationsSeenAction(
       };
     }
 
-    updateTag("social");
     return { success: true };
   } catch (err) {
     unstable_rethrow(err);

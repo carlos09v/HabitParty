@@ -11,6 +11,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import com.habitparty.application.ports.FriendshipRepository;
@@ -87,10 +89,30 @@ public class NotifyFriendsMilestoneUseCase {
   }
 
   private void executeInIsolatedTransaction(Runnable action) {
-    if (requiresNewTx != null) {
-      requiresNewTx.executeWithoutResult(status -> action.run());
-    } else {
-      action.run();
+    if (TransactionSynchronizationManager.isActualTransactionActive()
+        && TransactionSynchronizationManager.isSynchronizationActive()) {
+      // Adia a notificação para após o commit da transação pai, evitando 2 conexões simultâneas
+      // no HikariCP (REQUIRES_NEW) e notificações fantasmas em caso de rollback.
+      TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+        @Override
+        public void afterCommit() {
+          runSafelyInRequiresNew(action);
+        }
+      });
+      return;
+    }
+    runSafelyInRequiresNew(action);
+  }
+
+  private void runSafelyInRequiresNew(Runnable action) {
+    try {
+      if (requiresNewTx != null) {
+        requiresNewTx.executeWithoutResult(status -> action.run());
+      } else {
+        action.run();
+      }
+    } catch (Exception e) {
+      log.warn("Falha não-bloqueante ao notificar amigos sobre marco: {}", e.getMessage());
     }
   }
 

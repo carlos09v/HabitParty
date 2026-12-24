@@ -1,6 +1,7 @@
 package com.habitparty.application.usecases.achievement;
 
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -16,6 +17,8 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
+import com.github.benmanes.caffeine.cache.Cache;
+import com.github.benmanes.caffeine.cache.Caffeine;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -71,6 +74,15 @@ public class GetUserRetrospectiveUseCase {
   private final UserAchievementRepository userAchievementRepository;
   private final AchievementRepository achievementRepository;
   private final UserTimeResolver timeResolver;
+  // Caches locais single-replica: anos encerrados são imutáveis (1h) e resumo de vitrine expira rápido (10m)
+  private final Cache<String, UserRetrospective> completedYearCache = Caffeine.newBuilder()
+      .expireAfterWrite(Duration.ofHours(1))
+      .maximumSize(500)
+      .build();
+  private final Cache<String, ShowcaseRetrospectiveSummary> showcaseSummaryCache = Caffeine.newBuilder()
+      .expireAfterWrite(Duration.ofMinutes(10))
+      .maximumSize(500)
+      .build();
 
   public GetUserRetrospectiveUseCase(
       UserRepository userRepository,
@@ -87,6 +99,20 @@ public class GetUserRetrospectiveUseCase {
     this.userAchievementRepository = userAchievementRepository;
     this.achievementRepository = achievementRepository;
     this.timeResolver = timeResolver;
+  }
+
+  public void invalidateUserCache(UUID userId) {
+    if (userId == null) {
+      return;
+    }
+    String prefix = userId + ":";
+    completedYearCache.asMap().keySet().removeIf(key -> key.startsWith(prefix));
+    showcaseSummaryCache.asMap().keySet().removeIf(key -> key.startsWith(prefix));
+  }
+
+  public void invalidateAllCaches() {
+    completedYearCache.invalidateAll();
+    showcaseSummaryCache.invalidateAll();
   }
 
   @Transactional(readOnly = true)
@@ -149,6 +175,11 @@ public class GetUserRetrospectiveUseCase {
     }
     ZoneId userZone = timeResolver.resolveZone(target);
     LocalDate userToday = timeResolver.resolveDate(target);
+    String cacheKey = target.getId() + ":" + userToday + ":" + userZone.getId();
+    ShowcaseRetrospectiveSummary cached = showcaseSummaryCache.getIfPresent(cacheKey);
+    if (cached != null) {
+      return cached;
+    }
     int currentYear = userToday.getYear();
     int defaultYear = UserRetrospective.resolveDefaultTargetYear(userToday);
     boolean inSeasonalWindow = UserRetrospective.isInSeasonalWindow(userToday, defaultYear);
@@ -195,7 +226,9 @@ public class GetUserRetrospectiveUseCase {
         }
       }
     }
-    return new ShowcaseRetrospectiveSummary(seasonalBannerYear, Set.copyOf(archetypes));
+    ShowcaseRetrospectiveSummary result = new ShowcaseRetrospectiveSummary(seasonalBannerYear, Set.copyOf(archetypes));
+    showcaseSummaryCache.put(cacheKey, result);
+    return result;
   }
 
   /**
@@ -252,6 +285,17 @@ public class GetUserRetrospectiveUseCase {
       throw new DomainValidationException(
           "O ano da retrospectiva deve estar entre " + MIN_SUPPORTED_YEAR + " e " + userToday.getYear() + ".");
     }
+    boolean inSeasonalWindow = UserRetrospective.isInSeasonalWindow(userToday, targetYear);
+    String completedYearCacheKey = targetYear < userToday.getYear()
+        ? target.getId() + ":" + targetYear + ":" + includeAchievements + ":" + userZone.getId()
+            + ":" + userToday.getYear() + ":" + inSeasonalWindow
+        : null;
+    if (completedYearCacheKey != null) {
+      UserRetrospective cachedRetro = completedYearCache.getIfPresent(completedYearCacheKey);
+      if (cachedRetro != null) {
+        return cachedRetro;
+      }
+    }
 
     int earliestYear = resolveEarliestActivityYear(target, userZone, userToday.getYear());
 
@@ -279,10 +323,11 @@ public class GetUserRetrospectiveUseCase {
     }
 
     // Agregação SQL direta por balde temporal (evita carregar anos inteiros de entidades na heap)
+    ZoneId storageZone = timeResolver.clock().getZone();
     ZonedDateTime startUser = LocalDate.of(minScanYear, 1, 1).atStartOfDay(userZone);
     ZonedDateTime endUserExclusive = LocalDate.of(maxScanYear + 1, 1, 1).atStartOfDay(userZone);
-    LocalDateTime startStorage = startUser.withZoneSameInstant(ZoneId.systemDefault()).toLocalDateTime();
-    LocalDateTime endStorageExclusive = endUserExclusive.withZoneSameInstant(ZoneId.systemDefault()).toLocalDateTime();
+    LocalDateTime startStorage = startUser.withZoneSameInstant(storageZone).toLocalDateTime();
+    LocalDateTime endStorageExclusive = endUserExclusive.withZoneSameInstant(storageZone).toLocalDateTime();
 
     Map<Integer, List<RetrospectiveTxBucket>> txByYear = loadTxBucketsByYear(
         target.getId(), startStorage, endStorageExclusive, userZone);
@@ -321,14 +366,13 @@ public class GetUserRetrospectiveUseCase {
           achievementsById);
     }
 
-    boolean inSeasonalWindow = UserRetrospective.isInSeasonalWindow(userToday, targetYear);
     RetrospectiveArchetype archetype = RetrospectiveArchetype.resolve(
         targetSnapshot.activeDays(),
         targetSnapshot.tasksCompleted(),
         targetSnapshot.hardTasksCompleted(),
         targetSnapshot.focusMinutes());
 
-    return new UserRetrospective(
+    UserRetrospective retrospective = new UserRetrospective(
         targetYear,
         userZone.getId(),
         targetSnapshot.eligible(),
@@ -360,6 +404,10 @@ public class GetUserRetrospectiveUseCase {
             : null,
         archetype,
         availableYears);
+    if (completedYearCacheKey != null) {
+      completedYearCache.put(completedYearCacheKey, retrospective);
+    }
+    return retrospective;
   }
 
   private Map<Integer, List<RetrospectiveTxBucket>> loadTxBucketsByYear(
@@ -576,7 +624,7 @@ public class GetUserRetrospectiveUseCase {
 
   private LocalDate toUserDate(LocalDateTime storageDateTime, ZoneId userZone) {
     return storageDateTime
-        .atZone(ZoneId.systemDefault())
+        .atZone(timeResolver.clock().getZone())
         .withZoneSameInstant(userZone)
         .toLocalDate();
   }

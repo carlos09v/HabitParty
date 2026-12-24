@@ -33,7 +33,7 @@ export type RetrospectiveArchetype =
 
 export interface SocialUserSummary {
   id: string;
-  fullName: string;
+  fullName?: string | null;
   username: string;
   profilePhotoUrl?: string | null;
   bio?: string | null;
@@ -50,9 +50,9 @@ export interface SocialUserSummary {
   highestStreak: number;
   achievementPoints: number;
   profileVisibility: PrivacyLevel;
-  statsVisibility: PrivacyLevel;
-  achievementsVisibility: PrivacyLevel;
-  friendRequestPolicy: FriendRequestPolicy;
+  statsVisibility?: PrivacyLevel | null;
+  achievementsVisibility?: PrivacyLevel | null;
+  friendRequestPolicy?: FriendRequestPolicy | null;
   friendCode?: string | null;
 }
 
@@ -121,6 +121,7 @@ export interface PublicUserShowcaseData {
   canViewProfile: boolean;
   canViewStats: boolean;
   canViewAchievements: boolean;
+  canSendRequest?: boolean;
   stats?: ShowcaseStatsResponseDTO | null;
   highlights: ProfileHighlightResponseDTO[];
   achievements: AchievementItemResponseDTO[];

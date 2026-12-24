@@ -28,6 +28,7 @@ import {
   setPendingPlanIntent,
 } from "@/utils/pendingPlanIntent";
 import {
+  EMAIL_MAX_LENGTH,
   FULL_NAME_MAX_LENGTH,
   MIN_USER_AGE,
   PASSWORD_MAX_LENGTH,
@@ -346,6 +347,7 @@ export function SignUpForm({ selectedPlan }: SignUpFormProps = {}) {
               autoCorrect="off"
               spellCheck={false}
               enterKeyHint="next"
+              maxLength={EMAIL_MAX_LENGTH}
               value={emailValue}
               onChange={handleEmailChange}
               onBlur={() => markTouched("email")}

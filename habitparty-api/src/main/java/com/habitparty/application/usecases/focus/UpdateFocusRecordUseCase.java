@@ -9,11 +9,14 @@ import java.time.ZoneId;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.function.Supplier;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionOperations;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import com.habitparty.application.ports.BoardColumnRepository;
 import com.habitparty.application.ports.FocusActivityRepository;
@@ -46,7 +49,6 @@ import com.habitparty.core.exceptions.PartialReversalConfirmationRequiredExcepti
 import com.habitparty.core.exceptions.ResourceNotFoundException;
 
 @Service
-@Transactional
 public class UpdateFocusRecordUseCase {
   private final FocusRecordRepository port;
   private final InventoryItemRepository inventoryItemPort;
@@ -60,6 +62,7 @@ public class UpdateFocusRecordUseCase {
   private DailyResetUseCase dailyResetUseCase;
   private WorkspaceWriteGuard workspaceWriteGuard;
   private Clock clock = Clock.systemUTC();
+  private TransactionOperations transactionOperations;
 
   public UpdateFocusRecordUseCase(FocusRecordRepository port) {
     this(port, null, null, null, null);
@@ -131,38 +134,27 @@ public class UpdateFocusRecordUseCase {
     return execute(userIdLogado, recordId, command, false);
   }
 
+  @Autowired(required = false)
+  public void setTransactionManager(@Nullable PlatformTransactionManager transactionManager) {
+    this.transactionOperations = transactionManager != null
+        ? new TransactionTemplate(transactionManager)
+        : null;
+  }
+
+  private <T> T executeInTransaction(Supplier<T> action) {
+    if (transactionOperations == null) {
+      return action.get();
+    }
+    return transactionOperations.execute(status -> action.get());
+  }
+
   public FocusRecord execute(
       UUID userIdLogado,
       UUID recordId,
       UpdateFocusRecordCommand command,
       boolean confirmPartialReversal) {
-    FocusRecord existing = port.findById(recordId)
-        .orElseThrow(() -> new ResourceNotFoundException("Registro de foco não encontrado."));
-    existing.validateOwnership(userIdLogado);
-
     if (command == null || command.isNotesOnlyUpdate()) {
-      String notes = command != null ? command.notes() : null;
-      existing.updateNotes(notes);
-      FocusRecord saved = port.save(existing);
-      if (saved.getInventoryItemId().isPresent()) {
-        UUID itemId = saved.getInventoryItemId().get();
-        InventoryItem item = inventoryItemPort != null
-            ? inventoryItemPort.findById(itemId).orElse(null)
-            : null;
-        if (item == null || item.getStatus() == InventoryItemStatus.CONSUMED) {
-          FocusRecordSupport.syncConsumedItemDescriptionSnapshot(
-              userIdLogado, itemId, item, saved, port, transactionHistoryPort);
-        }
-        if (item != null) {
-          return saved.withInventoryItemMetadata(
-              item.getNameSnapshot(),
-              item.getIconSnapshot().orElse(null),
-              item.getStatus());
-        }
-        return saved;
-      }
-      syncNotesDescriptionSnapshot(recordId, userIdLogado, saved);
-      return saved;
+      return executeInTransaction(() -> executeNotesOnlyUpdate(userIdLogado, recordId, command));
     }
 
     if (command.startTime() == null || command.endTime() == null) {
@@ -180,24 +172,69 @@ public class UpdateFocusRecordUseCase {
               + " minutos.");
     }
 
+    // Executa virada pendente (REQUIRES_NEW) estritamente fora da transação para evitar self-deadlock no lock de users
     if (dailyResetUseCase != null) {
       dailyResetUseCase.resetUserIfDue(userIdLogado);
     }
 
-    boolean wasInventory = existing.getInventoryItemId().isPresent();
-    boolean incomingInventory = command.inventoryItemId() != null;
-    if (wasInventory != incomingInventory) {
-      throw new DomainValidationException(
-          wasInventory
-              ? "Não é possível converter um registro de item de inventário em sessão produtiva."
-              : "Não é possível converter uma sessão produtiva em uso de item de inventário.");
-    }
+    return executeInTransaction(() -> {
+      // Adquire lock exclusivo no usuário ANTES do primeiro findById(recordId) para evitar leitura stale no L1 cache
+      User loadedUser = userPort != null ? userPort.findByIdForUpdate(userIdLogado).orElse(null) : null;
+      FocusRecord existing = port.findById(recordId)
+          .orElseThrow(() -> new ResourceNotFoundException("Registro de foco não encontrado."));
+      existing.validateOwnership(userIdLogado);
 
-    if (wasInventory) {
-      return updateInventoryRecord(userIdLogado, existing, command);
-    }
+      boolean wasInventory = existing.getInventoryItemId().isPresent();
+      boolean incomingInventory = command.inventoryItemId() != null;
+      if (wasInventory != incomingInventory) {
+        throw new DomainValidationException(
+            wasInventory
+                ? "Não é possível converter um registro de item de inventário em sessão produtiva."
+                : "Não é possível converter uma sessão produtiva em uso de item de inventário.");
+      }
 
-    return updateProductiveRecord(userIdLogado, existing, command, confirmPartialReversal);
+      if (wasInventory) {
+        return updateInventoryRecord(userIdLogado, loadedUser, existing, command);
+      }
+
+      if (userPort != null && loadedUser == null) {
+        throw new ResourceNotFoundException("Usuário não encontrado.");
+      }
+
+      return updateProductiveRecord(userIdLogado, loadedUser, existing, command, confirmPartialReversal);
+    });
+  }
+
+  private FocusRecord executeNotesOnlyUpdate(
+      UUID userIdLogado,
+      UUID recordId,
+      @Nullable UpdateFocusRecordCommand command) {
+    FocusRecord existing = port.findById(recordId)
+        .orElseThrow(() -> new ResourceNotFoundException("Registro de foco não encontrado."));
+    existing.validateOwnership(userIdLogado);
+
+    String notes = command != null ? command.notes() : null;
+    existing.updateNotes(notes);
+    FocusRecord saved = port.save(existing);
+    if (saved.getInventoryItemId().isPresent()) {
+      UUID itemId = saved.getInventoryItemId().get();
+      InventoryItem item = inventoryItemPort != null
+          ? inventoryItemPort.findById(itemId).orElse(null)
+          : null;
+      if (item == null || item.getStatus() == InventoryItemStatus.CONSUMED) {
+        FocusRecordSupport.syncConsumedItemDescriptionSnapshot(
+            userIdLogado, itemId, item, saved, port, transactionHistoryPort);
+      }
+      if (item != null) {
+        return saved.withInventoryItemMetadata(
+            item.getNameSnapshot(),
+            item.getIconSnapshot().orElse(null),
+            item.getStatus());
+      }
+      return saved;
+    }
+    syncNotesDescriptionSnapshot(recordId, userIdLogado, saved);
+    return saved;
   }
 
   private void syncNotesDescriptionSnapshot(UUID recordId, UUID userIdLogado, FocusRecord saved) {
@@ -218,6 +255,7 @@ public class UpdateFocusRecordUseCase {
 
   private FocusRecord updateInventoryRecord(
       UUID userIdLogado,
+      @Nullable User loadedUser,
       FocusRecord existing,
       UpdateFocusRecordCommand command) {
     if (command.focusActivityId() != null || command.taskId() != null) {
@@ -228,8 +266,6 @@ public class UpdateFocusRecordUseCase {
       throw new IllegalStateException("Repositório de inventário não disponível para atualizar o registro.");
     }
 
-    // Adquire lock exclusivo na ordem canônica User -> InventoryItem para evitar deadlocks e corridas
-    User loadedUser = userPort != null ? userPort.findByIdForUpdate(userIdLogado).orElse(null) : null;
     ZoneId userZone = FocusRecordSupport.resolveUserZone(loadedUser);
     FocusRecordSupport.validateNotInFuture(command.endTime(), userZone, clock);
 
@@ -454,6 +490,7 @@ public class UpdateFocusRecordUseCase {
 
   private FocusRecord updateProductiveRecord(
       UUID userIdLogado,
+      @Nullable User loadedUser,
       FocusRecord existing,
       UpdateFocusRecordCommand command,
       boolean confirmPartialReversal) {
@@ -468,13 +505,6 @@ public class UpdateFocusRecordUseCase {
       throw new DomainValidationException(
           "Não é possível desvincular ou transferir uma sessão de foco que já foi utilizada para elevar o esforço da tarefa concluída.");
     }
-
-    // Adquire lock exclusivo no usuário na ordem canônica User -> Task antes de ler tarefa,
-    // somas do dia e saldo/stats para evitar corridas concorrentes e TOCTOU.
-    User loadedUser = userPort != null
-        ? userPort.findByIdForUpdate(userIdLogado)
-            .orElseThrow(() -> new ResourceNotFoundException("Usuário não encontrado."))
-        : null;
 
     Task loadedTask = null;
     String taskNameSnapshot;
@@ -529,6 +559,28 @@ public class UpdateFocusRecordUseCase {
     LocalDateTime userStartTime = command.startTime();
     LocalDateTime userEndTime = command.endTime();
     FocusRecordSupport.validateNotInFuture(userEndTime, userZone, clock);
+
+    // Aplica teto de 4h e retroatividade de 7d apenas quando o usuário expande duração ou recua início além do limite
+    long oldDurationSeconds = existing.getDurationSeconds();
+    long newDurationSeconds = Math.max(
+        0L,
+        Duration.between(userStartTime.atZone(userZone), userEndTime.atZone(userZone)).toSeconds());
+    if (newDurationSeconds > FocusRecordSupport.MAX_MANUAL_SESSION_DURATION.toSeconds()
+        && newDurationSeconds > oldDurationSeconds) {
+      throw new DomainValidationException(
+          "Registros manuais de foco não podem exceder 4 horas por sessão. Divida o tempo em sessões menores.");
+    }
+    java.time.Instant oldStartInstant = existing.getStartTime()
+        .atZone(ZoneId.systemDefault())
+        .toInstant();
+    java.time.Instant newStartInstant = userStartTime.atZone(userZone).toInstant();
+    java.time.Instant earliestAllowed = (clock != null ? clock : Clock.systemUTC())
+        .instant()
+        .minus(Duration.ofDays(FocusRecordSupport.MAX_MANUAL_RETROACTIVE_DAYS));
+    if (newStartInstant.isBefore(earliestAllowed) && newStartInstant.isBefore(oldStartInstant)) {
+      throw new DomainValidationException(
+          "Registros manuais de foco só podem ser lançados com até 7 dias de retroatividade.");
+    }
 
     // Antifraude: impede encurtar duração ou mover a data de sessões já usadas para elevar esforço de tarefa
     if (existing.isTaskLinkLocked()) {
@@ -605,6 +657,8 @@ public class UpdateFocusRecordUseCase {
 
     LocalDateTime serverStartTime = FocusRecordSupport.toServerTime(userStartTime, userZone);
     LocalDateTime serverEndTime = FocusRecordSupport.toServerTime(userEndTime, userZone);
+    FocusRecordSupport.validateNoProductiveOverlap(
+        userIdLogado, serverStartTime, serverEndTime, existing.getId(), port);
 
     FocusRecord updatedRecord = new FocusRecord(
         existing.getId(),
@@ -697,9 +751,9 @@ public class UpdateFocusRecordUseCase {
     }
     UUID oldTaskId = existing.getTaskId().orElse(null);
     UUID newTaskId = savedRecord.getTaskId().orElse(null);
-    int oldMins = Math.max(1, existing.getDurationMinutes());
+    int oldMins = Math.max(0, existing.getDurationMinutes());
     int oldPomos = existing.getCompletedPomos().orElse(0);
-    int newMins = Math.max(1, savedRecord.getDurationMinutes());
+    int newMins = Math.max(0, savedRecord.getDurationMinutes());
     int newPomos = savedRecord.getCompletedPomos().orElse(0);
 
     if (Objects.equals(oldTaskId, newTaskId)) {

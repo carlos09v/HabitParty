@@ -2,8 +2,9 @@ package com.habitparty.adapters.out.stripe;
 
 import java.time.Instant;
 import java.time.LocalDateTime;
-import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 
@@ -13,6 +14,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionOperations;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
@@ -23,19 +27,24 @@ import com.habitparty.application.ports.UserRepository;
 import com.habitparty.core.domain.entities.User;
 import com.habitparty.core.domain.enums.PaymentMethodType;
 import com.habitparty.core.domain.enums.PlanType;
+import com.habitparty.core.exceptions.InvalidWebhookSignatureException;
 import com.habitparty.core.exceptions.PaymentProcessingException;
 import com.stripe.exception.InvalidRequestException;
 import com.stripe.exception.SignatureVerificationException;
 import com.stripe.exception.StripeException;
+import com.stripe.model.Charge;
 import com.stripe.model.Customer;
 import com.stripe.model.CustomerSearchResult;
+import com.stripe.model.Dispute;
 import com.stripe.model.Event;
 import com.stripe.model.EventDataObjectDeserializer;
+import com.stripe.model.PaymentIntent;
 import com.stripe.model.Product;
 import com.stripe.model.ProductSearchResult;
 import com.stripe.model.StripeObject;
 import com.stripe.model.Subscription;
 import com.stripe.model.checkout.Session;
+import com.stripe.net.RequestOptions;
 import com.stripe.net.Webhook;
 import com.stripe.param.CustomerCreateParams;
 import com.stripe.param.CustomerSearchParams;
@@ -46,13 +55,20 @@ import com.stripe.param.checkout.SessionCreateParams;
 @Component
 public class StripePaymentAdapter implements PaymentGatewayPort {
   private static final Logger log = LoggerFactory.getLogger(StripePaymentAdapter.class);
-  // Cache Caffeine com TTL (6h) e computação atômica por PlanType: evita criação duplicada
-  // no cold start e permite recuperação automática caso um produto seja arquivado na Stripe.
-  private final Cache<PlanType, String> cachedProductIds = Caffeine.newBuilder()
+  private record ProductCacheKey(PlanType plan, boolean isEnglish, boolean isPix) {
+    String variant() {
+      return isPix ? "PIX" : (isEnglish ? "EN" : "PT");
+    }
+  }
+
+  // Cache Caffeine com TTL (6h) e computação atômica por (PlanType, idioma, Pix):
+  // evita que produto PT-BR Pix contamine checkout EN Card e permite recuperação se arquivado.
+  private final Cache<ProductCacheKey, String> cachedProductIds = Caffeine.newBuilder()
       .expireAfterWrite(6, TimeUnit.HOURS)
-      .maximumSize(16)
+      .maximumSize(32)
       .build();
   private final UserRepository userRepository;
+  private TransactionOperations transactionOperations = TransactionOperations.withoutTransaction();
 
   public StripePaymentAdapter() {
     this(null);
@@ -61,6 +77,13 @@ public class StripePaymentAdapter implements PaymentGatewayPort {
   @Autowired
   public StripePaymentAdapter(@Nullable UserRepository userRepository) {
     this.userRepository = userRepository;
+  }
+
+  @Autowired(required = false)
+  public void setTransactionManager(@Nullable PlatformTransactionManager transactionManager) {
+    if (transactionManager != null) {
+      this.transactionOperations = new TransactionTemplate(transactionManager);
+    }
   }
 
   @Value("${stripe.prices.monthly:}")
@@ -105,29 +128,35 @@ public class StripePaymentAdapter implements PaymentGatewayPort {
   @Override
   public String createOrGetCustomer(User user) {
     try {
+      boolean recoveredMissingCustomer = false;
       if (user.getStripeCustomerId() != null && !user.getStripeCustomerId().isBlank()) {
         try {
           Customer existing = Customer.retrieve(user.getStripeCustomerId());
           if (existing != null && (existing.getDeleted() == null || !existing.getDeleted())) {
             return existing.getId();
           }
+          recoveredMissingCustomer = true;
         } catch (StripeException e) {
           if (!isMissingCustomerError(e)) {
             throw e;
           }
+          recoveredMissingCustomer = true;
           log.warn("Cliente Stripe {} ausente no gateway; recriando para o usuário {}.",
               user.getStripeCustomerId(), user.getId());
         }
       }
 
-      return searchOrCreateStripeCustomer(user);
+      String attemptSuffix = recoveredMissingCustomer
+          ? "-recreate-" + (Instant.now().getEpochSecond() / 60)
+          : "";
+      return searchOrCreateStripeCustomer(user, attemptSuffix);
     } catch (StripeException e) {
       throw new PaymentProcessingException(
           "Falha ao comunicar com o Stripe ao criar/buscar cliente: " + e.getMessage(), e);
     }
   }
 
-  private String searchOrCreateStripeCustomer(User user) throws StripeException {
+  private String searchOrCreateStripeCustomer(User user, String attemptSuffix) throws StripeException {
     if (user.getEmail() != null && !user.getEmail().isBlank()) {
       CustomerSearchResult searchResult = Customer.search(
           CustomerSearchParams.builder()
@@ -145,7 +174,11 @@ public class StripePaymentAdapter implements PaymentGatewayPort {
         .putMetadata("username", user.getUsername())
         .build();
 
-    Customer customer = Customer.create(params);
+    String suffix = attemptSuffix != null ? attemptSuffix : "";
+    RequestOptions customerCreateOptions = RequestOptions.builder()
+        .setIdempotencyKey("hp-cust-" + user.getId() + suffix)
+        .build();
+    Customer customer = Customer.create(params, customerCreateOptions);
     return customer.getId();
   }
 
@@ -154,9 +187,17 @@ public class StripePaymentAdapter implements PaymentGatewayPort {
       return;
     }
     user.setStripeCustomerId(freshCustomerId);
-    if (userRepository != null) {
+    if (userRepository != null && user.getId() != null) {
       try {
-        userRepository.save(user);
+        transactionOperations.executeWithoutResult(status -> {
+          User latest = userRepository.findByIdForUpdate(user.getId())
+              .or(() -> userRepository.findById(user.getId()))
+              .orElse(null);
+          if (latest != null) {
+            latest.setStripeCustomerId(freshCustomerId);
+            userRepository.save(latest);
+          }
+        });
       } catch (Exception ex) {
         log.warn("Não foi possível persistir novo stripeCustomerId {} para usuário {}: {}",
             freshCustomerId, user.getId(), ex.getMessage());
@@ -171,10 +212,23 @@ public class StripePaymentAdapter implements PaymentGatewayPort {
     return value.replace("\\", "\\\\").replace("'", "\\'");
   }
 
+  private static boolean isMissingOrInactiveProductError(StripeException e) {
+    String msg = e.getMessage() != null ? e.getMessage().toLowerCase() : "";
+    if (e instanceof InvalidRequestException ire && "resource_missing".equals(ire.getCode())) {
+      return msg.contains("product");
+    }
+    return msg.contains("no such product")
+        || (msg.contains("product") && (msg.contains("inactive") || msg.contains("archived")));
+  }
+
   private static boolean isMissingCustomerError(StripeException e) {
+    if (isMissingOrInactiveProductError(e)) {
+      return false;
+    }
     if (e instanceof InvalidRequestException ire) {
       if ("resource_missing".equals(ire.getCode())) {
-        return true;
+        String msg = ire.getMessage() != null ? ire.getMessage().toLowerCase() : "";
+        return !msg.contains("price");
       }
     }
     String msg = e.getMessage();
@@ -222,12 +276,14 @@ public class StripePaymentAdapter implements PaymentGatewayPort {
       String locale) {
     try {
       boolean isEnglish = locale != null && locale.trim().toLowerCase().startsWith("en");
-      String currency = isEnglish ? "usd" : "brl";
+      String currency = (paymentMethod == PaymentMethodType.PIX) ? "brl" : (isEnglish ? "usd" : "brl");
 
       String effectiveSuccessUrl = (successUrl != null && !successUrl.isBlank()) ? successUrl : defaultSuccessUrl;
       if (!effectiveSuccessUrl.contains("session_id=")) {
         effectiveSuccessUrl += (effectiveSuccessUrl.contains("?") ? "&" : "?") + "session_id={CHECKOUT_SESSION_ID}";
       }
+
+      String effectiveCancelUrl = (cancelUrl != null && !cancelUrl.isBlank()) ? cancelUrl : defaultCancelUrl;
 
       SessionCreateParams.Builder sessionBuilder = SessionCreateParams.builder()
           .setCustomer(customerId)
@@ -238,11 +294,13 @@ public class StripePaymentAdapter implements PaymentGatewayPort {
           .putMetadata("locale", isEnglish ? "en" : "pt-BR")
           .putMetadata("currency", currency)
           .setSuccessUrl(effectiveSuccessUrl)
-          .setCancelUrl(cancelUrl != null ? cancelUrl : defaultCancelUrl);
+          .setCancelUrl(effectiveCancelUrl);
 
       if (plan == PlanType.FOUNDER_ANNUAL) {
         sessionBuilder.putMetadata("isFounder", "true");
       }
+
+      ProductCacheKey productCacheKey = null;
 
       if (paymentMethod == PaymentMethodType.PIX) {
         int days = (plan == PlanType.ANNUAL || plan == PlanType.FOUNDER_ANNUAL) ? 365 : 30;
@@ -275,7 +333,9 @@ public class StripePaymentAdapter implements PaymentGatewayPort {
         String pixDescription = plan == PlanType.FOUNDER_ANNUAL
             ? "Acesso Premium Anual com Insígnia Vitalícia de Membro Fundador via Pix"
             : "Acesso Premium avulso via Pix por " + days + " dias";
-        String pixProductId = resolveOrCreateProductId(plan, "HabitParty " + planTitle, pixDescription);
+        productCacheKey = new ProductCacheKey(plan, false, true);
+        String pixProductId = resolveOrCreateProductId(
+            productCacheKey, "HabitParty " + planTitle, pixDescription);
         if (pixProductId != null) {
           pixPriceDataBuilder.setProduct(pixProductId);
         } else {
@@ -364,8 +424,9 @@ public class StripePaymentAdapter implements PaymentGatewayPort {
                       SessionCreateParams.LineItem.PriceData.Recurring.builder()
                           .setInterval(interval)
                           .build());
+          productCacheKey = new ProductCacheKey(plan, isEnglish, false);
           String subProductId = resolveOrCreateProductId(
-              plan, "HabitParty Premium (" + planTitle + ")", planDescription);
+              productCacheKey, "HabitParty Premium (" + planTitle + ")", planDescription);
           if (subProductId != null) {
             subPriceDataBuilder.setProduct(subProductId);
           } else {
@@ -386,15 +447,29 @@ public class StripePaymentAdapter implements PaymentGatewayPort {
         }
       }
 
+      int urlHash = Objects.hash(effectiveSuccessUrl, effectiveCancelUrl);
+      String checkoutIdempotencyKey = "hp-chk-" + user.getId() + "-" + plan.name() + "-"
+          + paymentMethod.name() + "-" + currency + "-" + Integer.toUnsignedString(urlHash, 36)
+          + "-" + (Instant.now().getEpochSecond() / 60);
+      RequestOptions checkoutOptions = RequestOptions.builder()
+          .setIdempotencyKey(checkoutIdempotencyKey)
+          .build();
       try {
-        Session session = Session.create(sessionBuilder.build());
+        Session session = Session.create(sessionBuilder.build(), checkoutOptions);
         return session.getUrl();
       } catch (StripeException e) {
+        if (productCacheKey != null && isMissingOrInactiveProductError(e)) {
+          cachedProductIds.invalidate(productCacheKey);
+        }
         if (isMissingCustomerError(e)) {
-          String freshCustomerId = searchOrCreateStripeCustomer(user);
+          String freshCustomerId = searchOrCreateStripeCustomer(
+              user, "-recreate-" + (Instant.now().getEpochSecond() / 60));
           persistRecoveredCustomerId(user, freshCustomerId);
           sessionBuilder.setCustomer(freshCustomerId);
-          return Session.create(sessionBuilder.build()).getUrl();
+          RequestOptions retryOptions = RequestOptions.builder()
+              .setIdempotencyKey(checkoutIdempotencyKey + "-retry")
+              .build();
+          return Session.create(sessionBuilder.build(), retryOptions).getUrl();
         }
         throw e;
       }
@@ -423,8 +498,11 @@ public class StripePaymentAdapter implements PaymentGatewayPort {
     return priceId != null && !priceId.isBlank() && priceId.startsWith("price_") && !priceId.contains("...");
   }
 
-  private String resolveOrCreateProductId(PlanType plan, String defaultName, String defaultDescription) {
-    String configuredProductId = switch (plan) {
+  private String resolveOrCreateProductId(
+      ProductCacheKey cacheKey,
+      String defaultName,
+      String defaultDescription) {
+    String configuredProductId = switch (cacheKey.plan()) {
       case FOUNDER_ANNUAL -> founderAnnualProductId;
       case ANNUAL -> annualProductId;
       case MONTHLY -> monthlyProductId;
@@ -433,11 +511,13 @@ public class StripePaymentAdapter implements PaymentGatewayPort {
       return configuredProductId;
     }
 
-    return cachedProductIds.get(plan, key -> {
+    return cachedProductIds.get(cacheKey, key -> {
       try {
+        String variant = key.variant();
         ProductSearchResult searchResult = Product.search(
             ProductSearchParams.builder()
-                .setQuery("metadata['habitparty_plan']:'" + escapeStripeSearchValue(key.name()) + "'")
+                .setQuery("metadata['habitparty_plan']:'" + escapeStripeSearchValue(key.plan().name())
+                    + "' AND metadata['habitparty_variant']:'" + variant + "'")
                 .build());
         if (searchResult.getData() != null && !searchResult.getData().isEmpty()) {
           return searchResult.getData().get(0).getId();
@@ -447,7 +527,11 @@ public class StripePaymentAdapter implements PaymentGatewayPort {
             ProductCreateParams.builder()
                 .setName(defaultName)
                 .setDescription(defaultDescription)
-                .putMetadata("habitparty_plan", key.name())
+                .putMetadata("habitparty_plan", key.plan().name())
+                .putMetadata("habitparty_variant", variant)
+                .build(),
+            RequestOptions.builder()
+                .setIdempotencyKey("hp-prod-" + key.plan().name() + "-" + variant)
                 .build());
         return created.getId();
       } catch (StripeException e) {
@@ -462,7 +546,7 @@ public class StripePaymentAdapter implements PaymentGatewayPort {
     try {
       String customerId = (user.getStripeCustomerId() != null && !user.getStripeCustomerId().isBlank())
           ? user.getStripeCustomerId()
-          : searchOrCreateStripeCustomer(user);
+          : searchOrCreateStripeCustomer(user, "");
       String finalReturnUrl = (returnUrl != null && !returnUrl.isBlank())
           ? returnUrl
           : frontendUrl + "/settings?tab=profile";
@@ -477,7 +561,8 @@ public class StripePaymentAdapter implements PaymentGatewayPort {
         return com.stripe.model.billingportal.Session.create(params).getUrl();
       } catch (StripeException e) {
         if (isMissingCustomerError(e)) {
-          String freshCustomerId = searchOrCreateStripeCustomer(user);
+          String freshCustomerId = searchOrCreateStripeCustomer(
+              user, "-recreate-" + (Instant.now().getEpochSecond() / 60));
           persistRecoveredCustomerId(user, freshCustomerId);
           com.stripe.param.billingportal.SessionCreateParams retryParams =
               com.stripe.param.billingportal.SessionCreateParams.builder()
@@ -504,7 +589,12 @@ public class StripePaymentAdapter implements PaymentGatewayPort {
       if (session != null) {
         String paymentStatus = session.getPaymentStatus();
         if ("paid".equalsIgnoreCase(paymentStatus) || "no_payment_required".equalsIgnoreCase(paymentStatus)) {
-          return java.util.Optional.of((PaymentWebhookEvent.CheckoutCompleted) mapCheckoutSession("direct_verify_" + session.getId(), session));
+          Instant sessionCreatedAt = session.getCreated() != null
+              ? Instant.ofEpochSecond(session.getCreated())
+              : null;
+          return java.util.Optional.of(
+              (PaymentWebhookEvent.CheckoutCompleted) mapCheckoutSession(
+                  "direct_verify_" + session.getId(), session, sessionCreatedAt));
         }
       }
       return java.util.Optional.empty();
@@ -548,7 +638,7 @@ public class StripePaymentAdapter implements PaymentGatewayPort {
   @Override
   public PaymentWebhookEvent parseWebhookEvent(String payload, String signatureHeader) {
     if (signatureHeader == null || signatureHeader.isBlank()) {
-      throw new PaymentProcessingException("Cabeçalho Stripe-Signature ausente na requisição de webhook");
+      throw new InvalidWebhookSignatureException("Cabeçalho Stripe-Signature ausente na requisição de webhook");
     }
 
     if (webhookSecret == null || webhookSecret.isBlank()) {
@@ -559,17 +649,20 @@ public class StripePaymentAdapter implements PaymentGatewayPort {
     try {
       event = Webhook.constructEvent(payload, signatureHeader, webhookSecret);
     } catch (SignatureVerificationException e) {
-      throw new PaymentProcessingException("Assinatura do webhook Stripe inválida: " + e.getMessage(), e);
+      throw new InvalidWebhookSignatureException("Assinatura do webhook Stripe inválida: " + e.getMessage(), e);
     } catch (Exception e) {
-      throw new PaymentProcessingException("Erro ao validar webhook Stripe: " + e.getMessage(), e);
+      throw new InvalidWebhookSignatureException("Erro ao validar payload do webhook Stripe: " + e.getMessage(), e);
     }
 
     String eventType = event.getType();
+    Instant eventCreatedAt = event.getCreated() != null ? Instant.ofEpochSecond(event.getCreated()) : null;
     boolean isHandledBillingEvent = "checkout.session.completed".equals(eventType)
         || "checkout.session.async_payment_succeeded".equals(eventType)
         || "customer.subscription.created".equals(eventType)
         || "customer.subscription.updated".equals(eventType)
-        || "customer.subscription.deleted".equals(eventType);
+        || "customer.subscription.deleted".equals(eventType)
+        || "charge.refunded".equals(eventType)
+        || "charge.dispute.created".equals(eventType);
 
     if (!isHandledBillingEvent) {
       return new PaymentWebhookEvent.IgnoredEvent(event.getId(), eventType);
@@ -594,40 +687,116 @@ public class StripePaymentAdapter implements PaymentGatewayPort {
     return switch (eventType) {
       case "checkout.session.completed", "checkout.session.async_payment_succeeded" -> {
         if (!(stripeObject instanceof Session session)) {
-          throw new PaymentProcessingException(
+          throw new InvalidWebhookSignatureException(
               "Objeto inesperado no evento " + eventType + ": " + stripeObject.getClass().getSimpleName());
         }
-        yield mapPaidCheckoutSessionOrIgnore(event.getId(), eventType, session);
+        yield mapPaidCheckoutSessionOrIgnore(event.getId(), eventType, session, eventCreatedAt);
       }
       case "customer.subscription.created", "customer.subscription.updated" -> {
         if (!(stripeObject instanceof Subscription subscription)) {
-          throw new PaymentProcessingException(
+          throw new InvalidWebhookSignatureException(
               "Objeto inesperado no evento " + eventType + ": " + stripeObject.getClass().getSimpleName());
         }
-        yield mapSubscriptionUpdated(event.getId(), subscription);
+        yield mapSubscriptionUpdated(event.getId(), subscription, eventCreatedAt);
       }
       case "customer.subscription.deleted" -> {
         if (!(stripeObject instanceof Subscription subscription)) {
-          throw new PaymentProcessingException(
+          throw new InvalidWebhookSignatureException(
               "Objeto inesperado no evento " + eventType + ": " + stripeObject.getClass().getSimpleName());
         }
-        yield mapSubscriptionDeleted(event.getId(), subscription);
+        yield mapSubscriptionDeleted(event.getId(), subscription, eventCreatedAt);
+      }
+      case "charge.refunded" -> {
+        if (!(stripeObject instanceof Charge charge)) {
+          throw new InvalidWebhookSignatureException(
+              "Objeto inesperado no evento charge.refunded: " + stripeObject.getClass().getSimpleName());
+        }
+        if (!Boolean.TRUE.equals(charge.getRefunded())) {
+          log.info("Reembolso parcial recebido no evento {} (charge={}). Ignorando revogação total.",
+              event.getId(), charge.getId());
+          yield new PaymentWebhookEvent.IgnoredEvent(event.getId(), eventType);
+        }
+        yield new PaymentWebhookEvent.ChargeRefundedOrDisputed(
+            event.getId(),
+            eventType,
+            charge.getCustomer(),
+            charge.getPaymentIntent(),
+            eventCreatedAt,
+            charge.getMetadata());
+      }
+      case "charge.dispute.created" -> {
+        if (!(stripeObject instanceof Dispute dispute)) {
+          throw new InvalidWebhookSignatureException(
+              "Objeto inesperado no evento charge.dispute.created: " + stripeObject.getClass().getSimpleName());
+        }
+        String customerId = null;
+        Map<String, String> metadata = dispute.getMetadata();
+        String paymentIntentId = dispute.getPaymentIntent();
+        boolean missingUserId = metadata == null || metadata.get("userId") == null || metadata.get("userId").isBlank();
+        if (missingUserId || customerId == null) {
+          try {
+            String chargeId = dispute.getCharge();
+            if (chargeId != null && !chargeId.isBlank()) {
+              Charge charge = Charge.retrieve(chargeId);
+              if (charge != null) {
+                if (charge.getCustomer() != null && !charge.getCustomer().isBlank()) {
+                  customerId = charge.getCustomer();
+                }
+                if (paymentIntentId == null || paymentIntentId.isBlank()) {
+                  paymentIntentId = charge.getPaymentIntent();
+                }
+                if (missingUserId && charge.getMetadata() != null && !charge.getMetadata().isEmpty()) {
+                  metadata = charge.getMetadata();
+                  missingUserId = metadata.get("userId") == null || metadata.get("userId").isBlank();
+                }
+              }
+            }
+            if ((customerId == null || missingUserId) && paymentIntentId != null && !paymentIntentId.isBlank()) {
+              PaymentIntent pi = PaymentIntent.retrieve(paymentIntentId);
+              if (pi != null) {
+                if ((customerId == null || customerId.isBlank())
+                    && pi.getCustomer() != null && !pi.getCustomer().isBlank()) {
+                  customerId = pi.getCustomer();
+                }
+                if (missingUserId && pi.getMetadata() != null && !pi.getMetadata().isEmpty()) {
+                  metadata = pi.getMetadata();
+                }
+              }
+            }
+          } catch (StripeException e) {
+            log.error("Falha ao consultar Charge/PaymentIntent para disputa {} (evento {}): {}",
+                dispute.getId(), event.getId(), e.getMessage());
+            throw new PaymentProcessingException(
+                "Falha ao obter dados do cliente/metadados para disputa Stripe: " + e.getMessage(), e);
+          }
+        }
+        yield new PaymentWebhookEvent.ChargeRefundedOrDisputed(
+            event.getId(),
+            eventType,
+            customerId,
+            paymentIntentId,
+            eventCreatedAt,
+            metadata);
       }
       default -> new PaymentWebhookEvent.IgnoredEvent(event.getId(), eventType);
     };
   }
 
-  private PaymentWebhookEvent mapPaidCheckoutSessionOrIgnore(String eventId, String eventType, Session session) {
+  private PaymentWebhookEvent mapPaidCheckoutSessionOrIgnore(
+      String eventId,
+      String eventType,
+      Session session,
+      Instant eventCreatedAt) {
     String paymentStatus = session.getPaymentStatus();
     if (!"paid".equalsIgnoreCase(paymentStatus) && !"no_payment_required".equalsIgnoreCase(paymentStatus)) {
       log.info("Sessão de checkout {} recebida no evento {} com payment_status='{}'. Aguardando liquidação efetiva.",
           session.getId(), eventType, paymentStatus);
       return new PaymentWebhookEvent.IgnoredEvent(eventId, eventType);
     }
-    return mapCheckoutSession(eventId, session);
+    return mapCheckoutSession(eventId, session, eventCreatedAt);
   }
 
-  private PaymentWebhookEvent mapCheckoutSession(String eventId, Session session) {
+  private PaymentWebhookEvent mapCheckoutSession(String eventId, Session session, Instant eventCreatedAt) {
     UUID userId = extractUserId(session.getClientReferenceId(), session.getMetadata());
     String email = session.getCustomerDetails() != null ? session.getCustomerDetails().getEmail() : null;
     int days = 30;
@@ -647,17 +816,21 @@ public class StripePaymentAdapter implements PaymentGatewayPort {
         userId,
         email,
         days,
-        session.getMetadata()
+        session.getMetadata(),
+        eventCreatedAt
     );
   }
 
-  private PaymentWebhookEvent mapSubscriptionUpdated(String eventId, Subscription subscription) {
+  private PaymentWebhookEvent mapSubscriptionUpdated(
+      String eventId,
+      Subscription subscription,
+      Instant eventCreatedAt) {
     UUID userId = extractUserId(null, subscription.getMetadata());
     LocalDateTime periodEnd = null;
     if (subscription.getCurrentPeriodEnd() != null) {
       periodEnd = LocalDateTime.ofInstant(
           Instant.ofEpochSecond(subscription.getCurrentPeriodEnd()),
-          ZoneId.systemDefault());
+          ZoneOffset.UTC);
     }
     boolean cancelAtPeriodEnd = Boolean.TRUE.equals(subscription.getCancelAtPeriodEnd())
         || subscription.getCancelAt() != null;
@@ -670,18 +843,23 @@ public class StripePaymentAdapter implements PaymentGatewayPort {
         periodEnd,
         subscription.getStatus(),
         subscription.getMetadata(),
-        cancelAtPeriodEnd
+        cancelAtPeriodEnd,
+        eventCreatedAt
     );
   }
 
-  private PaymentWebhookEvent mapSubscriptionDeleted(String eventId, Subscription subscription) {
+  private PaymentWebhookEvent mapSubscriptionDeleted(
+      String eventId,
+      Subscription subscription,
+      Instant eventCreatedAt) {
     UUID userId = extractUserId(null, subscription.getMetadata());
     return new PaymentWebhookEvent.SubscriptionDeleted(
         eventId,
         subscription.getId(),
         subscription.getCustomer(),
         userId,
-        subscription.getMetadata()
+        subscription.getMetadata(),
+        eventCreatedAt
     );
   }
 

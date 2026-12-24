@@ -152,16 +152,20 @@ public non-sealed class Todo extends Task {
     LocalDate effectiveReferenceDate = referenceDate != null ? referenceDate : LocalDate.now();
     LocalDate effectiveDueDate = newDueDate != null ? newDueDate : (newDueTime != null ? effectiveReferenceDate : null);
 
-    if (effectiveDueDate != null && !effectiveDueDate.equals(this.dueDate)) {
-      // Trava anti-burla: se o afazer é hardcore e já está vencido sem ter cumprido o prazo original, a data não pode ser alterada
+    // Valida todas as invariantes de prazo antes de mutar qualquer campo
+    boolean dueDateChanged = !java.util.Objects.equals(effectiveDueDate, this.dueDate);
+    if (dueDateChanged) {
+      if (this.getStatus() == TaskStatus.COMPLETED) {
+        throw new DomainValidationException(
+            "Não é permitido alterar a data de vencimento de um afazer já concluído.");
+      }
+      if (effectiveDueDate == null && this.isHardcoreModeEnabled()) {
+        throw new DomainValidationException("Afazeres no modo Hardcore exigem uma data de vencimento.");
+      }
       if (this.isHardcoreOverdueLocked(effectiveReferenceDate)) {
         throw new DomainValidationException("Não é permitido alterar a data de um afazer hardcore com prazo vencido.");
       }
       this.dueDate = effectiveDueDate; // Acessa o atributo protected herdado de Task
-    } else if (effectiveDueDate == null && this.isHardcoreModeEnabled()) {
-      throw new DomainValidationException("Afazeres no modo Hardcore exigem uma data de vencimento.");
-    } else if (effectiveDueDate == null) {
-      this.dueDate = null;
     }
 
     this.dueTime = (this.dueDate != null) ? newDueTime : null;

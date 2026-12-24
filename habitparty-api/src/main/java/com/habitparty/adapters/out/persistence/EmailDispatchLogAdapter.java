@@ -45,11 +45,6 @@ public class EmailDispatchLogAdapter implements EmailDispatchLogRepository {
   }
 
   @Override
-  public long countBySentAtAfter(LocalDateTime date) {
-    return repository.countBySentAtAfter(date);
-  }
-
-  @Override
   public long countByStatusAndSentAtAfter(EmailDispatchStatus status, LocalDateTime date) {
     return repository.countByStatusAndSentAtAfter(status, date);
   }
@@ -90,11 +85,6 @@ public class EmailDispatchLogAdapter implements EmailDispatchLogRepository {
         .stream()
         .map(this::toDomain)
         .toList();
-  }
-
-  @Override
-  public long countTotal() {
-    return repository.count();
   }
 
   @Override

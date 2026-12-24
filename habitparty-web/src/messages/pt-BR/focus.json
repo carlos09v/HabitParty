@@ -884,6 +884,7 @@
       "unexpectedError": "Ocorreu um erro ao salvar o registro manual.",
       "noInventoryItems": "Sem itens disponíveis no inventário para vincular.",
       "futureDateNotAllowed": "Não é possível registrar sessões de foco no futuro.",
+      "retroactiveDateNotAllowed": "Registros manuais de foco só podem ser lançados com até {days} dias de retroatividade.",
       "futureEndTimeNotAllowed": "O horário de término não pode estar no futuro.",
       "itemTimerActiveConflict": "Finalize ou pause o timer ativo deste cupom antes de registrar tempo manualmente."
     },

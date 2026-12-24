@@ -1,5 +1,6 @@
 package com.habitparty.application.usecases.auth;
 
+import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDateTime;
@@ -25,6 +26,7 @@ import com.habitparty.core.domain.enums.UserTokenType;
  * e centralizando hash SHA-256, invalidação prévia e fallback síncrono com log.
  */
 final class EmailTokenDispatchService {
+  private static final Clock DEFAULT_CLOCK = Clock.systemUTC();
 
   private EmailTokenDispatchService() {
   }
@@ -85,7 +87,7 @@ final class EmailTokenDispatchService {
         subject,
         success ? EmailDispatchStatus.SENT : EmailDispatchStatus.FAILED,
         success ? null : failureMessage,
-        LocalDateTime.now()));
+        LocalDateTime.now(DEFAULT_CLOCK)));
   }
 
   private static void executeInTransaction(@Nullable TransactionOperations transactionOperations, Runnable action) {

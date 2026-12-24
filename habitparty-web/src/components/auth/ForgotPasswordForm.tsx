@@ -13,7 +13,7 @@ import {
 } from "@/components/auth/TurnstileWidget";
 import { Input } from "@/components/ui/Input";
 import { SubmitButton } from "@/components/ui/SubmitButton";
-import { validateEmail } from "@/utils/validators";
+import { EMAIL_MAX_LENGTH, validateEmail } from "@/utils/validators";
 
 export function ForgotPasswordForm() {
   const t = useTranslations("auth.forgotPassword");
@@ -135,6 +135,7 @@ export function ForgotPasswordForm() {
         autoCorrect="off"
         spellCheck={false}
         enterKeyHint="send"
+        maxLength={EMAIL_MAX_LENGTH}
         value={email}
         onChange={(e) => {
           setEmail(e.target.value);

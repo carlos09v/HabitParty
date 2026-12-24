@@ -1,6 +1,7 @@
 package com.habitparty.adapters.in.web;
 
 import java.util.List;
+import java.util.UUID;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RestController;
@@ -27,7 +28,6 @@ import com.habitparty.application.usecases.achievement.UpdateShowcaseProfileUseC
 import com.habitparty.application.usecases.achievement.UpdateShowcaseProfileUseCase.UpdateShowcaseProfileCommand;
 import com.habitparty.core.domain.entities.achievement.ProfileHighlight;
 import com.habitparty.core.domain.enums.HighlightType;
-import com.habitparty.infrastructure.security.AuthenticatedUser;
 
 import lombok.RequiredArgsConstructor;
 
@@ -44,14 +44,14 @@ public class ShowcaseController implements ShowcaseApi {
   private final GetUserRetrospectiveUseCase getUserRetrospectiveUseCase;
 
   @Override
-  public ResponseEntity<UserShowcaseResponseDTO> getMyShowcase(AuthenticatedUser usuarioLogado) {
-    var result = getUserShowcaseUseCase.execute(usuarioLogado.id());
+  public ResponseEntity<UserShowcaseResponseDTO> getMyShowcase(UUID userId) {
+    var result = getUserShowcaseUseCase.execute(userId);
     return ResponseEntity.ok(UserShowcaseResponseDTO.fromDomain(result));
   }
 
   @Override
   public ResponseEntity<List<ProfileHighlightResponseDTO>> updateMyHighlights(
-      AuthenticatedUser usuarioLogado,
+      UUID userId,
       UpdateProfileHighlightsRequestDTO requestDto) {
     List<HighlightSlotCommand> commands = requestDto.highlights() == null
         ? List.of()
@@ -63,22 +63,22 @@ public class ShowcaseController implements ShowcaseApi {
                 h.highlightKey()))
             .toList();
 
-    List<ProfileHighlight> saved = updateProfileHighlightsUseCase.execute(usuarioLogado.id(), commands);
+    List<ProfileHighlight> saved = updateProfileHighlightsUseCase.execute(userId, commands);
     boolean hasTaskStreakHighlight = saved.stream()
         .anyMatch(h -> h.getHighlightType() == HighlightType.TASK_STREAK);
     if (!hasTaskStreakHighlight) {
       return ResponseEntity.ok(saved.stream().map(ProfileHighlightResponseDTO::fromDomain).toList());
     }
-    var taskStreaks = getUserShowcaseUseCase.listTaskStreaksForUser(usuarioLogado.id());
+    var taskStreaks = getUserShowcaseUseCase.listTaskStreaksForUser(userId);
     return ResponseEntity.ok(ProfileHighlightResponseDTO.fromDomainList(saved, taskStreaks));
   }
 
   @Override
   public ResponseEntity<UserResponseDTO> updateMyShowcaseProfile(
-      AuthenticatedUser usuarioLogado,
+      UUID userId,
       UpdateShowcaseProfileRequestDTO requestDto) {
     var updated = updateShowcaseProfileUseCase.executeWithEffectiveStreak(
-        usuarioLogado.id(),
+        userId,
         new UpdateShowcaseProfileCommand(
             requestDto.bio(),
             requestDto.avatarFrame(),
@@ -88,8 +88,8 @@ public class ShowcaseController implements ShowcaseApi {
   }
 
   @Override
-  public ResponseEntity<List<AchievementItemResponseDTO>> getUnseenAchievements(AuthenticatedUser usuarioLogado) {
-    var items = getUnseenAchievementsUseCase.execute(usuarioLogado.id());
+  public ResponseEntity<List<AchievementItemResponseDTO>> getUnseenAchievements(UUID userId) {
+    var items = getUnseenAchievementsUseCase.execute(userId);
     List<AchievementItemResponseDTO> dtos = items.stream()
         .map(item -> AchievementItemResponseDTO.fromDomain(
             new AchievementProgressItem(
@@ -105,39 +105,39 @@ public class ShowcaseController implements ShowcaseApi {
   }
 
   @Override
-  public ResponseEntity<Void> markAchievementsSeen(AuthenticatedUser usuarioLogado) {
-    markAchievementsSeenUseCase.execute(usuarioLogado.id());
+  public ResponseEntity<Void> markAchievementsSeen(UUID userId) {
+    markAchievementsSeenUseCase.execute(userId);
     return ResponseEntity.noContent().build();
   }
 
   @Override
-  public ResponseEntity<Void> markArtifactsSeen(AuthenticatedUser usuarioLogado) {
-    markArtifactsSeenUseCase.execute(usuarioLogado.id());
+  public ResponseEntity<Void> markArtifactsSeen(UUID userId) {
+    markArtifactsSeenUseCase.execute(userId);
     return ResponseEntity.noContent().build();
   }
 
   @Override
   public ResponseEntity<PublicUserShowcaseResponseDTO> getUserShowcaseByUsername(
-      AuthenticatedUser usuarioLogado,
+      UUID userId,
       String username) {
-    var result = getPublicUserShowcaseUseCase.execute(usuarioLogado.id(), username);
+    var result = getPublicUserShowcaseUseCase.execute(userId, username);
     return ResponseEntity.ok(PublicUserShowcaseResponseDTO.fromDomain(result));
   }
 
   @Override
   public ResponseEntity<UserRetrospectiveResponseDTO> getMyRetrospective(
-      AuthenticatedUser usuarioLogado,
+      UUID userId,
       Integer year) {
-    var result = getUserRetrospectiveUseCase.executeForSelf(usuarioLogado.id(), year);
+    var result = getUserRetrospectiveUseCase.executeForSelf(userId, year);
     return ResponseEntity.ok(UserRetrospectiveResponseDTO.fromDomain(result));
   }
 
   @Override
   public ResponseEntity<UserRetrospectiveResponseDTO> getUserRetrospectiveByUsername(
-      AuthenticatedUser usuarioLogado,
+      UUID userId,
       String username,
       Integer year) {
-    var result = getUserRetrospectiveUseCase.executeForUsername(usuarioLogado.id(), username, year);
+    var result = getUserRetrospectiveUseCase.executeForUsername(userId, username, year);
     return ResponseEntity.ok(UserRetrospectiveResponseDTO.fromDomain(result));
   }
 }

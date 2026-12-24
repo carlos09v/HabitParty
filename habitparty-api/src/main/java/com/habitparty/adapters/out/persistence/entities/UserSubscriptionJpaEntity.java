@@ -1,5 +1,6 @@
 package com.habitparty.adapters.out.persistence.entities;
 
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
@@ -70,8 +71,15 @@ public class UserSubscriptionJpaEntity extends BaseUuidJpaEntity {
   private LocalDateTime prepaidEndsAt;
 
   @Builder.Default
+  @Column(name = "prepaid_days_bonus", nullable = false, columnDefinition = "int default 0")
+  private int prepaidDaysBonus = 0;
+
+  @Builder.Default
   @Column(name = "cancel_at_period_end", nullable = false, columnDefinition = "boolean default false")
   private boolean cancelAtPeriodEnd = false;
+
+  @Column(name = "last_stripe_event_created_at")
+  private Instant lastStripeEventCreatedAt;
 
   @Column(name = "updated_at", nullable = false)
   private LocalDateTime updatedAt;

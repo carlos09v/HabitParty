@@ -7,11 +7,15 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Supplier;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionOperations;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import com.habitparty.application.ports.BoardColumnRepository;
 import com.habitparty.application.ports.FocusRecordRepository;
@@ -55,6 +59,7 @@ public class ChangeTaskStatusUseCase {
   private DailyResetUseCase dailyResetUseCase;
   private WorkspaceWriteGuard workspaceWriteGuard;
   private FocusRecordRepository focusRecordPort;
+  private TransactionOperations transactionOperations;
 
   @Autowired
   public ChangeTaskStatusUseCase(
@@ -92,6 +97,20 @@ public class ChangeTaskStatusUseCase {
   @Autowired(required = false)
   public void setFocusRecordPort(FocusRecordRepository focusRecordPort) {
     this.focusRecordPort = focusRecordPort;
+  }
+
+  @Autowired(required = false)
+  public void setTransactionManager(@Nullable PlatformTransactionManager transactionManager) {
+    this.transactionOperations = transactionManager != null
+        ? new TransactionTemplate(transactionManager)
+        : null;
+  }
+
+  private <T> T executeInTransaction(Supplier<T> action) {
+    if (transactionOperations == null) {
+      return action.get();
+    }
+    return transactionOperations.execute(status -> action.get());
   }
 
   public record ExecutionResult(
@@ -244,30 +263,36 @@ public class ChangeTaskStatusUseCase {
     }
   }
 
-  @Transactional
   public Task execute(UUID taskId, UUID userIdLogado, TaskStatus newStatus) {
     return execute(taskId, userIdLogado, newStatus, false);
   }
 
-  @Transactional
   public Task execute(UUID taskId, UUID userIdLogado, TaskStatus newStatus, boolean confirmPartialReversal) {
     return executeWithResult(taskId, userIdLogado, newStatus, confirmPartialReversal).task();
   }
 
-  @Transactional
   public ExecutionResult executeWithResult(UUID taskId, UUID userIdLogado, TaskStatus newStatus) {
     return executeWithResult(taskId, userIdLogado, newStatus, false);
   }
 
-  @Transactional
   public ExecutionResult executeWithResult(
       UUID taskId,
       UUID userIdLogado,
       TaskStatus newStatus,
       boolean confirmPartialReversal) {
+    // Executa virada pendente (REQUIRES_NEW) fora da transação para evitar self-deadlock no lock de users
     if (dailyResetUseCase != null) {
       dailyResetUseCase.resetUserIfDue(userIdLogado);
     }
+    return executeInTransaction(
+        () -> executeUnderTransaction(taskId, userIdLogado, newStatus, confirmPartialReversal));
+  }
+
+  private ExecutionResult executeUnderTransaction(
+      UUID taskId,
+      UUID userIdLogado,
+      TaskStatus newStatus,
+      boolean confirmPartialReversal) {
     // Lock pessimista no usuário ANTES de carregar a Task serializa conclusão/desmarcação/reabertura/elevação concorrentes
     java.util.Optional<User> lockedUserOpt = userPort.findByIdForUpdate(userIdLogado);
 
@@ -279,6 +304,11 @@ public class ChangeTaskStatusUseCase {
           task.getBoardColumnId(),
           userIdLogado,
           "Este ambiente está em modo somente-leitura no plano Free (máximo de 2 ambientes ativos). Faça upgrade para Premium para atualizar tarefas nele!");
+    }
+
+    if (newStatus != TaskStatus.COMPLETED && newStatus != TaskStatus.PENDING) {
+      throw new DomainValidationException(
+          "Transição de status não suportada. Utilize PENDING ou COMPLETED.");
     }
 
     if (task instanceof Habit && newStatus == TaskStatus.COMPLETED) {

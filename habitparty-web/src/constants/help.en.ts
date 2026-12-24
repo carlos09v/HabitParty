@@ -228,7 +228,7 @@ export const HELP_FAQS_EN: HelpFaqItem[] = [
     category: "REWARDS",
     question: "How do Mystery Boxes and Break Draws work?",
     answer:
-      "When creating or buying a draw package in the Store (Mystery Box in Adventure Mode or Break Draw in Essential Mode), you pick from 4 price and odds tiers: Basic (5 coins/credits), Premium (15 coins/credits), Epic (35 coins/credits), and Legendary (80 coins/credits). The drawn reward goes straight to your Backpack or Inventory.",
+      "When creating or buying a draw package in the Store (Mystery Box in Adventure Mode or Break Draw in Essential Mode), you pick from 4 price and odds tiers: Basic (5 coins/credits), Premium (15 coins/credits), Epic (35 coins/credits), and Legendary (80 coins/credits). The drawn reward goes straight to your Backpack or Inventory. To qualify for the bonus Artifact (or Milestone) drop, the box must be priced at or above the tier minimum (5, 15, 35, or 80 coins/credits).",
     tags: ["mystery box", "break draw", "draw", "roulette", "prizes"],
     actionLink: { label: "See in the Store", href: "/rewards" },
   },
@@ -292,6 +292,7 @@ export const HELP_FAQS_EN: HelpFaqItem[] = [
       "Per-session cap (2h): Even if the timer stays open longer, earnings cap at 120 continuous minutes per session.",
       "Daily sustainability cap (8h): The first 4h of focus pay 100%; 4h–6h pay 50%; 6h–8h pay 25%. Past 8h in one day, time is still logged in your stats but earns no extra rewards.",
       "Leisure earns nothing: Sessions using Backpack or Inventory coupons always yield 0.",
+      "Manual logs: Up to 4h per session, up to 7 days retroactively, and no overlapping time windows with existing records.",
     ],
     tags: ["focus", "economy", "daily cap", "2h cap", "limit", "rewards"],
   },
@@ -436,7 +437,7 @@ export const HELP_FAQS_EN: HelpFaqItem[] = [
     bullets: [
       "Automatic unlocks: As you complete tasks, keep habits, focus, redeem rewards, open draws, or create Workspaces, medals unlock automatically with a celebratory chime.",
       "Achievement points: Each medal awards +10 pts (Common) to +250 pts (Legendary) toward your prestige score (separate from your Store balance). Reaching 1,000 pts unlocks 'Glory Collector'.",
-      "Diverse milestones: Earn medals for on-time To-Dos, complete checklists, Focus activity goals, clean habit cycles, saved coins, customizing your Showcase, or creating Workspaces. On Hard tasks, each rewarded checklist step also counts (+1) toward delivery milestones.",
+      "Diverse milestones: Earn medals for on-time To-Dos, complete checklists, Focus activity goals, clean habit cycles, saved coins, customizing your Showcase, or creating Workspaces.",
       "8 secret achievements (???): A few medals stay hidden until you discover their condition (tied to Hardcore mode, Mystery Boxes, and Focus session hours using your device's local clock).",
     ],
     tags: [
@@ -461,6 +462,7 @@ export const HELP_FAQS_EN: HelpFaqItem[] = [
       "Synced deletion: When deleting a task or Focus session, you can choose to remove its related History entries too.",
       "Original list name: Each entry keeps the name of the list the task belonged to when completed, even if you rename or delete the column later.",
       "12h or 24h clock: In Settings > Appearance, switch between 24h (14:30) and 12h (2:30 PM) across the entire app.",
+      "Reversal restrictions: Opened Mystery Boxes, partially used coupons, and debts with an active Hardcore / Strict Commitment lock cannot be reversed.",
     ],
     tags: [
       "history",

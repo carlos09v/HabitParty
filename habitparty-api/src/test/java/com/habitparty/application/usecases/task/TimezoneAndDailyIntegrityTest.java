@@ -167,6 +167,7 @@ class TimezoneAndDailyIntegrityTest {
 
     UserRepository userPort = mock(UserRepository.class);
     DailyResetUseCase dailyResetUseCase = mock(DailyResetUseCase.class);
+    when(userPort.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
     when(userPort.findById(userId)).thenReturn(Optional.of(user));
     when(userPort.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
 

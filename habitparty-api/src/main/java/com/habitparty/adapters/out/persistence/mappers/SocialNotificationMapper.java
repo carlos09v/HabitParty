@@ -1,41 +1,18 @@
 package com.habitparty.adapters.out.persistence.mappers;
 
-import org.springframework.stereotype.Component;
+import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
+import org.mapstruct.ReportingPolicy;
 
 import com.habitparty.adapters.out.persistence.entities.SocialNotificationJpaEntity;
 import com.habitparty.core.domain.entities.social.SocialNotification;
 
-@Component
-public class SocialNotificationMapper {
+@Mapper(componentModel = "spring", unmappedTargetPolicy = ReportingPolicy.IGNORE)
+public interface SocialNotificationMapper {
 
-  public SocialNotification toDomain(SocialNotificationJpaEntity entity) {
-    if (entity == null) {
-      return null;
-    }
-    return new SocialNotification(
-        entity.getId(),
-        entity.getRecipientId(),
-        entity.getActorId(),
-        entity.getNotificationType(),
-        entity.getReferenceId(),
-        entity.getPayload(),
-        entity.isSeen(),
-        entity.getCreatedAt());
-  }
+  @Mapping(source = "notificationType", target = "type")
+  SocialNotification toDomain(SocialNotificationJpaEntity entity);
 
-  public SocialNotificationJpaEntity toEntity(SocialNotification domain) {
-    if (domain == null) {
-      return null;
-    }
-    return SocialNotificationJpaEntity.builder()
-        .id(domain.getId())
-        .recipientId(domain.getRecipientId())
-        .actorId(domain.getActorId())
-        .notificationType(domain.getType())
-        .referenceId(domain.getReferenceId())
-        .payload(domain.getPayload())
-        .seen(domain.isSeen())
-        .createdAt(domain.getCreatedAt())
-        .build();
-  }
+  @Mapping(source = "type", target = "notificationType")
+  SocialNotificationJpaEntity toEntity(SocialNotification domain);
 }

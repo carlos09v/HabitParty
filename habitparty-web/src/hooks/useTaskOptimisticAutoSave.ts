@@ -5,12 +5,14 @@ import { type RefObject, useCallback, useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { updateTask } from "@/actions/taskActions";
 import { useUserStore } from "@/store/userStore";
+import { clearBoardStaleIfNoPendingMoves } from "@/store/workspaceStore";
 import type { ChecklistItem, Task } from "@/types/task";
 import { calculateTaskReward } from "@/utils/economy";
 import {
   buildUpdateTaskPayload,
   reconcileTaskWithServerDTO,
 } from "@/utils/taskMapper";
+import { applyOptimisticTodayTaskBadgeForUpdate } from "@/utils/todayTasksBadgeSync";
 
 interface UseTaskOptimisticAutoSaveOptions {
   task: Task | null | undefined;
@@ -250,6 +252,21 @@ export function useTaskOptimisticAutoSave({
               },
             );
             confirmedByTaskIdRef.current.set(snapshotTask.id, syncedTask);
+            clearBoardStaleIfNoPendingMoves();
+            const prevForBadge: Task =
+              completionChangedExternally && currentConfirmed
+                ? {
+                    ...previousConfirmed,
+                    completed: currentConfirmed.completed,
+                    lastCompletedAt: currentConfirmed.lastCompletedAt,
+                    recentCompletedDates: currentConfirmed.recentCompletedDates,
+                  }
+                : previousConfirmed;
+            applyOptimisticTodayTaskBadgeForUpdate(
+              prevForBadge,
+              syncedTask,
+              responseTimeZone,
+            );
             if (syncedTaskIdRef.current === snapshotTask.id) {
               confirmedTaskRef.current = syncedTask;
             }

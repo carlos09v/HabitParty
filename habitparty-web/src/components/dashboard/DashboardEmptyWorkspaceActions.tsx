@@ -1,7 +1,6 @@
 "use client";
 
 import { Plus } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
@@ -14,7 +13,6 @@ import { setActiveWorkspaceCookie } from "@/utils/urlParams";
 
 export function DashboardEmptyWorkspaceActions() {
   const t = useTranslations("dashboard.emptyWorkspace");
-  const router = useRouter();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
   const isSubmittingRef = useRef(false);
@@ -39,7 +37,6 @@ export function DashboardEmptyWorkspaceActions() {
           }));
           useUserStore.getState().triggerAchievementCheck();
           setIsModalOpen(false);
-          router.refresh();
         } else {
           toast.error(
             !response.success ? response.error : t("createErrorToast"),

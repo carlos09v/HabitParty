@@ -106,11 +106,6 @@ public interface TransactionHistoryRepository {
       LocalDateTime createdAt,
       UUID id) {}
 
-  // Busca paginada de todo o histórico visível do usuário
-  default Page<TransactionHistory> findAllByUserId(UUID userId, int page, int size) {
-    return findFiltered(userId, null, null, null, page, size);
-  }
-
   // Busca paginada filtrada flexível (tipos, período/data inicial, busca textual)
   Page<TransactionHistory> findFiltered(UUID userId, List<TransactionType> types, LocalDateTime startDate, String search, int page, int size);
 
@@ -355,6 +350,13 @@ public interface TransactionHistoryRepository {
       Collection<UUID> referenceIds,
       LocalDateTime since) {
     return List.of();
+  }
+
+  default java.util.Set<UUID> findReferenceIdsByUserIdAndTypeAndReferenceIds(
+      UUID userId,
+      TransactionType transactionType,
+      Collection<UUID> referenceIds) {
+    return java.util.Set.of();
   }
 
   default int updateTaskCompletionEffortSnapshot(

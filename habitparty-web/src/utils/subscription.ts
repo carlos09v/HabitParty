@@ -7,6 +7,27 @@ type User = components["schemas"]["UserResponseDTO"];
 
 export type ExpirationWarningLevel = "none" | "info" | "warning" | "danger";
 
+/**
+ * Indica se o usuário possui uma assinatura Stripe gerenciável/cancelável no Customer Portal
+ * (inclui recorrente ativa, cancelamento agendado ao fim do período e status `PAST_DUE`).
+ */
+export function hasCancelableStripeSubscription(
+  user?: {
+    hasCancelableStripeSubscription?: boolean;
+    hasActiveRecurringSubscription?: boolean;
+    cancelAtPeriodEnd?: boolean;
+    subscriptionStatus?: string | null;
+  } | null,
+): boolean {
+  if (!user) return false;
+  return Boolean(
+    user.hasCancelableStripeSubscription ??
+      (user.hasActiveRecurringSubscription ||
+        user.cancelAtPeriodEnd ||
+        user.subscriptionStatus === "PAST_DUE"),
+  );
+}
+
 export interface SubscriptionExpirationInfo {
   isPremium: boolean;
   hasEndsAt: boolean;

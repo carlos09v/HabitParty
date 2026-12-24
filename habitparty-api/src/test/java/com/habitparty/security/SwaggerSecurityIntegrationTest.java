@@ -1,24 +1,30 @@
 package com.habitparty.security;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
 import com.habitparty.application.ports.TokenPort;
+import com.habitparty.application.ports.UserAuthStatePort;
+import com.habitparty.application.ports.UserRepository;
 import com.habitparty.core.domain.entities.User;
 import com.habitparty.core.domain.enums.SubscriptionStatus;
 import com.habitparty.core.domain.enums.UserGender;
@@ -27,7 +33,6 @@ import com.habitparty.core.domain.enums.UserRole;
 import jakarta.servlet.Filter;
 
 @SpringBootTest
-@ActiveProfiles("test")
 class SwaggerSecurityIntegrationTest {
 
   @Autowired
@@ -36,6 +41,13 @@ class SwaggerSecurityIntegrationTest {
   @Autowired
   private TokenPort tokenPort;
 
+  @Autowired
+  private UserRepository userRepository;
+
+  @Autowired
+  private UserAuthStatePort userAuthStatePort;
+
+  private final List<UUID> createdUserIds = new ArrayList<>();
   private MockMvc mockMvc;
 
   @BeforeEach
@@ -47,8 +59,17 @@ class SwaggerSecurityIntegrationTest {
         .build();
   }
 
-  private User createUser(UserRole role) {
-    return new User(
+  @AfterEach
+  void tearDown() {
+    for (UUID id : createdUserIds) {
+      userAuthStatePort.evict(id);
+      userRepository.deleteById(id);
+    }
+    createdUserIds.clear();
+  }
+
+  private User createAndSaveUser(UserRole role) {
+    User user = new User(
         UUID.randomUUID(),
         role,
         false,
@@ -72,15 +93,22 @@ class SwaggerSecurityIntegrationTest {
         0,
         0,
         LocalDateTime.now());
+    user.initializeTimezone(User.DEFAULT_TIMEZONE, Clock.systemUTC());
+    User saved = userRepository.save(user);
+    createdUserIds.add(saved.getId());
+    return saved;
   }
 
   @Test
   @DisplayName("Quando SPRINGDOC_PUBLIC=false, /v3/api-docs, /v3/api-docs.yaml e Swagger UI exigem ROLE_ADMIN")
   void shouldRestrictAllSwaggerAndOpenApiEndpointsToAdmin() throws Exception {
-    String userToken = tokenPort.generateToken(createUser(UserRole.USER));
-    String adminToken = tokenPort.generateToken(createUser(UserRole.ADMIN));
+    String userToken = tokenPort.generateToken(createAndSaveUser(UserRole.USER));
+    String adminToken = tokenPort.generateToken(createAndSaveUser(UserRole.ADMIN));
 
-    // Sem autenticação -> 401
+    // Sem autenticação -> 401 (rotas não-Swagger recebem CSP estrita)
+    mockMvc.perform(get("/users/me"))
+        .andExpect(status().isUnauthorized())
+        .andExpect(header().string("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'"));
     mockMvc.perform(get("/v3/api-docs")).andExpect(status().isUnauthorized());
     mockMvc.perform(get("/v3/api-docs.yaml")).andExpect(status().isUnauthorized());
     mockMvc.perform(get("/swagger-ui/index.html")).andExpect(status().isUnauthorized());
@@ -93,10 +121,12 @@ class SwaggerSecurityIntegrationTest {
     mockMvc.perform(get("/swagger-ui/index.html").header("Authorization", "Bearer " + userToken))
         .andExpect(status().isForbidden());
 
-    // Administrador (ROLE_ADMIN) -> 200
+    // Administrador (ROLE_ADMIN) -> 200 sem CSP default-src 'none' nas rotas Swagger
     mockMvc.perform(get("/v3/api-docs").header("Authorization", "Bearer " + adminToken))
-        .andExpect(status().isOk());
+        .andExpect(status().isOk())
+        .andExpect(header().doesNotExist("Content-Security-Policy"));
     mockMvc.perform(get("/v3/api-docs.yaml").header("Authorization", "Bearer " + adminToken))
-        .andExpect(status().isOk());
+        .andExpect(status().isOk())
+        .andExpect(header().doesNotExist("Content-Security-Policy"));
   }
 }

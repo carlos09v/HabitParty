@@ -5,11 +5,15 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.UUID;
+import java.util.function.Supplier;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionOperations;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import com.habitparty.application.ports.BoardColumnRepository;
 import com.habitparty.application.ports.FocusRecordRepository;
@@ -43,6 +47,7 @@ public class RecordHabitScoreUseCase {
   private DailyResetUseCase dailyResetUseCase;
   private WorkspaceWriteGuard workspaceWriteGuard;
   private FocusRecordRepository focusRecordPort;
+  private TransactionOperations transactionOperations;
 
   @Autowired
   public RecordHabitScoreUseCase(
@@ -84,6 +89,20 @@ public class RecordHabitScoreUseCase {
     this.focusRecordPort = focusRecordPort;
   }
 
+  @Autowired(required = false)
+  public void setTransactionManager(@Nullable PlatformTransactionManager transactionManager) {
+    this.transactionOperations = transactionManager != null
+        ? new TransactionTemplate(transactionManager)
+        : null;
+  }
+
+  private <T> T executeInTransaction(Supplier<T> action) {
+    if (transactionOperations == null) {
+      return action.get();
+    }
+    return transactionOperations.execute(status -> action.get());
+  }
+
   public record HabitScoreResult(
       Task task,
       boolean rewardGranted,
@@ -96,16 +115,23 @@ public class RecordHabitScoreUseCase {
     }
   }
 
-  @Transactional
   public Task execute(UUID taskId, UUID userIdLogado, int delta) {
     return executeWithResult(taskId, userIdLogado, delta).task();
   }
 
-  @Transactional
   public HabitScoreResult executeWithResult(UUID taskId, UUID userIdLogado, int delta) {
+    // Executa virada pendente (REQUIRES_NEW) fora da transação para evitar self-deadlock no lock de users
     if (dailyResetUseCase != null) {
       dailyResetUseCase.resetUserIfDue(userIdLogado);
     }
+    return executeInTransaction(() -> executeUnderTransaction(taskId, userIdLogado, delta));
+  }
+
+  private HabitScoreResult executeUnderTransaction(UUID taskId, UUID userIdLogado, int delta) {
+    // Lock pessimista na ordem canônica User -> Task para impedir corridas no teto diário (8/dia), saldo e streak
+    User user = userPort.findByIdForUpdate(userIdLogado)
+        .orElseThrow(() -> new ResourceNotFoundException("Usuário não encontrado."));
+
     Task task = taskPort.findById(taskId)
         .orElseThrow(() -> new ResourceNotFoundException("Tarefa não encontrada."));
     task.validateOwnership(userIdLogado);
@@ -113,9 +139,6 @@ public class RecordHabitScoreUseCase {
     if (!(task instanceof Habit habit)) {
       throw new DomainValidationException("Apenas tarefas do tipo Hábito podem ter pontuação registrada.");
     }
-
-    User user = userPort.findById(userIdLogado)
-        .orElseThrow(() -> new ResourceNotFoundException("Usuário não encontrado."));
     if (workspaceWriteGuard != null) {
       workspaceWriteGuard.assertColumnWritable(
           user,

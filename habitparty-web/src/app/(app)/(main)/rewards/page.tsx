@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { getTranslations } from "next-intl/server";
 import { PageWrapper } from "@/components/layout/PageWrapper";
 import { RewardsContainer } from "@/components/reward/RewardsContainer";
+import { TransientErrorCacheGuard } from "@/components/ui/TransientErrorCacheGuard";
 import { ScopedIntlProvider } from "@/i18n/ScopedIntlProvider";
 import { getRawInventoryItems } from "@/services/inventoryService";
 import { getRewardsData } from "@/services/rewardService";
@@ -73,6 +74,10 @@ export default async function RewardsPage({ searchParams }: RewardsPageProps) {
   return (
     <ScopedIntlProvider scope="rewards">
       <PageWrapper className="p-3.5 sm:p-4 md:px-5 md:py-4 gap-3.5 sm:gap-4">
+        <TransientErrorCacheGuard
+          routeKey="/rewards"
+          hasError={Boolean(initialLoadError)}
+        />
         <RewardsContainer
           initialRewards={initialRewards}
           initialLoadError={Boolean(initialLoadError)}

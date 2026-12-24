@@ -33,7 +33,7 @@ async function fetchRawInventoryItemsCached(): Promise<
   return data;
 }
 
-async function fetchRawInventoryItemsWithStatus(): Promise<{
+export async function fetchRawInventoryItemsWithStatus(): Promise<{
   items: InventoryItemResponseDTO[];
   error: boolean;
 }> {

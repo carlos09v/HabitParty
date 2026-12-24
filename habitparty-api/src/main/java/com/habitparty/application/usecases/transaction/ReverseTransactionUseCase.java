@@ -146,6 +146,23 @@ public class ReverseTransactionUseCase {
       Reward existing = existingOpt.orElseThrow(() -> new DomainValidationException(
           "Não é possível estornar este abatimento parcial porque a dívida foi removida manualmente."));
       existing.validateOwnership(userId);
+      if (existing.isHardcoreModeEnabled() && !Boolean.TRUE.equals(payload.hardcoreModeEnabled())) {
+        throw new DomainValidationException(
+            "Não é possível estornar este pagamento porque a dívida foi elevada para o Modo Hardcore após o abatimento.");
+      }
+      BigDecimal principalPaid = tx.getDebtPrincipalSnapshot().orElse(null);
+      if (payload.priceBeforePayment() != null && existing.getPrice() != null) {
+        if (principalPaid != null) {
+          BigDecimal expectedPriceAfterPayment = payload.priceBeforePayment().subtract(principalPaid);
+          if (existing.getPrice().compareTo(expectedPriceAfterPayment) != 0) {
+            throw new DomainValidationException(
+                "Não é possível estornar este pagamento porque o valor principal da dívida foi alterado após o abatimento.");
+          }
+        } else if (existing.getPrice().compareTo(payload.priceBeforePayment()) > 0) {
+          throw new DomainValidationException(
+              "Não é possível estornar este pagamento porque o valor principal da dívida foi aumentado após o abatimento.");
+        }
+      }
       rewardPort.save(payload.toRestoredDebt(userId));
     }
 
@@ -171,6 +188,16 @@ public class ReverseTransactionUseCase {
     if (item.getStatus() != InventoryItemStatus.AVAILABLE) {
       throw new DomainValidationException(
           "Não é possível estornar esta compra porque o item já foi utilizado, aberto, descartado ou está no Foco.");
+    }
+    if (item.isOpenedFromMysteryBox()
+        || transactionHistoryPort.findReferenceIdsByUserIdAndTypeAndReferenceIds(
+            userId, TransactionType.MYSTERY_BOX_OPENED, List.of(item.getId())).contains(item.getId())) {
+      throw new DomainValidationException(
+          "Não é possível estornar a compra de uma caixa misteriosa que já foi aberta.");
+    }
+    if (TransactionReversibilityEvaluator.isCouponPartiallyUsed(item)) {
+      throw new DomainValidationException(
+          "Não é possível estornar esta compra porque o cupom de tempo já foi parcialmente utilizado.");
     }
     if (!focusRecordPort.findAllByInventoryItemIdOrderByStartTimeAsc(item.getId()).isEmpty()) {
       throw new DomainValidationException(

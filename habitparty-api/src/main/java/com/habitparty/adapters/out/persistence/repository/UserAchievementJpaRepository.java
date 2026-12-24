@@ -18,7 +18,7 @@ public interface UserAchievementJpaRepository extends JpaRepository<UserAchievem
 
   List<UserAchievementJpaEntity> findAllByUserIdAndSeenFalseOrderByUnlockedAtDesc(UUID userId);
 
-  @Modifying(flushAutomatically = true, clearAutomatically = true)
+  @Modifying(flushAutomatically = true)
   @Query(value = """
       INSERT INTO user_achievements (user_id, achievement_id, unlocked_at, is_seen)
       VALUES (:userId, :achievementId, :unlockedAt, :seen)

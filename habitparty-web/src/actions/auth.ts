@@ -10,6 +10,7 @@ import { clearAuthCookies, setAuthCookies } from "@/api/authCookies";
 import {
   clearAuthCookiesFromStore,
   ONBOARDING_PENDING_COOKIE_NAME,
+  parseRetryAfterMs,
 } from "@/api/jwtUtils";
 import { actionApi, getMutableServerAuthToken, serverApi } from "@/api/server";
 import {
@@ -33,6 +34,24 @@ import {
   writeThemePreferenceCookies,
   writeUiStylePreferenceCookie,
 } from "@/utils/themeCookies";
+
+function resolveRateLimitError(
+  response: Response | undefined,
+  t: Awaited<ReturnType<typeof getTranslations<"auth.errors">>>,
+): string | null {
+  if (response?.status !== 429) {
+    return null;
+  }
+  const retryAfterMs = parseRetryAfterMs(response.headers.get("retry-after"));
+  if (retryAfterMs !== null) {
+    const wait =
+      retryAfterMs >= 60_000
+        ? t("waitMinutes", { count: Math.ceil(retryAfterMs / 60_000) })
+        : t("waitSeconds", { count: Math.ceil(retryAfterMs / 1000) });
+    return t("rateLimitedWithWait", { wait });
+  }
+  return t("rateLimited");
+}
 
 /**
  * Persiste o fuso horário IANA do usuário no cookie de sessão.
@@ -249,10 +268,15 @@ export async function signIn(
       customHeaders["X-Turnstile-Token"] = turnstileToken;
     }
 
-    const { data, error } = await serverApi.POST("/auth/login", {
+    const { data, error, response } = await serverApi.POST("/auth/login", {
       body: { email, password },
       headers: customHeaders,
     });
+
+    const rateLimitError = resolveRateLimitError(response, t);
+    if (rateLimitError) {
+      return { success: false, error: rateLimitError };
+    }
 
     if (error || !data?.accessToken || !data?.refreshToken) {
       return {
@@ -299,13 +323,19 @@ export async function signUpAction(
       customHeaders["X-Turnstile-Token"] = botProtection.turnstileToken;
     }
 
-    const { data: createdPayload, error: createError } = await serverApi.POST(
-      "/users",
-      {
-        body: payload,
-        headers: customHeaders,
-      },
-    );
+    const {
+      data: createdPayload,
+      error: createError,
+      response,
+    } = await serverApi.POST("/users", {
+      body: payload,
+      headers: customHeaders,
+    });
+
+    const rateLimitError = resolveRateLimitError(response, t);
+    if (rateLimitError) {
+      return { success: false, error: rateLimitError };
+    }
 
     if (createError || !createdPayload) {
       return {
@@ -452,10 +482,15 @@ export async function requestPasswordReset(
       customHeaders["X-Turnstile-Token"] = turnstileToken.trim();
     }
 
-    const { error } = await serverApi.POST("/auth/forgot-password", {
+    const { error, response } = await serverApi.POST("/auth/forgot-password", {
       body: { email: cleanEmail },
       headers: customHeaders,
     });
+
+    const rateLimitError = resolveRateLimitError(response, t);
+    if (rateLimitError) {
+      return { success: false, error: rateLimitError };
+    }
 
     if (error) {
       return {
@@ -491,9 +526,14 @@ export async function resetPassword(payload: {
   }
 
   try {
-    const { error } = await serverApi.POST("/auth/reset-password", {
+    const { error, response } = await serverApi.POST("/auth/reset-password", {
       body: { token, password },
     });
+
+    const rateLimitError = resolveRateLimitError(response, t);
+    if (rateLimitError) {
+      return { success: false, error: rateLimitError };
+    }
 
     if (error) {
       return {
@@ -571,13 +611,18 @@ export async function exchangeGoogleCode(
       ? browserTimezone.trim()
       : undefined;
 
-    const { data, error } = await serverApi.POST("/auth/google", {
+    const { data, error, response } = await serverApi.POST("/auth/google", {
       body: {
         code,
         ...(validTimezone ? { timezone: validTimezone } : {}),
       },
       cache: "no-store",
     });
+
+    const rateLimitError = resolveRateLimitError(response, t);
+    if (rateLimitError) {
+      return { success: false, error: rateLimitError };
+    }
 
     const authResponse = data as
       | { accessToken?: string; refreshToken?: string; isNewUser?: boolean }
@@ -621,7 +666,7 @@ export async function exchangeGoogleCode(
 export async function verifyEmailAction(
   token: string,
   options?: { skipCacheUpdate?: boolean },
-): Promise<ActionState<UserResponseDTO>> {
+): Promise<ActionState<{ verified: boolean }>> {
   const t = await getTranslations("auth.errors");
   const cleanToken = token?.trim();
   if (!cleanToken) {
@@ -632,12 +677,20 @@ export async function verifyEmailAction(
   }
 
   try {
-    const { data, error } = await serverApi.POST("/auth/verify-email", {
-      body: { token: cleanToken },
-      cache: "no-store",
-    });
+    const { data, error, response } = await serverApi.POST(
+      "/auth/verify-email",
+      {
+        body: { token: cleanToken },
+        cache: "no-store",
+      },
+    );
 
-    if (error || !data) {
+    const rateLimitError = resolveRateLimitError(response, t);
+    if (rateLimitError) {
+      return { success: false, error: rateLimitError };
+    }
+
+    if (error || !data?.verified) {
       return {
         success: false,
         error: getErrorMessage(error, t("invalidVerificationLink")),
@@ -649,7 +702,7 @@ export async function verifyEmailAction(
     }
     return {
       success: true,
-      data: data as UserResponseDTO,
+      data: { verified: Boolean(data.verified) },
     };
   } catch (err) {
     console.error("[AuthAction:VerifyEmail]", err);
@@ -677,9 +730,17 @@ export async function resendVerificationEmailAction(): Promise<
   const t = await getTranslations("auth.errors");
 
   try {
-    const { error } = await actionApi.POST("/auth/resend-verification", {
-      cache: "no-store",
-    });
+    const { error, response } = await actionApi.POST(
+      "/auth/resend-verification",
+      {
+        cache: "no-store",
+      },
+    );
+
+    const rateLimitError = resolveRateLimitError(response, t);
+    if (rateLimitError) {
+      return { success: false, error: rateLimitError };
+    }
 
     if (error) {
       return {

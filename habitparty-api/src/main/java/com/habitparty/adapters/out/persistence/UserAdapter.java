@@ -294,13 +294,6 @@ public class UserAdapter implements UserRepository {
   }
 
   @Override
-  public List<User> findUsersWithExpiredStreak(LocalDateTime since) {
-    return userRepository.findUsersWithExpiredStreak(TransactionHistoryAdapter.COMPLETED_TASK_TYPES, since).stream()
-        .map(userMapper::toDomain)
-        .toList();
-  }
-
-  @Override
   public List<UUID> findUserIdsDueForDailyReset(Instant nowUtc) {
     return userRepository.findUserIdsDueForDailyReset(nowUtc);
   }

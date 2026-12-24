@@ -871,4 +871,17 @@ public class TransactionHistoryAdapter implements TransactionHistoryRepository {
     }
     return repository.clearReversalSnapshotByIds(ids);
   }
+
+  @Override
+  public java.util.Set<UUID> findReferenceIdsByUserIdAndTypeAndReferenceIds(
+      UUID userId,
+      TransactionType transactionType,
+      Collection<UUID> referenceIds) {
+    if (userId == null || transactionType == null || referenceIds == null || referenceIds.isEmpty()) {
+      return java.util.Set.of();
+    }
+    List<UUID> found = repository.findDistinctReferenceIdsByUserIdAndTransactionTypeAndReferenceIdIn(
+        userId, transactionType, referenceIds);
+    return found == null || found.isEmpty() ? java.util.Set.of() : java.util.Set.copyOf(found);
+  }
 }

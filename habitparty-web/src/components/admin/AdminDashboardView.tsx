@@ -245,6 +245,9 @@ export function AdminDashboardView({
                   </>
                 )}
               </p>
+              <p className="text-xs text-warning-500 dark:text-warning-400">
+                {t("roleModal.sessionRevokedAuditNote")}
+              </p>
             </div>
           ) : null
         }

@@ -1,11 +1,8 @@
-import { CheckCircle2, ShieldAlert } from "lucide-react";
+import { ShieldAlert } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
-import {
-  redirectAfterEmailVerificationAction,
-  verifyEmailAction,
-} from "@/actions/auth";
+import { VerifyEmailConfirmCard } from "@/components/auth/VerifyEmailConfirmCard";
 
 export const instant = false;
 
@@ -62,7 +59,7 @@ export default async function VerifyEmailPage({
   ]);
   const cleanToken = resolvedParams.token?.trim();
 
-  if (!cleanToken) {
+  if (!cleanToken || cleanToken.length > 255) {
     return (
       <VerifyEmailErrorState
         title={t("errorTitle")}
@@ -72,41 +69,6 @@ export default async function VerifyEmailPage({
     );
   }
 
-  const verificationResult = await verifyEmailAction(cleanToken, {
-    skipCacheUpdate: true,
-  });
-
-  if (!verificationResult.success) {
-    return (
-      <VerifyEmailErrorState
-        title={t("errorTitle")}
-        description={verificationResult.error || t("fallbackError")}
-        ctaLabel={t("backToHabitParty")}
-      />
-    );
-  }
-
-  return (
-    <div className="flex flex-col items-center text-center gap-6 w-full animate-in fade-in duration-300">
-      <div className="w-14 h-14 rounded-2xl bg-emerald-500/15 border border-emerald-500/35 flex items-center justify-center text-emerald-800 dark:text-emerald-400">
-        <CheckCircle2 size={28} aria-hidden="true" />
-      </div>
-      <div className="flex flex-col gap-2">
-        <h1 className="display-heading text-2xl sm:text-[1.75rem] font-bold tracking-[-0.025em] text-neutral-50">
-          {t("successTitle")}
-        </h1>
-        <p className="editorial-prose text-sm text-neutral-300 leading-relaxed">
-          {t("successDesc")}
-        </p>
-      </div>
-      <form action={redirectAfterEmailVerificationAction} className="w-full">
-        <button
-          type="submit"
-          className="w-full py-3.5 px-6 rounded-xl bg-gold hover:bg-gold-hover active:bg-gold-pressed text-on-gold font-bold transition-colors text-center cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-        >
-          {t("continueToApp")}
-        </button>
-      </form>
-    </div>
-  );
+  // Confirmação explícita no cliente (POST) evita consumo do token de uso único por prefetches/scanners de e-mail em GET SSR
+  return <VerifyEmailConfirmCard token={cleanToken} />;
 }

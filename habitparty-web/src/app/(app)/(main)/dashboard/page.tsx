@@ -7,6 +7,7 @@ import { DashboardEmptyWorkspace } from "@/components/dashboard/DashboardEmptyWo
 import { DashboardMain } from "@/components/dashboard/DashboardMain";
 import { DashboardSharedDataProvider } from "@/components/dashboard/DashboardSharedDataProvider";
 import { DashboardSidebarRight } from "@/components/dashboard/DashboardSidebarRight";
+import { TransientErrorCacheGuard } from "@/components/ui/TransientErrorCacheGuard";
 import {
   MAX_COLUMNS_PREMIUM,
   MAX_VISIBLE_COLUMNS,
@@ -67,6 +68,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
     user,
     timeZone,
     locale,
+    hasPartialLoadError,
   } = dashboardData;
 
   const isPremium = user?.isPremium ?? false;
@@ -93,6 +95,14 @@ export default async function DashboardPage({ searchParams }: PageProps) {
         focusRecords={focusRecords}
       >
         <div className="flex h-full w-full overflow-hidden">
+          <TransientErrorCacheGuard
+            routeKey={
+              paramWorkspaceId
+                ? `/dashboard?workspaceId=${paramWorkspaceId}`
+                : "/dashboard"
+            }
+            hasError={Boolean(hasPartialLoadError)}
+          />
           <DashboardMain
             workspaces={workspaces}
             activeWorkspaceId={activeWorkspaceId}

@@ -8,10 +8,10 @@ export const REFRESH_COOKIE_NAME = "habitparty_refresh_token";
 export const ONBOARDING_PENDING_COOKIE_NAME = "hp_onboarding_pending";
 
 /**
- * TTL do cookie do access token: 29min (60s menor que o TTL padrão de 30min do JWT no backend)
+ * TTL do cookie do access token: 14min (60s menor que o TTL padrão de 15min do JWT no backend)
  * para evitar que o navegador envie um JWT já expirado por latência ou clock skew.
  */
-export const ACCESS_COOKIE_MAX_AGE_SECONDS = 60 * 30 - 60;
+export const ACCESS_COOKIE_MAX_AGE_SECONDS = 60 * 15 - 60;
 
 /**
  * TTL deslizante do cookie de refresh token: 14 dias (alinhado ao backend).
@@ -106,7 +106,40 @@ export function clearAuthCookiesFromStore(cookieStore: MutableAuthCookieStore) {
 export type TokenRefreshResult =
   | { status: "refreshed"; tokens: RefreshedTokenPair }
   | { status: "invalid" }
-  | { status: "transient" };
+  | { status: "transient"; retryAfterMs?: number };
+
+const MIN_RETRY_AFTER_MS = 5_000;
+const MAX_RETRY_AFTER_MS = 15 * 60_000;
+
+/**
+ * Converte o header HTTP `Retry-After` (segundos ou HTTP-date) para milissegundos,
+ * limitado a uma janela segura entre 5s e 15min.
+ */
+export function parseRetryAfterMs(headerValue: string | null): number | null {
+  if (!headerValue) return null;
+  const trimmed = headerValue.trim();
+  if (!trimmed) return null;
+
+  const numericSeconds = Number(trimmed);
+  if (Number.isFinite(numericSeconds) && numericSeconds >= 0) {
+    return Math.min(
+      MAX_RETRY_AFTER_MS,
+      Math.max(MIN_RETRY_AFTER_MS, Math.round(numericSeconds * 1000)),
+    );
+  }
+
+  const targetTimestamp = Date.parse(trimmed);
+  if (Number.isFinite(targetTimestamp)) {
+    const deltaMs = targetTimestamp - Date.now();
+    if (deltaMs > 0) {
+      return Math.min(
+        MAX_RETRY_AFTER_MS,
+        Math.max(MIN_RETRY_AFTER_MS, deltaMs),
+      );
+    }
+  }
+  return null;
+}
 
 const RECENT_REFRESH_TTL_MS = 15_000;
 const REFRESH_FETCH_TIMEOUT_MS = 15_000;
@@ -310,10 +343,13 @@ export async function requestDedupedTokenRefresh(
         if (res.status === 401 || res.status === 400) {
           return { status: "invalid" };
         }
+        const retryAfterMs = parseRetryAfterMs(res.headers.get("retry-after"));
         console.warn(
           `[AuthRefresh:requestDedupedTokenRefresh] Falha transitória HTTP ${res.status}`,
         );
-        return { status: "transient" };
+        return retryAfterMs !== null
+          ? { status: "transient", retryAfterMs }
+          : { status: "transient" };
       }
 
       const data = (await res.json()) as {

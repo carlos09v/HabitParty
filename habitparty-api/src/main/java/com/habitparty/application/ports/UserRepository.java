@@ -52,10 +52,6 @@ public interface UserRepository {
 
   Page<User> searchUsers(String search, UserRole role, Boolean isPremium, Boolean isFounder, Boolean emailVerified, Pageable pageable);
 
-  default List<User> findUsersWithExpiredStreak(LocalDateTime since) {
-    return List.of();
-  }
-
   default List<UUID> findUserIdsDueForDailyReset(Instant nowUtc) {
     return List.of();
   }

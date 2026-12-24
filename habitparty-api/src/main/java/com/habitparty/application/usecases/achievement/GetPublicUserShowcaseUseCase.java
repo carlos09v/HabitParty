@@ -19,6 +19,7 @@ import com.habitparty.application.usecases.user.EffectiveStreakResolver;
 import com.habitparty.core.domain.entities.User;
 import com.habitparty.core.domain.entities.achievement.ProfileHighlight;
 import com.habitparty.core.domain.entities.social.Friendship;
+import com.habitparty.core.domain.enums.FriendRequestPolicy;
 import com.habitparty.core.domain.enums.HighlightType;
 import com.habitparty.core.exceptions.ResourceNotFoundException;
 
@@ -27,7 +28,6 @@ public class GetPublicUserShowcaseUseCase {
 
   private final UserRepository userRepository;
   private final FriendshipRepository friendshipRepository;
-  private final EffectiveStreakResolver effectiveStreakResolver;
   private final GetUserShowcaseUseCase getUserShowcaseUseCase;
   private final ProfileHighlightRepository profileHighlightRepository;
 
@@ -40,7 +40,6 @@ public class GetPublicUserShowcaseUseCase {
       @Nullable ProfileHighlightRepository profileHighlightRepository) {
     this.userRepository = userRepository;
     this.friendshipRepository = friendshipRepository;
-    this.effectiveStreakResolver = effectiveStreakResolver;
     this.getUserShowcaseUseCase = getUserShowcaseUseCase;
     this.profileHighlightRepository = profileHighlightRepository;
   }
@@ -64,7 +63,34 @@ public class GetPublicUserShowcaseUseCase {
       int effectiveStreak,
       List<ProfileHighlight> highlights,
       List<GetUserShowcaseUseCase.AchievementProgressItem> achievements,
-      List<GetUserShowcaseUseCase.ArtifactProgressItem> artifacts) {
+      List<GetUserShowcaseUseCase.ArtifactProgressItem> artifacts,
+      boolean canSendRequest) {
+    public PublicUserShowcaseResult(
+        SocialUserSummary user,
+        SocialRelationshipStatus relationshipStatus,
+        UUID friendshipId,
+        boolean canViewProfile,
+        boolean canViewStats,
+        boolean canViewAchievements,
+        GetUserShowcaseUseCase.UserShowcaseResult fullShowcase,
+        int effectiveStreak,
+        List<ProfileHighlight> highlights,
+        List<GetUserShowcaseUseCase.AchievementProgressItem> achievements,
+        List<GetUserShowcaseUseCase.ArtifactProgressItem> artifacts) {
+      this(
+          user,
+          relationshipStatus,
+          friendshipId,
+          canViewProfile,
+          canViewStats,
+          canViewAchievements,
+          fullShowcase,
+          effectiveStreak,
+          highlights,
+          achievements,
+          artifacts,
+          false);
+    }
   }
 
   @Transactional(readOnly = true)
@@ -75,7 +101,7 @@ public class GetPublicUserShowcaseUseCase {
     }
 
     User targetUser = userRepository.findByUsernameIgnoreCase(cleanUsername)
-        .orElseThrow(() -> new ResourceNotFoundException("Usuário @" + cleanUsername + " não encontrado."));
+        .orElseThrow(() -> new ResourceNotFoundException("Perfil de usuário não encontrado."));
 
     boolean isSelf = viewerId != null && viewerId.equals(targetUser.getId());
     Optional<Friendship> relOpt = (!isSelf && viewerId != null)
@@ -92,6 +118,8 @@ public class GetPublicUserShowcaseUseCase {
 
     boolean isFriend = relationshipStatus == SocialRelationshipStatus.FRIENDS;
     boolean blockedByViewer = relationshipStatus == SocialRelationshipStatus.BLOCKED_BY_VIEWER;
+    boolean canSendRequest = relationshipStatus == SocialRelationshipStatus.NONE
+        && targetUser.getFriendRequestPolicy() == FriendRequestPolicy.EVERYONE;
 
     boolean canViewProfile = !blockedByViewer
         && SocialUserSummary.isAllowed(targetUser.getProfileVisibility(), isSelf, isFriend);
@@ -113,7 +141,8 @@ public class GetPublicUserShowcaseUseCase {
           0,
           List.of(),
           List.of(),
-          List.of());
+          List.of(),
+          canSendRequest);
     }
 
     // Caminho leve: quando stats e conquistas estão ambos ocultos, evita carregar catálogo completo/artefatos/tarefas
@@ -135,7 +164,8 @@ public class GetPublicUserShowcaseUseCase {
           0,
           accountBadgeHighlights,
           List.of(),
-          List.of());
+          List.of(),
+          canSendRequest);
     }
 
     GetUserShowcaseUseCase.UserShowcaseResult fullShowcase = canViewStats
@@ -156,11 +186,27 @@ public class GetPublicUserShowcaseUseCase {
         .toList();
 
     List<GetUserShowcaseUseCase.AchievementProgressItem> filteredAchievements = canViewAchievements
-        ? fullShowcase.achievements()
+        ? fullShowcase.achievements().stream()
+            .map(item -> new GetUserShowcaseUseCase.AchievementProgressItem(
+                item.achievement(),
+                item.unlocked(),
+                item.unlockedAt(),
+                isSelf && item.seen(),
+                canViewStats ? item.currentValue() : 0,
+                canViewStats ? item.progressPercent() : 0,
+                item.grantedArtifact()))
+            .toList()
         : List.of();
 
     List<GetUserShowcaseUseCase.ArtifactProgressItem> filteredArtifacts = canViewAchievements
-        ? fullShowcase.artifacts()
+        ? fullShowcase.artifacts().stream()
+            .map(item -> new GetUserShowcaseUseCase.ArtifactProgressItem(
+                item.artifact(),
+                item.unlocked(),
+                item.unlockedAt(),
+                item.obtainedSource(),
+                isSelf && item.seen()))
+            .toList()
         : List.of();
 
     return new PublicUserShowcaseResult(
@@ -174,7 +220,8 @@ public class GetPublicUserShowcaseUseCase {
         canViewStats ? streak : 0,
         filteredHighlights,
         filteredAchievements,
-        filteredArtifacts);
+        filteredArtifacts,
+        canSendRequest);
   }
 
   private static boolean isLevelRankBadge(ProfileHighlight highlight) {

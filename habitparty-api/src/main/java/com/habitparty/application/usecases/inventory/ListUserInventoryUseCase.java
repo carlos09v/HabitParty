@@ -38,7 +38,12 @@ public class ListUserInventoryUseCase {
     } else {
       // 2. Se mandar (ex: ?status=IN_FOCUS para a tela de timer), carrega só aquele específico
       try {
-        statusToSearch = List.of(InventoryItemStatus.valueOf(statusStr.toUpperCase()));
+        InventoryItemStatus requested = InventoryItemStatus.valueOf(statusStr.trim().toUpperCase());
+        if (requested == InventoryItemStatus.CONSUMED || requested == InventoryItemStatus.DISCARDED) {
+          throw new DomainValidationException(
+              "Para consultar itens consumidos ou descartados, utilize o endpoint paginado /inventory/past.");
+        }
+        statusToSearch = List.of(requested);
       } catch (IllegalArgumentException e) {
         throw new DomainValidationException("Status de inventário inválido: " + statusStr);
       }

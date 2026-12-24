@@ -1,36 +1,26 @@
 package com.habitparty.adapters.out.persistence.mappers;
 
-import org.springframework.stereotype.Component;
+import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
+import org.mapstruct.MappingTarget;
+import org.mapstruct.ReportingPolicy;
 
 import com.habitparty.adapters.out.persistence.entities.RefreshTokenJpaEntity;
 import com.habitparty.core.domain.entities.RefreshToken;
 
-@Component
-public class RefreshTokenMapper {
+@Mapper(componentModel = "spring", unmappedTargetPolicy = ReportingPolicy.IGNORE)
+public interface RefreshTokenMapper {
 
-  public RefreshTokenJpaEntity toEntity(RefreshToken domain) {
-    return RefreshTokenJpaEntity.builder()
-        .id(domain.getId())
-        .userId(domain.getUserId())
-        .familyId(domain.getFamilyId())
-        .token(domain.getToken())
-        .expirationDate(domain.getExpirationDate())
-        .absoluteExpirationDate(domain.getAbsoluteExpirationDate())
-        .revoked(domain.isRevoked())
-        .rotatedAt(domain.getRotatedAt())
-        .build();
-  }
+  RefreshTokenJpaEntity toEntity(RefreshToken domain);
 
-  public void updateEntityFromDomain(RefreshTokenJpaEntity entity, RefreshToken domain) {
-    entity.setFamilyId(domain.getFamilyId());
-    entity.setToken(domain.getToken());
-    entity.setExpirationDate(domain.getExpirationDate());
-    entity.setAbsoluteExpirationDate(domain.getAbsoluteExpirationDate());
-    entity.setRevoked(domain.isRevoked());
-    entity.setRotatedAt(domain.getRotatedAt());
-  }
+  @Mapping(target = "id", ignore = true)
+  @Mapping(target = "userId", ignore = true)
+  void updateEntityFromDomain(@MappingTarget RefreshTokenJpaEntity entity, RefreshToken domain);
 
-  public RefreshToken toDomain(RefreshTokenJpaEntity entity) {
+  default RefreshToken toDomain(RefreshTokenJpaEntity entity) {
+    if (entity == null) {
+      return null;
+    }
     return new RefreshToken(
         entity.getId(),
         entity.getUserId(),

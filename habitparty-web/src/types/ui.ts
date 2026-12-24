@@ -232,6 +232,7 @@ export interface FilterBarProps {
     value: string;
     onChange: (val: string) => void;
     placeholder?: string;
+    maxLength?: number;
   };
   viewMode?: {
     value: ViewMode;

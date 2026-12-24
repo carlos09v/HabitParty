@@ -1,5 +1,6 @@
 package com.habitparty.application.usecases.payment;
 
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.Optional;
 import java.util.UUID;
@@ -8,7 +9,10 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.TransactionOperations;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import com.habitparty.application.ports.PaymentEventRepository;
 import com.habitparty.application.ports.PaymentGatewayPort;
@@ -27,6 +31,8 @@ public class ProcessStripeWebhookUseCase {
   private final PaymentEventRepository paymentEventRepository;
   private final PaymentGatewayPort paymentGatewayPort;
   private EvaluateUserAchievementsUseCase evaluateUserAchievementsUseCase;
+  private TransactionOperations transactionOperations = TransactionOperations.withoutTransaction();
+  private TransactionOperations requiresNewTransactionOperations = TransactionOperations.withoutTransaction();
 
   public ProcessStripeWebhookUseCase(
       UserRepository userRepository,
@@ -50,21 +56,61 @@ public class ProcessStripeWebhookUseCase {
     this.evaluateUserAchievementsUseCase = evaluateUserAchievementsUseCase;
   }
 
-  @Transactional
-  public void execute(String payload, String sigHeader) {
-    PaymentWebhookEvent event = paymentGatewayPort.parseWebhookEvent(payload, sigHeader);
-    processEvent(event);
+  @Autowired(required = false)
+  public void setTransactionManager(PlatformTransactionManager transactionManager) {
+    if (transactionManager != null) {
+      this.transactionOperations = new TransactionTemplate(transactionManager);
+      TransactionTemplate requiresNew = new TransactionTemplate(transactionManager);
+      requiresNew.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+      this.requiresNewTransactionOperations = requiresNew;
+    }
   }
 
-  @Transactional
+  /**
+   * Valida a assinatura HMAC estritamente FORA de qualquer transação de banco para não prender
+   * conexões HikariCP em requisições não autenticadas ou maliciosas.
+   */
+  public void execute(String payload, String sigHeader) {
+    PaymentWebhookEvent event = paymentGatewayPort.parseWebhookEvent(payload, sigHeader);
+    execute(event);
+  }
+
   public void execute(PaymentWebhookEvent event) {
-    processEvent(event);
+    try {
+      transactionOperations.executeWithoutResult(status -> processEvent(event));
+    } catch (RuntimeException ex) {
+      if (event != null && event.eventId() != null) {
+        String eventTypeName = resolveEventTypeName(event);
+        UUID initialUserId = extractEventUserId(event);
+        String errorMsg = ex.getMessage() != null
+            ? ex.getMessage().substring(0, Math.min(ex.getMessage().length(), 480))
+            : ex.getClass().getSimpleName();
+        try {
+          requiresNewTransactionOperations.executeWithoutResult(s ->
+              paymentEventRepository.recordEvent(
+                  event.eventId(),
+                  eventTypeName,
+                  initialUserId,
+                  PaymentEventStatus.FAILED,
+                  errorMsg));
+        } catch (Exception recordEx) {
+          log.warn("Falha ao registrar status FAILED para evento Stripe {}: {}", event.eventId(), recordEx.getMessage());
+        }
+      }
+      throw ex;
+    }
+  }
+
+  private String resolveEventTypeName(PaymentWebhookEvent event) {
+    return (event instanceof PaymentWebhookEvent.IgnoredEvent ignored && ignored.eventType() != null)
+        ? ignored.eventType()
+        : (event instanceof PaymentWebhookEvent.ChargeRefundedOrDisputed cr && cr.eventType() != null)
+            ? cr.eventType()
+            : event.getClass().getSimpleName();
   }
 
   private void processEvent(PaymentWebhookEvent event) {
-    String eventTypeName = (event instanceof PaymentWebhookEvent.IgnoredEvent ignored && ignored.eventType() != null)
-        ? ignored.eventType()
-        : event.getClass().getSimpleName();
+    String eventTypeName = resolveEventTypeName(event);
 
     // Claim atômico (INSERT ... ON CONFLICT DO NOTHING) para eliminar corrida entre entregas paralelas do Stripe
     if (event.eventId() != null) {
@@ -98,6 +144,7 @@ public class ProcessStripeWebhookUseCase {
 
     UUID resolvedUserId = null;
     PaymentEventStatus status = PaymentEventStatus.PROCESSED;
+    String statusMessage = null;
 
     switch (event) {
       case PaymentWebhookEvent.CheckoutCompleted checkout -> {
@@ -119,6 +166,13 @@ public class ProcessStripeWebhookUseCase {
         if (resolvedUserId == null) {
           throw new IllegalStateException(
               "Usuário não encontrado para cancelamento: " + subDeleted.subscriptionId());
+        }
+      }
+      case PaymentWebhookEvent.ChargeRefundedOrDisputed refundedOrDisputed -> {
+        resolvedUserId = handleChargeRefundedOrDisputed(refundedOrDisputed);
+        if (resolvedUserId == null) {
+          status = PaymentEventStatus.IGNORED;
+          statusMessage = "Usuário não localizado para charge/dispute";
         }
       }
       case PaymentWebhookEvent.IgnoredEvent ignored -> {
@@ -145,7 +199,7 @@ public class ProcessStripeWebhookUseCase {
           eventTypeName,
           resolvedUserId,
           status,
-          null
+          statusMessage
       );
     }
   }
@@ -155,6 +209,7 @@ public class ProcessStripeWebhookUseCase {
       case PaymentWebhookEvent.CheckoutCompleted c -> c.userId();
       case PaymentWebhookEvent.SubscriptionUpdated u -> u.userId();
       case PaymentWebhookEvent.SubscriptionDeleted d -> d.userId();
+      case PaymentWebhookEvent.ChargeRefundedOrDisputed r -> null;
       case PaymentWebhookEvent.IgnoredEvent ignored -> null;
     };
   }
@@ -166,6 +221,20 @@ public class ProcessStripeWebhookUseCase {
     if (user == null) {
       log.error("Usuário não encontrado para a sessão de checkout: {}", checkout.sessionId());
       return null;
+    }
+
+    // Ignora checkout.session.completed (modo subscription) fora de ordem antes de mutar qualquer campo,
+    // evitando ressuscitar assinatura cancelada ou sobrescrever cancelAtPeriodEnd/periodEnd mais recentes.
+    Instant eventCreatedAt = checkout.eventCreatedAt();
+    Instant lastEventCreatedAt = user.getLastStripeEventCreatedAt();
+    if ("subscription".equalsIgnoreCase(checkout.mode())
+        && eventCreatedAt != null
+        && lastEventCreatedAt != null
+        && eventCreatedAt.isBefore(lastEventCreatedAt)) {
+      log.info(
+          "Ignorando checkout.session.completed (subscription) fora de ordem {} para usuário {}: evento criado em {} < último processado {}.",
+          checkout.eventId(), user.getId(), eventCreatedAt, lastEventCreatedAt);
+      return user.getId();
     }
 
     if (checkout.customerId() != null && !checkout.customerId().isBlank()) {
@@ -208,6 +277,9 @@ public class ProcessStripeWebhookUseCase {
           : LocalDateTime.now().plusMonths(1);
 
       user.activateSubscription(checkout.customerId(), subscriptionId, endsAt);
+      if (eventCreatedAt != null) {
+        user.setLastStripeEventCreatedAt(eventCreatedAt);
+      }
       userRepository.save(user);
       if (isFounder) {
         evaluateAchievementsIfPresent(user);
@@ -232,6 +304,15 @@ public class ProcessStripeWebhookUseCase {
     }
 
     String status = subUpdated.status();
+    Instant eventCreatedAt = subUpdated.eventCreatedAt();
+    Instant lastEventCreatedAt = user.getLastStripeEventCreatedAt();
+    if (eventCreatedAt != null && lastEventCreatedAt != null && eventCreatedAt.isBefore(lastEventCreatedAt)) {
+      log.info(
+          "Ignorando evento fora de ordem {} ({}) para usuário {}: evento criado em {} < último processado {}.",
+          subUpdated.eventId(), status, user.getId(), eventCreatedAt, lastEventCreatedAt);
+      return user.getId();
+    }
+
     String currentSubId = user.getStripeSubscriptionId();
     boolean isDifferentSubscription = currentSubId != null && !currentSubId.isBlank()
         && subUpdated.subscriptionId() != null && !subUpdated.subscriptionId().isBlank()
@@ -239,31 +320,33 @@ public class ProcessStripeWebhookUseCase {
     boolean isRevocationStatus = "past_due".equalsIgnoreCase(status)
         || "unpaid".equalsIgnoreCase(status)
         || "canceled".equalsIgnoreCase(status);
+    boolean isActiveStatus = "active".equalsIgnoreCase(status) || "trialing".equalsIgnoreCase(status);
 
-    // Evita que evento fora de ordem de uma assinatura antiga revogue uma nova assinatura ativa
-    if (isDifferentSubscription && isRevocationStatus && user.hasActiveRecurringSubscription()) {
+    // Evita que evento fora de ordem de uma assinatura antiga revogue uma assinatura atual (inclui cancelAtPeriodEnd e past_due)
+    if (isDifferentSubscription && isRevocationStatus && user.hasCancelableStripeSubscription()) {
       log.info(
           "Ignorando evento de revogação ({}) para assinatura antiga {} do usuário {}; assinatura ativa atual é {}.",
           status, subUpdated.subscriptionId(), user.getId(), currentSubId);
       return user.getId();
     }
 
-    user.setStripeSubscriptionId(subUpdated.subscriptionId());
-    if (subUpdated.customerId() != null) {
+    if (subUpdated.customerId() != null && !subUpdated.customerId().isBlank()) {
       user.setStripeCustomerId(subUpdated.customerId());
     }
 
+    // Benefícios (isFounder vitalício e troca de stripeSubscriptionId) SOMENTE em active/trialing
+    // (evita conceder Fundador grátis em customer.subscription.created com status 'incomplete').
     boolean founderGranted = false;
-    if (subUpdated.metadata() != null) {
-      String planMeta = subUpdated.metadata().get("plan");
-      String isFounderMeta = subUpdated.metadata().get("isFounder");
-      if ("FOUNDER_ANNUAL".equalsIgnoreCase(planMeta) || "true".equalsIgnoreCase(isFounderMeta)) {
-        user.grantFounderStatus();
-        founderGranted = true;
+    if (isActiveStatus) {
+      user.setStripeSubscriptionId(subUpdated.subscriptionId());
+      if (subUpdated.metadata() != null) {
+        String planMeta = subUpdated.metadata().get("plan");
+        String isFounderMeta = subUpdated.metadata().get("isFounder");
+        if ("FOUNDER_ANNUAL".equalsIgnoreCase(planMeta) || "true".equalsIgnoreCase(isFounderMeta)) {
+          user.grantFounderStatus();
+          founderGranted = true;
+        }
       }
-    }
-
-    if ("active".equalsIgnoreCase(status) || "trialing".equalsIgnoreCase(status)) {
       user.syncActiveSubscription(
           subUpdated.customerId(),
           subUpdated.subscriptionId(),
@@ -275,6 +358,13 @@ public class ProcessStripeWebhookUseCase {
       user.revokeOnPaymentFailure(SubscriptionStatus.CANCELED);
     } else if ("canceled".equalsIgnoreCase(status)) {
       user.cancelSubscription();
+    } else {
+      log.info("Evento de assinatura {} em status transitório '{}' para usuário {}; nenhum benefício concedido.",
+          subUpdated.subscriptionId(), status, user.getId());
+    }
+
+    if (eventCreatedAt != null) {
+      user.setLastStripeEventCreatedAt(eventCreatedAt);
     }
 
     userRepository.save(user);
@@ -301,6 +391,15 @@ public class ProcessStripeWebhookUseCase {
       return null;
     }
 
+    Instant eventCreatedAt = subDeleted.eventCreatedAt();
+    Instant lastEventCreatedAt = user.getLastStripeEventCreatedAt();
+    if (eventCreatedAt != null && lastEventCreatedAt != null && eventCreatedAt.isBefore(lastEventCreatedAt)) {
+      log.info(
+          "Ignorando exclusão fora de ordem {} para usuário {}: evento criado em {} < último processado {}.",
+          subDeleted.eventId(), user.getId(), eventCreatedAt, lastEventCreatedAt);
+      return user.getId();
+    }
+
     String currentSubId = user.getStripeSubscriptionId();
     if (currentSubId != null && !currentSubId.isBlank()
         && subDeleted.subscriptionId() != null && !subDeleted.subscriptionId().isBlank()
@@ -311,9 +410,54 @@ public class ProcessStripeWebhookUseCase {
       return user.getId();
     }
 
-    user.revokeOnPaymentFailure(SubscriptionStatus.CANCELED);
+    user.cancelSubscription();
+    user.setStripeSubscriptionId(null);
+    LocalDateTime now = LocalDateTime.now();
+    if (!user.getSubscription().hasActivePrepaidBalance(now)) {
+      user.setPremium(false);
+      if (user.getSubscriptionEndsAt() != null && user.getSubscriptionEndsAt().isAfter(now)) {
+        user.setSubscriptionEndsAt(now);
+      }
+    }
+    if (eventCreatedAt != null) {
+      user.setLastStripeEventCreatedAt(eventCreatedAt);
+    }
     userRepository.save(user);
     log.info("Assinatura do usuário {} cancelada com sucesso.", user.getId());
+    return user.getId();
+  }
+
+  private UUID handleChargeRefundedOrDisputed(PaymentWebhookEvent.ChargeRefundedOrDisputed event) {
+    log.warn("Evento crítico de billing recebido: type={}, eventId={}, customerId={}, paymentIntentId={}",
+        event.eventType(), event.eventId(), event.customerId(), event.paymentIntentId());
+    UUID metadataUserId = null;
+    if (event.metadata() != null && event.metadata().get("userId") != null) {
+      try {
+        metadataUserId = UUID.fromString(event.metadata().get("userId"));
+      } catch (IllegalArgumentException ignored) {
+      }
+    }
+    User user = findUserForUpdate(metadataUserId, event.customerId(), null).orElse(null);
+    if (user == null) {
+      log.warn("Usuário não localizado automaticamente para {}; revisar manualmente (paymentIntentId={}).",
+          event.eventType(), event.paymentIntentId());
+      return null;
+    }
+    boolean shouldRevokeFounder = false;
+    if (event.metadata() != null) {
+      String planMeta = event.metadata().get("plan");
+      String isFounderMeta = event.metadata().get("isFounder");
+      shouldRevokeFounder = "FOUNDER_ANNUAL".equalsIgnoreCase(planMeta)
+          || "true".equalsIgnoreCase(isFounderMeta);
+    }
+    user.getSubscription().revokeOnRefundOrDispute(shouldRevokeFounder);
+    if (event.eventCreatedAt() != null
+        && (user.getLastStripeEventCreatedAt() == null
+            || !event.eventCreatedAt().isBefore(user.getLastStripeEventCreatedAt()))) {
+      user.setLastStripeEventCreatedAt(event.eventCreatedAt());
+    }
+    userRepository.save(user);
+    log.warn("Acesso Premium revogado após {} para usuário {}.", event.eventType(), user.getId());
     return user.getId();
   }
 

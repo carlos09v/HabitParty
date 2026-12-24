@@ -69,9 +69,14 @@ public class DeleteFocusRecordUseCase {
      */
     @Transactional
     public void execute(UUID userIdLogado, UUID recordId, boolean deleteHistory, boolean confirmPartialReversal) {
-        FocusRecord record = port.findById(recordId)
-            .orElseThrow(() -> new ResourceNotFoundException("Registro não encontrado."));
-        record.validateOwnership(userIdLogado);
+    // Lock pessimista na ordem canônica User -> FocusRecord antes de validar estado/limites
+    if (userPort != null) {
+      userPort.findByIdForUpdate(userIdLogado)
+          .orElseThrow(() -> new ResourceNotFoundException("Usuário não encontrado."));
+    }
+    FocusRecord record = port.findById(recordId)
+        .orElseThrow(() -> new ResourceNotFoundException("Registro não encontrado."));
+    record.validateOwnership(userIdLogado);
 
         if (record.isTaskLinkLocked()) {
             throw new DomainValidationException(

@@ -13,15 +13,10 @@ import {
   toRewardTypeMessageKey,
 } from "@/utils/rewardMapper";
 
-/**
- * Converte uma string numérica de preço aceitando vírgula ou ponto decimal
- * e separadores de milhar (ex.: "1.000,50", "1,000.50", "1.000", "12,50", "12.5"),
- * rejeitando sufixos inválidos (ex.: "12abc") ou valores negativos.
- */
-export function parseLocalizedPrice(value: string): number {
+function normalizeLocalizedPriceString(value: string): string | null {
   const cleaned = value.trim().replace(/\s+/g, "");
   if (!cleaned || !/^[\d.,]+$/.test(cleaned)) {
-    return Number.NaN;
+    return null;
   }
 
   const hasDot = cleaned.includes(".");
@@ -34,13 +29,13 @@ export function parseLocalizedPrice(value: string): number {
     if (lastComma > lastDot) {
       // Formato pt-BR/EU: milhar com ponto, decimal com vírgula (ex.: 1.000,50)
       if (!/^\d{1,3}(\.\d{3})*,\d*$/.test(cleaned)) {
-        return Number.NaN;
+        return null;
       }
       normalized = cleaned.replaceAll(".", "").replace(",", ".");
     } else {
       // Formato en-US: milhar com vírgula, decimal com ponto (ex.: 1,000.50)
       if (!/^\d{1,3}(,\d{3})*\.\d*$/.test(cleaned)) {
-        return Number.NaN;
+        return null;
       }
       normalized = cleaned.replaceAll(",", "");
     }
@@ -53,7 +48,7 @@ export function parseLocalizedPrice(value: string): number {
         /^\d{1,3}$/.test(parts[0]) &&
         parts.slice(1).every((part) => /^\d{3}$/.test(part));
       if (!isThousands) {
-        return Number.NaN;
+        return null;
       }
       normalized = parts.join("");
     } else if (/^[1-9]\d{0,2}[.,]\d{3}$/.test(cleaned)) {
@@ -67,10 +62,48 @@ export function parseLocalizedPrice(value: string): number {
   }
 
   if (!/^\d*\.?\d*$/.test(normalized) || normalized === ".") {
+    return null;
+  }
+  return normalized;
+}
+
+/**
+ * Converte uma string numérica de preço aceitando vírgula ou ponto decimal
+ * e separadores de milhar (ex.: "1.000,50", "1,000.50", "1.000", "12,50", "12.5"),
+ * rejeitando sufixos inválidos (ex.: "12abc") ou valores negativos.
+ */
+export function parseLocalizedPrice(value: string): number {
+  const normalized = normalizeLocalizedPriceString(value);
+  if (!normalized) {
     return Number.NaN;
   }
   const parsed = Number.parseFloat(normalized);
   return Number.isFinite(parsed) ? parsed : Number.NaN;
+}
+
+/**
+ * Valida se o preço respeita os limites de `CreateRewardDTO`:
+ * >= 0.01, no máximo 8 dígitos inteiros e no máximo 2 casas decimais.
+ */
+export function isValidRewardPriceBounds(
+  rawValue: string,
+  numericPrice: number,
+  maxPrice: number,
+): boolean {
+  if (
+    !Number.isFinite(numericPrice) ||
+    numericPrice < 0.01 ||
+    numericPrice > maxPrice
+  ) {
+    return false;
+  }
+  const normalized = normalizeLocalizedPriceString(rawValue);
+  if (!normalized) {
+    return false;
+  }
+  const [intPart = "", fracPart = ""] = normalized.split(".");
+  const significantInt = intPart.replace(/^0+/, "") || "0";
+  return significantInt.length <= 8 && fracPart.length <= 2;
 }
 
 /**

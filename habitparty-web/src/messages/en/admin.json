@@ -30,7 +30,8 @@
       "promoteDescriptionPrefix": "Are you sure you want to promote",
       "promoteDescriptionTo": "to",
       "promoteRoleBadge": "Administrator",
-      "promoteDescriptionSuffix": "? They will have access to all system metrics and user management."
+      "promoteDescriptionSuffix": "? They will have access to all system metrics and user management.",
+      "sessionRevokedAuditNote": "The user's active sessions will be revoked immediately and this change will be logged in the audit trail."
     }
   },
   "overview": {

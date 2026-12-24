@@ -17,6 +17,7 @@ import {
 } from "@/hooks/useTaskMutations";
 import { useUserStore } from "@/store/userStore";
 import {
+  clearBoardStaleIfNoPendingMoves,
   registerPendingBoardMove,
   useWorkspaceStore,
 } from "@/store/workspaceStore";
@@ -37,6 +38,10 @@ import {
   removeTaskFromColumns,
 } from "@/utils/taskMapper";
 import { persistTaskMoveUpdates } from "@/utils/taskMoveApi";
+import {
+  applyOptimisticTodayTaskBadgeForCreate,
+  revertTodayTasksBadgeDelta,
+} from "@/utils/todayTasksBadgeSync";
 
 interface UseBoardTaskActionsOptions {
   columns: BoardColumn[];
@@ -412,9 +417,14 @@ export function useBoardTaskActions({
             : col,
         ),
       );
+      const badgeDelta = applyOptimisticTodayTaskBadgeForCreate(
+        enrichedOptimisticTask,
+        userTimeZone,
+      );
 
       const res = await createTask(targetColumnId, payload);
       if (res.success && res.data) {
+        clearBoardStaleIfNoPendingMoves();
         // Se o usuário excluiu o card temporário enquanto o POST estava em voo, deleta imediatamente no servidor
         if (deletedTempTaskIdsRef.current.has(tempId)) {
           deletedTempTaskIdsRef.current.delete(tempId);
@@ -502,6 +512,7 @@ export function useBoardTaskActions({
       }
 
       deletedTempTaskIdsRef.current.delete(tempId);
+      revertTodayTasksBadgeDelta(badgeDelta, userTimeZone);
       setColumns((prev) => removeTaskFromColumns(prev, tempId));
       const errMsg = !res.success ? res.error : t("quickCreateError");
       toast.error(errMsg || t("quickCreateError"));

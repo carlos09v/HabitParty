@@ -84,7 +84,7 @@ export type ExtendedApiPaths = Omit<
         200: {
           content: {
             "application/json": {
-              token?: string;
+              accessToken?: string;
               refreshToken?: string;
             };
           };

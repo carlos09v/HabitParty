@@ -6,11 +6,15 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Supplier;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionOperations;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import com.habitparty.application.events.TaskCompletedEvent;
 import com.habitparty.application.ports.BoardColumnRepository;
@@ -55,6 +59,7 @@ public class UpgradeTaskCompletionEffortUseCase {
   private DailyResetUseCase dailyResetUseCase;
   private WorkspaceWriteGuard workspaceWriteGuard;
   private BoardColumnRepository boardColumnPort;
+  private TransactionOperations transactionOperations;
 
   @Autowired
   public UpgradeTaskCompletionEffortUseCase(
@@ -98,6 +103,20 @@ public class UpgradeTaskCompletionEffortUseCase {
     this.boardColumnPort = boardColumnPort;
   }
 
+  @Autowired(required = false)
+  public void setTransactionManager(@Nullable PlatformTransactionManager transactionManager) {
+    this.transactionOperations = transactionManager != null
+        ? new TransactionTemplate(transactionManager)
+        : null;
+  }
+
+  private <T> T executeInTransaction(Supplier<T> action) {
+    if (transactionOperations == null) {
+      return action.get();
+    }
+    return transactionOperations.execute(status -> action.get());
+  }
+
   public record UpgradeResult(
       Task task,
       int earnedXp,
@@ -109,12 +128,15 @@ public class UpgradeTaskCompletionEffortUseCase {
       LocalDate userToday) {
   }
 
-  @Transactional
   public UpgradeResult execute(UUID taskId, UUID userIdLogado) {
+    // Executa virada pendente (REQUIRES_NEW) fora da transação para evitar self-deadlock no lock de users
     if (dailyResetUseCase != null) {
       dailyResetUseCase.resetUserIfDue(userIdLogado);
     }
+    return executeInTransaction(() -> executeUnderTransaction(taskId, userIdLogado));
+  }
 
+  private UpgradeResult executeUnderTransaction(UUID taskId, UUID userIdLogado) {
     // Lock pessimista no usuário evita créditos duplicados em cliques concorrentes
     User user = userPort.findByIdForUpdate(userIdLogado)
         .orElseThrow(() -> new ResourceNotFoundException("Usuário não encontrado."));

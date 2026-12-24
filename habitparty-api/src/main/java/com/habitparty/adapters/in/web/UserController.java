@@ -42,7 +42,6 @@ import com.habitparty.application.usecases.user.UpdateUserPasswordUseCase;
 import com.habitparty.application.usecases.user.UpdateUserProfileCommand;
 import com.habitparty.application.usecases.user.UpdateUserProfileUseCase;
 import com.habitparty.core.domain.entities.User;
-import com.habitparty.infrastructure.security.AuthenticatedUser;
 
 import lombok.RequiredArgsConstructor;
 
@@ -80,14 +79,14 @@ public class UserController implements UserApi {
   }
 
   @Override
-  public ResponseEntity<UserResponseDTO> getUserById(AuthenticatedUser usuarioLogado) {
-    var result = findUserByIdUseCase.executeWithEffectiveStreak(usuarioLogado.id());
+  public ResponseEntity<UserResponseDTO> getUserById(UUID userId) {
+    var result = findUserByIdUseCase.executeWithEffectiveStreak(userId);
     return ResponseEntity.ok(UserResponseDTO.fromDomain(result));
   }
 
   @Override
-  public ResponseEntity<UserLayoutSummaryResponseDTO> getLayoutSummary(AuthenticatedUser usuarioLogado) {
-    var summary = getUserLayoutSummaryUseCase.execute(usuarioLogado.id());
+  public ResponseEntity<UserLayoutSummaryResponseDTO> getLayoutSummary(UUID userId) {
+    var summary = getUserLayoutSummaryUseCase.execute(userId);
     return ResponseEntity.ok(
         new UserLayoutSummaryResponseDTO(
             summary.lastTaskCompletionAt(),
@@ -108,8 +107,7 @@ public class UserController implements UserApi {
   }
 
   @Override
-  public ResponseEntity<Void> deleteUser(AuthenticatedUser usuarioLogado) {
-    UUID userId = usuarioLogado.id();
+  public ResponseEntity<Void> deleteUser(UUID userId) {
     deleteUserUseCase.execute(userId);
     return ResponseEntity.noContent().build();
   }
@@ -117,17 +115,16 @@ public class UserController implements UserApi {
   @Override
   public ResponseEntity<UserResponseDTO> resetUserAccount(
       ResetAccountDTO dto,
-      AuthenticatedUser usuarioLogado) {
+      UUID userId) {
     boolean deleteHistory = Boolean.TRUE.equals(dto.deleteHistory());
-    User resetUser = resetUserAccountUseCase.execute(usuarioLogado.id(), dto.scope(), deleteHistory);
+    User resetUser = resetUserAccountUseCase.execute(userId, dto.scope(), deleteHistory);
     return ResponseEntity.ok(UserResponseDTO.fromDomain(resetUser, 0));
   }
 
   @Override
   public ResponseEntity<SignInResponseDTO> updatePassword(
-      AuthenticatedUser usuarioLogado,
+      UUID userId,
       UpdateUserPasswordDTO dto) {
-    UUID userId = usuarioLogado.id();
     var rotatedTokens = updateUserPasswordUseCase.executeAndRotateSession(userId, dto.currentPassword(), dto.newPassword());
     if (rotatedTokens != null) {
       return ResponseEntity.ok(SignInResponseDTO.fromDomain(rotatedTokens));
@@ -138,8 +135,7 @@ public class UserController implements UserApi {
   @Override
   public ResponseEntity<UserResponseDTO> update(
       UpdateUserDTO dto,
-      AuthenticatedUser usuarioLogado) {
-    UUID userId = usuarioLogado.id();
+      UUID userId) {
     var command = new UpdateUserProfileCommand(
         dto.fullName(),
         dto.birthDate(),
@@ -163,8 +159,7 @@ public class UserController implements UserApi {
   @Override
   public ResponseEntity<UserResponseDTO> updateTheme(
       UpdateUserThemeDTO dto,
-      AuthenticatedUser usuarioLogado) {
-    UUID userId = usuarioLogado.id();
+      UUID userId) {
     var updated = updateUserProfileUseCase.updateThemeWithEffectiveStreak(userId, dto.theme());
     return ResponseEntity.ok(UserResponseDTO.fromDomain(updated));
   }
@@ -172,8 +167,7 @@ public class UserController implements UserApi {
   @Override
   public ResponseEntity<UserResponseDTO> updateUiStyle(
       UpdateUserUiStyleDTO dto,
-      AuthenticatedUser usuarioLogado) {
-    UUID userId = usuarioLogado.id();
+      UUID userId) {
     var updated = updateUserProfileUseCase.updateUiStyleWithEffectiveStreak(userId, dto.uiStyle());
     return ResponseEntity.ok(UserResponseDTO.fromDomain(updated));
   }
@@ -181,8 +175,7 @@ public class UserController implements UserApi {
   @Override
   public ResponseEntity<UserResponseDTO> updateFocusPreferences(
       UpdateUserFocusPreferencesDTO dto,
-      AuthenticatedUser usuarioLogado) {
-    UUID userId = usuarioLogado.id();
+      UUID userId) {
     var updated = updateUserProfileUseCase.updateFocusPreferencesWithEffectiveStreak(
         userId, dto.toDomainPatch());
     return ResponseEntity.ok(UserResponseDTO.fromDomain(updated));
@@ -191,8 +184,7 @@ public class UserController implements UserApi {
   @Override
   public ResponseEntity<UserResponseDTO> updateOnboardingGuide(
       UpdateOnboardingGuideDTO dto,
-      AuthenticatedUser usuarioLogado) {
-    UUID userId = usuarioLogado.id();
+      UUID userId) {
     var updated = updateUserProfileUseCase.updateOnboardingGuideWithEffectiveStreak(
         userId, dto.completeStep(), dto.collapsed(), dto.dismissed(), dto.reset());
     return ResponseEntity.ok(UserResponseDTO.fromDomain(updated));
@@ -201,8 +193,7 @@ public class UserController implements UserApi {
   @Override
   public ResponseEntity<UserResponseDTO> updateHiddenWelcomeCards(
       UpdateWelcomeCardsDTO dto,
-      AuthenticatedUser usuarioLogado) {
-    UUID userId = usuarioLogado.id();
+      UUID userId) {
     var updated = updateUserProfileUseCase.updateHiddenWelcomeCardsWithEffectiveStreak(
         userId, dto.hiddenWelcomeCards());
     return ResponseEntity.ok(UserResponseDTO.fromDomain(updated));
@@ -210,9 +201,8 @@ public class UserController implements UserApi {
 
   @Override
   public ResponseEntity<UserResponseDTO> updateProfilePhoto(
-      AuthenticatedUser usuarioLogado,
+      UUID userId,
       MultipartFile photoFile) {
-    UUID userId = usuarioLogado.id();
     try (var inputStream = photoFile.getInputStream()) {
       User updatedUser = updateProfilePhotoUseCase.execute(
           userId, inputStream, photoFile.getOriginalFilename(), photoFile.getSize());
@@ -224,27 +214,27 @@ public class UserController implements UserApi {
   }
 
   @Override
-  public ResponseEntity<UserResponseDTO> regenerateFriendCode(AuthenticatedUser usuarioLogado) {
-    var result = regenerateFriendCodeUseCase.execute(usuarioLogado.id());
+  public ResponseEntity<UserResponseDTO> regenerateFriendCode(UUID userId) {
+    var result = regenerateFriendCodeUseCase.execute(userId);
     return ResponseEntity.ok(UserResponseDTO.fromDomain(result));
   }
 
   @Override
   public ResponseEntity<UserResponseDTO> updatePrivacySettings(
       UpdatePrivacySettingsDTO dto,
-      AuthenticatedUser usuarioLogado) {
+      UUID userId) {
     var command = new UpdatePrivacySettingsCommand(
         dto.profileVisibility(),
         dto.statsVisibility(),
         dto.achievementsVisibility(),
         dto.friendRequestPolicy());
-    var result = updatePrivacySettingsUseCase.execute(usuarioLogado.id(), command);
+    var result = updatePrivacySettingsUseCase.execute(userId, command);
     return ResponseEntity.ok(UserResponseDTO.fromDomain(result));
   }
 
   @Override
-  public ResponseEntity<UserResponseDTO> recoverGlobalStreak(AuthenticatedUser usuarioLogado) {
-    var result = recoverGlobalStreakUseCase.execute(usuarioLogado.id());
+  public ResponseEntity<UserResponseDTO> recoverGlobalStreak(UUID userId) {
+    var result = recoverGlobalStreakUseCase.execute(userId);
     return ResponseEntity.ok(UserResponseDTO.fromDomain(result));
   }
 }

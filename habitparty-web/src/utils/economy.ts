@@ -349,6 +349,7 @@ export interface TaskRewardCalculationInput {
   streak?: number;
   currentStreak?: number;
   positiveCount?: number;
+  lastCompletedAt?: string | null;
   repeatType?: string;
   resetCounter?: string;
   isHardcoreModeEnabled?: boolean;
@@ -414,16 +415,39 @@ function roundHalfUpInt(value: number): number {
   return fraction >= 0.5 ? floor + 1 : floor;
 }
 
-/**
- * Arredonda para 2 casas decimais seguindo RoundingMode.HALF_DOWN do BigDecimal no backend
- * (ex: 0.375 -> 0.37), usado nas recompensas reduzidas de Habit e Todo.
- */
-function roundHalfDownTwoDecimals(value: number): number {
-  const scaled = Number((value * 100).toPrecision(12));
-  const floor = Math.floor(scaled);
-  const fraction = scaled - floor;
-  const rounded = fraction > 0.5 ? floor + 1 : floor;
-  return rounded / 100;
+function getIsoWeekKey(dateKey: string): [number, number] {
+  const [y, m, d] = dateKey.split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  const dayNum = dt.getUTCDay() || 7;
+  dt.setUTCDate(dt.getUTCDate() + 4 - dayNum);
+  const weekYear = dt.getUTCFullYear();
+  const yearStart = new Date(Date.UTC(weekYear, 0, 1));
+  const weekNo = Math.ceil(
+    ((dt.getTime() - yearStart.getTime()) / 86_400_000 + 1) / 7,
+  );
+  return [weekYear, weekNo];
+}
+
+function isHabitInSameCycle(
+  lastCompletedAt: string | null | undefined,
+  resetCounter: string,
+  referenceDate: Date,
+  timeZone?: string | null,
+): boolean {
+  if (!lastCompletedAt) return false;
+  const lastDate = parseServerDate(lastCompletedAt);
+  if (!lastDate || Number.isNaN(lastDate.getTime())) return false;
+  const lastKey = getDateKeyInTimeZone(lastDate, timeZone);
+  const refKey = getDateKeyInTimeZone(referenceDate, timeZone);
+  if (resetCounter === "WEEKLY") {
+    const [lastYear, lastWeek] = getIsoWeekKey(lastKey);
+    const [refYear, refWeek] = getIsoWeekKey(refKey);
+    return lastYear > refYear || (lastYear === refYear && lastWeek >= refWeek);
+  }
+  if (resetCounter === "MONTHLY") {
+    return lastKey.slice(0, 7) >= refKey.slice(0, 7);
+  }
+  return lastKey >= refKey;
 }
 
 /**
@@ -470,13 +494,21 @@ export function getTaskRewardBreakdown(
     let decayPercentage = 0;
     let stageBadgeVariant: "emerald" | "amber" | "purple" = "emerald";
 
-    if (currentCount >= habitFormedThreshold) {
+    const isInSameCycle = isHabitInSameCycle(
+      task.lastCompletedAt,
+      resetCounter,
+      new Date(),
+      task.timeZone,
+    );
+    const streakForTier = isInSameCycle ? currentCount : currentCount + 1;
+
+    if (streakForTier >= habitFormedThreshold) {
       multiplier = 0.5;
       stage = "FORMED";
       stageLabel = t("habitStages.formedLabel");
       decayPercentage = 50;
       stageBadgeVariant = "purple";
-    } else if (currentCount >= adaptationThreshold) {
+    } else if (streakForTier >= adaptationThreshold) {
       multiplier = 0.75;
       stage = "ADAPTATION";
       stageLabel = t("habitStages.adaptationLabel");
@@ -487,7 +519,7 @@ export function getTaskRewardBreakdown(
     const finalXp = Math.max(1, Math.floor(base.xp * multiplier));
     const finalGold = Math.max(
       0.01,
-      roundHalfDownTwoDecimals(base.gold * multiplier),
+      roundHalfUpTwoDecimals(base.gold * multiplier),
     );
     const baseCoinsFormatted = formatUnit(formatCoins(base.gold, { locale }));
 
@@ -717,11 +749,21 @@ export function calculateTaskPenalty(task: TaskRewardCalculationInput): {
       gold: Math.max(0.01, Math.round(unitBase.gold * penaltyRate * 100) / 100),
     };
   }
-  const reward = calculateTaskReward(task);
-  const penaltyXp = Math.floor(reward.xp * penaltyRate);
+  // Penalidade de hábito negativo sempre usa a recompensa base (sem decaimento por streak alto)
+  const rawImportance = (
+    task.importanceType ||
+    task.importance ||
+    "NORMAL"
+  ).toUpperCase();
+  const impKey =
+    rawImportance === "LOW" || rawImportance === "HIGH"
+      ? rawImportance
+      : "NORMAL";
+  const baseHabitReward = HABIT_IMPORTANCE_REWARDS[impKey];
+  const penaltyXp = Math.floor(baseHabitReward.xp * penaltyRate);
   const penaltyGold = Math.max(
     0.01,
-    Math.round(reward.gold * penaltyRate * 100) / 100,
+    roundHalfUpTwoDecimals(baseHabitReward.gold * penaltyRate),
   );
   return { xp: penaltyXp, gold: penaltyGold };
 }

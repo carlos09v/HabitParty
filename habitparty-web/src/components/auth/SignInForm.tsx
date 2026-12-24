@@ -19,7 +19,7 @@ import {
   type AuthUrlErrorCode,
   resolveSafeReturnTo,
 } from "@/utils/authRedirect";
-import { validateEmail } from "@/utils/validators";
+import { EMAIL_MAX_LENGTH, validateEmail } from "@/utils/validators";
 
 interface SignInFormProps {
   initialErrorCode?: AuthUrlErrorCode;
@@ -149,6 +149,7 @@ export function SignInForm({
         autoCorrect="off"
         spellCheck={false}
         enterKeyHint="next"
+        maxLength={EMAIL_MAX_LENGTH}
         value={email}
         onChange={(e) => {
           setEmail(e.target.value);
@@ -178,6 +179,7 @@ export function SignInForm({
         type="password"
         autoComplete="current-password"
         enterKeyHint="done"
+        maxLength={128}
         value={password}
         onChange={(e) => {
           setPassword(e.target.value);

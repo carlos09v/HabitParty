@@ -38,6 +38,7 @@ export type UserResponseDTO = components["schemas"]["UserResponseDTO"] & {
   onboardingGuide?: OnboardingGuideState | null;
   hiddenWelcomeCards?: string[] | null;
   autoUpgradeEffortOnComplete?: boolean;
+  hasCancelableStripeSubscription?: boolean;
 };
 export type CreateUserDTO = components["schemas"]["CreateUserDTO"];
 export type UpdateUserDTO = components["schemas"]["UpdateUserDTO"] & {

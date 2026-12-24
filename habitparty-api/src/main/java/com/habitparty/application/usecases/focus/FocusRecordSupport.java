@@ -48,6 +48,8 @@ public final class FocusRecordSupport {
   public static final int FREE_ACTIVE_ACTIVITY_LIMIT = 4;
   public static final int MAX_HISTORY_DESCRIPTION_LENGTH = 500;
   public static final Duration MAX_FUTURE_END_TIME_TOLERANCE = Duration.ofMinutes(5);
+  public static final int MAX_MANUAL_RETROACTIVE_DAYS = 7;
+  public static final Duration MAX_MANUAL_SESSION_DURATION = Duration.ofHours(4);
 
   record ResolvedFocusTimeWindow(
       LocalDateTime userStartTime,
@@ -471,6 +473,48 @@ public final class FocusRecordSupport {
   }
 
   /**
+   * Aplica janela de retroatividade (7 dias) e teto de duração (4h) exclusivamente para registros
+   * manuais produtivos. Sessões ao vivo ({@code anchorToServerTime = true}) seguem o limite natural.
+   */
+  static void validateManualRetroactiveLimits(
+      @Nullable LocalDateTime userStartTime,
+      @Nullable LocalDateTime userEndTime,
+      @Nullable ZoneId userZone,
+      @Nullable Clock clock) {
+    if (userStartTime == null || userEndTime == null || userZone == null) {
+      return;
+    }
+    Clock effectiveClock = clock != null ? clock : Clock.systemUTC();
+    Instant startInstant = userStartTime.atZone(userZone).toInstant();
+    Instant endInstant = userEndTime.atZone(userZone).toInstant();
+    long durationSeconds = Math.max(0L, Duration.between(startInstant, endInstant).toSeconds());
+    if (durationSeconds > MAX_MANUAL_SESSION_DURATION.toSeconds()) {
+      throw new DomainValidationException(
+          "Registros manuais de foco não podem exceder 4 horas por sessão. Divida o tempo em sessões menores.");
+    }
+    Instant earliestAllowed = effectiveClock.instant().minus(Duration.ofDays(MAX_MANUAL_RETROACTIVE_DAYS));
+    if (startInstant.isBefore(earliestAllowed)) {
+      throw new DomainValidationException(
+          "Registros manuais de foco só podem ser lançados com até 7 dias de retroatividade.");
+    }
+  }
+
+  static void validateNoProductiveOverlap(
+      UUID userId,
+      LocalDateTime serverStartTime,
+      LocalDateTime serverEndTime,
+      @Nullable UUID excludedRecordId,
+      @Nullable FocusRecordRepository focusRecordPort) {
+    if (focusRecordPort == null || userId == null || serverStartTime == null || serverEndTime == null) {
+      return;
+    }
+    if (focusRecordPort.existsOverlappingProductiveRecord(userId, serverStartTime, serverEndTime, excludedRecordId)) {
+      throw new DomainValidationException(
+          "Já existe uma sessão produtiva de foco registrada neste intervalo de horário.");
+    }
+  }
+
+  /**
    * Resolve a janela temporal canônica da sessão:
    * - Sessões de timer ao vivo ({@code anchorToServerTime = true}) ancoram o término no relógio do servidor
    *   preservando a duração decorrida, evitando distorções quando o relógio local do PC está desregulado.
@@ -493,7 +537,7 @@ public final class FocusRecordSupport {
     if (anchorToServerTime) {
       Instant serverEndInstant = effectiveClock.instant().truncatedTo(ChronoUnit.SECONDS);
       Instant serverStartInstant = serverEndInstant.minusSeconds(rawDurationSeconds);
-      ZoneId storageZone = ZoneId.systemDefault();
+      ZoneId storageZone = effectiveClock.getZone();
       return new ResolvedFocusTimeWindow(
           LocalDateTime.ofInstant(serverStartInstant, userZone),
           LocalDateTime.ofInstant(serverEndInstant, userZone),

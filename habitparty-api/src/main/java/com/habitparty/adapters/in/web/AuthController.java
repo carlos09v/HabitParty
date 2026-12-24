@@ -13,7 +13,7 @@ import com.habitparty.adapters.in.web.dtos.request.ResetPasswordRequestDTO;
 import com.habitparty.adapters.in.web.dtos.request.SignInRequestDTO;
 import com.habitparty.adapters.in.web.dtos.request.VerifyEmailRequestDTO;
 import com.habitparty.adapters.in.web.dtos.response.SignInResponseDTO;
-import com.habitparty.adapters.in.web.dtos.response.UserResponseDTO;
+import com.habitparty.adapters.in.web.dtos.response.VerifyEmailResponseDTO;
 import com.habitparty.application.usecases.auth.GoogleSignInUseCase;
 import com.habitparty.application.usecases.auth.LogoutUseCase;
 import com.habitparty.application.usecases.auth.RefreshTokenUseCase;
@@ -68,9 +68,9 @@ public class AuthController implements AuthApi {
     }
 
     @Override
-    public ResponseEntity<UserResponseDTO> verifyEmail(VerifyEmailRequestDTO dto) {
-        var user = verifyEmailUseCase.execute(dto.token());
-        return ResponseEntity.ok(UserResponseDTO.fromDomain(user));
+    public ResponseEntity<VerifyEmailResponseDTO> verifyEmail(VerifyEmailRequestDTO dto) {
+        verifyEmailUseCase.execute(dto.token());
+        return ResponseEntity.ok(new VerifyEmailResponseDTO(true));
     }
 
     @Override

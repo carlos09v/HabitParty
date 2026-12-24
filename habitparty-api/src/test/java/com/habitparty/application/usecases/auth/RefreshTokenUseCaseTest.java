@@ -141,9 +141,9 @@ class RefreshTokenUseCaseTest {
   }
 
   @Test
-  @DisplayName("Deve permitir retry concorrente dentro da janela de tolerância de 30s enquanto a família estiver ativa")
+  @DisplayName("Deve permitir retry concorrente dentro da janela de tolerância de 10s sem revogar irmãos ativos")
   void shouldAllowConcurrentRetryWithinGraceWindowWhenFamilyActive() {
-    Instant rotatedAt = baseInstant.minusSeconds(25);
+    Instant rotatedAt = baseInstant.minusSeconds(5);
     UUID rotatedId = UUID.randomUUID();
     RefreshToken recentlyRotated = new RefreshToken(
         rotatedId,
@@ -167,10 +167,7 @@ class RefreshTokenUseCaseTest {
 
     assertEquals("jwt-grace", tokens.accessToken());
     assertNotNull(tokens.refreshToken());
-    verify(refreshTokenRepository).revokeStaleActiveSiblingsByFamilyId(
-        familyId,
-        rotatedId,
-        baseInstant.minusSeconds(RefreshTokenUseCase.STALE_SIBLING_TTL_SECONDS));
+    verify(refreshTokenRepository, never()).revokeStaleActiveSiblingsByFamilyId(any(), any(), any());
     verify(refreshTokenRepository, never()).revokeAllByFamilyId(any());
     verify(refreshTokenRepository, times(1)).save(any(RefreshToken.class));
   }
@@ -200,7 +197,7 @@ class RefreshTokenUseCaseTest {
   }
 
   @Test
-  @DisplayName("Deve detectar reuso após a janela de tolerância de 30s, revogar toda a família e lançar 401")
+  @DisplayName("Deve detectar reuso após a janela de tolerância de 10s, revogar toda a família e lançar 401")
   void shouldRevokeEntireFamilyOnReuseAfterGraceWindow() {
     Instant rotatedAt = baseInstant.minusSeconds(RefreshTokenUseCase.ROTATION_GRACE_WINDOW_SECONDS + 5);
     RefreshToken replayed = new RefreshToken(

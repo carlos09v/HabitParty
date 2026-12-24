@@ -20,6 +20,7 @@ import type {
 } from "@/types/reward";
 import { formatFocusMinutes } from "@/utils/focusFormatters";
 import {
+  isValidRewardPriceBounds,
   parseLocalizedPrice,
   resolveSuggestedPackagePrice,
 } from "@/utils/rewardEconomy";
@@ -92,6 +93,7 @@ export function buildGroupUpdateDto(params: {
       errorKey:
         | "batchPackagesRequired"
         | "invalidPrice"
+        | "invalidPriceBounds"
         | "duplicatePackageTierError";
     } {
   const {
@@ -131,6 +133,19 @@ export function buildGroupUpdateDto(params: {
     )
   ) {
     return { ok: false, errorKey: "invalidPrice" };
+  }
+
+  if (
+    parsedVariants.some(
+      (item) =>
+        !isValidRewardPriceBounds(
+          item.variant.price,
+          item.numericPrice,
+          REWARD_MAX_PRICE,
+        ),
+    )
+  ) {
+    return { ok: false, errorKey: "invalidPriceBounds" };
   }
 
   const seenNamedPkgKeys = new Set<string>();

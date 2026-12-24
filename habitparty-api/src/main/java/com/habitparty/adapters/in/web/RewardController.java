@@ -42,7 +42,6 @@ import com.habitparty.application.usecases.reward.UpdateRewardUseCase;
 import com.habitparty.application.usecases.user.UserTimeResolver;
 import com.habitparty.core.domain.entities.reward.Reward;
 import com.habitparty.core.domain.entities.reward.RewardQueueItem;
-import com.habitparty.infrastructure.security.AuthenticatedUser;
 
 import lombok.RequiredArgsConstructor;
 
@@ -67,24 +66,22 @@ public class RewardController implements RewardApi {
   @Override
   public ResponseEntity<RewardResponseDTO> setRewardGoal(
       UUID rewardId,
-      AuthenticatedUser usuarioLogado) {
-    UUID userId = usuarioLogado.id();
+      UUID userId) {
     Reward updatedReward = setRewardGoalUseCase.setGoal(rewardId, userId);
     ZoneId userZone = userTimeResolver.resolveZone(userId);
     return ResponseEntity.ok(toRewardResponseDto(updatedReward, userId, null, userZone));
   }
 
   @Override
-  public ResponseEntity<Void> clearRewardGoal(AuthenticatedUser usuarioLogado) {
-    setRewardGoalUseCase.clearGoal(usuarioLogado.id());
+  public ResponseEntity<Void> clearRewardGoal(UUID userId) {
+    setRewardGoalUseCase.clearGoal(userId);
     return ResponseEntity.noContent().build();
   }
 
   @Override
   public ResponseEntity<Void> redeemReward(
       UUID rewardId,
-      AuthenticatedUser usuarioLogado) {
-    UUID userId = usuarioLogado.id();
+      UUID userId) {
     redeemRewardUseCase.execute(rewardId, userId);
 
     return ResponseEntity.noContent().build();
@@ -94,8 +91,7 @@ public class RewardController implements RewardApi {
   public ResponseEntity<DebtPaymentResponseDTO> payDebtPartial(
       UUID rewardId,
       PayDebtPartialDTO requestDTO,
-      AuthenticatedUser usuarioLogado) {
-    UUID userId = usuarioLogado.id();
+      UUID userId) {
     var result = payDebtPartialUseCase.execute(
         rewardId,
         requestDTO.amount(),
@@ -109,8 +105,7 @@ public class RewardController implements RewardApi {
   @Override
   public ResponseEntity<RewardResponseDTO> createReward(
       CreateRewardDTO requestDTO,
-      AuthenticatedUser usuarioLogado) {
-    UUID userId = usuarioLogado.id();
+      UUID userId) {
     var command = new CreateRewardCommand(
         requestDTO.name(),
         requestDTO.icon(),
@@ -121,7 +116,11 @@ public class RewardController implements RewardApi {
         requestDTO.type(),
         requestDTO.packageLevel(),
         requestDTO.baseDurationMinutes(),
-        requestDTO.lootItems(),
+        requestDTO.lootItems() != null
+            ? requestDTO.lootItems().stream()
+                .map(com.habitparty.adapters.in.web.dtos.request.MysteryBoxLootItemRequestDTO::toDomain)
+                .toList()
+            : null,
         requestDTO.debtReferenceProfile(),
         requestDTO.hardcoreModeEnabled()
     );
@@ -138,8 +137,7 @@ public class RewardController implements RewardApi {
   @Override
   public ResponseEntity<RewardHistoryStatusResponseDTO> checkRewardHasHistory(
       UUID rewardId,
-      AuthenticatedUser usuarioLogado) {
-    UUID userId = usuarioLogado.id();
+      UUID userId) {
     boolean hasHistory = checkRewardHasHistoryUseCase.execute(rewardId, userId);
 
     return ResponseEntity.ok(new RewardHistoryStatusResponseDTO(hasHistory));
@@ -148,8 +146,7 @@ public class RewardController implements RewardApi {
   @Override
   public ResponseEntity<RewardHistoryStatusResponseDTO> checkRewardGroupHasHistory(
       List<UUID> ids,
-      AuthenticatedUser usuarioLogado) {
-    UUID userId = usuarioLogado.id();
+      UUID userId) {
     boolean hasHistory = checkRewardGroupHasHistoryUseCase.execute(ids, userId);
 
     return ResponseEntity.ok(new RewardHistoryStatusResponseDTO(hasHistory));
@@ -159,8 +156,7 @@ public class RewardController implements RewardApi {
   public ResponseEntity<Void> deleteReward(
       UUID id,
       boolean deleteHistory,
-      AuthenticatedUser usuarioLogado) {
-    UUID userId = usuarioLogado.id();
+      UUID userId) {
     deleteRewardUseCase.execute(id, userId, deleteHistory);
 
     return ResponseEntity.noContent().build();
@@ -170,8 +166,7 @@ public class RewardController implements RewardApi {
   public ResponseEntity<Void> deleteRewardGroup(
       List<UUID> ids,
       boolean deleteHistory,
-      AuthenticatedUser usuarioLogado) {
-    UUID userId = usuarioLogado.id();
+      UUID userId) {
     deleteRewardGroupUseCase.execute(ids, userId, deleteHistory);
 
     return ResponseEntity.noContent().build();
@@ -180,8 +175,7 @@ public class RewardController implements RewardApi {
   @Override
   public ResponseEntity<Void> updateOrderIndex(
       List<UpdateRewardOrderDTO> newOrderList,
-      AuthenticatedUser usuarioLogado) {
-    UUID userId = usuarioLogado.id();
+      UUID userId) {
     List<RewardOrderCommand> commands = newOrderList.stream()
         .map(dto -> new RewardOrderCommand(dto.id(), dto.newIndex()))
         .toList();
@@ -193,8 +187,7 @@ public class RewardController implements RewardApi {
   @Override
   public ResponseEntity<List<RewardResponseDTO>> updateGroup(
       UpdateRewardGroupDTO dto,
-      AuthenticatedUser usuarioLogado) {
-    UUID userId = usuarioLogado.id();
+      UUID userId) {
     List<UpdateRewardGroupCommand.VariantItem> variantItems = dto.variants().stream()
         .map(v -> new UpdateRewardGroupCommand.VariantItem(
             v.id(),
@@ -244,8 +237,7 @@ public class RewardController implements RewardApi {
   public ResponseEntity<RewardResponseDTO> update(
       UUID rewardId,
       UpdateRewardDTO dto,
-      AuthenticatedUser usuarioLogado) {
-    UUID userId = usuarioLogado.id();
+      UUID userId) {
     var command = new UpdateRewardCommand(
         dto.name(),
         dto.icon(),
@@ -256,7 +248,11 @@ public class RewardController implements RewardApi {
         dto.type(),
         dto.packageLevel(),
         dto.baseDurationMinutes(),
-        dto.lootItems(),
+        dto.lootItems() != null
+            ? dto.lootItems().stream()
+                .map(com.habitparty.adapters.in.web.dtos.request.MysteryBoxLootItemRequestDTO::toDomain)
+                .toList()
+            : null,
         dto.debtReferenceProfile(),
         dto.hardcoreModeEnabled()
     );
@@ -270,8 +266,7 @@ public class RewardController implements RewardApi {
 
   @Override
   public ResponseEntity<List<RewardResponseDTO>> getRewardListByUserId(
-      AuthenticatedUser usuarioLogado) {
-    UUID userId = usuarioLogado.id();
+      UUID userId) {
     List<Reward> rewards = listUserRewardsUseCase.execute(userId);
     boolean hasDebts = rewards.stream().anyMatch(Reward::isDebt);
     ZoneId userZone = userTimeResolver.resolveZone(userId);
@@ -297,8 +292,7 @@ public class RewardController implements RewardApi {
   @Override
   public ResponseEntity<List<RewardQueueItemResponseDTO>> getRewardQueue(
       UUID rewardId,
-      AuthenticatedUser usuarioLogado) {
-    UUID userId = usuarioLogado.id();
+      UUID userId) {
     ZoneId userZone = userTimeResolver.resolveZone(userId);
     List<RewardQueueItem> items = rewardQueueUseCase.listForReward(rewardId, userId);
     Map<UUID, Long> trackedById = rewardQueueUseCase.getTrackedSecondsByItemIds(userId, items);
@@ -309,8 +303,7 @@ public class RewardController implements RewardApi {
   public ResponseEntity<RewardQueueItemResponseDTO> addRewardQueueItem(
       UUID rewardId,
       RewardQueueItemRequestDTO dto,
-      AuthenticatedUser usuarioLogado) {
-    UUID userId = usuarioLogado.id();
+      UUID userId) {
     ZoneId userZone = userTimeResolver.resolveZone(userId);
     var created = rewardQueueUseCase.addItem(
         rewardId,
@@ -326,8 +319,7 @@ public class RewardController implements RewardApi {
   public ResponseEntity<RewardQueueItemResponseDTO> updateRewardQueueItem(
       UUID queueItemId,
       RewardQueueItemRequestDTO dto,
-      AuthenticatedUser usuarioLogado) {
-    UUID userId = usuarioLogado.id();
+      UUID userId) {
     ZoneId userZone = userTimeResolver.resolveZone(userId);
     var updated = rewardQueueUseCase.updateItem(
         queueItemId,
@@ -344,8 +336,8 @@ public class RewardController implements RewardApi {
   @Override
   public ResponseEntity<Void> deleteRewardQueueItem(
       UUID queueItemId,
-      AuthenticatedUser usuarioLogado) {
-    rewardQueueUseCase.deleteItem(queueItemId, usuarioLogado.id());
+      UUID userId) {
+    rewardQueueUseCase.deleteItem(queueItemId, userId);
     return ResponseEntity.noContent().build();
   }
 
@@ -353,8 +345,7 @@ public class RewardController implements RewardApi {
   public ResponseEntity<List<RewardQueueItemResponseDTO>> reorderRewardQueue(
       UUID rewardId,
       ReorderRewardQueueDTO dto,
-      AuthenticatedUser usuarioLogado) {
-    UUID userId = usuarioLogado.id();
+      UUID userId) {
     ZoneId userZone = userTimeResolver.resolveZone(userId);
     var reordered = rewardQueueUseCase.reorderItems(rewardId, dto != null ? dto.orderedIds() : List.of(), userId);
     Map<UUID, Long> trackedById = rewardQueueUseCase.getTrackedSecondsByItemIds(userId, reordered);
@@ -365,8 +356,8 @@ public class RewardController implements RewardApi {
   public ResponseEntity<Void> clearCompletedRewardQueue(
       UUID rewardId,
       boolean keepTracked,
-      AuthenticatedUser usuarioLogado) {
-    rewardQueueUseCase.clearCompleted(rewardId, usuarioLogado.id(), keepTracked);
+      UUID userId) {
+    rewardQueueUseCase.clearCompleted(rewardId, userId, keepTracked);
     return ResponseEntity.noContent().build();
   }
 

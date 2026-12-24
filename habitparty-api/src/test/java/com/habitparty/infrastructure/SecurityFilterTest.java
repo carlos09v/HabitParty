@@ -22,6 +22,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 
 import com.habitparty.application.ports.TokenPort;
 import com.habitparty.application.ports.TokenPort.TokenPayload;
+import com.habitparty.application.ports.UserAuthStatePort;
 import com.habitparty.infrastructure.security.AuthenticatedUser;
 
 import jakarta.servlet.ServletException;
@@ -66,6 +67,8 @@ class SecurityFilterTest {
     assertEquals("USER", principal.role());
 
     assertTrue(auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_USER")));
+    assertSame(request, filterChain.getRequest());
+    assertSame(response, filterChain.getResponse());
   }
 
   @Test
@@ -78,6 +81,8 @@ class SecurityFilterTest {
     securityFilter.doFilterInternal(request, response, filterChain);
 
     assertNull(SecurityContextHolder.getContext().getAuthentication());
+    assertSame(request, filterChain.getRequest());
+    assertSame(response, filterChain.getResponse());
     verifyNoInteractions(tokenPort);
   }
 
@@ -94,6 +99,31 @@ class SecurityFilterTest {
     securityFilter.doFilterInternal(request, response, filterChain);
 
     assertNull(SecurityContextHolder.getContext().getAuthentication());
+    assertSame(request, filterChain.getRequest());
+    assertSame(response, filterChain.getResponse());
     verify(tokenPort).validateToken("invalid_token");
+  }
+
+  @Test
+  @DisplayName("Deve falhar fechado (sem autenticação) quando UserAuthStatePort não encontra o usuário")
+  void testDoFilterInternalFailsClosedWhenAuthStateMissing() throws ServletException, IOException {
+    UUID deletedUserId = UUID.randomUUID();
+    String rawToken = "valid.jwt.deleted.user";
+    UserAuthStatePort authStatePort = mock(UserAuthStatePort.class);
+
+    when(tokenPort.validateToken(rawToken)).thenReturn(Optional.of(new TokenPayload(deletedUserId, "USER", 0)));
+    when(authStatePort.findAuthState(deletedUserId)).thenReturn(Optional.empty());
+
+    SecurityFilter filterWithState = new SecurityFilter(tokenPort, authStatePort);
+    MockHttpServletRequest request = new MockHttpServletRequest();
+    request.addHeader("Authorization", "Bearer " + rawToken);
+    MockHttpServletResponse response = new MockHttpServletResponse();
+    MockFilterChain filterChain = new MockFilterChain();
+
+    filterWithState.doFilterInternal(request, response, filterChain);
+
+    assertNull(SecurityContextHolder.getContext().getAuthentication());
+    assertSame(request, filterChain.getRequest());
+    verify(authStatePort).findAuthState(deletedUserId);
   }
 }

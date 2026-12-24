@@ -1,4 +1,5 @@
 import { resetResendVerificationCooldown } from "@/components/auth/ResendVerificationButton";
+import { clearPendingErrorRetryRoutes } from "@/components/ui/TransientErrorCacheGuard";
 import { DEFAULT_UI_STYLE, UI_STYLE_COOKIE_NAME } from "@/constants/uiStyle";
 import { resetMidnightRolloverCache } from "@/hooks/useMidnightRollover";
 import { clearNotificationsClientState } from "@/hooks/useSidebarNotifications";
@@ -146,6 +147,7 @@ export function clearClientAccountState(mode: ClientAccountCleanupMode): void {
     clearNotificationsClientState();
     resetMidnightRolloverCache();
     resetResendVerificationCooldown();
+    clearPendingErrorRetryRoutes();
 
     if (mode.kind !== "account-switch" || !mode.preserveActiveSessionStores) {
       useUserStore.getState().clearUserSession();
@@ -165,7 +167,10 @@ export function clearClientAccountState(mode: ClientAccountCleanupMode): void {
       isAmbientPlaying: false,
     });
     useWelcomeCardsStore.getState().showAllCards();
-    useUIStore.setState({ uiStyle: DEFAULT_UI_STYLE });
+    useUIStore.setState({
+      uiStyle: DEFAULT_UI_STYLE,
+      appearanceCacheStaleAt: null,
+    });
     applyUiStyleToDocument(DEFAULT_UI_STYLE, {
       persistCookie: false,
       allowCustomThemes: useUIStore.getState().allowCustomThemes,

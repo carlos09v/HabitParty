@@ -30,6 +30,7 @@ import type {
 } from "@/types/payment";
 import { cn } from "@/utils";
 import { isNextRedirectError } from "@/utils/authRedirect";
+import { hasCancelableStripeSubscription } from "@/utils/subscription";
 
 interface UpgradePremiumModalProps {
   isOpen: boolean;
@@ -61,8 +62,11 @@ export function UpgradePremiumModal({
   const isEnglish = locale === "en";
 
   const isFounder = useUserStore((s) => Boolean(s.user?.isFounder));
-  const hasActiveRecurring = useUserStore((s) =>
-    Boolean(s.user?.hasActiveRecurringSubscription),
+  const hasCancelableStripe = useUserStore((s) =>
+    hasCancelableStripeSubscription(s.user),
+  );
+  const isPastDue = useUserStore(
+    (s) => s.user?.subscriptionStatus === "PAST_DUE",
   );
   const isEmailUnverified = useUserStore(
     (s) => s.user?.emailVerified === false,
@@ -409,7 +413,7 @@ export function UpgradePremiumModal({
               })}
             </div>
           )}
-          {hasActiveRecurring ? (
+          {effectiveMethod === "CREDIT_CARD" && hasCancelableStripe ? (
             <div className="flex flex-col gap-3">
               <div className="p-3.5 rounded-xl bg-amber-500/10 dark:bg-gold/10 border border-amber-500/35 dark:border-gold/30 text-xs text-neutral-200 flex items-start gap-2.5">
                 <ShieldCheck
@@ -419,10 +423,14 @@ export function UpgradePremiumModal({
                 />
                 <div className="leading-relaxed">
                   <span className="font-bold text-gold-ink dark:text-gold">
-                    {t("activeSubscriptionNotice")}
+                    {isPastDue
+                      ? t("pastDueSubscriptionNotice")
+                      : t("activeSubscriptionNotice")}
                   </span>
                   <p className="text-neutral-300 mt-0.5 text-label-g leading-snug">
-                    {t("activeSubscriptionDesc")}
+                    {isPastDue
+                      ? t("pastDueSubscriptionDesc")
+                      : t("activeSubscriptionDesc")}
                   </p>
                 </div>
               </div>

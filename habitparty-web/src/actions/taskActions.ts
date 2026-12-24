@@ -25,12 +25,7 @@ type ChecklistItemResponseDTO =
   components["schemas"]["ChecklistItemResponseDTO"];
 export type TaskSearchWorkspaceCountDTO =
   components["schemas"]["TaskSearchWorkspaceCountDTO"];
-type TaskStatus =
-  | "PENDING"
-  | "IN_PROGRESS"
-  | "COMPLETED"
-  | "FAILED"
-  | "CANCELED";
+type TaskStatus = "PENDING" | "COMPLETED";
 
 export async function createTask(
   boardColumnId: string,
@@ -406,7 +401,7 @@ export async function upgradeTaskCompletionEffort(
 
 /**
  * Reabre um Afazer (To-Do) concluído mantendo o que já foi pago em XP/moedas.
- * Novas etapas recompensadas ou elevação de esforço pagarão apenas a diferença positiva ao concluir novamente.
+ * A elevação de esforço pagará apenas a diferença positiva ao concluir novamente.
  */
 export async function reopenTodo(
   taskId: string,
@@ -549,6 +544,8 @@ export async function triggerMidnightRolloverAction(): Promise<
   });
   updateTag("rewards");
   updateTag("focus-records");
+  updateTag("inventory");
+  updateTag("social");
   return { success: true, data: undefined };
 }
 

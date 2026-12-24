@@ -1,5 +1,6 @@
 package com.habitparty.application.usecases.transaction;
 
+import java.math.BigDecimal;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -39,7 +40,53 @@ public final class TransactionReversibilityEvaluator {
       Map<UUID, UUID> latestActiveDebtTxByRef,
       Map<UUID, Reward> existingRewardsById,
       Map<UUID, InventoryItem> itemsById,
-      Set<UUID> itemsWithFocusRecords) {}
+      Set<UUID> itemsWithFocusRecords,
+      Set<UUID> itemsOpenedFromMysteryBoxTx) {}
+
+  /**
+   * Regras canônicas compartilhadas entre avaliação em lote (GET) e execução do estorno (POST).
+   */
+  public static boolean isDebtPaidReversalAllowed(
+      TransactionReversalPayload payload,
+      Reward existingDebt) {
+    return isDebtPaidReversalAllowed(payload, existingDebt, null);
+  }
+
+  public static boolean isDebtPaidReversalAllowed(
+      TransactionReversalPayload payload,
+      Reward existingDebt,
+      BigDecimal principalPaid) {
+    if (payload == null) {
+      return false;
+    }
+    if (Boolean.TRUE.equals(payload.rewardDeletedOnPayment())) {
+      return existingDebt == null;
+    }
+    if (existingDebt == null) {
+      return false;
+    }
+    if (existingDebt.isHardcoreModeEnabled() && !Boolean.TRUE.equals(payload.hardcoreModeEnabled())) {
+      return false;
+    }
+    if (payload.priceBeforePayment() == null || existingDebt.getPrice() == null) {
+      return true;
+    }
+    if (principalPaid != null) {
+      BigDecimal expectedPriceAfterPayment = payload.priceBeforePayment().subtract(principalPaid);
+      return existingDebt.getPrice().compareTo(expectedPriceAfterPayment) == 0;
+    }
+    return existingDebt.getPrice().compareTo(payload.priceBeforePayment()) <= 0;
+  }
+
+  public static boolean isCouponPartiallyUsed(InventoryItem item) {
+    if (item == null || item.getRewardTypeSnapshot() != RewardType.TIME_BASED) {
+      return false;
+    }
+    if (item.getOriginalDurationSeconds().isEmpty() || item.getRemainingSeconds().isEmpty()) {
+      return false;
+    }
+    return item.getRemainingSeconds().get() < item.getOriginalDurationSeconds().get();
+  }
 
   public static Map<UUID, Boolean> evaluateReversibility(
       UUID userId,
@@ -145,12 +192,18 @@ public final class TransactionReversibilityEvaluator {
         ? Set.of()
         : focusRecordPort.findInventoryItemIdsWithFocusRecords(seeds.boughtItemIds());
 
+    Set<UUID> itemsOpenedFromMysteryBoxTx = seeds.boughtItemIds().isEmpty()
+        ? Set.of()
+        : txPort.findReferenceIdsByUserIdAndTypeAndReferenceIds(
+            userId, TransactionType.MYSTERY_BOX_OPENED, seeds.boughtItemIds());
+
     return new ReversibilityLookupContext(
         seeds,
         latestActiveDebtTxByRef,
         existingRewardsById,
         itemsById,
-        itemsWithFocusRecords);
+        itemsWithFocusRecords,
+        itemsOpenedFromMysteryBoxTx);
   }
 
   private static boolean evaluateSingleTransaction(
@@ -171,14 +224,18 @@ public final class TransactionReversibilityEvaluator {
         if (latestTxId == null || !latestTxId.equals(tx.getId())) {
           yield false;
         }
-        boolean exists = context.existingRewardsById().containsKey(payload.rewardId());
-        yield Boolean.TRUE.equals(payload.rewardDeletedOnPayment()) ? !exists : exists;
+        Reward existingDebt = context.existingRewardsById().get(payload.rewardId());
+        yield isDebtPaidReversalAllowed(
+            payload, existingDebt, tx.getDebtPrincipalSnapshot().orElse(null));
       }
       case REWARD_BOUGHT -> {
         UUID itemId = context.seeds().boughtItemIdByTxId().get(tx.getId());
         InventoryItem item = itemId != null ? context.itemsById().get(itemId) : null;
         yield item != null
             && item.getStatus() == InventoryItemStatus.AVAILABLE
+            && !item.isOpenedFromMysteryBox()
+            && !context.itemsOpenedFromMysteryBoxTx().contains(itemId)
+            && !isCouponPartiallyUsed(item)
             && !context.itemsWithFocusRecords().contains(itemId);
       }
       case ITEM_DISCARDED -> {

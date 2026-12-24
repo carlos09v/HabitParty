@@ -4,9 +4,11 @@ import java.nio.ByteBuffer;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 
+import org.hibernate.Session;
 import org.springframework.stereotype.Component;
 
 import com.habitparty.application.ports.AdminMetricsRepository;
@@ -14,7 +16,9 @@ import com.habitparty.application.ports.projections.UserStorageBreakdownProjecti
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.Query;
+import lombok.extern.slf4j.Slf4j;
 
+@Slf4j
 @Component
 public class AdminMetricsAdapter implements AdminMetricsRepository {
 
@@ -57,38 +61,38 @@ public class AdminMetricsAdapter implements AdminMetricsRepository {
           COALESCE(i.inventory_count, 0),
           COALESCE(f.focus_bytes, 0),
           COALESCE(f.focus_count, 0),
-          COALESCE(OCTET_LENGTH(u.full_name) + OCTET_LENGTH(u.email) + OCTET_LENGTH(u.username) + 410, 0),
+          COALESCE(COALESCE(OCTET_LENGTH(u.full_name), 0) + COALESCE(OCTET_LENGTH(u.email), 0) + COALESCE(OCTET_LENGTH(u.username), 0) + 410, 0),
           COALESCE(ua.artifacts_bytes, 0)
         FROM users u
         LEFT JOIN (
           SELECT user_id,
-                 SUM(OCTET_LENGTH(name) + COALESCE(OCTET_LENGTH(description), 0) + 200) AS tasks_bytes,
+                 SUM(COALESCE(OCTET_LENGTH(name), 0) + COALESCE(OCTET_LENGTH(description), 0) + 200) AS tasks_bytes,
                  COUNT(*) AS tasks_count,
                  SUM(CASE WHEN status = 'PENDING' THEN 1 ELSE 0 END) AS active_tasks_count
           FROM tasks WHERE user_id IN (:userIds) GROUP BY user_id
         ) t ON t.user_id = u.user_id
         LEFT JOIN (
           SELECT user_id,
-                 SUM(OCTET_LENGTH(name) + 80) AS checklists_bytes,
+                 SUM(COALESCE(OCTET_LENGTH(name), 0) + 80) AS checklists_bytes,
                  COUNT(*) AS checklists_count
           FROM checklist_item WHERE user_id IN (:userIds) GROUP BY user_id
         ) c ON c.user_id = u.user_id
         LEFT JOIN (
           SELECT user_id,
-                 SUM(OCTET_LENGTH(name) + 120) AS workspaces_bytes,
+                 SUM(COALESCE(OCTET_LENGTH(name), 0) + 120) AS workspaces_bytes,
                  COUNT(*) AS workspaces_count
           FROM workspaces WHERE user_id IN (:userIds) GROUP BY user_id
         ) w ON w.user_id = u.user_id
         LEFT JOIN (
           SELECT user_id,
-                 SUM(OCTET_LENGTH(name_snapshot) + 150) AS history_bytes,
+                 SUM(COALESCE(OCTET_LENGTH(name_snapshot), 0) + 150) AS history_bytes,
                  COUNT(*) AS history_count,
                  SUM(CASE WHEN hidden_from_history = TRUE THEN 1 ELSE 0 END) AS hidden_history_count
           FROM transaction_history WHERE user_id IN (:userIds) GROUP BY user_id
         ) h ON h.user_id = u.user_id
         LEFT JOIN (
           SELECT user_id,
-                 SUM(OCTET_LENGTH(name_snapshot) + 100) AS inventory_bytes,
+                 SUM(COALESCE(OCTET_LENGTH(name_snapshot), 0) + 100) AS inventory_bytes,
                  COUNT(*) AS inventory_count
           FROM inventory_items WHERE user_id IN (:userIds) GROUP BY user_id
         ) i ON i.user_id = u.user_id
@@ -173,15 +177,49 @@ public class AdminMetricsAdapter implements AdminMetricsRepository {
     return val instanceof Number n ? n.longValue() : 0L;
   }
 
+  private volatile Boolean isPostgres;
+
+  private boolean isPostgreSql() {
+    Boolean cached = this.isPostgres;
+    if (cached != null) {
+      return cached;
+    }
+    try {
+      Session session = em.unwrap(Session.class);
+      boolean detected = Boolean.TRUE.equals(session.doReturningWork(conn -> {
+        String product = conn.getMetaData().getDatabaseProductName();
+        return product != null && product.toLowerCase(Locale.ROOT).contains("postgresql");
+      }));
+      this.isPostgres = detected;
+      return detected;
+    } catch (Exception ex) {
+      log.warn("Falha transitória ao detectar dialeto do banco em AdminMetricsAdapter; usando fallback portátil.", ex);
+      return false;
+    }
+  }
+
   @Override
   public long calculateTotalDatabaseStorageBytes() {
+    if (isPostgreSql()) {
+      Query pgQuery = em.createNativeQuery("""
+          SELECT COALESCE(
+            (SELECT SUM(pg_total_relation_size(c.oid))
+             FROM pg_class c
+             JOIN pg_namespace n ON n.oid = c.relnamespace
+             WHERE n.nspname = current_schema()
+               AND c.relkind = 'r'),
+            0)
+          """);
+      Number pgResult = (Number) pgQuery.getSingleResult();
+      return pgResult != null ? pgResult.longValue() : 0L;
+    }
     String sql = """
         SELECT
-          (SELECT COALESCE(SUM(OCTET_LENGTH(u.full_name) + OCTET_LENGTH(u.email) + OCTET_LENGTH(u.username) + 410), 0) FROM users u) +
-          (SELECT COALESCE(SUM(OCTET_LENGTH(t.name) + COALESCE(OCTET_LENGTH(t.description), 0) + 200), 0) FROM tasks t) +
-          (SELECT COALESCE(SUM(OCTET_LENGTH(c.name) + 80), 0) FROM checklist_item c) +
-          (SELECT COALESCE(SUM(OCTET_LENGTH(w.name) + 120), 0) FROM workspaces w) +
-          (SELECT COALESCE(SUM(OCTET_LENGTH(h.name_snapshot) + 150), 0) FROM transaction_history h) +
+          (SELECT COALESCE(SUM(COALESCE(OCTET_LENGTH(u.full_name), 0) + COALESCE(OCTET_LENGTH(u.email), 0) + COALESCE(OCTET_LENGTH(u.username), 0) + 410), 0) FROM users u) +
+          (SELECT COALESCE(SUM(COALESCE(OCTET_LENGTH(t.name), 0) + COALESCE(OCTET_LENGTH(t.description), 0) + 200), 0) FROM tasks t) +
+          (SELECT COALESCE(SUM(COALESCE(OCTET_LENGTH(c.name), 0) + 80), 0) FROM checklist_item c) +
+          (SELECT COALESCE(SUM(COALESCE(OCTET_LENGTH(w.name), 0) + 120), 0) FROM workspaces w) +
+          (SELECT COALESCE(SUM(COALESCE(OCTET_LENGTH(h.name_snapshot), 0) + 150), 0) FROM transaction_history h) +
           (SELECT COALESCE(COUNT(*) * 120, 0) FROM focus_records f) +
           (SELECT COALESCE(COUNT(*) * 100, 0) FROM inventory_items i) +
           (SELECT COALESCE(COUNT(*) * 80, 0) FROM user_artifacts ua)

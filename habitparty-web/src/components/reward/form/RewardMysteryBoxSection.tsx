@@ -25,6 +25,7 @@ import type {
 } from "@/types/reward";
 import { cn } from "@/utils";
 import type { RewardPriceAnalysis } from "@/utils/rewardEconomy";
+import { parseLocalizedPrice } from "@/utils/rewardEconomy";
 import { getMysteryBoxTier } from "@/utils/rewardMapper";
 
 export type MysteryBoxFormTab = "identity" | "loot";
@@ -233,6 +234,27 @@ export function RewardMysteryBoxSection({
                 priceAnalysis={priceAnalysis}
                 onApplySuggestedPrice={onApplySuggestedPrice}
               />
+              {(() => {
+                const parsedPrice = parseLocalizedPrice(price);
+                const minArtifactPrice = activeTier.recommendedPrice;
+                if (
+                  Number.isFinite(parsedPrice) &&
+                  parsedPrice > 0 &&
+                  parsedPrice < minArtifactPrice
+                ) {
+                  return (
+                    <p className="mt-2 text-tiny text-warning-500 dark:text-warning-400">
+                      {t(
+                        isGamified
+                          ? "mysteryBoxMinArtifactPriceWarning"
+                          : "mysteryBoxMinArtifactPriceWarningProductivity",
+                        { minPrice: minArtifactPrice },
+                      )}
+                    </p>
+                  );
+                }
+                return null;
+              })()}
             </div>
           </div>
 

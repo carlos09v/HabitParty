@@ -1,17 +1,31 @@
 #!/bin/sh
 set -e
 
-# Garante que o diretório de uploads exista e pertença ao appuser (UID/GID 1001)
-# Evita chown recursivo lento em todo boot caso o diretório raiz já pertença ao appuser
-mkdir -p /app/uploads
-if [ "$(stat -c '%U' /app/uploads 2>/dev/null)" != "appuser" ]; then
-  chown -R appuser:appgroup /app/uploads
+# Garante que o diretório de uploads exista e pertença ao appuser (UID/GID 1001) quando iniciado como root.
+# Também suporta execução direta com runAsNonRoot: true (UID != 0), pulando chown/gosu.
+UPLOAD_DIR="${APP_STORAGE_UPLOAD_DIR:-/app/uploads}"
+case "$UPLOAD_DIR" in
+  /*) ;;
+  *) UPLOAD_DIR="/app/$UPLOAD_DIR" ;;
+esac
+mkdir -p "$UPLOAD_DIR"
+if [ "$(id -u)" -eq 0 ]; then
+  if [ "$(stat -c '%U' "$UPLOAD_DIR" 2>/dev/null)" != "appuser" ]; then
+    chown -R appuser:appgroup "$UPLOAD_DIR"
+  fi
+  chmod 775 "$UPLOAD_DIR"
 fi
-chmod 775 /app/uploads
 
-EXEC_AS="gosu"
-if ! command -v gosu >/dev/null 2>&1; then
-  EXEC_AS="su-exec"
+EXEC_PREFIX=""
+if [ "$(id -u)" -eq 0 ]; then
+  if command -v gosu >/dev/null 2>&1; then
+    EXEC_PREFIX="gosu appuser"
+  elif command -v su-exec >/dev/null 2>&1; then
+    EXEC_PREFIX="su-exec appuser"
+  else
+    echo "ERROR: Neither gosu nor su-exec is installed; refusing to run Java as root." >&2
+    exit 1
+  fi
 fi
 
 # Orçamento de memória calibrado para containers de 1GB (evita OOMKill):
@@ -24,7 +38,8 @@ RESERVED_CODE_CACHE_SIZE="${JAVA_RESERVED_CODE_CACHE_SIZE:-64m}"
 MAX_DIRECT_MEMORY_SIZE="${JAVA_MAX_DIRECT_MEMORY_SIZE:-64m}"
 
 # Executa o Java 25 com usuário appuser (não-root) e flags otimizadas para containers de baixa latência
-exec "$EXEC_AS" appuser java \
+# shellcheck disable=SC2086
+exec $EXEC_PREFIX java \
   -Djava.net.preferIPv4Stack=true \
   -Djava.net.preferIPv4Addresses=true \
   -Dnetworkaddress.cache.negative.ttl=0 \

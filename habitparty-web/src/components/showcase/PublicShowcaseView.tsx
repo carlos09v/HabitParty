@@ -42,7 +42,7 @@ function mapSocialSummaryToUserDTO(
 ): UserResponseDTO {
   return {
     id: summary.id,
-    fullName: summary.fullName,
+    fullName: summary.fullName ?? summary.username,
     username: summary.username,
     email: "",
     profilePhotoUrl: summary.profilePhotoUrl ?? undefined,
@@ -60,9 +60,9 @@ function mapSocialSummaryToUserDTO(
     highestStreak: summary.highestStreak,
     achievementPoints: summary.achievementPoints,
     profileVisibility: summary.profileVisibility,
-    statsVisibility: summary.statsVisibility,
-    achievementsVisibility: summary.achievementsVisibility,
-    friendRequestPolicy: summary.friendRequestPolicy,
+    statsVisibility: summary.statsVisibility ?? undefined,
+    achievementsVisibility: summary.achievementsVisibility ?? undefined,
+    friendRequestPolicy: summary.friendRequestPolicy ?? undefined,
     friendCode: summary.friendCode ?? undefined,
   };
 }

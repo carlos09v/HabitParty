@@ -1,8 +1,11 @@
 package com.habitparty.application.usecases.task;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -19,6 +22,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -27,8 +31,11 @@ import com.habitparty.application.ports.EmailDispatchLogRepository;
 import com.habitparty.application.ports.EmailSenderPort;
 import com.habitparty.application.ports.TaskRepository;
 import com.habitparty.application.ports.UserRepository;
+import com.habitparty.core.domain.entities.EmailDispatchLog;
 import com.habitparty.core.domain.entities.User;
 import com.habitparty.core.domain.entities.task.Todo;
+import com.habitparty.core.domain.enums.EmailDispatchStatus;
+import com.habitparty.core.domain.enums.EmailType;
 import com.habitparty.core.domain.enums.UserGender;
 import com.habitparty.core.domain.enums.UserRole;
 import com.habitparty.core.domain.enums.task.TaskDifficulty;
@@ -79,7 +86,7 @@ class SendTaskRemindersUseCaseTest {
   @Test
   @DisplayName("Deve retornar 0 quando não houver tarefas com lembretes pendentes")
   void shouldReturnZeroWhenNoPendingReminders() {
-    when(taskPort.findPendingEmailReminders(any(), any())).thenReturn(List.of());
+    when(taskPort.findPendingEmailReminders(any(), any(), anyInt())).thenReturn(List.of());
 
     int count = useCase.execute();
 
@@ -94,7 +101,7 @@ class SendTaskRemindersUseCaseTest {
     User user = createTestUser(userId);
     Todo todo = createTestTodo(userId, true, false);
 
-    when(taskPort.findPendingEmailReminders(any(), any())).thenReturn(List.of(todo));
+    when(taskPort.findPendingEmailReminders(any(), any(), anyInt())).thenReturn(List.of(todo));
     when(userPort.findById(userId)).thenReturn(Optional.of(user));
     when(emailPort.sendTaskReminderEmail(any(), any(), any(), any(), any(Boolean.class))).thenReturn(true);
 
@@ -110,7 +117,11 @@ class SendTaskRemindersUseCaseTest {
         eq(false)
     );
     verify(taskPort, times(1)).save(todo);
-    verify(emailLogPort, times(1)).save(any());
+    ArgumentCaptor<EmailDispatchLog> logCaptor = ArgumentCaptor.forClass(EmailDispatchLog.class);
+    verify(emailLogPort, times(1)).save(logCaptor.capture());
+    assertEquals(EmailDispatchStatus.SENT, logCaptor.getValue().getStatus());
+    assertEquals(EmailType.TASK_REMINDER, logCaptor.getValue().getEmailType());
+    assertNull(logCaptor.getValue().getErrorMessage());
   }
 
   @Test
@@ -120,7 +131,7 @@ class SendTaskRemindersUseCaseTest {
     User freeUser = createTestUser(userId); // free user
     Todo todo = createTestTodo(userId, true, false);
 
-    when(taskPort.findPendingEmailReminders(any(), any())).thenReturn(List.of(todo));
+    when(taskPort.findPendingEmailReminders(any(), any(), anyInt())).thenReturn(List.of(todo));
     when(userPort.findById(userId)).thenReturn(Optional.of(freeUser));
     when(emailLogPort.countByUserIdAndEmailTypeAndStatusAndSentAtAfter(
         eq(userId),
@@ -135,7 +146,11 @@ class SendTaskRemindersUseCaseTest {
     assertTrue(todo.isEmailReminderSent());
     verify(emailPort, never()).sendTaskReminderEmail(any(), any(), any(), any(), any(Boolean.class));
     verify(taskPort, times(1)).save(todo);
-    verify(emailLogPort, times(1)).save(any());
+    ArgumentCaptor<EmailDispatchLog> logCaptor = ArgumentCaptor.forClass(EmailDispatchLog.class);
+    verify(emailLogPort, times(1)).save(logCaptor.capture());
+    assertEquals(EmailDispatchStatus.FAILED, logCaptor.getValue().getStatus());
+    assertEquals(EmailType.TASK_REMINDER, logCaptor.getValue().getEmailType());
+    assertNotNull(logCaptor.getValue().getErrorMessage());
   }
 
   @Test
@@ -149,7 +164,7 @@ class SendTaskRemindersUseCaseTest {
     );
     Todo todo = createTestTodo(userId, true, false);
 
-    when(taskPort.findPendingEmailReminders(any(), any())).thenReturn(List.of(todo));
+    when(taskPort.findPendingEmailReminders(any(), any(), anyInt())).thenReturn(List.of(todo));
     when(userPort.findById(userId)).thenReturn(Optional.of(premiumUser));
     when(emailLogPort.countByUserIdAndEmailTypeAndStatusAndSentAtAfter(
         eq(userId),
@@ -164,7 +179,11 @@ class SendTaskRemindersUseCaseTest {
     assertTrue(todo.isEmailReminderSent());
     verify(emailPort, never()).sendTaskReminderEmail(any(), any(), any(), any(), any(Boolean.class));
     verify(taskPort, times(1)).save(todo);
-    verify(emailLogPort, times(1)).save(any());
+    ArgumentCaptor<EmailDispatchLog> logCaptor = ArgumentCaptor.forClass(EmailDispatchLog.class);
+    verify(emailLogPort, times(1)).save(logCaptor.capture());
+    assertEquals(EmailDispatchStatus.FAILED, logCaptor.getValue().getStatus());
+    assertEquals(EmailType.TASK_REMINDER, logCaptor.getValue().getEmailType());
+    assertNotNull(logCaptor.getValue().getErrorMessage());
   }
 
   @Test
@@ -178,7 +197,7 @@ class SendTaskRemindersUseCaseTest {
     );
     Todo todo = createTestTodo(userId, true, false);
 
-    when(taskPort.findPendingEmailReminders(any(), any())).thenReturn(List.of(todo));
+    when(taskPort.findPendingEmailReminders(any(), any(), anyInt())).thenReturn(List.of(todo));
     when(userPort.findById(userId)).thenReturn(Optional.of(premiumUser));
     when(emailLogPort.countByUserIdAndEmailTypeAndStatusAndSentAtAfter(
         eq(userId),
@@ -200,7 +219,11 @@ class SendTaskRemindersUseCaseTest {
         eq(false)
     );
     verify(taskPort, times(1)).save(todo);
-    verify(emailLogPort, times(1)).save(any());
+    ArgumentCaptor<EmailDispatchLog> logCaptor = ArgumentCaptor.forClass(EmailDispatchLog.class);
+    verify(emailLogPort, times(1)).save(logCaptor.capture());
+    assertEquals(EmailDispatchStatus.SENT, logCaptor.getValue().getStatus());
+    assertEquals(EmailType.TASK_REMINDER, logCaptor.getValue().getEmailType());
+    assertNull(logCaptor.getValue().getErrorMessage());
   }
 
   @Test
@@ -233,7 +256,7 @@ class SendTaskRemindersUseCaseTest {
         List.of(), TodoReminderType.CUSTOM, LocalDateTime.of(2026, 11, 13, 9, 0),
         null, false, true, false);
 
-    when(taskPort.findPendingEmailReminders(any(), any())).thenReturn(List.of(tokyoTodo, nyTodo));
+    when(taskPort.findPendingEmailReminders(any(), any(), anyInt())).thenReturn(List.of(tokyoTodo, nyTodo));
     when(userPort.findAllByIds(any())).thenReturn(List.of(tokyoUser, nyUser));
     when(emailPort.sendTaskReminderEmail(any(), any(), eq("Meditar em Tóquio"), any(), any(Boolean.class)))
         .thenReturn(true);

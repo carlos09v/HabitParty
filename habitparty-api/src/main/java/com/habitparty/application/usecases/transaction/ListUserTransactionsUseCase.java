@@ -295,10 +295,17 @@ public class ListUserTransactionsUseCase {
     String safeSort = normalizeSort(sort);
     String safeStatus = normalizeStatus(status);
     boolean allowsRewardFilters = (isAllTab && explicitEventTypes == null)
-        || SHOPPING_TRANSACTION_TYPES.equals(typesToFilter);
+        || (typesToFilter != null
+            && !typesToFilter.isEmpty()
+            && typesToFilter.stream().allMatch(t ->
+                t == TransactionType.REWARD_BOUGHT
+                    || t == TransactionType.DEBT_PAID
+                    || t == TransactionType.MYSTERY_BOX_OPENED
+                    || t == TransactionType.ITEM_CONSUMED
+                    || t == TransactionType.ITEM_DISCARDED));
     RewardType safeRewardType = allowsRewardFilters ? normalizeRewardType(rewardType) : null;
     String safeRewardCategory = allowsRewardFilters ? RewardHistoryCategory.normalizeFilter(rewardCategory) : null;
-    // Ao filtrar por metadados de recompensa na aba ALL, restringe explicitamente a REWARD_BOUGHT/DEBT_PAID
+    // Ao filtrar por metadados de recompensa na aba ALL sem eventType explícito, restringe a REWARD_BOUGHT/DEBT_PAID
     // para que o planejador do PostgreSQL aproveite os índices parciais da V26.
     if (isAllTab && explicitEventTypes == null && (safeRewardType != null || safeRewardCategory != null)) {
       typesToFilter = SHOPPING_TRANSACTION_TYPES;

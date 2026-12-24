@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -44,7 +43,6 @@ export function useActivitiesWidget(
   userId?: string | null,
 ) {
   const t = useTranslations("dashboard.sidebarRight.activitiesWidget");
-  const router = useRouter();
   const period = useDashboardFilterStore((s) => s.activityPeriod);
   const setPeriod = useDashboardFilterStore((s) => s.setActivityPeriod);
   const openUpgradeModal = useUIStore((s) => s.openUpgradeModal);
@@ -199,7 +197,6 @@ export function useActivitiesWidget(
               .getState()
               .adjustFocusMinutesToday(-deletedTodayMinutes, todayIso);
           }
-          router.refresh();
         }
         const timerStore = useFocusTimerStore.getState();
         if (timerStore.target?.id === targetActivity.id) {
@@ -226,7 +223,6 @@ export function useActivitiesWidget(
       records,
       userTimeZone,
       todayIso,
-      router,
       t,
     ],
   );

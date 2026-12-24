@@ -47,8 +47,6 @@ public interface FocusRecordRepository {
   // Cascade Delete
   void deleteAllByFocusActivityId(UUID focusActivityId);
 
-  void deleteAllByTaskId(UUID taskId);
-
   // Preservar Histórico: Seta a FK para null se a Atividade ou Tarefa for apagada
   void nullifyFocusActivityId(UUID focusActivityId);
 
@@ -58,6 +56,11 @@ public interface FocusRecordRepository {
     if (taskIds != null) {
       taskIds.forEach(this::nullifyTaskId);
     }
+  }
+
+  default boolean existsOverlappingProductiveRecord(
+      UUID userId, LocalDateTime startTime, LocalDateTime endTime, UUID excludedRecordId) {
+    return false;
   }
 
   Page<FocusRecord> findAllByFocusActivityId(UUID focusActivityId, int page, int size);

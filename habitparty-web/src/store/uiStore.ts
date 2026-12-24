@@ -30,6 +30,7 @@ import type {
 import { detectBrowserDateFormat, detectBrowserTimeFormat } from "@/utils/date";
 
 const ONE_YEAR_SECONDS = 60 * 60 * 24 * 365;
+const APPEARANCE_CACHE_STALE_WINDOW_MS = 190_000;
 let latestThemeSyncSeq = 0;
 let latestUiStyleSyncSeq = 0;
 
@@ -204,6 +205,11 @@ async function syncThemeToBackend(theme: ThemeMode, seq: number) {
       return;
     }
 
+    if (res.ok) {
+      useUIStore.getState().markAppearanceCacheStale();
+      return;
+    }
+
     if (!res.ok && (res.status === 400 || res.status === 403)) {
       if (seq !== latestThemeSyncSeq) return;
       if (!useUIStore.getState().allowCustomThemes) return;
@@ -283,6 +289,9 @@ export interface UIState {
   setTimeFormat: (format: TimeFormat) => void;
   isUpgradeModalOpen: boolean;
   preferredUpgradePlan: PlanType | null;
+  appearanceCacheStaleAt: number | null;
+  markAppearanceCacheStale: () => void;
+  consumeAppearanceCacheStale: () => boolean;
   openUpgradeModal: () => void;
   openUpgradeModalWithPlan: (preferredPlan: PlanType) => void;
   closeUpgradeModal: () => void;
@@ -538,6 +547,7 @@ export const useUIStore = create<UIState>()((set, get) => ({
         set({ uiStyle: persistedStyle, hydrated: true });
         useUserStore.getState().updateUserPartial({ uiStyle: persistedStyle });
       }
+      get().markAppearanceCacheStale();
       return { success: true };
     } catch {
       if (seq === latestUiStyleSyncSeq) {
@@ -587,6 +597,16 @@ export const useUIStore = create<UIState>()((set, get) => ({
   },
   isUpgradeModalOpen: false,
   preferredUpgradePlan: null,
+  appearanceCacheStaleAt: null,
+  markAppearanceCacheStale: () => set({ appearanceCacheStaleAt: Date.now() }),
+  consumeAppearanceCacheStale: () => {
+    const markedAt = get().appearanceCacheStaleAt;
+    if (!markedAt) return false;
+    const isWithinWindow =
+      Date.now() - markedAt < APPEARANCE_CACHE_STALE_WINDOW_MS;
+    set({ appearanceCacheStaleAt: null });
+    return isWithinWindow;
+  },
   openUpgradeModal: () =>
     set({
       isUpgradeModalOpen: true,

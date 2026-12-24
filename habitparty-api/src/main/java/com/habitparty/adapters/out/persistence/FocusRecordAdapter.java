@@ -114,11 +114,6 @@ public class FocusRecordAdapter implements FocusRecordRepository {
   }
 
   @Override
-  public void deleteAllByTaskId(UUID taskId) {
-    repository.deleteAllByTaskId(taskId);
-  }
-
-  @Override
   public void nullifyFocusActivityId(UUID focusActivityId) {
     repository.nullifyFocusActivityId(focusActivityId);
   }
@@ -134,6 +129,15 @@ public class FocusRecordAdapter implements FocusRecordRepository {
       return;
     }
     repository.nullifyTaskIdIn(taskIds);
+  }
+
+  @Override
+  public boolean existsOverlappingProductiveRecord(
+      UUID userId, LocalDateTime startTime, LocalDateTime endTime, UUID excludedRecordId) {
+    if (userId == null || startTime == null || endTime == null) {
+      return false;
+    }
+    return repository.existsOverlappingProductiveRecord(userId, startTime, endTime, excludedRecordId);
   }
 
   @Override

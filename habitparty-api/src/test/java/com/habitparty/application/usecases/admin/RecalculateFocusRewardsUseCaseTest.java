@@ -122,7 +122,7 @@ class RecalculateFocusRewardsUseCaseTest {
   void shouldApplyUpdatesAndEvaluateAchievementsWhenDryRunIsFalse() {
     when(transactionHistoryRepository.syncFocusCompletedTimestamps()).thenReturn(2);
     when(focusRecordRepository.findDistinctProductiveUserIds()).thenReturn(List.of(userId));
-    when(userRepository.findAllByIds(List.of(userId))).thenReturn(List.of(user));
+    when(userRepository.findAllByIdsForUpdate(List.of(userId))).thenReturn(List.of(user));
     when(focusRecordRepository.findAllByUserId(userId)).thenReturn(List.of(stopwatch30));
 
     var result = useCase.execute(false);

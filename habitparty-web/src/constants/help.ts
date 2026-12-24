@@ -228,7 +228,7 @@ export const HELP_FAQS: HelpFaqItem[] = [
     category: "REWARDS",
     question: "Como funcionam as Caixas Misteriosas e os Sorteios de Pausa?",
     answer:
-      "Ao criar ou comprar um sorteio na Loja (Caixa Misteriosa no Modo Aventura ou Sorteio de Pausa no Modo Essencial), você escolhe entre 4 faixas de preço e chances: Básica (5 moedas/créditos), Premium (15 moedas/créditos), Épica (35 moedas/créditos) e Lendária (80 moedas/créditos). O prêmio sorteado vai direto para a sua Mochila ou Inventário.",
+      "Ao criar ou comprar um sorteio na Loja (Caixa Misteriosa no Modo Aventura ou Sorteio de Pausa no Modo Essencial), você escolhe entre 4 faixas de preço e chances: Básica (5 moedas/créditos), Premium (15 moedas/créditos), Épica (35 moedas/créditos) e Lendária (80 moedas/créditos). O prêmio sorteado vai direto para a sua Mochila ou Inventário. Para concorrer ao drop bônus de Artefatos (ou Marcos), a caixa precisa custar pelo menos o preço mínimo da faixa (5, 15, 35 ou 80 moedas/créditos).",
     tags: [
       "caixa misteriosa",
       "sorteio de pausa",
@@ -299,6 +299,7 @@ export const HELP_FAQS: HelpFaqItem[] = [
       "Limite por sessão (2h): Se o cronômetro ficar rodando por mais tempo, os ganhos contam no máximo até 120 minutos contínuos por sessão.",
       "Limite diário para evitar cansaço (8h): As primeiras 4h de foco do dia pagam 100%; entre 4h e 6h pagam 50%; entre 6h e 8h pagam 25%. Acima de 8h no mesmo dia, o tempo continua registrado nas métricas, mas não gera novos ganhos.",
       "Tempo de lazer não paga: Sessões com cupons da Mochila ou Inventário têm ganho zero.",
+      "Registros manuais: Até 4h por sessão, até 7 dias retroativos e sem sobreposição de horário com outro registro.",
     ],
     tags: [
       "foco",
@@ -483,7 +484,7 @@ export const HELP_FAQS: HelpFaqItem[] = [
     bullets: [
       "Desbloqueio automático: Concluindo tarefas, mantendo hábitos, focando, resgatando recompensas, abrindo sorteios ou criando Ambientes, o app libera as medalhas automaticamente com som comemorativo.",
       "Pontos de conquista: Cada medalha vale de +10 pts (Comum) a +250 pts (Lendária) e soma no seu placar de prestígio (sem interferir no saldo da Loja). Com 1.000 pts você libera 'Colecionador de Glórias'.",
-      "Marcos variados: Há medalhas para quem entrega Afazeres no prazo, completa checklists inteiros, bate metas de Foco, mantém hábitos sem recaídas, junta moedas na carteira, personaliza a Vitrine ou cria novos Ambientes. Em tarefas Difíceis, cada etapa recompensada do checklist também conta (+1) nos marcos de entrega.",
+      "Marcos variados: Há medalhas para quem entrega Afazeres no prazo, completa checklists inteiros, bate metas de Foco, mantém hábitos sem recaídas, junta moedas na carteira, personaliza a Vitrine ou cria novos Ambientes.",
       "8 conquistas secretas (???): Algumas medalhas ficam escondidas até você cumprir o desafio delas (ligadas a Hardcore, Caixas Misteriosas e horários de foco, usando o relógio local do seu dispositivo).",
     ],
     tags: [
@@ -509,6 +510,7 @@ export const HELP_FAQS: HelpFaqItem[] = [
       "Exclusão sincronizada: Ao apagar uma tarefa ou sessão de Foco, você pode optar por remover também os registros ligados a ela no Histórico.",
       "Nome original da lista: Cada registro guarda o nome da lista em que a tarefa estava ao ser concluída, mesmo se você renomear ou apagar a coluna depois.",
       "Relógio 12h ou 24h: Em Configurações > Aparência, escolha entre 24h (14:30) ou 12h (2:30 PM) — a mudança vale em todo o app.",
+      "Restrições de estorno: Não é possível estornar Caixas Misteriosas já abertas, cupons já usados parcialmente ou dívidas com trava Hardcore / Compromisso Estrito elevada.",
     ],
     tags: [
       "histórico",

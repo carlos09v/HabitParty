@@ -18,7 +18,7 @@ import {
   Zap,
 } from "lucide-react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useCallback, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -148,7 +148,6 @@ export function SidebarNotificationsPopover({
   onNavigate,
 }: SidebarNotificationsPopoverProps = {}) {
   const pathname = usePathname();
-  const router = useRouter();
   const t = useTranslations("notifications");
   const isClient = useIsClient();
   const isMobileScreen = useMediaQuery("(max-width: 639px)", false);
@@ -260,9 +259,6 @@ export function SidebarNotificationsPopover({
         ? t("socialRequestAcceptedToast")
         : t("socialRequestDeclinedToast"),
     );
-    if (pathname?.startsWith("/profile")) {
-      router.refresh();
-    }
   };
 
   return (

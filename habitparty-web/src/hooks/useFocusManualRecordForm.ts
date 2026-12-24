@@ -741,6 +741,7 @@ export function useFocusManualRecordForm({
     completedPomos: timeWindow.completedPomos,
     setCompletedPomos: timeWindow.setCompletedPomos,
     maxDate: timeWindow.maxDate,
+    maxActivityDurationMinutes: timeWindow.maxManualActivityMinutes,
     sessionDate: timeWindow.sessionDate,
     setSessionDate: timeWindow.setSessionDate,
     notes,

@@ -194,9 +194,7 @@ export function useRewardCatalogActions({
             toast.error(errorMessage || t("toasts.redeemError"));
             // Revalida o cache de recompensas apenas quando o erro indicar saldo desatualizado pós-meia-noite
             if (isStaleDebtBalanceError(errorMessage)) {
-              void revalidateRewardsCacheAction().then(() => {
-                router.refresh();
-              });
+              void revalidateRewardsCacheAction();
             }
             return false;
           }
@@ -437,9 +435,7 @@ export function useRewardCatalogActions({
           toast.error(res.error || t("toasts.payPartialError"));
           if (options?.payFull && isStaleDebtBalanceError(res.error)) {
             setDebtToPayPartial(null);
-            void revalidateRewardsCacheAction().then(() => {
-              router.refresh();
-            });
+            void revalidateRewardsCacheAction();
           }
           return false;
         }
@@ -513,7 +509,6 @@ export function useRewardCatalogActions({
       isGamified,
       isRewardRedeeming,
       locale,
-      router,
       setRewardRedeeming,
       setRewards,
       t,

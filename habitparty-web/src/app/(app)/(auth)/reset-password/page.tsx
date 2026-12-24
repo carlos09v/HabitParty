@@ -26,9 +26,9 @@ export default async function ResetPasswordPage({
     searchParams,
     getTranslations("auth.resetPassword"),
   ]);
-  const token = resolvedParams?.token;
+  const token = resolvedParams?.token?.trim();
 
-  if (!token) {
+  if (!token || token.length > 255) {
     return (
       <AuthPageShell title={t("title")}>
         <div className="rounded-xl border border-danger-500/40 bg-danger-500/10 p-6 flex flex-col items-center text-center gap-3">

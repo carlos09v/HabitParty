@@ -14,7 +14,10 @@ import { useChecklist } from "@/hooks/useChecklist";
 import { useExperienceMode } from "@/hooks/useExperienceMode";
 import type { AppLocale } from "@/i18n/config";
 import { useUserStore } from "@/store/userStore";
-import { useWorkspaceStore } from "@/store/workspaceStore";
+import {
+  clearBoardStaleIfNoPendingMoves,
+  useWorkspaceStore,
+} from "@/store/workspaceStore";
 import type {
   DailyDaysOfWeek,
   DailyRepeatMonthlyOption,
@@ -43,6 +46,10 @@ import {
   parseTaskTags,
   reconcileTaskWithServerDTO,
 } from "@/utils/taskMapper";
+import {
+  applyOptimisticTodayTaskBadgeForCreate,
+  applyOptimisticTodayTaskBadgeForUpdate,
+} from "@/utils/todayTasksBadgeSync";
 import { validateHardcoreTodo } from "@/utils/validators";
 
 export type { UseCreateTaskFormOptions };
@@ -539,6 +546,12 @@ export function useCreateTaskForm({
           if (pendingChecklistName) {
             setNewChecklistText("");
           }
+          clearBoardStaleIfNoPendingMoves();
+          applyOptimisticTodayTaskBadgeForUpdate(
+            taskToEdit,
+            syncedTask,
+            userTimeZone,
+          );
           if (checklistFailedCount > 0) {
             toast.error(t("checklistSyncError"));
           }
@@ -616,6 +629,8 @@ export function useCreateTaskForm({
               checklist: finalChecklist,
             };
 
+        clearBoardStaleIfNoPendingMoves();
+        applyOptimisticTodayTaskBadgeForCreate(mappedTask, userTimeZone);
         const typeLabel = t(`typeLabels.${taskType}`);
         if (typeof window !== "undefined") {
           window.dispatchEvent(new Event("habitparty:tasks-changed"));

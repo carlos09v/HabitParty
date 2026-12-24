@@ -65,6 +65,7 @@ let initialIdleId: number | null = null;
 let initialTimerId: ReturnType<typeof globalThis.setTimeout> | null = null;
 let tasksDebounceTimer: ReturnType<typeof globalThis.setTimeout> | null = null;
 let tasksIdleCallbackId: number | null = null;
+let pendingRefreshWhenVisible = false;
 let listenersAttached = false;
 
 function emitStoreChange(): void {
@@ -356,10 +357,18 @@ function scheduleDebouncedTasksRefresh(): void {
 
   tasksDebounceTimer = globalThis.setTimeout(() => {
     tasksDebounceTimer = null;
+    if (document.visibilityState === "hidden") {
+      pendingRefreshWhenVisible = true;
+      return;
+    }
     if ("requestIdleCallback" in window) {
       tasksIdleCallbackId = window.requestIdleCallback(
         () => {
           tasksIdleCallbackId = null;
+          if (document.visibilityState === "hidden") {
+            pendingRefreshWhenVisible = true;
+            return;
+          }
           void loadNotifications({ force: true, playAlertOnNew: false });
         },
         { timeout: 3000 },
@@ -390,7 +399,25 @@ function handleFocusTaskCompleted(): void {
 }
 
 function handleNotificationsChanged(): void {
+  if (
+    typeof document !== "undefined" &&
+    document.visibilityState === "hidden"
+  ) {
+    pendingRefreshWhenVisible = true;
+    return;
+  }
   void loadNotifications({ force: true, playAlertOnNew: false });
+}
+
+function handleVisibilityChange(): void {
+  if (
+    typeof document !== "undefined" &&
+    document.visibilityState === "visible" &&
+    pendingRefreshWhenVisible
+  ) {
+    pendingRefreshWhenVisible = false;
+    void loadNotifications({ force: true, playAlertOnNew: false });
+  }
 }
 
 function attachGlobalNotificationCoordinator(): void {
@@ -406,6 +433,7 @@ function attachGlobalNotificationCoordinator(): void {
       "habitparty:notifications-changed",
       handleNotificationsChanged,
     );
+    document.addEventListener("visibilitychange", handleVisibilityChange);
   }
 
   if (!hasScheduledInitialIdleLoad) {
@@ -441,6 +469,7 @@ function detachGlobalNotificationCoordinator(): void {
     "habitparty:notifications-changed",
     handleNotificationsChanged,
   );
+  document.removeEventListener("visibilitychange", handleVisibilityChange);
 }
 
 /**
@@ -451,6 +480,7 @@ export function clearNotificationsClientState(): void {
   latestRequestSeq += 1;
   inFlightPromise = null;
   hasScheduledInitialIdleLoad = false;
+  pendingRefreshWhenVisible = false;
   cancelScheduledNotificationWork();
   alertedIdsMemoryCache.clear();
   prunedDaysCache.clear();

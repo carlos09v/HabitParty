@@ -29,7 +29,7 @@ public class JwtAdapter implements TokenPort {
   private static final Logger log = LoggerFactory.getLogger(JwtAdapter.class);
   private static final String ISSUER = "habitparty-api";
   private static final int MIN_SECRET_BYTES = 32;
-  public static final long DEFAULT_ACCESS_TOKEN_TTL_MINUTES = 30L;
+  public static final long DEFAULT_ACCESS_TOKEN_TTL_MINUTES = 15L;
 
   @Value("${api.security.token.secret}")
   private String secret;
@@ -52,7 +52,7 @@ public class JwtAdapter implements TokenPort {
   @Autowired
   public JwtAdapter(
       @Value("${api.security.token.secret}") String secret,
-      @Value("${api.security.token.access-ttl-minutes:30}") long accessTtlMinutes,
+      @Value("${api.security.token.access-ttl-minutes:15}") long accessTtlMinutes,
       @Autowired(required = false) Clock clock) {
     this.secret = secret;
     this.accessTtlMinutes = accessTtlMinutes > 0 ? accessTtlMinutes : DEFAULT_ACCESS_TOKEN_TTL_MINUTES;
@@ -92,6 +92,7 @@ public class JwtAdapter implements TokenPort {
           .withIssuer(ISSUER)
           .withSubject(user.getId().toString())
           .withClaim("role", user.getRole().name())
+          .withClaim("tv", user.getTokenVersion())
           .withExpiresAt(genExpirationDate())
           .sign(crypto.algorithm());
     } catch (JWTCreationException exception) {
@@ -107,7 +108,9 @@ public class JwtAdapter implements TokenPort {
       UUID userId = UUID.fromString(jwt.getSubject());
       String rawRole = jwt.getClaim("role").asString();
       String normalizedRole = (rawRole != null && !rawRole.isBlank()) ? rawRole.trim() : "USER";
-      return Optional.of(new TokenPayload(userId, normalizedRole));
+      Integer tokenVersionClaim = jwt.getClaim("tv").asInt();
+      int tokenVersion = tokenVersionClaim != null ? tokenVersionClaim : 0;
+      return Optional.of(new TokenPayload(userId, normalizedRole, tokenVersion));
     } catch (JWTVerificationException | IllegalArgumentException exception) {
       return Optional.empty();
     } catch (Exception exception) {

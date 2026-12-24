@@ -336,7 +336,7 @@ class AchievementResetAndTriggerAuditTest {
     ApplicationEventPublisher eventPublisher = mock(ApplicationEventPublisher.class);
 
     when(taskPort.findById(habitId)).thenReturn(Optional.of(habit));
-    when(userPort.findById(userId)).thenReturn(Optional.of(user));
+    when(userPort.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
     when(taskPort.save(any())).thenAnswer(inv -> inv.getArgument(0));
     when(userPort.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
 

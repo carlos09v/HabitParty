@@ -275,11 +275,12 @@ export async function updateUserPasswordAction(
     // Rotaciona os cookies HTTP-only com a nova sessão emitida pelo backend
     // (todas as demais sessões/dispositivos já foram revogados no servidor)
     const rotated = data as
-      | { token?: string | null; refreshToken?: string | null }
+      | { accessToken?: string | null; refreshToken?: string | null }
       | undefined;
-    if (rotated?.token && rotated?.refreshToken) {
-      await setAuthCookies(rotated.token, rotated.refreshToken);
+    if (rotated?.accessToken && rotated?.refreshToken) {
+      await setAuthCookies(rotated.accessToken, rotated.refreshToken);
     }
+    updateTag("user");
 
     return { success: true, data: undefined };
   } catch (err) {

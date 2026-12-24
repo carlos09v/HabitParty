@@ -243,8 +243,13 @@ public abstract sealed class Task implements OwnedByUser permits Habit, Daily, T
   public void updateBaseDetails(String name, String description, TaskPriority priority,
       TaskDifficulty difficulty, List<String> tags,
       boolean isHardcoreModeEnabled, LocalDate referenceDate) {
-    if (!isHardcoreModeEnabled && this.isHardcoreOverdueLocked(referenceDate)) {
-      throw new DomainValidationException("Não é permitido desativar o modo Hardcore de uma tarefa com prazo vencido.");
+    if (this.isHardcoreOverdueLocked(referenceDate)) {
+      if (!isHardcoreModeEnabled) {
+        throw new DomainValidationException("Não é permitido desativar o modo Hardcore de uma tarefa com prazo vencido.");
+      }
+      if (difficulty != null && this.difficulty != null && difficulty.ordinal() < this.difficulty.ordinal()) {
+        throw new DomainValidationException("Não é permitido reduzir a dificuldade de uma tarefa Hardcore com prazo vencido.");
+      }
     }
     this.name = name;
     this.description = description;

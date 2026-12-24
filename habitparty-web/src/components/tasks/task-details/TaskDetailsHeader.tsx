@@ -232,11 +232,20 @@ export function TaskDetailsHeader({
             onDateChange={onDateChange}
             onEventScheduleChange={onEventScheduleChange}
             allowClear={
-              !isDateLocked && !isReadOnly && !task.isHardcoreModeEnabled
+              !isDateLocked &&
+              !isReadOnly &&
+              !completed &&
+              !task.isHardcoreModeEnabled
             }
-            disabled={isDateLocked || isReadOnly}
+            disabled={isDateLocked || isReadOnly || completed}
             disabledReason={
-              isReadOnly ? "readonly" : isDateLocked ? "hardcore" : undefined
+              isReadOnly
+                ? "readonly"
+                : isDateLocked
+                  ? "hardcore"
+                  : completed
+                    ? "completed"
+                    : undefined
             }
           />
         ) : isDaily ? (

@@ -26,7 +26,6 @@ import com.habitparty.application.usecases.boardcolumn.MoveBoardColumnUseCase;
 import com.habitparty.application.usecases.boardcolumn.ReorderBoardColumnUseCase;
 import com.habitparty.application.usecases.boardcolumn.UpdateBoardColumnUseCase;
 import com.habitparty.core.domain.entities.BoardColumn;
-import com.habitparty.infrastructure.security.AuthenticatedUser;
 
 import lombok.RequiredArgsConstructor;
 
@@ -50,8 +49,7 @@ public class BoardColumnController implements BoardColumnApi {
   @Override
   public ResponseEntity<BoardColumnResponseDTO> createBoardColumn(
       CreateBoardColumnDTO requestDTO,
-      AuthenticatedUser usuarioLogado) {
-    UUID userId = usuarioLogado.id();
+      UUID userId) {
     var command = new CreateBoardColumnCommand(
         requestDTO.workspaceId(),
         requestDTO.name(),
@@ -67,8 +65,7 @@ public class BoardColumnController implements BoardColumnApi {
   @Override
   public ResponseEntity<Void> deleteBoardColumn(
       UUID id,
-      AuthenticatedUser usuarioLogado) {
-    UUID userId = usuarioLogado.id();
+      UUID userId) {
     deleteBoardColumnUseCase.execute(id, userId);
 
     return ResponseEntity.noContent().build();
@@ -78,8 +75,7 @@ public class BoardColumnController implements BoardColumnApi {
   public ResponseEntity<Void> updateOrderIndex(
       UUID workspaceId,
       List<UpdateBoardColumnOrderDTO> newOrderList,
-      AuthenticatedUser usuarioLogado) {
-    UUID userId = usuarioLogado.id();
+      UUID userId) {
     List<BoardColumnOrderCommand> orderCommands = newOrderList.stream()
         .map(dto -> new BoardColumnOrderCommand(dto.board_column_id(), dto.newIndex()))
         .toList();
@@ -92,8 +88,7 @@ public class BoardColumnController implements BoardColumnApi {
   public ResponseEntity<BoardColumnResponseDTO> update(
       UUID boardColumnId,
       UpdateBoardColumnDTO dto,
-      AuthenticatedUser usuarioLogado) {
-    UUID userId = usuarioLogado.id();
+      UUID userId) {
     var command = new com.habitparty.application.usecases.boardcolumn.UpdateBoardColumnCommand(
         dto.name(),
         dto.icon(),
@@ -108,8 +103,7 @@ public class BoardColumnController implements BoardColumnApi {
   public ResponseEntity<BoardColumnResponseDTO> moveToWorkspace(
       UUID boardColumnId,
       MoveBoardColumnDTO dto,
-      AuthenticatedUser usuarioLogado) {
-    UUID userId = usuarioLogado.id();
+      UUID userId) {
     var command = new MoveBoardColumnCommand(dto.targetWorkspaceId());
     BoardColumn moved = moveBoardColumnUseCase.execute(boardColumnId, command, userId);
     return ResponseEntity.ok(BoardColumnResponseDTO.fromDomain(moved));
@@ -118,8 +112,7 @@ public class BoardColumnController implements BoardColumnApi {
   @Override
   public ResponseEntity<List<BoardColumnSummaryDTO>> getColumnListByWorkspaceId(
       UUID workspaceId,
-      AuthenticatedUser usuarioLogado) {
-    UUID userId = usuarioLogado.id();
+      UUID userId) {
     if (dailyResetUseCase != null) {
       dailyResetUseCase.resetUserIfDue(userId);
     }
@@ -133,9 +126,9 @@ public class BoardColumnController implements BoardColumnApi {
 
   @Override
   public ResponseEntity<List<BoardColumnOptionResponseDTO>> getAllUserColumnOptions(
-      AuthenticatedUser usuarioLogado) {
+      UUID userId) {
     List<BoardColumnOptionResponseDTO> options = listUserBoardColumnOptionsUseCase
-        .execute(usuarioLogado.id())
+        .execute(userId)
         .stream()
         .map(opt -> new BoardColumnOptionResponseDTO(
             opt.id(),

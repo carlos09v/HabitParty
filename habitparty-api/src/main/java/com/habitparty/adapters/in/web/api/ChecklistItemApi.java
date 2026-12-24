@@ -3,12 +3,11 @@ package com.habitparty.adapters.in.web.api;
 import java.util.UUID;
 
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import com.habitparty.adapters.in.web.dtos.request.CreateChecklistItemDTO;
 import com.habitparty.adapters.in.web.dtos.response.ChecklistItemResponseDTO;
-import com.habitparty.infrastructure.security.AuthenticatedUser;
+import com.habitparty.infrastructure.security.CurrentUserId;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -23,7 +22,7 @@ public interface ChecklistItemApi {
     @PostMapping("/{taskId}/checklists")
     ResponseEntity<ChecklistItemResponseDTO> addItem(
         @PathVariable UUID taskId,
-        @Parameter(hidden = true) @AuthenticationPrincipal AuthenticatedUser userIdLogado,
+        @Parameter(hidden = true) @CurrentUserId UUID userId,
         @RequestBody @Valid CreateChecklistItemDTO dto
     );
 
@@ -31,7 +30,7 @@ public interface ChecklistItemApi {
     @PutMapping("/checklists/{itemId}")
     ResponseEntity<ChecklistItemResponseDTO> updateItem(
         @PathVariable UUID itemId,
-        @Parameter(hidden = true) @AuthenticationPrincipal AuthenticatedUser userIdLogado,
+        @Parameter(hidden = true) @CurrentUserId UUID userId,
         @RequestBody @Valid CreateChecklistItemDTO dto
     );
 
@@ -39,13 +38,13 @@ public interface ChecklistItemApi {
     @PatchMapping("/checklists/{itemId}/toggle")
     ResponseEntity<ChecklistItemResponseDTO> toggleItem(
         @PathVariable UUID itemId,
-        @Parameter(hidden = true) @AuthenticationPrincipal AuthenticatedUser userIdLogado
+        @Parameter(hidden = true) @CurrentUserId UUID userId
     );
 
     @Operation(summary = "Excluir Item do Checklist", description = "Remove um item de checklist.")
     @DeleteMapping("/checklists/{itemId}")
     ResponseEntity<Void> deleteItem(
         @PathVariable UUID itemId,
-        @Parameter(hidden = true) @AuthenticationPrincipal AuthenticatedUser userIdLogado
+        @Parameter(hidden = true) @CurrentUserId UUID userId
     );
 }

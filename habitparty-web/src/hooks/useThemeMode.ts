@@ -75,5 +75,6 @@ export function useThemeMode() {
     setTheme,
     toggleTheme,
     mounted,
+    hydrated,
   };
 }

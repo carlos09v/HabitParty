@@ -5,6 +5,7 @@ import { triggerMidnightRolloverAction } from "@/actions/taskActions";
 import { useCurrentDayKey } from "@/hooks/useCurrentDayKey";
 import { useLatestRef } from "@/hooks/useLatestRef";
 import { subscribeMinuteTicker } from "@/hooks/useMinuteTicker";
+import { clearBoardStaleIfNoPendingMoves } from "@/store/workspaceStore";
 
 const MAX_ROLLOVER_RETRY_ATTEMPTS = 5;
 const RETRY_BACKOFF_MS = [60_000, 120_000, 240_000, 480_000, 900_000] as const;
@@ -45,6 +46,7 @@ function triggerSharedMidnightRollover(
   void triggerMidnightRolloverAction()
     .then((res) => {
       if (res?.success !== false) {
+        clearBoardStaleIfNoPendingMoves();
         lastCompletedRolloverKey = rolloverKey;
         if (pendingRetryRolloverKey === rolloverKey) {
           pendingRetryRolloverKey = null;

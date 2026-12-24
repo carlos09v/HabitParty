@@ -1,33 +1,17 @@
 package com.habitparty.adapters.out.persistence.mappers;
 
-import org.springframework.stereotype.Component;
+import org.mapstruct.Mapper;
+import org.mapstruct.ReportingPolicy;
 
 import com.habitparty.adapters.out.persistence.entities.ProfileHighlightJpaEntity;
 import com.habitparty.core.domain.entities.achievement.ProfileHighlight;
 
-@Component
-public class ProfileHighlightMapper {
+@Mapper(
+    componentModel = "spring",
+    unmappedTargetPolicy = ReportingPolicy.IGNORE)
+public interface ProfileHighlightMapper {
 
-  public ProfileHighlightJpaEntity toEntity(ProfileHighlight domain) {
-    return ProfileHighlightJpaEntity.builder()
-        .id(domain.getId())
-        .userId(domain.getUserId())
-        .displayOrder(domain.getDisplayOrder())
-        .highlightType(domain.getHighlightType())
-        .referenceId(domain.getReferenceId().orElse(null))
-        .highlightKey(domain.getHighlightKey().orElse(null))
-        .createdAt(domain.getCreatedAt())
-        .build();
-  }
+  ProfileHighlightJpaEntity toEntity(ProfileHighlight domain);
 
-  public ProfileHighlight toDomain(ProfileHighlightJpaEntity entity) {
-    return new ProfileHighlight(
-        entity.getId(),
-        entity.getUserId(),
-        entity.getDisplayOrder(),
-        entity.getHighlightType(),
-        entity.getReferenceId(),
-        entity.getHighlightKey(),
-        entity.getCreatedAt());
-  }
+  ProfileHighlight toDomain(ProfileHighlightJpaEntity entity);
 }

@@ -40,7 +40,7 @@ O pacote `core/domain` **NÃO PODE** conter nenhuma tecnologia de infraestrutura
 - Toda comunicação com o banco de dados deve ser feita mapeando uma entidade de domínio pura para uma entidade JPA através de um Mapper no Adapter.
 
 ## Ciclo de Vida dos Tokens (Access & Refresh):
-  - **Access Token:** JWT de vida curta (ex: 15min) assinado via HMAC-SHA256. Deve ser enviado no header `Authorization: Bearer <token>` em todas as requisições protegidas. A API valida a assinatura de forma Stateless (não bate no banco).
+  - **Access Token:** JWT de vida curta (ex: 15min) assinado via HMAC-SHA256. Deve ser enviado no header `Authorization: Bearer <token>` em todas as requisições protegidas. A API valida a assinatura e confere `role` e `tokenVersion` via `UserAuthStatePort` com cache local curto (Caffeine, 30s) para revogação imediata de JWT sem consultar o banco em toda requisição.
   - **Refresh Token:** UUID de vida longa (ex: 7 dias) gerado no momento do login e persistido na tabela `refresh_tokens` associado ao usuário. 
   - **Mecânica de Renovação:** Quando o Access Token expira (Erro 401), o cliente deve chamar a rota `POST /auth/refresh` enviando o Refresh Token. O sistema deve validar no banco se o token existe, não expirou e não foi revogado (`revoked = false`), para então emitir um novo par de tokens.
   - **Logout:** A rota de logout deve invalidar o Refresh Token ativo no banco de dados, forçando um novo login com credenciais quando o Access Token atual expirar.
@@ -92,7 +92,6 @@ A IA deve assumir as seguintes regras matemáticas rígidas para geração de l�
 - Fácil: +5 XP
 - Médio: +15 XP
 - Difícil: +30 XP
-- Muito Difícil: +75 XP
 
 **Curva de Evolução de Níveis (`UserLevel`):**
 - `NOVICE`: 0 XP
@@ -113,6 +112,8 @@ A IA deve assumir e gerar configurações baseadas nestas portas padrão:
 - PostgreSQL: `5432`
 - API Spring Boot: `8080`
 - Cache local: Caffeine em memória (sem container Redis obrigatório no `docker-compose.yml` atual; caso adote Redis no futuro para multi-réplica, porta padrão `6379`)
+- **Topologia atual (single-replica):** API executa em réplica única com cache local Caffeine e armazenamento de uploads em disco local (`/app/uploads`).
+- **Autenticação & Contratos:** Access JWT com TTL padrão de **15 min** (rotação via Refresh Token); controllers usam `@CurrentUserId UUID userId` (fail-closed 401).
 
 ---
 

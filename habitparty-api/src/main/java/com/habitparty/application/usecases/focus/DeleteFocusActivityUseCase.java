@@ -81,6 +81,10 @@ public class DeleteFocusActivityUseCase {
     activity.validateOwnership(userIdLogado);
 
     if (deleteHistory) {
+      // Adquire lock exclusivo no usuário ANTES de ler registros de foco para evitar L1 cache stale / TOCTOU
+      if (userPort != null) {
+        userPort.findByIdForUpdate(userIdLogado);
+      }
       List<FocusRecord> activityRecords = focusRecordPort.findAllByFocusActivityId(activityId);
       if (activityRecords != null && !activityRecords.isEmpty()) {
         boolean hasLockedTaskRecord = activityRecords.stream()

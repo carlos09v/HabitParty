@@ -28,6 +28,8 @@ COPY src/ ./src/
 RUN ./mvnw clean package -DskipTests -B
 
 # Stage 4: Production runner (minimal, non-root, hardened, glibc para controle previsível de RSS na JVM)
+# Nota: em produção, fixe digests @sha256:... das imagens base após validação no CI/CD.
+# Topologia atual: single-replica (Caffeine local + disco local em /app/uploads; sem Redis/S3).
 FROM eclipse-temurin:25-jre-noble AS production
 WORKDIR /app
 
@@ -47,7 +49,7 @@ RUN chmod +x /app/entrypoint.sh
 
 EXPOSE 8080
 
-HEALTHCHECK --interval=30s --timeout=3s --retries=3 \
-  CMD curl -fsS http://localhost:8080/health > /dev/null || exit 1
+HEALTHCHECK --interval=30s --timeout=3s --start-period=45s --retries=3 \
+  CMD curl -fsS http://localhost:8080/actuator/health/readiness > /dev/null || exit 1
 
 ENTRYPOINT ["/app/entrypoint.sh"]

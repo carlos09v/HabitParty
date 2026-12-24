@@ -74,6 +74,7 @@ export function FilterBar({
               onChange={(e) => search.onChange(e.target.value)}
               placeholder={search.placeholder || t("searchDefaultPlaceholder")}
               aria-label={search.placeholder || t("searchDefaultPlaceholder")}
+              maxLength={search.maxLength}
               autoCorrect="off"
               autoCapitalize="none"
               spellCheck={false}

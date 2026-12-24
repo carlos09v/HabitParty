@@ -23,7 +23,6 @@ import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
-import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.request.async.AsyncRequestNotUsableException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
@@ -37,6 +36,7 @@ import com.habitparty.adapters.in.web.api.RewardApi;
 import com.habitparty.adapters.in.web.api.TaskApi;
 import com.habitparty.adapters.in.web.dtos.request.CreateRewardDTO;
 import com.habitparty.adapters.in.web.dtos.request.CreateUserDTO;
+import com.habitparty.adapters.in.web.dtos.request.MysteryBoxLootItemRequestDTO;
 import com.habitparty.adapters.in.web.dtos.request.UpdateFocusActivityOrderDTO;
 import com.habitparty.adapters.in.web.dtos.request.UpdateTaskOrderDTO;
 import com.habitparty.adapters.in.web.dtos.response.ErrorResponseDTO;
@@ -68,7 +68,6 @@ import jakarta.validation.Validator;
 import jakarta.validation.constraints.Size;
 
 @SpringBootTest
-@ActiveProfiles("test")
 class Phase6WebContractsAndValidationTest {
 
   private final GlobalExceptionHandler handler = new GlobalExceptionHandler();
@@ -177,8 +176,8 @@ class Phase6WebContractsAndValidationTest {
         List.of("1", "2", "3", "4", "5", "6"), RewardType.SINGLE_USE, RewardPackageLevel.NONE, null, null);
     assertFalse(validator.validate(tooManyTags).isEmpty());
 
-    List<MysteryBoxLootItem> elevenLoot = java.util.stream.IntStream.range(0, 11)
-        .mapToObj(i -> new MysteryBoxLootItem("Item " + i, "gift", 10))
+    List<MysteryBoxLootItemRequestDTO> elevenLoot = java.util.stream.IntStream.range(0, 11)
+        .mapToObj(i -> new MysteryBoxLootItemRequestDTO("Item " + i, "gift", 10, null, null))
         .toList();
     CreateRewardDTO tooManyLoot = new CreateRewardDTO(
         "Caixa", "gift", null, new BigDecimal("50.00"), RewardCategory.NONE,

@@ -100,6 +100,9 @@ class CreateFocusRecordUseCaseTest {
   @BeforeEach
   void setUp() {
     useCase.setTaskPort(taskPort);
+    useCase.setClock(java.time.Clock.fixed(
+        java.time.Instant.parse("2026-10-17T02:00:00Z"),
+        ZoneOffset.UTC));
     userId = UUID.randomUUID();
     activityId = UUID.randomUUID();
     inventoryItemId = UUID.randomUUID();
@@ -587,7 +590,7 @@ class CreateFocusRecordUseCaseTest {
   @Test
   @DisplayName("Registro retroativo deve consultar minutos acumulados na data da sessão para cálculo de diminishing returns")
   void shouldEvaluateDailyCapAgainstSessionTargetDateRatherThanToday() {
-    LocalDate retroDate = LocalDate.of(2026, 9, 10);
+    LocalDate retroDate = LocalDate.of(2026, 10, 14);
     LocalDateTime start = retroDate.atTime(10, 0);
     LocalDateTime end = retroDate.atTime(10, 30);
 

@@ -11,8 +11,9 @@ import {
   Sun,
   Zap,
 } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import type { ReactNode } from "react";
+import { type ReactNode, startTransition, useEffect } from "react";
 import { toast } from "sonner";
 import { APP_ACTION_VIP } from "@/components/ui/appActionStyles";
 import {
@@ -220,15 +221,26 @@ export function ThemeSettings({
   initialIsPremium = false,
 }: ThemeSettingsProps = {}) {
   const t = useTranslations("settings.theme");
-  const { theme: storeTheme, setTheme, mounted } = useThemeMode();
+  const router = useRouter();
+  const { theme: storeTheme, setTheme, mounted, hydrated } = useThemeMode();
   const storeIsPremium = useUserStore((s) => s.is_Premium);
   const storeHasUser = useUserStore((s) => Boolean(s.user));
   const openUpgradeModal = useUIStore((s) => s.openUpgradeModal);
 
-  const theme: ThemeId = mounted
+  useEffect(() => {
+    if (useUIStore.getState().consumeAppearanceCacheStale()) {
+      startTransition(() => {
+        router.refresh();
+      });
+    }
+  }, [router]);
+
+  const isClientReady = mounted || hydrated;
+  const theme: ThemeId = isClientReady
     ? storeTheme
     : (initialTheme ?? DEFAULT_THEME_ID);
-  const isPremium = mounted && storeHasUser ? storeIsPremium : initialIsPremium;
+  const isPremium =
+    isClientReady && storeHasUser ? storeIsPremium : initialIsPremium;
 
   const handleSelectTheme = (themeId: ThemeId) => {
     const def = getThemeDefinition(themeId);

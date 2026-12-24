@@ -49,6 +49,17 @@ public final class FocusRewardCalculator {
     }
   }
 
+  private static BaseReward scaleProportional(BaseReward base, long numerator, long denominator) {
+    if (numerator <= 0L || denominator <= 0L || numerator >= denominator) {
+      return base;
+    }
+    BigDecimal num = BigDecimal.valueOf(numerator);
+    BigDecimal den = BigDecimal.valueOf(denominator);
+    return new BaseReward(
+        base.xpTimes30().multiply(num).divide(den, 6, RoundingMode.HALF_UP),
+        base.coinsTimes30().multiply(num).divide(den, 6, RoundingMode.HALF_UP));
+  }
+
   private static BaseReward calculateStopwatchBase(int minutes) {
     BigDecimal mins = BigDecimal.valueOf(minutes);
     return new BaseReward(mins.multiply(SEVEN), mins.multiply(STOPWATCH_COINS_PER_30));
@@ -107,16 +118,32 @@ public final class FocusRewardCalculator {
       long configuredPomoMinutesLong = pomoTargetMinutes != null && pomoTargetMinutes > 0
           ? (long) completedPomos * pomoTargetMinutes
           : -1L;
-      if (configuredPomoMinutesLong > 0 && effectiveMinutes > configuredPomoMinutesLong) {
-        // Mantém os ciclos Pomodoros travados na duração configurada e recompensa o excedente como Cronômetro Livre
-        int configuredPomoMinutes = (int) configuredPomoMinutesLong;
-        int overtimeMinutes = effectiveMinutes - configuredPomoMinutes;
-        BaseReward pomoPart = calculatePomoCycleBase(pomoTargetMinutes, completedPomos, configuredPomoMinutes);
-        BaseReward overtimePart = calculateStopwatchBase(overtimeMinutes);
-        baseReward = pomoPart.add(overtimePart);
+      if (configuredPomoMinutesLong > 0 && durationMinutes >= configuredPomoMinutesLong) {
+        if (effectiveMinutes > configuredPomoMinutesLong) {
+          // Mantém os ciclos Pomodoros travados na duração configurada e recompensa o excedente como Cronômetro Livre
+          int configuredPomoMinutes = (int) configuredPomoMinutesLong;
+          int overtimeMinutes = effectiveMinutes - configuredPomoMinutes;
+          BaseReward pomoPart = calculatePomoCycleBase(pomoTargetMinutes, completedPomos, configuredPomoMinutes);
+          BaseReward overtimePart = calculateStopwatchBase(overtimeMinutes);
+          baseReward = pomoPart.add(overtimePart);
+        } else {
+          BaseReward fullConfigured = calculatePomoCycleBase(
+              pomoTargetMinutes, completedPomos, (int) Math.min(Integer.MAX_VALUE, configuredPomoMinutesLong));
+          if (effectiveMinutes < configuredPomoMinutesLong) {
+            baseReward = scaleProportional(fullConfigured, effectiveMinutes, configuredPomoMinutesLong);
+          } else {
+            baseReward = fullConfigured;
+          }
+        }
       } else {
-        int minutesPerPomo = effectiveMinutes / completedPomos;
-        baseReward = calculatePomoCycleBase(minutesPerPomo, completedPomos, effectiveMinutes);
+        // Usa a duração real da sessão para classificar o tier do ciclo e evita queda de prêmio acima de 120m
+        int actualMinutesPerPomo = durationMinutes / completedPomos;
+        BaseReward fullSessionBase = calculatePomoCycleBase(actualMinutesPerPomo, completedPomos, durationMinutes);
+        if (durationMinutes > effectiveMinutes) {
+          baseReward = scaleProportional(fullSessionBase, effectiveMinutes, durationMinutes);
+        } else {
+          baseReward = fullSessionBase;
+        }
       }
     } else if (type == FocusRecordType.POMO) {
       // Pomodoro com tempo válido >= 10m mas sem ciclo concluído formalmente

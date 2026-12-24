@@ -82,9 +82,14 @@ public final class GlobalStreakSupport {
       return;
     }
 
-    if (user.getCurrentStreak() > 0
-        && !hasQualifiedYesterday(user.getId(), userZone, today, transactionPort, focusRecordPort)) {
-      user.expireStreakForDate(today);
+    if (user.getCurrentStreak() > 0) {
+      if (!hasQualifiedYesterday(user.getId(), userZone, today, transactionPort, focusRecordPort)) {
+        user.expireStreakForDate(today);
+      } else {
+        // Usuário legado (lastStreakDate == null && currentStreak > 0) com ontem verificado:
+        // ancora lastStreakDate em ontem para preservar e incrementar N -> N + 1.
+        user.setLastStreakDate(today.minusDays(1));
+      }
     }
     user.incrementStreakForDate(today);
   }
@@ -113,7 +118,7 @@ public final class GlobalStreakSupport {
       ZoneId userZone = zoneByUserId.getOrDefault(userId, fallbackZone);
       LocalDateTime userCutoff = minLocalDate.atTime(LocalTime.MIN)
           .atZone(userZone)
-          .withZoneSameInstant(ZoneId.systemDefault())
+          .withZoneSameInstant(fallbackZone)
           .toLocalDateTime();
       cutoffByUserId.put(userId, userCutoff);
       if (earliestCutoff == null || userCutoff.isBefore(earliestCutoff)) {
@@ -153,7 +158,7 @@ public final class GlobalStreakSupport {
         }
         ZoneId userZone = zoneByUserId.getOrDefault(tx.userId(), fallbackZone);
         LocalDate localDate = tx.createdAt()
-            .atZone(ZoneId.systemDefault())
+            .atZone(fallbackZone)
             .withZoneSameInstant(userZone)
             .toLocalDate();
         if (!localDate.isBefore(minDate)) {
@@ -177,7 +182,7 @@ public final class GlobalStreakSupport {
         }
         ZoneId userZone = zoneByUserId.getOrDefault(session.userId(), fallbackZone);
         LocalDate localDate = session.endTime()
-            .atZone(ZoneId.systemDefault())
+            .atZone(fallbackZone)
             .withZoneSameInstant(userZone)
             .toLocalDate();
         if (!localDate.isBefore(minDate)) {

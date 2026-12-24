@@ -8,6 +8,7 @@ import { HistoryWelcomeCard } from "@/components/history/HistoryWelcomeCard";
 import { PageWrapper } from "@/components/layout/PageWrapper";
 import { Pagination } from "@/components/ui/Pagination";
 import { RetryRefreshButton } from "@/components/ui/RetryRefreshButton";
+import { TransientErrorCacheGuard } from "@/components/ui/TransientErrorCacheGuard";
 import { ExperienceModeFallbackProvider } from "@/hooks/useExperienceMode";
 import type { AppLocale } from "@/i18n/config";
 import { ScopedIntlProvider } from "@/i18n/ScopedIntlProvider";
@@ -120,6 +121,10 @@ export default async function HistoryPage({ searchParams }: HistoryPageProps) {
         mode={resolveExperienceMode(currentUser.experienceMode)}
       >
         <PageWrapper className="p-3.5 sm:p-4 md:px-5 md:py-4 gap-3.5 sm:gap-4">
+          <TransientErrorCacheGuard
+            routeKey={buildHistoryHref("/history", query)}
+            hasError={historyResult.error}
+          />
           <div className="flex flex-col gap-3.5 sm:gap-4 w-full max-w-6xl mx-auto pb-4 lg:pb-1">
             {/* Welcome Card com totais reais do período filtrado (oculto quando há erro para não exibir KPIs zerados falsos) */}
             {!historyResult.error && (

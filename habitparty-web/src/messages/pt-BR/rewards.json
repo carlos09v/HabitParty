@@ -520,6 +520,8 @@
     "initialQueuePartialError": "Recompensa criada, mas {failedCount} {failedCount, plural, one {item inicial falhou} other {itens iniciais falharam}} ao salvar na lista.",
     "titlePlaceholderMysteryBoxProductivity": "Ex: Roleta de Pausa da Tarde, Sorteio de Descanso...",
     "suggestedPriceByRarityProductivity": "(Preço sugerido por faixa)",
+    "mysteryBoxMinArtifactPriceWarning": "Abaixo de {minPrice} moedas, esta caixa não concorre ao drop bônus de Artefatos.",
+    "mysteryBoxMinArtifactPriceWarningProductivity": "Abaixo de {minPrice} créditos, este sorteio não concorre ao bônus de Marcos.",
     "mysteryLootPreviewLabelProductivity": "Prêmios configurados neste sorteio",
     "mysteryCustomizeLootCtaProductivity": "Personalizar na aba 2",
     "mysteryTabsAriaProductivity": "Etapas do Sorteio de Pausa",
@@ -757,11 +759,14 @@
     "priceInCredits": "Custo em Créditos:",
     "creditsUnit": "créditos",
     "bonusArtifactLabel": "Chance bônus de Artefato",
-    "bonusArtifactLabelProductivity": "Chance bônus de Marco"
+    "bonusArtifactLabelProductivity": "Chance bônus de Marco",
+    "bonusArtifactInactiveLabel": "Inativo (< {minPrice} moedas)",
+    "bonusArtifactInactiveLabelProductivity": "Inativo (< {minPrice} créditos)"
   },
   "hook": {
     "titleRequired": "O título da recompensa é obrigatório.",
     "invalidPrice": "O preço deve ser um valor válido maior que zero.",
+    "invalidPriceBounds": "O preço deve ser de pelo menos 0,01, com até 8 dígitos inteiros e 2 casas decimais.",
     "hardcorePriceCannotDecrease": "No Modo Hardcore, não é permitido reduzir o valor base da dívida.",
     "mysteryBoxPackageRequired": "Caixa Misteriosa precisa de um nível de pacote selecionado.",
     "updateError": "Erro ao atualizar recompensa no servidor.",

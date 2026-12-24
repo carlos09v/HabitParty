@@ -79,17 +79,6 @@ public interface TaskJpaRepository extends JpaRepository<TaskJpaEntity, UUID> {
 
   @Query("""
       SELECT t FROM TodoJpaEntity t
-      WHERE t.isHardcoreModeEnabled = true
-        AND t.status = 'PENDING'
-        AND t.dueDate < :today
-        AND t.isPenaltyApplied = false
-        AND t.claimedEffortUnits = 0
-        AND t.claimedXp = 0
-      """)
-  List<TodoJpaEntity> findOverdueHardcoreTodos(@Param("today") LocalDate today);
-
-  @Query("""
-      SELECT t FROM TodoJpaEntity t
       WHERE t.userId IN :userIds
         AND t.isHardcoreModeEnabled = true
         AND t.status = 'PENDING'
@@ -111,8 +100,25 @@ public interface TaskJpaRepository extends JpaRepository<TaskJpaEntity, UUID> {
         AND t.reminderAt IS NOT NULL
         AND t.reminderAt <= :now
         AND (t.dueDate IS NULL OR t.dueDate >= :today)
+      ORDER BY t.reminderAt ASC, t.id ASC
       """)
   List<TodoJpaEntity> findPendingEmailReminders(@Param("now") LocalDateTime now, @Param("today") LocalDate today);
+
+  @Query("""
+      SELECT t FROM TodoJpaEntity t
+      WHERE t.status = 'PENDING'
+        AND t.sendEmailReminder = true
+        AND t.emailReminderSent = false
+        AND t.reminderAttempts < 3
+        AND t.reminderAt IS NOT NULL
+        AND t.reminderAt <= :now
+        AND (t.dueDate IS NULL OR t.dueDate >= :today)
+      ORDER BY t.reminderAt ASC, t.id ASC
+      """)
+  List<TodoJpaEntity> findPendingEmailReminders(
+      @Param("now") LocalDateTime now,
+      @Param("today") LocalDate today,
+      Pageable pageable);
 
   @Query("""
       SELECT COUNT(t) FROM TodoJpaEntity t
@@ -195,7 +201,7 @@ public interface TaskJpaRepository extends JpaRepository<TaskJpaEntity, UUID> {
   void resetHabitMetricsByUserId(@Param("userId") UUID userId);
 
   @Modifying(flushAutomatically = true, clearAutomatically = true)
-  @Query("UPDATE DailyJpaEntity d SET d.currentStreak = 0, d.highestStreak = 0, d.lastCompletedAt = null WHERE d.id IN (SELECT t.id FROM TaskJpaEntity t WHERE t.userId = :userId)")
+  @Query("UPDATE DailyJpaEntity d SET d.currentStreak = 0, d.highestStreak = 0, d.highestStreakPreviouslyAchieved = false, d.previousStreakBeforeBreak = 0, d.streakBrokenOnDate = null, d.lastCompletedAt = null WHERE d.id IN (SELECT t.id FROM TaskJpaEntity t WHERE t.userId = :userId)")
   void resetDailyMetricsByUserId(@Param("userId") UUID userId);
 
   @Query("""
@@ -204,7 +210,7 @@ public interface TaskJpaRepository extends JpaRepository<TaskJpaEntity, UUID> {
       JOIN BoardColumnJpaEntity c ON t.boardColumnId = c.id
       JOIN WorkspaceJpaEntity w ON c.workspaceId = w.id
       WHERE t.userId = :userId
-        AND (LOWER(t.name) LIKE :pattern ESCAPE '\\' OR LOWER(t.description) LIKE :pattern ESCAPE '\\')
+        AND (LOWER(t.name) LIKE :pattern ESCAPE '\\' OR LOWER(COALESCE(t.description, '')) LIKE :pattern ESCAPE '\\')
       GROUP BY w.id, w.name, w.createdAt
       ORDER BY w.createdAt ASC
       """)
@@ -252,4 +258,22 @@ public interface TaskJpaRepository extends JpaRepository<TaskJpaEntity, UUID> {
   List<Object[]> findTodayTaskProgressProjections(
       @Param("userId") UUID userId,
       @Param("today") LocalDate today);
+
+  @Query("""
+      SELECT t.taskType, t.status, t.dueDate,
+             d.startDate, d.repeatType, d.repeatEvery, d.daysOfWeek, d.monthlyOption, d.lastCompletedAt
+      FROM TaskJpaEntity t
+      JOIN BoardColumnJpaEntity c ON t.boardColumnId = c.id
+      LEFT JOIN DailyJpaEntity d ON d.id = t.id
+      WHERE t.userId = :userId
+        AND c.workspaceId IN :workspaceIds
+        AND (
+          (t.taskType = com.habitparty.core.domain.enums.task.TaskType.TODO AND t.dueDate = :today)
+          OR t.taskType = com.habitparty.core.domain.enums.task.TaskType.DAILY
+        )
+      """)
+  List<Object[]> findTodayTaskProgressProjectionsByWorkspaceIds(
+      @Param("userId") UUID userId,
+      @Param("today") LocalDate today,
+      @Param("workspaceIds") Collection<UUID> workspaceIds);
 }

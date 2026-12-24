@@ -78,18 +78,23 @@ public class UpdateTaskUseCase {
     ZoneId userZone = loadedUser != null ? loadedUser.resolveZoneId(clock.getZone()) : clock.getZone();
     LocalDate today = loadedUser != null ? loadedUser.resolveLocalDate(clock) : LocalDate.now(clock);
 
+    boolean effectiveHardcore = command.isHardcoreModeEnabled() != null
+        ? command.isHardcoreModeEnabled()
+        : task.isHardcoreModeEnabled();
+
     // Integridade de estatísticas em tarefas já concluídas:
     // impede alternar Hardcore (usado no estorno de totalHardcoreTasksCompleted).
     if (task.getStatus() == TaskStatus.COMPLETED && (task instanceof Daily || task instanceof Todo)) {
-      if (command.isHardcoreModeEnabled() != task.isHardcoreModeEnabled()) {
+      if (effectiveHardcore != task.isHardcoreModeEnabled()) {
         throw new DomainValidationException(
             "Não é possível alterar o modo Hardcore de uma tarefa já concluída. Desmarque ou reabra a tarefa antes de editar.");
       }
     }
 
     // Validação específica para Todo no modo Hardcore antes da atualização
+    boolean enablingHardcoreOnTodo = false;
     if (task instanceof Todo t) {
-      if (command.isHardcoreModeEnabled()) {
+      if (effectiveHardcore) {
         LocalDate effectiveDueDate = command.dueDate() != null ? command.dueDate() : t.getDueDate().orElse(null);
         if (effectiveDueDate == null) {
           throw new DomainValidationException("Afazeres no modo Hardcore exigem uma data de vencimento.");
@@ -97,13 +102,26 @@ public class UpdateTaskUseCase {
         if (!t.isHardcoreModeEnabled() && effectiveDueDate.isBefore(today)) {
           throw new DomainValidationException("Não é permitido ativar o modo Hardcore com data no passado.");
         }
+        enablingHardcoreOnTodo = !t.isHardcoreModeEnabled();
       }
+    }
+
+    // Ao ativar Hardcore em um Todo vencido (não-Hardcore) estendendo o dueDate,
+    // atualiza os detalhes do Todo ANTES de ativar isHardcoreModeEnabled em updateBaseDetails.
+    if (enablingHardcoreOnTodo && task instanceof Todo todoEnablingHardcore) {
+      applyTodoDetailsUpdate(todoEnablingHardcore, command, loadedUser, userIdLogado, today, userZone);
+      task.updateBaseDetails(
+          command.name(), command.description(), command.priority(),
+          command.difficulty(), command.tags(), effectiveHardcore,
+          today
+      );
+      return port.save(task);
     }
 
     // 2. Atualiza os campos comuns
     task.updateBaseDetails(
         command.name(), command.description(), command.priority(), 
-        command.difficulty(), command.tags(), command.isHardcoreModeEnabled(),
+        command.difficulty(), command.tags(), effectiveHardcore,
         today
     );
 
@@ -115,41 +133,49 @@ public class UpdateTaskUseCase {
         d.updateDailyDetails(command.startDate(), command.repeatType(), safeRepeat,
             command.daysOfWeek(), command.monthlyOption(), today);
       }
-      case Todo t -> {
-        boolean isEventSchedule = TodoSchedulePolicy.isEventSchedule(
-            command.isAllDay(), command.startTime(), command.dueEndTime());
-        TodoSchedulePolicy.assertEventScheduleAllowed(loadedUser, isEventSchedule);
-
-        LocalDate effectiveDueDate = TodoSchedulePolicy.resolveEffectiveDueDate(
-            command.dueDate(), command.dueTime(), isEventSchedule, today);
-
-        TodoReminderType effectiveReminderType =
-            effectiveDueDate != null ? command.reminderType() : TodoReminderType.NONE;
-        boolean hasEffectiveReminder = effectiveDueDate != null
-            && effectiveReminderType != null
-            && effectiveReminderType != TodoReminderType.NONE;
-        Boolean effectiveSendEmailReminder = hasEffectiveReminder
-            ? command.sendEmailReminder()
-            : Boolean.FALSE;
-
-        if (Boolean.TRUE.equals(effectiveSendEmailReminder)) {
-          boolean wasAlreadyActive = t.isSendEmailReminder() && !t.isEmailReminderSent();
-          if (!wasAlreadyActive) {
-            TodoSchedulePolicy.validateEmailReminderQuotas(
-                loadedUser, userIdLogado, today, userZone, port, emailLogPort);
-          }
-        }
-
-        LocalDateTime newReminderAt = Todo.calculateReminderTime(
-            effectiveDueDate, effectiveReminderType, command.customReminderAt());
-        t.updateTodoDetails(
-            effectiveDueDate, command.dueTime(), effectiveReminderType, newReminderAt, effectiveSendEmailReminder, today);
-        TodoSchedulePolicy.applyEventSchedule(
-            t, command.startTime(), command.dueEndTime(), command.isAllDay(), today, true);
-      }
+      case Todo t -> applyTodoDetailsUpdate(t, command, loadedUser, userIdLogado, today, userZone);
     }
 
     Task savedTask = port.save(task);
     return savedTask;
+  }
+
+  private void applyTodoDetailsUpdate(
+      Todo t,
+      UpdateTaskCommand command,
+      User loadedUser,
+      UUID userIdLogado,
+      LocalDate today,
+      ZoneId userZone) {
+    boolean isEventSchedule = TodoSchedulePolicy.isEventSchedule(
+        command.isAllDay(), command.startTime(), command.dueEndTime());
+    TodoSchedulePolicy.assertEventScheduleAllowed(loadedUser, isEventSchedule);
+
+    LocalDate effectiveDueDate = TodoSchedulePolicy.resolveEffectiveDueDate(
+        command.dueDate(), command.dueTime(), isEventSchedule, today);
+
+    TodoReminderType effectiveReminderType =
+        effectiveDueDate != null ? command.reminderType() : TodoReminderType.NONE;
+    boolean hasEffectiveReminder = effectiveDueDate != null
+        && effectiveReminderType != null
+        && effectiveReminderType != TodoReminderType.NONE;
+    Boolean effectiveSendEmailReminder = hasEffectiveReminder
+        ? command.sendEmailReminder()
+        : Boolean.FALSE;
+
+    if (Boolean.TRUE.equals(effectiveSendEmailReminder)) {
+      boolean wasAlreadyActive = t.isSendEmailReminder() && !t.isEmailReminderSent();
+      if (!wasAlreadyActive) {
+        TodoSchedulePolicy.validateEmailReminderQuotas(
+            loadedUser, userIdLogado, today, userZone, port, emailLogPort);
+      }
+    }
+
+    LocalDateTime newReminderAt = Todo.calculateReminderTime(
+        effectiveDueDate, effectiveReminderType, command.customReminderAt());
+    t.updateTodoDetails(
+        effectiveDueDate, command.dueTime(), effectiveReminderType, newReminderAt, effectiveSendEmailReminder, today);
+    TodoSchedulePolicy.applyEventSchedule(
+        t, command.startTime(), command.dueEndTime(), command.isAllDay(), today, true);
   }
 }

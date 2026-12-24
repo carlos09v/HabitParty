@@ -45,6 +45,8 @@ export function TodoFields({ form }: TodoFieldsProps) {
   const isOverdueHardcoreLocked = Boolean(
     isEditing && isTaskHardcoreLocked(taskToEdit, new Date(), user?.timezone),
   );
+  const isCompletedLocked = Boolean(isEditing && taskToEdit?.completed);
+  const isDueDateLocked = isOverdueHardcoreLocked || isCompletedLocked;
 
   return (
     <div className="flex flex-col gap-3.5 animate-in fade-in duration-150">
@@ -59,7 +61,7 @@ export function TodoFields({ form }: TodoFieldsProps) {
             : t("dueDateLabel")
         }
         value={dueDate}
-        disabled={isPending || isOverdueHardcoreLocked}
+        disabled={isPending || isDueDateLocked}
         onChange={setDueDate}
         placeholder={
           isHardcore
@@ -70,13 +72,15 @@ export function TodoFields({ form }: TodoFieldsProps) {
         }
         compact
         required={isHardcore}
-        allowClear={!isOverdueHardcoreLocked && !isHardcore}
+        allowClear={!isDueDateLocked && !isHardcore}
         hint={
           isOverdueHardcoreLocked
             ? isGamified
               ? t("dueDateFrozenHint")
               : t("dueDateStrictFrozenHint")
-            : undefined
+            : isCompletedLocked
+              ? t("dueDateCompletedHint")
+              : undefined
         }
         enableTime
         timeValue={dueTime}

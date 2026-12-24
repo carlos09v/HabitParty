@@ -1,7 +1,6 @@
 package com.habitparty.adapters.out.persistence.repository;
 
 import java.time.Instant;
-import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -16,7 +15,6 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import com.habitparty.adapters.out.persistence.entities.UserJpaEntity;
-import com.habitparty.core.domain.enums.TransactionType;
 import com.habitparty.core.domain.enums.UserRole;
 
 import jakarta.persistence.LockModeType;
@@ -181,22 +179,6 @@ public interface UserJpaRepository extends JpaRepository<UserJpaEntity, UUID> {
       @Param("emailVerified") Boolean emailVerified,
       Pageable pageable);
 
-  @EntityGraph(attributePaths = {"stats", "subscription", "preferences"})
-  @Query("""
-      SELECT u FROM UserJpaEntity u
-      JOIN u.stats st
-      WHERE st.currentStreak > 0
-        AND NOT EXISTS (
-          SELECT 1 FROM TransactionHistoryJpaEntity t
-          WHERE t.userId = u.id
-            AND t.transactionType IN :completedTypes
-            AND t.createdAt >= :since
-        )
-      """)
-  List<UserJpaEntity> findUsersWithExpiredStreak(
-      @Param("completedTypes") Collection<TransactionType> completedTypes,
-      @Param("since") LocalDateTime since);
-
   @Query("""
       SELECT u.id FROM UserJpaEntity u
       WHERE u.nextDailyResetAt IS NULL OR u.nextDailyResetAt <= :nowUtc
@@ -252,6 +234,14 @@ public interface UserJpaRepository extends JpaRepository<UserJpaEntity, UUID> {
 
   @Query("SELECT u.timezone FROM UserJpaEntity u WHERE u.id = :id")
   Optional<String> findTimezoneById(@Param("id") UUID id);
+
+  interface UserAuthStateProjection {
+    UserRole getRole();
+    int getTokenVersion();
+  }
+
+  @Query("SELECT u.role AS role, u.tokenVersion AS tokenVersion FROM UserJpaEntity u WHERE u.id = :id")
+  Optional<UserAuthStateProjection> findAuthStateById(@Param("id") UUID id);
 
   @Query("""
       SELECT CASE

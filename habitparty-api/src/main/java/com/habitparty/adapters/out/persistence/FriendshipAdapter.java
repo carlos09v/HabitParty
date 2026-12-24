@@ -67,30 +67,6 @@ public class FriendshipAdapter implements FriendshipRepository {
   }
 
   @Override
-  public List<Friendship> findIncomingPendingByUserId(UUID userId) {
-    return repository.findByAddresseeIdAndStatusOrderByCreatedAtDesc(userId, FriendshipStatus.PENDING)
-        .stream()
-        .map(mapper::toDomain)
-        .toList();
-  }
-
-  @Override
-  public List<Friendship> findOutgoingPendingByUserId(UUID userId) {
-    return repository.findByRequesterIdAndStatusOrderByCreatedAtDesc(userId, FriendshipStatus.PENDING)
-        .stream()
-        .map(mapper::toDomain)
-        .toList();
-  }
-
-  @Override
-  public List<Friendship> findBlockedByBlockerId(UUID blockerId) {
-    return repository.findByRequesterIdAndStatusOrderByRespondedAtDesc(blockerId, FriendshipStatus.BLOCKED)
-        .stream()
-        .map(mapper::toDomain)
-        .toList();
-  }
-
-  @Override
   public List<UUID> findAcceptedFriendIds(UUID userId) {
     return findAcceptedByUserId(userId).stream()
         .map(friendship -> friendship.otherUserId(userId))

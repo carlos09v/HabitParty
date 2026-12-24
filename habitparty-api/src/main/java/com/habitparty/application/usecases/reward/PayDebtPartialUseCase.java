@@ -127,7 +127,7 @@ public class PayDebtPartialUseCase {
     }
 
     // 4. Registra recibo no Histórico (DEBT_PAID com valor base, juros pagos e saldo restante)
-    LocalDateTime nowLocal = LocalDateTime.ofInstant(clock.instant(), ZoneId.systemDefault());
+    LocalDateTime nowLocal = LocalDateTime.ofInstant(clock.instant(), clock.getZone());
     TransactionHistory transaction = DebtTransactionSupport.buildDebtPaidTransaction(
         userIdLogado,
         reward,

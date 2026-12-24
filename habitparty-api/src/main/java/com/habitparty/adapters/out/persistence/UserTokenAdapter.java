@@ -41,9 +41,16 @@ public class UserTokenAdapter implements UserTokenRepository {
       return Optional.empty();
     }
     String hashed = UserToken.hashToken(token.trim());
-    return repository.findByTokenAndTokenType(hashed, tokenType)
-        .or(() -> repository.findByTokenAndTokenType(token.trim(), tokenType))
-        .map(mapper::toDomain);
+    return repository.findByTokenAndTokenType(hashed, tokenType).map(mapper::toDomain);
+  }
+
+  @Override
+  public Optional<UserToken> findByTokenAndTypeForUpdate(String token, UserTokenType tokenType) {
+    if (token == null || token.isBlank()) {
+      return Optional.empty();
+    }
+    String hashed = UserToken.hashToken(token.trim());
+    return repository.findByTokenAndTokenTypeForUpdate(hashed, tokenType).map(mapper::toDomain);
   }
 
   @Override

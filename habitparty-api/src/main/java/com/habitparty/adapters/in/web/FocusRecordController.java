@@ -24,7 +24,6 @@ import com.habitparty.application.usecases.focus.GetUserFocusRecordsUseCase;
 import com.habitparty.application.usecases.focus.UpdateFocusRecordCommand;
 import com.habitparty.application.usecases.focus.UpdateFocusRecordUseCase;
 import com.habitparty.application.usecases.user.UserTimeResolver;
-import com.habitparty.infrastructure.security.AuthenticatedUser;
 
 import lombok.RequiredArgsConstructor;
 
@@ -43,8 +42,8 @@ public class FocusRecordController implements FocusRecordApi {
   @Override
   public ResponseEntity<FocusSummaryResponseDTO> getSummary(
       UUID activityId,
-      AuthenticatedUser usuarioLogado) {
-    var result = getSummaryUseCase.execute(usuarioLogado.id(), activityId);
+      UUID userId) {
+    var result = getSummaryUseCase.execute(userId, activityId);
     return ResponseEntity.ok(FocusSummaryResponseDTO.fromResult(result));
   }
 
@@ -55,11 +54,11 @@ public class FocusRecordController implements FocusRecordApi {
       String scope,
       LocalDate date,
       UUID activityId,
-      AuthenticatedUser usuarioLogado) {
+      UUID userId) {
 
-    ZoneId userZone = userTimeResolver.resolveZone(usuarioLogado.id());
+    ZoneId userZone = userTimeResolver.resolveZone(userId);
     Page<FocusRecordResponseDTO> response = getUserRecordsUseCase
-        .execute(usuarioLogado.id(), page, size, scope, date, activityId, userZone)
+        .execute(userId, page, size, scope, date, activityId, userZone)
         .map(record -> FocusRecordResponseDTO.fromDomain(record, userZone));
     return ResponseEntity.ok(response);
   }
@@ -68,10 +67,10 @@ public class FocusRecordController implements FocusRecordApi {
   public ResponseEntity<Page<FocusRecordResponseDTO>> getByActivity(
       UUID activityId,
       int page,
-      AuthenticatedUser usuarioLogado) {
+      UUID userId) {
 
-    ZoneId userZone = userTimeResolver.resolveZone(usuarioLogado.id());
-    Page<FocusRecordResponseDTO> response = getByActivityUseCase.execute(usuarioLogado.id(), activityId, page)
+    ZoneId userZone = userTimeResolver.resolveZone(userId);
+    Page<FocusRecordResponseDTO> response = getByActivityUseCase.execute(userId, activityId, page)
         .map(record -> FocusRecordResponseDTO.fromDomain(record, userZone));
     return ResponseEntity.ok(response);
   }
@@ -81,10 +80,10 @@ public class FocusRecordController implements FocusRecordApi {
       UUID taskId,
       int page,
       int size,
-      AuthenticatedUser usuarioLogado) {
+      UUID userId) {
 
-    ZoneId userZone = userTimeResolver.resolveZone(usuarioLogado.id());
-    Page<FocusRecordResponseDTO> response = getByTaskUseCase.execute(usuarioLogado.id(), taskId, page, size)
+    ZoneId userZone = userTimeResolver.resolveZone(userId);
+    Page<FocusRecordResponseDTO> response = getByTaskUseCase.execute(userId, taskId, page, size)
         .map(record -> FocusRecordResponseDTO.fromDomain(record, userZone));
     return ResponseEntity.ok(response);
   }
@@ -92,7 +91,7 @@ public class FocusRecordController implements FocusRecordApi {
   @Override
   public ResponseEntity<FocusRecordResponseDTO> create(
       CreateFocusRecordDTO request,
-      AuthenticatedUser usuarioLogado) {
+      UUID userId) {
 
     var command = new CreateFocusRecordCommand(
         request.focusActivityId(),
@@ -107,8 +106,8 @@ public class FocusRecordController implements FocusRecordApi {
         Boolean.TRUE.equals(request.autoConsumeOnDepletion()),
         Boolean.TRUE.equals(request.anchorToServerTime())
     );
-    var record = createUseCase.execute(usuarioLogado.id(), command);
-    ZoneId userZone = userTimeResolver.resolveZone(usuarioLogado.id());
+    var record = createUseCase.execute(userId, command);
+    ZoneId userZone = userTimeResolver.resolveZone(userId);
     return ResponseEntity.status(HttpStatus.CREATED).body(FocusRecordResponseDTO.fromDomain(record, userZone));
   }
 
@@ -117,7 +116,7 @@ public class FocusRecordController implements FocusRecordApi {
       UUID recordId,
       UpdateFocusRecordDTO request,
       boolean confirmPartialReversal,
-      AuthenticatedUser usuarioLogado) {
+      UUID userId) {
 
     var command = new UpdateFocusRecordCommand(
         request.focusActivityId(),
@@ -130,8 +129,8 @@ public class FocusRecordController implements FocusRecordApi {
         request.completedPomos(),
         request.pomoTargetMinutes(),
         Boolean.TRUE.equals(request.autoConsumeOnDepletion()));
-    var record = updateUseCase.execute(usuarioLogado.id(), recordId, command, confirmPartialReversal);
-    ZoneId userZone = userTimeResolver.resolveZone(usuarioLogado.id());
+    var record = updateUseCase.execute(userId, recordId, command, confirmPartialReversal);
+    ZoneId userZone = userTimeResolver.resolveZone(userId);
     return ResponseEntity.ok(FocusRecordResponseDTO.fromDomain(record, userZone));
   }
 
@@ -140,9 +139,9 @@ public class FocusRecordController implements FocusRecordApi {
       UUID recordId,
       boolean deleteHistory,
       boolean confirmPartialReversal,
-      AuthenticatedUser usuarioLogado) {
+      UUID userId) {
 
-    deleteUseCase.execute(usuarioLogado.id(), recordId, deleteHistory, confirmPartialReversal);
+    deleteUseCase.execute(userId, recordId, deleteHistory, confirmPartialReversal);
     return ResponseEntity.noContent().build();
   }
 }

@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.UUID;
 
 import org.springframework.http.ResponseEntity;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -28,8 +29,12 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Size;
 
 @RequestMapping("/friends")
+@Validated
 @Tag(name = "Social & Amizades", description = "Rede de amigos, códigos de convite, solicitações e notificações sociais")
 @SecurityRequirement(name = "bearerAuth")
 public interface FriendshipApi {
@@ -43,7 +48,7 @@ public interface FriendshipApi {
   @Operation(summary = "Buscar usuários", description = "Busca outros usuários por @username, nome ou código de amigo exato (HP-XXXXXX).")
   ResponseEntity<List<SearchSocialUserResponseDTO>> searchUsers(
       @Parameter(hidden = true) @CurrentUserId UUID userId,
-      @RequestParam("q") String query);
+      @RequestParam("q") @Size(max = 100, message = "A busca deve ter no máximo 100 caracteres.") String query);
 
   @PostMapping("/requests")
   @Operation(summary = "Enviar solicitação de amizade", description = "Envia um pedido de amizade por username ou código de amigo, respeitando a política de privacidade do destinatário.")
@@ -74,7 +79,7 @@ public interface FriendshipApi {
   @Operation(summary = "Listar notificações sociais", description = "Retorna notificações recentes de pedidos de amizade, aceites e marcos de amigos.")
   ResponseEntity<SocialNotificationsFeedResponseDTO> listNotifications(
       @Parameter(hidden = true) @CurrentUserId UUID userId,
-      @RequestParam(name = "limit", defaultValue = "20") int limit,
+      @RequestParam(name = "limit", defaultValue = "20") @Min(1) @Max(50) int limit,
       @RequestParam(name = "unseenOnly", defaultValue = "false") boolean unseenOnly);
 
   @PostMapping("/notifications/seen")

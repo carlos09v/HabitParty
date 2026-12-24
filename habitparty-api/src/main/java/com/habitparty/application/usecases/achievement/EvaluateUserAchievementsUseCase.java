@@ -200,11 +200,21 @@ public class EvaluateUserAchievementsUseCase {
     List<UserAchievement> allUnlocks = existingUnlocks;
     if (!newlyUnlockedRecords.isEmpty()) {
       List<UserAchievement> savedNew = userAchievementPort.saveAll(newlyUnlockedRecords);
-      allUnlocks = new ArrayList<>(existingUnlocks.size() + newlyUnlockedRecords.size());
-      allUnlocks.addAll(existingUnlocks);
-      allUnlocks.addAll(savedNew.isEmpty() ? newlyUnlockedRecords : savedNew);
+      List<UserAchievement> effectiveSavedNew = savedNew != null ? savedNew : List.of();
+      Set<UUID> savedAchievementIds = effectiveSavedNew.stream()
+          .map(UserAchievement::getAchievementId)
+          .collect(Collectors.toSet());
 
-      if (socialMilestoneNotifier != null) {
+      // Somente retorna e notifica conquistas realmente inseridas por esta execução (anti-duplicidade em corrida)
+      newlyUnlockedAchievements = newlyUnlockedAchievements.stream()
+          .filter(a -> savedAchievementIds.contains(a.getId()))
+          .toList();
+
+      allUnlocks = new ArrayList<>(existingUnlocks.size() + effectiveSavedNew.size());
+      allUnlocks.addAll(existingUnlocks);
+      allUnlocks.addAll(effectiveSavedNew);
+
+      if (socialMilestoneNotifier != null && !newlyUnlockedAchievements.isEmpty()) {
         for (Achievement unlocked : newlyUnlockedAchievements) {
           try {
             socialMilestoneNotifier.notifyAchievementUnlocked(user.getId(), unlocked);

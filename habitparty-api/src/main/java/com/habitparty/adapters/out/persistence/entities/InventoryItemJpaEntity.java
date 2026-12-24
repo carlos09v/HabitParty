@@ -98,6 +98,9 @@ public class InventoryItemJpaEntity extends BaseUuidJpaEntity {
   @Column(name = "original_duration_seconds")
   private Integer originalDurationSeconds;
 
+  @Column(name = "opened_from_mystery_box", nullable = false, columnDefinition = "boolean default false")
+  private boolean openedFromMysteryBox;
+
   @Version
   @Setter(AccessLevel.NONE)
   @Column(name = "version", nullable = false, columnDefinition = "bigint default 0")

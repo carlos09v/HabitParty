@@ -88,6 +88,7 @@ public class User {
   private Instant timezoneUpdatedAt;
   private LocalDate lastDailyResetDate;
   private Instant nextDailyResetAt;
+  private int tokenVersion = 0;
   private LocalDateTime createdAt;
 
   // Social & Privacidade (v1.4)
@@ -433,6 +434,26 @@ public class User {
 
   public void revokeOnPaymentFailure(SubscriptionStatus targetStatus) {
     subscription.revokeOnPaymentFailure(targetStatus);
+  }
+
+  public Instant getLastStripeEventCreatedAt() {
+    return subscription.getLastStripeEventCreatedAt();
+  }
+
+  public void setLastStripeEventCreatedAt(Instant lastStripeEventCreatedAt) {
+    subscription.setLastStripeEventCreatedAt(lastStripeEventCreatedAt);
+  }
+
+  public int getTokenVersion() {
+    return tokenVersion;
+  }
+
+  public void setTokenVersion(int tokenVersion) {
+    this.tokenVersion = Math.max(0, tokenVersion);
+  }
+
+  public void incrementTokenVersion() {
+    this.tokenVersion += 1;
   }
 
   public void addCoins(BigDecimal amount) {

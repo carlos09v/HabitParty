@@ -100,10 +100,10 @@ export function StoreInitializer({
   workspaces = [],
   activeWorkspaceId = null,
   user = null,
-  lastTaskCompletionAt = null,
-  todayFocusMinutes = 0,
-  todayTasksCompleted = 0,
-  todayTasksTotal = 0,
+  lastTaskCompletionAt,
+  todayFocusMinutes,
+  todayTasksCompleted,
+  todayTasksTotal,
 }: StoreInitializerProps) {
   const tFocusStore = useTranslations("focus.store");
   const tFocusNotifications = useTranslations("focus.notifications");
@@ -263,36 +263,66 @@ export function StoreInitializer({
     const currentStoreUser = currentState.user;
     const isDifferentUser = currentStoreUser?.id !== user.id;
     const { todayStr, completed: taskCompletedToday } = hasTaskCompletionToday(
-      lastTaskCompletionAt,
+      lastTaskCompletionAt ?? null,
       user.timezone,
     );
-    const normalizedFocusMinutes = Math.max(0, Math.round(todayFocusMinutes));
-    const hasServerFocusUpdate =
-      prevServerFocusMinutesRef.current === null ||
-      prevServerFocusMinutesRef.current !== normalizedFocusMinutes;
-    prevServerFocusMinutesRef.current = normalizedFocusMinutes;
+    const hasServerLastCompletionData = lastTaskCompletionAt !== undefined;
+    const isDayOrUserRollover =
+      isDifferentUser || currentState.todayMetricsDate !== todayStr;
 
-    const normalizedTasksCompleted = Math.max(
-      0,
-      Math.round(todayTasksCompleted),
-    );
-    const normalizedTasksTotal = Math.max(0, Math.round(todayTasksTotal));
-    const serverTasksKey = `${todayStr}:${normalizedTasksCompleted}/${normalizedTasksTotal}`;
+    const hasServerFocusData = typeof todayFocusMinutes === "number";
+    const normalizedFocusMinutes = hasServerFocusData
+      ? Math.max(0, Math.round(todayFocusMinutes))
+      : undefined;
+    const hasServerFocusUpdate =
+      normalizedFocusMinutes !== undefined &&
+      (prevServerFocusMinutesRef.current === null ||
+        prevServerFocusMinutesRef.current !== normalizedFocusMinutes);
+    if (normalizedFocusMinutes !== undefined) {
+      prevServerFocusMinutesRef.current = normalizedFocusMinutes;
+    } else if (isDifferentUser) {
+      prevServerFocusMinutesRef.current = null;
+    }
+
+    const hasServerTasksProgressData =
+      typeof todayTasksCompleted === "number" &&
+      typeof todayTasksTotal === "number";
+    const normalizedTasksCompleted = hasServerTasksProgressData
+      ? Math.max(0, Math.round(todayTasksCompleted))
+      : undefined;
+    const normalizedTasksTotal = hasServerTasksProgressData
+      ? Math.max(0, Math.round(todayTasksTotal))
+      : undefined;
+    const serverTasksKey =
+      normalizedTasksCompleted !== undefined &&
+      normalizedTasksTotal !== undefined
+        ? `${todayStr}:${normalizedTasksCompleted}/${normalizedTasksTotal}`
+        : null;
     const hasServerTasksProgressUpdate =
-      prevServerTasksProgressRef.current === null ||
-      prevServerTasksProgressRef.current !== serverTasksKey;
-    prevServerTasksProgressRef.current = serverTasksKey;
+      serverTasksKey !== null &&
+      (prevServerTasksProgressRef.current === null ||
+        prevServerTasksProgressRef.current !== serverTasksKey);
+    if (serverTasksKey !== null) {
+      prevServerTasksProgressRef.current = serverTasksKey;
+    } else if (isDifferentUser) {
+      prevServerTasksProgressRef.current = null;
+    }
 
     const mergedFocusMinutes =
-      isDifferentUser ||
-      currentState.todayMetricsDate !== todayStr ||
-      hasServerFocusUpdate
-        ? normalizedFocusMinutes
-        : Math.max(currentState.todayFocusMinutes, normalizedFocusMinutes);
-    const mergedTaskCompleted =
-      !isDifferentUser && currentState.todayMetricsDate === todayStr
+      normalizedFocusMinutes !== undefined
+        ? isDayOrUserRollover || hasServerFocusUpdate
+          ? normalizedFocusMinutes
+          : Math.max(currentState.todayFocusMinutes, normalizedFocusMinutes)
+        : isDayOrUserRollover
+          ? 0
+          : currentState.todayFocusMinutes;
+    const mergedTaskCompleted = !isDayOrUserRollover
+      ? hasServerLastCompletionData
         ? currentState.todayTaskCompleted || taskCompletedToday
-        : taskCompletedToday;
+        : currentState.todayTaskCompleted
+      : hasServerLastCompletionData
+        ? taskCompletedToday
+        : false;
     const isEffectiveStreakSecuredToday =
       mergedTaskCompleted ||
       mergedFocusMinutes >= FOCUS_REWARD_RULES.MIN_DAILY_STREAK_FOCUS_MINUTES;
@@ -448,14 +478,21 @@ export function StoreInitializer({
       currentUiState.hydrateUiStyleState(allowedUiStyle, true);
     }
 
+    const shouldUpdateTasksProgressInStore = isDayOrUserRollover
+      ? true
+      : hasServerTasksProgressUpdate &&
+        normalizedTasksCompleted !== undefined &&
+        normalizedTasksTotal !== undefined &&
+        (currentState.todayTasksCompleted !== normalizedTasksCompleted ||
+          currentState.todayTasksTotal !== normalizedTasksTotal);
+    const nextTasksCompleted = normalizedTasksCompleted ?? 0;
+    const nextTasksTotal = normalizedTasksTotal ?? 0;
     const shouldSyncMetrics =
       currentState.todayMetricsDate !== todayStr ||
       currentState.todayTaskCompleted !== mergedTaskCompleted ||
       currentState.todayFocusMinutes !== mergedFocusMinutes ||
       nextSecuredDate !== currentState.lastStreakSecuredDate ||
-      (hasServerTasksProgressUpdate &&
-        (currentState.todayTasksCompleted !== normalizedTasksCompleted ||
-          currentState.todayTasksTotal !== normalizedTasksTotal));
+      shouldUpdateTasksProgressInStore;
 
     if (shouldSyncUser) {
       if (
@@ -488,12 +525,10 @@ export function StoreInitializer({
               todayTaskCompleted: mergedTaskCompleted,
               todayFocusMinutes: mergedFocusMinutes,
               lastStreakSecuredDate: nextSecuredDate,
-              ...(isDifferentUser ||
-              currentState.todayMetricsDate !== todayStr ||
-              hasServerTasksProgressUpdate
+              ...(shouldUpdateTasksProgressInStore
                 ? {
-                    todayTasksCompleted: normalizedTasksCompleted,
-                    todayTasksTotal: normalizedTasksTotal,
+                    todayTasksCompleted: nextTasksCompleted,
+                    todayTasksTotal: nextTasksTotal,
                   }
                 : {}),
             }
@@ -505,12 +540,10 @@ export function StoreInitializer({
         todayTaskCompleted: mergedTaskCompleted,
         todayFocusMinutes: mergedFocusMinutes,
         lastStreakSecuredDate: nextSecuredDate,
-        ...(isDifferentUser ||
-        currentState.todayMetricsDate !== todayStr ||
-        hasServerTasksProgressUpdate
+        ...(shouldUpdateTasksProgressInStore
           ? {
-              todayTasksCompleted: normalizedTasksCompleted,
-              todayTasksTotal: normalizedTasksTotal,
+              todayTasksCompleted: nextTasksCompleted,
+              todayTasksTotal: nextTasksTotal,
             }
           : {}),
       });
