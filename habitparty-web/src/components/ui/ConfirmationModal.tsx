@@ -97,7 +97,7 @@ export function ConfirmationModal({
   confirmText,
   cancelText,
   variant = "danger",
-  size = "md",
+  size = "sm",
   isLoading = false,
   disableActions = false,
   confirmDisabled = false,
@@ -140,7 +140,7 @@ export function ConfirmationModal({
     <BaseModal
       isOpen={isOpen}
       onClose={onClose}
-      maxWidth={size === "sm" ? "max-w-sm" : "max-w-md"}
+      size={size}
       borderColor={variantStyle.borderColor}
       containerClassName={containerClassName}
       preventClose={isLoading || disableActions}
@@ -149,7 +149,7 @@ export function ConfirmationModal({
       title={<span className="text-neutral-50 tracking-tight">{title}</span>}
       description={subtitle}
     >
-      <div className="flex flex-col gap-4 pt-3 border-t border-neutral-700/65 dark:border-white/10">
+      <div className="flex flex-col gap-4">
         <div className="text-body-s text-neutral-300 leading-relaxed [&_strong]:font-semibold [&_strong]:text-neutral-100">
           {description}
         </div>

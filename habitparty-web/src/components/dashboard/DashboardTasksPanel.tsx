@@ -48,6 +48,7 @@ import {
 import { shouldIgnoreGlobalShortcut } from "@/utils/keyboardShortcuts";
 import { soundEffects } from "@/utils/soundEffects";
 import { computeTagTaskCounts, extractAvailableTagOptions } from "@/utils/tags";
+import { awaitTaskAutoSaves } from "@/utils/taskAutoSaveQueue";
 import {
   buildQuickCreateTaskPayload,
   enrichTaskWithColumnWorkspace,
@@ -598,6 +599,7 @@ export function DashboardTasksPanel({
 
       const targetTitle = targetColumn.name || t("defaultList");
       const movePromise = (async () => {
+        await awaitTaskAutoSaves(task.id);
         const res = await persistTaskMoveUpdates([
           {
             taskId: task.id,

@@ -162,6 +162,7 @@ export function FocusStageTargetSelectorModal({
     <BaseModal
       isOpen={isOpen}
       onClose={onClose}
+      size="md"
       title={
         onlyActivities
           ? t("linkActivityModalTitle")
@@ -190,7 +191,7 @@ export function FocusStageTargetSelectorModal({
         )
       }
     >
-      <div className="flex flex-col gap-3 mt-1">
+      <div className="flex flex-col gap-3">
         {/* Abas: Atividades vs Tarefas vs Mochila (ocultadas quando o modal é exclusivo) */}
         {!isFilteredMode && (
           <div

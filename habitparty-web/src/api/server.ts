@@ -1253,14 +1253,16 @@ function createMutableAuthFetch(options: {
         });
       }
 
-      if (response.status === 401 && options.redirectOnInvalid) {
+      if (response.status === 401) {
         await response.body?.cancel().catch(() => {});
         try {
           await clearAuthCookies();
         } catch {
           // Ignora fora de contexto mutável
         }
-        redirect(buildSessionExpiredSignInUrl());
+        if (options.redirectOnInvalid) {
+          redirect(buildSessionExpiredSignInUrl());
+        }
       }
       return response;
     }

@@ -3,57 +3,76 @@
 import { useEffect, useRef } from "react";
 import { parseRetryAfterMs } from "@/api/jwtUtils";
 import { redirectToSessionExpiredSignIn } from "@/utils/authRedirect";
+import { broadcastAuthRefreshed, subscribeAuthSync } from "@/utils/authSync";
 
 const MIN_RECHECK_INTERVAL_MS = 60_000; // 1 min entre verificações oportunistas
 const PROACTIVE_LEAD_MS = 3 * 60_000; // Renova ~3 min antes do vencimento do JWT
 const MIN_TIMER_DELAY_MS = 30_000;
 const INITIAL_EXPIRED_RETRY_DELAY_MS = 15_000; // Retry rápido (15s) se o JWT já expirou ao retomar a aba
 const TRANSIENT_BACKOFF_MS = 2 * 60_000;
-const FALLBACK_IDLE_CHECK_MS = 12 * 60_000; // Fallback caso expiresAt não seja informado (JWT 15 min)
+const FALLBACK_IDLE_CHECK_MS = 12 * 60_000; // Fallback caso expiresInMs não seja informado (JWT 15 min)
 
 interface SessionCheckPayload {
   authenticated?: boolean;
   refreshed?: boolean;
   transient?: boolean;
   retryAfterMs?: number;
-  expiresAt?: number | null;
+  expiresInMs?: number | null;
 }
 
 interface SessionKeepAliveProps {
-  /** Timestamp Unix (ms) de expiração do access token lido no SSR para evitar fetch de boot desnecessário. */
-  initialExpiresAt?: number | null;
+  /** Tempo restante (ms) do access token medido no SSR para evitar fetch de boot e clock skew. */
+  initialExpiresInMs?: number | null;
 }
 
 /**
  * Mantém a sessão autenticada saudável enquanto a aba permanece aberta por longos períodos
  * (ex.: Timer de Foco, Dashboard aberto o dia inteiro ou retorno após horas inativo).
  *
- * - Quando `initialExpiresAt` é fornecido pelo SSR e ainda há margem confortável, agenda o
- *   timer proativo diretamente sem disparar uma requisição de boot para `/api/auth/session`.
- * - Ao retomar a aba (`visibilitychange`, `focus`, `online`), verifica/renova silenciosamente.
- * - Se a sessão realmente expirou/foi revogada (HTTP 401), redireciona suavemente para `/signIn`
- *   antes que o usuário tente executar uma ação e receba erro.
- * - Falhas transitórias (offline, 503, 429 ou `transient: true`) aplicam backoff sem deslogar.
+ * - Usa `expiresInMs` relativo (convertido localmente em `Date.now() + expiresInMs`), tornando o
+ *   agendamento imune a diferenças de relógio entre navegador e servidor.
+ * - Ao retomar a aba (`visibilitychange`, `focus`, `online`), verifica/renova silenciosamente e
+ *   sempre preserva o timer proativo mesmo quando o retorno ocorre dentro da janela de throttle (60s).
+ * - Sincroniza renovações e logouts/expirações entre abas via `BroadcastChannel` (com fallback `storage`).
+ * - Só redireciona para `/signIn` em HTTP 401 (sessão efetivamente expirada/revogada); falhas
+ *   transitórias (offline, 409, 429, 503) aplicam backoff sem deslogar.
  */
 export function SessionKeepAlive({
-  initialExpiresAt = null,
+  initialExpiresInMs = null,
 }: SessionKeepAliveProps) {
   const inFlightRef = useRef(false);
   const lastCheckAtRef = useRef(0);
-  const expiresAtRef = useRef<number | null>(initialExpiresAt);
+  const deadlineRef = useRef<number | null>(null);
+  const lastInitialExpiresInMsRef = useRef<number | null>(null);
   const transientFailuresRef = useRef(0);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const bootTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     let disposed = false;
 
     if (
-      typeof initialExpiresAt === "number" &&
-      Number.isFinite(initialExpiresAt) &&
-      (expiresAtRef.current === null || initialExpiresAt > expiresAtRef.current)
+      typeof initialExpiresInMs === "number" &&
+      Number.isFinite(initialExpiresInMs) &&
+      (deadlineRef.current === null ||
+        lastInitialExpiresInMsRef.current !== initialExpiresInMs)
     ) {
-      expiresAtRef.current = initialExpiresAt;
+      const candidateDeadline = Date.now() + Math.max(0, initialExpiresInMs);
+      if (
+        deadlineRef.current === null ||
+        candidateDeadline > deadlineRef.current + 1_000
+      ) {
+        deadlineRef.current = candidateDeadline;
+      }
+      lastInitialExpiresInMsRef.current = initialExpiresInMs;
     }
+
+    const clearBootTimer = () => {
+      if (bootTimerRef.current !== null) {
+        clearTimeout(bootTimerRef.current);
+        bootTimerRef.current = null;
+      }
+    };
 
     const clearScheduledTimer = () => {
       if (timerRef.current !== null) {
@@ -62,30 +81,34 @@ export function SessionKeepAlive({
       }
     };
 
-    const scheduleNextCheck = (expiresAtMs: number | null) => {
+    const scheduleNextCheck = (deadlineMs: number | null) => {
+      clearBootTimer();
       clearScheduledTimer();
       if (disposed || document.visibilityState !== "visible") {
         return;
       }
       const delayMs =
-        typeof expiresAtMs === "number" && Number.isFinite(expiresAtMs)
+        typeof deadlineMs === "number" && Number.isFinite(deadlineMs)
           ? Math.max(
               MIN_TIMER_DELAY_MS,
-              expiresAtMs - Date.now() - PROACTIVE_LEAD_MS,
+              deadlineMs - Date.now() - PROACTIVE_LEAD_MS,
             )
           : FALLBACK_IDLE_CHECK_MS;
 
       timerRef.current = setTimeout(() => {
+        timerRef.current = null;
         void checkSession(true);
       }, delayMs);
     };
 
     const scheduleRetryAfter = (delayMs: number) => {
+      clearBootTimer();
       clearScheduledTimer();
       if (disposed || document.visibilityState !== "visible") {
         return;
       }
       timerRef.current = setTimeout(() => {
+        timerRef.current = null;
         void checkSession(true);
       }, delayMs);
     };
@@ -93,7 +116,7 @@ export function SessionKeepAlive({
     const scheduleTransientBackoff = (retryAfterMs?: number | null) => {
       transientFailuresRef.current += 1;
       const isAlreadyExpired =
-        expiresAtRef.current !== null && Date.now() >= expiresAtRef.current;
+        deadlineRef.current !== null && Date.now() >= deadlineRef.current;
       const isInitialExpiredRetry =
         isAlreadyExpired && transientFailuresRef.current === 1;
       const baseDelayMs = isInitialExpiredRetry
@@ -119,17 +142,27 @@ export function SessionKeepAlive({
 
       const now = Date.now();
       const isNearExpiry =
-        expiresAtRef.current !== null &&
-        now >= expiresAtRef.current - PROACTIVE_LEAD_MS - 30_000;
+        deadlineRef.current !== null &&
+        now >= deadlineRef.current - PROACTIVE_LEAD_MS - 30_000;
 
       if (
         !force &&
         !isNearExpiry &&
         now - lastCheckAtRef.current < MIN_RECHECK_INTERVAL_MS
       ) {
+        // Se o timer foi cancelado ao ocultar a aba e o usuário voltou antes de 60s,
+        // reagenda o próximo ciclo proativo para nunca deixar a aba sem refresh silencioso.
+        if (
+          timerRef.current === null &&
+          bootTimerRef.current === null &&
+          document.visibilityState === "visible"
+        ) {
+          scheduleNextCheck(deadlineRef.current);
+        }
         return;
       }
 
+      clearBootTimer();
       inFlightRef.current = true;
       lastCheckAtRef.current = now;
 
@@ -143,6 +176,8 @@ export function SessionKeepAlive({
         if (disposed) return;
 
         if (res.status === 401) {
+          disposed = true;
+          clearBootTimer();
           clearScheduledTimer();
           redirectToSessionExpiredSignIn();
           return;
@@ -152,13 +187,23 @@ export function SessionKeepAlive({
           const data = (await res
             .json()
             .catch(() => null)) as SessionCheckPayload | null;
+          if (disposed) return;
           if (data?.authenticated === false) {
+            disposed = true;
+            clearBootTimer();
             clearScheduledTimer();
             redirectToSessionExpiredSignIn();
             return;
           }
-          if (typeof data?.expiresAt === "number") {
-            expiresAtRef.current = data.expiresAt;
+          if (
+            typeof data?.expiresInMs === "number" &&
+            Number.isFinite(data.expiresInMs)
+          ) {
+            const safeExpiresInMs = Math.max(0, data.expiresInMs);
+            deadlineRef.current = Date.now() + safeExpiresInMs;
+            if (data.refreshed && !data.transient) {
+              broadcastAuthRefreshed(safeExpiresInMs);
+            }
           }
           if (data?.transient) {
             // Falha transitória retornada com HTTP 200 (JWT antigo ainda válido): aplica backoff
@@ -169,13 +214,14 @@ export function SessionKeepAlive({
             scheduleTransientBackoff(headerRetryAfterMs ?? data?.retryAfterMs);
           } else {
             transientFailuresRef.current = 0;
-            scheduleNextCheck(expiresAtRef.current);
+            scheduleNextCheck(deadlineRef.current);
           }
         } else {
-          // Falha transitória (503/429/5xx): reagenda tentativa respeitando Retry-After ou body sem deslogar
+          // Falha transitória (409/429/503/5xx): reagenda tentativa respeitando Retry-After ou body sem deslogar
           const data = (await res
             .json()
             .catch(() => null)) as SessionCheckPayload | null;
+          if (disposed) return;
           const headerRetryAfterMs = parseRetryAfterMs(
             res.headers.get("retry-after"),
           );
@@ -195,6 +241,7 @@ export function SessionKeepAlive({
       if (document.visibilityState === "visible") {
         void checkSession(false);
       } else {
+        clearBootTimer();
         clearScheduledTimer();
       }
     };
@@ -205,19 +252,48 @@ export function SessionKeepAlive({
       }
     };
 
-    let bootTimer: ReturnType<typeof setTimeout> | null = null;
-    const knownExpiresAt = expiresAtRef.current;
+    const unsubscribeAuthSync = subscribeAuthSync((message) => {
+      if (disposed) return;
+
+      if (message.type === "signed_out") {
+        disposed = true;
+        clearBootTimer();
+        clearScheduledTimer();
+        if (message.reason === "session_expired") {
+          redirectToSessionExpiredSignIn({ broadcast: false });
+        } else {
+          window.location.replace("/signIn");
+        }
+        return;
+      }
+
+      const elapsedMs = Math.max(0, Date.now() - message.sentAt);
+      const remainingMs = Math.max(0, message.expiresInMs - elapsedMs);
+      const syncedDeadline = Date.now() + remainingMs;
+      if (
+        deadlineRef.current === null ||
+        syncedDeadline > deadlineRef.current
+      ) {
+        deadlineRef.current = syncedDeadline;
+      }
+      transientFailuresRef.current = 0;
+      lastCheckAtRef.current = Date.now();
+      scheduleNextCheck(deadlineRef.current);
+    });
+
+    const knownDeadline = deadlineRef.current;
     const hasFreshInitialToken =
-      typeof knownExpiresAt === "number" &&
-      Number.isFinite(knownExpiresAt) &&
-      knownExpiresAt - Date.now() > PROACTIVE_LEAD_MS;
+      typeof knownDeadline === "number" &&
+      Number.isFinite(knownDeadline) &&
+      knownDeadline - Date.now() > PROACTIVE_LEAD_MS;
 
     if (hasFreshInitialToken) {
       lastCheckAtRef.current = Date.now();
-      scheduleNextCheck(knownExpiresAt);
+      scheduleNextCheck(knownDeadline);
     } else {
-      // Sem `expiresAt` confiável ou próximo de expirar: consulta após hidratação
-      bootTimer = setTimeout(() => {
+      // Sem `expiresInMs` confiável ou próximo de expirar: consulta após hidratação
+      bootTimerRef.current = setTimeout(() => {
+        bootTimerRef.current = null;
         if (!disposed && document.visibilityState === "visible") {
           void checkSession(true);
         }
@@ -230,15 +306,14 @@ export function SessionKeepAlive({
 
     return () => {
       disposed = true;
-      if (bootTimer !== null) {
-        clearTimeout(bootTimer);
-      }
+      clearBootTimer();
       clearScheduledTimer();
+      unsubscribeAuthSync();
       document.removeEventListener("visibilitychange", handleVisibilityChange);
       window.removeEventListener("focus", handleFocusOrOnline);
       window.removeEventListener("online", handleFocusOrOnline);
     };
-  }, [initialExpiresAt]);
+  }, [initialExpiresInMs]);
 
   return null;
 }

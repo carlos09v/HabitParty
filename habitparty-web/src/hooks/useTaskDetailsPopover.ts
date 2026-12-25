@@ -35,6 +35,10 @@ import { formatCoins, getTaskRewardBreakdown } from "@/utils/economy";
 import { awardUserRewards } from "@/utils/gamification";
 import { soundEffects } from "@/utils/soundEffects";
 import { mergeTaskTagsWithLimit, replaceTaskTag } from "@/utils/tags";
+import {
+  awaitTaskAutoSaves,
+  hasPendingTaskAutoSaves,
+} from "@/utils/taskAutoSaveQueue";
 import { normalizeTaskEffortSuggestion } from "@/utils/taskEffortPolicy";
 import {
   type EffortUpgradeLabels,
@@ -47,7 +51,8 @@ import {
   reconcileTaskWithServerDTO,
 } from "@/utils/taskMapper";
 
-const DESCRIPTION_AUTOSAVE_DEBOUNCE_MS = 900;
+const DESCRIPTION_AUTOSAVE_DEBOUNCE_MS = 2000;
+const DESCRIPTION_SAVING_INDICATOR_DELAY_MS = 400;
 
 export function useTaskDetailsPopover({
   isOpen,
@@ -77,7 +82,7 @@ export function useTaskDetailsPopover({
   const userTimeZone = useUserStore((s) => s.user?.timezone);
   const popoverRef = useRef<HTMLDivElement>(null);
   const titleInputRef = useRef<HTMLInputElement>(null);
-  const descSavedClearTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
+  const descSavingDelayTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
     null,
   );
   const descAutoSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
@@ -87,7 +92,9 @@ export function useTaskDetailsPopover({
   // Refs de sincronização imediata para flush ao fechar sem closures defasadas
   const titleRef = useRef(task?.title || "");
   const descRef = useRef(task?.description || "");
-  const descriptionFlushRef = useRef<(() => string) | null>(null);
+  const descriptionFlushRef = useRef<
+    ((options?: { emit?: boolean }) => string) | null
+  >(null);
   const newTagTextRef = useRef("");
   const tagsRef = useRef<string[]>(task?.tags || []);
   const newItemRef = useRef("");
@@ -100,7 +107,12 @@ export function useTaskDetailsPopover({
   const mounted = useIsClient();
   const [completed, setCompleted] = useState(Boolean(task?.completed));
   const [title, setTitle] = useState(task?.title || "");
-  const [description, setDescription] = useState(task?.description || "");
+  // Mantém a descrição em ref durante a digitação para evitar re-render do popover inteiro;
+  // `descriptionSync` só muda em sincronização externa, troca de tarefa ou rollback.
+  const [descriptionSync, setDescriptionSync] = useState(() => ({
+    value: task?.description || "",
+    rev: 0,
+  }));
   const [dueDate, setDueDate] = useState(task?.dueDate || "");
   const [dueTime, setDueTime] = useState(
     task?.dueTime ? task.dueTime.slice(0, 5) : "",
@@ -143,10 +155,10 @@ export function useTaskDetailsPopover({
   const [isReopeningTodo, setIsReopeningTodo] = useState(false);
   const isMobileScreen = useMediaQuery("(max-width: 639px)", false);
 
-  const clearDescriptionSavedTimer = useCallback(() => {
-    if (descSavedClearTimerRef.current) {
-      clearTimeout(descSavedClearTimerRef.current);
-      descSavedClearTimerRef.current = null;
+  const clearDescriptionSavingDelayTimer = useCallback(() => {
+    if (descSavingDelayTimerRef.current) {
+      clearTimeout(descSavingDelayTimerRef.current);
+      descSavingDelayTimerRef.current = null;
     }
   }, []);
 
@@ -161,26 +173,25 @@ export function useTaskDetailsPopover({
     () => () => {
       clearDescriptionAutoSaveTimer();
       flushPendingChangesRef.current();
-      clearDescriptionSavedTimer();
+      clearDescriptionSavingDelayTimer();
     },
-    [clearDescriptionAutoSaveTimer, clearDescriptionSavedTimer],
+    [clearDescriptionAutoSaveTimer, clearDescriptionSavingDelayTimer],
   );
 
   const handleDescriptionSaveStatusChange = useCallback(
     (status: DescriptionSaveStatus) => {
-      if (descSavedClearTimerRef.current) {
-        clearTimeout(descSavedClearTimerRef.current);
-        descSavedClearTimerRef.current = null;
+      clearDescriptionSavingDelayTimer();
+      if (status === "saving") {
+        // Evita flash do spinner em saves rápidos (< 400ms)
+        descSavingDelayTimerRef.current = setTimeout(() => {
+          descSavingDelayTimerRef.current = null;
+          setDescriptionSaveStatus("saving");
+        }, DESCRIPTION_SAVING_INDICATOR_DELAY_MS);
+        return;
       }
       setDescriptionSaveStatus(status);
-      if (status === "saved") {
-        descSavedClearTimerRef.current = setTimeout(() => {
-          descSavedClearTimerRef.current = null;
-          setDescriptionSaveStatus("idle");
-        }, 2400);
-      }
     },
-    [],
+    [clearDescriptionSavingDelayTimer],
   );
 
   const popoverPosition = useAnchoredPopoverPosition(
@@ -200,8 +211,9 @@ export function useTaskDetailsPopover({
         setCompleted(Boolean(sourceTask.completed));
       }
       if (checkField("description")) {
-        setDescription(sourceTask.description || "");
-        descRef.current = sourceTask.description || "";
+        const nextDesc = sourceTask.description || "";
+        descRef.current = nextDesc;
+        setDescriptionSync((prev) => ({ value: nextDesc, rev: prev.rev + 1 }));
       }
       if (checkField("title")) {
         setTitle(sourceTask.title || "");
@@ -255,12 +267,16 @@ export function useTaskDetailsPopover({
       setNewItemText("");
       newItemRef.current = "";
       clearDescriptionAutoSaveTimer();
-      clearDescriptionSavedTimer();
+      clearDescriptionSavingDelayTimer();
       setDescriptionSaveStatus("idle");
       setIsCompletingYesterday(false);
       setIsReopeningTodo(false);
     },
-    [resetChecklist, clearDescriptionAutoSaveTimer, clearDescriptionSavedTimer],
+    [
+      resetChecklist,
+      clearDescriptionAutoSaveTimer,
+      clearDescriptionSavingDelayTimer,
+    ],
   );
 
   const handleBeforeTaskSwitch = useCallback(() => {
@@ -271,6 +287,7 @@ export function useTaskDetailsPopover({
     getCurrentTask,
     setLatestTaskDraft,
     saveTaskField,
+    flushPendingSavesNow,
     syncChecklistIntoTask,
     hasPendingSaves,
   } = useTaskOptimisticAutoSave({
@@ -306,54 +323,65 @@ export function useTaskDetailsPopover({
     return schedule.yesterdayStatus === "missed";
   }, [isDaily, task, isReadOnly, userTimeZone]);
 
-  const readPendingTextChanges = useCallback(() => {
-    const currentTask = getCurrentTask();
-    if (!currentTask) return null;
+  const readPendingTextChanges = useCallback(
+    (options?: { emit?: boolean }) => {
+      const currentTask = getCurrentTask();
+      if (!currentTask) return null;
 
-    const flushedDesc = descriptionFlushRef.current?.();
-    if (flushedDesc !== undefined) {
-      descRef.current = flushedDesc;
-    }
+      const emit = options?.emit !== false;
+      const latestDesc = descriptionFlushRef.current?.({ emit });
+      if (emit && latestDesc !== undefined) {
+        descRef.current = latestDesc;
+      }
 
-    const trimmedTitle = titleRef.current
-      .trim()
-      .slice(0, TASK_TITLE_MAX_LENGTH);
-    const trimmedDesc = descRef.current.trim();
-    const originalDesc = (currentTask.description || "").trim();
+      const trimmedTitle = titleRef.current
+        .trim()
+        .slice(0, TASK_TITLE_MAX_LENGTH);
+      const effectiveDesc = latestDesc ?? descRef.current;
+      const trimmedDesc = effectiveDesc.trim();
+      const originalDesc = (currentTask.description || "").trim();
 
-    return {
-      trimmedTitle,
-      trimmedDesc,
-      titleChanged: trimmedTitle !== "" && trimmedTitle !== currentTask.title,
-      descChanged: trimmedDesc !== originalDesc,
-    };
-  }, [getCurrentTask]);
+      return {
+        trimmedTitle,
+        trimmedDesc,
+        titleChanged: trimmedTitle !== "" && trimmedTitle !== currentTask.title,
+        descChanged: trimmedDesc !== originalDesc,
+      };
+    },
+    [getCurrentTask],
+  );
 
   const flushUnsavedTextChanges = useCallback(() => {
     if (isReadOnly) return;
     clearDescriptionAutoSaveTimer();
-    const diff = readPendingTextChanges();
+    const diff = readPendingTextChanges({ emit: true });
     if (!diff) return;
 
     if (diff.titleChanged || diff.descChanged) {
-      saveTaskField({
-        ...(diff.titleChanged ? { title: diff.trimmedTitle } : {}),
-        ...(diff.descChanged
-          ? { description: diff.trimmedDesc || undefined }
-          : {}),
-      });
+      saveTaskField(
+        {
+          ...(diff.titleChanged ? { title: diff.trimmedTitle } : {}),
+          ...(diff.descChanged
+            ? { description: diff.trimmedDesc || undefined }
+            : {}),
+        },
+        { immediate: true },
+      );
+    } else {
+      flushPendingSavesNow();
     }
   }, [
     isReadOnly,
     clearDescriptionAutoSaveTimer,
     readPendingTextChanges,
     saveTaskField,
+    flushPendingSavesNow,
   ]);
 
   const hasUnsavedChanges = useCallback(() => {
     if (isReadOnly) return false;
     if (hasPendingSaves()) return true;
-    const diff = readPendingTextChanges();
+    const diff = readPendingTextChanges({ emit: false });
     if (!diff) return false;
 
     const hasPendingTag = Boolean(newTagTextRef.current.trim());
@@ -370,7 +398,7 @@ export function useTaskDetailsPopover({
   const flushPendingChanges = useCallback(() => {
     if (isReadOnly) return;
     clearDescriptionAutoSaveTimer();
-    const diff = readPendingTextChanges();
+    const diff = readPendingTextChanges({ emit: true });
     if (!diff) return;
 
     let flushedTags: string[] | undefined;
@@ -390,13 +418,18 @@ export function useTaskDetailsPopover({
     }
 
     if (diff.titleChanged || diff.descChanged || flushedTags) {
-      saveTaskField({
-        ...(diff.titleChanged ? { title: diff.trimmedTitle } : {}),
-        ...(diff.descChanged
-          ? { description: diff.trimmedDesc || undefined }
-          : {}),
-        ...(flushedTags ? { tags: flushedTags } : {}),
-      });
+      saveTaskField(
+        {
+          ...(diff.titleChanged ? { title: diff.trimmedTitle } : {}),
+          ...(diff.descChanged
+            ? { description: diff.trimmedDesc || undefined }
+            : {}),
+          ...(flushedTags ? { tags: flushedTags } : {}),
+        },
+        { immediate: true },
+      );
+    } else {
+      flushPendingSavesNow();
     }
 
     const pendingItem = newItemRef.current
@@ -411,6 +444,7 @@ export function useTaskDetailsPopover({
     clearDescriptionAutoSaveTimer,
     readPendingTextChanges,
     saveTaskField,
+    flushPendingSavesNow,
     addChecklistItem,
   ]);
 
@@ -607,7 +641,6 @@ export function useTaskDetailsPopover({
   };
 
   const handleDescriptionChange = (val: string) => {
-    setDescription(val);
     descRef.current = val;
     if (isReadOnly) return;
     clearDescriptionAutoSaveTimer();
@@ -620,6 +653,17 @@ export function useTaskDetailsPopover({
         saveTaskField({ description: trimmed || undefined });
       }
     }, DESCRIPTION_AUTOSAVE_DEBOUNCE_MS);
+  };
+
+  const handleRetryDescriptionSave = () => {
+    if (isReadOnly) return;
+    clearDescriptionAutoSaveTimer();
+    const flushed = descriptionFlushRef.current?.({ emit: true });
+    if (flushed !== undefined) {
+      descRef.current = flushed;
+    }
+    const trimmed = descRef.current.trim();
+    saveTaskField({ description: trimmed || undefined }, { immediate: true });
   };
 
   const handleCompleteYesterday = async () => {
@@ -974,9 +1018,13 @@ export function useTaskDetailsPopover({
     const targetTaskId = currentTask.id;
     if (targetTaskId.startsWith("temp-")) return;
 
-    // Caminho unificado via `useTaskMutations` (compartilha locks de concorrência, toast e optimisticStore)
+    // Caminho unificado via `useTaskMutations` (compartilha locks de concorrência, toast e optimisticStore).
+    // Aguarda eventuais PUTs em voo desta tarefa para evitar conflito de `@Version` no backend.
     setIsReopeningTodo(true);
     try {
+      if (hasPendingTaskAutoSaves(targetTaskId)) {
+        await awaitTaskAutoSaves(targetTaskId);
+      }
       const reopened = await onReopenTodo(targetTaskId);
       if (reopened !== false && getCurrentTask()?.id === targetTaskId) {
         setCompleted(false);
@@ -1082,10 +1130,12 @@ export function useTaskDetailsPopover({
       setTitle(clamped);
       titleRef.current = clamped;
     },
-    description,
+    description: descriptionSync.value,
+    descriptionSyncRevision: descriptionSync.rev,
     setDescription: handleDescriptionChange,
     descriptionFlushRef,
     descriptionSaveStatus,
+    handleRetryDescriptionSave,
     canCompleteYesterday,
     isCompletingYesterday,
     handleCompleteYesterday,

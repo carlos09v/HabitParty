@@ -6,6 +6,7 @@ import {
   Clock,
   Gift,
   Lock,
+  Package,
   Receipt,
   Target,
 } from "lucide-react";
@@ -105,7 +106,7 @@ export function EconomyWidget({
 
         <Link
           href="/history"
-          className="inline-flex items-center gap-1.5 rounded-md px-1.5 py-0.5 -mr-1.5 hover:bg-neutral-50/5 transition-colors cursor-pointer group focus:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+          className="inline-flex items-center gap-1.5 min-h-6 pointer-coarse:min-h-10 rounded-md px-1.5 py-0.5 -mr-1.5 hover:bg-neutral-50/5 transition-colors cursor-pointer group focus:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
           title={
             isGamified
               ? t("walletTitleGamified")
@@ -186,12 +187,12 @@ export function EconomyWidget({
             >
               <div className="flex items-center gap-2 min-w-0">
                 <span
-                  className="size-6 rounded-md border border-danger-500/30 bg-danger-500/10 text-danger-400 dark:text-danger-300 flex items-center justify-center shrink-0"
+                  className="text-danger-500 dark:text-danger-300 flex items-center justify-center shrink-0"
                   aria-hidden="true"
                 >
-                  <Receipt size={12} />
+                  <Receipt size={13} />
                 </span>
-                <span className="text-label-g font-semibold text-danger-400 dark:text-danger-300 truncate">
+                <span className="text-label-g font-semibold text-danger-500 dark:text-danger-300 truncate">
                   {t("activeDebtsLabel", {
                     count: rewardsBridge.activeDebtsCount ?? 0,
                   })}
@@ -252,18 +253,18 @@ export function EconomyWidget({
                 >
                   <span
                     className={cn(
-                      "size-7 rounded-md border flex items-center justify-center shrink-0",
+                      "flex items-center justify-center shrink-0",
                       isStoreLocked
-                        ? "bg-danger-500/10 border-danger-500/30 text-danger-400 dark:text-danger-300"
+                        ? "text-danger-500 dark:text-danger-300"
                         : isGoalReady
-                          ? "bg-success-500/10 border-success-500/30 text-success-300 dark:text-success-400"
+                          ? "text-success-300 dark:text-success-400"
                           : isGamified
-                            ? "bg-gold-warm/12 border-gold-warm/35 text-gold-ink dark:text-gold"
-                            : "bg-primary/10 border-primary/30 text-primary dark:bg-primary/18 dark:border-primary-light/30 dark:text-primary-light",
+                            ? "text-gold-ink dark:text-gold"
+                            : "text-primary dark:text-primary-light",
                     )}
                     aria-hidden="true"
                   >
-                    <StatusIcon size={13} />
+                    <StatusIcon size={14} />
                   </span>
 
                   <div className="flex flex-col gap-1.5 min-w-0 flex-1">
@@ -391,16 +392,29 @@ export function EconomyWidget({
             <Link
               href="/inventory"
               className="app-card flex items-center justify-between gap-1.5 px-2.5 py-2 rounded-lg hover:bg-card-hover dark:hover:bg-surface/80 hover:border-neutral-500/80 dark:hover:border-white/20 transition-colors group focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
-              title={t("rewardsBridgeBackpackTitle", {
-                count: rewardsBridge.inventoryAvailableCount,
-              })}
+              title={t(
+                isGamified
+                  ? "rewardsBridgeBackpackTitle"
+                  : "rewardsBridgeBackpackTitleProductivity",
+                {
+                  count: rewardsBridge.inventoryAvailableCount,
+                },
+              )}
             >
               <div className="flex items-center gap-1.5 min-w-0">
-                <Backpack
-                  size={13}
-                  className="text-neutral-400 group-hover:text-neutral-200 transition-colors shrink-0"
-                  aria-hidden="true"
-                />
+                {isGamified ? (
+                  <Backpack
+                    size={13}
+                    className="text-neutral-400 group-hover:text-neutral-200 transition-colors shrink-0"
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <Package
+                    size={13}
+                    className="text-neutral-400 group-hover:text-neutral-200 transition-colors shrink-0"
+                    aria-hidden="true"
+                  />
+                )}
                 <span className="text-label-g font-semibold text-neutral-200 group-hover:text-neutral-50 truncate">
                   {isGamified
                     ? t("rewardsBridgeBackpackLabel")

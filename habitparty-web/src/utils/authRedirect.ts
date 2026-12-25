@@ -1,3 +1,5 @@
+import { broadcastAuthSignedOut } from "@/utils/authSync";
+
 export const OAUTH_STATE_COOKIE = "habitparty_oauth_state";
 export const OAUTH_RETURN_TO_COOKIE = "habitparty_oauth_return_to";
 
@@ -143,10 +145,15 @@ export function isNextRedirectError(err: unknown): boolean {
 
 /**
  * Redireciona o navegador para a tela de login com aviso de sessão expirada,
- * preservando a rota atual em `returnTo`.
+ * preservando a rota atual em `returnTo` e notificando outras abas abertas.
  */
-export function redirectToSessionExpiredSignIn(): void {
+export function redirectToSessionExpiredSignIn(options?: {
+  broadcast?: boolean;
+}): void {
   if (typeof window === "undefined") return;
+  if (options?.broadcast !== false) {
+    broadcastAuthSignedOut("session_expired");
+  }
   const currentPath = `${window.location.pathname}${window.location.search}`;
   window.location.replace(buildSessionExpiredSignInUrl(currentPath));
 }

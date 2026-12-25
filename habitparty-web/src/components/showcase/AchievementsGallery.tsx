@@ -311,15 +311,30 @@ export function AchievementsGallery({
 
       {/* QUASE LÁ (DESTAQUE MOTIVACIONAL DE PRÓXIMAS CONQUISTAS) */}
       {showAlmostThereStrip && (
-        <div className="app-card rounded-2xl border-amber-500/35 dark:border-gold/30 p-4 flex flex-col gap-3">
+        <div
+          className={cn(
+            "app-card rounded-2xl p-4 flex flex-col gap-3",
+            isGamified
+              ? "border-amber-500/35 dark:border-gold/30"
+              : "border-info/35 dark:border-info/30",
+          )}
+        >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <Flame
                 size={15}
-                className="text-gold-ink dark:text-gold shrink-0"
+                className={cn(
+                  "shrink-0",
+                  isGamified ? "text-gold-ink dark:text-gold" : "text-info",
+                )}
                 aria-hidden="true"
               />
-              <span className="text-xs font-bold text-gold-ink dark:text-gold">
+              <span
+                className={cn(
+                  "text-xs font-bold",
+                  isGamified ? "text-gold-ink dark:text-gold" : "text-info",
+                )}
+              >
                 {t("almostThereTitle")}
               </span>
               <span className="text-xs text-neutral-400 hidden sm:inline">
@@ -345,7 +360,7 @@ export function AchievementsGallery({
                     setSearchQuery(title);
                     setCurrentPage(1);
                   }}
-                  className="app-card flex items-center gap-3 rounded-xl hover:border-primary/50 dark:hover:border-primary-light/50 p-2.5 text-left transition-colors cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+                  className="flex items-center gap-3 rounded-xl border border-neutral-700/75 dark:border-white/[0.09] bg-surface/55 dark:bg-white/[0.025] hover:border-primary/50 dark:hover:border-primary-light/50 p-2.5 text-left transition-colors cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
                 >
                   <AchievementMedallion
                     iconKey={ach.iconName}

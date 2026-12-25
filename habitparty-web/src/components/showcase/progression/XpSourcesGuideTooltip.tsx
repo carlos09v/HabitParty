@@ -1,6 +1,7 @@
 import { Info } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { InfoTooltip } from "@/components/ui/InfoTooltip";
+import { cn } from "@/utils";
 
 export function XpSourcesGuideTooltip({
   isGamified = false,
@@ -19,7 +20,10 @@ export function XpSourcesGuideTooltip({
         icon={
           <Info
             size={14}
-            className="text-gold-ink dark:text-gold shrink-0"
+            className={cn(
+              "shrink-0",
+              isGamified ? "text-gold-ink dark:text-gold" : "text-info",
+            )}
             aria-hidden="true"
           />
         }
@@ -53,7 +57,12 @@ export function XpSourcesGuideTooltip({
             {t(isGamified ? "focusDesc" : "focusDescEssential")}
           </li>
         </ul>
-        <p className="text-gold-ink dark:text-gold text-xs font-medium pt-2 mt-2 border-t border-neutral-700 dark:border-white/10">
+        <p
+          className={cn(
+            "text-xs font-medium pt-2 mt-2 border-t border-neutral-700 dark:border-white/10",
+            isGamified ? "text-gold-ink dark:text-gold" : "text-info",
+          )}
+        >
           {t(isGamified ? "noSpendNote" : "noSpendNoteEssential")}
         </p>
       </InfoTooltip>

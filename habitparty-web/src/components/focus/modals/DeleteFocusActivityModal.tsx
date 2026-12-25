@@ -147,6 +147,7 @@ export function DeleteFocusActivityModal({
   return (
     <ConfirmationModal
       isOpen={Boolean(activity)}
+      size="md"
       onClose={() => {
         if (!isDeleting) onClose();
       }}

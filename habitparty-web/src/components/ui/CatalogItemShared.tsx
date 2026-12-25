@@ -282,8 +282,8 @@ export function CatalogStatusBadge({
       className={cn(
         "inline-flex items-center font-semibold rounded-md border leading-none shrink-0",
         isGamified
-          ? "border-amber-500/40 bg-amber-500/12 text-gold-ink dark:border-gold/40 dark:bg-gold/15 dark:text-gold"
-          : "border-sky-600/40 bg-sky-500/12 text-sky-700 dark:border-info/40 dark:bg-info/15 dark:text-info",
+          ? "border-primary/35 bg-primary/10 text-primary dark:border-gold/40 dark:bg-gold/15 dark:text-gold"
+          : "border-info/35 bg-info/10 text-info dark:border-info/40 dark:bg-info/15 dark:text-info",
         variant === "row"
           ? "text-label-g gap-1.5 px-2 py-0.5 truncate"
           : "text-tiny gap-1 px-1.5 py-0.5 whitespace-nowrap",
@@ -293,7 +293,7 @@ export function CatalogStatusBadge({
         aria-hidden="true"
         className={cn(
           "size-1.5 rounded-full motion-safe:animate-pulse",
-          isGamified ? "bg-amber-500 dark:bg-gold" : "bg-info",
+          isGamified ? "bg-primary dark:bg-gold" : "bg-info",
         )}
       />
       {t("inFocus")}
@@ -395,9 +395,9 @@ export function CatalogPrimaryActionButton({
                 ? "bg-emerald-700 hover:bg-emerald-800 text-white border-emerald-700 dark:bg-emerald-500 dark:hover:bg-emerald-400 dark:text-neutral-950 dark:border-emerald-400 cursor-pointer focus-visible:ring-focus-ring"
                 : isFocusNavigate
                   ? isGamified
-                    ? "bg-amber-500/12 hover:bg-amber-500/20 border-amber-500/50 text-gold-ink dark:bg-gold/15 dark:hover:bg-gold/25 dark:border-gold/45 dark:text-gold cursor-pointer focus-visible:ring-focus-ring"
-                    : "bg-sky-500/12 hover:bg-sky-500/20 border-sky-600/50 text-sky-700 dark:bg-info/15 dark:hover:bg-info/25 dark:border-info/45 dark:text-info cursor-pointer focus-visible:ring-focus-ring"
-                  : "bg-primary hover:bg-primary-hover active:bg-primary-dark text-on-primary border-transparent cursor-pointer focus-visible:ring-focus-ring colorful:bg-linear-to-r colorful:from-primary colorful:to-primary-dark colorful:shadow-xs"
+                    ? "bg-primary/10 hover:bg-primary/18 border-primary/40 text-primary dark:bg-gold/15 dark:hover:bg-gold/25 dark:border-gold/45 dark:text-gold cursor-pointer focus-visible:ring-focus-ring"
+                    : "bg-info/10 hover:bg-info/18 border-info/40 text-info dark:bg-info/15 dark:hover:bg-info/25 dark:border-info/45 dark:text-info cursor-pointer focus-visible:ring-focus-ring"
+                  : "bg-primary hover:bg-primary-dark active:bg-primary-dark text-on-primary border-transparent cursor-pointer focus-visible:ring-focus-ring colorful:bg-linear-to-r colorful:from-primary colorful:to-primary-dark colorful:shadow-xs"
           : isLocked
             ? "bg-danger-500/12 text-danger-500 dark:text-danger-300 border-danger-500/35 cursor-not-allowed"
             : "bg-surface/80 dark:bg-white/10 text-neutral-400 border-neutral-700/75 dark:border-white/10 cursor-not-allowed opacity-75 dark:opacity-60",

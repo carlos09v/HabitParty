@@ -321,7 +321,8 @@ const TASK_PRIORITY_META_ENTRIES = {
   NONE: {
     label: "Nenhuma",
     color: "text-neutral-400 fill-transparent",
-    badgeColor: "text-neutral-400 bg-white/5 border-white/10",
+    badgeColor:
+      "text-neutral-300 bg-surface border-neutral-700/75 dark:text-neutral-400 dark:bg-white/5 dark:border-white/10",
   },
 } as const;
 
@@ -546,7 +547,7 @@ export const MARKDOWN_FORMAT_OPTIONS: ReadonlyArray<{
     label: "Negrito",
     hint: "**b**",
     icon: Bold,
-    iconColorClass: "text-gold",
+    iconColorClass: "text-gold-ink dark:text-gold",
     labelClass: "font-semibold",
   },
   {

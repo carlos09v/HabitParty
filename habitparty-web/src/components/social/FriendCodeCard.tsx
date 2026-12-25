@@ -120,7 +120,7 @@ export function FriendCodeCard({
           type="button"
           onClick={handleCopyCode}
           disabled={!friendCode}
-          className={cn(APP_ACTION_SECONDARY, isCard && "py-2 rounded-xl")}
+          className={cn(APP_ACTION_SECONDARY, isCard && "py-2")}
         >
           {copiedCode ? (
             <Check
@@ -140,7 +140,7 @@ export function FriendCodeCard({
           disabled={isRegenerating}
           className={cn(
             APP_ACTION_SECONDARY,
-            isCard && "py-2 rounded-xl",
+            isCard && "py-2",
             "border-amber-500/40 dark:border-amber-400/35 text-gold-ink dark:text-amber-300 hover:border-amber-600 dark:hover:border-amber-400/60 hover:text-gold-ink dark:hover:text-amber-200",
           )}
         >

@@ -153,7 +153,7 @@ export function HelpChangelogSection() {
             </div>
           }
         />
-        <p className="editorial-prose text-body-s text-neutral-300 leading-relaxed">
+        <p className="editorial-prose max-w-[68ch] text-body-s text-neutral-300 leading-relaxed">
           {t("sectionSubtitle")}
         </p>
       </div>

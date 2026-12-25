@@ -8,6 +8,7 @@ import { deleteUserAccountAction } from "@/actions/userActions";
 import { LazyConfirmationModal } from "@/components/ui/LazyConfirmationModal";
 import { useResolvedUser } from "@/hooks/useResolvedUser";
 import type { UserResponseDTO } from "@/types/user";
+import { broadcastAuthSignedOut } from "@/utils/authSync";
 import { clearClientAccountState } from "@/utils/clientAccountCleanup";
 import { hasCancelableStripeSubscription } from "@/utils/subscription";
 
@@ -37,6 +38,7 @@ export function DangerZoneCard({ initialUser = null }: DangerZoneCardProps) {
           return;
         }
         clearClientAccountState({ kind: "delete" });
+        broadcastAuthSignedOut("logout");
         window.location.replace("/signIn");
       } catch {
         toast.error(t("errorToast"));

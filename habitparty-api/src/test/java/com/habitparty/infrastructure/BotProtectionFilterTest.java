@@ -182,4 +182,28 @@ class BotProtectionFilterTest {
     cfFilter.doFilter(blockedCf, blockedCfRes, filterChain);
     assertEquals(429, blockedCfRes.getStatus());
   }
+
+  @Test
+  @DisplayName("Deve aplicar Rate Limiting em /auth/logout (30 req / 5 min) sem exigir Turnstile")
+  void shouldRateLimitLogoutWithoutTurnstile() throws Exception {
+    TurnstileVerifier verifier = mock(TurnstileVerifier.class);
+    when(verifier.isEnabled()).thenReturn(true);
+    when(verifier.verify(isNull(), anyString())).thenReturn(false);
+
+    BotProtectionFilter strictFilter = new BotProtectionFilter(verifier, true, false);
+    for (int i = 1; i <= 30; i++) {
+      MockHttpServletRequest req = new MockHttpServletRequest("POST", "/auth/logout");
+      req.setRemoteAddr("10.0.3.77");
+      MockHttpServletResponse res = new MockHttpServletResponse();
+      strictFilter.doFilter(req, res, filterChain);
+      assertEquals(200, res.getStatus());
+    }
+
+    MockHttpServletRequest blockedReq = new MockHttpServletRequest("POST", "/auth/logout");
+    blockedReq.setRemoteAddr("10.0.3.77");
+    MockHttpServletResponse blockedRes = new MockHttpServletResponse();
+    strictFilter.doFilter(blockedReq, blockedRes, filterChain);
+    assertEquals(429, blockedRes.getStatus());
+    assertNotNull(blockedRes.getHeader("Retry-After"));
+  }
 }

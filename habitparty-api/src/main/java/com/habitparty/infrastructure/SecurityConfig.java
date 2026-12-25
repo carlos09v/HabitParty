@@ -178,10 +178,11 @@ public class SecurityConfig {
                   "/auth/login",
                   "/auth/google",
                   "/auth/refresh",
+                  "/auth/logout",
                   "/auth/forgot-password",
                   "/auth/reset-password",
                   "/auth/verify-email").permitAll()
-              .requestMatchers(HttpMethod.POST, "/auth/logout", "/auth/resend-verification").authenticated()
+              .requestMatchers(HttpMethod.POST, "/auth/resend-verification").authenticated()
               .requestMatchers(HttpMethod.GET, "/api/v1/payments/founders-quota").permitAll()
               .requestMatchers(HttpMethod.POST, "/api/v1/webhooks/**").permitAll()
 

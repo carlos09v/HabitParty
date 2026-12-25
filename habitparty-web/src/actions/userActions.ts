@@ -15,7 +15,9 @@ import { type ActionState, getErrorMessage } from "@/actions/types";
 import { setAuthCookies } from "@/api/authCookies";
 import {
   clearAuthCookiesFromStore,
+  evictDedupedRefreshToken,
   ONBOARDING_PENDING_COOKIE_NAME,
+  REFRESH_COOKIE_NAME,
 } from "@/api/jwtUtils";
 import {
   API_BASE_URL,
@@ -261,6 +263,10 @@ export async function updateUserPasswordAction(
 ): Promise<ActionState<void>> {
   const t = await getTranslations("settings.userActions");
   try {
+    const cookieStoreBefore = await cookies();
+    const initialRefreshToken =
+      cookieStoreBefore.get(REFRESH_COOKIE_NAME)?.value;
+
     const { data, error } = await actionApi.PATCH("/users/password", {
       body: payload,
     });
@@ -270,6 +276,14 @@ export async function updateUserPasswordAction(
         success: false,
         error: getErrorMessage(error, t("updatePasswordError")),
       };
+    }
+
+    const cookieStoreAfter = await cookies();
+    const currentRefreshToken =
+      cookieStoreAfter.get(REFRESH_COOKIE_NAME)?.value;
+    await evictDedupedRefreshToken(initialRefreshToken);
+    if (currentRefreshToken && currentRefreshToken !== initialRefreshToken) {
+      await evictDedupedRefreshToken(currentRefreshToken);
     }
 
     // Rotaciona os cookies HTTP-only com a nova sessão emitida pelo backend
@@ -354,6 +368,7 @@ export async function deleteUserAccountAction(): Promise<ActionState<void>> {
     }
 
     const cookieStore = await cookies();
+    await evictDedupedRefreshToken(cookieStore.get(REFRESH_COOKIE_NAME)?.value);
     clearAuthCookiesFromStore(cookieStore);
     clearUiStyleCookie(cookieStore);
     cookieStore.delete(TIMEZONE_COOKIE);

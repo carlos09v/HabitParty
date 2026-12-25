@@ -192,13 +192,16 @@ export function TaskFilters({
       HARD: "hard",
     };
     return [
-      { value: "all", label: t("allDifficulties") },
+      {
+        value: "all",
+        label: isGamified ? t("allDifficulties") : t("allEfforts"),
+      },
       ...TASK_DIFFICULTY_OPTIONS.map((opt) => ({
         value: opt.id,
         label: t(labelKeys[opt.id]),
       })),
     ];
-  }, [t]);
+  }, [t, isGamified]);
 
   const priorityOptions = useMemo(() => {
     const labelKeys: Record<
@@ -223,7 +226,10 @@ export function TaskFilters({
     () => [
       { value: "default", label: t("sortDefault") },
       { value: "dueDate", label: t("sortDueDate") },
-      { value: "difficulty", label: t("sortDifficulty") },
+      {
+        value: "difficulty",
+        label: isGamified ? t("sortDifficulty") : t("sortEffort"),
+      },
       { value: "priority", label: t("sortPriority") },
       {
         value: "reward",
@@ -475,7 +481,7 @@ export function TaskFilters({
                     isSelected || (selectedDate && index === 0) ? 0 : -1
                   }
                   aria-selected={isSelected}
-                  aria-controls={`panel-${f.id}`}
+                  aria-controls={isSelected ? `panel-${f.id}` : undefined}
                   id={`tab-${f.id}`}
                   aria-label={
                     showOverdueBadge
@@ -530,14 +536,14 @@ export function TaskFilters({
                 onChange={(e) => onSearchQueryChange(e.target.value)}
                 placeholder={t("searchPlaceholder")}
                 aria-label={t("searchAriaLabel")}
-                className="w-full @4xl:w-48 transition-colors duration-150 pl-7 pr-7 py-1.5 pointer-coarse:min-h-10 rounded-lg bg-card dark:bg-surface/65 border border-neutral-600/65 dark:border-white/12 hover:border-neutral-500 dark:hover:border-white/20 focus:border-focus-ring focus-visible:ring-2 focus-visible:ring-focus-ring text-xs text-neutral-100 placeholder:text-neutral-400 outline-hidden [&::-webkit-search-cancel-button]:appearance-none"
+                className="w-full @4xl:w-48 transition-colors duration-150 pl-7 pr-7 py-1.5 pointer-coarse:min-h-10 rounded-lg bg-card dark:bg-surface/65 border border-neutral-600/65 dark:border-white/12 hover:border-neutral-500 dark:hover:border-white/20 focus:border-focus-ring focus-visible:ring-2 focus-visible:ring-focus-ring text-base sm:text-xs text-neutral-100 placeholder:text-neutral-400 outline-hidden [&::-webkit-search-cancel-button]:appearance-none"
               />
               {searchQuery ? (
                 <button
                   type="button"
                   onClick={() => onSearchQueryChange("")}
                   aria-label={t("clearSearchAria")}
-                  className="absolute right-1.5 pointer-coarse:right-0 p-0.5 pointer-coarse:min-w-11 pointer-coarse:min-h-11 inline-flex items-center justify-center text-neutral-400 hover:text-neutral-100 cursor-pointer rounded focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+                  className="absolute right-1 pointer-coarse:right-0 min-w-6 min-h-6 pointer-coarse:min-w-11 pointer-coarse:min-h-11 inline-flex items-center justify-center text-neutral-400 hover:text-neutral-100 cursor-pointer rounded focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
                 >
                   <X size={12} aria-hidden="true" />
                 </button>
@@ -602,7 +608,7 @@ export function TaskFilters({
               onClick={togglePopover}
               title={t("advancedButtonTitle")}
               aria-expanded={showPopover}
-              aria-controls={advancedPopoverId}
+              aria-controls={showPopover ? advancedPopoverId : undefined}
               aria-label={t("openAdvancedAria")}
               className={cn(
                 "flex items-center justify-center gap-1.5 rounded-lg border transition-colors duration-150 shrink-0 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring cursor-pointer p-1.5 sm:p-2 pointer-coarse:min-h-10 pointer-coarse:min-w-10 text-xs",

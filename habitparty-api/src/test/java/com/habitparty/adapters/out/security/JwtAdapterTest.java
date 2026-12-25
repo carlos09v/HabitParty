@@ -99,4 +99,44 @@ class JwtAdapterTest {
     Instant expiresAt = JWT.decode(token).getExpiresAtAsInstant();
     assertEquals(fixedNow.plus(15, ChronoUnit.MINUTES), expiresAt);
   }
+
+  @Test
+  @DisplayName("Deve incluir jti único e revogar apenas o JWT específico ao chamar revokeToken")
+  void testRevokeSingleTokenByJti() {
+    User user = new User(
+        UUID.randomUUID(),
+        UserRole.USER,
+        false,
+        "Hero",
+        "hero",
+        "hero@habitparty.com",
+        "pwd",
+        BigDecimal.ZERO,
+        BigDecimal.ZERO,
+        LocalDate.of(1995, 1, 1),
+        null,
+        UserGender.MALE,
+        0, 0, 0,
+        LocalDateTime.now());
+
+    String tokenA = jwtAdapter.generateToken(user);
+    String tokenB = jwtAdapter.generateToken(user);
+
+    String jtiA = JWT.decode(tokenA).getId();
+    String jtiB = JWT.decode(tokenB).getId();
+    assertNotNull(jtiA);
+    assertNotNull(jtiB);
+    assertNotEquals(jtiA, jtiB);
+
+    assertTrue(jwtAdapter.validateToken(tokenA).isPresent());
+    assertTrue(jwtAdapter.validateToken(tokenB).isPresent());
+
+    jwtAdapter.revokeToken(tokenA);
+    assertTrue(jwtAdapter.validateToken(tokenA).isEmpty());
+    assertTrue(jwtAdapter.validateToken(tokenB).isPresent());
+
+    // Tokens malformados ou nulos são ignorados com segurança
+    assertDoesNotThrow(() -> jwtAdapter.revokeToken("invalid.jwt"));
+    assertDoesNotThrow(() -> jwtAdapter.revokeToken(null));
+  }
 }

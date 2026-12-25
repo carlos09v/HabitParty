@@ -180,19 +180,19 @@ export function TaskTagSelector({
               type="button"
               onClick={toggleSelector}
               aria-expanded={isOpen}
-              aria-controls={listboxId}
+              aria-controls={isOpen ? listboxId : undefined}
               title={tPopover("addTagTitle", {
                 current: selectedTags.length,
                 max: maxTags,
               })}
               className={cn(
-                "flex items-center gap-1 px-1.5 py-0.5 rounded border text-tiny transition-colors cursor-pointer",
+                "flex items-center gap-1 min-h-6 pointer-coarse:min-h-9 px-1.5 py-0.5 rounded border text-label-g transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
                 isOpen
-                  ? "bg-primary/12 border-primary/45 text-primary dark:bg-gold/15 dark:border-gold/50 dark:text-gold"
-                  : "bg-surface/70 border-neutral-700/75 text-neutral-400 hover:text-neutral-50 hover:border-neutral-600 dark:bg-white/[0.04] dark:border-white/12 dark:hover:text-gold dark:hover:border-gold/40",
+                  ? "bg-primary/12 border-primary/45 text-primary dark:bg-primary/25 dark:border-primary-light/45 dark:text-primary-light"
+                  : "bg-surface/70 border-neutral-700/75 text-neutral-400 hover:text-neutral-50 hover:border-neutral-600 dark:bg-white/[0.04] dark:border-white/12 dark:hover:text-neutral-100 dark:hover:border-white/25",
               )}
             >
-              <Plus size={10} />
+              <Plus size={11} aria-hidden="true" />
               <span>{tPopover("addTagButton")}</span>
             </button>
           )}

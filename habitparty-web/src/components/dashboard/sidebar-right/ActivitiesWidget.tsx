@@ -116,7 +116,7 @@ export function ActivitiesWidget({
     return [
       {
         label: t("contextMenu.edit"),
-        icon: <Pencil size={14} />,
+        icon: <Pencil size={14} aria-hidden="true" />,
         onClick: () => {
           setActivityToEdit(contextMenu.activity);
           setIsActivityModalOpen(true);
@@ -124,7 +124,7 @@ export function ActivitiesWidget({
       },
       {
         label: t("contextMenu.delete"),
-        icon: <Trash2 size={14} />,
+        icon: <Trash2 size={14} aria-hidden="true" />,
         variant: "destructive",
         onClick: () => {
           setActivityToDelete(contextMenu.activity);
@@ -183,7 +183,7 @@ export function ActivitiesWidget({
                 onClick={() => setPeriod(opt.id)}
                 aria-pressed={isActive}
                 className={cn(
-                  "px-1.5 py-0.5 pointer-coarse:min-h-11 pointer-coarse:px-2.5 rounded-md text-label-g font-semibold transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
+                  "min-h-6 px-1.5 py-0.5 pointer-coarse:min-h-11 pointer-coarse:px-2.5 rounded-md text-label-g font-semibold transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
                   isActive ? APP_SEGMENT_ACTIVE : APP_SEGMENT_INACTIVE,
                 )}
               >
@@ -232,16 +232,16 @@ export function ActivitiesWidget({
             title={t("lockedPreservedTitle", { count: blockedActivitiesCount })}
             className="app-card group flex items-center justify-between rounded-lg hover:bg-card-hover dark:hover:bg-surface/80 hover:border-neutral-500/80 dark:hover:border-white/22 transition-colors text-left w-full cursor-pointer px-2.5 py-2 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
           >
-            <div className="flex items-center min-w-0 gap-2">
+            <span className="flex items-center min-w-0 gap-2">
               <Lock
                 size={13}
                 className="text-neutral-400 shrink-0"
                 aria-hidden="true"
               />
-              <span className="font-medium text-neutral-300 group-hover:text-neutral-100 truncate text-body-s">
+              <span className="font-medium text-neutral-300 group-hover:text-neutral-100 truncate text-body-s tabular-nums">
                 {t("lockedCount", { count: blockedActivitiesCount })}
               </span>
-            </div>
+            </span>
 
             <span className="inline-flex items-center gap-1 text-label-g font-semibold text-gold-ink dark:text-gold shrink-0 ml-2">
               <Crown size={12} aria-hidden="true" />
@@ -274,7 +274,9 @@ export function ActivitiesWidget({
               className="flex items-center justify-center gap-1.5 rounded-lg border transition-colors cursor-not-allowed font-medium w-full py-2 text-xs border-neutral-700/75 dark:border-white/9 bg-surface/60 dark:bg-surface/40 text-neutral-400"
             >
               <Lock size={13} className="shrink-0" aria-hidden="true" />
-              <span>{t("limitReachedLabel", { max: maxActivities })}</span>
+              <span className="tabular-nums">
+                {t("limitReachedLabel", { max: maxActivities })}
+              </span>
             </button>
           ))}
       </div>

@@ -340,6 +340,7 @@ export function calculateTasksWelcomeStats(
   columnsOrTasks: BoardColumn[] | Task[],
   columnsCount?: number,
   locale: AppLocale = "pt-BR",
+  isGamified = false,
 ): {
   stats: WelcomeCardStat[];
   completedCount: number;
@@ -395,7 +396,7 @@ export function calculateTasksWelcomeStats(
       label: t("activeHabitsLabel"),
       value: t("habitCount", { count: habitsCount }),
       icon: Flame,
-      variant: "gold",
+      variant: isGamified ? "gold" : "info",
       hint: t("dailyConsistency"),
     },
   ];

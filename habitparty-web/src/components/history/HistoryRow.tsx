@@ -135,6 +135,7 @@ function TransactionSubtext({
 
 function TransactionMetaBadges({
   metadata,
+  isGamified,
   effortUnits,
   checklistCompleted,
   checklistCompletedTitle,
@@ -143,6 +144,7 @@ function TransactionMetaBadges({
   showEmptyDash = false,
 }: {
   metadata: TransactionMetadata;
+  isGamified: boolean;
   effortUnits?: number | null;
   checklistCompleted?: boolean | null;
   checklistCompletedTitle: string;
@@ -178,7 +180,14 @@ function TransactionMetaBadges({
   return (
     <>
       {metadata.focusDurationLabel && (
-        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-amber-500/12 dark:bg-gold/12 border border-amber-500/35 dark:border-gold/30 text-gold-ink dark:text-gold text-label-g font-mono font-semibold tabular-nums">
+        <span
+          className={cn(
+            "inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border text-label-g font-mono font-semibold tabular-nums",
+            isGamified
+              ? "bg-amber-500/12 dark:bg-gold/12 border-amber-500/35 dark:border-gold/30 text-gold-ink dark:text-gold"
+              : "bg-sky-500/12 border-sky-500/30 text-sky-700 dark:bg-info/15 dark:border-info/30 dark:text-info",
+          )}
+        >
           <Timer size={11} className="shrink-0" aria-hidden="true" />
           {metadata.focusDurationLabel}
         </span>
@@ -234,7 +243,14 @@ function TransactionMetaBadges({
       )}
 
       {showEffortBadge && (
-        <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-amber-500/12 dark:bg-gold/12 border border-amber-500/35 dark:border-gold/30 text-gold-ink dark:text-gold text-tiny font-mono font-semibold tabular-nums">
+        <span
+          className={cn(
+            "inline-flex items-center px-1.5 py-0.5 rounded-md border text-tiny font-mono font-semibold tabular-nums",
+            isGamified
+              ? "bg-amber-500/12 dark:bg-gold/12 border-amber-500/35 dark:border-gold/30 text-gold-ink dark:text-gold"
+              : "bg-sky-500/12 border-sky-500/30 text-sky-700 dark:bg-info/15 dark:border-info/30 dark:text-info",
+          )}
+        >
           {effortUnits}x
         </span>
       )}
@@ -255,7 +271,7 @@ function TransactionMetaBadges({
             type="button"
             onClick={() => onFilterByTag(tag)}
             aria-label={filterByTagAria(tag)}
-            className="relative z-20 pointer-events-auto inline-flex items-center px-1.5 py-0.5 rounded-md bg-surface/80 dark:bg-white/5 border border-neutral-700/70 dark:border-white/10 text-neutral-300 hover:text-primary dark:hover:text-primary-light hover:border-primary/40 dark:hover:border-primary-light/40 text-tiny truncate max-w-24 transition-colors cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+            className="relative z-20 pointer-events-auto inline-flex items-center justify-center min-h-6 min-w-6 pointer-coarse:min-h-9 px-1.5 py-0.5 rounded-md bg-surface/80 dark:bg-white/5 border border-neutral-700/70 dark:border-white/10 text-neutral-300 hover:text-primary dark:hover:text-primary-light hover:border-primary/40 dark:hover:border-primary-light/40 text-tiny truncate max-w-24 transition-colors cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
           >
             #{tag}
           </button>
@@ -374,15 +390,25 @@ export const HistoryRow = memo(function HistoryRow({
 
   const openDetails = () => onSelectTransaction?.(transaction);
 
+  const rowBorderClass =
+    metadata.isFocus &&
+    !isGamified &&
+    metadata.borderClass.includes("border-l-amber-500")
+      ? "border-l-sky-500 dark:border-l-info"
+      : metadata.borderClass;
+  const rowBadgeClass =
+    metadata.isFocus && !isGamified
+      ? "bg-sky-500/12 border-sky-500/30 text-sky-700 dark:bg-info/15 dark:border-info/30 dark:text-info"
+      : metadata.badgeClass;
+
   return (
     <article
       className={cn(
         "app-card group relative w-full rounded-xl border-l-[3px] transition-colors select-none text-left",
         "hover:border-y-neutral-500/80 hover:border-r-neutral-500/80 dark:hover:border-y-white/18 dark:hover:border-r-white/18 colorful:hover:border-y-primary/45 colorful:hover:border-r-primary/45 colorful:dark:hover:border-y-primary-light/40 colorful:dark:hover:border-r-primary-light/40 hover:bg-card-hover dark:hover:bg-surface/70",
-        metadata.borderClass,
-        isReversed && "opacity-75",
+        rowBorderClass,
         isSelected &&
-          "bg-primary/7 dark:bg-primary/15 border-y-primary/45 border-r-primary/45 dark:border-y-primary-light/45 dark:border-r-primary-light/45 colorful:bg-primary/12 colorful:dark:bg-primary/22",
+          "border-y-primary border-r-primary dark:border-y-primary-light/60 dark:border-r-primary-light/60",
         "grid grid-cols-[minmax(0,1fr)_auto] gap-x-2.5 gap-y-1.5 p-2.5",
         "md:grid md:items-center",
         canSelect
@@ -443,7 +469,7 @@ export const HistoryRow = memo(function HistoryRow({
           <span
             className={cn(
               "inline-flex items-center px-1.5 py-0.5 rounded-md border font-semibold text-label-g leading-tight truncate",
-              metadata.badgeClass,
+              rowBadgeClass,
             )}
           >
             {metadata.label}
@@ -458,6 +484,7 @@ export const HistoryRow = memo(function HistoryRow({
         <div className="flex items-center gap-1 flex-wrap min-w-0">
           <TransactionMetaBadges
             metadata={metadata}
+            isGamified={isGamified}
             effortUnits={transaction.effortUnits}
             checklistCompleted={transaction.checklistCompleted}
             checklistCompletedTitle={t("checklistCompletedTitle")}

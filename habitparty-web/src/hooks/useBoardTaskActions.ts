@@ -31,6 +31,7 @@ import type {
 import type { WorkspaceResponseDTO } from "@/types/workspace";
 import { reindexTasksOrder } from "@/utils/boardDnd";
 import { soundEffects } from "@/utils/soundEffects";
+import { awaitAllTaskAutoSaves } from "@/utils/taskAutoSaveQueue";
 import {
   buildQuickCreateTaskPayload,
   mapTaskInColumns,
@@ -181,6 +182,9 @@ export function useBoardTaskActions({
 
       const nextMovePromise = moveChainRef.current
         .then(async () => {
+          if (!options?.keepalive) {
+            await awaitAllTaskAutoSaves(updates.map((u) => u.taskId));
+          }
           const res = await persistTaskMoveUpdates(updates, options);
           if (res.success) {
             if (!isUnmountedRef.current && options?.onSuccessCallbacks) {

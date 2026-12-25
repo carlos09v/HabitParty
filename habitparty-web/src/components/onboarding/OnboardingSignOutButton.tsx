@@ -5,6 +5,7 @@ import { useTransition } from "react";
 import { signOut } from "@/actions/auth";
 import { APP_ACTION_SECONDARY } from "@/components/ui/appActionStyles";
 import { cn } from "@/utils";
+import { broadcastAuthSignedOut } from "@/utils/authSync";
 import { clearClientAccountState } from "@/utils/clientAccountCleanup";
 
 interface OnboardingSignOutButtonProps {
@@ -22,6 +23,7 @@ export function OnboardingSignOutButton({
     if (isPending) return;
     startTransition(async () => {
       clearClientAccountState({ kind: "signout" });
+      broadcastAuthSignedOut("logout");
       await signOut();
     });
   };

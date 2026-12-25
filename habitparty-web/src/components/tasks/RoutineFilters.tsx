@@ -58,9 +58,9 @@ function StoreColumnButtonUI({
       className={cn(
         "inline-flex items-center gap-1.5 rounded-lg border font-semibold transition-colors duration-150 cursor-pointer select-none shrink-0 px-3 py-2.5 pointer-coarse:min-h-10 text-body-s focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background",
         isOverValid
-          ? "bg-amber-500/18 border-amber-600 text-amber-950 dark:bg-gold/20 dark:border-gold dark:text-neutral-50 ring-2 ring-amber-500/40 dark:ring-gold/50"
+          ? "bg-primary/15 border-primary text-primary dark:bg-primary/25 dark:border-primary-light dark:text-neutral-50 ring-2 ring-primary/35 dark:ring-primary-light/40"
           : canDropToStore
-            ? "border-dashed border-amber-500/75 bg-amber-500/10 text-amber-900 dark:border-gold/70 dark:bg-gold/10 dark:text-gold"
+            ? "border-dashed border-primary/70 bg-primary/8 text-primary dark:border-primary-light/70 dark:bg-primary/15 dark:text-primary-light"
             : "bg-card hover:bg-card-hover dark:bg-surface/80 dark:hover:bg-surface border-neutral-600/80 dark:border-white/22 hover:border-neutral-500 dark:hover:border-white/35 text-neutral-100 hover:text-neutral-50",
       )}
     >
@@ -68,7 +68,7 @@ function StoreColumnButtonUI({
         <ArchiveRestore
           size={15}
           aria-hidden="true"
-          className="text-gold-ink dark:text-gold shrink-0"
+          className="text-primary dark:text-primary-light shrink-0"
         />
       ) : (
         <Columns3

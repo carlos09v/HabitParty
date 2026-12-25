@@ -1,8 +1,16 @@
-export function EconomyWidgetSkeleton() {
+export function EconomyWidgetSkeleton({
+  animated = true,
+}: {
+  animated?: boolean;
+}) {
   return (
     <div
       aria-hidden="true"
-      className="flex flex-col gap-2.5 w-full animate-pulse motion-reduce:animate-none"
+      className={
+        animated
+          ? "flex flex-col gap-2.5 w-full motion-safe:animate-pulse"
+          : "flex flex-col gap-2.5 w-full"
+      }
     >
       <div className="flex items-center justify-between gap-2">
         <div className="h-5 w-24 rounded bg-neutral-700/60 dark:bg-white/10" />
@@ -17,11 +25,19 @@ export function EconomyWidgetSkeleton() {
   );
 }
 
-export function PartyWidgetSkeleton() {
+export function PartyWidgetSkeleton({
+  animated = true,
+}: {
+  animated?: boolean;
+}) {
   return (
     <div
       aria-hidden="true"
-      className="app-card w-full flex flex-col gap-2.5 rounded-xl p-3 animate-pulse motion-reduce:animate-none"
+      className={
+        animated
+          ? "app-card w-full flex flex-col gap-2.5 rounded-xl p-3 motion-safe:animate-pulse"
+          : "app-card w-full flex flex-col gap-2.5 rounded-xl p-3"
+      }
     >
       <div className="flex items-center justify-between gap-2">
         <div className="h-4 w-28 rounded bg-neutral-700/55 dark:bg-white/10" />
@@ -36,7 +52,7 @@ export function DashboardRightRailSkeleton() {
   return (
     <div
       aria-hidden="true"
-      className="flex flex-col gap-5 w-full animate-pulse motion-reduce:animate-none"
+      className="flex flex-col gap-5 w-full motion-safe:animate-pulse"
     >
       <div className="flex flex-col gap-2.5">
         <div className="h-5 w-32 rounded bg-neutral-700/60 dark:bg-white/10" />
@@ -63,9 +79,9 @@ export function DashboardRightRailSkeleton() {
       </div>
 
       <div className="h-px w-full bg-neutral-700/50 dark:bg-white/10" />
-      <EconomyWidgetSkeleton />
+      <EconomyWidgetSkeleton animated={false} />
       <div className="h-px w-full bg-neutral-700/50 dark:bg-white/10" />
-      <PartyWidgetSkeleton />
+      <PartyWidgetSkeleton animated={false} />
     </div>
   );
 }

@@ -149,7 +149,7 @@ npm run dev
 
 ## 🗺️ Roadmap
 
-> ✅ **Completed releases (`v1.1` – `v1.4.24`):** see [CHANGELOG.md](CHANGELOG.md).
+> ✅ **Completed releases (`v1.1` – `v1.4.27`):** see [CHANGELOG.md](CHANGELOG.md).
 
 ### ⚔️ Release 1.5 — Parties, Focus Squads & Cooperative Quests
 * Small accountability squads (4–6 members) with fast invite codes.

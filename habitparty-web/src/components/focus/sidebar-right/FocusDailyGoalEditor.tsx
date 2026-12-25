@@ -9,6 +9,7 @@ import {
 } from "@/components/ui/appActionStyles";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { useResolvedDailyFocusGoalMinutes } from "@/hooks/useDailyFocusGoalMinutes";
+import { useExperienceMode } from "@/hooks/useExperienceMode";
 import { useUserStore } from "@/store/userStore";
 import { cn } from "@/utils";
 import { formatFocusMinutes } from "@/utils/focusFormatters";
@@ -33,6 +34,7 @@ export function FocusDailyGoalEditor({
   isFilteredByActivity = false,
 }: FocusDailyGoalEditorProps) {
   const t = useTranslations("focus.metrics");
+  const { isGamified } = useExperienceMode();
   const resolvedDailyGoalMinutes = useResolvedDailyFocusGoalMinutes(
     dailyFocusGoalMinutes,
   );
@@ -132,7 +134,12 @@ export function FocusDailyGoalEditor({
       {isEditingGoal ? (
         <div className="flex flex-col gap-1.5">
           <div className="flex items-center justify-between gap-1.5">
-            <span className="inline-flex items-center gap-1 text-label-g font-semibold text-sky-700 dark:text-info">
+            <span
+              className={cn(
+                "inline-flex items-center gap-1 text-label-g font-semibold",
+                isGamified ? "text-gold-ink dark:text-gold" : "text-info",
+              )}
+            >
               <Target size={11} aria-hidden="true" />
               {t("dailyGoalEditLabel")}
             </span>
@@ -235,7 +242,9 @@ export function FocusDailyGoalEditor({
                   "inline-flex items-center gap-1 text-label-g font-semibold leading-none",
                   isDailyGoalReached
                     ? "text-success-300 dark:text-emerald-400"
-                    : "text-sky-700 dark:text-info",
+                    : isGamified
+                      ? "text-gold-ink dark:text-gold"
+                      : "text-info",
                 )}
               >
                 <Target size={11} className="shrink-0" aria-hidden="true" />
@@ -276,7 +285,9 @@ export function FocusDailyGoalEditor({
               "transition-transform duration-300",
               isDailyGoalReached
                 ? "bg-emerald-500 dark:bg-emerald-400"
-                : "bg-info",
+                : isGamified
+                  ? "bg-amber-500 dark:bg-gold"
+                  : "bg-info",
             )}
             ariaValueNow={todayMinutesForGoal}
             ariaValueMin={0}
@@ -298,7 +309,9 @@ export function FocusDailyGoalEditor({
             <Target
               size={12}
               aria-hidden="true"
-              className="text-sky-700 dark:text-info"
+              className={
+                isGamified ? "text-gold-ink dark:text-gold" : "text-info"
+              }
             />
             <span>{t("dailyGoalSetCta")}</span>
           </span>

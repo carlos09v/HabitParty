@@ -13,7 +13,6 @@ import { memo, useCallback, useMemo } from "react";
 import { useResolvedReadOnlySets } from "@/components/dashboard/useResolvedReadOnlySets";
 import { TaskRow } from "@/components/tasks/shared/TaskRow";
 import {
-  APP_ACTION_PRIMARY,
   APP_ACTION_SECONDARY,
   APP_SEGMENT_ACTIVE,
   APP_SEGMENT_CONTAINER,
@@ -282,10 +281,7 @@ export const TaskTable = memo(function TaskTable({
             <button
               type="button"
               onClick={emptyMeta.onAction}
-              className={cn(
-                "mt-1",
-                isFilteredEmpty ? APP_ACTION_SECONDARY : APP_ACTION_PRIMARY,
-              )}
+              className={cn("mt-1", APP_ACTION_SECONDARY)}
             >
               <EmptyActionIcon size={14} aria-hidden="true" />
               <span>{emptyMeta.actionLabel}</span>
@@ -365,7 +361,7 @@ export const TaskTable = memo(function TaskTable({
       {showFooter && (
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-neutral-700/70 dark:border-white/10 pt-2">
           {showItemsPerPageSelector && onItemsPerPageChange && (
-            <div className="flex items-center gap-1.5 text-tiny text-neutral-400">
+            <div className="flex items-center gap-1.5 text-label-g text-neutral-400">
               <span>{t("itemsPerPageLabel")}</span>
               <div className={APP_SEGMENT_CONTAINER}>
                 {DASHBOARD_PAGE_SIZE_OPTIONS.map((size) => {
@@ -377,7 +373,7 @@ export const TaskTable = memo(function TaskTable({
                       onClick={() => onItemsPerPageChange(size)}
                       aria-pressed={isActive}
                       className={cn(
-                        "px-2 py-0.5 pointer-coarse:min-w-11 pointer-coarse:min-h-11 inline-flex items-center justify-center rounded-md font-mono font-semibold tabular-nums transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
+                        "min-w-6 min-h-6 px-2 py-0.5 pointer-coarse:min-w-11 pointer-coarse:min-h-11 inline-flex items-center justify-center rounded-md text-xs font-mono font-semibold tabular-nums transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
                         isActive ? APP_SEGMENT_ACTIVE : APP_SEGMENT_INACTIVE,
                       )}
                     >

@@ -100,13 +100,14 @@ function TaskRowScheduleLabel({
       {isActiveInProgress ? (
         <span
           aria-hidden="true"
-          className="size-1.5 rounded-full bg-emerald-500 dark:bg-emerald-400 motion-safe:animate-pulse shrink-0"
+          className="size-1.5 rounded-full bg-emerald-500 dark:bg-emerald-400 shrink-0"
         />
       ) : (
         isTodoEvent && (
           <CalendarClock
             size={variant === "mobile" ? 11 : 12}
             className="shrink-0 text-sky-700 dark:text-info"
+            aria-hidden="true"
           />
         )
       )}
@@ -265,23 +266,24 @@ const TaskRowContent = memo(function TaskRowContent({
             )
           : "cursor-pointer touch-manipulation",
         "gap-2.5 @lg:gap-3 px-3 @lg:px-4 py-2 text-body-s",
+        "app-card",
         isHardcoreOverdue
-          ? "bg-danger-500/6 dark:bg-danger-500/11 border-y-danger-500/65 border-r-danger-500/65 hover:border-y-danger-500/80 hover:border-r-danger-500/80 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+          ? "border-y-danger-500/70 border-r-danger-500/70 hover:border-y-danger-500/85 hover:border-r-danger-500/85 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
           : isTodo && dueDateInfo.isOverdue && !isDone
-            ? "bg-danger-500/4 dark:bg-danger-500/8 border-y-danger-500/45 border-r-danger-500/45 hover:border-y-danger-500/65 hover:border-r-danger-500/65 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+            ? "border-y-danger-500/45 border-r-danger-500/45 hover:border-y-danger-500/65 hover:border-r-danger-500/65 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
             : isSelected
-              ? "bg-primary/8 dark:bg-primary/15 border-y-primary/65 border-r-primary/65 dark:border-y-primary-light/60 dark:border-r-primary-light/60 colorful:bg-primary/14 colorful:dark:bg-primary/22 colorful:shadow-sm"
-              : "app-card hover:bg-card-hover dark:hover:bg-surface/80 hover:border-y-neutral-500/80 hover:border-r-neutral-500/80 dark:hover:border-y-white/22 dark:hover:border-r-white/22 colorful:hover:border-y-primary/45 colorful:hover:border-r-primary/45 colorful:dark:hover:border-y-primary-light/40 colorful:dark:hover:border-r-primary-light/40 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
+              ? "border-y-primary border-r-primary ring-1 ring-primary/20 dark:border-y-primary-light/65 dark:border-r-primary-light/65 dark:ring-primary-light/25 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+              : "hover:bg-card-hover dark:hover:bg-surface/80 hover:border-y-neutral-500/80 hover:border-r-neutral-500/80 dark:hover:border-y-white/22 dark:hover:border-r-white/22 colorful:hover:border-y-primary/45 colorful:hover:border-r-primary/45 colorful:dark:hover:border-y-primary-light/40 colorful:dark:hover:border-r-primary-light/40 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
         borderClass,
         "border-l-[3px]",
         isDailyRestDay &&
           !isSelected &&
-          "border-y-neutral-700/65 border-r-neutral-700/65 dark:border-y-white/8 dark:border-r-white/8 bg-surface/45 dark:bg-surface/25 opacity-75 hover:opacity-100 focus-within:opacity-100",
+          "border-y-neutral-700/65 border-r-neutral-700/65 dark:border-y-white/8 dark:border-r-white/8",
         isDone &&
-          (hasAlertHighlight
-            ? "opacity-85 bg-card/85 dark:bg-surface/40"
-            : "opacity-75 bg-card/75 dark:bg-surface/35"),
-        isDeleteChecking && "opacity-75 pointer-events-none cursor-wait",
+          !isSelected &&
+          !hasAlertHighlight &&
+          "border-y-neutral-700/65 border-r-neutral-700/65 dark:border-y-white/8 dark:border-r-white/8",
+        isDeleteChecking && "pointer-events-none cursor-wait",
         isDragging &&
           "transition-none! opacity-30 border-dashed border-y-neutral-500 border-r-neutral-500 dark:border-y-white/30 dark:border-r-white/30",
         isOverlay &&
@@ -307,7 +309,7 @@ const TaskRowContent = memo(function TaskRowContent({
                 if (!isDeleteChecking) listeners?.onKeyDown?.(e);
               }}
               aria-label={task.title}
-              className="size-5 flex items-center justify-center shrink-0 text-neutral-400 group-hover:text-neutral-200 transition-colors p-0.5 rounded-md focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring cursor-grab active:cursor-grabbing"
+              className="size-6 pointer-coarse:min-w-9 pointer-coarse:min-h-9 flex items-center justify-center shrink-0 text-neutral-400 group-hover:text-neutral-200 transition-colors p-0.5 rounded-md focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring cursor-grab active:cursor-grabbing"
             >
               <GripVertical size={15} aria-hidden="true" />
             </button>
@@ -617,7 +619,7 @@ const TaskRowContent = memo(function TaskRowContent({
       <div className="flex items-center justify-end gap-1 min-w-0">
         {isDeleteChecking ? (
           <output
-            className="p-1 text-gold inline-flex items-center justify-center"
+            className="p-1 text-gold-ink dark:text-gold inline-flex items-center justify-center"
             title={t("actions.checkingDeleteAria")}
             aria-label={t("actions.checkingDeleteAria")}
           >

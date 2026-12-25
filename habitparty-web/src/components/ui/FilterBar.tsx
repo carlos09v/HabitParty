@@ -148,7 +148,7 @@ export function FilterBar({
               className={cn(
                 "flex items-center gap-1.5 rounded-lg border font-semibold transition-colors duration-150 cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring px-3 py-2 text-sm",
                 activeFiltersCount > 0
-                  ? "bg-amber-500/10 border-amber-500/45 text-gold-ink dark:bg-gold/12 dark:border-gold/45 dark:text-gold"
+                  ? "bg-primary/10 border-primary/45 text-primary dark:bg-primary/20 dark:border-primary-light/45 dark:text-primary-light"
                   : "bg-card dark:bg-surface/55 hover:bg-card-hover dark:hover:bg-surface/80 border-neutral-700/75 dark:border-white/9 text-neutral-200 hover:text-neutral-50",
               )}
               aria-label={t("openFiltersAria")}
@@ -196,13 +196,13 @@ export function FilterBar({
         headerExtra={
           <SlidersHorizontal
             size={18}
-            className="text-gold-ink dark:text-gold shrink-0"
+            className="text-primary dark:text-primary-light shrink-0"
             aria-hidden="true"
           />
         }
         headerBadge={
           activeFiltersCount > 0 ? (
-            <span className="font-mono text-label-g font-semibold tabular-nums bg-amber-500/10 dark:bg-gold/12 text-gold-ink dark:text-gold px-2 py-0.5 rounded-md border border-amber-500/40 dark:border-gold/40">
+            <span className="font-mono text-label-g font-semibold tabular-nums bg-primary/10 dark:bg-primary/20 text-primary dark:text-primary-light px-2 py-0.5 rounded-md border border-primary/35 dark:border-primary-light/35">
               {activeFiltersCount === 1
                 ? t("activeCountSingular")
                 : t("activeCountPlural", { count: activeFiltersCount })}
@@ -211,8 +211,9 @@ export function FilterBar({
         }
         ariaLabel={t("mobileDialogAria")}
         containerClassName="items-end sm:items-center p-0 sm:p-4"
-        maxWidth="sm:max-w-md"
-        className="rounded-t-2xl sm:rounded-2xl rounded-b-none sm:rounded-b-2xl border-t sm:border border-neutral-700/75 dark:border-white/12 bg-popover p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:pb-5 max-h-[85dvh]"
+        size="sm"
+        className="max-w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl rounded-b-none sm:rounded-b-2xl border-t sm:border border-neutral-700/75 dark:border-white/12 bg-popover max-h-[85dvh]"
+        bodyClassName="pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:pb-5"
       >
         <div className="flex flex-col gap-3.5 py-1">
           {dropdownFilters?.map((filter) => (

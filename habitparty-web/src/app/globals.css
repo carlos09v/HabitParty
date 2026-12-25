@@ -196,6 +196,7 @@ html.light .tooltip-dark {
   --color-gold: rgb(245 197 24);
   --color-gold-ink: rgb(245 197 24);
   --color-gold-graphic: rgb(245 197 24);
+  --color-info: rgb(56 189 248);
   --color-neutral-50: rgb(249 248 252);
   --color-neutral-100: rgb(244 242 248);
   --color-neutral-200: rgb(228 224 237);
@@ -2170,8 +2171,6 @@ html.light select option {
     content: attr(data-label);
     font-size: 0.6875rem;
     line-height: 1.25;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
     font-weight: 600;
     color: var(--color-neutral-300);
     text-align: left;

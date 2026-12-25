@@ -151,10 +151,10 @@ export function CreateTaskModal({
         </span>
       }
       description={isEditing ? t("editDescription") : t("createDescription")}
-      maxWidth="max-w-3xl"
+      size="lg"
       preventClose={form.isPending}
     >
-      <form onSubmit={form.handleSubmit} className="flex flex-col gap-4 mt-1">
+      <form onSubmit={form.handleSubmit} className="flex flex-col gap-4">
         {/* ABAS SUPERIORES DE TIPO DE TAREFA (Exibidas apenas na criação) */}
         {!isEditing && (
           <div>

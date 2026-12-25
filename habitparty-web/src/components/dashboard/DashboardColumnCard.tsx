@@ -108,7 +108,7 @@ export const DashboardColumnCard = memo(function DashboardColumnCard({
               "flex items-center justify-center size-6 pointer-coarse:min-w-11 pointer-coarse:min-h-11 rounded-md transition-[opacity,background-color,color] cursor-pointer focus-visible:opacity-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
               isFiltered
                 ? "opacity-100 bg-primary/15 text-primary dark:bg-primary/25 dark:text-primary-light"
-                : "text-neutral-400 hover:text-neutral-100 hover:bg-neutral-50/6 opacity-85 sm:opacity-80 sm:group-hover/listcard:opacity-100 pointer-coarse:opacity-100 focus-visible:opacity-100",
+                : "text-neutral-400 hover:text-neutral-100 hover:bg-neutral-50/6 [@media(hover:hover)]:opacity-80 [@media(hover:hover)]:group-hover/listcard:opacity-100 pointer-coarse:opacity-100 focus-visible:opacity-100",
             )}
           >
             <Filter size={12} aria-hidden="true" />
@@ -125,7 +125,7 @@ export const DashboardColumnCard = memo(function DashboardColumnCard({
           className={cn(
             "flex items-center justify-center size-6 pointer-coarse:min-w-11 pointer-coarse:min-h-11 rounded-md transition-[opacity,background-color,color] cursor-pointer",
             "text-neutral-400 hover:text-neutral-100 hover:bg-neutral-50/6",
-            "opacity-90 sm:opacity-85 group-hover/listcard:opacity-100 pointer-coarse:opacity-100 focus-visible:opacity-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
+            "[@media(hover:hover)]:opacity-85 group-hover/listcard:opacity-100 pointer-coarse:opacity-100 focus-visible:opacity-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
           )}
         >
           <MoreVertical size={13} aria-hidden="true" />

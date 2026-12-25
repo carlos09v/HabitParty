@@ -1,10 +1,10 @@
 "use client";
 
 import {
+  ArrowRight,
   ArrowRightLeft,
   CheckCircle2,
   ChevronsUp,
-  ExternalLink,
   EyeOff,
   History,
   Loader2,
@@ -282,8 +282,8 @@ export function TaskDetailsFocusSection({
               "shrink-0",
               isFocusingThisTask
                 ? isGamified
-                  ? "text-gold-ink dark:text-gold motion-safe:animate-pulse"
-                  : "text-info motion-safe:animate-pulse"
+                  ? "text-gold-ink dark:text-gold"
+                  : "text-info"
                 : "text-info",
             )}
           />
@@ -314,7 +314,12 @@ export function TaskDetailsFocusSection({
                     <>
                       <Pause
                         size={12}
-                        className="fill-current text-gold-ink dark:text-gold"
+                        className={cn(
+                          "fill-current",
+                          isGamified
+                            ? "text-primary dark:text-gold"
+                            : "text-info",
+                        )}
                         aria-hidden="true"
                       />
                       <span>{t("pauseButton")}</span>
@@ -337,7 +342,7 @@ export function TaskDetailsFocusSection({
                 aria-label={t("openStageTooltip")}
                 className={APP_ICON_BUTTON}
               >
-                <ExternalLink size={12} aria-hidden="true" />
+                <ArrowRight size={12} aria-hidden="true" />
               </Link>
             </>
           ) : !completed && !isReadOnly ? (
@@ -387,7 +392,7 @@ export function TaskDetailsFocusSection({
       {!showEffortMeter && pendingEffortHint && (
         <div
           className={cn(
-            "flex items-start gap-1.5 text-label-m pt-1.5 border-t leading-snug",
+            "flex items-start gap-1.5 text-label-g pt-1.5 border-t leading-snug",
             isGamified
               ? "text-gold-ink dark:text-gold/95 border-amber-500/25 dark:border-gold/20"
               : "text-info border-info/25",
@@ -432,7 +437,7 @@ export function TaskDetailsFocusSection({
 
       {/* Indicação discreta quando a coluna está marcada como "Fora do Foco" */}
       {isColumnExcludedFromFocus && !completed && (
-        <div className="flex items-center gap-1.5 text-label-m pt-1.5 border-t border-neutral-700/60 dark:border-white/[0.08] text-neutral-400 min-w-0">
+        <div className="flex items-center gap-1.5 text-label-g pt-1.5 border-t border-neutral-700/60 dark:border-white/[0.08] text-neutral-400 min-w-0">
           <EyeOff size={11} className="shrink-0" aria-hidden="true" />
           <span className="truncate">{t("excludedFromFocusHint")}</span>
         </div>
@@ -443,7 +448,7 @@ export function TaskDetailsFocusSection({
         !completed &&
         !isReadOnly &&
         !(isTargetTask && isTimerActive) && (
-          <div className="flex items-center gap-1.5 text-label-m pt-1.5 border-t border-neutral-700/60 dark:border-white/[0.08] text-neutral-300 min-w-0">
+          <div className="flex items-center gap-1.5 text-label-g pt-1.5 border-t border-neutral-700/60 dark:border-white/[0.08] text-neutral-300 min-w-0">
             <Target
               size={11}
               className={cn(
@@ -463,7 +468,7 @@ export function TaskDetailsFocusSection({
       {/* Confirmação inline quando já existe outra sessão de foco com tempo decorrido */}
       {!isReadOnly && isConflictOpen && (
         <div className="flex flex-col gap-2 pt-2 border-t border-neutral-700/65 dark:border-white/10">
-          <p className="text-tiny text-neutral-300 leading-relaxed">
+          <p className="text-label-g text-neutral-300 leading-relaxed">
             {t.rich("conflictDescription", {
               name: currentTargetName || t("conflictFallbackName"),
               strong: (chunks) => (
@@ -502,12 +507,16 @@ export function TaskDetailsFocusSection({
               title={
                 canSaveCurrentSession ? undefined : t("conflictSaveMinHint")
               }
-              className="w-full inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-success-300 dark:text-emerald-400 border border-emerald-500/35 text-xs font-bold transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-full inline-flex items-center gap-1.5 px-2.5 py-1.5 pointer-coarse:min-h-9 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-success-300 dark:text-emerald-400 border border-emerald-500/35 text-xs font-bold transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
             >
               {isSavingCurrent ? (
-                <Loader2 size={12} className="motion-safe:animate-spin" />
+                <Loader2
+                  size={12}
+                  className="motion-safe:animate-spin"
+                  aria-hidden="true"
+                />
               ) : (
-                <CheckCircle2 size={12} />
+                <CheckCircle2 size={12} aria-hidden="true" />
               )}
               <span>{t("conflictSaveAndStart")}</span>
             </button>
@@ -515,16 +524,16 @@ export function TaskDetailsFocusSection({
               type="button"
               onClick={handleDiscardAndStart}
               disabled={isSavingCurrent}
-              className="w-full inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-card dark:bg-surface/70 hover:bg-danger-500/12 text-neutral-300 hover:text-danger-500 dark:hover:text-rose-400 border border-neutral-700/75 dark:border-white/12 hover:border-danger-500/40 text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50"
+              className="w-full inline-flex items-center gap-1.5 px-2.5 py-1.5 pointer-coarse:min-h-9 rounded-lg bg-card dark:bg-surface/70 hover:bg-danger-500/12 text-neutral-300 hover:text-danger-500 dark:hover:text-rose-400 border border-neutral-700/75 dark:border-white/12 hover:border-danger-500/40 text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
             >
-              <RotateCcw size={12} />
+              <RotateCcw size={12} aria-hidden="true" />
               <span>{t("conflictDiscardAndStart")}</span>
             </button>
             <button
               type="button"
               onClick={clearPendingFocusTask}
               disabled={isSavingCurrent}
-              className="self-end px-2 py-1 text-tiny font-semibold text-neutral-400 hover:text-neutral-100 transition-colors cursor-pointer"
+              className="self-end min-h-6 pointer-coarse:min-h-9 px-2 py-1 rounded-md text-label-g font-semibold text-neutral-400 hover:text-neutral-100 transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
             >
               {t("conflictKeepCurrent")}
             </button>

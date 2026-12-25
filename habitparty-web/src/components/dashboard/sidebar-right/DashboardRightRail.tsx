@@ -42,7 +42,7 @@ function MobileRailFabButton({
   const currentBalance = isSameStoreUser ? (storeCoins ?? balance) : balance;
 
   return (
-    <div className="dashboard-mobile-rail-fab xl:hidden fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-40 transition-[bottom] duration-200">
+    <div className="dashboard-mobile-rail-fab xl:hidden fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-4 sm:bottom-[max(1.5rem,env(safe-area-inset-bottom))] sm:right-6 z-40 transition-[bottom] duration-200">
       <button
         type="button"
         onClick={onOpen}
@@ -212,7 +212,7 @@ export function DashboardRightRail({
           </button>
         </header>
 
-        <div className="flex-1 overflow-y-auto custom-scrollbar px-3 py-4 sm:p-5 flex flex-col gap-5">
+        <div className="flex-1 overflow-y-auto custom-scrollbar px-3 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-5 sm:pb-[max(1.25rem,env(safe-area-inset-bottom))] flex flex-col gap-5">
           {isOpen ? children : null}
         </div>
       </SlideOverDrawer>

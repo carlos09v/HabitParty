@@ -3,6 +3,7 @@
 import {
   ArrowRight,
   Check,
+  CheckCircle2,
   ChevronDown,
   ChevronUp,
   HelpCircle,
@@ -357,11 +358,19 @@ function DashboardOnboardingGuideContent({
       >
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-start sm:items-center gap-3 min-w-0">
-            <Trophy
-              size={18}
-              className="text-success-300 dark:text-emerald-400 shrink-0 mt-0.5 sm:mt-0"
-              aria-hidden="true"
-            />
+            {isGamified ? (
+              <Trophy
+                size={18}
+                className="text-success-300 dark:text-emerald-400 shrink-0 mt-0.5 sm:mt-0"
+                aria-hidden="true"
+              />
+            ) : (
+              <CheckCircle2
+                size={18}
+                className="text-success-300 dark:text-emerald-400 shrink-0 mt-0.5 sm:mt-0"
+                aria-hidden="true"
+              />
+            )}
             <div className="min-w-0">
               <div className="flex items-baseline gap-2 flex-wrap">
                 <h2 className="text-sm sm:text-base font-bold text-neutral-50 leading-tight">
@@ -374,7 +383,7 @@ function DashboardOnboardingGuideContent({
                   })}
                 </span>
               </div>
-              <p className="editorial-prose text-xs text-neutral-300 mt-0.5 leading-snug">
+              <p className="editorial-prose max-w-[68ch] text-xs text-neutral-300 mt-0.5 leading-snug">
                 {isGamified
                   ? t("completedSubtitleGamified")
                   : t("completedSubtitleProductivity")}
@@ -567,7 +576,7 @@ function DashboardOnboardingGuideContent({
                   <span className="block text-sm font-bold text-neutral-50 leading-snug">
                     {step.title}
                   </span>
-                  <span className="editorial-prose block text-xs text-neutral-300 leading-relaxed mt-0.5">
+                  <span className="editorial-prose max-w-[68ch] block text-xs text-neutral-300 leading-relaxed mt-0.5">
                     {step.description}
                   </span>
                 </span>

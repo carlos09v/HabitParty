@@ -65,7 +65,11 @@ export function TaskActionControl({
                 : "size-7 sm:size-6 pointer-coarse:min-w-9 pointer-coarse:min-h-9",
             )}
           >
-            <Plus size={isCompact ? 11 : 13} className="stroke-3" />
+            <Plus
+              size={isCompact ? 11 : 13}
+              className="stroke-3"
+              aria-hidden="true"
+            />
           </button>
         )}
         {showNegative && (
@@ -86,7 +90,11 @@ export function TaskActionControl({
                 : "size-7 sm:size-6 pointer-coarse:min-w-9 pointer-coarse:min-h-9",
             )}
           >
-            <Minus size={isCompact ? 11 : 13} className="stroke-3" />
+            <Minus
+              size={isCompact ? 11 : 13}
+              className="stroke-3"
+              aria-hidden="true"
+            />
           </button>
         )}
       </div>
@@ -115,7 +123,7 @@ export function TaskActionControl({
         isDaily ? "rounded-full" : "rounded-md",
         isCompact ? "size-4.5" : "size-6 sm:size-5 pointer-coarse:size-6",
         completed
-          ? "bg-gold border-gold text-on-gold"
+          ? "bg-emerald-600 border-emerald-600 text-white dark:bg-emerald-500 dark:border-emerald-500 dark:text-neutral-950"
           : isDaily
             ? isRestDay
               ? "border-dashed border-neutral-500/65 bg-surface/40 hover:border-solid hover:border-magenta/70 hover:bg-magenta/12"
@@ -125,7 +133,11 @@ export function TaskActionControl({
       )}
     >
       {completed && (
-        <Check size={isCompact ? 10 : 12} className="stroke-3 text-on-gold" />
+        <Check
+          size={isCompact ? 10 : 12}
+          className="stroke-3 text-current"
+          aria-hidden="true"
+        />
       )}
     </button>
   );

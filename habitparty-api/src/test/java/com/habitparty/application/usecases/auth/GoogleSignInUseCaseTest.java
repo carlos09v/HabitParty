@@ -18,6 +18,9 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.SimpleTransactionStatus;
 
 import com.habitparty.application.ports.OAuthIdentityProviderPort;
 import com.habitparty.application.ports.PasswordHasherPort;
@@ -207,5 +210,31 @@ class GoogleSignInUseCaseTest {
     assertEquals("Asia/Tokyo", captor.getValue().getTimezone());
     assertNotNull(captor.getValue().getLastDailyResetDate());
     assertNotNull(captor.getValue().getNextDailyResetAt());
+  }
+
+  @Test
+  @DisplayName("Deve executar emissão de sessão fora do I/O OAuth dentro de transação atômica")
+  void testGoogleSignInWrapsPersistenceAndSessionInTransaction() {
+    String authCode = "tx_oauth_code";
+    OAuthUserProfile profile = new OAuthUserProfile("john.doe@gmail.com", "John Doe", "https://avatar.url");
+    PlatformTransactionManager txManager = mock(PlatformTransactionManager.class);
+    SimpleTransactionStatus status = new SimpleTransactionStatus();
+    when(txManager.getTransaction(any(TransactionDefinition.class))).thenReturn(status);
+    when(oAuthIdentityProviderPort.fetchUserProfile(authCode)).thenReturn(profile);
+    when(userRepository.findByEmail("john.doe@gmail.com")).thenReturn(Optional.of(existingUser));
+    when(userRepository.findByIdForUpdate(userId)).thenReturn(Optional.of(existingUser));
+    when(refreshTokenRepository.countActiveByUserId(userId)).thenReturn(0);
+    when(tokenPort.generateToken(existingUser)).thenReturn("jwt-google-tx");
+
+    googleSignInUseCase.setTransactionManager(txManager);
+    AuthTokens tokens = googleSignInUseCase.execute(authCode);
+
+    assertEquals("jwt-google-tx", tokens.accessToken());
+    var order = inOrder(oAuthIdentityProviderPort, txManager, userRepository, refreshTokenRepository);
+    order.verify(oAuthIdentityProviderPort).fetchUserProfile(authCode);
+    order.verify(txManager).getTransaction(any(TransactionDefinition.class));
+    order.verify(userRepository).findByIdForUpdate(userId);
+    order.verify(refreshTokenRepository).save(any(RefreshToken.class));
+    order.verify(txManager).commit(status);
   }
 }

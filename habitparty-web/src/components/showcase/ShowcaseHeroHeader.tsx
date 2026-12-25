@@ -247,7 +247,7 @@ export function ShowcaseHeroHeader({
                 }}
                 aria-pressed={isVisitorMode}
                 className={cn(
-                  "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs transition-colors duration-150 cursor-pointer select-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background",
+                  "inline-flex items-center gap-1.5 min-h-8 pointer-coarse:min-h-10 rounded-lg px-3 py-1.5 text-xs transition-colors duration-150 cursor-pointer select-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background",
                   isVisitorMode ? APP_SEGMENT_ACTIVE : cn(APP_ACTION_SECONDARY),
                 )}
               >
@@ -272,7 +272,14 @@ export function ShowcaseHeroHeader({
 
         {/* AVISO DE MODO VISITANTE COM SELETOR DE PÚBLICO */}
         {isVisitorMode && !isOtherUser && (
-          <div className="mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-amber-500/40 dark:border-gold/35 bg-amber-500/[0.08] px-3.5 py-2.5 text-xs font-medium text-amber-800 dark:text-gold">
+          <div
+            className={cn(
+              "mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-xs font-medium",
+              isGamified
+                ? "border-amber-500/40 dark:border-gold/35 bg-surface/65 dark:bg-gold/[0.06] text-gold-ink dark:text-gold"
+                : "border-info/40 dark:border-info/35 bg-surface/65 dark:bg-info/[0.08] text-info",
+            )}
+          >
             <div className="flex items-center gap-2">
               <Eye size={14} className="shrink-0" aria-hidden="true" />
               <span>{t("visitorBanner")}</span>
@@ -289,7 +296,7 @@ export function ShowcaseHeroHeader({
                     aria-pressed={visitorAudience === "public"}
                     onClick={() => onVisitorAudienceChange("public")}
                     className={cn(
-                      "inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-label-g transition-colors cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
+                      "inline-flex items-center gap-1 min-h-6 pointer-coarse:min-h-9 px-2.5 py-1 rounded-md text-label-g transition-colors cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
                       visitorAudience === "public"
                         ? APP_SEGMENT_ACTIVE
                         : APP_SEGMENT_INACTIVE,
@@ -303,7 +310,7 @@ export function ShowcaseHeroHeader({
                     aria-pressed={visitorAudience === "friend"}
                     onClick={() => onVisitorAudienceChange("friend")}
                     className={cn(
-                      "inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-label-g transition-colors cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
+                      "inline-flex items-center gap-1 min-h-6 pointer-coarse:min-h-9 px-2.5 py-1 rounded-md text-label-g transition-colors cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
                       visitorAudience === "friend"
                         ? APP_SEGMENT_ACTIVE
                         : APP_SEGMENT_INACTIVE,
@@ -381,7 +388,7 @@ export function ShowcaseHeroHeader({
                           aria-hidden="true"
                         />
                       )}
-                      <span className="text-label-m font-bold mt-1 text-white">
+                      <span className="text-label-g font-bold mt-1 text-white">
                         {isPhotoPending
                           ? t("uploadingPhoto")
                           : t("changePhoto")}
@@ -457,15 +464,20 @@ export function ShowcaseHeroHeader({
                   title={t("equippedTitleAria", {
                     title: equippedTitleLabel,
                   })}
-                  className="inline-flex items-center gap-1.5 w-fit px-2.5 py-0.5 rounded-full bg-amber-500/12 dark:bg-gold/12 border border-amber-500/35 dark:border-gold/35 text-xs font-semibold text-gold-ink dark:text-gold"
+                  className={cn(
+                    "inline-flex items-center gap-1.5 w-fit px-2.5 py-0.5 rounded-full border text-xs font-semibold",
+                    isGamified
+                      ? "bg-amber-500/12 dark:bg-gold/12 border-amber-500/35 dark:border-gold/35 text-gold-ink dark:text-gold"
+                      : "bg-sky-500/12 dark:bg-info/15 border-sky-500/35 dark:border-info/35 text-info",
+                  )}
                 >
                   <Award size={12} aria-hidden="true" />
-                  <span className="break-words">{equippedTitleLabel}</span>
+                  <span className="wrap-break-word">{equippedTitleLabel}</span>
                 </p>
               )}
 
               {formattedMemberSince && (
-                <div className="flex items-center gap-1.5 text-tiny text-neutral-400">
+                <div className="flex items-center gap-1.5 text-label-g text-neutral-400">
                   <Calendar size={12} aria-hidden="true" />
                   <span>
                     {t("memberSince", { date: formattedMemberSince })}

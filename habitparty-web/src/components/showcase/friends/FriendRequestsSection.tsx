@@ -30,7 +30,7 @@ export function FriendRequestsSection({
   return (
     <>
       {incoming.length > 0 && (
-        <section className="app-card rounded-2xl border-amber-500/40 dark:border-gold/35 p-4 sm:p-5 flex flex-col gap-3">
+        <section className="app-card rounded-2xl border-primary/35 dark:border-primary-light/35 p-4 sm:p-5 flex flex-col gap-3">
           <AppSectionHeader
             title={t("incomingTitle", { count: incoming.length })}
           />
@@ -52,7 +52,7 @@ export function FriendRequestsSection({
                       disabled={isItemBusy}
                       aria-label={t("acceptUserAria", { name: targetName })}
                       onClick={() => onRespondRequest(conn.friendshipId, true)}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-700 text-white hover:bg-emerald-600 dark:bg-emerald-600 dark:hover:bg-emerald-500 transition-colors cursor-pointer disabled:opacity-55 outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+                      className="inline-flex items-center gap-1.5 min-h-8 pointer-coarse:min-h-10 px-3.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-700 text-white hover:bg-emerald-600 dark:bg-emerald-600 dark:hover:bg-emerald-500 transition-colors cursor-pointer disabled:opacity-55 outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
                     >
                       <Check size={14} aria-hidden="true" />
                       <span>{t("acceptBtn")}</span>
@@ -73,7 +73,7 @@ export function FriendRequestsSection({
                       onClick={() => onBlockUser(conn.user)}
                       aria-label={t("blockUserAria", { name: targetName })}
                       title={t("blockUserAria", { name: targetName })}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-danger-500/35 bg-danger-500/10 hover:bg-danger-500/18 text-danger-500 dark:text-rose-300 transition-colors cursor-pointer disabled:opacity-55 outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+                      className="inline-flex items-center gap-1 min-h-8 pointer-coarse:min-h-10 px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-danger-500/35 bg-danger-500/10 hover:bg-danger-500/18 text-danger-500 dark:text-rose-300 transition-colors cursor-pointer disabled:opacity-55 outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
                     >
                       <Ban size={13} aria-hidden="true" />
                       <span>{t("blockBtn")}</span>

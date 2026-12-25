@@ -1,4 +1,9 @@
-import { CalendarCheck, CheckCircle2, Sparkles } from "lucide-react";
+import {
+  CalendarCheck,
+  CalendarDays,
+  CalendarRange,
+  CheckCircle2,
+} from "lucide-react";
 import type { AppLocale } from "@/i18n/config";
 import { getUtilityTranslator } from "@/i18n/utilityTranslator";
 import type {
@@ -96,8 +101,8 @@ export const DASHBOARD_EMPTY_MESSAGES: Record<
   { icon: typeof CalendarCheck }
 > = {
   today: { icon: CalendarCheck },
-  next7days: { icon: Sparkles },
-  this_month: { icon: Sparkles },
+  next7days: { icon: CalendarDays },
+  this_month: { icon: CalendarRange },
   overdue: { icon: CheckCircle2 },
   nodate: { icon: CalendarCheck },
 };

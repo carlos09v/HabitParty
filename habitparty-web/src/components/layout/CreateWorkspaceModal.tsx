@@ -60,9 +60,9 @@ export function CreateWorkspaceModal({
       headerIconClassName="text-primary dark:text-primary-light"
       title={isEdit ? t("editTitle") : t("newTitle")}
       description={isEdit ? t("editDesc") : t("newDesc")}
-      maxWidth="max-w-sm"
+      size="sm"
     >
-      <form onSubmit={handleSubmit} className="flex flex-col gap-4 mt-1">
+      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
         <Input
           ref={inputRef}
           id={inputId}

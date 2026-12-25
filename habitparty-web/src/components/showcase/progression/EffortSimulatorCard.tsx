@@ -136,7 +136,12 @@ export function EffortSimulatorCard({
               {t("title")}
             </h3>
             {targetRankTitle && effortBreakdown.remainingXp > 0 && (
-              <p className="text-label-g font-semibold text-gold-ink dark:text-gold truncate mt-0.5">
+              <p
+                className={cn(
+                  "text-label-g font-semibold truncate mt-0.5",
+                  isGamified ? "text-gold-ink dark:text-gold" : "text-info",
+                )}
+              >
                 {t("targetLabel", { title: targetRankTitle })}
               </p>
             )}
@@ -165,7 +170,12 @@ export function EffortSimulatorCard({
               <span className="text-neutral-400 font-semibold">
                 {t("paceLabel")}
               </span>
-              <span className="font-mono font-semibold text-gold-ink dark:text-gold tabular-nums">
+              <span
+                className={cn(
+                  "font-mono font-semibold tabular-nums",
+                  isGamified ? "text-gold-ink dark:text-gold" : "text-info",
+                )}
+              >
                 {t("daysEstimate", {
                   days: effortBreakdown.estimatedDaysAtPace,
                 })}

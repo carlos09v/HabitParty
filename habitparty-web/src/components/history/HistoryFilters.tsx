@@ -695,7 +695,7 @@ export function HistoryFilters({ query, totalElements }: HistoryFiltersProps) {
                 className={cn(
                   "inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition-colors cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
                   optimisticQuery.includeOperational
-                    ? "border-info/45 bg-info/12 text-info dark:text-sky-200"
+                    ? "border-primary/45 bg-primary/12 text-primary dark:border-primary-light/45 dark:bg-primary/25 dark:text-primary-light"
                     : "border-neutral-700/75 dark:border-white/15 bg-card dark:bg-surface/60 text-neutral-300 hover:text-neutral-50 hover:border-neutral-500 dark:hover:border-white/30",
                 )}
               >
@@ -710,7 +710,7 @@ export function HistoryFilters({ query, totalElements }: HistoryFiltersProps) {
                   className={cn(
                     "relative inline-flex h-3.5 w-6 shrink-0 items-center rounded-full transition-colors",
                     optimisticQuery.includeOperational
-                      ? "bg-info dark:bg-sky-400"
+                      ? "bg-primary dark:bg-primary-light"
                       : "bg-neutral-600/80 dark:bg-white/20",
                   )}
                 >
@@ -850,7 +850,7 @@ export function HistoryFilters({ query, totalElements }: HistoryFiltersProps) {
                 aria-label={t("removeFilterAria", {
                   label: `#${optimisticQuery.tag}`,
                 })}
-                className="p-0.5 rounded hover:bg-primary/15 dark:hover:bg-primary/30 transition-colors cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+                className="inline-flex items-center justify-center min-w-6 min-h-6 pointer-coarse:min-w-9 pointer-coarse:min-h-9 rounded hover:bg-primary/15 dark:hover:bg-primary/30 transition-colors cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
               >
                 <X size={12} aria-hidden="true" />
               </button>
@@ -866,7 +866,7 @@ export function HistoryFilters({ query, totalElements }: HistoryFiltersProps) {
                 type="button"
                 onClick={chip.onRemove}
                 aria-label={t("removeFilterAria", { label: chip.label })}
-                className="p-0.5 rounded hover:bg-primary/15 dark:hover:bg-primary/30 transition-colors cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+                className="inline-flex items-center justify-center min-w-6 min-h-6 pointer-coarse:min-w-9 pointer-coarse:min-h-9 rounded hover:bg-primary/15 dark:hover:bg-primary/30 transition-colors cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
               >
                 <X size={12} aria-hidden="true" />
               </button>

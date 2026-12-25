@@ -80,7 +80,7 @@ export function HelpReferenceTable({
           </span>
         )}
       </div>
-      <p className="editorial-prose text-body-s text-neutral-300 leading-relaxed">
+      <p className="editorial-prose max-w-[72ch] text-body-s text-neutral-300 leading-relaxed">
         {entry.description}
       </p>
 
@@ -105,7 +105,7 @@ export function HelpReferenceTable({
             {entry.rows.map((row, rowIndex) => (
               <tr
                 key={`${row[0]}-${rowIndex}`}
-                className="hover:bg-neutral-50/3 transition-colors"
+                className="hover:bg-surface/60 dark:hover:bg-white/[0.03] transition-colors"
               >
                 {row.map((cell, colIndex) => {
                   const cellClass = cn(

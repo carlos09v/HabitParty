@@ -259,14 +259,14 @@ export function SwitchFocusTargetModal({
       isOpen={isOpen}
       onClose={onClose}
       preventClose={isSaving}
-      maxWidth="max-w-lg"
+      size="md"
       headerIconVariant="plain"
       headerIconClassName="text-neutral-300"
       headerIcon={<ArrowRightLeft size={20} aria-hidden="true" />}
       title={t("title")}
       description={t("description")}
     >
-      <div className="flex flex-col gap-4 mt-2">
+      <div className="flex flex-col gap-4">
         {/* Banner de Comparação Visual */}
         <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-surface/65 dark:bg-white/4 border border-neutral-700/75 dark:border-white/10">
           <div className="flex flex-col min-w-0 flex-1">

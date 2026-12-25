@@ -28,6 +28,7 @@ import com.habitparty.core.domain.entities.User;
 import com.habitparty.core.domain.entities.UserToken;
 import com.habitparty.core.domain.enums.UserGender;
 import com.habitparty.core.domain.enums.UserRole;
+import com.habitparty.core.exceptions.ConcurrentRefreshConflictException;
 import com.habitparty.core.exceptions.UnauthenticatedException;
 
 class RefreshTokenUseCaseTest {
@@ -170,6 +171,32 @@ class RefreshTokenUseCaseTest {
     verify(refreshTokenRepository, never()).revokeStaleActiveSiblingsByFamilyId(any(), any(), any());
     verify(refreshTokenRepository, never()).revokeAllByFamilyId(any());
     verify(refreshTokenRepository, times(1)).save(any(RefreshToken.class));
+  }
+
+  @Test
+  @DisplayName("Deve lançar ConcurrentRefreshConflictException (409) se a família estiver ativa no limite de tokens durante a grace window")
+  void shouldThrowConcurrentConflictWhenGraceWindowHitsActiveTokenCap() {
+    Instant rotatedAt = baseInstant.minusSeconds(5);
+    RefreshToken recentlyRotated = new RefreshToken(
+        UUID.randomUUID(),
+        userId,
+        familyId,
+        UserToken.hashToken("raw-1"),
+        baseInstant.plus(10, ChronoUnit.DAYS),
+        baseInstant.plus(50, ChronoUnit.DAYS),
+        true,
+        rotatedAt);
+
+    when(refreshTokenRepository.findByTokenForUpdate("raw-1")).thenReturn(Optional.of(recentlyRotated));
+    when(refreshTokenRepository.countActiveByFamilyId(familyId))
+        .thenReturn(RefreshTokenUseCase.MAX_ACTIVE_TOKENS_PER_FAMILY);
+
+    RefreshTokenUseCase useCase = new RefreshTokenUseCase(
+        refreshTokenRepository, userRepository, tokenPort, Clock.fixed(baseInstant, ZoneOffset.UTC));
+
+    assertThrows(ConcurrentRefreshConflictException.class, () -> useCase.execute("raw-1"));
+    verify(refreshTokenRepository, never()).revokeAllByFamilyId(any());
+    verify(refreshTokenRepository, never()).save(any());
   }
 
   @Test

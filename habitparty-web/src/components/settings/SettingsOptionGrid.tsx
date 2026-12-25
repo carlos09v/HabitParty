@@ -242,7 +242,7 @@ export function SettingsOptionGrid<T extends string | boolean>({
       {statusMessage && (
         <div
           aria-live="polite"
-          className="app-card rounded-xl flex items-center gap-2.5 w-full sm:w-fit max-w-full px-3.5 py-2.5 text-body-s text-neutral-200"
+          className="rounded-xl border border-neutral-700/75 dark:border-white/[0.09] bg-surface/55 dark:bg-white/[0.025] flex items-center gap-2.5 w-full sm:w-fit max-w-full px-3.5 py-2.5 text-body-s text-neutral-200"
         >
           <Info
             size={16}
@@ -269,9 +269,9 @@ export function SettingsOptionGrid<T extends string | boolean>({
     return (
       <fieldset
         className={cn(
-          "@container flex flex-col border-0 p-0 m-0 min-w-0 transition-opacity",
+          "@container flex flex-col border-0 p-0 m-0 min-w-0",
           isCompact ? "gap-2.5" : "gap-4",
-          dimmed && "opacity-60",
+          dimmed && "cursor-not-allowed",
         )}
       >
         <legend
@@ -304,7 +304,7 @@ export function SettingsOptionGrid<T extends string | boolean>({
       className={cn(
         "@container flex flex-col",
         isCompact ? "gap-2.5" : "gap-4",
-        dimmed && "opacity-60",
+        dimmed && "cursor-not-allowed",
       )}
     >
       {statusAndGrid}

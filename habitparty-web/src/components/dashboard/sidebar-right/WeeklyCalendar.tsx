@@ -191,7 +191,7 @@ export function WeeklyCalendar({
           <button
             type="button"
             onClick={handleResetToToday}
-            className="inline-flex items-center gap-1 px-1.5 py-0.5 pointer-coarse:min-h-11 pointer-coarse:px-3 rounded-md text-primary dark:text-primary-light hover:bg-primary/10 dark:hover:bg-primary/20 text-label-g font-semibold transition-colors cursor-pointer shrink-0 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+            className="inline-flex items-center gap-1 min-h-6 px-1.5 py-0.5 pointer-coarse:min-h-11 pointer-coarse:px-3 rounded-md text-primary dark:text-primary-light hover:bg-primary/10 dark:hover:bg-primary/20 text-label-g font-semibold transition-colors cursor-pointer shrink-0 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
             title={t("todayButtonTitle")}
           >
             <RotateCcw size={11} aria-hidden="true" />
@@ -205,7 +205,7 @@ export function WeeklyCalendar({
         <button
           type="button"
           onClick={() => setWeekOffset((prev) => prev - 1)}
-          className="w-8 h-10 sm:w-7 sm:h-8 pointer-coarse:min-w-8 pointer-coarse:min-h-11 flex items-center justify-center rounded-md hover:bg-neutral-50/6 text-neutral-400 hover:text-neutral-100 transition-colors cursor-pointer shrink-0 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+          className="w-8 h-10 sm:w-7 sm:h-8 pointer-coarse:min-w-9 pointer-coarse:min-h-11 flex items-center justify-center rounded-md hover:bg-neutral-50/6 text-neutral-400 hover:text-neutral-100 transition-colors cursor-pointer shrink-0 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
           title={t("prevWeek")}
           aria-label={t("prevWeek")}
         >
@@ -262,7 +262,7 @@ export function WeeklyCalendar({
                 </span>
 
                 {/* Indicadores: Ofensiva (Chama/Esmeralda) e Prazo To-Do (Ponto Magenta) */}
-                <div className="h-2.5 flex items-center justify-center gap-1">
+                <span className="h-2.5 flex items-center justify-center gap-1">
                   {day.hasStreak && (
                     <Flame
                       size={10}
@@ -294,7 +294,7 @@ export function WeeklyCalendar({
                       aria-hidden="true"
                     />
                   )}
-                </div>
+                </span>
               </button>
             );
           })}
@@ -303,7 +303,7 @@ export function WeeklyCalendar({
         <button
           type="button"
           onClick={() => setWeekOffset((prev) => prev + 1)}
-          className="w-8 h-10 sm:w-7 sm:h-8 pointer-coarse:min-w-8 pointer-coarse:min-h-11 flex items-center justify-center rounded-md hover:bg-neutral-50/6 text-neutral-400 hover:text-neutral-100 transition-colors cursor-pointer shrink-0 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+          className="w-8 h-10 sm:w-7 sm:h-8 pointer-coarse:min-w-9 pointer-coarse:min-h-11 flex items-center justify-center rounded-md hover:bg-neutral-50/6 text-neutral-400 hover:text-neutral-100 transition-colors cursor-pointer shrink-0 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
           title={t("nextWeek")}
           aria-label={t("nextWeek")}
         >

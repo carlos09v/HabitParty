@@ -18,10 +18,7 @@ import {
   WeekDaysIndicator,
 } from "@/components/tasks/shared";
 import { DynamicRichTextDescriptionEditor as RichTextDescriptionEditor } from "@/components/tasks/shared/DynamicRichTextDescriptionEditor";
-import {
-  APP_ACTION_PRIMARY,
-  APP_ACTION_SECONDARY,
-} from "@/components/ui/appActionStyles";
+import { APP_ACTION_SECONDARY } from "@/components/ui/appActionStyles";
 import { DescriptionCharCounter } from "@/components/ui/DescriptionCharCounter";
 import { MAX_TASK_TAGS, TASK_TITLE_MAX_LENGTH } from "@/constants/task";
 import { useExperienceMode } from "@/hooks/useExperienceMode";
@@ -81,9 +78,11 @@ export function TaskDetailsPopover({
     title,
     setTitle,
     description,
+    descriptionSyncRevision,
     setDescription,
     descriptionFlushRef,
     descriptionSaveStatus,
+    handleRetryDescriptionSave,
     canCompleteYesterday,
     isCompletingYesterday,
     handleCompleteYesterday,
@@ -242,7 +241,7 @@ export function TaskDetailsPopover({
         />
 
         {isReadOnly && (
-          <div className="shrink-0 flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-amber-500/10 dark:bg-gold/10 border border-amber-500/35 dark:border-gold/30 text-tiny text-amber-800 dark:text-gold">
+          <div className="shrink-0 flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-amber-500/10 dark:bg-gold/10 border border-amber-500/35 dark:border-gold/30 text-label-g text-amber-800 dark:text-gold">
             <span className="flex items-center gap-1.5 min-w-0 font-semibold">
               <Lock size={12} className="shrink-0" aria-hidden="true" />
               <span className="truncate">{t("readOnlyNotice")}</span>
@@ -253,7 +252,7 @@ export function TaskDetailsPopover({
                 onClose();
                 openUpgradeModal();
               }}
-              className="inline-flex items-center gap-1 px-2 py-0.5 pointer-coarse:min-h-9 rounded-md bg-gold-warm text-on-gold font-bold hover:bg-gold-warm-hover transition-colors shrink-0 cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+              className="inline-flex items-center gap-1 min-h-6 px-2 py-0.5 pointer-coarse:min-h-9 rounded-md border border-amber-500/45 dark:border-gold/45 bg-amber-500/15 dark:bg-gold/15 text-gold-ink dark:text-gold font-bold hover:bg-amber-500/25 dark:hover:bg-gold/25 transition-colors shrink-0 cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
             >
               <Crown size={11} aria-hidden="true" />
               <span>{t("readOnlyUpgradeCta")}</span>
@@ -292,8 +291,8 @@ export function TaskDetailsPopover({
                 className={cn(
                   "flex-1 min-w-0 select-text bg-transparent border-b border-transparent px-1 py-0.5 outline-hidden transition-colors",
                   !isReadOnly &&
-                    "hover:border-white/15 focus:border-focus-ring",
-                  isReadOnly && "opacity-85 cursor-default",
+                    "hover:border-neutral-600/80 dark:hover:border-white/15 focus:border-focus-ring",
+                  isReadOnly && "cursor-default",
                   "text-base font-bold text-neutral-50 placeholder:text-neutral-400",
                   completed && !isHabit && "line-through text-neutral-400",
                 )}
@@ -419,10 +418,7 @@ export function TaskDetailsPopover({
                 disabled={isUpgradingEffort}
                 aria-busy={isUpgradingEffort}
                 onClick={() => void handleUpgradeEffort()}
-                className={cn(
-                  APP_ACTION_PRIMARY,
-                  "self-end min-h-7 px-2.5 py-1 text-tiny shrink-0",
-                )}
+                className="self-end inline-flex items-center justify-center gap-1.5 min-h-7 pointer-coarse:min-h-9 px-2.5 py-1 rounded-lg bg-primary hover:bg-primary-dark text-on-primary text-label-g font-semibold transition-colors cursor-pointer disabled:opacity-50 shrink-0 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
               >
                 {isUpgradingEffort && (
                   <Loader2
@@ -461,7 +457,7 @@ export function TaskDetailsPopover({
                   <span className="text-xs font-bold text-neutral-100 leading-tight">
                     {t("reopenTodo.title")}
                   </span>
-                  <span className="text-tiny text-neutral-400 leading-snug">
+                  <span className="text-label-g text-neutral-400 leading-snug">
                     {isGamified
                       ? t("reopenTodo.description")
                       : t("reopenTodo.descriptionProductivity")}
@@ -475,7 +471,7 @@ export function TaskDetailsPopover({
                 onClick={() => void handleReopenTodo()}
                 className={cn(
                   APP_ACTION_SECONDARY,
-                  "min-h-7 px-2.5 py-1 text-tiny shrink-0",
+                  "min-h-7 px-2.5 py-1 text-label-g shrink-0",
                 )}
               >
                 {isReopeningTodo && (
@@ -496,7 +492,7 @@ export function TaskDetailsPopover({
 
           {/* AVISO DISCRETO PARA AFAZER REABERTO (PAGAMENTO INCREMENTAL) */}
           {hasIncrementalClaimBaseline && (
-            <div className="app-card shrink-0 flex items-start gap-2 px-2.5 py-1.5 rounded-lg text-tiny text-neutral-300 leading-snug">
+            <div className="app-card shrink-0 flex items-start gap-2 px-2.5 py-1.5 rounded-lg text-label-g text-neutral-300 leading-snug">
               <RotateCcw
                 size={12}
                 aria-hidden="true"
@@ -529,7 +525,7 @@ export function TaskDetailsPopover({
 
           {/* CHECK-IN RETROATIVO DE ONTEM (D-1) PARA DIÁRIAS NÃO-HARDCORE */}
           {canCompleteYesterday && (
-            <div className="shrink-0 flex items-center justify-between gap-2.5 px-2.5 py-2 rounded-xl border border-amber-500/35 dark:border-gold/30 bg-amber-500/[0.08] dark:bg-gold/[0.08]">
+            <div className="app-card shrink-0 flex items-center justify-between gap-2.5 px-2.5 py-2 rounded-xl border-amber-500/35 dark:border-gold/30">
               <div className="flex items-start gap-2 min-w-0">
                 <History
                   size={14}
@@ -540,7 +536,7 @@ export function TaskDetailsPopover({
                   <span className="text-xs font-bold text-gold-ink dark:text-gold leading-tight">
                     {t("yesterdayCheckIn.title")}
                   </span>
-                  <span className="text-tiny text-neutral-300 leading-snug">
+                  <span className="text-label-g text-neutral-300 leading-snug">
                     {isGamified
                       ? t("yesterdayCheckIn.description")
                       : t("yesterdayCheckIn.descriptionProductivity")}
@@ -551,10 +547,7 @@ export function TaskDetailsPopover({
                 type="button"
                 disabled={isCompletingYesterday}
                 onClick={handleCompleteYesterday}
-                className={cn(
-                  APP_ACTION_PRIMARY,
-                  "min-h-7 px-2.5 py-1 text-tiny shrink-0",
-                )}
+                className="inline-flex items-center justify-center gap-1.5 min-h-7 pointer-coarse:min-h-9 px-2.5 py-1 rounded-lg bg-primary hover:bg-primary-dark text-on-primary text-label-g font-semibold transition-colors cursor-pointer disabled:opacity-50 shrink-0 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
               >
                 {isCompletingYesterday && (
                   <Loader2
@@ -572,17 +565,19 @@ export function TaskDetailsPopover({
             </div>
           )}
 
-          {/* DESCRIÇÃO WYSIWYG COM TIPTAP (AUTO-SAVE POR DEBOUNCE + BLUR) */}
+          {/* DESCRIÇÃO WYSIWYG COM TIPTAP (AUTO-SAVE SILENCIOSO + FLUSH NO BLUR/CLOSE) */}
           <RichTextDescriptionEditor
             variant="popover"
             disabled={isReadOnly}
             value={description}
+            syncRevision={descriptionSyncRevision}
             onChange={setDescription}
             flushRef={descriptionFlushRef}
             onBlur={handleDescriptionBlur}
             placeholder={t("descriptionPlaceholder")}
             headerLabel={t("descriptionLabel")}
             saveStatus={descriptionSaveStatus}
+            onRetrySave={handleRetryDescriptionSave}
           />
 
           {/* CHECKLIST / SUBTAREFAS */}

@@ -271,11 +271,12 @@ export function AdminUserDetailModal({
     <BaseModal
       isOpen={isOpen}
       onClose={onClose}
-      maxWidth="max-w-3xl"
+      size="lg"
       showCloseButton={false}
       ariaLabelledBy={headingId}
-      borderColor="border-neutral-700/80 dark:border-white/[0.08]"
-      className="p-0 sm:p-0 bg-card dark:bg-surface rounded-2xl flex flex-col overflow-hidden max-h-[90dvh]"
+      borderColor="border-neutral-700/80 dark:border-white/8"
+      className="bg-card dark:bg-surface rounded-2xl max-h-[90dvh]"
+      bodyClassName="p-0 sm:p-0 flex flex-col overflow-hidden"
     >
       {/* HEADER */}
       <div className="flex items-start justify-between gap-3 p-4 sm:p-5 border-b border-neutral-700/70 dark:border-white/[0.08] bg-surface/50 dark:bg-surface/90 shrink-0">

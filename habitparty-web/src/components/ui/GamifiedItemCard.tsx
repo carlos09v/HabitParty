@@ -274,13 +274,13 @@ function GamifiedItemCardContent({
         "app-card catalog-subgrid-card @container/card relative rounded-xl transition-colors duration-150 group overflow-hidden p-3.5",
         inUse
           ? isGamified
-            ? "border-amber-500/45 dark:border-gold/40"
-            : "border-sky-600/45 dark:border-info/40"
+            ? "border-primary/50 dark:border-gold/45"
+            : "border-info/50 dark:border-info/45"
           : isDebtCategory
             ? "border-rose-500/40 hover:border-rose-500/65 dark:border-rose-400/35 dark:hover:border-rose-400/60"
             : hasGoalVariant || isGoal
               ? isGamified
-                ? "border-amber-500/45 dark:border-gold/40 hover:border-amber-500/65 dark:hover:border-gold/60"
+                ? "border-primary/45 dark:border-gold/40 hover:border-primary/65 dark:hover:border-gold/60"
                 : "border-primary/40 dark:border-primary-light/35 hover:border-primary/60 dark:hover:border-primary-light/55"
               : packageBorderClass ||
                 "hover:bg-card-hover dark:hover:bg-surface/80 hover:border-neutral-500/80 dark:hover:border-white/20 colorful:hover:border-primary/45 colorful:dark:hover:border-primary-light/40",

@@ -143,9 +143,9 @@ export function ActiveFilterChips({
             type="button"
             onClick={chip.onRemove}
             aria-label={getRemoveAriaLabel(chip)}
-            className="inline-flex items-center gap-1 px-2 py-0.5 pointer-coarse:min-h-11 pointer-coarse:px-3 rounded-full text-tiny font-semibold bg-primary/12 dark:bg-primary/25 border border-primary/35 dark:border-primary-light/40 text-primary dark:text-primary-light hover:bg-primary/18 dark:hover:bg-primary/35 transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+            className="inline-flex items-center gap-1 min-h-6 px-2 py-0.5 pointer-coarse:min-h-11 pointer-coarse:px-3 rounded-full text-label-g font-semibold bg-primary/12 dark:bg-primary/25 border border-primary/35 dark:border-primary-light/40 text-primary dark:text-primary-light hover:bg-primary/18 dark:hover:bg-primary/35 transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
           >
-            <span className="opacity-80">{chip.label}:</span>
+            <span>{chip.label}:</span>
             <span className="max-w-40 truncate">{chip.value}</span>
             <X size={11} className="shrink-0 ml-0.5" aria-hidden="true" />
           </button>
@@ -162,7 +162,7 @@ export function ActiveFilterChips({
               type="button"
               onClick={chip.onRemove}
               aria-label={getRemoveAriaLabel(chip)}
-              className="p-0.5 pointer-coarse:min-w-9 pointer-coarse:min-h-9 inline-flex items-center justify-center rounded-md text-neutral-400 hover:text-neutral-50 hover:bg-neutral-50/8 transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+              className="min-w-6 min-h-6 p-0.5 pointer-coarse:min-w-9 pointer-coarse:min-h-9 inline-flex items-center justify-center rounded-md text-neutral-400 hover:text-neutral-50 hover:bg-neutral-50/8 transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
             >
               <X size={12} aria-hidden="true" />
             </button>
@@ -176,7 +176,7 @@ export function ActiveFilterChips({
           onClick={onClearAll}
           className={
             isDashboard
-              ? "inline-flex items-center gap-1 px-2 py-0.5 pointer-coarse:min-h-11 pointer-coarse:px-3 rounded-lg text-tiny font-semibold text-neutral-400 hover:text-danger-400 dark:hover:text-danger-300 hover:bg-danger-500/10 transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+              ? "inline-flex items-center gap-1 min-h-6 px-2 py-0.5 pointer-coarse:min-h-11 pointer-coarse:px-3 rounded-lg text-label-g font-semibold text-neutral-400 hover:text-danger-400 dark:hover:text-danger-300 hover:bg-danger-500/10 transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
               : "inline-flex items-center gap-1 px-2.5 py-1 pointer-coarse:min-h-11 pointer-coarse:px-3 rounded-lg text-xs font-semibold text-neutral-400 hover:text-neutral-100 hover:bg-neutral-50/6 transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
           }
         >

@@ -87,7 +87,7 @@ export function TaskChecklistSection({ form }: TaskChecklistSectionProps) {
             placeholder={t("inputPlaceholder")}
             aria-label={t("inputPlaceholder")}
             className={cn(
-              "w-full min-w-0 bg-card border border-neutral-600/85 hover:border-neutral-500 rounded-lg px-3 py-1.5 text-neutral-50 placeholder:text-neutral-400 focus:outline-hidden focus:border-primary focus:ring-2 focus:ring-primary/25 dark:bg-surface/55 dark:border-white/18 dark:hover:border-white/30 dark:focus:border-gold dark:focus:ring-2 dark:focus:ring-gold/35 transition-colors text-body-s",
+              "w-full min-w-0 bg-card border border-neutral-600/85 hover:border-neutral-500 rounded-lg px-3 py-1.5 text-neutral-50 placeholder:text-neutral-400 focus:outline-hidden focus:border-primary focus:ring-2 focus:ring-primary/25 dark:bg-surface/55 dark:border-white/18 dark:hover:border-white/30 dark:focus:border-gold dark:focus:ring-2 dark:focus:ring-gold/35 transition-colors text-base sm:text-body-s",
               newChecklistText.length >=
                 CHECKLIST_ITEM_MAX_LENGTH *
                   TASK_DESCRIPTION_COUNTER_THRESHOLD && "pr-12",

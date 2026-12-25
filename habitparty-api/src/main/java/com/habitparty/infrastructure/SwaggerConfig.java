@@ -26,7 +26,7 @@ public class SwaggerConfig {
     return new OpenAPI()
         .info(new Info()
             .title("HabitParty API")
-            .version("v1.4.9")
+            .version("v1.4.27")
             .description("Documentação completa da API do HabitParty"))
         // Adiciona o cadeado de segurança globalmente nas rotas
         .addSecurityItem(new SecurityRequirement().addList(securitySchemeName))

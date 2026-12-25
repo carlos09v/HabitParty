@@ -10,6 +10,7 @@ import { AuthFormAlert } from "@/components/auth/AuthFormAlert";
 import { PasswordStrengthIndicator } from "@/components/auth/PasswordStrengthIndicator";
 import { Input } from "@/components/ui/Input";
 import { SubmitButton } from "@/components/ui/SubmitButton";
+import { broadcastAuthSignedOut } from "@/utils/authSync";
 import { PASSWORD_MAX_LENGTH, validateAuthPassword } from "@/utils/validators";
 
 interface ResetPasswordFormProps {
@@ -71,6 +72,7 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
           return;
         }
 
+        broadcastAuthSignedOut("session_expired");
         toast.success(t("successToast"));
         router.push("/signIn");
       } catch {

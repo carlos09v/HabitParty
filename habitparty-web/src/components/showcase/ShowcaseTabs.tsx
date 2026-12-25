@@ -76,7 +76,7 @@ export function ShowcaseTabs<T extends string = string>({
       aria-label={ariaLabel}
       className={cn(
         APP_SEGMENT_CONTAINER,
-        "w-full sm:w-fit max-w-full overflow-x-auto horizontal-scroll-fade custom-scrollbar py-1 px-1 rounded-xl gap-1",
+        "w-full sm:w-fit max-w-full overflow-x-auto horizontal-scroll-fade custom-scrollbar py-1 px-1 gap-1",
         className,
       )}
     >
@@ -104,7 +104,7 @@ export function ShowcaseTabs<T extends string = string>({
             onMouseEnter={tab.onPreload}
             onFocus={tab.onPreload}
             className={cn(
-              "inline-flex items-center gap-2 px-3.5 py-2 pointer-coarse:min-h-10 rounded-lg text-xs sm:text-body-s transition-colors whitespace-nowrap shrink-0 cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring forced-colors:outline-2 forced-colors:outline-solid forced-colors:outline-[Highlight]",
+              "inline-flex items-center gap-2 px-3.5 py-2 pointer-coarse:min-h-10 rounded-md text-xs sm:text-body-s transition-colors whitespace-nowrap shrink-0 cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring forced-colors:outline-2 forced-colors:outline-solid forced-colors:outline-[Highlight]",
               isSelected ? APP_SEGMENT_ACTIVE : APP_SEGMENT_INACTIVE,
             )}
           >

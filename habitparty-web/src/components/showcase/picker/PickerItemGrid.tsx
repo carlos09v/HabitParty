@@ -124,7 +124,7 @@ export function PickerItemGrid({
                   {item.rarityLabel && (
                     <span
                       className={cn(
-                        "px-1.5 py-0.5 rounded-full text-label-m font-semibold border shrink-0",
+                        "px-1.5 py-0.5 rounded-full text-label-g font-semibold border shrink-0",
                         theme.badgeBg,
                         theme.badgeText,
                         theme.badgeBorder,

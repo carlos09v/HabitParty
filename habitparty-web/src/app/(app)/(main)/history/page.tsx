@@ -151,7 +151,7 @@ export default async function HistoryPage({ searchParams }: HistoryPageProps) {
             {historyResult.error ? (
               <div
                 role="alert"
-                className="app-card flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border-danger-500/35 bg-danger-500/[0.06] p-4 text-xs text-danger-500 dark:text-rose-300"
+                className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-danger-500/35 bg-danger-500/8 p-4 text-xs text-danger-500 dark:text-rose-300"
               >
                 <div className="flex items-start gap-2.5">
                   <AlertTriangle

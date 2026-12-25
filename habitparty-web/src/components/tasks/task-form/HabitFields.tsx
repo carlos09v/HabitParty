@@ -73,7 +73,7 @@ export function HabitFields({ form }: HabitFieldsProps) {
                   </span>
                 </li>
                 <li className="flex items-start gap-1.5">
-                  <span className="text-purple-400 font-bold shrink-0">
+                  <span className="text-purple-700 dark:text-purple-400 font-bold shrink-0">
                     {t("bothBulletLabel")}
                   </span>
                   <span className="text-neutral-300">

@@ -58,7 +58,6 @@ export function AchievementMedallion({
         size={icon}
         isSecretLocked={isSecretLocked}
         fallback={fallback}
-        className={cn(!unlocked && "opacity-65")}
       />
     </div>
   );

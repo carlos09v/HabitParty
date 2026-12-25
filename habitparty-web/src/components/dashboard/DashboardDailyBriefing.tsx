@@ -116,7 +116,7 @@ function MobileProgressionMicroStrip({
           className="h-1 flex-1 bg-neutral-700/70 dark:bg-white/10"
           fillClassName={
             isGamified
-              ? "bg-gold colorful:bg-linear-to-r colorful:from-amber-500 colorful:to-gold"
+              ? "bg-amber-500 dark:bg-gold colorful:bg-linear-to-r colorful:from-amber-500 colorful:to-gold"
               : "bg-primary dark:bg-primary-light colorful:bg-linear-to-r colorful:from-primary colorful:to-info"
           }
         />
@@ -493,7 +493,7 @@ export const DashboardDailyBriefing = memo(function DashboardDailyBriefing({
         <div className="flex items-center gap-x-3 gap-y-1 flex-wrap">
           <span
             key={`day-${tzRenderKey}`}
-            className="font-mono text-xs font-medium text-neutral-200"
+            className="font-mono text-xs font-medium text-neutral-200 tabular-nums"
             suppressHydrationWarning
           >
             {capitalizedDay}
@@ -503,7 +503,7 @@ export const DashboardDailyBriefing = memo(function DashboardDailyBriefing({
             <button
               type="button"
               onClick={handleJumpToOverdue}
-              className="group/overdue inline-flex items-center gap-1.5 pointer-coarse:min-h-9 rounded-md text-label-g font-semibold text-danger-500 dark:text-rose-400 cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+              className="group/overdue inline-flex items-center gap-1.5 min-h-6 pointer-coarse:min-h-9 rounded-md text-label-g font-semibold text-danger-500 dark:text-rose-400 cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
               title={t("overdueAlertTitle", { count: overdueCount })}
             >
               <span
@@ -551,12 +551,7 @@ export const DashboardDailyBriefing = memo(function DashboardDailyBriefing({
       {/* Faixa única de indicadores com divisores reais (1 col → 2x2 → 4 col) */}
       <div className="grid grid-cols-1 @md:grid-cols-2 @3xl:grid-cols-4 border-t border-neutral-700/70 dark:border-white/9 colorful:border-primary/20 colorful:dark:border-primary-light/16">
         {/* Ofensiva (normal → calendário semanal; recuperável → modal de resgate) */}
-        <div
-          className={cn(
-            kpiCellBase,
-            isRecoveryAvailable && "bg-amber-500/7 dark:bg-gold/7",
-          )}
-        >
+        <div className={kpiCellBase}>
           {isRecoveryAvailable ? (
             <button
               type="button"
@@ -608,7 +603,7 @@ export const DashboardDailyBriefing = memo(function DashboardDailyBriefing({
               </span>
               {isHydrated && (
                 <span
-                  className="mt-1.5 text-xs text-neutral-300 truncate"
+                  className="mt-1.5 text-xs text-neutral-300 tabular-nums truncate"
                   suppressHydrationWarning
                 >
                   {tRecovery("hoursLeftShort", { hours: hoursLeft })}
@@ -628,7 +623,7 @@ export const DashboardDailyBriefing = memo(function DashboardDailyBriefing({
               <span className="metric-label inline-flex items-center gap-1.5">
                 <Flame
                   size={14}
-                  className="text-orange-600 dark:text-orange-400 shrink-0"
+                  className="text-warning-400 dark:text-amber-400 shrink-0"
                   aria-hidden="true"
                 />
                 {t("streakLabel")}
@@ -651,7 +646,7 @@ export const DashboardDailyBriefing = memo(function DashboardDailyBriefing({
               </span>
               <span
                 className={cn(
-                  "mt-2.5 text-xs font-medium truncate",
+                  "mt-2.5 text-xs font-medium tabular-nums truncate",
                   streakBadgeClass,
                 )}
               >
@@ -705,12 +700,12 @@ export const DashboardDailyBriefing = memo(function DashboardDailyBriefing({
                   currency: currencyLabel,
                 })}
               </p>
-              <p className="text-tiny text-neutral-400 leading-snug">
+              <p className="text-label-g text-neutral-400 leading-snug">
                 {tRecovery("tooltipTiers", { currency: currencyLabel })}
               </p>
               <p
                 className={cn(
-                  "pt-2 border-t border-neutral-700/70 dark:border-white/9 text-tiny font-semibold leading-snug",
+                  "pt-2 border-t border-neutral-700/70 dark:border-white/9 text-label-g font-semibold leading-snug",
                   isRecoveryAvailable
                     ? "text-gold-ink dark:text-gold"
                     : nextEligibleRecoveryDate
@@ -873,7 +868,9 @@ export const DashboardDailyBriefing = memo(function DashboardDailyBriefing({
                     "shrink-0",
                     isFocusGoalMet
                       ? "text-success-300 dark:text-emerald-400"
-                      : "text-sky-700 dark:text-sky-400",
+                      : isGamified
+                        ? "text-gold-ink dark:text-gold"
+                        : "text-sky-700 dark:text-sky-400",
                   )}
                   aria-hidden="true"
                 />
@@ -916,7 +913,9 @@ export const DashboardDailyBriefing = memo(function DashboardDailyBriefing({
                     "transition-transform duration-500 ease-out",
                     isFocusGoalMet
                       ? "bg-emerald-500 dark:bg-emerald-400 colorful:bg-linear-to-r colorful:from-emerald-500 colorful:to-emerald-400"
-                      : "bg-info colorful:bg-linear-to-r colorful:from-primary colorful:to-info",
+                      : isGamified
+                        ? "bg-amber-500 dark:bg-gold colorful:bg-linear-to-r colorful:from-amber-500 colorful:to-gold"
+                        : "bg-info colorful:bg-linear-to-r colorful:from-primary colorful:to-info",
                   )}
                 />
                 <span
@@ -925,7 +924,9 @@ export const DashboardDailyBriefing = memo(function DashboardDailyBriefing({
                     isFocusGoalMet
                       ? "text-success-300 dark:text-emerald-400"
                       : focusGoalPercent > 0
-                        ? "text-info"
+                        ? isGamified
+                          ? "text-gold-ink dark:text-gold"
+                          : "text-info"
                         : "text-neutral-200",
                   )}
                 >

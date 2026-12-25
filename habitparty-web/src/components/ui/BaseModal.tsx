@@ -8,6 +8,15 @@ import { useIsClient } from "@/hooks/useIsClient";
 import { useNativeModalDialog } from "@/hooks/useNativeModalDialog";
 import { cn } from "@/utils/cn";
 
+export const BASE_MODAL_SIZE_CLASSES = {
+  sm: "max-w-md",
+  md: "max-w-xl",
+  lg: "max-w-3xl",
+  xl: "max-w-4xl",
+} as const;
+
+export type BaseModalSize = keyof typeof BASE_MODAL_SIZE_CLASSES;
+
 export interface BaseModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -19,11 +28,12 @@ export interface BaseModalProps {
   headerIconVariant?: "box" | "plain";
   headerBadge?: React.ReactNode;
   children: React.ReactNode;
-  maxWidth?: string;
+  size?: BaseModalSize;
   borderColor?: string;
   showCloseButton?: boolean;
   preventClose?: boolean;
   className?: string;
+  bodyClassName?: string;
   containerClassName?: string;
   headerExtra?: React.ReactNode;
   ariaLabel?: string;
@@ -41,11 +51,12 @@ export function BaseModal({
   headerIconVariant = "box",
   headerBadge,
   children,
-  maxWidth = "max-w-md",
+  size = "sm",
   borderColor = "border-neutral-700/75 dark:border-white/12",
   showCloseButton = true,
   preventClose = false,
   className,
+  bodyClassName,
   containerClassName,
   headerExtra,
   ariaLabel,
@@ -81,6 +92,8 @@ export function BaseModal({
 
   if (!isOpen || !mounted) return null;
 
+  const hasHeader = Boolean(headerIcon || title || headerExtra || description);
+
   return createPortal(
     <dialog
       ref={dialogRef}
@@ -102,9 +115,9 @@ export function BaseModal({
           }
         }}
         className={cn(
-          "bg-popover border rounded-xl w-full p-4 sm:p-6 shadow-2xl relative animate-in zoom-in-95 duration-150 max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain custom-scrollbar",
+          "bg-popover border rounded-xl w-full shadow-2xl relative flex flex-col overflow-hidden animate-in zoom-in-95 duration-150 max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-2rem)]",
           borderColor,
-          maxWidth,
+          BASE_MODAL_SIZE_CLASSES[size],
           className,
         )}
       >
@@ -113,85 +126,100 @@ export function BaseModal({
             type="button"
             onClick={onClose}
             disabled={preventClose}
-            className="absolute top-3 right-3 sm:top-4 sm:right-4 min-w-8 min-h-8 pointer-coarse:min-w-10 pointer-coarse:min-h-10 flex items-center justify-center p-1.5 sm:p-1 text-neutral-400 hover:text-neutral-50 hover:bg-neutral-50/6 transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring rounded-md disabled:opacity-50 cursor-pointer"
+            className="absolute top-3 right-3 sm:top-4 sm:right-4 z-10 min-w-8 min-h-8 pointer-coarse:min-w-10 pointer-coarse:min-h-10 flex items-center justify-center p-1.5 sm:p-1 text-neutral-400 hover:text-neutral-50 hover:bg-neutral-50/6 transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring rounded-md disabled:opacity-50 cursor-pointer"
             aria-label={tModal("close")}
           >
             <X size={20} aria-hidden="true" />
           </button>
         )}
 
-        {headerIcon ? (
-          <div className="flex items-center gap-2.5 sm:gap-3 mb-4 pr-9 shrink-0">
-            {headerIconVariant === "plain" ? (
-              <span
-                className={cn(
-                  "flex items-center justify-center text-neutral-300 shrink-0",
-                  headerIconClassName,
-                )}
-                aria-hidden="true"
-              >
-                {headerIcon}
-              </span>
-            ) : (
-              <div
-                className={cn(
-                  "w-9 h-9 rounded-lg bg-surface dark:bg-white/6 border border-neutral-700/75 dark:border-white/12 flex items-center justify-center text-neutral-200 shrink-0 transition-colors",
-                  headerIconClassName,
-                )}
-              >
-                {headerIcon}
-              </div>
-            )}
-            {headerExtra}
-            <div className="flex flex-col min-w-0">
-              {title && (
-                <h2
-                  id={titleId}
-                  className="text-base sm:text-lg font-bold text-neutral-100 flex items-center gap-2 flex-wrap"
-                >
-                  <span>{title}</span>
-                  {headerBadge}
-                </h2>
-              )}
-              {description && (
-                <div
-                  id={descriptionId}
-                  className="text-xs text-neutral-400 font-normal leading-relaxed mt-0.5"
-                >
-                  {description}
-                </div>
-              )}
-            </div>
-          </div>
-        ) : (
-          <>
-            {(title || headerExtra) && (
-              <div className="flex items-center gap-2 mb-4 pr-9 shrink-0">
-                {headerExtra}
-                {title && (
-                  <h2
-                    id={titleId}
-                    className="text-sm sm:text-base font-bold text-neutral-50 tracking-[-0.01em] flex items-center gap-2 flex-wrap"
+        {hasHeader && (
+          <div className="shrink-0 px-4 pt-4 pb-3 sm:px-6 sm:pt-5 sm:pb-4 border-b border-neutral-700/65 dark:border-white/8">
+            {headerIcon ? (
+              <div className="flex items-center gap-2.5 sm:gap-3 pr-9">
+                {headerIconVariant === "plain" ? (
+                  <span
+                    className={cn(
+                      "flex items-center justify-center text-neutral-300 shrink-0",
+                      headerIconClassName,
+                    )}
+                    aria-hidden="true"
                   >
-                    <span>{title}</span>
-                    {headerBadge}
-                  </h2>
+                    {headerIcon}
+                  </span>
+                ) : (
+                  <div
+                    className={cn(
+                      "w-9 h-9 rounded-lg bg-surface dark:bg-white/6 border border-neutral-700/75 dark:border-white/12 flex items-center justify-center text-neutral-200 shrink-0 transition-colors",
+                      headerIconClassName,
+                    )}
+                  >
+                    {headerIcon}
+                  </div>
                 )}
+                {headerExtra}
+                <div className="flex flex-col min-w-0">
+                  {title && (
+                    <h2
+                      id={titleId}
+                      className="text-base sm:text-lg font-bold text-neutral-100 flex items-center gap-2 flex-wrap"
+                    >
+                      <span>{title}</span>
+                      {headerBadge}
+                    </h2>
+                  )}
+                  {description && (
+                    <div
+                      id={descriptionId}
+                      className="text-xs text-neutral-400 font-normal leading-relaxed mt-0.5"
+                    >
+                      {description}
+                    </div>
+                  )}
+                </div>
               </div>
-            )}
+            ) : (
+              <>
+                {(title || headerExtra) && (
+                  <div className="flex items-center gap-2 pr-9">
+                    {headerExtra}
+                    {title && (
+                      <h2
+                        id={titleId}
+                        className="text-sm sm:text-base font-bold text-neutral-50 tracking-[-0.01em] flex items-center gap-2 flex-wrap"
+                      >
+                        <span>{title}</span>
+                        {headerBadge}
+                      </h2>
+                    )}
+                  </div>
+                )}
 
-            {description && (
-              <div
-                id={descriptionId}
-                className="text-body-s text-neutral-300 mb-5 leading-relaxed"
-              >
-                {description}
-              </div>
+                {description && (
+                  <div
+                    id={descriptionId}
+                    className={cn(
+                      "text-body-s text-neutral-300 leading-relaxed",
+                      title || headerExtra ? "mt-1.5" : "pr-9",
+                    )}
+                  >
+                    {description}
+                  </div>
+                )}
+              </>
             )}
-          </>
+          </div>
         )}
 
-        {children}
+        <div
+          className={cn(
+            "flex-1 min-h-0 overflow-y-auto overscroll-contain custom-scrollbar",
+            hasHeader ? "px-4 py-4 sm:px-6 sm:py-5" : "p-4 sm:p-6",
+            bodyClassName,
+          )}
+        >
+          {children}
+        </div>
       </div>
     </dialog>,
     document.body,

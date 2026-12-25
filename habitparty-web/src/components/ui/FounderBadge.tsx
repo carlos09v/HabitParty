@@ -21,7 +21,7 @@ export function FounderBadge({
         "inline-flex items-center gap-1.5 rounded-full font-semibold transition-colors select-none",
         "bg-amber-500/12 dark:bg-gold/12 text-gold-ink dark:text-gold border border-amber-500/40 dark:border-gold/40",
         size === "sm"
-          ? "px-2 py-0.5 text-label-m"
+          ? "px-2 py-0.5 text-label-g"
           : "px-2.5 py-0.5 text-label-g",
         className,
       )}

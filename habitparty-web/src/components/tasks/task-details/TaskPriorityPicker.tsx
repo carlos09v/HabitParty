@@ -110,9 +110,9 @@ export function TaskPriorityPicker({
         }}
         aria-haspopup="listbox"
         aria-expanded={isOpen}
-        aria-controls={listboxId}
+        aria-controls={isOpen ? listboxId : undefined}
         className={cn(
-          "p-1.5 rounded-md border flex items-center justify-center transition-colors duration-150 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
+          "min-w-6 min-h-6 pointer-coarse:min-w-9 pointer-coarse:min-h-9 p-1.5 rounded-md border flex items-center justify-center transition-colors duration-150 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
           disabled ? "opacity-60 cursor-not-allowed" : "cursor-pointer",
           priorityMeta.badgeColor,
         )}
@@ -162,7 +162,7 @@ export function TaskPriorityPicker({
                 onClick={() => handleSelect(opt.id)}
                 onKeyDown={(e) => handleOptionKeyDown(e, index)}
                 className={cn(
-                  "flex items-center justify-between px-2 py-1 rounded text-xs transition-colors cursor-pointer text-left focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
+                  "flex items-center justify-between min-h-6 pointer-coarse:min-h-9 px-2 py-1 rounded text-xs transition-colors cursor-pointer text-left focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
                   priority === opt.id
                     ? "bg-primary/10 font-bold text-primary dark:bg-white/15 dark:text-neutral-50"
                     : "text-neutral-200 dark:text-neutral-300 hover:bg-surface dark:hover:bg-white/8 hover:text-neutral-50 dark:hover:text-neutral-100",
@@ -184,7 +184,7 @@ export function TaskPriorityPicker({
                 {priority === opt.id && (
                   <Check
                     size={11}
-                    className="text-primary dark:text-gold"
+                    className="text-primary dark:text-primary-light"
                     aria-hidden="true"
                   />
                 )}

@@ -14,7 +14,6 @@ import { toast } from "sonner";
 import { updateShowcaseProfileAction } from "@/actions/showcaseActions";
 import {
   APP_ACTION_GHOST,
-  APP_ACTION_PRIMARY,
   APP_ACTION_SECONDARY,
 } from "@/components/ui/appActionStyles";
 import { DescriptionCharCounter } from "@/components/ui/DescriptionCharCounter";
@@ -156,7 +155,7 @@ export function ShowcaseBioEditor({
               type="button"
               disabled={isPending}
               onClick={handleSaveBio}
-              className={cn(APP_ACTION_PRIMARY, "py-1 px-3")}
+              className="inline-flex items-center justify-center gap-1.5 min-h-8 pointer-coarse:min-h-10 px-3 py-1 rounded-lg bg-primary hover:bg-primary-dark text-on-primary text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
             >
               {t("saveBio")}
             </button>

@@ -10,7 +10,7 @@ import {
   MoonStar,
   Shield,
   ShieldAlert,
-  Sparkles,
+  Star,
   Sunrise,
   Swords,
   Timer,
@@ -103,13 +103,13 @@ export const PROFILE_TITLES: readonly ProfileTitleDefinition[] = [
     code: "FOCUS_HOURS_200",
     category: "ACHIEVEMENT",
     icon: Zap,
-    accentClass: "text-cyan-600 dark:text-cyan-300",
+    accentClass: "text-cyan-700 dark:text-cyan-300",
   },
   {
     code: "GOLD_15000",
     category: "ACHIEVEMENT",
     icon: Gem,
-    accentClass: "text-yellow-600 dark:text-gold",
+    accentClass: "text-gold-ink dark:text-gold",
   },
   {
     code: "STREAK_365",
@@ -138,7 +138,7 @@ export const PROFILE_TITLES: readonly ProfileTitleDefinition[] = [
   {
     code: "VIP_GUARDIAN",
     category: "ACCOUNT",
-    icon: Sparkles,
+    icon: Star,
     accentClass: "text-gold-ink dark:text-gold",
   },
   {
@@ -180,7 +180,7 @@ export const PROFILE_TITLES: readonly ProfileTitleDefinition[] = [
   {
     code: "RETRO_RISING_SPARK",
     category: "RETROSPECTIVE",
-    icon: Sparkles,
+    icon: Star,
     accentClass: "text-amber-800 dark:text-amber-300",
   },
 ] as const;

@@ -195,8 +195,6 @@ function RewardsContainerContent({
     ? PREMIUM_INVENTORY_CAPACITY
     : FREE_INVENTORY_CAPACITY;
   const isBackpackFull = backpackCount >= maxBackpackCapacity;
-  const isBackpackNearFull =
-    !isBackpackFull && backpackCount >= Math.ceil(maxBackpackCapacity * 0.85);
 
   const getOwnedCountsSnapshot = useCallback(
     () => initialOwnedCountsRef.current,
@@ -835,7 +833,7 @@ function RewardsContainerContent({
                   className={cn(
                     "inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-2 pointer-coarse:min-h-9 text-xs font-semibold transition-colors cursor-pointer shrink-0 select-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
                     effectiveOnlyAffordable
-                      ? "border-emerald-500/45 bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/20"
+                      ? "border-primary/45 bg-primary/10 text-primary dark:border-primary-light/45 dark:bg-primary/20 dark:text-primary-light hover:bg-primary/18 dark:hover:bg-primary/28"
                       : "border-neutral-600/80 dark:border-white/18 bg-card hover:bg-card-hover dark:bg-surface/80 dark:hover:bg-surface text-neutral-200 hover:text-neutral-50 hover:border-neutral-500 dark:hover:border-white/30",
                   )}
                 >
@@ -949,10 +947,8 @@ function RewardsContainerContent({
                 href="/inventory"
                 className={cn(
                   isBackpackFull
-                    ? "inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors border-amber-500/45 bg-amber-500/12 text-gold-ink dark:text-amber-300 hover:bg-amber-500/20 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
-                    : isBackpackNearFull
-                      ? "inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors border-amber-500/35 bg-amber-500/8 text-gold-ink dark:text-amber-300 hover:bg-amber-500/15 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
-                      : APP_ACTION_SECONDARY,
+                    ? "inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors border-amber-500/45 bg-amber-500/10 text-gold-ink dark:text-amber-300 hover:bg-amber-500/18 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+                    : APP_ACTION_SECONDARY,
                   "tabular-nums",
                 )}
               >

@@ -7,6 +7,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.TimeUnit;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -19,6 +20,8 @@ import com.auth0.jwt.JWTVerifier;
 import com.auth0.jwt.algorithms.Algorithm;
 import com.auth0.jwt.exceptions.JWTCreationException;
 import com.auth0.jwt.exceptions.JWTVerificationException;
+import com.github.benmanes.caffeine.cache.Cache;
+import com.github.benmanes.caffeine.cache.Caffeine;
 import com.habitparty.application.ports.TokenPort;
 import com.habitparty.core.domain.entities.User;
 
@@ -29,6 +32,7 @@ public class JwtAdapter implements TokenPort {
   private static final Logger log = LoggerFactory.getLogger(JwtAdapter.class);
   private static final String ISSUER = "habitparty-api";
   private static final int MIN_SECRET_BYTES = 32;
+  private static final long MAX_REVOKED_JTI_ENTRIES = 50_000L;
   public static final long DEFAULT_ACCESS_TOKEN_TTL_MINUTES = 15L;
 
   @Value("${api.security.token.secret}")
@@ -37,12 +41,18 @@ public class JwtAdapter implements TokenPort {
   private long accessTtlMinutes = DEFAULT_ACCESS_TOKEN_TTL_MINUTES;
 
   private final Clock clock;
+  /**
+   * Denylist local curta (single-replica) de {@code jti} para revogação imediata do JWT
+   * no logout da sessão atual sem incrementar {@code tokenVersion} e derrubar outros dispositivos.
+   */
+  private final Cache<String, Boolean> revokedJtis;
   private volatile CachedCrypto cachedCrypto;
 
   private record CachedCrypto(String secretSnapshot, Algorithm algorithm, JWTVerifier verifier) {}
 
   public JwtAdapter() {
     this.clock = Clock.systemUTC();
+    this.revokedJtis = buildRevokedJtiCache(DEFAULT_ACCESS_TOKEN_TTL_MINUTES);
   }
 
   public JwtAdapter(String secret, Clock clock) {
@@ -57,6 +67,14 @@ public class JwtAdapter implements TokenPort {
     this.secret = secret;
     this.accessTtlMinutes = accessTtlMinutes > 0 ? accessTtlMinutes : DEFAULT_ACCESS_TOKEN_TTL_MINUTES;
     this.clock = clock != null ? clock : Clock.systemUTC();
+    this.revokedJtis = buildRevokedJtiCache(this.accessTtlMinutes);
+  }
+
+  private static Cache<String, Boolean> buildRevokedJtiCache(long ttlMinutes) {
+    return Caffeine.newBuilder()
+        .expireAfterWrite(Math.max(1L, ttlMinutes), TimeUnit.MINUTES)
+        .maximumSize(MAX_REVOKED_JTI_ENTRIES)
+        .build();
   }
 
   @PostConstruct
@@ -90,6 +108,7 @@ public class JwtAdapter implements TokenPort {
       CachedCrypto crypto = resolveCrypto();
       return JWT.create()
           .withIssuer(ISSUER)
+          .withJWTId(UUID.randomUUID().toString())
           .withSubject(user.getId().toString())
           .withClaim("role", user.getRole().name())
           .withClaim("tv", user.getTokenVersion())
@@ -105,6 +124,10 @@ public class JwtAdapter implements TokenPort {
     JWTVerifier verifier = resolveCrypto().verifier();
     try {
       var jwt = verifier.verify(token);
+      String jti = jwt.getId();
+      if (jti != null && !jti.isBlank() && Boolean.TRUE.equals(revokedJtis.getIfPresent(jti))) {
+        return Optional.empty();
+      }
       UUID userId = UUID.fromString(jwt.getSubject());
       String rawRole = jwt.getClaim("role").asString();
       String normalizedRole = (rawRole != null && !rawRole.isBlank()) ? rawRole.trim() : "USER";
@@ -116,6 +139,24 @@ public class JwtAdapter implements TokenPort {
     } catch (Exception exception) {
       log.warn("[JwtAdapter] Erro inesperado ao validar token JWT: {}", exception.getMessage());
       return Optional.empty();
+    }
+  }
+
+  @Override
+  public void revokeToken(String token) {
+    if (token == null || token.isBlank()) {
+      return;
+    }
+    try {
+      var jwt = resolveCrypto().verifier().verify(token.trim());
+      String jti = jwt.getId();
+      if (jti != null && !jti.isBlank()) {
+        revokedJtis.put(jti, Boolean.TRUE);
+      }
+    } catch (JWTVerificationException | IllegalArgumentException ignored) {
+      // Token já inválido ou expirado; nunca insere entradas não verificadas na denylist.
+    } catch (Exception exception) {
+      log.warn("[JwtAdapter] Erro inesperado ao revogar token JWT: {}", exception.getMessage());
     }
   }
 

@@ -29,7 +29,7 @@ export function HierarchicalTagRow({
       title={tag}
       style={{ paddingLeft: `${8 + depth * 14}px` }}
       className={cn(
-        "w-full text-left pr-2 py-1 rounded-md text-tiny font-medium transition-colors cursor-pointer flex items-center justify-between gap-2 min-w-0 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
+        "w-full text-left min-h-6 pointer-coarse:min-h-9 pr-2 py-1 rounded-md text-label-g font-medium transition-colors cursor-pointer flex items-center justify-between gap-2 min-w-0 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
         isSelected
           ? "bg-primary text-on-primary font-semibold"
           : "bg-surface border border-neutral-700/70 text-neutral-200 hover:bg-surface-hover dark:border-transparent dark:bg-white/[0.05] dark:text-neutral-300 dark:hover:bg-white/[0.09]",

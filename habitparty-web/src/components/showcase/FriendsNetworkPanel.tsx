@@ -179,7 +179,7 @@ export function FriendsNetworkPanel({
           onOverviewUpdated?.(next);
         }}
         leadingIcon={
-          <div className="w-10 h-10 rounded-xl bg-amber-500/12 dark:bg-gold/12 border border-amber-500/35 dark:border-gold/35 flex items-center justify-center text-gold-ink dark:text-gold shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-surface dark:bg-white/[0.05] border border-neutral-700/75 dark:border-white/10 flex items-center justify-center text-neutral-300 shrink-0">
             <KeyRound size={18} aria-hidden="true" />
           </div>
         }
@@ -196,7 +196,7 @@ export function FriendsNetworkPanel({
         extraActions={
           <Link
             href="/settings?tab=privacy"
-            className={`${APP_ACTION_SECONDARY} py-2 rounded-xl`}
+            className={`${APP_ACTION_SECONDARY} py-2`}
           >
             <Settings size={14} aria-hidden="true" />
             <span>{t("privacyShortcut")}</span>

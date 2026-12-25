@@ -343,7 +343,7 @@ export function ThemeSettings({
       </div>
 
       {/* BANNER INFORMATIVO DE TEMA ATIVO */}
-      <div className="app-card rounded-xl p-3.5 flex items-center gap-3 text-xs">
+      <div className="rounded-xl border border-neutral-700/75 dark:border-white/[0.09] bg-surface/55 dark:bg-white/[0.025] p-3.5 flex items-center gap-3 text-xs">
         <span className="size-7 rounded-lg bg-primary text-on-primary flex items-center justify-center shrink-0">
           {THEME_ICONS[theme]}
         </span>

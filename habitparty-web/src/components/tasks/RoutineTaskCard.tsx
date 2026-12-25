@@ -16,6 +16,7 @@ import {
   DailyScheduleBadge,
   TaskActionControl,
   TaskChecklistBadge,
+  TaskDescriptionBadge,
   TaskEffortUpgradeBadge,
   TaskEventBadge,
   TaskFocusActionButton,
@@ -189,16 +190,17 @@ const RoutineTaskCardContent = memo(function RoutineTaskCardContent({
         isCompact
           ? "gap-2 p-3 rounded-lg border border-l-[3px] has-[[data-card-footer]:empty]:pb-4.5"
           : "gap-2.5 p-3.5 rounded-xl border border-l-[3px] has-[[data-card-footer]:empty]:pb-5.5",
+        "app-card",
         isSelected
-          ? "bg-primary/8 dark:bg-primary/15 border-y-primary/65 border-r-primary/65 dark:border-y-primary-light/60 dark:border-r-primary-light/60 colorful:bg-primary/14 colorful:dark:bg-primary/22 colorful:shadow-sm"
-          : "app-card hover:bg-card-hover dark:hover:bg-surface/80",
+          ? "border-y-primary border-r-primary ring-1 ring-primary/20 dark:border-y-primary-light/65 dark:border-r-primary-light/65 dark:ring-primary-light/25"
+          : "hover:bg-card-hover dark:hover:bg-surface/80",
         !isSelected &&
           (isHabit
             ? "hover:border-y-info/45 hover:border-r-info/45"
             : isDaily
               ? "hover:border-y-magenta/45 hover:border-r-magenta/45"
               : isTodo && dueDateInfo.isOverdue && !isDone
-                ? "hover:bg-danger-500/6 hover:border-y-danger-500/60 hover:border-r-danger-500/60"
+                ? "hover:border-y-danger-500/60 hover:border-r-danger-500/60"
                 : "hover:border-y-neutral-500/80 hover:border-r-neutral-500/80 dark:hover:border-y-white/22 dark:hover:border-r-white/22 colorful:hover:border-y-primary/45 colorful:hover:border-r-primary/45 colorful:dark:hover:border-y-primary-light/40 colorful:dark:hover:border-r-primary-light/40"),
         borderClass,
         "border-l-[3px]",
@@ -206,17 +208,17 @@ const RoutineTaskCardContent = memo(function RoutineTaskCardContent({
           dueDateInfo.isOverdue &&
           !isDone &&
           !isHardcoreOverdue &&
-          "border-y-danger-500/45 border-r-danger-500/45 hover:border-y-danger-500/65 hover:border-r-danger-500/65 bg-danger-500/4 dark:bg-danger-500/8",
+          "border-y-danger-500/45 border-r-danger-500/45 hover:border-y-danger-500/65 hover:border-r-danger-500/65",
         isHardcoreOverdue &&
-          "border-y-danger-500/70 border-r-danger-500/70 hover:border-y-danger-500/85 hover:border-r-danger-500/85 bg-danger-500/6 dark:bg-danger-500/11",
+          "border-y-danger-500/70 border-r-danger-500/70 hover:border-y-danger-500/85 hover:border-r-danger-500/85",
         isDailyRestDay &&
           !isSelected &&
-          "border-y-neutral-700/65 border-r-neutral-700/65 dark:border-y-white/8 dark:border-r-white/8 bg-surface/45 dark:bg-surface/25 opacity-75 hover:opacity-100 focus-within:opacity-100",
+          "border-y-neutral-700/65 border-r-neutral-700/65 dark:border-y-white/8 dark:border-r-white/8",
         isDone &&
-          (hasAlertHighlight
-            ? "opacity-85 bg-card/85 dark:bg-surface/40"
-            : "opacity-75 bg-card/75 dark:bg-surface/35"),
-        isDeleteChecking && "opacity-75 pointer-events-none cursor-wait",
+          !isSelected &&
+          !hasAlertHighlight &&
+          "border-y-neutral-700/65 border-r-neutral-700/65 dark:border-y-white/8 dark:border-r-white/8",
+        isDeleteChecking && "pointer-events-none cursor-wait",
         isDragging &&
           "transition-none! opacity-30 border-dashed border-y-neutral-500 border-r-neutral-500 dark:border-y-white/30 dark:border-r-white/30",
         isOverlay &&
@@ -278,7 +280,7 @@ const RoutineTaskCardContent = memo(function RoutineTaskCardContent({
           {isDeleteChecking && (
             <Loader2
               size={isCompact ? 13 : 14}
-              className="motion-safe:animate-spin text-gold shrink-0"
+              className="motion-safe:animate-spin text-gold-ink dark:text-gold shrink-0"
               aria-label={tActions("checkingDeleteAria")}
             />
           )}
@@ -300,7 +302,7 @@ const RoutineTaskCardContent = memo(function RoutineTaskCardContent({
             <div
               data-card-actions
               className={cn(
-                "hidden has-[button]:flex items-center gap-0.5 shrink-0 opacity-60 group-hover/card:opacity-100 focus-within:opacity-100 has-[[data-focus-active='true']]:opacity-100 pointer-coarse:opacity-100 transition-opacity duration-150",
+                "hidden has-[button]:flex items-center gap-0.5 shrink-0 [@media(hover:hover)]:opacity-60 group-hover/card:opacity-100 focus-within:opacity-100 has-[[data-focus-active='true']]:opacity-100 pointer-coarse:opacity-100 transition-opacity duration-150",
                 isCompact
                   ? "-my-px pointer-coarse:my-0"
                   : "-my-0.5 pointer-coarse:my-0",
@@ -428,16 +430,18 @@ const RoutineTaskCardContent = memo(function RoutineTaskCardContent({
               <ClockAlert
                 size={isCompact ? 10 : 11}
                 className="shrink-0 text-danger-icon"
+                aria-hidden="true"
               />
             ) : dueDateInfo.isInProgress && !isDone ? (
               <span
                 aria-hidden="true"
-                className="size-1.5 rounded-full bg-emerald-500 dark:bg-emerald-400 motion-safe:animate-pulse shrink-0"
+                className="size-1.5 rounded-full bg-emerald-500 dark:bg-emerald-400 shrink-0"
               />
             ) : isTodoEvent ? (
               <CalendarClock
                 size={isCompact ? 10 : 11}
                 className="shrink-0 text-sky-700 dark:text-info"
+                aria-hidden="true"
               />
             ) : dueDateInfo.isToday && task.dueTime && !isDone ? (
               <Clock
@@ -485,6 +489,14 @@ const RoutineTaskCardContent = memo(function RoutineTaskCardContent({
             checklistCompleted={checklistCompleted}
             checklistTotal={checklistTotal}
             isChecklistAllDone={isChecklistAllDone}
+            isCompact={isCompact}
+            variant="card"
+          />
+        )}
+
+        {task.description && (
+          <TaskDescriptionBadge
+            description={task.description}
             isCompact={isCompact}
             variant="card"
           />

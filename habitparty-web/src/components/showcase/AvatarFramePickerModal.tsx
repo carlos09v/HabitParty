@@ -408,7 +408,7 @@ export function AvatarFramePickerModal({
       isOpen={isOpen}
       onClose={onClose}
       preventClose={isPending}
-      maxWidth="max-w-3xl"
+      size="lg"
       headerIcon={<Paintbrush size={18} aria-hidden="true" />}
       headerIconVariant="plain"
       title={resolvedTitle}
@@ -421,7 +421,7 @@ export function AvatarFramePickerModal({
           aria-label={tIdentity("tabsNavAria")}
           className={cn(
             APP_SEGMENT_CONTAINER,
-            "w-full sm:w-fit max-w-full overflow-x-auto horizontal-scroll-fade custom-scrollbar py-1 px-1 rounded-xl gap-1",
+            "w-full sm:w-fit max-w-full overflow-x-auto horizontal-scroll-fade custom-scrollbar py-1 px-1 gap-1",
           )}
         >
           {tabs.map((tab) => {
@@ -441,7 +441,7 @@ export function AvatarFramePickerModal({
                 onKeyDown={handleTabListKeyDown}
                 onClick={() => setActiveTab(tab.id)}
                 className={cn(
-                  "inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-body-s whitespace-nowrap shrink-0 cursor-pointer transition-colors outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring forced-colors:outline-2 forced-colors:outline-solid forced-colors:outline-[Highlight]",
+                  "inline-flex items-center gap-2 min-h-7 pointer-coarse:min-h-10 px-3.5 py-2 rounded-md text-xs sm:text-body-s whitespace-nowrap shrink-0 cursor-pointer transition-colors outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring forced-colors:outline-2 forced-colors:outline-solid forced-colors:outline-[Highlight]",
                   isSelected ? APP_SEGMENT_ACTIVE : APP_SEGMENT_INACTIVE,
                 )}
               >
@@ -491,7 +491,7 @@ export function AvatarFramePickerModal({
                         isSelected
                           ? "border-primary bg-primary/[0.08] dark:border-primary-light/70 dark:bg-primary/15"
                           : !unlocked
-                            ? "border-neutral-700/75 bg-surface/40 dark:border-white/[0.08] dark:bg-white/[0.02] hover:border-amber-500/40"
+                            ? "border-neutral-700/75 bg-surface/40 dark:border-white/[0.08] dark:bg-white/[0.02] hover:border-primary/40"
                             : "border-neutral-700/75 bg-surface/45 hover:border-primary/45 hover:bg-surface/70 dark:border-white/[0.1] dark:bg-white/[0.03] dark:hover:bg-white/[0.05]",
                       )}
                     >
@@ -508,22 +508,22 @@ export function AvatarFramePickerModal({
 
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className="text-body-s font-semibold text-neutral-100 break-words">
+                          <span className="text-body-s font-semibold text-neutral-100 wrap-break-word">
                             {tFrames(`frames.${frame.id}.name`)}
                           </span>
 
                           {frame.isPremium ? (
-                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-label-m font-semibold bg-amber-500/15 dark:bg-gold/15 text-gold-ink dark:text-gold border border-amber-500/35 dark:border-gold/35 shrink-0">
-                              <Crown size={9} aria-hidden="true" />
+                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-label-g font-semibold bg-amber-500/15 dark:bg-gold/15 text-gold-ink dark:text-gold border border-amber-500/35 dark:border-gold/35 shrink-0">
+                              <Crown size={10} aria-hidden="true" />
                               {tFrames("vipBadge")}
                             </span>
                           ) : isMastery ? (
-                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-label-m font-semibold bg-sky-500/12 text-sky-700 dark:text-sky-300 border border-sky-500/30 shrink-0">
-                              <Award size={9} aria-hidden="true" />
+                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-label-g font-semibold bg-sky-500/12 text-sky-700 dark:text-sky-300 border border-sky-500/30 shrink-0">
+                              <Award size={10} aria-hidden="true" />
                               {tFrames("masteryBadge")}
                             </span>
                           ) : (
-                            <span className="px-1.5 py-0.5 rounded-full text-label-m font-semibold bg-surface text-neutral-400 border border-neutral-700/75 dark:border-white/[0.1] shrink-0">
+                            <span className="px-1.5 py-0.5 rounded-full text-label-g font-semibold bg-surface text-neutral-400 border border-neutral-700/75 dark:border-white/[0.1] shrink-0">
                               {tFrames("freeBadge")}
                             </span>
                           )}
@@ -628,7 +628,7 @@ export function AvatarFramePickerModal({
                         className={cn(
                           "w-10 h-10 rounded-lg border flex items-center justify-center shrink-0",
                           unlocked
-                            ? "bg-primary/12 border-primary/30"
+                            ? "bg-surface border-neutral-700/75 dark:bg-white/[0.05] dark:border-white/12"
                             : "bg-surface border-neutral-700 text-neutral-500",
                         )}
                       >
@@ -641,10 +641,10 @@ export function AvatarFramePickerModal({
 
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className="text-body-s font-semibold text-neutral-100 break-words">
+                          <span className="text-body-s font-semibold text-neutral-100 wrap-break-word">
                             {titleLabel}
                           </span>
-                          <span className="px-1.5 py-0.5 rounded-full text-tiny font-medium border border-neutral-700/75 dark:border-white/[0.12] bg-surface text-neutral-300 shrink-0">
+                          <span className="px-1.5 py-0.5 rounded-full text-label-g font-medium border border-neutral-700/75 dark:border-white/[0.12] bg-surface text-neutral-300 shrink-0">
                             {tTitles(`categoryBadges.${def.category}`)}
                           </span>
                         </div>
@@ -703,10 +703,10 @@ export function AvatarFramePickerModal({
                 />
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-1.5 flex-wrap">
-                    <span className="text-body-s font-semibold text-neutral-100 break-words">
+                    <span className="text-body-s font-semibold text-neutral-100 wrap-break-word">
                       {tPresets("customName")}
                     </span>
-                    <span className="px-1.5 py-0.5 rounded-full text-label-m font-semibold bg-surface text-neutral-300 border border-neutral-700/75 dark:border-white/[0.1]">
+                    <span className="px-1.5 py-0.5 rounded-full text-label-g font-semibold bg-surface text-neutral-300 border border-neutral-700/75 dark:border-white/[0.1]">
                       {tPresets("customBadge")}
                     </span>
                   </div>
@@ -761,12 +761,12 @@ export function AvatarFramePickerModal({
 
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className="text-body-s font-semibold text-neutral-100 break-words">
+                          <span className="text-body-s font-semibold text-neutral-100 wrap-break-word">
                             {tPresets(nameKey)}
                           </span>
                           <span
                             className={cn(
-                              "px-1.5 py-0.5 rounded-full text-label-m font-semibold border shrink-0",
+                              "px-1.5 py-0.5 rounded-full text-label-g font-semibold border shrink-0",
                               preset.unlockType === "PREMIUM"
                                 ? "bg-amber-500/15 dark:bg-gold/15 text-gold-ink dark:text-gold border-amber-500/35 dark:border-gold/35"
                                 : preset.unlockType === "FOUNDER"

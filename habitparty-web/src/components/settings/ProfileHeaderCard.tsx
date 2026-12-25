@@ -1,6 +1,6 @@
 "use client";
 
-import { Award, ExternalLink, UploadCloud } from "lucide-react";
+import { ArrowRight, Award, UploadCloud } from "lucide-react";
 import Link from "next/link";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useSettingsDirtyState } from "@/components/settings/SettingsDirtyContext";
@@ -74,11 +74,7 @@ export function ProfileHeaderCard({ initialUser }: ProfileHeaderCardProps) {
             />
 
             <div className="absolute inset-0 rounded-full bg-black/65 flex flex-col items-center justify-center text-white opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity z-20">
-              <ExternalLink
-                size={20}
-                className="text-white"
-                aria-hidden="true"
-              />
+              <ArrowRight size={20} className="text-white" aria-hidden="true" />
               <span className="text-label-g font-bold mt-1 text-white">
                 {t("viewProfile")}
               </span>
@@ -86,9 +82,9 @@ export function ProfileHeaderCard({ initialUser }: ProfileHeaderCardProps) {
 
             <span
               aria-hidden="true"
-              className="md:hidden absolute -bottom-0.5 -right-0.5 z-30 w-7 h-7 rounded-full bg-card dark:bg-surface border border-neutral-600/80 dark:border-white/20 text-neutral-100 flex items-center justify-center"
+              className="md:hidden pointer-coarse:flex absolute -bottom-0.5 -right-0.5 z-30 w-7 h-7 rounded-full bg-card dark:bg-surface border border-neutral-600/80 dark:border-white/20 text-neutral-100 flex items-center justify-center"
             >
-              <ExternalLink size={13} />
+              <ArrowRight size={13} />
             </span>
           </Link>
 
@@ -174,7 +170,7 @@ export function ProfileHeaderCard({ initialUser }: ProfileHeaderCardProps) {
             onClick={(e) => guardLinkClick(e, "/profile?from=settings", "push")}
             className={cn(APP_ACTION_SECONDARY, "mt-1.5 w-fit")}
           >
-            <ExternalLink size={13} aria-hidden="true" />
+            <ArrowRight size={13} aria-hidden="true" />
             <span>{t("openShowcaseBtn")}</span>
           </Link>
         </div>

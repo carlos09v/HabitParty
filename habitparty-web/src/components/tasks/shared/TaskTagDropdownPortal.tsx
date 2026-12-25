@@ -69,7 +69,7 @@ export function SelectedTagChip({
           onBlur={onCommitEdit}
           placeholder={t("editTagPlaceholder")}
           aria-label={t("editTagTitle", { tag })}
-          className="w-28 sm:w-32 bg-transparent text-tiny font-medium text-neutral-50 placeholder:text-neutral-400 focus:outline-hidden min-w-0"
+          className="w-28 sm:w-32 bg-transparent text-base sm:text-label-g font-medium text-neutral-50 placeholder:text-neutral-400 focus:outline-hidden min-w-0"
         />
         <button
           type="button"
@@ -79,9 +79,9 @@ export function SelectedTagChip({
             onCommitEdit();
           }}
           aria-label={t("saveTagAria")}
-          className="text-gold-ink hover:text-amber-900 dark:text-gold dark:hover:text-gold-hover cursor-pointer shrink-0"
+          className="inline-flex items-center justify-center min-w-6 min-h-6 pointer-coarse:min-w-8 pointer-coarse:min-h-8 rounded text-primary hover:text-primary-dark dark:text-gold dark:hover:text-gold-hover cursor-pointer shrink-0 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
         >
-          <Check size={10} />
+          <Check size={12} aria-hidden="true" />
         </button>
         <button
           type="button"
@@ -91,9 +91,9 @@ export function SelectedTagChip({
             onCancelEdit();
           }}
           aria-label={t("cancelEditTagAria")}
-          className="text-neutral-400 hover:text-danger-500 cursor-pointer shrink-0"
+          className="inline-flex items-center justify-center min-w-6 min-h-6 pointer-coarse:min-w-8 pointer-coarse:min-h-8 rounded text-neutral-400 hover:text-danger-500 cursor-pointer shrink-0 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
         >
-          <X size={10} />
+          <X size={12} aria-hidden="true" />
         </button>
       </span>
     );
@@ -122,11 +122,11 @@ export function SelectedTagChip({
             e.stopPropagation();
             onStartEdit(tag);
           }}
-          className="hover:text-neutral-50 dark:hover:text-gold cursor-pointer opacity-80 sm:opacity-70 sm:group-hover/tag:opacity-100 focus-visible:opacity-100 shrink-0 transition-opacity"
+          className="inline-flex items-center justify-center min-w-6 min-h-6 pointer-coarse:min-w-8 pointer-coarse:min-h-8 rounded hover:text-neutral-50 dark:hover:text-gold cursor-pointer [@media(hover:hover)]:opacity-70 [@media(hover:hover)]:group-hover/tag:opacity-100 focus-visible:opacity-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring shrink-0 transition-opacity"
           title={t("editTagTitle", { tag })}
           aria-label={t("editTagTitle", { tag })}
         >
-          <Pencil size={isPop ? 9 : 10} />
+          <Pencil size={isPop ? 10 : 11} aria-hidden="true" />
         </button>
       )}
       {!disabled && (
@@ -136,7 +136,7 @@ export function SelectedTagChip({
             e.stopPropagation();
             onRemoveTag(tag);
           }}
-          className="hover:text-danger-500 cursor-pointer opacity-80 sm:opacity-70 sm:group-hover/tag:opacity-100 focus-visible:opacity-100 shrink-0 transition-opacity"
+          className="inline-flex items-center justify-center min-w-6 min-h-6 pointer-coarse:min-w-8 pointer-coarse:min-h-8 rounded hover:text-danger-500 cursor-pointer [@media(hover:hover)]:opacity-70 [@media(hover:hover)]:group-hover/tag:opacity-100 focus-visible:opacity-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring shrink-0 transition-opacity"
           title={
             isPop
               ? tPopover("removeTagTitle", { tag })
@@ -267,7 +267,7 @@ export function TaskTagDropdownPortal({
             placeholder={t("searchOrCreatePlaceholder")}
             aria-label={t("searchOrCreatePlaceholder")}
             aria-activedescendant={activeDescendantId}
-            className="w-full bg-transparent text-xs text-neutral-50 placeholder:text-neutral-400 focus:outline-hidden min-w-0"
+            className="w-full bg-transparent text-base sm:text-xs text-neutral-50 placeholder:text-neutral-400 focus:outline-hidden min-w-0"
           />
           {query && (
             <button
@@ -276,7 +276,7 @@ export function TaskTagDropdownPortal({
                 onQueryChange("");
                 onHighlightIndexChange(-1);
               }}
-              className="text-neutral-400 hover:text-neutral-200 cursor-pointer shrink-0"
+              className="inline-flex items-center justify-center min-w-6 min-h-6 pointer-coarse:min-w-8 pointer-coarse:min-h-8 rounded text-neutral-400 hover:text-neutral-200 cursor-pointer shrink-0 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
               aria-label={t("clearSearchAria")}
             >
               <X size={12} aria-hidden="true" />
@@ -286,7 +286,7 @@ export function TaskTagDropdownPortal({
             <button
               type="button"
               onClick={onCloseSelector}
-              className="text-neutral-400 hover:text-neutral-50 dark:hover:text-gold cursor-pointer shrink-0 pl-1 border-l border-neutral-700/75 dark:border-white/10"
+              className="inline-flex items-center justify-center min-w-6 min-h-6 pointer-coarse:min-w-8 pointer-coarse:min-h-8 rounded text-neutral-400 hover:text-neutral-50 dark:hover:text-gold cursor-pointer shrink-0 pl-1 border-l border-neutral-700/75 dark:border-white/10 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
               aria-label={t("closeSelectorAria")}
             >
               <X size={12} aria-hidden="true" />
@@ -294,11 +294,11 @@ export function TaskTagDropdownPortal({
           )}
         </div>
         {hasIncompleteHierarchy ? (
-          <span className="text-label-s text-gold-ink dark:text-amber-400 px-0.5">
+          <span className="text-label-g text-gold-ink dark:text-amber-400 px-0.5">
             {t("incompleteHierarchyWarning")}
           </span>
         ) : (
-          <span className="text-label-s text-neutral-400 px-0.5">
+          <span className="text-label-g text-neutral-400 px-0.5">
             {t("nestingHint")}
           </span>
         )}

@@ -149,7 +149,7 @@ export async function renderAchievementUnlockToasts({
             <div className="flex-1 min-w-0">
               <div className="flex items-start justify-between gap-2">
                 <div className="flex items-center gap-1.5 flex-wrap min-w-0">
-                  <span className="inline-flex items-center gap-1 text-tiny font-semibold text-gold-ink dark:text-gold">
+                  <span className="inline-flex items-center gap-1 text-label-g font-semibold text-gold-ink dark:text-gold">
                     <Award size={11} aria-hidden="true" />
                     {isGamified
                       ? tToast("headerGamified")
@@ -157,7 +157,7 @@ export async function renderAchievementUnlockToasts({
                   </span>
                   <span
                     className={cn(
-                      "px-1.5 py-0.5 rounded-full text-label-m font-semibold border",
+                      "px-1.5 py-0.5 rounded-full text-label-g font-semibold border",
                       theme.badgeBg,
                       theme.badgeText,
                       theme.badgeBorder,
@@ -200,12 +200,12 @@ export async function renderAchievementUnlockToasts({
                   />
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="text-tiny font-semibold text-gold-ink dark:text-gold break-words">
+                      <span className="text-label-g font-semibold text-gold-ink dark:text-gold wrap-break-word">
                         {tToast("artifactGrantedLabel")}
                       </span>
                       <span
                         className={cn(
-                          "px-1.5 py-0.5 rounded-full text-label-m font-semibold border",
+                          "px-1.5 py-0.5 rounded-full text-label-g font-semibold border",
                           artifactTheme.badgeBg,
                           artifactTheme.badgeText,
                           artifactTheme.badgeBorder,
@@ -214,10 +214,10 @@ export async function renderAchievementUnlockToasts({
                         {tRarities(grantedArtifact.rarity)}
                       </span>
                     </div>
-                    <p className="text-tiny font-bold text-neutral-50 break-words">
+                    <p className="text-label-g font-bold text-neutral-50 wrap-break-word">
                       {artifactCopy.name}
                     </p>
-                    <p className="text-label-g text-neutral-300 break-words">
+                    <p className="text-label-g text-neutral-300 wrap-break-word">
                       {tToast("artifactAddedHint")}
                     </p>
                   </div>
@@ -236,7 +236,7 @@ export async function renderAchievementUnlockToasts({
                     toast.dismiss(toastId);
                     onNavigateProfile();
                   }}
-                  className="text-label-g font-semibold text-primary dark:text-primary-light hover:underline cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring rounded"
+                  className="inline-flex items-center min-h-6 pointer-coarse:min-h-9 px-1 text-label-g font-semibold text-primary dark:text-primary-light hover:underline cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring rounded"
                 >
                   {tToast("viewShowcase")} →
                 </button>
@@ -292,7 +292,7 @@ export async function renderAchievementUnlockToasts({
                     toast.dismiss(toastId);
                     onNavigateProfile();
                   }}
-                  className="text-label-g font-semibold text-primary dark:text-primary-light hover:underline cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring rounded"
+                  className="inline-flex items-center min-h-6 pointer-coarse:min-h-9 px-1 text-label-g font-semibold text-primary dark:text-primary-light hover:underline cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring rounded"
                 >
                   {tToast("viewShowcase")} →
                 </button>

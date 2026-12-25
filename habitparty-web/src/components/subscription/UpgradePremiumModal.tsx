@@ -155,7 +155,7 @@ export function UpgradePremiumModal({
       isOpen={isOpen}
       onClose={onClose}
       containerClassName={cn("z-[200]", isZenDimmed && "zen-dimmed-dark")}
-      maxWidth="max-w-xl"
+      size="lg"
       borderColor="border-neutral-700/80 dark:border-white/14"
       preventClose={isActionPending}
       headerIcon={<Crown size={18} aria-hidden="true" />}
@@ -163,7 +163,7 @@ export function UpgradePremiumModal({
       title={t("modalTitle")}
       description={t("modalSubtitle")}
     >
-      <div className="flex flex-col gap-5 pt-3 border-t border-neutral-700/65 dark:border-white/10">
+      <div className="flex flex-col gap-5">
         {/* SELEÇÃO DO PLANO: MEMBRO FUNDADOR (SE DISPONÍVEL OU PARA RENOVAÇÃO DE FUNDADOR), ANUAL OU MENSAL */}
         <fieldset className="m-0 p-0 border-0">
           <legend className="sr-only">{t("modalTitle")}</legend>

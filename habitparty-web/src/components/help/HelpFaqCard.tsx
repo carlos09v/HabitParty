@@ -42,7 +42,7 @@ export function HelpFaqCard({
           id={buttonId}
           type="button"
           onClick={() => onToggle(faq.id)}
-          className="w-full text-left p-4 sm:p-5 flex items-start justify-between gap-4 cursor-pointer hover:bg-neutral-50/4 transition-colors select-none outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring"
+          className="w-full text-left p-4 sm:p-5 flex items-start justify-between gap-4 cursor-pointer hover:bg-surface/60 dark:hover:bg-white/[0.04] transition-colors select-none outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring"
           aria-expanded={isExpanded}
           aria-controls={isExpanded ? panelId : undefined}
         >
@@ -86,7 +86,9 @@ export function HelpFaqCard({
           id={panelId}
           className="px-4 pb-5 sm:px-5 sm:pb-5 pt-3.5 text-neutral-300 text-body-s flex flex-col gap-3.5 border-t border-neutral-700/70 dark:border-white/8 animate-in fade-in duration-150 motion-reduce:animate-none"
         >
-          <p className="editorial-prose leading-relaxed">{faq.answer}</p>
+          <p className="editorial-prose max-w-[72ch] leading-relaxed">
+            {faq.answer}
+          </p>
 
           {faq.bullets && faq.bullets.length > 0 && (
             <ul className="editorial-prose flex flex-col gap-2 list-disc list-outside bg-surface/65 dark:bg-white/3 py-4 pr-4 pl-8 rounded-lg border border-neutral-700/65 dark:border-white/8 text-neutral-200">

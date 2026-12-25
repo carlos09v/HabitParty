@@ -126,6 +126,7 @@ export async function createTask(
 export async function updateTask(
   taskId: string,
   payload: UpdateTaskDTO,
+  options?: { skipColumnSummaries?: boolean },
 ): Promise<ActionState<TaskResponseDTO>> {
   const t = await getTranslations("tasks.actions");
   try {
@@ -141,7 +142,9 @@ export async function updateTask(
       };
     }
 
-    invalidateTaskDomainTags({ includeColumnSummaries: true });
+    invalidateTaskDomainTags({
+      includeColumnSummaries: !options?.skipColumnSummaries,
+    });
     return { success: true, data };
   } catch (err) {
     unstable_rethrow(err);

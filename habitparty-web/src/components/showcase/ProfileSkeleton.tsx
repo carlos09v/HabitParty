@@ -15,7 +15,7 @@ export function ProfileSkeleton() {
 
       <div className="max-w-6xl mx-auto w-full flex flex-col gap-5 pb-12">
         {/* Hero Header Skeleton */}
-        <section className="app-card rounded-2xl p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+        <section className="@container app-card rounded-2xl p-4 sm:p-6 flex flex-col @4xl:flex-row @4xl:items-center justify-between gap-5">
           <div className="flex flex-col sm:flex-row sm:items-start gap-4 sm:gap-5 min-w-0 flex-1">
             <div className="size-20 sm:size-24 rounded-full bg-neutral-700/50 dark:bg-white/[0.08] shrink-0" />
             <div className="flex flex-col gap-2.5 flex-1 min-w-0">
@@ -26,13 +26,13 @@ export function ProfileSkeleton() {
               <div className="h-4 w-36 rounded bg-neutral-700/45 dark:bg-white/[0.08]" />
               <div className="h-3.5 w-80 max-w-full rounded bg-neutral-700/40 dark:bg-white/[0.06]" />
               <div className="flex flex-wrap items-center gap-2 pt-1">
-                <div className="h-9 w-36 rounded-xl bg-neutral-700/55 dark:bg-white/10" />
-                <div className="h-9 w-28 rounded-xl bg-neutral-700/40 dark:bg-white/[0.07]" />
+                <div className="h-9 w-36 rounded-lg bg-neutral-700/55 dark:bg-white/10" />
+                <div className="h-9 w-28 rounded-lg bg-neutral-700/40 dark:bg-white/[0.07]" />
               </div>
             </div>
           </div>
 
-          <div className="app-card rounded-xl overflow-hidden w-full lg:w-72 shrink-0 divide-y divide-neutral-700/70 dark:divide-white/[0.08]">
+          <div className="rounded-xl border border-neutral-700/75 dark:border-white/[0.09] bg-surface/55 dark:bg-white/[0.025] overflow-hidden w-full @4xl:w-72 shrink-0 divide-y divide-neutral-700/70 dark:divide-white/[0.08]">
             <div className="p-3.5 flex items-center gap-3">
               <div className="size-9 rounded-lg bg-neutral-700/50 dark:bg-white/[0.08] shrink-0" />
               <div className="flex flex-col gap-1.5 flex-1">
@@ -52,11 +52,11 @@ export function ProfileSkeleton() {
         </section>
 
         {/* Tabs Skeleton */}
-        <div className="flex items-center gap-1.5 p-1 rounded-xl app-card w-fit max-w-full overflow-hidden">
+        <div className="flex items-center gap-1 p-1 rounded-lg bg-surface/80 dark:bg-white/[0.04] border border-neutral-700/75 dark:border-white/[0.09] w-fit max-w-full overflow-hidden">
           {[0, 1, 2, 3].map((tabIdx) => (
             <div
               key={tabIdx}
-              className="h-8 w-24 rounded-lg bg-neutral-700/45 dark:bg-white/[0.07] shrink-0"
+              className="h-8 w-24 rounded-md bg-neutral-700/45 dark:bg-white/[0.07] shrink-0"
             />
           ))}
         </div>

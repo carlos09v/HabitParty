@@ -14,6 +14,7 @@ import { useExperienceMode } from "@/hooks/useExperienceMode";
 import { useUserStore } from "@/store/userStore";
 import { useWorkspaceStore } from "@/store/workspaceStore";
 import { cn } from "@/utils";
+import { broadcastAuthSignedOut } from "@/utils/authSync";
 import { clearClientAccountState } from "@/utils/clientAccountCleanup";
 import { SidebarFocusWidget } from "./SidebarFocusWidget";
 import { SidebarLink } from "./SidebarLink";
@@ -71,6 +72,7 @@ export function Sidebar({
     if (isSigningOut) return;
     startSignOutTransition(async () => {
       clearClientAccountState({ kind: "signout" });
+      broadcastAuthSignedOut("logout");
       await signOut();
       onClose?.();
     });

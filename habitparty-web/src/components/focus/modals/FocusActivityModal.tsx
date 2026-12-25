@@ -368,6 +368,7 @@ export function FocusActivityModal({
     <BaseModal
       isOpen={isOpen}
       onClose={onClose}
+      size="lg"
       headerIcon={<Target size={20} aria-hidden="true" />}
       headerIconVariant="plain"
       headerIconClassName="text-neutral-300"
@@ -375,309 +376,313 @@ export function FocusActivityModal({
       description={isEditing ? t("editDescription") : t("createDescription")}
       preventClose={isSubmitting}
     >
-      <form
-        noValidate
-        onSubmit={handleSubmit}
-        className="flex flex-col gap-4 mt-2"
-      >
-        {/* Nome da Atividade e Ícone Integrados */}
-        <div className="flex flex-col gap-1.5">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 min-w-0 flex-wrap">
-              <label
-                htmlFor="activity-name"
-                className="text-body-s text-neutral-100 font-medium"
-              >
-                {t("nameLabel")}{" "}
-                <span className="text-gold-ink dark:text-gold">*</span>
-              </label>
-              <InfoTooltip
-                title={t("entertainmentWarningTitle")}
-                icon={
-                  <Info
-                    size={14}
-                    className="text-primary dark:text-primary-light shrink-0"
-                    aria-hidden="true"
+      <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-start">
+          {/* Coluna 1: Dados básicos e modo de foco */}
+          <div className="flex flex-col gap-4 min-w-0">
+            {/* Nome da Atividade e Ícone Integrados */}
+            <div className="flex flex-col gap-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0 flex-wrap">
+                  <label
+                    htmlFor="activity-name"
+                    className="text-body-s text-neutral-100 font-medium"
+                  >
+                    {t("nameLabel")}{" "}
+                    <span className="text-gold-ink dark:text-gold">*</span>
+                  </label>
+                  <InfoTooltip
+                    title={t("entertainmentWarningTitle")}
+                    icon={
+                      <Info
+                        size={14}
+                        className="text-primary dark:text-primary-light shrink-0"
+                        aria-hidden="true"
+                      />
+                    }
+                    triggerLabel={t("entertainmentWarningPill")}
+                    size={12}
+                    align="left"
+                    side="bottom"
+                    ariaLabel={t("entertainmentWarningTitle")}
+                    triggerClassName="bg-surface/80 border-neutral-700/80 text-neutral-400 hover:text-primary hover:bg-primary/10 hover:border-primary/35 focus:text-primary dark:bg-white/5 dark:border-white/10 dark:text-neutral-400 dark:hover:text-primary-light dark:hover:bg-primary/15 dark:hover:border-primary-light/35 dark:focus:text-primary-light"
+                  >
+                    <p className="text-neutral-300 leading-relaxed text-label-g">
+                      {t("entertainmentWarning")}
+                    </p>
+                  </InfoTooltip>
+                </div>
+                <span
+                  className={cn(
+                    "text-tiny font-mono tabular-nums transition-colors shrink-0",
+                    name.length >= MAX_FOCUS_ACTIVITY_NAME_LENGTH
+                      ? "text-gold-ink dark:text-gold font-semibold"
+                      : "text-neutral-400",
+                  )}
+                >
+                  {name.length}/{MAX_FOCUS_ACTIVITY_NAME_LENGTH}
+                </span>
+              </div>
+              <div className="flex items-start gap-2">
+                <IconPickerPopover
+                  options={FOCUS_ICONS}
+                  value={icon}
+                  onChange={(iconId) => {
+                    setIcon(iconId);
+                    setHasManuallyChangedIcon(true);
+                  }}
+                  disabled={isSubmitting}
+                  title={t("iconPickerTitle")}
+                />
+                <div className="flex-1">
+                  <Input
+                    id="activity-name"
+                    type="text"
+                    value={name}
+                    onChange={handleNameChange}
+                    placeholder={t("namePlaceholder")}
+                    className="h-[42px]"
+                    required
+                    maxLength={MAX_FOCUS_ACTIVITY_NAME_LENGTH}
+                    disabled={isSubmitting}
+                    error={nameError}
                   />
-                }
-                triggerLabel={t("entertainmentWarningPill")}
-                size={12}
-                align="left"
-                side="bottom"
-                ariaLabel={t("entertainmentWarningTitle")}
-                triggerClassName="bg-surface/80 border-neutral-700/80 text-neutral-400 hover:text-primary hover:bg-primary/10 hover:border-primary/35 focus:text-primary dark:bg-white/5 dark:border-white/10 dark:text-neutral-400 dark:hover:text-primary-light dark:hover:bg-primary/15 dark:hover:border-primary-light/35 dark:focus:text-primary-light"
-              >
-                <p className="text-neutral-300 leading-relaxed text-label-g">
-                  {t("entertainmentWarning")}
-                </p>
-              </InfoTooltip>
-            </div>
-            <span
-              className={cn(
-                "text-tiny font-mono tabular-nums transition-colors shrink-0",
-                name.length >= MAX_FOCUS_ACTIVITY_NAME_LENGTH
-                  ? "text-gold-ink dark:text-gold font-semibold"
-                  : "text-neutral-400",
+                </div>
+              </div>
+              {!nameError && (
+                <span className="text-label-g text-neutral-400">
+                  {t("iconHint")}
+                </span>
               )}
-            >
-              {name.length}/{MAX_FOCUS_ACTIVITY_NAME_LENGTH}
-            </span>
-          </div>
-          <div className="flex items-start gap-2">
-            <IconPickerPopover
-              options={FOCUS_ICONS}
-              value={icon}
-              onChange={(iconId) => {
-                setIcon(iconId);
-                setHasManuallyChangedIcon(true);
-              }}
-              disabled={isSubmitting}
-              title={t("iconPickerTitle")}
-            />
-            <div className="flex-1">
-              <Input
-                id="activity-name"
-                type="text"
-                value={name}
-                onChange={handleNameChange}
-                placeholder={t("namePlaceholder")}
-                className="h-[42px]"
-                required
-                maxLength={MAX_FOCUS_ACTIVITY_NAME_LENGTH}
-                disabled={isSubmitting}
-                error={nameError}
-              />
             </div>
-          </div>
-          {!nameError && (
-            <span className="text-label-g text-neutral-400">
-              {t("iconHint")}
-            </span>
-          )}
-        </div>
 
-        {/* Tipo de Registro (Pomodoro vs Cronômetro) */}
-        <div className="flex flex-col gap-1.5">
-          <span className="text-body-s text-neutral-100 font-medium">
-            {t("modeLabel")}
-          </span>
-          <SegmentedControl
-            ariaLabel={t("modeLabel")}
-            value={recordType}
-            onChange={setRecordType}
-            options={[
-              {
-                value: "POMO",
-                label: t("modePomo"),
-                icon: Timer,
-              },
-              {
-                value: "STOPWATCH",
-                label: t("modeStopwatch"),
-                icon: Hourglass,
-              },
-            ]}
-          />
-        </div>
-
-        {/* Meta de tempo em minutos (apenas se Pomodoro) */}
-        {recordType === "POMO" && (
-          <div className="flex flex-col gap-1.5">
-            <div className="flex items-center justify-between gap-2 flex-wrap">
-              <label
-                htmlFor="target-minutes"
-                className="text-body-s text-neutral-100 font-medium"
-              >
-                {t("cycleDurationLabel")}
-              </label>
-              <DurationHoursBadge
-                id={durationHoursHintId}
-                minutes={targetTimeMinutes}
-                className="shrink-0"
-              />
-            </div>
-            <NumberStepperInput
-              id="target-minutes"
-              min={5}
-              max={180}
-              step={5}
-              value={targetMinutesDraft}
-              onChange={(e) => {
-                const raw = e.target.value;
-                setTargetMinutesDraft(raw);
-                const parsed = Number.parseInt(raw, 10);
-                if (!Number.isNaN(parsed)) {
-                  setTargetTimeMinutes(Math.min(180, Math.max(5, parsed)));
-                }
-              }}
-              onBlur={() => {
-                const clamped = clampTargetMinutes(targetMinutesDraft);
-                setTargetTimeMinutes(clamped);
-                setTargetMinutesDraft(String(clamped));
-              }}
-              onStep={(delta) => {
-                const next = Math.min(
-                  180,
-                  Math.max(5, targetTimeMinutes + delta),
-                );
-                setTargetTimeMinutes(next);
-                setTargetMinutesDraft(String(next));
-              }}
-              decrementDisabled={targetTimeMinutes <= 5 || isSubmitting}
-              incrementDisabled={targetTimeMinutes >= 180 || isSubmitting}
-              disabled={isSubmitting}
-              icon={<Clock size={16} aria-hidden="true" />}
-              aria-describedby={
-                targetTimeMinutes >= 60 ? durationHoursHintId : undefined
-              }
-              className="font-semibold"
-            />
-          </div>
-        )}
-
-        {/* Listas de Tarefas Vinculadas (bidirecional com /tasks) */}
-        <fieldset
-          aria-describedby={linkedColumnsHintId}
-          className="flex flex-col gap-2 rounded-xl border border-neutral-700/75 dark:border-white/10 bg-surface/55 dark:bg-white/[0.03] p-3 m-0"
-        >
-          <legend className="sr-only">{t("linkedColumnsLabel")}</legend>
-          <div className="flex items-center justify-between gap-2">
-            <span
-              aria-hidden="true"
-              className="flex items-center gap-1.5 text-body-s text-neutral-100 font-medium"
-            >
-              <Columns3
-                size={14}
-                className="text-primary dark:text-primary-light shrink-0"
-                aria-hidden="true"
-              />
-              <span>{t("linkedColumnsLabel")}</span>
-            </span>
-            {selectedColumnIds.length > 0 && (
-              <span className="px-1.5 py-0.5 rounded-md text-tiny font-semibold font-mono bg-primary/12 text-primary border border-primary/35 dark:bg-primary/20 dark:text-primary-light tabular-nums">
-                {t("linkedColumnsCountBadge", {
-                  count: selectedColumnIds.length,
-                })}
+            {/* Tipo de Registro (Pomodoro vs Cronômetro) */}
+            <div className="flex flex-col gap-1.5">
+              <span className="text-body-s text-neutral-100 font-medium">
+                {t("modeLabel")}
               </span>
+              <SegmentedControl
+                ariaLabel={t("modeLabel")}
+                value={recordType}
+                onChange={setRecordType}
+                options={[
+                  {
+                    value: "POMO",
+                    label: t("modePomo"),
+                    icon: Timer,
+                  },
+                  {
+                    value: "STOPWATCH",
+                    label: t("modeStopwatch"),
+                    icon: Hourglass,
+                  },
+                ]}
+              />
+            </div>
+
+            {/* Meta de tempo em minutos (apenas se Pomodoro) */}
+            {recordType === "POMO" && (
+              <div className="flex flex-col gap-1.5">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <label
+                    htmlFor="target-minutes"
+                    className="text-body-s text-neutral-100 font-medium"
+                  >
+                    {t("cycleDurationLabel")}
+                  </label>
+                  <DurationHoursBadge
+                    id={durationHoursHintId}
+                    minutes={targetTimeMinutes}
+                    className="shrink-0"
+                  />
+                </div>
+                <NumberStepperInput
+                  id="target-minutes"
+                  min={5}
+                  max={180}
+                  step={5}
+                  value={targetMinutesDraft}
+                  onChange={(e) => {
+                    const raw = e.target.value;
+                    setTargetMinutesDraft(raw);
+                    const parsed = Number.parseInt(raw, 10);
+                    if (!Number.isNaN(parsed)) {
+                      setTargetTimeMinutes(Math.min(180, Math.max(5, parsed)));
+                    }
+                  }}
+                  onBlur={() => {
+                    const clamped = clampTargetMinutes(targetMinutesDraft);
+                    setTargetTimeMinutes(clamped);
+                    setTargetMinutesDraft(String(clamped));
+                  }}
+                  onStep={(delta) => {
+                    const next = Math.min(
+                      180,
+                      Math.max(5, targetTimeMinutes + delta),
+                    );
+                    setTargetTimeMinutes(next);
+                    setTargetMinutesDraft(String(next));
+                  }}
+                  decrementDisabled={targetTimeMinutes <= 5 || isSubmitting}
+                  incrementDisabled={targetTimeMinutes >= 180 || isSubmitting}
+                  disabled={isSubmitting}
+                  icon={<Clock size={16} aria-hidden="true" />}
+                  aria-describedby={
+                    targetTimeMinutes >= 60 ? durationHoursHintId : undefined
+                  }
+                  className="font-semibold"
+                />
+              </div>
             )}
           </div>
 
-          <p
-            id={linkedColumnsHintId}
-            className="text-label-g text-neutral-400 leading-relaxed"
+          {/* Coluna 2: Listas de Tarefas Vinculadas (bidirecional com /tasks) */}
+          <fieldset
+            aria-describedby={linkedColumnsHintId}
+            className="flex flex-col gap-2 rounded-xl border border-neutral-700/75 dark:border-white/10 bg-surface/55 dark:bg-white/3 p-3.5 m-0 min-w-0"
           >
-            {t("linkedColumnsHint")}
-          </p>
-
-          {isLoadingColumns ? (
-            <div className="flex items-center gap-2 text-xs text-neutral-400 py-2">
-              <Loader2
-                size={13}
-                className="motion-safe:animate-spin text-primary dark:text-primary-light shrink-0"
+            <legend className="sr-only">{t("linkedColumnsLabel")}</legend>
+            <div className="flex items-center justify-between gap-2">
+              <span
                 aria-hidden="true"
-              />
-              <span>{t("linkedColumnsLoading")}</span>
-            </div>
-          ) : columnsLoadError ? (
-            <div className="flex items-center justify-between gap-2 rounded-lg border border-danger-500/30 bg-danger-500/8 px-2.5 py-2 text-xs text-danger-500">
-              <span>{t("linkedColumnsLoadError")}</span>
-              <button
-                type="button"
-                onClick={loadColumnOptions}
-                className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-danger-500/40 bg-card/80 hover:bg-danger-500/15 text-tiny font-semibold transition-colors cursor-pointer shrink-0 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+                className="flex items-center gap-1.5 text-body-s text-neutral-100 font-medium"
               >
-                <RotateCcw size={11} aria-hidden="true" />
-                <span>{t("linkedColumnsRetry")}</span>
-              </button>
+                <Columns3
+                  size={14}
+                  className="text-primary dark:text-primary-light shrink-0"
+                  aria-hidden="true"
+                />
+                <span>{t("linkedColumnsLabel")}</span>
+              </span>
+              {selectedColumnIds.length > 0 && (
+                <span className="px-1.5 py-0.5 rounded-md text-tiny font-semibold font-mono bg-primary/12 text-primary border border-primary/35 dark:bg-primary/20 dark:text-primary-light tabular-nums">
+                  {t("linkedColumnsCountBadge", {
+                    count: selectedColumnIds.length,
+                  })}
+                </span>
+              )}
             </div>
-          ) : groupedColumnOptions.length === 0 ? (
-            <p className="text-tiny text-neutral-400 italic py-1">
-              {t("linkedColumnsEmpty")}
-            </p>
-          ) : (
-            <div className="flex flex-col gap-2.5 sm:max-h-48 sm:overflow-y-auto sm:overscroll-contain custom-scrollbar sm:pr-1">
-              {groupedColumnOptions.map((group) => (
-                <div key={group.workspaceId} className="flex flex-col gap-1.5">
-                  {hasMultipleWorkspaces && group.workspaceName && (
-                    <span className="text-label-g font-semibold text-neutral-400 px-0.5">
-                      {group.workspaceName}
-                    </span>
-                  )}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                    {group.columns.map((col) => {
-                      if (!col.id) return null;
-                      const colId = col.id;
-                      const isChecked = selectedColumnIds.includes(colId);
-                      const isReadOnly = Boolean(col.isReadOnly);
-                      const isLinkedElsewhere =
-                        Boolean(col.linkedFocusActivityId) &&
-                        col.linkedFocusActivityId !== activityToEdit?.id;
-                      const otherActivityName =
-                        isLinkedElsewhere && col.linkedFocusActivityId
-                          ? activityNameById.get(col.linkedFocusActivityId)
-                          : undefined;
-                      const isHiddenInFocus = col.includeInFocus === false;
-                      const ColIcon = getColumnIcon(col.icon);
-                      const checkboxId = `${checkboxIdPrefix}-${colId}`;
 
-                      return (
-                        <label
-                          key={colId}
-                          htmlFor={checkboxId}
-                          className={cn(
-                            "flex items-center gap-2.5 px-2.5 py-2 pointer-coarse:min-h-[44px] rounded-lg border text-xs transition-colors select-none",
-                            isReadOnly
-                              ? "opacity-75 cursor-not-allowed bg-surface/60 border-neutral-600/80 dark:border-white/10"
-                              : isChecked
-                                ? "cursor-pointer bg-primary/10 border-primary/45 text-neutral-50 dark:bg-primary/18 dark:border-primary-light/45"
-                                : "cursor-pointer bg-card/70 dark:bg-surface/65 border-neutral-700/75 dark:border-white/12 text-neutral-200 hover:border-primary/40",
-                          )}
-                        >
-                          <input
-                            id={checkboxId}
-                            type="checkbox"
-                            checked={isChecked}
-                            disabled={isReadOnly || isSubmitting}
-                            onChange={() => toggleColumnSelection(colId)}
-                            className="checkbox-custom"
-                          />
-                          <div className="flex flex-col min-w-0 flex-1 gap-0.5">
-                            <span className="flex items-center gap-1.5 min-w-0 font-semibold leading-tight">
-                              <ColIcon
-                                size={12}
-                                className="shrink-0 text-primary dark:text-primary-light"
-                                aria-hidden="true"
-                              />
-                              <span className="truncate">{col.name}</span>
-                            </span>
-                            {isReadOnly ? (
-                              <span className="inline-flex items-center gap-1 text-label-s text-gold-ink dark:text-gold">
-                                <Lock size={9} aria-hidden="true" />
-                                <span>{t("linkedColumnsReadOnly")}</span>
+            <p
+              id={linkedColumnsHintId}
+              className="text-label-g text-neutral-400 leading-relaxed"
+            >
+              {t("linkedColumnsHint")}
+            </p>
+
+            {isLoadingColumns ? (
+              <div className="flex items-center gap-2 text-xs text-neutral-400 py-2">
+                <Loader2
+                  size={13}
+                  className="motion-safe:animate-spin text-primary dark:text-primary-light shrink-0"
+                  aria-hidden="true"
+                />
+                <span>{t("linkedColumnsLoading")}</span>
+              </div>
+            ) : columnsLoadError ? (
+              <div className="flex items-center justify-between gap-2 rounded-lg border border-danger-500/30 bg-danger-500/8 px-2.5 py-2 text-xs text-danger-500">
+                <span>{t("linkedColumnsLoadError")}</span>
+                <button
+                  type="button"
+                  onClick={loadColumnOptions}
+                  className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-danger-500/40 bg-card/80 hover:bg-danger-500/15 text-tiny font-semibold transition-colors cursor-pointer shrink-0 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+                >
+                  <RotateCcw size={11} aria-hidden="true" />
+                  <span>{t("linkedColumnsRetry")}</span>
+                </button>
+              </div>
+            ) : groupedColumnOptions.length === 0 ? (
+              <p className="text-tiny text-neutral-400 italic py-1">
+                {t("linkedColumnsEmpty")}
+              </p>
+            ) : (
+              <div className="flex flex-col gap-2.5 sm:max-h-48 md:max-h-60 sm:overflow-y-auto sm:overscroll-contain custom-scrollbar sm:pr-1">
+                {groupedColumnOptions.map((group) => (
+                  <div
+                    key={group.workspaceId}
+                    className="flex flex-col gap-1.5"
+                  >
+                    {hasMultipleWorkspaces && group.workspaceName && (
+                      <span className="text-label-g font-semibold text-neutral-400 px-0.5">
+                        {group.workspaceName}
+                      </span>
+                    )}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-1 gap-1.5">
+                      {group.columns.map((col) => {
+                        if (!col.id) return null;
+                        const colId = col.id;
+                        const isChecked = selectedColumnIds.includes(colId);
+                        const isReadOnly = Boolean(col.isReadOnly);
+                        const isLinkedElsewhere =
+                          Boolean(col.linkedFocusActivityId) &&
+                          col.linkedFocusActivityId !== activityToEdit?.id;
+                        const otherActivityName =
+                          isLinkedElsewhere && col.linkedFocusActivityId
+                            ? activityNameById.get(col.linkedFocusActivityId)
+                            : undefined;
+                        const isHiddenInFocus = col.includeInFocus === false;
+                        const ColIcon = getColumnIcon(col.icon);
+                        const checkboxId = `${checkboxIdPrefix}-${colId}`;
+
+                        return (
+                          <label
+                            key={colId}
+                            htmlFor={checkboxId}
+                            className={cn(
+                              "flex items-center gap-2.5 px-2.5 py-2 pointer-coarse:min-h-[44px] rounded-lg border text-xs transition-colors select-none",
+                              isReadOnly
+                                ? "opacity-75 cursor-not-allowed bg-surface/60 border-neutral-600/80 dark:border-white/10"
+                                : isChecked
+                                  ? "cursor-pointer bg-primary/10 border-primary/45 text-neutral-50 dark:bg-primary/18 dark:border-primary-light/45"
+                                  : "cursor-pointer bg-card/70 dark:bg-surface/65 border-neutral-700/75 dark:border-white/12 text-neutral-200 hover:border-primary/40",
+                            )}
+                          >
+                            <input
+                              id={checkboxId}
+                              type="checkbox"
+                              checked={isChecked}
+                              disabled={isReadOnly || isSubmitting}
+                              onChange={() => toggleColumnSelection(colId)}
+                              className="checkbox-custom"
+                            />
+                            <div className="flex flex-col min-w-0 flex-1 gap-0.5">
+                              <span className="flex items-center gap-1.5 min-w-0 font-semibold leading-tight">
+                                <ColIcon
+                                  size={12}
+                                  className="shrink-0 text-primary dark:text-primary-light"
+                                  aria-hidden="true"
+                                />
+                                <span className="truncate">{col.name}</span>
                               </span>
-                            ) : isLinkedElsewhere ? (
-                              <span className="text-label-s text-neutral-400 truncate">
-                                {otherActivityName
-                                  ? t("linkedColumnsOtherActivityNamed", {
-                                      activity: otherActivityName,
-                                    })
-                                  : t("linkedColumnsOtherActivity")}
-                              </span>
-                            ) : isHiddenInFocus ? (
-                              <span className="text-label-s text-neutral-400">
-                                {t("linkedColumnsHiddenInFocus")}
-                              </span>
-                            ) : null}
-                          </div>
-                        </label>
-                      );
-                    })}
+                              {isReadOnly ? (
+                                <span className="inline-flex items-center gap-1 text-label-s text-gold-ink dark:text-gold">
+                                  <Lock size={9} aria-hidden="true" />
+                                  <span>{t("linkedColumnsReadOnly")}</span>
+                                </span>
+                              ) : isLinkedElsewhere ? (
+                                <span className="text-label-s text-neutral-400 truncate">
+                                  {otherActivityName
+                                    ? t("linkedColumnsOtherActivityNamed", {
+                                        activity: otherActivityName,
+                                      })
+                                    : t("linkedColumnsOtherActivity")}
+                                </span>
+                              ) : isHiddenInFocus ? (
+                                <span className="text-label-s text-neutral-400">
+                                  {t("linkedColumnsHiddenInFocus")}
+                                </span>
+                              ) : null}
+                            </div>
+                          </label>
+                        );
+                      })}
+                    </div>
                   </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </fieldset>
+                ))}
+              </div>
+            )}
+          </fieldset>
+        </div>
 
         <FocusModalFooter
           cancelLabel={t("cancel")}

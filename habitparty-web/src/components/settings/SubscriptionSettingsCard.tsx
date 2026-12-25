@@ -69,8 +69,10 @@ export function SubscriptionSettingsCard({
       {/* BLOCO DE STATUS DO PLANO */}
       <div
         className={cn(
-          "app-card rounded-xl p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 transition-colors",
-          isPremium && "border-amber-500/40 dark:border-gold/35",
+          "rounded-xl border p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 transition-colors bg-surface/55 dark:bg-white/[0.025]",
+          isPremium
+            ? "border-primary/35 dark:border-gold/35"
+            : "border-neutral-700/75 dark:border-white/[0.09]",
         )}
       >
         <div className="flex items-start gap-3.5">
@@ -160,7 +162,7 @@ export function SubscriptionSettingsCard({
                   onClick={handleOpenPortal}
                   className={cn(
                     APP_ACTION_SECONDARY,
-                    "py-2.5 px-4 justify-center border-amber-500/40 text-gold-ink hover:border-amber-500/60 dark:border-gold/35 dark:text-gold dark:hover:border-gold/55",
+                    "py-2.5 px-4 justify-center dark:border-gold/35 dark:text-gold dark:hover:border-gold/55",
                   )}
                   title={t("portalTooltip")}
                 >
@@ -183,7 +185,7 @@ export function SubscriptionSettingsCard({
                   onClick={openUpgradeModal}
                   className={cn(
                     APP_ACTION_SECONDARY,
-                    "py-2.5 px-4 justify-center border-amber-500/40 text-gold-ink hover:border-amber-500/60 dark:border-gold/35 dark:text-gold dark:hover:border-gold/55",
+                    "py-2.5 px-4 justify-center dark:border-gold/35 dark:text-gold dark:hover:border-gold/55",
                   )}
                 >
                   <Crown size={14} aria-hidden="true" />

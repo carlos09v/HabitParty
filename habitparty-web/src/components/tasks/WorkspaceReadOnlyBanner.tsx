@@ -1,6 +1,6 @@
 import { Crown, Lock } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { APP_ACTION_PRIMARY } from "@/components/ui/appActionStyles";
+import { APP_ACTION_VIP } from "@/components/ui/appActionStyles";
 import { cn } from "@/utils";
 
 export interface WorkspaceReadOnlyBannerProps {
@@ -17,7 +17,7 @@ export function WorkspaceReadOnlyBanner({
   const t = useTranslations("tasks.container");
 
   return (
-    <div className="shrink-0 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-3.5 sm:px-4 sm:py-3 rounded-xl bg-amber-500/[0.08] border border-amber-500/35 dark:bg-gold/[0.08] dark:border-gold/35">
+    <div className="app-card shrink-0 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-3.5 sm:px-4 sm:py-3 rounded-xl border-amber-500/40 dark:border-gold/35">
       <div className="flex items-start sm:items-center gap-2.5 min-w-0">
         <Lock
           size={16}
@@ -33,7 +33,7 @@ export function WorkspaceReadOnlyBanner({
               VIP
             </span>
           </div>
-          <p className="editorial-prose text-xs text-neutral-300 mt-0.5">
+          <p className="editorial-prose max-w-[68ch] text-xs text-neutral-300 mt-0.5">
             {t("readOnlyDescription")}
           </p>
         </div>
@@ -41,7 +41,7 @@ export function WorkspaceReadOnlyBanner({
       <button
         type="button"
         onClick={onOpenUpgrade}
-        className={cn(APP_ACTION_PRIMARY, "shrink-0")}
+        className={cn(APP_ACTION_VIP, "shrink-0")}
       >
         <Crown size={14} className="shrink-0" aria-hidden="true" />
         <span>{t("reactivatePremium")}</span>

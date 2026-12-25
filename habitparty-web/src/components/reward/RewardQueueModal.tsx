@@ -747,8 +747,8 @@ export function RewardQueueModal({
       headerIconVariant="plain"
       title={t("title", { title: rewardTitle })}
       description={t("description")}
-      maxWidth="max-w-xl"
-      className="flex flex-col overflow-y-hidden sm:p-5"
+      size="md"
+      bodyClassName="flex flex-col overflow-y-hidden"
     >
       <div className="flex flex-col gap-3 flex-1 min-h-0">
         <form
@@ -813,7 +813,7 @@ export function RewardQueueModal({
               <button
                 type="submit"
                 disabled={isAdding || isClearingCompleted || isLimitReached}
-                className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg bg-primary text-on-primary text-xs font-bold hover:bg-primary-hover transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shrink-0 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+                className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg bg-primary text-on-primary text-xs font-bold hover:bg-primary-dark transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shrink-0 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
               >
                 {isAdding ? (
                   <Loader2

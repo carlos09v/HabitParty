@@ -35,6 +35,7 @@ import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import com.habitparty.adapters.in.web.dtos.response.ErrorResponseDTO;
 import com.habitparty.adapters.in.web.dtos.response.PartialReversalConflictDTO;
+import com.habitparty.core.exceptions.ConcurrentRefreshConflictException;
 import com.habitparty.core.exceptions.DomainValidationException;
 import com.habitparty.core.exceptions.LimitExceededException;
 import com.habitparty.core.exceptions.PartialReversalConfirmationRequiredException;
@@ -268,6 +269,15 @@ public class GlobalExceptionHandler {
         }
         ErrorResponseDTO error = new ErrorResponseDTO("Acesso Negado", ex.getMessage());
         return ResponseEntity.status(HttpStatus.FORBIDDEN).body(error);
+    }
+
+    // Conflito transitório de rotação concorrente de refresh token dentro da grace window -> 409 (Conflict)
+    @ExceptionHandler(ConcurrentRefreshConflictException.class)
+    public ResponseEntity<ErrorResponseDTO> handleConcurrentRefreshConflict(ConcurrentRefreshConflictException ex) {
+        ErrorResponseDTO error = new ErrorResponseDTO("Conflito de Sessão", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .header("Retry-After", "2")
+                .body(error);
     }
 
     // Estorno parcial ao desmarcar tarefa sem moedas/XP suficientes -> 409 (Conflict) exigindo confirmação

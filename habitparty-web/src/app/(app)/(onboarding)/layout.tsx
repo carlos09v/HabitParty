@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 import { getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
-import { ACCESS_COOKIE_NAME, readJwtExpirationMs } from "@/api/jwtUtils";
+import { ACCESS_COOKIE_NAME, readJwtExpiresInMs } from "@/api/jwtUtils";
 import { SessionKeepAlive } from "@/components/auth/SessionKeepAlive";
 import { LanguageToggleBtn } from "@/components/layout/LanguageToggleBtn";
 import { ThemeInitializer } from "@/components/layout/ThemeInitializer";
@@ -36,7 +36,7 @@ export default async function OnboardingLayout({
     ]);
   const initialTheme = cookieTheme ?? getDefaultThemeForPolarity(sitePolarity);
   const initialUiStyle = cookieUiStyle ?? DEFAULT_UI_STYLE;
-  const sessionExpiresAt = readJwtExpirationMs(
+  const sessionExpiresInMs = readJwtExpiresInMs(
     cookieStore.get(ACCESS_COOKIE_NAME)?.value,
   );
 
@@ -47,7 +47,7 @@ export default async function OnboardingLayout({
         uiStyle={initialUiStyle}
         allowCustomThemes={true}
       />
-      <SessionKeepAlive initialExpiresAt={sessionExpiresAt} />
+      <SessionKeepAlive initialExpiresInMs={sessionExpiresInMs} />
       <SkipLink label={tUi("skipToContent")} />
 
       <div className="relative min-h-[100dvh] w-full flex flex-col justify-between bg-background overflow-x-clip custom-scrollbar">

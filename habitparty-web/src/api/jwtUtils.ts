@@ -8,10 +8,16 @@ export const REFRESH_COOKIE_NAME = "habitparty_refresh_token";
 export const ONBOARDING_PENDING_COOKIE_NAME = "hp_onboarding_pending";
 
 /**
- * TTL do cookie do access token: 14min (60s menor que o TTL padrão de 15min do JWT no backend)
- * para evitar que o navegador envie um JWT já expirado por latência ou clock skew.
+ * Margem de segurança (60s) descontada do `maxAge` do cookie do access token em relação ao `exp`
+ * do JWT para evitar que o navegador envie um token já expirado por latência ou clock skew.
  */
-export const ACCESS_COOKIE_MAX_AGE_SECONDS = 60 * 15 - 60;
+export const ACCESS_COOKIE_SKEW_BUFFER_SECONDS = 60;
+
+/**
+ * TTL padrão de fallback do cookie do access token: 14min (usado caso o claim `exp` não esteja legível).
+ */
+export const ACCESS_COOKIE_MAX_AGE_SECONDS =
+  60 * 15 - ACCESS_COOKIE_SKEW_BUFFER_SECONDS;
 
 /**
  * TTL deslizante do cookie de refresh token: 14 dias (alinhado ao backend).
@@ -67,6 +73,25 @@ export function extractForwardIpHeaders(headersLike: {
 }
 
 /**
+ * Deriva o `maxAge` (segundos) do cookie do access token a partir do claim `exp` do JWT,
+ * acompanhando alterações em `JWT_ACCESS_TTL_MINUTES` no backend.
+ */
+export function resolveAccessCookieMaxAgeSeconds(accessToken: string): number {
+  const expSeconds = readJwtExpirationSeconds(accessToken);
+  if (expSeconds === null) {
+    return ACCESS_COOKIE_MAX_AGE_SECONDS;
+  }
+  const remainingSeconds = Math.floor(expSeconds - Date.now() / 1000);
+  if (remainingSeconds <= 0) {
+    return 0;
+  }
+  if (remainingSeconds > ACCESS_COOKIE_SKEW_BUFFER_SECONDS) {
+    return remainingSeconds - ACCESS_COOKIE_SKEW_BUFFER_SECONDS;
+  }
+  return remainingSeconds;
+}
+
+/**
  * Aplica os cookies HTTP-only de autenticação (access + opcionalmente refresh) em um store mutável
  * (`NextResponse.cookies` ou `await cookies()`).
  */
@@ -80,7 +105,7 @@ export function applyAuthCookiesToStore(
     secure: isProduction,
     sameSite: "lax",
     path: "/",
-    maxAge: ACCESS_COOKIE_MAX_AGE_SECONDS,
+    maxAge: resolveAccessCookieMaxAgeSeconds(tokens.accessToken),
   });
 
   if (tokens.refreshToken) {
@@ -141,8 +166,10 @@ export function parseRetryAfterMs(headerValue: string | null): number | null {
   return null;
 }
 
-const RECENT_REFRESH_TTL_MS = 15_000;
+// Alinhado estritamente abaixo da grace window de 10s do backend para evitar replay pós-janela.
+const RECENT_REFRESH_TTL_MS = 8_000;
 const REFRESH_FETCH_TIMEOUT_MS = 15_000;
+const EVICTED_REFRESH_TTL_MS = REFRESH_FETCH_TIMEOUT_MS + RECENT_REFRESH_TTL_MS;
 const MAX_RECENT_REFRESH_ENTRIES = 500;
 
 interface SharedRefreshDedupState {
@@ -151,6 +178,7 @@ interface SharedRefreshDedupState {
     string,
     { tokens: RefreshedTokenPair; expiresAt: number }
   >;
+  evictedRefreshKeys: Map<string, number>;
 }
 
 const GLOBAL_REFRESH_DEDUP_SYMBOL = Symbol.for(
@@ -172,8 +200,11 @@ function getSharedRefreshDedupState(): SharedRefreshDedupState {
     state = {
       inFlightRefreshes: new Map(),
       recentRefreshes: new Map(),
+      evictedRefreshKeys: new Map(),
     };
     globalRecord[GLOBAL_REFRESH_DEDUP_SYMBOL] = state;
+  } else if (!state.evictedRefreshKeys) {
+    state.evictedRefreshKeys = new Map();
   }
   return state;
 }
@@ -241,13 +272,24 @@ export function readJwtExpirationSeconds(token: string): number | null {
 }
 
 /**
- * Converte o claim `exp` do JWT em timestamp Unix (ms) para agendamento no cliente,
+ * Converte o claim `exp` do JWT em timestamp Unix (ms),
  * retornando `null` caso o token esteja ausente ou malformado.
  */
 export function readJwtExpirationMs(token?: string | null): number | null {
   if (!token) return null;
   const expSeconds = readJwtExpirationSeconds(token);
   return expSeconds !== null ? expSeconds * 1000 : null;
+}
+
+/**
+ * Retorna o tempo restante (ms) até a expiração do JWT medido no servidor, permitindo
+ * agendamento no cliente imune a diferenças de relógio (clock skew).
+ */
+export function readJwtExpiresInMs(token?: string | null): number | null {
+  if (!token) return null;
+  const expSeconds = readJwtExpirationSeconds(token);
+  if (expSeconds === null) return null;
+  return Math.max(0, Math.round(expSeconds * 1000 - Date.now()));
 }
 
 /**
@@ -282,11 +324,60 @@ function pruneRecentRefreshes(
   }
 }
 
+function pruneEvictedKeys(
+  evictedRefreshKeys: SharedRefreshDedupState["evictedRefreshKeys"],
+  now: number,
+) {
+  for (const [key, expiresAt] of evictedRefreshKeys.entries()) {
+    if (expiresAt <= now) {
+      evictedRefreshKeys.delete(key);
+    }
+  }
+  while (evictedRefreshKeys.size > MAX_RECENT_REFRESH_ENTRIES) {
+    const oldestKey = evictedRefreshKeys.keys().next().value;
+    if (oldestKey === undefined) break;
+    evictedRefreshKeys.delete(oldestKey);
+  }
+}
+
+function isDedupKeyEvicted(
+  evictedRefreshKeys: SharedRefreshDedupState["evictedRefreshKeys"],
+  dedupKey: string,
+  now: number,
+): boolean {
+  const expiresAt = evictedRefreshKeys.get(dedupKey);
+  if (expiresAt === undefined) return false;
+  if (expiresAt <= now) {
+    evictedRefreshKeys.delete(dedupKey);
+    return false;
+  }
+  return true;
+}
+
 /**
- * Executa `POST /auth/refresh` deduplicando chamadas simultâneas e rajadas curtas (15s)
+ * Invalida imediatamente um refresh token no cache de deduplicação em memória e mantém
+ * uma lápide curta (23s) para impedir que requisições atrasadas ou em voo ressuscitem
+ * cookies antigos após logout, troca/redefinição de senha ou exclusão de conta.
+ */
+export async function evictDedupedRefreshToken(
+  refreshToken?: string | null,
+): Promise<void> {
+  if (!refreshToken) return;
+  const { inFlightRefreshes, recentRefreshes, evictedRefreshKeys } =
+    getSharedRefreshDedupState();
+  const dedupKey = await hashRefreshTokenKey(refreshToken);
+  const now = Date.now();
+  recentRefreshes.delete(dedupKey);
+  inFlightRefreshes.delete(dedupKey);
+  pruneEvictedKeys(evictedRefreshKeys, now);
+  evictedRefreshKeys.set(dedupKey, now + EVICTED_REFRESH_TTL_MS);
+}
+
+/**
+ * Executa `POST /auth/refresh` deduplicando chamadas simultâneas e rajadas curtas (8s)
  * para o mesmo `refreshToken` entre `proxy.ts`, Route Handlers e Server Actions,
  * encaminhando headers de IP do cliente e distinguindo sessão efetivamente inválida
- * (`400`/`401`) de falhas transitórias (`429`/`5xx`/rede).
+ * (`400`/`401`) de falhas transitórias (`409`/`429`/`5xx`/rede).
  */
 export async function requestDedupedTokenRefresh(
   refreshToken: string,
@@ -297,9 +388,14 @@ export async function requestDedupedTokenRefresh(
     return { status: "invalid" };
   }
 
-  const { inFlightRefreshes, recentRefreshes } = getSharedRefreshDedupState();
+  const { inFlightRefreshes, recentRefreshes, evictedRefreshKeys } =
+    getSharedRefreshDedupState();
   const dedupKey = await hashRefreshTokenKey(refreshToken);
   const now = Date.now();
+  if (isDedupKeyEvicted(evictedRefreshKeys, dedupKey, now)) {
+    return { status: "invalid" };
+  }
+
   const recent = recentRefreshes.get(dedupKey);
   if (recent && recent.expiresAt > now) {
     return { status: "refreshed", tokens: recent.tokens };
@@ -310,7 +406,8 @@ export async function requestDedupedTokenRefresh(
     return existingPromise;
   }
 
-  const refreshPromise = (async (): Promise<TokenRefreshResult> => {
+  let refreshPromise: Promise<TokenRefreshResult> | undefined;
+  refreshPromise = (async (): Promise<TokenRefreshResult> => {
     try {
       const headers: Record<string, string> = {
         "Content-Type": "application/json",
@@ -368,6 +465,9 @@ export async function requestDedupedTokenRefresh(
       };
 
       const completedAt = Date.now();
+      if (isDedupKeyEvicted(evictedRefreshKeys, dedupKey, completedAt)) {
+        return { status: "invalid" };
+      }
       pruneRecentRefreshes(recentRefreshes, completedAt);
       recentRefreshes.set(dedupKey, {
         tokens: pair,
@@ -379,7 +479,12 @@ export async function requestDedupedTokenRefresh(
       console.error("[AuthRefresh:requestDedupedTokenRefresh]", err);
       return { status: "transient" };
     } finally {
-      inFlightRefreshes.delete(dedupKey);
+      if (
+        refreshPromise &&
+        inFlightRefreshes.get(dedupKey) === refreshPromise
+      ) {
+        inFlightRefreshes.delete(dedupKey);
+      }
     }
   })();
 

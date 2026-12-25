@@ -45,13 +45,13 @@ export function getPyramidRowClass(
 }
 
 export const TIER_TITLE_TEXT_CLASS: Record<TierStatus, string> = {
-  current: "text-amber-800 dark:text-gold",
+  current: "text-gold-ink dark:text-gold",
   unlocked: "text-neutral-100",
   locked: "text-neutral-300",
 };
 
 export const INSPECTOR_STATUS_BADGE_CLASS: Record<TierStatus, string> = {
-  current: "bg-amber-500/15 border-amber-500/45 text-amber-800 dark:text-gold",
+  current: "bg-amber-500/15 border-amber-500/45 text-gold-ink dark:text-gold",
   unlocked:
     "bg-emerald-500/15 border-emerald-500/40 text-success-300 dark:text-emerald-300",
   locked: "bg-neutral-500/15 border-neutral-500/35 text-neutral-300",

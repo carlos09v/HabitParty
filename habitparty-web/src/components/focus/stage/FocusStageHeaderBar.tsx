@@ -98,8 +98,8 @@ export function FocusStageHeaderBar({
                   ? "bg-cyan-500/12 border-cyan-600/45 dark:border-cyan-400/45 text-cyan-800 dark:text-cyan-300"
                   : isRunning
                     ? isGamified
-                      ? "bg-amber-500/12 border-amber-500/50 dark:border-gold/50 text-gold-ink dark:text-gold"
-                      : "bg-sky-500/12 border-sky-600/45 dark:border-info/50 text-sky-700 dark:text-info"
+                      ? "bg-primary/10 border-primary/35 text-primary dark:bg-gold/12 dark:border-gold/50 dark:text-gold"
+                      : "bg-info/10 border-info/35 text-info dark:bg-info/12 dark:border-info/50 dark:text-info"
                     : "bg-surface dark:bg-white/6 border-neutral-700/75 dark:border-white/12 text-neutral-300 group-hover/target:border-neutral-500 dark:group-hover/target:border-white/25",
             )}
           >
@@ -175,15 +175,15 @@ export function FocusStageHeaderBar({
             className={cn(
               "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full border text-label-g font-semibold shrink-0 whitespace-nowrap",
               isGamified
-                ? "bg-amber-500/12 border-amber-500/45 dark:border-gold/45 text-gold-ink dark:text-gold"
-                : "bg-sky-500/12 border-sky-600/40 dark:border-info/45 text-sky-700 dark:text-info",
+                ? "bg-primary/10 border-primary/35 text-primary dark:bg-gold/12 dark:border-gold/45 dark:text-gold"
+                : "bg-info/10 border-info/35 text-info dark:bg-info/12 dark:border-info/45 dark:text-info",
             )}
           >
             <span
               aria-hidden="true"
               className={cn(
                 "size-1.5 rounded-full motion-safe:animate-pulse",
-                isGamified ? "bg-amber-500 dark:bg-gold" : "bg-info",
+                isGamified ? "bg-primary dark:bg-gold" : "bg-info",
               )}
             />
             {t("activeFocusBadge")}

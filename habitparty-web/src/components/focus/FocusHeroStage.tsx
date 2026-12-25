@@ -432,13 +432,13 @@ export function FocusHeroStage({
         className={cn(
           "app-card relative w-full shrink-0 min-h-fit rounded-2xl transition-colors duration-200 select-none z-20 p-4 sm:p-5",
           isBreak
-            ? "border-emerald-500/45 bg-emerald-500/5 dark:bg-emerald-500/6 colorful:bg-emerald-500/10 colorful:shadow-md"
+            ? "border-emerald-500/45"
             : isOvertime
-              ? "border-cyan-500/50 dark:border-cyan-400/50 bg-cyan-500/4 dark:bg-cyan-500/6 colorful:bg-cyan-500/10 colorful:shadow-md"
+              ? "border-cyan-600/50 dark:border-cyan-400/50"
               : isRunning
                 ? isGamified
-                  ? "border-amber-500/60 dark:border-gold/55 bg-amber-500/4 dark:bg-gold/4 colorful:bg-amber-500/8 colorful:dark:bg-gold/9 colorful:shadow-md"
-                  : "border-sky-600/55 dark:border-info/55 bg-sky-500/4 dark:bg-info/5 colorful:bg-sky-500/9 colorful:dark:bg-info/10 colorful:shadow-md"
+                  ? "border-primary/50 dark:border-gold/55"
+                  : "border-info/55 dark:border-info/55"
                 : undefined,
         )}
       >

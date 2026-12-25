@@ -39,6 +39,7 @@ import { formatCoins } from "@/utils";
 import { getTodayDateString, normalizeEventSchedulePatch } from "@/utils/date";
 import { calculateTaskReward } from "@/utils/economy";
 import { soundEffects } from "@/utils/soundEffects";
+import { awaitTaskAutoSaves } from "@/utils/taskAutoSaveQueue";
 import {
   buildCreateTaskPayloadFromTask,
   buildUpdateTaskPayload,
@@ -500,6 +501,8 @@ export function useCreateTaskForm({
         };
 
         if (isEditing && taskToEdit) {
+          // Aguarda eventuais PUTs de auto-save ainda em voo para evitar conflito de `@Version` no backend
+          await awaitTaskAutoSaves(taskToEdit.id);
           const updatePayload = buildUpdateTaskPayload(
             draftTask,
             undefined,

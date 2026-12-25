@@ -92,11 +92,11 @@ export function ShowcaseLevelProgressPanel({
   );
 
   return (
-    <div className="app-card rounded-xl overflow-hidden grid grid-cols-1 @lg:grid-cols-2 @4xl:grid-cols-1 divide-y @lg:divide-y-0 @lg:divide-x @4xl:divide-x-0 @4xl:divide-y divide-neutral-700/70 dark:divide-white/[0.09] w-full @4xl:w-72 shrink-0">
+    <div className="rounded-xl border border-neutral-700/75 dark:border-white/[0.09] bg-surface/55 dark:bg-white/[0.025] overflow-hidden grid grid-cols-1 @lg:grid-cols-2 @4xl:grid-cols-1 divide-y @lg:divide-y-0 @lg:divide-x @4xl:divide-x-0 @4xl:divide-y divide-neutral-700/70 dark:divide-white/[0.09] w-full @4xl:w-72 shrink-0">
       {/* Célula de Pontos de Conquista */}
       {!hideAchievements && (
         <div className="flex items-center gap-3 p-3.5">
-          <div className="w-9 h-9 rounded-lg bg-amber-500/12 dark:bg-gold/12 border border-amber-500/35 dark:border-gold/35 flex items-center justify-center text-gold-ink dark:text-gold shrink-0">
+          <div className="w-9 h-9 rounded-lg bg-surface dark:bg-white/[0.05] border border-neutral-700/75 dark:border-white/10 flex items-center justify-center text-neutral-300 shrink-0">
             <Trophy size={18} aria-hidden="true" />
           </div>
           <div className="min-w-0 flex-1">
@@ -104,7 +104,12 @@ export function ShowcaseLevelProgressPanel({
               {t("achievementPointsLabel")}
             </span>
             <div className="flex items-baseline gap-2 mt-1">
-              <span className="metric-value text-lg text-gold-ink dark:text-gold">
+              <span
+                className={cn(
+                  "metric-value text-lg",
+                  isGamified ? "text-gold-ink dark:text-gold" : "text-info",
+                )}
+              >
                 {formattedAchievementPoints}
               </span>
               <span className="text-label-g font-medium text-neutral-400 font-mono tabular-nums">

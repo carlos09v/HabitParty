@@ -380,7 +380,15 @@ function scheduleDebouncedTasksRefresh(): void {
 }
 
 function handleTasksUpdated(event: Event): void {
-  const detail = (event as CustomEvent<{ completedToday?: boolean }>).detail;
+  const detail = (
+    event as CustomEvent<{
+      completedToday?: boolean;
+      skipNotificationsRefresh?: boolean;
+    }>
+  ).detail;
+  if (detail?.skipNotificationsRefresh) {
+    return;
+  }
   if (detail?.completedToday) {
     setStoreSnapshot((prev) => ({
       ...prev,

@@ -35,7 +35,7 @@ export async function ShowcaseStatsGrid({
       id: "highestStreak",
       iconKey: "flame",
       iconClass:
-        "bg-orange-500/15 border-orange-500/35 text-orange-800 dark:text-orange-400",
+        "bg-surface dark:bg-white/[0.05] border-neutral-700/75 dark:border-white/10 text-neutral-300",
       gamifiedLabel: t("highestStreak.label"),
       essentialLabel: t("highestStreak.essentialLabel"),
       value: `${format.number(stats.highestStreak)}d`,
@@ -65,7 +65,7 @@ export async function ShowcaseStatsGrid({
       iconKey: "swords",
       essentialIconKey: "checkSquare",
       iconClass:
-        "bg-sky-500/15 border-sky-500/35 text-sky-700 dark:text-sky-400",
+        "bg-surface dark:bg-white/[0.05] border-neutral-700/75 dark:border-white/10 text-neutral-300",
       gamifiedLabel: t("tasksCompleted.label"),
       essentialLabel: t("tasksCompleted.essentialLabel"),
       value: format.number(stats.totalTasksCompleted),
@@ -82,7 +82,7 @@ export async function ShowcaseStatsGrid({
       id: "focusTime",
       iconKey: "hourglass",
       iconClass:
-        "bg-primary/15 border-primary/35 text-primary dark:text-primary-light",
+        "bg-surface dark:bg-white/[0.05] border-neutral-700/75 dark:border-white/10 text-neutral-300",
       gamifiedLabel: t("focusTime.label"),
       essentialLabel: t("focusTime.essentialLabel"),
       value: `${format.number(focusHours)}h`,
@@ -97,7 +97,8 @@ export async function ShowcaseStatsGrid({
     cards.push({
       id: "achievementsProgress",
       iconKey: "trophy",
-      iconClass: "bg-gold/15 border-gold/40 text-gold-ink dark:text-gold",
+      iconClass:
+        "bg-surface dark:bg-white/[0.05] border-neutral-700/75 dark:border-white/10 text-neutral-300",
       gamifiedLabel: t("achievementsProgress.label"),
       essentialLabel: t("achievementsProgress.essentialLabel"),
       value: `${stats.unlockedAchievementsCount}/${stats.totalAchievementsCount} (${masteryPercent}%)`,

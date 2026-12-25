@@ -243,7 +243,7 @@ export const RewardQueueItemRow = memo(function RewardQueueItemRow({
               <button
                 type="submit"
                 disabled={isBusy}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-primary text-on-primary text-tiny font-semibold hover:bg-primary-hover cursor-pointer disabled:opacity-50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-primary text-on-primary text-tiny font-semibold hover:bg-primary-dark cursor-pointer disabled:opacity-50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
               >
                 {isBusy ? (
                   <Loader2

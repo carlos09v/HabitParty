@@ -66,7 +66,7 @@ export function AccountResetCard() {
     <>
       <div className="flex flex-col gap-3">
         {/* Opção 1: Reset de Métricas e Gamificação */}
-        <div className="app-card flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-xl border-amber-500/35 dark:border-amber-400/30 p-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-xl border border-neutral-700/75 dark:border-amber-400/30 bg-surface/55 dark:bg-white/[0.025] p-4">
           <div className="flex flex-col gap-1 min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               <h3 className="text-body-m font-bold text-neutral-50">
@@ -88,7 +88,7 @@ export function AccountResetCard() {
               setDeleteHistory(false);
               setPendingScope("METRICS");
             }}
-            className="w-full sm:w-auto justify-center rounded-xl border border-amber-500/35 bg-amber-500/10 text-gold-ink hover:bg-amber-500 hover:text-on-gold dark:border-amber-500/45 dark:bg-amber-500/15 dark:text-amber-300 dark:hover:bg-amber-400 dark:hover:text-on-gold transition-colors font-semibold cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring disabled:cursor-not-allowed disabled:opacity-60 shrink-0 flex items-center gap-2 px-4 py-2.5 text-sm"
+            className="w-full sm:w-auto justify-center rounded-xl border border-neutral-600/80 bg-card text-neutral-100 hover:border-amber-500/60 hover:bg-amber-500/12 hover:text-gold-ink dark:border-amber-500/45 dark:bg-amber-500/15 dark:text-amber-300 dark:hover:bg-amber-400 dark:hover:text-on-gold transition-colors font-semibold cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring disabled:cursor-not-allowed disabled:opacity-60 shrink-0 flex items-center gap-2 px-4 py-2.5 text-sm"
           >
             <RotateCcw size={16} aria-hidden="true" />
             {t("metricsButton")}
@@ -96,7 +96,7 @@ export function AccountResetCard() {
         </div>
 
         {/* Opção 2: Reset Completo sem excluir a conta */}
-        <div className="app-card flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-xl border-danger-500/35 dark:border-danger-400/30 p-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-xl border border-danger-500/35 dark:border-danger-400/30 bg-surface/55 dark:bg-white/[0.025] p-4">
           <div className="flex flex-col gap-1 min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               <h3 className="text-body-m font-bold text-neutral-50">

@@ -28,7 +28,7 @@ function getStatValueClasses(variant: WelcomeCardStat["variant"]): string {
   if (variant === "success") return "text-success-300 dark:text-emerald-400";
   if (variant === "info") return "text-info dark:text-sky-300";
   if (variant === "primary") return "text-primary dark:text-neutral-50";
-  if (variant === "warning") return "text-orange-800 dark:text-amber-400";
+  if (variant === "warning") return "text-warning-400 dark:text-amber-400";
   return "text-neutral-50";
 }
 
@@ -68,7 +68,7 @@ function WelcomeCardQuickActions({
           type="button"
           onClick={onToggleGuide}
           aria-expanded={isGuideOpen}
-          aria-controls={guidePopoverId}
+          aria-controls={isGuideOpen ? guidePopoverId : undefined}
           title={quickGuideTitle}
           aria-label={quickGuideAria}
           className={cn(
@@ -85,7 +85,7 @@ function WelcomeCardQuickActions({
         <button
           type="button"
           onClick={onRequestDismiss}
-          className="size-8 pointer-coarse:min-w-10 pointer-coarse:min-h-10 rounded-lg border border-transparent text-neutral-400 hover:text-danger-500 dark:hover:text-rose-400 hover:bg-danger-500/10 transition-colors cursor-pointer flex items-center justify-center focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-danger-500/40"
+          className="size-8 pointer-coarse:min-w-10 pointer-coarse:min-h-10 rounded-lg border border-transparent text-neutral-400 hover:text-danger-500 dark:hover:text-rose-400 hover:bg-danger-500/10 transition-colors cursor-pointer flex items-center justify-center focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
           title={hideForeverTitle}
           aria-label={hideForeverAria}
         >

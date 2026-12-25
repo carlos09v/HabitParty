@@ -77,7 +77,7 @@ export function SoundNotificationSettings({
       {/* BLOCO 1: NOTIFICAÇÕES DO NAVEGADOR */}
       <SettingToggleRow
         icon={<Bell size={18} aria-hidden="true" />}
-        iconWrapperClassName="bg-magenta/15 text-magenta dark:text-fuchsia-300 border-magenta/30"
+        iconWrapperClassName="bg-surface text-neutral-300 border-neutral-700/75 dark:bg-white/[0.05] dark:border-white/10"
         title={t("browserTitle")}
         description={t("browserDesc")}
         statusBadge={{
@@ -114,7 +114,7 @@ export function SoundNotificationSettings({
       {/* BLOCO 2: SONS DE CLIQUE E GAMIFICAÇÃO */}
       <SettingToggleRow
         icon={<MousePointerClick size={18} aria-hidden="true" />}
-        iconWrapperClassName="bg-amber-500/12 text-gold-ink dark:bg-gold/12 dark:text-gold border-amber-500/35 dark:border-gold/30"
+        iconWrapperClassName="bg-surface text-neutral-300 border-neutral-700/75 dark:bg-white/[0.05] dark:border-white/10"
         title={t("uiSoundsTitle")}
         description={t("uiSoundsDesc")}
         statusBadge={{

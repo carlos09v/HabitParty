@@ -119,7 +119,7 @@ export function WelcomeCardsSettings({
   return (
     <div className="@container flex flex-col gap-5">
       {/* Controle dedicado do Guia "Primeiros Passos" no Painel */}
-      <div className="app-card rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="rounded-xl border border-neutral-700/75 dark:border-white/[0.09] bg-surface/55 dark:bg-white/[0.025] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-start gap-3 min-w-0">
           <div className="size-9 rounded-lg bg-surface dark:bg-white/[0.05] border border-neutral-700/75 dark:border-white/10 text-neutral-300 flex items-center justify-center shrink-0">
             <Compass size={18} aria-hidden="true" />
@@ -218,10 +218,10 @@ export function WelcomeCardsSettings({
       {/* Barra de Status e Ação Rápida (reserva altura estável antes da hidratação para evitar CLS) */}
       <div
         className={cn(
-          "app-card rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors p-3.5 sm:p-4 min-h-14",
-          mounted &&
-            hiddenCount > 0 &&
-            "border-amber-500/35 dark:border-amber-400/30",
+          "rounded-xl border bg-surface/55 dark:bg-white/[0.025] flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors p-3.5 sm:p-4 min-h-14",
+          mounted && hiddenCount > 0
+            ? "border-neutral-600/80 dark:border-amber-400/30"
+            : "border-neutral-700/75 dark:border-white/[0.09]",
         )}
       >
         <div className="flex items-center gap-3 min-w-0">
@@ -285,8 +285,10 @@ export function WelcomeCardsSettings({
             <div
               key={card.key}
               className={cn(
-                "app-card rounded-xl transition-colors flex flex-col justify-between gap-3.5 p-4",
-                isHidden && "border-amber-500/40 dark:border-amber-400/35",
+                "rounded-xl border bg-surface/55 dark:bg-white/[0.025] transition-colors flex flex-col justify-between gap-3.5 p-4",
+                isHidden
+                  ? "border-neutral-600/80 dark:border-amber-400/35"
+                  : "border-neutral-700/75 dark:border-white/[0.09]",
               )}
             >
               {/* Header do Mini Card: Ícone + Rota + Switch de Visibilidade */}

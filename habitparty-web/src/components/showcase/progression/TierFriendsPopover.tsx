@@ -59,7 +59,7 @@ export function TierFriendsPopover({
         aria-expanded={popover.isOpen}
         aria-controls={popover.isOpen ? popoverId : undefined}
         aria-label={t("friendsHereAria", { count: friends.length })}
-        className="inline-flex items-center gap-1 px-2 py-1 rounded-full border border-neutral-600/80 dark:border-white/[0.15] bg-surface/90 hover:border-primary/55 dark:hover:border-primary-light/55 transition-colors cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+        className="inline-flex items-center gap-1 min-h-8 pointer-coarse:min-h-10 px-2 py-1 rounded-full border border-neutral-600/80 dark:border-white/[0.15] bg-surface/90 hover:border-primary/55 dark:hover:border-primary-light/55 transition-colors cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
       >
         <span className="flex -space-x-2">
           {previewFriends.map((conn) => (
@@ -108,7 +108,7 @@ export function TierFriendsPopover({
             tabIndex={-1}
             aria-label={t("friendsHereTitle", { count: friends.length })}
             style={popover.floatingStyle}
-            className="z-[9999] w-68 max-w-[calc(100vw-1.5rem)] rounded-xl border border-neutral-700/75 dark:border-white/14 bg-popover p-3 shadow-2xl outline-hidden animate-in fade-in zoom-in-95 duration-150"
+            className="z-[9999] w-68 max-w-[calc(100vw-1.5rem)] rounded-xl border border-neutral-700/75 dark:border-white/14 bg-popover p-3 shadow-2xl outline-hidden motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-95 duration-150"
           >
             <div className="flex items-center justify-between gap-2 pb-2 mb-2 border-b border-neutral-700/70 dark:border-white/10">
               <span className="text-xs font-bold text-neutral-50">
@@ -116,7 +116,7 @@ export function TierFriendsPopover({
               </span>
               <Users
                 size={13}
-                className="text-gold-ink dark:text-gold shrink-0"
+                className="text-neutral-400 shrink-0"
                 aria-hidden="true"
               />
             </div>

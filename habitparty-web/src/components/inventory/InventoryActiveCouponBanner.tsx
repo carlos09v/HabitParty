@@ -166,7 +166,7 @@ export const InventoryActiveCouponBanner = memo(
                 onClick={() =>
                   router.push(`/focus?from=inventory&itemId=${focusTargetId}`)
                 }
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 pointer-coarse:min-h-10 rounded-lg bg-primary hover:bg-primary-hover text-on-primary text-xs font-semibold transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 pointer-coarse:min-h-10 rounded-lg bg-primary hover:bg-primary-dark text-on-primary text-xs font-semibold transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
               >
                 <span>{t("goToFocusButton")}</span>
                 <ArrowRight size={12} aria-hidden="true" />

@@ -182,8 +182,8 @@ export function RoutineQuickAddForm({
                 inputRef.current?.focus();
               }}
               className={cn(
-                "flex-1 flex items-center justify-center gap-1 py-1 px-1 pointer-coarse:min-h-9 rounded-md font-medium transition-colors duration-150 cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
-                isColumnCompact ? "text-tiny" : "text-label-g",
+                "flex-1 flex items-center justify-center gap-1 min-h-6 py-1 px-1 pointer-coarse:min-h-9 rounded-md font-medium transition-colors duration-150 cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
+                isColumnCompact ? "text-label-g" : "text-label-g",
                 isActive ? APP_SEGMENT_ACTIVE : APP_SEGMENT_INACTIVE,
               )}
               title={t(titleKey)}
@@ -218,7 +218,7 @@ export function RoutineQuickAddForm({
             handleSubmit();
           }
         }}
-        className="w-full bg-transparent text-neutral-100 placeholder:text-neutral-400 text-xs sm:text-sm font-medium outline-hidden px-1"
+        className="w-full bg-transparent text-neutral-100 placeholder:text-neutral-400 text-base sm:text-sm font-medium outline-hidden px-1"
       />
 
       <QuickAddConfigBar

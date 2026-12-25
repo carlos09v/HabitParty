@@ -41,7 +41,7 @@ export function PomodoroAlarmSection({
     <div className="flex flex-col gap-5">
       <SettingToggleRow
         icon={<Bell size={18} aria-hidden="true" />}
-        iconWrapperClassName="bg-primary/10 text-primary dark:bg-primary-dark/40 dark:text-primary-light border-primary/25 dark:border-primary/30"
+        iconWrapperClassName="bg-surface text-neutral-300 border-neutral-700/75 dark:bg-white/[0.05] dark:border-white/10"
         title={t("pomodoroTitle")}
         description={t("pomodoroDesc")}
         statusBadge={{
@@ -64,8 +64,10 @@ export function PomodoroAlarmSection({
         inert={!timerSoundsEnabled || undefined}
         aria-disabled={!timerSoundsEnabled || undefined}
         className={cn(
-          "app-card rounded-xl p-4 flex flex-col gap-4 transition-opacity",
-          !timerSoundsEnabled && "opacity-55 pointer-events-none",
+          "rounded-xl border border-neutral-700/75 dark:border-white/[0.09] p-4 flex flex-col gap-4 transition-colors",
+          !timerSoundsEnabled
+            ? "bg-surface/30 dark:bg-white/[0.015] pointer-events-none"
+            : "bg-surface/55 dark:bg-white/[0.025]",
         )}
       >
         <div className="flex items-center justify-between gap-3 flex-wrap">

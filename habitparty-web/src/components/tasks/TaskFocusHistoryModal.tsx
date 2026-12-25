@@ -779,13 +779,13 @@ export function TaskFocusHistoryModal({
       <BaseModal
         isOpen={isOpen}
         onClose={onClose}
-        maxWidth="max-w-2xl"
+        size="lg"
         title={t("title")}
         description={task.title}
         headerIcon={<History size={18} aria-hidden="true" />}
         headerIconVariant="plain"
       >
-        <div className="flex flex-col gap-3 mt-1">
+        <div className="flex flex-col gap-3">
           {/* Barra de Resumo de Esforço Acumulado + CTA de Registro */}
           <div className="flex flex-col gap-2">
             <div
@@ -798,10 +798,17 @@ export function TaskFocusHistoryModal({
             >
               {showTodayStat && (
                 <div className="flex flex-col justify-center px-3 py-2.5 min-w-0">
-                  <span className="metric-label inline-flex items-center gap-1.5 truncate">
+                  <span
+                    className={cn(
+                      "metric-label inline-flex items-center gap-1.5 truncate",
+                    )}
+                  >
                     <Flame
                       size={12}
-                      className="text-warning-500 shrink-0"
+                      className={cn(
+                        "shrink-0",
+                        isGamified ? "text-warning-500" : "text-info",
+                      )}
                       aria-hidden="true"
                     />
                     <span className="truncate">{t("todayAccumulated")}</span>
@@ -865,7 +872,7 @@ export function TaskFocusHistoryModal({
               </div>
             </div>
 
-            {!isReadOnly && (
+            {!isReadOnly && records.length > 0 && (
               <div className="flex items-center justify-end">
                 <button
                   type="button"
@@ -891,7 +898,10 @@ export function TaskFocusHistoryModal({
               <div className="flex flex-col items-center justify-center py-14 gap-2 text-neutral-400">
                 <Loader2
                   size={24}
-                  className="motion-safe:animate-spin text-primary dark:text-gold"
+                  className={cn(
+                    "motion-safe:animate-spin",
+                    isGamified ? "text-primary dark:text-gold" : "text-info",
+                  )}
                   aria-hidden="true"
                 />
                 <span className="text-xs">{t("loading")}</span>

@@ -114,7 +114,14 @@ export function PyramidTierRow({
               </span>
 
               {isCurrent && (
-                <span className="px-2 py-0.5 rounded-full text-tiny font-bold bg-amber-500/20 dark:bg-gold text-gold-ink dark:text-on-gold border border-amber-500/40 dark:border-transparent shrink-0">
+                <span
+                  className={cn(
+                    "px-2 py-0.5 rounded-full text-label-g font-bold border shrink-0",
+                    isGamified
+                      ? "bg-amber-500/20 dark:bg-gold text-gold-ink dark:text-on-gold border-amber-500/40 dark:border-transparent"
+                      : "bg-sky-500/15 dark:bg-info text-info dark:text-neutral-950 border-sky-500/40 dark:border-transparent",
+                  )}
+                >
                   {isVisitorMode ? t("playerBadge") : t("youBadge")}
                 </span>
               )}
@@ -138,7 +145,12 @@ export function PyramidTierRow({
                     tierView.meta.barFillClass,
                   )}
                 />
-                <span className="text-tiny font-mono font-semibold text-gold-ink dark:text-gold tabular-nums shrink-0">
+                <span
+                  className={cn(
+                    "text-tiny font-mono font-semibold tabular-nums shrink-0",
+                    isGamified ? "text-gold-ink dark:text-gold" : "text-info",
+                  )}
+                >
                   {progress.percent}%
                 </span>
               </div>

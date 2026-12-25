@@ -5,6 +5,7 @@ import {
   PRIORITY_SORT_WEIGHTS,
 } from "@/constants/task";
 import type { Task } from "@/types/task";
+import { markdownToPlainText } from "@/utils/markdown";
 import { doesTaskMatchTagFilter } from "@/utils/tags";
 import {
   isTodoTimeOverdueToday,
@@ -38,7 +39,16 @@ export function matchesTaskSearchQuery(
 ): boolean {
   if (!normalizedQuery) return true;
   if (task.title.toLowerCase().includes(normalizedQuery)) return true;
-  if (task.description?.toLowerCase().includes(normalizedQuery)) return true;
+  if (task.description) {
+    if (task.description.toLowerCase().includes(normalizedQuery)) return true;
+    if (
+      markdownToPlainText(task.description)
+        .toLowerCase()
+        .includes(normalizedQuery)
+    ) {
+      return true;
+    }
+  }
   return Boolean(
     task.tags?.some((tag) => tag.toLowerCase().includes(normalizedQuery)),
   );

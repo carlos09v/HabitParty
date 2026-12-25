@@ -48,7 +48,7 @@ export function TaskHardcoreBadge({
       className={cn(
         "shrink-0 transition-colors",
         isHardcoreOverdue
-          ? "text-danger-500 motion-safe:animate-pulse"
+          ? "text-danger-500"
           : "text-warning-500 hover:text-warning-hover",
       )}
     >
@@ -140,10 +140,12 @@ export function TaskChecklistBadge({
 export const TaskDescriptionBadge = memo(function TaskDescriptionBadge({
   description,
   isCompact = false,
+  variant = "row",
   className,
 }: {
   description?: string;
   isCompact?: boolean;
+  variant?: "card" | "row";
   className?: string;
 }) {
   const t = useTranslations("dashboard.taskShared.badges");
@@ -151,12 +153,20 @@ export const TaskDescriptionBadge = memo(function TaskDescriptionBadge({
     () => markdownToPlainTextSnippet(description, 140),
     [description],
   );
+  const label = preview || t("descriptionTitle");
+  const iconSize =
+    variant === "card" ? (isCompact ? 10 : 11) : isCompact ? 10 : 12;
   return (
     <span
-      title={preview || t("descriptionTitle")}
-      className={cn("text-neutral-400 shrink-0", className)}
+      role="img"
+      aria-label={label}
+      title={label}
+      className={cn(
+        "inline-flex items-center text-neutral-400 shrink-0 leading-none",
+        className,
+      )}
     >
-      <MessageSquare size={isCompact ? 10 : 12} />
+      <MessageSquare size={iconSize} aria-hidden="true" />
     </span>
   );
 });

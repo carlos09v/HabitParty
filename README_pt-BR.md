@@ -149,7 +149,7 @@ npm run dev
 
 ## 🗺️ Roadmap
 
-> ✅ **Releases concluídas (`v1.1` – `v1.4.24`):** consulte o [CHANGELOG.md](CHANGELOG.md).
+> ✅ **Releases concluídas (`v1.1` – `v1.4.27`):** consulte o [CHANGELOG.md](CHANGELOG.md).
 
 ### ⚔️ Release 1.5 — Parties, Esquadrões de Foco & Quests Cooperativas
 * Pequenos grupos de consistência (4–6 membros) com código de convite rápido.

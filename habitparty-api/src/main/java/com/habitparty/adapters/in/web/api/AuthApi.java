@@ -37,12 +37,9 @@ public interface AuthApi {
     @PostMapping("/refresh")
     ResponseEntity<SignInResponseDTO> refresh(@RequestBody @Valid RefreshTokenRequestDTO dto);
 
-    @Operation(summary = "Logout", description = "Invalida o refresh token da sessão ativa do usuário.")
+    @Operation(summary = "Logout", description = "Invalida a família do refresh token da sessão ativa. Se um JWT válido também for enviado, ele é revogado imediatamente.")
     @PostMapping("/logout")
-    ResponseEntity<Void> logout(
-        @RequestBody @Valid RefreshTokenRequestDTO dto,
-        @Parameter(hidden = true) @CurrentUserId UUID userId
-    );
+    ResponseEntity<Void> logout(@RequestBody @Valid RefreshTokenRequestDTO dto);
 
     @Operation(summary = "Solicitar Recuperação de Senha", description = "Envia um e-mail com link e token temporário para redefinir a senha.")
     @SecurityRequirements

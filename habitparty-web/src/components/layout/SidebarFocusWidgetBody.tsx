@@ -417,8 +417,8 @@ export function SidebarFocusWidgetBody({
                   ? "bg-emerald-500/12 border-emerald-500/35 text-emerald-700 dark:text-emerald-300"
                   : isRunning
                     ? isGamifiedAccent
-                      ? "bg-amber-500/12 border-amber-500/35 text-gold-ink dark:bg-gold/12 dark:border-gold/35 dark:text-gold"
-                      : "bg-sky-500/12 border-sky-600/35 text-sky-700 dark:bg-info/12 dark:border-info/35 dark:text-info"
+                      ? "bg-primary/10 border-primary/35 text-primary dark:bg-gold/12 dark:border-gold/35 dark:text-gold"
+                      : "bg-info/10 border-info/35 text-info dark:bg-info/12 dark:border-info/35 dark:text-info"
                     : "bg-card dark:bg-white/[0.06] border-neutral-600/80 dark:border-white/15 text-neutral-300",
               )}
             >
@@ -532,7 +532,7 @@ export function SidebarFocusWidgetBody({
                   ? "bg-emerald-500 text-neutral-950 border-emerald-500 hover:bg-emerald-400"
                   : isRunning
                     ? isGamifiedAccent
-                      ? "bg-gold-warm text-on-gold border-gold-warm hover:bg-gold-warm-hover"
+                      ? "bg-primary text-on-primary border-primary hover:bg-primary-dark"
                       : "bg-info text-white border-info hover:bg-info-hover"
                     : "bg-card hover:bg-primary/12 text-neutral-200 hover:text-primary border-neutral-600/80 dark:bg-surface/80 dark:hover:bg-primary/20 dark:hover:text-primary-light dark:border-white/18",
               )}

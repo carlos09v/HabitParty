@@ -582,7 +582,7 @@ export function DatePicker({
 
             {/* Gatilhos compactos de Horário e Evento (com cálculo inteligente de viewport via useFloatingPopover) */}
             {enableTime && (
-              <div className="mt-2.5 pt-2 border-t border-white/10 flex flex-col gap-1.5">
+              <div className="mt-2.5 pt-2 border-t border-neutral-700/75 dark:border-white/10 flex flex-col gap-1.5">
                 {/* 1. Gatilho Hora */}
                 <div
                   ref={hourPopover.containerRef}
@@ -650,7 +650,7 @@ export function DatePicker({
                           e.stopPropagation();
                           applyEventSchedulePatch({ dueTime: "" });
                         }}
-                        className="ml-1 p-0.5 rounded text-neutral-400 hover:text-danger-500 hover:bg-white/10 transition-colors cursor-pointer shrink-0"
+                        className="ml-1 p-0.5 rounded text-neutral-400 hover:text-danger-500 hover:bg-surface-hover dark:hover:bg-white/10 transition-colors cursor-pointer shrink-0"
                         title={t("removeTime")}
                       >
                         <X size={12} />
@@ -701,7 +701,7 @@ export function DatePicker({
                           <button
                             type="button"
                             onClick={hourPopover.close}
-                            className="p-1 rounded-md text-neutral-400 hover:text-neutral-200 hover:bg-white/10 transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+                            className="p-1 rounded-md text-neutral-400 hover:text-neutral-100 hover:bg-surface-hover dark:hover:bg-white/10 transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
                             aria-label={t("close")}
                           >
                             <X size={14} aria-hidden="true" />
@@ -857,7 +857,7 @@ export function DatePicker({
                             isAllDay: false,
                           });
                         }}
-                        className="ml-1 p-0.5 rounded text-neutral-400 hover:text-danger-500 hover:bg-white/10 transition-colors cursor-pointer shrink-0"
+                        className="ml-1 p-0.5 rounded text-neutral-400 hover:text-danger-500 hover:bg-surface-hover dark:hover:bg-white/10 transition-colors cursor-pointer shrink-0"
                         title={t("removeTime")}
                       >
                         <X size={12} />
@@ -894,7 +894,7 @@ export function DatePicker({
                         )}
                       >
                         {/* Header */}
-                        <div className="flex items-center justify-between pb-2 border-b border-white/10">
+                        <div className="flex items-center justify-between pb-2 border-b border-neutral-700/75 dark:border-white/10">
                           <div className="flex items-center gap-1.5">
                             <CalendarClock size={15} className="text-info" />
                             <span className="text-xs font-bold text-neutral-100">
@@ -908,7 +908,7 @@ export function DatePicker({
                           <button
                             type="button"
                             onClick={eventPopover.close}
-                            className="p-1 rounded-md text-neutral-400 hover:text-neutral-200 hover:bg-white/10 transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+                            className="p-1 rounded-md text-neutral-400 hover:text-neutral-100 hover:bg-surface-hover dark:hover:bg-white/10 transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
                             aria-label={t("close")}
                           >
                             <X size={14} aria-hidden="true" />
@@ -1041,7 +1041,7 @@ export function DatePicker({
                               </div>
 
                               {/* Presets de duração rápida */}
-                              <div className="pt-2 border-t border-white/5 flex flex-col gap-1.5">
+                              <div className="pt-2 border-t border-neutral-700/60 dark:border-white/5 flex flex-col gap-1.5">
                                 <span className="text-tiny font-medium text-neutral-400">
                                   {t("durationLabel")}
                                 </span>
@@ -1055,7 +1055,7 @@ export function DatePicker({
                                           preset.minutes,
                                         )
                                       }
-                                      className="py-1 px-1 rounded-md bg-white/5 border border-white/10 hover:border-info/50 hover:bg-info/10 hover:text-info text-neutral-200 text-tiny font-bold transition-colors cursor-pointer text-center"
+                                      className="py-1 px-1 rounded-md bg-surface/80 dark:bg-white/5 border border-neutral-700/75 dark:border-white/10 hover:border-info/50 hover:bg-info/10 hover:text-info text-neutral-200 text-tiny font-bold transition-colors cursor-pointer text-center"
                                     >
                                       {preset.label}
                                     </button>

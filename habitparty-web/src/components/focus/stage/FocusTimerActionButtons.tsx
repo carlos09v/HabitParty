@@ -76,7 +76,7 @@ const VARIANT_CLASSES = {
     primaryBreak:
       "bg-emerald-700 hover:bg-emerald-800 active:bg-emerald-900 text-white dark:bg-emerald-500 dark:hover:bg-emerald-400 dark:active:bg-emerald-600 dark:text-neutral-950",
     primaryRunning:
-      "bg-amber-600 hover:bg-amber-700 active:bg-amber-800 text-white dark:bg-amber-500 dark:hover:bg-amber-400 dark:active:bg-amber-600 dark:text-neutral-950",
+      "bg-primary hover:bg-primary-dark active:bg-primary-dark text-on-primary",
     primaryIdle:
       "bg-gold-warm hover:bg-gold-warm-hover active:bg-gold-warm-pressed text-on-gold",
     skipBreak: `shrink-0 py-2.5 px-3 rounded-xl border border-emerald-500/40 bg-emerald-500/12 hover:bg-emerald-500/20 text-success-300 dark:text-emerald-300 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${FOCUS_RING}`,
@@ -95,7 +95,7 @@ const VARIANT_CLASSES = {
     primaryBreak:
       "bg-emerald-700 hover:bg-emerald-800 active:bg-emerald-900 text-white dark:bg-emerald-500 dark:hover:bg-emerald-400 dark:active:bg-emerald-600 dark:text-neutral-950",
     primaryRunning:
-      "bg-amber-600 hover:bg-amber-700 active:bg-amber-800 text-white dark:bg-amber-500 dark:hover:bg-amber-400 dark:active:bg-amber-600 dark:text-neutral-950",
+      "bg-primary hover:bg-primary-dark active:bg-primary-dark text-on-primary",
     primaryIdle:
       "bg-gold-warm hover:bg-gold-warm-hover active:bg-gold-warm-pressed text-on-gold",
     skipBreak: `px-5 py-3.5 rounded-2xl border border-emerald-500/40 bg-emerald-500/12 hover:bg-emerald-500/20 text-success-300 dark:text-emerald-300 font-semibold text-sm flex items-center gap-2 cursor-pointer opacity-100 pointer-fine:opacity-90 hover:opacity-100 focus-visible:opacity-100 transition-[opacity,background-color,border-color,color] duration-150 disabled:opacity-40 disabled:cursor-not-allowed ${FOCUS_RING}`,
@@ -113,7 +113,7 @@ const VARIANT_CLASSES = {
     primaryBreak:
       "bg-emerald-700 hover:bg-emerald-800 text-white dark:bg-emerald-500 dark:hover:bg-emerald-400 dark:text-neutral-950",
     primaryRunning:
-      "bg-amber-600 hover:bg-amber-700 text-white dark:bg-amber-500 dark:hover:bg-amber-400 dark:text-neutral-950",
+      "bg-primary hover:bg-primary-dark active:bg-primary-dark text-on-primary",
     primaryIdle:
       "bg-gold-warm hover:bg-gold-warm-hover active:bg-gold-warm-pressed text-on-gold",
     skipBreak: `py-1.5 sm:py-2 px-3 rounded-xl border border-emerald-600/40 dark:border-emerald-500/40 bg-emerald-500/12 hover:bg-emerald-500/20 text-success-300 dark:text-emerald-300 font-semibold text-xs inline-flex items-center justify-center gap-1 transition-colors cursor-pointer disabled:opacity-55 disabled:cursor-not-allowed whitespace-nowrap ${FOCUS_RING}`,

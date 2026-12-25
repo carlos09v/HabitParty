@@ -3,10 +3,17 @@
 import Highlight from "@tiptap/extension-highlight";
 import Link from "@tiptap/extension-link";
 import Placeholder from "@tiptap/extension-placeholder";
-import { EditorContent, useEditor, useEditorState } from "@tiptap/react";
+import { Plugin, PluginKey } from "@tiptap/pm/state";
+import {
+  EditorContent,
+  Extension,
+  getMarkRange,
+  useEditor,
+  useEditorState,
+} from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import {
-  Check,
+  AlertCircle,
   ExternalLink,
   FileText,
   Link2,
@@ -29,32 +36,41 @@ import { toast } from "sonner";
 import { DescriptionCharCounter } from "@/components/ui/DescriptionCharCounter";
 import {
   MARKDOWN_FORMAT_OPTIONS,
+  TASK_DESCRIPTION_COUNTER_THRESHOLD,
   TASK_DESCRIPTION_MAX_LENGTH,
 } from "@/constants/task";
 import type { FormatSyntax } from "@/types/task-ui";
 import { cn } from "@/utils";
 import { markdownToEditorHtml, tiptapJsonToMarkdown } from "@/utils/markdown";
 
-export type DescriptionSaveStatus = "idle" | "saving" | "saved";
+export type DescriptionSaveStatus = "idle" | "saving" | "error";
 
 export interface RichTextDescriptionEditorProps {
   id?: string;
   ariaLabelledBy?: string;
   value: string;
+  /** Incrementado pelo pai para forçar ressincronização externa mesmo quando `value` coincide com o último valor externo. */
+  syncRevision?: number;
   onChange: (value: string) => void;
   onBlur?: () => void;
-  /** Permite ao pai forçar serialização imediata antes de salvar/fechar dentro da janela de debounce. */
-  flushRef?: MutableRefObject<(() => string) | null>;
+  /** Permite ao pai forçar serialização imediata (`emit: true`) ou ler o rascunho sem efeitos colaterais (`emit: false`). */
+  flushRef?: MutableRefObject<
+    ((options?: { emit?: boolean }) => string) | null
+  >;
   placeholder: string;
   maxLength?: number;
   disabled?: boolean;
   variant?: "popover" | "modal";
   headerLabel?: string;
   saveStatus?: DescriptionSaveStatus;
+  onRetrySave?: () => void;
   minHeightClassName?: string;
   maxHeightClassName?: string;
   className?: string;
 }
+
+const SKIP_LIMIT_META = "hp-skip-limit";
+const MAX_LENGTH_PLUGIN_KEY = new PluginKey("habitparty-max-length");
 
 const NonInclusiveLink = Link.extend({
   inclusive() {
@@ -98,15 +114,46 @@ function openExternalAnchor(event: MouseEvent): boolean {
   return true;
 }
 
+function isValidHostname(hostname: string): boolean {
+  if (!hostname) return false;
+  if (hostname === "localhost") return true;
+  if (hostname.startsWith("[") && hostname.endsWith("]")) return true;
+  if (/^\d{1,3}(\.\d{1,3}){3}$/.test(hostname)) {
+    return hostname.split(".").every((octet) => {
+      const num = Number.parseInt(octet, 10);
+      return num >= 0 && num <= 255;
+    });
+  }
+  if (
+    !hostname.includes(".") ||
+    hostname.startsWith(".") ||
+    hostname.endsWith(".") ||
+    hostname.includes("..")
+  ) {
+    return false;
+  }
+  const labels = hostname.split(".");
+  if (labels.some((label) => !label || label.length > 63)) {
+    return false;
+  }
+  const tld = labels[labels.length - 1];
+  return /^(?:[a-zA-Z]{2,}|xn--[a-zA-Z0-9-]+)$/.test(tld);
+}
+
 function normalizeHttpUrl(rawInput: string): string | null {
   const trimmed = rawInput.trim();
-  if (!trimmed) return null;
-  const candidate = /^[a-zA-Z][a-zA-Z\d+\-.]*:/.test(trimmed)
-    ? trimmed
-    : `https://${trimmed}`;
+  if (!trimmed || /\s/.test(trimmed)) return null;
+  const hasScheme = /^[a-zA-Z][a-zA-Z\d+\-.]*:/.test(trimmed);
+  if (hasScheme && !/^https?:\/\//i.test(trimmed)) {
+    return null;
+  }
+  const candidate = hasScheme ? trimmed : `https://${trimmed}`;
   try {
     const parsed = new URL(candidate);
     if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+      return null;
+    }
+    if (!isValidHostname(parsed.hostname)) {
       return null;
     }
     return parsed.href;
@@ -127,9 +174,26 @@ function extractSingleHttpUrl(rawText: string): {
   return { displayText: trimmed, href };
 }
 
-function docContainsLink(editor: NonNullable<ReturnType<typeof useEditor>>) {
+function sliceAvoidingSurrogateSplit(text: string, maxUnits: number): string {
+  if (maxUnits <= 0) return "";
+  if (maxUnits >= text.length) return text;
+  let end = maxUnits;
+  const prevCode = text.charCodeAt(end - 1);
+  if (prevCode >= 0xd800 && prevCode <= 0xdbff) {
+    end -= 1;
+  }
+  return text.slice(0, end);
+}
+
+function docContainsLink(doc: {
+  descendants: (
+    callback: (node: {
+      marks: readonly { type: { name: string } }[];
+    }) => boolean,
+  ) => void;
+}): boolean {
   let hasLink = false;
-  editor.state.doc.descendants((node) => {
+  doc.descendants((node) => {
     if (hasLink) return false;
     if (node.marks.some((mark) => mark.type.name === "link")) {
       hasLink = true;
@@ -149,6 +213,7 @@ export function RichTextDescriptionEditor({
   id,
   ariaLabelledBy,
   value,
+  syncRevision = 0,
   onChange,
   onBlur,
   flushRef,
@@ -158,6 +223,7 @@ export function RichTextDescriptionEditor({
   variant = "popover",
   headerLabel,
   saveStatus = "idle",
+  onRetrySave,
   minHeightClassName,
   maxHeightClassName,
   className,
@@ -166,8 +232,10 @@ export function RichTextDescriptionEditor({
   const tDesc = useTranslations("tasks.detailsPopover.descriptionSave");
   const rootContainerRef = useRef<HTMLDivElement>(null);
   const lastEmittedMarkdownRef = useRef(value);
+  const lastAppliedSyncRevisionRef = useRef(syncRevision);
+  const lastMarkdownLengthRef = useRef(value.length);
+  const isDirtyRef = useRef(false);
   const isSyncingExternalRef = useRef(false);
-  const isRevertingRef = useRef(false);
   const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const editorRef = useRef<ReturnType<typeof useEditor>>(null);
   const maxLengthRef = useRef(maxLength);
@@ -178,6 +246,7 @@ export function RichTextDescriptionEditor({
   const linkInputRef = useRef<HTMLInputElement>(null);
   const isLinkBarOpenRef = useRef(false);
   const [initialContent] = useState(() => markdownToEditorHtml(value));
+  const [localCharCount, setLocalCharCount] = useState(value.length);
   const [isExpanded, setIsExpanded] = useState(false);
   const [isLinkBarOpen, setIsLinkBarOpen] = useState(false);
   const [linkDraft, setLinkDraft] = useState("");
@@ -202,6 +271,100 @@ export function RichTextDescriptionEditor({
 
   const linkHint = tDesc("linkHint");
 
+  const updateLocalCharCount = useCallback((nextLength: number) => {
+    setLocalCharCount((prev) => {
+      const threshold =
+        maxLengthRef.current * TASK_DESCRIPTION_COUNTER_THRESHOLD;
+      if (nextLength < threshold && prev < threshold) {
+        return prev;
+      }
+      return prev === nextLength ? prev : nextLength;
+    });
+  }, []);
+
+  const notifyMaxLengthReached = useCallback(
+    (truncated = false) => {
+      const now = Date.now();
+      if (now - lastLimitToastAtRef.current < 2500) return;
+      lastLimitToastAtRef.current = now;
+      toast.warning(
+        truncated
+          ? tDesc("maxLengthTruncatedToast", { max: maxLengthRef.current })
+          : tFooter("maxLengthToast", { max: maxLengthRef.current }),
+      );
+    },
+    [tDesc, tFooter],
+  );
+
+  const notifyMaxLengthReachedRef = useRef(notifyMaxLengthReached);
+  const updateLocalCharCountRef = useRef(updateLocalCharCount);
+
+  useEffect(() => {
+    notifyMaxLengthReachedRef.current = notifyMaxLengthReached;
+    updateLocalCharCountRef.current = updateLocalCharCount;
+  }, [notifyMaxLengthReached, updateLocalCharCount]);
+
+  const maxLengthExtension = useMemo(
+    () =>
+      Extension.create({
+        name: "habitpartyMaxLength",
+        addProseMirrorPlugins() {
+          return [
+            new Plugin({
+              key: MAX_LENGTH_PLUGIN_KEY,
+              filterTransaction(tr, state) {
+                if (
+                  !tr.docChanged ||
+                  isSyncingExternalRef.current ||
+                  tr.getMeta(SKIP_LIMIT_META)
+                ) {
+                  return true;
+                }
+
+                const limit = maxLengthRef.current;
+                const nextTextLen = tr.doc.textContent.length;
+                const prevTextLen = state.doc.textContent.length;
+
+                const shouldCheckExactMarkdown =
+                  lastMarkdownLengthRef.current >= Math.max(0, limit - 200) ||
+                  nextTextLen >= Math.max(0, limit - 120) ||
+                  Boolean(tr.getMeta("paste")) ||
+                  docContainsLink(tr.doc);
+
+                if (!shouldCheckExactMarkdown) {
+                  if (nextTextLen < prevTextLen) {
+                    lastMarkdownLengthRef.current = Math.min(
+                      lastMarkdownLengthRef.current,
+                      nextTextLen,
+                    );
+                  }
+                  return true;
+                }
+
+                const nextMd = tiptapJsonToMarkdown(tr.doc.toJSON());
+                if (nextMd.length > limit) {
+                  const prevMd = tiptapJsonToMarkdown(state.doc.toJSON());
+                  if (nextMd.length > prevMd.length) {
+                    lastMarkdownLengthRef.current = prevMd.length;
+                    updateLocalCharCountRef.current(prevMd.length);
+                    queueMicrotask(() => {
+                      notifyMaxLengthReachedRef.current(false);
+                    });
+                    return false;
+                  }
+                }
+
+                lastMarkdownLengthRef.current = nextMd.length;
+                updateLocalCharCountRef.current(nextMd.length);
+                return true;
+              },
+            }),
+          ];
+        },
+      }),
+    [],
+  );
+
   const extensions = useMemo(
     () => [
       STARTER_KIT_EXTENSION,
@@ -223,8 +386,9 @@ export function RichTextDescriptionEditor({
       Placeholder.configure({
         placeholder,
       }),
+      maxLengthExtension,
     ],
-    [placeholder, linkHint],
+    [placeholder, linkHint, maxLengthExtension],
   );
 
   const clearPendingDebounce = useCallback(() => {
@@ -234,89 +398,33 @@ export function RichTextDescriptionEditor({
     }
   }, []);
 
-  const notifyMaxLengthReached = useCallback(
-    (truncated = false) => {
-      const now = Date.now();
-      if (now - lastLimitToastAtRef.current < 2500) return;
-      lastLimitToastAtRef.current = now;
-      toast.warning(
-        truncated
-          ? tDesc("maxLengthTruncatedToast", { max: maxLengthRef.current })
-          : tFooter("maxLengthToast", { max: maxLengthRef.current }),
-      );
-    },
-    [tDesc, tFooter],
-  );
-
-  const clampOrRevertEditor = useCallback(
-    (
-      activeEditor: NonNullable<ReturnType<typeof useEditor>>,
-      candidateMarkdown: string,
-    ): string => {
-      const limit = maxLengthRef.current;
-      isRevertingRef.current = true;
-
-      try {
-        // Se ainda havia espaço disponível (ex.: colar um texto grande), trunca evitando cortar um link Markdown ao meio
-        if (lastEmittedMarkdownRef.current.length < limit) {
-          let cutPoint = limit;
-          const openBracket = candidateMarkdown.lastIndexOf("[", cutPoint);
-          if (openBracket !== -1) {
-            const closeParen = candidateMarkdown.indexOf(")", openBracket);
-            if (closeParen === -1 || closeParen >= cutPoint) {
-              cutPoint = openBracket;
-            }
-          }
-          const truncated = candidateMarkdown.slice(0, cutPoint).trimEnd();
-          if (truncated.length > lastEmittedMarkdownRef.current.length) {
-            activeEditor.commands.setContent(markdownToEditorHtml(truncated), {
-              emitUpdate: false,
-            });
-            const settled = tiptapJsonToMarkdown(activeEditor.getJSON());
-            if (settled.length <= limit) {
-              notifyMaxLengthReached(true);
-              return settled;
-            }
-          }
-          const fallback = lastEmittedMarkdownRef.current.slice(0, limit);
-          activeEditor.commands.setContent(markdownToEditorHtml(fallback), {
-            emitUpdate: false,
-          });
-          notifyMaxLengthReached(false);
-          return fallback;
-        }
-
-        // Já estava no limite: tenta undo primeiro para preservar posição do cursor sem chamar setContent antes
-        activeEditor.commands.undo();
-        let candidate = tiptapJsonToMarkdown(activeEditor.getJSON());
-        if (candidate.length > limit) {
-          const fallback = lastEmittedMarkdownRef.current.slice(0, limit);
-          activeEditor.commands.setContent(markdownToEditorHtml(fallback), {
-            emitUpdate: false,
-          });
-          candidate = fallback;
-        }
-        notifyMaxLengthReached(false);
-        return candidate;
-      } finally {
-        isRevertingRef.current = false;
-      }
-    },
-    [notifyMaxLengthReached],
-  );
-
   const flushSerialization = useCallback(
-    (targetEditor?: ReturnType<typeof useEditor> | null): string => {
-      clearPendingDebounce();
+    (
+      targetEditor?: ReturnType<typeof useEditor> | null,
+      options?: { emit?: boolean },
+    ): string => {
+      const emit = options?.emit !== false;
       const activeEditor = targetEditor ?? editorRef.current;
       if (!activeEditor || isSyncingExternalRef.current) {
         return lastEmittedMarkdownRef.current;
       }
 
-      let nextMarkdown = tiptapJsonToMarkdown(activeEditor.getJSON());
-      if (nextMarkdown.length > maxLengthRef.current) {
-        nextMarkdown = clampOrRevertEditor(activeEditor, nextMarkdown);
+      if (!isDirtyRef.current) {
+        if (emit) {
+          clearPendingDebounce();
+        }
+        return lastEmittedMarkdownRef.current;
       }
+
+      const nextMarkdown = tiptapJsonToMarkdown(activeEditor.getJSON());
+      if (!emit) {
+        return nextMarkdown;
+      }
+
+      clearPendingDebounce();
+      lastMarkdownLengthRef.current = nextMarkdown.length;
+      updateLocalCharCountRef.current(nextMarkdown.length);
+      isDirtyRef.current = false;
 
       if (nextMarkdown !== lastEmittedMarkdownRef.current) {
         lastEmittedMarkdownRef.current = nextMarkdown;
@@ -324,7 +432,7 @@ export function RichTextDescriptionEditor({
       }
       return lastEmittedMarkdownRef.current;
     },
-    [clearPendingDebounce, clampOrRevertEditor],
+    [clearPendingDebounce],
   );
 
   const resolvedMinHeight =
@@ -379,7 +487,6 @@ export function RichTextDescriptionEditor({
         if (disabledRef.current) return false;
         const { state } = view;
         const { from, to, empty } = state.selection;
-        if (empty) return false;
 
         let pastedText = event.clipboardData?.getData("text/plain") ?? "";
         if (!pastedText) {
@@ -389,31 +496,91 @@ export function RichTextDescriptionEditor({
         }
 
         const pastedUrl = extractSingleHttpUrl(pastedText);
-        if (!pastedUrl) return false;
+        if (!empty && pastedUrl) {
+          const linkMarkType = state.schema.marks.link;
+          if (!linkMarkType) return false;
 
-        const linkMarkType = state.schema.marks.link;
-        if (!linkMarkType) return false;
-
-        const selectionHasLink = state.doc.rangeHasMark(from, to, linkMarkType);
-        const selectedText = state.doc.textBetween(from, to, " ");
-        const selectionIsUrl = Boolean(extractSingleHttpUrl(selectedText));
-
-        // Sobrescreve texto + href quando o usuário cola uma URL sobre um link/URL existente;
-        // mantém o linkOnPaste padrão quando a seleção é texto comum (ex.: "Figma").
-        if (!selectionHasLink && !selectionIsUrl) {
-          return false;
-        }
-
-        const linkMark = linkMarkType.create({ href: pastedUrl.href });
-        const tr = state.tr
-          .replaceWith(
+          const selectionHasLink = state.doc.rangeHasMark(
             from,
             to,
-            state.schema.text(pastedUrl.displayText, [linkMark]),
-          )
-          .scrollIntoView();
-        view.dispatch(tr);
-        return true;
+            linkMarkType,
+          );
+          const selectedText = state.doc.textBetween(from, to, " ");
+          const selectionIsUrl = Boolean(extractSingleHttpUrl(selectedText));
+
+          // Sobrescreve texto + href quando o usuário cola uma URL sobre um link/URL existente;
+          // mantém o linkOnPaste padrão quando a seleção é texto comum (ex.: "Figma").
+          if (!selectionHasLink && !selectionIsUrl) {
+            return false;
+          }
+
+          const linkMark = linkMarkType.create({ href: pastedUrl.href });
+          const tr = state.tr
+            .replaceWith(
+              from,
+              to,
+              state.schema.text(pastedUrl.displayText, [linkMark]),
+            )
+            .scrollIntoView();
+          view.dispatch(tr);
+          return true;
+        }
+
+        // Quando o texto colado ultrapassa o limite, trunca apenas o trecho inserido no cursor
+        // (sem cortar o final existente do documento nem partir pares substitutos UTF-16).
+        if (pastedText) {
+          const limit = maxLengthRef.current;
+          const fullTr = state.tr.insertText(pastedText, from, to);
+          const fullMdLen = tiptapJsonToMarkdown(fullTr.doc.toJSON()).length;
+          if (fullMdLen > limit) {
+            const clearedMdLen = empty
+              ? tiptapJsonToMarkdown(state.doc.toJSON()).length
+              : tiptapJsonToMarkdown(state.tr.delete(from, to).doc.toJSON())
+                  .length;
+            let low = 0;
+            let high = Math.min(
+              pastedText.length,
+              Math.max(0, limit - clearedMdLen + 2),
+            );
+            let best = 0;
+            let bestMdLen = clearedMdLen;
+
+            while (low <= high) {
+              const mid = Math.floor((low + high) / 2);
+              const candidate = sliceAvoidingSurrogateSplit(pastedText, mid);
+              const candidateTr = candidate
+                ? state.tr.insertText(candidate, from, to)
+                : state.tr.delete(from, to);
+              const candidateLen = tiptapJsonToMarkdown(
+                candidateTr.doc.toJSON(),
+              ).length;
+              if (candidateLen <= limit) {
+                best = candidate.length;
+                bestMdLen = candidateLen;
+                low = mid + 1;
+              } else {
+                high = mid - 1;
+              }
+            }
+
+            if (best > 0) {
+              const fitted = sliceAvoidingSurrogateSplit(pastedText, best);
+              const tr = state.tr
+                .insertText(fitted, from, to)
+                .setMeta(SKIP_LIMIT_META, true)
+                .scrollIntoView();
+              lastMarkdownLengthRef.current = bestMdLen;
+              updateLocalCharCountRef.current(bestMdLen);
+              view.dispatch(tr);
+              notifyMaxLengthReachedRef.current(true);
+            } else {
+              notifyMaxLengthReachedRef.current(false);
+            }
+            return true;
+          }
+        }
+
+        return false;
       },
       handleClick: (_view, _pos, event) => {
         if (event.button !== 0) return false;
@@ -444,35 +611,26 @@ export function RichTextDescriptionEditor({
           : { "aria-label": headerLabel || placeholder }),
         class: cn(
           "w-full px-2.5 py-2 text-neutral-100 leading-relaxed focus:outline-hidden",
-          variant === "popover" ? "text-xs" : "text-body-s",
+          variant === "popover"
+            ? "text-base sm:text-xs"
+            : "text-base sm:text-body-s",
           resolvedMinHeight,
         ),
       },
     },
     onUpdate: ({ editor: currentEditor, transaction }) => {
-      if (
-        !transaction.docChanged ||
-        isSyncingExternalRef.current ||
-        isRevertingRef.current
-      ) {
+      if (!transaction.docChanged || isSyncingExternalRef.current) {
         return;
       }
 
+      isDirtyRef.current = true;
       clearPendingDebounce();
 
       const textLength = currentEditor.state.doc.textContent.length;
-      if (textLength > maxLengthRef.current) {
-        queueMicrotask(() => {
-          flushSerialization(currentEditor);
-        });
-        return;
-      }
-
-      // Perto do limite ou com links (cuja URL expande no Markdown), usa debounce curto (60ms) para validar sem re-render a cada tecla
       const isNearLimit =
-        textLength >= Math.max(0, maxLengthRef.current - 120) ||
-        (textLength >= Math.max(0, maxLengthRef.current - 300) &&
-          docContainsLink(currentEditor));
+        lastMarkdownLengthRef.current >=
+          Math.max(0, maxLengthRef.current - 120) ||
+        textLength >= Math.max(0, maxLengthRef.current - 120);
 
       debounceTimerRef.current = setTimeout(
         () => {
@@ -498,7 +656,7 @@ export function RichTextDescriptionEditor({
 
   useEffect(() => {
     if (!flushRef) return;
-    flushRef.current = () => flushSerialization(editor);
+    flushRef.current = (options) => flushSerialization(editor, options);
     return () => {
       flushRef.current = null;
     };
@@ -534,8 +692,10 @@ export function RichTextDescriptionEditor({
 
   useEffect(() => {
     if (!editor) return;
-    if (value === lastEmittedMarkdownRef.current) return;
+    const syncRevChanged = syncRevision !== lastAppliedSyncRevisionRef.current;
+    if (!syncRevChanged && value === lastEmittedMarkdownRef.current) return;
 
+    lastAppliedSyncRevisionRef.current = syncRevision;
     clearPendingDebounce();
     if (isLinkBarOpenRef.current) {
       isLinkBarOpenRef.current = false;
@@ -544,12 +704,15 @@ export function RichTextDescriptionEditor({
       setLinkError(null);
     }
     isSyncingExternalRef.current = true;
+    isDirtyRef.current = false;
     lastEmittedMarkdownRef.current = value;
+    lastMarkdownLengthRef.current = value.length;
+    updateLocalCharCountRef.current(value.length);
     editor.commands.setContent(markdownToEditorHtml(value), {
       emitUpdate: false,
     });
     isSyncingExternalRef.current = false;
-  }, [editor, value, clearPendingDebounce]);
+  }, [editor, value, syncRevision, clearPendingDebounce]);
 
   const editorState = useEditorState({
     editor,
@@ -637,6 +800,9 @@ export function RichTextDescriptionEditor({
     }
 
     const { from, to } = editor.state.selection;
+    const linkMarkType = editor.state.schema.marks.link;
+    const beforeDoc = editor.state.doc;
+
     if (from === to && !editor.isActive("link")) {
       editor
         .chain()
@@ -647,6 +813,50 @@ export function RichTextDescriptionEditor({
           marks: [{ type: "link", attrs: { href: normalized } }],
         })
         .run();
+    } else if (editor.isActive("link") && linkMarkType) {
+      const oldHref = editor.getAttributes("link")?.href as string | undefined;
+      const range = getMarkRange(editor.state.selection.$from, linkMarkType);
+      const isWithinSingleLink = Boolean(
+        range && from >= range.from && to <= range.to && oldHref,
+      );
+      const currentLabel =
+        isWithinSingleLink && range
+          ? editor.state.doc.textBetween(range.from, range.to, "").trim()
+          : "";
+      const labelMatchesOldUrl = Boolean(
+        oldHref &&
+          currentLabel &&
+          (currentLabel === oldHref ||
+            normalizeHttpUrl(currentLabel) === normalizeHttpUrl(oldHref)),
+      );
+
+      if (labelMatchesOldUrl && range) {
+        editor.commands.command(({ tr, dispatch }) => {
+          if (dispatch) {
+            const linkMark = linkMarkType.create({ href: normalized });
+            dispatch(
+              tr
+                .replaceWith(
+                  range.from,
+                  range.to,
+                  editor.state.schema.text(normalized, [linkMark]),
+                )
+                .scrollIntoView(),
+            );
+          }
+          return true;
+        });
+        if (editor.state.doc !== beforeDoc) {
+          editor.commands.focus();
+        }
+      } else {
+        editor
+          .chain()
+          .focus()
+          .extendMarkRange("link")
+          .setLink({ href: normalized })
+          .run();
+      }
     } else {
       editor
         .chain()
@@ -655,6 +865,12 @@ export function RichTextDescriptionEditor({
         .setLink({ href: normalized })
         .run();
     }
+
+    // Caso o plugin de maxLength tenha bloqueado a transação, mantém a barra aberta para o usuário ajustar.
+    if (editor.state.doc === beforeDoc) {
+      return;
+    }
+
     isLinkBarOpenRef.current = false;
     setIsLinkBarOpen(false);
     setLinkDraft("");
@@ -680,7 +896,7 @@ export function RichTextDescriptionEditor({
       ref={rootContainerRef}
       className={cn(
         containerClassName,
-        disabled && "opacity-60 cursor-not-allowed",
+        disabled && "cursor-not-allowed",
         className,
       )}
     >
@@ -709,13 +925,22 @@ export function RichTextDescriptionEditor({
                   <span>{tDesc("saving")}</span>
                 </span>
               )}
-              {saveStatus === "saved" && (
-                <span className="inline-flex items-center gap-0.5 text-success-300 dark:text-emerald-400">
-                  <Check size={10} aria-hidden="true" />
-                  <span>{tDesc("saved")}</span>
+              {saveStatus === "error" && (
+                <span className="inline-flex items-center gap-1 text-danger-500 dark:text-rose-400">
+                  <AlertCircle size={10} aria-hidden="true" />
+                  <span>{tDesc("saveError")}</span>
                 </span>
               )}
             </output>
+            {saveStatus === "error" && onRetrySave && !disabled && (
+              <button
+                type="button"
+                onClick={onRetrySave}
+                className="font-semibold text-tiny text-danger-500 dark:text-rose-400 underline underline-offset-2 hover:text-danger-400 dark:hover:text-rose-300 cursor-pointer rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+              >
+                {tDesc("retrySave")}
+              </button>
+            )}
           </div>
         )}
 
@@ -828,7 +1053,20 @@ export function RichTextDescriptionEditor({
 
       {/* Barra Inline para Inserir / Editar Link */}
       {isLinkBarOpen && !disabled && (
-        <div className="flex flex-col gap-1 px-2.5 py-1.5 border-b border-neutral-700/60 bg-surface/80 dark:border-white/10 dark:bg-surface/70">
+        // biome-ignore lint/a11y/noStaticElementInteractions: Captura Escape da barra inteira (input e botões) sem fechar o popover pai
+        <div
+          onKeyDown={(e) => {
+            if (e.key === "Escape") {
+              e.preventDefault();
+              e.stopPropagation();
+              isLinkBarOpenRef.current = false;
+              setIsLinkBarOpen(false);
+              setLinkError(null);
+              editor?.commands.focus();
+            }
+          }}
+          className="flex flex-col gap-1 px-2.5 py-1.5 border-b border-neutral-700/60 bg-surface/80 dark:border-white/10 dark:bg-surface/70"
+        >
           <div className="flex items-center gap-1.5">
             <input
               ref={linkInputRef}
@@ -843,23 +1081,16 @@ export function RichTextDescriptionEditor({
                   e.preventDefault();
                   e.stopPropagation();
                   handleApplyLink();
-                } else if (e.key === "Escape") {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  isLinkBarOpenRef.current = false;
-                  setIsLinkBarOpen(false);
-                  setLinkError(null);
-                  editor?.commands.focus();
                 }
               }}
               placeholder={tDesc("linkPlaceholder")}
               aria-label={tDesc("linkButton")}
-              className="flex-1 min-w-0 select-text bg-card dark:bg-surface/90 border border-neutral-600/80 dark:border-white/16 focus:border-primary focus:ring-1 focus:ring-primary/25 dark:focus:border-gold dark:focus:ring-gold/30 rounded-md px-2 py-1 text-xs text-neutral-50 placeholder:text-neutral-400 outline-hidden"
+              className="flex-1 min-w-0 select-text bg-card dark:bg-surface/90 border border-neutral-600/80 dark:border-white/16 focus:border-primary focus:ring-1 focus:ring-primary/25 dark:focus:border-gold dark:focus:ring-gold/30 rounded-md px-2 py-1 text-base sm:text-xs text-neutral-50 placeholder:text-neutral-400 outline-hidden"
             />
             <button
               type="button"
               onClick={handleApplyLink}
-              className="min-h-7 px-2.5 py-1 rounded-md bg-gold-warm text-on-gold hover:bg-gold-hover text-tiny font-semibold transition-colors cursor-pointer shrink-0"
+              className="min-h-7 pointer-coarse:min-h-9 px-2.5 py-1 rounded-md bg-primary text-on-primary hover:bg-primary-dark text-label-g font-semibold transition-colors cursor-pointer shrink-0 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
             >
               {tDesc("linkApply")}
             </button>
@@ -872,7 +1103,7 @@ export function RichTextDescriptionEditor({
                 editor?.commands.focus();
               }}
               aria-label={tDesc("linkCancel")}
-              className="min-h-7 min-w-7 rounded-md text-neutral-400 hover:text-neutral-50 hover:bg-surface-hover dark:hover:bg-white/[0.08] flex items-center justify-center transition-colors cursor-pointer shrink-0"
+              className="min-h-7 min-w-7 pointer-coarse:min-h-9 pointer-coarse:min-w-9 rounded-md text-neutral-400 hover:text-neutral-50 hover:bg-surface-hover dark:hover:bg-white/[0.08] flex items-center justify-center transition-colors cursor-pointer shrink-0 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
             >
               <X size={12} aria-hidden="true" />
             </button>
@@ -904,7 +1135,8 @@ export function RichTextDescriptionEditor({
 
       {variant === "popover" && (
         <DescriptionCharCounter
-          length={value.length}
+          length={localCharCount}
+          max={maxLength}
           className="self-end px-2.5 pb-1.5 -mt-0.5"
         />
       )}

@@ -11,6 +11,7 @@ interface UseTasksWelcomeStatsParams {
   hasActiveFilters: boolean;
   clearAllFilters: () => void;
   locale: AppLocale;
+  isGamified?: boolean;
 }
 
 /**
@@ -24,6 +25,7 @@ export function useTasksWelcomeStats({
   hasActiveFilters,
   clearAllFilters,
   locale,
+  isGamified = false,
 }: UseTasksWelcomeStatsParams) {
   const localMatchCount = useMemo(
     () => filteredColumns.reduce((sum, col) => sum + col.tasks.length, 0),
@@ -31,7 +33,12 @@ export function useTasksWelcomeStats({
   );
 
   const tasksStats = useMemo(() => {
-    const { stats } = calculateTasksWelcomeStats(columns, undefined, locale);
+    const { stats } = calculateTasksWelcomeStats(
+      columns,
+      undefined,
+      locale,
+      isGamified,
+    );
     return stats.map((stat, index) => {
       if (index === 0) {
         return {
@@ -66,6 +73,7 @@ export function useTasksWelcomeStats({
   }, [
     columns,
     locale,
+    isGamified,
     hasActiveFilters,
     clearAllFilters,
     filters.status,

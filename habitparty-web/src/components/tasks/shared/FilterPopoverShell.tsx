@@ -59,7 +59,7 @@ export function FilterPopoverShell({
       tabIndex={-1}
       style={floatingStyle}
       className={cn(
-        "rounded-xl bg-popover border border-neutral-700/75 dark:border-white/12 p-4 shadow-xl animate-in fade-in zoom-in-95 duration-150 overflow-hidden flex flex-col gap-3 focus:outline-hidden",
+        "rounded-xl bg-popover border border-neutral-700/75 dark:border-white/12 p-4 shadow-xl motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-95 duration-150 overflow-hidden flex flex-col gap-3 focus:outline-hidden",
         placement === "top" ? "origin-bottom" : "origin-top",
         className,
       )}
@@ -68,7 +68,7 @@ export function FilterPopoverShell({
         <span className="text-xs font-bold text-neutral-100 flex items-center gap-1.5">
           <SlidersHorizontal
             size={13}
-            className="text-gold-ink dark:text-gold"
+            className="text-primary dark:text-primary-light"
             aria-hidden="true"
           />
           {title}
@@ -77,7 +77,7 @@ export function FilterPopoverShell({
           <button
             type="button"
             onClick={onReset}
-            className="flex items-center gap-1 text-tiny text-neutral-400 hover:text-danger-500 dark:hover:text-danger-300 font-semibold transition-colors cursor-pointer rounded focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-danger-500/60"
+            className="flex items-center gap-1 min-h-6 pointer-coarse:min-h-9 px-1.5 text-label-g text-neutral-400 hover:text-danger-500 dark:hover:text-danger-300 font-semibold transition-colors cursor-pointer rounded focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
           >
             <FilterX size={12} aria-hidden="true" />
             <span>{clearLabel}</span>

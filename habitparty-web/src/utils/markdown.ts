@@ -13,6 +13,7 @@ export type InlineMarkdownToken =
 export interface MarkdownListItem {
   depth: number;
   listType: "ul" | "ol";
+  startNumber?: number;
   lines: InlineMarkdownToken[][];
 }
 
@@ -22,7 +23,7 @@ export type MarkdownBlock =
   | { type: "ordered-list"; items: MarkdownListItem[] };
 
 const INLINE_TOKEN_REGEX =
-  /(`([^`]+)`)|(\[([^\]]+)\]\((https?:\/\/(?:[^\s()]+|\([^\s()]*\))+)\))|(https?:\/\/[^\s<]+)|(\*\*\*((?:(?!\*\*\*).)+)\*\*\*)|(\*\*((?:(?!\*\*).)+)\*\*)|(~~((?:(?!~~).)+)~~)|(==((?:(?!==).)+)==)|(\*([^*]+)\*)/g;
+  /(\\(\\|[*~=`[\]]))|(`([^`]+)`)|(\[((?:\\.|[^\]\\])+)\]\((https?:\/\/(?:[^\s()]+|\([^\s()]*\))+)\))|(https?:\/\/[^\s<]+)|(\*\*\*((?:\\.|(?!\*\*\*)[^\\])+)\*\*\*)|(\*\*((?:\\.|(?!\*\*)[^\\])+)\*\*)|(~~((?:\\.|(?!~~)[^\\])+)~~)|(==((?:\\.|(?!==)[^\\])+)==)|(\*((?:\\.|[^*\\])+)\*)/g;
 
 const MAX_INLINE_NESTING_DEPTH = 4;
 
@@ -100,18 +101,23 @@ function parseInlineMarkdownTokens(
 
     if (match[1]) {
       tokens.push({
-        type: "code",
+        type: "text",
         content: match[2],
       });
     } else if (match[3]) {
       tokens.push({
-        type: "link",
-        children: parseInlineMarkdownTokens(match[4], depth + 1),
-        href: match[5],
+        type: "code",
+        content: match[4],
       });
-    } else if (match[6]) {
+    } else if (match[5]) {
+      tokens.push({
+        type: "link",
+        children: parseInlineMarkdownTokens(match[6], depth + 1),
+        href: match[7],
+      });
+    } else if (match[8]) {
       const { cleanUrl, trailingPunct } = splitBareUrlTrailingPunctuation(
-        match[6],
+        match[8],
       );
 
       tokens.push({
@@ -125,30 +131,30 @@ function parseInlineMarkdownTokens(
           content: trailingPunct,
         });
       }
-    } else if (match[7]) {
-      tokens.push({
-        type: "bold-italic",
-        children: parseInlineMarkdownTokens(match[8], depth + 1),
-      });
     } else if (match[9]) {
       tokens.push({
-        type: "bold",
+        type: "bold-italic",
         children: parseInlineMarkdownTokens(match[10], depth + 1),
       });
     } else if (match[11]) {
       tokens.push({
-        type: "strike",
+        type: "bold",
         children: parseInlineMarkdownTokens(match[12], depth + 1),
       });
     } else if (match[13]) {
       tokens.push({
-        type: "highlight",
+        type: "strike",
         children: parseInlineMarkdownTokens(match[14], depth + 1),
       });
     } else if (match[15]) {
       tokens.push({
-        type: "italic",
+        type: "highlight",
         children: parseInlineMarkdownTokens(match[16], depth + 1),
+      });
+    } else if (match[17]) {
+      tokens.push({
+        type: "italic",
+        children: parseInlineMarkdownTokens(match[18], depth + 1),
       });
     }
 
@@ -204,14 +210,16 @@ function parseMarkdownBlocks(text: string): MarkdownBlock[] {
       continue;
     }
 
-    const orderedMatch = line.match(/^(\s*)\d+\.\s+(.*)$/);
+    const orderedMatch = line.match(/^(\s*)(\d+)\.\s+(.*)$/);
     if (orderedMatch) {
       const leadingIndent = orderedMatch[1].replaceAll("\t", "  ").length;
       const depth = Math.floor(leadingIndent / 2);
-      const itemContent = orderedMatch[2] ?? "";
+      const parsedStart = Number.parseInt(orderedMatch[2], 10);
+      const itemContent = orderedMatch[3] ?? "";
       const item: MarkdownListItem = {
         depth,
         listType: "ol",
+        startNumber: Number.isFinite(parsedStart) ? parsedStart : 1,
         lines: [parseInlineMarkdownTokens(itemContent)],
       };
       const prevBlock = blocks[blocks.length - 1];
@@ -294,14 +302,23 @@ function renderListItemLinesToHtml(lines: InlineMarkdownToken[][]): string {
     .join("<br>");
 }
 
+function openListTag(tag: "ul" | "ol", startNumber?: number): string {
+  if (tag === "ol" && typeof startNumber === "number" && startNumber > 1) {
+    return `<ol start="${startNumber}">`;
+  }
+  return `<${tag}>`;
+}
+
 function renderListItemsToHtml(
   items: MarkdownListItem[],
   rootTag: "ul" | "ol",
 ): string {
   if (items.length === 0) return "";
   const firstTag = items[0].listType ?? rootTag;
-  const tagStack: ("ul" | "ol")[] = [firstTag];
-  let html = `<${firstTag}>`;
+  const stack: Array<{ tag: "ul" | "ol"; rawDepth: number }> = [
+    { tag: firstTag, rawDepth: items[0].depth },
+  ];
+  let html = openListTag(firstTag, items[0].startNumber);
 
   for (let i = 0; i < items.length; i++) {
     const item = items[i];
@@ -313,31 +330,34 @@ function renderListItemsToHtml(
       continue;
     }
 
-    const currentDepth = tagStack.length - 1;
-    // Limita salto de profundidade a no máximo +1 nível por item para manter HTML válido no ProseMirror
-    const targetDepth = Math.min(item.depth, currentDepth + 1);
+    const top = stack[stack.length - 1];
+    if (item.depth > top.rawDepth) {
+      html += `${openListTag(itemTag, item.startNumber)}<li><p>${contentHtml}</p>`;
+      stack.push({ tag: itemTag, rawDepth: item.depth });
+      continue;
+    }
 
-    if (targetDepth > currentDepth) {
-      html += `<${itemTag}><li><p>${contentHtml}</p>`;
-      tagStack.push(itemTag);
+    while (stack.length > 1 && stack[stack.length - 1].rawDepth > item.depth) {
+      const closed = stack.pop() as { tag: "ul" | "ol"; rawDepth: number };
+      html += `</li></${closed.tag}>`;
+    }
+
+    const currentTop = stack[stack.length - 1];
+    if (currentTop.tag !== itemTag) {
+      const closed = stack.pop() as { tag: "ul" | "ol"; rawDepth: number };
+      html += `</li></${closed.tag}>${openListTag(itemTag, item.startNumber)}<li><p>${contentHtml}</p>`;
+      stack.push({
+        tag: itemTag,
+        rawDepth: Math.min(currentTop.rawDepth, item.depth),
+      });
     } else {
-      while (tagStack.length - 1 > targetDepth) {
-        const closedTag = tagStack.pop() as "ul" | "ol";
-        html += `</li></${closedTag}>`;
-      }
-      if (tagStack[tagStack.length - 1] !== itemTag) {
-        const closedTag = tagStack.pop() as "ul" | "ol";
-        html += `</li></${closedTag}><${itemTag}><li><p>${contentHtml}</p>`;
-        tagStack.push(itemTag);
-      } else {
-        html += `</li><li><p>${contentHtml}</p>`;
-      }
+      html += `</li><li><p>${contentHtml}</p>`;
     }
   }
 
-  while (tagStack.length > 0) {
-    const closedTag = tagStack.pop() as "ul" | "ol";
-    html += `</li></${closedTag}>`;
+  while (stack.length > 0) {
+    const closed = stack.pop() as { tag: "ul" | "ol"; rawDepth: number };
+    html += `</li></${closed.tag}>`;
   }
   return html;
 }
@@ -380,13 +400,10 @@ function inlineTokensToPlainText(tokens: InlineMarkdownToken[]): string {
 }
 
 /**
- * Extrai um resumo em texto puro (sem sintaxe Markdown) para tooltips rápidos nos cards de tarefas.
- * Reutiliza o parser estrutural para preservar código inline literal e evitar falsos itálicos em listas `* `.
+ * Converte Markdown salvo na API em texto puro linearizado (sem sintaxe ou escapes)
+ * para busca textual e geração de resumos em tooltips.
  */
-export function markdownToPlainTextSnippet(
-  markdown?: string | null,
-  maxLength = 140,
-): string {
+export function markdownToPlainText(markdown?: string | null): string {
   if (!markdown || !markdown.trim()) return "";
 
   const blocks = parseMarkdownBlocks(markdown);
@@ -408,7 +425,9 @@ export function markdownToPlainTextSnippet(
       if (!itemText) continue;
 
       if (item.listType === "ol") {
-        const nextNum = (orderedCounterByDepth.get(item.depth) ?? 0) + 1;
+        const current = orderedCounterByDepth.get(item.depth);
+        const nextNum =
+          current !== undefined ? current + 1 : (item.startNumber ?? 1);
         orderedCounterByDepth.set(item.depth, nextNum);
         parts.push(`${nextNum}. ${itemText}`);
       } else {
@@ -417,7 +436,19 @@ export function markdownToPlainTextSnippet(
     }
   }
 
-  const cleaned = parts.join(" ").replace(/\s+/g, " ").trim();
+  return parts.join(" ").replace(/\s+/g, " ").trim();
+}
+
+/**
+ * Extrai um resumo em texto puro (sem sintaxe Markdown) para tooltips rápidos nos cards de tarefas.
+ * Reutiliza o parser estrutural para preservar código inline literal e evitar falsos itálicos em listas `* `.
+ */
+export function markdownToPlainTextSnippet(
+  markdown?: string | null,
+  maxLength = 140,
+): string {
+  const cleaned = markdownToPlainText(markdown);
+  if (!cleaned) return "";
 
   if (cleaned.length <= maxLength) {
     return cleaned;
@@ -434,64 +465,229 @@ function wrapWithWhitespacePreserved(
   return `${match[1]}${wrapper(match[2])}${match[3]}`;
 }
 
+interface MarkdownEscapeContext {
+  star: boolean;
+  tilde: boolean;
+  equal: boolean;
+  tick: boolean;
+  bracketLink: boolean;
+}
+
+function collectPlainEscapeContext(
+  nodes: JSONContent[],
+): MarkdownEscapeContext {
+  let plainText = "";
+  let hasBoldOrItalic = false;
+  let hasStrike = false;
+  let hasHighlight = false;
+  let hasCode = false;
+
+  const visit = (list: JSONContent[]) => {
+    for (const node of list) {
+      if (node.type === "text") {
+        const marks = node.marks ?? [];
+        const isCode = marks.some((m) => m.type === "code");
+        if (isCode) {
+          hasCode = true;
+        } else {
+          plainText += node.text ?? "";
+          if (marks.some((m) => m.type === "bold" || m.type === "italic")) {
+            hasBoldOrItalic = true;
+          }
+          if (marks.some((m) => m.type === "strike")) {
+            hasStrike = true;
+          }
+          if (marks.some((m) => m.type === "highlight")) {
+            hasHighlight = true;
+          }
+        }
+      } else if (node.content) {
+        visit(node.content);
+      }
+    }
+  };
+
+  visit(nodes);
+
+  return {
+    star: hasBoldOrItalic || plainText.split("*").length - 1 >= 2,
+    tilde: hasStrike || (plainText.match(/~~/g) ?? []).length >= 2,
+    equal: hasHighlight || (plainText.match(/==/g) ?? []).length >= 2,
+    tick: hasCode || plainText.split("`").length - 1 >= 2,
+    bracketLink: /\]\(https?:\/\//i.test(plainText),
+  };
+}
+
+function escapePlainMarkdownText(
+  rawText: string,
+  context: MarkdownEscapeContext,
+  options: { inLinkLabel?: boolean; escapeTrailingBackslash?: boolean } = {},
+): string {
+  if (!rawText) return "";
+
+  let out = rawText
+    .replace(/\\{2,}/g, (run) => run + run)
+    .replace(/\\+(?=[*~=`[\]])/g, (run) => run + run);
+
+  if (options.escapeTrailingBackslash) {
+    out = out.replace(/\\+$/, (run) => run + run);
+  }
+  if (context.tick) {
+    out = out.replaceAll("`", "\\`");
+  }
+  if (context.star) {
+    out = out.replaceAll("*", "\\*");
+  }
+  if (context.tilde) {
+    out = out.replace(/~~+/g, (run) => "\\~".repeat(run.length));
+  }
+  if (context.equal) {
+    out = out.replace(/==+/g, (run) => "\\=".repeat(run.length));
+  }
+  if (options.inLinkLabel || context.bracketLink) {
+    out = out.replaceAll("[", "\\[").replaceAll("]", "\\]");
+  }
+  return out;
+}
+
+function getSafeLinkHref(node: JSONContent): string | null {
+  if (node.type !== "text") return null;
+  const linkMark = (node.marks ?? []).find((m) => m.type === "link");
+  const href =
+    typeof linkMark?.attrs?.href === "string" ? linkMark.attrs.href : "";
+  return href && isSafeHttpUrl(href) ? href : null;
+}
+
+function serializeFormattedTextNode(
+  node: JSONContent,
+  context: MarkdownEscapeContext,
+  options: { inLinkLabel?: boolean; nextStartsWithMark?: boolean } = {},
+): { text: string; hasOtherFormatting: boolean } {
+  const rawText = node.text ?? "";
+  if (!rawText) return { text: "", hasOtherFormatting: false };
+
+  const marks = node.marks ?? [];
+  const hasCode = marks.some((m) => m.type === "code");
+  const hasHighlight = marks.some((m) => m.type === "highlight");
+  const hasStrike = marks.some((m) => m.type === "strike");
+  const hasItalic = marks.some((m) => m.type === "italic");
+  const hasBold = marks.some((m) => m.type === "bold");
+  const hasOtherFormatting =
+    hasCode || hasHighlight || hasStrike || hasItalic || hasBold;
+
+  let out = hasCode
+    ? rawText
+    : escapePlainMarkdownText(rawText, context, {
+        inLinkLabel: options.inLinkLabel,
+        escapeTrailingBackslash:
+          hasOtherFormatting ||
+          Boolean(options.inLinkLabel) ||
+          Boolean(options.nextStartsWithMark),
+      });
+
+  if (hasCode) {
+    out = wrapWithWhitespacePreserved(out, (inner) => `\`${inner}\``);
+  }
+  if (hasHighlight) {
+    out = wrapWithWhitespacePreserved(out, (inner) => `==${inner}==`);
+  }
+  if (hasStrike) {
+    out = wrapWithWhitespacePreserved(out, (inner) => `~~${inner}~~`);
+  }
+  if (hasItalic) {
+    out = wrapWithWhitespacePreserved(out, (inner) => `*${inner}*`);
+  }
+  if (hasBold) {
+    out = wrapWithWhitespacePreserved(out, (inner) => `**${inner}**`);
+  }
+
+  return { text: out, hasOtherFormatting };
+}
+
+function nodeStartsWithFormattingMark(node?: JSONContent): boolean {
+  if (!node || node.type !== "text") return false;
+  return (node.marks ?? []).some((m) => m.type !== "link");
+}
+
 function serializeInlineNodes(nodes?: JSONContent[]): string {
   if (!nodes || nodes.length === 0) return "";
 
-  return nodes
-    .map((node) => {
-      if (node.type === "hardBreak") {
-        return "\n";
-      }
-      if (node.type !== "text") {
-        return serializeInlineNodes(node.content);
+  const escapeContext = collectPlainEscapeContext(nodes);
+  const parts: string[] = [];
+
+  for (let i = 0; i < nodes.length; ) {
+    const node = nodes[i];
+    if (node.type === "hardBreak") {
+      parts.push("\n");
+      i += 1;
+      continue;
+    }
+    if (node.type !== "text") {
+      parts.push(serializeInlineNodes(node.content));
+      i += 1;
+      continue;
+    }
+
+    const linkHref = getSafeLinkHref(node);
+    if (linkHref) {
+      let end = i + 1;
+      while (end < nodes.length && getSafeLinkHref(nodes[end]) === linkHref) {
+        end += 1;
       }
 
-      const rawText = node.text ?? "";
-      if (!rawText) return "";
+      const run = nodes.slice(i, end);
+      let combinedRaw = "";
+      let combinedSerialized = "";
+      let anyOtherFormatting = false;
 
-      const marks = node.marks ?? [];
-      if (marks.length === 0) return rawText;
-
-      const hasCode = marks.some((m) => m.type === "code");
-      const hasHighlight = marks.some((m) => m.type === "highlight");
-      const hasStrike = marks.some((m) => m.type === "strike");
-      const hasItalic = marks.some((m) => m.type === "italic");
-      const hasBold = marks.some((m) => m.type === "bold");
-      const linkMark = marks.find((m) => m.type === "link");
-      const hasOtherFormatting =
-        hasCode || hasHighlight || hasStrike || hasItalic || hasBold;
-
-      let out = rawText;
-
-      if (hasCode) {
-        out = wrapWithWhitespacePreserved(out, (inner) => `\`${inner}\``);
-      }
-      if (hasHighlight) {
-        out = wrapWithWhitespacePreserved(out, (inner) => `==${inner}==`);
-      }
-      if (hasStrike) {
-        out = wrapWithWhitespacePreserved(out, (inner) => `~~${inner}~~`);
-      }
-      if (hasItalic) {
-        out = wrapWithWhitespacePreserved(out, (inner) => `*${inner}*`);
-      }
-      if (hasBold) {
-        out = wrapWithWhitespacePreserved(out, (inner) => `**${inner}**`);
-      }
-
-      const href =
-        typeof linkMark?.attrs?.href === "string" ? linkMark.attrs.href : "";
-      if (href && isSafeHttpUrl(href)) {
-        if (out.trim() === href && !hasOtherFormatting) {
-          out = out.replace(out.trim(), href);
-        } else {
-          out = `[${out}](${href})`;
+      for (let j = 0; j < run.length; j++) {
+        const segment = run[j];
+        combinedRaw += segment.text ?? "";
+        const serialized = serializeFormattedTextNode(segment, escapeContext, {
+          inLinkLabel: true,
+          nextStartsWithMark:
+            j + 1 < run.length
+              ? nodeStartsWithFormattingMark(run[j + 1])
+              : true,
+        });
+        combinedSerialized += serialized.text;
+        if (serialized.hasOtherFormatting) {
+          anyOtherFormatting = true;
         }
       }
 
-      return out;
-    })
-    .join("");
+      if (!combinedRaw) {
+        i = end;
+        continue;
+      }
+
+      if (combinedRaw.trim() === linkHref && !anyOtherFormatting) {
+        parts.push(combinedRaw.replace(combinedRaw.trim(), linkHref));
+      } else {
+        parts.push(
+          wrapWithWhitespacePreserved(
+            combinedSerialized,
+            (inner) => `[${inner}](${linkHref})`,
+          ),
+        );
+      }
+
+      i = end;
+      continue;
+    }
+
+    const nextNode = nodes[i + 1];
+    const nextHasLinkOrMark =
+      Boolean(getSafeLinkHref(nextNode ?? { type: "" })) ||
+      nodeStartsWithFormattingMark(nextNode);
+    const { text } = serializeFormattedTextNode(node, escapeContext, {
+      nextStartsWithMark: nextHasLinkOrMark,
+    });
+    parts.push(text);
+    i += 1;
+  }
+
+  return parts.join("");
 }
 
 function hasVisibleText(node?: JSONContent | null): boolean {

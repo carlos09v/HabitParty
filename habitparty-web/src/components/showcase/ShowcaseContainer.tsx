@@ -59,10 +59,7 @@ import {
   RetrospectivePanel,
   ShowcaseHighlightPickerModal,
 } from "@/components/showcase/showcaseDynamicPanels";
-import {
-  APP_ACTION_SECONDARY,
-  APP_ACTION_VIP,
-} from "@/components/ui/appActionStyles";
+import { APP_ACTION_SECONDARY } from "@/components/ui/appActionStyles";
 import { ContextualBackButton } from "@/components/ui/ContextualBackButton";
 import { MAX_SHOWCASE_HIGHLIGHTS } from "@/constants/achievements";
 import { useExperienceMode } from "@/hooks/useExperienceMode";
@@ -782,9 +779,16 @@ export function ShowcaseContainer({
                 isPanelActive={activeTab === "overview"}
                 bannerSlot={
                   showSeasonalRetroBanner && seasonalRetroYear ? (
-                    <section className="app-card rounded-2xl border-amber-500/40 dark:border-gold/35 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <section
+                      className={cn(
+                        "app-card rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4",
+                        isGamified
+                          ? "border-amber-500/40 dark:border-gold/35"
+                          : "border-info/40 dark:border-info/35",
+                      )}
+                    >
                       <div className="flex items-start gap-3">
-                        <div className="w-10 h-10 rounded-xl bg-amber-500/12 dark:bg-gold/15 border border-amber-500/35 dark:border-gold/35 flex items-center justify-center text-gold-ink dark:text-gold shrink-0">
+                        <div className="w-10 h-10 rounded-xl bg-surface dark:bg-white/[0.05] border border-neutral-700/75 dark:border-white/10 flex items-center justify-center text-neutral-300 shrink-0">
                           <CalendarRange size={20} aria-hidden="true" />
                         </div>
                         <div>
@@ -814,7 +818,7 @@ export function ShowcaseContainer({
                           onMouseEnter={preloadPreviewCardModal}
                           onFocus={preloadPreviewCardModal}
                           onClick={() => handleOpenPreviewCard("retrospective")}
-                          className={APP_ACTION_VIP}
+                          className={APP_ACTION_SECONDARY}
                         >
                           {isLoadingRetroBanner ? (
                             <Loader2

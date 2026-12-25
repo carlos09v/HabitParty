@@ -87,7 +87,7 @@ export function AmbientSoundSection({
       />
 
       {/* SELEÇÃO E CONTROLE DE VOLUME DO AMBIENTE */}
-      <div className="app-card @container rounded-xl p-4 flex flex-col gap-4">
+      <div className="@container rounded-xl border border-neutral-700/75 dark:border-white/[0.09] bg-surface/55 dark:bg-white/[0.025] p-4 flex flex-col gap-4">
         <div className="grid grid-cols-1 @lg:grid-cols-2 @3xl:grid-cols-3 gap-2.5">
           {AMBIENT_SOUND_OPTIONS.map((sound) => {
             const isSelected = ambientSoundType === sound.id;

@@ -44,7 +44,7 @@ export function ListCard({
   const sharedClasses = cn(
     "flex flex-col justify-between transition-[background-color,border-color,color,opacity] duration-150 w-full rounded-xl select-none text-left relative overflow-hidden p-2.5 sm:p-3 gap-1.5 min-h-[72px] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
     disabled
-      ? "bg-surface/70 dark:bg-neutral-900/40 border border-neutral-600/70 dark:border-neutral-700/50 text-neutral-400 cursor-not-allowed opacity-80"
+      ? "bg-surface/70 dark:bg-neutral-900/40 border border-neutral-600/70 dark:border-neutral-700/50 text-neutral-400 cursor-not-allowed"
       : isAdd
         ? "items-center justify-center text-center cursor-pointer group border border-dashed border-neutral-600/70 dark:border-white/20 text-neutral-300 hover:text-neutral-50 hover:border-neutral-500 dark:hover:border-white/35 hover:bg-neutral-50/4 colorful:border-primary/35 colorful:dark:border-primary-light/30 colorful:hover:border-primary/60 colorful:dark:hover:border-primary-light/55 colorful:hover:bg-primary/6 colorful:dark:hover:bg-primary/14"
         : isAllDone
@@ -56,7 +56,7 @@ export function ListCard({
   const innerContent = (
     <>
       {/* Topo: Ícone neutro à esquerda + Contador mono à direita */}
-      <div
+      <span
         className={cn(
           "flex items-center w-full gap-2",
           isAdd ? "justify-center" : "justify-between",
@@ -64,7 +64,7 @@ export function ListCard({
         )}
       >
         {icon && (
-          <div
+          <span
             className={cn(
               "flex items-center justify-center transition-colors shrink-0 w-5 h-5",
               !disabled &&
@@ -80,7 +80,7 @@ export function ListCard({
             )}
           >
             {icon}
-          </div>
+          </span>
         )}
 
         {!isAdd && count && (
@@ -95,16 +95,16 @@ export function ListCard({
             {count}
           </span>
         )}
-      </div>
+      </span>
 
       {/* Base: Nome da lista + Barra de progresso (ou subtítulo) */}
-      <div
+      <span
         className={cn(
           "flex flex-col w-full min-w-0",
           isAdd ? "items-center gap-0.5" : "gap-1.5",
         )}
       >
-        <div
+        <span
           className={cn(
             "flex items-center gap-1.5 w-full min-w-0",
             isAdd ? "justify-center" : "justify-between",
@@ -123,7 +123,7 @@ export function ListCard({
             {title}
           </span>
           {!isAdd && titleExtra}
-        </div>
+        </span>
 
         {!isAdd && progressPercent !== null ? (
           <ProgressBar
@@ -141,7 +141,7 @@ export function ListCard({
         ) : subtitle ? (
           <span
             className={cn(
-              "font-medium leading-tight text-tiny truncate max-w-full",
+              "font-medium leading-tight text-label-g truncate max-w-full",
               disabled
                 ? "text-neutral-400"
                 : "text-neutral-400 group-hover:text-neutral-200",
@@ -150,11 +150,11 @@ export function ListCard({
             {subtitle}
           </span>
         ) : isAdd ? (
-          <span className="font-medium text-neutral-400 group-hover:text-neutral-200 leading-tight text-tiny">
+          <span className="font-medium text-neutral-400 group-hover:text-neutral-200 leading-tight text-label-g">
             {t("newList")}
           </span>
         ) : null}
-      </div>
+      </span>
     </>
   );
 

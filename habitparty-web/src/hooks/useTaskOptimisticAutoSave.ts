@@ -9,10 +9,19 @@ import { clearBoardStaleIfNoPendingMoves } from "@/store/workspaceStore";
 import type { ChecklistItem, Task } from "@/types/task";
 import { calculateTaskReward } from "@/utils/economy";
 import {
+  enqueueTaskAutoSave,
+  getTaskAutoSaveState,
+  hasPendingTaskAutoSaves,
+  nextTaskAutoSaveSeq,
+  patchTaskAutoSaveConfirmed,
+} from "@/utils/taskAutoSaveQueue";
+import {
   buildUpdateTaskPayload,
   reconcileTaskWithServerDTO,
 } from "@/utils/taskMapper";
 import { applyOptimisticTodayTaskBadgeForUpdate } from "@/utils/todayTasksBadgeSync";
+
+export type AutoSaveDescriptionStatus = "idle" | "saving" | "error";
 
 interface UseTaskOptimisticAutoSaveOptions {
   task: Task | null | undefined;
@@ -24,7 +33,7 @@ interface UseTaskOptimisticAutoSaveOptions {
   ) => void;
   onNewTaskSelected?: (task: Task) => void;
   onBeforeTaskSwitch?: () => void;
-  onDescriptionSaveStatusChange?: (status: "idle" | "saving" | "saved") => void;
+  onDescriptionSaveStatusChange?: (status: AutoSaveDescriptionStatus) => void;
 }
 
 const SYNCED_EXTERNAL_STRING_FIELDS = [
@@ -75,13 +84,11 @@ export function useTaskOptimisticAutoSave({
   const t = useTranslations("tasks.hooks");
 
   const latestTaskRef = useRef<Task | undefined>(task ?? undefined);
-  const confirmedTaskRef = useRef<Task | undefined>(task ?? undefined);
-  const confirmedByTaskIdRef = useRef<Map<string, Task>>(new Map());
-  const latestSeqByTaskIdRef = useRef<Map<string, number>>(new Map());
-  const latestDescSeqByTaskIdRef = useRef<Map<string, number>>(new Map());
-  const inFlightBatchesByTaskIdRef = useRef<
-    Map<string, Map<number, Partial<Task>>>
-  >(new Map());
+  const confirmedTaskRef = useRef<Task | undefined>(
+    task?.id
+      ? (getTaskAutoSaveState(task.id).confirmedTask ?? task)
+      : undefined,
+  );
   const pendingBatchRef = useRef<{
     task: Task;
     fields: Partial<Task>;
@@ -89,8 +96,6 @@ export function useTaskOptimisticAutoSave({
     seq: number;
   } | null>(null);
   const flushScheduledRef = useRef(false);
-  const saveChainRef = useRef<Promise<void>>(Promise.resolve());
-  const saveSequenceRef = useRef(0);
   const syncedTaskIdRef = useRef<string | undefined>(task?.id);
   const isMountedRef = useRef(true);
   const onTaskUpdateRef = useRef(onTaskUpdate);
@@ -115,13 +120,6 @@ export function useTaskOptimisticAutoSave({
     t,
   ]);
 
-  useEffect(() => {
-    isMountedRef.current = true;
-    return () => {
-      isMountedRef.current = false;
-    };
-  }, []);
-
   const flushPendingBatch = useCallback(() => {
     flushScheduledRef.current = false;
     const batch = pendingBatchRef.current;
@@ -141,60 +139,73 @@ export function useTaskOptimisticAutoSave({
       undefined,
       requestTimeZone,
     );
+    const patchedKeys = Object.keys(patchedFields);
+    const isTextOnlyUpdate =
+      patchedKeys.length > 0 &&
+      patchedKeys.every((key) => key === "title" || key === "description");
 
-    let taskInFlight = inFlightBatchesByTaskIdRef.current.get(snapshotTask.id);
-    if (!taskInFlight) {
-      taskInFlight = new Map();
-      inFlightBatchesByTaskIdRef.current.set(snapshotTask.id, taskInFlight);
-    }
-    taskInFlight.set(batchSeq, patchedFields);
+    enqueueTaskAutoSave({
+      taskId: snapshotTask.id,
+      seq: batchSeq,
+      fields: patchedFields,
+      capturedConfirmed,
+      run: async ({
+        getPreviousConfirmed,
+        setConfirmedTask,
+        isLatestForTask,
+        isLatestDescForTask,
+      }) => {
+        const previousConfirmed = getPreviousConfirmed();
+        const isViewingTask = syncedTaskIdRef.current === snapshotTask.id;
 
-    saveChainRef.current = saveChainRef.current
-      .then(async () => {
-        const previousConfirmed =
-          confirmedByTaskIdRef.current.get(snapshotTask.id) ??
-          capturedConfirmed;
-        const isLatestDescForTask =
-          "description" in patchedFields &&
-          latestDescSeqByTaskIdRef.current.get(snapshotTask.id) === batchSeq;
         const rollbackToConfirmed = (errorMessage?: string) => {
           toast.error(errorMessage || tRef.current("saveChangesError"));
-          const isLatestForTask =
-            latestSeqByTaskIdRef.current.get(snapshotTask.id) === batchSeq;
-          const isStillViewingTask =
-            syncedTaskIdRef.current === snapshotTask.id &&
-            batchSeq === saveSequenceRef.current;
-          if (isLatestForTask) {
+          const hasDescPatch = "description" in patchedFields;
+          if (isLatestForTask()) {
             onTaskUpdateRef.current?.(previousConfirmed);
           }
           if (
-            isLatestDescForTask &&
-            syncedTaskIdRef.current === snapshotTask.id &&
+            hasDescPatch &&
+            isLatestDescForTask() &&
+            isViewingTask &&
             isMountedRef.current
           ) {
-            onDescriptionSaveStatusChangeRef.current?.("idle");
+            onDescriptionSaveStatusChangeRef.current?.("error");
           }
-          if (isStillViewingTask) {
+          if (isViewingTask && isLatestForTask() && isMountedRef.current) {
+            // Preserva o rascunho de descrição no editor quando o popover ainda está aberto
+            // para permitir retry real sem descartar o texto digitado, mantendo latestTaskRef
+            // alinhado ao estado confirmado pelo servidor.
+            const nonDescFields: Partial<Task> = { ...patchedFields };
+            delete nonDescFields.description;
+            const shouldKeepDescDraft = hasDescPatch && isLatestDescForTask();
             latestTaskRef.current = previousConfirmed;
-            if (isMountedRef.current) {
-              applyFieldsToLocalStateRef.current(previousConfirmed);
-              if ("checklist" in patchedFields && previousConfirmed.checklist) {
-                checklistRef.current = previousConfirmed.checklist;
-                applyFieldsToLocalStateRef.current(previousConfirmed, {
-                  checklist: previousConfirmed.checklist,
-                });
-              }
+            if (Object.keys(nonDescFields).length > 0) {
+              applyFieldsToLocalStateRef.current(
+                previousConfirmed,
+                nonDescFields,
+              );
+            } else if (!shouldKeepDescDraft) {
+              applyFieldsToLocalStateRef.current(
+                previousConfirmed,
+                patchedFields,
+              );
+            }
+            if ("checklist" in patchedFields && previousConfirmed.checklist) {
+              checklistRef.current = previousConfirmed.checklist;
+              applyFieldsToLocalStateRef.current(previousConfirmed, {
+                checklist: previousConfirmed.checklist,
+              });
             }
           }
         };
 
         try {
-          const res = await updateTask(snapshotTask.id, payload);
-          const isLatestForTask =
-            latestSeqByTaskIdRef.current.get(snapshotTask.id) === batchSeq;
-          const isStillViewingTask =
-            syncedTaskIdRef.current === snapshotTask.id &&
-            batchSeq === saveSequenceRef.current;
+          const res = await updateTask(
+            snapshotTask.id,
+            payload,
+            isTextOnlyUpdate ? { skipColumnSummaries: true } : undefined,
+          );
 
           if (!res.success) {
             rollbackToConfirmed(res.error);
@@ -205,9 +216,7 @@ export function useTaskOptimisticAutoSave({
               syncedTaskIdRef.current === snapshotTask.id
                 ? checklistRef.current
                 : (serverChecklist ?? snapshotTask.checklist);
-            const currentConfirmed = confirmedByTaskIdRef.current.get(
-              snapshotTask.id,
-            );
+            const currentConfirmed = getPreviousConfirmed();
             const liveTaskForLocation =
               syncedTaskIdRef.current === snapshotTask.id
                 ? latestTaskRef.current
@@ -251,7 +260,7 @@ export function useTaskOptimisticAutoSave({
                 preserveCompletionState: completionChangedExternally,
               },
             );
-            confirmedByTaskIdRef.current.set(snapshotTask.id, syncedTask);
+            setConfirmedTask(syncedTask);
             clearBoardStaleIfNoPendingMoves();
             const prevForBadge: Task =
               completionChangedExternally && currentConfirmed
@@ -270,17 +279,21 @@ export function useTaskOptimisticAutoSave({
             if (syncedTaskIdRef.current === snapshotTask.id) {
               confirmedTaskRef.current = syncedTask;
             }
-            if (isLatestForTask) {
+            if (isLatestForTask()) {
               onTaskUpdateRef.current?.(syncedTask);
             }
             if (
-              isLatestDescForTask &&
+              "description" in patchedFields &&
+              isLatestDescForTask() &&
               syncedTaskIdRef.current === snapshotTask.id &&
               isMountedRef.current
             ) {
-              onDescriptionSaveStatusChangeRef.current?.("saved");
+              onDescriptionSaveStatusChangeRef.current?.("idle");
             }
-            if (isStillViewingTask) {
+            if (
+              syncedTaskIdRef.current === snapshotTask.id &&
+              isLatestForTask()
+            ) {
               latestTaskRef.current = syncedTask;
               if (isMountedRef.current) {
                 applyFieldsToLocalStateRef.current(syncedTask, {
@@ -297,27 +310,29 @@ export function useTaskOptimisticAutoSave({
               }
             }
             if (typeof window !== "undefined") {
-              window.dispatchEvent(new Event("habitparty:tasks-changed"));
+              window.dispatchEvent(
+                new CustomEvent("habitparty:tasks-changed", {
+                  detail: isTextOnlyUpdate
+                    ? { skipNotificationsRefresh: true }
+                    : undefined,
+                }),
+              );
             }
           }
         } catch {
           rollbackToConfirmed();
-        } finally {
-          const activeBatches = inFlightBatchesByTaskIdRef.current.get(
-            snapshotTask.id,
-          );
-          if (activeBatches) {
-            activeBatches.delete(batchSeq);
-            if (activeBatches.size === 0) {
-              inFlightBatchesByTaskIdRef.current.delete(snapshotTask.id);
-            }
-          }
         }
-      })
-      .catch(() => {
-        // Garante que a fila de auto-save jamais fique envenenada por rejeições imprevistas
-      });
+      },
+    });
   }, [checklistRef]);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+      flushPendingBatch();
+    };
+  }, [flushPendingBatch]);
 
   useEffect(() => {
     if (!task) {
@@ -325,28 +340,23 @@ export function useTaskOptimisticAutoSave({
         onBeforeTaskSwitchRef.current?.();
       }
       flushPendingBatch();
-      saveSequenceRef.current += 1;
       syncedTaskIdRef.current = undefined;
       latestTaskRef.current = undefined;
       confirmedTaskRef.current = undefined;
       return;
     }
 
+    const globalState = getTaskAutoSaveState(task.id);
+
     if (syncedTaskIdRef.current === task.id) {
-      const prevConfirmed = confirmedTaskRef.current;
+      const prevConfirmed =
+        globalState.confirmedTask ?? confirmedTaskRef.current;
       const pending =
         pendingBatchRef.current?.task.id === task.id
           ? pendingBatchRef.current.fields
           : {};
-      const inFlightMap = inFlightBatchesByTaskIdRef.current.get(task.id);
-      const inFlightFields: Partial<Task> = {};
-      if (inFlightMap) {
-        for (const fields of inFlightMap.values()) {
-          Object.assign(inFlightFields, fields);
-        }
-      }
       const activeLocalFields: Partial<Task> = {
-        ...inFlightFields,
+        ...globalState.inFlightFields,
         ...pending,
       };
       const externalFields: Partial<Task> = {};
@@ -430,8 +440,7 @@ export function useTaskOptimisticAutoSave({
       }
 
       const hasPendingOrInFlight =
-        pendingBatchRef.current?.task.id === task.id ||
-        Boolean(inFlightMap && inFlightMap.size > 0);
+        pendingBatchRef.current?.task.id === task.id || globalState.hasInFlight;
 
       // Não sobrescreve o snapshot confirmado pelo servidor enquanto houver auto-save otimista pendente/em voo
       const columnChangedExternally = Boolean(
@@ -441,7 +450,6 @@ export function useTaskOptimisticAutoSave({
       );
       if (!hasPendingOrInFlight) {
         confirmedTaskRef.current = task;
-        confirmedByTaskIdRef.current.set(task.id, task);
       } else if (
         prevConfirmed &&
         (externalFields.completed !== undefined || columnChangedExternally)
@@ -469,7 +477,7 @@ export function useTaskOptimisticAutoSave({
             : {}),
         };
         confirmedTaskRef.current = patchedConfirmed;
-        confirmedByTaskIdRef.current.set(task.id, patchedConfirmed);
+        patchTaskAutoSaveConfirmed(task.id, () => patchedConfirmed);
       }
       latestTaskRef.current = {
         ...task,
@@ -499,11 +507,9 @@ export function useTaskOptimisticAutoSave({
       onBeforeTaskSwitchRef.current?.();
     }
     flushPendingBatch();
-    saveSequenceRef.current += 1;
     syncedTaskIdRef.current = task.id;
     latestTaskRef.current = task;
-    confirmedTaskRef.current = task;
-    confirmedByTaskIdRef.current.set(task.id, task);
+    confirmedTaskRef.current = globalState.confirmedTask ?? task;
 
     applyFieldsToLocalState(task);
     onNewTaskSelected?.(task);
@@ -542,7 +548,7 @@ export function useTaskOptimisticAutoSave({
           }
         : updatedTask;
       confirmedTaskRef.current = nextConfirmed;
-      confirmedByTaskIdRef.current.set(updatedTask.id, nextConfirmed);
+      patchTaskAutoSaveConfirmed(updatedTask.id, () => nextConfirmed);
       if (pendingBatchRef.current?.task.id === updatedTask.id) {
         pendingBatchRef.current = {
           ...pendingBatchRef.current,
@@ -560,7 +566,7 @@ export function useTaskOptimisticAutoSave({
   );
 
   const saveTaskField = useCallback(
-    (fields: Partial<Task>) => {
+    (fields: Partial<Task>, options?: { immediate?: boolean }) => {
       const baseTask = latestTaskRef.current ?? task ?? undefined;
       if (!baseTask || baseTask.id.startsWith("temp-")) return;
 
@@ -583,12 +589,11 @@ export function useTaskOptimisticAutoSave({
       };
 
       latestTaskRef.current = updated;
-      saveSequenceRef.current += 1;
-      const nextSeq = saveSequenceRef.current;
-      latestSeqByTaskIdRef.current.set(updated.id, nextSeq);
+      const nextSeq = nextTaskAutoSaveSeq();
 
+      const globalState = getTaskAutoSaveState(updated.id);
       const previousConfirmedForTask =
-        confirmedByTaskIdRef.current.get(updated.id) ??
+        globalState.confirmedTask ??
         (confirmedTaskRef.current?.id === updated.id
           ? confirmedTaskRef.current
           : baseTask);
@@ -602,9 +607,6 @@ export function useTaskOptimisticAutoSave({
         ...(existingPending?.fields ?? {}),
         ...fields,
       };
-      if ("description" in nextBatchFields) {
-        latestDescSeqByTaskIdRef.current.set(updated.id, nextSeq);
-      }
 
       pendingBatchRef.current = {
         task: updated,
@@ -619,6 +621,11 @@ export function useTaskOptimisticAutoSave({
       }
 
       onTaskUpdate?.(updated);
+
+      if (options?.immediate) {
+        flushPendingBatch();
+        return;
+      }
 
       if (flushScheduledRef.current) return;
       flushScheduledRef.current = true;
@@ -639,7 +646,7 @@ export function useTaskOptimisticAutoSave({
     (updatedTask: Task, options?: { markConfirmed?: boolean }) => {
       latestTaskRef.current = updatedTask;
       if (options?.markConfirmed) {
-        confirmedByTaskIdRef.current.set(updatedTask.id, updatedTask);
+        patchTaskAutoSaveConfirmed(updatedTask.id, () => updatedTask);
         if (syncedTaskIdRef.current === updatedTask.id) {
           confirmedTaskRef.current = updatedTask;
         }
@@ -648,18 +655,20 @@ export function useTaskOptimisticAutoSave({
     [],
   );
 
-  const hasPendingSaves = useCallback(() => {
-    if (pendingBatchRef.current) return true;
-    for (const batches of inFlightBatchesByTaskIdRef.current.values()) {
-      if (batches.size > 0) return true;
+  const hasPendingSaves = useCallback((taskId?: string) => {
+    if (pendingBatchRef.current) {
+      if (!taskId || pendingBatchRef.current.task.id === taskId) {
+        return true;
+      }
     }
-    return false;
+    return hasPendingTaskAutoSaves(taskId);
   }, []);
 
   return {
     getCurrentTask,
     setLatestTaskDraft,
     saveTaskField,
+    flushPendingSavesNow: flushPendingBatch,
     syncChecklistIntoTask,
     hasPendingSaves,
   };

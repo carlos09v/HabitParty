@@ -208,15 +208,15 @@ export const FocusCard = memo(function FocusCard(props: FocusCardProps) {
       className={cn(
         "app-card group relative flex items-center justify-between rounded-xl transition-[border-color,background-color,opacity,transform] duration-150 select-none p-3.5 sm:p-4 gap-3 focus-within:ring-2 focus-within:ring-focus-ring/45",
         isSelected
-          ? "bg-primary/8 dark:bg-primary/15 border-primary/65 dark:border-primary-light/60 colorful:bg-primary/14 colorful:dark:bg-primary/22 colorful:shadow-sm"
+          ? "border-primary dark:border-primary-light/65 ring-1 ring-primary/20 dark:ring-primary-light/25"
           : isActiveTarget
             ? isGamified
-              ? "border-amber-500/55 dark:border-gold/50 bg-amber-500/6 dark:bg-gold/7 colorful:shadow-sm"
-              : "border-sky-600/55 dark:border-info/50 bg-sky-500/6 dark:bg-info/7 colorful:shadow-sm"
+              ? "border-primary/60 dark:border-gold/50"
+              : "border-info/60 dark:border-info/50"
             : isStagedTarget
-              ? "border-neutral-500/80 dark:border-white/24 bg-card-hover/65 dark:bg-surface/75 colorful:border-primary/40 colorful:dark:border-primary-light/35"
+              ? "border-neutral-500/80 dark:border-white/24 colorful:border-primary/40 colorful:dark:border-primary-light/35"
               : isLocked
-                ? "bg-surface/65 dark:bg-surface/40 border-neutral-700/75 dark:border-white/10 opacity-90 hover:opacity-100 hover:border-amber-500/45 dark:hover:border-gold/40"
+                ? "border-neutral-700/75 dark:border-white/10 hover:border-amber-500/45 dark:hover:border-gold/40"
                 : "hover:bg-card-hover dark:hover:bg-surface/80 hover:border-neutral-500/80 dark:hover:border-white/20 colorful:hover:border-primary/45 colorful:dark:hover:border-primary-light/40",
         isDragging &&
           "transition-none! opacity-80 border-primary/60 dark:border-primary-light/60 shadow-xl z-50 will-change-transform",
@@ -256,8 +256,8 @@ export const FocusCard = memo(function FocusCard(props: FocusCardProps) {
               "rounded-lg flex items-center justify-center shrink-0 border transition-colors size-10",
               isActiveTarget
                 ? isGamified
-                  ? "bg-amber-500/12 border-amber-500/45 text-gold-ink dark:bg-gold/15 dark:border-gold/45 dark:text-gold"
-                  : "bg-sky-500/12 border-sky-600/45 text-sky-700 dark:bg-info/15 dark:border-info/45 dark:text-info"
+                  ? "bg-primary/10 border-primary/35 text-primary dark:bg-gold/15 dark:border-gold/45 dark:text-gold"
+                  : "bg-info/10 border-info/35 text-info dark:bg-info/15 dark:border-info/45 dark:text-info"
                 : isSelected
                   ? "bg-primary/15 border-primary/45 text-primary dark:text-primary-light"
                   : isLocked
@@ -299,15 +299,15 @@ export const FocusCard = memo(function FocusCard(props: FocusCardProps) {
                   className={cn(
                     "inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-label-g font-semibold shrink-0",
                     isGamified
-                      ? "bg-amber-500/12 border-amber-500/40 text-gold-ink dark:bg-gold/15 dark:border-gold/40 dark:text-gold"
-                      : "bg-sky-500/12 border-sky-600/40 text-sky-700 dark:bg-info/15 dark:border-info/40 dark:text-info",
+                      ? "bg-primary/10 border-primary/35 text-primary dark:bg-gold/15 dark:border-gold/40 dark:text-gold"
+                      : "bg-info/10 border-info/35 text-info dark:bg-info/15 dark:border-info/40 dark:text-info",
                   )}
                 >
                   <span
                     aria-hidden="true"
                     className={cn(
                       "size-1.5 rounded-full",
-                      isGamified ? "bg-amber-500 dark:bg-gold" : "bg-info",
+                      isGamified ? "bg-primary dark:bg-gold" : "bg-info",
                       isTimerRunning && "motion-safe:animate-pulse",
                     )}
                   />
@@ -538,11 +538,11 @@ export const FocusCard = memo(function FocusCard(props: FocusCardProps) {
             className={cn(
               "flex items-center justify-center rounded-lg border transition-colors cursor-pointer min-w-9 min-h-9 pointer-coarse:min-w-10 pointer-coarse:min-h-10 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
               isActiveTarget && isTimerRunning
-                ? "bg-gold-warm hover:bg-gold-warm-hover active:bg-gold-warm-pressed text-on-gold border-transparent"
+                ? "bg-primary hover:bg-primary-dark text-on-primary border-transparent"
                 : isActiveTarget
                   ? isGamified
-                    ? "bg-amber-500/15 border-amber-500/50 text-gold-ink hover:bg-gold-warm hover:text-on-gold dark:bg-gold/15 dark:border-gold/45 dark:text-gold"
-                    : "bg-info/15 border-info/50 text-sky-700 dark:text-info hover:bg-info hover:text-white"
+                    ? "bg-primary/10 border-primary/40 text-primary hover:bg-primary hover:text-on-primary dark:bg-gold/15 dark:border-gold/45 dark:text-gold dark:hover:bg-gold/25"
+                    : "bg-info/12 border-info/45 text-info hover:bg-info hover:text-white"
                   : "bg-surface hover:bg-surface-hover dark:bg-white/6 dark:hover:bg-white/12 border-neutral-600/80 dark:border-white/18 text-neutral-200 hover:text-neutral-50",
             )}
           >

@@ -8,12 +8,17 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.inOrder;
 
 import java.util.Optional;
 import java.util.UUID;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.mockito.InOrder;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.SimpleTransactionStatus;
 
 import com.habitparty.application.ports.PasswordHasherPort;
 import com.habitparty.application.ports.RefreshTokenRepository;
@@ -78,5 +83,30 @@ class SignInUseCaseTest {
     assertEquals("E-mail ou senha incorretos.", ex.getMessage());
     verify(tokenPort, never()).generateToken(any());
     verify(refreshTokenRepository, never()).save(any());
+  }
+
+  @Test
+  @DisplayName("Deve validar senha fora da transação e emitir sessão em transação atômica com lock do usuário")
+  void signInIssuesSessionInsideTransactionWithUserLock() {
+    User user = UserTestBuilder.aUser().withId(UUID.randomUUID()).withEmail("hero@habitparty.com").build();
+    PlatformTransactionManager txManager = mock(PlatformTransactionManager.class);
+    SimpleTransactionStatus status = new SimpleTransactionStatus();
+    when(txManager.getTransaction(any(TransactionDefinition.class))).thenReturn(status);
+    when(userRepository.findByEmail("hero@habitparty.com")).thenReturn(Optional.of(user));
+    when(userRepository.findByIdForUpdate(user.getId())).thenReturn(Optional.of(user));
+    when(passwordHasher.matches("Secret#123", user.getPassword())).thenReturn(true);
+    when(tokenPort.generateToken(user)).thenReturn("jwt-tx");
+    when(refreshTokenRepository.save(any(RefreshToken.class))).thenAnswer(inv -> inv.getArgument(0));
+
+    useCase.setTransactionManager(txManager);
+    AuthTokens tokens = useCase.execute("hero@habitparty.com", "Secret#123");
+
+    assertEquals("jwt-tx", tokens.accessToken());
+    InOrder order = inOrder(passwordHasher, txManager, userRepository, refreshTokenRepository);
+    order.verify(passwordHasher).matches("Secret#123", user.getPassword());
+    order.verify(txManager).getTransaction(any(TransactionDefinition.class));
+    order.verify(userRepository).findByIdForUpdate(user.getId());
+    order.verify(refreshTokenRepository).save(any(RefreshToken.class));
+    order.verify(txManager).commit(status);
   }
 }

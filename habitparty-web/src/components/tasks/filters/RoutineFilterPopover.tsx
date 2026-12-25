@@ -120,7 +120,7 @@ export function RoutineFilterPopover({
         type="button"
         onClick={toggleFilterPopover}
         aria-expanded={showFilterPopover}
-        aria-controls={popoverId}
+        aria-controls={showFilterPopover ? popoverId : undefined}
         className={cn(
           "flex items-center gap-1.5 rounded-lg border font-medium transition-colors duration-150 cursor-pointer select-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring px-3 py-2 pointer-coarse:min-h-10 text-body-s",
           activeFiltersCount > 0

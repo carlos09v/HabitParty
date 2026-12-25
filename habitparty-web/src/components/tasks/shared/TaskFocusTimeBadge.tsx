@@ -172,7 +172,7 @@ export const TaskFocusTimeBadge = memo(function TaskFocusTimeBadge({
               : "text-info font-semibold"
             : "text-neutral-300",
           onClick &&
-            "cursor-pointer hover:text-neutral-50 hover:bg-neutral-50/8 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring pointer-coarse:min-h-7 pointer-coarse:px-1.5",
+            "min-h-6 cursor-pointer hover:text-neutral-50 hover:bg-neutral-50/8 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring pointer-coarse:min-h-9 pointer-coarse:px-2",
         )
       : cn(
           "rounded-md border text-tiny",
@@ -183,8 +183,8 @@ export const TaskFocusTimeBadge = memo(function TaskFocusTimeBadge({
             : "gap-1 px-1.5 py-0.5",
           focusState === "running"
             ? isGamified
-              ? "text-gold-ink bg-amber-500/15 border-amber-500/45 dark:text-gold dark:bg-gold/15 dark:border-gold/50 motion-safe:animate-pulse font-semibold"
-              : "text-info bg-info/15 border-info/45 motion-safe:animate-pulse font-semibold"
+              ? "text-primary bg-primary/12 border-primary/45 dark:text-gold dark:bg-gold/15 dark:border-gold/50 font-semibold"
+              : "text-info bg-info/15 border-info/45 font-semibold"
             : focusState !== "none" || hasTodayOnDaily
               ? isGamified
                 ? "text-gold-ink bg-amber-500/10 border-amber-500/35 dark:text-gold/95 dark:bg-gold/10 dark:border-gold/35 font-semibold"
@@ -192,8 +192,8 @@ export const TaskFocusTimeBadge = memo(function TaskFocusTimeBadge({
               : "text-neutral-300 bg-surface border-neutral-700/75 dark:bg-white/5 dark:border-white/12",
           onClick &&
             (isGamified
-              ? "cursor-pointer hover:border-amber-500/60 dark:hover:border-gold/60 hover:bg-amber-500/15 dark:hover:bg-gold/15 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring pointer-coarse:min-h-7 pointer-coarse:px-2"
-              : "cursor-pointer hover:border-info/60 hover:bg-info/15 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring pointer-coarse:min-h-7 pointer-coarse:px-2"),
+              ? "min-h-6 cursor-pointer hover:border-primary/60 dark:hover:border-gold/60 hover:bg-primary/15 dark:hover:bg-gold/15 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring pointer-coarse:min-h-9 pointer-coarse:px-2"
+              : "min-h-6 cursor-pointer hover:border-info/60 hover:bg-info/15 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring pointer-coarse:min-h-9 pointer-coarse:px-2"),
         ),
   );
 

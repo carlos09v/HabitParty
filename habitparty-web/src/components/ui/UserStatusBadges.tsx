@@ -115,7 +115,7 @@ export function UserVerifiedBadge({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-label-m font-semibold whitespace-nowrap shrink-0 border",
+        "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-label-g font-semibold whitespace-nowrap shrink-0 border",
         isVerified
           ? "bg-success-500/12 text-success-400 border-success-500/35"
           : "bg-amber-500/12 text-gold-ink dark:text-amber-300 border-amber-500/35",

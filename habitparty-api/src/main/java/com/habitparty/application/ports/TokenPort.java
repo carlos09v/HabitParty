@@ -14,4 +14,9 @@ public interface TokenPort {
 
   String generateToken(User user);
   Optional<TokenPayload> validateToken(String token);
+
+  /**
+   * Revoga imediatamente um access token específico (por {@code jti}), sem invalidar outros dispositivos.
+   */
+  default void revokeToken(String token) {}
 }

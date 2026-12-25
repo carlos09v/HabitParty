@@ -294,7 +294,7 @@ export function ArtifactsGallery({
                     "app-card rounded-2xl p-4 flex flex-col justify-between gap-3 transition-colors",
                     artifact.unlocked
                       ? theme.cardBorder
-                      : "border-neutral-700/75 dark:border-white/[0.08] bg-surface/40 dark:bg-white/[0.02]",
+                      : "border-neutral-700/75 dark:border-white/[0.08]",
                   )}
                 >
                   <div className="flex items-start justify-between gap-2.5">
@@ -329,7 +329,7 @@ export function ArtifactsGallery({
                         </span>
                       </div>
 
-                      <span className="inline-flex items-center gap-1 text-tiny font-medium text-neutral-300 text-right break-words">
+                      <span className="inline-flex items-center gap-1 text-label-g font-medium text-neutral-300 text-right wrap-break-word">
                         {!artifact.unlocked && (
                           <Lock size={10} aria-hidden="true" />
                         )}
@@ -341,7 +341,7 @@ export function ArtifactsGallery({
                   <div className="flex-1 flex flex-col gap-1 min-w-0">
                     <h3
                       className={cn(
-                        "text-body-s font-bold break-words",
+                        "text-body-s font-bold wrap-break-word",
                         artifact.unlocked
                           ? "text-neutral-50"
                           : "text-neutral-300",

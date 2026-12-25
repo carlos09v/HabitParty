@@ -44,8 +44,8 @@ export function ColumnFocusBadge({
           variant === "compact"
             ? "px-1 py-0.5 text-tiny shrink-0"
             : variant === "list"
-              ? "px-1.5 py-0.5 text-label-m shrink-0"
-              : "px-1.5 py-0.5 text-label-m max-w-full min-w-0",
+              ? "px-1.5 py-0.5 text-tiny shrink-0"
+              : "px-1.5 py-0.5 text-tiny max-w-full min-w-0",
           className,
         )}
       >
@@ -77,8 +77,8 @@ export function ColumnFocusBadge({
         variant === "compact"
           ? "px-1 py-0.5 text-tiny max-w-[96px]"
           : variant === "list"
-            ? "px-1.5 py-0.5 text-label-m shrink max-w-[96px] sm:max-w-[140px]"
-            : "px-1.5 py-0.5 text-label-m max-w-full",
+            ? "px-1.5 py-0.5 text-tiny shrink max-w-[96px] sm:max-w-[140px]"
+            : "px-1.5 py-0.5 text-tiny max-w-full",
         className,
       )}
     >

@@ -95,7 +95,12 @@ export function TierInspectorCard({
 
       {status === "current" ? (
         progress.isMaxLevel ? (
-          <p className="text-xs text-gold-ink dark:text-gold font-semibold leading-relaxed">
+          <p
+            className={cn(
+              "text-xs font-semibold leading-relaxed",
+              isGamified ? "text-gold-ink dark:text-gold" : "text-info",
+            )}
+          >
             {t("inspector.topReachedDesc")}
           </p>
         ) : (
@@ -107,7 +112,12 @@ export function TierInspectorCard({
               >
                 {t("inspector.tierProgressLabel")}
               </span>
-              <span className="font-mono font-semibold text-gold-ink dark:text-gold tabular-nums">
+              <span
+                className={cn(
+                  "font-mono font-semibold tabular-nums",
+                  isGamified ? "text-gold-ink dark:text-gold" : "text-info",
+                )}
+              >
                 {progress.percent}%
               </span>
             </div>
@@ -138,7 +148,14 @@ export function TierInspectorCard({
           {t("inspector.alreadyReachedDesc")}
         </p>
       ) : (
-        <div className="flex items-center justify-between gap-2 rounded-xl border border-amber-500/35 dark:border-gold/35 bg-amber-500/[0.08] px-3 py-2.5">
+        <div
+          className={cn(
+            "flex items-center justify-between gap-2 rounded-xl border bg-surface/55 dark:bg-white/[0.025] px-3 py-2.5",
+            isGamified
+              ? "border-amber-500/35 dark:border-gold/35"
+              : "border-info/35 dark:border-info/35",
+          )}
+        >
           <span className="text-xs font-semibold text-neutral-200 truncate">
             {t("inspector.targetUnlockLabel", {
               title: tierView.localizedTitle,

@@ -146,7 +146,8 @@ export function TaskBasicFields({
             htmlFor="taskTitle"
             className="text-body-s text-neutral-300 font-medium"
           >
-            {t("titleLabel")} <span className="text-gold">*</span>
+            {t("titleLabel")}{" "}
+            <span className="text-gold-ink dark:text-gold">*</span>
           </label>
           <span
             className={cn(
@@ -168,7 +169,7 @@ export function TaskBasicFields({
             setName(e.target.value.slice(0, TASK_TITLE_MAX_LENGTH))
           }
           placeholder={t("titlePlaceholder")}
-          className="w-full bg-card border border-neutral-600/85 hover:border-neutral-500 rounded-lg px-3 py-2 text-neutral-50 placeholder:text-neutral-400 focus:outline-hidden focus:border-primary focus:ring-2 focus:ring-primary/25 dark:bg-surface/55 dark:border-white/18 dark:hover:border-white/30 dark:focus:border-gold dark:focus:ring-2 dark:focus:ring-gold/35 transition-colors text-body-s"
+          className="w-full bg-card border border-neutral-600/85 hover:border-neutral-500 rounded-lg px-3 py-2 text-neutral-50 placeholder:text-neutral-400 focus:outline-hidden focus:border-primary focus:ring-2 focus:ring-primary/25 dark:bg-surface/55 dark:border-white/18 dark:hover:border-white/30 dark:focus:border-gold dark:focus:ring-2 dark:focus:ring-gold/35 transition-colors text-base sm:text-body-s"
           required
           maxLength={TASK_TITLE_MAX_LENGTH}
           disabled={isPending}

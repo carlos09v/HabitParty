@@ -143,7 +143,9 @@ export function ChecklistItemRow({
             onBlur={onConfirmEdit}
             className={cn(
               "w-full bg-card border border-primary/60 rounded text-neutral-50 focus:outline-hidden focus:border-primary focus:ring-1 focus:ring-primary/25 dark:bg-surface/80 dark:border-gold/60 dark:focus:border-gold dark:focus:ring-gold/30 min-w-0",
-              isModal ? "px-2 py-0.5 text-body-s" : "px-1.5 py-0.5 text-xs",
+              isModal
+                ? "px-2 py-0.5 text-base sm:text-body-s"
+                : "px-1.5 py-0.5 text-base sm:text-xs",
               editingText.length >=
                 CHECKLIST_ITEM_MAX_LENGTH *
                   TASK_DESCRIPTION_COUNTER_THRESHOLD && "pr-11",
@@ -162,15 +164,19 @@ export function ChecklistItemRow({
             onClick={onToggle}
             disabled={disabled}
             className={cn(
-              "w-4 h-4 rounded border flex items-center justify-center transition-colors cursor-pointer shrink-0",
+              "relative w-4 h-4 rounded border flex items-center justify-center transition-colors cursor-pointer shrink-0 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring after:absolute after:-inset-1.5 pointer-coarse:after:-inset-2.5 after:content-['']",
               item.isCompleted
-                ? "bg-gold-warm border-gold-warm text-on-gold"
-                : "border-neutral-500/75 bg-card hover:border-primary dark:border-white/28 dark:bg-surface/60 dark:hover:border-gold",
+                ? "bg-emerald-600 border-emerald-600 text-white dark:bg-emerald-500 dark:border-emerald-500 dark:text-neutral-950"
+                : "border-neutral-500/75 bg-card hover:border-primary dark:border-white/28 dark:bg-surface/60 dark:hover:border-primary-light",
             )}
             aria-label={labels.toggleAria}
           >
             {item.isCompleted && (
-              <Check size={11} className="stroke-3 text-on-gold" />
+              <Check
+                size={11}
+                className="stroke-3 text-current"
+                aria-hidden="true"
+              />
             )}
           </button>
           <span
@@ -187,17 +193,19 @@ export function ChecklistItemRow({
           type="button"
           onClick={onToggle}
           disabled={disabled}
-          className="flex items-center gap-2 min-w-0 flex-1 text-left cursor-pointer group/toggle focus:outline-hidden"
+          className="flex items-center gap-2 min-h-6 pointer-coarse:min-h-9 min-w-0 flex-1 text-left cursor-pointer group/toggle rounded focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
         >
           <span
             className={cn(
               "w-3.5 h-3.5 rounded border flex items-center justify-center transition-colors shrink-0",
               item.isCompleted
-                ? "bg-gold-warm border-gold-warm text-on-gold"
-                : "border-neutral-500/75 bg-card group-hover/toggle:border-primary dark:border-white/28 dark:bg-surface/60 dark:group-hover/toggle:border-gold",
+                ? "bg-emerald-600 border-emerald-600 text-white dark:bg-emerald-500 dark:border-emerald-500 dark:text-neutral-950"
+                : "border-neutral-500/75 bg-card group-hover/toggle:border-primary dark:border-white/28 dark:bg-surface/60 dark:group-hover/toggle:border-primary-light",
             )}
           >
-            {item.isCompleted && <Check size={9} className="stroke-3" />}
+            {item.isCompleted && (
+              <Check size={9} className="stroke-3" aria-hidden="true" />
+            )}
           </span>
           <span
             className={cn(
@@ -217,7 +225,7 @@ export function ChecklistItemRow({
             className={cn(
               "flex items-center gap-0.5 shrink-0",
               !isModal &&
-                "sm:opacity-0 sm:group-hover/item:opacity-100 focus-within:opacity-100 transition-opacity",
+                "[@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/item:opacity-100 focus-within:opacity-100 transition-opacity",
             )}
           >
             <button
@@ -228,7 +236,7 @@ export function ChecklistItemRow({
               }}
               disabled={disabled}
               className={cn(
-                "inline-flex items-center justify-center min-h-6 min-w-6 rounded text-neutral-400 hover:text-neutral-50 hover:bg-surface-hover dark:hover:bg-white/[0.06] transition-colors cursor-pointer disabled:opacity-50 shrink-0 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
+                "inline-flex items-center justify-center min-h-6 min-w-6 pointer-coarse:min-h-9 pointer-coarse:min-w-9 rounded text-neutral-400 hover:text-neutral-50 hover:bg-surface-hover dark:hover:bg-white/[0.06] transition-colors cursor-pointer disabled:opacity-50 shrink-0 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
                 isModal ? "p-1" : "p-0.5",
               )}
               aria-label={labels.editAria}
@@ -244,7 +252,7 @@ export function ChecklistItemRow({
               }}
               disabled={disabled}
               className={cn(
-                "inline-flex items-center justify-center min-h-6 min-w-6 rounded text-neutral-400 hover:text-danger-500 dark:hover:text-rose-400 hover:bg-danger-500/10 transition-colors cursor-pointer disabled:opacity-50 shrink-0 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
+                "inline-flex items-center justify-center min-h-6 min-w-6 pointer-coarse:min-h-9 pointer-coarse:min-w-9 rounded text-neutral-400 hover:text-danger-500 dark:hover:text-rose-400 hover:bg-danger-500/10 transition-colors cursor-pointer disabled:opacity-50 shrink-0 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
                 isModal ? "p-1" : "p-0.5",
               )}
               aria-label={labels.deleteAria}

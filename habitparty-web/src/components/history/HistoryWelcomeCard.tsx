@@ -145,7 +145,14 @@ export function HistoryWelcomeCard({
             {isGamified ? "XP" : "pts"}
           </span>
           {formattedFocusDuration ? (
-            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 metric-value text-xs text-gold-ink dark:text-gold">
+            <span
+              className={cn(
+                "inline-flex items-center gap-1.5 px-3 py-1.5 metric-value text-xs",
+                isGamified
+                  ? "text-gold-ink dark:text-gold"
+                  : "text-info dark:text-sky-300",
+              )}
+            >
               <Timer size={13} aria-hidden="true" className="shrink-0" />
               {formattedFocusDuration}
             </span>
@@ -232,7 +239,7 @@ export function HistoryWelcomeCard({
           label: t("focusTimeLabel"),
           value: formattedFocusDuration,
           icon: Timer,
-          variant: "gold",
+          variant: isGamified ? "gold" : "info",
           hint: t("focusTimeHint", { count: summary.totalCount }),
         }
       : {

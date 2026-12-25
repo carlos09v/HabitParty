@@ -116,7 +116,7 @@ export function TimezoneSettings({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="app-card rounded-xl p-4 flex flex-col gap-1.5">
+      <div className="rounded-xl border border-neutral-700/75 dark:border-white/[0.09] bg-surface/55 dark:bg-white/[0.025] p-4 flex flex-col gap-1.5">
         <div className="flex items-center gap-2.5 flex-wrap">
           <Globe
             size={16}

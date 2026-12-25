@@ -8,8 +8,8 @@ import {
   Footprints,
   type LucideIcon,
   Shield,
-  Sparkles,
   Sprout,
+  Star,
   Target,
   Zap,
 } from "lucide-react";
@@ -159,7 +159,7 @@ export const AVATAR_PRESETS: readonly AvatarPresetOption[] = [
     id: "vip_cosmic",
     unlockType: "PREMIUM",
     minXp: 0,
-    icon: Sparkles,
+    icon: Star,
     shapeKind: "sparkles",
     cssGradient: "from-purple-600 via-fuchsia-600 to-amber-500",
     canvasColors: ["#9333EA", "#D97706"],

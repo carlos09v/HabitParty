@@ -471,8 +471,7 @@ export function RewardFormModal({
                 ? t("createDescription")
                 : t("createDescriptionProductivity")
         }
-        maxWidth="max-w-3xl"
-        className="sm:p-5"
+        size="lg"
         preventClose={isPending}
       >
         <form

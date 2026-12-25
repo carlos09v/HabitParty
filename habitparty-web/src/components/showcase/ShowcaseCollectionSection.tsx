@@ -181,7 +181,7 @@ export function ShowcaseCollectionSection({
               onMouseEnter={tab.onPreload}
               onFocus={tab.onPreload}
               className={cn(
-                "inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-body-s whitespace-nowrap shrink-0 transition-colors cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring forced-colors:outline-2 forced-colors:outline-solid forced-colors:outline-[Highlight]",
+                "inline-flex items-center gap-2 min-h-6 pointer-coarse:min-h-10 px-3.5 py-2 rounded-md text-xs sm:text-body-s whitespace-nowrap shrink-0 transition-colors cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring forced-colors:outline-2 forced-colors:outline-solid forced-colors:outline-[Highlight]",
                 isSelected ? APP_SEGMENT_ACTIVE : APP_SEGMENT_INACTIVE,
               )}
             >
@@ -198,7 +198,14 @@ export function ShowcaseCollectionSection({
                 {tab.countText}
               </span>
               {tab.unseenCount > 0 && (
-                <span className="px-1.5 py-0.5 rounded-full text-tiny font-semibold bg-emerald-500/15 text-success-300 dark:text-emerald-300 border border-emerald-500/35">
+                <span
+                  className={cn(
+                    "px-1.5 py-0.5 rounded-full text-tiny font-semibold border",
+                    isSelected
+                      ? "bg-white/20 text-on-primary border-white/25"
+                      : "bg-emerald-500/15 text-success-300 dark:text-emerald-300 border-emerald-500/35",
+                  )}
+                >
                   {t("newBadge", { count: tab.unseenCount })}
                 </span>
               )}

@@ -169,7 +169,7 @@ export function InventoryPastItemsView({
                 aria-pressed={active}
                 onClick={() => onStatusFilterChange(pill.id)}
                 className={cn(
-                  "px-2.5 py-1 pointer-coarse:min-h-9 rounded-lg text-xs font-mono tabular-nums transition-colors cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
+                  "px-2.5 py-1 pointer-coarse:min-h-9 rounded-md text-xs tabular-nums transition-colors cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
                   active ? APP_SEGMENT_ACTIVE : APP_SEGMENT_INACTIVE,
                 )}
               >

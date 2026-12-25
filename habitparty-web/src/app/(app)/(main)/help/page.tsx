@@ -52,7 +52,7 @@ async function HelpStaticContent({ locale }: { locale: AppLocale }) {
             <h1 className="display-heading text-2xl sm:text-headline-s font-bold text-neutral-50 tracking-[-0.02em]">
               {t("title")}
             </h1>
-            <p className="editorial-prose text-body-s sm:text-body-m text-neutral-300 mt-1.5 leading-relaxed">
+            <p className="editorial-prose max-w-[68ch] text-body-s sm:text-body-m text-neutral-300 mt-1.5 leading-relaxed">
               {t("subtitle")}
             </p>
           </div>

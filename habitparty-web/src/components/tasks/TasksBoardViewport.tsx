@@ -57,7 +57,7 @@ function RoutineColumnDragOverlay({
   return (
     <div
       className={cn(
-        "rounded-2xl border border-primary/60 dark:border-gold/65 bg-card dark:bg-surface shadow-xl p-3.5 flex flex-col gap-2.5 select-none pointer-events-none",
+        "rounded-2xl border border-primary/65 dark:border-primary-light/65 bg-card dark:bg-surface shadow-xl p-3.5 flex flex-col gap-2.5 select-none pointer-events-none",
         widthClass,
       )}
     >

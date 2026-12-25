@@ -172,7 +172,7 @@ export function TaskDetailsChecklist({
                 }}
                 placeholder={t("newItemPlaceholder")}
                 className={cn(
-                  "w-full min-w-0 bg-card border border-neutral-600/85 rounded-md px-2 py-1 text-xs text-neutral-50 placeholder:text-neutral-400 focus:outline-hidden focus:border-primary focus:ring-2 focus:ring-primary/25 dark:bg-surface/55 dark:border-white/18 dark:focus:border-gold dark:focus:ring-2 dark:focus:ring-gold/35",
+                  "w-full min-w-0 bg-card border border-neutral-600/85 rounded-md px-2 py-1 text-base sm:text-xs text-neutral-50 placeholder:text-neutral-400 focus:outline-hidden focus:border-primary focus:ring-2 focus:ring-primary/25 dark:bg-surface/55 dark:border-white/18 dark:focus:border-gold dark:focus:ring-2 dark:focus:ring-gold/35",
                   newItemText.length >=
                     CHECKLIST_ITEM_MAX_LENGTH *
                       TASK_DESCRIPTION_COUNTER_THRESHOLD && "pr-11",
@@ -192,7 +192,7 @@ export function TaskDetailsChecklist({
                   newItemInputRef.current?.focus();
                 });
               }}
-              className="px-2.5 py-1 rounded-md bg-primary text-on-primary font-semibold text-tiny hover:bg-primary-dark transition-colors cursor-pointer shrink-0 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+              className="min-h-6 pointer-coarse:min-h-9 px-2.5 py-1 rounded-md bg-primary text-on-primary font-semibold text-label-g hover:bg-primary-dark transition-colors cursor-pointer shrink-0 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
             >
               {t("okButton")}
             </button>
@@ -200,7 +200,7 @@ export function TaskDetailsChecklist({
               type="button"
               onClick={onCancelAddItem}
               aria-label={t("cancelButtonAria")}
-              className="inline-flex items-center justify-center min-h-6 min-w-6 p-1 text-neutral-400 hover:text-neutral-50 cursor-pointer shrink-0 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring rounded"
+              className="inline-flex items-center justify-center min-h-6 min-w-6 pointer-coarse:min-h-9 pointer-coarse:min-w-9 p-1 text-neutral-400 hover:text-neutral-50 cursor-pointer shrink-0 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring rounded"
             >
               <X size={12} aria-hidden="true" />
             </button>
@@ -209,9 +209,9 @@ export function TaskDetailsChecklist({
           <button
             type="button"
             onClick={onStartAddItem}
-            className="flex items-center gap-1 text-tiny text-neutral-300 hover:text-neutral-50 transition-colors font-medium cursor-pointer py-0.5 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring rounded"
+            className="flex items-center gap-1 min-h-6 pointer-coarse:min-h-9 text-label-g text-neutral-300 hover:text-neutral-50 transition-colors font-medium cursor-pointer py-0.5 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring rounded"
           >
-            <Plus size={12} />
+            <Plus size={12} aria-hidden="true" />
             <span>{t("addItemButton")}</span>
           </button>
         )}

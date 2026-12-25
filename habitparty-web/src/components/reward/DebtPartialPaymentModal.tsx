@@ -235,7 +235,7 @@ export function DebtPartialPaymentModal({
         if (!isSubmitting) onClose();
       }}
       preventClose={isSubmitting}
-      maxWidth="max-w-md"
+      size="md"
       borderColor="border-rose-500/40"
       headerIcon={<Receipt size={20} aria-hidden="true" />}
       headerIconVariant="plain"
@@ -532,12 +532,15 @@ export function DebtPartialPaymentModal({
         )}
 
         {/* Rodapé */}
-        <div className="flex items-center justify-end gap-2 pt-1">
+        <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-end gap-2 pt-3.5 border-t border-neutral-700/75 dark:border-white/10">
           <button
             type="button"
             onClick={onClose}
             disabled={isSubmitting}
-            className={cn(APP_ACTION_SECONDARY, "px-3.5 py-2")}
+            className={cn(
+              APP_ACTION_SECONDARY,
+              "w-full sm:w-auto justify-center px-4 py-2",
+            )}
           >
             {t("cancelButton")}
           </button>
@@ -547,7 +550,7 @@ export function DebtPartialPaymentModal({
             disabled={!isAmountValid || isSubmitting}
             aria-busy={isSubmitting}
             className={cn(
-              "inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold transition-colors cursor-pointer font-mono tabular-nums",
+              "w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold transition-colors cursor-pointer font-mono tabular-nums",
               simulation?.fullyPaid
                 ? "bg-emerald-700 hover:bg-emerald-800 text-white border border-emerald-600"
                 : "bg-rose-700 hover:bg-rose-800 text-white border border-rose-600",

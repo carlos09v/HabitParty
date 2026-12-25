@@ -283,14 +283,14 @@ export function ProfilePreviewCardModal({
       description={t("modalSubtitle")}
       headerIcon={<Share2 size={18} aria-hidden="true" />}
       headerIconVariant="plain"
-      maxWidth="max-w-4xl"
+      size="xl"
     >
       <div className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <fieldset
             className={cn(
               APP_SEGMENT_CONTAINER,
-              "m-0 max-w-full overflow-x-auto horizontal-scroll-fade p-1 rounded-xl gap-1",
+              "m-0 max-w-full overflow-x-auto horizontal-scroll-fade p-1 gap-1",
             )}
           >
             <legend className="sr-only">{t("modeGroupAria")}</legend>
@@ -299,7 +299,7 @@ export function ProfilePreviewCardModal({
               aria-pressed={mode === "profile"}
               onClick={() => setMode("profile")}
               className={cn(
-                "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs whitespace-nowrap shrink-0 transition-colors cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
+                "inline-flex items-center gap-1.5 min-h-7 pointer-coarse:min-h-10 px-3 py-1.5 rounded-md text-xs whitespace-nowrap shrink-0 transition-colors cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
                 mode === "profile" ? APP_SEGMENT_ACTIVE : APP_SEGMENT_INACTIVE,
               )}
             >
@@ -313,7 +313,7 @@ export function ProfilePreviewCardModal({
                 aria-pressed={mode === "retrospective"}
                 onClick={() => setMode("retrospective")}
                 className={cn(
-                  "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs whitespace-nowrap shrink-0 transition-colors cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
+                  "inline-flex items-center gap-1.5 min-h-7 pointer-coarse:min-h-10 px-3 py-1.5 rounded-md text-xs whitespace-nowrap shrink-0 transition-colors cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
                   mode === "retrospective"
                     ? APP_SEGMENT_ACTIVE
                     : APP_SEGMENT_INACTIVE,
@@ -330,7 +330,7 @@ export function ProfilePreviewCardModal({
           <fieldset
             className={cn(
               APP_SEGMENT_CONTAINER,
-              "m-0 max-w-full overflow-x-auto horizontal-scroll-fade p-1 rounded-xl gap-1",
+              "m-0 max-w-full overflow-x-auto horizontal-scroll-fade p-1 gap-1",
             )}
           >
             <legend className="sr-only">{t("themeGroupAria")}</legend>
@@ -339,7 +339,7 @@ export function ProfilePreviewCardModal({
               onClick={() => setCardTheme("dark")}
               aria-pressed={cardTheme === "dark"}
               className={cn(
-                "inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs whitespace-nowrap shrink-0 transition-colors cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
+                "inline-flex items-center gap-1.5 min-h-7 pointer-coarse:min-h-10 px-2.5 py-1.5 rounded-md text-xs whitespace-nowrap shrink-0 transition-colors cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
                 cardTheme === "dark"
                   ? APP_SEGMENT_ACTIVE
                   : APP_SEGMENT_INACTIVE,
@@ -353,7 +353,7 @@ export function ProfilePreviewCardModal({
               onClick={() => setCardTheme("light")}
               aria-pressed={cardTheme === "light"}
               className={cn(
-                "inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs whitespace-nowrap shrink-0 transition-colors cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
+                "inline-flex items-center gap-1.5 min-h-7 pointer-coarse:min-h-10 px-2.5 py-1.5 rounded-md text-xs whitespace-nowrap shrink-0 transition-colors cursor-pointer outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
                 cardTheme === "light"
                   ? APP_SEGMENT_ACTIVE
                   : APP_SEGMENT_INACTIVE,
@@ -366,7 +366,7 @@ export function ProfilePreviewCardModal({
         </div>
 
         {user.friendCode && (
-          <label className="inline-flex items-center gap-2.5 text-xs font-medium text-neutral-200 cursor-pointer select-none w-fit">
+          <label className="inline-flex items-center gap-2.5 min-h-6 pointer-coarse:min-h-10 text-xs font-medium text-neutral-200 cursor-pointer select-none w-fit">
             <input
               type="checkbox"
               checked={includeFriendCode}
@@ -400,7 +400,7 @@ export function ProfilePreviewCardModal({
               <button
                 type="button"
                 onClick={() => setRenderAttempt((n) => n + 1)}
-                className={APP_ACTION_PRIMARY}
+                className={APP_ACTION_SECONDARY}
               >
                 <RotateCw size={13} aria-hidden="true" />
                 <span>{t("retryPreview")}</span>

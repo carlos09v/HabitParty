@@ -5,7 +5,7 @@ import { type ReactNode, Suspense } from "react";
 import {
   ACCESS_COOKIE_NAME,
   ONBOARDING_PENDING_COOKIE_NAME,
-  readJwtExpirationMs,
+  readJwtExpiresInMs,
 } from "@/api/jwtUtils";
 import { isUnauthorizedApiError } from "@/api/server";
 import { EmailVerificationBanner } from "@/components/auth/EmailVerificationBanner";
@@ -46,7 +46,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   const cookieWorkspaceId = cookieStore.get("activeWorkspaceId")?.value;
   const hasOnboardingPendingCookie =
     cookieStore.get(ONBOARDING_PENDING_COOKIE_NAME)?.value === "1";
-  const sessionExpiresAt = readJwtExpirationMs(
+  const sessionExpiresInMs = readJwtExpiresInMs(
     cookieStore.get(ACCESS_COOKIE_NAME)?.value,
   );
 
@@ -180,7 +180,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
         className="relative h-dvh flex flex-col lg:flex-row overflow-hidden"
       >
         <Suspense fallback={null}>
-          <SessionKeepAlive initialExpiresAt={sessionExpiresAt} />
+          <SessionKeepAlive initialExpiresInMs={sessionExpiresInMs} />
           <PaymentFeedbackListener />
           <AchievementUnlockListener />
           <FocusPipHost />

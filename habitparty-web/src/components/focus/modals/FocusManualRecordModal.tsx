@@ -126,7 +126,7 @@ function FocusManualRecordModalContent({
       <BaseModal
         isOpen={isOpen}
         onClose={onClose}
-        maxWidth="max-w-3xl"
+        size="lg"
         preventClose={
           form.isSubmitting ||
           Boolean(pendingPartialReversal) ||
@@ -152,7 +152,7 @@ function FocusManualRecordModalContent({
         <form
           noValidate
           onSubmit={form.handleSubmit}
-          className="flex flex-col gap-4 mt-1"
+          className="flex flex-col gap-4"
         >
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-stretch">
             <FocusManualTargetFields

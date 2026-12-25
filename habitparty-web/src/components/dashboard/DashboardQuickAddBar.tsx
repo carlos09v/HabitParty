@@ -231,7 +231,7 @@ export function DashboardQuickAddBar({
         handleSubmit();
       }}
       aria-label={t("formAria")}
-      className="app-card flex flex-wrap items-center gap-2 rounded-xl px-3 py-2 transition-colors focus-within:border-neutral-500 dark:focus-within:border-white/25"
+      className="app-card flex flex-wrap items-center gap-2 rounded-xl px-3 py-2 transition-colors focus-within:border-focus-ring focus-within:ring-2 focus-within:ring-focus-ring"
     >
       {/* Input de captura rápida */}
       <div className="flex items-center gap-2 flex-1 min-w-[200px]">
@@ -258,7 +258,7 @@ export function DashboardQuickAddBar({
           }}
           placeholder={placeholder}
           aria-label={t("inputAria")}
-          className="w-full min-w-0 bg-transparent text-xs sm:text-sm font-medium text-neutral-100 placeholder:text-neutral-400 outline-hidden"
+          className="w-full min-w-0 bg-transparent text-base sm:text-sm font-medium text-neutral-100 placeholder:text-neutral-400 outline-hidden"
         />
         {title.length === 0 && (
           <kbd
@@ -288,7 +288,7 @@ export function DashboardQuickAddBar({
                   inputRef.current?.focus();
                 }}
                 className={cn(
-                  "inline-flex items-center gap-1 px-2 py-1 pointer-coarse:min-h-9 rounded-md text-tiny font-semibold transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
+                  "inline-flex items-center gap-1 min-h-6 px-2 py-1 pointer-coarse:min-h-9 rounded-md text-label-g font-semibold transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
                   isActive ? APP_SEGMENT_ACTIVE : APP_SEGMENT_INACTIVE,
                 )}
               >
@@ -313,7 +313,7 @@ export function DashboardQuickAddBar({
                 : t("dueDateInactiveTitle")
             }
             className={cn(
-              "inline-flex items-center gap-1 px-2 py-1 pointer-coarse:min-h-10 rounded-lg border text-tiny font-semibold transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
+              "inline-flex items-center gap-1 min-h-6 px-2 py-1 pointer-coarse:min-h-10 rounded-lg border text-label-g font-semibold transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
               scheduleForContext
                 ? "bg-primary/12 border-primary/45 text-primary dark:bg-primary/25 dark:border-primary-light/45 dark:text-neutral-50"
                 : "bg-surface border-neutral-700/75 text-neutral-400 hover:text-neutral-200 dark:bg-white/4 dark:border-white/9",
@@ -342,7 +342,7 @@ export function DashboardQuickAddBar({
             }}
             className="max-w-39"
             dropdownClassName="w-52"
-            triggerClassName="text-tiny font-semibold pointer-coarse:min-h-10 bg-surface dark:bg-white/4 border-neutral-700/75 dark:border-white/9 text-neutral-200"
+            triggerClassName="text-label-g font-semibold pointer-coarse:min-h-10 bg-surface dark:bg-white/4 border-neutral-700/75 dark:border-white/9 text-neutral-200"
           />
         )}
 

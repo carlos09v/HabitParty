@@ -53,7 +53,7 @@ const RouletteTrackCard = memo(function RouletteTrackCard({
       className={cn(
         "w-[132px] h-[138px] rounded-xl border flex flex-col items-center justify-between p-2.5 transition-colors duration-200 shrink-0 relative overflow-hidden",
         isSelectedWinningCard
-          ? "bg-amber-500/8 border-amber-500 ring-2 ring-amber-500/25 dark:bg-gold/10 dark:border-gold dark:ring-gold/35"
+          ? "app-card border-amber-500 ring-2 ring-amber-500/20 dark:border-gold dark:ring-gold/30"
           : "app-card",
       )}
     >
@@ -242,10 +242,11 @@ export function MysteryBoxRouletteModal({
       isOpen={isOpen}
       onClose={onClose}
       ariaLabelledBy={titleId}
-      maxWidth="max-w-2xl"
+      size="lg"
       preventClose={isCloseBlocked}
       showCloseButton={!isCloseBlocked}
-      className="relative flex flex-col items-center gap-5 overflow-hidden"
+      className="relative overflow-hidden"
+      bodyClassName="flex flex-col items-center gap-5"
     >
       {/* Anúncio acessível para leitores de tela ao revelar o prêmio */}
       <output aria-live="polite" className="sr-only">
@@ -379,7 +380,7 @@ export function MysteryBoxRouletteModal({
               return (
                 <li
                   key={prize.key}
-                  className="app-card flex items-center justify-between gap-3 px-3 py-2 rounded-lg border"
+                  className="flex items-center justify-between gap-3 px-3 py-2 rounded-lg bg-surface/65 dark:bg-white/[0.03] border border-neutral-700/75 dark:border-white/10"
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
                     <span className="size-8 rounded-lg bg-amber-500/12 border border-amber-500/30 dark:bg-gold/12 dark:border-gold/30 text-gold-ink dark:text-gold flex items-center justify-center shrink-0">

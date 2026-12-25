@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUpRight, Crown, Lock, Plus } from "lucide-react";
+import { ArrowRight, Crown, Lock, Plus } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
@@ -168,7 +168,7 @@ export const DashboardListSummary = memo(function DashboardListSummary({
                 className={APP_META_TEXT}
               >
                 <Crown size={12} className="shrink-0" aria-hidden="true" />
-                <span className="truncate">
+                <span className="truncate font-mono tabular-nums">
                   {isGamified
                     ? t("storedInBackpackBadgeGamified", {
                         count: surplusCount,
@@ -190,7 +190,7 @@ export const DashboardListSummary = memo(function DashboardListSummary({
               className={APP_ACTION_GHOST}
             >
               <span>{t("viewBoard")}</span>
-              <ArrowUpRight size={13} aria-hidden="true" />
+              <ArrowRight size={13} aria-hidden="true" />
             </Link>
 
             {isReadOnly ? (

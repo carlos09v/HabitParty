@@ -158,7 +158,7 @@ export function EconomyWeeklyChart({
                   id={tooltipId}
                   role="tooltip"
                   className={cn(
-                    "tooltip-dark absolute bottom-full mb-2 px-2.5 py-1.5 rounded-lg border border-white/15 text-neutral-100 shadow-xl pointer-events-none whitespace-nowrap z-30 flex flex-col gap-0.5 text-tiny",
+                    "tooltip-dark absolute bottom-full mb-2 px-2.5 py-1.5 rounded-lg border border-white/15 text-neutral-100 shadow-xl pointer-events-none whitespace-nowrap z-30 flex flex-col gap-0.5 text-label-g",
                     tooltipPositionClass,
                   )}
                 >
@@ -219,9 +219,9 @@ export function EconomyWeeklyChart({
                 aria-describedby={isHovered ? tooltipId : undefined}
               >
                 {/* Par de Barras Verticais Lado a Lado: Ganhos (Ouro no Aventura / Ciano no Essencial) e Gastos (Rose) */}
-                <div className="w-full flex items-end justify-center gap-1 h-full">
+                <span className="w-full flex items-end justify-center gap-1 h-full">
                   {/* Barra de Ganhos */}
-                  <div
+                  <span
                     className={cn(
                       "w-2 sm:w-2.5 rounded-t transition-colors duration-150",
                       earnedHeight === 0
@@ -238,7 +238,7 @@ export function EconomyWeeklyChart({
                   />
 
                   {/* Barra de Gastos */}
-                  <div
+                  <span
                     className={cn(
                       "w-2 sm:w-2.5 rounded-t transition-colors duration-150",
                       spentHeight === 0
@@ -253,7 +253,7 @@ export function EconomyWeeklyChart({
                         : undefined
                     }
                   />
-                </div>
+                </span>
 
                 <span
                   className={cn(

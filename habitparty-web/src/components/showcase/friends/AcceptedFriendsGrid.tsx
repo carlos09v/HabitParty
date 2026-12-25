@@ -1,6 +1,6 @@
 "use client";
 
-import { Ban, ExternalLink, Search, UserMinus, Users, X } from "lucide-react";
+import { ArrowRight, Ban, Search, UserMinus, Users, X } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
@@ -102,7 +102,7 @@ export function AcceptedFriendsGrid({
           {t("filterFriendsEmpty")}
         </p>
       ) : (
-        <ul className="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <ul className="grid grid-cols-1 xl:grid-cols-2 gap-3">
           {filteredFriends.map((conn) => {
             const isItemBusy =
               isTargetPending(conn.friendshipId) ||
@@ -122,8 +122,8 @@ export function AcceptedFriendsGrid({
                     aria-label={t("viewProfileAria", { name: targetName })}
                     className={APP_ACTION_SECONDARY}
                   >
-                    <ExternalLink size={12} aria-hidden="true" />
                     <span>{t("viewProfileBtn")}</span>
+                    <ArrowRight size={12} aria-hidden="true" />
                   </Link>
                   <button
                     type="button"
@@ -144,7 +144,7 @@ export function AcceptedFriendsGrid({
                     onClick={() => onBlockUser(conn.user)}
                     aria-label={t("blockUserAria", { name: targetName })}
                     title={t("blockUserAria", { name: targetName })}
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-danger-500/35 bg-danger-500/10 hover:bg-danger-500/18 text-danger-500 dark:text-rose-300 transition-colors cursor-pointer disabled:opacity-55 outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+                    className="inline-flex items-center justify-center min-w-8 min-h-8 pointer-coarse:min-w-10 pointer-coarse:min-h-10 gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-danger-500/35 bg-danger-500/10 hover:bg-danger-500/18 text-danger-500 dark:text-rose-300 transition-colors cursor-pointer disabled:opacity-55 outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
                   >
                     <Ban size={12} aria-hidden="true" />
                   </button>

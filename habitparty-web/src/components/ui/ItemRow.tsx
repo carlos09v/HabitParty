@@ -167,6 +167,7 @@ function ItemRowContent({
     packageMessageKey,
     categoryMessageKey,
     packageBadgeColor,
+    packageBorderClass,
     packageIconTheme,
     isFocusNavigate,
   } = visuals;
@@ -226,15 +227,16 @@ function ItemRowContent({
         "app-card relative rounded-xl border transition-colors duration-150 group overflow-hidden",
         inUse
           ? isGamified
-            ? "border-amber-500/45 dark:border-gold/40"
-            : "border-sky-600/45 dark:border-info/40"
+            ? "border-primary/50 dark:border-gold/45"
+            : "border-info/50 dark:border-info/45"
           : isDebtCategory
             ? "border-rose-500/40 dark:border-rose-400/35 hover:border-rose-500/60 dark:hover:border-rose-400/55"
             : hasGoalVariant || isGoal
               ? isGamified
-                ? "border-amber-500/45 dark:border-gold/40 hover:border-amber-500/65 dark:hover:border-gold/60"
+                ? "border-primary/45 dark:border-gold/40 hover:border-primary/65 dark:hover:border-gold/60"
                 : "border-primary/40 dark:border-primary-light/35 hover:border-primary/60 dark:hover:border-primary-light/55"
-              : "hover:bg-card-hover dark:hover:bg-surface/80 hover:border-neutral-500/80 dark:hover:border-white/20",
+              : packageBorderClass ||
+                "hover:bg-card-hover dark:hover:bg-surface/80 hover:border-neutral-500/80 dark:hover:border-white/20",
         "flex flex-col gap-2.5 p-3 sm:p-3.5 @4xl:py-2.5",
         CATALOG_ROW_GRID_CLASS,
         onDoubleClick && "cursor-pointer",

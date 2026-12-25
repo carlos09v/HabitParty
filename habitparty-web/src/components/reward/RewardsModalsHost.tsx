@@ -414,7 +414,7 @@ export function RewardsModalsHost({
           description={t("quickLinks.templatesModalDescription")}
           headerIcon={<LayoutTemplate size={18} />}
           headerIconVariant="plain"
-          maxWidth="max-w-md"
+          size="sm"
         >
           <div className="flex flex-col gap-2 pt-1">
             {starterTemplates.map((tpl) => {

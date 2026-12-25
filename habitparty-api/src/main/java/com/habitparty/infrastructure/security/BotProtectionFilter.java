@@ -181,6 +181,7 @@ public class BotProtectionFilter extends OncePerRequestFilter {
       case "/auth/reset-password" -> new RatePolicy("reset-pwd", PASSWORD_RESET_MAX_REQUESTS, PASSWORD_RESET_WINDOW_SECONDS, false);
       case "/auth/verify-email" -> new RatePolicy("verify-email", VERIFY_EMAIL_MAX_REQUESTS, VERIFY_EMAIL_WINDOW_SECONDS, false);
       case "/auth/refresh" -> new RatePolicy("refresh", REFRESH_MAX_REQUESTS, REFRESH_WINDOW_SECONDS, false);
+      case "/auth/logout" -> new RatePolicy("logout", REFRESH_MAX_REQUESTS, REFRESH_WINDOW_SECONDS, false);
       default -> null;
     };
   }

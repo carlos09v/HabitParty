@@ -59,7 +59,7 @@ export async function PartyWidget({
           {pendingCount > 0 && (
             <Link
               href="/profile?tab=friends"
-              className="inline-flex items-center gap-1 font-mono text-label-g font-semibold text-primary dark:text-primary-light hover:underline underline-offset-2 rounded-md focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+              className="inline-flex items-center gap-1 min-h-6 pointer-coarse:min-h-9 font-mono text-label-g font-semibold tabular-nums text-primary dark:text-primary-light hover:underline underline-offset-2 rounded-md focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
             >
               <span
                 aria-hidden="true"
@@ -70,7 +70,7 @@ export async function PartyWidget({
           )}
           <Link
             href="/profile?tab=friends"
-            className="group/net inline-flex items-center gap-1 text-label-g font-semibold text-neutral-400 hover:text-neutral-100 transition-colors rounded-md focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+            className="group/net inline-flex items-center gap-1 min-h-6 pointer-coarse:min-h-9 text-label-g font-semibold text-neutral-400 hover:text-neutral-100 transition-colors rounded-md focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
           >
             <span>{t("viewNetwork")}</span>
             <ArrowRight
@@ -101,7 +101,7 @@ export async function PartyWidget({
         </Link>
       ) : (
         <div className="flex flex-col gap-1.5">
-          <div className="flex items-center justify-between text-label-g text-neutral-400">
+          <div className="flex items-center justify-between text-label-g text-neutral-400 tabular-nums">
             <span>
               {t("friendsCount", {
                 count: overview?.friendsCount ?? visibleFriends.length,
@@ -136,7 +136,7 @@ export async function PartyWidget({
                         <span className="text-xs font-semibold text-neutral-100 group-hover:text-neutral-50 transition-colors truncate">
                           {displayName}
                         </span>
-                        <span className="text-tiny text-neutral-400 truncate">
+                        <span className="text-label-g text-neutral-400 truncate">
                           @{friend.username}
                         </span>
                       </div>

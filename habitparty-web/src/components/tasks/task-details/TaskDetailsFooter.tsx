@@ -136,8 +136,8 @@ export function TaskDetailsFooter({
               aria-label={t("moreOptionsTitle")}
               aria-haspopup="menu"
               aria-expanded={isMenuOpen}
-              aria-controls={menuId}
-              className="w-9 h-9 sm:w-7 sm:h-7 flex items-center justify-center rounded-lg text-neutral-400 hover:text-neutral-50 hover:bg-neutral-50/[0.06] transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+              aria-controls={isMenuOpen ? menuId : undefined}
+              className="w-9 h-9 sm:w-7 sm:h-7 pointer-coarse:min-w-9 pointer-coarse:min-h-9 flex items-center justify-center rounded-lg text-neutral-400 hover:text-neutral-50 hover:bg-neutral-50/[0.06] transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
             >
               <MoreHorizontal size={15} aria-hidden="true" />
             </button>
@@ -171,7 +171,7 @@ export function TaskDetailsFooter({
                         closeMenu();
                         onDuplicateTask();
                       }}
-                      className="w-full flex items-center gap-2 px-3 py-1.5 text-xs text-neutral-200 hover:text-neutral-50 hover:bg-neutral-50/[0.06] transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-hidden focus-visible:bg-neutral-50/[0.08] focus-visible:text-neutral-50"
+                      className="w-full min-h-7 pointer-coarse:min-h-9 flex items-center gap-2 px-3 py-1.5 text-xs text-neutral-200 hover:text-neutral-50 hover:bg-neutral-50/[0.06] transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring focus-visible:bg-neutral-50/[0.08] focus-visible:text-neutral-50"
                     >
                       {isDuplicating ? (
                         <Loader2
@@ -192,7 +192,7 @@ export function TaskDetailsFooter({
                       closeMenu();
                       onDeleteTask();
                     }}
-                    className="w-full flex items-center gap-2 px-3 py-1.5 text-xs text-danger-500 hover:bg-danger-500/10 cursor-pointer focus-visible:outline-hidden focus-visible:bg-danger-500/15"
+                    className="w-full min-h-7 pointer-coarse:min-h-9 flex items-center gap-2 px-3 py-1.5 text-xs text-danger-500 hover:bg-danger-500/10 cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring focus-visible:bg-danger-500/15"
                   >
                     <Trash2 size={12} aria-hidden="true" />
                     <span>{t("deleteTask")}</span>

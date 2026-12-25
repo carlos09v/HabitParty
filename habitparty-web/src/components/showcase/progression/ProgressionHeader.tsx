@@ -29,14 +29,14 @@ export function ProgressionHeader({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="min-w-0">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-lg bg-amber-500/12 dark:bg-gold/12 border border-amber-500/35 dark:border-gold/35 flex items-center justify-center text-gold-ink dark:text-gold shrink-0">
+            <div className="w-9 h-9 rounded-lg bg-surface dark:bg-white/[0.05] border border-neutral-700/75 dark:border-white/10 flex items-center justify-center text-neutral-300 shrink-0">
               <Mountain size={18} aria-hidden="true" />
             </div>
             <h2 className="text-subtitle-s font-bold tracking-[-0.01em] text-neutral-50">
               {t(isGamified ? "titleGamified" : "titleEssential")}
             </h2>
           </div>
-          <p className="editorial-prose text-xs sm:text-body-s text-neutral-300 mt-1.5">
+          <p className="editorial-prose max-w-[68ch] text-xs sm:text-body-s text-neutral-300 mt-1.5">
             {t(isGamified ? "subtitleGamified" : "subtitleEssential")}
           </p>
         </div>

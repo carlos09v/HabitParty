@@ -280,7 +280,7 @@ export function RoutineBoard({
               >
                 <ColumnIcon size={13} className="shrink-0" aria-hidden="true" />
                 <span className="max-w-30 truncate">{column.title}</span>
-                <span className="font-mono text-label-g font-semibold opacity-80 tabular-nums">
+                <span className="font-mono text-label-g font-semibold tabular-nums">
                   {count}
                 </span>
               </button>

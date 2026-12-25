@@ -566,7 +566,8 @@
     },
     "descriptionSave": {
       "saving": "Salvando...",
-      "saved": "Salvo",
+      "saveError": "Erro ao salvar",
+      "retrySave": "Tentar novamente",
       "expand": "Expandir descrição",
       "collapse": "Recolher descrição",
       "linkButton": "Inserir ou editar link",

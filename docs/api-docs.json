@@ -3,7 +3,7 @@
   "info": {
     "title": "HabitParty API",
     "description": "Documentação completa da API do HabitParty",
-    "version": "v1.4.9"
+    "version": "v1.4.27"
   },
   "servers": [
     {

@@ -3,9 +3,14 @@ package com.habitparty.adapters.in.web;
 import java.util.UUID;
 
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 
 import com.habitparty.adapters.in.web.api.AuthApi;
+import com.habitparty.infrastructure.security.AuthenticatedUser;
 import com.habitparty.adapters.in.web.dtos.request.ForgotPasswordRequestDTO;
 import com.habitparty.adapters.in.web.dtos.request.GoogleSignInRequestDTO;
 import com.habitparty.adapters.in.web.dtos.request.RefreshTokenRequestDTO;
@@ -50,9 +55,32 @@ public class AuthController implements AuthApi {
     }
 
     @Override
-    public ResponseEntity<Void> logout(RefreshTokenRequestDTO dto, UUID userId) {
-        logoutUseCase.execute(dto.refreshToken(), userId);
+    public ResponseEntity<Void> logout(RefreshTokenRequestDTO dto) {
+        UUID authenticatedUserId = resolveAuthenticatedUserId();
+        String bearerToken = authenticatedUserId != null ? resolveCurrentBearerToken() : null;
+        logoutUseCase.execute(dto.refreshToken(), authenticatedUserId, bearerToken);
         return ResponseEntity.noContent().build();
+    }
+
+    private UUID resolveAuthenticatedUserId() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication != null
+                && authentication.isAuthenticated()
+                && authentication.getPrincipal() instanceof AuthenticatedUser authenticatedUser) {
+            return authenticatedUser.id();
+        }
+        return null;
+    }
+
+    private String resolveCurrentBearerToken() {
+        if (RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes attrs) {
+            String authHeader = attrs.getRequest().getHeader("Authorization");
+            if (authHeader != null && authHeader.startsWith("Bearer ")) {
+                String token = authHeader.substring(7).trim();
+                return token.isEmpty() ? null : token;
+            }
+        }
+        return null;
     }
 
     @Override

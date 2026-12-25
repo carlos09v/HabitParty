@@ -57,7 +57,7 @@ export function Pagination({
   );
 
   const disabledNavBtnClass = cn(
-    "rounded-lg border border-neutral-700 dark:border-white/10 bg-surface/50 text-neutral-400 opacity-50 cursor-not-allowed flex items-center justify-center pointer-coarse:min-w-10 pointer-coarse:min-h-10",
+    "rounded-lg border border-neutral-700 dark:border-white/10 bg-surface/50 text-neutral-400 cursor-not-allowed flex items-center justify-center pointer-coarse:min-w-10 pointer-coarse:min-h-10",
     isCompact
       ? "min-w-8 h-8 p-1.5 sm:min-w-7 sm:h-7 sm:p-1"
       : "min-w-9 h-9 p-2 sm:min-w-8 sm:h-8 sm:p-1.5",
@@ -74,7 +74,7 @@ export function Pagination({
     >
       {/* Contagem de itens */}
       <span
-        className="text-xs text-neutral-400 text-center sm:text-left"
+        className="text-xs text-neutral-400 tabular-nums text-center sm:text-left"
         aria-live="polite"
       >
         {t.rich("showingRange", {

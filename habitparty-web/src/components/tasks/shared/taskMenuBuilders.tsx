@@ -379,7 +379,7 @@ export function buildColumnContextMenuItems(options: {
                   currentWidth === "compact" ? (
                     <Check
                       size={14}
-                      className="text-gold-ink dark:text-gold shrink-0"
+                      className="text-primary dark:text-primary-light shrink-0"
                     />
                   ) : (
                     <Minimize2
@@ -396,7 +396,7 @@ export function buildColumnContextMenuItems(options: {
                   currentWidth === "normal" ? (
                     <Check
                       size={14}
-                      className="text-gold-ink dark:text-gold shrink-0"
+                      className="text-primary dark:text-primary-light shrink-0"
                     />
                   ) : (
                     <Columns3 size={14} className="text-neutral-400 shrink-0" />
@@ -410,7 +410,7 @@ export function buildColumnContextMenuItems(options: {
                   currentWidth === "wide" ? (
                     <Check
                       size={14}
-                      className="text-gold-ink dark:text-gold shrink-0"
+                      className="text-primary dark:text-primary-light shrink-0"
                     />
                   ) : (
                     <Maximize2

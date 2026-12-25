@@ -13,6 +13,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useId, useState } from "react";
 import { toast } from "sonner";
 import { recoverGlobalStreakAction } from "@/actions/userActions";
+import { APP_ACTION_SECONDARY } from "@/components/ui/appActionStyles";
 import { BaseModal } from "@/components/ui/BaseModal";
 import { CoinIcon } from "@/components/ui/CoinIcon";
 import { useExperienceMode } from "@/hooks/useExperienceMode";
@@ -122,10 +123,10 @@ export function StreakRecoveryModal({
       isOpen={isOpen}
       onClose={onClose}
       preventClose={isSubmitting}
-      maxWidth="max-w-md"
-      borderColor="border-amber-500/45 dark:border-gold/45"
+      size="sm"
+      headerIconVariant="plain"
       headerIcon={<ShieldCheck size={20} aria-hidden="true" />}
-      headerIconClassName="bg-amber-500/15 dark:bg-gold/15 border border-amber-500/35 dark:border-gold/35 text-gold-ink dark:text-gold"
+      headerIconClassName="text-gold-ink dark:text-gold"
       title={t("modalTitle")}
       description={
         isHydrated
@@ -133,9 +134,9 @@ export function StreakRecoveryModal({
           : t("modalSubtitleToday")
       }
     >
-      <div className="flex flex-col gap-4 mt-2">
+      <div className="flex flex-col gap-4">
         {/* Comparativo Visual da Ofensiva */}
-        <div className="rounded-xl border border-gold-warm/30 dark:border-gold/30 bg-gold-warm/6 dark:bg-gold/7 p-3.5 flex flex-col gap-2.5">
+        <div className="rounded-xl border border-neutral-700/75 dark:border-white/10 bg-surface/55 dark:bg-white/[0.025] p-3.5 flex flex-col gap-2.5">
           <div className="flex items-center justify-between gap-2 text-xs font-semibold text-neutral-300">
             <span className="inline-flex items-center gap-1.5 text-gold-ink dark:text-gold font-bold">
               <Flame size={14} aria-hidden="true" />
@@ -149,21 +150,23 @@ export function StreakRecoveryModal({
             )}
           </div>
 
-          <div className="flex items-center justify-center gap-3 py-1">
-            <div className="flex flex-col items-center px-3 py-1.5 rounded-lg bg-surface/80 dark:bg-white/4 border border-neutral-700/70 dark:border-white/9 min-w-24">
+          <div className="grid grid-cols-[1fr_auto_1fr] items-center rounded-lg border border-neutral-700/70 dark:border-white/9 overflow-hidden">
+            <div className="flex flex-col items-center px-3 py-2">
               <span className="metric-label">{t("lostStreakLabel")}</span>
               <span className="metric-value text-base text-neutral-200 mt-1">
                 {t("daysCount", { count: recoverableStreak })}
               </span>
             </div>
 
-            <ArrowRight
-              size={16}
-              className="text-gold-ink dark:text-gold shrink-0"
-              aria-hidden="true"
-            />
+            <div className="px-2">
+              <ArrowRight
+                size={16}
+                className="text-neutral-400 shrink-0"
+                aria-hidden="true"
+              />
+            </div>
 
-            <div className="flex flex-col items-center px-3 py-1.5 rounded-lg bg-success-500/8 border border-success-500/35 min-w-24">
+            <div className="flex flex-col items-center px-3 py-2 border-l border-neutral-700/70 dark:border-white/9">
               <span className="text-label-g font-medium text-success-300 dark:text-success-400">
                 {t("restoredStreakLabel")}
               </span>
@@ -249,7 +252,7 @@ export function StreakRecoveryModal({
         )}
 
         {/* Nota de transparência do cooldown */}
-        <div className="flex items-start gap-2 text-tiny text-neutral-400 leading-snug px-0.5">
+        <div className="flex items-start gap-2 text-label-g text-neutral-400 leading-snug px-0.5">
           <Info size={13} className="shrink-0 mt-0.5" aria-hidden="true" />
           <span>{t("cooldownNote", { days: cooldownDays })}</span>
         </div>
@@ -262,7 +265,10 @@ export function StreakRecoveryModal({
             autoFocus={!hasEnoughCoins}
             onClick={onClose}
             disabled={isSubmitting}
-            className="w-full sm:w-auto min-h-9 px-4 py-2 rounded-lg text-xs font-semibold text-neutral-300 hover:bg-neutral-50/6 transition-colors cursor-pointer disabled:opacity-50 text-center focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+            className={cn(
+              APP_ACTION_SECONDARY,
+              "w-full sm:w-auto min-h-9 justify-center px-4 py-2 text-xs",
+            )}
           >
             {t("cancelButton")}
           </button>
@@ -279,7 +285,7 @@ export function StreakRecoveryModal({
               "w-full sm:w-auto min-h-9 inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
               hasEnoughCoins && !isSubmitting
                 ? "bg-gold-warm hover:bg-gold-warm-hover active:bg-gold-warm-pressed text-on-gold cursor-pointer"
-                : "bg-neutral-700 text-neutral-300 dark:bg-white/10 dark:text-neutral-300 cursor-not-allowed opacity-85",
+                : "bg-neutral-700 text-neutral-300 dark:bg-white/10 dark:text-neutral-300 cursor-not-allowed",
             )}
           >
             {isSubmitting ? (

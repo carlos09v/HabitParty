@@ -396,7 +396,7 @@ export function TaskFocusEffortMeter({
       {contextualNotice && (
         <output
           className={cn(
-            "block text-label-m leading-snug",
+            "block text-label-g leading-snug",
             progress.zone === "max_cap"
               ? "text-success-300 dark:text-emerald-300/95"
               : progress.zone === "soft_cap"
@@ -411,7 +411,7 @@ export function TaskFocusEffortMeter({
       {pendingUpgradeNotice && (
         <div
           className={cn(
-            "flex items-start gap-1.5 text-label-m leading-snug",
+            "flex items-start gap-1.5 text-label-g leading-snug",
             isGamified ? "text-gold-ink dark:text-gold/95" : "text-info",
           )}
         >

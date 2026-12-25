@@ -249,191 +249,199 @@ export function CreateBoardColumnModal({
       headerIconVariant="plain"
       title={isEditing ? t("editTitle") : t("createTitle")}
       description={isEditing ? t("editDescription") : t("createDescription")}
-      maxWidth="max-w-md"
+      size="lg"
       preventClose={isPending}
     >
-      <form onSubmit={handleSubmit} className="flex flex-col gap-5">
-        {/* Nome da Coluna e Ícone Integrados */}
-        <div className="flex flex-col gap-1.5">
-          <div className="flex items-center justify-between">
-            <label
-              htmlFor="columnName"
-              className="text-body-s text-neutral-300 font-medium"
-            >
-              {t("nameLabel")} <span className="text-gold">*</span>
-            </label>
-            <span
-              className={cn(
-                "font-mono text-tiny tabular-nums transition-colors",
-                name.length >= MAX_COLUMN_NAME_LENGTH
-                  ? "text-gold-ink dark:text-gold font-semibold"
-                  : "text-neutral-400",
-              )}
-            >
-              {name.length}/{MAX_COLUMN_NAME_LENGTH}
-            </span>
-          </div>
-          <div className="flex items-center gap-2">
-            <IconPickerPopover
-              options={COLUMN_ICONS}
-              value={selectedIcon}
-              onChange={(iconId) => {
-                setSelectedIcon(iconId);
-                setHasManuallyChangedIcon(true);
-              }}
-              disabled={isPending}
-              title={t("iconPickerTitle")}
-            />
-            <input
-              ref={inputRef}
-              id="columnName"
-              type="text"
-              value={name}
-              onChange={handleNameChange}
-              placeholder={t("namePlaceholder")}
-              className="w-full bg-card border border-neutral-600/85 hover:border-neutral-500 rounded-lg px-3 py-2 text-neutral-50 placeholder:text-neutral-400 focus:outline-hidden focus:border-primary focus:ring-2 focus:ring-primary/25 dark:bg-surface/55 dark:border-white/18 dark:hover:border-white/30 dark:focus:border-gold dark:focus:ring-2 dark:focus:ring-gold/35 transition-colors text-body-s h-[42px]"
-              required
-              maxLength={MAX_COLUMN_NAME_LENGTH}
-              disabled={isPending}
-            />
-          </div>
-          <span className="text-label-g text-neutral-400">
-            {t("helperText")}
-          </span>
-
-          {/* Sugestões rápidas de colunas na criação */}
-          {!isEditing && (
-            <div className="flex flex-col gap-1.5 pt-1.5">
-              <span className="metric-label">{t("quickSuggestionsLabel")}</span>
-              <div className="flex items-center gap-1.5 flex-wrap">
-                {QUICK_COLUMN_TEMPLATES.map((tpl) => {
-                  const TplIcon = tpl.icon;
-                  const tplKey = `icons.${tpl.id}` as Parameters<
-                    typeof tIcons.has
-                  >[0];
-                  const localizedLabel = tIcons.has(tplKey)
-                    ? tIcons(tplKey as Parameters<typeof tIcons>[0])
-                    : tpl.label;
-                  const isActive =
-                    name.trim().toLowerCase() ===
-                      localizedLabel.toLowerCase() && selectedIcon === tpl.id;
-                  return (
-                    <button
-                      key={tpl.id}
-                      type="button"
-                      disabled={isPending}
-                      onClick={() => {
-                        setName(
-                          localizedLabel.slice(0, MAX_COLUMN_NAME_LENGTH),
-                        );
-                        setSelectedIcon(tpl.id);
-                        setHasManuallyChangedIcon(true);
-                        inputRef.current?.focus();
-                      }}
-                      className={cn(
-                        "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-medium transition-colors duration-150 cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
-                        isActive
-                          ? "bg-primary border-transparent text-on-primary font-semibold"
-                          : "bg-card dark:bg-surface/55 border-neutral-700/75 dark:border-white/12 text-neutral-200 hover:border-neutral-500 dark:hover:border-white/25 hover:text-neutral-50",
-                      )}
-                    >
-                      <TplIcon
-                        size={13}
-                        className="shrink-0"
-                        aria-hidden="true"
-                      />
-                      <span>{localizedLabel}</span>
-                    </button>
-                  );
-                })}
-              </div>
+      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-start">
+          {/* Coluna 1: Nome da Coluna, Ícone e Sugestões Rápidas */}
+          <div className="flex flex-col gap-1.5 min-w-0">
+            <div className="flex items-center justify-between">
+              <label
+                htmlFor="columnName"
+                className="text-body-s text-neutral-300 font-medium"
+              >
+                {t("nameLabel")}{" "}
+                <span className="text-gold-ink dark:text-gold">*</span>
+              </label>
+              <span
+                className={cn(
+                  "font-mono text-tiny tabular-nums transition-colors",
+                  name.length >= MAX_COLUMN_NAME_LENGTH
+                    ? "text-gold-ink dark:text-gold font-semibold"
+                    : "text-neutral-400",
+                )}
+              >
+                {name.length}/{MAX_COLUMN_NAME_LENGTH}
+              </span>
             </div>
-          )}
+            <div className="flex items-center gap-2">
+              <IconPickerPopover
+                options={COLUMN_ICONS}
+                value={selectedIcon}
+                onChange={(iconId) => {
+                  setSelectedIcon(iconId);
+                  setHasManuallyChangedIcon(true);
+                }}
+                disabled={isPending}
+                title={t("iconPickerTitle")}
+              />
+              <input
+                ref={inputRef}
+                id="columnName"
+                type="text"
+                value={name}
+                onChange={handleNameChange}
+                placeholder={t("namePlaceholder")}
+                className="w-full bg-card border border-neutral-600/85 hover:border-neutral-500 rounded-lg px-3 py-2 text-neutral-50 placeholder:text-neutral-400 focus:outline-hidden focus:border-primary focus:ring-2 focus:ring-primary/25 dark:bg-surface/55 dark:border-white/18 dark:hover:border-white/30 dark:focus:border-gold dark:focus:ring-2 dark:focus:ring-gold/35 transition-colors text-base sm:text-body-s h-[42px]"
+                required
+                maxLength={MAX_COLUMN_NAME_LENGTH}
+                disabled={isPending}
+              />
+            </div>
+            <span className="text-label-g text-neutral-400">
+              {t("helperText")}
+            </span>
+
+            {/* Sugestões rápidas de colunas na criação */}
+            {!isEditing && (
+              <div className="flex flex-col gap-1.5 pt-1.5">
+                <span className="metric-label">
+                  {t("quickSuggestionsLabel")}
+                </span>
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  {QUICK_COLUMN_TEMPLATES.map((tpl) => {
+                    const TplIcon = tpl.icon;
+                    const tplKey = `icons.${tpl.id}` as Parameters<
+                      typeof tIcons.has
+                    >[0];
+                    const localizedLabel = tIcons.has(tplKey)
+                      ? tIcons(tplKey as Parameters<typeof tIcons>[0])
+                      : tpl.label;
+                    const isActive =
+                      name.trim().toLowerCase() ===
+                        localizedLabel.toLowerCase() && selectedIcon === tpl.id;
+                    return (
+                      <button
+                        key={tpl.id}
+                        type="button"
+                        disabled={isPending}
+                        onClick={() => {
+                          setName(
+                            localizedLabel.slice(0, MAX_COLUMN_NAME_LENGTH),
+                          );
+                          setSelectedIcon(tpl.id);
+                          setHasManuallyChangedIcon(true);
+                          inputRef.current?.focus();
+                        }}
+                        className={cn(
+                          "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-medium transition-colors duration-150 cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
+                          isActive
+                            ? "bg-primary border-transparent text-on-primary font-semibold"
+                            : "bg-card dark:bg-surface/55 border-neutral-700/75 dark:border-white/12 text-neutral-200 hover:border-neutral-500 dark:hover:border-white/25 hover:text-neutral-50",
+                        )}
+                      >
+                        <TplIcon
+                          size={13}
+                          className="shrink-0"
+                          aria-hidden="true"
+                        />
+                        <span>{localizedLabel}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Coluna 2: Integração com o Modo Foco */}
+          <fieldset className="flex flex-col gap-3 rounded-xl border border-neutral-700/75 dark:border-white/9 bg-surface/55 dark:bg-white/3 p-3.5 m-0 min-w-0">
+            <legend className="sr-only">{t("focusSectionTitle")}</legend>
+            <div className="flex items-center gap-1.5 metric-label">
+              <Timer
+                size={13}
+                className="text-info shrink-0"
+                aria-hidden="true"
+              />
+              <span>{t("focusSectionTitle")}</span>
+            </div>
+
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex flex-col gap-0.5 min-w-0">
+                <span
+                  id={includeInFocusLabelId}
+                  className="text-body-s font-medium text-neutral-100 leading-snug"
+                >
+                  {t("includeInFocusLabel")}
+                </span>
+                <span
+                  id={includeInFocusHintId}
+                  className="text-label-g text-neutral-400 leading-relaxed"
+                >
+                  {t("includeInFocusHint")}
+                </span>
+              </div>
+              <Switch
+                checked={includeInFocus}
+                onCheckedChange={(checked) => {
+                  setIncludeInFocus(checked);
+                  if (!checked) {
+                    setLinkedFocusActivityId("");
+                  }
+                }}
+                disabled={isPending}
+                size="sm"
+                aria-labelledby={includeInFocusLabelId}
+                aria-describedby={includeInFocusHintId}
+                className="mt-0.5"
+              />
+            </div>
+
+            {includeInFocus && (
+              <div className="flex flex-col gap-1.5 pt-2.5 border-t border-neutral-700/60 dark:border-white/10">
+                {isLoadingActivities ? (
+                  <div className="flex items-center gap-2 text-xs text-neutral-400 py-1">
+                    <Loader2
+                      size={13}
+                      className="motion-safe:animate-spin text-primary dark:text-primary-light"
+                      aria-hidden="true"
+                    />
+                    <span>{t("linkedActivityLoading")}</span>
+                  </div>
+                ) : focusActivities.length === 0 ? (
+                  <span className="text-label-g text-neutral-400">
+                    {t("linkedActivityEmpty")}
+                  </span>
+                ) : (
+                  <Select
+                    id="column-linked-focus-activity"
+                    compact
+                    label={t("linkedActivityLabel")}
+                    hint={t("linkedActivityHint")}
+                    icon={<Target size={14} aria-hidden="true" />}
+                    placeholder={t("linkedActivityNone")}
+                    value={linkedFocusActivityId}
+                    onChange={setLinkedFocusActivityId}
+                    options={activitySelectOptions}
+                    disabled={isPending}
+                  />
+                )}
+              </div>
+            )}
+          </fieldset>
         </div>
 
-        {/* Integração com o Modo Foco */}
-        <fieldset className="flex flex-col gap-3 rounded-xl border border-neutral-700/75 dark:border-white/[0.09] bg-surface/55 dark:bg-white/[0.03] p-3.5 m-0">
-          <legend className="sr-only">{t("focusSectionTitle")}</legend>
-          <div className="flex items-center gap-1.5 metric-label">
-            <Timer
-              size={13}
-              className="text-info shrink-0"
-              aria-hidden="true"
-            />
-            <span>{t("focusSectionTitle")}</span>
-          </div>
-
-          <div className="flex items-start justify-between gap-3">
-            <div className="flex flex-col gap-0.5 min-w-0">
-              <span
-                id={includeInFocusLabelId}
-                className="text-body-s font-medium text-neutral-100 leading-snug"
-              >
-                {t("includeInFocusLabel")}
-              </span>
-              <span
-                id={includeInFocusHintId}
-                className="text-label-g text-neutral-400 leading-relaxed"
-              >
-                {t("includeInFocusHint")}
-              </span>
-            </div>
-            <Switch
-              checked={includeInFocus}
-              onCheckedChange={(checked) => {
-                setIncludeInFocus(checked);
-                if (!checked) {
-                  setLinkedFocusActivityId("");
-                }
-              }}
-              disabled={isPending}
-              size="sm"
-              aria-labelledby={includeInFocusLabelId}
-              aria-describedby={includeInFocusHintId}
-              className="mt-0.5"
-            />
-          </div>
-
-          {includeInFocus && (
-            <div className="flex flex-col gap-1.5 pt-2.5 border-t border-neutral-700/60 dark:border-white/10">
-              {isLoadingActivities ? (
-                <div className="flex items-center gap-2 text-xs text-neutral-400 py-1">
-                  <Loader2
-                    size={13}
-                    className="motion-safe:animate-spin text-primary dark:text-primary-light"
-                    aria-hidden="true"
-                  />
-                  <span>{t("linkedActivityLoading")}</span>
-                </div>
-              ) : focusActivities.length === 0 ? (
-                <span className="text-label-g text-neutral-400">
-                  {t("linkedActivityEmpty")}
-                </span>
-              ) : (
-                <Select
-                  id="column-linked-focus-activity"
-                  compact
-                  label={t("linkedActivityLabel")}
-                  hint={t("linkedActivityHint")}
-                  icon={<Target size={14} aria-hidden="true" />}
-                  placeholder={t("linkedActivityNone")}
-                  value={linkedFocusActivityId}
-                  onChange={setLinkedFocusActivityId}
-                  options={activitySelectOptions}
-                  disabled={isPending}
-                />
-              )}
-            </div>
-          )}
-        </fieldset>
-
         {/* Rodapé com botões de ação */}
-        <div className="flex items-center justify-end gap-2.5 pt-3.5 border-t border-neutral-700/75 dark:border-white/[0.09] mt-1">
+        <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2.5 pt-3.5 border-t border-neutral-700/75 dark:border-white/9 mt-1">
           <button
             type="button"
             onClick={onClose}
             disabled={isPending}
-            className={cn(APP_ACTION_SECONDARY, "px-4 py-2")}
+            className={cn(
+              APP_ACTION_SECONDARY,
+              "w-full sm:w-auto justify-center px-4 py-2",
+            )}
           >
             <X size={14} aria-hidden="true" />
             {t("cancel")}
@@ -441,7 +449,10 @@ export function CreateBoardColumnModal({
           <button
             type="submit"
             disabled={isPending || !name.trim()}
-            className={cn(APP_ACTION_PRIMARY, "px-5 py-2.5 justify-center")}
+            className={cn(
+              APP_ACTION_PRIMARY,
+              "w-full sm:w-auto px-5 py-2.5 justify-center",
+            )}
           >
             {isPending ? (
               <>

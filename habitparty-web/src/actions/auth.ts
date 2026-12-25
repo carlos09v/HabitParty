@@ -9,10 +9,12 @@ import { type ActionState, getErrorMessage } from "@/actions/types";
 import { clearAuthCookies, setAuthCookies } from "@/api/authCookies";
 import {
   clearAuthCookiesFromStore,
+  evictDedupedRefreshToken,
   ONBOARDING_PENDING_COOKIE_NAME,
   parseRetryAfterMs,
+  REFRESH_COOKIE_NAME,
 } from "@/api/jwtUtils";
-import { actionApi, getMutableServerAuthToken, serverApi } from "@/api/server";
+import { actionApi, getServerAuthToken, serverApi } from "@/api/server";
 import {
   DARK_THEME_ID,
   DEFAULT_POLARITY,
@@ -409,18 +411,22 @@ export async function signUpAction(
  */
 export async function signOut() {
   const cookieStore = await cookies();
+  const refreshToken = cookieStore.get(REFRESH_COOKIE_NAME)?.value;
   let token: string | null = null;
   try {
-    token = await getMutableServerAuthToken({ redirectOnInvalid: false });
+    token = await getServerAuthToken();
   } catch {
     token = null;
   }
-  const refreshToken = cookieStore.get("habitparty_refresh_token")?.value;
 
-  if (token && refreshToken) {
+  // Evicta imediatamente o refresh token do cache de deduplicação para evitar que
+  // requisições atrasadas ou de outras abas regravem cookies após o logout.
+  await evictDedupedRefreshToken(refreshToken);
+
+  if (refreshToken) {
     try {
       await serverApi.POST("/auth/logout", {
-        headers: { Authorization: `Bearer ${token}` },
+        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
         body: { refreshToken },
       });
     } catch (err) {
@@ -543,6 +549,7 @@ export async function resetPassword(payload: {
     }
 
     const cookieStore = await cookies();
+    await evictDedupedRefreshToken(cookieStore.get(REFRESH_COOKIE_NAME)?.value);
     clearAuthCookiesFromStore(cookieStore);
     invalidateSessionCacheTags();
 

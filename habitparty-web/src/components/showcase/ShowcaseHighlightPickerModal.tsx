@@ -573,7 +573,7 @@ export function ShowcaseHighlightPickerModal({
       isOpen={isOpen}
       onClose={onClose}
       preventClose={isPending}
-      maxWidth="max-w-3xl"
+      size="lg"
       headerIcon={<Pin size={18} aria-hidden="true" />}
       headerIconVariant="plain"
       title={t("title")}
@@ -605,7 +605,7 @@ export function ShowcaseHighlightPickerModal({
             <button
               type="button"
               onClick={() => setPendingReplacement(null)}
-              className="px-2.5 py-1 rounded-lg text-label-g font-semibold border border-amber-500/40 text-amber-900 dark:text-gold hover:bg-amber-500/20 transition-colors cursor-pointer shrink-0 self-start sm:self-auto outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+              className="inline-flex items-center min-h-6 pointer-coarse:min-h-9 px-2.5 py-1 rounded-lg text-label-g font-semibold border border-amber-500/40 text-amber-900 dark:text-gold hover:bg-amber-500/20 transition-colors cursor-pointer shrink-0 self-start sm:self-auto outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
             >
               {t("pendingPinCancel")}
             </button>
@@ -619,7 +619,7 @@ export function ShowcaseHighlightPickerModal({
         )}
 
         {/* ABAS DE CATEGORIA + BUSCA */}
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-2 border-b border-neutral-700 dark:border-primary/15">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-2 border-b border-neutral-700 dark:border-white/[0.09]">
           <SegmentedControl
             ariaLabel={t("tabsNavAria")}
             options={tabOptions}
@@ -688,7 +688,7 @@ export function ShowcaseHighlightPickerModal({
                 icon: (
                   <Trophy
                     size={28}
-                    className="mx-auto text-neutral-400 mb-2 opacity-60"
+                    className="mx-auto text-neutral-400 mb-2"
                     aria-hidden="true"
                   />
                 ),
@@ -714,7 +714,7 @@ export function ShowcaseHighlightPickerModal({
                 icon: (
                   <Gem
                     size={28}
-                    className="mx-auto text-neutral-400 mb-2 opacity-60"
+                    className="mx-auto text-neutral-400 mb-2"
                     aria-hidden="true"
                   />
                 ),

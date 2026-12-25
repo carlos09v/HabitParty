@@ -32,13 +32,11 @@ export function TaskEventBadge({
   return (
     <span
       className={cn(
-        "rounded font-semibold border max-w-full shrink-0 uppercase transition-colors inline-flex items-center gap-1 leading-none",
+        "rounded font-semibold border max-w-full shrink-0 transition-colors inline-flex items-center gap-1 leading-none",
         isInProgress
           ? "text-success-300 bg-emerald-500/15 border-emerald-500/40 dark:text-emerald-300 dark:bg-emerald-500/15 dark:border-emerald-400/40"
           : "text-sky-700 bg-sky-500/15 border-sky-500/40 dark:text-info dark:bg-info/15 dark:border-info/40",
-        isCompact
-          ? "h-[18px] px-1.5 text-label-s tracking-normal"
-          : "h-[20px] px-2 text-label-m tracking-wide",
+        isCompact ? "h-[18px] px-1.5 text-tiny" : "h-[20px] px-2 text-label-g",
         className,
       )}
       title={title}
@@ -47,11 +45,12 @@ export function TaskEventBadge({
         (isInProgress ? (
           <span
             aria-hidden="true"
-            className="w-1.5 h-1.5 rounded-full bg-emerald-500 dark:bg-emerald-400 motion-safe:animate-pulse shrink-0"
+            className="w-1.5 h-1.5 rounded-full bg-emerald-500 dark:bg-emerald-400 shrink-0"
           />
         ) : (
           <CalendarClock
             size={size}
+            aria-hidden="true"
             className="shrink-0 text-sky-700 dark:text-info stroke-[2.5]"
           />
         ))}

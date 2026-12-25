@@ -365,7 +365,7 @@ export function RoutinePreferencesCard({
           disabled={isPending}
         />
 
-        <div className="app-card flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 rounded-xl px-3.5 py-2.5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 rounded-xl border border-neutral-700/75 dark:border-white/[0.09] bg-surface/55 dark:bg-white/[0.025] px-3.5 py-2.5">
           <div className="flex items-center gap-2 flex-wrap">
             <SlidersHorizontal
               size={14}

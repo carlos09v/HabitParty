@@ -1,7 +1,7 @@
 import {
+  ArrowRight,
   Check,
   Clock,
-  ExternalLink,
   Search,
   UserCheck,
   UserPlus,
@@ -118,7 +118,7 @@ export function FriendSearchSection({
                     <div className="flex flex-wrap items-center gap-2 min-w-0 flex-1">
                       <FriendIdentityCell user={item.user} />
                       {item.matchedByFriendCode && (
-                        <span className="px-2 py-0.5 rounded-full bg-amber-500/12 border border-amber-500/35 text-tiny font-semibold text-gold-ink dark:text-gold shrink-0">
+                        <span className="px-2 py-0.5 rounded-full bg-primary/12 border border-primary/35 text-label-g font-semibold text-primary dark:text-primary-light shrink-0">
                           {t("matchedCodeBadge")}
                         </span>
                       )}
@@ -130,8 +130,8 @@ export function FriendSearchSection({
                         aria-label={t("viewProfileAria", { name: targetName })}
                         className={APP_ACTION_SECONDARY}
                       >
-                        <ExternalLink size={12} aria-hidden="true" />
                         <span>{t("viewProfileBtn")}</span>
+                        <ArrowRight size={12} aria-hidden="true" />
                       </Link>
 
                       {item.relationshipStatus === "FRIENDS" ? (
@@ -153,7 +153,7 @@ export function FriendSearchSection({
                           onClick={() =>
                             onAcceptRequest(item.friendshipId as string)
                           }
-                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-700 text-white hover:bg-emerald-600 dark:bg-emerald-600 dark:hover:bg-emerald-500 transition-colors cursor-pointer disabled:opacity-55 outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+                          className="inline-flex items-center gap-1 min-h-8 pointer-coarse:min-h-10 px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-700 text-white hover:bg-emerald-600 dark:bg-emerald-600 dark:hover:bg-emerald-500 transition-colors cursor-pointer disabled:opacity-55 outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
                         >
                           <Check size={13} aria-hidden="true" />
                           <span>{t("acceptBtn")}</span>
@@ -164,7 +164,7 @@ export function FriendSearchSection({
                           disabled={isItemBusy}
                           aria-label={t("addUserAria", { name: targetName })}
                           onClick={() => onSendRequest(item)}
-                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-primary hover:bg-primary-dark text-on-primary transition-colors cursor-pointer disabled:opacity-55 outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+                          className="inline-flex items-center gap-1 min-h-8 pointer-coarse:min-h-10 px-3 py-1.5 rounded-lg text-xs font-semibold bg-primary hover:bg-primary-dark text-on-primary transition-colors cursor-pointer disabled:opacity-55 outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
                         >
                           <UserPlus size={13} aria-hidden="true" />
                           <span>{t("addButton")}</span>

@@ -43,11 +43,11 @@ export async function DashboardDebtBriefingBadgeServer() {
     <Link
       href="/rewards"
       title={tooltip}
-      className="group/debts inline-flex items-center gap-1.5 pointer-coarse:min-h-9 rounded-md text-label-g font-semibold text-rose-700 dark:text-rose-300 cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+      className="group/debts inline-flex items-center gap-1.5 min-h-6 pointer-coarse:min-h-9 rounded-md text-label-g font-semibold text-danger-500 dark:text-rose-400 cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
     >
       <span
         aria-hidden="true"
-        className="h-1.5 w-1.5 rounded-full bg-rose-600 dark:bg-rose-400 shrink-0"
+        className="h-1.5 w-1.5 rounded-full bg-danger-500 dark:bg-rose-400 shrink-0"
       />
       <span className="font-mono tabular-nums underline-offset-2 group-hover/debts:underline">
         {t("activeDebtsBadge", {

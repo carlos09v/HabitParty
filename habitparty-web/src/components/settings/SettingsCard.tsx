@@ -32,8 +32,7 @@ export function SettingsCard({
     <section
       className={cn(
         "app-card rounded-2xl flex flex-col p-4 sm:p-6 gap-4 sm:gap-5",
-        isDanger &&
-          "border-danger-500/35 dark:border-danger-400/30 bg-danger-500/[0.04] dark:bg-danger-500/[0.05]",
+        isDanger && "border-danger-500/35 dark:border-danger-400/30",
         className,
       )}
     >

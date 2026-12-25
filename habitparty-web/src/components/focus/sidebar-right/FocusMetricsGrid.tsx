@@ -169,7 +169,10 @@ export function FocusMetricsGrid({
                 <Timer
                   size={13}
                   aria-hidden="true"
-                  className="text-sky-700 dark:text-info shrink-0"
+                  className={cn(
+                    "shrink-0",
+                    isGamified ? "text-gold-ink dark:text-gold" : "text-info",
+                  )}
                 />
                 <span className="truncate">
                   {isToday ? t("focusedTodayLabel") : t("totalFocusTimeLabel")}

@@ -15,6 +15,7 @@ import { useBoardFilters } from "@/hooks/useBoardFilters";
 import { useBoardModals } from "@/hooks/useBoardModals";
 import { useBoardStaleRefresh } from "@/hooks/useBoardStaleRefresh";
 import { useBoardTaskActions } from "@/hooks/useBoardTaskActions";
+import { useExperienceMode } from "@/hooks/useExperienceMode";
 import { useInFlightSet } from "@/hooks/useInFlightSet";
 import { useIsomorphicLayoutEffect } from "@/hooks/useIsomorphicLayoutEffect";
 import { useLatestRef } from "@/hooks/useLatestRef";
@@ -83,6 +84,7 @@ export function TasksBoardContainer({
   const tFilters = useTranslations("tasks.filters");
   const tMutations = useTranslations("dashboard.taskShared.mutations");
   const locale = useLocale() as AppLocale;
+  const { isGamified } = useExperienceMode();
   const searchParams = useSearchParams();
   const urlWorkspaceId = searchParams.get("workspaceId") || undefined;
   const effectiveTargetColumnId =
@@ -253,6 +255,7 @@ export function TasksBoardContainer({
     hasActiveFilters,
     clearAllFilters,
     locale,
+    isGamified,
   });
 
   const handleTaskUpdatedInDetails = useCallback(

@@ -772,7 +772,7 @@ function InventoryContainerContent({
                 aria-pressed={viewModeSection === "active"}
                 onClick={() => handleSwitchSection("active")}
                 className={cn(
-                  "inline-flex items-center gap-1.5 px-3 py-1.5 pointer-coarse:min-h-9 rounded-lg text-xs transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
+                  "inline-flex items-center gap-1.5 px-3 py-1.5 pointer-coarse:min-h-9 rounded-md text-xs transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
                   viewModeSection === "active"
                     ? APP_SEGMENT_ACTIVE
                     : APP_SEGMENT_INACTIVE,
@@ -794,7 +794,7 @@ function InventoryContainerContent({
                 aria-pressed={viewModeSection === "past"}
                 onClick={() => handleSwitchSection("past")}
                 className={cn(
-                  "inline-flex items-center gap-1.5 px-3 py-1.5 pointer-coarse:min-h-9 rounded-lg text-xs transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
+                  "inline-flex items-center gap-1.5 px-3 py-1.5 pointer-coarse:min-h-9 rounded-md text-xs transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
                   viewModeSection === "past"
                     ? APP_SEGMENT_ACTIVE
                     : APP_SEGMENT_INACTIVE,

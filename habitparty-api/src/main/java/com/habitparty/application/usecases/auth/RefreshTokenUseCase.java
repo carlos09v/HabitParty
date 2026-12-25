@@ -18,6 +18,7 @@ import com.habitparty.core.domain.entities.AuthTokens;
 import com.habitparty.core.domain.entities.RefreshToken;
 import com.habitparty.core.domain.entities.User;
 import com.habitparty.core.domain.entities.UserToken;
+import com.habitparty.core.exceptions.ConcurrentRefreshConflictException;
 import com.habitparty.core.exceptions.UnauthenticatedException;
 
 @Service
@@ -91,6 +92,10 @@ public class RefreshTokenUseCase {
           User user = userRepository.findById(tokenDomain.getUserId())
               .orElseThrow(() -> new UnauthenticatedException("Usuário da sessão não encontrado."));
           return issueRotatedTokenInFamily(user, tokenDomain, now);
+        }
+        if (activeInFamily >= MAX_ACTIVE_TOKENS_PER_FAMILY) {
+          throw new ConcurrentRefreshConflictException(
+              "Renovação de sessão concorrente em andamento. Tente novamente em instantes.");
         }
         throw new UnauthenticatedException("Refresh Token expirado ou revogado. Faça login novamente.");
       }

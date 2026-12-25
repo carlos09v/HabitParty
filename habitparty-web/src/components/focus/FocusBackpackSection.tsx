@@ -1,4 +1,4 @@
-import { ArrowUpRight, Backpack, Package } from "lucide-react";
+import { ArrowRight, Backpack, Package } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { memo } from "react";
@@ -79,7 +79,7 @@ export const FocusBackpackSection = memo(function FocusBackpackSection({
             <span>
               {isGamified ? t("emptyAction") : t("emptyActionProductivity")}
             </span>
-            <ArrowUpRight size={13} aria-hidden="true" />
+            <ArrowRight size={13} aria-hidden="true" />
           </Link>
         </div>
       </section>
@@ -107,7 +107,7 @@ export const FocusBackpackSection = memo(function FocusBackpackSection({
                 ? t("manageLinkLabel")
                 : t("manageLinkLabelProductivity")}
             </span>
-            <ArrowUpRight size={13} aria-hidden="true" />
+            <ArrowRight size={13} aria-hidden="true" />
           </Link>
         }
       >

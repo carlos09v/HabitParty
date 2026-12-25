@@ -31,7 +31,7 @@ export function ShowcaseErrorCard({
         <h1 className="display-heading text-subtitle-s font-bold text-neutral-50">
           {title}
         </h1>
-        <p className="editorial-prose text-xs text-neutral-300 mt-1 leading-relaxed">
+        <p className="editorial-prose max-w-[68ch] text-xs text-neutral-300 mt-1 leading-relaxed">
           {description}
         </p>
       </div>

@@ -115,6 +115,7 @@ export function InventoryUseConfirmModal({
   return (
     <ConfirmationModal
       isOpen
+      size="md"
       onClose={() => !isConfirmingUse && onClose()}
       onConfirm={handleConfirm}
       title={t(useConfirmTitleKey)}

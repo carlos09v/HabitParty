@@ -224,7 +224,7 @@ export function RoutineColumnsDrawer({
                   isOnlyVisible ? "cursor-not-allowed" : "cursor-pointer",
                   isVisible
                     ? "app-card hover:bg-card-hover dark:hover:bg-surface/80 hover:border-neutral-500/80 dark:hover:border-white/22"
-                    : "bg-surface/45 dark:bg-surface/25 border-neutral-700/60 dark:border-white/6 opacity-75 hover:opacity-100",
+                    : "bg-surface/45 dark:bg-surface/25 border-neutral-700/60 dark:border-white/6 hover:border-neutral-600/80 dark:hover:border-white/15",
                 )}
               >
                 {/* Ícone e Título da Coluna */}
@@ -395,7 +395,10 @@ export function RoutineColumnsDrawer({
             <button
               type="button"
               onClick={handleOpenUpgrade}
-              className={cn(APP_ACTION_PRIMARY, "w-full justify-center py-2")}
+              className={cn(
+                isReadOnly ? APP_ACTION_VIP : APP_ACTION_PRIMARY,
+                "w-full justify-center py-2",
+              )}
             >
               <Crown size={13} className="shrink-0" aria-hidden="true" />
               <span>{t("showAllWithPremium")}</span>
