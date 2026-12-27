@@ -316,6 +316,10 @@ export function useTaskMutations({
         resetCounter: task.resetCounter,
         currentStreak: streakForReward,
         isHardcoreModeEnabled: task.isHardcoreModeEnabled,
+        hardcoreBonusEligibleFrom: task.hardcoreBonusEligibleFrom,
+        hardcoreBonusEligibleToday: task.hardcoreBonusEligibleToday,
+        hardcoreBonusQuotaUsedToday: task.hardcoreBonusQuotaUsedToday,
+        hardcoreBonusQuotaLimit: task.hardcoreBonusQuotaLimit,
         dueDate: task.dueDate,
         isPenaltyApplied: task.isPenaltyApplied,
         claimedXp: task.claimedXp,
@@ -379,6 +383,13 @@ export function useTaskMutations({
         : baseTask;
       onReconcileTask?.(reconciledTask);
       optimisticStore.upsertTask(reconciledTask);
+      if (typeof resData?.hardcoreBonusQuotaUsedToday === "number") {
+        optimisticStore.setHardcoreBonusQuota({
+          usedToday: resData.hardcoreBonusQuotaUsedToday,
+          limit: resData.hardcoreBonusQuotaLimit,
+          dateKey: getTodayDateString(new Date(), userTimeZone),
+        });
+      }
       onTaskUpdatedInDetails?.(reconciledTask);
       notifyTasksChanged({ completedToday: false });
 
@@ -600,6 +611,13 @@ export function useTaskMutations({
           if (reconciledTask) {
             onReconcileTask?.(reconciledTask);
             optimisticStore.upsertTask(reconciledTask);
+            if (typeof res.data?.hardcoreBonusQuotaUsedToday === "number") {
+              optimisticStore.setHardcoreBonusQuota({
+                usedToday: res.data.hardcoreBonusQuotaUsedToday,
+                limit: res.data.hardcoreBonusQuotaLimit,
+                dateKey: getTodayDateString(new Date(), userTimeZone),
+              });
+            }
             onTaskUpdatedInDetails?.(reconciledTask);
           }
           notifyTasksChanged({ completedToday: true });
@@ -1042,6 +1060,13 @@ export function useTaskMutations({
           if (reconciledTask) {
             onReconcileTask?.(reconciledTask);
             optimisticStore.upsertTask(reconciledTask);
+            if (typeof res.data?.hardcoreBonusQuotaUsedToday === "number") {
+              optimisticStore.setHardcoreBonusQuota({
+                usedToday: res.data.hardcoreBonusQuotaUsedToday,
+                limit: res.data.hardcoreBonusQuotaLimit,
+                dateKey: getTodayDateString(new Date(), userTimeZone),
+              });
+            }
             onTaskUpdatedInDetails?.(reconciledTask);
           }
           notifyTasksChanged({ completedToday: delta > 0 });
@@ -1067,7 +1092,11 @@ export function useTaskMutations({
               importanceType: targetTask.importanceType,
               resetCounter: targetTask.resetCounter,
               currentStreak: rewardStreak,
+              positiveCount: targetTask.positiveCount,
+              todayRewardedCount: targetTask.todayRewardedCount,
+              lastCompletedAt: targetTask.lastCompletedAt,
               locale,
+              timeZone: userTimeZone,
               isGamified,
             });
 

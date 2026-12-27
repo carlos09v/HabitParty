@@ -17,6 +17,8 @@ import com.habitparty.adapters.in.web.dtos.response.WorkspaceResponseDTO;
 import com.habitparty.application.ports.projections.TaskFocusSnapshot;
 import com.habitparty.application.usecases.task.DailyCompletionHistoryResolver;
 import com.habitparty.application.usecases.task.DailyResetUseCase;
+import com.habitparty.application.usecases.task.TaskEconomyContextResolver;
+import com.habitparty.application.usecases.task.TaskEconomyContextResolver.EconomyContext;
 import com.habitparty.application.usecases.task.TaskFocusSnapshotResolver;
 import com.habitparty.application.usecases.user.UserTimeResolver;
 import com.habitparty.application.usecases.workspace.CreateWorkspaceUseCase;
@@ -42,6 +44,7 @@ public class WorkspaceController implements WorkspaceApi {
   private DailyResetUseCase dailyResetUseCase;
   private DailyCompletionHistoryResolver dailyCompletionHistoryResolver;
   private TaskFocusSnapshotResolver taskFocusSnapshotResolver;
+  private TaskEconomyContextResolver taskEconomyContextResolver;
 
   @org.springframework.beans.factory.annotation.Autowired(required = false)
   public void setDailyResetUseCase(DailyResetUseCase dailyResetUseCase) {
@@ -56,6 +59,11 @@ public class WorkspaceController implements WorkspaceApi {
   @org.springframework.beans.factory.annotation.Autowired(required = false)
   public void setTaskFocusSnapshotResolver(TaskFocusSnapshotResolver taskFocusSnapshotResolver) {
     this.taskFocusSnapshotResolver = taskFocusSnapshotResolver;
+  }
+
+  @org.springframework.beans.factory.annotation.Autowired(required = false)
+  public void setTaskEconomyContextResolver(TaskEconomyContextResolver taskEconomyContextResolver) {
+    this.taskEconomyContextResolver = taskEconomyContextResolver;
   }
 
   @Override
@@ -117,8 +125,11 @@ public class WorkspaceController implements WorkspaceApi {
     Map<UUID, TaskFocusSnapshot> focusSnapshots = taskFocusSnapshotResolver != null
         ? taskFocusSnapshotResolver.resolveForBoard(userId, kanbanBoard, today, userZone)
         : Map.of();
+    EconomyContext economyContext = taskEconomyContextResolver != null
+        ? taskEconomyContextResolver.resolveForBoard(userId, kanbanBoard, today, userZone)
+        : EconomyContext.EMPTY;
     return ResponseEntity.ok(WorkspaceResponseDTO.fromKanbanBoard(
-        kanbanBoard, today, userZone, recentDailyDates, focusSnapshots));
+        kanbanBoard, today, userZone, recentDailyDates, focusSnapshots, economyContext));
   }
 
   @Override
@@ -135,8 +146,12 @@ public class WorkspaceController implements WorkspaceApi {
     Map<UUID, TaskFocusSnapshot> focusSnapshots = taskFocusSnapshotResolver != null
         ? taskFocusSnapshotResolver.resolveForBoards(userId, boards, today, userZone)
         : Map.of();
+    EconomyContext economyContext = taskEconomyContextResolver != null
+        ? taskEconomyContextResolver.resolveForBoards(userId, boards, today, userZone)
+        : EconomyContext.EMPTY;
     return ResponseEntity.ok(boards.stream()
-        .map(board -> WorkspaceResponseDTO.fromKanbanBoard(board, today, userZone, recentDailyDates, focusSnapshots))
+        .map(board -> WorkspaceResponseDTO.fromKanbanBoard(
+            board, today, userZone, recentDailyDates, focusSnapshots, economyContext))
         .toList());
   }
 

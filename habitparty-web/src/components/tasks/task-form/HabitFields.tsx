@@ -47,10 +47,10 @@ export function HabitFields({ form }: HabitFieldsProps) {
               </p>
 
               <ul className="flex flex-col gap-1.5 py-1 text-label-g text-neutral-200">
-                <li className="flex items-start gap-1.5">
-                  <span className="text-success-300 dark:text-emerald-400 font-bold shrink-0">
+                <li className="leading-relaxed">
+                  <strong className="text-success-300 dark:text-emerald-400 font-bold">
                     {t("positiveBulletLabel")}
-                  </span>
+                  </strong>{" "}
                   <span className="text-neutral-300">
                     {t.rich(
                       isGamified
@@ -62,20 +62,20 @@ export function HabitFields({ form }: HabitFieldsProps) {
                     )}
                   </span>
                 </li>
-                <li className="flex items-start gap-1.5">
-                  <span className="text-danger-500 dark:text-rose-400 font-bold shrink-0">
+                <li className="leading-relaxed">
+                  <strong className="text-danger-500 dark:text-rose-400 font-bold">
                     {t("negativeBulletLabel")}
-                  </span>
+                  </strong>{" "}
                   <span className="text-neutral-300">
                     {t.rich("negativeBulletDesc", {
                       bold: (chunks) => <strong>{chunks}</strong>,
                     })}
                   </span>
                 </li>
-                <li className="flex items-start gap-1.5">
-                  <span className="text-purple-700 dark:text-purple-400 font-bold shrink-0">
+                <li className="leading-relaxed">
+                  <strong className="text-purple-700 dark:text-purple-400 font-bold">
                     {t("bothBulletLabel")}
-                  </span>
+                  </strong>{" "}
                   <span className="text-neutral-300">
                     {t("bothBulletDesc")}
                   </span>
@@ -157,22 +157,22 @@ export function HabitFields({ form }: HabitFieldsProps) {
             </p>
 
             <ul className="flex flex-col gap-1.5 py-1 text-label-g text-neutral-200">
-              <li className="flex items-start gap-1.5">
-                <span className="text-gold-ink dark:text-gold font-bold shrink-0">
+              <li className="leading-relaxed">
+                <strong className="text-gold-ink dark:text-gold font-bold">
                   {t("resetDailyLabel")}
-                </span>
+                </strong>{" "}
                 <span className="text-neutral-300">{t("resetDailyDesc")}</span>
               </li>
-              <li className="flex items-start gap-1.5">
-                <span className="text-gold-ink dark:text-gold font-bold shrink-0">
+              <li className="leading-relaxed">
+                <strong className="text-gold-ink dark:text-gold font-bold">
                   {t("resetWeeklyLabel")}
-                </span>
+                </strong>{" "}
                 <span className="text-neutral-300">{t("resetWeeklyDesc")}</span>
               </li>
-              <li className="flex items-start gap-1.5">
-                <span className="text-gold-ink dark:text-gold font-bold shrink-0">
+              <li className="leading-relaxed">
+                <strong className="text-gold-ink dark:text-gold font-bold">
                   {t("resetMonthlyLabel")}
-                </span>
+                </strong>{" "}
                 <span className="text-neutral-300">
                   {t("resetMonthlyDesc")}
                 </span>

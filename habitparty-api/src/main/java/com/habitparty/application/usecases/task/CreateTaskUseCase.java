@@ -132,6 +132,9 @@ public class CreateTaskUseCase {
         if (command.dueDate() == null) {
           createdDaily.recalculateInitialDueDate(userToday);
         }
+        if (createdDaily.isHardcoreModeEnabled()) {
+          createdDaily.initializeHardcoreBonusEligibility(userToday);
+        }
         newTask = createdDaily;
       }
       case TODO -> {
@@ -164,6 +167,9 @@ public class CreateTaskUseCase {
             command.reminderType(), calculatedReminderAt, null, false, sendEmail, false, command.dueTime());
         TodoSchedulePolicy.applyEventSchedule(
             newTodo, command.startTime(), command.dueEndTime(), command.isAllDay(), userToday, false);
+        if (newTodo.isHardcoreModeEnabled()) {
+          newTodo.initializeHardcoreBonusEligibility(userToday);
+        }
         newTask = newTodo;
       }
       default -> throw new DomainValidationException("Tipo de tarefa inválido: " + command.taskType());

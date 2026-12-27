@@ -59,6 +59,8 @@ interface FocusSidebarRightProps {
   selectedDateKey?: string | null;
   onSelectDateKey?: (dateKey: string | null) => void;
   initialSearchQuery?: string;
+  queueItemFilterTitle?: string | null;
+  onClearQueueItemFilter?: () => void;
   className?: string;
 }
 
@@ -102,6 +104,8 @@ export function FocusSidebarRight({
   selectedDateKey: controlledSelectedDateKey,
   onSelectDateKey,
   initialSearchQuery = "",
+  queueItemFilterTitle = null,
+  onClearQueueItemFilter,
   className,
 }: FocusSidebarRightProps) {
   const t = useTranslations("focus.sidebar");
@@ -235,6 +239,8 @@ export function FocusSidebarRight({
             selectedDateKey={selectedDateKey}
             onClearSelectedDateKey={() => handleSelectDateKey(null)}
             initialSearchQuery={initialSearchQuery}
+            queueItemFilterTitle={queueItemFilterTitle}
+            onClearQueueItemFilter={onClearQueueItemFilter}
           />
         </>
       )}

@@ -14,6 +14,7 @@ import { dispatchTaskFocusRecorded } from "@/hooks/useFocusTaskSync";
 import { useMidnightRollover } from "@/hooks/useMidnightRollover";
 import type {
   FocusFilteredActivityInitialPage,
+  FocusQueueItemInitialPage,
   FocusScopedInitialPage,
 } from "@/services/focusService";
 import { useUserStore } from "@/store/userStore";
@@ -59,6 +60,8 @@ interface UseFocusRecordsStateParams {
   initialRecords: FocusRecord[];
   initialFilteredActivityPage?: FocusFilteredActivityInitialPage | null;
   initialScopedPage?: FocusScopedInitialPage | null;
+  initialQueueItemPage?: FocusQueueItemInitialPage | null;
+  activeQueueItemId?: string | null;
   initialRecordsScope?: FocusRecordsScope;
   initialSummary?: FocusSummaryData | null;
   initialSummaryActivityId?: string | null;
@@ -80,6 +83,8 @@ export function useFocusRecordsState({
   initialRecords,
   initialFilteredActivityPage = null,
   initialScopedPage = null,
+  initialQueueItemPage = null,
+  activeQueueItemId = null,
   initialRecordsScope = "ALL",
   initialSummary = null,
   initialSummaryActivityId = null,
@@ -150,6 +155,30 @@ export function useFocusRecordsState({
   useEffect(() => {
     activityRecordsByIdRef.current = activityRecordsById;
   }, [activityRecordsById]);
+
+  const [queueItemRecordsById, setQueueItemRecordsById] = useState<
+    Record<string, FocusRecord[]>
+  >(() =>
+    initialQueueItemPage
+      ? { [initialQueueItemPage.queueItemId]: initialQueueItemPage.records }
+      : {},
+  );
+  const [queueItemPagination, setQueueItemPagination] = useState<
+    Record<string, PaginationBucket>
+  >(() =>
+    initialQueueItemPage
+      ? {
+          [initialQueueItemPage.queueItemId]:
+            buildPaginationBucket(initialQueueItemPage),
+        }
+      : {},
+  );
+  const queueItemPaginationRef = useRef(queueItemPagination);
+  useEffect(() => {
+    queueItemPaginationRef.current = queueItemPagination;
+  }, [queueItemPagination]);
+  const [isLoadingQueueItem, setIsLoadingQueueItem] = useState(false);
+  const queueItemRequestSeqRef = useRef(0);
 
   const [editedRecordsById, setEditedRecordsById] = useState<
     Record<string, FocusRecord>
@@ -297,11 +326,15 @@ export function useFocusRecordsState({
     const staleScopePagination = markPaginationBucketsStale(
       scopePaginationRef.current,
     );
+    const staleQueueItemPagination = markPaginationBucketsStale(
+      queueItemPaginationRef.current,
+    ) as Record<string, PaginationBucket>;
     const nextStaleDates = new Set(Object.keys(recordsByDateKeyRef.current));
 
     // Atualiza refs sincronamente para evitar race com os efeitos de fetch no mesmo commit
     activityPaginationRef.current = staleActivityPagination;
     scopePaginationRef.current = staleScopePagination;
+    queueItemPaginationRef.current = staleQueueItemPagination;
     summaryByScopeRef.current = nextSummaryByScope;
     staleSummaryKeysRef.current = nextStaleSummaries;
     staleDateKeysRef.current = nextStaleDates;
@@ -313,6 +346,7 @@ export function useFocusRecordsState({
     setInventoryStatusOverrides({});
     setActivityPagination(staleActivityPagination);
     setScopePagination(staleScopePagination);
+    setQueueItemPagination(staleQueueItemPagination);
     setStaleSummaryKeys(nextStaleSummaries);
     setStaleDateKeys(nextStaleDates);
     setLoadingDateKey(null);
@@ -362,6 +396,78 @@ export function useFocusRecordsState({
     }));
     setScopePagination(scopePaginationRef.current);
   }, [initialScopedPage]);
+
+  const prevInitialQueueItemPageRef = useRef(initialQueueItemPage);
+  useEffect(() => {
+    if (
+      !initialQueueItemPage ||
+      prevInitialQueueItemPageRef.current === initialQueueItemPage
+    ) {
+      return;
+    }
+    prevInitialQueueItemPageRef.current = initialQueueItemPage;
+    queueItemPaginationRef.current = {
+      ...queueItemPaginationRef.current,
+      [initialQueueItemPage.queueItemId]:
+        buildPaginationBucket(initialQueueItemPage),
+    };
+    setQueueItemRecordsById((prev) => ({
+      ...prev,
+      [initialQueueItemPage.queueItemId]: initialQueueItemPage.records,
+    }));
+    setQueueItemPagination(queueItemPaginationRef.current);
+  }, [initialQueueItemPage]);
+
+  useEffect(() => {
+    void revalidationEpoch;
+    if (!activeQueueItemId || selectedActivityId) {
+      setIsLoadingQueueItem(false);
+      return;
+    }
+    const existingBucket = queueItemPaginationRef.current[activeQueueItemId];
+    if (existingBucket?.initialized && !existingBucket.stale) {
+      setIsLoadingQueueItem(false);
+      return;
+    }
+    const targetQueueItemId = activeQueueItemId;
+    const reqSeq = ++queueItemRequestSeqRef.current;
+    let cancelled = false;
+    setIsLoadingQueueItem(!existingBucket?.initialized);
+    void getFocusRecordsPage(0, initialRecordsPageSize, "INVENTORY", {
+      queueItemId: targetQueueItemId,
+    })
+      .then((res) => {
+        if (cancelled || reqSeq !== queueItemRequestSeqRef.current) return;
+        if (!res.success || !res.data) {
+          toast.error(!res.success ? res.error : t("loadMoreRecordsError"));
+          return;
+        }
+        const mapped = mapPageRecords(res.data.records);
+        setQueueItemRecordsById((prev) => ({
+          ...prev,
+          [targetQueueItemId]: mapped,
+        }));
+        setQueueItemPagination((prev) => ({
+          ...prev,
+          [targetQueueItemId]: buildPaginationBucket(res.data),
+        }));
+      })
+      .finally(() => {
+        if (!cancelled && reqSeq === queueItemRequestSeqRef.current) {
+          setIsLoadingQueueItem(false);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    revalidationEpoch,
+    activeQueueItemId,
+    selectedActivityId,
+    initialRecordsPageSize,
+    mapPageRecords,
+    t,
+  ]);
 
   const refreshSummaryForScope = useCallback(
     async (activityId: string | null) => {
@@ -1377,6 +1483,90 @@ export function useFocusRecordsState({
     [selectedActivityId, refreshSummaryForScope, effectiveTimeZone],
   );
 
+  const activeQueueItemRecords = useMemo<FocusRecord[] | null>(() => {
+    if (!activeQueueItemId) return null;
+    const rawBucket = queueItemRecordsById[activeQueueItemId];
+    if (!rawBucket) return null;
+    return buildSortedMergedRecords({
+      lists: [rawBucket],
+      overlay: recordOverlay,
+      forceSort: Object.keys(editedRecordsById).length > 0,
+      predicate: (transformed) => Boolean(transformed.inventoryItemId),
+    });
+  }, [
+    activeQueueItemId,
+    queueItemRecordsById,
+    recordOverlay,
+    editedRecordsById,
+  ]);
+
+  const activeQueueItemBucket = activeQueueItemId
+    ? queueItemPagination[activeQueueItemId]
+    : undefined;
+  const activeQueueItemDeletedCount = useMemo(() => {
+    if (!activeQueueItemId || deletedRecordIds.size === 0) return 0;
+    const rawBucket = queueItemRecordsById[activeQueueItemId] ?? [];
+    let count = 0;
+    for (const rec of rawBucket) {
+      if (deletedRecordIds.has(rec.id)) count += 1;
+    }
+    return count;
+  }, [activeQueueItemId, queueItemRecordsById, deletedRecordIds]);
+  const activeQueueItemTotalCount = activeQueueItemId
+    ? Math.max(
+        activeQueueItemRecords?.length ?? 0,
+        (activeQueueItemBucket?.totalElements ?? 0) -
+          activeQueueItemDeletedCount,
+      )
+    : 0;
+  const activeQueueItemHasMore = Boolean(activeQueueItemBucket?.hasMore);
+
+  const handleShowMoreQueueItemRecords = useCallback(async () => {
+    if (!activeQueueItemId || isLoadingMoreRecords) return;
+    const currentBucket = queueItemPaginationRef.current[activeQueueItemId];
+    if (!currentBucket?.hasMore) return;
+    const reqSeq = ++loadMoreSeqRef.current;
+    setIsLoadingMoreRecords(true);
+    try {
+      const nextPage = currentBucket.nextPage;
+      const res = await getFocusRecordsPage(
+        nextPage,
+        initialRecordsPageSize,
+        "INVENTORY",
+        { queueItemId: activeQueueItemId },
+      );
+      if (reqSeq !== loadMoreSeqRef.current) return;
+      if (!res.success || !res.data) {
+        toast.error(!res.success ? res.error : t("loadMoreRecordsError"));
+        return;
+      }
+      const mapped = mapPageRecords(res.data.records);
+      if (mapped.length > 0) {
+        setQueueItemRecordsById((prev) => ({
+          ...prev,
+          [activeQueueItemId]: mergeUniqueRecords(
+            prev[activeQueueItemId] ?? [],
+            mapped,
+          ),
+        }));
+      }
+      setQueueItemPagination((prev) => ({
+        ...prev,
+        [activeQueueItemId]: buildPaginationBucket(res.data),
+      }));
+    } finally {
+      if (reqSeq === loadMoreSeqRef.current) {
+        setIsLoadingMoreRecords(false);
+      }
+    }
+  }, [
+    activeQueueItemId,
+    isLoadingMoreRecords,
+    initialRecordsPageSize,
+    mapPageRecords,
+    t,
+  ]);
+
   return {
     allRecords,
     analytics,
@@ -1387,6 +1577,11 @@ export function useFocusRecordsState({
     selectedDateRecords,
     isLoadingSelectedDate,
     isLoadingRecordsScope,
+    activeQueueItemRecords,
+    activeQueueItemTotalCount,
+    activeQueueItemHasMore,
+    isLoadingQueueItem,
+    handleShowMoreQueueItemRecords,
     todayProductiveMinutes: analytics.globalTodayProductiveMinutes,
     todayRewardableMinutes: analytics.globalTodayRewardableMinutes,
     todayDurationByActivityId: analytics.todayDurationByActivityId,

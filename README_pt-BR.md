@@ -44,7 +44,7 @@ Uma plataforma **source-available** de produtividade e gamificação que convert
 ## ✨ Funcionalidades Principais
 
 ### Produtividade & Gamificação
-* **Gestão de Rotina Completa:** Fluxos dedicados para **Hábitos** (ofensivas/streaks com decaimento biológico), **Tarefas Diárias** (*Dailies* por dias da semana) e **Afazeres** (*To-Dos* com prazos, checklists e eventos VIP cronometrados ou dia inteiro).
+* **Gestão de Rotina Completa:** Fluxos dedicados para **Hábitos** (microcomportamentos e controle de impulsos com decaimento intradiário), **Tarefas Diárias** (*Dailies* por dias da semana com bônus de consistência ajustado por frequência) e **Afazeres** (*To-Dos* com prazos, checklists e eventos VIP cronometrados ou dia inteiro).
 * **Dois Modos de Experiência (Paridade `1:1`):** Alterne a qualquer momento entre **Modo Essencial** (*Créditos*, *Pontos*, títulos profissionais, *Inventário*, recompensas diretas) e **Modo Aventura** (*Moedas de Ouro*, *XP*, ranks RPG, *Mochila*, *Caixas Misteriosas*, *Modo Hardcore*).
 * **Quadro Kanban & Múltiplos Workspaces:** Separe Trabalho, Estudos e Vida Pessoal com colunas Kanban personalizáveis, movimentação entre ambientes, busca inteligente entre workspaces e visão unificada **"Todos os Workspaces"**.
 * **Loja da Vida Real, Filas & Caixas Misteriosas:** Catálogo balanceado (Uso Único, Vouchers por Tempo ou Caixas RNG em 4 níveis), acompanhamento de metas por filas de recompensa e **Inventário / Mochila** para consumo posterior.
@@ -75,7 +75,8 @@ As recompensas refletem o esforço real, enquanto o **XP / Pontos** vitalício n
 | 🟨 | **Médio** *(Padrão)* | `15 XP` • `2,50 🪙` | Academia, entrega focada (30–60 min) |
 | 🟪 | **Difícil** | `30 XP` • `5,00 🪙` | Estudo intenso ou tarefa complexa (1–2h; escala até `5x`–`8x`) |
 
-* **Decaimento por Ofensiva (Hábitos):** `100%` (dias 1–6) → `75%` (dias 7–20) → `50%` (dias 21+) simulando automação mental e evitando inflação.
+* **Decaimento Intradiário (Hábitos):** `100%` (1º registro/dia) → `75%` (2º–3º) → `50%` (4º–5º) → `25%` (6º–8º) → `0%` (9º+), sem punir a consistência entre dias.
+* **Modo Hardcore / Prazo Rígido:** Bônus aditivo de `+25% XP` e `+15% 🪙` sobre a base `1x` (até `3` tarefas bonificadas/dia, elegível após compromisso prévio / próxima ocorrência); falha à meia-noite aplica `-50%` e entrega tardia de Afazer Hardcore paga `75%`.
 * **Salvaguardas de Foco:** Mínimo `10 min`, teto anti-AFK de `120 min/sessão`, *soft cap* diário em `4h / 6h / 8h` e `0` moedas ao executar itens de lazer.
 * **Ranks & Loot Tables:** 10 ranks exponenciais (`Novato / Iniciante` → `Lenda / Alta Performance`) e 4 níveis de Caixa Misteriosa (`Básica`, `Premium`, `Épica`, `Lendária`).
 

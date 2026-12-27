@@ -29,6 +29,7 @@ import com.habitparty.core.domain.entities.TransactionHistory;
 import com.habitparty.core.domain.entities.User;
 import com.habitparty.core.domain.entities.task.ChecklistItem;
 import com.habitparty.core.domain.entities.task.Daily;
+import com.habitparty.core.domain.entities.task.Task;
 import com.habitparty.core.domain.entities.task.Todo;
 import com.habitparty.core.domain.enums.TransactionType;
 import com.habitparty.core.domain.enums.UserGender;
@@ -231,9 +232,9 @@ class ChangeTaskStatusUseCaseTest {
     var updated = changeTaskStatusUseCase.execute(taskId, userId, TaskStatus.COMPLETED);
 
     assertEquals(TaskStatus.COMPLETED, updated.getStatus());
-    // Dificuldade MEDIUM com 50%: 7 XP e $1.25
-    assertEquals(7, user.getTotalXp());
-    assertEquals(new BigDecimal("1.25"), user.getCurrentCoins());
+    // Dificuldade MEDIUM com 75% (entrega tardia): 11 XP e $1.88
+    assertEquals(11, user.getTotalXp());
+    assertEquals(new BigDecimal("1.88"), user.getCurrentCoins());
     verify(transactionPort, times(1)).save(any(TransactionHistory.class));
   }
 
@@ -261,8 +262,8 @@ class ChangeTaskStatusUseCaseTest {
     assertTrue(overdueTodo.isPenaltyApplied());
     // 2 transações: 1 de penalidade (TASK_FAILED) e 1 de conclusão tardia (TASK_COMPLETED)
     verify(transactionPort, times(2)).save(any(TransactionHistory.class));
-    // Saldo: 10.00 - 1.25 (multa de 50% de 2.50) + 1.25 (ganho tardio de 50%) = 10.00
-    assertEquals(new BigDecimal("1.00").add(new BigDecimal("9.00")), user.getCurrentCoins());
+    // Saldo: 10.00 - 1.25 (multa de 50% de 2.50) + 1.88 (ganho tardio de 75%) = 10.63
+    assertEquals(new BigDecimal("10.63"), user.getCurrentCoins());
   }
 
   private List<TransactionHistory> wireTransactionStore() {
@@ -643,14 +644,14 @@ class ChangeTaskStatusUseCaseTest {
     when(taskPort.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
     changeTaskStatusUseCase.execute(taskId, userId, TaskStatus.COMPLETED);
-    assertEquals(7, user.getTotalXp());
-    assertEquals(new BigDecimal("1.25"), user.getCurrentCoins());
+    assertEquals(11, user.getTotalXp());
+    assertEquals(new BigDecimal("1.88"), user.getCurrentCoins());
     assertEquals(0, user.getStats().getTotalOnTimeTodosCompleted());
 
     var uncheckResult = changeTaskStatusUseCase.executeWithResult(taskId, userId, TaskStatus.PENDING);
     assertTrue(uncheckResult.rewardReverted());
-    assertEquals(7, uncheckResult.revertedXp());
-    assertEquals(new BigDecimal("1.25"), uncheckResult.revertedCoins());
+    assertEquals(11, uncheckResult.revertedXp());
+    assertEquals(new BigDecimal("1.88"), uncheckResult.revertedCoins());
     assertEquals(0, user.getTotalXp());
     assertEquals(0, user.getCurrentCoins().compareTo(BigDecimal.ZERO));
     assertEquals(0, user.getStats().getTotalOnTimeTodosCompleted());
@@ -844,12 +845,12 @@ class ChangeTaskStatusUseCaseTest {
     var result = changeTaskStatusUseCase.executeWithResult(taskId, userId, TaskStatus.COMPLETED);
 
     // Penalidade Hardcore: 50% de 1 unidade HARD = -15 XP, -2.50 coins
-    // Recompensa tardia: 50% de 1 unidade HARD = +15 XP, +2.50 coins
-    // Líquido: 200 - 15 + 15 = 200 XP; 50.00 - 2.50 + 2.50 = 50.00 coins
+    // Recompensa tardia: 75% de 1 unidade HARD = +23 XP (22.5 HALF_UP), +3.75 coins
+    // Líquido: 200 - 15 + 23 = 208 XP; 50.00 - 2.50 + 3.75 = 51.25 coins
     assertEquals(15, result.penaltyAppliedXp());
     assertEquals(0, new BigDecimal("2.50").compareTo(result.penaltyAppliedCoins()));
-    assertEquals(200, user.getTotalXp());
-    assertEquals(0, new BigDecimal("50.00").compareTo(user.getCurrentCoins()));
+    assertEquals(208, user.getTotalXp());
+    assertEquals(0, new BigDecimal("51.25").compareTo(user.getCurrentCoins()));
     assertTrue(pending1.isCompleted());
     assertTrue(pending2.isCompleted());
     verify(taskPort).saveChecklistItems(List.of(pending1, pending2));
@@ -1081,5 +1082,94 @@ class ChangeTaskStatusUseCaseTest {
     assertEquals(0, new BigDecimal("2.50").compareTo(result.earnedCoins()));
     assertEquals(TaskDifficulty.MEDIUM, result.task().getDifficulty());
     verify(focusRecordPort, never()).updateTaskLinkLockedForTask(eq(userId), eq(taskId), eq(true));
+  }
+
+  @Test
+  @DisplayName("Daily Hardcore elegível com consistência (+10%) e esforço elevado (2x) soma bônus 1x aditivamente")
+  void testHardcoreBonusIsAdditiveAndCappedAtBaseUnitOnEffortUpgrade() {
+    LocalDate today = LocalDate.now();
+    Daily hardcoreDaily = new Daily(
+        taskId,
+        UUID.randomUUID(),
+        userId,
+        "Estudar Música",
+        null,
+        0,
+        TaskPriority.HIGH,
+        List.of(),
+        TaskDifficulty.MEDIUM,
+        TaskStatus.PENDING,
+        TaskType.DAILY,
+        true,
+        today,
+        LocalDateTime.now().minusDays(20),
+        List.of(),
+        14,
+        today.minusDays(20),
+        DailyRepeatType.DAILY,
+        1,
+        null,
+        null,
+        null);
+    hardcoreDaily.restoreHardcoreBonusEligibleFrom(today.minusDays(1));
+
+    when(taskPort.findById(taskId)).thenReturn(Optional.of(hardcoreDaily));
+    when(userPort.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
+    when(transactionPort.countCompletedTasksToday(eq(userId), any())).thenReturn(0);
+    when(transactionPort.countHardcoreBonusesOnDate(eq(userId), any(), any())).thenReturn(0L);
+    when(focusRecordPort.sumProductiveFocusMinutesOnDate(eq(userId), any(), any())).thenReturn(0);
+    when(focusRecordPort.sumProductiveFocusMinutesByTaskIdOnDate(eq(userId), eq(taskId), any(), any())).thenReturn(150);
+    when(taskPort.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+    var result = changeTaskStatusUseCase.executeWithResult(taskId, userId, TaskStatus.COMPLETED);
+
+    assertTrue(result.rewardGranted());
+    assertTrue(result.hardcoreBonusApplied());
+    // HARD 2x com +10% consistência = 66 XP / 11.00; bônus Hardcore 1x sobre MEDIUM = +4 XP / +0.38 -> 70 XP / 11.38
+    assertEquals(70, result.earnedXp());
+    assertEquals(0, new BigDecimal("11.38").compareTo(result.earnedCoins()));
+    ArgumentCaptor<TransactionHistory> txCaptor = ArgumentCaptor.forClass(TransactionHistory.class);
+    verify(transactionPort).save(txCaptor.capture());
+    assertTrue(txCaptor.getValue().isHardcoreBonusApplied());
+  }
+
+  @Test
+  @DisplayName("Hardcore respeita cota diária máxima de 3 tarefas bonificadas")
+  void testHardcoreBonusRespectsDailyQuotaOfThree() {
+    LocalDate today = LocalDate.now();
+    Todo eligibleHardcoreTodo = new Todo(
+        taskId,
+        UUID.randomUUID(),
+        userId,
+        "Entrega Crítica",
+        null,
+        0,
+        TaskPriority.HIGH,
+        List.of(),
+        TaskDifficulty.MEDIUM,
+        TaskStatus.PENDING,
+        TaskType.TODO,
+        true,
+        today.plusDays(1),
+        LocalDateTime.now().minusDays(2),
+        List.of(),
+        TodoReminderType.NONE,
+        null,
+        null);
+    eligibleHardcoreTodo.restoreHardcoreBonusEligibleFrom(today.minusDays(1));
+
+    when(taskPort.findById(taskId)).thenReturn(Optional.of(eligibleHardcoreTodo));
+    when(userPort.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
+    when(transactionPort.countCompletedTasksToday(eq(userId), any())).thenReturn(3);
+    when(transactionPort.countHardcoreBonusesOnDate(eq(userId), any(), any()))
+        .thenReturn((long) Task.MAX_DAILY_HARDCORE_BONUSES);
+    when(taskPort.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+    var result = changeTaskStatusUseCase.executeWithResult(taskId, userId, TaskStatus.COMPLETED);
+
+    assertTrue(result.rewardGranted());
+    assertFalse(result.hardcoreBonusApplied());
+    assertEquals(15, result.earnedXp());
+    assertEquals(0, new BigDecimal("2.50").compareTo(result.earnedCoins()));
   }
 }

@@ -602,6 +602,10 @@ export function evaluatePendingTaskEffortHint(
     | "streak"
     | "currentStreak"
     | "isHardcoreModeEnabled"
+    | "hardcoreBonusEligibleFrom"
+    | "hardcoreBonusEligibleToday"
+    | "hardcoreBonusQuotaUsedToday"
+    | "hardcoreBonusQuotaLimit"
     | "isPenaltyApplied"
     | "dueDate"
   >,
@@ -641,6 +645,10 @@ export function evaluatePendingTaskEffortHint(
     taskType: taskType.toUpperCase(),
     currentStreak: task.currentStreak ?? task.streak ?? 0,
     isHardcoreModeEnabled: task.isHardcoreModeEnabled,
+    hardcoreBonusEligibleFrom: task.hardcoreBonusEligibleFrom,
+    hardcoreBonusEligibleToday: task.hardcoreBonusEligibleToday,
+    hardcoreBonusQuotaUsedToday: task.hardcoreBonusQuotaUsedToday,
+    hardcoreBonusQuotaLimit: task.hardcoreBonusQuotaLimit,
     isPenaltyApplied: task.isPenaltyApplied,
     claimedXp: task.claimedXp,
     claimedCoins: task.claimedCoins,
@@ -711,6 +719,10 @@ export function evaluateCompletedTaskEffortSuggestion(
     | "streak"
     | "currentStreak"
     | "isHardcoreModeEnabled"
+    | "hardcoreBonusEligibleFrom"
+    | "hardcoreBonusEligibleToday"
+    | "hardcoreBonusQuotaUsedToday"
+    | "hardcoreBonusQuotaLimit"
     | "isPenaltyApplied"
     | "dueDate"
     | "effortSuggestion"
@@ -772,6 +784,10 @@ export function evaluateCompletedTaskEffortSuggestion(
     taskType: taskType.toUpperCase(),
     currentStreak: rewardStreak,
     isHardcoreModeEnabled: task.isHardcoreModeEnabled,
+    hardcoreBonusEligibleFrom: task.hardcoreBonusEligibleFrom,
+    hardcoreBonusEligibleToday: task.hardcoreBonusEligibleToday,
+    hardcoreBonusQuotaUsedToday: task.hardcoreBonusQuotaUsedToday,
+    hardcoreBonusQuotaLimit: task.hardcoreBonusQuotaLimit,
     isPenaltyApplied: task.isPenaltyApplied,
     claimedXp: task.claimedXp,
     claimedCoins: task.claimedCoins,
@@ -912,7 +928,14 @@ export interface ComputeTaskRewardEstimateOptions {
   resetCounter?: string;
   repeatType?: string;
   currentStreak?: number;
+  positiveCount?: number;
+  todayRewardedCount?: number;
+  lastCompletedAt?: string | null;
   isHardcoreModeEnabled?: boolean;
+  hardcoreBonusEligibleFrom?: string;
+  hardcoreBonusEligibleToday?: boolean;
+  hardcoreBonusQuotaUsedToday?: number;
+  hardcoreBonusQuotaLimit?: number;
   dueDate?: string;
   isPenaltyApplied?: boolean;
   claimedXp?: number | null;
@@ -940,7 +963,14 @@ export function computeTaskRewardEstimate({
   resetCounter,
   repeatType,
   currentStreak = 0,
+  positiveCount,
+  todayRewardedCount,
+  lastCompletedAt,
   isHardcoreModeEnabled,
+  hardcoreBonusEligibleFrom,
+  hardcoreBonusEligibleToday,
+  hardcoreBonusQuotaUsedToday,
+  hardcoreBonusQuotaLimit,
   dueDate,
   isPenaltyApplied,
   claimedXp,
@@ -961,7 +991,14 @@ export function computeTaskRewardEstimate({
     resetCounter,
     repeatType,
     currentStreak,
+    positiveCount,
+    todayRewardedCount,
+    lastCompletedAt,
     isHardcoreModeEnabled,
+    hardcoreBonusEligibleFrom,
+    hardcoreBonusEligibleToday,
+    hardcoreBonusQuotaUsedToday,
+    hardcoreBonusQuotaLimit,
     dueDate,
     isPenaltyApplied,
     claimedXp,

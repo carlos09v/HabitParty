@@ -186,6 +186,29 @@ public class FocusRecordAdapter implements FocusRecordRepository {
   }
 
   @Override
+  public Page<FocusRecord> findAllByUserIdAndQueueItemId(UUID userId, UUID queueItemId, int page, int size) {
+    if (userId == null || queueItemId == null) {
+      return Page.empty(PageRequest.of(Math.max(page, 0), Math.max(size, 1)));
+    }
+    PageRequest pageRequest = PageRequest.of(Math.max(page, 0), Math.max(size, 1));
+    return repository.findAllByUserIdAndRewardQueueItemIdOrderByStartTimeDesc(userId, queueItemId, pageRequest)
+        .map(mapper::toDomain);
+  }
+
+  @Override
+  public Page<FocusRecord> findAllByUserIdAndQueueItemIdOnDate(
+      UUID userId, LocalDate targetDate, ZoneId userZone, UUID queueItemId, int page, int size) {
+    if (userId == null || targetDate == null || queueItemId == null) {
+      return Page.empty(PageRequest.of(Math.max(page, 0), Math.max(size, 1)));
+    }
+    PageRequest pageRequest = PageRequest.of(Math.max(page, 0), Math.max(size, 1));
+    LocalDateTime[] range = resolveServerDayRange(targetDate, userZone);
+    return repository
+        .findAllByUserIdAndRewardQueueItemIdInEndTimeRange(userId, queueItemId, range[0], range[1], pageRequest)
+        .map(mapper::toDomain);
+  }
+
+  @Override
   public Page<FocusRecord> findAllByUserIdOnDate(
       UUID userId, LocalDate targetDate, ZoneId userZone, String scope, UUID activityId, int page, int size) {
     PageRequest pageRequest = PageRequest.of(page, size);

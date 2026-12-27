@@ -492,6 +492,7 @@ export async function getFocusRecordsPage(
   options?: {
     date?: string;
     activityId?: string;
+    queueItemId?: string;
   },
 ): Promise<ActionState<FocusRecordsPageData>> {
   const t = await getTranslations("focus.actions");
@@ -500,6 +501,7 @@ export async function getFocusRecordsPage(
     const safeSize = Math.min(Math.max(size, 1), 100);
     const normalizedDate = options?.date?.trim() || undefined;
     const normalizedActivityId = options?.activityId?.trim() || undefined;
+    const normalizedQueueItemId = options?.queueItemId?.trim() || undefined;
     const { data, error } = await actionApi.GET("/focus-records/me", {
       params: {
         query: {
@@ -508,6 +510,9 @@ export async function getFocusRecordsPage(
           ...(scope && scope !== "ALL" ? { scope } : {}),
           ...(normalizedDate ? { date: normalizedDate } : {}),
           ...(normalizedActivityId ? { activityId: normalizedActivityId } : {}),
+          ...(normalizedQueueItemId
+            ? { queueItemId: normalizedQueueItemId }
+            : {}),
         },
       },
     });

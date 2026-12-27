@@ -1659,6 +1659,13 @@ export interface components {
       tags?: string[];
       isHardcoreModeEnabled?: boolean;
       /** Format: date */
+      hardcoreBonusEligibleFrom?: string;
+      hardcoreBonusEligibleToday?: boolean;
+      /** Format: int32 */
+      hardcoreBonusQuotaUsedToday?: number;
+      /** Format: int32 */
+      hardcoreBonusQuotaLimit?: number;
+      /** Format: date */
       dueDate?: string;
       /** Format: int32 */
       currentStreak?: number;
@@ -1768,6 +1775,10 @@ export interface components {
       userId?: string;
       name?: string;
       columns?: components["schemas"]["BoardColumnResponseDTO"][];
+      /** Format: int32 */
+      hardcoreBonusQuotaUsedToday?: number;
+      /** Format: int32 */
+      hardcoreBonusQuotaLimit?: number;
     };
     UpdateUserDTO: {
       fullName?: string;
@@ -4543,6 +4554,7 @@ export interface operations {
         scope?: string;
         date?: string;
         activityId?: string;
+        queueItemId?: string;
       };
       header?: never;
       path?: never;

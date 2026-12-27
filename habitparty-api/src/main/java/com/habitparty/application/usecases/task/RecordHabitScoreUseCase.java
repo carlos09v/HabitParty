@@ -109,9 +109,20 @@ public class RecordHabitScoreUseCase {
       Integer earnedXp,
       java.math.BigDecimal earnedCoins,
       Integer penaltyAppliedXp,
-      java.math.BigDecimal penaltyAppliedCoins) {
+      java.math.BigDecimal penaltyAppliedCoins,
+      Integer todayRewardedCount) {
+    public HabitScoreResult(
+        Task task,
+        boolean rewardGranted,
+        Integer earnedXp,
+        java.math.BigDecimal earnedCoins,
+        Integer penaltyAppliedXp,
+        java.math.BigDecimal penaltyAppliedCoins) {
+      this(task, rewardGranted, earnedXp, earnedCoins, penaltyAppliedXp, penaltyAppliedCoins, null);
+    }
+
     public HabitScoreResult(Task task, boolean rewardGranted) {
-      this(task, rewardGranted, null, null, null, null);
+      this(task, rewardGranted, null, null, null, null, null);
     }
   }
 
@@ -157,7 +168,7 @@ public class RecordHabitScoreUseCase {
       // Garante que eventual streak expirado por falta de rollover seja zerado antes do bônus/incremento
       habit.refreshStreakForDate(today);
 
-      ZoneId userZone = user.resolveZoneId(ZoneId.systemDefault());
+      ZoneId userZone = user.resolveZoneId(clock.getZone());
       long rewardedToday = transactionPort.countByUserIdAndReferenceIdAndTypeOnDate(
           user.getId(),
           habit.getId(),
@@ -171,15 +182,18 @@ public class RecordHabitScoreUseCase {
       java.math.BigDecimal earnedCoins = null;
       if (grantReward) {
         UserLevel levelBefore = user.getCurrentLevel();
+        TaskReward intradayReward = habit.calculateRewardForToday((int) rewardedToday);
         var awardResult = TaskGamificationHelper.awardTaskCompletion(
             user, habit, TransactionType.HABIT_COMPLETED, userPort, transactionPort,
-            focusRecordPort, columnName, today, clock);
+            focusRecordPort, columnName, today, clock,
+            intradayReward, null, 1, false);
         earnedXp = awardResult.reward().xp();
         earnedCoins = awardResult.reward().coins();
         UserLevel levelAfter = user.getCurrentLevel();
         reachedLevel = levelAfter.ordinal() > levelBefore.ordinal() ? levelAfter : null;
       }
 
+      int nextTodayRewardedCount = (int) rewardedToday + (grantReward ? 1 : 0);
       habit.registerCompletion(now);
       habit.changeStatus(TaskStatus.COMPLETED);
       Task savedHabit = taskPort.save(habit);
@@ -195,7 +209,7 @@ public class RecordHabitScoreUseCase {
         }
       }
 
-      return new HabitScoreResult(savedHabit, grantReward, earnedXp, earnedCoins, null, null);
+      return new HabitScoreResult(savedHabit, grantReward, earnedXp, earnedCoins, null, null, nextTodayRewardedCount);
     } else if (delta < 0) {
       if (habit.getHabitType() == HabitType.POSITIVE) {
         throw new DomainValidationException("Este hábito é do tipo Positivo e não permite pontuação negativa.");

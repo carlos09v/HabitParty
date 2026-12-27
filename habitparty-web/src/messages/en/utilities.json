@@ -58,12 +58,12 @@
     },
     "creditsUnit": "credits",
     "habitStages": {
-      "initialLabel": "Initial Stage",
-      "adaptationLabel": "In Adaptation",
-      "formedLabel": "Formed Habit",
-      "initialExplanation": "Initial stage: 100% of base reward ({baseCoinsFormatted}). At {adaptationThreshold} repetitions, it will enter the adaptation stage (-25%).",
-      "adaptationExplanation": "Adaptation stage ({currentCount}/{adaptationThreshold} repetitions). Pays 75% of base ({baseCoinsFormatted}). At {habitFormedThreshold}, it will adjust to 50%.",
-      "formedExplanation": "Formed habit ({currentCount}/{habitFormedThreshold} repetitions). Pays 50% of base ({baseCoinsFormatted}) to prevent inflation and encourage new habits!"
+      "initialLabel": "1st Today",
+      "adaptationLabel": "Repeat (Tapered)",
+      "formedLabel": "High Repeat",
+      "initialExplanation": "1st log today: 100% of base reward ({baseCoinsFormatted}). Streaks never reduce this value. Extra logs on the same day taper to 75% (2nd–3rd), 50% (4th–5th), and 25% (6th–8th).",
+      "adaptationExplanation": "Repeated log today ({currentCount} rewarded so far). Pays {multiplierPct}% of base ({baseCoinsFormatted}) to keep your balance healthy.",
+      "formedExplanation": "Daily cap of 8 rewarded logs reached today ({currentCount}/8). Additional logs still count in statistics."
     },
     "dailyStages": {
       "bonusLabel": "Consistency Bonus",
@@ -74,8 +74,8 @@
     "todoStages": {
       "lateHardcoreLabel": "Late Delivery (Hardcore)",
       "lateStrictLabel": "Late Delivery (Strict Deadline)",
-      "lateHardcoreExplanation": "To-Do completed past due in Hardcore Mode. Reward reduced by 50% ({baseCoinsFormatted} -> {finalCoinsFormatted}).",
-      "lateStrictExplanation": "To-Do completed past its Strict Deadline. Reward reduced by 50% ({baseCoinsFormatted} -> {finalCoinsFormatted}).",
+      "lateHardcoreExplanation": "To-Do completed past due in Hardcore Mode. Reward adjusted to 75% of base ({baseCoinsFormatted} -> {finalCoinsFormatted}).",
+      "lateStrictExplanation": "To-Do completed past its Strict Deadline. Reward adjusted to 75% of base ({baseCoinsFormatted} -> {finalCoinsFormatted}).",
       "standardLabel": "Standard",
       "standardExplanation": "To-Do tasks always award 100% of their difficulty reward upon completion.",
       "reopenedAlreadyPaidBadge": "Already paid",
@@ -89,11 +89,11 @@
       "scheduledCycles": "scheduled cycles"
     },
     "notices": {
-      "habitProgressExplanation": "Full reward at the start. As you consolidate the habit ({adaptation} and {formed} reps), gains gradually adjust to 75% and 50%.",
+      "habitProgressExplanation": "1st log each day always pays 100%. Extra logs today taper to 75% (2nd–3rd), 50% (4th–5th), and 25% (6th–8th).",
       "hardcoreTitle": "Hardcore Mode Active",
       "strictDeadlineTitle": "Strict Deadline Active",
       "dailyCommitmentTitle": "Daily Commitment Active",
-      "hardcorePenaltyMessage": "Failures or delays apply a -50% penalty on rewards.",
+      "hardcorePenaltyMessage": "+25% XP/pts and +15% coins/credits bonus (1x base, after prior commitment, up to 3/day). Misses apply -50%.",
       "reopenedDowngradeTitle": "Difficulty below previously paid floor",
       "reopenedDowngradeMessage": "The selected difficulty is lower than what was already rewarded before reopening — completing it this way won't grant extra rewards.",
       "reopenedDowngradeMessageProductivity": "The selected complexity is lower than what was already logged before reopening — completing it this way won't add extra progress."
@@ -106,6 +106,8 @@
       "alreadyClaimedValueProductivity": "-{formattedGold} credits / -{xp} pts",
       "focusEffortBonus": "Focus Effort ({units}x)",
       "routineBonus": "Routine Bonus",
+      "hardcoreBonus": "Hardcore Bonus (1x)",
+      "strictBonus": "Commitment Bonus (1x)",
       "hardcorePenalty": "Hardcore Penalty",
       "deadlinePenalty": "Deadline Penalty",
       "habitAdjustment": "Habit Adjustment"

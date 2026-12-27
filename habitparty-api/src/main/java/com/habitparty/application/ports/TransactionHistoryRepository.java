@@ -279,6 +279,19 @@ public interface TransactionHistoryRepository {
         userId, referenceId, transactionType, startInclusive, endExclusive);
   }
 
+  default Map<UUID, Integer> countByUserIdAndReferenceIdsAndTypeOnDate(
+      UUID userId,
+      Collection<UUID> referenceIds,
+      TransactionType transactionType,
+      LocalDate targetDate,
+      ZoneId userZone) {
+    return Map.of();
+  }
+
+  default long countHardcoreBonusesOnDate(UUID userId, LocalDate targetDate, ZoneId userZone) {
+    return 0L;
+  }
+
   default long countMismatchedFocusCompletedTimestamps() {
     return 0L;
   }

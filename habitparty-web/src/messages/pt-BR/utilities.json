@@ -58,12 +58,12 @@
     },
     "creditsUnit": "créditos",
     "habitStages": {
-      "initialLabel": "Fase Inicial",
-      "adaptationLabel": "Em Adaptação",
-      "formedLabel": "Hábito Formado",
-      "initialExplanation": "Fase inicial: 100% da recompensa base ({baseCoinsFormatted}). Ao atingir {adaptationThreshold} repetições, entrará na fase de adaptação (-25%).",
-      "adaptationExplanation": "Fase de adaptação ({currentCount}/{adaptationThreshold} repetições). Paga 75% da base ({baseCoinsFormatted}). Ao atingir {habitFormedThreshold}, passará para 50%.",
-      "formedExplanation": "Hábito consolidado ({currentCount}/{habitFormedThreshold} repetições). Paga 50% da base ({baseCoinsFormatted}) para evitar inflação e incentivar novos hábitos!"
+      "initialLabel": "1ª vez hoje",
+      "adaptationLabel": "Repetição Leve",
+      "formedLabel": "Repetição Intensa",
+      "initialExplanation": "1º registro do dia: 100% da recompensa base ({baseCoinsFormatted}). Ofensivas nunca reduzem esse valor. Repetições extras no mesmo dia ajustam para 75% (2ª–3ª), 50% (4ª–5ª) e 25% (6ª–8ª).",
+      "adaptationExplanation": "Repetição no mesmo dia ({currentCount} já pontuada(s) hoje). Paga {multiplierPct}% da base ({baseCoinsFormatted}) para equilibrar o saldo.",
+      "formedExplanation": "Limite diário de 8 registros recompensados atingido hoje ({currentCount}/8). Novos registros continuam contando nas estatísticas."
     },
     "dailyStages": {
       "bonusLabel": "Bônus de Consistência",
@@ -74,8 +74,8 @@
     "todoStages": {
       "lateHardcoreLabel": "Entrega Tardia (Hardcore)",
       "lateStrictLabel": "Entrega Tardia (Prazo Rígido)",
-      "lateHardcoreExplanation": "Afazer concluído após o prazo no Modo Hardcore. Rendimento reduzido em 50% ({baseCoinsFormatted} -> {finalCoinsFormatted}).",
-      "lateStrictExplanation": "Afazer concluído após o Prazo Rígido. Rendimento reduzido em 50% ({baseCoinsFormatted} -> {finalCoinsFormatted}).",
+      "lateHardcoreExplanation": "Afazer concluído após o prazo no Modo Hardcore. Rendimento ajustado para 75% da base ({baseCoinsFormatted} -> {finalCoinsFormatted}).",
+      "lateStrictExplanation": "Afazer concluído após o Prazo Rígido. Rendimento ajustado para 75% da base ({baseCoinsFormatted} -> {finalCoinsFormatted}).",
       "standardLabel": "Padrão",
       "standardExplanation": "Tarefas do tipo Afazer (To-Do) concedem sempre 100% da recompensa da dificuldade ao serem concluídas.",
       "reopenedAlreadyPaidBadge": "Já pago",
@@ -89,11 +89,11 @@
       "scheduledCycles": "ciclos agendados"
     },
     "notices": {
-      "habitProgressExplanation": "Recompensa integral no início. Ao consolidar o hábito ({adaptation} e {formed} reps), o ganho ajusta gradualmente para 75% e 50%.",
+      "habitProgressExplanation": "1º registro do dia paga sempre 100%. Repetições extras no mesmo dia reduzem para 75% (2ª–3ª), 50% (4ª–5ª) e 25% (6ª–8ª).",
       "hardcoreTitle": "Modo Hardcore Ativo",
       "strictDeadlineTitle": "Prazo Rígido Ativo",
       "dailyCommitmentTitle": "Compromisso Diário Ativo",
-      "hardcorePenaltyMessage": "Falhas ou atrasos aplicam penalidade de -50% sobre os ganhos.",
+      "hardcorePenaltyMessage": "Bônus de +25% XP/pts e +15% moedas/créditos (base 1x, após compromisso prévio, até 3/dia). Falhas aplicam -50%.",
       "reopenedDowngradeTitle": "Dificuldade abaixo do piso já pago",
       "reopenedDowngradeMessage": "A dificuldade selecionada é menor que a já remunerada antes da reabertura — concluir assim não gerará ganho extra.",
       "reopenedDowngradeMessageProductivity": "A complexidade selecionada é menor que a já registrada antes da reabertura — concluir assim não gerará acréscimo."
@@ -106,6 +106,8 @@
       "alreadyClaimedValueProductivity": "-{formattedGold} créditos / -{xp} pts",
       "focusEffortBonus": "Esforço em Foco ({units}x)",
       "routineBonus": "Bônus de Rotina",
+      "hardcoreBonus": "Bônus Hardcore (1x)",
+      "strictBonus": "Bônus de Compromisso (1x)",
       "hardcorePenalty": "Penalidade Hardcore",
       "deadlinePenalty": "Penalidade de Prazo",
       "habitAdjustment": "Ajuste de Hábito"

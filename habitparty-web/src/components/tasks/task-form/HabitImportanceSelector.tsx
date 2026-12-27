@@ -69,21 +69,19 @@ export function HabitImportanceSelector({
               const reward = HABIT_IMPORTANCE_REWARDS[imp.id];
               const coinsFormatted = formatCoins(reward.gold, { locale });
               return (
-                <li key={imp.id} className="flex items-start gap-1.5">
-                  <span
-                    className={cn(
-                      "font-bold shrink-0 flex items-center gap-1.5",
-                      meta.color,
-                    )}
+                <li key={imp.id} className="leading-relaxed">
+                  <strong
+                    className={cn("font-bold whitespace-nowrap", meta.color)}
                   >
                     <span
                       className={cn(
-                        "w-2 h-2 rounded-full shrink-0",
+                        "inline-block size-2 rounded-full align-middle mr-1.5 -mt-0.5",
                         meta.dotColor,
                       )}
+                      aria-hidden="true"
                     />
                     {tOptions(`importances.${imp.id}`)}:
-                  </span>
+                  </strong>{" "}
                   <span className="text-neutral-300">
                     <strong className="font-mono tabular-nums text-neutral-100">
                       +{reward.xp} {isGamified ? "XP" : "pts"} • +

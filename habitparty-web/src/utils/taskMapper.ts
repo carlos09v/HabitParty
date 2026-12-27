@@ -109,9 +109,16 @@ export function mapTaskResponseToTask(
     difficulty: taskDto.difficulty,
     importanceType: taskDto.importanceType,
     currentStreak: taskDto.currentStreak,
+    positiveCount: taskDto.positiveCount,
+    todayRewardedCount: taskDto.todayRewardedCount,
+    lastCompletedAt: taskDto.lastCompletedAt,
     repeatType: taskDto.repeatType,
     resetCounter: taskDto.resetCounter,
     isHardcoreModeEnabled: taskDto.isHardcoreModeEnabled,
+    hardcoreBonusEligibleFrom: taskDto.hardcoreBonusEligibleFrom,
+    hardcoreBonusEligibleToday: taskDto.hardcoreBonusEligibleToday,
+    hardcoreBonusQuotaUsedToday: taskDto.hardcoreBonusQuotaUsedToday,
+    hardcoreBonusQuotaLimit: taskDto.hardcoreBonusQuotaLimit,
     dueDate: taskDto.dueDate,
     isPenaltyApplied: taskDto.isPenaltyApplied,
     checklist: taskDto.checklist,
@@ -162,6 +169,10 @@ export function mapTaskResponseToTask(
       (taskDto.taskType?.toLowerCase() as TaskType) === "habit"
         ? (taskDto.negativeCount ?? 0)
         : 0,
+    todayRewardedCount:
+      (taskDto.taskType?.toLowerCase() as TaskType) === "habit"
+        ? (taskDto.todayRewardedCount ?? 0)
+        : undefined,
     dueDate: taskDto.dueDate,
     dueTime: taskDto.dueTime ? taskDto.dueTime.slice(0, 5) : undefined,
     startTime: taskDto.startTime ? taskDto.startTime.slice(0, 5) : undefined,
@@ -182,6 +193,10 @@ export function mapTaskResponseToTask(
     sendEmailReminder: taskDto.sendEmailReminder,
     emailReminderSent: taskDto.emailReminderSent,
     isHardcoreModeEnabled: taskDto.isHardcoreModeEnabled,
+    hardcoreBonusEligibleFrom: taskDto.hardcoreBonusEligibleFrom,
+    hardcoreBonusEligibleToday: taskDto.hardcoreBonusEligibleToday,
+    hardcoreBonusQuotaUsedToday: taskDto.hardcoreBonusQuotaUsedToday,
+    hardcoreBonusQuotaLimit: taskDto.hardcoreBonusQuotaLimit,
     isPenaltyApplied: taskDto.isPenaltyApplied,
     totalFocusMinutes: taskDto.totalFocusMinutes ?? 0,
     todayFocusMinutes: taskDto.todayFocusMinutes ?? 0,
@@ -204,14 +219,34 @@ export function mapWorkspaceToBoardColumns(
 ): BoardColumn[] {
   if (!workspace.columns) return [];
 
+  const workspaceQuotaUsed =
+    typeof workspace.hardcoreBonusQuotaUsedToday === "number"
+      ? workspace.hardcoreBonusQuotaUsedToday
+      : undefined;
+  const workspaceQuotaLimit =
+    typeof workspace.hardcoreBonusQuotaLimit === "number"
+      ? workspace.hardcoreBonusQuotaLimit
+      : undefined;
+
   return workspace.columns
     .map((col: BoardColumnResponseDTO) => {
-      const mappedTasks = (col.tasks || []).map((t) =>
-        mapTaskResponseToTask(t, col.id || "", timeZone, {
+      const mappedTasks = (col.tasks || []).map((t) => {
+        const enrichedDto: TaskResponseDTO =
+          t.taskType?.toUpperCase() !== "HABIT" &&
+          workspaceQuotaUsed !== undefined &&
+          t.hardcoreBonusQuotaUsedToday === undefined
+            ? {
+                ...t,
+                hardcoreBonusQuotaUsedToday: workspaceQuotaUsed,
+                hardcoreBonusQuotaLimit:
+                  t.hardcoreBonusQuotaLimit ?? workspaceQuotaLimit,
+              }
+            : t;
+        return mapTaskResponseToTask(enrichedDto, col.id || "", timeZone, {
           id: workspace.id,
           name: workspace.name,
-        }),
-      );
+        });
+      });
       const { archivedTotalCount, archivedCompletedCount } =
         computeArchivedColumnCounts(
           mappedTasks,
@@ -707,6 +742,24 @@ export function mergeTaskWithResponseDTO(
     streak: nextStreak,
     currentStreak: nextStreak,
     positiveCount: dto.positiveCount ?? task.positiveCount,
+    todayRewardedCount: dto.todayRewardedCount ?? task.todayRewardedCount,
+    lastCompletedAt: dto.lastCompletedAt ?? task.lastCompletedAt,
+    hardcoreBonusEligibleFrom:
+      dto.hardcoreBonusEligibleFrom !== undefined
+        ? dto.hardcoreBonusEligibleFrom
+        : task.hardcoreBonusEligibleFrom,
+    hardcoreBonusEligibleToday:
+      dto.hardcoreBonusEligibleToday !== undefined
+        ? dto.hardcoreBonusEligibleToday
+        : task.hardcoreBonusEligibleToday,
+    hardcoreBonusQuotaUsedToday:
+      dto.hardcoreBonusQuotaUsedToday !== undefined
+        ? dto.hardcoreBonusQuotaUsedToday
+        : task.hardcoreBonusQuotaUsedToday,
+    hardcoreBonusQuotaLimit:
+      dto.hardcoreBonusQuotaLimit !== undefined
+        ? dto.hardcoreBonusQuotaLimit
+        : task.hardcoreBonusQuotaLimit,
     isPenaltyApplied: nextPenaltyApplied,
     checklist: nextChecklist,
     timeZone,
@@ -744,6 +797,23 @@ export function mergeTaskWithResponseDTO(
         : task.claimedDifficulty,
     positiveCount: dto.positiveCount ?? task.positiveCount,
     negativeCount: dto.negativeCount ?? task.negativeCount,
+    todayRewardedCount: dto.todayRewardedCount ?? task.todayRewardedCount,
+    hardcoreBonusEligibleFrom:
+      dto.hardcoreBonusEligibleFrom !== undefined
+        ? dto.hardcoreBonusEligibleFrom
+        : task.hardcoreBonusEligibleFrom,
+    hardcoreBonusEligibleToday:
+      dto.hardcoreBonusEligibleToday !== undefined
+        ? dto.hardcoreBonusEligibleToday
+        : task.hardcoreBonusEligibleToday,
+    hardcoreBonusQuotaUsedToday:
+      dto.hardcoreBonusQuotaUsedToday !== undefined
+        ? dto.hardcoreBonusQuotaUsedToday
+        : task.hardcoreBonusQuotaUsedToday,
+    hardcoreBonusQuotaLimit:
+      dto.hardcoreBonusQuotaLimit !== undefined
+        ? dto.hardcoreBonusQuotaLimit
+        : task.hardcoreBonusQuotaLimit,
     streak: nextStreak,
     currentStreak:
       dto.currentStreak !== undefined ? dto.currentStreak : task.currentStreak,
@@ -976,6 +1046,86 @@ export function buildQuickCreateTaskPayload(
 }
 
 /**
+ * Propaga a cota diária atualizada de bônus Hardcore para todas as tarefas não-Hábito
+ * e recalcula suas estimativas locais (`rewardXp` / `rewardGold`) imediatamente.
+ */
+export function propagateHardcoreBonusQuotaInTasks(
+  tasks: Task[],
+  usedToday: number,
+  limit?: number | null,
+  timeZone?: string | null,
+): Task[] {
+  const safeUsed = Math.max(0, usedToday);
+  let changed = false;
+  const next = tasks.map((task) => {
+    if (normalizeTaskType(task) === "habit") return task;
+    const nextLimit = limit ?? task.hardcoreBonusQuotaLimit;
+    if (
+      task.hardcoreBonusQuotaUsedToday === safeUsed &&
+      task.hardcoreBonusQuotaLimit === nextLimit
+    ) {
+      return task;
+    }
+    changed = true;
+    const updatedBase: Task = {
+      ...task,
+      hardcoreBonusQuotaUsedToday: safeUsed,
+      hardcoreBonusQuotaLimit: nextLimit,
+    };
+    if (!updatedBase.isHardcoreModeEnabled) {
+      return updatedBase;
+    }
+    const reward = calculateTaskReward({
+      taskType: updatedBase.type,
+      difficulty: updatedBase.difficulty,
+      repeatType: updatedBase.repeatType,
+      currentStreak: updatedBase.currentStreak ?? updatedBase.streak ?? 0,
+      isHardcoreModeEnabled: updatedBase.isHardcoreModeEnabled,
+      hardcoreBonusEligibleFrom: updatedBase.hardcoreBonusEligibleFrom,
+      hardcoreBonusEligibleToday: updatedBase.hardcoreBonusEligibleToday,
+      hardcoreBonusQuotaUsedToday: safeUsed,
+      hardcoreBonusQuotaLimit: nextLimit,
+      dueDate: updatedBase.dueDate,
+      isPenaltyApplied: updatedBase.isPenaltyApplied,
+      claimedXp: updatedBase.claimedXp,
+      claimedCoins: updatedBase.claimedCoins,
+      claimedEffortUnits: updatedBase.claimedEffortUnits,
+      claimedDifficulty: updatedBase.claimedDifficulty,
+      timeZone,
+    });
+    return {
+      ...updatedBase,
+      rewardXp: reward.xp,
+      rewardGold: reward.gold,
+    };
+  });
+  return changed ? next : tasks;
+}
+
+export function propagateHardcoreBonusQuotaInColumns(
+  columns: BoardColumn[],
+  usedToday: number,
+  limit?: number | null,
+  timeZone?: string | null,
+): BoardColumn[] {
+  let anyChanged = false;
+  const nextColumns = columns.map((col) => {
+    const nextTasks = propagateHardcoreBonusQuotaInTasks(
+      col.tasks,
+      usedToday,
+      limit,
+      timeZone,
+    );
+    if (nextTasks !== col.tasks) {
+      anyChanged = true;
+      return { ...col, tasks: nextTasks };
+    }
+    return col;
+  });
+  return anyChanged ? nextColumns : columns;
+}
+
+/**
  * Reseta estados diários/hábitos locais durante a virada da meia-noite no cliente
  * respeitando {@code resetCounter} ({@code DAILY}, {@code WEEKLY} na segunda-feira e
  * {@code MONTHLY} no dia 1º) para manter paridade com {@code DailyResetUseCase}.
@@ -986,14 +1136,20 @@ export function resetTaskOnMidnightRollover(
   referenceDate: Date = new Date(),
 ): Task {
   const type = normalizeTaskType(task);
+  const todayIso = getTodayDateString(referenceDate, timeZone);
   if (type === "daily") {
-    const todayIso = getTodayDateString(referenceDate, timeZone);
     const dueDatePart = task.dueDate?.split("T")[0];
     const shouldResetChecklist =
       Boolean(task.completed) ||
       Boolean(task.hasClaimedReward) ||
       !dueDatePart ||
       dueDatePart < todayIso;
+    const nextEligibleToday = task.isHardcoreModeEnabled
+      ? Boolean(
+          task.hardcoreBonusEligibleFrom &&
+            todayIso >= task.hardcoreBonusEligibleFrom,
+        )
+      : task.hardcoreBonusEligibleToday;
 
     return {
       ...task,
@@ -1001,6 +1157,12 @@ export function resetTaskOnMidnightRollover(
       hasClaimedReward: false,
       todayFocusMinutes: 0,
       effortSuggestion: null,
+      ...(task.isHardcoreModeEnabled
+        ? {
+            hardcoreBonusQuotaUsedToday: 0,
+            hardcoreBonusEligibleToday: nextEligibleToday,
+          }
+        : {}),
       checklist:
         shouldResetChecklist && task.checklist
           ? task.checklist.map((item) => ({ ...item, isCompleted: false }))
@@ -1016,6 +1178,7 @@ export function resetTaskOnMidnightRollover(
         hasClaimedReward: false,
         positiveCount: 0,
         negativeCount: 0,
+        todayRewardedCount: 0,
       };
     }
     const parts = getDatePartsInTimeZone(referenceDate, timeZone);
@@ -1032,6 +1195,13 @@ export function resetTaskOnMidnightRollover(
         hasClaimedReward: false,
         positiveCount: 0,
         negativeCount: 0,
+        todayRewardedCount: 0,
+      };
+    }
+    if ((task.todayRewardedCount ?? 0) > 0) {
+      return {
+        ...task,
+        todayRewardedCount: 0,
       };
     }
   }
@@ -1048,11 +1218,31 @@ export function resetTaskOnMidnightRollover(
         }
       }
     }
-    if (hasTodayFocus || shouldClearExpiredSuggestion) {
+    const dueDatePart = task.dueDate?.split("T")[0];
+    const isTodoOverdue = Boolean(dueDatePart && dueDatePart < todayIso);
+    const nextEligibleToday = task.isHardcoreModeEnabled
+      ? Boolean(
+          !task.isPenaltyApplied &&
+            !isTodoOverdue &&
+            task.hardcoreBonusEligibleFrom &&
+            todayIso >= task.hardcoreBonusEligibleFrom,
+        )
+      : task.hardcoreBonusEligibleToday;
+    const shouldUpdateHardcore =
+      Boolean(task.isHardcoreModeEnabled) &&
+      (task.hardcoreBonusQuotaUsedToday !== 0 ||
+        task.hardcoreBonusEligibleToday !== nextEligibleToday);
+    if (hasTodayFocus || shouldClearExpiredSuggestion || shouldUpdateHardcore) {
       return {
         ...task,
-        todayFocusMinutes: 0,
+        ...(hasTodayFocus ? { todayFocusMinutes: 0 } : {}),
         ...(shouldClearExpiredSuggestion ? { effortSuggestion: null } : {}),
+        ...(shouldUpdateHardcore
+          ? {
+              hardcoreBonusQuotaUsedToday: 0,
+              hardcoreBonusEligibleToday: nextEligibleToday,
+            }
+          : {}),
       };
     }
   }

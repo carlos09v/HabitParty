@@ -79,50 +79,58 @@ export function DebtHardcoreModeToggle({
               </p>
 
               <ul className="flex flex-col gap-1.5 py-1 text-label-g text-neutral-200">
-                <li className="flex items-start gap-1.5">
-                  <span className="text-danger-400 font-bold shrink-0 flex items-center gap-1">
-                    <Lock size={12} className="shrink-0" aria-hidden="true" />{" "}
+                <li className="leading-relaxed">
+                  <strong className="text-danger-400 font-bold">
+                    <Lock
+                      size={12}
+                      className="inline -mt-0.5 mr-1"
+                      aria-hidden="true"
+                    />
                     {isGamified
                       ? t("lockStoreTitle")
                       : t("lockStoreTitleProductivity")}
-                  </span>
+                  </strong>{" "}
                   <span className="text-neutral-300">
                     {isGamified
                       ? t("lockStoreDesc")
                       : t("lockStoreDescProductivity")}
                   </span>
                 </li>
-                <li className="flex items-start gap-1.5">
-                  <span className="text-rose-400 font-bold shrink-0 flex items-center gap-1">
+                <li className="leading-relaxed">
+                  <strong className="text-rose-400 font-bold">
                     <ShieldAlert
                       size={12}
-                      className="shrink-0"
+                      className="inline -mt-0.5 mr-1"
                       aria-hidden="true"
-                    />{" "}
+                    />
                     {t("strictCommitmentTitle")}
-                  </span>
+                  </strong>{" "}
                   <span className="text-neutral-300">
                     {t("strictCommitmentDesc")}
                   </span>
                 </li>
-                <li className="flex items-start gap-1.5">
-                  <span className="text-gold-ink dark:text-gold font-bold shrink-0 flex items-center gap-1">
-                    <Flame size={12} className="shrink-0" aria-hidden="true" />{" "}
+                <li className="leading-relaxed">
+                  <strong className="text-gold-ink dark:text-gold font-bold">
+                    <Flame
+                      size={12}
+                      className="inline -mt-0.5 mr-1"
+                      aria-hidden="true"
+                    />
                     {t("priorityTitle")}
-                  </span>
+                  </strong>{" "}
                   <span className="text-neutral-300">{t("priorityDesc")}</span>
                 </li>
-                <li className="flex items-start gap-1.5">
-                  <span className="text-gold-ink dark:text-amber-400 font-bold shrink-0 flex items-center gap-1">
+                <li className="leading-relaxed">
+                  <strong className="text-gold-ink dark:text-amber-400 font-bold">
                     <AlertTriangle
                       size={12}
-                      className="shrink-0"
+                      className="inline -mt-0.5 mr-1"
                       aria-hidden="true"
-                    />{" "}
+                    />
                     {isGamified
                       ? t("interestContinuesTitle")
                       : t("interestContinuesTitleProductivity")}
-                  </span>
+                  </strong>{" "}
                   <span className="text-neutral-300">
                     {isGamified
                       ? t("interestContinuesDesc")

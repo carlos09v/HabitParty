@@ -203,15 +203,15 @@ class Phase5DomainAndArchitectureTest {
     habit.registerCompletion(today.atTime(14, 0));
     assertEquals(1, habit.getCurrentStreak());
 
-    // Arredondamento HALF_UP em Todo atrasado TRIVIAL/EASY: recompensa reduzida == penalidade (zero drift de $0.01)
+    // Entrega tardia em Todo Hardcore atrasado paga 75% (HALF_UP) para evitar dupla punição severa após -50% no rollover
     Todo overdueEasy = new Todo(
         UUID.randomUUID(), columnId, userId, "Easy Overdue", null, 0,
         TaskPriority.Low, List.of(), TaskDifficulty.EASY, TaskStatus.PENDING,
         TaskType.TODO, true, today.minusDays(1), today.minusDays(2).atStartOfDay(), List.of(),
         TodoReminderType.NONE, null, null, true);
 
-    assertEquals(overdueEasy.calculatePenalty(today).coins(), overdueEasy.calculateReward(today).coins());
-    assertEquals(new BigDecimal("0.38"), overdueEasy.calculateReward(today).coins());
+    assertEquals(new BigDecimal("0.38"), overdueEasy.calculatePenalty(today).coins());
+    assertEquals(new BigDecimal("0.56"), overdueEasy.calculateReward(today).coins());
   }
 
   @Test

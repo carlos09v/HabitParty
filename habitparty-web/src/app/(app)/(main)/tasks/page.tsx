@@ -46,7 +46,13 @@ export default async function TasksPage({ searchParams }: TasksPageProps) {
   const targetColumnId = resolvedSearchParams.columnId;
 
   const [
-    { workspaces, activeWorkspace, initialColumns },
+    {
+      workspaces,
+      activeWorkspace,
+      initialColumns,
+      hardcoreBonusQuotaUsedToday,
+      hardcoreBonusQuotaLimit,
+    },
     user,
     rawFocusActivities,
     locale,
@@ -96,6 +102,8 @@ export default async function TasksPage({ searchParams }: TasksPageProps) {
             workspaceId={workspaceId}
             initialWorkspaces={workspaces}
             initialFocusActivities={initialFocusActivities}
+            initialHardcoreBonusQuotaUsedToday={hardcoreBonusQuotaUsedToday}
+            initialHardcoreBonusQuotaLimit={hardcoreBonusQuotaLimit}
           />
         </Suspense>
       </PageWrapper>

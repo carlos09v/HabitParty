@@ -3,6 +3,7 @@
 import {
   ChevronDown,
   ChevronRight,
+  Clock,
   Link2,
   ListChecks,
   Plus,
@@ -15,7 +16,9 @@ import {
   RewardTrackTimeToggleButton,
 } from "@/components/reward/RewardQueueTrackTimeControls";
 import { useResolvedIsPremium } from "@/components/ui/CatalogItemShared";
+import { InfoTooltip } from "@/components/ui/InfoTooltip";
 import { Input } from "@/components/ui/Input";
+import { useUIStore } from "@/store/uiStore";
 import {
   getMaxPendingQueueItems,
   REWARD_QUEUE_LIMITS,
@@ -54,6 +57,7 @@ export function RewardInitialQueueSection({
 
   const effectiveDraftTrackTime = supportsTrackTime && draftTrackTime;
   const isPremium = useResolvedIsPremium(false);
+  const openUpgradeModal = useUIStore((s) => s.openUpgradeModal);
   const maxPendingItems = getMaxPendingQueueItems(isPremium);
 
   const isLimitReached = items.length >= maxPendingItems;
@@ -157,16 +161,29 @@ export function RewardInitialQueueSection({
             />
             <div className="flex items-center gap-1.5 shrink-0 flex-wrap justify-end">
               {supportsTrackTime && (
-                <RewardTrackTimeToggleButton
-                  variant="pill"
-                  compact
-                  pressed={effectiveDraftTrackTime}
-                  onToggle={() => setDraftTrackTime((prev) => !prev)}
-                  disabled={disabled || isLimitReached}
-                  label={t("initialQueueTrackTimeTag")}
-                  ariaLabel={t("initialQueueTrackTimeAria")}
-                  title={t("initialQueueTrackTimeTitle")}
-                />
+                <div className="inline-flex items-center gap-1">
+                  <RewardTrackTimeToggleButton
+                    variant="pill"
+                    compact
+                    pressed={effectiveDraftTrackTime}
+                    onToggle={() => setDraftTrackTime((prev) => !prev)}
+                    disabled={disabled || isLimitReached}
+                    label={t("initialQueueTrackTimeTag")}
+                    ariaLabel={t("initialQueueTrackTimeAria")}
+                    title={t("initialQueueTrackTimeTitle")}
+                  />
+                  <InfoTooltip
+                    ariaLabel={t("initialQueueTrackTimeAria")}
+                    title={t("initialQueueTrackTimeTag")}
+                    icon={<Clock size={14} className="text-cyan-400" />}
+                    size={13}
+                    align="right"
+                  >
+                    <p className="text-xs text-neutral-300 leading-relaxed">
+                      {t("initialQueueTrackTimeTooltip")}
+                    </p>
+                  </InfoTooltip>
+                </div>
               )}
               <button
                 type="button"
@@ -204,6 +221,25 @@ export function RewardInitialQueueSection({
               className="flex-1 text-xs"
             />
           </div>
+
+          {isLimitReached && (
+            <p className="inline-flex flex-wrap items-center gap-1.5 text-tiny text-gold-ink dark:text-amber-300 font-medium">
+              <span>
+                {isPremium
+                  ? t("pendingLimitReachedPremium", { max: maxPendingItems })
+                  : t("pendingLimitReachedFree", { max: maxPendingItems })}
+              </span>
+              {!isPremium && (
+                <button
+                  type="button"
+                  onClick={openUpgradeModal}
+                  className="underline font-semibold hover:opacity-90 cursor-pointer"
+                >
+                  {t("upgradeLimitCta")}
+                </button>
+              )}
+            </p>
+          )}
 
           {error && (
             <p className="text-tiny text-red-400 font-medium">{error}</p>

@@ -253,14 +253,44 @@ public non-sealed class Todo extends Task {
   }
 
   @Override
+  public void initializeHardcoreBonusEligibility(LocalDate referenceDate) {
+    if (!this.isHardcoreModeEnabled()) {
+      restoreHardcoreBonusEligibleFrom(null);
+      return;
+    }
+    LocalDate effectiveToday = referenceDate != null ? referenceDate : LocalDate.now();
+    restoreHardcoreBonusEligibleFrom(effectiveToday.plusDays(1));
+  }
+
+  @Override
+  public boolean isHardcoreBonusEligible(LocalDate referenceDate) {
+    if (!this.isHardcoreModeEnabled() || this.isPenaltyApplied || this.hasIncrementalClaimBaseline()) {
+      return false;
+    }
+    LocalDate effectiveDate = referenceDate != null ? referenceDate : LocalDate.now();
+    if (this.isOverdue(effectiveDate)) {
+      return false;
+    }
+    return getHardcoreBonusEligibleFrom()
+        .map(eligibleFrom -> !effectiveDate.isBefore(eligibleFrom))
+        .orElse(false);
+  }
+
+  @Override
   public TaskReward calculateReward(LocalDate referenceDate) {
     TaskReward base = calculateBaseReward();
 
-    // Se a penalidade já foi aplicada ou o afazer hardcore venceu sem ter sido entregue no prazo original, ganha apenas 50%
+    // Se a penalidade já foi aplicada ou o afazer hardcore venceu sem ter sido entregue no prazo original,
+    // paga 75% da base (evita dupla punição severa de 0% líquido após a multa de -50% no rollover)
     if (this.isPenaltyApplied || this.isHardcoreOverdueLocked(referenceDate)) {
-      int reducedXp = Math.max(1, BigDecimal.valueOf(base.xp()).multiply(HALF_RATE).intValue());
+      int reducedXp = Math.max(
+          1,
+          BigDecimal.valueOf(base.xp())
+              .multiply(LATE_HARDCORE_DELIVERY_RATE)
+              .setScale(0, java.math.RoundingMode.HALF_UP)
+              .intValue());
       BigDecimal reducedCoins = base.coins()
-          .multiply(HALF_RATE)
+          .multiply(LATE_HARDCORE_DELIVERY_RATE)
           .setScale(2, java.math.RoundingMode.HALF_UP);
 
       if (reducedCoins.compareTo(MIN_COINS) < 0) {

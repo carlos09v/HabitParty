@@ -486,6 +486,8 @@
     },
     "actions": {
       "positiveHabitTitle": "Log positive habit (+)",
+      "positiveHabitTitleWithMultiplier": "Log positive habit (+) — next: {pct}% ({count}/{max} today)",
+      "positiveHabitTitleLimitReached": "Log positive habit (+) — daily cap {max}/{max} reached (stats only)",
       "positiveHabitAria": "Log positive habit",
       "negativeHabitTitle": "Log negative habit (-)",
       "negativeHabitAria": "Log negative habit",

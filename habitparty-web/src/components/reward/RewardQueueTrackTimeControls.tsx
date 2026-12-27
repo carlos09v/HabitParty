@@ -5,10 +5,23 @@ import Link from "next/link";
 import { cn } from "@/utils";
 import { formatDurationMinSec } from "@/utils/focusFormatters";
 
-export function buildFocusQueueDrillDownHref(itemTitle: string): string {
+export function buildFocusQueueDrillDownHref(
+  itemTitle: string,
+  queueItemId?: string,
+): string {
+  const trimmedTitle = itemTitle.trim();
+  const trimmedId = queueItemId?.trim();
+  if (trimmedId) {
+    const params = new URLSearchParams({
+      scope: "INVENTORY",
+      queueItemId: trimmedId,
+      ...(trimmedTitle ? { queueItemTitle: trimmedTitle } : {}),
+    });
+    return `/focus?${params.toString()}`;
+  }
   const params = new URLSearchParams({
     scope: "INVENTORY",
-    q: itemTitle.trim(),
+    q: trimmedTitle,
   });
   return `/focus?${params.toString()}`;
 }

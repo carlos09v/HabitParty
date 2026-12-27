@@ -140,33 +140,55 @@ class HabitDomainTest {
   }
 
   @Test
-  @DisplayName("Calcula decaimento de recompensa com base no streak")
-  void testRewardDecayBasedOnStreak() {
+  @DisplayName("Sem decaimento por streak de dias: 1º registro do dia paga 100% mesmo com ofensiva longa")
+  void testRewardDoesNotDecayAcrossDaysStreak() {
     // NORMAL importance: baseXp = 10, baseCoins = 1.75
-    // DAILY thresholds: adaptation >= 7 (75%), formed >= 21 (50%)
-
-    // 1. Streak 0
     Task.TaskReward initialReward = habit.calculateReward();
     assertEquals(10, initialReward.xp());
     assertEquals(new BigDecimal("1.75"), initialReward.coins());
 
-    // 2. Simulando streak de 7 dias
-    for (int day = 1; day <= 7; day++) {
+    // Simulando streak de 25 dias
+    for (int day = 1; day <= 25; day++) {
       habit.registerCompletion(LocalDateTime.of(2026, 10, day, 10, 0));
     }
-    assertEquals(7, habit.getCurrentStreak());
+    assertEquals(25, habit.getCurrentStreak());
 
-    Task.TaskReward adaptationReward = habit.calculateReward(LocalDate.of(2026, 10, 7));
-    // 10 * 0.75 = 7 XP
-    assertEquals(7, adaptationReward.xp());
-    // 1.75 * 0.75 = 1.31 coins
-    assertEquals(new BigDecimal("1.31"), adaptationReward.coins());
+    Task.TaskReward streak25Reward = habit.calculateReward(LocalDate.of(2026, 10, 26));
+    assertEquals(10, streak25Reward.xp());
+    assertEquals(new BigDecimal("1.75"), streak25Reward.coins());
+  }
 
-    // 3. Streak expirado (ex: 3 dias depois) não deve sofrer decaimento nem aparecer como ativo
-    assertEquals(0, habit.getEffectiveStreak(LocalDate.of(2026, 10, 10)));
-    Task.TaskReward expiredReward = habit.calculateReward(LocalDate.of(2026, 10, 10));
-    assertEquals(10, expiredReward.xp());
-    assertEquals(new BigDecimal("1.75"), expiredReward.coins());
+  @Test
+  @DisplayName("Aplica decaimento intradiário por repetições no mesmo dia até o teto de 8 registros")
+  void testIntradayRewardDecay() {
+    // NORMAL importance: baseXp = 10, baseCoins = 1.75
+    // 1º clique (index 0): 100%
+    Task.TaskReward click1 = habit.calculateRewardForToday(0);
+    assertEquals(10, click1.xp());
+    assertEquals(new BigDecimal("1.75"), click1.coins());
+
+    // 2º e 3º cliques (index 1, 2): 75% -> 8 XP (7.5 HALF_UP), 1.31 (1.3125 HALF_UP)
+    Task.TaskReward click2 = habit.calculateRewardForToday(1);
+    assertEquals(8, click2.xp());
+    assertEquals(new BigDecimal("1.31"), click2.coins());
+    assertEquals(click2, habit.calculateRewardForToday(2));
+
+    // 4º e 5º cliques (index 3, 4): 50% -> 5 XP, 0.88 (0.875 HALF_UP)
+    Task.TaskReward click4 = habit.calculateRewardForToday(3);
+    assertEquals(5, click4.xp());
+    assertEquals(new BigDecimal("0.88"), click4.coins());
+    assertEquals(click4, habit.calculateRewardForToday(4));
+
+    // 6º a 8º cliques (index 5, 6, 7): 25% -> 3 XP (2.5 HALF_UP), 0.44 (0.4375 HALF_UP)
+    Task.TaskReward click6 = habit.calculateRewardForToday(5);
+    assertEquals(3, click6.xp());
+    assertEquals(new BigDecimal("0.44"), click6.coins());
+    assertEquals(click6, habit.calculateRewardForToday(7));
+
+    // 9º+ clique (index 8): 0%
+    Task.TaskReward click9 = habit.calculateRewardForToday(8);
+    assertEquals(0, click9.xp());
+    assertEquals(BigDecimal.ZERO, click9.coins());
   }
 
   @Test

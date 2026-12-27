@@ -209,41 +209,35 @@ function FocusManualRecordModalContent({
             />
           </div>
 
-          {!isItemMode &&
-            (form.isRewardLocked ? (
-              <output className="flex items-start gap-2.5 px-3.5 py-2.5 rounded-xl border border-amber-500/35 bg-amber-500/10 text-amber-800 dark:text-amber-200 text-xs">
-                <Lock
-                  size={15}
-                  className="shrink-0 mt-0.5 text-gold-ink dark:text-gold"
-                  aria-hidden="true"
-                />
-                <div className="flex flex-col gap-0.5 min-w-0">
-                  <span className="font-bold">
-                    {isGamified
-                      ? t("rewardLockedTitle")
-                      : t("rewardLockedTitleProductivity")}
-                  </span>
-                  <span className="text-label-g opacity-90 leading-snug">
-                    {t(
-                      isGamified
-                        ? "rewardLockedDescription"
-                        : "rewardLockedDescriptionProductivity",
-                      {
-                        xp: editingRecord?.xpEarned ?? 0,
-                        coins: formatCoins(editingRecord?.coinsEarned ?? 0, {
-                          locale,
-                        }),
-                      },
-                    )}
-                  </span>
-                </div>
-              </output>
-            ) : (
-              <RewardPreview
-                estimate={form.rewardEstimate}
-                label={t("rewardEstimateLabel")}
+          {!isItemMode && form.isRewardLocked && (
+            <output className="flex items-start gap-2.5 px-3.5 py-2.5 rounded-xl border border-amber-500/35 bg-amber-500/10 text-amber-800 dark:text-amber-200 text-xs">
+              <Lock
+                size={15}
+                className="shrink-0 mt-0.5 text-gold-ink dark:text-gold"
+                aria-hidden="true"
               />
-            ))}
+              <div className="flex flex-col gap-0.5 min-w-0">
+                <span className="font-bold">
+                  {isGamified
+                    ? t("rewardLockedTitle")
+                    : t("rewardLockedTitleProductivity")}
+                </span>
+                <span className="text-label-g opacity-90 leading-snug">
+                  {t(
+                    isGamified
+                      ? "rewardLockedDescription"
+                      : "rewardLockedDescriptionProductivity",
+                    {
+                      xp: editingRecord?.xpEarned ?? 0,
+                      coins: formatCoins(editingRecord?.coinsEarned ?? 0, {
+                        locale,
+                      }),
+                    },
+                  )}
+                </span>
+              </div>
+            </output>
+          )}
 
           {!isItemMode &&
             form.linkedTaskEffortNotice &&
@@ -281,6 +275,15 @@ function FocusManualRecordModalContent({
             )}
 
           <FocusModalFooter
+            leftSlot={
+              !isItemMode && !form.isRewardLocked ? (
+                <RewardPreview
+                  variant="popover"
+                  estimate={form.rewardEstimate}
+                  label={t("rewardEstimateLabel")}
+                />
+              ) : undefined
+            }
             cancelLabel={t("cancelButton")}
             submitVariant={form.willCompleteItem ? "success" : "gold"}
             submitLabel={

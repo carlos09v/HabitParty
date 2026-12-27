@@ -31,10 +31,11 @@ import { TASK_TYPE_META } from "@/constants/task";
 import { useCreateTaskForm } from "@/hooks/useCreateTaskForm";
 import { useExperienceMode } from "@/hooks/useExperienceMode";
 import type { AppLocale } from "@/i18n/config";
+import { useOptimisticDashboardStore } from "@/store/optimisticDashboardStore";
 import { useUserStore } from "@/store/userStore";
 import type { CreateTaskModalProps } from "@/types/task-ui";
 import { cn } from "@/utils";
-import { isTaskHardcoreLocked } from "@/utils/date";
+import { getTodayDateString, isTaskHardcoreLocked } from "@/utils/date";
 import { computeTaskRewardEstimate } from "@/utils/taskEffortPolicy";
 
 export function CreateTaskModal({
@@ -67,6 +68,23 @@ export function CreateTaskModal({
 
   const isEditing = form.isEditing;
   const userTimeZone = useUserStore((s) => s.user?.timezone);
+  const storeQuotaUsed = useOptimisticDashboardStore(
+    (s) => s.hardcoreBonusQuotaUsedToday,
+  );
+  const storeQuotaLimit = useOptimisticDashboardStore(
+    (s) => s.hardcoreBonusQuotaLimit,
+  );
+  const storeQuotaDateKey = useOptimisticDashboardStore(
+    (s) => s.hardcoreBonusQuotaDateKey,
+  );
+  const todayIso = getTodayDateString(new Date(), userTimeZone);
+  const effectiveQuotaUsedToday =
+    storeQuotaDateKey === todayIso && typeof storeQuotaUsed === "number"
+      ? storeQuotaUsed
+      : taskToEdit?.hardcoreBonusQuotaUsedToday;
+  const effectiveQuotaLimit =
+    (storeQuotaDateKey === todayIso ? storeQuotaLimit : undefined) ??
+    taskToEdit?.hardcoreBonusQuotaLimit;
 
   const isOverdueHardcoreLocked = Boolean(
     isEditing && isTaskHardcoreLocked(taskToEdit, new Date(), userTimeZone),
@@ -85,7 +103,14 @@ export function CreateTaskModal({
           taskToEdit?.streak ??
           taskToEdit?.positiveCount ??
           0,
+        positiveCount: taskToEdit?.positiveCount,
+        todayRewardedCount: taskToEdit?.todayRewardedCount,
+        lastCompletedAt: taskToEdit?.lastCompletedAt,
         isHardcoreModeEnabled: form.isHardcore,
+        hardcoreBonusEligibleFrom: taskToEdit?.hardcoreBonusEligibleFrom,
+        hardcoreBonusEligibleToday: taskToEdit?.hardcoreBonusEligibleToday,
+        hardcoreBonusQuotaUsedToday: effectiveQuotaUsedToday,
+        hardcoreBonusQuotaLimit: effectiveQuotaLimit,
         dueDate: form.dueDate,
         isPenaltyApplied: taskToEdit?.isPenaltyApplied,
         claimedXp: taskToEdit?.claimedXp,
@@ -110,6 +135,8 @@ export function CreateTaskModal({
       form.dueDate,
       form.checklist,
       taskToEdit,
+      effectiveQuotaUsedToday,
+      effectiveQuotaLimit,
       locale,
       userTimeZone,
       isGamified,
@@ -227,62 +254,83 @@ export function CreateTaskModal({
                   startTime={form.startTime}
                   dueEndTime={form.dueEndTime}
                   isAllDay={form.isAllDay}
+                  startDate={form.startDate}
+                  repeatType={form.repeatType}
+                  repeatEvery={form.repeatEvery}
+                  daysOfWeek={form.selectedDays}
+                  monthlyOption={form.monthlyOption}
+                  hardcoreBonusEligibleFrom={
+                    isEditing
+                      ? taskToEdit?.hardcoreBonusEligibleFrom
+                      : undefined
+                  }
+                  hardcoreBonusEligibleToday={
+                    isEditing
+                      ? taskToEdit?.hardcoreBonusEligibleToday
+                      : undefined
+                  }
+                  hardcoreBonusQuotaUsedToday={effectiveQuotaUsedToday}
+                  hardcoreBonusQuotaLimit={effectiveQuotaLimit}
                 />
               )}
-            </div>
-
-            {/* Estimativa de Recompensa padronizada na coluna direita */}
-            <div className="pt-0.5">
-              <RewardPreview
-                estimate={rewardEstimate}
-                label={
-                  isGamified
-                    ? t("rewardPreviewLabel")
-                    : t("rewardPreviewLabelProductivity")
-                }
-              />
             </div>
           </div>
         </div>
 
         {/* RODAPÉ DE AÇÕES PADRONIZADO */}
-        <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2 sm:gap-2.5 pt-3.5 border-t border-neutral-700/75 dark:border-white/[0.09] mt-1">
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={form.isPending}
-            className={cn(
-              APP_ACTION_SECONDARY,
-              "w-full sm:w-auto px-4 py-2 justify-center",
-            )}
-          >
-            <X size={14} aria-hidden="true" />
-            {t("cancel")}
-          </button>
-          <button
-            type="submit"
-            disabled={form.isPending || !form.name.trim() || !form.columnId}
-            className={cn(
-              APP_ACTION_PRIMARY,
-              "w-full sm:w-auto px-5 py-2.5 justify-center",
-            )}
-          >
-            {form.isPending ? (
-              <>
-                <Loader2
-                  size={15}
-                  className="motion-safe:animate-spin text-on-gold"
-                  aria-hidden="true"
-                />
-                <span>{t("saving")}</span>
-              </>
-            ) : (
-              <>
-                <Check size={15} aria-hidden="true" />
-                <span>{isEditing ? t("saveChanges") : t("createButton")}</span>
-              </>
-            )}
-          </button>
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 pt-3.5 border-t border-neutral-700/75 dark:border-white/9 mt-1">
+          <div className="flex items-center">
+            <RewardPreview
+              variant="popover"
+              estimate={rewardEstimate}
+              label={
+                isGamified
+                  ? t("rewardPreviewLabel")
+                  : t("rewardPreviewLabelProductivity")
+              }
+            />
+          </div>
+
+          <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2 sm:gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={onClose}
+              disabled={form.isPending}
+              className={cn(
+                APP_ACTION_SECONDARY,
+                "w-full sm:w-auto px-4 py-2 justify-center",
+              )}
+            >
+              <X size={14} aria-hidden="true" />
+              {t("cancel")}
+            </button>
+            <button
+              type="submit"
+              disabled={form.isPending || !form.name.trim() || !form.columnId}
+              className={cn(
+                APP_ACTION_PRIMARY,
+                "w-full sm:w-auto px-5 py-2.5 justify-center",
+              )}
+            >
+              {form.isPending ? (
+                <>
+                  <Loader2
+                    size={15}
+                    className="motion-safe:animate-spin text-on-gold"
+                    aria-hidden="true"
+                  />
+                  <span>{t("saving")}</span>
+                </>
+              ) : (
+                <>
+                  <Check size={15} aria-hidden="true" />
+                  <span>
+                    {isEditing ? t("saveChanges") : t("createButton")}
+                  </span>
+                </>
+              )}
+            </button>
+          </div>
         </div>
       </form>
     </BaseModal>

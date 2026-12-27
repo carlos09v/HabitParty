@@ -4,6 +4,7 @@ import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -110,15 +111,76 @@ public class RewardQueueUseCase {
 
     // Atribui a lista uma única vez ao primeiro card canônico de cada grupo para evitar
     // serializar cópias idênticas em todas as variantes na resposta de GET /rewards.
+    // Mantém todos os itens pendentes e limita concluídos aos mais recentes para proteger o payload.
     Map<UUID, List<RewardQueueItem>> result = new HashMap<>();
     for (var entry : rewardIdsByGroupKey.entrySet()) {
       List<RewardQueueItem> groupItems = itemsByGroupKey.get(entry.getKey());
       List<UUID> groupRewardIds = entry.getValue();
       if (groupItems != null && !groupItems.isEmpty() && !groupRewardIds.isEmpty()) {
-        result.put(groupRewardIds.get(0), List.copyOf(groupItems));
+        List<RewardQueueItem> pending = new ArrayList<>();
+        List<RewardQueueItem> completed = new ArrayList<>();
+        for (RewardQueueItem item : groupItems) {
+          if (item.isCompleted()) {
+            completed.add(item);
+          } else {
+            pending.add(item);
+          }
+        }
+        if (completed.size() > RewardQueueItem.MAX_COMPLETED_ITEMS_IN_OVERVIEW) {
+          completed.sort(Comparator
+              .comparing((RewardQueueItem i) -> i.getCompletedAt().orElse(i.getCreatedAt()),
+                  Comparator.nullsLast(Comparator.reverseOrder()))
+              .thenComparing(RewardQueueItem::getOrderIndex));
+          completed = completed.subList(0, RewardQueueItem.MAX_COMPLETED_ITEMS_IN_OVERVIEW);
+        }
+        List<RewardQueueItem> overview = new ArrayList<>(pending.size() + completed.size());
+        overview.addAll(pending);
+        overview.addAll(completed);
+        result.put(groupRewardIds.get(0), List.copyOf(overview));
       }
     }
     return result;
+  }
+
+  public record QueueItemDraft(String title, String url, Boolean trackTime) {}
+
+  @Transactional
+  public List<RewardQueueItem> addItemsBatch(
+      UUID rewardId,
+      List<QueueItemDraft> drafts,
+      UUID userId) {
+    if (drafts == null || drafts.isEmpty()) {
+      return List.of();
+    }
+    boolean isPremium = resolveIsPremiumLocked(userId);
+    RewardScope scope = resolveRewardScope(rewardId, userId, true);
+    for (QueueItemDraft draft : drafts) {
+      if (draft == null) {
+        throw new DomainValidationException("Item inválido no envio em lote.");
+      }
+      if (Boolean.TRUE.equals(draft.trackTime()) && scope.rewardType() != RewardType.TIME_BASED) {
+        throw new DomainValidationException(
+            "O registro de tempo no Foco está disponível apenas para recompensas do tipo Cupom de Tempo.");
+      }
+    }
+    assertPendingQuotaAvailable(userId, scope.groupRewardIds(), drafts.size(), isPremium);
+    int nextOrder = queuePort.getMaxOrderIndexForRewardIds(userId, scope.groupRewardIds()) + 1;
+    LocalDateTime now = LocalDateTime.now(clock);
+    List<RewardQueueItem> toSave = new ArrayList<>(drafts.size());
+    for (QueueItemDraft draft : drafts) {
+      toSave.add(new RewardQueueItem(
+          UUID.randomUUID(),
+          userId,
+          scope.canonicalRewardId(),
+          draft.title(),
+          draft.url(),
+          false,
+          Boolean.TRUE.equals(draft.trackTime()),
+          null,
+          nextOrder++,
+          now));
+    }
+    return queuePort.saveAll(toSave);
   }
 
   @Transactional
@@ -133,12 +195,14 @@ public class RewardQueueUseCase {
       String url,
       Boolean trackTime,
       UUID userId) {
+    // Lock canônico User -> Reward/Queue serializa verificações concorrentes da cota 25 Free / 50 Premium
+    boolean isPremium = resolveIsPremiumLocked(userId);
     RewardScope scope = resolveRewardScope(rewardId, userId, true);
     if (Boolean.TRUE.equals(trackTime) && scope.rewardType() != RewardType.TIME_BASED) {
       throw new DomainValidationException(
           "O registro de tempo no Foco está disponível apenas para recompensas do tipo Cupom de Tempo.");
     }
-    assertPendingQuotaAvailable(userId, scope.groupRewardIds());
+    assertPendingQuotaAvailable(userId, scope.groupRewardIds(), 1, isPremium);
     int maxOrder = queuePort.getMaxOrderIndexForRewardIds(userId, scope.groupRewardIds());
     RewardQueueItem item = new RewardQueueItem(
         UUID.randomUUID(),
@@ -184,20 +248,21 @@ public class RewardQueueUseCase {
 
     if (completed != null) {
       if (Boolean.FALSE.equals(completed) && item.isCompleted()) {
+        boolean isPremium = resolveIsPremiumLocked(userId);
         RewardScope scope = resolveRewardScope(item.getRewardId(), userId, false);
-        assertPendingQuotaAvailable(userId, scope.groupRewardIds());
+        assertPendingQuotaAvailable(userId, scope.groupRewardIds(), 1, isPremium);
       }
       item.markCompleted(completed, LocalDateTime.now(clock));
     }
 
     if (trackTime != null) {
       if (Boolean.TRUE.equals(trackTime)) {
-        rewardPort.findById(item.getRewardId()).ifPresent(reward -> {
-          if (!RewardQueueItem.supportsTrackTime(reward)) {
-            throw new DomainValidationException(
-                "O registro de tempo no Foco está disponível apenas para recompensas do tipo Cupom de Tempo.");
-          }
-        });
+        Reward linkedReward = rewardPort.findById(item.getRewardId())
+            .orElseThrow(() -> new ResourceNotFoundException("Recompensa vinculada ao item da fila não encontrada."));
+        if (!RewardQueueItem.supportsTrackTime(linkedReward)) {
+          throw new DomainValidationException(
+              "O registro de tempo no Foco está disponível apenas para recompensas do tipo Cupom de Tempo.");
+        }
       }
       item.setTrackTime(trackTime);
     }
@@ -364,17 +429,28 @@ public class RewardQueueUseCase {
     return deleted;
   }
 
-  private void assertPendingQuotaAvailable(UUID userId, Collection<UUID> groupRewardIds) {
-    boolean isPremium = userPort != null
-        && userPort.findById(userId).map(User::isPremium).orElse(false);
+  private boolean resolveIsPremiumLocked(UUID userId) {
+    if (userPort == null || userId == null) {
+      return false;
+    }
+    return userPort.findByIdForUpdate(userId)
+        .map(User::isPremium)
+        .orElse(false);
+  }
+
+  private void assertPendingQuotaAvailable(
+      UUID userId,
+      Collection<UUID> groupRewardIds,
+      int incomingCount,
+      boolean isPremium) {
     int maxPending = RewardQueueItem.getMaxPendingItems(isPremium);
     int existingPendingCount = queuePort.countPendingByUserIdAndRewardIds(userId, groupRewardIds);
-    if (existingPendingCount >= maxPending) {
+    if (existingPendingCount + Math.max(1, incomingCount) > maxPending) {
       throw new LimitExceededException(
           isPremium
               ? "Cada card suporta no máximo " + maxPending + " itens pendentes na lista no plano Premium."
               : "Cada card suporta no máximo " + maxPending
-                  + " itens pendentes na lista no plano gratuito. Assine o Premium para expandir para "
+                  + " itens pendentes na lista no plano gratuito. Conclua itens ou assine o Premium para expandir para "
                   + RewardQueueItem.MAX_PENDING_ITEMS_PREMIUM + " itens.");
     }
   }

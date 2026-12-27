@@ -25,6 +25,7 @@ export interface FloatingPopoverCoords {
 
 export interface UseFloatingPopoverOptions {
   align?: "left" | "right" | "center";
+  preferredPlacement?: "bottom" | "top";
   estimatedHeight?: number;
   estimatedWidth?: number;
   matchTriggerWidth?: boolean;
@@ -52,6 +53,7 @@ export function useFloatingPopover<
 >(options: UseFloatingPopoverOptions = {}) {
   const {
     align = "left",
+    preferredPlacement = "bottom",
     estimatedHeight = 260,
     estimatedWidth = 160,
     matchTriggerWidth = false,
@@ -126,9 +128,13 @@ export function useFloatingPopover<
     const spaceBelow = viewportHeight - rect.bottom;
     const spaceAbove = rect.top;
 
-    let placement: "bottom" | "top" = "bottom";
-    if (spaceBelow < targetHeight + margin && spaceAbove > spaceBelow) {
-      placement = "top";
+    let placement: "bottom" | "top" = preferredPlacement;
+    if (preferredPlacement === "bottom") {
+      if (spaceBelow < targetHeight + margin && spaceAbove > spaceBelow) {
+        placement = "top";
+      }
+    } else if (spaceAbove < targetHeight + margin && spaceBelow > spaceAbove) {
+      placement = "bottom";
     }
 
     const top =
@@ -193,6 +199,7 @@ export function useFloatingPopover<
     };
   }, [
     align,
+    preferredPlacement,
     estimatedHeight,
     estimatedWidth,
     margin,

@@ -36,6 +36,7 @@ import {
   buildQuickCreateTaskPayload,
   mapTaskInColumns,
   mapTaskResponseToTask,
+  propagateHardcoreBonusQuotaInColumns,
   removeTaskFromColumns,
 } from "@/utils/taskMapper";
 import { persistTaskMoveUpdates } from "@/utils/taskMoveApi";
@@ -711,9 +712,23 @@ export function useBoardTaskActions({
 
   const onReconcileTask = useCallback(
     (reconciledTask: Task) => {
-      setColumns((prev) =>
-        mapTaskInColumns(prev, reconciledTask.id, () => reconciledTask),
-      );
+      const userTimeZone = useUserStore.getState().user?.timezone;
+      setColumns((prev) => {
+        const updated = mapTaskInColumns(
+          prev,
+          reconciledTask.id,
+          () => reconciledTask,
+        );
+        if (typeof reconciledTask.hardcoreBonusQuotaUsedToday === "number") {
+          return propagateHardcoreBonusQuotaInColumns(
+            updated,
+            reconciledTask.hardcoreBonusQuotaUsedToday,
+            reconciledTask.hardcoreBonusQuotaLimit,
+            userTimeZone,
+          );
+        }
+        return updated;
+      });
     },
     [setColumns],
   );

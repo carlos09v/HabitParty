@@ -58,6 +58,25 @@ public interface FocusRecordJpaRepository extends JpaRepository<FocusRecordJpaEn
 
   Page<FocusRecordJpaEntity> findAllByFocusActivityIdOrderByStartTimeDesc(UUID focusActivityId, Pageable pageable);
 
+  Page<FocusRecordJpaEntity> findAllByUserIdAndRewardQueueItemIdOrderByStartTimeDesc(
+      UUID userId, UUID rewardQueueItemId, Pageable pageable);
+
+  @Query("""
+      SELECT f
+      FROM FocusRecordJpaEntity f
+      WHERE f.userId = :userId
+        AND f.rewardQueueItemId = :queueItemId
+        AND f.endTime >= :startOfDay
+        AND f.endTime < :nextDayStart
+      ORDER BY f.endTime DESC, f.startTime DESC
+      """)
+  Page<FocusRecordJpaEntity> findAllByUserIdAndRewardQueueItemIdInEndTimeRange(
+      @Param("userId") UUID userId,
+      @Param("queueItemId") UUID queueItemId,
+      @Param("startOfDay") LocalDateTime startOfDay,
+      @Param("nextDayStart") LocalDateTime nextDayStart,
+      Pageable pageable);
+
   Page<FocusRecordJpaEntity> findAllByTaskIdOrderByEndTimeDescStartTimeDesc(UUID taskId, Pageable pageable);
 
   Page<FocusRecordJpaEntity> findAllByUserIdOrderByStartTimeDesc(UUID userId, Pageable pageable);

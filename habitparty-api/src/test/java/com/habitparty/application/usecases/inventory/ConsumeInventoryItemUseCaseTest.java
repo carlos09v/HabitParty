@@ -489,8 +489,8 @@ class ConsumeInventoryItemUseCaseTest {
   }
 
   @Test
-  @DisplayName("executeUseNow retro-vincula sessões anteriores ao item trackTime da fila após salvar o item")
-  void shouldRetroAttachTrackableQueueItemOnUseNow() {
+  @DisplayName("executeUseNow vincula item trackTime apenas ao registro recém-criado sem retro-vincular sessões antigas")
+  void shouldNotRetroAttachTrackableQueueItemOnUseNow() {
     RewardQueueUseCase queueUseCase = mock(RewardQueueUseCase.class);
     useCase.setRewardQueueUseCase(queueUseCase);
 
@@ -515,12 +515,12 @@ class ConsumeInventoryItemUseCaseTest {
     when(focusRecordPort.findAllByInventoryItemIdOrderByStartTimeAsc(itemId)).thenReturn(List.of(earlier));
     when(queueUseCase.resolveValidQueueItemForReward(rewardId, queueItemId, userId)).thenReturn(trackedItem);
 
-    useCase.executeUseNow(itemId, userId, queueItemId, false, false, null);
+    FocusRecord created = useCase.executeUseNow(itemId, userId, queueItemId, false, false, null);
 
     assertEquals(Optional.of(1800), coupon.getOriginalDurationSeconds());
-    org.mockito.InOrder order = org.mockito.Mockito.inOrder(inventoryItemPort, focusRecordPort);
-    order.verify(inventoryItemPort).save(coupon);
-    order.verify(focusRecordPort).attachTrackableQueueItemToInventoryRecords(
-        userId, itemId, queueItemId, "Hollow Knight");
+    assertEquals(Optional.of(queueItemId), created.getRewardQueueItemId());
+    assertEquals(Optional.of("Hollow Knight"), created.getQueueItemTitleSnapshot());
+    verify(inventoryItemPort).save(coupon);
+    verify(focusRecordPort, never()).attachTrackableQueueItemToInventoryRecords(any(), any(), any(), any());
   }
 }

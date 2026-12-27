@@ -16,7 +16,19 @@ import { useExperienceMode } from "@/hooks/useExperienceMode";
 import type { AppLocale } from "@/i18n/config";
 import { useUIStore } from "@/store/uiStore";
 import { useUserStore } from "@/store/userStore";
-import { formatTimeDisplay, getTaskDueDateInfo } from "@/utils/date";
+import type {
+  DailyDaysOfWeek,
+  DailyRepeatMonthlyOption,
+  DailyRepeatTypeOption,
+} from "@/types/task";
+import { cn } from "@/utils";
+import { buildDailyScheduleSummary } from "@/utils/dailySchedule";
+import {
+  formatShortDate,
+  formatTimeDisplay,
+  getOffsetDateString,
+  getTaskDueDateInfo,
+} from "@/utils/date";
 
 interface HardcoreModeToggleProps {
   isHardcore: boolean;
@@ -28,6 +40,15 @@ interface HardcoreModeToggleProps {
   startTime?: string;
   dueEndTime?: string;
   isAllDay?: boolean;
+  startDate?: string;
+  repeatType?: DailyRepeatTypeOption;
+  repeatEvery?: number;
+  daysOfWeek?: DailyDaysOfWeek[];
+  monthlyOption?: DailyRepeatMonthlyOption;
+  hardcoreBonusEligibleFrom?: string;
+  hardcoreBonusEligibleToday?: boolean;
+  hardcoreBonusQuotaUsedToday?: number;
+  hardcoreBonusQuotaLimit?: number;
 }
 
 export function HardcoreModeToggle({
@@ -40,13 +61,26 @@ export function HardcoreModeToggle({
   startTime,
   dueEndTime,
   isAllDay = false,
+  startDate,
+  repeatType,
+  repeatEvery,
+  daysOfWeek,
+  monthlyOption,
+  hardcoreBonusEligibleFrom,
+  hardcoreBonusEligibleToday,
+  hardcoreBonusQuotaUsedToday,
+  hardcoreBonusQuotaLimit = 3,
 }: HardcoreModeToggleProps) {
   const t = useTranslations("tasks.taskModal.hardcore");
   const locale = useLocale() as AppLocale;
+  const dateFormat = useUIStore((s) => s.dateFormat);
   const timeFormat = useUIStore((s) => s.timeFormat);
   const userTimeZone = useUserStore((s) => s.user?.timezone);
   const { isGamified } = useExperienceMode();
-  const isTodo = (taskType || "").toUpperCase() === "TODO";
+  const normalizedType = (taskType || "").toUpperCase();
+  const isTodo = normalizedType === "TODO";
+  const isDaily = normalizedType === "DAILY";
+  const isHabit = normalizedType === "HABIT";
   const isTodoEvent = Boolean(isTodo && (isAllDay || startTime || dueEndTime));
 
   const todoDueInfo = isTodo
@@ -77,6 +111,51 @@ export function HardcoreModeToggle({
         ? t("todoPenaltyEventDesc")
         : t("todoPenaltyDesc");
 
+  const estimatedEligibleFrom =
+    !hardcoreBonusEligibleFrom && isHardcore && !isHabit && !isTodoOverdue
+      ? isTodo
+        ? getOffsetDateString(1, new Date(), userTimeZone)
+        : isDaily
+          ? (buildDailyScheduleSummary(
+              {
+                id: "draft-daily",
+                type: "daily",
+                taskType: "DAILY",
+                startDate,
+                repeatType,
+                repeatEvery,
+                daysOfWeek,
+                monthlyOption,
+              },
+              { timeZone: userTimeZone },
+            ).nextOccurrenceIso ??
+            getOffsetDateString(1, new Date(), userTimeZone))
+          : undefined
+      : undefined;
+
+  const effectiveEligibleFrom =
+    hardcoreBonusEligibleFrom ?? estimatedEligibleFrom;
+  const formattedEligibleFrom = effectiveEligibleFrom
+    ? formatShortDate(effectiveEligibleFrom, {
+        isLocal: true,
+        locale,
+        dateFormat,
+        timeZone: userTimeZone,
+      })
+    : null;
+
+  const showQuotaBadge =
+    isHardcore && !isHabit && typeof hardcoreBonusQuotaUsedToday === "number";
+  const isQuotaFull =
+    showQuotaBadge &&
+    (hardcoreBonusQuotaUsedToday ?? 0) >= hardcoreBonusQuotaLimit;
+  const showGraceNotice =
+    isHardcore &&
+    !isHabit &&
+    !isTodoOverdue &&
+    Boolean(formattedEligibleFrom) &&
+    (hardcoreBonusEligibleToday === false || !hardcoreBonusEligibleFrom);
+
   const todoActiveAlertText = isTodoOverdue
     ? t("todoActiveOverdueAlert")
     : t("todoActiveAlert");
@@ -85,21 +164,31 @@ export function HardcoreModeToggle({
     ? t("title")
     : isTodo
       ? t("todoTitleProductivity")
-      : t("routineTitleProductivity");
+      : isHabit
+        ? t("habitTitleProductivity")
+        : t("routineTitleProductivity");
   const tooltipTitle = isTodo
     ? isGamified
       ? t("todoTooltipTitle")
       : t("todoTooltipTitleProductivity")
-    : isGamified
-      ? t("routineTooltipTitle")
-      : t("routineTooltipTitleProductivity");
+    : isHabit
+      ? isGamified
+        ? t("habitTooltipTitle")
+        : t("habitTooltipTitleProductivity")
+      : isGamified
+        ? t("routineTooltipTitle")
+        : t("routineTooltipTitleProductivity");
   const subtitle = isTodo
     ? isGamified
       ? t("todoSubtitle")
       : t("todoSubtitleProductivity")
-    : isGamified
-      ? t("routineSubtitle")
-      : t("routineSubtitleProductivity");
+    : isHabit
+      ? isGamified
+        ? t("habitSubtitle")
+        : t("habitSubtitleProductivity")
+      : isGamified
+        ? t("routineSubtitle")
+        : t("routineSubtitleProductivity");
 
   return (
     <div className="flex flex-col gap-2 pt-2 border-t border-neutral-700/75 dark:border-white/10 mt-auto">
@@ -131,39 +220,61 @@ export function HardcoreModeToggle({
                   </p>
 
                   <ul className="flex flex-col gap-1.5 py-1 text-label-g text-neutral-200">
-                    <li className="flex items-start gap-1.5">
-                      <span className="text-gold-ink dark:text-gold font-bold shrink-0 flex items-center gap-1">
-                        <Lock size={12} className="shrink-0" />{" "}
+                    <li className="leading-relaxed">
+                      <strong className="text-gold-ink dark:text-gold font-bold">
+                        <Lock
+                          size={12}
+                          className="inline -mt-0.5 mr-1"
+                          aria-hidden="true"
+                        />
                         {t("todoNoSelfSabotageTitle")}
-                      </span>
+                      </strong>{" "}
                       <span className="text-neutral-300">
                         {t("todoNoSelfSabotageDesc")}
                       </span>
                     </li>
-                    <li className="flex items-start gap-1.5">
-                      <span className="text-amber-700 dark:text-amber-400 font-bold shrink-0 flex items-center gap-1">
-                        <BellRing size={12} className="shrink-0" />{" "}
+                    <li className="leading-relaxed">
+                      <strong className="text-amber-700 dark:text-amber-400 font-bold">
+                        <BellRing
+                          size={12}
+                          className="inline -mt-0.5 mr-1"
+                          aria-hidden="true"
+                        />
                         {t("todoCriticalAlertTitle")}
-                      </span>
+                      </strong>{" "}
                       <span className="text-neutral-300">
                         {t("todoCriticalAlertDesc")}
                       </span>
                     </li>
-                    <li className="flex items-start gap-1.5">
-                      <span className="text-danger-500 dark:text-rose-400 font-bold shrink-0">
+                    <li className="leading-relaxed">
+                      <strong className="text-danger-500 dark:text-rose-400 font-bold">
                         {isGamified
                           ? t("todoPenaltyTitle")
                           : t("todoPenaltyTitleProductivity")}
-                      </span>
+                      </strong>{" "}
                       <span className="text-neutral-300">
                         {todoPenaltyDescription}
                       </span>
                     </li>
-                    <li className="flex items-start gap-1.5">
-                      <span className="text-neutral-300 font-bold shrink-0 flex items-center gap-1">
-                        <Calendar size={12} className="shrink-0" />{" "}
-                        {t("todoLateDeliveryTitle")}
+                    <li className="leading-relaxed">
+                      <strong className="text-emerald-700 dark:text-emerald-400 font-bold">
+                        {isGamified
+                          ? t("todoBonusTitle")
+                          : t("todoBonusTitleProductivity")}
+                      </strong>{" "}
+                      <span className="text-neutral-300">
+                        {t("todoBonusDesc")}
                       </span>
+                    </li>
+                    <li className="leading-relaxed">
+                      <strong className="text-neutral-300 font-bold">
+                        <Calendar
+                          size={12}
+                          className="inline -mt-0.5 mr-1"
+                          aria-hidden="true"
+                        />
+                        {t("todoLateDeliveryTitle")}
+                      </strong>{" "}
                       <span className="text-neutral-300">
                         {t("todoLateDeliveryDesc")}
                       </span>
@@ -177,6 +288,55 @@ export function HardcoreModeToggle({
                     {t("todoWhenToActivateDesc")}
                   </div>
                 </>
+              ) : isHabit ? (
+                <>
+                  <p className="text-neutral-300 leading-relaxed text-label-g">
+                    {t.rich("habitIntro", {
+                      bold: (chunks) => <strong>{chunks}</strong>,
+                    })}
+                  </p>
+
+                  <ul className="flex flex-col gap-1.5 py-1 text-label-g text-neutral-200">
+                    <li className="leading-relaxed">
+                      <strong className="text-danger-500 dark:text-rose-400 font-bold">
+                        {isGamified
+                          ? t("routinePenaltyTitle")
+                          : t("routinePenaltyTitleProductivity")}
+                      </strong>{" "}
+                      <span className="text-neutral-300">
+                        {t("habitPenaltyDesc")}
+                      </span>
+                    </li>
+                    <li className="leading-relaxed">
+                      <strong className="text-neutral-300 font-bold">
+                        {t("habitNoBonusTitle")}
+                      </strong>{" "}
+                      <span className="text-neutral-300">
+                        {t("habitNoBonusDesc")}
+                      </span>
+                    </li>
+                    <li className="leading-relaxed">
+                      <strong className="text-warning-400 font-bold">
+                        <Flame
+                          size={12}
+                          className="inline -mt-0.5 mr-1"
+                          aria-hidden="true"
+                        />
+                        {t("routineZeroStreakTitle")}
+                      </strong>{" "}
+                      <span className="text-neutral-300">
+                        {t("routineZeroStreakDesc")}
+                      </span>
+                    </li>
+                  </ul>
+
+                  <div className="text-tiny text-neutral-300 bg-surface/80 dark:bg-white/4 rounded-md p-2 border border-neutral-700/75 dark:border-white/10">
+                    <strong className="text-gold-ink dark:text-gold block mb-0.5">
+                      {t("whenToActivateTitle")}
+                    </strong>
+                    {t("habitWhenToActivateDesc")}
+                  </div>
+                </>
               ) : (
                 <>
                   <p className="text-neutral-300 leading-relaxed text-label-g">
@@ -186,30 +346,48 @@ export function HardcoreModeToggle({
                   </p>
 
                   <ul className="flex flex-col gap-1.5 py-1 text-label-g text-neutral-200">
-                    <li className="flex items-start gap-1.5">
-                      <span className="text-gold-ink dark:text-gold font-bold shrink-0 flex items-center gap-1">
-                        <ShieldAlert size={12} className="shrink-0" />{" "}
+                    <li className="leading-relaxed">
+                      <strong className="text-gold-ink dark:text-gold font-bold">
+                        <ShieldAlert
+                          size={12}
+                          className="inline -mt-0.5 mr-1"
+                          aria-hidden="true"
+                        />
                         {t("routinePriorityFocusTitle")}
-                      </span>
+                      </strong>{" "}
                       <span className="text-neutral-300">
                         {t("routinePriorityFocusDesc")}
                       </span>
                     </li>
-                    <li className="flex items-start gap-1.5">
-                      <span className="text-danger-500 dark:text-rose-400 font-bold shrink-0">
+                    <li className="leading-relaxed">
+                      <strong className="text-danger-500 dark:text-rose-400 font-bold">
                         {isGamified
                           ? t("routinePenaltyTitle")
                           : t("routinePenaltyTitleProductivity")}
-                      </span>
+                      </strong>{" "}
                       <span className="text-neutral-300">
                         {t("routinePenaltyDesc")}
                       </span>
                     </li>
-                    <li className="flex items-start gap-1.5">
-                      <span className="text-warning-400 font-bold shrink-0 flex items-center gap-1">
-                        <Flame size={12} className="shrink-0" />{" "}
-                        {t("routineZeroStreakTitle")}
+                    <li className="leading-relaxed">
+                      <strong className="text-emerald-700 dark:text-emerald-400 font-bold">
+                        {isGamified
+                          ? t("routineBonusTitle")
+                          : t("routineBonusTitleProductivity")}
+                      </strong>{" "}
+                      <span className="text-neutral-300">
+                        {t("routineBonusDesc")}
                       </span>
+                    </li>
+                    <li className="leading-relaxed">
+                      <strong className="text-warning-400 font-bold">
+                        <Flame
+                          size={12}
+                          className="inline -mt-0.5 mr-1"
+                          aria-hidden="true"
+                        />
+                        {t("routineZeroStreakTitle")}
+                      </strong>{" "}
                       <span className="text-neutral-300">
                         {t("routineZeroStreakDesc")}
                       </span>
@@ -242,15 +420,48 @@ export function HardcoreModeToggle({
 
       {/* Alerta Contextual quando Hardcore está ativo */}
       {isHardcore && (
-        <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-danger-500/10 border border-danger-500/30 text-danger-400 text-tiny font-medium animate-in fade-in duration-200">
-          <AlertTriangle size={13} className="shrink-0 text-danger-400" />
-          <span>
-            {isTodo
-              ? todoActiveAlertText
-              : isGamified
-                ? t("routineActiveAlert")
-                : t("routineActiveAlertProductivity")}
-          </span>
+        <div className="flex flex-col gap-1.5">
+          <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-danger-500/10 border border-danger-500/30 text-danger-400 text-tiny font-medium animate-in fade-in duration-200">
+            <AlertTriangle size={13} className="shrink-0 text-danger-400" />
+            <span>
+              {isTodo
+                ? todoActiveAlertText
+                : isHabit
+                  ? isGamified
+                    ? t("habitActiveAlert")
+                    : t("habitActiveAlertProductivity")
+                  : isGamified
+                    ? t("routineActiveAlert")
+                    : t("routineActiveAlertProductivity")}
+            </span>
+          </div>
+          {(showGraceNotice || showQuotaBadge) && (
+            <div className="flex flex-wrap items-center justify-between gap-2 px-2.5 py-1 rounded-md bg-surface/80 dark:bg-white/4 border border-neutral-700/60 dark:border-white/10 text-tiny text-neutral-300 tabular-nums">
+              {showGraceNotice && formattedEligibleFrom && (
+                <span>{t("graceNotice", { date: formattedEligibleFrom })}</span>
+              )}
+              {showQuotaBadge && (
+                <span
+                  className={cn(
+                    "font-mono",
+                    isQuotaFull
+                      ? "text-warning-400 font-semibold"
+                      : "text-gold-ink dark:text-gold",
+                  )}
+                >
+                  {isQuotaFull
+                    ? t("quotaFullBadge", {
+                        used: hardcoreBonusQuotaUsedToday ?? 0,
+                        limit: hardcoreBonusQuotaLimit,
+                      })
+                    : t("quotaBadge", {
+                        used: hardcoreBonusQuotaUsedToday ?? 0,
+                        limit: hardcoreBonusQuotaLimit,
+                      })}
+                </span>
+              )}
+            </div>
+          )}
         </div>
       )}
     </div>

@@ -1,6 +1,12 @@
 import {
   DIFFICULTY_REWARDS,
+  getDailyConsistencyBonusThreshold,
   HABIT_IMPORTANCE_REWARDS,
+  HARDCORE_BONUS_COINS_RATE,
+  HARDCORE_BONUS_XP_RATE,
+  LATE_HARDCORE_DELIVERY_RATE,
+  MAX_DAILY_HARDCORE_BONUSES,
+  MAX_DAILY_REWARDED_HABIT_SCORES,
   normalizeTaskDifficulty,
   normalizeTaskType,
 } from "@/constants/task";
@@ -349,10 +355,15 @@ export interface TaskRewardCalculationInput {
   streak?: number;
   currentStreak?: number;
   positiveCount?: number;
+  todayRewardedCount?: number;
   lastCompletedAt?: string | null;
   repeatType?: string;
   resetCounter?: string;
   isHardcoreModeEnabled?: boolean;
+  hardcoreBonusEligibleFrom?: string;
+  hardcoreBonusEligibleToday?: boolean;
+  hardcoreBonusQuotaUsedToday?: number;
+  hardcoreBonusQuotaLimit?: number;
   dueDate?: string;
   isPenaltyApplied?: boolean;
   claimedXp?: number | null;
@@ -391,6 +402,7 @@ export interface TaskRewardBreakdown {
   unit: string;
   hasDecay: boolean;
   hasBonus: boolean;
+  hardcoreBonus?: { xp: number; gold: number };
   extraEffortUnits?: number;
   unitBaseReward?: { xp: number; gold: number };
   extraEffortReward?: { xp: number; gold: number };
@@ -450,9 +462,30 @@ function isHabitInSameCycle(
   return lastKey >= refKey;
 }
 
+function resolveHabitIntradayMultiplier(rewardedTodayCount: number): number {
+  if (rewardedTodayCount <= 0) return 1.0;
+  if (rewardedTodayCount <= 2) return 0.75;
+  if (rewardedTodayCount <= 4) return 0.5;
+  if (rewardedTodayCount < MAX_DAILY_REWARDED_HABIT_SCORES) return 0.25;
+  return 0;
+}
+
+function calculateBaseHardcoreBonus(unitBase: { xp: number; gold: number }): {
+  xp: number;
+  gold: number;
+} {
+  return {
+    xp: Math.max(1, roundHalfUpInt(unitBase.xp * HARDCORE_BONUS_XP_RATE)),
+    gold: Math.max(
+      0.01,
+      roundHalfUpTwoDecimals(unitBase.gold * HARDCORE_BONUS_COINS_RATE),
+    ),
+  };
+}
+
 /**
  * Retorna o detalhamento completo dos ganhos de uma tarefa, incluindo recompensa base,
- * estágio de consolidação (Inicial, Adaptação, Formado) e percentual de decaimento.
+ * decaimento intradiário de hábitos, bônus de consistência de diárias e bônus Hardcore 1x.
  */
 export function getTaskRewardBreakdown(
   task: TaskRewardCalculationInput,
@@ -481,64 +514,56 @@ export function getTaskRewardBreakdown(
     const base = HABIT_IMPORTANCE_REWARDS[impKey];
 
     const resetCounter = (task.resetCounter || "DAILY").toUpperCase();
-    const habitFormedThreshold =
-      resetCounter === "WEEKLY" ? 8 : resetCounter === "MONTHLY" ? 6 : 21;
-    const adaptationThreshold = Math.max(
-      1,
-      Math.floor(habitFormedThreshold / 3),
-    );
-
-    let multiplier = 1.0;
-    let stage: RewardStage = "INITIAL";
-    let stageLabel = t("habitStages.initialLabel");
-    let decayPercentage = 0;
-    let stageBadgeVariant: "emerald" | "amber" | "purple" = "emerald";
-
-    const isInSameCycle = isHabitInSameCycle(
+    const isSameDay = isHabitInSameCycle(
       task.lastCompletedAt,
-      resetCounter,
+      "DAILY",
       new Date(),
       task.timeZone,
     );
-    const streakForTier = isInSameCycle ? currentCount : currentCount + 1;
+    const rewardedToday =
+      typeof task.todayRewardedCount === "number"
+        ? Math.max(0, task.todayRewardedCount)
+        : resetCounter === "DAILY" && isSameDay
+          ? Math.max(0, task.positiveCount ?? 0)
+          : 0;
 
-    if (streakForTier >= habitFormedThreshold) {
-      multiplier = 0.5;
+    const multiplier = resolveHabitIntradayMultiplier(rewardedToday);
+    const decayPercentage = Math.round((1 - multiplier) * 100);
+
+    let stage: RewardStage = "INITIAL";
+    let stageLabel = t("habitStages.initialLabel");
+    let stageBadgeVariant: "emerald" | "amber" | "purple" = "emerald";
+
+    if (rewardedToday >= MAX_DAILY_REWARDED_HABIT_SCORES) {
       stage = "FORMED";
       stageLabel = t("habitStages.formedLabel");
-      decayPercentage = 50;
       stageBadgeVariant = "purple";
-    } else if (streakForTier >= adaptationThreshold) {
-      multiplier = 0.75;
+    } else if (rewardedToday >= 1) {
       stage = "ADAPTATION";
       stageLabel = t("habitStages.adaptationLabel");
-      decayPercentage = 25;
       stageBadgeVariant = "amber";
     }
 
-    const finalXp = Math.max(1, Math.floor(base.xp * multiplier));
-    const finalGold = Math.max(
-      0.01,
-      roundHalfUpTwoDecimals(base.gold * multiplier),
-    );
+    const finalXp =
+      multiplier === 0 ? 0 : Math.max(1, roundHalfUpInt(base.xp * multiplier));
+    const finalGold =
+      multiplier === 0
+        ? 0
+        : Math.max(0.01, roundHalfUpTwoDecimals(base.gold * multiplier));
     const baseCoinsFormatted = formatUnit(formatCoins(base.gold, { locale }));
 
     let explanation = t("habitStages.initialExplanation", {
       baseCoinsFormatted,
-      adaptationThreshold,
     });
-    if (stage === "FORMED") {
+    if (rewardedToday >= MAX_DAILY_REWARDED_HABIT_SCORES) {
       explanation = t("habitStages.formedExplanation", {
-        currentCount,
-        habitFormedThreshold,
-        baseCoinsFormatted,
+        currentCount: rewardedToday,
       });
-    } else if (stage === "ADAPTATION") {
+    } else if (rewardedToday >= 1) {
       explanation = t("habitStages.adaptationExplanation", {
-        currentCount,
-        adaptationThreshold,
+        currentCount: rewardedToday,
+        multiplierPct: Math.round(multiplier * 100),
         baseCoinsFormatted,
-        habitFormedThreshold,
       });
     }
 
@@ -551,10 +576,10 @@ export function getTaskRewardBreakdown(
       stage,
       stageLabel,
       stageBadgeVariant,
-      currentCount,
+      currentCount: rewardedToday,
       thresholds: {
-        adaptation: adaptationThreshold,
-        formed: habitFormedThreshold,
+        adaptation: 1,
+        formed: MAX_DAILY_REWARDED_HABIT_SCORES,
       },
       explanation,
       unit: t("units.repetitions"),
@@ -593,8 +618,19 @@ export function getTaskRewardBreakdown(
       : undefined;
   const baseCoinsFormatted = formatUnit(formatCoins(base.gold, { locale }));
 
+  const quotaLimit = task.hardcoreBonusQuotaLimit ?? MAX_DAILY_HARDCORE_BONUSES;
+  const hasQuotaLeft =
+    typeof task.hardcoreBonusQuotaUsedToday !== "number" ||
+    task.hardcoreBonusQuotaUsedToday < quotaLimit;
+  const isHardcoreBonusEligible =
+    Boolean(task.isHardcoreModeEnabled) &&
+    Boolean(task.hardcoreBonusEligibleToday) &&
+    hasQuotaLeft;
+
   if (normalizedType === "daily") {
-    const consistencyBonusThreshold = 14;
+    const consistencyBonusThreshold = getDailyConsistencyBonusThreshold(
+      task.repeatType,
+    );
     const hasConsistencyBonus = currentCount >= consistencyBonusThreshold;
     const multiplier = hasConsistencyBonus ? 1.1 : 1.0;
     const bonusPercentage = hasConsistencyBonus ? 10 : 0;
@@ -605,10 +641,17 @@ export function getTaskRewardBreakdown(
       ? t("dailyStages.bonusLabel")
       : t("dailyStages.baseLabel");
 
-    const finalXp = Math.max(1, roundHalfUpInt(base.xp * multiplier));
-    const finalGold = Math.max(
+    const consistencyXp = Math.max(1, roundHalfUpInt(base.xp * multiplier));
+    const consistencyGold = Math.max(
       0.01,
       roundHalfUpTwoDecimals(base.gold * multiplier),
+    );
+    const hardcoreBonus = isHardcoreBonusEligible
+      ? calculateBaseHardcoreBonus(unitBase)
+      : undefined;
+    const finalXp = consistencyXp + (hardcoreBonus?.xp ?? 0);
+    const finalGold = roundHalfUpTwoDecimals(
+      consistencyGold + (hardcoreBonus?.gold ?? 0),
     );
     const finalCoinsFormatted = formatUnit(formatCoins(finalGold, { locale }));
 
@@ -643,13 +686,14 @@ export function getTaskRewardBreakdown(
       unit: t("units.scheduledCycles"),
       hasDecay: false,
       hasBonus: hasConsistencyBonus,
+      hardcoreBonus,
       extraEffortUnits,
       unitBaseReward: { xp: unitBase.xp, gold: unitBase.gold },
       extraEffortReward,
     };
   }
 
-  // To-Do: se já teve penalidade aplicada ou é Hardcore atrasado (dueDate < today), concede 50% (alinhado a Todo.java e TaskFocusEffortPolicy.java)
+  // To-Do: se já teve penalidade aplicada ou é Hardcore atrasado (dueDate < today), concede 75% (alinhado a Todo.java e TaskFocusEffortPolicy.java)
   const isLateHardcoreTodo =
     normalizedType === "todo" &&
     (Boolean(task.isPenaltyApplied) ||
@@ -657,15 +701,21 @@ export function getTaskRewardBreakdown(
         isTaskHardcoreLocked(task, new Date(), task.timeZone)));
 
   if (isLateHardcoreTodo) {
-    const finalXp = Math.max(1, Math.floor(base.xp * 0.5));
-    const finalGold = Math.max(0.01, roundHalfUpTwoDecimals(base.gold * 0.5));
+    const finalXp = Math.max(
+      1,
+      roundHalfUpInt(base.xp * LATE_HARDCORE_DELIVERY_RATE),
+    );
+    const finalGold = Math.max(
+      0.01,
+      roundHalfUpTwoDecimals(base.gold * LATE_HARDCORE_DELIVERY_RATE),
+    );
     const finalCoinsFormatted = formatUnit(formatCoins(finalGold, { locale }));
 
     return {
       baseReward: { xp: base.xp, gold: base.gold },
       finalReward: { xp: finalXp, gold: finalGold },
-      multiplier: 0.5,
-      decayPercentage: 50,
+      multiplier: LATE_HARDCORE_DELIVERY_RATE,
+      decayPercentage: 25,
       bonusPercentage: 0,
       stage: "FORMED",
       stageLabel: isGamified
@@ -692,10 +742,16 @@ export function getTaskRewardBreakdown(
     };
   }
 
-  // To-Do: sem decaimento de streak
+  // To-Do no prazo (com bônus Hardcore 1x opcional quando elegível)
+  const hardcoreBonus = isHardcoreBonusEligible
+    ? calculateBaseHardcoreBonus(unitBase)
+    : undefined;
   return {
     baseReward: { xp: base.xp, gold: base.gold },
-    finalReward: { xp: base.xp, gold: base.gold },
+    finalReward: {
+      xp: base.xp + (hardcoreBonus?.xp ?? 0),
+      gold: roundHalfUpTwoDecimals(base.gold + (hardcoreBonus?.gold ?? 0)),
+    },
     multiplier: 1.0,
     decayPercentage: 0,
     bonusPercentage: 0,
@@ -708,6 +764,7 @@ export function getTaskRewardBreakdown(
     unit: t("units.repetitions"),
     hasDecay: false,
     hasBonus: false,
+    hardcoreBonus,
     extraEffortUnits,
     unitBaseReward: { xp: unitBase.xp, gold: unitBase.gold },
     extraEffortReward,
@@ -822,10 +879,7 @@ export function toTaskRewardEstimate(
     notices.push({
       tone: "info",
       title: "Base 100%",
-      message: t("notices.habitProgressExplanation", {
-        adaptation: breakdown.thresholds.adaptation,
-        formed: breakdown.thresholds.formed,
-      }),
+      message: t("notices.habitProgressExplanation"),
     });
   }
 
@@ -902,6 +956,19 @@ export function toTaskRewardEstimate(
             },
           ]
         : []),
+      ...(breakdown.hardcoreBonus
+        ? [
+            {
+              label: isGamified
+                ? t("breakdown.hardcoreBonus")
+                : t("breakdown.strictBonus"),
+              value: formatBreakdownMoneyXp(
+                breakdown.hardcoreBonus.gold,
+                breakdown.hardcoreBonus.xp,
+              ),
+            },
+          ]
+        : []),
       ...(breakdown.hasBonus
         ? [
             {
@@ -950,7 +1017,9 @@ export function toTaskRewardEstimate(
       ? isZeroDelta
         ? "none"
         : "boosted"
-      : breakdown.hasBonus || (!breakdown.hasDecay && extraEffortUnits > 0)
+      : breakdown.hasBonus ||
+          Boolean(breakdown.hardcoreBonus) ||
+          (!breakdown.hasDecay && extraEffortUnits > 0)
         ? "boosted"
         : breakdown.hasDecay
           ? "reduced"

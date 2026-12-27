@@ -24,6 +24,25 @@ import com.habitparty.core.exceptions.DomainValidationException;
 
 public non-sealed class Daily extends Task {
   public static final int CONSISTENCY_BONUS_THRESHOLD = 14;
+  public static final int WEEKLY_CONSISTENCY_BONUS_THRESHOLD = 8;
+  public static final int MONTHLY_CONSISTENCY_BONUS_THRESHOLD = 3;
+  public static final int YEARLY_CONSISTENCY_BONUS_THRESHOLD = 2;
+
+  public static int consistencyBonusThresholdFor(DailyRepeatType repeatType) {
+    if (repeatType == null) {
+      return CONSISTENCY_BONUS_THRESHOLD;
+    }
+    return switch (repeatType) {
+      case DAILY -> CONSISTENCY_BONUS_THRESHOLD;
+      case WEEKLY -> WEEKLY_CONSISTENCY_BONUS_THRESHOLD;
+      case MONTHLY -> MONTHLY_CONSISTENCY_BONUS_THRESHOLD;
+      case YEARLY -> YEARLY_CONSISTENCY_BONUS_THRESHOLD;
+    };
+  }
+
+  public int getConsistencyBonusThreshold() {
+    return consistencyBonusThresholdFor(this.repeatType);
+  }
 
   private int currentStreak;
   private int highestStreak;
@@ -499,6 +518,35 @@ public non-sealed class Daily extends Task {
     return this.dueDate != null && this.dueDate.equals(yesterday);
   }
 
+  @Override
+  public void initializeHardcoreBonusEligibility(LocalDate referenceDate) {
+    LocalDate effectiveToday = referenceDate != null ? referenceDate : LocalDate.now();
+    if (!this.isHardcoreModeEnabled()) {
+      restoreHardcoreBonusEligibleFrom(null);
+      return;
+    }
+    LocalDate nextEligible;
+    if (this.startDate != null && this.startDate.isAfter(effectiveToday)) {
+      LocalDate firstOccurrence = calculateNextOccurrence(this.startDate, true);
+      nextEligible = firstOccurrence.isAfter(effectiveToday) ? firstOccurrence : effectiveToday.plusDays(1);
+    } else {
+      LocalDate nextOccurrence = calculateNextOccurrence(effectiveToday, false);
+      nextEligible = nextOccurrence.isAfter(effectiveToday) ? nextOccurrence : effectiveToday.plusDays(1);
+    }
+    restoreHardcoreBonusEligibleFrom(nextEligible);
+  }
+
+  @Override
+  public boolean isHardcoreBonusEligible(LocalDate referenceDate) {
+    if (!this.isHardcoreModeEnabled()) {
+      return false;
+    }
+    LocalDate effectiveDate = referenceDate != null ? referenceDate : LocalDate.now();
+    return getHardcoreBonusEligibleFrom()
+        .map(eligibleFrom -> !effectiveDate.isBefore(eligibleFrom))
+        .orElse(false);
+  }
+
   public TaskReward calculateYesterdayReward(LocalDate yesterday, LocalDate today) {
     LocalDate effectiveToday = today != null ? today : LocalDate.now();
     LocalDate effectiveYesterday = yesterday != null ? yesterday : effectiveToday.minusDays(1);
@@ -517,7 +565,7 @@ public non-sealed class Daily extends Task {
     } else {
       restoredBaseStreak = 0;
     }
-    boolean applyBonus = restoredBaseStreak >= CONSISTENCY_BONUS_THRESHOLD;
+    boolean applyBonus = restoredBaseStreak >= this.getConsistencyBonusThreshold();
     return calculateRewardForUnitsWithBonus(1, applyBonus);
   }
 
@@ -533,7 +581,7 @@ public non-sealed class Daily extends Task {
       int effortUnits,
       boolean applyConsistencyBonus) {
     int effectiveStreak = getEffectiveStreak(referenceDate);
-    boolean applyBonus = applyConsistencyBonus && effectiveStreak >= CONSISTENCY_BONUS_THRESHOLD;
+    boolean applyBonus = applyConsistencyBonus && effectiveStreak >= this.getConsistencyBonusThreshold();
     return calculateRewardForUnitsWithBonus(effortUnits, applyBonus);
   }
 

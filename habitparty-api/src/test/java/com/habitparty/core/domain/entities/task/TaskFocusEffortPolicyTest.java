@@ -183,8 +183,8 @@ class TaskFocusEffortPolicyTest {
   }
 
   @Test
-  @DisplayName("To-Do Hardcore atrasado mantém teto de 50% ao calcular recompensa elevada")
-  void overdueHardcoreTodoKeepsHalfRateCap() {
+  @DisplayName("To-Do Hardcore atrasado aplica taxa de entrega tardia de 75% ao calcular recompensa elevada")
+  void overdueHardcoreTodoKeepsLateDeliveryRateCap() {
     Todo todo = buildTodo(TaskDifficulty.MEDIUM, true, true, true);
 
     Optional<EffortUpgradeEvaluation> evalOpt = TaskFocusEffortPolicy.evaluate(
@@ -192,18 +192,18 @@ class TaskFocusEffortPolicyTest {
         90,
         TaskDifficulty.MEDIUM,
         1,
-        7,
-        new BigDecimal("1.25"),
+        11,
+        new BigDecimal("1.88"),
         false,
         TODAY);
 
     assertTrue(evalOpt.isPresent());
     EffortUpgradeEvaluation eval = evalOpt.get();
     assertEquals(TaskDifficulty.HARD, eval.suggestedDifficulty());
-    assertEquals(15, eval.targetXp());
-    assertEquals(new BigDecimal("2.50"), eval.targetCoins());
-    assertEquals(8, eval.deltaXp());
-    assertEquals(new BigDecimal("1.25"), eval.deltaCoins());
+    assertEquals(23, eval.targetXp());
+    assertEquals(new BigDecimal("3.75"), eval.targetCoins());
+    assertEquals(12, eval.deltaXp());
+    assertEquals(new BigDecimal("1.87"), eval.deltaCoins());
   }
 
   @Test
@@ -287,8 +287,8 @@ class TaskFocusEffortPolicyTest {
   }
 
   @Test
-  @DisplayName("To-Do Hardcore atrasado em 8h30 (6x) mantém corte de 50% sobre o novo teto")
-  void overdueHardcoreTodoAtSixUnitsKeepsHalfRate() {
+  @DisplayName("To-Do Hardcore atrasado em 8h30 (6x) aplica taxa de entrega tardia de 75% sobre o novo teto")
+  void overdueHardcoreTodoAtSixUnitsKeepsLateDeliveryRate() {
     Todo todo = buildTodo(TaskDifficulty.HARD, true, true, true);
 
     Optional<EffortUpgradeEvaluation> evalOpt = TaskFocusEffortPolicy.evaluate(
@@ -296,16 +296,16 @@ class TaskFocusEffortPolicyTest {
         510,
         TaskDifficulty.HARD,
         1,
-        15,
-        new BigDecimal("2.50"),
+        23,
+        new BigDecimal("3.75"),
         false,
         TODAY);
 
     assertTrue(evalOpt.isPresent());
     assertEquals(6, evalOpt.get().suggestedEffortUnits());
-    assertEquals(90, evalOpt.get().targetXp());
-    assertEquals(new BigDecimal("15.00"), evalOpt.get().targetCoins());
-    assertEquals(75, evalOpt.get().deltaXp());
-    assertEquals(new BigDecimal("12.50"), evalOpt.get().deltaCoins());
+    assertEquals(135, evalOpt.get().targetXp());
+    assertEquals(new BigDecimal("22.50"), evalOpt.get().targetCoins());
+    assertEquals(112, evalOpt.get().deltaXp());
+    assertEquals(new BigDecimal("18.75"), evalOpt.get().deltaCoins());
   }
 }

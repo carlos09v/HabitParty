@@ -36,6 +36,7 @@ public class TaskMapper {
           h.getPositiveCount(), h.getNegativeCount());
       habit.restoreHighestStreak(h.getHighestStreak());
       habit.restoreFocusMetrics(h.getTotalFocusMinutes(), h.getFocusCyclesCount());
+      habit.restoreHardcoreBonusEligibleFrom(h.getHardcoreBonusEligibleFrom());
       return habit;
     } else if (unwrapped instanceof DailyJpaEntity d) {
       Daily daily = new Daily(
@@ -48,6 +49,7 @@ public class TaskMapper {
       daily.restoreHighestStreakPreviouslyAchieved(d.isHighestStreakPreviouslyAchieved());
       daily.restoreStreakBreakMetadata(d.getPreviousStreakBeforeBreak(), d.getStreakBrokenOnDate());
       daily.restoreFocusMetrics(d.getTotalFocusMinutes(), d.getFocusCyclesCount());
+      daily.restoreHardcoreBonusEligibleFrom(d.getHardcoreBonusEligibleFrom());
       return daily;
     } else if (unwrapped instanceof TodoJpaEntity t) {
       Todo todo = new Todo(
@@ -65,6 +67,7 @@ public class TaskMapper {
           t.getClaimedEffortUnits(),
           t.getClaimedDifficulty(),
           t.isLastCompletionRewarded());
+      todo.restoreHardcoreBonusEligibleFrom(t.getHardcoreBonusEligibleFrom());
       return todo;
     }
 
@@ -189,6 +192,7 @@ public class TaskMapper {
     entity.setStatus(domain.getStatus());
     entity.setTaskType(domain.getTaskType());
     entity.setHardcoreModeEnabled(domain.isHardcoreModeEnabled());
+    entity.setHardcoreBonusEligibleFrom(domain.getHardcoreBonusEligibleFrom().orElse(null));
     entity.setDueDate(domain.getDueDate().orElse(null));
     entity.setTotalFocusMinutes(domain.getTotalFocusMinutes());
     entity.setFocusCyclesCount(domain.getFocusCyclesCount());

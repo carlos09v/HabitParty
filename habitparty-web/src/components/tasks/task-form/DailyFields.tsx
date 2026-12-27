@@ -163,18 +163,18 @@ export function DailyFields({ form }: DailyFieldsProps) {
                   </p>
 
                   <ul className="flex flex-col gap-1.5 py-1 text-label-g text-neutral-200">
-                    <li className="flex items-start gap-1.5">
-                      <span className="text-gold-ink dark:text-gold font-bold shrink-0">
+                    <li className="leading-relaxed">
+                      <strong className="text-gold-ink dark:text-gold font-bold">
                         {t("monthlyDayOfMonthLabel")}
-                      </span>
+                      </strong>{" "}
                       <span className="text-neutral-300">
                         {t("monthlyDayOfMonthDesc")}
                       </span>
                     </li>
-                    <li className="flex items-start gap-1.5">
-                      <span className="text-gold-ink dark:text-gold font-bold shrink-0">
+                    <li className="leading-relaxed">
+                      <strong className="text-gold-ink dark:text-gold font-bold">
                         {t("monthlyDayOfWeekLabel")}
-                      </span>
+                      </strong>{" "}
                       <span className="text-neutral-300">
                         {t("monthlyDayOfWeekDesc")}
                       </span>

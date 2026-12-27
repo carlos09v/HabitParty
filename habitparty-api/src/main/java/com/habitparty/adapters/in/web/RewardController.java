@@ -14,6 +14,7 @@ import com.habitparty.adapters.in.web.api.RewardApi;
 import com.habitparty.adapters.in.web.dtos.request.CreateRewardDTO;
 import com.habitparty.adapters.in.web.dtos.request.PayDebtPartialDTO;
 import com.habitparty.adapters.in.web.dtos.request.ReorderRewardQueueDTO;
+import com.habitparty.adapters.in.web.dtos.request.RewardQueueBatchRequestDTO;
 import com.habitparty.adapters.in.web.dtos.request.RewardQueueItemRequestDTO;
 import com.habitparty.adapters.in.web.dtos.request.UpdateRewardDTO;
 import com.habitparty.adapters.in.web.dtos.request.UpdateRewardGroupDTO;
@@ -313,6 +314,22 @@ public class RewardController implements RewardApi {
         userId);
     return ResponseEntity.status(HttpStatus.CREATED)
         .body(RewardQueueItemResponseDTO.fromDomain(created, userZone, 0L));
+  }
+
+  @Override
+  public ResponseEntity<List<RewardQueueItemResponseDTO>> addRewardQueueItemsBatch(
+      UUID rewardId,
+      RewardQueueBatchRequestDTO dto,
+      UUID userId) {
+    ZoneId userZone = userTimeResolver.resolveZone(userId);
+    List<RewardQueueUseCase.QueueItemDraft> drafts = dto != null && dto.items() != null
+        ? dto.items().stream()
+            .map(item -> new RewardQueueUseCase.QueueItemDraft(item.title(), item.url(), item.trackTime()))
+            .toList()
+        : List.of();
+    var created = rewardQueueUseCase.addItemsBatch(rewardId, drafts, userId);
+    return ResponseEntity.status(HttpStatus.CREATED)
+        .body(toQueueDtoList(created, userZone, Map.of()));
   }
 
   @Override

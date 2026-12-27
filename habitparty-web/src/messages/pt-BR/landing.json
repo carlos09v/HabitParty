@@ -252,7 +252,7 @@
       "hardcoreMode": {
         "badge": "Disciplina Real",
         "title": "Prazo Rígido & Modo Hardcore",
-        "description": "Para compromissos inegociáveis. Falhar na rotina do dia ou deixar um afazer vencer bloqueia adiamentos e aplica multa imediata de 50%, reforçando sua disciplina."
+        "description": "Para compromissos inegociáveis. Cumpra no prazo para ganhar +25% XP e +15% moedas (até 3/dia); falhar bloqueia adiamentos e aplica multa de 50% (entrega tardia de afazer paga 75%)."
       },
       "workspaces": {
         "badge": "Organização",

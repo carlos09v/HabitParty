@@ -16,8 +16,30 @@ Rewards reflect real effort and estimated time required for each activity:
 | :---: | :--- | :--- | :--- |
 | 🟦 | **Trivial** | 2 XP <br> 0.25 🪙 | Almost automatic, short actions. <br>*Ex: Drinking water, taking vitamins, making the bed.* |
 | 🟩 | **Easy** | 5 XP <br> 0.75 🪙 | Quick tasks requiring basic intent or organization. <br>*Ex: Replying to emails, 10 min reading, washing dishes.* |
-| 🟨 | **Medium** (Standard) | 15 XP <br> 2.50 🪙 | The backbone of the economy. Moderate focus (30 to 60 minutes, centered at 45m → 20 XP/h • 3.33 🪙/h). <br>*Ex: Gym workout, focusing on a work deliverable, cleaning the house.* |
+| 🟨 | **Medium** (Standard) | 15 XP <br> 2.50 🪙 | The backbone of the economy. Moderate focus (30 to 60 minutes, centered at 45m → 20 XP/h • 3.33 🪙/h). <br>*Ex: Gym workout, practicing music (as a Daily), focusing on a work deliverable, cleaning the house.* |
 | 🟪 | **Hard** | 30 XP <br> 5.00 🪙 | Intense cognitive or physical effort (1 to 2 hours, centered at 1.5h → 20 XP/h • 3.33 🪙/h). Above 2h, supports **Focus-Based Effort Upgrade** (up to `5x` for Dailies and up to `8x` for To-Dos). <br>*Ex: Focused study session, complex software engineering task.* |
+
+### 📅 Dailies vs. Habits (Clear Boundary)
+
+* **Daily (Scheduled Routine):** Commitments tied to specific calendar days with continuous real time/energy cost (e.g., *gym workout Mon/Wed/Fri*, *practicing music 45 min*). Supports checklists, Focus linking, Effort Upgrade (`1x–5x`), and a **`+10%` consistency bonus** once the scheduled streak threshold is reached:
+  * **Daily (`repeatType = DAILY`):** `14` consecutive executions.
+  * **Weekly (`repeatType = WEEKLY`):** `8` consecutive executions.
+  * **Monthly (`repeatType = MONTHLY`):** `3` consecutive executions.
+  * **Yearly (`repeatType = YEARLY`):** `2` consecutive executions.
+* **Habit (Micro-behavior / Impulse Control):** Unscheduled, trigger-based actions or impulse tracking (`+`, `-`, or `±`) without weekday commitments (e.g., *drinking water*, *taking creatine*, *correcting posture*, *avoiding social media*).
+
+### ⚔️ Hardcore Mode / Strict Deadline Economy
+
+Available for **Dailies** and **To-Dos** (not awarded on Habits), Hardcore Mode creates a balanced risk-vs-reward commitment device:
+
+* **Asymmetric Completion Bonus (On Time):** **`+25% XP`** and **`+15% 🪙`**, computed strictly on the **`1x` base difficulty** (additive with a Daily's `+10%` consistency bonus — never compounded and never multiplied across Focus Effort Upgrade tiers `2x–8x`).
+* **Anti-Exploit Prior Commitment (Lock-in):**
+  * **To-Dos:** Eligible starting the **next calendar day** after enabling Hardcore (`hardcoreBonusEligibleFrom = today + 1`). Enabling Hardcore and completing on the same day earns no bonus.
+  * **Dailies:** Eligible starting on the **next scheduled occurrence** strictly after enabling Hardcore.
+* **Daily Quota:** Up to **`3` bonused Hardcore completions per user per local day** (`MAX_DAILY_HARDCORE_BONUSES = 3`), preventing routine overload and protecting the `~3:1` economy.
+* **Miss Penalty & Late To-Do Recovery:**
+  * Missing a cycle/deadline deducts **`-50%`** of the `1x` base reward (rollover penalty).
+  * Completing an overdue Hardcore To-Do pays **`75%`** of the base reward (instead of `50%`), leaving a steep loss compared to on-time completion (`+25%` net vs. `+115%` net) while still encouraging finishing late tasks instead of abandoning them.
 
 ### ⬆️ Focus-Based Effort Upgrade (3:1–4:1 Sync)
 
@@ -42,22 +64,24 @@ When **logged focus time linked to a task** exceeds its configured difficulty, H
 
 ---
 
-## 🔄 Habits: Importance & Reward Decay
+## 🔄 Habits: Importance & Intraday Reward Decay
 
-Unlike To-Dos and Dailies which use "Difficulty", Habits are measured by **Importance** (Low, Normal, High). The biological purpose of a habit is mental automation: repeated behaviors demand less cognitive activation over time.
+Unlike To-Dos and Dailies which use "Difficulty", Habits are measured by **Importance** (Low, Normal, High) and cover **unscheduled micro-behaviors and impulse control** (`+`, `-`, or `±`).
 
-To simulate this and prevent coin hyperinflation, habits feature **reward decay** based on your active streak. If the streak is broken, it resets to Day 1, restoring the reward to 100% as an incentive boost.
+Consistency across days is **never penalized**: the **1st positive log of each day always pays 100%**, regardless of streak length. To prevent spam farming (up to `8` rewarded positive clicks per habit per day), HabitParty applies **intraday diminishing returns** per repetition within the same local day (mirroring the Focus 8h Soft Cap):
 
-| Level | Base Reward (Initial Streak) | Description & Examples |
+| Level | Base Reward (1st log/day) | Description & Examples |
 | :--- | :---: | :--- |
-| 🟦 **Low** | 5 XP • 0.75 🪙 | Simple daily maintenance habits. <br>*Ex: Taking daily creatine, tidying your desk.* |
-| 🟩 **Normal** (Standard) | 10 XP • 1.75 🪙 | The core of routine building. Moderate effort. <br>*Ex: Practicing an instrument for 15 min, reading 10 pages.* |
-| 🟪 **High** | 25 XP • 3.75 🪙 | High activation energy habits. <br>*Ex: Solving 30 exam questions, high-intensity workout.* |
+| 🟦 **Low** | 5 XP • 0.75 🪙 | Quick daily micro-actions. <br>*Ex: Drinking water, taking daily creatine, tidying your desk.* |
+| 🟩 **Normal** (Standard) | 10 XP • 1.75 🪙 | Trigger-based positive routines. <br>*Ex: Correcting posture, 5–10 min reading break, quick stretch.* |
+| 🟪 **High** | 25 XP • 3.75 🪙 | High-activation impulse control habits. <br>*Ex: Skipping social media in the morning, cold shower, solving a study drill set.* |
 
-### Streak Decay Table
-* **Days 1 to 6 (Resistance Phase):** 100% Reward (maximum incentive to overcome initial inertia).
-* **Days 7 to 20 (Adaptation Phase):** 75% Reward (routine stabilization).
-* **Days 21+ (Formed Habit):** 50% Reward (automated behavior; encouragement to adopt new challenges).
+### Intraday Decay Table (Per Local Day)
+* **1st positive score today:** `100%` Reward (full incentive for daily consistency — Day 1 and Day 365 pay the same).
+* **2nd – 3rd positive scores today:** `75%` Reward.
+* **4th – 5th positive scores today:** `50%` Reward.
+* **6th – 8th positive scores today:** `25%` Reward.
+* **9th+ positive scores today:** `0%` additional XP/coins (counter still increments; anti-farming cap `MAX_DAILY_REWARDED_SCORES = 8`).
 
 ---
 

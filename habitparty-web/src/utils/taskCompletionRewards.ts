@@ -244,6 +244,18 @@ export function applyCompletedTaskRewardSideEffects({
     resetCounter: sourceResetCounter,
     currentStreak: rewardStreak,
     isHardcoreModeEnabled: sourceHardcore,
+    hardcoreBonusEligibleFrom:
+      preCompletionTask?.hardcoreBonusEligibleFrom ??
+      taskData?.hardcoreBonusEligibleFrom,
+    hardcoreBonusEligibleToday:
+      preCompletionTask?.hardcoreBonusEligibleToday ??
+      taskData?.hardcoreBonusEligibleToday,
+    hardcoreBonusQuotaUsedToday:
+      preCompletionTask?.hardcoreBonusQuotaUsedToday ??
+      taskData?.hardcoreBonusQuotaUsedToday,
+    hardcoreBonusQuotaLimit:
+      preCompletionTask?.hardcoreBonusQuotaLimit ??
+      taskData?.hardcoreBonusQuotaLimit,
     dueDate: sourceDueDate,
     isPenaltyApplied: sourcePenaltyApplied,
     claimedXp: preCompletionTask?.claimedXp,

@@ -110,3 +110,60 @@ export function summarizeCatalogQueue(params: {
     showQueueStrip,
   };
 }
+
+const pendingQueueReorders = new Map<string, Promise<unknown>>();
+
+export function registerPendingQueueReorder(
+  rewardId: string,
+  promise: Promise<unknown>,
+): void {
+  const tracked = promise
+    .catch(() => undefined)
+    .finally(() => {
+      if (pendingQueueReorders.get(rewardId) === tracked) {
+        pendingQueueReorders.delete(rewardId);
+      }
+    });
+  pendingQueueReorders.set(rewardId, tracked);
+}
+
+export async function awaitPendingQueueReorder(
+  rewardId: string,
+): Promise<void> {
+  const pending = pendingQueueReorders.get(rewardId);
+  if (pending) {
+    await pending;
+  }
+}
+
+const QUEUE_TRACK_TIME_STORAGE_PREFIX = "habitparty:reward-queue-track-time:";
+
+export function getRememberedQueueTrackTime(rewardId: string): boolean {
+  if (typeof window === "undefined" || !rewardId) return false;
+  try {
+    return (
+      window.localStorage.getItem(
+        `${QUEUE_TRACK_TIME_STORAGE_PREFIX}${rewardId}`,
+      ) === "1"
+    );
+  } catch {
+    return false;
+  }
+}
+
+export function setRememberedQueueTrackTime(
+  rewardId: string,
+  value: boolean,
+): void {
+  if (typeof window === "undefined" || !rewardId) return;
+  try {
+    const key = `${QUEUE_TRACK_TIME_STORAGE_PREFIX}${rewardId}`;
+    if (value) {
+      window.localStorage.setItem(key, "1");
+    } else {
+      window.localStorage.removeItem(key);
+    }
+  } catch {
+    // Ignore storage quota or privacy-mode errors
+  }
+}

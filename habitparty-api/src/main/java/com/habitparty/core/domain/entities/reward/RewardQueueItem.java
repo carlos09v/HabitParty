@@ -19,6 +19,7 @@ public class RewardQueueItem implements OwnedByUser {
   public static final int MAX_URL_LENGTH = 500;
   public static final int MAX_PENDING_ITEMS_FREE = 25;
   public static final int MAX_PENDING_ITEMS_PREMIUM = 50;
+  public static final int MAX_COMPLETED_ITEMS_IN_OVERVIEW = 30;
 
   public static int getMaxPendingItems(boolean isPremium) {
     return isPremium ? MAX_PENDING_ITEMS_PREMIUM : MAX_PENDING_ITEMS_FREE;

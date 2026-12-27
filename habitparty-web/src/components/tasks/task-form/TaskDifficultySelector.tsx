@@ -88,10 +88,10 @@ export function TaskDifficultySelector({
                   const DifficultyIcon =
                     opt.id === "MEDIUM" || opt.id === "HARD" ? Swords : Sword;
                   return (
-                    <li key={opt.id} className="flex items-start gap-1.5">
-                      <span
+                    <li key={opt.id} className="leading-relaxed">
+                      <strong
                         className={cn(
-                          "font-bold shrink-0 flex items-center gap-1.5",
+                          "font-bold whitespace-nowrap",
                           meta.color,
                         )}
                       >
@@ -99,20 +99,22 @@ export function TaskDifficultySelector({
                           <DifficultyIcon
                             size={12}
                             className={cn(
-                              "shrink-0",
+                              "inline -mt-0.5 mr-1",
                               DIFFICULTY_SWORD_COLORS[opt.id],
                             )}
+                            aria-hidden="true"
                           />
                         ) : (
                           <span
                             className={cn(
-                              "w-2 h-2 rounded-full shrink-0",
+                              "inline-block size-2 rounded-full align-middle mr-1.5 -mt-0.5",
                               DIFFICULTY_DOT_COLORS[opt.id],
                             )}
+                            aria-hidden="true"
                           />
                         )}
                         {tOptions(`difficulties.${opt.id}`)}:
-                      </span>
+                      </strong>{" "}
                       <span className="text-neutral-300">
                         <strong className="font-mono tabular-nums text-neutral-100">
                           +{reward.xp} {isGamified ? "XP" : "pts"} • +

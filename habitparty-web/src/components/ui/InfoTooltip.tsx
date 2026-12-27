@@ -293,7 +293,7 @@ export function InfoTooltip({
               transformOrigin: coords.placement === "top" ? "bottom" : "top",
             }}
             className={cn(
-              "fixed z-[130] max-h-[calc(100dvh-1.5rem)] overflow-y-auto custom-scrollbar p-3.5 rounded-xl bg-popover border border-neutral-700/75 dark:border-white/14 shadow-2xl animate-in fade-in zoom-in-95 duration-150 transition-none text-neutral-200 text-xs flex flex-col gap-2 pointer-events-auto",
+              "fixed z-[130] max-h-[calc(100dvh-1.5rem)] overflow-y-auto overflow-x-hidden wrap-break-word custom-scrollbar p-3.5 rounded-xl bg-popover border border-neutral-700/75 dark:border-white/14 shadow-2xl animate-in fade-in zoom-in-95 duration-150 transition-none text-neutral-200 text-xs flex flex-col gap-2 pointer-events-auto",
               popoverClassName,
             )}
           >

@@ -182,10 +182,11 @@ class Wave4ObservabilityContractsAndDocsTest {
         StandardCharsets.UTF_8);
     assertTrue(v39.contains("ALTER COLUMN created_at TYPE TIMESTAMPTZ"));
     assertTrue(v39.contains("ALTER COLUMN responded_at TYPE TIMESTAMPTZ"));
-    try (var stream = Files.list(Path.of("src/main/resources/db/migration"))) {
-      assertTrue(
-          stream.noneMatch(p -> p.getFileName().toString().startsWith("V40")),
-          "Não deve existir migration V40; todas as alterações devem estar consolidadas na V39.");
-    }
+    String v40 = Files.readString(
+        Path.of("src/main/resources/db/migration/V40__hardcore_bonus_and_eligibility.sql"),
+        StandardCharsets.UTF_8);
+    assertTrue(v40.contains("hardcore_bonus_eligible_from"));
+    assertTrue(v40.contains("hardcore_bonus_xp"));
+    assertTrue(v40.contains("hardcore_bonus_coins"));
   }
 }

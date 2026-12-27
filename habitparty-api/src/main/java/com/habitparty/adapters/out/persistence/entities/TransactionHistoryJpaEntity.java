@@ -116,6 +116,18 @@ public class TransactionHistoryJpaEntity extends BaseUuidJpaEntity {
   private BigDecimal debtRemainingSnapshot;
 
   @Builder.Default
+  @Column(name = "hardcore_bonus_applied", nullable = false, columnDefinition = "boolean default false")
+  private boolean hardcoreBonusApplied = false;
+
+  @Builder.Default
+  @Column(name = "hardcore_bonus_xp", nullable = false, columnDefinition = "integer default 0")
+  private int hardcoreBonusXp = 0;
+
+  @Builder.Default
+  @Column(name = "hardcore_bonus_coins", nullable = false, precision = 10, scale = 2, columnDefinition = "numeric(10,2) default 0.00")
+  private BigDecimal hardcoreBonusCoins = BigDecimal.ZERO;
+
+  @Builder.Default
   @Column(name = "hidden_from_history", nullable = false, columnDefinition = "boolean default false")
   private boolean hiddenFromHistory = false;
 

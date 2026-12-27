@@ -486,6 +486,8 @@
     },
     "actions": {
       "positiveHabitTitle": "Registrar hábito positivo (+)",
+      "positiveHabitTitleWithMultiplier": "Registrar hábito positivo (+) — próximo: {pct}% ({count}/{max} hoje)",
+      "positiveHabitTitleLimitReached": "Registrar hábito positivo (+) — teto diário {max}/{max} atingido (conta só na estatística)",
       "positiveHabitAria": "Registrar hábito positivo",
       "negativeHabitTitle": "Registrar hábito negativo (-)",
       "negativeHabitAria": "Registrar hábito negativo",

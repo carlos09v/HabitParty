@@ -552,6 +552,42 @@ public class TransactionHistoryAdapter implements TransactionHistoryRepository {
   }
 
   @Override
+  public Map<UUID, Integer> countByUserIdAndReferenceIdsAndTypeOnDate(
+      UUID userId,
+      Collection<UUID> referenceIds,
+      TransactionType transactionType,
+      LocalDate targetDate,
+      ZoneId userZone) {
+    if (userId == null || referenceIds == null || referenceIds.isEmpty() || transactionType == null) {
+      return Map.of();
+    }
+    ZoneId effectiveZone = resolveZone(userZone);
+    LocalDate effectiveDate = targetDate != null ? targetDate : LocalDate.now(clock.withZone(effectiveZone));
+    LocalDateTime startInclusive = toStorageDateTime(effectiveDate, LocalTime.MIN, effectiveZone);
+    LocalDateTime endExclusive = toStorageDateTime(effectiveDate.plusDays(1), LocalTime.MIN, effectiveZone);
+    Map<UUID, Integer> result = new HashMap<>();
+    for (Object[] row : repository.countTransactionsByReferenceIdsInRange(
+        userId, referenceIds, transactionType, startInclusive, endExclusive)) {
+      if (row != null && row.length >= 2 && row[0] instanceof UUID refId && row[1] instanceof Number count) {
+        result.put(refId, count.intValue());
+      }
+    }
+    return result;
+  }
+
+  @Override
+  public long countHardcoreBonusesOnDate(UUID userId, LocalDate targetDate, ZoneId userZone) {
+    if (userId == null) {
+      return 0L;
+    }
+    ZoneId effectiveZone = resolveZone(userZone);
+    LocalDate effectiveDate = targetDate != null ? targetDate : LocalDate.now(clock.withZone(effectiveZone));
+    LocalDateTime startInclusive = toStorageDateTime(effectiveDate, LocalTime.MIN, effectiveZone);
+    LocalDateTime endExclusive = toStorageDateTime(effectiveDate.plusDays(1), LocalTime.MIN, effectiveZone);
+    return repository.countHardcoreBonusesInRange(userId, startInclusive, endExclusive);
+  }
+
+  @Override
   public long countMismatchedFocusCompletedTimestamps() {
     return repository.countMismatchedFocusCompletedTimestamps();
   }

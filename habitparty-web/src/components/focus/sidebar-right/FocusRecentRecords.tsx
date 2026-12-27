@@ -1,6 +1,7 @@
 import {
   Calendar,
   ChevronDown,
+  Clock,
   History,
   ListTodo,
   Loader2,
@@ -320,6 +321,8 @@ interface FocusRecentRecordsProps {
   selectedDateKey?: string | null;
   onClearSelectedDateKey?: () => void;
   initialSearchQuery?: string;
+  queueItemFilterTitle?: string | null;
+  onClearQueueItemFilter?: () => void;
 }
 
 export function FocusRecentRecords({
@@ -343,6 +346,8 @@ export function FocusRecentRecords({
   selectedDateKey = null,
   onClearSelectedDateKey,
   initialSearchQuery = "",
+  queueItemFilterTitle = null,
+  onClearQueueItemFilter,
 }: FocusRecentRecordsProps) {
   // 6 assinaturas lidas uma única vez no container (em vez de 6N por linha)
   const t = useTranslations("focus.records");
@@ -469,7 +474,8 @@ export function FocusRecentRecords({
     setSelectedTaskId("");
     removeBrowserQueryParam("q");
     onClearSelectedDateKey?.();
-  }, [onClearSelectedDateKey]);
+    onClearQueueItemFilter?.();
+  }, [onClearSelectedDateKey, onClearQueueItemFilter]);
 
   const defaultItemName = isGamified
     ? t("defaultItemNameGamified")
@@ -643,15 +649,17 @@ export function FocusRecentRecords({
 
   const emptyStateMessage = hasLocalFilters
     ? t("emptySearchState")
-    : selectedActivityName
-      ? t("emptyFilteredState", { name: selectedActivityName })
-      : recordsScope === "PRODUCTIVE"
-        ? t("emptyProductiveState")
-        : recordsScope === "INVENTORY"
-          ? isGamified
-            ? t("emptyInventoryStateGamified")
-            : t("emptyInventoryStateProductivity")
-          : t("emptyState");
+    : queueItemFilterTitle
+      ? t("emptyQueueItemState", { title: queueItemFilterTitle })
+      : selectedActivityName
+        ? t("emptyFilteredState", { name: selectedActivityName })
+        : recordsScope === "PRODUCTIVE"
+          ? t("emptyProductiveState")
+          : recordsScope === "INVENTORY"
+            ? isGamified
+              ? t("emptyInventoryStateGamified")
+              : t("emptyInventoryStateProductivity")
+            : t("emptyState");
 
   const dayLabels = useMemo<RelativeDayLabels>(
     () => ({
@@ -730,6 +738,18 @@ export function FocusRecentRecords({
             </button>
           )}
           {!hasLocalFilters &&
+            queueItemFilterTitle &&
+            onClearQueueItemFilter && (
+              <button
+                type="button"
+                onClick={onClearQueueItemFilter}
+                className={cn(APP_ACTION_SECONDARY, "min-h-7 px-2.5 py-1")}
+              >
+                {t("clearFilterButton")}
+              </button>
+            )}
+          {!hasLocalFilters &&
+            !queueItemFilterTitle &&
             selectedActivityName &&
             onClearSelectedActivity && (
               <button
@@ -967,6 +987,9 @@ export function FocusRecentRecords({
                 tabIndex={isSelected ? 0 : -1}
                 onClick={() => {
                   removeBrowserQueryParam("scope");
+                  if (scope !== "INVENTORY" && queueItemFilterTitle) {
+                    onClearQueueItemFilter?.();
+                  }
                   onRecordsScopeChange?.(scope);
                 }}
                 onKeyDown={(e) => handleScopeTabKeyDown(e, scope)}
@@ -983,7 +1006,9 @@ export function FocusRecentRecords({
       )}
 
       {/* Busca compacta, filtro por tarefa e chip de dia selecionado */}
-      {(sourcePool.length > 0 || hasLocalFilters) && (
+      {(sourcePool.length > 0 ||
+        hasLocalFilters ||
+        Boolean(queueItemFilterTitle)) && (
         <div className="flex flex-col gap-1.5 shrink-0">
           <div className="flex items-center gap-1.5">
             <div className="flex items-center gap-1.5 flex-1 min-w-0 rounded-lg border border-neutral-600/85 dark:border-white/18 bg-card dark:bg-surface/55 px-2 py-1 focus-within:border-primary dark:focus-within:border-primary-light focus-within:ring-2 focus-within:ring-primary/20 dark:focus-within:ring-primary-light/25 transition-colors">
@@ -1034,6 +1059,25 @@ export function FocusRecentRecords({
               />
             )}
           </div>
+
+          {queueItemFilterTitle && onClearQueueItemFilter && (
+            <div className="flex items-center justify-between gap-2 px-2 py-1 rounded-lg bg-cyan-500/10 border border-cyan-500/30 text-label-g text-cyan-700 dark:text-cyan-300">
+              <span className="inline-flex items-center gap-1 font-semibold truncate">
+                <Clock size={11} className="shrink-0" aria-hidden="true" />
+                <span className="truncate">
+                  {t("queueItemFilterActive", { title: queueItemFilterTitle })}
+                </span>
+              </span>
+              <button
+                type="button"
+                onClick={onClearQueueItemFilter}
+                className="inline-flex items-center gap-0.5 font-semibold hover:underline shrink-0 cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring rounded"
+              >
+                <X size={11} aria-hidden="true" />
+                <span>{t("clearFilterButton")}</span>
+              </button>
+            </div>
+          )}
 
           {selectedDateKey && onClearSelectedDateKey && (
             <div className="flex items-center justify-between gap-2 px-2 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-label-g text-success-300 dark:text-emerald-300">

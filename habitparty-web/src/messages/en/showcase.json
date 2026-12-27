@@ -924,7 +924,7 @@
       "tasksLabel": "• To-Dos:",
       "tasksDesc": "From +2 XP (Trivial) up to +30 XP (Hard) on time — scaling up to +240 XP with logged Focus time.",
       "dailiesLabel": "• Dailies:",
-      "dailiesDesc": "100% difficulty XP on scheduled days (scaling up to 5x via Focus time) + a +10% consistency bonus after 14 consecutive completions.",
+      "dailiesDesc": "100% difficulty XP on scheduled days (scaling up to 5x via Focus time) + a +10% consistency bonus scaled by frequency (14 daily, 8 weekly, 3 monthly, or 2 yearly in a row).",
       "habitsLabel": "• Habits (+):",
       "habitsDesc": "From +5 XP (Low) up to +25 XP (High) to reinforce daily momentum.",
       "focusLabel": "• Focus Sessions:",
@@ -934,7 +934,7 @@
       "tooltipAriaEssential": "Learn how to earn points and advance your executive rank",
       "tooltipIntroEssential": "Unlike Credits, Points are lifetime-cumulative and are never deducted when redeeming rewards in the Showcase:",
       "tasksDescEssential": "From +2 pts (Trivial) up to +30 pts (Hard) on time — scaling up to +240 pts with logged Focus time.",
-      "dailiesDescEssential": "100% base effort points on scheduled days (scaling up to 5x via Focus time) + a +10% consistency bonus after 14 consecutive completions.",
+      "dailiesDescEssential": "100% base effort points on scheduled days (scaling up to 5x via Focus time) + a +10% consistency bonus scaled by frequency (14 daily, 8 weekly, 3 monthly, or 2 yearly in a row).",
       "habitsDescEssential": "From +5 pts (Low) up to +25 pts (High) to reinforce daily momentum.",
       "focusDescEssential": "Standard Pomodoro (+8 pts/cycle), Deep Work 50m+ (+15 pts/cycle), and Free Stopwatch (+7 pts per 30m).",
       "noSpendNoteEssential": "Only Strict Deadline penalties (or negative habits within a tier) affect points, and a floor lock prevents demoting below your current rank."

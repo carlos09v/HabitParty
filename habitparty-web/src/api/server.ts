@@ -753,6 +753,33 @@ export type ExtendedApiPaths = Omit<
       };
     };
   };
+  "/rewards/{rewardId}/queue/batch": {
+    post: {
+      parameters: {
+        path: {
+          rewardId: string;
+        };
+      };
+      requestBody: {
+        content: {
+          "application/json": {
+            items: Array<{
+              title: string;
+              url?: string | null;
+              trackTime?: boolean;
+            }>;
+          };
+        };
+      };
+      responses: {
+        201: {
+          content: {
+            "application/json": RewardQueueItemDTO[];
+          };
+        };
+      };
+    };
+  };
   "/rewards/queue/{queueItemId}": {
     patch: {
       parameters: {

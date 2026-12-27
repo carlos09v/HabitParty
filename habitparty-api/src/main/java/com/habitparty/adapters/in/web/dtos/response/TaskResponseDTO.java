@@ -39,6 +39,11 @@ public record TaskResponseDTO(
         TaskType taskType,
         List<String> tags,
         boolean isHardcoreModeEnabled,
+        LocalDate hardcoreBonusEligibleFrom,
+        Boolean hardcoreBonusEligibleToday,
+        @JsonInclude(JsonInclude.Include.NON_NULL) Boolean hardcoreBonusApplied,
+        @JsonInclude(JsonInclude.Include.NON_NULL) Integer hardcoreBonusQuotaUsedToday,
+        @JsonInclude(JsonInclude.Include.NON_NULL) Integer hardcoreBonusQuotaLimit,
         LocalDate dueDate,
 
         // --- Campos de Hábito e Daily ---
@@ -51,6 +56,7 @@ public record TaskResponseDTO(
         HabitImportanceType importanceType,
         Integer positiveCount,
         Integer negativeCount,
+        Integer todayRewardedCount,
 
         // --- Campos específicos de Daily ---
         LocalDate startDate,
@@ -121,7 +127,11 @@ public record TaskResponseDTO(
             List<LocalDate> recentCompletedDates,
             Integer todayFocusMinutes,
             EffortUpgradeEvaluation effortSuggestion,
-            EffortUpgradeEvaluation autoUpgradedEffort) {
+            EffortUpgradeEvaluation autoUpgradedEffort,
+            Integer todayRewardedCount,
+            Boolean hardcoreBonusApplied,
+            Integer hardcoreBonusQuotaUsedToday,
+            Integer hardcoreBonusQuotaLimit) {
 
         public static final Enrichment EMPTY = builder().build();
 
@@ -145,6 +155,10 @@ public record TaskResponseDTO(
             private Integer todayFocusMinutes;
             private EffortUpgradeEvaluation effortSuggestion;
             private EffortUpgradeEvaluation autoUpgradedEffort;
+            private Integer todayRewardedCount;
+            private Boolean hardcoreBonusApplied;
+            private Integer hardcoreBonusQuotaUsedToday;
+            private Integer hardcoreBonusQuotaLimit;
 
             private Builder() {
             }
@@ -201,6 +215,22 @@ public record TaskResponseDTO(
                 return this;
             }
 
+            public Builder todayRewardedCount(Integer todayRewardedCount) {
+                this.todayRewardedCount = todayRewardedCount;
+                return this;
+            }
+
+            public Builder hardcoreBonusApplied(Boolean hardcoreBonusApplied) {
+                this.hardcoreBonusApplied = hardcoreBonusApplied;
+                return this;
+            }
+
+            public Builder hardcoreBonusQuota(Integer usedToday, Integer limit) {
+                this.hardcoreBonusQuotaUsedToday = usedToday;
+                this.hardcoreBonusQuotaLimit = limit;
+                return this;
+            }
+
             public Enrichment build() {
                 return new Enrichment(
                         statusChanged,
@@ -217,7 +247,11 @@ public record TaskResponseDTO(
                         recentCompletedDates,
                         todayFocusMinutes,
                         effortSuggestion,
-                        autoUpgradedEffort);
+                        autoUpgradedEffort,
+                        todayRewardedCount,
+                        hardcoreBonusApplied,
+                        hardcoreBonusQuotaUsedToday,
+                        hardcoreBonusQuotaLimit);
             }
         }
     }
@@ -280,6 +314,11 @@ public record TaskResponseDTO(
                 task.getTaskType(),
                 task.getTags(),
                 task.isHardcoreModeEnabled(),
+                task instanceof Habit ? null : task.getHardcoreBonusEligibleFrom().orElse(null),
+                task instanceof Habit ? null : (task.isHardcoreModeEnabled() ? task.isHardcoreBonusEligible(effectiveDate) : null),
+                safeEnrichment.hardcoreBonusApplied(),
+                safeEnrichment.hardcoreBonusQuotaUsedToday(),
+                safeEnrichment.hardcoreBonusQuotaLimit(),
                 task.getDueDate().orElse(null),
 
                 // --- A Mágica do Java para extrair campos das subclasses ---
@@ -294,6 +333,7 @@ public record TaskResponseDTO(
                 task instanceof Habit h ? h.getImportanceType() : null,
                 task instanceof Habit h ? (Integer) h.getPositiveCount() : null,
                 task instanceof Habit h ? (Integer) h.getNegativeCount() : null,
+                task instanceof Habit ? safeEnrichment.todayRewardedCount() : null,
 
                 // Específicos do Daily
                 task instanceof Daily d ? d.getStartDate() : null,

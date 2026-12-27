@@ -31,6 +31,7 @@ import { useTasksWelcomeStats } from "@/hooks/useTasksWelcomeStats";
 import { useViewMode } from "@/hooks/useViewMode";
 import { useWorkspaceWriteGuard } from "@/hooks/useWorkspaceWriteGuard";
 import type { AppLocale } from "@/i18n/config";
+import { useOptimisticDashboardStore } from "@/store/optimisticDashboardStore";
 import { useUserStore } from "@/store/userStore";
 import { useWorkspaceStore } from "@/store/workspaceStore";
 import type {
@@ -47,6 +48,7 @@ import {
   isCompletedTodoSectionTask,
   reindexTasksOrder,
 } from "@/utils/boardDnd";
+import { getTodayDateString } from "@/utils/date";
 import {
   buildUnlockedFocusActivityMap,
   resolveColumnLinkedFocusActivity,
@@ -78,6 +80,8 @@ export function TasksBoardContainer({
   workspaceId: workspaceIdProp,
   initialWorkspaces,
   initialFocusActivities = [],
+  initialHardcoreBonusQuotaUsedToday,
+  initialHardcoreBonusQuotaLimit,
 }: TasksBoardContainerProps) {
   const t = useTranslations("tasks.container");
   const tColumn = useTranslations("tasks.column");
@@ -176,7 +180,33 @@ export function TasksBoardContainer({
   const createColumnParamHandlerRef = useRef<(() => void) | null>(null);
 
   const userTimezone = useUserStore((state) => state.user?.timezone);
+  useEffect(() => {
+    const quotaFromProps =
+      typeof initialHardcoreBonusQuotaUsedToday === "number"
+        ? initialHardcoreBonusQuotaUsedToday
+        : initialColumns
+            .flatMap((col) => col.tasks)
+            .find((t) => typeof t.hardcoreBonusQuotaUsedToday === "number")
+            ?.hardcoreBonusQuotaUsedToday;
+    if (typeof quotaFromProps === "number") {
+      const todayKey = getTodayDateString(new Date(), userTimezone);
+      useOptimisticDashboardStore.getState().setHardcoreBonusQuota({
+        usedToday: quotaFromProps,
+        limit: initialHardcoreBonusQuotaLimit,
+        dateKey: todayKey,
+      });
+    }
+  }, [
+    initialHardcoreBonusQuotaUsedToday,
+    initialHardcoreBonusQuotaLimit,
+    initialColumns,
+    userTimezone,
+  ]);
   useMidnightRollover(userTimezone, () => {
+    const nextDayKey = getTodayDateString(new Date(), userTimezone);
+    useOptimisticDashboardStore
+      .getState()
+      .resetHardcoreBonusQuotaForNewDay(nextDayKey);
     setColumns((prev) =>
       prev.map((col) => ({
         ...col,

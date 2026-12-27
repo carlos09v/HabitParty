@@ -700,6 +700,8 @@
     "allTasksOption": "Todas tarefas",
     "unnamedTask": "Tarefa vinculada",
     "dayFilterActive": "Dia filtrado: {date}",
+    "queueItemFilterActive": "Item: {title}",
+    "emptyQueueItemState": "Nenhuma sessão registrada para \"{title}\".",
     "clearFilterButton": "Limpar filtro",
     "addFirstRecord": "+ Adicionar primeiro registro",
     "rowTooltip": "Clique para detalhes ou botão direito para editar e opções",

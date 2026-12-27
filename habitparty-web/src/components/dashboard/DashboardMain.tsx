@@ -182,7 +182,28 @@ export function DashboardMain({
     ? (storeUserTimezone ?? user?.timezone ?? timeZone)
     : (user?.timezone ?? timeZone ?? storeUserTimezone);
 
+  useEffect(() => {
+    const quotaTask = initialTasks.find(
+      (t) => typeof t.hardcoreBonusQuotaUsedToday === "number",
+    );
+    if (
+      quotaTask &&
+      typeof quotaTask.hardcoreBonusQuotaUsedToday === "number"
+    ) {
+      useOptimisticDashboardStore.getState().setHardcoreBonusQuota({
+        usedToday: quotaTask.hardcoreBonusQuotaUsedToday,
+        limit: quotaTask.hardcoreBonusQuotaLimit,
+        dateKey: getTodayDateString(new Date(), userTimezone),
+      });
+    }
+  }, [initialTasks, userTimezone]);
+
   useMidnightRollover(userTimezone, () => {
+    useOptimisticDashboardStore
+      .getState()
+      .resetHardcoreBonusQuotaForNewDay(
+        getTodayDateString(new Date(), userTimezone),
+      );
     setTasks((prev) =>
       prev.map((task) => resetTaskOnMidnightRollover(task, userTimezone)),
     );

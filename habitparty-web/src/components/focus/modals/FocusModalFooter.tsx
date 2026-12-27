@@ -1,4 +1,5 @@
 import { Check, CheckCircle2, Loader2, X } from "lucide-react";
+import type { ReactNode } from "react";
 import {
   APP_ACTION_PRIMARY,
   APP_ACTION_SECONDARY,
@@ -6,6 +7,7 @@ import {
 import { cn } from "@/utils";
 
 interface FocusModalFooterProps {
+  leftSlot?: ReactNode;
   cancelLabel: string;
   submitLabel: string;
   submittingLabel: string;
@@ -19,6 +21,7 @@ interface FocusModalFooterProps {
  * Rodapé padronizado de ações (Cancelar / Confirmar) para modais de formulário em Foco.
  */
 export function FocusModalFooter({
+  leftSlot,
   cancelLabel,
   submitLabel,
   submittingLabel,
@@ -28,9 +31,8 @@ export function FocusModalFooter({
   onCancel,
 }: FocusModalFooterProps) {
   const isSuccess = submitVariant === "success";
-
-  return (
-    <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2.5 pt-3.5 border-t border-neutral-700/75 dark:border-white/10">
+  const actionsContent = (
+    <>
       <button
         type="button"
         onClick={onCancel}
@@ -77,6 +79,23 @@ export function FocusModalFooter({
           </>
         )}
       </button>
+    </>
+  );
+
+  if (leftSlot) {
+    return (
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 pt-3.5 border-t border-neutral-700/75 dark:border-white/10">
+        <div className="flex items-center">{leftSlot}</div>
+        <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2.5 shrink-0">
+          {actionsContent}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2.5 pt-3.5 border-t border-neutral-700/75 dark:border-white/10">
+      {actionsContent}
     </div>
   );
 }

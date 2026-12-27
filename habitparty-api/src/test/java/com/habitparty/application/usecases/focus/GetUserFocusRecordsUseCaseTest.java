@@ -289,4 +289,38 @@ class GetUserFocusRecordsUseCaseTest {
     verify(focusRecordPort, never()).findAllByUserIdOnDate(any(), any(), any(), any(), any(), anyInt(), anyInt());
     verify(inventoryItemPort, never()).findAllByIds(any());
   }
+
+  @Test
+  @DisplayName("Deve filtrar registros por queueItemId com e sem data e retornar vazio para scope=PRODUCTIVE ou activityId")
+  void shouldFilterByQueueItemIdAndReturnEmptyOnIncompatibleFilters() {
+    UUID queueItemId = UUID.randomUUID();
+    UUID itemId = UUID.randomUUID();
+    ZoneId userZone = ZoneId.of("America/Sao_Paulo");
+    LocalDate targetDate = LocalDate.of(2026, 12, 20);
+
+    FocusRecord record = new FocusRecord(
+        UUID.randomUUID(), userId, null, itemId, "Hollow Knight",
+        LocalDateTime.of(2026, 12, 20, 14, 0), LocalDateTime.of(2026, 12, 20, 14, 45),
+        FocusRecordType.STOPWATCH, null);
+
+    when(focusRecordPort.findAllByUserIdAndQueueItemId(userId, queueItemId, 0, 20))
+        .thenReturn(new PageImpl<>(List.of(record)));
+    when(focusRecordPort.findAllByUserIdAndQueueItemIdOnDate(userId, targetDate, userZone, queueItemId, 0, 20))
+        .thenReturn(new PageImpl<>(List.of(record)));
+    when(inventoryItemPort.findAllByIds(List.of(itemId))).thenReturn(List.of());
+
+    Page<FocusRecord> withoutDate = useCase.execute(userId, 0, 20, "INVENTORY", null, null, queueItemId, userZone);
+    assertEquals(1, withoutDate.getContent().size());
+    verify(focusRecordPort).findAllByUserIdAndQueueItemId(userId, queueItemId, 0, 20);
+
+    Page<FocusRecord> withDate = useCase.execute(userId, 0, 20, "INVENTORY", targetDate, null, queueItemId, userZone);
+    assertEquals(1, withDate.getContent().size());
+    verify(focusRecordPort).findAllByUserIdAndQueueItemIdOnDate(userId, targetDate, userZone, queueItemId, 0, 20);
+
+    Page<FocusRecord> productiveEmpty = useCase.execute(userId, 0, 20, "PRODUCTIVE", null, null, queueItemId, userZone);
+    assertEquals(0, productiveEmpty.getContent().size());
+
+    Page<FocusRecord> activityEmpty = useCase.execute(userId, 0, 20, "INVENTORY", null, UUID.randomUUID(), queueItemId, userZone);
+    assertEquals(0, activityEmpty.getContent().size());
+  }
 }

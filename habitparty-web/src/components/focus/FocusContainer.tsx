@@ -132,6 +132,8 @@ interface FocusSidebarStreamProps {
   initialTimeZone: string | null;
   initialRecordsScope: FocusRecordsScope;
   initialSearchQuery: string;
+  initialQueueItemId: string | null;
+  initialQueueItemTitle: string;
   filterActivityId: string | null;
   hasAvailableBackpackItems: boolean;
   className: string;
@@ -157,6 +159,8 @@ function FocusSidebarStreamSection({
   initialTimeZone,
   initialRecordsScope,
   initialSearchQuery,
+  initialQueueItemId,
+  initialQueueItemTitle,
   filterActivityId,
   hasAvailableBackpackItems,
   className,
@@ -171,12 +175,49 @@ function FocusSidebarStreamSection({
 }: FocusSidebarStreamProps) {
   const bundle = use(historyBundlePromise);
 
+  const [activeQueueItemFilter, setActiveQueueItemFilter] = useState<{
+    id: string;
+    title: string;
+  } | null>(() =>
+    initialQueueItemId?.trim()
+      ? {
+          id: initialQueueItemId.trim(),
+          title: initialQueueItemTitle.trim() || initialQueueItemId.trim(),
+        }
+      : null,
+  );
+  const prevInitialQueueItemIdRef = useRef(initialQueueItemId);
+  useEffect(() => {
+    if (prevInitialQueueItemIdRef.current === initialQueueItemId) return;
+    prevInitialQueueItemIdRef.current = initialQueueItemId;
+    setActiveQueueItemFilter(
+      initialQueueItemId?.trim()
+        ? {
+            id: initialQueueItemId.trim(),
+            title: initialQueueItemTitle.trim() || initialQueueItemId.trim(),
+          }
+        : null,
+    );
+  }, [initialQueueItemId, initialQueueItemTitle]);
+
+  const effectiveQueueItemFilter = !filterActivityId
+    ? activeQueueItemFilter
+    : null;
+
+  const handleClearQueueItemFilter = useCallback(() => {
+    setActiveQueueItemFilter(null);
+    removeBrowserQueryParam("queueItemId");
+    removeBrowserQueryParam("queueItemTitle");
+  }, []);
+
   const recordsState = useFocusRecordsState({
     initialActivities,
     initialAllInventoryItems,
     initialRecords: bundle.initialRecords,
     initialFilteredActivityPage: bundle.initialFilteredActivityPage,
     initialScopedPage: bundle.initialScopedPage,
+    initialQueueItemPage: bundle.initialQueueItemPage,
+    activeQueueItemId: effectiveQueueItemFilter?.id ?? null,
     initialRecordsScope,
     initialSummary: bundle.initialSummary,
     initialSummaryActivityId: bundle.initialSummaryActivityId,
@@ -274,21 +315,48 @@ function FocusSidebarStreamSection({
       dailyFocusGoalMinutes={initialDailyFocusGoalMinutes}
       weeklyDays={weeklyDays}
       totalWeekMinutes={totalWeekMinutes}
-      recentRecords={recentRecords}
-      searchableRecords={recordsState.selectedDateRecords ?? relevantRecords}
-      totalRecordsCount={recordsState.displayedTotalRecordsCount}
+      recentRecords={
+        effectiveQueueItemFilter
+          ? (recordsState.activeQueueItemRecords ?? EMPTY_RECORDS)
+          : recentRecords
+      }
+      searchableRecords={
+        effectiveQueueItemFilter
+          ? (recordsState.activeQueueItemRecords ?? EMPTY_RECORDS)
+          : (recordsState.selectedDateRecords ?? relevantRecords)
+      }
+      totalRecordsCount={
+        effectiveQueueItemFilter
+          ? recordsState.activeQueueItemTotalCount
+          : recordsState.displayedTotalRecordsCount
+      }
       recordsScope={recordsState.recordsScope}
       onRecordsScopeChange={recordsState.setRecordsScope}
       isLoadingRecordsScope={
-        recordsState.isLoadingRecordsScope || recordsState.isLoadingSelectedDate
+        effectiveQueueItemFilter
+          ? recordsState.isLoadingQueueItem
+          : recordsState.isLoadingRecordsScope ||
+            recordsState.isLoadingSelectedDate
       }
       selectedDateKey={recordsState.selectedDateKey}
       onSelectDateKey={recordsState.setSelectedDateKey}
       initialSearchQuery={initialSearchQuery}
-      isPartialTotalWindow={recordsState.isPartialTotalWindow}
-      hasMoreRecords={recordsState.hasMoreRecordsToShow}
+      queueItemFilterTitle={effectiveQueueItemFilter?.title ?? null}
+      onClearQueueItemFilter={handleClearQueueItemFilter}
+      isPartialTotalWindow={
+        effectiveQueueItemFilter ? false : recordsState.isPartialTotalWindow
+      }
+      hasMoreRecords={
+        effectiveQueueItemFilter
+          ? recordsState.activeQueueItemHasMore
+          : recordsState.hasMoreRecordsToShow
+      }
       isLoadingMoreRecords={recordsState.isLoadingMoreRecords}
-      onShowMoreRecords={recordsState.handleShowMoreRecords}
+      onShowMoreRecords={
+        effectiveQueueItemFilter
+          ? recordsState.handleShowMoreQueueItemRecords
+          : recordsState.handleShowMoreRecords
+      }
       weekOffset={weekOffset}
       weekLabel={weekLabel}
       weekDateRange={weekDateRange}
@@ -324,6 +392,8 @@ interface FocusContainerProps {
   initialFromSource?: string | null;
   initialRecordsScope?: FocusRecordsScope;
   initialSearchQuery?: string;
+  initialQueueItemId?: string | null;
+  initialQueueItemTitle?: string;
   initialDailyFocusGoalMinutes?: number | null;
   initialTimeZone?: string | null;
   initialIsPremium?: boolean;
@@ -357,6 +427,8 @@ function FocusContainerContent({
   initialFromSource = null,
   initialRecordsScope = "ALL",
   initialSearchQuery = "",
+  initialQueueItemId = null,
+  initialQueueItemTitle = "",
   initialDailyFocusGoalMinutes = null,
   initialTimeZone = null,
   initialIsPremium = false,
@@ -474,7 +546,9 @@ function FocusContainerContent({
 
   // Aba mobile ativa (< xl): "timer" para Timer & Sessão, "metrics" para Métricas & Histórico
   const [mobileTab, setMobileTab] = useState<MobileTab>(() =>
-    initialSearchQuery.trim() ? "metrics" : "timer",
+    initialSearchQuery.trim() || initialQueueItemId?.trim()
+      ? "metrics"
+      : "timer",
   );
   const prevInitialSearchQueryRef = useRef(initialSearchQuery);
   useEffect(() => {
@@ -484,6 +558,14 @@ function FocusContainerContent({
       setMobileTab("metrics");
     }
   }, [initialSearchQuery]);
+  const prevInitialQueueItemIdRef = useRef(initialQueueItemId);
+  useEffect(() => {
+    if (prevInitialQueueItemIdRef.current === initialQueueItemId) return;
+    prevInitialQueueItemIdRef.current = initialQueueItemId;
+    if (initialQueueItemId?.trim()) {
+      setMobileTab("metrics");
+    }
+  }, [initialQueueItemId]);
 
   const { setItemRef: setMobileTabRef, handleKeyDown: handleMobileTabKeyDown } =
     useRovingTabIndex<MobileTab>({
@@ -815,6 +897,8 @@ function FocusContainerContent({
             initialTimeZone={initialTimeZone}
             initialRecordsScope={initialRecordsScope}
             initialSearchQuery={initialSearchQuery}
+            initialQueueItemId={initialQueueItemId}
+            initialQueueItemTitle={initialQueueItemTitle}
             filterActivityId={filterActivityId}
             hasAvailableBackpackItems={Boolean(firstAvailableBackpackItemId)}
             className="flex flex-1 w-full xl:flex-none"

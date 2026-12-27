@@ -128,14 +128,9 @@ public class ConsumeInventoryItemUseCase {
 
     port.save(item);
 
-    // Atualiza registros anteriores após port.save(item) para que @Modifying(clearAutomatically = true)
-    // não evict a entidade gerenciada antes do save e force um SELECT extra.
-    if (item.getRewardTypeSnapshot() == RewardType.TIME_BASED
-        && focusRecordPort != null
-        && FocusRecordSupport.isTrackableOwnedQueueItem(trackableQueueItem, userIdLogado)) {
-      focusRecordPort.attachTrackableQueueItemToInventoryRecords(
-          userIdLogado, item.getId(), trackableQueueItem.getId(), trackableQueueItem.getTitle());
-    }
+    // Não reatribuímos retroativamente sessões antigas sem rewardQueueItemId ao finalizar o cupom:
+    // se o usuário usou tempo no Item A (trackTime=false) e trocou para o Item B (trackTime=true),
+    // reescrever registros anteriores misturaria o tempo gasto entre itens distintos.
 
     markQueueItemCompletedIfRequested(item, markQueueItemCompleted, userIdLogado);
 
@@ -246,12 +241,8 @@ public class ConsumeInventoryItemUseCase {
     FocusRecordSupport.ensureOriginalDurationSeconds(item, itemRecords, secondsBefore);
     port.save(item);
 
-    // Retro-vincula sessões anteriores sem vínculo ao item rastreável após port.save(item)
-    // para evitar SELECT extra causado por @Modifying(clearAutomatically = true).
-    if (isTrackedQueue) {
-      focusRecordPort.attachTrackableQueueItemToInventoryRecords(
-          userIdLogado, item.getId(), trackableQueueItem.getId(), trackableQueueItem.getTitle());
-    }
+    // Não reatribuímos retroativamente sessões antigas sem rewardQueueItemId: apenas a nova
+    // sessão criada em executeUseNow recebe o snapshot do item ativo com trackTime=true.
 
     String consolidatedNotes = FocusRecordSupport.consolidateInventoryNotes(itemRecords);
     Integer durationMinutesSnapshot = FocusRecordSupport.resolveConsumedDurationMinutes(

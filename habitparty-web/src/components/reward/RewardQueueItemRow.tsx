@@ -330,7 +330,7 @@ export const RewardQueueItemRow = memo(function RewardQueueItemRow({
                   }
                   drillDownHref={
                     (item.trackedSeconds ?? 0) > 0
-                      ? buildFocusQueueDrillDownHref(item.title)
+                      ? buildFocusQueueDrillDownHref(item.title, item.id)
                       : undefined
                   }
                   drillDownAriaLabel={

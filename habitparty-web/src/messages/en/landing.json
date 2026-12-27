@@ -252,7 +252,7 @@
       "hardcoreMode": {
         "badge": "Real Discipline",
         "title": "Strict Deadline & Hardcore Mode",
-        "description": "For non-negotiable commitments. Missing daily routines or overdue tasks locks postponement and applies an immediate 50% penalty, reinforcing your discipline."
+        "description": "For non-negotiable commitments. Complete on time to earn +25% XP and +15% coins (up to 3/day); missing locks postponement and applies a 50% penalty (late To-Do delivery pays 75%)."
       },
       "workspaces": {
         "badge": "Organization",

@@ -232,6 +232,10 @@ class RecordHabitScoreUseCaseTest {
     assertNull(result.penaltyAppliedXp());
     assertNull(result.penaltyAppliedCoins());
     assertEquals(8, updated.getPositiveCount());
+    assertEquals(8, result.todayRewardedCount());
+    // 8º clique do dia (index 7): 25% da base NORMAL (10 XP / 1.75) -> 3 XP / 0.44
+    assertEquals(3, result.earnedXp());
+    assertEquals(0, new BigDecimal("0.44").compareTo(result.earnedCoins()));
     verify(userPort).save(user);
     verify(transactionPort).save(any(TransactionHistory.class));
   }

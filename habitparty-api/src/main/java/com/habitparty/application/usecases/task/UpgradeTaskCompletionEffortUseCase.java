@@ -244,6 +244,9 @@ public class UpgradeTaskCompletionEffortUseCase {
     userPort.save(user);
 
     int deltaUnits = Math.max(0, evaluation.suggestedEffortUnits() - recordedUnits);
+    Task.TaskReward preservedHardcoreBonus = (hasEligibleRecentTx && latestTx != null && latestTx.isHardcoreBonusApplied())
+        ? TaskEffortUpgradeSupport.resolvePreservedHardcoreBonus(task, latestTx)
+        : new Task.TaskReward(0, BigDecimal.ZERO);
     Task savedTask = task;
     // Persiste a Task ANTES dos @Modifying(clearAutomatically = true) para evitar SELECT extra de re-fetch.
     // Em Afazeres (tarefa única), atualiza também a dificuldade e o piso cumulativo pago do card concluído.
@@ -254,8 +257,8 @@ public class UpgradeTaskCompletionEffortUseCase {
         todo.upgradeDifficulty(evaluation.suggestedDifficulty());
       }
       todo.recordClaimedReward(
-          evaluation.targetXp(),
-          evaluation.targetCoins(),
+          evaluation.targetXp() + preservedHardcoreBonus.xp(),
+          evaluation.targetCoins().add(preservedHardcoreBonus.coins()),
           evaluation.suggestedEffortUnits(),
           evaluation.suggestedDifficulty());
       todo.markLastCompletionGrantedReward(true);
@@ -278,10 +281,12 @@ public class UpgradeTaskCompletionEffortUseCase {
       int txCurrentXp = Math.max(0, latestTx.getXpAmount());
       BigDecimal txCurrentCoins = latestTx.getGoldAmount().orElse(BigDecimal.ZERO).max(BigDecimal.ZERO);
       int txCurrentUnits = Math.max(0, latestTx.getEffortUnitsSnapshot().orElse(1));
-      int nextTxXp = task instanceof Todo ? txCurrentXp + evaluation.deltaXp() : evaluation.targetXp();
+      int nextTxXp = task instanceof Todo
+          ? txCurrentXp + evaluation.deltaXp()
+          : evaluation.targetXp() + preservedHardcoreBonus.xp();
       BigDecimal nextTxCoins = task instanceof Todo
           ? txCurrentCoins.add(evaluation.deltaCoins())
-          : evaluation.targetCoins();
+          : evaluation.targetCoins().add(preservedHardcoreBonus.coins());
       int nextTxUnits = task instanceof Todo ? txCurrentUnits + deltaUnits : evaluation.suggestedEffortUnits();
 
       int updatedRows = transactionPort.updateTaskCompletionEffortSnapshot(

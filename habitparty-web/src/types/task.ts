@@ -18,6 +18,12 @@ export interface TaskEffortSuggestion {
 export type TaskResponseDTO = components["schemas"]["TaskResponseDTO"] & {
   highestStreak?: number;
   autoUpgradedEffort?: TaskEffortSuggestion | null;
+  todayRewardedCount?: number;
+  hardcoreBonusEligibleFrom?: string;
+  hardcoreBonusEligibleToday?: boolean;
+  hardcoreBonusApplied?: boolean;
+  hardcoreBonusQuotaUsedToday?: number;
+  hardcoreBonusQuotaLimit?: number;
 };
 export type TaskDifficulty =
   | NonNullable<UpdateTaskDTO["difficulty"]>
@@ -63,6 +69,16 @@ export interface Task
   highestStreak?: number;
   positiveCount?: number;
   negativeCount?: number;
+  /** Quantidade de registros positivos deste hábito já recompensados hoje (decaimento intradiário). */
+  todayRewardedCount?: number;
+  /** Data ISO a partir da qual o bônus Hardcore fica elegível (trava anti-atalho). */
+  hardcoreBonusEligibleFrom?: string;
+  /** Indica se a tarefa está elegível ao bônus Hardcore na data atual. */
+  hardcoreBonusEligibleToday?: boolean;
+  /** Quantidade de bônus Hardcore já utilizados pelo usuário hoje. */
+  hardcoreBonusQuotaUsedToday?: number;
+  /** Limite diário de bônus Hardcore por usuário (padrão: 3). */
+  hardcoreBonusQuotaLimit?: number;
   importance?: HabitImportance;
   difficulty?: TaskDifficultyOption | string;
   columnId?: string;

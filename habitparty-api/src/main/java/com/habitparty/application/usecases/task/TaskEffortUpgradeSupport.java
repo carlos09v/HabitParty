@@ -114,14 +114,24 @@ final class TaskEffortUpgradeSupport {
       }
     }
 
+    // Usa o snapshot imutável do bônus Hardcore gravado na conclusão (fallback apenas para
+    // registros antigos sem snapshot explícito), evitando falso positivo após mudança de dificuldade.
+    int comparableXp = recordedXp;
+    BigDecimal comparableCoins = recordedCoins;
+    if (latestTx.isHardcoreBonusApplied()) {
+      TaskReward hardcoreBonus = resolvePreservedHardcoreBonus(task, latestTx);
+      comparableXp = Math.max(0, comparableXp - hardcoreBonus.xp());
+      comparableCoins = comparableCoins.subtract(hardcoreBonus.coins()).max(BigDecimal.ZERO);
+    }
+
     // Deriva o bônus de consistência (+10%) diretamente do snapshot imutável da conclusão,
     // evitando falso positivo quando a streak é restaurada retroativamente após concluir hoje.
     TaskReward baseAtRecorded = Task.calculateDifficultyBaseReward(recordedDifficulty, recordedUnits);
     boolean hadDailyConsistencyBonus = task instanceof Daily
-        && recordedCoins.compareTo(baseAtRecorded.coins()) > 0;
+        && comparableCoins.compareTo(baseAtRecorded.coins()) > 0;
 
     // Para To-Do concluído ontem e elevado hoje, avalia isOverdue na data real de conclusão
-    // para não aplicar corte indevido de 50% a um Afazer Hardcore concluído no prazo.
+    // para não aplicar corte indevido de penalidade a um Afazer Hardcore concluído no prazo.
     LocalDate rewardReferenceDate = (task instanceof Todo todo)
         ? resolveTodoRewardReferenceDate(todo, txDate)
         : txDate;
@@ -131,9 +141,21 @@ final class TaskEffortUpgradeSupport {
         relevantMinutes,
         recordedDifficulty,
         recordedUnits,
-        recordedXp,
-        recordedCoins,
+        comparableXp,
+        comparableCoins,
         hadDailyConsistencyBonus,
         rewardReferenceDate);
+  }
+
+  static TaskReward resolvePreservedHardcoreBonus(Task task, TransactionHistory latestTx) {
+    if (latestTx == null || !latestTx.isHardcoreBonusApplied()) {
+      return new TaskReward(0, BigDecimal.ZERO);
+    }
+    int snapshotXp = Math.max(0, latestTx.getHardcoreBonusXp());
+    BigDecimal snapshotCoins = latestTx.getHardcoreBonusCoins().max(BigDecimal.ZERO);
+    if (snapshotXp > 0 || snapshotCoins.compareTo(BigDecimal.ZERO) > 0) {
+      return new TaskReward(snapshotXp, snapshotCoins);
+    }
+    return task != null ? task.calculateHardcoreBonus() : new TaskReward(0, BigDecimal.ZERO);
   }
 }

@@ -304,7 +304,10 @@ export function FocusCouponQueueBar({
                   }
                   drillDownHref={
                     (activeQueueItem.trackedSeconds ?? 0) > 0
-                      ? buildFocusQueueDrillDownHref(activeQueueItem.title)
+                      ? buildFocusQueueDrillDownHref(
+                          activeQueueItem.title,
+                          activeQueueItem.id,
+                        )
                       : undefined
                   }
                   drillDownAriaLabel={

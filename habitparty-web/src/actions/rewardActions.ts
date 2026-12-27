@@ -464,43 +464,41 @@ export async function addRewardQueueItemsBatchAction(
     return { success: true, data: { created: [], failedCount: 0 } };
   }
 
-  const created: RewardQueueItemDTO[] = [];
-  let failedCount = 0;
-
   try {
-    for (const draft of items) {
-      const { data, error } = await actionApi.POST(
-        "/rewards/{rewardId}/queue",
-        {
-          params: { path: { rewardId } },
-          body: {
+    const { data, error } = await actionApi.POST(
+      "/rewards/{rewardId}/queue/batch",
+      {
+        params: { path: { rewardId } },
+        body: {
+          items: items.map((draft) => ({
             title: draft.title,
             url: draft.url ?? null,
             trackTime: Boolean(draft.trackTime),
-          },
+          })),
         },
-      );
-      if (error || !data) {
-        failedCount += 1;
-      } else {
-        created.push(data);
-      }
+      },
+    );
+
+    if (error || !data) {
+      return {
+        success: false,
+        error: getErrorMessage(error, t("queueSaveFailed")),
+      };
     }
+
+    invalidateRewardDomainTags({ includeInventory: true });
+    return {
+      success: true,
+      data: { created: data, failedCount: 0 },
+    };
   } catch (err) {
     unstable_rethrow(err);
     console.error("[RewardAction:AddQueueItemsBatch]", err);
-    failedCount += Math.max(1, items.length - created.length - failedCount);
+    return {
+      success: false,
+      error: t("communicationError"),
+    };
   }
-
-  if (created.length > 0) {
-    invalidateRewardDomainTags({ includeInventory: true });
-    return { success: true, data: { created, failedCount } };
-  }
-
-  return {
-    success: false,
-    error: t("queueSaveFailed"),
-  };
 }
 
 export async function updateRewardQueueItemAction(

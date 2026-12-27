@@ -410,6 +410,46 @@ class DailyDomainTest {
   }
 
   @Test
+  @DisplayName("Bônus de consistência da Daily escala por repeatType (14 diária, 8 semanal, 3 mensal, 2 anual)")
+  void consistencyBonusThresholdScalesByRepeatType() {
+    assertEquals(14, Daily.consistencyBonusThresholdFor(DailyRepeatType.DAILY));
+    assertEquals(8, Daily.consistencyBonusThresholdFor(DailyRepeatType.WEEKLY));
+    assertEquals(3, Daily.consistencyBonusThresholdFor(DailyRepeatType.MONTHLY));
+    assertEquals(2, Daily.consistencyBonusThresholdFor(DailyRepeatType.YEARLY));
+
+    LocalDate today = LocalDate.of(2026, 6, 10);
+    Daily weeklyStreak8 = new Daily(
+        UUID.randomUUID(), columnId, userId, "Academia Semanal", null, 1,
+        TaskPriority.MEDIUM, List.of(), TaskDifficulty.MEDIUM, TaskStatus.PENDING,
+        TaskType.DAILY, false, today, LocalDateTime.now(), List.of(),
+        8, today.minusWeeks(8), DailyRepeatType.WEEKLY, 1,
+        List.of(DailyDaysOfWeek.WEDNESDAY), null, null);
+    Task.TaskReward reward = weeklyStreak8.calculateReward(today);
+    // MEDIUM 15 XP * 1.10 = 17 XP (16.5 HALF_UP), 2.50 * 1.10 = 2.75
+    assertEquals(17, reward.xp());
+    assertEquals(0, new BigDecimal("2.75").compareTo(reward.coins()));
+  }
+
+  @Test
+  @DisplayName("Daily Hardcore exige próxima ocorrência agendada para elegibilidade do bônus")
+  void hardcoreDailyBonusEligibleFromNextOccurrence() {
+    LocalDate monday = LocalDate.of(2026, 6, 1);
+    Daily monWed = new Daily(
+        UUID.randomUUID(), columnId, userId, "Praticar Música", null, 1,
+        TaskPriority.HIGH, List.of(), TaskDifficulty.MEDIUM, TaskStatus.PENDING,
+        TaskType.DAILY, true, monday, LocalDateTime.now(), List.of(),
+        0, monday, DailyRepeatType.WEEKLY, 1,
+        List.of(DailyDaysOfWeek.MONDAY, DailyDaysOfWeek.WEDNESDAY), null, null);
+
+    monWed.initializeHardcoreBonusEligibility(monday);
+    assertEquals(LocalDate.of(2026, 6, 3), monWed.getHardcoreBonusEligibleFrom().orElse(null));
+    assertFalse(monWed.isHardcoreBonusEligible(monday));
+    assertFalse(monWed.isHardcoreBonusEligible(LocalDate.of(2026, 6, 2)));
+    assertTrue(monWed.isHardcoreBonusEligible(LocalDate.of(2026, 6, 3)));
+    assertEquals(new Task.TaskReward(4, new BigDecimal("0.38")), monWed.calculateHardcoreBonus());
+  }
+
+  @Test
   @DisplayName("registerYesterdayCompletion restaura streak quebrado no rollover de hoje e preserva status de hoje")
   void testRegisterYesterdayCompletionRestoresBrokenStreakForPendingAndCompletedToday() {
     LocalDate today = LocalDate.of(2026, 6, 10);

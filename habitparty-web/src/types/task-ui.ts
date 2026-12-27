@@ -149,6 +149,8 @@ export interface TasksBoardContainerProps {
   workspaceId?: string | null;
   initialWorkspaces?: WorkspaceResponseDTO[];
   initialFocusActivities?: FocusActivity[];
+  initialHardcoreBonusQuotaUsedToday?: number;
+  initialHardcoreBonusQuotaLimit?: number;
 }
 
 export interface TasksBoardModalsProps {

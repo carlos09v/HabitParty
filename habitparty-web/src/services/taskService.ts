@@ -28,6 +28,8 @@ export interface TasksBoardData {
   workspaces: WorkspaceResponseDTO[];
   activeWorkspace: WorkspaceResponseDTO | null;
   initialColumns: BoardColumn[];
+  hardcoreBonusQuotaUsedToday?: number;
+  hardcoreBonusQuotaLimit?: number;
 }
 
 export interface WorkspaceBoardWithSummaries {
@@ -79,6 +81,8 @@ function mapColumnToDashboardSummary(
 async function fetchWorkspaceBoardColumnsCached(workspaceId: string): Promise<{
   columns: BoardColumn[];
   summaries: ColumnSummaryDTO[];
+  hardcoreBonusQuotaUsedToday?: number;
+  hardcoreBonusQuotaLimit?: number;
 }> {
   "use cache: private";
   cacheLife("privateShort");
@@ -116,7 +120,12 @@ async function fetchWorkspaceBoardColumnsCached(workspaceId: string): Promise<{
     .sort((a, b) => (a.orderIndex ?? 0) - (b.orderIndex ?? 0))
     .map((col) => mapColumnToDashboardSummary(col, workspaceId));
 
-  return { columns, summaries };
+  return {
+    columns,
+    summaries,
+    hardcoreBonusQuotaUsedToday: kanbanBoard.hardcoreBonusQuotaUsedToday,
+    hardcoreBonusQuotaLimit: kanbanBoard.hardcoreBonusQuotaLimit,
+  };
 }
 
 /**
@@ -127,6 +136,8 @@ async function fetchWorkspaceBoardColumnsCached(workspaceId: string): Promise<{
 export async function fetchWorkspaceBoardColumns(workspaceId: string): Promise<{
   columns: BoardColumn[];
   summaries: ColumnSummaryDTO[];
+  hardcoreBonusQuotaUsedToday?: number;
+  hardcoreBonusQuotaLimit?: number;
 }> {
   const token = await getServerAuthToken();
   if (!token) {
@@ -274,15 +285,20 @@ export async function getTasksBoardData(
       };
     }
 
-    const { columns: initialColumns } =
-      activeWorkspaceId === requestedWorkspaceId && speculativeBoard
-        ? speculativeBoard
-        : await fetchWorkspaceBoardColumns(activeWorkspaceId);
+    const {
+      columns: initialColumns,
+      hardcoreBonusQuotaUsedToday,
+      hardcoreBonusQuotaLimit,
+    } = activeWorkspaceId === requestedWorkspaceId && speculativeBoard
+      ? speculativeBoard
+      : await fetchWorkspaceBoardColumns(activeWorkspaceId);
 
     return {
       workspaces,
       activeWorkspace,
       initialColumns,
+      hardcoreBonusQuotaUsedToday,
+      hardcoreBonusQuotaLimit,
     };
   } catch (err) {
     if (isUnauthorizedApiError(err)) {

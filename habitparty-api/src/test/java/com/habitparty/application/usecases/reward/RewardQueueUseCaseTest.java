@@ -123,7 +123,7 @@ class RewardQueueUseCaseTest {
     queueUseCase.setUserPort(userPort);
 
     when(rewardPort.findAllByUserId(userId)).thenReturn(List.of(reward));
-    when(userPort.findById(userId)).thenReturn(Optional.of(freeUser));
+    when(userPort.findByIdForUpdate(userId)).thenReturn(Optional.of(freeUser));
     when(queuePort.countPendingByUserIdAndRewardIds(any(), anyCollection()))
         .thenReturn(RewardQueueItem.MAX_PENDING_ITEMS_FREE);
 
@@ -132,7 +132,7 @@ class RewardQueueUseCaseTest {
         () -> queueUseCase.addItem(rewardId, "Vídeo Extra", "https://youtube.com/watch?v=123", userId));
 
     // Usuário Premium com 25 pendentes ainda consegue adicionar até 50
-    when(userPort.findById(userId)).thenReturn(Optional.of(premiumUser));
+    when(userPort.findByIdForUpdate(userId)).thenReturn(Optional.of(premiumUser));
     when(queuePort.getMaxOrderIndexForRewardIds(any(), anyCollection())).thenReturn(24);
     when(queuePort.save(any())).thenAnswer(inv -> inv.getArgument(0));
     RewardQueueItem addedForPremium = queueUseCase.addItem(
@@ -506,8 +506,8 @@ class RewardQueueUseCaseTest {
   }
 
   @Test
-  @DisplayName("Concluir cupom esgotado com item trackTime retroalimenta registros de foco existentes")
-  void shouldAttachTrackableQueueItemWhenCompletingDepletedCoupon() {
+  @DisplayName("Concluir cupom esgotado não retro-vincula registros de foco anteriores sem queueItemId")
+  void shouldNotRetroAttachTrackableQueueItemWhenCompletingDepletedCoupon() {
     var focusPort = mock(com.habitparty.application.ports.FocusRecordRepository.class);
     var isolatedConsume = new ConsumeInventoryItemUseCase(inventoryItemPort, transactionHistoryPort);
     isolatedConsume.setRewardQueueUseCase(queueUseCase);
@@ -530,8 +530,7 @@ class RewardQueueUseCaseTest {
 
     isolatedConsume.execute(depleted.getId(), userId, queueItemId, false, false, null);
 
-    verify(focusPort).attachTrackableQueueItemToInventoryRecords(
-        userId, depleted.getId(), queueItemId, "Hollow Knight");
+    verify(focusPort, never()).attachTrackableQueueItemToInventoryRecords(any(), any(), any(), any());
   }
 
   @Test
@@ -555,6 +554,88 @@ class RewardQueueUseCaseTest {
         LimitExceededException.class,
         () -> queueUseCase.updateItem(completedItem.getId(), null, null, false, userId));
     assertTrue(completedItem.isCompleted());
+    verify(queuePort, never()).save(any());
+  }
+
+  @Test
+  @DisplayName("addItemsBatch valida cota uma única vez e salva todos os itens atomicamente")
+  void shouldAddItemsBatchAtomically() {
+    UUID rewardId = UUID.randomUUID();
+    Reward reward = new Reward(
+        rewardId, userId, "Videogame", BigDecimal.TEN, List.of(),
+        RewardType.TIME_BASED, 0, "gamepad", null, RewardCategory.ENTERTAINMENT,
+        60, RewardPackageLevel.BASIC);
+
+    var userPort = mock(com.habitparty.application.ports.UserRepository.class);
+    var freeUser = mock(com.habitparty.core.domain.entities.User.class);
+    when(freeUser.isPremium()).thenReturn(false);
+    queueUseCase.setUserPort(userPort);
+
+    when(rewardPort.findAllByUserId(userId)).thenReturn(List.of(reward));
+    when(userPort.findByIdForUpdate(userId)).thenReturn(Optional.of(freeUser));
+    when(queuePort.countPendingByUserIdAndRewardIds(any(), anyCollection())).thenReturn(2);
+    when(queuePort.getMaxOrderIndexForRewardIds(any(), anyCollection())).thenReturn(1);
+    when(queuePort.saveAll(any())).thenAnswer(inv -> inv.getArgument(0));
+
+    List<RewardQueueItem> saved = queueUseCase.addItemsBatch(
+        rewardId,
+        List.of(
+            new RewardQueueUseCase.QueueItemDraft("Hollow Knight", null, true),
+            new RewardQueueUseCase.QueueItemDraft("Celeste", "https://celestegame.com", false)),
+        userId);
+
+    assertEquals(2, saved.size());
+    assertEquals(2, saved.get(0).getOrderIndex());
+    assertTrue(saved.get(0).isTrackTime());
+    assertEquals(3, saved.get(1).getOrderIndex());
+    assertFalse(saved.get(1).isTrackTime());
+    verify(userPort, org.mockito.Mockito.times(1)).findByIdForUpdate(userId);
+    verify(queuePort, org.mockito.Mockito.times(1)).saveAll(any());
+  }
+
+  @Test
+  @DisplayName("listByRewardIdForUser mantém todos pendentes e limita concluídos aos 30 mais recentes")
+  void shouldCapCompletedItemsInOverview() {
+    UUID rewardId = UUID.randomUUID();
+    Reward reward = new Reward(
+        rewardId, userId, "Vídeos", BigDecimal.TEN, List.of(),
+        RewardType.SINGLE_USE, 0, "video", null, RewardCategory.ENTERTAINMENT,
+        null, null);
+
+    LocalDateTime base = LocalDateTime.of(2026, 12, 1, 10, 0);
+    List<RewardQueueItem> all = new java.util.ArrayList<>();
+    all.add(new RewardQueueItem(UUID.randomUUID(), userId, rewardId, "Pendente 1", null, false, false, null, 0, base));
+    for (int i = 0; i < 35; i++) {
+      all.add(new RewardQueueItem(
+          UUID.randomUUID(), userId, rewardId, "Concluído " + i, null, true, false,
+          base.plusMinutes(i), i + 1, base));
+    }
+
+    when(queuePort.findAllByUserId(userId)).thenReturn(all);
+
+    var overview = queueUseCase.listByRewardIdForUser(userId, List.of(reward));
+    List<RewardQueueItem> result = overview.get(rewardId);
+
+    assertEquals(1 + RewardQueueItem.MAX_COMPLETED_ITEMS_IN_OVERVIEW, result.size());
+    assertEquals(1, result.stream().filter(i -> !i.isCompleted()).count());
+    assertEquals(RewardQueueItem.MAX_COMPLETED_ITEMS_IN_OVERVIEW, result.stream().filter(RewardQueueItem::isCompleted).count());
+    assertTrue(result.stream().anyMatch(i -> i.getTitle().equals("Concluído 34")));
+    assertFalse(result.stream().anyMatch(i -> i.getTitle().equals("Concluído 0")));
+  }
+
+  @Test
+  @DisplayName("updateItem rejeita ativar trackTime quando a recompensa vinculada não existe")
+  void shouldThrowWhenEnablingTrackTimeForMissingReward() {
+    UUID rewardId = UUID.randomUUID();
+    RewardQueueItem item = new RewardQueueItem(
+        UUID.randomUUID(), userId, rewardId, "Jogo", null, false, false, null, 0, LocalDateTime.now());
+
+    when(queuePort.findById(item.getId())).thenReturn(Optional.of(item));
+    when(rewardPort.findById(rewardId)).thenReturn(Optional.empty());
+
+    assertThrows(
+        com.habitparty.core.exceptions.ResourceNotFoundException.class,
+        () -> queueUseCase.updateItem(item.getId(), null, null, null, true, userId));
     verify(queuePort, never()).save(any());
   }
 }

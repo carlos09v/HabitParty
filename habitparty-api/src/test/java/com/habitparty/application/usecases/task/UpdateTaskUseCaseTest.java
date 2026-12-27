@@ -269,4 +269,50 @@ class UpdateTaskUseCaseTest {
         () -> useCase.execute(taskId, userId, enableHardcoreOnCompleted));
     verify(taskPort, never()).save(any());
   }
+
+  @Test
+  @DisplayName("Ao ativar Hardcore em Daily junto com alteração de agenda, elegibilidade usa a nova agenda")
+  void computesHardcoreEligibilityFromUpdatedDailyScheduleWhenEnablingHardcore() {
+    Clock fixedClock = Clock.fixed(Instant.parse("2026-11-16T15:00:00Z"), ZoneId.of("UTC")); // Monday
+    TaskRepository taskPort = mock(TaskRepository.class);
+    UserRepository userPort = mock(UserRepository.class);
+    EmailDispatchLogRepository emailLogPort = mock(EmailDispatchLogRepository.class);
+    UpdateTaskUseCase useCase = new UpdateTaskUseCase(taskPort, userPort, emailLogPort, fixedClock);
+
+    UUID userId = UUID.randomUUID();
+    UUID taskId = UUID.randomUUID();
+    LocalDate today = LocalDate.of(2026, 11, 16); // Monday
+
+    com.habitparty.core.domain.entities.task.Daily daily = new com.habitparty.core.domain.entities.task.Daily(
+        taskId, UUID.randomUUID(), userId, "Treino", null, 0,
+        TaskPriority.MEDIUM, List.of(), TaskDifficulty.MEDIUM, TaskStatus.PENDING,
+        TaskType.DAILY, false, today, today.minusDays(10).atStartOfDay(), List.of(),
+        0, today.minusDays(10), com.habitparty.core.domain.enums.task.DailyRepeatType.DAILY,
+        1, null, null, null);
+
+    User user = buildUser(userId, "UTC");
+    when(taskPort.findById(taskId)).thenReturn(Optional.of(daily));
+    when(userPort.findById(userId)).thenReturn(Optional.of(user));
+    when(taskPort.save(any(Task.class))).thenAnswer(inv -> inv.getArgument(0));
+
+    // Muda agenda de DAILY para WEEKLY apenas às sextas-feiras enquanto ativa Hardcore
+    LocalDate expectedFriday = LocalDate.of(2026, 11, 20);
+    UpdateTaskCommand command = new UpdateTaskCommand(
+        "Treino", null, TaskPriority.MEDIUM, List.of(),
+        TaskDifficulty.MEDIUM, true, today,
+        null, null, null,
+        today.minusDays(10),
+        com.habitparty.core.domain.enums.task.DailyRepeatType.WEEKLY,
+        1,
+        List.of(com.habitparty.core.domain.enums.task.DailyDaysOfWeek.FRIDAY),
+        null,
+        null, null, false, null, null);
+
+    com.habitparty.core.domain.entities.task.Daily updated =
+        (com.habitparty.core.domain.entities.task.Daily) useCase.execute(taskId, userId, command);
+
+    assertTrue(updated.isHardcoreModeEnabled());
+    assertTrue(updated.getHardcoreBonusEligibleFrom().isPresent());
+    org.junit.jupiter.api.Assertions.assertEquals(expectedFriday, updated.getHardcoreBonusEligibleFrom().get());
+  }
 }

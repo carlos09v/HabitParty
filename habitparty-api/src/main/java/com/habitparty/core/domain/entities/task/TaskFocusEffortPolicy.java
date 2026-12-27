@@ -196,9 +196,14 @@ public final class TaskFocusEffortPolicy {
     if (task instanceof Todo todo) {
       LocalDate effectiveDate = referenceDate != null ? referenceDate : LocalDate.now();
       if (todo.isPenaltyApplied() || todo.isHardcoreOverdueLocked(effectiveDate)) {
-        int reducedXp = Math.max(1, BigDecimal.valueOf(base.xp()).multiply(Task.HALF_RATE).intValue());
+        int reducedXp = Math.max(
+            1,
+            BigDecimal.valueOf(base.xp())
+                .multiply(Task.LATE_HARDCORE_DELIVERY_RATE)
+                .setScale(0, RoundingMode.HALF_UP)
+                .intValue());
         BigDecimal reducedCoins = base.coins()
-            .multiply(Task.HALF_RATE)
+            .multiply(Task.LATE_HARDCORE_DELIVERY_RATE)
             .setScale(2, RoundingMode.HALF_UP);
         if (reducedCoins.compareTo(Task.MIN_COINS) < 0) {
           reducedCoins = Task.MIN_COINS;

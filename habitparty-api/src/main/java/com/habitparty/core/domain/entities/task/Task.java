@@ -32,6 +32,7 @@ public abstract sealed class Task implements OwnedByUser permits Habit, Daily, T
   private TaskType taskType;
 
   private boolean isHardcoreModeEnabled = false;
+  private LocalDate hardcoreBonusEligibleFrom;
   protected LocalDate dueDate;
   private int totalFocusMinutes = 0;
   private int focusCyclesCount = 0;
@@ -99,8 +100,54 @@ public abstract sealed class Task implements OwnedByUser permits Habit, Daily, T
 
   protected static final BigDecimal HALF_RATE = new BigDecimal("0.50");
   protected static final BigDecimal ADAPTATION_RATE = new BigDecimal("0.75");
+  protected static final BigDecimal QUARTER_RATE = new BigDecimal("0.25");
   protected static final BigDecimal DAILY_CONSISTENCY_BONUS_RATE = new BigDecimal("1.10");
+  public static final BigDecimal HARDCORE_BONUS_XP_RATE = new BigDecimal("0.25");
+  public static final BigDecimal HARDCORE_BONUS_COINS_RATE = new BigDecimal("0.15");
+  public static final BigDecimal LATE_HARDCORE_DELIVERY_RATE = new BigDecimal("0.75");
+  public static final int MAX_DAILY_HARDCORE_BONUSES = 3;
   protected static final BigDecimal MIN_COINS = new BigDecimal("0.01");
+
+  /**
+   * Calcula o bônus assimétrico do Modo Hardcore (+25% XP / +15% moedas) estritamente sobre a base 1x,
+   * evitando empilhamento multiplicativo com bônus de consistência ou elevação por Foco (2x–8x).
+   */
+  public TaskReward calculateHardcoreBonus() {
+    if (this.taskType == TaskType.HABIT || !this.isHardcoreModeEnabled) {
+      return new TaskReward(0, BigDecimal.ZERO);
+    }
+    TaskReward base = calculateDifficultyBaseReward(1);
+    int bonusXp = Math.max(
+        1,
+        BigDecimal.valueOf(base.xp())
+            .multiply(HARDCORE_BONUS_XP_RATE)
+            .setScale(0, java.math.RoundingMode.HALF_UP)
+            .intValue());
+    BigDecimal bonusCoins = base.coins()
+        .multiply(HARDCORE_BONUS_COINS_RATE)
+        .setScale(2, java.math.RoundingMode.HALF_UP);
+    if (bonusCoins.compareTo(MIN_COINS) < 0) {
+      bonusCoins = MIN_COINS;
+    }
+    return new TaskReward(bonusXp, bonusCoins);
+  }
+
+  public void initializeHardcoreBonusEligibility(LocalDate referenceDate) {
+    // Hábitos não recebem bônus Hardcore
+    this.hardcoreBonusEligibleFrom = null;
+  }
+
+  public void restoreHardcoreBonusEligibleFrom(LocalDate eligibleFrom) {
+    this.hardcoreBonusEligibleFrom = eligibleFrom;
+  }
+
+  public Optional<LocalDate> getHardcoreBonusEligibleFrom() {
+    return Optional.ofNullable(hardcoreBonusEligibleFrom);
+  }
+
+  public boolean isHardcoreBonusEligible(LocalDate referenceDate) {
+    return false;
+  }
 
   // Calcula a penalidade do modo Hardcore
   public TaskReward calculatePenalty() {
@@ -251,12 +298,19 @@ public abstract sealed class Task implements OwnedByUser permits Habit, Daily, T
         throw new DomainValidationException("Não é permitido reduzir a dificuldade de uma tarefa Hardcore com prazo vencido.");
       }
     }
+    boolean wasHardcore = this.isHardcoreModeEnabled;
+    LocalDate effectiveDate = referenceDate != null ? referenceDate : LocalDate.now();
     this.name = name;
     this.description = description;
     this.priority = priority;
     this.difficulty = difficulty;
     this.tags = validateAndSanitizeTags(tags);
     this.isHardcoreModeEnabled = isHardcoreModeEnabled;
+    if (isHardcoreModeEnabled && !wasHardcore) {
+      initializeHardcoreBonusEligibility(effectiveDate);
+    } else if (!isHardcoreModeEnabled) {
+      this.hardcoreBonusEligibleFrom = null;
+    }
   }
 
   private static final int MAX_TAGS = 5;

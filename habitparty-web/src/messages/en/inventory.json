@@ -322,8 +322,8 @@
     "pickNextPendingBtn": "Use next: {title}",
     "completedTag": "Completed",
     "clearSelection": "Clear current selection",
-    "pendingLimitReachedFree": "Free plan limit of {max} pending items reached.",
-    "pendingLimitReachedPremium": "Maximum limit of {max} pending items reached.",
+    "pendingLimitReachedFree": "Free plan limit of {max} pending items reached. Complete an item to free up space.",
+    "pendingLimitReachedPremium": "Maximum limit of {max} pending items reached. Complete an item to free up space.",
     "upgradeLimitCta": "Expand to 50 (Premium)"
   },
   "actions": {

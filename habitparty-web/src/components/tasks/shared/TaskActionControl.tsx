@@ -1,8 +1,17 @@
 import { Check, Minus, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { normalizeTaskType } from "@/constants/task";
+import {
+  MAX_DAILY_REWARDED_HABIT_SCORES,
+  normalizeTaskType,
+} from "@/constants/task";
+import { useUserStore } from "@/store/userStore";
 import type { Task } from "@/types/task";
 import { cn } from "@/utils";
+import {
+  getDateKeyInTimeZone,
+  getTodayDateString,
+  parseServerDate,
+} from "@/utils/date";
 import { STOP_DRAG_PROPAGATION_PROPS } from "@/utils/dom";
 
 interface TaskActionControlProps {
@@ -16,6 +25,14 @@ interface TaskActionControlProps {
   onDelta?: (delta: number) => void;
   isCompact?: boolean;
   className?: string;
+}
+
+function getNextHabitRewardPercent(rewardedToday: number): number {
+  if (rewardedToday <= 0) return 100;
+  if (rewardedToday <= 2) return 75;
+  if (rewardedToday <= 4) return 50;
+  if (rewardedToday < MAX_DAILY_REWARDED_HABIT_SCORES) return 25;
+  return 0;
 }
 
 /**
@@ -36,6 +53,7 @@ export function TaskActionControl({
   className,
 }: TaskActionControlProps) {
   const t = useTranslations("dashboard.taskShared.actions");
+  const userTimeZone = useUserStore((s) => s.user?.timezone);
 
   if (isHabit) {
     const showPositive =
@@ -44,6 +62,32 @@ export function TaskActionControl({
       !task.habitType;
     const showNegative =
       task.habitType === "NEGATIVE" || task.habitType === "BOTH";
+
+    let rewardedToday = 0;
+    if (typeof task.todayRewardedCount === "number") {
+      rewardedToday = Math.max(0, task.todayRewardedCount);
+      if (rewardedToday > 0 && task.lastCompletedAt) {
+        const parsed = parseServerDate(task.lastCompletedAt);
+        if (parsed) {
+          const lastKey = getDateKeyInTimeZone(parsed, userTimeZone);
+          const todayKey = getTodayDateString(new Date(), userTimeZone);
+          if (lastKey < todayKey) {
+            rewardedToday = 0;
+          }
+        }
+      }
+    }
+    const nextPct = getNextHabitRewardPercent(rewardedToday);
+    const positiveTitle =
+      nextPct === 0
+        ? t("positiveHabitTitleLimitReached", {
+            max: MAX_DAILY_REWARDED_HABIT_SCORES,
+          })
+        : t("positiveHabitTitleWithMultiplier", {
+            pct: nextPct,
+            count: rewardedToday,
+            max: MAX_DAILY_REWARDED_HABIT_SCORES,
+          });
 
     return (
       <div className={cn("flex items-center gap-1 shrink-0", className)}>
@@ -56,7 +100,7 @@ export function TaskActionControl({
               e.stopPropagation();
               if (!disabled) onDelta?.(1);
             }}
-            title={t("positiveHabitTitle")}
+            title={positiveTitle}
             aria-label={t("positiveHabitAria")}
             className={cn(
               "relative rounded-md bg-success-500/15 border border-success-500/45 text-success-500 hover:bg-success-500 hover:border-success-500 hover:text-white dark:hover:text-on-gold flex items-center justify-center font-bold transition-colors duration-150 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:bg-success-500/15 disabled:hover:text-success-500 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring text-tiny",

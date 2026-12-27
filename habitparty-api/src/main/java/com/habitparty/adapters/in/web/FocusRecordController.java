@@ -54,11 +54,12 @@ public class FocusRecordController implements FocusRecordApi {
       String scope,
       LocalDate date,
       UUID activityId,
+      UUID queueItemId,
       UUID userId) {
 
     ZoneId userZone = userTimeResolver.resolveZone(userId);
     Page<FocusRecordResponseDTO> response = getUserRecordsUseCase
-        .execute(userId, page, size, scope, date, activityId, userZone)
+        .execute(userId, page, size, scope, date, activityId, queueItemId, userZone)
         .map(record -> FocusRecordResponseDTO.fromDomain(record, userZone));
     return ResponseEntity.ok(response);
   }

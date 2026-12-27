@@ -89,6 +89,9 @@ public abstract class TaskJpaEntity extends BaseUuidJpaEntity {
   @Column(name = "is_hardcore_mode_enabled", nullable = false)
   private boolean isHardcoreModeEnabled;
 
+  @Column(name = "hardcore_bonus_eligible_from")
+  private LocalDate hardcoreBonusEligibleFrom;
+
   @Column(name = "due_date")
   private LocalDate dueDate;
 

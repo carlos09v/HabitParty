@@ -113,6 +113,69 @@ public final class TaskGamificationHelper {
       TaskReward rewardOverride,
       TaskDifficulty difficultySnapshotOverride,
       int effortUnitsOverride) {
+    return awardTaskCompletion(
+        user,
+        task,
+        txType,
+        userPort,
+        transactionPort,
+        focusRecordPort,
+        columnName,
+        referenceDate,
+        clock,
+        rewardOverride,
+        difficultySnapshotOverride,
+        effortUnitsOverride,
+        false,
+        null);
+  }
+
+  public static AwardResult awardTaskCompletion(
+      User user,
+      Task task,
+      TransactionType txType,
+      UserRepository userPort,
+      TransactionHistoryRepository transactionPort,
+      FocusRecordRepository focusRecordPort,
+      String columnName,
+      LocalDate referenceDate,
+      Clock clock,
+      TaskReward rewardOverride,
+      TaskDifficulty difficultySnapshotOverride,
+      int effortUnitsOverride,
+      boolean hardcoreBonusApplied) {
+    return awardTaskCompletion(
+        user,
+        task,
+        txType,
+        userPort,
+        transactionPort,
+        focusRecordPort,
+        columnName,
+        referenceDate,
+        clock,
+        rewardOverride,
+        difficultySnapshotOverride,
+        effortUnitsOverride,
+        hardcoreBonusApplied,
+        null);
+  }
+
+  public static AwardResult awardTaskCompletion(
+      User user,
+      Task task,
+      TransactionType txType,
+      UserRepository userPort,
+      TransactionHistoryRepository transactionPort,
+      FocusRecordRepository focusRecordPort,
+      String columnName,
+      LocalDate referenceDate,
+      Clock clock,
+      TaskReward rewardOverride,
+      TaskDifficulty difficultySnapshotOverride,
+      int effortUnitsOverride,
+      boolean hardcoreBonusApplied,
+      TaskReward hardcoreBonusSnapshot) {
     Clock effectiveClock = clock != null ? clock : Clock.systemUTC();
     ZoneId storageZone = effectiveClock.getZone();
     ZoneId userZone = user.resolveZoneId(storageZone);
@@ -148,6 +211,14 @@ public final class TaskGamificationHelper {
 
     userPort.save(user);
 
+    TaskReward resolvedBonusSnapshot = hardcoreBonusApplied
+        ? (hardcoreBonusSnapshot != null ? hardcoreBonusSnapshot : task.calculateHardcoreBonus())
+        : null;
+    int bonusXpSnapshot = resolvedBonusSnapshot != null ? Math.max(0, resolvedBonusSnapshot.xp()) : 0;
+    java.math.BigDecimal bonusCoinsSnapshot = resolvedBonusSnapshot != null && resolvedBonusSnapshot.coins() != null
+        ? resolvedBonusSnapshot.coins().max(java.math.BigDecimal.ZERO)
+        : java.math.BigDecimal.ZERO;
+
     TransactionHistory transaction = TransactionHistory.builder()
         .userId(user.getId())
         .referenceId(task.getId())
@@ -161,6 +232,9 @@ public final class TaskGamificationHelper {
         .descriptionSnapshot(TransactionHistory.truncateDescription(task.getDescription().orElse(null)))
         .checklistCompletedSnapshot(task instanceof Habit ? null : checklistCompleted)
         .effortUnitsSnapshot(effortUnits)
+        .hardcoreBonusApplied(hardcoreBonusApplied)
+        .hardcoreBonusXp(bonusXpSnapshot)
+        .hardcoreBonusCoins(bonusCoinsSnapshot)
         .createdAt(LocalDateTime.ofInstant(effectiveClock.instant(), storageZone))
         .build();
     transactionPort.save(transaction);

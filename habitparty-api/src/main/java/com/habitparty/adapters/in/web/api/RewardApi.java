@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.*;
 import com.habitparty.adapters.in.web.dtos.request.CreateRewardDTO;
 import com.habitparty.adapters.in.web.dtos.request.PayDebtPartialDTO;
 import com.habitparty.adapters.in.web.dtos.request.ReorderRewardQueueDTO;
+import com.habitparty.adapters.in.web.dtos.request.RewardQueueBatchRequestDTO;
 import com.habitparty.adapters.in.web.dtos.request.RewardQueueItemRequestDTO;
 import com.habitparty.adapters.in.web.dtos.request.UpdateRewardDTO;
 import com.habitparty.adapters.in.web.dtos.request.UpdateRewardGroupDTO;
@@ -138,6 +139,14 @@ public interface RewardApi {
     ResponseEntity<RewardQueueItemResponseDTO> addRewardQueueItem(
         @PathVariable UUID rewardId,
         @RequestBody @Valid RewardQueueItemRequestDTO dto,
+        @Parameter(hidden = true) @CurrentUserId UUID userId
+    );
+
+    @Operation(summary = "Adicionar Itens em Lote na Fila da Recompensa", description = "Adiciona múltiplos itens na fila da recompensa em uma única transação atômica.")
+    @PostMapping("/{rewardId}/queue/batch")
+    ResponseEntity<List<RewardQueueItemResponseDTO>> addRewardQueueItemsBatch(
+        @PathVariable UUID rewardId,
+        @RequestBody @Valid RewardQueueBatchRequestDTO dto,
         @Parameter(hidden = true) @CurrentUserId UUID userId
     );
 

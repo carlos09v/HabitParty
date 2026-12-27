@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { getRewardQueueAction } from "@/actions/rewardActions";
 import { useLatestRef } from "@/hooks/useLatestRef";
 import type { RewardQueueItemDTO } from "@/types/reward";
+import { awaitPendingQueueReorder } from "@/utils/rewardQueue";
 
 interface UseRewardQueueLoaderOptions {
   isOpen: boolean;
@@ -48,9 +49,13 @@ export function useRewardQueueLoader({
 
     let cancelled = false;
     setIsLoading(true);
-    void getRewardQueueAction(rewardId)
+    void awaitPendingQueueReorder(rewardId)
+      .then(() => {
+        if (cancelled || hasLocalMutationRef.current) return null;
+        return getRewardQueueAction(rewardId);
+      })
       .then((res) => {
-        if (cancelled || hasLocalMutationRef.current) return;
+        if (!res || cancelled || hasLocalMutationRef.current) return;
         if (res.success && res.data) {
           queueItemsRef.current = res.data;
           setQueueItems(res.data);

@@ -600,6 +600,33 @@ export const MARKDOWN_FORMAT_OPTIONS: ReadonlyArray<{
 /** Limite diário de registros positivos por hábito que concedem XP/Ouro (espelha Habit.MAX_DAILY_REWARDED_SCORES). */
 export const MAX_DAILY_REWARDED_HABIT_SCORES = 8;
 
+/** Limite diário de conclusões Hardcore bonificadas por usuário (espelha Task.MAX_DAILY_HARDCORE_BONUSES). */
+export const MAX_DAILY_HARDCORE_BONUSES = 3;
+
+/** Taxas assimétricas do bônus Hardcore aplicadas sobre a base 1x (espelha Task.HARDCORE_BONUS_*). */
+export const HARDCORE_BONUS_XP_RATE = 0.25;
+export const HARDCORE_BONUS_COINS_RATE = 0.15;
+
+/** Taxa de entrega tardia de Afazer Hardcore após multa de -50% (espelha Task.LATE_HARDCORE_DELIVERY_RATE). */
+export const LATE_HARDCORE_DELIVERY_RATE = 0.75;
+
+/** Limiares de bônus de consistência (+10%) de Diárias por frequência (espelha Daily.consistencyBonusThresholdFor). */
+export const DAILY_CONSISTENCY_BONUS_THRESHOLDS: Readonly<
+  Record<string, number>
+> = {
+  DAILY: 14,
+  WEEKLY: 8,
+  MONTHLY: 3,
+  YEARLY: 2,
+};
+
+export function getDailyConsistencyBonusThreshold(
+  repeatType?: string | null,
+): number {
+  const key = (repeatType || "DAILY").toUpperCase();
+  return DAILY_CONSISTENCY_BONUS_THRESHOLDS[key] ?? 14;
+}
+
 /** Cooldown mínimo no cliente para evitar cliques duplos / rajadas acidentais nos botões +/- de hábitos. */
 export const HABIT_SCORE_COOLDOWN_MS = 450;
 

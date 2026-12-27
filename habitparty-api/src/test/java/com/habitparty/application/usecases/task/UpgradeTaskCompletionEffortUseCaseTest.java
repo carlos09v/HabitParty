@@ -593,4 +593,124 @@ class UpgradeTaskCompletionEffortUseCaseTest {
     assertEquals(TODAY, txCaptor.getValue().getCreatedAt().toLocalDate());
     verify(transactionPort, never()).updateTaskCompletionEffortSnapshot(any(), any(), anyInt(), any(), any(), anyInt());
   }
+
+  @Test
+  @DisplayName("To-Do Hardcore EASY elevado para HARD preserva o snapshot imutável do bônus EASY e não gera segundo upgrade falso-positivo")
+  void preservesEasyHardcoreBonusSnapshotAfterTodoDifficultyUpgrade() {
+    Todo todo = new Todo(
+        taskId, UUID.randomUUID(), userId, "Tarefa Fácil Hardcore", null, 0,
+        TaskPriority.MEDIUM, List.of(), TaskDifficulty.EASY, TaskStatus.COMPLETED,
+        TaskType.TODO, true, TODAY, TODAY.minusDays(2).atStartOfDay(), List.of(),
+        TodoReminderType.NONE, null, TODAY.atTime(15, 0), false);
+    todo.restoreFocusMetrics(90, 3);
+
+    var easyBase = com.habitparty.core.domain.entities.task.Task.calculateDifficultyBaseReward(TaskDifficulty.EASY, 1);
+    var easyBonus = todo.calculateHardcoreBonus();
+    var hardBase = com.habitparty.core.domain.entities.task.Task.calculateDifficultyBaseReward(TaskDifficulty.HARD, 1);
+
+    TransactionHistory latestTx = TransactionHistory.builder()
+        .id(txId)
+        .userId(userId)
+        .referenceId(taskId)
+        .xpAmount(easyBase.xp() + easyBonus.xp())
+        .goldAmount(easyBase.coins().add(easyBonus.coins()))
+        .transactionType(TransactionType.TODO_COMPLETED)
+        .nameSnapshot("Tarefa Fácil Hardcore")
+        .difficultySnapshot(TaskDifficulty.EASY)
+        .tagsSnapshot(List.of())
+        .columnNameSnapshot("Estudos")
+        .effortUnitsSnapshot(1)
+        .hardcoreBonusApplied(true)
+        .hardcoreBonus(easyBonus.xp(), easyBonus.coins())
+        .createdAt(TODAY.atTime(15, 0))
+        .build();
+
+    when(userPort.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
+    when(taskPort.findById(taskId)).thenReturn(Optional.of(todo));
+    when(transactionPort.findTop2ByUserIdAndReferenceIdAndType(userId, taskId, TransactionType.TODO_COMPLETED))
+        .thenReturn(List.of(latestTx));
+    when(focusRecordPort.sumProductiveFocusMinutesByTaskIdOnDate(userId, taskId, TODAY, ZONE))
+        .thenReturn(90);
+    when(taskPort.save(todo)).thenReturn(todo);
+    when(transactionPort.updateTaskCompletionEffortSnapshot(
+        eq(txId),
+        eq(userId),
+        eq(hardBase.xp() + easyBonus.xp()),
+        eq(hardBase.coins().add(easyBonus.coins())),
+        eq(TaskDifficulty.HARD),
+        eq(1)))
+        .thenReturn(1);
+
+    var result = useCase.execute(taskId, userId);
+
+    assertEquals(hardBase.xp() - easyBase.xp(), result.earnedXp());
+    assertEquals(0, hardBase.coins().subtract(easyBase.coins()).compareTo(result.earnedCoins()));
+    assertEquals(TaskDifficulty.HARD, todo.getDifficulty());
+
+    // Após upgrade para HARD, evaluateFromTransaction com o snapshot preservado de EASY não sugere 2º upgrade
+    TransactionHistory upgradedTx = TransactionHistory.builder()
+        .id(txId)
+        .userId(userId)
+        .referenceId(taskId)
+        .xpAmount(hardBase.xp() + easyBonus.xp())
+        .goldAmount(hardBase.coins().add(easyBonus.coins()))
+        .transactionType(TransactionType.TODO_COMPLETED)
+        .nameSnapshot("Tarefa Fácil Hardcore")
+        .difficultySnapshot(TaskDifficulty.HARD)
+        .tagsSnapshot(List.of())
+        .columnNameSnapshot("Estudos")
+        .effortUnitsSnapshot(1)
+        .hardcoreBonusApplied(true)
+        .hardcoreBonus(easyBonus.xp(), easyBonus.coins())
+        .createdAt(TODAY.atTime(15, 0))
+        .build();
+    assertTrue(TaskEffortUpgradeSupport.evaluateFromTransaction(todo, upgradedTx, 90, TODAY).isEmpty());
+  }
+
+  @Test
+  @DisplayName("Daily Hardcore concluída como EASY e editada para HARD mantém comparableXp/Coins corretos via snapshot imutável")
+  void preservesEasyHardcoreBonusSnapshotWhenCompletedDailyIsEditedToHard() {
+    Daily editedDaily = new Daily(
+        taskId, UUID.randomUUID(), userId, "Leitura Hardcore", null, 0,
+        TaskPriority.HIGH, List.of(), TaskDifficulty.HARD, TaskStatus.COMPLETED,
+        TaskType.DAILY, true, TODAY, TODAY.minusDays(5).atStartOfDay(), List.of(),
+        3, TODAY.minusDays(5), DailyRepeatType.DAILY, 1, null, null, TODAY.atTime(12, 0));
+
+    Daily easySnapshotDaily = new Daily(
+        taskId, UUID.randomUUID(), userId, "Leitura Hardcore", null, 0,
+        TaskPriority.HIGH, List.of(), TaskDifficulty.EASY, TaskStatus.COMPLETED,
+        TaskType.DAILY, true, TODAY, TODAY.minusDays(5).atStartOfDay(), List.of(),
+        3, TODAY.minusDays(5), DailyRepeatType.DAILY, 1, null, null, TODAY.atTime(12, 0));
+
+    var easyBase = com.habitparty.core.domain.entities.task.Task.calculateDifficultyBaseReward(TaskDifficulty.EASY, 1);
+    var easyBonus = easySnapshotDaily.calculateHardcoreBonus();
+
+    TransactionHistory latestTx = TransactionHistory.builder()
+        .id(txId)
+        .userId(userId)
+        .referenceId(taskId)
+        .xpAmount(easyBase.xp() + easyBonus.xp())
+        .goldAmount(easyBase.coins().add(easyBonus.coins()))
+        .transactionType(TransactionType.DAILY_COMPLETED)
+        .nameSnapshot("Leitura Hardcore")
+        .difficultySnapshot(TaskDifficulty.EASY)
+        .tagsSnapshot(List.of())
+        .columnNameSnapshot("Rotinas")
+        .effortUnitsSnapshot(1)
+        .hardcoreBonusApplied(true)
+        .hardcoreBonus(easyBonus.xp(), easyBonus.coins())
+        .createdAt(TODAY.atTime(12, 0))
+        .build();
+
+    var preserved = TaskEffortUpgradeSupport.resolvePreservedHardcoreBonus(editedDaily, latestTx);
+    assertEquals(easyBonus.xp(), preserved.xp());
+    assertEquals(0, easyBonus.coins().compareTo(preserved.coins()));
+
+    // Com apenas 90 min (HARD 1x), a Daily concluída como EASY deve sugerir upgrade usando o delta correto
+    var eval = TaskEffortUpgradeSupport.evaluateFromTransaction(editedDaily, latestTx, 90, TODAY);
+    assertTrue(eval.isPresent());
+    var hardBase = com.habitparty.core.domain.entities.task.Task.calculateDifficultyBaseReward(TaskDifficulty.HARD, 1);
+    assertEquals(hardBase.xp() - easyBase.xp(), eval.get().deltaXp());
+    assertEquals(0, hardBase.coins().subtract(easyBase.coins()).compareTo(eval.get().deltaCoins()));
+  }
 }

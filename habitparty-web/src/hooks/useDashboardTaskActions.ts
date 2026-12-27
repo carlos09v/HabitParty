@@ -15,7 +15,10 @@ import { useOptimisticDashboardStore } from "@/store/optimisticDashboardStore";
 import { useUserStore } from "@/store/userStore";
 import type { DashboardColumnOption } from "@/types/dashboard";
 import type { Task } from "@/types/task";
-import { enrichTaskWithColumnWorkspace } from "@/utils/taskMapper";
+import {
+  enrichTaskWithColumnWorkspace,
+  propagateHardcoreBonusQuotaInTasks,
+} from "@/utils/taskMapper";
 
 interface UseDashboardTaskActionsProps {
   tasks?: Task[];
@@ -136,9 +139,19 @@ export function useDashboardTaskActions({
   const onReconcileTask = useCallback(
     (reconciledTask: Task) => {
       const enriched = enrichTaskWorkspace(reconciledTask);
-      setTasks((prev) =>
-        prev.map((t) => (t.id === enriched.id ? enriched : t)),
-      );
+      const userTimeZone = useUserStore.getState().user?.timezone;
+      setTasks((prev) => {
+        const updated = prev.map((t) => (t.id === enriched.id ? enriched : t));
+        if (typeof enriched.hardcoreBonusQuotaUsedToday === "number") {
+          return propagateHardcoreBonusQuotaInTasks(
+            updated,
+            enriched.hardcoreBonusQuotaUsedToday,
+            enriched.hardcoreBonusQuotaLimit,
+            userTimeZone,
+          );
+        }
+        return updated;
+      });
     },
     [enrichTaskWorkspace, setTasks],
   );

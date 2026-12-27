@@ -49,12 +49,21 @@ export interface FocusScopedInitialPage {
   totalElements: number;
 }
 
+export interface FocusQueueItemInitialPage {
+  queueItemId: string;
+  records: FocusRecord[];
+  currentPage: number;
+  hasMore: boolean;
+  totalElements: number;
+}
+
 export interface FocusInitialHistoryBundle {
   initialSummary: FocusSummaryData | null;
   initialSummaryActivityId: string | null;
   initialRecords: FocusRecord[];
   initialFilteredActivityPage?: FocusFilteredActivityInitialPage | null;
   initialScopedPage?: FocusScopedInitialPage | null;
+  initialQueueItemPage?: FocusQueueItemInitialPage | null;
   totalRecordsCount: number;
   hasMoreRecords: boolean;
   initialLoadedRecordsPage: number;
@@ -173,9 +182,11 @@ async function fetchFocusRecordsPageStrict(
   page = 0,
   size = INITIAL_FOCUS_RECORDS_PAGE_SIZE,
   scope?: FocusRecordsScope,
+  queueItemId?: string,
 ): Promise<FocusRecordsPageResult> {
   const safePage = Math.max(page, 0);
   const safeSize = Math.min(Math.max(size, 1), 100);
+  const normalizedQueueItemId = queueItemId?.trim() || undefined;
   const { data: myRecordsPage, error } = await serverApi.GET(
     "/focus-records/me",
     {
@@ -184,6 +195,9 @@ async function fetchFocusRecordsPageStrict(
           page: safePage,
           size: safeSize,
           ...(scope && scope !== "ALL" ? { scope } : {}),
+          ...(normalizedQueueItemId
+            ? { queueItemId: normalizedQueueItemId }
+            : {}),
         },
       },
     },
@@ -245,12 +259,13 @@ async function fetchUserFocusRecordsPageCached(
   safePage: number,
   safeSize: number,
   scope?: FocusRecordsScope,
+  queueItemId?: string,
 ): Promise<FocusRecordsPageResult> {
   "use cache: private";
   cacheLife("privateShort");
   cacheTag("focus-records");
 
-  return fetchFocusRecordsPageStrict(safePage, safeSize, scope);
+  return fetchFocusRecordsPageStrict(safePage, safeSize, scope, queueItemId);
 }
 
 /**
@@ -261,6 +276,7 @@ export async function fetchUserFocusRecordsPage(
   page = 0,
   size = 100,
   scope?: FocusRecordsScope,
+  queueItemId?: string,
 ): Promise<FocusRecordsPageResult | null> {
   const token = await getServerAuthToken();
   if (!token) {
@@ -272,6 +288,7 @@ export async function fetchUserFocusRecordsPage(
       Math.max(page, 0),
       Math.min(Math.max(size, 1), 100),
       scope,
+      queueItemId,
     );
   } catch (err) {
     console.error("[FocusService:fetchUserFocusRecordsPage]", err);
@@ -421,6 +438,7 @@ export async function getFocusInitialHistoryBundle(
   allInventoryItems: InventoryItemResponseDTO[],
   options?: {
     initialActivityId?: string | null;
+    initialQueueItemId?: string | null;
     initialRecordsScope?: Exclude<FocusRecordsScope, "ALL">;
     initialSearchQuery?: string | null;
     timeZone?: string | null;
@@ -434,26 +452,60 @@ export async function getFocusInitialHistoryBundle(
   const effectiveActivityId = hasValidActivityFilter
     ? requestedActivityId
     : null;
+  const effectiveQueueItemId = !effectiveActivityId
+    ? options?.initialQueueItemId?.trim() || null
+    : null;
   const effectiveScopedPrefetch =
-    !effectiveActivityId && options?.initialRecordsScope
+    !effectiveActivityId &&
+    !effectiveQueueItemId &&
+    options?.initialRecordsScope
       ? options.initialRecordsScope
       : null;
 
-  const [initialSummary, firstRecordsPage, filteredFirstPage, scopedFirstPage] =
-    await Promise.all([
-      fetchFocusSummary(effectiveActivityId),
-      fetchUserFocusRecordsPage(0, INITIAL_FOCUS_RECORDS_PAGE_SIZE),
-      effectiveActivityId
-        ? fetchFocusActivityRecordsPage(effectiveActivityId, 0)
-        : Promise.resolve(null),
-      effectiveScopedPrefetch
-        ? fetchUserFocusRecordsPage(
-            0,
-            INITIAL_FOCUS_RECORDS_PAGE_SIZE,
-            effectiveScopedPrefetch,
-          )
-        : Promise.resolve(null),
-    ]);
+  const [
+    initialSummary,
+    firstRecordsPage,
+    filteredFirstPage,
+    scopedFirstPage,
+    queueItemFirstPage,
+  ] = await Promise.all([
+    fetchFocusSummary(effectiveActivityId),
+    fetchUserFocusRecordsPage(0, INITIAL_FOCUS_RECORDS_PAGE_SIZE),
+    effectiveActivityId
+      ? fetchFocusActivityRecordsPage(effectiveActivityId, 0)
+      : Promise.resolve(null),
+    effectiveScopedPrefetch
+      ? fetchUserFocusRecordsPage(
+          0,
+          INITIAL_FOCUS_RECORDS_PAGE_SIZE,
+          effectiveScopedPrefetch,
+        )
+      : Promise.resolve(null),
+    effectiveQueueItemId
+      ? fetchUserFocusRecordsPage(
+          0,
+          INITIAL_FOCUS_RECORDS_PAGE_SIZE,
+          "INVENTORY",
+          effectiveQueueItemId,
+        )
+      : Promise.resolve(null),
+  ]);
+
+  const initialQueueItemPage: FocusQueueItemInitialPage | null =
+    effectiveQueueItemId && queueItemFirstPage
+      ? {
+          queueItemId: effectiveQueueItemId,
+          records: await getFocusInitialRecords(
+            activities,
+            queueItemFirstPage.records,
+            allInventoryItems,
+            options?.timeZone,
+          ),
+          currentPage: queueItemFirstPage.currentPage,
+          hasMore: queueItemFirstPage.hasMore,
+          totalElements: queueItemFirstPage.totalElements,
+        }
+      : null;
 
   let initialScopedPage: FocusScopedInitialPage | null = null;
   if (effectiveScopedPrefetch && scopedFirstPage) {
@@ -554,6 +606,7 @@ export async function getFocusInitialHistoryBundle(
     initialRecords,
     initialFilteredActivityPage,
     initialScopedPage,
+    initialQueueItemPage,
     totalRecordsCount: firstRecordsPage
       ? firstRecordsPage.totalElements
       : initialRecords.length,

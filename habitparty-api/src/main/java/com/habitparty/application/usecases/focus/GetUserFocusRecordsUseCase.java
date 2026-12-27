@@ -58,11 +58,23 @@ public class GetUserFocusRecordsUseCase {
       @Nullable LocalDate date,
       @Nullable UUID activityId,
       @Nullable ZoneId userZone) {
+    return execute(userIdLogado, page, size, scope, date, activityId, null, userZone);
+  }
+
+  public Page<FocusRecord> execute(
+      UUID userIdLogado,
+      int page,
+      int size,
+      @Nullable String scope,
+      @Nullable LocalDate date,
+      @Nullable UUID activityId,
+      @Nullable UUID queueItemId,
+      @Nullable ZoneId userZone) {
     int safePage = Math.max(page, 0);
     int safeSize = Math.min(Math.max(size, 1), 100);
     String normalizedScope = normalizeScope(scope);
     Page<FocusRecord> recordsPage = fetchPage(
-        userIdLogado, safePage, safeSize, normalizedScope, date, activityId, userZone);
+        userIdLogado, safePage, safeSize, normalizedScope, date, activityId, queueItemId, userZone);
     return enrichInventoryMetadata(recordsPage);
   }
 
@@ -85,7 +97,17 @@ public class GetUserFocusRecordsUseCase {
       String normalizedScope,
       @Nullable LocalDate date,
       @Nullable UUID activityId,
+      @Nullable UUID queueItemId,
       @Nullable ZoneId userZone) {
+    if (queueItemId != null) {
+      if ("PRODUCTIVE".equals(normalizedScope) || activityId != null) {
+        return Page.empty(PageRequest.of(page, size));
+      }
+      if (date != null) {
+        return port.findAllByUserIdAndQueueItemIdOnDate(userId, date, userZone, queueItemId, page, size);
+      }
+      return port.findAllByUserIdAndQueueItemId(userId, queueItemId, page, size);
+    }
     if (date != null) {
       if (activityId != null && "INVENTORY".equals(normalizedScope)) {
         return Page.empty(PageRequest.of(page, size));

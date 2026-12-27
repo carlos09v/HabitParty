@@ -40,7 +40,10 @@ public record TransactionHistory(
     LocalDateTime createdAt,
     String reversalSnapshot,
     LocalDateTime reversedAt,
-    boolean hiddenFromHistory) implements OwnedByUser {
+    boolean hiddenFromHistory,
+    boolean hardcoreBonusApplied,
+    int hardcoreBonusXp,
+    BigDecimal hardcoreBonusCoins) implements OwnedByUser {
 
   public TransactionHistory {
     if (userId == null) {
@@ -71,7 +74,81 @@ public record TransactionHistory(
     debtRemainingSnapshot = (debtRemainingSnapshot != null && debtRemainingSnapshot.compareTo(BigDecimal.ZERO) >= 0)
         ? debtRemainingSnapshot
         : null;
+    hardcoreBonusXp = hardcoreBonusApplied ? Math.max(0, hardcoreBonusXp) : 0;
+    hardcoreBonusCoins = (hardcoreBonusApplied && hardcoreBonusCoins != null)
+        ? hardcoreBonusCoins.max(BigDecimal.ZERO)
+        : BigDecimal.ZERO;
     createdAt = createdAt != null ? createdAt : LocalDateTime.now(ZoneOffset.UTC);
+  }
+
+  public TransactionHistory(
+      UUID id,
+      UUID userId,
+      UUID referenceId,
+      BigDecimal goldAmount,
+      int xpAmount,
+      BigDecimal priceSnapshot,
+      TransactionType transactionType,
+      String nameSnapshot,
+      String iconSnapshot,
+      RewardPackageLevel packageLevelSnapshot,
+      TaskDifficulty difficultySnapshot,
+      List<String> tagsSnapshot,
+      String columnNameSnapshot,
+      String descriptionSnapshot,
+      Boolean checklistCompletedSnapshot,
+      Integer effortUnitsSnapshot,
+      RewardType rewardTypeSnapshot,
+      String rewardCategorySnapshot,
+      Integer durationMinutesSnapshot,
+      BigDecimal debtPrincipalSnapshot,
+      BigDecimal debtInterestSnapshot,
+      BigDecimal debtRemainingSnapshot,
+      LocalDateTime createdAt,
+      String reversalSnapshot,
+      LocalDateTime reversedAt,
+      boolean hiddenFromHistory,
+      boolean hardcoreBonusApplied) {
+    this(id, userId, referenceId, goldAmount, xpAmount, priceSnapshot, transactionType, nameSnapshot,
+        iconSnapshot, packageLevelSnapshot, difficultySnapshot, tagsSnapshot, columnNameSnapshot,
+        descriptionSnapshot, checklistCompletedSnapshot, effortUnitsSnapshot, rewardTypeSnapshot,
+        rewardCategorySnapshot, durationMinutesSnapshot, debtPrincipalSnapshot, debtInterestSnapshot,
+        debtRemainingSnapshot, createdAt, reversalSnapshot, reversedAt, hiddenFromHistory,
+        hardcoreBonusApplied, 0, BigDecimal.ZERO);
+  }
+
+  public TransactionHistory(
+      UUID id,
+      UUID userId,
+      UUID referenceId,
+      BigDecimal goldAmount,
+      int xpAmount,
+      BigDecimal priceSnapshot,
+      TransactionType transactionType,
+      String nameSnapshot,
+      String iconSnapshot,
+      RewardPackageLevel packageLevelSnapshot,
+      TaskDifficulty difficultySnapshot,
+      List<String> tagsSnapshot,
+      String columnNameSnapshot,
+      String descriptionSnapshot,
+      Boolean checklistCompletedSnapshot,
+      Integer effortUnitsSnapshot,
+      RewardType rewardTypeSnapshot,
+      String rewardCategorySnapshot,
+      Integer durationMinutesSnapshot,
+      BigDecimal debtPrincipalSnapshot,
+      BigDecimal debtInterestSnapshot,
+      BigDecimal debtRemainingSnapshot,
+      LocalDateTime createdAt,
+      String reversalSnapshot,
+      LocalDateTime reversedAt,
+      boolean hiddenFromHistory) {
+    this(id, userId, referenceId, goldAmount, xpAmount, priceSnapshot, transactionType, nameSnapshot,
+        iconSnapshot, packageLevelSnapshot, difficultySnapshot, tagsSnapshot, columnNameSnapshot,
+        descriptionSnapshot, checklistCompletedSnapshot, effortUnitsSnapshot, rewardTypeSnapshot,
+        rewardCategorySnapshot, durationMinutesSnapshot, debtPrincipalSnapshot, debtInterestSnapshot,
+        debtRemainingSnapshot, createdAt, reversalSnapshot, reversedAt, hiddenFromHistory, false);
   }
 
   public TransactionHistory(
@@ -292,6 +369,9 @@ public record TransactionHistory(
     private String reversalSnapshot;
     private LocalDateTime reversedAt;
     private boolean hiddenFromHistory;
+    private boolean hardcoreBonusApplied;
+    private int hardcoreBonusXp;
+    private BigDecimal hardcoreBonusCoins = BigDecimal.ZERO;
 
     public Builder id(UUID id) {
       this.id = id;
@@ -423,6 +503,28 @@ public record TransactionHistory(
       return this;
     }
 
+    public Builder hardcoreBonusApplied(boolean hardcoreBonusApplied) {
+      this.hardcoreBonusApplied = hardcoreBonusApplied;
+      return this;
+    }
+
+    public Builder hardcoreBonusXp(int hardcoreBonusXp) {
+      this.hardcoreBonusXp = hardcoreBonusXp;
+      return this;
+    }
+
+    public Builder hardcoreBonusCoins(BigDecimal hardcoreBonusCoins) {
+      this.hardcoreBonusCoins = hardcoreBonusCoins != null ? hardcoreBonusCoins : BigDecimal.ZERO;
+      return this;
+    }
+
+    public Builder hardcoreBonus(int xp, BigDecimal coins) {
+      this.hardcoreBonusApplied = xp > 0 || (coins != null && coins.compareTo(BigDecimal.ZERO) > 0);
+      this.hardcoreBonusXp = Math.max(0, xp);
+      this.hardcoreBonusCoins = coins != null ? coins.max(BigDecimal.ZERO) : BigDecimal.ZERO;
+      return this;
+    }
+
     public TransactionHistory build() {
       return new TransactionHistory(
           id, userId, referenceId, goldAmount, xpAmount, priceSnapshot, transactionType,
@@ -430,7 +532,8 @@ public record TransactionHistory(
           columnNameSnapshot, descriptionSnapshot, checklistCompletedSnapshot, effortUnitsSnapshot,
           rewardTypeSnapshot, rewardCategorySnapshot, durationMinutesSnapshot,
           debtPrincipalSnapshot, debtInterestSnapshot, debtRemainingSnapshot,
-          createdAt, reversalSnapshot, reversedAt, hiddenFromHistory);
+          createdAt, reversalSnapshot, reversedAt, hiddenFromHistory,
+          hardcoreBonusApplied, hardcoreBonusXp, hardcoreBonusCoins);
     }
   }
 
@@ -552,5 +655,17 @@ public record TransactionHistory(
 
   public boolean isHiddenFromHistory() {
     return hiddenFromHistory;
+  }
+
+  public boolean isHardcoreBonusApplied() {
+    return hardcoreBonusApplied;
+  }
+
+  public int getHardcoreBonusXp() {
+    return hardcoreBonusXp;
+  }
+
+  public BigDecimal getHardcoreBonusCoins() {
+    return hardcoreBonusCoins != null ? hardcoreBonusCoins : BigDecimal.ZERO;
   }
 }

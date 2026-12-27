@@ -61,8 +61,8 @@ export const HELP_FAQS_EN: HelpFaqItem[] = [
     answer:
       "Your routine is organized into three complementary task types, and you can group them with nested tags (e.g., 'Study > English' using '>') to filter from broad areas to specifics:",
     bullets: [
-      "Habits: Ongoing actions that can be positive (+), negative (-), or mixed. They have no fixed date, use Importance (Low, Normal, High), and offer a Quick Focus button right on each row.",
-      "Dailies: Recurring routines scheduled for chosen weekdays (e.g., Mondays and Wednesdays). They reset automatically at midnight in your local timezone (along with their checklists), keep 100% of their base value, and unlock a +10% consistency bonus after 14 scheduled completions in a row.",
+      "Habits: Unscheduled micro-behaviors or impulse tracking that can be positive (+), negative (-), or mixed. They use Importance (Low, Normal, High), always pay 100% on the 1st log of each day regardless of streak, and taper only on extra repetitions within the same day (2nd–3rd: 75%, 4th–5th: 50%, 6th–8th: 25%, 9th+: 0%).",
+      "Dailies: Recurring commitments scheduled on chosen days with ongoing time/energy cost (e.g., gym workout, practicing music). They reset automatically at midnight in your local timezone (along with their checklists), keep 100% of their base value, and unlock a +10% consistency bonus scaled by frequency (14 daily, 8 weekly, 3 monthly, or 2 yearly completions in a row).",
       "To-Dos: One-off tasks with a due date and optional time (free), scheduled reminders, subtask checklists, and formatted descriptions (lists, bold, links) up to 2,000 characters. On Premium, To-Dos can also be scheduled as Events (start & end time or all-day) with a live 'In progress' label on the board.",
     ],
     tags: [
@@ -113,10 +113,12 @@ export const HELP_FAQS_EN: HelpFaqItem[] = [
     answer:
       "It is an optional accountability lock for Habits, Dailies, and To-Dos. Its name follows your mode: 'Strict Deadline' (To-Dos) or 'Daily Commitment' (Habits/Dailies) in Essential Mode, and 'Hardcore Mode' in Adventure Mode. When enabled:",
     bullets: [
-      "To-Dos: The due date becomes required and cannot be pushed back once overdue. Finishing late earns only 50% of the normal reward.",
+      "To-Dos: The due date becomes required and cannot be pushed back once overdue. Finishing late after the miss penalty pays 75% of the base reward (instead of 50%).",
+      "On-time bonus (Dailies & To-Dos): +25% XP/pts and +15% Coins/Credits calculated on the 1x base difficulty (additive with a Daily's +10% consistency bonus, never multiplied across Focus Effort Upgrades). Daily quota of up to 3 bonused Hardcore completions per day.",
+      "Prior commitment lock-in: On To-Dos, the bonus applies starting the calendar day after enabling. On Dailies, it applies starting on the next scheduled occurrence after enabling.",
       "Midnight penalty: If the task is not finished by 11:59 PM on its due date, the app deducts 50% of its value in Coins/XP (Adventure) or Credits/Points (Essential).",
-      "Habits & Dailies: Missing a committed routine resets its streak to Day 1 and applies the deduction.",
-      "When to use it: Save it for 1 or 2 non-negotiable commitments each day or week.",
+      "Habits & Dailies: Missing a committed routine resets its streak to Day 1 and applies the deduction. Habits do not earn the Hardcore bonus.",
+      "When to use it: Save it for up to 3 non-negotiable commitments each day or week.",
     ],
     tags: [
       "strict deadline",
@@ -182,7 +184,7 @@ export const HELP_FAQS_EN: HelpFaqItem[] = [
     category: "ECONOMY",
     question: "What happens if I break a habit's streak?",
     answer:
-      "That habit's streak resets to Day 1. On the bright side, its reward also goes back to 100% of its base value, giving you a fresh boost to rebuild momentum.",
+      "That habit's streak resets to Day 1, and long streaks are never penalized: your 1st positive log each day always pays 100% of the base reward. Diminishing returns apply only to repeated logs within the same day (up to 8 rewarded logs per day).",
     tags: ["streak", "reset", "decay", "habits"],
   },
   {

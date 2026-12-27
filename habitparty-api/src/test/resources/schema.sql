@@ -20,6 +20,7 @@ CREATE TABLE IF NOT EXISTS tasks (
   status VARCHAR(50) NOT NULL,
   task_type VARCHAR(50) NOT NULL,
   is_hardcore_mode_enabled BOOLEAN NOT NULL,
+  hardcore_bonus_eligible_from DATE,
   due_date DATE,
   total_focus_minutes INTEGER NOT NULL DEFAULT 0,
   focus_cycles_count INTEGER NOT NULL DEFAULT 0,
@@ -140,5 +141,8 @@ CREATE TABLE IF NOT EXISTS transaction_history (
   tags_search TEXT,
   hidden_from_history BOOLEAN NOT NULL DEFAULT FALSE,
   hidden_at TIMESTAMP,
+  hardcore_bonus_applied BOOLEAN NOT NULL DEFAULT FALSE,
+  hardcore_bonus_xp INTEGER NOT NULL DEFAULT 0,
+  hardcore_bonus_coins NUMERIC(10, 2) NOT NULL DEFAULT 0.00,
   created_at TIMESTAMP NOT NULL
 );

@@ -3,23 +3,28 @@
 import {
   AlertTriangle,
   ChevronDown,
+  ChevronUp,
   Info,
   TrendingUp,
   Zap,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useId, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { CoinAmount } from "@/components/ui/reward/CoinAmount";
 import { XpAmount } from "@/components/ui/reward/XpAmount";
 import { useExperienceMode } from "@/hooks/useExperienceMode";
+import { useFloatingPopover } from "@/hooks/useFloatingPopover";
 import type { RewardEstimate } from "@/types/reward";
 import { cn } from "@/utils";
 import { formatCreditsLeisureEquivalence } from "@/utils/rewardEconomy";
 
 export interface RewardPreviewProps {
   estimate: RewardEstimate;
-  /** Variante visual: "panel" (padrão, expande painel estilizado) ou "inline" (compacto para rodapés de cards). */
-  variant?: "panel" | "inline";
+  /** Variante visual: "panel" (padrão, expande inline em bloco), "inline" (compacto para rodapés de cards) ou "popover" (painel flutuante em Portal sem alterar a altura do modal). */
+  variant?: "panel" | "inline" | "popover";
+  /** Alinhamento horizontal preferido quando `variant="popover"`. */
+  popoverAlign?: "left" | "right" | "center";
   /** Rótulo customizado do gatilho */
   label?: string;
   className?: string;
@@ -35,6 +40,7 @@ export interface RewardPreviewProps {
 export function RewardPreview({
   estimate,
   variant = "panel",
+  popoverAlign = "left",
   label,
   className,
   isOpen: controlledIsOpen,
@@ -53,12 +59,75 @@ export function RewardPreview({
         : t("defaultTitleProductivity"));
   const [internalIsOpen, setInternalIsOpen] = useState(false);
   const isControlled = controlledIsOpen !== undefined;
-  const isExpanded = isControlled ? controlledIsOpen : internalIsOpen;
+  const isPopover = variant === "popover";
+  const skipControlledCloseCallbackRef = useRef(false);
 
+  const handlePopoverClose = useCallback(() => {
+    if (skipControlledCloseCallbackRef.current) {
+      skipControlledCloseCallbackRef.current = false;
+      return;
+    }
+    if (isControlled && controlledIsOpen) {
+      onToggle?.(false);
+    }
+  }, [isControlled, controlledIsOpen, onToggle]);
+
+  const floating = useFloatingPopover<
+    HTMLDivElement,
+    HTMLButtonElement,
+    HTMLElement
+  >({
+    align: popoverAlign,
+    preferredPlacement: "top",
+    estimatedHeight: 280,
+    estimatedWidth: 384,
+    maxAllowedHeight: 420,
+    minAllowedHeight: 160,
+    offset: 8,
+    margin: 12,
+    zIndex: 140,
+    usePortal: isPopover,
+    disabled: !isPopover,
+    restoreFocusOnEscape: true,
+    onClose: handlePopoverClose,
+  });
+
+  useEffect(() => {
+    if (!isPopover || !isControlled) return;
+    if (controlledIsOpen && !floating.isOpen) {
+      floating.open();
+    } else if (!controlledIsOpen && floating.isOpen) {
+      skipControlledCloseCallbackRef.current = true;
+      floating.close();
+    }
+  }, [
+    isPopover,
+    isControlled,
+    controlledIsOpen,
+    floating.isOpen,
+    floating.open,
+    floating.close,
+  ]);
+
+  const isExpanded = isControlled
+    ? controlledIsOpen
+    : isPopover
+      ? floating.isOpen
+      : internalIsOpen;
+
+  const triggerId = useId();
   const contentId = useId();
 
   const handleToggle = () => {
     const next = !isExpanded;
+    if (isPopover) {
+      if (isControlled) {
+        onToggle?.(next);
+      } else {
+        floating.toggle();
+      }
+      return;
+    }
     if (!isControlled) {
       setInternalIsOpen(next);
     }
@@ -203,6 +272,183 @@ export function RewardPreview({
     );
   }
 
+  const renderDetailedPanelContent = () => (
+    <>
+      {/* Cabeçalho com Total Estimado */}
+      <div className="flex items-center justify-between pb-2 border-b border-neutral-700/75 dark:border-white/8 gap-2 flex-wrap">
+        <span className="metric-label">
+          {isGamified
+            ? t("expectedYieldHeader")
+            : t("expectedYieldHeaderProductivity")}
+        </span>
+
+        {isZero ? (
+          <span className="text-xs text-neutral-400 italic">
+            {estimate.zeroReason ||
+              (isGamified
+                ? t("zeroGainDefault")
+                : t("zeroGainDefaultProductivity"))}
+          </span>
+        ) : (
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <CoinAmount amount={estimate.gold} size="sm" />
+            <span className="text-neutral-400 dark:text-neutral-600">•</span>
+            <XpAmount amount={estimate.xp} size="sm" withIcon={isGamified} />
+            {leisureEquivalence && (
+              <span className="font-mono text-label-g font-medium px-1.5 py-0.5 rounded-sm bg-sky-500/10 border border-sky-500/30 text-sky-700 dark:text-sky-300 tabular-nums">
+                {t("leisureEquivalentChip", {
+                  duration: leisureEquivalence,
+                })}
+              </span>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Discriminação / Breakdown */}
+      {estimate.breakdown && estimate.breakdown.length > 0 && (
+        <div className="flex flex-col gap-1.5 text-xs text-neutral-300">
+          {estimate.breakdown.map((item) => (
+            <div
+              key={item.label}
+              className="flex items-center justify-between gap-3 text-xs py-0.5"
+            >
+              <span className="text-neutral-400 min-w-0">{item.label}</span>
+              <span className="font-mono tabular-nums font-semibold text-neutral-200 shrink-0">
+                {item.value}
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Avisos e Alertas (ex: Anti-exploit, Teto de 120m, Modo Hardcore) */}
+      {estimate.notices && estimate.notices.length > 0 && (
+        <div className="flex flex-col gap-1.5 pt-1">
+          {estimate.notices.map((notice) => (
+            <div
+              key={notice.title}
+              className={cn(
+                "flex items-start gap-2 p-2 rounded-lg border text-xs leading-snug",
+                notice.tone === "warning"
+                  ? "bg-amber-500/10 border-amber-500/35 text-amber-800 dark:text-amber-200"
+                  : notice.tone === "success"
+                    ? "bg-emerald-500/10 border-emerald-500/35 text-emerald-800 dark:text-emerald-200"
+                    : "bg-sky-500/10 dark:bg-blue-500/10 border-sky-500/30 dark:border-blue-500/30 text-sky-800 dark:text-blue-200",
+              )}
+            >
+              {notice.tone === "warning" ? (
+                <AlertTriangle
+                  size={14}
+                  className="shrink-0 text-amber-800 dark:text-amber-400 mt-0.5"
+                  aria-hidden="true"
+                />
+              ) : notice.tone === "success" ? (
+                <TrendingUp
+                  size={14}
+                  className="shrink-0 text-emerald-800 dark:text-emerald-400 mt-0.5"
+                  aria-hidden="true"
+                />
+              ) : (
+                <Info
+                  size={14}
+                  className="shrink-0 text-sky-700 dark:text-blue-400 mt-0.5"
+                  aria-hidden="true"
+                />
+              )}
+              <div className="flex flex-col gap-0.5 min-w-0">
+                <strong className="font-bold text-label-g">
+                  {notice.title}
+                </strong>
+                <span className="text-xs opacity-90">{notice.message}</span>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </>
+  );
+
+  if (isPopover) {
+    const placement = floating.coords?.placement ?? "top";
+    const PopoverChevron = placement === "top" ? ChevronUp : ChevronDown;
+
+    return (
+      <div
+        ref={floating.containerRef}
+        className={cn("inline-flex items-center", className)}
+      >
+        <button
+          id={triggerId}
+          ref={floating.triggerRef}
+          type="button"
+          onClick={handleToggle}
+          aria-expanded={isExpanded}
+          aria-controls={isExpanded ? contentId : undefined}
+          className={cn(
+            "inline-flex items-center gap-2 px-3 py-2 rounded-lg border text-xs font-semibold transition-colors cursor-pointer select-none outline-hidden focus-visible:ring-2",
+            triggerFocusRing,
+            isExpanded
+              ? expandedButtonClass
+              : cn(
+                  "bg-card dark:bg-surface/70 border-neutral-700 dark:border-white/15 text-neutral-300 hover:bg-surface",
+                  idleButtonHoverClass,
+                ),
+            isZero && !isExpanded && "opacity-80 text-neutral-400",
+          )}
+        >
+          <TriggerIcon
+            size={14}
+            className={cn(
+              "shrink-0",
+              isExpanded
+                ? expandedAccentText
+                : hasWarning
+                  ? "text-amber-800 dark:text-amber-400"
+                  : "text-neutral-400",
+            )}
+            aria-hidden="true"
+          />
+          <span>{resolvedLabel}</span>
+          {hasWarning && !isExpanded && (
+            <span
+              className="size-1.5 rounded-full bg-amber-500 dark:bg-amber-400 shrink-0"
+              title={t("yieldWarningTitle")}
+            />
+          )}
+          <PopoverChevron
+            size={14}
+            className={cn(
+              "transition-transform duration-200 shrink-0",
+              isExpanded
+                ? cn("rotate-180", expandedAccentText)
+                : "text-neutral-400",
+            )}
+            aria-hidden="true"
+          />
+        </button>
+
+        {isExpanded &&
+          floating.shouldRenderPortal &&
+          floating.coords &&
+          floating.portalContainer &&
+          createPortal(
+            <section
+              ref={floating.popoverRef}
+              id={contentId}
+              data-select-for={triggerId}
+              aria-label={resolvedLabel}
+              style={floating.floatingStyle}
+              className="w-96 max-w-[calc(100vw-1.5rem)] overflow-y-auto overflow-x-hidden wrap-break-word custom-scrollbar rounded-xl p-3.5 bg-popover border border-neutral-700/75 dark:border-white/14 shadow-2xl flex flex-col gap-2.5 animate-in fade-in zoom-in-95 duration-150 pointer-events-auto"
+            >
+              {renderDetailedPanelContent()}
+            </section>,
+            floating.portalContainer,
+          )}
+      </div>
+    );
+  }
+
   return (
     <div className={cn("w-full flex flex-col gap-2", className)}>
       {/* Botão Gatilho Discreto e Elegante (inicialmente sem exibir valores) */}
@@ -263,101 +509,7 @@ export function RewardPreview({
             "animate-in fade-in duration-150",
           )}
         >
-          {/* Cabeçalho com Total Estimado */}
-          <div className="flex items-center justify-between pb-2 border-b border-neutral-700/75 dark:border-white/[0.08] gap-2 flex-wrap">
-            <span className="metric-label">
-              {isGamified
-                ? t("expectedYieldHeader")
-                : t("expectedYieldHeaderProductivity")}
-            </span>
-
-            {isZero ? (
-              <span className="text-xs text-neutral-400 italic">
-                {estimate.zeroReason ||
-                  (isGamified
-                    ? t("zeroGainDefault")
-                    : t("zeroGainDefaultProductivity"))}
-              </span>
-            ) : (
-              <div className="flex items-center gap-2.5 flex-wrap">
-                <CoinAmount amount={estimate.gold} size="sm" />
-                <span className="text-neutral-400 dark:text-neutral-600">
-                  •
-                </span>
-                <XpAmount
-                  amount={estimate.xp}
-                  size="sm"
-                  withIcon={isGamified}
-                />
-                {leisureEquivalence && (
-                  <span className="font-mono text-label-g font-medium px-1.5 py-0.5 rounded bg-sky-500/10 border border-sky-500/30 text-sky-700 dark:text-sky-300 tabular-nums">
-                    {t("leisureEquivalentChip", {
-                      duration: leisureEquivalence,
-                    })}
-                  </span>
-                )}
-              </div>
-            )}
-          </div>
-
-          {/* Discriminação / Breakdown */}
-          {estimate.breakdown && estimate.breakdown.length > 0 && (
-            <div className="flex flex-col gap-1.5 text-xs text-neutral-300">
-              {estimate.breakdown.map((item) => (
-                <div
-                  key={item.label}
-                  className="flex items-center justify-between text-xs py-0.5"
-                >
-                  <span className="text-neutral-400">{item.label}</span>
-                  <span className="font-mono tabular-nums font-semibold text-neutral-200">
-                    {item.value}
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {/* Avisos e Alertas (ex: Anti-exploit, Teto de 120m, Modo Hardcore) */}
-          {estimate.notices && estimate.notices.length > 0 && (
-            <div className="flex flex-col gap-1.5 pt-1">
-              {estimate.notices.map((notice) => (
-                <div
-                  key={notice.title}
-                  className={cn(
-                    "flex items-start gap-2 p-2 rounded-lg border text-xs leading-snug",
-                    notice.tone === "warning"
-                      ? "bg-amber-500/10 border-amber-500/35 text-amber-800 dark:text-amber-200"
-                      : notice.tone === "success"
-                        ? "bg-emerald-500/10 border-emerald-500/35 text-emerald-800 dark:text-emerald-200"
-                        : "bg-sky-500/10 dark:bg-blue-500/10 border-sky-500/30 dark:border-blue-500/30 text-sky-800 dark:text-blue-200",
-                  )}
-                >
-                  {notice.tone === "warning" ? (
-                    <AlertTriangle
-                      size={14}
-                      className="shrink-0 text-amber-800 dark:text-amber-400 mt-0.5"
-                    />
-                  ) : notice.tone === "success" ? (
-                    <TrendingUp
-                      size={14}
-                      className="shrink-0 text-emerald-800 dark:text-emerald-400 mt-0.5"
-                    />
-                  ) : (
-                    <Info
-                      size={14}
-                      className="shrink-0 text-sky-700 dark:text-blue-400 mt-0.5"
-                    />
-                  )}
-                  <div className="flex flex-col gap-0.5">
-                    <strong className="font-bold text-label-g">
-                      {notice.title}
-                    </strong>
-                    <span className="text-xs opacity-90">{notice.message}</span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
+          {renderDetailedPanelContent()}
         </div>
       )}
     </div>

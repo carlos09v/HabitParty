@@ -118,6 +118,23 @@ public class UpdateTaskUseCase {
       return port.save(task);
     }
 
+    // Ao ativar Hardcore em uma Diária, aplica primeiro o novo agendamento para que
+    // initializeHardcoreBonusEligibility calcule a próxima ocorrência usando o cronograma atualizado.
+    if (task instanceof Daily dailyEnablingHardcore
+        && effectiveHardcore
+        && !dailyEnablingHardcore.isHardcoreModeEnabled()) {
+      int safeRepeat = command.repeatEvery() != null ? command.repeatEvery() : 1;
+      dailyEnablingHardcore.updateDailyDetails(
+          command.startDate(), command.repeatType(), safeRepeat,
+          command.daysOfWeek(), command.monthlyOption(), today);
+      task.updateBaseDetails(
+          command.name(), command.description(), command.priority(),
+          command.difficulty(), command.tags(), effectiveHardcore,
+          today
+      );
+      return port.save(task);
+    }
+
     // 2. Atualiza os campos comuns
     task.updateBaseDetails(
         command.name(), command.description(), command.priority(), 

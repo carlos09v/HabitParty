@@ -44,6 +44,7 @@ import { RewardTrackTimeToggleButton } from "@/components/reward/RewardQueueTrac
 import { APP_ACTION_SECONDARY } from "@/components/ui/appActionStyles";
 import { BaseModal } from "@/components/ui/BaseModal";
 import { useResolvedIsPremium } from "@/components/ui/CatalogItemShared";
+import { InfoTooltip } from "@/components/ui/InfoTooltip";
 import { Input } from "@/components/ui/Input";
 import { LazyConfirmationModal } from "@/components/ui/LazyConfirmationModal";
 import { useDndSensors } from "@/hooks/useDndSensors";
@@ -56,8 +57,11 @@ import { cn } from "@/utils";
 import { formatDurationMinSec } from "@/utils/focusFormatters";
 import {
   getMaxPendingQueueItems,
+  getRememberedQueueTrackTime,
   partitionQueueItems,
   REWARD_QUEUE_LIMITS,
+  registerPendingQueueReorder,
+  setRememberedQueueTrackTime,
   validateQueueItemUrl,
 } from "@/utils/rewardQueue";
 
@@ -116,6 +120,7 @@ export function RewardQueueModal({
   const [newTrackTime, setNewTrackTime] = useState(false);
   const [showUrlInput, setShowUrlInput] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  const [trackedOnly, setTrackedOnly] = useState(false);
   const [isAdding, setIsAdding] = useState(false);
   const [isClearingCompleted, setIsClearingCompleted] = useState(false);
   const [isConfirmingClearCompleted, setIsConfirmingClearCompleted] =
@@ -143,6 +148,8 @@ export function RewardQueueModal({
   const onQueueChangedRef = useLatestRef(onQueueChanged);
   const saveErrorMsgRef = useLatestRef(t("saveError"));
   const searchQueryRef = useLatestRef(searchQuery);
+  const trackedOnlyRef = useLatestRef(trackedOnly);
+  const supportsTrackTimeRef = useLatestRef(supportsTrackTime);
   const isAddingRef = useRef(false);
   const isClearingCompletedRef = useRef(false);
   const inFlightItemIdsRef = useRef<Set<string>>(new Set());
@@ -159,9 +166,14 @@ export function RewardQueueModal({
     reorderSeqRef.current += 1;
     setNewTitle("");
     setNewUrl("");
-    setNewTrackTime(false);
+    setNewTrackTime(
+      supportsTrackTimeRef.current
+        ? getRememberedQueueTrackTime(rewardId)
+        : false,
+    );
     setShowUrlInput(false);
     setSearchQuery("");
+    setTrackedOnly(false);
     setEditingId(null);
     setConfirmDeleteId(null);
     setTrackedDeleteTarget(null);
@@ -175,7 +187,7 @@ export function RewardQueueModal({
     inFlightItemIdsRef.current.clear();
     setIsConfirmingClearCompleted(false);
     setShowCompleted(false);
-  }, []);
+  }, [rewardId, supportsTrackTimeRef]);
 
   const handleQueueRemoteSync = useCallback(
     (seed: RewardQueueItemDTO[], remoteItems: RewardQueueItemDTO[]) => {
@@ -224,8 +236,10 @@ export function RewardQueueModal({
     if (!baseline) return;
     const orderedIds = getQueueItems().map((item) => item.id);
     const reqSeq = ++reorderSeqRef.current;
+    const reorderPromise = reorderRewardQueueAction(rewardId, orderedIds);
+    registerPendingQueueReorder(rewardId, reorderPromise);
     try {
-      const res = await reorderRewardQueueAction(rewardId, orderedIds);
+      const res = await reorderPromise;
       if (reqSeq !== reorderSeqRef.current) return;
       reorderBaselineRef.current = null;
       if (!res.success) {
@@ -252,10 +266,12 @@ export function RewardQueueModal({
         reorderTimerRef.current = null;
         const baseline = reorderBaselineRef.current;
         reorderBaselineRef.current = null;
-        void reorderRewardQueueAction(
+        const reorderPromise = reorderRewardQueueAction(
           rewardId,
           getQueueItems().map((item) => item.id),
-        )
+        );
+        registerPendingQueueReorder(rewardId, reorderPromise);
+        void reorderPromise
           .then((res) => {
             if (!res.success) {
               toast.error(res.error || saveErrorMsgRef.current);
@@ -668,7 +684,8 @@ export function RewardQueueModal({
     (pendingIndex: number, delta: -1 | 1) => {
       if (
         isClearingCompletedRef.current ||
-        searchQueryRef.current.trim() !== ""
+        searchQueryRef.current.trim() !== "" ||
+        trackedOnlyRef.current
       ) {
         return;
       }
@@ -682,11 +699,11 @@ export function RewardQueueModal({
       reorderedPending.splice(targetIdx, 0, moved);
       commitPendingOrder(reorderedPending);
     },
-    [commitPendingOrder, getQueueItems, searchQueryRef],
+    [commitPendingOrder, getQueueItems, searchQueryRef, trackedOnlyRef],
   );
 
   const handlePendingDragEnd = (event: DragEndEvent) => {
-    if (isClearingCompleted || searchQuery.trim() !== "") return;
+    if (isClearingCompleted || searchQuery.trim() !== "" || trackedOnly) return;
     const { active, over } = event;
     if (!over || active.id === over.id) return;
     const { pending } = partitionQueueItems(getQueueItems());
@@ -696,17 +713,35 @@ export function RewardQueueModal({
     commitPendingOrder(arrayMove(pending, oldIdx, newIdx));
   };
 
+  const hasTrackedItems = useMemo(
+    () =>
+      supportsTrackTime && items.some((item) => (item.trackedSeconds ?? 0) > 0),
+    [items, supportsTrackTime],
+  );
+  const isTrackedFilterActive = hasTrackedItems && trackedOnly;
   const normalizedSearch = searchQuery.trim().toLowerCase();
   const isFilteringSearch = normalizedSearch.length > 0;
+  const isFiltering = isFilteringSearch || isTrackedFilterActive;
 
   const filteredPendingItems = useMemo(() => {
-    if (!isFilteringSearch) return pendingItems;
-    return pendingItems.filter(
-      (item) =>
+    if (!isFiltering) return pendingItems;
+    return pendingItems.filter((item) => {
+      if (isTrackedFilterActive && (item.trackedSeconds ?? 0) <= 0) {
+        return false;
+      }
+      if (!isFilteringSearch) return true;
+      return (
         item.title.toLowerCase().includes(normalizedSearch) ||
-        (item.url?.toLowerCase().includes(normalizedSearch) ?? false),
-    );
-  }, [isFilteringSearch, normalizedSearch, pendingItems]);
+        (item.url?.toLowerCase().includes(normalizedSearch) ?? false)
+      );
+    });
+  }, [
+    isFiltering,
+    isFilteringSearch,
+    isTrackedFilterActive,
+    normalizedSearch,
+    pendingItems,
+  ]);
 
   const pendingItemIds = useMemo(
     () => filteredPendingItems.map((i) => i.id),
@@ -714,13 +749,24 @@ export function RewardQueueModal({
   );
 
   const filteredCompletedItems = useMemo(() => {
-    if (!isFilteringSearch) return completedItems;
-    return completedItems.filter(
-      (item) =>
+    if (!isFiltering) return completedItems;
+    return completedItems.filter((item) => {
+      if (isTrackedFilterActive && (item.trackedSeconds ?? 0) <= 0) {
+        return false;
+      }
+      if (!isFilteringSearch) return true;
+      return (
         item.title.toLowerCase().includes(normalizedSearch) ||
-        (item.url?.toLowerCase().includes(normalizedSearch) ?? false),
-    );
-  }, [completedItems, isFilteringSearch, normalizedSearch]);
+        (item.url?.toLowerCase().includes(normalizedSearch) ?? false)
+      );
+    });
+  }, [
+    completedItems,
+    isFiltering,
+    isFilteringSearch,
+    isTrackedFilterActive,
+    normalizedSearch,
+  ]);
 
   const firstPendingId = pendingItems[0]?.id ?? null;
   const completedCount = completedItems.length;
@@ -735,8 +781,8 @@ export function RewardQueueModal({
   const effectiveShowCompleted =
     showCompleted ||
     completedItems.some((item) => item.id === editingId) ||
-    (isFilteringSearch && filteredCompletedItems.length > 0);
-  const canReorderPending = !isFilteringSearch && pendingItems.length > 1;
+    (isFiltering && filteredCompletedItems.length > 0);
+  const canReorderPending = !isFiltering && pendingItems.length > 1;
   const showSearchBar = items.length >= SEARCH_THRESHOLD || isFilteringSearch;
 
   return (
@@ -779,15 +825,34 @@ export function RewardQueueModal({
             />
             <div className="flex items-center gap-1.5 shrink-0 ml-auto">
               {supportsTrackTime && (
-                <RewardTrackTimeToggleButton
-                  variant="pill"
-                  pressed={newTrackTime}
-                  onToggle={() => setNewTrackTime((prev) => !prev)}
-                  disabled={isClearingCompleted || isLimitReached}
-                  label={t("trackTimeToggleLabel")}
-                  ariaLabel={t("trackTimeToggleAria")}
-                  title={t("trackTimeToggleTitle")}
-                />
+                <div className="inline-flex items-center gap-1">
+                  <RewardTrackTimeToggleButton
+                    variant="pill"
+                    pressed={newTrackTime}
+                    onToggle={() => {
+                      setNewTrackTime((prev) => {
+                        const next = !prev;
+                        setRememberedQueueTrackTime(rewardId, next);
+                        return next;
+                      });
+                    }}
+                    disabled={isClearingCompleted || isLimitReached}
+                    label={t("trackTimeToggleLabel")}
+                    ariaLabel={t("trackTimeToggleAria")}
+                    title={t("trackTimeToggleTitle")}
+                  />
+                  <InfoTooltip
+                    ariaLabel={t("trackTimeToggleAria")}
+                    title={t("trackTimeToggleLabel")}
+                    icon={<Clock size={14} className="text-cyan-400" />}
+                    size={13}
+                    align="right"
+                  >
+                    <p className="text-xs text-neutral-300 leading-relaxed">
+                      {t("trackTimeTooltip")}
+                    </p>
+                  </InfoTooltip>
+                </div>
               )}
               <button
                 type="button"
@@ -900,33 +965,54 @@ export function RewardQueueModal({
           </div>
         </form>
 
-        {showSearchBar && (
-          <search className="shrink-0 relative flex items-center">
-            <Search
-              size={13}
-              className="absolute left-3 text-neutral-400 pointer-events-none"
-              aria-hidden="true"
-            />
-            <Input
-              type="search"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={t("searchPlaceholder")}
-              aria-label={t("searchAria")}
-              compact
-              className="pl-8 pr-8 text-xs"
-            />
-            {searchQuery && (
+        {(showSearchBar || hasTrackedItems) && (
+          <div className="shrink-0 flex flex-wrap items-center gap-2">
+            {showSearchBar && (
+              <search className="relative flex items-center flex-1 min-w-[160px]">
+                <Search
+                  size={13}
+                  className="absolute left-3 text-neutral-400 pointer-events-none"
+                  aria-hidden="true"
+                />
+                <Input
+                  type="search"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder={t("searchPlaceholder")}
+                  aria-label={t("searchAria")}
+                  compact
+                  className="pl-8 pr-8 text-xs"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery("")}
+                    aria-label={t("clearSearchAria")}
+                    className="absolute right-2 p-1 rounded text-neutral-400 hover:text-neutral-100 cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+                  >
+                    <X size={12} aria-hidden="true" />
+                  </button>
+                )}
+              </search>
+            )}
+            {hasTrackedItems && (
               <button
                 type="button"
-                onClick={() => setSearchQuery("")}
-                aria-label={t("clearSearchAria")}
-                className="absolute right-2 p-1 rounded text-neutral-400 hover:text-neutral-100 cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+                onClick={() => setTrackedOnly((prev) => !prev)}
+                aria-pressed={isTrackedFilterActive}
+                aria-label={t("filterTrackedOnlyAria")}
+                className={cn(
+                  "inline-flex items-center gap-1.5 min-h-8 px-2.5 py-1 rounded-lg border text-tiny font-semibold whitespace-nowrap transition-colors cursor-pointer shrink-0 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
+                  isTrackedFilterActive
+                    ? "border-cyan-500/45 bg-cyan-500/15 text-cyan-700 dark:text-cyan-300"
+                    : "border-neutral-600/80 dark:border-white/18 bg-card hover:bg-card-hover dark:bg-surface/80 text-neutral-300 hover:text-neutral-50",
+                )}
               >
-                <X size={12} aria-hidden="true" />
+                <Clock size={12} aria-hidden="true" />
+                <span>{t("filterTrackedOnly")}</span>
               </button>
             )}
-          </search>
+          </div>
         )}
 
         {isLoading && items.length === 0 ? (
@@ -948,11 +1034,16 @@ export function RewardQueueModal({
           filteredCompletedItems.length === 0 ? (
           <div className="min-h-36 flex flex-col items-center justify-center gap-2 px-4 py-6">
             <p className="text-center text-xs text-neutral-400">
-              {t("noSearchResults")}
+              {isFilteringSearch
+                ? t("noSearchResults")
+                : t("noTrackedFilterResults")}
             </p>
             <button
               type="button"
-              onClick={() => setSearchQuery("")}
+              onClick={() => {
+                setSearchQuery("");
+                setTrackedOnly(false);
+              }}
               className={cn(APP_ACTION_SECONDARY, "px-3 py-1 text-tiny")}
             >
               {t("clearSearchBtn")}
@@ -991,8 +1082,12 @@ export function RewardQueueModal({
                           isNextPending={item.id === firstPendingId}
                           isSortable={canReorderPending}
                           reorderDisabledHint={
-                            isFilteringSearch
-                              ? t("clearSearchToReorder")
+                            isFiltering
+                              ? t(
+                                  isFilteringSearch
+                                    ? "clearSearchToReorder"
+                                    : "clearFilterToReorder",
+                                )
                               : undefined
                           }
                           isBusy={isItemBusy(item.id)}
@@ -1041,7 +1136,7 @@ export function RewardQueueModal({
                     </span>
                   </button>
 
-                  {!isFilteringSearch &&
+                  {!isFiltering &&
                     (isConfirmingClearCompleted ? (
                       <div className="flex items-center gap-1.5">
                         <button

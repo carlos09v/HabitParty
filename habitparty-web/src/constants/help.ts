@@ -57,8 +57,8 @@ export const HELP_FAQS: HelpFaqItem[] = [
     answer:
       "Sua rotina é dividida em três tipos complementares, e você pode organizá-los com etiquetas em níveis (ex: 'Estudos > Inglês' usando '>') para filtrar do geral ao específico:",
     bullets: [
-      "Hábitos: Ações contínuas que podem ser positivas (+), negativas (-) ou mistas. Não têm data fixa, usam Importância (Baixa, Normal, Alta) e oferecem início rápido de Foco direto na linha.",
-      "Diárias: Rotinas que se repetem nos dias da semana escolhidos (ex: segundas e quartas). Renovam automaticamente à meia-noite no seu fuso horário (junto com o checklist), mantêm 100% do valor base e liberam +10% de bônus de consistência após 14 execuções seguidas.",
+      "Hábitos: Microcomportamentos contínuos ou de controle de impulso sem agenda fixa, que podem ser positivos (+), negativos (-) ou mistos. Usam Importância (Baixa, Normal, Alta), pagam 100% na 1ª vez do dia independente da ofensiva e têm decaimento intradiário nas repetições extras (2ª–3ª: 75%, 4ª–5ª: 50%, 6ª–8ª: 25%, 9ª+: 0%).",
+      "Diárias: Compromissos agendados nos dias escolhidos com custo contínuo de tempo/energia (ex: academia, praticar música). Renovam automaticamente à meia-noite no seu fuso horário (junto com o checklist), mantêm 100% do valor base e liberam +10% de bônus de consistência conforme a frequência (14 diárias, 8 semanais, 3 mensais ou 2 anuais seguidas).",
       "Afazeres: Tarefas pontuais com prazo de entrega (data e horário gratuitos), lembretes programados, checklists de subtarefas e descrições com texto formatado (listas, negrito e links) de até 2.000 caracteres. No plano Premium, Afazeres também podem ser agendados como Eventos (com início e término ou dia inteiro) e exibem o aviso 'Em andamento' ao vivo.",
     ],
     tags: [
@@ -111,10 +111,12 @@ export const HELP_FAQS: HelpFaqItem[] = [
     answer:
       "É uma trava opcional de responsabilidade para Hábitos, Diárias e Afazeres. O nome acompanha seu modo: 'Prazo Rígido' (em Afazeres) ou 'Compromisso Diário' (em Hábitos e Diárias) no Modo Essencial, e 'Modo Hardcore' no Modo Aventura. Quando ativado:",
     bullets: [
-      "Afazeres: A data de entrega vira obrigatória e não pode ser adiada depois de vencer. Entregar atrasado rende só 50% da recompensa.",
+      "Afazeres: A data de entrega vira obrigatória e não pode ser adiada depois de vencer. Entregar atrasado após a multa rende 75% da recompensa base (em vez de 50%).",
+      "Bônus por cumprir no prazo (Diárias e Afazeres): +25% XP/pts e +15% Moedas/Créditos calculados sobre a base 1x (somado de forma aditiva ao +10% de consistência da Diária, sem multiplicar sobre elevações por Foco). Limite de até 3 tarefas Hardcore bonificadas por dia.",
+      "Compromisso prévio anti-atalho: Para Afazeres, o bônus vale a partir do dia seguinte à ativação. Para Diárias, vale a partir da próxima ocorrência agendada após a ativação.",
       "Penalidade à meia-noite: Se a atividade não for concluída até as 23:59 do dia ou prazo, o app desconta 50% do valor da tarefa em Moedas/XP (Aventura) ou Créditos/Pontos (Essencial).",
-      "Hábitos e Diárias: Falhar na rotina marcada reinicia a ofensiva para o Dia 1 e aplica a penalidade.",
-      "Quando usar: Reserve para 1 ou 2 compromissos inegociáveis do dia ou da semana.",
+      "Hábitos e Diárias: Falhar na rotina marcada reinicia a ofensiva para o Dia 1 e aplica a penalidade. Hábitos não recebem bônus Hardcore.",
+      "Quando usar: Reserve para até 3 compromissos inegociáveis do dia ou da semana.",
     ],
     tags: [
       "prazo rígido",
@@ -181,7 +183,7 @@ export const HELP_FAQS: HelpFaqItem[] = [
     category: "ECONOMY",
     question: "O que acontece se eu quebrar a ofensiva de um hábito?",
     answer:
-      "A ofensiva daquele hábito volta para o Dia 1. O lado positivo é que a recompensa também volta para 100% do valor base, dando um incentivo novo para retomar o ritmo.",
+      "A ofensiva daquele hábito volta para o Dia 1, mas você nunca é punido por manter ofensivas longas: a 1ª execução de cada dia sempre paga 100% do valor base. O decaimento acontece apenas nas repetições extras dentro do mesmo dia (até 8 registros recompensados por dia).",
     tags: ["streak", "ofensiva", "reset", "decaimento", "hábitos"],
   },
   {

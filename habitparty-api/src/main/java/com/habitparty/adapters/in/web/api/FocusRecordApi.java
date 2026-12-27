@@ -42,7 +42,7 @@ public interface FocusRecordApi {
 
     @Operation(
         summary = "Histórico Geral de Foco do Usuário",
-        description = "Retorna histórico paginado das sessões de foco do usuário. Use scope=ALL (padrão), PRODUCTIVE ou INVENTORY. Opcionalmente filtre por data (YYYY-MM-DD no fuso do usuário) e/ou activityId.")
+        description = "Retorna histórico paginado das sessões de foco do usuário. Use scope=ALL (padrão), PRODUCTIVE ou INVENTORY. Opcionalmente filtre por data (YYYY-MM-DD no fuso do usuário), activityId e/ou queueItemId.")
     @GetMapping("/me")
     ResponseEntity<Page<FocusRecordResponseDTO>> getMyRecords(
         @RequestParam(defaultValue = "0") @Min(0) int page,
@@ -50,6 +50,7 @@ public interface FocusRecordApi {
         @RequestParam(required = false) @Size(max = 30) String scope,
         @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
         @RequestParam(required = false) UUID activityId,
+        @RequestParam(required = false) UUID queueItemId,
         @Parameter(hidden = true) @CurrentUserId UUID userId
     );
 

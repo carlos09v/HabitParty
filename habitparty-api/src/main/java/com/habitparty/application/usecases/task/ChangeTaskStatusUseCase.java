@@ -130,7 +130,54 @@ public class ChangeTaskStatusUseCase {
       EffortUpgradeEvaluation autoUpgradedEffort,
       ZoneId userZone,
       LocalDate userToday,
-      boolean statusChanged) {
+      boolean statusChanged,
+      boolean hardcoreBonusApplied,
+      Integer hardcoreBonusQuotaUsedToday) {
+    public ExecutionResult(
+        Task task,
+        boolean rewardGranted,
+        Integer earnedXp,
+        BigDecimal earnedCoins,
+        boolean rewardReverted,
+        boolean partialReversal,
+        int revertedXp,
+        BigDecimal revertedCoins,
+        boolean streakReverted,
+        Integer penaltyAppliedXp,
+        BigDecimal penaltyAppliedCoins,
+        Integer todayFocusMinutes,
+        EffortUpgradeEvaluation effortSuggestion,
+        EffortUpgradeEvaluation autoUpgradedEffort,
+        ZoneId userZone,
+        LocalDate userToday,
+        boolean statusChanged,
+        boolean hardcoreBonusApplied) {
+      this(task, rewardGranted, earnedXp, earnedCoins, rewardReverted, partialReversal, revertedXp, revertedCoins,
+          streakReverted, penaltyAppliedXp, penaltyAppliedCoins, todayFocusMinutes, effortSuggestion, autoUpgradedEffort,
+          userZone, userToday, statusChanged, hardcoreBonusApplied, null);
+    }
+    public ExecutionResult(
+        Task task,
+        boolean rewardGranted,
+        Integer earnedXp,
+        BigDecimal earnedCoins,
+        boolean rewardReverted,
+        boolean partialReversal,
+        int revertedXp,
+        BigDecimal revertedCoins,
+        boolean streakReverted,
+        Integer penaltyAppliedXp,
+        BigDecimal penaltyAppliedCoins,
+        Integer todayFocusMinutes,
+        EffortUpgradeEvaluation effortSuggestion,
+        EffortUpgradeEvaluation autoUpgradedEffort,
+        ZoneId userZone,
+        LocalDate userToday,
+        boolean statusChanged) {
+      this(task, rewardGranted, earnedXp, earnedCoins, rewardReverted, partialReversal, revertedXp, revertedCoins,
+          streakReverted, penaltyAppliedXp, penaltyAppliedCoins, todayFocusMinutes, effortSuggestion, autoUpgradedEffort,
+          userZone, userToday, statusChanged, false);
+    }
     public ExecutionResult(
         Task task,
         boolean rewardGranted,
@@ -150,7 +197,7 @@ public class ChangeTaskStatusUseCase {
         boolean statusChanged) {
       this(task, rewardGranted, earnedXp, earnedCoins, rewardReverted, partialReversal, revertedXp, revertedCoins,
           streakReverted, penaltyAppliedXp, penaltyAppliedCoins, todayFocusMinutes, effortSuggestion, null, userZone,
-          userToday, statusChanged);
+          userToday, statusChanged, false);
     }
 
     public ExecutionResult(
@@ -253,13 +300,14 @@ public class ChangeTaskStatusUseCase {
       FocusUnlockScope unlockScope,
       LocalDate reversedTxDate,
       ZoneId userZone,
-      LocalDate userToday) {
+      LocalDate userToday,
+      Integer hardcoreBonusQuotaUsedToday) {
     static ReversalResult none() {
-      return new ReversalResult(false, false, 0, BigDecimal.ZERO, false, FocusUnlockScope.NONE, null, null, null);
+      return new ReversalResult(false, false, 0, BigDecimal.ZERO, false, FocusUnlockScope.NONE, null, null, null, null);
     }
 
     static ReversalResult none(ZoneId userZone, LocalDate userToday) {
-      return new ReversalResult(false, false, 0, BigDecimal.ZERO, false, FocusUnlockScope.NONE, null, userZone, userToday);
+      return new ReversalResult(false, false, 0, BigDecimal.ZERO, false, FocusUnlockScope.NONE, null, userZone, userToday, null);
     }
   }
 
@@ -327,6 +375,9 @@ public class ChangeTaskStatusUseCase {
     Integer todayFocusMinutes = null;
     EffortUpgradeEvaluation effortSuggestion = null;
     EffortUpgradeEvaluation autoUpgradedEffort = null;
+    boolean hardcoreBonusApplied = false;
+    TaskReward appliedHardcoreBonusSnapshot = null;
+    Integer hardcoreBonusQuotaUsedToday = null;
     FocusLockScope focusLockScope = FocusLockScope.NONE;
     ZoneId resolvedUserZone = null;
     LocalDate resolvedUserToday = null;
@@ -378,12 +429,13 @@ public class ChangeTaskStatusUseCase {
         };
 
         boolean hadDailyConsistencyBonus = task instanceof Daily daily
-            && daily.getEffectiveStreak(today) >= Daily.CONSISTENCY_BONUS_THRESHOLD;
+            && daily.getEffectiveStreak(today) >= daily.getConsistencyBonusThreshold();
 
         TaskReward rewardOverride = null;
         TaskDifficulty difficultySnapshotOverride = null;
         int effortUnitsOverride = 1;
         EffortUpgradeEvaluation evaluatedEffort = null;
+        TaskReward baseRewardForBonus = null;
         if (task instanceof Daily || task instanceof Todo) {
           int focusedToday = focusRecordPort != null
               ? focusRecordPort.sumProductiveFocusMinutesByTaskIdOnDate(userIdLogado, task.getId(), today, userZone)
@@ -391,6 +443,7 @@ public class ChangeTaskStatusUseCase {
           todayFocusMinutes = focusedToday;
           int relevantMinutes = TaskFocusSnapshotResolver.resolveRelevantFocusMinutes(task, focusedToday);
           TaskReward baseReward = task.calculateReward(today);
+          baseRewardForBonus = baseReward;
           evaluatedEffort = TaskFocusEffortPolicy.evaluate(
               task,
               relevantMinutes,
@@ -403,12 +456,33 @@ public class ChangeTaskStatusUseCase {
 
           if (evaluatedEffort != null && user.isAutoUpgradeEffortOnComplete()) {
             rewardOverride = new TaskReward(evaluatedEffort.targetXp(), evaluatedEffort.targetCoins());
+            baseRewardForBonus = rewardOverride;
             difficultySnapshotOverride = evaluatedEffort.suggestedDifficulty();
             effortUnitsOverride = evaluatedEffort.suggestedEffortUnits();
             autoUpgradedEffort = evaluatedEffort;
             focusLockScope = task instanceof Daily ? FocusLockScope.ON_TODAY : FocusLockScope.ALL_FOR_TASK;
           } else {
             effortSuggestion = evaluatedEffort;
+          }
+
+          if (task.isHardcoreBonusEligible(today) && transactionPort != null) {
+            long usedHardcoreToday = Math.max(0L, transactionPort.countHardcoreBonusesOnDate(userIdLogado, today, userZone));
+            if (usedHardcoreToday < Task.MAX_DAILY_HARDCORE_BONUSES) {
+              TaskReward hardcoreBonus = task.calculateHardcoreBonus();
+              if (hardcoreBonus.xp() > 0 || hardcoreBonus.coins().compareTo(BigDecimal.ZERO) > 0) {
+                rewardOverride = new TaskReward(
+                    baseRewardForBonus.xp() + hardcoreBonus.xp(),
+                    baseRewardForBonus.coins().add(hardcoreBonus.coins())
+                        .setScale(2, java.math.RoundingMode.HALF_UP));
+                hardcoreBonusApplied = true;
+                appliedHardcoreBonusSnapshot = hardcoreBonus;
+                hardcoreBonusQuotaUsedToday = (int) usedHardcoreToday + 1;
+              } else {
+                hardcoreBonusQuotaUsedToday = (int) usedHardcoreToday;
+              }
+            } else {
+              hardcoreBonusQuotaUsedToday = (int) usedHardcoreToday;
+            }
           }
         }
 
@@ -425,7 +499,9 @@ public class ChangeTaskStatusUseCase {
             clock,
             rewardOverride,
             difficultySnapshotOverride,
-            effortUnitsOverride);
+            effortUnitsOverride,
+            hardcoreBonusApplied,
+            appliedHardcoreBonusSnapshot);
         UserLevel levelAfter = user.getCurrentLevel();
         if (levelAfter.ordinal() > levelBefore.ordinal()) {
           reachedLevel = levelAfter;
@@ -477,6 +553,7 @@ public class ChangeTaskStatusUseCase {
       reversal = revertTaskCompletionIfClaimed(task, user, userIdLogado, confirmPartialReversal);
       resolvedUserZone = reversal.userZone();
       resolvedUserToday = reversal.userToday();
+      hardcoreBonusQuotaUsedToday = reversal.hardcoreBonusQuotaUsedToday();
       checklistItemsToSave = task.revertAutoCompletedChecklistItems();
     }
 
@@ -535,7 +612,9 @@ public class ChangeTaskStatusUseCase {
         autoUpgradedEffort,
         resolvedUserZone,
         resolvedUserToday,
-        statusChanged);
+        statusChanged,
+        hardcoreBonusApplied,
+        hardcoreBonusQuotaUsedToday);
   }
 
   private IncrementalCompletionOutcome processIncrementalTodoCompletion(
@@ -792,6 +871,10 @@ public class ChangeTaskStatusUseCase {
       transactionPort.deleteById(latestTx.getId());
     }
 
+    Integer quotaUsedAfterReversal = latestTx.isHardcoreBonusApplied()
+        ? (int) Math.max(0L, transactionPort.countHardcoreBonusesOnDate(userIdLogado, today, userZone))
+        : null;
+
     boolean streakReverted = false;
     if (stats != null
         && txUserDate != null
@@ -854,6 +937,7 @@ public class ChangeTaskStatusUseCase {
         unlockScope,
         txUserDate,
         userZone,
-        today);
+        today,
+        quotaUsedAfterReversal);
   }
 }

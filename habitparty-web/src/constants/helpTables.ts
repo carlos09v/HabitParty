@@ -263,7 +263,7 @@ const HELP_TABLES_COPY: Record<AppLocale, HelpTablesLocaleCopy> = {
           "Compromisso Alto",
           "Prazo Rígido / Compromisso Diário",
           "Modo Hardcore",
-          "Atraso paga 50%; falha noturna desconta 50%",
+          "+25% XP / +15% moedas (até 3/dia); atraso paga 75%; falha noturna -50%",
         ],
         [
           "Itens Resgatados",
@@ -397,57 +397,63 @@ const HELP_TABLES_COPY: Record<AppLocale, HelpTablesLocaleCopy> = {
     habitImportance: {
       title: "Hábitos: recompensas base por importância",
       description:
-        "Hábitos contínuos usam Importância (em vez de dificuldade) para definir o valor inicial antes do ajuste por ofensiva.",
+        "Hábitos contínuos (microcomportamentos e controle de impulsos sem agenda fixa) usam Importância (em vez de dificuldade) para definir o valor base da 1ª execução do dia.",
       columns: ["Importância", "Recompensa base (100%)", "Exemplos de uso"],
       items: [
         {
           key: "LOW",
           label: "Baixa",
           description:
-            "Microações rápidas (ex: beber água, alongar 2 min, tomar vitamina).",
+            "Microações rápidas (ex: beber água, tomar vitamina/creatina, arrumar a mesa).",
         },
         {
           key: "NORMAL",
           label: "Normal",
           description:
-            "Rotinas construtivas (ex: ler 15 min, caminhar, revisar agenda).",
+            "Pequenos gatilhos positivos (ex: corrigir postura, alongar 5 min, ler algumas páginas).",
         },
         {
           key: "HIGH",
           label: "Alta",
           description:
-            "Hábitos de maior esforço (ex: treino completo, evitar redes pela manhã, estudo diário).",
+            "Controle de impulso intenso (ex: evitar redes pela manhã, banho frio, bloco de questões).",
         },
       ],
     },
     habitDecay: {
-      title: "Hábitos: redução progressiva com a prática",
+      title: "Hábitos: decaimento intradiário (sem punir ofensivas)",
       description:
-        "Quando um hábito vira rotina, exige menos esforço consciente. Por isso, a recompensa reduz aos poucos para manter o equilíbrio e incentivar novos desafios.",
+        "Sua consistência entre dias nunca é punida: a 1ª execução de cada dia paga sempre 100%. Para evitar farm no mesmo dia, repetições extras sofrem redução progressiva até o teto de 8 registros recompensados/dia.",
       columns: [
-        "Fase do hábito",
-        "Ofensiva (Diário / Semanal / Mensal)",
+        "Ordem no dia",
+        "Registros positivos (mesmo dia)",
         "% da recompensa",
         "Por que isso acontece",
       ],
       rows: [
         [
-          "Início",
-          "Diário: 1–6 dias • Semanal: < 2 sem. • Mensal: 1º mês",
+          "1º registro",
+          "1ª vez no dia",
           "100% da recompensa",
-          "Estímulo máximo para vencer a inércia dos primeiros dias.",
+          "Estímulo máximo à consistência diária (dia 1 e dia 365 pagam igual).",
         ],
         [
-          "Adaptação",
-          "Diário: 7–20 dias • Semanal: 2–7 sem. • Mensal: 2–5 meses",
+          "Repetições leves",
+          "2ª e 3ª vezes no dia",
           "75% da recompensa",
-          "A rotina está se firmando e exige menos força de vontade.",
+          "Recompensa prática extra mantendo o equilíbrio do saldo.",
         ],
         [
-          "Hábito formado",
-          "Diário: 21+ dias • Semanal: 8+ sem. • Mensal: 6+ meses",
+          "Repetições moderadas",
+          "4ª e 5ª vezes no dia",
           "50% da recompensa",
-          "Ação automática; incentiva buscar metas novas.",
+          "Freia o acúmulo artificial sem zerar o incentivo.",
+        ],
+        [
+          "Teto diário",
+          "6ª a 8ª vezes no dia (9ª+ = 0%)",
+          "25% da recompensa",
+          "Protege a economia 3:1; cliques acima de 8 continuam contando na estatística.",
         ],
       ],
     },
@@ -638,7 +644,7 @@ const HELP_TABLES_COPY: Record<AppLocale, HelpTablesLocaleCopy> = {
           "High Accountability",
           "Strict Deadline / Daily Commitment",
           "Hardcore Mode",
-          "Late yields 50%; missed midnight fines 50%",
+          "+25% XP / +15% coins (up to 3/day); late pays 75%; missed midnight -50%",
         ],
         [
           "Redeemed Items",
@@ -772,57 +778,63 @@ const HELP_TABLES_COPY: Record<AppLocale, HelpTablesLocaleCopy> = {
     habitImportance: {
       title: "Habits: base rewards by importance",
       description:
-        "Ongoing habits use Importance (instead of difficulty) to set their starting payout before streak adjustments.",
+        "Ongoing habits (unscheduled micro-behaviors and impulse control) use Importance (instead of difficulty) to set the base payout for the 1st log each day.",
       columns: ["Importance", "Base reward (100%)", "Usage examples"],
       items: [
         {
           key: "LOW",
           label: "Low",
           description:
-            "Quick micro-actions (e.g., drink water, 2-min stretch, take vitamins).",
+            "Quick micro-actions (e.g., drink water, take vitamins/creatine, tidy desk).",
         },
         {
           key: "NORMAL",
           label: "Normal",
           description:
-            "Regular constructive routines (e.g., read 15 min, go for a walk, review planner).",
+            "Small positive triggers (e.g., posture check, 5-min stretch, read a few pages).",
         },
         {
           key: "HIGH",
           label: "High",
           description:
-            "Higher-effort habits (e.g., full workout, no social media in the morning, daily study).",
+            "High-activation impulse control (e.g., no morning social media, cold shower, drill set).",
         },
       ],
     },
     habitDecay: {
-      title: "Habits: gradual reduction over time",
+      title: "Habits: intraday diminishing returns (streaks never penalized)",
       description:
-        "Once a habit becomes routine, it takes less effort. Rewards step down gradually to keep balance and encourage fresh goals.",
+        "Consistency across days is never penalized: your 1st log each day always pays 100%. To prevent spam farming, extra logs within the same day taper down to a cap of 8 rewarded logs/day.",
       columns: [
-        "Habit phase",
-        "Streak (Daily / Weekly / Monthly)",
+        "Daily order",
+        "Positive logs (same day)",
         "% of reward",
         "Why it happens",
       ],
       rows: [
         [
-          "Starting out",
-          "Daily: 1–6d • Weekly: < 2 wks • Monthly: 1st mo",
+          "1st log",
+          "1st time today",
           "100% of reward",
-          "Full boost to help overcome initial resistance.",
+          "Full boost for daily consistency (Day 1 and Day 365 pay the same).",
         ],
         [
-          "Adapting",
-          "Daily: 7–20d • Weekly: 2–7 wks • Monthly: 2–5 mos",
+          "Light repeats",
+          "2nd – 3rd times today",
           "75% of reward",
-          "The routine is sticking and requires less willpower.",
+          "Rewards extra practice while keeping your balance healthy.",
         ],
         [
-          "Habit formed",
-          "Daily: 21+d • Weekly: 8+ wks • Monthly: 6+ mos",
+          "Moderate repeats",
+          "4th – 5th times today",
           "50% of reward",
-          "Automatic behavior; nudges you toward new challenges.",
+          "Curbs artificial farming without removing incentive.",
+        ],
+        [
+          "Daily cap",
+          "6th – 8th times today (9th+ = 0%)",
+          "25% of reward",
+          "Protects the 3:1 economy; logs past 8 still count in statistics.",
         ],
       ],
     },

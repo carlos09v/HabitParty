@@ -51,6 +51,9 @@ public interface TransactionHistoryMapper {
         entity.getCreatedAt(),
         entity.getReversalSnapshot(),
         entity.getReversedAt(),
-        entity.isHiddenFromHistory());
+        entity.isHiddenFromHistory(),
+        entity.isHardcoreBonusApplied(),
+        entity.getHardcoreBonusXp(),
+        entity.getHardcoreBonusCoins());
   }
 }

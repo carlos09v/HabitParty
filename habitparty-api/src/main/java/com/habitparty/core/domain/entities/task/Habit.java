@@ -169,51 +169,60 @@ public non-sealed class Habit extends Task {
     }
   }
 
+  /**
+   * Resolve o multiplicador de decaimento intradiário de acordo com quantos registros positivos
+   * já foram recompensados hoje (0-indexed antes da conclusão atual).
+   * A 1ª execução de cada dia paga sempre 100%, independentemente do tamanho da ofensiva.
+   */
+  public static BigDecimal resolveIntradayMultiplier(int rewardedTodayCount) {
+    if (rewardedTodayCount <= 0) {
+      return BigDecimal.ONE;
+    }
+    if (rewardedTodayCount <= 2) {
+      return ADAPTATION_RATE;
+    }
+    if (rewardedTodayCount <= 4) {
+      return HALF_RATE;
+    }
+    if (rewardedTodayCount < MAX_DAILY_REWARDED_SCORES) {
+      return QUARTER_RATE;
+    }
+    return BigDecimal.ZERO;
+  }
+
+  public TaskReward calculateRewardForToday(int rewardedTodayCount) {
+    if (rewardedTodayCount >= MAX_DAILY_REWARDED_SCORES) {
+      return new TaskReward(0, BigDecimal.ZERO);
+    }
+    TaskReward base = calculateBaseReward();
+    BigDecimal multiplier = resolveIntradayMultiplier(rewardedTodayCount);
+
+    int finalXp = Math.max(
+        1,
+        BigDecimal.valueOf(base.xp())
+            .multiply(multiplier)
+            .setScale(0, java.math.RoundingMode.HALF_UP)
+            .intValue());
+    BigDecimal finalCoins = base.coins()
+        .multiply(multiplier)
+        .setScale(2, java.math.RoundingMode.HALF_UP);
+
+    if (finalCoins.compareTo(MIN_COINS) < 0) {
+      finalCoins = MIN_COINS;
+    }
+
+    return new TaskReward(finalXp, finalCoins);
+  }
+
   @Override
   public TaskReward calculateReward() {
-    return calculateReward(LocalDate.now());
+    return calculateRewardForToday(0);
   }
 
   @Override
   public TaskReward calculateReward(LocalDate referenceDate) {
-    // 1. Define a recompensa base pela Importância
-    TaskReward base = calculateBaseReward();
-    int baseXp = base.xp();
-    BigDecimal baseCoins = base.coins();
-
-    // 2. Multiplicadores baseados no tipo de ciclo
-    int habitFormedThreshold = switch (this.resetCounter) {
-      case DAILY -> 21; // 3 semanas para formar
-      case WEEKLY -> 8; // 2 meses (8 semanas) para formar
-      case MONTHLY -> 6; // 6 meses para formar
-    };
-
-    int adaptationThreshold = habitFormedThreshold / 3;
-    // Na primeira conclusão do novo ciclo calcula o tier do próximo streak (+1);
-    // repetições no mesmo ciclo (ex.: clique #2 do dia/semana) preservam o streak já atingido.
-    int effectiveStreak = getEffectiveStreak(referenceDate);
-    int streakForTier = isInSameCycle(referenceDate) ? effectiveStreak : effectiveStreak + 1;
-
-    // 2. Aplica o decaimento baseado no Streak efetivo
-    BigDecimal multiplier = BigDecimal.ONE;
-    if (streakForTier >= habitFormedThreshold) {
-      multiplier = HALF_RATE; // Hábito formado: paga metade
-    } else if (streakForTier >= adaptationThreshold) {
-      multiplier = ADAPTATION_RATE; // Adaptação: paga 75%
-    }
-
-    // Calcula o valor final padronizado em HALF_UP para moedas (alinha com Daily/Todo/Penalidades)
-    int finalXp = Math.max(1, BigDecimal.valueOf(baseXp).multiply(multiplier).intValue());
-    BigDecimal finalCoins = baseCoins
-            .multiply(multiplier)
-            .setScale(2, java.math.RoundingMode.HALF_UP);
-
-    // Garante que ganhe no mínimo $ 0,01
-    if (finalCoins.compareTo(MIN_COINS) < 0) {
-        finalCoins = MIN_COINS;
-    }
-    
-    return new TaskReward(finalXp, finalCoins);
+    // Sem decaimento por streak de dias: o 1º registro do dia paga sempre 100%.
+    return calculateRewardForToday(0);
   }
 
   private TaskReward calculateBaseReward() {

@@ -81,8 +81,17 @@ public interface FocusRecordRepository {
     return Page.empty();
   }
 
+  default Page<FocusRecord> findAllByUserIdAndQueueItemId(UUID userId, UUID queueItemId, int page, int size) {
+    return Page.empty();
+  }
+
   default Page<FocusRecord> findAllByUserIdOnDate(
       UUID userId, LocalDate targetDate, ZoneId userZone, String scope, UUID activityId, int page, int size) {
+    return Page.empty();
+  }
+
+  default Page<FocusRecord> findAllByUserIdAndQueueItemIdOnDate(
+      UUID userId, LocalDate targetDate, ZoneId userZone, UUID queueItemId, int page, int size) {
     return Page.empty();
   }
 

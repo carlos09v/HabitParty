@@ -39,6 +39,8 @@ import com.habitparty.application.usecases.task.UpdateTaskCommand;
 import com.habitparty.application.usecases.task.RecordHabitScoreUseCase;
 import com.habitparty.application.usecases.task.ReopenTodoUseCase;
 import com.habitparty.application.usecases.task.SearchTasksAcrossWorkspacesUseCase;
+import com.habitparty.application.usecases.task.TaskEconomyContextResolver;
+import com.habitparty.application.usecases.task.TaskEconomyContextResolver.EconomyContext;
 import com.habitparty.application.usecases.task.TaskFocusSnapshotResolver;
 import com.habitparty.application.usecases.task.UpdateTaskUseCase;
 import com.habitparty.application.usecases.task.UpgradeTaskCompletionEffortUseCase;
@@ -69,6 +71,7 @@ public class TaskController implements TaskApi {
   private com.habitparty.application.usecases.task.DailyResetUseCase dailyResetUseCase;
   private DailyCompletionHistoryResolver dailyCompletionHistoryResolver;
   private TaskFocusSnapshotResolver taskFocusSnapshotResolver;
+  private TaskEconomyContextResolver taskEconomyContextResolver;
 
   @org.springframework.beans.factory.annotation.Autowired(required = false)
   public void setDailyResetUseCase(com.habitparty.application.usecases.task.DailyResetUseCase dailyResetUseCase) {
@@ -83,6 +86,11 @@ public class TaskController implements TaskApi {
   @org.springframework.beans.factory.annotation.Autowired(required = false)
   public void setTaskFocusSnapshotResolver(TaskFocusSnapshotResolver taskFocusSnapshotResolver) {
     this.taskFocusSnapshotResolver = taskFocusSnapshotResolver;
+  }
+
+  @org.springframework.beans.factory.annotation.Autowired(required = false)
+  public void setTaskEconomyContextResolver(TaskEconomyContextResolver taskEconomyContextResolver) {
+    this.taskEconomyContextResolver = taskEconomyContextResolver;
   }
 
   private TaskResponseDTO toDto(Task task, UUID userId) {
@@ -136,6 +144,15 @@ public class TaskController implements TaskApi {
     Map<UUID, TaskFocusSnapshot> focusSnapshots = taskFocusSnapshotResolver != null
         ? taskFocusSnapshotResolver.resolveForTasks(userId, tasks, referenceDate, userZone)
         : Map.of();
+    EconomyContext economyContext = taskEconomyContextResolver != null
+        ? taskEconomyContextResolver.resolveForTasks(userId, tasks, referenceDate, userZone)
+        : EconomyContext.EMPTY;
+    Integer listQuotaUsed = economyContext.hardcoreQuotaResolved()
+        ? economyContext.hardcoreBonusQuotaUsedToday()
+        : null;
+    Integer listQuotaLimit = economyContext.hardcoreQuotaResolved()
+        ? Task.MAX_DAILY_HARDCORE_BONUSES
+        : null;
     List<TaskResponseDTO> responseList = tasks.stream()
         .map(t -> {
           TaskFocusSnapshot snapshot = focusSnapshots.get(t.getId());
@@ -148,6 +165,8 @@ public class TaskController implements TaskApi {
                   .focus(
                       snapshot != null ? snapshot.todayFocusMinutes() : null,
                       snapshot != null ? snapshot.effortSuggestion() : null)
+                  .todayRewardedCount(economyContext.habitRewardedTodayByTaskId().getOrDefault(t.getId(), 0))
+                  .hardcoreBonusQuota(listQuotaUsed, listQuotaLimit)
                   .build());
         })
         .toList();
@@ -219,6 +238,21 @@ public class TaskController implements TaskApi {
         checklistItems
     );
     Task createdTask = createTaskUseCase.execute(userId, boardColumnId, command);
+    if (taskEconomyContextResolver != null
+        && !(createdTask instanceof com.habitparty.core.domain.entities.task.Habit)
+        && createdTask.isHardcoreModeEnabled()) {
+      ZoneId userZone = userTimeResolver.resolveZone(userId);
+      LocalDate userToday = LocalDate.now(userTimeResolver.clock().withZone(userZone));
+      int quotaUsed = taskEconomyContextResolver.resolveHardcoreBonusQuotaUsedToday(userId, userToday, userZone);
+      return ResponseEntity.status(HttpStatus.CREATED).body(
+          TaskResponseDTO.fromDomain(
+              createdTask,
+              userToday,
+              userZone,
+              TaskResponseDTO.Enrichment.builder()
+                  .hardcoreBonusQuota(quotaUsed, Task.MAX_DAILY_HARDCORE_BONUSES)
+                  .build()));
+    }
     return ResponseEntity.status(HttpStatus.CREATED).body(toDto(createdTask, userId));
   }
 
@@ -244,7 +278,16 @@ public class TaskController implements TaskApi {
     Map<UUID, TaskFocusSnapshot> focusSnapshots = taskFocusSnapshotResolver != null
         ? taskFocusSnapshotResolver.resolveForTasks(userId, List.of(updatedTask), userToday, userZone)
         : Map.of();
+    EconomyContext economyContext = taskEconomyContextResolver != null
+        ? taskEconomyContextResolver.resolveForTasks(userId, List.of(updatedTask), userToday, userZone)
+        : EconomyContext.EMPTY;
     TaskFocusSnapshot snapshot = focusSnapshots.get(updatedTask.getId());
+    Integer updatedQuotaUsed = economyContext.hardcoreQuotaResolved()
+        ? economyContext.hardcoreBonusQuotaUsedToday()
+        : null;
+    Integer updatedQuotaLimit = economyContext.hardcoreQuotaResolved()
+        ? Task.MAX_DAILY_HARDCORE_BONUSES
+        : null;
     return ResponseEntity.ok(
         TaskResponseDTO.fromDomain(
             updatedTask,
@@ -255,6 +298,8 @@ public class TaskController implements TaskApi {
                 .focus(
                     snapshot != null ? snapshot.todayFocusMinutes() : null,
                     snapshot != null ? snapshot.effortSuggestion() : null)
+                .todayRewardedCount(economyContext.habitRewardedTodayByTaskId().getOrDefault(updatedTask.getId(), 0))
+                .hardcoreBonusQuota(updatedQuotaUsed, updatedQuotaLimit)
                 .build()));
   }
 
@@ -307,6 +352,7 @@ public class TaskController implements TaskApi {
     Map<UUID, List<LocalDate>> recentDates = dailyCompletionHistoryResolver != null
         ? dailyCompletionHistoryResolver.resolveForTasks(userId, List.of(result.task()), userToday, userZone)
         : Map.of();
+    Integer quotaUsedToday = result.hardcoreBonusQuotaUsedToday();
     return ResponseEntity.ok(
         TaskResponseDTO.fromDomain(
             result.task(),
@@ -321,6 +367,8 @@ public class TaskController implements TaskApi {
                 .recentCompletedDates(recentDates.get(result.task().getId()))
                 .focus(result.todayFocusMinutes(), result.effortSuggestion())
                 .autoUpgradedEffort(result.autoUpgradedEffort())
+                .hardcoreBonusApplied(newStatus == TaskStatus.COMPLETED ? result.hardcoreBonusApplied() : null)
+                .hardcoreBonusQuota(quotaUsedToday, quotaUsedToday != null ? Task.MAX_DAILY_HARDCORE_BONUSES : null)
                 .build()));
   }
 
@@ -403,6 +451,7 @@ public class TaskController implements TaskApi {
                 .rewardGranted(delta > 0 ? result.rewardGranted() : null)
                 .earned(result.earnedXp(), result.earnedCoins())
                 .penalty(result.penaltyAppliedXp(), result.penaltyAppliedCoins())
+                .todayRewardedCount(result.todayRewardedCount())
                 .build()));
   }
 }

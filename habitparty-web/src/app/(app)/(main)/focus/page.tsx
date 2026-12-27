@@ -26,6 +26,8 @@ type PageProps = {
     from?: string;
     scope?: string;
     q?: string;
+    queueItemId?: string;
+    queueItemTitle?: string;
   }>;
 };
 
@@ -42,8 +44,11 @@ export default async function FocusPage({ searchParams }: PageProps) {
   ]);
 
   const initialActivityId = resolvedSearchParams.activityId || null;
+  const initialQueueItemId = resolvedSearchParams.queueItemId?.trim() || null;
+  const initialQueueItemTitle =
+    resolvedSearchParams.queueItemTitle?.trim() || "";
   const initialRecordsScope: FocusRecordsScope =
-    resolvedSearchParams.scope === "INVENTORY"
+    resolvedSearchParams.scope === "INVENTORY" || initialQueueItemId
       ? "INVENTORY"
       : resolvedSearchParams.scope === "PRODUCTIVE"
         ? "PRODUCTIVE"
@@ -57,6 +62,7 @@ export default async function FocusPage({ searchParams }: PageProps) {
     criticalData.allInventoryItems,
     {
       initialActivityId,
+      initialQueueItemId: !initialActivityId ? initialQueueItemId : null,
       initialRecordsScope:
         !initialActivityId && initialRecordsScope !== "ALL"
           ? initialRecordsScope
@@ -82,6 +88,8 @@ export default async function FocusPage({ searchParams }: PageProps) {
         initialFromSource={resolvedSearchParams.from || null}
         initialRecordsScope={initialRecordsScope}
         initialSearchQuery={initialSearchQuery}
+        initialQueueItemId={initialQueueItemId}
+        initialQueueItemTitle={initialQueueItemTitle}
         initialDailyFocusGoalMinutes={user?.dailyFocusGoalMinutes ?? null}
         initialTimeZone={userTimeZone}
         initialIsPremium={Boolean(user?.isPremium)}

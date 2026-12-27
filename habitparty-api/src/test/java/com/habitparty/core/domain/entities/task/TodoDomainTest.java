@@ -123,26 +123,26 @@ class TodoDomainTest {
   }
 
   @Test
-  @DisplayName("Calcula recompensa reduzida (50%) quando a penalidade já foi aplicada")
+  @DisplayName("Calcula recompensa de entrega tardia (75%) quando a penalidade já foi aplicada")
   void shouldCalculateReducedRewardWhenPenaltyApplied() {
     Todo todo = createTodo(true, LocalDate.now().minusDays(1), true);
 
     TaskReward reward = todo.calculateReward();
 
-    // Dificuldade MEDIUM com 50%: 7 XP e $1.25
-    assertEquals(7, reward.xp());
-    assertEquals(new BigDecimal("1.25"), reward.coins());
+    // Dificuldade MEDIUM com 75% (suaviza dupla punição): 11 XP (11.25 HALF_UP) e $1.88 (1.875 HALF_UP)
+    assertEquals(11, reward.xp());
+    assertEquals(new BigDecimal("1.88"), reward.coins());
   }
 
   @Test
-  @DisplayName("Calcula recompensa reduzida (50%) quando a tarefa hardcore está vencida mesmo antes de rodar o reset da meia-noite")
+  @DisplayName("Calcula recompensa de entrega tardia (75%) quando a tarefa hardcore está vencida mesmo antes de rodar o reset da meia-noite")
   void shouldCalculateReducedRewardWhenHardcoreTodoIsOverdueEvenIfPenaltyNotYetApplied() {
     Todo todo = createTodo(true, LocalDate.now().minusDays(1), false);
 
     TaskReward reward = todo.calculateReward();
 
-    assertEquals(7, reward.xp());
-    assertEquals(new BigDecimal("1.25"), reward.coins());
+    assertEquals(11, reward.xp());
+    assertEquals(new BigDecimal("1.88"), reward.coins());
   }
 
   @Test
@@ -362,10 +362,17 @@ class TodoDomainTest {
     assertEquals(15, penalty.xp());
     assertEquals(0, new BigDecimal("2.50").compareTo(penalty.coins()));
 
-    // Conclusão tardia recebe 50% = 15 XP / $2.50
+    // Conclusão tardia recebe 75% (suaviza dupla punição de 0% líquido): 23 XP (22.5 HALF_UP) / $3.75
     TaskReward lateReward = hardOverdueTodo.calculateReward(LocalDate.now());
-    assertEquals(15, lateReward.xp());
-    assertEquals(0, new BigDecimal("2.50").compareTo(lateReward.coins()));
+    assertEquals(23, lateReward.xp());
+    assertEquals(0, new BigDecimal("3.75").compareTo(lateReward.coins()));
+
+    // Elegibilidade do bônus Hardcore exige compromisso prévio (dia seguinte à ativação)
+    LocalDate today = LocalDate.now();
+    hardOnTimeTodo.initializeHardcoreBonusEligibility(today);
+    assertFalse(hardOnTimeTodo.isHardcoreBonusEligible(today));
+    assertTrue(hardOnTimeTodo.isHardcoreBonusEligible(today.plusDays(1)));
+    assertEquals(new TaskReward(8, new BigDecimal("0.75")), hardOnTimeTodo.calculateHardcoreBonus());
   }
 
   @Test

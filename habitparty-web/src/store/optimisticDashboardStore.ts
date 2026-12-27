@@ -15,6 +15,9 @@ interface OptimisticDashboardState {
   inFlightTaskIds: string[];
   streakRevertedDate: string | null;
   streakRevertedTaskId: string | null;
+  hardcoreBonusQuotaUsedToday: number | null;
+  hardcoreBonusQuotaLimit: number | null;
+  hardcoreBonusQuotaDateKey: string | null;
   addTransaction: (tx: {
     referenceId?: string;
     createdAt?: string;
@@ -39,6 +42,12 @@ interface OptimisticDashboardState {
   unmarkTaskDeleted: (taskId: string) => void;
   markTaskInFlight: (taskId: string) => void;
   unmarkTaskInFlight: (taskId: string) => void;
+  setHardcoreBonusQuota: (params: {
+    usedToday: number;
+    limit?: number | null;
+    dateKey: string;
+  }) => void;
+  resetHardcoreBonusQuotaForNewDay: (dateKey: string) => void;
   clear: (options?: {
     preserveInFlight?: boolean;
     preserveStreakReverted?: boolean;
@@ -60,6 +69,9 @@ export const useOptimisticDashboardStore = create<OptimisticDashboardState>(
     inFlightTaskIds: [],
     streakRevertedDate: null,
     streakRevertedTaskId: null,
+    hardcoreBonusQuotaUsedToday: null,
+    hardcoreBonusQuotaLimit: null,
+    hardcoreBonusQuotaDateKey: null,
     addTransaction: (tx) =>
       set((state) => {
         const isCompletion = Boolean(
@@ -211,6 +223,21 @@ export const useOptimisticDashboardStore = create<OptimisticDashboardState>(
     unmarkTaskInFlight: (taskId) =>
       set((state) => ({
         inFlightTaskIds: state.inFlightTaskIds.filter((id) => id !== taskId),
+      })),
+    setHardcoreBonusQuota: ({ usedToday, limit, dateKey }) =>
+      set((state) => ({
+        hardcoreBonusQuotaUsedToday: Math.max(0, usedToday),
+        hardcoreBonusQuotaLimit:
+          typeof limit === "number" && limit > 0
+            ? limit
+            : (state.hardcoreBonusQuotaLimit ?? 3),
+        hardcoreBonusQuotaDateKey: dateKey,
+      })),
+    resetHardcoreBonusQuotaForNewDay: (dateKey) =>
+      set((state) => ({
+        hardcoreBonusQuotaUsedToday: 0,
+        hardcoreBonusQuotaLimit: state.hardcoreBonusQuotaLimit ?? 3,
+        hardcoreBonusQuotaDateKey: dateKey,
       })),
     clear: (options) =>
       set((state) => {

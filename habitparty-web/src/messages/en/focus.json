@@ -700,6 +700,8 @@
     "allTasksOption": "All tasks",
     "unnamedTask": "Linked task",
     "dayFilterActive": "Filtered day: {date}",
+    "queueItemFilterActive": "Item: {title}",
+    "emptyQueueItemState": "No sessions recorded for \"{title}\".",
     "clearFilterButton": "Clear filter",
     "addFirstRecord": "+ Add first record",
     "rowTooltip": "Click for details or right-click to edit and more",

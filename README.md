@@ -44,7 +44,7 @@ A **source-available** productivity and gamification platform that converts real
 ## ✨ Key Features
 
 ### Productivity & Gamification
-* **Complete Routine Management:** Dedicated flows for **Habits** (streaks with biological reward decay), **Dailies** (recurring day-of-week schedules), and **To-Dos** (deadlines, subtask checklists, and VIP timed/all-day events).
+* **Complete Routine Management:** Dedicated flows for **Habits** (micro-behaviors & impulse control with intraday diminishing returns), **Dailies** (recurring day-of-week schedules with frequency-scaled consistency bonus), and **To-Dos** (deadlines, subtask checklists, and VIP timed/all-day events).
 * **Two Experience Modes (`1:1` Math Parity):** Switch anytime between **Essential Mode** (*Credits*, *Points*, professional ranks, *Inventory*, direct rewards) and **Adventure Mode** (*Gold Coins*, *XP*, RPG ranks, *Backpack*, *Mystery Boxes*, *Hardcore Mode*).
 * **Kanban Board & Multi-Workspace Dashboard:** Isolate Work, Study, and Personal routines with customizable Kanban columns, cross-workspace moves, smart search hints, and a unified **"All Workspaces"** view.
 * **Real-Life Rewards, Queues & Mystery Boxes:** Build a balanced reward catalog (Single Use, Time Vouchers, or weighted RNG Mystery Boxes across 4 tiers), track goals via reward queues, and store redeemed items in your **Inventory / Backpack**.
@@ -75,7 +75,8 @@ Rewards scale with real effort while lifetime **XP / Points** are never spent wh
 | 🟨 | **Medium** *(Standard)* | `15 XP` • `2.50 🪙` | Gym workout, focused deliverable (30–60 min) |
 | 🟪 | **Hard** | `30 XP` • `5.00 🪙` | Deep study or complex engineering (1–2h; scales up to `5x`–`8x`) |
 
-* **Habit Streak Decay:** `100%` (days 1–6) → `75%` (days 7–20) → `50%` (days 21+) to simulate mental automation and prevent coin inflation.
+* **Habit Intraday Decay:** `100%` (1st log/day) → `75%` (2nd–3rd) → `50%` (4th–5th) → `25%` (6th–8th) → `0%` (9th+), rewarding consistency across days without penalizing streaks.
+* **Hardcore Mode / Strict Deadline:** `+25% XP` and `+15% 🪙` additive bonus on the `1x` base difficulty (up to `3` bonused tasks/day, eligible after prior-day commitment / next occurrence); missed midnight penalty is `-50%` and late Hardcore To-Do delivery pays `75%`.
 * **Focus Safeguards:** Minimum `10 min`, anti-AFK cap at `120 min/session`, daily soft cap across `4h / 6h / 8h` tiers, and `0` coins for backpack leisure items.
 * **Ranks & Loot Tables:** 10 exponential ranks (`Novice / Beginner` → `Legend / High Performance`) and 4 balanced Mystery Box tiers (`Basic`, `Premium`, `Epic`, `Legendary`).
 

@@ -478,7 +478,7 @@ class Wave2ConcurrencyAndEconomyTest {
     daily.revertCompletion(null, true);
     assertEquals(5, daily.getHighestStreak());
 
-    // 7. Habit: Day 7 aplica ADAPTATION_RATE e penalidade não é suavizada por streak alto
+    // 7. Habit: 1ª execução do dia paga 100% (decaimento intradiário) e penalidade não é suavizada por streak alto
     Habit habit = new Habit(
         UUID.randomUUID(), UUID.randomUUID(), user.getId(), "Fumar", null, 0,
         TaskPriority.MEDIUM, List.of(), TaskDifficulty.MEDIUM, TaskStatus.PENDING, TaskType.HABIT,
@@ -486,7 +486,8 @@ class Wave2ConcurrencyAndEconomyTest {
         6, HabitType.BOTH, HabitResetCounter.DAILY, HabitImportanceType.HIGH,
         LocalDateTime.of(2026, 12, 23, 20, 0));
     var rewardDay7 = habit.calculateReward(LocalDate.of(2026, 12, 24));
-    assertEquals(18, rewardDay7.xp()); // 25 * 0.75 = 18.75 -> 18
+    assertEquals(25, rewardDay7.xp()); // 1ª execução do dia paga 100% independentemente da ofensiva
+    assertEquals(19, habit.calculateRewardForToday(1).xp()); // 2ª execução no mesmo dia: 25 * 0.75 = 18.75 -> 19 (HALF_UP)
     var penaltyHighStreak = habit.calculatePenalty(LocalDate.of(2026, 12, 24));
     assertEquals(12, penaltyHighStreak.xp()); // 50% de 25 base = 12 (não reduzido pelo decaimento)
     assertEquals(new BigDecimal("1.88"), penaltyHighStreak.coins()); // 50% de 3.75 = 1.875 -> 1.88

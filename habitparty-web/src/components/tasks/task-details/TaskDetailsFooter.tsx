@@ -8,9 +8,11 @@ import { RewardPreview } from "@/components/ui/reward/RewardPreview";
 import { useExperienceMode } from "@/hooks/useExperienceMode";
 import { useFloatingPopover } from "@/hooks/useFloatingPopover";
 import type { AppLocale } from "@/i18n/config";
+import { useOptimisticDashboardStore } from "@/store/optimisticDashboardStore";
 import { useUserStore } from "@/store/userStore";
 import type { TaskDetailsFooterProps } from "@/types/task-ui";
 import { cn } from "@/utils";
+import { getTodayDateString } from "@/utils/date";
 import { computeTaskRewardEstimate } from "@/utils/taskEffortPolicy";
 
 export function TaskDetailsFooter({
@@ -21,9 +23,27 @@ export function TaskDetailsFooter({
   isDuplicating = false,
 }: TaskDetailsFooterProps) {
   const t = useTranslations("tasks.detailsPopover.footer");
+  const tHardcore = useTranslations("tasks.taskModal.hardcore");
   const locale = useLocale() as AppLocale;
   const { isGamified } = useExperienceMode();
   const userTimeZone = useUserStore((s) => s.user?.timezone);
+  const storeQuotaUsed = useOptimisticDashboardStore(
+    (s) => s.hardcoreBonusQuotaUsedToday,
+  );
+  const storeQuotaLimit = useOptimisticDashboardStore(
+    (s) => s.hardcoreBonusQuotaLimit,
+  );
+  const storeQuotaDateKey = useOptimisticDashboardStore(
+    (s) => s.hardcoreBonusQuotaDateKey,
+  );
+  const todayIso = getTodayDateString(new Date(), userTimeZone);
+  const effectiveQuotaUsedToday =
+    storeQuotaDateKey === todayIso && typeof storeQuotaUsed === "number"
+      ? storeQuotaUsed
+      : task?.hardcoreBonusQuotaUsedToday;
+  const effectiveQuotaLimit =
+    (storeQuotaDateKey === todayIso ? storeQuotaLimit : undefined) ??
+    task?.hardcoreBonusQuotaLimit;
   const menuTriggerId = useId();
   const menuId = useId();
 
@@ -94,7 +114,14 @@ export function TaskDetailsFooter({
       resetCounter: task.resetCounter,
       currentStreak:
         task.currentStreak ?? task.streak ?? task.positiveCount ?? 0,
+      positiveCount: task.positiveCount,
+      todayRewardedCount: task.todayRewardedCount,
+      lastCompletedAt: task.lastCompletedAt,
       isHardcoreModeEnabled: task.isHardcoreModeEnabled,
+      hardcoreBonusEligibleFrom: task.hardcoreBonusEligibleFrom,
+      hardcoreBonusEligibleToday: task.hardcoreBonusEligibleToday,
+      hardcoreBonusQuotaUsedToday: effectiveQuotaUsedToday,
+      hardcoreBonusQuotaLimit: effectiveQuotaLimit,
       dueDate: task.dueDate,
       isPenaltyApplied: task.isPenaltyApplied,
       claimedXp: task.claimedXp,
@@ -107,7 +134,22 @@ export function TaskDetailsFooter({
       timeZone: userTimeZone,
       isGamified,
     });
-  }, [task, locale, userTimeZone, isGamified]);
+  }, [
+    task,
+    effectiveQuotaUsedToday,
+    effectiveQuotaLimit,
+    locale,
+    userTimeZone,
+    isGamified,
+  ]);
+
+  const showHardcoreQuotaFullNotice = Boolean(
+    task &&
+      task.type !== "habit" &&
+      task.isHardcoreModeEnabled &&
+      typeof effectiveQuotaUsedToday === "number" &&
+      effectiveQuotaUsedToday >= (effectiveQuotaLimit ?? 3),
+  );
 
   return (
     <div className="shrink-0 flex items-start justify-between gap-2 pt-2.5 border-t border-neutral-700/60 dark:border-white/8 min-w-0">
@@ -120,6 +162,14 @@ export function TaskDetailsFooter({
               isGamified ? t("rewardsLabel") : t("rewardsLabelProductivity")
             }
           />
+        )}
+        {showHardcoreQuotaFullNotice && (
+          <span className="text-tiny font-mono text-warning-400 tabular-nums">
+            {tHardcore("quotaFullBadge", {
+              used: effectiveQuotaUsedToday ?? 0,
+              limit: effectiveQuotaLimit ?? 3,
+            })}
+          </span>
         )}
       </div>
 

@@ -262,6 +262,34 @@ public interface TransactionHistoryJpaRepository
       @Param("endExclusive") LocalDateTime endExclusive);
 
   @Query("""
+      SELECT t.referenceId, COUNT(t) FROM TransactionHistoryJpaEntity t
+      WHERE t.userId = :userId
+        AND t.referenceId IN :referenceIds
+        AND t.transactionType = :transactionType
+        AND t.createdAt >= :startInclusive
+        AND t.createdAt < :endExclusive
+      GROUP BY t.referenceId
+      """)
+  List<Object[]> countTransactionsByReferenceIdsInRange(
+      @Param("userId") UUID userId,
+      @Param("referenceIds") Collection<UUID> referenceIds,
+      @Param("transactionType") TransactionType transactionType,
+      @Param("startInclusive") LocalDateTime startInclusive,
+      @Param("endExclusive") LocalDateTime endExclusive);
+
+  @Query("""
+      SELECT COUNT(t) FROM TransactionHistoryJpaEntity t
+      WHERE t.userId = :userId
+        AND t.hardcoreBonusApplied = true
+        AND t.createdAt >= :startInclusive
+        AND t.createdAt < :endExclusive
+      """)
+  long countHardcoreBonusesInRange(
+      @Param("userId") UUID userId,
+      @Param("startInclusive") LocalDateTime startInclusive,
+      @Param("endExclusive") LocalDateTime endExclusive);
+
+  @Query("""
       SELECT COUNT(th)
       FROM TransactionHistoryJpaEntity th
       WHERE th.transactionType = com.habitparty.core.domain.enums.TransactionType.FOCUS_COMPLETED

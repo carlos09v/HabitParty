@@ -924,7 +924,7 @@
       "tasksLabel": "• Afazeres (To-Dos):",
       "tasksDesc": "De +2 XP (Trivial) até +30 XP (Difícil) no prazo — escalando até +240 XP conforme o tempo focado na tarefa.",
       "dailiesLabel": "• Diárias (Dailies):",
-      "dailiesDesc": "100% da dificuldade nos dias agendados (escalando até 5x pelo tempo focado) + bônus de +10% após 14 execuções seguidas.",
+      "dailiesDesc": "100% da dificuldade nos dias agendados (escalando até 5x pelo tempo focado) + bônus de +10% conforme a frequência (14 diárias, 8 semanais, 3 mensais ou 2 anuais seguidas).",
       "habitsLabel": "• Hábitos (+):",
       "habitsDesc": "De +5 XP (Baixo) até +25 XP (Alto) para impulsionar consistência contínua.",
       "focusLabel": "• Sessões de Foco:",
@@ -934,7 +934,7 @@
       "tooltipAriaEssential": "Entenda como acumular pontos e evoluir sua patente executiva",
       "tooltipIntroEssential": "Ao contrário dos Créditos, seus Pontos são vitalícios e nunca diminuem ao resgatar recompensas na Vitrine:",
       "tasksDescEssential": "De +2 pts (Trivial) até +30 pts (Difícil) no prazo — escalando até +240 pts conforme o tempo focado no item.",
-      "dailiesDescEssential": "100% do esforço base nos dias agendados (escalando até 5x pelo tempo focado) + bônus de +10% após 14 execuções seguidas.",
+      "dailiesDescEssential": "100% do esforço base nos dias agendados (escalando até 5x pelo tempo focado) + bônus de +10% conforme a frequência (14 diárias, 8 semanais, 3 mensais ou 2 anuais seguidas).",
       "habitsDescEssential": "De +5 pts (Baixo) até +25 pts (Alto) para impulsionar consistência contínua.",
       "focusDescEssential": "Pomodoro Padrão (+8 pts/ciclo), Deep Work 50m+ (+15 pts/ciclo) e Cronômetro Livre (+7 pts a cada 30m).",
       "noSpendNoteEssential": "Somente penalidades de Prazo Rígido (ou deduções em Hábitos negativos no limite) reduzem pontos dentro da mesma patente, com trava anti-rebaixamento."
